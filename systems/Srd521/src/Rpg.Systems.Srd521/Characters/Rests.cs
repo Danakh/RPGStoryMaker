@@ -231,6 +231,8 @@ public static class Rests
             MemorizeSpellReady = false,
             D20Penalty = Math.Max(0, sheet.D20Penalty - 1),
         };
+        // Wish's stress (Magic.Wish): ends with the next Long Rest (the weakness itself runs its own course on the clock).
+        sheet = sheet.WithoutEffect(Magic.Wish.StressEffect);
         // Resourceful: Heroic Inspiration whenever the Long Rest is finished.
         if (stats.ResourcefulSource is { } resourceful && !sheet.HeroicInspiration)
         {

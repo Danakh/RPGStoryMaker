@@ -28,6 +28,8 @@ public sealed record FightState
     public Rpg.Game.World.LightLevel Light { get; init; }
     public bool Sunlight { get; init; }
     public bool Underwater { get; init; }
+    /// <summary>The fight happens in a legendary monster's lair (older saves: not in a lair).</summary>
+    public bool Lair { get; init; }
     /// <summary>The cover the place offers to creatures out of melee (older saves: none).</summary>
     public FightCover Cover { get; init; }
     /// <summary>Areas left on the ground (Grease, an oil poured); null without.</summary>
@@ -150,6 +152,7 @@ public sealed record CombatantState
     public bool LethargyActive { get; init; }
     public int FreeRetreatTurn { get; init; } = -1;
     public string? CunningStrike { get; init; }
+    public string? CunningStrike2 { get; init; }
     public bool SteadyAimSpeedZero { get; init; }
     public bool Raging { get; init; }
     public int RageKeptTurn { get; init; } = -1;
@@ -174,6 +177,8 @@ public sealed record CombatantState
     public int HordeTurn { get; init; } = -1;
     public bool StunPending { get; init; }
     public int StunTurn { get; init; } = -1;
+    public bool PendingHurl { get; init; }
+    public int HurlTurn { get; init; } = -1;
     /// <summary>Older saves: stunned by the player character (now <see cref="StunnedBy"/>).</summary>
     public bool StunnedByPlayer { get; init; }
     public string? StunnedBy { get; init; }
@@ -200,6 +205,18 @@ public sealed record CombatantState
     public int AbjuredUntilRound { get; init; }
     public IReadOnlyList<string> DefenseMarks { get; init; } = [];
     public int NaturesSanctuaryUntilRound { get; init; }
+    public bool SmiteOfProtectionActive { get; init; }
+    public int SuperiorPreyTurn { get; init; } = -1;
+    public int SuperiorDefenseTurn { get; init; } = -1;
+    public Definitions.DamageType? SuperiorDefenseType { get; init; }
+    public int NaturesVeilUntilRound { get; init; }
+    public string? StudiedTargetId { get; init; }
+    public int StudiedTurns { get; init; }
+    public string? StaggeringBlowBy { get; init; }
+    public bool StaggeringBlowDisadvantage { get; init; }
+    public string? SunderingBlowBy { get; init; }
+    public bool DazedPending { get; init; }
+    public bool Dazed { get; init; }
 
     internal static CombatantState From(Combatant c) => new()
     {
@@ -215,16 +232,19 @@ public sealed record CombatantState
         GuidedUntilTurn = c.GuidedUntilTurn, SleepStage = c.SleepStage, SleepDc = c.SleepDc, HoldDc = c.HoldDc, HoldCondition = c.HoldCondition, HoldAbility = c.HoldAbility, HoldWorsens = c.HoldWorsens, TimedConditions = c.TimedConditions, ImmuneTo = c.ImmuneTo, RegenerationStopped = c.RegenerationStopped, Hindrances = c.Hindrances, Choking = c.Choking, ChokingExhaustion = c.ChokingExhaustion, Shrink = c.Shrink, SplitFrom = c.SplitFrom, BecameMonster = c.BecameMonster, LimbDamage = c.LimbDamage, SeveredLimbs = c.SeveredLimbs, Possessing = c.Possessing, PossessedBy = c.PossessedBy, Form = c.Form, SteadyAimTurn = c.SteadyAimTurn, SkipTurn = c.SkipTurn, CharmedBy = c.CharmedBy, Dominated = c.Dominated, TurnedUntilRound = c.TurnedUntilRound, SpellConditions = c.SpellConditions, SpellsCast = c.SpellsCast, Concentration = c.Concentration, BlessedBy = c.BlessedBy, SanctuaryDc = c.SanctuaryDc, ItemInvisible = c.ItemInvisible, PlayedPipes = c.PlayedPipes, ThreatenedBy = c.ThreatenedBy.Count == 0 ? null : c.ThreatenedBy,
         ShieldActive = c.ShieldActive, SlotSpentTurn = c.SlotSpentTurn, ResistanceTurn = c.ResistanceTurn,
         GuardiansTurn = c.GuardiansTurn, ConfusedDc = c.ConfusedDc, DeadRounds = c.DeadRounds, HoldDamage = c.HoldDamage, HoldDamageType = c.HoldDamageType, HoldSpell = c.HoldSpell, HasteActionUsed = c.HasteActionUsed, Lethargic = c.Lethargic, LethargyActive = c.LethargyActive,
-        FreeRetreatTurn = c.FreeRetreatTurn, CunningStrike = c.CunningStrike, SteadyAimSpeedZero = c.SteadyAimSpeedZero,
+        FreeRetreatTurn = c.FreeRetreatTurn, CunningStrike = c.CunningStrike, CunningStrike2 = c.CunningStrike2, SteadyAimSpeedZero = c.SteadyAimSpeedZero,
         Raging = c.Raging, RageKeptTurn = c.RageKeptTurn, Reckless = c.Reckless, FrenzyTurn = c.FrenzyTurn, BrutalStrike = c.BrutalStrike, BrutalStrikeTurn = c.BrutalStrikeTurn, TacticalMaster = c.TacticalMaster, HamstrungBy = c.HamstrungBy,
         PendingSmite = c.PendingSmite, PendingSmiteSlot = c.PendingSmiteSlot, SearingDice = c.SearingDice, SearingDc = c.SearingDc, Shining = c.Shining, Burning = c.Burning, OiledUntilRound = c.OiledUntilRound, SacredWeapon = c.SacredWeapon,
         Marked = c.Marked, Hexed = c.Hexed, EnsnaredDice = c.EnsnaredDice, ColossusTurn = c.ColossusTurn, HordeTurn = c.HordeTurn,
-        StunPending = c.StunPending, StunTurn = c.StunTurn, StunnedBy = c.StunnedBy, ConcentrationBy = c.ConcentrationBy, Staggered = c.Staggered,
+        StunPending = c.StunPending, StunTurn = c.StunTurn, PendingHurl = c.PendingHurl, HurlTurn = c.HurlTurn, StunnedBy = c.StunnedBy, ConcentrationBy = c.ConcentrationBy, Staggered = c.Staggered,
         InnateSorcery = c.InnateSorcery, WildShapeForm = c.WildShapeForm, ExtendedConcentration = c.ExtendedConcentration, Fleeing = c.Fleeing,
         Fled = c.Fled, MoraleChecked = c.MoraleChecked, Routed = c.Routed,
         SurgeUsed = c.SurgeUsed, CleaveUsed = c.CleaveUsed, NickUsed = c.NickUsed, FreeInteractionUsed = c.FreeInteractionUsed, AttackManipulations = c.AttackManipulations, LightExtraAttackUsed = c.LightExtraAttackUsed, LightAttackItemId = c.LightAttackItemId,
         VexTargetId = c.VexTargetId, VexTurns = c.VexTurns, SappedBy = c.SappedBy, SlowedBy = c.SlowedBy,
-        AbjuredUntilRound = c.AbjuredUntilRound, DefenseMarks = c.DefenseMarks, NaturesSanctuaryUntilRound = c.NaturesSanctuaryUntilRound,
+        AbjuredUntilRound = c.AbjuredUntilRound, DefenseMarks = c.DefenseMarks, NaturesSanctuaryUntilRound = c.NaturesSanctuaryUntilRound, SmiteOfProtectionActive = c.SmiteOfProtectionActive,
+        SuperiorPreyTurn = c.SuperiorPreyTurn, SuperiorDefenseTurn = c.SuperiorDefenseTurn, SuperiorDefenseType = c.SuperiorDefenseType, NaturesVeilUntilRound = c.NaturesVeilUntilRound,
+        StudiedTargetId = c.StudiedTargetId, StudiedTurns = c.StudiedTurns, StaggeringBlowBy = c.StaggeringBlowBy, StaggeringBlowDisadvantage = c.StaggeringBlowDisadvantage,
+        SunderingBlowBy = c.SunderingBlowBy, DazedPending = c.DazedPending, Dazed = c.Dazed,
         KnockedOut = c.KnockedOut, Surrendered = c.Surrendered, GrappledBy = c.GrappledBy, GrappleDc = c.GrappleDc, GrappleEscapeDisadvantage = c.GrappleEscapeDisadvantage, PunchAndGrabTurn = c.PunchAndGrabTurn,
         HelpedBy = c.HelpedBy, HideDc = c.HideDc, NonLethal = c.NonLethal, InfluenceTried = c.InfluenceTried,
         Readied = c.Readied, ReadiedOption = c.ReadiedOption, ReadiedTarget = c.ReadiedTarget, Studied = c.Studied,
@@ -246,16 +266,19 @@ public sealed record CombatantState
         GuidedUntilTurn = GuidedUntilTurn, SleepStage = SleepStage, SleepDc = SleepDc, HoldDc = HoldDc, HoldCondition = HoldCondition, HoldAbility = HoldAbility, HoldWorsens = HoldWorsens, TimedConditions = TimedConditions, ImmuneTo = ImmuneTo, RegenerationStopped = RegenerationStopped, Hindrances = Hindrances, Choking = Choking, ChokingExhaustion = ChokingExhaustion, Shrink = Shrink, SplitFrom = SplitFrom, BecameMonster = BecameMonster, LimbDamage = LimbDamage, SeveredLimbs = SeveredLimbs, Possessing = Possessing, PossessedBy = PossessedBy, Form = Form, SteadyAimTurn = SteadyAimTurn, SkipTurn = SkipTurn, CharmedBy = CharmedBy, Dominated = Dominated, TurnedUntilRound = TurnedUntilRound, SpellConditions = SpellConditions, SpellsCast = SpellsCast, Concentration = Concentration, BlessedBy = BlessedBy, SanctuaryDc = SanctuaryDc, ItemInvisible = ItemInvisible, PlayedPipes = PlayedPipes, ThreatenedBy = ThreatenedBy ?? [],
         ShieldActive = ShieldActive, SlotSpentTurn = SlotSpentTurn, ResistanceTurn = ResistanceTurn,
         GuardiansTurn = GuardiansTurn, ConfusedDc = ConfusedDc, DeadRounds = DeadRounds, HoldDamage = HoldDamage, HoldDamageType = HoldDamageType, HoldSpell = HoldSpell, HasteActionUsed = HasteActionUsed, Lethargic = Lethargic, LethargyActive = LethargyActive,
-        FreeRetreatTurn = FreeRetreatTurn, CunningStrike = CunningStrike, SteadyAimSpeedZero = SteadyAimSpeedZero,
+        FreeRetreatTurn = FreeRetreatTurn, CunningStrike = CunningStrike, CunningStrike2 = CunningStrike2, SteadyAimSpeedZero = SteadyAimSpeedZero,
         Raging = Raging, RageKeptTurn = RageKeptTurn, Reckless = Reckless, FrenzyTurn = FrenzyTurn, BrutalStrike = BrutalStrike, BrutalStrikeTurn = BrutalStrikeTurn, TacticalMaster = TacticalMaster, HamstrungBy = HamstrungBy,
         PendingSmite = PendingSmite, PendingSmiteSlot = PendingSmiteSlot, SearingDice = SearingDice, SearingDc = SearingDc, Shining = Shining, Burning = Burning, OiledUntilRound = OiledUntilRound, SacredWeapon = SacredWeapon,
         Marked = Marked, Hexed = Hexed, EnsnaredDice = EnsnaredDice, ColossusTurn = ColossusTurn, HordeTurn = HordeTurn,
-        StunPending = StunPending, StunTurn = StunTurn, StunnedBy = StunnedBy ?? (StunnedByPlayer ? Fight.HeroId : null), ConcentrationBy = ConcentrationBy, Staggered = Staggered,
+        StunPending = StunPending, StunTurn = StunTurn, PendingHurl = PendingHurl, HurlTurn = HurlTurn, StunnedBy = StunnedBy ?? (StunnedByPlayer ? Fight.HeroId : null), ConcentrationBy = ConcentrationBy, Staggered = Staggered,
         InnateSorcery = InnateSorcery, WildShapeForm = WildShapeForm, ExtendedConcentration = ExtendedConcentration, Fleeing = Fleeing,
         Fled = Fled, MoraleChecked = MoraleChecked, Routed = Routed,
         SurgeUsed = SurgeUsed, CleaveUsed = CleaveUsed, NickUsed = NickUsed, FreeInteractionUsed = FreeInteractionUsed, AttackManipulations = AttackManipulations, LightExtraAttackUsed = LightExtraAttackUsed, LightAttackItemId = LightAttackItemId,
         VexTargetId = VexTargetId, VexTurns = VexTurns, SappedBy = SappedBy, SlowedBy = SlowedBy,
-        AbjuredUntilRound = AbjuredUntilRound, DefenseMarks = DefenseMarks, NaturesSanctuaryUntilRound = NaturesSanctuaryUntilRound,
+        AbjuredUntilRound = AbjuredUntilRound, DefenseMarks = DefenseMarks, NaturesSanctuaryUntilRound = NaturesSanctuaryUntilRound, SmiteOfProtectionActive = SmiteOfProtectionActive,
+        SuperiorPreyTurn = SuperiorPreyTurn, SuperiorDefenseTurn = SuperiorDefenseTurn, SuperiorDefenseType = SuperiorDefenseType, NaturesVeilUntilRound = NaturesVeilUntilRound,
+        StudiedTargetId = StudiedTargetId, StudiedTurns = StudiedTurns, StaggeringBlowBy = StaggeringBlowBy, StaggeringBlowDisadvantage = StaggeringBlowDisadvantage,
+        SunderingBlowBy = SunderingBlowBy, DazedPending = DazedPending, Dazed = Dazed,
         KnockedOut = KnockedOut, Surrendered = Surrendered, GrappledBy = GrappledBy, GrappleDc = GrappleDc, GrappleEscapeDisadvantage = GrappleEscapeDisadvantage, PunchAndGrabTurn = PunchAndGrabTurn,
         HelpedBy = HelpedBy, HideDc = HideDc, NonLethal = NonLethal, InfluenceTried = InfluenceTried,
         Readied = Readied, ReadiedOption = ReadiedOption, ReadiedTarget = ReadiedTarget, Studied = Studied,

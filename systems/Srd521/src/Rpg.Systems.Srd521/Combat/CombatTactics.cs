@@ -1,3 +1,4 @@
+using Rpg.Core.Dice;
 using Rpg.Systems.Srd521.Features;
 
 namespace Rpg.Systems.Srd521.Combat;
@@ -611,5 +612,82 @@ public static class CombatTactics
     {
         while (!fight.IsOver)
             PlayPlayerTurn(fight);
+    }
+
+    // ───────────── Legendary Actions ─────────────
+
+    /// <summary>A Legendary Action chosen for <see cref="Fight.TakeLegendaryAction"/>: the option and whom it targets.</summary>
+    internal readonly record struct LegendaryPlan(Definitions.LegendaryAction Option, Combatant Target, double Score);
+
+    /// <summary>
+    /// A monster's most useful Legendary Action right now (expected damage of an attack or a move, the value of Consume
+    /// Memories' heal, Temporary Hit Points or healing not already covered), or null when nothing is worth it: no target in
+    /// reach, a save action's own target restriction unmet (Charmed or Grappled), or a heal that would add nothing.
+    /// An option already taken this round (<see cref="Definitions.LegendaryAction.OncePerRound"/>) is skipped.
+    /// Ties keep the first option in the stat block's order.
+    /// </summary>
+    internal static LegendaryPlan? BestLegendaryAction(Fight fight, Combatant monster)
+    {
+        LegendaryPlan? best = null;
+        void Consider(Definitions.LegendaryAction option, Combatant target, double score)
+        {
+            if (score > 0 && (best is null || score > best.Value.Score + 1e-9))
+                best = new LegendaryPlan(option, target, score);
+        }
+
+        foreach (var option in monster.Monster!.LegendaryActions!.Options)
+        {
+            if (option.OncePerRound && fight.LegendaryOptionSpent(monster, option))
+                continue;
+            switch (option)
+            {
+                case Definitions.AttackLegendaryAction attack when fight.AttacksOf(monster).FirstOrDefault(o => o.Id == attack.AttackId) is { } atkOption:
+                    foreach (var target in fight.Opponents(monster).Where(o => !o.IsDown && !Fight.Hidden(o) && o.SwallowedBy is null))
+                    {
+                        var range = Fight.RangeBetween(monster, target);
+                        if (atkOption.CanReach(range))
+                            Consider(option, target, fight.ExpectedDamage(monster, atkOption, target, range));
+                    }
+                    break;
+                case Definitions.SaveAttackLegendaryAction save when monster.Monster.SaveAttacks.FirstOrDefault(a => a.Id == save.SaveAttackId) is { } saveAction:
+                {
+                    double heal = save.Heal is { } healDice ? AttackOption.Average(DiceExpression.Parse(healDice)) : 0;
+                    foreach (var target in fight.SaveAttackTargets(monster, saveAction))
+                        Consider(option, target, fight.ExpectedSaveAttack(monster, saveAction, target) + heal);
+                    break;
+                }
+                // The tactic only ever targets the monster itself: picking an ally would need its own value heuristic,
+                // not worth building before a monster actually uses it on one.
+                case Definitions.HealLegendaryAction heal when HealScore(monster, heal) is > 0 and var score:
+                    Consider(option, monster, score);
+                    break;
+                case Definitions.MoveLegendaryAction move when fight.AttacksOf(monster).FirstOrDefault(o => o.Id == move.AttackId) is { } atkOption:
+                {
+                    int feet = move.Feet ?? fight.Speed(monster) / 2;
+                    foreach (var target in fight.Opponents(monster).Where(o => !o.IsDown && !Fight.Hidden(o) && o.SwallowedBy is null))
+                    {
+                        var range = fight.CloserWithin(monster, target, feet, atkOption);
+                        if (atkOption.CanReach(range))
+                            Consider(option, target, fight.ExpectedDamage(monster, atkOption, target, range));
+                    }
+                    break;
+                }
+            }
+        }
+        return best;
+    }
+
+    /// <summary>
+    /// The value of a heal-only Legendary Action used on the monster itself: missing Hit Points regained (at most), plus
+    /// Temporary Hit Points that raise what it already has (the unicorn's Shimmering Shield).
+    /// </summary>
+    private static double HealScore(Combatant monster, Definitions.HealLegendaryAction heal)
+    {
+        double score = 0;
+        if (heal.Heal is { } healDice && monster.HitPoints < monster.MaxHitPoints)
+            score += Math.Min(AttackOption.Average(DiceExpression.Parse(healDice)), monster.MaxHitPoints - monster.HitPoints);
+        if (heal.TemporaryHitPoints is { } tempDice && AttackOption.Average(DiceExpression.Parse(tempDice)) is var tempAverage && tempAverage > monster.TemporaryHitPoints)
+            score += tempAverage - monster.TemporaryHitPoints;
+        return score;
     }
 }

@@ -1,7 +1,7 @@
 [
   {
     "id": "monk", "name": {"en": "Monk", "fr": "Moine"},
-    "hitDie": 8, "maxLevel": 10,
+    "hitDie": 8, "maxLevel": 15,
     "primaryAbilities": ["dexterity", "wisdom"],
     "proficiencies": [
       {"kind": "savingThrows", "abilities": ["strength", "dexterity"]},
@@ -14,7 +14,7 @@
       { "level": 1, "feature": { "id": "martial-arts",
         "name": {"en": "Martial Arts", "fr": "Arts martiaux"},
         "description": {"en": "While you are unarmed or wielding only Monk weapons (Simple Melee weapons and Martial Melee weapons that have the Light property) and you aren’t wearing armor or wielding a Shield: you can make an Unarmed Strike as a Bonus Action; you can roll your Martial Arts die (1d6, 1d8 from level 5) in place of the normal damage of your Unarmed Strike or Monk weapons; you can use your Dexterity modifier instead of your Strength modifier for their attack and damage rolls.", "fr": "Tant que vous combattez à mains nues ou avec des armes de Moine (armes courantes de corps à corps et armes de guerre de corps à corps dotées de la propriété Légère) et que vous ne portez ni armure ni bouclier : vous pouvez effectuer une attaque à mains nues par une action Bonus ; vous pouvez lancer votre dé d’Arts martiaux (1d6, 1d8 à partir du niveau 5) à la place des dégâts normaux de votre attaque à mains nues et de vos armes de Moine ; vous pouvez appliquer votre modificateur de Dextérité au lieu de celui de Force pour leurs jets d’attaque et de dégâts."},
-        "grants": [ {"kind": "martialArts", "dieByLevel": ["1d6", "1d6", "1d6", "1d6", "1d8"]} ] } },
+        "grants": [ {"kind": "martialArts", "dieByLevel": ["1d6", "1d6", "1d6", "1d6", "1d8", "1d8", "1d8", "1d8", "1d8", "1d8", "1d10"]} ] } },
       { "level": 1, "feature": { "id": "unarmored-defense",
         "name": {"en": "Unarmored Defense", "fr": "Défense sans armure"},
         "description": {"en": "While you aren’t wearing armor or wielding a Shield, your base Armor Class equals 10 plus your Dexterity and Wisdom modifiers.", "fr": "Tant que vous ne portez ni armure ni bouclier, votre classe d’armure de base est égale à 10 + vos modificateurs de Dextérité et de Sagesse."},
@@ -26,7 +26,7 @@
       { "level": 2, "feature": { "id": "unarmored-movement",
         "name": {"en": "Unarmored Movement", "fr": "Déplacement sans armure"},
         "description": {"en": "Your speed increases by 10 feet while you aren’t wearing armor or wielding a Shield.", "fr": "Votre Vitesse augmente de 3 m tant que vous ne portez ni armure ni bouclier."},
-        "grants": [ {"kind": "speedBonus", "feet": 10, "unarmored": true, "feetByLevel": [10, 10, 10, 10, 10, 15, 15, 15, 15, 20]} ] } },
+        "grants": [ {"kind": "speedBonus", "feet": 10, "unarmored": true, "feetByLevel": [10, 10, 10, 10, 10, 15, 15, 15, 15, 20, 20, 20, 20, 25, 25]} ] } },
       { "level": 2, "feature": { "id": "uncanny-metabolism",
         "name": {"en": "Uncanny Metabolism", "fr": "Métabolisme surnaturel"},
         "description": {"en": "When you roll Initiative, you can regain all expended Focus Points. When you do so, roll your Martial Arts die, and regain a number of Hit Points equal to your Monk level plus the number rolled. Once you use this feature, you can’t use it again until you finish a Long Rest.", "fr": "Lorsque vous jouez l’Initiative, vous pouvez récupérer tous vos points de Credo dépensés. Ce faisant, lancez votre dé d’Arts martiaux et récupérez autant de points de vie que votre niveau de Moine plus le résultat du dé. Une fois que vous avez utilisé cette aptitude, vous devez terminer un Repos long pour pouvoir y recourir de nouveau."},
@@ -43,7 +43,11 @@
             { "level": 6, "feature": { "id": "wholeness-of-body",
               "name": {"en": "Wholeness of Body", "fr": "Plénitude physique"},
               "description": {"en": "As a Bonus Action, you can roll your Martial Arts die. You regain a number of Hit Points equal to the number rolled plus your Wisdom modifier (minimum of 1 Hit Point regained). You can use this feature a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest.", "fr": "Par une action Bonus, vous pouvez lancer votre dé d’Arts martiaux. Vous récupérez autant de points de vie que le nombre obtenu plus votre modificateur de Sagesse (minimum de 1 point de vie récupéré). Vous pouvez recourir à cette aptitude autant de fois que votre modificateur de Sagesse (minimum d’une fois) et récupérez ce quota en terminant un Repos long."},
-              "grants": [ {"kind": "wholenessOfBody"} ] } }
+              "grants": [ {"kind": "wholenessOfBody"} ] } },
+            { "level": 11, "feature": { "id": "fleet-step",
+              "name": {"en": "Fleet Step", "fr": "Foulée preste"},
+              "description": {"en": "When you take a Bonus Action other than Step of the Wind, you can also use Step of the Wind immediately after that Bonus Action.", "fr": "Lorsque vous entreprenez une action Bonus autre que Porté par le vent, vous pouvez aussi recourir à Porté par le vent aussitôt après cette action Bonus."},
+              "grants": [ {"kind": "fleetStep"} ] } }
           ]}]} ] } },
       { "level": 4, "feature": { "id": "ability-score-improvement",
         "name": {"en": "Ability Score Improvement", "fr": "Amélioration de caractéristique"},
@@ -84,7 +88,23 @@
       { "level": 10, "feature": { "id": "self-restoration",
         "name": {"en": "Self-Restoration", "fr": "Autosubsistance"},
         "description": {"en": "Through sheer force of will, you can remove one of the following conditions from yourself at the end of each of your turns: Charmed, Frightened, or Poisoned. In addition, forgoing food and drink doesn’t give you levels of Exhaustion.", "fr": "Par la seule force de l’esprit, vous pouvez vous débarrasser de l’un des états suivants à la fin de chacun de vos tours : Charmé, Effrayé ou Empoisonné. De plus, vous passer de nourriture et d’eau ne vous impose pas de niveaux d’Épuisement."},
-        "grants": [ {"kind": "selfRestoration"} ] } }
+        "grants": [ {"kind": "selfRestoration"} ] } },
+      { "level": 12, "feature": { "id": "ability-score-improvement-12",
+        "name": {"en": "Ability Score Improvement", "fr": "Amélioration de caractéristique"},
+        "description": {"en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions."},
+        "grants": [ {"kind": "featChoice", "choiceId": "class.monk.feat12", "categories": ["general", "origin"], "scoped": true, "prompt": {"en": "Level 12: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 12 : choisissez un don (Amélioration de caractéristique ou un autre)"}} ] } },
+      { "level": 13, "feature": { "id": "deflect-energy",
+        "name": {"en": "Deflect Energy", "fr": "Parade énergétique"},
+        "description": {"en": "You can now use your Deflect Attacks feature against attacks that deal any damage type, not just Bludgeoning, Piercing, or Slashing.", "fr": "Vous pouvez désormais recourir à l’aptitude Déviation d’assaut contre les attaques qui infligent tout type de dégâts, et non plus seulement contondants, perforants ou tranchants."},
+        "grants": [ {"kind": "deflectEnergy"} ] } },
+      { "level": 14, "feature": { "id": "disciplined-survivor",
+        "name": {"en": "Disciplined Survivor", "fr": "Survivant discipliné"},
+        "description": {"en": "Your physical and mental discipline grant you proficiency in all saving throws. Additionally, whenever you make a saving throw and fail, you can expend 1 Focus Point to reroll it, and you must use the new roll.", "fr": "Votre discipline physique et mentale vous octroie la maîtrise de tous les jets de sauvegarde. De plus, chaque fois que vous effectuez un jet de sauvegarde et ratez, vous pouvez dépenser 1 point de Credo pour le rejouer et conserver le nouveau jet."},
+        "grants": [ {"kind": "savingThrows", "abilities": ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]}, {"kind": "disciplinedSurvivor"} ] } },
+      { "level": 15, "feature": { "id": "perfect-focus",
+        "name": {"en": "Perfect Focus", "fr": "Credo parachevé"},
+        "description": {"en": "When you roll Initiative and don’t use Uncanny Metabolism, you regain expended Focus Points until you have 4 if you have 3 or fewer.", "fr": "Lorsque vous jouez l’Initiative, que vous ne recourez pas à Métabolisme surnaturel et qu’il vous reste moins de 4 points de Credo, vous en récupérez jusqu’à en avoir 4."},
+        "grants": [ {"kind": "perfectFocus"} ] } }
     ],
     "equipment": [
       {"id": "A", "gold": "11 gp", "items": [{"itemId": "spear"}, {"itemId": "dagger", "quantity": 5}, {"itemId": "@choice:class.monk.tool"}, {"itemId": "explorers-pack"}]},

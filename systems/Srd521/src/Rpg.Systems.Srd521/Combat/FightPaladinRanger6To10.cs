@@ -46,6 +46,7 @@ public sealed partial class Fight
     {
         if (c.AbjuredUntilRound > 0 && Round > c.AbjuredUntilRound)
             EndAbjured(c, new("1 minute écoulée", "1 minute elapsed"));
+        EndNaturesVeilIfDue(c);
         // Aura of Devotion / Courage: a Charmed or Frightened ally in the aura is freed (the game's rule: the condition ends
         // instead of being suppressed while it stands there).
         if (c.IsPlayer && !c.IsDown)

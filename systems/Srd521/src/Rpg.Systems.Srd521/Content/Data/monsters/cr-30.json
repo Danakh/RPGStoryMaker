@@ -1,0 +1,35 @@
+// Monster stat blocks of SRD 5.2.1, Challenge Rating 30 ("Monsters A–Z"), checked against both PDFs.
+[
+  {
+    "id": "tarrasque", "name": {"en": "Tarrasque", "fr": "Tarasque"},
+    "type": {"en": "Gargantuan Monstrosity (Titan), Unaligned", "fr": "Monstruosité (Titan) de taille Gig, non alignée"},
+    "size": "gargantuan", "armorClass": 25, "hitPoints": 697, "hitDice": "34d20+340", "speed": 60, "initiative": 18,
+    "abilities": {"strength": 30, "dexterity": 11, "constitution": 30, "intelligence": 3, "wisdom": 11, "charisma": 11},
+    "savingThrows": {"dexterity": 9, "intelligence": 5, "wisdom": 9, "charisma": 9},
+    "skills": {"perception": 9},
+    "challengeRating": "30", "experience": 155000, "proficiencyBonus": 9, "darkvision": 120,
+    "resistances": ["bludgeoning", "piercing", "slashing"],
+    "immunities": ["fire", "poison"],
+    "conditionImmunities": ["charmed", "deafened", "frightened", "paralyzed", "poisoned"],
+    "traits": [
+      {"kind": "legendaryResistance", "perDay": 6, "name": {"en": "Legendary Resistance (6/Day)", "fr": "Résistance légendaire (6/jour)"}, "description": {"en": "If the tarrasque fails a saving throw, it can choose to succeed instead.", "fr": "Si la tarasque rate un jet de sauvegarde, elle peut décider de le réussir tout de même."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The tarrasque has Advantage on saving throws against spells and other magical effects.", "fr": "La tarasque a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "text", "name": {"en": "Reflective Carapace", "fr": "Carapace réfléchissante"}, "description": {"en": "If the tarrasque is targeted by a Magic Missile spell or a spell that requires a ranged attack roll, roll 1d6. On a 1–5, the tarrasque is unaffected. On a 6, the tarrasque is unaffected and reflects the spell, turning the caster into the target.", "fr": "Si la tarasque est la cible du sort projectile magique ou de tout autre sort qui nécessite un jet d’attaque à distance, lancez 1d6. Sur un résultat de 1 à 5, la tarasque n’est pas affectée. Sur un 6, la tarasque n’est pas affectée et renvoie le sort, l’incantateur en devenant la cible."}},
+      {"kind": "text", "name": {"en": "Siege Monster", "fr": "Monstre de siège"}, "description": {"en": "The tarrasque deals double damage to objects and structures.", "fr": "La tarasque inflige des dégâts doublés aux objets et aux structures."}},
+      {"kind": "multiattack", "count": 4, "limits": {"bite": 1}, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The tarrasque makes one Bite attack and three other attacks, using Claw or Tail in any combination.", "fr": "La tarasque effectue une attaque de Morsure et trois autres attaques, réparties à sa guise entre Griffe et Queue."}},
+      {"kind": "swallow", "maxSize": "large", "damage": "16d6", "damageType": "acid", "name": {"en": "Swallow", "fr": "Engloutissement"}, "description": {"en": "Strength Saving Throw: DC 27, one Large or smaller creature Grappled by the tarrasque (it can have up to six creatures swallowed at a time). Failure: The target is swallowed, and the Grappled condition ends. A swallowed creature has the Blinded and Restrained conditions and can’t teleport, it has Total Cover against attacks and other effects outside the tarrasque, and it takes 56 (16d6) Acid damage at the start of each of the tarrasque’s turns.", "fr": "JS Force : DD 27, une créature de taille G ou inférieure Agrippée par la tarasque (qui peut contenir simultanément un maximum de six créatures). Échec : la cible est engloutie, et l’état Agrippé prend fin. La créature engloutie subit les états Aveuglé et Entravé, la téléportation lui est impossible, elle bénéficie d’un Abri total contre les attaques et effets émanant de l’extérieur de la tarasque, et subit 56 (16d6) dégâts d’acide au début de chacun des tours du monstre."}},
+      {"kind": "text", "name": {"en": "World-Shaking Movement", "fr": "Déplacement sismique"}, "description": {"en": "The tarrasque moves up to its Speed. At the end of this movement, the tarrasque creates an instantaneous shock wave in a 60-foot Emanation originating from itself. Creatures in that area lose Concentration and, if Medium or smaller, have the Prone condition. The tarrasque can’t take this action again until the start of its next turn.", "fr": "La tarasque se déplace dans les limites de sa Vitesse. À l’issue de ce déplacement, elle produit une onde de choc instantanée sous forme d’une Émanation de 18 m centrée sur elle-même. Les créatures de la zone perdent leur Concentration, celles de taille M et inférieure subissant en outre l’état À terre. La tarasque ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 19, "reach": 15, "damage": "4d12+10", "damageType": "piercing", "grapple": {"escapeDc": 20, "maxSize": "gargantuan", "while": ["restrained"]}},
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 19, "reach": 15, "damage": "4d8+10", "damageType": "slashing"},
+      {"id": "tail", "name": {"en": "Tail", "fr": "Queue"}, "kind": "melee", "bonus": 19, "reach": 30, "damage": "3d8+10", "damageType": "bludgeoning", "conditionOnHit": "prone", "conditionOnHitMaxSize": "huge"}
+    ],
+    "saveAttacks": [
+      {"id": "thunderous-bellow", "name": {"en": "Thunderous Bellow", "fr": "Mugissement tonitruant"}, "ability": "constitution", "dc": 27, "area": "far", "damage": "12d12", "damageType": "thunder", "halfOnSuccess": true, "recharge": 5, "condition": "frightened", "until": "targetTurnEnd"}
+    ],
+    "legendaryActions": {"uses": 3, "options": [
+      {"kind": "move", "id": "onslaught", "attackId": "claw", "name": {"en": "Onslaught", "fr": "Offensive"}, "description": {"en": "The tarrasque moves up to half its Speed, and it makes one Claw or Tail attack.", "fr": "La tarasque se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Griffe ou de Queue."}}
+    ]}
+  }
+]

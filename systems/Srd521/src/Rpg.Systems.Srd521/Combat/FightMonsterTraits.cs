@@ -315,12 +315,13 @@ public sealed partial class Fight
         if (c.IsPlayer || result.Success != false || c.Monster?.Traits.OfType<LegendaryResistanceTrait>().FirstOrDefault() is not { } legendary)
             return result;
         const string key = "legendary-resistance";
+        int perDay = Lair ? legendary.PerDayInLair ?? legendary.PerDay : legendary.PerDay;
         int used = c.SpellsCast.GetValueOrDefault(key);
-        if (used >= legendary.PerDay)
+        if (used >= perDay)
             return result;
         c.SpellsCast = new Dictionary<string, int>(c.SpellsCast) { [key] = used + 1 };
-        Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} choisit de réussir ({legendary.Name[l]}, {legendary.PerDay - used - 1} restante(s)).",
-            $"  {c.Name[l]} chooses to succeed instead ({legendary.Name[l]}, {legendary.PerDay - used - 1} left).")));
+        Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} choisit de réussir ({legendary.Name[l]}, {perDay - used - 1} restante(s)).",
+            $"  {c.Name[l]} chooses to succeed instead ({legendary.Name[l]}, {perDay - used - 1} left).")));
         return result with { ForcedSuccess = true };
     }
 

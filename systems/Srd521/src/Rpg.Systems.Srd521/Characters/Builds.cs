@@ -22,6 +22,8 @@ public static class Builds
             ("class.fighter.feat6", ["ability-score-improvement"]), ("class.fighter.feat6/feat.abilityScoreImprovement.increases", ["Constitution", "Constitution"]),
             ("class.fighter.feat8", ["ability-score-improvement"]), ("class.fighter.feat8/feat.abilityScoreImprovement.increases", ["Constitution", "Dexterity"]),
             ("class.fighter.fightingStyle2", ["fighting-style-great-weapon-fighting"]),
+            ("class.fighter.feat12", ["ability-score-improvement"]), ("class.fighter.feat12/feat.abilityScoreImprovement.increases", ["Strength", "Strength"]),
+            ("class.fighter.feat14", ["ability-score-improvement"]), ("class.fighter.feat14/feat.abilityScoreImprovement.increases", ["Constitution", "Constitution"]),
         ],
         ["rogue"] =
         [
@@ -29,6 +31,7 @@ public static class Builds
             ("class.rogue.feat4", ["ability-score-improvement"]), ("class.rogue.feat4/feat.abilityScoreImprovement.increases", ["Dexterity", "Dexterity"]),
             ("class.rogue.feat8", ["ability-score-improvement"]), ("class.rogue.feat8/feat.abilityScoreImprovement.increases", ["Constitution", "Constitution"]),
             ("class.rogue.feat10", ["ability-score-improvement"]), ("class.rogue.feat10/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]),
+            ("class.rogue.feat12", ["ability-score-improvement"]), ("class.rogue.feat12/feat.abilityScoreImprovement.increases", ["Dexterity", "Dexterity"]),
         ],
         ["cleric"] =
         [
@@ -63,6 +66,7 @@ public static class Builds
             ("class.barbarian.feat4", ["ability-score-improvement"]), ("class.barbarian.feat4/feat.abilityScoreImprovement.increases", ["Strength", "Strength"]),
             ("class.barbarian.weaponMastery4", ["longsword"]),
             ("class.barbarian.feat8", ["ability-score-improvement"]), ("class.barbarian.feat8/feat.abilityScoreImprovement.increases", ["Strength", "Constitution"]),
+            ("class.barbarian.feat12", ["ability-score-improvement"]), ("class.barbarian.feat12/feat.abilityScoreImprovement.increases", ["Strength", "Strength"]),
         ],
         ["bard"] =
         [
@@ -75,6 +79,9 @@ public static class Builds
             ("class.bard.prepared7", ["confusion"]), ("class.bard.feat8", ["ability-score-improvement"]), ("class.bard.feat8/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
             ("class.bard.prepared8", ["dimension-door"]), ("class.bard.expertise9", ["Arcana", "Insight"]), ("class.bard.prepared9", ["hold-monster", "mass-cure-wounds"]),
             ("class.bard.cantrips10", ["prestidigitation"]), ("class.bard.prepared10", ["cone-of-cold"]),
+            ("class.bard.prepared11", ["heal"]),
+            ("class.bard.feat12", ["ability-score-improvement"]), ("class.bard.feat12/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]),
+            ("class.bard.prepared13", ["fire-storm"]), ("class.bard.prepared15", ["sunburst"]),
         ],
         ["druid"] =
         [
@@ -96,6 +103,7 @@ public static class Builds
             ("class.monk.subclass", ["warrior-of-the-open-hand"]),
             ("class.monk.feat4", ["ability-score-improvement"]), ("class.monk.feat4/feat.abilityScoreImprovement.increases", ["Dexterity", "Wisdom"]),
             ("class.monk.feat8", ["ability-score-improvement"]), ("class.monk.feat8/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]),
+            ("class.monk.feat12", ["ability-score-improvement"]), ("class.monk.feat12/feat.abilityScoreImprovement.increases", ["Dexterity", "Wisdom"]),
         ],
         ["paladin"] =
         [
@@ -105,6 +113,9 @@ public static class Builds
             ("class.paladin.feat4/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]), ("class.paladin.prepared5", ["shining-smite"]),
             ("class.paladin.prepared7", ["command"]), ("class.paladin.feat8", ["ability-score-improvement"]), ("class.paladin.feat8/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
             ("class.paladin.prepared9", ["revivify", "magic-weapon"]),
+            ("class.paladin.prepared11", ["daylight"]),
+            ("class.paladin.feat12", ["ability-score-improvement"]), ("class.paladin.feat12/feat.abilityScoreImprovement.increases", ["Charisma", "Wisdom"]),
+            ("class.paladin.prepared13", ["banishment"]), ("class.paladin.prepared15", ["death-ward"]),
         ],
         ["ranger"] =
         [
@@ -116,6 +127,9 @@ public static class Builds
             ("class.ranger.defensiveTactics", ["multiattack-defense"]), ("class.ranger.prepared7", ["pass-without-trace"]), ("class.ranger.feat8", ["ability-score-improvement"]),
             ("class.ranger.feat8/feat.abilityScoreImprovement.increases", ["Dexterity", "Constitution"]), ("class.ranger.expertise9", ["Survival", "Perception"]),
             ("class.ranger.prepared9", ["conjure-animals", "plant-growth"]),
+            ("class.ranger.prepared11", ["protection-from-energy"]),
+            ("class.ranger.feat12", ["ability-score-improvement"]), ("class.ranger.feat12/feat.abilityScoreImprovement.increases", ["Dexterity", "Wisdom"]),
+            ("class.ranger.prepared13", ["freedom-of-movement"]), ("class.ranger.prepared15", ["stoneskin"]),
         ],
         ["sorcerer"] =
         [
@@ -140,6 +154,12 @@ public static class Builds
             ("class.warlock.feat8", ["ability-score-improvement"]), ("class.warlock.feat8/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
             ("class.warlock.prepared8", ["blight"]), ("class.warlock.invocation9", ["visions-of-distant-realms"]), ("class.warlock.prepared9", ["hold-monster"]),
             ("class.warlock.cantrips10", ["poison-spray"]), ("class.warlock.fiendishResilience", ["fire"]),
+            ("class.warlock.prepared11", ["dream"]), ("class.warlock.arcanum11", ["circle-of-death"]),
+            ("class.warlock.feat12", ["ability-score-improvement"]), ("class.warlock.feat12/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
+            ("class.warlock.invocation12", ["devils-sight"]),
+            ("class.warlock.prepared13", ["mislead"]), ("class.warlock.arcanum13", ["finger-of-death"]),
+            ("class.warlock.prepared15", ["vampiric-touch"]), ("class.warlock.arcanum15", ["power-word-stun"]),
+            ("class.warlock.invocation15", ["one-with-shadows"]),
         ],
     };
 

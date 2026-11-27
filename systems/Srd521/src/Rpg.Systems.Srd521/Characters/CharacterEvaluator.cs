@@ -1,6 +1,7 @@
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Checks;
+using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Text;
 
@@ -130,6 +131,9 @@ public static class CharacterEvaluator
             stats.Resistances.Add(DamageType.Fire);
         if (sheet.ActiveSpells.Contains("freedom-of-movement"))
             stats.FreedomOfMovementSource ??= new("Liberté de mouvement", "Freedom of Movement");
+        // Mind Blank: Immunity to the Charmed condition (its Psychic damage immunity and anti-scrying effects are told, not computed).
+        if (sheet.ActiveSpells.Contains("mind-blank"))
+            stats.ConditionImmunities.Add(Condition.Charmed);
         // Potions with a lasting effect drunk (Potion of Climbing, of Water Breathing): their grants while it lasts (item effect = the item's id).
         foreach (var effect in sheet.ItemEffects)
             if (catalog.Items.GetValueOrDefault(effect) is GearDefinition { Use: LastingItemUse lasting } potion)
@@ -148,6 +152,9 @@ public static class CharacterEvaluator
         ResolveAbilityScores(sheet, background, stats, pending, errors, walker.AbilityIncreases);
         foreach (var (ability, score) in stats.AbilityMinimums.Where(m => stats.Abilities[m.Key] < m.Value).ToList())
             stats.Abilities = stats.Abilities.Add(new Dictionary<Ability, int> { [ability] = score - stats.Abilities[ability] });
+        // Wish's stress (Magic.Wish): Strength becomes 3 while weakened.
+        if (Magic.Wish.IsWeak(sheet))
+            stats.Abilities = stats.Abilities.Add(new Dictionary<Ability, int> { [Ability.Strength] = Magic.Wish.WeakStrength - stats.Abilities[Ability.Strength] });
         CheckMulticlassing(sheet, catalog, stats, pending, errors);
         // Bardic Inspiration: as many uses as the final Charisma modifier.
         if (stats.BardicInspirationDie is not null && stats.BardicInspirationSource is { } inspiration)
@@ -164,6 +171,9 @@ public static class CharacterEvaluator
         // Tireless: as many uses as the final Wisdom modifier (minimum 1).
         if (stats.TirelessSource is { } tireless)
             stats.Tireless = new LimitedUse(CharacterStats.TirelessId, tireless, Math.Max(1, stats.AbilityModifier(Ability.Wisdom)));
+        // Nature's Veil: as many uses as the final Wisdom modifier (minimum 1).
+        if (stats.NaturesVeilSource is { } naturesVeil)
+            stats.NaturesVeil = new LimitedUse(CharacterStats.NaturesVeilId, naturesVeil, Math.Max(1, stats.AbilityModifier(Ability.Wisdom)));
         ComputeDerived(sheet, catalog, stats, walker, errors);
 
         return new CharacterEvaluation { Stats = stats, PendingChoices = pending, Errors = errors };
@@ -619,6 +629,39 @@ public static class CharacterEvaluator
                 case ReliableTalentGrant:
                     stats.ReliableTalentSource ??= source;
                     break;
+                case RelentlessRageGrant:
+                    stats.RelentlessRageSource ??= source;
+                    break;
+                case ImprovedBrutalStrikeGrant:
+                    stats.ImprovedBrutalStrikeSource ??= source;
+                    break;
+                case PersistentRageGrant:
+                    stats.PersistentRage = new LimitedUse(CharacterStats.PersistentRageId, source, 1);
+                    break;
+                case IntimidatingPresenceGrant:
+                    stats.IntimidatingPresence = new LimitedUse(CharacterStats.IntimidatingPresenceId, source, 1);
+                    break;
+                case StudiedAttacksGrant:
+                    stats.StudiedAttacksSource ??= source;
+                    break;
+                case FleetStepGrant:
+                    stats.FleetStepSource ??= source;
+                    break;
+                case DeflectEnergyGrant:
+                    stats.DeflectEnergySource ??= source;
+                    break;
+                case DisciplinedSurvivorGrant:
+                    stats.DisciplinedSurvivorSource ??= source;
+                    break;
+                case PerfectFocusGrant:
+                    stats.PerfectFocusSource ??= source;
+                    break;
+                case ImprovedCunningStrikeGrant:
+                    stats.ImprovedCunningStrikeSource ??= source;
+                    break;
+                case DeviousStrikesGrant:
+                    stats.DeviousStrikesSource ??= source;
+                    break;
                 case SneakAttackGrant:
                     stats.SneakAttack = new FeatureDice((ClassLevel + 1) / 2, source);
                     break;
@@ -742,6 +785,12 @@ public static class CharacterEvaluator
                 case DarkOnesOwnLuckGrant:
                     stats.DarkOnesOwnLuckSource ??= new LocalizedText("Chance du ténébreux", "Dark One’s Own Luck");
                     break;
+                case PeerlessSkillGrant:
+                    stats.PeerlessSkillSource ??= new LocalizedText("Compétence hors pair", "Peerless Skill");
+                    break;
+                case HurlThroughHellGrant:
+                    stats.HurlThroughHell = new LimitedUse(CharacterStats.HurlThroughHellId, new LocalizedText("Traversée des enfers", "Hurl Through Hell"), 1);
+                    break;
                 case AgonizingBlastGrant:
                     stats.AgonizingBlastSource ??= source;
                     break;
@@ -791,6 +840,27 @@ public static class CharacterEvaluator
                     break;
                 case HordeBreakerGrant:
                     stats.HordeBreakerSource ??= new LocalizedText("Briseur de hordes", "Horde Breaker");
+                    break;
+                case RadiantStrikesGrant:
+                    stats.RadiantStrikesSource ??= new LocalizedText("Frappes radiantes", "Radiant Strikes");
+                    break;
+                case RestoringTouchGrant:
+                    stats.RestoringTouchSource ??= new LocalizedText("Toucher réparateur", "Restoring Touch");
+                    break;
+                case SmiteOfProtectionGrant:
+                    stats.SmiteOfProtectionSource ??= new LocalizedText("Châtiment de protection", "Smite of Protection");
+                    break;
+                case SuperiorHuntersPreyGrant:
+                    stats.SuperiorHuntersPreySource ??= new LocalizedText("Proie du chasseur supérieure", "Superior Hunter's Prey");
+                    break;
+                case RelentlessHunterGrant:
+                    stats.RelentlessHunterSource ??= new LocalizedText("Chasseur implacable", "Relentless Hunter");
+                    break;
+                case NaturesVeilGrant:
+                    stats.NaturesVeilSource ??= new LocalizedText("Voile de la nature", "Nature's Veil");
+                    break;
+                case SuperiorHuntersDefenseGrant:
+                    stats.SuperiorHuntersDefenseSource ??= new LocalizedText("Défense de chasseur supérieure", "Superior Hunter's Defense");
                     break;
                 case ChannelDivinityEffectGrant g:
                     stats.ChannelDivinityEffects.Add(g.Effect);

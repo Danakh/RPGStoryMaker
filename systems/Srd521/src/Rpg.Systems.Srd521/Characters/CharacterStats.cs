@@ -115,8 +115,8 @@ public sealed partial class CharacterStats
     /// <summary>Every limited-use feature of the character: Second Wind, Action Surge, Channel Divinity, spell slots, free casts, Arcane Recovery.</summary>
     public IEnumerable<LimitedUse> LimitedUses =>
         new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Indomitable, WholenessOfBody, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration, BardicInspiration, WildShape,
-            BreathWeapon, GiantAncestry, LargeForm, AdrenalineRush, RelentlessEndurance }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery)
-            .Append(DarkOnesOwnLuck).Append(Tireless).OfType<LimitedUse>();
+            BreathWeapon, GiantAncestry, LargeForm, AdrenalineRush, RelentlessEndurance, PersistentRage, IntimidatingPresence }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery)
+            .Append(DarkOnesOwnLuck).Append(Tireless).Append(HurlThroughHell).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
     /// <summary>Fighter Action Surge (level 2).</summary>
@@ -257,6 +257,11 @@ public sealed partial class CharacterStats
     public LocalizedText? DarkOnesOwnLuckSource { get; internal set; }
     /// <summary>Dark One's Own Luck (Fiend Patron level 6): Charisma modifier (minimum 1) uses per Long Rest.</summary>
     public LimitedUse? DarkOnesOwnLuck { get; internal set; }
+    /// <summary>Peerless Skill (College of Lore level 14): boosts a failed ability check or attack roll with the character's own Bardic Inspiration die; not spent when it still fails.</summary>
+    public LocalizedText? PeerlessSkillSource { get; internal set; }
+    public const string HurlThroughHellId = "hurl-through-hell";
+    /// <summary>Hurl Through Hell (Fiend Patron level 14): once per turn (planned ahead of the hit), one use per Long Rest.</summary>
+    public LimitedUse? HurlThroughHell { get; internal set; }
 
     /// <summary>Hunter's Prey options (Hunter).</summary>
     public LocalizedText? ColossusSlayerSource { get; internal set; }
@@ -295,6 +300,34 @@ public sealed partial class CharacterStats
 
     /// <summary>Frenzy (Path of the Berserker).</summary>
     public LocalizedText? FrenzySource { get; internal set; }
+
+    // ───────────── Martial levels 11 to 15 ─────────────
+
+    public const string RelentlessRageId = "relentless-rage";
+    /// <summary>Relentless Rage (Barbarian level 11).</summary>
+    public LocalizedText? RelentlessRageSource { get; internal set; }
+    /// <summary>Improved Brutal Strike (Barbarian level 13): Staggering Blow and Sundering Blow.</summary>
+    public LocalizedText? ImprovedBrutalStrikeSource { get; internal set; }
+    public const string PersistentRageId = "persistent-rage";
+    /// <summary>Persistent Rage (Barbarian level 15): once per Long Rest, Initiative regains every Rage use.</summary>
+    public LimitedUse? PersistentRage { get; internal set; }
+    public const string IntimidatingPresenceId = "intimidating-presence";
+    /// <summary>Intimidating Presence (Path of the Berserker level 14).</summary>
+    public LimitedUse? IntimidatingPresence { get; internal set; }
+    /// <summary>Studied Attacks (Fighter level 13).</summary>
+    public LocalizedText? StudiedAttacksSource { get; internal set; }
+    /// <summary>Fleet Step (Warrior of the Open Hand level 11).</summary>
+    public LocalizedText? FleetStepSource { get; internal set; }
+    /// <summary>Deflect Energy (Monk level 13).</summary>
+    public LocalizedText? DeflectEnergySource { get; internal set; }
+    /// <summary>Disciplined Survivor (Monk level 14).</summary>
+    public LocalizedText? DisciplinedSurvivorSource { get; internal set; }
+    /// <summary>Perfect Focus (Monk level 15).</summary>
+    public LocalizedText? PerfectFocusSource { get; internal set; }
+    /// <summary>Improved Cunning Strike (Rogue level 11).</summary>
+    public LocalizedText? ImprovedCunningStrikeSource { get; internal set; }
+    /// <summary>Devious Strikes (Rogue level 14): Daze, Knock Out, Obscure.</summary>
+    public LocalizedText? DeviousStrikesSource { get; internal set; }
 
     // ───────────── Species ─────────────
 
@@ -466,6 +499,9 @@ public sealed partial class CharacterStats
         // Raise Dead: coming back from the dead is an ordeal (−4 to D20 Tests, 1 less per Long Rest).
         if (Sheet.D20Penalty > 0)
             setup.AddModifier(new("Retour d’entre les morts", "Back from the dead"), -Sheet.D20Penalty);
+        // Foresight: Advantage on every D20 Test (attack rolls, saving throws, ability checks).
+        if (Sheet.ActiveSpells.Contains("foresight"))
+            setup.AddAdvantage(new("Prémonition", "Foresight"), RollMode.Advantage);
 
         switch (spec.Kind)
         {

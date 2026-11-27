@@ -253,6 +253,8 @@ public sealed partial class Fight
         }
         Say(LocalizedText.Create(l => $"{pc.Name[l]} {l.Pick("lance", "casts")} {spell.Name[l]} ({plan.CostText[l]})"
             + (target is null ? "" : $" → {target.Name[l]}") + "."));
+        // Wish's stress (Magic.Wish): every spell cast afterwards, Wish included, deals Necrotic damage per its level.
+        ApplyWishStress(pc, spell);
         // A lasting spell on another member of the party: the effect is theirs, the caster keeps up the Concentration.
         if (target is { IsPlayer: true } ally && ally != pc && spell.Effect is SpellSpecialEffect { Id: var allyEffect } && Spellcasting.AllyEffects.Contains(allyEffect))
         {
@@ -699,7 +701,8 @@ public sealed partial class Fight
                     Hold(t, dc, condition, save.Ability);
                 if (save.RecurringDamage && save.Damage is not null)
                 {
-                    t.HoldDamage = plan.Dice(save.Damage);
+                    // Weird: the recurring damage (5d10) is its own dice, lower than the first failed save's (10d10).
+                    t.HoldDamage = plan.Dice(save.RecurringDamageDice ?? save.Damage);
                     t.HoldDamageType = save.DamageType;
                     t.HoldSpell = spell.Id;
                 }
@@ -1080,13 +1083,16 @@ public sealed partial class Fight
 
     internal void ConcentrationCheck(int damage)
     {
-        if (damage <= 0 || ConcentrationSpell() is null)
+        if (damage <= 0 || ConcentrationSpell() is not { } spell)
             return;
         if (Actor.HitPoints == 0)
         {
             EndConcentration(new("inconscient", "unconscious"));
             return;
         }
+        // Relentless Hunter (Ranger level 13): damage can't break Concentration on Hunter's Mark.
+        if (spell.Id == "hunters-mark" && Stats().RelentlessHunterSource is not null)
+            return;
         int dc = Math.Min(30, Math.Max(10, damage / 2));
         var result = RollSave(Actor, Ability.Constitution, dc, null,
             Actor.ExtendedConcentration || Stats().EldritchMindSource is not null ? RollMode.Advantage : RollMode.Normal);
@@ -1166,6 +1172,7 @@ public sealed partial class Fight
     internal void OnDamaged(Combatant attacker, Combatant target, int damage)
     {
         AbjureDamaged(target, damage);
+        EndKnockOutOnDamage(target, damage);
         if (damage > 0 && target.SleepStage > 0 && !target.Dead)
             WakeUp(target);
         // Charm Monster: damage from the charmer's side ends it (not a domination).

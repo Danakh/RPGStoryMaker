@@ -1,7 +1,7 @@
 [
   {
     "id": "paladin", "name": { "en": "Paladin", "fr": "Paladin" },
-    "hitDie": 10, "maxLevel": 10,
+    "hitDie": 10, "maxLevel": 15,
     "primaryAbilities": ["strength", "charisma"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["wisdom", "charisma"] },
@@ -21,7 +21,7 @@
         "name": { "en": "Spellcasting", "fr": "Sorts" },
         "description": { "en": "You have learned to cast spells through prayer and meditation, using Charisma and a Holy Symbol as a Spellcasting Focus. You prepare two level 1 Paladin spells and have two level 1 spell slots, regained on a Long Rest; the number of prepared spells and slots grows with your Paladin level.", "fr": "Vous avez appris à lancer des sorts grâce à la prière et à la méditation, avec le Charisme et un symbole sacré comme focaliseur d’incantation. Vous préparez deux sorts de Paladin du 1er niveau et disposez de deux emplacements de sorts du 1er niveau, récupérés au terme d’un Repos long ; le nombre de sorts préparés et d’emplacements augmente avec votre niveau de Paladin." },
         "grants": [
-          { "kind": "spellcasting", "caster": "half", "ability": "charisma", "list": "paladin", "slots": [[2], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2]] },
+          { "kind": "spellcasting", "caster": "half", "ability": "charisma", "list": "paladin", "slots": [[2], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2], [4, 3, 3], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 1], [4, 3, 3, 2]] },
           { "kind": "spellChoice", "choiceId": "class.paladin.prepared", "count": 2, "list": "paladin", "level": 1,
             "prompt": { "en": "Paladin: choose two level 1 spells to prepare", "fr": "Paladin : choisissez deux sorts du 1er niveau à préparer" } } ] } },
       { "level": 1, "feature": { "id": "weapon-mastery",
@@ -72,12 +72,17 @@
               "grants": [ { "kind": "alwaysPreparedSpells", "list": "paladin", "spells": ["protection-from-evil-and-good", "shield-of-faith"] },
                 { "kind": "alwaysPreparedSpells", "list": "paladin", "spells": ["aid", "zone-of-truth"], "level": 5 },
                 { "kind": "alwaysPreparedSpells", "list": "paladin", "spells": ["beacon-of-hope", "dispel-magic"], "level": 9 },
+                { "kind": "alwaysPreparedSpells", "list": "paladin", "spells": ["freedom-of-movement", "guardian-of-faith"], "level": 13 },
                 { "kind": "channelDivinityEffect", "effect": "sacredWeapon" } ],
               "features": [
                 { "level": 7, "feature": { "id": "aura-of-devotion",
                   "name": { "en": "Aura of Devotion", "fr": "Aura de dévotion" },
                   "description": { "en": "You and your allies have Immunity to the Charmed condition while in your Aura of Protection. If a Charmed ally enters the aura, that condition has no effect on that ally while there.", "fr": "Vous-même et vos alliés jouissez de l’Immunité contre l’état Charmé au sein de votre Aura de protection. Si un allié Charmé pénètre dans l’aura, cet état est réprimé sur cet allié tant qu’il s’y trouve." },
-                  "grants": [ { "kind": "auraImmunity", "condition": "charmed" } ] } }
+                  "grants": [ { "kind": "auraImmunity", "condition": "charmed" } ] } },
+                { "level": 15, "feature": { "id": "smite-of-protection",
+                  "name": { "en": "Smite of Protection", "fr": "Châtiment de protection" },
+                  "description": { "en": "Your magical smite now radiates protective energy. Whenever you cast Divine Smite, you and your allies have Half Cover while in your Aura of Protection. The aura has this benefit until the start of your next turn.", "fr": "Votre châtiment magique rayonne désormais d’une énergie protectrice. Chaque fois que vous lancez châtiment divin, vous-même et vos alliés bénéficiez d’un Abri partiel dans votre Aura de protection. L’aura bénéficie de cette aptitude jusqu’au début de votre tour suivant." },
+                  "grants": [ { "kind": "smiteOfProtection" } ] } }
               ] }
           ] } ] } },
       { "level": 4, "feature": { "id": "ability-score-improvement",
@@ -129,7 +134,36 @@
       { "level": 10, "feature": { "id": "aura-of-courage",
         "name": { "en": "Aura of Courage", "fr": "Aura de courage" },
         "description": { "en": "You and your allies have Immunity to the Frightened condition while in your Aura of Protection. If a Frightened ally enters the aura, that condition has no effect on that ally while there.", "fr": "Vous-même et vos alliés jouissez de l’Immunité contre l’état Effrayé au sein de votre Aura de protection. Si un allié Effrayé pénètre dans l’aura, cet état est réprimé sur cet allié tant qu’il s’y trouve." },
-        "grants": [ { "kind": "auraImmunity", "condition": "frightened" } ] } }
+        "grants": [ { "kind": "auraImmunity", "condition": "frightened" } ] } },
+      { "level": 11, "feature": { "id": "spellcasting-11",
+        "name": { "en": "Spellcasting (level 11)", "fr": "Sorts (niveau 11)" },
+        "description": { "en": "You prepare ten spells of levels 1 to 3 and have four level 1, three level 2 and three level 3 spell slots. Channel Divinity: three uses per Long Rest.", "fr": "Vous préparez dix sorts des niveaux 1 à 3 et disposez de quatre emplacements de sorts du 1er niveau, de trois du 2e niveau et de trois du 3e niveau. Conduit divin : trois utilisations par Repos long." },
+        "grants": [ { "kind": "channelDivinity", "uses": 3, "shortRestRecovery": 1 },
+          { "kind": "spellChoice", "choiceId": "class.paladin.prepared11", "count": 1, "list": "paladin", "level": 3, "upToLevel": true,
+            "prompt": { "en": "Paladin level 11: choose one more spell of levels 1 to 3 to prepare", "fr": "Paladin niveau 11 : choisissez un sort de plus, des niveaux 1 à 3, à préparer" } } ] } },
+      { "level": 11, "feature": { "id": "radiant-strikes",
+        "name": { "en": "Radiant Strikes", "fr": "Frappes radiantes" },
+        "description": { "en": "Your strikes now carry supernatural power. When you hit a target with an attack roll using a Melee weapon or an Unarmed Strike, the target takes an extra 1d8 Radiant damage.", "fr": "Vos frappes s’accompagnent désormais de puissance surnaturelle. Quand vous touchez une cible avec un jet d’attaque avec une arme de corps à corps ou à mains nues, cette cible subit 1d8 dégâts radiants supplémentaires." },
+        "grants": [ { "kind": "radiantStrikes" } ] } },
+      { "level": 12, "feature": { "id": "ability-score-improvement-12",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.paladin.feat12", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 12: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 12 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 13, "feature": { "id": "spellcasting-13",
+        "name": { "en": "Spellcasting (level 13)", "fr": "Sorts (niveau 13)" },
+        "description": { "en": "You prepare eleven spells of levels 1 to 4 and have one level 4 spell slot.", "fr": "Vous préparez onze sorts des niveaux 1 à 4 et disposez d’un emplacement de sort du 4e niveau." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.paladin.prepared13", "count": 1, "list": "paladin", "level": 4, "upToLevel": true,
+          "prompt": { "en": "Paladin level 13: choose one more spell of levels 1 to 4 to prepare", "fr": "Paladin niveau 13 : choisissez un sort de plus, des niveaux 1 à 4, à préparer" } } ] } },
+      { "level": 14, "feature": { "id": "restoring-touch",
+        "name": { "en": "Restoring Touch", "fr": "Toucher réparateur" },
+        "description": { "en": "When you use Lay On Hands on a creature, you can also remove one or more of the following conditions from the creature: Blinded, Charmed, Deafened, Frightened, Paralyzed, or Stunned. You must expend 5 Hit Points from the healing pool of Lay On Hands for each of these conditions you remove; those points don’t also restore Hit Points to the creature.", "fr": "Lorsque vous utilisez Imposition des mains sur une créature, vous pouvez également lui retirer un ou plusieurs des états ci-après : Assourdi, Aveuglé, Charmé, Effrayé, Étourdi ou Paralysé. Vous devez dépenser 5 points de vie de la réserve de soins d’Imposition des mains pour chacun des états que vous supprimez ; ces points ne rendent pas de pv à la créature." },
+        "grants": [ { "kind": "restoringTouch" } ] } },
+      { "level": 15, "feature": { "id": "spellcasting-15",
+        "name": { "en": "Spellcasting (level 15)", "fr": "Sorts (niveau 15)" },
+        "description": { "en": "You prepare twelve spells of levels 1 to 4 and have two level 4 spell slots.", "fr": "Vous préparez douze sorts des niveaux 1 à 4 et disposez de deux emplacements de sorts du 4e niveau." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.paladin.prepared15", "count": 1, "list": "paladin", "level": 4, "upToLevel": true,
+          "prompt": { "en": "Paladin level 15: choose one more spell of levels 1 to 4 to prepare", "fr": "Paladin niveau 15 : choisissez un sort de plus, des niveaux 1 à 4, à préparer" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "9 gp", "items": [

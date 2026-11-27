@@ -1,0 +1,63 @@
+// Monster stat blocks of SRD 5.2.1, Challenge Rating 22 ("Monsters A–Z"), checked against both PDFs.
+[
+  {
+    "id": "ancient-bronze-dragon", "name": {"en": "Ancient Bronze Dragon", "fr": "Dragon de bronze vénérable"},
+    "type": {"en": "Gargantuan Dragon (Metallic), Lawful Good", "fr": "Dragon (Métallique) de taille Gig, Loyal Bon"},
+    "size": "gargantuan", "armorClass": 22, "hitPoints": 444, "hitDice": "24d20+192", "speed": 40, "flySpeed": 80, "swimSpeed": 40, "initiative": 14,
+    "abilities": {"strength": 29, "dexterity": 10, "constitution": 27, "intelligence": 18, "wisdom": 17, "charisma": 25},
+    "savingThrows": {"dexterity": 7, "wisdom": 10},
+    "skills": {"insight": 10, "perception": 17, "stealth": 7},
+    "challengeRating": "22", "experience": 41000, "experienceInLair": 50000, "proficiencyBonus": 7, "darkvision": 120,
+    "immunities": ["lightning"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "legendaryResistance", "perDay": 4, "perDayInLair": 5, "name": {"en": "Legendary Resistance (4/Day, or 5/Day in Lair)", "fr": "Résistance légendaire (4/jour, ou 5/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "replace": ["repulsion-breath"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Spellcasting to cast Guiding Bolt (level 2 version) or (B) Repulsion Breath.", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation de (A) Incantation pour lancer rayon traçant (au 2e niveau) ou (B) Souffle répulsif."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 22, +14 to hit with spell attacks): At Will: Detect Magic, Guiding Bolt (level 2 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell), Speak with Animals, Thaumaturgy 1/Day Each: Detect Thoughts, Control Water, Scrying, Water Breathing", "fr": "Le dragon lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 22, +14 pour toucher) : À volonté : changement de forme (Bête ou Humanoïde uniquement, le sort ne fait pas gagner de points de vie temporaires, ni Concentration ni points de vie temporaires nécessaires pour maintenir le sort), communication avec les animaux, détection de la magie, illusion mineure, rayon traçant (au 2e niveau), thaumaturgie 1/jour chacun : contrôle de l’eau, détection des pensées, respiration aquatique, scrutation"}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 16, "reach": 15, "damage": "2d8+9", "damageType": "slashing", "extraDamage": "2d8", "extraDamageType": "lightning"},
+      {"id": "guiding-bolt", "name": {"en": "Guiding Bolt", "fr": "Rayon traçant"}, "kind": "ranged", "bonus": 14, "rangeNormal": 120, "rangeLong": 120, "damage": "5d6", "damageType": "radiant"}
+    ],
+    "saveAttacks": [
+      {"id": "lightning-breath", "name": {"en": "Lightning Breath", "fr": "Souffle de foudre"}, "ability": "dexterity", "dc": 23, "area": "far", "damage": "15d10", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5},
+      {"id": "repulsion-breath", "name": {"en": "Repulsion Breath", "fr": "Souffle répulsif"}, "ability": "strength", "dc": 23, "area": "near", "condition": "prone"},
+      {"id": "thunderclap", "name": {"en": "Thunderclap", "fr": "Coup de tonnerre"}, "ability": "constitution", "dc": 23, "area": "group", "rangeFeet": 60, "damage": "3d8", "damageType": "thunder", "condition": "deafened", "until": "targetTurnEnd"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "attack", "id": "guiding-light", "attackId": "guiding-bolt", "name": {"en": "Guiding Light", "fr": "Lumière traçante"}, "description": {"en": "The dragon uses Spellcasting to cast Guiding Bolt (level 2 version).", "fr": "Le dragon recourt à Incantation pour lancer rayon traçant (au 2e niveau)."}},
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}},
+      {"kind": "saveAttack", "id": "thunderclap", "saveAttackId": "thunderclap", "name": {"en": "Thunderclap", "fr": "Coup de tonnerre"}, "description": {"en": "Constitution Saving Throw: DC 22, each creature in a 20-foot-radius Sphere centered on a point the dragon can see within 120 feet. Failure: 13 (3d8) Thunder damage, and the target has the Deafened condition until the end of its next turn.", "fr": "JS Constitution : DD 22, chaque créature dans une Sphère de 6 m de rayon centrée sur un point que le dragon voit dans un rayon de 36 m. Échec : 13 (3d8) dégâts de tonnerre, et la cible subit l’état Assourdi jusqu’à la fin de son tour suivant."}}
+    ]}
+  },
+  {
+    "id": "ancient-green-dragon", "name": {"en": "Ancient Green Dragon", "fr": "Dragon vert vénérable"},
+    "type": {"en": "Gargantuan Dragon (Chromatic), Lawful Evil", "fr": "Dragon (Chromatique) de taille Gig, Loyal Mauvais"},
+    "size": "gargantuan", "armorClass": 21, "hitPoints": 402, "hitDice": "23d20+161", "speed": 40, "flySpeed": 80, "swimSpeed": 40, "initiative": 15,
+    "abilities": {"strength": 27, "dexterity": 12, "constitution": 25, "intelligence": 20, "wisdom": 17, "charisma": 22},
+    "savingThrows": {"dexterity": 8, "wisdom": 10},
+    "skills": {"deception": 13, "perception": 17, "persuasion": 13, "stealth": 8},
+    "challengeRating": "22", "experience": 41000, "experienceInLair": 50000, "proficiencyBonus": 7, "darkvision": 120,
+    "immunities": ["poison"],
+    "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "legendaryResistance", "perDay": 4, "perDayInLair": 5, "name": {"en": "Legendary Resistance (4/Day, or 5/Day in Lair)", "fr": "Résistance légendaire (4/jour, ou 5/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "replace": ["mind-invasion"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Mind Spike (level 5 version).", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation d’Incantation pour lancer épine mentale (au 5e niveau)."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 21): At Will: Detect Magic, Mind Spike (level 5 version) 1/Day Each: Geas, Modify Memory", "fr": "Le dragon lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 21) : À volonté : détection de la magie, épine mentale (au 5e niveau) 1/jour chacun : modification de mémoire, quête"}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 15, "reach": 15, "damage": "2d8+8", "damageType": "slashing", "extraDamage": "3d6", "extraDamageType": "poison"}
+    ],
+    "saveAttacks": [
+      {"id": "poison-breath", "name": {"en": "Poison Breath", "fr": "Souffle empoisonné"}, "ability": "constitution", "dc": 22, "area": "far", "damage": "22d6", "damageType": "poison", "halfOnSuccess": true, "recharge": 5},
+      {"id": "mind-invasion", "name": {"en": "Mind Invasion", "fr": "Invasion mentale"}, "ability": "wisdom", "dc": 21, "area": "single", "rangeFeet": 60, "damage": "6d8", "damageType": "psychic", "halfOnSuccess": true},
+      {"id": "noxious-miasma", "name": {"en": "Noxious Miasma", "fr": "Miasmes nocifs"}, "ability": "constitution", "dc": 21, "area": "group", "rangeFeet": 60, "damage": "5d6", "damageType": "poison"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}},
+      {"kind": "saveAttack", "id": "mind-invasion", "saveAttackId": "mind-invasion", "name": {"en": "Mind Invasion", "fr": "Invasion mentale"}, "description": {"en": "The dragon uses Spellcasting to cast Mind Spike (level 5 version).", "fr": "Le dragon recourt à Incantation pour lancer épine mentale (au 5e niveau)."}},
+      {"kind": "saveAttack", "id": "noxious-miasma", "saveAttackId": "noxious-miasma", "oncePerRound": true, "name": {"en": "Noxious Miasma", "fr": "Miasmes nocifs"}, "description": {"en": "Constitution Saving Throw: DC 21, each creature in a 30-foot-radius Sphere centered on a point the dragon can see within 90 feet. Failure: 17 (5d6) Poison damage, and the target takes a −2 penalty to AC until the end of its next turn. Failure or Success: The dragon can’t take this action again until the start of its next turn.", "fr": "JS Constitution : DD 21, chaque créature dans une Sphère de 9 m de rayon centrée sur un point que le dragon voit dans un rayon de 27 m. Échec : 17 (5d6) dégâts de poison, et la cible subit un malus de −2 à la CA jusqu’à la fin de son tour suivant. Échec ou réussite : le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}}
+    ]}
+  }
+]

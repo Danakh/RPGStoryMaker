@@ -1,0 +1,131 @@
+// Monster stat blocks of SRD 5.2.1, Challenge Rating 21 ("Monsters A–Z"), checked against both PDFs.
+[
+  {
+    "id": "ancient-black-dragon", "name": {"en": "Ancient Black Dragon", "fr": "Dragon noir vénérable"},
+    "type": {"en": "Gargantuan Dragon (Chromatic), Chaotic Evil", "fr": "Dragon (Chromatique) de taille Gig, Chaotique Mauvais"},
+    "size": "gargantuan", "armorClass": 22, "hitPoints": 367, "hitDice": "21d20+147", "speed": 40, "flySpeed": 80, "swimSpeed": 40, "initiative": 16,
+    "abilities": {"strength": 27, "dexterity": 14, "constitution": 25, "intelligence": 16, "wisdom": 15, "charisma": 22},
+    "savingThrows": {"dexterity": 9, "wisdom": 9},
+    "skills": {"perception": 16, "stealth": 9},
+    "challengeRating": "21", "experience": 33000, "experienceInLair": 41000, "proficiencyBonus": 7, "darkvision": 120,
+    "immunities": ["acid"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "legendaryResistance", "perDay": 4, "perDayInLair": 5, "name": {"en": "Legendary Resistance (4/Day, or 5/Day in Lair)", "fr": "Résistance légendaire (4/jour, ou 5/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Acid Arrow (level 4 version).", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation d’Incantation pour lancer flèche acide (au 4e niveau)."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 15, "reach": 15, "damage": "2d8+8", "damageType": "slashing", "extraDamage": "2d8", "extraDamageType": "acid"}
+    ],
+    "saveAttacks": [
+      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 22, "area": "far", "damage": "15d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
+      {"id": "cloud-of-insects", "name": {"en": "Cloud of Insects", "fr": "Nuage d’insectes"}, "ability": "dexterity", "dc": 21, "area": "single", "rangeFeet": 60, "damage": "6d10", "damageType": "poison"},
+      {"id": "frightful-presence", "name": {"en": "Frightful Presence", "fr": "Présence terrifiante"}, "ability": "wisdom", "dc": 21, "area": "near", "condition": "frightened", "until": "sourceTurnStart"}
+    ],
+    "spells": [
+      {"spell": "acid-arrow", "level": 4, "dc": 21, "attackBonus": 13, "ability": "charisma"},
+      {"spell": "vitriolic-sphere", "level": 5, "dc": 21, "attackBonus": 13, "perDay": 1, "ability": "charisma"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}},
+      {"kind": "saveAttack", "id": "cloud-of-insects", "saveAttackId": "cloud-of-insects", "oncePerRound": true, "name": {"en": "Cloud of Insects", "fr": "Nuage d’insectes"}, "description": {"en": "Dexterity Saving Throw: DC 21, one creature the dragon can see within 120 feet. Failure: 33 (6d10) Poison damage, and the target has Disadvantage on saving throws to maintain Concentration until the end of its next turn. Failure or Success: The dragon can’t take this action again until the start of its next turn.", "fr": "JS Dextérité : DD 21, une créature que le dragon voit dans un rayon de 36 m. Échec : 33 (6d10) dégâts de poison, et la cible subit le Désavantage aux jets de sauvegarde visant à maintenir sa Concentration, jusqu’à la fin de son tour suivant. Échec ou réussite : le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}},
+      {"kind": "saveAttack", "id": "frightful-presence", "saveAttackId": "frightful-presence", "oncePerRound": true, "name": {"en": "Frightful Presence", "fr": "Présence terrifiante"}, "description": {"en": "The dragon uses Spellcasting to cast Fear. The dragon can’t take this action again until the start of its next turn.", "fr": "Le dragon recourt à Incantation pour lancer terreur. Le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}}
+    ]}
+  },
+  {
+    "id": "ancient-copper-dragon", "name": {"en": "Ancient Copper Dragon", "fr": "Dragon de cuivre vénérable"},
+    "type": {"en": "Gargantuan Dragon (Metallic), Chaotic Good", "fr": "Dragon (Métallique) de taille Gig, Chaotique Bon"},
+    "size": "gargantuan", "armorClass": 21, "hitPoints": 367, "hitDice": "21d20+147", "speed": 40, "flySpeed": 80, "initiative": 15,
+    "abilities": {"strength": 27, "dexterity": 12, "constitution": 25, "intelligence": 20, "wisdom": 17, "charisma": 22},
+    "savingThrows": {"dexterity": 8, "wisdom": 10},
+    "skills": {"deception": 13, "perception": 17, "stealth": 8},
+    "challengeRating": "21", "experience": 33000, "experienceInLair": 41000, "proficiencyBonus": 7, "darkvision": 120,
+    "immunities": ["acid"],
+    "traits": [
+      {"kind": "legendaryResistance", "perDay": 4, "perDayInLair": 5, "name": {"en": "Legendary Resistance (4/Day, or 5/Day in Lair)", "fr": "Résistance légendaire (4/jour, ou 5/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "replace": ["slowing-breath", "mind-jolt"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Slowing Breath or (B) Spellcasting to cast Mind Spike (level 5 version).", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation de (A) Souffle ralentissant ou (B) Incantation pour lancer épine mentale (au 5e niveau)."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 15, "reach": 15, "damage": "2d10+8", "damageType": "slashing", "extraDamage": "2d8", "extraDamageType": "acid"}
+    ],
+    "saveAttacks": [
+      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 22, "area": "far", "damage": "14d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
+      {"id": "slowing-breath", "name": {"en": "Slowing Breath", "fr": "Souffle ralentissant"}, "ability": "constitution", "dc": 22, "area": "far", "hindrance": "slowed"},
+      {"id": "giggling-magic", "name": {"en": "Giggling Magic", "fr": "Gloussement magique"}, "ability": "charisma", "dc": 21, "area": "single", "rangeFeet": 60, "damage": "9d6", "damageType": "psychic"},
+      {"id": "mind-jolt", "name": {"en": "Mind Jolt", "fr": "Décharge mentale"}, "ability": "wisdom", "dc": 21, "area": "single", "rangeFeet": 60, "damage": "6d8", "damageType": "psychic", "halfOnSuccess": true}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}},
+      {"kind": "saveAttack", "id": "giggling-magic", "saveAttackId": "giggling-magic", "oncePerRound": true, "name": {"en": "Giggling Magic", "fr": "Gloussement magique"}, "description": {"en": "Charisma Saving Throw: DC 21, one creature the dragon can see within 120 feet. Failure: 31 (9d6) Psychic damage. Until the end of its next turn, the target rolls 1d8 whenever it makes an ability check or attack roll and subtracts the number rolled from the D20 Test. Failure or Success: The dragon can’t take this action again until the start of its next turn.", "fr": "JS Charisme : DD 21, une créature que le dragon voit dans un rayon de 36 m. Échec : 31 (9d6) dégâts psychiques. Jusqu’à la fin de son tour suivant, la cible lance 1d8 chaque fois qu’elle effectue un test de caractéristique ou un jet d’attaque et soustrait le résultat obtenu au Test d20. Échec ou réussite : le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}},
+      {"kind": "saveAttack", "id": "mind-jolt", "saveAttackId": "mind-jolt", "oncePerRound": true, "name": {"en": "Mind Jolt", "fr": "Décharge mentale"}, "description": {"en": "The dragon uses Spellcasting to cast Mind Spike (level 5 version). The dragon can’t take this action again until the start of its next turn.", "fr": "Le dragon recourt à Incantation pour lancer épine mentale (au 5e niveau). Le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}}
+    ]}
+  },
+  {
+    "id": "lich", "name": {"en": "Lich", "fr": "Liche"},
+    "type": {"en": "Medium Undead (Wizard), Neutral Evil", "fr": "Mort-vivant (Magicien) de taille M, Neutre Mauvais"},
+    "size": "medium", "armorClass": 20, "hitPoints": 315, "hitDice": "42d8+126", "speed": 30, "initiative": 17,
+    "abilities": {"strength": 11, "dexterity": 16, "constitution": 16, "intelligence": 21, "wisdom": 14, "charisma": 16},
+    "savingThrows": {"dexterity": 10, "constitution": 10, "intelligence": 12, "wisdom": 9},
+    "skills": {"arcana": 19, "history": 12, "insight": 9, "perception": 9},
+    "challengeRating": "21", "experience": 33000, "experienceInLair": 41000, "proficiencyBonus": 7, "darkvision": 120,
+    "resistances": ["cold", "lightning"],
+    "immunities": ["necrotic", "poison"],
+    "conditionImmunities": ["charmed", "frightened", "paralyzed", "poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Spirit Jar", "fr": "Réceptacle spirituel"}, "description": {"en": "If destroyed, the lich reforms in 1d10 days if it has a spirit jar, reviving with all its Hit Points. The new body appears in an unoccupied space within the lich’s lair.", "fr": "Si elle est détruite, la liche se reconstitue en 1d10 jours si elle possède un réceptacle spirituel, en récupérant tous ses points de vie. Le nouveau corps apparaît en un espace inoccupé dans l’antre de la liche."}},
+      {"kind": "legendaryResistance", "perDay": 4, "perDayInLair": 5, "name": {"en": "Legendary Resistance (4/Day, or 5/Day in Lair)", "fr": "Résistance légendaire (4/jour, ou 5/jour dans son antre)"}, "description": {"en": "If the lich fails a saving throw, it can choose to succeed instead.", "fr": "Si la liche rate un jet de sauvegarde, elle peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The lich makes three attacks, using Eldritch Burst or Paralyzing Touch in any combination.", "fr": "La liche effectue trois attaques, réparties à sa guise entre Contact paralysant et Explosion occulte."}},
+      {"kind": "text", "name": {"en": "Protective Magic", "fr": "Magie protectrice"}, "description": {"en": "The lich casts Counterspell or Shield in response to the spell’s trigger, using the same spellcasting ability as Spellcasting.", "fr": "La liche lance bouclier ou contre-sort en réponse au déclencheur du sort correspondant, avec la même caractéristique d’incantation que pour Incantation."}},
+      {"kind": "text", "name": {"en": "Deathly Teleport", "fr": "Téléportation funeste"}, "description": {"en": "The lich teleports up to 60 feet to an unoccupied space it can see, and each creature within 10 feet of the space it left takes 11 (2d10) Necrotic damage.", "fr": "La liche se téléporte en un espace inoccupé qu’elle voit dans un rayon de 18 m, et chaque créature dans un rayon de 3 m de l’espace qu’elle quitte subit 11 (2d10) dégâts nécrotiques."}}
+    ],
+    "attacks": [
+      {"id": "eldritch-burst", "name": {"en": "Eldritch Burst", "fr": "Explosion occulte"}, "kind": "meleeOrRanged", "bonus": 12, "reach": 5, "rangeNormal": 120, "rangeLong": 120, "damage": "4d12+5", "damageType": "force"},
+      {"id": "paralyzing-touch", "name": {"en": "Paralyzing Touch", "fr": "Contact paralysant"}, "kind": "melee", "bonus": 12, "reach": 5, "damage": "3d6+5", "damageType": "cold", "conditionOnHit": "paralyzed", "conditionOnHitMaxSize": "gargantuan", "conditionOnHitUntil": "sourceTurnStart"}
+    ],
+    "saveAttacks": [
+      {"id": "disrupt-life", "name": {"en": "Disrupt Life", "fr": "Trouble vital"}, "ability": "constitution", "dc": 20, "area": "melee", "damage": "9d6", "damageType": "necrotic", "halfOnSuccess": true},
+      {"id": "frightening-gaze", "name": {"en": "Frightening Gaze", "fr": "Regard horrifique"}, "ability": "wisdom", "dc": 20, "area": "near", "condition": "frightened", "until": "sourceTurnStart"}
+    ],
+    "spells": [
+      {"spell": "invisibility", "level": 2, "dc": 20, "attackBonus": 12, "ability": "intelligence"},
+      {"spell": "fireball", "level": 5, "dc": 20, "attackBonus": 12, "ability": "intelligence"},
+      {"spell": "lightning-bolt", "level": 5, "dc": 20, "attackBonus": 12, "ability": "intelligence"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "saveAttack", "id": "disrupt-life", "saveAttackId": "disrupt-life", "oncePerRound": true, "name": {"en": "Disrupt Life", "fr": "Trouble vital"}, "description": {"en": "Constitution Saving Throw: DC 20, each creature that isn’t an Undead in a 20-foot Emanation originating from the lich. Failure: 31 (9d6) Necrotic damage. Success: Half damage. Failure or Success: The lich can’t take this action again until the start of its next turn.", "fr": "JS Constitution : DD 20, chaque créature autre qu’un Mort-vivant dans une Émanation de 6 m centrée sur la liche. Échec : 31 (9d6) dégâts nécrotiques. Réussite : demi-dégâts. Échec ou réussite : la liche ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}},
+      {"kind": "saveAttack", "id": "frightening-gaze", "saveAttackId": "frightening-gaze", "oncePerRound": true, "name": {"en": "Frightening Gaze", "fr": "Regard horrifique"}, "description": {"en": "The lich casts Fear, using the same spellcasting ability as Spellcasting. The lich can’t take this action again until the start of its next turn.", "fr": "La liche lance terreur, avec la même caractéristique d’incantation que pour Incantation. La liche ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}}
+    ]}
+  },
+  {
+    "id": "solar", "name": {"en": "Solar", "fr": "Solar"},
+    "type": {"en": "Large Celestial (Angel), Lawful Good", "fr": "Céleste (Ange) de taille G, Loyal Bon"},
+    "size": "large", "armorClass": 21, "hitPoints": 297, "hitDice": "22d10+176", "speed": 50, "flySpeed": 150, "initiative": 20,
+    "abilities": {"strength": 26, "dexterity": 22, "constitution": 26, "intelligence": 25, "wisdom": 25, "charisma": 30},
+    "skills": {"perception": 14},
+    "challengeRating": "21", "experience": 33000, "proficiencyBonus": 7, "darkvision": 120,
+    "immunities": ["poison", "radiant"],
+    "conditionImmunities": ["charmed", "frightened", "poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Divine Awareness", "fr": "Vigilance divine"}, "description": {"en": "The solar knows if it hears a lie.", "fr": "Le solar reconnaît un mensonge quand il en entend un."}},
+      {"kind": "text", "name": {"en": "Exalted Restoration", "fr": "Restauration exaltée"}, "description": {"en": "If the solar dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in Mount Celestia.", "fr": "Si le solar meurt hors du Mont Céleste, son corps disparaît et il en acquiert aussitôt un nouveau en revenant à la vie avec tous ses pv, quelque part sur le Mont Céleste."}},
+      {"kind": "legendaryResistance", "perDay": 4, "name": {"en": "Legendary Resistance (4/Day)", "fr": "Résistance légendaire (4/jour)"}, "description": {"en": "If the solar fails a saving throw, it can choose to succeed instead.", "fr": "Si le solar rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The solar has Advantage on saving throws against spells and other magical effects.", "fr": "Le solar a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 2, "replace": ["slaying-bow"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The solar makes two Flying Sword attacks. It can replace one attack with a use of Slaying Bow.", "fr": "Le solar effectue deux attaques d’Épée volante. Il peut remplacer l’une de ces attaques par une utilisation d’Arc tueur."}},
+      {"kind": "text", "name": {"en": "Radiant Teleport", "fr": "Téléportation radiante"}, "description": {"en": "The solar teleports up to 60 feet to an unoccupied space it can see. Dexterity Saving Throw: DC 25, each creature in a 10-foot Emanation originating from the solar at its destination space. Failure: 11 (2d10) Radiant damage. Success: Half damage.", "fr": "Le solar se téléporte d’un maximum de 18 m vers un espace inoccupé qu’il voit. JS Dextérité : DD 25, chaque créature dans une Émanation de 3 m centrée sur le solar à son espace de destination. Échec : 11 (2d10) dégâts radiants. Réussite : 1/2 dégâts."}}
+    ],
+    "attacks": [
+      {"id": "flying-sword", "name": {"en": "Flying Sword", "fr": "Épée volante"}, "kind": "meleeOrRanged", "bonus": 15, "reach": 10, "rangeNormal": 120, "rangeLong": 120, "damage": "4d6+8", "damageType": "slashing", "extraDamage": "8d8", "extraDamageType": "radiant"}
+    ],
+    "saveAttacks": [
+      {"id": "slaying-bow", "name": {"en": "Slaying Bow", "fr": "Arc tueur"}, "ability": "dexterity", "dc": 21, "area": "single", "rangeFeet": 60, "damage": "4d8+6", "damageType": "piercing", "extraDamage": "8d8", "extraDamageType": "radiant", "dropsToZeroAt": 100},
+      {"id": "blinding-gaze", "name": {"en": "Blinding Gaze", "fr": "Regard aveuglant"}, "ability": "constitution", "dc": 25, "area": "single", "rangeFeet": 60, "condition": "blinded"}
+    ],
+    "spells": [
+      {"spell": "cure-wounds", "level": 2, "dc": 25, "attackBonus": 17, "perDay": 3, "bonusAction": true, "pool": "divine-aid", "ability": "charisma"},
+      {"spell": "lesser-restoration", "level": 2, "dc": 25, "attackBonus": 17, "perDay": 3, "bonusAction": true, "pool": "divine-aid", "ability": "charisma"}
+    ],
+    "legendaryActions": {"uses": 3, "options": [
+      {"kind": "saveAttack", "id": "blinding-gaze", "saveAttackId": "blinding-gaze", "oncePerRound": true, "name": {"en": "Blinding Gaze", "fr": "Regard aveuglant"}, "description": {"en": "Constitution Saving Throw: DC 25, one creature the solar can see within 120 feet. Failure: The target has the Blinded condition for 1 minute. Failure or Success: The solar can’t take this action again until the start of its next turn.", "fr": "JS Constitution : DD 25, une créature que le solar voit dans un rayon de 36 m. Échec : la cible subit l’état Aveuglé pendant 1 minute. Échec ou réussite : le solar ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}}
+    ]}
+  }
+]

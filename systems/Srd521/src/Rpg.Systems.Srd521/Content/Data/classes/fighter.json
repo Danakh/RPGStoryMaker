@@ -1,7 +1,7 @@
 [
   {
     "id": "fighter", "name": { "en": "Fighter", "fr": "Guerrier" },
-    "hitDie": 10, "maxLevel": 10,
+    "hitDie": 10, "maxLevel": 15,
     "primaryAbilities": ["strength", "dexterity"], "primaryAbilitiesAny": true,
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["strength", "constitution"] },
@@ -53,7 +53,11 @@
                 { "level": 10, "feature": { "id": "heroic-warrior",
                   "name": { "en": "Heroic Warrior", "fr": "Héros du champ d’honneur" },
                   "description": { "en": "During combat, you can give yourself Heroic Inspiration whenever you start your turn without it.", "fr": "En combat, vous pouvez vous octroyer l’Inspiration héroïque chaque fois que vous commencez votre tour sans en disposer." },
-                  "grants": [ { "kind": "heroicWarrior" } ] } }
+                  "grants": [ { "kind": "heroicWarrior" } ] } },
+                { "level": 15, "feature": { "id": "superior-critical",
+                  "name": { "en": "Superior Critical", "fr": "Critique supérieur" },
+                  "description": { "en": "Your attack rolls with weapons and Unarmed Strikes can now score a Critical Hit on a roll of 18–20 on the d20.", "fr": "Vos jets d’attaque avec des armes et à mains nues obtiennent un Coup critique sur un résultat de 18, 19 ou 20 sur le d20." },
+                  "grants": [ { "kind": "improvedCritical", "minimum": 18 } ] } }
               ] }
           ] } ] } },
       { "level": 4, "feature": { "id": "ability-score-improvement",
@@ -96,7 +100,29 @@
         "name": { "en": "Fighter level 10", "fr": "Guerrier niveau 10" },
         "description": { "en": "Second Wind: four uses. Weapon Mastery: you can use the mastery properties of five kinds of weapons.", "fr": "Second souffle : quatre utilisations. Bottes d’arme : vous pouvez recourir à la botte de cinq types d’arme." },
         "grants": [ { "kind": "weaponMasteryChoice", "choiceId": "class.fighter.weaponMastery10", "count": 1,
-          "prompt": { "en": "Weapon Mastery: choose a fifth kind of weapon", "fr": "Bottes d’arme : choisissez un cinquième type d’arme" } } ] } }
+          "prompt": { "en": "Weapon Mastery: choose a fifth kind of weapon", "fr": "Bottes d’arme : choisissez un cinquième type d’arme" } } ] } },
+      { "level": 11, "feature": { "id": "two-extra-attacks",
+        "name": { "en": "Two Extra Attacks", "fr": "Double attaque supplémentaire" },
+        "description": { "en": "You can attack three times instead of once whenever you take the Attack action on your turn.", "fr": "Vous pouvez attaquer trois fois au lieu d’une lorsque vous entreprenez l’action Attaque à votre tour." },
+        "grants": [ { "kind": "extraAttack", "attacks": 3 } ] } },
+      { "level": 12, "feature": { "id": "ability-score-improvement-12",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.fighter.feat12", "categories": ["general", "origin", "fightingStyle"], "scoped": true,
+          "prompt": { "en": "Level 12: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 12 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 13, "feature": { "id": "indomitable-13",
+        "name": { "en": "Indomitable", "fr": "Inflexible" },
+        "description": { "en": "You can use Indomitable twice before a Long Rest.", "fr": "Vous pouvez recourir à Inflexible deux fois avant de devoir terminer un Repos long." },
+        "grants": [ { "kind": "indomitable", "uses": 2 } ] } },
+      { "level": 13, "feature": { "id": "studied-attacks",
+        "name": { "en": "Studied Attacks", "fr": "Attaques avisées" },
+        "description": { "en": "You study your opponents and learn from each attack you make. If you make an attack roll against a creature and miss, you have Advantage on your next attack roll against that creature before the end of your next turn.", "fr": "Vous savez étudier la défense de l’adversaire au fil de vos attaques. Si vous effectuez un jet d’attaque contre une créature et que vous ratez, vous avez l’Avantage à votre prochain jet d’attaque contre elle intervenant avant la fin de votre tour suivant." },
+        "grants": [ { "kind": "studiedAttacks" } ] } },
+      { "level": 14, "feature": { "id": "ability-score-improvement-14",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.fighter.feat14", "categories": ["general", "origin", "fightingStyle"], "scoped": true,
+          "prompt": { "en": "Level 14: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 14 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "4 gp", "items": [

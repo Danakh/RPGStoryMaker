@@ -1,0 +1,50 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "archmage", "name": {"en": "Archmage", "fr": "Archimage"},
+    "type": {"en": "Medium or Small Humanoid (Wizard), Neutral", "fr": "Humanoïde (Magicien) de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 17, "hitPoints": 170, "hitDice": "31d8+31", "speed": 30, "initiative": 7,
+    "abilities": {"strength": 10, "dexterity": 14, "constitution": 12, "intelligence": 20, "wisdom": 15, "charisma": 16},
+    "savingThrows": {"intelligence": 9, "wisdom": 6},
+    "skills": {"arcana": 13, "history": 9, "perception": 6},
+    // The archmage's own stat block gives it 8,000 XP, not the 8,400 of the CR 12 table (both language documents agree): a named SRD exception (ContentValidator).
+    "challengeRating": "12", "experience": 8000, "proficiencyBonus": 4,
+    "immunities": ["psychic"],
+    "traits": [
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The archmage has Advantage on saving throws against spells and other magical effects.", "fr": "L’archimage a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 4, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The archmage makes four Arcane Burst attacks.", "fr": "L’archimage effectue quatre attaques de Jaillissement arcanique."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The archmage casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 17): At Will: Detect Magic, Detect Thoughts, Disguise Self, Invisibility, Light, Mage Armor (included in AC), Mage Hand, Prestidigitation 2/Day Each: Fly, Lightning Bolt (level 7 version) 1/Day Each: Cone of Cold (level 9 version), Mind Blank (cast before combat), Scrying, Teleport", "fr": "L’archimage lance l’un des sorts suivants, l’Intelligence étant sa caractéristique d’incantation (DD de sauvegarde 17) : À volonté : armure du mage (compris dans la CA), déguisement, détection de la magie, détection des pensées, invisibilité, lumière, main du mage, prestidigitation 2/jour chacun : éclair (au 7e niveau), vol 1/jour chacun : cône de froid (au 9e niveau), esprit impénétrable (lancé avant un combat), scrutation, téléportation"}},
+      {"kind": "text", "name": {"en": "Misty Step (3/Day)", "fr": "Foulée brumeuse (3/jour)"}, "description": {"en": "Bonus Action. The mage casts Misty Step, using the same spellcasting ability as Spellcasting.", "fr": "Action Bonus. Le mage lance foulée brumeuse, avec la même caractéristique d’incantation que pour Incantation."}},
+      {"kind": "text", "name": {"en": "Protective Magic (3/Day)", "fr": "Magie protectrice (3/jour)"}, "description": {"en": "Reaction. The archmage casts Counterspell or Shield in response to the spell’s trigger, using the same spellcasting ability as Spellcasting.", "fr": "Réaction. L’archimage lance bouclier ou contresort en réponse au déclencheur du sort correspondant, avec la même caractéristique d’incantation que pour Incantation."}}
+    ],
+    "spells": [{"spell": "lightning-bolt", "level": 7, "dc": 17, "attackBonus": 9, "perDay": 2, "ability": "intelligence"}, {"spell": "cone-of-cold", "level": 9, "dc": 17, "attackBonus": 9, "perDay": 1, "ability": "intelligence"}],
+    "attacks": [
+      {"id": "arcane-burst", "name": {"en": "Arcane Burst", "fr": "Jaillissement arcanique"}, "kind": "meleeOrRanged", "bonus": 9, "rangeNormal": 150, "rangeLong": 150, "damage": "4d10+5", "damageType": "force"}
+    ]
+  },
+  {
+    "id": "erinyes", "name": {"en": "Erinyes", "fr": "Érinye"},
+    "type": {"en": "Medium Fiend (Devil), Lawful Evil", "fr": "Fiélon (Diable) de taille M, Loyal Mauvais"},
+    "size": "medium", "armorClass": 18, "hitPoints": 178, "hitDice": "21d8+84", "speed": 30, "flySpeed": 60, "initiative": 7,
+    "abilities": {"strength": 18, "dexterity": 16, "constitution": 18, "intelligence": 14, "wisdom": 14, "charisma": 18},
+    "savingThrows": {"dexterity": 7, "constitution": 8, "charisma": 8},
+    "skills": {"perception": 6, "persuasion": 8},
+    "challengeRating": "12", "experience": 8400, "proficiencyBonus": 4,
+    // Truesight 120 ft. in the SRD: the engine has no Truesight, so Darkvision stands in for it (the game's simplification).
+    "darkvision": 120,
+    "resistances": ["cold"], "immunities": ["fire", "poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Magic Rope", "fr": "Corde magique"}, "description": {"en": "The erinyes has a magic rope. While bearing it, the erinyes can use the Entangling Rope action. The rope has AC 20, HP 90, and Immunity to Poison and Psychic damage. The rope turns to dust if reduced to 0 Hit Points, if it is 5+ feet away from the erinyes for 1 hour or more, or if the erinyes dies. If the rope is damaged or destroyed, the erinyes can fully restore it when finishing a Short or Long Rest.", "fr": "L’érinye possède une corde magique. Tant qu’elle la porte sur elle, elle peut recourir à l’action Rets implacables. La corde présente le profil suivant : CA 20, 90 pv, Immunité contre les dégâts psychiques et de poison. La corde est réduite en poussière si elle tombe à 0 point de vie, se trouve à 1,50 m ou plus de l’érinye pendant au moins 1 heure ou si l’érinye meurt. Si la corde subit des dégâts ou est détruite, l’érinye peut la restaurer entièrement en terminant un Repos court ou long."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The erinyes has Advantage on saving throws against spells and other magical effects.", "fr": "L’érinye a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "text", "name": {"en": "Diabolical Restoration", "fr": "Restauration diabolique"}, "description": {"en": "If the erinyes dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.", "fr": "Si l’érinye meurt hors des Neuf Enfers, son corps disparaît dans un nuage de fumée sulfureuse et elle en acquiert aussitôt un nouveau en revenant à la vie avec tous ses pv, quelque part dans les Neuf Enfers."}},
+      {"kind": "multiattack", "count": 3, "with": ["entangling-rope"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The erinyes makes three Withering Sword attacks and can use Entangling Rope.", "fr": "L’érinye effectue trois attaques d’Épée flétrissante et peut recourir à Rets implacables."}},
+      {"kind": "parry", "bonus": 4, "name": {"en": "Parry", "fr": "Parade"}, "description": {"en": "Reaction. Trigger: The erinyes is hit by a melee attack roll while holding a weapon. Response: The erinyes adds 4 to its AC against that attack, possibly causing it to miss.", "fr": "Réaction. Déclencheur : l’érinye est touchée par un jet d’attaque de corps à corps alors qu’elle tient une arme. Conséquences : l’érinye ajoute 4 à sa CA contre cette attaque, ce qui peut la faire rater."}}
+    ],
+    "attacks": [
+      {"id": "withering-sword", "name": {"en": "Withering Sword", "fr": "Épée flétrissante"}, "kind": "melee", "bonus": 8, "damage": "2d8+4", "damageType": "slashing", "extraDamage": "2d10", "extraDamageType": "necrotic"}
+    ],
+    "saveAttacks": [
+      {"id": "entangling-rope", "name": {"en": "Entangling Rope", "fr": "Rets implacables"}, "ability": "strength", "dc": 16, "area": "single", "rangeFeet": 120, "damage": "4d6", "damageType": "force", "condition": "restrained", "repeatSave": true}
+    ]
+  }
+]

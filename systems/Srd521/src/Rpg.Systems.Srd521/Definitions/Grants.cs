@@ -106,6 +106,8 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(CountercharmGrant), "countercharm")]
 [JsonDerivedType(typeof(LifedrinkerGrant), "lifedrinker")]
 [JsonDerivedType(typeof(DarkOnesOwnLuckGrant), "darkOnesOwnLuck")]
+[JsonDerivedType(typeof(PeerlessSkillGrant), "peerlessSkill")]
+[JsonDerivedType(typeof(HurlThroughHellGrant), "hurlThroughHell")]
 [JsonDerivedType(typeof(WildShapeGrant), "wildShape")]
 [JsonDerivedType(typeof(WildShapeFormsChoiceGrant), "wildShapeForms")]
 [JsonDerivedType(typeof(WildResurgenceGrant), "wildResurgence")]
@@ -158,6 +160,24 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(ImprovedBlessedStrikesGrant), "improvedBlessedStrikes")]
 [JsonDerivedType(typeof(ImprovedElementalFuryGrant), "improvedElementalFury")]
 [JsonDerivedType(typeof(NaturesSanctuaryGrant), "naturesSanctuary")]
+[JsonDerivedType(typeof(RadiantStrikesGrant), "radiantStrikes")]
+[JsonDerivedType(typeof(RestoringTouchGrant), "restoringTouch")]
+[JsonDerivedType(typeof(SmiteOfProtectionGrant), "smiteOfProtection")]
+[JsonDerivedType(typeof(SuperiorHuntersPreyGrant), "superiorHuntersPrey")]
+[JsonDerivedType(typeof(RelentlessHunterGrant), "relentlessHunter")]
+[JsonDerivedType(typeof(NaturesVeilGrant), "naturesVeil")]
+[JsonDerivedType(typeof(SuperiorHuntersDefenseGrant), "superiorHuntersDefense")]
+[JsonDerivedType(typeof(RelentlessRageGrant), "relentlessRage")]
+[JsonDerivedType(typeof(ImprovedBrutalStrikeGrant), "improvedBrutalStrike")]
+[JsonDerivedType(typeof(PersistentRageGrant), "persistentRage")]
+[JsonDerivedType(typeof(IntimidatingPresenceGrant), "intimidatingPresence")]
+[JsonDerivedType(typeof(StudiedAttacksGrant), "studiedAttacks")]
+[JsonDerivedType(typeof(FleetStepGrant), "fleetStep")]
+[JsonDerivedType(typeof(DeflectEnergyGrant), "deflectEnergy")]
+[JsonDerivedType(typeof(DisciplinedSurvivorGrant), "disciplinedSurvivor")]
+[JsonDerivedType(typeof(PerfectFocusGrant), "perfectFocus")]
+[JsonDerivedType(typeof(ImprovedCunningStrikeGrant), "improvedCunningStrike")]
+[JsonDerivedType(typeof(DeviousStrikesGrant), "deviousStrikes")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -300,6 +320,27 @@ public sealed record MultiattackDefenseGrant : Grant;
 /// <summary>Ranger Tireless: Temporary Hit Points (Magic action, Wisdom modifier uses per Long Rest), Exhaustion decreased by a Short Rest.</summary>
 public sealed record TirelessGrant : Grant;
 
+/// <summary>Paladin Radiant Strikes (level 11): a hit with a Melee weapon or an Unarmed Strike deals 1d8 more Radiant damage.</summary>
+public sealed record RadiantStrikesGrant : Grant;
+
+/// <summary>Paladin Restoring Touch (level 14): Lay On Hands can also remove a condition for 5 Hit Points of the pool each.</summary>
+public sealed record RestoringTouchGrant : Grant;
+
+/// <summary>Oath of Devotion Smite of Protection (level 15): casting Divine Smite gives the Aura of Protection Half Cover until the start of the Paladin's next turn.</summary>
+public sealed record SmiteOfProtectionGrant : Grant;
+
+/// <summary>Hunter Superior Hunter's Prey (level 11): once per turn, Hunter's Mark's extra damage also hits another creature near the marked one.</summary>
+public sealed record SuperiorHuntersPreyGrant : Grant;
+
+/// <summary>Ranger Relentless Hunter (level 13): taking damage can't break Concentration on Hunter's Mark.</summary>
+public sealed record RelentlessHunterGrant : Grant;
+
+/// <summary>Ranger Nature's Veil (level 14): Bonus Action, Invisible until the end of the next turn, Wisdom modifier uses per Long Rest.</summary>
+public sealed record NaturesVeilGrant : Grant;
+
+/// <summary>Hunter Superior Hunter's Defense (level 15): a Reaction to taking damage gives Resistance to that damage type until the end of the turn.</summary>
+public sealed record SuperiorHuntersDefenseGrant : Grant;
+
 /// <summary>
 /// Monk Martial Arts: without armor nor Shield, with Unarmed Strikes and Monk weapons (Simple Melee weapons, Martial Melee
 /// weapons with the Light property): the Martial Arts die (by character level) in place of the normal damage, Dexterity
@@ -363,6 +404,12 @@ public sealed record LifedrinkerGrant : Grant;
 
 /// <summary>Fiend Patron Dark One's Own Luck (level 6): +1d10 to an ability check or saving throw, Charisma modifier (minimum 1) uses per Long Rest.</summary>
 public sealed record DarkOnesOwnLuckGrant : Grant;
+
+/// <summary>College of Lore Peerless Skill (level 14): a failed ability check or attack roll can be boosted with the Bardic Inspiration die, not spent when it still fails.</summary>
+public sealed record PeerlessSkillGrant : Grant;
+
+/// <summary>Fiend Patron Hurl Through Hell (level 14): once per turn, planned for the next hit, a failed Charisma save deals 8d10 Psychic damage (unless the target is a Fiend) and Incapacitates it until the end of the Warlock's next turn; one use per Long Rest.</summary>
+public sealed record HurlThroughHellGrant : Grant;
 
 /// <summary>Druid Wild Shape: <see cref="Uses"/> per Long Rest, <see cref="ShortRestRecovery"/> regained on a Short Rest.</summary>
 public sealed record WildShapeGrant(int Uses = 2, int ShortRestRecovery = 1) : Grant;
@@ -530,6 +577,42 @@ public sealed record WholenessOfBodyGrant : Grant;
 
 /// <summary>Rogue Reliable Talent: a d20 roll of 9 or lower counts as 10 on ability checks using a proficient skill or tool.</summary>
 public sealed record ReliableTalentGrant : Grant;
+
+/// <summary>
+/// Barbarian Relentless Rage (level 11): dropping to 0 Hit Points while Raging, without dying outright, offers a DC 10
+/// Constitution save (+5 each further use since the last rest) to set the Hit Points to twice the Barbarian level instead.
+/// </summary>
+public sealed record RelentlessRageGrant : Grant;
+
+/// <summary>Barbarian Improved Brutal Strike (level 13): Staggering Blow and Sundering Blow join the Brutal Strike effect options.</summary>
+public sealed record ImprovedBrutalStrikeGrant : Grant;
+
+/// <summary>Barbarian Persistent Rage (level 15): once per Long Rest, rolling Initiative regains every Rage use; the Rage lasts 10 minutes without needing to be extended.</summary>
+public sealed record PersistentRageGrant : Grant;
+
+/// <summary>Path of the Berserker Intimidating Presence (level 14): a Bonus Action, once per Long Rest, frightens chosen creatures in a 30-foot Emanation (Wisdom save).</summary>
+public sealed record IntimidatingPresenceGrant : Grant;
+
+/// <summary>Fighter Studied Attacks (level 13): missing an attack against a creature gives Advantage on the next attack roll against it before the end of the Fighter's next turn.</summary>
+public sealed record StudiedAttacksGrant : Grant;
+
+/// <summary>Warrior of the Open Hand Fleet Step (level 11): a Bonus Action other than Step of the Wind lets the character also use Step of the Wind right after it.</summary>
+public sealed record FleetStepGrant : Grant;
+
+/// <summary>Monk Deflect Energy (level 13): Deflect Attacks works against an attack dealing any damage type, not only Bludgeoning, Piercing or Slashing.</summary>
+public sealed record DeflectEnergyGrant : Grant;
+
+/// <summary>Monk Disciplined Survivor (level 14): proficiency in every saving throw, and 1 Focus Point rerolls a failed save (the new roll stands).</summary>
+public sealed record DisciplinedSurvivorGrant : Grant;
+
+/// <summary>Monk Perfect Focus (level 15): rolling Initiative without using Uncanny Metabolism regains Focus Points up to 4 when at 3 or fewer.</summary>
+public sealed record PerfectFocusGrant : Grant;
+
+/// <summary>Rogue Improved Cunning Strike (level 11): up to two different Cunning Strike effects at once, each paying its own die cost.</summary>
+public sealed record ImprovedCunningStrikeGrant : Grant;
+
+/// <summary>Rogue Devious Strikes (level 14): Daze, Knock Out and Obscure join the Cunning Strike effect options.</summary>
+public sealed record DeviousStrikesGrant : Grant;
 
 /// <summary>Wizard Ritual Adept: ritual spells of the spellbook can be cast as rituals without being prepared.</summary>
 public sealed record RitualAdeptGrant : Grant;

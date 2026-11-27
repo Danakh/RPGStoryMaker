@@ -31,9 +31,11 @@ public sealed partial class Fight
         var c = Current;
         if (!c.IsPlayer || Stats().BrutalStrikeSource is null)
             throw new LocalizedException("Aptitude Coup brutal absente.", "No Brutal Strike feature.");
-        var chosen = BrutalStrikeEffects.FirstOrDefault(e => e.Id == effect);
+        IReadOnlyList<(string Id, LocalizedText Name)> options = Stats().ImprovedBrutalStrikeSource is null ? BrutalStrikeEffects : [.. BrutalStrikeEffects, .. ImprovedBrutalStrikeEffects];
+        var chosen = options.FirstOrDefault(e => e.Id == effect);
         if (chosen.Id is null)
-            throw new LocalizedException($"Effet de Coup brutal inconnu : « {effect} » (appuyé, jarret).", $"Unknown Brutal Strike effect: \"{effect}\" (forceful, hamstring).");
+            throw new LocalizedException($"Effet de Coup brutal inconnu : « {effect} » (appuyé, jarret, stupéfiant, déchirant).",
+                $"Unknown Brutal Strike effect: \"{effect}\" (forceful, hamstring, staggering, sundering).");
         if (!c.Reckless)
             throw new LocalizedException("Coup brutal exige d’avoir recouru à Témérité à ce tour.", "Brutal Strike requires Reckless Attack this turn.");
         if (c.BrutalStrikeTurn == _turnCounter)
@@ -80,15 +82,31 @@ public sealed partial class Fight
 
     private void ApplyBrutalStrike(Combatant attacker, Combatant target, string effect)
     {
-        var name = BrutalStrikeEffects.First(e => e.Id == effect).Name;
+        var name = BrutalStrikeEffects.Concat(ImprovedBrutalStrikeEffects).First(e => e.Id == effect).Name;
         var source = LocalizedText.Create(l => $"{Stats().BrutalStrikeSource![l]}, {name[l]}");
-        if (effect == "hamstring")
+        switch (effect)
         {
-            target.HamstrungBy = attacker.Id;
-            target.MovementLeft = Math.Max(0, target.MovementLeft - 15);
-            Say(LocalizedText.Create(l => l.Pick($"  {source[l]} : la Vitesse de {target.Name[l]} est réduite de {RulesText.Distance(15, l)} jusqu’au début du prochain tour de {attacker.Name[l]}.",
-                $"  {source[l]}: {target.Name[l]}’s Speed is reduced by {RulesText.Distance(15, l)} until the start of {attacker.Name[l]}’s next turn.")));
-            return;
+            case "hamstring":
+                target.HamstrungBy = attacker.Id;
+                target.MovementLeft = Math.Max(0, target.MovementLeft - 15);
+                Say(LocalizedText.Create(l => l.Pick($"  {source[l]} : la Vitesse de {target.Name[l]} est réduite de {RulesText.Distance(15, l)} jusqu’au début du prochain tour de {attacker.Name[l]}.",
+                    $"  {source[l]}: {target.Name[l]}’s Speed is reduced by {RulesText.Distance(15, l)} until the start of {attacker.Name[l]}’s next turn.")));
+                return;
+            case "staggering":
+                // Improved Brutal Strike: Disadvantage on the target's next saving throw (one-shot), no Opportunity Attacks until the start of the Barbarian's next turn.
+                target.StaggeringBlowDisadvantage = true;
+                target.StaggeringBlowBy = attacker.Id;
+                Say(LocalizedText.Create(l => l.Pick(
+                    $"  {source[l]} : {target.Name[l]} a le Désavantage à son prochain jet de sauvegarde et ne peut pas effectuer d’attaque d’Opportunité jusqu’au début du prochain tour de {attacker.Name[l]}.",
+                    $"  {source[l]}: {target.Name[l]} has Disadvantage on its next saving throw and can’t make Opportunity Attacks until the start of {attacker.Name[l]}’s next turn.")));
+                return;
+            case "sundering":
+                // Improved Brutal Strike: +5 to the next attack roll made by another creature against the target, before the Barbarian's next turn.
+                target.SunderingBlowBy = attacker.Id;
+                Say(LocalizedText.Create(l => l.Pick(
+                    $"  {source[l]} : le prochain jet d’attaque contre {target.Name[l]} par une autre créature, avant le prochain tour de {attacker.Name[l]}, bénéficie d’un bonus de +5.",
+                    $"  {source[l]}: the next attack roll made by another creature against {target.Name[l]}, before {attacker.Name[l]}’s next turn, gains a +5 bonus.")));
+                return;
         }
         Say(LocalizedText.Create(l => l.Pick(
             $"  {source[l]} : {target.Name[l]} est repoussé de {RulesText.Distance(15, l)}, {attacker.Name[l]} le suit (moitié de sa Vitesse, sans attaque d’Opportunité) : les positions ne changent pas.",

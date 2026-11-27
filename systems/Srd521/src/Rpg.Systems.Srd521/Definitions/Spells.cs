@@ -8,7 +8,7 @@ namespace Rpg.Systems.Srd521.Definitions;
 
 public enum SpellSchool { Abjuration, Conjuration, Divination, Enchantment, Evocation, Illusion, Necromancy, Transmutation }
 
-public enum SpellCastingTime { Action, BonusAction, Reaction, Minute, TenMinutes, Hour, EightHours, TwentyFourHours }
+public enum SpellCastingTime { Action, BonusAction, Reaction, Minute, TenMinutes, Hour, EightHours, TwelveHours, TwentyFourHours }
 
 /// <summary>A spell of the SRD (content: spells.json). Only the spells the game needs so far are in the catalog.</summary>
 public sealed record SpellDefinition
@@ -120,12 +120,13 @@ public sealed record SpellAttackEffect(bool Melee, string Damage, DamageType Dam
 /// <param name="Lingers">The area stays on the ground (Grease, Black Tentacles) or on the spot (Wall of Fire): an enemy ending its turn there saves again (<c>Combat.LingeringArea</c>), taking the damage again when the spell has some (Cloudkill, Insect Plague: for as long as the Concentration lasts).</param>
 /// <param name="ExtraDamage">A second damage roll of another type dealt by the same spell (Ice Storm's Cold with its Bludgeoning), halved on a success like the first when <see cref="HalfOnSuccess"/>.</param>
 /// <param name="ExtraOnFailOnly">The extra damage is dealt on a failed save only (Vitriolic Sphere: the game deals its later 5d4 at once).</param>
-/// <param name="RecurringDamage">A failed save: the damage again at the end of each of the target's turns while its repeated save fails (Phantasmal Killer); a successful first save ends the spell.</param>
+/// <param name="RecurringDamage">A failed save: the damage again at the end of each of the target's turns while its repeated save fails (Phantasmal Killer, same dice as <see cref="Damage"/> unless <see cref="RecurringDamageDice"/> says otherwise); a successful first save ends the spell.</param>
+/// <param name="RecurringDamageDice">The recurring damage's own dice, when they differ from the first failed save's (Weird: 10d10 then 5d10); null reuses <see cref="Damage"/> (Phantasmal Killer).</param>
 /// <param name="Confuse">A creature failing the save is confused (Confusion): on its turns it does nothing on a 1d10 of 1 to 6, until a repeated save succeeds.</param>
 public sealed record SpellSaveEffect(Ability Ability, SpellArea Area = SpellArea.Single, string? Damage = null, DamageType? DamageType = null,
     bool HalfOnSuccess = false, bool Scaling = false, Condition? Condition = null, bool Push = false, string? CreatureType = null, bool RepeatSave = false,
     bool FightAdvantage = false, int? ReachFeet = null, bool Flee = false, bool Sap = false, bool Outline = false, bool Lingers = false, string? ExtraDamage = null, DamageType? ExtraDamageType = null,
-    bool ExtraOnFailOnly = false, bool RecurringDamage = false, bool Confuse = false) : SpellEffect;
+    bool ExtraOnFailOnly = false, bool RecurringDamage = false, string? RecurringDamageDice = null, bool Confuse = false) : SpellEffect;
 
 /// <summary>Healing: dice plus the spellcasting ability modifier. <paramref name="Mass"/>: every wounded character of the party (Mass Healing Word, Mass Cure Wounds), one roll.</summary>
 public sealed record SpellHealEffect(string Dice, bool AddModifier = true, bool Mass = false) : SpellEffect;
@@ -142,7 +143,10 @@ public sealed record SpellRaysEffect(int Count, string Damage, DamageType Damage
 /// "shillelagh", "stabilize", "sleep", "command", "goodberry", "aid", "lesser-restoration", "invisibility", "misty-step",
 /// "spirit-guardians", "haste", "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon",
 /// "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility",
-/// "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door", "mislead", "dispel-evil-and-good", "greater-restoration", "summon-dragon", "animate-objects", "revive", "raise-dead", "reincarnate", "gentle-repose".
+/// "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door", "mislead", "dispel-evil-and-good", "greater-restoration", "summon-dragon", "animate-objects", "revive", "raise-dead", "reincarnate", "gentle-repose",
+/// "animal-shapes", "antimagic-field", "holy-aura", "mind-blank", "earthquake", "maze", "power-word-stun",
+/// "foresight", "mass-heal", "power-word-heal", "power-word-kill", "true-resurrection", "wish" (level 9, milestone 2c; "gate", "imprisonment",
+/// "prismatic-wall", "shapechange", "storm-of-vengeance", "time-stop", "true-polymorph" and "astral-projection" are purely narrative: no effect field, like Polymorph).
 /// </summary>
 public sealed record SpellSpecialEffect(string Id) : SpellEffect;
 

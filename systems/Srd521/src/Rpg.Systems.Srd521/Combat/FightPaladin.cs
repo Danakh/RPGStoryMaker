@@ -47,6 +47,7 @@ public sealed partial class Fight
             var (extra, extraText) = RollDamage(DiceExpression.Parse("1d8"), critical, greatWeapon: false);
             Damage(pc, option, target, extra, option.DamageType, critical, LocalizedText.Create(l => $"{colossus[l]} {extraText}"));
         }
+        RadiantStrikes(pc, option, target, critical);
         if (!target.Dead && HasEffect("divine-favor") && option.ItemId is not null && _catalog.Spells.TryGetValue("divine-favor", out var favor))
         {
             var (value, text) = RollDamage(DiceExpression.Parse("1d4"), critical, greatWeapon: false);
@@ -80,6 +81,8 @@ public sealed partial class Fight
         if (spell.Concentration && previous is not null)
             ClearConcentrationConditions();
         Say(LocalizedText.Create(l => $"  {pc.Name[l]} {l.Pick("lance", "casts")} {spell.Name[l]} ({plan.CostText[l]}) → {target.Name[l]}."));
+        if (spell.Id == "divine-smite")
+            TriggerSmiteOfProtection(pc);
 
         var dice = plan.Dice(smite.Damage);
         if (smite.ExtraDamage is { } extra && smite.ExtraVsTypes?.Any(t => target.Monster?.IsOfType(t) == true) == true)
@@ -123,6 +126,8 @@ public sealed partial class Fight
     private void PaladinTurnStart(Combatant c)
     {
         PaladinRangerTurnStart(c);
+        // Smite of Protection: the Half Cover lasts until the start of this Paladin's next turn.
+        c.SmiteOfProtectionActive = false;
         if (c.SearingDice is { } searing && !c.Dead && _catalog.Spells.TryGetValue("searing-smite", out var spell))
         {
             var (value, text) = RollDamage(DiceExpression.Parse(searing), critical: false, greatWeapon: false);

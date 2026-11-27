@@ -142,7 +142,7 @@ public sealed partial class Fight
     /// The range <paramref name="mover"/> gets to from <paramref name="target"/> stepping closer with <paramref name="feet"/> of
     /// movement, stopping once <paramref name="option"/> reaches.
     /// </summary>
-    private CombatRange CloserWithin(Combatant mover, Combatant target, int feet, AttackOption option)
+    internal CombatRange CloserWithin(Combatant mover, Combatant target, int feet, AttackOption option)
     {
         var range = RangeBetween(mover, target);
         while (range != CombatRange.Melee && !option.CanReach(range) && feet >= StepCostFor(mover, range, range - 1))
@@ -360,5 +360,12 @@ public sealed partial class Fight
     private const string LimbsKey = "trait:loathsome-limbs";
 
     /// <summary>The XP an enemy is worth when defeated: none for one that split from another (Split).</summary>
-    public static int ExperienceOf(Combatant enemy) => enemy.SplitFrom is null ? enemy.Monster?.Experience ?? 0 : 0;
+    public static int ExperienceOf(Combatant enemy) => ExperienceOf(enemy, lair: false);
+
+    /// <summary>
+    /// The XP an enemy is worth when defeated; <paramref name="lair"/> reads its lair XP instead, when the stat block has
+    /// one (<see cref="MonsterDefinition.ExperienceInLair"/>). None for one that split from another (Split).
+    /// </summary>
+    public static int ExperienceOf(Combatant enemy, bool lair) =>
+        enemy.SplitFrom is not null ? 0 : lair ? enemy.Monster?.ExperienceInLair ?? enemy.Monster?.Experience ?? 0 : enemy.Monster?.Experience ?? 0;
 }

@@ -278,7 +278,12 @@ public static class ContentValidator
          "aid", "lesser-restoration", "invisibility", "misty-step", "spirit-guardians", "haste", "warding-bond", "find-steed",
          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility",
          "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door",
-         "mislead", "dispel-evil-and-good", "greater-restoration", "summon-dragon", "animate-objects", "revive", "raise-dead", "reincarnate", "gentle-repose"];
+         "mislead", "dispel-evil-and-good", "greater-restoration", "summon-dragon", "animate-objects", "revive", "raise-dead", "reincarnate", "gentle-repose",
+         "chain-lightning", "disintegrate", "flesh-to-stone", "globe-of-invulnerability", "harm", "heal", "irresistible-dance", "true-seeing",
+         "animal-shapes", "antimagic-field", "holy-aura", "mind-blank", "earthquake", "maze", "power-word-stun",
+         "conjure-celestial", "divine-word", "etherealness", "forcecage", "prismatic-spray", "resurrection",
+         // Level 9 (milestone 2c).
+         "foresight", "mass-heal", "power-word-heal", "power-word-kill", "true-resurrection", "wish"];
 
     private static void CheckSpell(SpellDefinition spell, List<string> errors)
     {
@@ -340,8 +345,11 @@ public static class ContentValidator
             return;
         if (ChallengeRatings.ExperienceFor(monster.ChallengeRating) is not { } xp)
             errors.Add($"{context}: unknown challenge rating \"{monster.ChallengeRating}\".");
-        else if (monster.Experience != xp && !(monster.ChallengeRating == "0" && monster.Experience == 0))
+        // The archmage is a named SRD exception to its own CR 12 → XP table: both language documents give it 8,000 XP, not 8,400.
+        else if (monster.Experience != xp && !(monster.ChallengeRating == "0" && monster.Experience == 0) && monster.Id != "archmage")
             errors.Add($"{context}: CR {monster.ChallengeRating} is worth {xp} XP, not {monster.Experience}.");
+        if (monster.ExperienceInLair is { } lairXp && lairXp <= monster.Experience)
+            errors.Add($"{context}: experienceInLair ({lairXp}) must be worth more than the normal {monster.Experience} XP.");
 
         if (TryParseDice(monster.HitDice, $"{context} hit dice", errors) is { } hitDice && Average(hitDice) != monster.HitPoints)
             errors.Add($"{context}: {monster.HitPoints} HP does not match the average of {monster.HitDice} ({Average(hitDice)}).");
@@ -404,6 +412,9 @@ public static class ContentValidator
                 case ParryTrait { Bonus: < 1 }:
                 case LegendaryResistanceTrait { PerDay: < 1 }:
                     errors.Add($"{context} / {trait.Name.English}: invalid value.");
+                    break;
+                case LegendaryResistanceTrait { PerDayInLair: { } lairUses } legendary when lairUses <= legendary.PerDay:
+                    errors.Add($"{context} / {trait.Name.English}: perDayInLair ({lairUses}) must be worth more than the normal {legendary.PerDay} uses a day.");
                     break;
             }
         }
@@ -476,6 +487,50 @@ public static class ContentValidator
             TryParseDice(swallow.Damage, $"{context} / swallow", errors);
             if (!monster.Attacks.Any(a => a.Grapple is not null) && !monster.SaveAttacks.Any(a => a.Grapple is not null))
                 errors.Add($"{context}: Swallow needs an attack that grapples.");
+        }
+        if (monster.LegendaryActions is { } legendaryActions)
+        {
+            var legendaryContext = $"{context} / legendary actions";
+            if (legendaryActions.Uses < 1)
+                errors.Add($"{legendaryContext}: invalid uses.");
+            if (legendaryActions.UsesInLair is { } lairUses && lairUses <= legendaryActions.Uses)
+                errors.Add($"{legendaryContext}: usesInLair ({lairUses}) must be worth more than the normal {legendaryActions.Uses} uses.");
+            if (legendaryActions.Options.Count == 0)
+                errors.Add($"{legendaryContext}: at least one option is needed.");
+            if (legendaryActions.Options.Select(o => o.Id).Distinct().Count() != legendaryActions.Options.Count)
+                errors.Add($"{legendaryContext}: duplicate option ids.");
+            foreach (var option in legendaryActions.Options)
+            {
+                var optionContext = $"{legendaryContext} / {option.Id}";
+                switch (option)
+                {
+                    case AttackLegendaryAction attack when monster.Attacks.All(a => a.Id != attack.AttackId):
+                        errors.Add($"{optionContext}: unknown attack \"{attack.AttackId}\".");
+                        break;
+                    case SaveAttackLegendaryAction save:
+                        if (monster.SaveAttacks.All(a => a.Id != save.SaveAttackId))
+                            errors.Add($"{optionContext}: unknown save action \"{save.SaveAttackId}\".");
+                        if (save.Heal is { } healDice)
+                            TryParseDice(healDice, optionContext, errors);
+                        break;
+                    case HealLegendaryAction heal:
+                        if (heal.Heal is null && heal.TemporaryHitPoints is null)
+                            errors.Add($"{optionContext}: a heal option needs healing, Temporary Hit Points, or both.");
+                        if (heal.Heal is { } healAmount)
+                            TryParseDice(healAmount, optionContext, errors);
+                        if (heal.TemporaryHitPoints is { } tempHp)
+                            TryParseDice(tempHp, optionContext, errors);
+                        if (heal.RangeFeet < 5)
+                            errors.Add($"{optionContext}: invalid range.");
+                        break;
+                    case MoveLegendaryAction move:
+                        if (monster.Attacks.All(a => a.Id != move.AttackId))
+                            errors.Add($"{optionContext}: unknown attack \"{move.AttackId}\".");
+                        if (move.Feet is < 5)
+                            errors.Add($"{optionContext}: invalid movement.");
+                        break;
+                }
+            }
         }
     }
 

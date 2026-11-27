@@ -273,21 +273,29 @@ internal static class FightAbilities
             Command = "strike",
             Aliases = ["frappe", "frappemalicieuse", "malicieuse", "strike", "cunningstrike", "cunning"],
             Owned = stats => stats.CunningStrikeSource is not null,
-            Summary = T("Avec la prochaine Attaque sournoise (1d6 de moins)", "With the next Sneak Attack (1d6 less)"),
-            Options = _ => [.. Fight.CunningStrikeEffects.Select(e => e.Id)],
-            // "frappe croc-en-jambe", "frappe repli", "strike trip", "strike withdraw".
+            Summary = T("Avec la prochaine Attaque sournoise, un ou deux effets (Frappe malicieuse améliorée) pour leur coût en dés", "With the next Sneak Attack, one or two effects (Improved Cunning Strike) for their die cost"),
+            Options = fight => [.. Fight.CunningStrikeEffects.Select(e => e.Id), .. fight.Stats().DeviousStrikesSource is not null ? Fight.DeviousStrikeEffects.Select(e => e.Id) : []],
+            // "frappe croc-en-jambe", "frappe repli", "strike trip", "strike withdraw", "frappe hebeter", "strike obscure", "frappe assommer".
             ParseOption = words =>
             {
                 var effect = string.Concat(words.Select(RulesText.Normalize));
                 return effect.Contains("croc", StringComparison.Ordinal) || effect.Contains("trip", StringComparison.Ordinal) ? "trip"
                     : effect.Contains("repli", StringComparison.Ordinal) || effect.Contains("withdraw", StringComparison.Ordinal) ? "withdraw"
+                    : effect.Contains("hebet", StringComparison.Ordinal) || effect.Contains("daze", StringComparison.Ordinal) ? "daze"
+                    : effect.Contains("aveugl", StringComparison.Ordinal) || effect.Contains("obscure", StringComparison.Ordinal) ? "obscure"
+                    : effect.Contains("assomm", StringComparison.Ordinal) || effect.Contains("knockout", StringComparison.Ordinal) ? "knockout"
                     : effect;
             },
-            Label = (_, effect) => Fight.CunningStrikeEffects.FirstOrDefault(e => e.Id == effect).Name is { } name
-                ? LocalizedText.Create(l => l.Pick($"Frappe malicieuse : {name[l]}", $"Cunning Strike: {name[l]}")) : T("Frappe malicieuse", "Cunning Strike"),
-            Hint = (_, effect) => effect == "trip"
-                ? T("Avec la prochaine Attaque sournoise (1d6 de moins) : JS de Dextérité ou À terre", "With the next Sneak Attack (1d6 less): Dexterity save or Prone")
-                : T("Avec la prochaine Attaque sournoise (1d6 de moins) : se replier sans attaque d’Opportunité", "With the next Sneak Attack (1d6 less): withdraw without Opportunity Attacks"),
+            Label = (_, effect) => Fight.CunningStrikeEffects.Concat(Fight.DeviousStrikeEffects).FirstOrDefault(e => e.Id == effect) is { Id: not null } chosen
+                ? LocalizedText.Create(l => l.Pick($"Frappe malicieuse : {chosen.Name[l]} ({chosen.Cost}d6)", $"Cunning Strike: {chosen.Name[l]} ({chosen.Cost}d6)")) : T("Frappe malicieuse", "Cunning Strike"),
+            Hint = (_, effect) => effect switch
+            {
+                "trip" => T("Avec la prochaine Attaque sournoise (1d6 de moins) : JS de Dextérité ou À terre", "With the next Sneak Attack (1d6 less): Dexterity save or Prone"),
+                "daze" => T("Avec la prochaine Attaque sournoise (2d6 de moins) : JS de Constitution ou hébété à son prochain tour", "With the next Sneak Attack (2d6 less): Constitution save or dazed on its next turn"),
+                "obscure" => T("Avec la prochaine Attaque sournoise (3d6 de moins) : JS de Dextérité ou Aveuglé jusqu’à la fin de son prochain tour", "With the next Sneak Attack (3d6 less): Dexterity save or Blinded until the end of its next turn"),
+                "knockout" => T("Avec la prochaine Attaque sournoise (6d6 de moins) : JS de Constitution ou Inconscient jusqu’aux dégâts", "With the next Sneak Attack (6d6 less): Constitution save or Unconscious until damaged"),
+                _ => T("Avec la prochaine Attaque sournoise (1d6 de moins) : se replier sans attaque d’Opportunité", "With the next Sneak Attack (1d6 less): withdraw without Opportunity Attacks"),
+            },
             FightCheck = (fight, effect) => fight.CanCunningStrike(effect ?? ""),
             FightRun = (fight, effect) => fight.CunningStrike(effect ?? ""),
         },
