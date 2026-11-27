@@ -58,18 +58,18 @@ public class AdvancementTests
     [Fact]
     public void MulticlassingCharacter_CannotChooseAClassAtItsCap()
     {
-        var fighter = Builds.AtLevel(Pregenerated.OfClass("wizard")!, 10, Catalog);
-        Assert.Equal(10, Catalog.Classes["wizard"].MaxLevel);
+        int cap = Advancement.LevelCap(Catalog.Classes["wizard"]);
+        var wizard = Builds.AtLevel(Pregenerated.OfClass("wizard")!, cap, Catalog);
         // Single class: stops at the class's cap.
-        Assert.Equal(10, Advancement.Apply(fighter with { Experience = 1000000 }, Catalog).Sheet.Level);
+        Assert.Equal(cap, Advancement.Apply(wizard with { Experience = 1000000 }, Catalog).Sheet.Level);
 
-        var multi = fighter with { Multiclassing = true, Experience = 1000000 };
+        var multi = wizard with { Multiclassing = true, Experience = 1000000 };
         Assert.True(Advancement.CanGainLevel(multi, Catalog));
         var (raised, _) = Advancement.Apply(multi, Catalog);
-        Assert.Equal(11, raised.Level); // one level, whose class is to be chosen
+        Assert.Equal(cap + 1, raised.Level); // one level, whose class is to be chosen
         var choice = CharacterEvaluator.Evaluate(raised, Catalog).PendingChoices[0];
-        Assert.Equal(CharacterSheet.ClassChoiceId(11), choice.ChoiceId);
-        Assert.DoesNotContain(choice.Options, o => o.Id == "cleric");
+        Assert.Equal(CharacterSheet.ClassChoiceId(cap + 1), choice.ChoiceId);
+        Assert.DoesNotContain(choice.Options, o => o.Id == "wizard"); // the class at its cap is not offered
         Assert.NotEmpty(choice.Options);
     }
 
