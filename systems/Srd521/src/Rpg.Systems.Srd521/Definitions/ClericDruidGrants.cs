@@ -25,9 +25,3 @@ public sealed record ConditionImmunityGrant(Condition Condition) : Grant;
 
 /// <summary>Cleric Improved Blessed Strikes (level 14): Divine Strike's extra damage becomes 2d8; Potent Spellcasting also gives Temporary Hit Points on a damaging cantrip.</summary>
 public sealed record ImprovedBlessedStrikesGrant : Grant;
-
-/// <summary>Druid Improved Elemental Fury (level 15): Primal Strike's extra damage becomes 2d8. The Potent Spellcasting range increase is told, not computed (the band model has no finer ranges).</summary>
-public sealed record ImprovedElementalFuryGrant : Grant;
-
-/// <summary>Circle of the Land Nature's Sanctuary (level 14): Magic action, a use of Wild Shape, Half Cover and Nature's Ward's Resistance for the party in the Druid's band for 1 minute.</summary>
-public sealed record NaturesSanctuaryGrant : Grant;

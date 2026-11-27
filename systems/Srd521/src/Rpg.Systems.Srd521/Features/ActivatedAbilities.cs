@@ -480,7 +480,6 @@ public static class ActivatedAbilities
         .. MartialAbilities.All,
         .. Martial11To15Abilities.All,
         .. ClericDruidAbilities.All,
-        .. ClericDruid11To15Abilities.All,
         .. PaladinRangerAbilities.All,
         .. PaladinRanger11To15Abilities.All,
         .. BardWarlock11To15Abilities.All,

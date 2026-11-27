@@ -204,7 +204,6 @@ public sealed record CombatantState
     public string? SlowedBy { get; init; }
     public int AbjuredUntilRound { get; init; }
     public IReadOnlyList<string> DefenseMarks { get; init; } = [];
-    public int NaturesSanctuaryUntilRound { get; init; }
     public bool SmiteOfProtectionActive { get; init; }
     public int SuperiorPreyTurn { get; init; } = -1;
     public int SuperiorDefenseTurn { get; init; } = -1;
@@ -241,7 +240,7 @@ public sealed record CombatantState
         Fled = c.Fled, MoraleChecked = c.MoraleChecked, Routed = c.Routed,
         SurgeUsed = c.SurgeUsed, CleaveUsed = c.CleaveUsed, NickUsed = c.NickUsed, FreeInteractionUsed = c.FreeInteractionUsed, AttackManipulations = c.AttackManipulations, LightExtraAttackUsed = c.LightExtraAttackUsed, LightAttackItemId = c.LightAttackItemId,
         VexTargetId = c.VexTargetId, VexTurns = c.VexTurns, SappedBy = c.SappedBy, SlowedBy = c.SlowedBy,
-        AbjuredUntilRound = c.AbjuredUntilRound, DefenseMarks = c.DefenseMarks, NaturesSanctuaryUntilRound = c.NaturesSanctuaryUntilRound, SmiteOfProtectionActive = c.SmiteOfProtectionActive,
+        AbjuredUntilRound = c.AbjuredUntilRound, DefenseMarks = c.DefenseMarks, SmiteOfProtectionActive = c.SmiteOfProtectionActive,
         SuperiorPreyTurn = c.SuperiorPreyTurn, SuperiorDefenseTurn = c.SuperiorDefenseTurn, SuperiorDefenseType = c.SuperiorDefenseType, NaturesVeilUntilRound = c.NaturesVeilUntilRound,
         StudiedTargetId = c.StudiedTargetId, StudiedTurns = c.StudiedTurns, StaggeringBlowBy = c.StaggeringBlowBy, StaggeringBlowDisadvantage = c.StaggeringBlowDisadvantage,
         SunderingBlowBy = c.SunderingBlowBy, DazedPending = c.DazedPending, Dazed = c.Dazed,
@@ -275,7 +274,7 @@ public sealed record CombatantState
         Fled = Fled, MoraleChecked = MoraleChecked, Routed = Routed,
         SurgeUsed = SurgeUsed, CleaveUsed = CleaveUsed, NickUsed = NickUsed, FreeInteractionUsed = FreeInteractionUsed, AttackManipulations = AttackManipulations, LightExtraAttackUsed = LightExtraAttackUsed, LightAttackItemId = LightAttackItemId,
         VexTargetId = VexTargetId, VexTurns = VexTurns, SappedBy = SappedBy, SlowedBy = SlowedBy,
-        AbjuredUntilRound = AbjuredUntilRound, DefenseMarks = DefenseMarks, NaturesSanctuaryUntilRound = NaturesSanctuaryUntilRound, SmiteOfProtectionActive = SmiteOfProtectionActive,
+        AbjuredUntilRound = AbjuredUntilRound, DefenseMarks = DefenseMarks, SmiteOfProtectionActive = SmiteOfProtectionActive,
         SuperiorPreyTurn = SuperiorPreyTurn, SuperiorDefenseTurn = SuperiorDefenseTurn, SuperiorDefenseType = SuperiorDefenseType, NaturesVeilUntilRound = NaturesVeilUntilRound,
         StudiedTargetId = StudiedTargetId, StudiedTurns = StudiedTurns, StaggeringBlowBy = StaggeringBlowBy, StaggeringBlowDisadvantage = StaggeringBlowDisadvantage,
         SunderingBlowBy = SunderingBlowBy, DazedPending = DazedPending, Dazed = Dazed,

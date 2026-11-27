@@ -58,8 +58,8 @@ public class AdvancementTests
     [Fact]
     public void MulticlassingCharacter_CannotChooseAClassAtItsCap()
     {
-        var fighter = Builds.AtLevel(Pregenerated.OfClass("cleric")!, 10, Catalog);
-        Assert.Equal(10, Catalog.Classes["cleric"].MaxLevel);
+        var fighter = Builds.AtLevel(Pregenerated.OfClass("wizard")!, 10, Catalog);
+        Assert.Equal(10, Catalog.Classes["wizard"].MaxLevel);
         // Single class: stops at the class's cap.
         Assert.Equal(10, Advancement.Apply(fighter with { Experience = 1000000 }, Catalog).Sheet.Level);
 
