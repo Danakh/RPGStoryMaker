@@ -68,10 +68,15 @@ public sealed partial class Fight
             LocalizedText.Create(l => l.Pick($"Surcharge magique ({text})", $"Overchannel ({text})")));
     }
 
-    /// <summary>The automatic turn's use of Overchannel on a damaging slot spell: only its free use (the first since the last Long Rest).</summary>
+    /// <summary>
+    /// The automatic turn's use of Overchannel on a damaging slot spell: only its free use (the first since the last Long
+    /// Rest), and only on a spell of levels 1 to 5 — the automatic turn casts at the spell's own level, and Overchannel
+    /// applies to no slot above the 5th (<see cref="CheckOverchannel"/> refuses it, which used to throw from a level 17+
+    /// Wizard's automatic turn once spells of levels 6 to 9 were prepared).
+    /// </summary>
     internal bool AutomaticOverchannel(string spellId) =>
         Stats().OverchannelSource is not null && ActorSheet.OverchannelUses == 0
-        && Spellcasting.Find(_catalog, spellId) is { } spell && spell.Lists.Contains("wizard")
+        && Spellcasting.Find(_catalog, spellId) is { } spell && spell.Lists.Contains("wizard") && spell.Level is >= 1 and <= 5
         && spell.Effect is SpellAttackEffect or SpellRaysEffect or SpellMissilesEffect or SpellSaveEffect { Damage: not null };
 
     // ───────────── Dragon Wings ─────────────
