@@ -1,5 +1,5 @@
 // Cinquième et dernière aventure de la campagne « riven-veil-chronicles », son dénouement : un groupe de niveau 20, 4 scènes.
-// Rencontres (budget SRD au niveau 20 pour un personnage seul : Faible 6400, Modérée 13200, Élevée 22000 PX) : les zélateurs du Trône 2700, l'archimage Voss démasquée 8400, le balor Nhalkarath 22000 (budget exact, jusqu'au bout).
+// Rencontres (budget SRD au niveau 20 pour un personnage seul : Faible 6400, Modérée 13200, Élevée 22000 PX) : les zélateurs du Trône 2700, l'archimage Voss démasquée 8400, la horde de Nhalkarath 15100 (glabrezu + 2 hezrous + 1 vrock — le balor Nhalkarath seul, bien que dans le budget à 22000 PX exactement, tue un Magicien de niveau 20 dans 82 % des simulations : trop de dégâts d'un coup pour un seul adversaire, même sous le plafond ; sa horde est jouée à sa place, lui-même lié au rituel plutôt qu'au combat).
 // Chaque combat peut être évité (ruse, rituel, persuasion). Trésor : Anneau de protection, Épée longue +3, Parchemin de sort (Souhait), or de Sunreach.
 {
   "id": "hollow-throne",
@@ -351,13 +351,13 @@
         "en": "The Veil Breach"
       },
       "goal": {
-        "fr": "Vaincre le gardien de la brèche et refermer le Voile.",
-        "en": "Defeat the breach's guardian and close the Veil."
+        "fr": "Vaincre la horde qui tient la brèche et refermer le Voile.",
+        "en": "Defeat the horde holding the breach and close the Veil."
       },
       "place": "veil-breach",
       "notes": {
-        "fr": "Une faille de ténèbres vivantes dans le roc, par où l'Abysse pousse déjà son haleine, qu'elle ait achevé le rituel ou non. Nhalkarath, un balor hérault de Vorgath, s'y tient déjà, chargé de garder la brèche ouverte le temps qu'il faudra. Dans son antre, ses actions légendaires jouent à plein ; le vaincre ou le repousser suffit à refermer le Voile, sans qu'il soit nécessaire de le détruire tout à fait.",
-        "en": "A rift of living darkness in the rock, through which the Abyss already breathes, whether or not the ritual was completed. Nhalkarath, a balor herald of Vorgath, already stands there, tasked with keeping the breach open as long as it takes. In his lair, his legendary actions play in full; defeating or driving him back is enough to close the Veil, with no need to destroy him outright."
+        "fr": "Une faille de ténèbres vivantes dans le roc, par où l'Abysse pousse déjà son haleine, qu'elle ait achevé le rituel ou non. Nhalkarath, un balor hérault de Vorgath, se tient au cœur de la faille, trop lié au rituel pour s'en détacher sans tout perdre : il ne combat pas lui-même, mais lance dans la mêlée les démons de sa horde pour gagner le temps qu'il faut à l'ancrage de se stabiliser. Briser cette horde rompt l'ancrage et renvoie Nhalkarath aux Abysses avant qu'il ait pu se libérer tout à fait.",
+        "en": "A rift of living darkness in the rock, through which the Abyss already breathes, whether or not the ritual was completed. Nhalkarath, a balor herald of Vorgath, stands at the rift's heart, too bound to the ritual to break free without losing everything: he does not fight himself, but throws the demons of his horde into the fray to buy the anchor the time it needs to stabilize. Breaking that horde severs the anchor and sends Nhalkarath back to the Abyss before he can fully free himself."
       },
       "checks": [
         {
@@ -386,20 +386,20 @@
         },
         {
           "action": {
-            "fr": "Repousser Nhalkarath assez loin de la faille pour murmurer la formule",
-            "en": "Driving Nhalkarath far enough from the rift to murmur the formula"
+            "fr": "Repousser la horde assez loin de la faille pour murmurer la formule",
+            "en": "Driving the horde far enough from the rift to murmur the formula"
           },
           "check": {
             "fr": "Intimidation, DD 24",
             "en": "Intimidation, DC 24"
           },
           "success": {
-            "fr": "le balor recule d'un pas, assez longtemps pour que la formule referme la brèche derrière lui",
-            "en": "the balor steps back, long enough for the formula to seal the breach behind him"
+            "fr": "les démons reculent d'un pas, assez longtemps pour que la formule referme la brèche et les renvoie aux Abysses avec leur maître",
+            "en": "the demons step back, long enough for the formula to seal the breach and send them back to the Abyss with their master"
           },
           "failure": {
-            "fr": "il ne recule que pour mieux frapper (start_combat)",
-            "en": "he only steps back to strike harder (start_combat)"
+            "fr": "ils ne reculent que pour mieux frapper (start_combat)",
+            "en": "they only step back to strike harder (start_combat)"
           },
           "roll": {
             "type": "request_check",
@@ -412,23 +412,33 @@
       ],
       "clues": [
         {
-          "fr": "Refermer le Voile ne demande pas d'anéantir Nhalkarath : seulement de le repousser de la faille assez longtemps.",
-          "en": "Closing the Veil does not require annihilating Nhalkarath: only driving him from the rift long enough."
+          "fr": "Refermer le Voile ne demande pas d'anéantir Nhalkarath, lié au rituel : seulement de briser la horde qui achète son temps.",
+          "en": "Closing the Veil does not require annihilating Nhalkarath, bound to the ritual: only breaking the horde that buys him time."
         }
       ],
       "encounters": [
         {
           "name": {
-            "fr": "Nhalkarath, hérault de Vorgath",
-            "en": "Nhalkarath, Herald of Vorgath"
+            "fr": "La horde de Nhalkarath",
+            "en": "Nhalkarath's Horde"
           },
           "description": {
-            "fr": "Nhalkarath se dresse devant la faille, fouet de flammes et épée brandis.",
-            "en": "Nhalkarath rises before the rift, flame whip and sword raised."
+            "fr": "Un glabrezu, deux hezrous et un vrock se jettent dans la mêlée pendant que Nhalkarath, lié à la faille, les regarde faire.",
+            "en": "A glabrezu, two hezrous and a vrock throw themselves into the fray while Nhalkarath, bound to the rift, watches them fight."
           },
           "foes": [
             {
-              "creature": "balor",
+              "creature": "glabrezu",
+              "count": 1,
+              "distance": "near"
+            },
+            {
+              "creature": "hezrou",
+              "count": 2,
+              "distance": "near"
+            },
+            {
+              "creature": "vrock",
               "count": 1,
               "distance": "near"
             }
@@ -462,8 +472,8 @@
       "plannedRewards": [
         {
           "label": {
-            "fr": "Nhalkarath repoussé de la faille sans l'anéantir : intimidé ou formule murmurée à temps",
-            "en": "Nhalkarath driven from the rift without annihilating him: cowed or formula murmured in time"
+            "fr": "Horde repoussée de la faille sans l'anéantir : intimidée ou formule murmurée à temps",
+            "en": "Horde driven from the rift without annihilating it: cowed or formula murmured in time"
           },
           "grants": [
             {
@@ -472,14 +482,10 @@
             },
             {
               "type": "award_xp",
-              "amount": 10000
-            },
-            {
-              "type": "award_xp",
-              "amount": 2000
+              "amount": 5100
             }
           ],
-          "avoids": "Nhalkarath, hérault de Vorgath"
+          "avoids": "La horde de Nhalkarath"
         },
         {
           "label": {
