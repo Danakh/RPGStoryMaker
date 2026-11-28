@@ -129,6 +129,53 @@ public class CampaignWalkthroughTests
         Assert.Fail("No seed reached the end of the campaign: " + string.Join(" | ", stops));
     }
 
+    /// <summary>The third campaign (levels 11 to 15), without its fights, walked through by every class.</summary>
+    [Theory]
+    [InlineData("fighter")]
+    [InlineData("wizard")]
+    [InlineData("rogue")]
+    [InlineData("cleric")]
+    [InlineData("barbarian")]
+    [InlineData("bard")]
+    [InlineData("druid")]
+    [InlineData("monk")]
+    [InlineData("paladin")]
+    [InlineData("ranger")]
+    [InlineData("sorcerer")]
+    [InlineData("warlock")]
+    public async Task TheDrownedMarchesCampaign_IsWalkedThrough_ByEveryClass(string classId)
+    {
+        var walk = await Play(classId, seed: 1, "drowned-marches-chronicles", null, companion: true, fights: false);
+
+        if (walk.Stop.Reason == AutoPlayStopReason.Died)
+            return;
+        Assert.True(walk.Stop.Reason == AutoPlayStopReason.Completed, walk.Describe());
+        Assert.Equal(4, walk.Session.CompletedAdventures.Count);
+        Assert.True(walk.Engine.Character.Level >= 12, walk.Describe());
+        Assert.Null(walk.Engine.Character.PendingChoices is { } pending && pending.Title.English.Contains("replacement") ? null : walk.Engine.Character.PendingChoices);
+        Assert.All(walk.Session.Log.OfType<GmAnswerRejected>(), r => Assert.NotEmpty(r.Nets));
+    }
+
+    /// <summary>With its fights, a Fighter and his companion reach the end of the third campaign on some seed.</summary>
+    [Fact]
+    public async Task TheDrownedMarchesCampaign_IsWon_FightsIncluded()
+    {
+        var stops = new List<string>();
+        for (ulong seed = 1; seed <= 12; seed++)
+        {
+            var walk = await Play("fighter", seed, "drowned-marches-chronicles", null, companion: true);
+            stops.Add($"{seed}: {walk.Stop.Reason} {walk.Stop.Adventure} / {walk.Stop.Scene} (level {walk.Engine.Character.Level})");
+            if (walk.Stop.Reason is AutoPlayStopReason.Error or AutoPlayStopReason.Stuck or AutoPlayStopReason.MaxInputs)
+                Assert.Fail(walk.Describe());
+            if (walk.Stop.Reason != AutoPlayStopReason.Completed)
+                continue;
+            Assert.Equal(4, walk.Session.CompletedAdventures.Count);
+            Assert.True(walk.Engine.Character.Level >= 14, walk.Describe());
+            return;
+        }
+        Assert.Fail("No seed reached the end of the campaign: " + string.Join(" | ", stops));
+    }
+
     /// <summary>With its fights, a Fighter and his companion reach the end on some seed, in French and in English.</summary>
     [Theory]
     [InlineData(Language.French)]
@@ -171,6 +218,10 @@ public class CampaignWalkthroughTests
     [InlineData("drowned-abbey")]
     [InlineData("giants-pass")]
     [InlineData("mount-cinder")]
+    [InlineData("what-the-mire-keeps")]
+    [InlineData("shelf-toll")]
+    [InlineData("brimstone-pit")]
+    [InlineData("the-drowned-sovereign")]
     public async Task EachAdventure_IsPlayedAlone(string adventure)
     {
         foreach (var classId in new[] { "paladin", "sorcerer" })

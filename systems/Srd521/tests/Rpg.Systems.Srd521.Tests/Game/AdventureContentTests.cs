@@ -108,6 +108,31 @@ public class AdventureContentTests
         Assert.Contains(world.Locations, l => l.Id == campaign.Start);
     }
 
+    /// <summary>The third campaign: levels 11 to 15, four adventures of rising level, a party of two, a magic item in each.</summary>
+    [Fact]
+    public void TheDrownedMarchesCampaign_IsValid_RisesInLevel_AndPlacesMagicItems()
+    {
+        var world = Assert.Single(Rules.Worlds, w => w.Id == "drowned-marches");
+        var campaign = Assert.Single(Rules.Campaigns, c => c.Id == "drowned-marches-chronicles");
+        Assert.Empty(world.Validate(Rules));
+        Assert.Empty(campaign.Validate(world, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules));
+        Assert.Equal(11, campaign.Level);
+        Assert.Equal(2, campaign.PartySize);
+        var adventures = campaign.Adventures.Select(id => Rules.Adventures.Single(a => a.Id == id)).ToList();
+        Assert.Equal([11, 12, 13, 14], adventures.Select(a => a.Level));
+        Assert.All(adventures, a => Assert.Equal(2, a.PartySize));
+        var magic = adventures.ToDictionary(a => a.Id, a => a.Scenes.SelectMany(s => s.Items)
+            .Select(i => Consumables.FindInCatalog(Rules.Catalog, i.Name.English)).Where(i => i?.Rarity is not null).Select(i => i!.Id).ToList());
+        Assert.Equal(["brooch-of-shielding"], magic["what-the-mire-keeps"]);
+        Assert.Equal(["chain-mail-plus-2"], magic["shelf-toll"]);
+        Assert.Equal(["ring-of-mind-shielding"], magic["brimstone-pit"]);
+        Assert.Equal(["shield-plus-3"], magic["the-drowned-sovereign"]);
+        // The monsters go up to the CR 10 of the final fights, the first adventure's start is the campaign's place.
+        var monsters = adventures.SelectMany(a => a.Scenes).SelectMany(s => s.Encounters).SelectMany(e => e.Foes).Select(f => Rules.Catalog.Monsters[f.Creature]).ToList();
+        Assert.Contains(monsters, m => m.Experience >= 5900);
+        Assert.Contains(world.Locations, l => l.Id == campaign.Start);
+    }
+
     /// <summary>The first campaign is balanced for the hero and one companion (alone, most classes lose from level 2).</summary>
     [Fact]
     public void TheFirstCampaign_AdvisesAPartyOfTwo()
