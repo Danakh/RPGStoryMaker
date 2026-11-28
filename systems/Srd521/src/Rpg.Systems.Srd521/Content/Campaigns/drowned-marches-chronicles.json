@@ -1,0 +1,28 @@
+// Troisième campagne livrée : les Marches Noyées, du niveau 11 au niveau 15 — « what-the-mire-keeps » (11), « shelf-toll » (12), « brimstone-pit » (13), « the-drowned-sovereign » (14, dénouement face à Edrin Voss et à l'aboleth Qethrel).
+// Groupe conseillé de deux membres (le héros et un compagnon), comme les deux campagnes précédentes. Un objet magique par aventure : Broche de défense, Cotte de mailles +2, Anneau de barrière mentale, Bouclier +3.
+{
+  "id": "drowned-marches-chronicles",
+  "version": "1.0",
+  "world": "drowned-marches",
+  "worldVersion": "1.0",
+  "title": {
+    "fr": "Chroniques des Marches Noyées",
+    "en": "Drowned Marches Chronicles"
+  },
+  "summary": {
+    "fr": "Un sanctuaire englouti révèle une première pierre de garde, des géants en gardent une seconde sur un plateau battu des vents, une fosse de soufre une troisième — et sous un palais noyé depuis trois siècles, quelque chose attend que les trois soient réunies. Une campagne pour un groupe de niveau 11 qui s'achève au niveau 15.",
+    "en": "A sunken shrine yields a first ward-stone, giants keep a second on a wind-scoured shelf, a brimstone pit a third — and beneath a palace drowned for three centuries, something waits for the three to be joined. A campaign for a level 11 party that ends at level 15."
+  },
+  "level": 11,
+  "partySize": 2,
+  "start": "drowned-lantern",
+  "hook": {
+    "fr": "Le personnage arrive à Guet-du-Fen et fait halte à la Lanterne Noyée. Ce soir-là, on y parle d'une patrouille des Gardes-Fen qui n'est pas revenue des Hauts-Fonds, et d'un chercheur de reliques qui en a rapporté une pierre gravée avant de disparaître à son tour. C'est le premier fil d'une affaire qui mènera le groupe d'un sanctuaire englouti à un plateau de géants, d'une fosse de soufre au cœur du grand bourbier.",
+    "en": "The character reaches Fenwatch and stops at the Drowned Lantern. That evening, people talk of a Fen Warden patrol that never returned from the Shallows, and of a relic-hunter who brought back a graven stone before vanishing in turn. It is the first thread of an affair that will lead the party from a sunken shrine to a giants' shelf, from a brimstone pit to the heart of the great mire."
+  },
+  "background": {
+    "fr": "Le Chœur Noyé, secte qu'on disait éteinte avec Aeswick, veut achever l'éveil de ce que le roi Hadwin a jadis lié sous son palais, et le lier à sa volonté au moyen de trois pierres de garde dispersées depuis trois siècles. Son maître, Edrin Voss, est l'archiviste des Gardes-Fen, en qui Rowan Hale a toute confiance : il a mené ses propres fidèles au sanctuaire englouti pour la première pierre, négocie avec les géants du Plateau pour la seconde et connaît trop bien la Fosse de Soufre où dort la troisième. Il suit le groupe de près et ne se révèle qu'au Palais Noyé ; les indices (cartes trop précises, connaissance ancienne des lieux, sang-froid devant l'infernal) doivent le désigner peu à peu.",
+    "en": "The Drowned Choir, a cult thought to have died with Aeswick, wants to complete the waking of what King Hadwin once bound beneath his palace, and bind it to its will with three ward-stones scattered for three centuries. Its master, Edrin Voss, is the Fen Wardens' archivist, whom Rowan Hale trusts entirely: he led his own followers to the sunken shrine for the first stone, bargains with the Shelf's giants for the second, and knows the Brimstone Pit, where the third sleeps, far too well. He follows the party closely and reveals himself only at the Drowned Palace; the clues (maps too precise, old knowledge of the places, calm before the infernal) must point to him little by little."
+  },
+  "adventures": []
+}
