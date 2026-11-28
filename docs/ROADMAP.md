@@ -62,6 +62,13 @@ L'ordre suit les dépendances : d'abord clore la v1, puis le contenu et les nive
 Objectif fixé le 2026-11-06, revu le 2026-11-24 : `willow-vale-chronicles` jouable de bout en bout avec chacune des 12 classes, par un joueur qui suit les propositions du MJ et part avec le groupe conseillé (le héros et un compagnon), avec Claude en qualité medium. Les modèles locaux en qualité low (Qwen3-14B) jouent moins bien, et c'est accepté : leur suivi passe au jalon 3. Passe du joueur automatique faite avec Claude Haiku : 10 campagnes sur 12. Reste :
 
 - [ ] **Limitations du MJ** avec Claude : problèmes ouverts des parties réelles, corrections à vérifier, fournisseurs jamais essayés → [GM_ISSUES.md](GM_ISSUES.md)
+- [ ] **Blindage du harnais : PNJ d'une scène suivante rencontré sans changer de scène** (test manuel, `mistmere-relics`) : le joueur parle à Osric, qui est au marché de Brumelac, alors que la partie est restée dans la scène du temple. Le MJ fait la conversation sans passer `scene` à `market` : les tests prévus d'Osric (Persuasion, Intimidation), le calice et la piste du balafré restent hors d'atteinte. On tourne en boucle jusqu'à ce que le moteur propose de forcer l'avancée. Pistes, en qualité medium si le prompt grossit trop :
+  - dans le rappel, nommer en plus des PNJ de la scène en cours ceux des scènes de sortie (« Osric : au marché, sortie `market` ; passer à cette scène pour le jouer ») ;
+  - filet à un coup, à la manière de `MissedSceneChange` : la narration fait parler ou agir sur place un PNJ d'une scène de sortie absent de la scène en cours (réplique qui lui est attribuée, pas une simple mention), et `scene` ne change pas → réponse renvoyée au MJ, qui choisit de changer de scène ou de corriger sa narration. Demander à Ysolde des renseignements sur Osric ne doit pas le déclencher.
+  
+  Écarté : déclencher la sortie depuis le moteur dès que le PNJ est nommé (on peut parler d'un PNJ sans aller le voir).
+  
+  À tester au banc (un cas qui s'adresse à Osric depuis le temple) et en partie réelle avec Claude
 - [ ] **Scènes générées** (`--generate-scenes`) : à essayer par modèle avant de l'activer par défaut. Avec Haiku (2026-11-21), « hors du cadre » n'est pas choisi : le détour est raconté dans la scène en cours sans changer de lieu ; revoir la consigne du champ, ou proposer la valeur quand l'entrée nomme un lieu absent de l'aventure
 - [ ] **Banc d'évaluation** : un juge autre que Sonnet pour noter Sonnet (un écart de moins de 0,2 entre deux bancs est dans le bruit du juge : juger sur les filets et les faits)
 
