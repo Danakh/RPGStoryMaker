@@ -68,6 +68,9 @@ public sealed partial class Fight
         if (Light == LightLevel.Bright || viewer == target || viewer.OnPartySide == target.OnPartySide)
             return true;
         var band = range ?? RangeBetween(viewer, target);
+        // Feral Senses (Ranger level 18): Blindsight 30 feet, independent of light.
+        if (viewer.IsPlayer && StatsOf(viewer).FeralSensesSource is not null && band.Feet() <= 30)
+            return true;
         var light = target.OnPartySide ? LightAt(target) : Vision.LightAt(Light, Lights, band.Feet());
         return Vision.CanSee(light, DarkvisionOf(viewer), band.Feet());
     }
@@ -80,7 +83,9 @@ public sealed partial class Fight
     /// </summary>
     public bool SeesInvisible(Combatant viewer, Combatant target) =>
         HasEffect(viewer, Magic.Spellcasting.SeeInvisibilityEffect) || HasEffect(viewer, "true-seeing")
-        || (viewer.IsPlayer && StatsOf(viewer).Feats.Contains(BoonOfTruesight)) || Revealed(target);
+        || (viewer.IsPlayer && StatsOf(viewer).Feats.Contains(BoonOfTruesight)) || Revealed(target)
+        // Feral Senses (Ranger level 18): Blindsight 30 feet also perceives an Invisible creature within its range.
+        || (viewer.IsPlayer && StatsOf(viewer).FeralSensesSource is not null && RangeBetween(viewer, target).Feet() <= 30);
 
     /// <summary>Whether <paramref name="c"/> stands in the Bright Light of a light revealing Invisible creatures (the party's lights).</summary>
     public bool Revealed(Combatant c)

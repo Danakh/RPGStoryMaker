@@ -170,6 +170,9 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(SuperiorHuntersDefenseGrant), "superiorHuntersDefense")]
 [JsonDerivedType(typeof(AuraExpansionGrant), "auraExpansion")]
 [JsonDerivedType(typeof(HolyNimbusGrant), "holyNimbus")]
+[JsonDerivedType(typeof(PreciseHunterGrant), "preciseHunter")]
+[JsonDerivedType(typeof(FeralSensesGrant), "feralSenses")]
+[JsonDerivedType(typeof(FoeSlayerGrant), "foeSlayer")]
 [JsonDerivedType(typeof(RelentlessRageGrant), "relentlessRage")]
 [JsonDerivedType(typeof(ImprovedBrutalStrikeGrant), "improvedBrutalStrike")]
 [JsonDerivedType(typeof(PersistentRageGrant), "persistentRage")]
@@ -347,7 +350,7 @@ public sealed record NaturesVeilGrant : Grant;
 /// <summary>Hunter Superior Hunter's Defense (level 15): a Reaction to taking damage gives Resistance to that damage type until the end of the turn.</summary>
 public sealed record SuperiorHuntersDefenseGrant : Grant;
 
-// ───────────── Paladin levels 16 to 20 ─────────────
+// ───────────── Paladin and Ranger levels 16 to 20 ─────────────
 
 /// <summary>Paladin Aura Expansion (level 18): the Aura of Protection is now a 30-foot Emanation (the game's reading: it reaches the Paladin's own band and the next one, instead of their band alone).</summary>
 public sealed record AuraExpansionGrant : Grant;
@@ -359,6 +362,15 @@ public sealed record AuraExpansionGrant : Grant;
 /// aura counting as sunlight (restoring the use by expending a level 5 spell slot is not modeled either).
 /// </summary>
 public sealed record HolyNimbusGrant : Grant;
+
+/// <summary>Ranger Precise Hunter (level 17): Advantage on attack rolls against the creature marked by Hunter's Mark.</summary>
+public sealed record PreciseHunterGrant : Grant;
+
+/// <summary>Ranger Feral Senses (level 18): Blindsight with a range of 30 feet (the game's rule: it reaches the melee and near bands, light and Invisible creatures included).</summary>
+public sealed record FeralSensesGrant : Grant;
+
+/// <summary>Ranger Foe Slayer (level 20): Hunter's Mark's extra damage die is a d10 rather than a d6.</summary>
+public sealed record FoeSlayerGrant : Grant;
 
 /// <summary>Evoker Overchannel (level 14): deal maximum damage with a Wizard spell slot of levels 1–5 that deals damage; escalating Necrotic self-damage after the first use since the last Long Rest.</summary>
 public sealed record OverchannelGrant : Grant;

@@ -1712,6 +1712,9 @@ public sealed partial class Fight
 
         if (attacker.VexTargetId == target.Id)
             setup.AddAdvantage(RulesText.Name(WeaponMastery.Vex), RollMode.Advantage);
+        // Precise Hunter (Ranger level 17): Advantage against the creature marked by Hunter's Mark (not Hex).
+        if (attacker.IsPlayer && target.Marked && Stats().PreciseHunterSource is { } precise)
+            setup.AddAdvantage(precise, RollMode.Advantage);
         if (attacker.StudiedTargetId == target.Id)
             setup.AddAdvantage(new("Attaques avisées", "Studied Attacks"), RollMode.Advantage);
         if (target.SunderingBlowBy is not null)

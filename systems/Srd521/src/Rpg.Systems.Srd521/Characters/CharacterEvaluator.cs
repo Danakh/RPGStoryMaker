@@ -879,6 +879,15 @@ public static class CharacterEvaluator
                 case HolyNimbusGrant:
                     stats.HolyNimbusSource ??= new LocalizedText("Nimbe sacré", "Holy Nimbus");
                     break;
+                case PreciseHunterGrant:
+                    stats.PreciseHunterSource ??= new LocalizedText("Chasseur précis", "Precise Hunter");
+                    break;
+                case FeralSensesGrant:
+                    stats.FeralSensesSource ??= new LocalizedText("Sens sauvages", "Feral Senses");
+                    break;
+                case FoeSlayerGrant:
+                    stats.FoeSlayerSource ??= new LocalizedText("Tueur implacable", "Foe Slayer");
+                    break;
                 case OverchannelGrant:
                     stats.OverchannelSource ??= new LocalizedText("Surcharge magique", "Overchannel");
                     break;

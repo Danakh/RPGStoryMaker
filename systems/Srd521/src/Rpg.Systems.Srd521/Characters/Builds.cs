@@ -144,6 +144,10 @@ public static class Builds
             ("class.ranger.prepared11", ["protection-from-energy"]),
             ("class.ranger.feat12", ["ability-score-improvement"]), ("class.ranger.feat12/feat.abilityScoreImprovement.increases", ["Dexterity", "Wisdom"]),
             ("class.ranger.prepared13", ["freedom-of-movement"]), ("class.ranger.prepared15", ["stoneskin"]),
+            ("class.ranger.feat16", ["ability-score-improvement"]), ("class.ranger.feat16/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]),
+            ("class.ranger.prepared17", ["locate-creature", "greater-restoration"]),
+            ("class.ranger.feat19", ["boon-of-dimensional-travel"]), ("class.ranger.feat19/feat.boonOfDimensionalTravel.increase", ["Dexterity"]),
+            ("class.ranger.prepared19", ["tree-stride"]),
         ],
         ["sorcerer"] =
         [

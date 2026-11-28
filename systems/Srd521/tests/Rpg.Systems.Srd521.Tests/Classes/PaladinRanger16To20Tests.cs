@@ -1,8 +1,10 @@
 using System.Reflection;
 using Rpg.Core.Dice;
+using Rpg.Game.World;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
@@ -18,6 +20,8 @@ public class PaladinRanger16To20Tests
     private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();
 
     private static CharacterSheet Sigrun(int level) => Builds.AtLevel(Pregenerated.OfClass("paladin")!, level, Catalog);
+
+    private static CharacterSheet Lyra(int level) => Builds.AtLevel(Pregenerated.OfClass("ranger")!, level, Catalog);
 
     private static CharacterStats Stats(CharacterSheet sheet)
     {
@@ -41,6 +45,7 @@ public class PaladinRanger16To20Tests
 
     [Theory]
     [InlineData("paladin")]
+    [InlineData("ranger")]
     public void LevelUp_From15To20_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
         var sheet = Builds.AtLevel(Pregenerated.OfClass(classId)!, 15, Catalog);
@@ -64,8 +69,11 @@ public class PaladinRanger16To20Tests
     [InlineData(20, new[] { 4, 3, 3, 3, 2 })]
     public void HalfCasters_SpellSlots_FollowTheClassTable(int level, int[] slots)
     {
-        var stats = Stats(Sigrun(level));
-        Assert.Equal(slots, stats.SpellSlots.Select(s => s.Maximum).Where(m => m > 0).ToArray());
+        foreach (var sheet in new[] { Sigrun(level), Lyra(level) })
+        {
+            var stats = Stats(sheet);
+            Assert.Equal(slots, stats.SpellSlots.Select(s => s.Maximum).Where(m => m > 0).ToArray());
+        }
     }
 
     [Theory]
@@ -76,10 +84,13 @@ public class PaladinRanger16To20Tests
     [InlineData(20, 15)]
     public void PreparedSpells_FollowTheClassTable(int level, int prepared)
     {
-        // The always-prepared spells (Smite, Steed, oath spells) come on top of the chosen ones.
+        // The always-prepared spells (Smite, Steed, Hunter's Mark, oath spells) come on top of the chosen ones.
         var paladin = Sigrun(level);
-        int chosen = paladin.Choices.Where(c => c.Key.StartsWith("class.paladin.prepared", StringComparison.Ordinal)).Sum(c => c.Value.Count);
-        Assert.Equal(prepared, chosen);
+        int chosenPaladin = paladin.Choices.Where(c => c.Key.StartsWith("class.paladin.prepared", StringComparison.Ordinal)).Sum(c => c.Value.Count);
+        Assert.Equal(prepared, chosenPaladin);
+        var ranger = Lyra(level);
+        int chosenRanger = ranger.Choices.Where(c => c.Key.StartsWith("class.ranger.prepared", StringComparison.Ordinal)).Sum(c => c.Value.Count);
+        Assert.Equal(prepared, chosenRanger);
     }
 
     [Fact]
@@ -104,6 +115,66 @@ public class PaladinRanger16To20Tests
     {
         var stats = Stats(Sigrun(19));
         Assert.Contains("boon-of-truesight", stats.Feats);
+    }
+
+    [Fact]
+    public void AbilityScoreImprovement_IsOfferedAgain_AtLevel16_ForTheRanger()
+    {
+        var twelve = Stats(Lyra(12)).Abilities[Ability.Wisdom];
+        var sixteen = Stats(Lyra(16)).Abilities[Ability.Wisdom];
+        Assert.True(sixteen > twelve);
+    }
+
+    [Fact]
+    public void EpicBoon_GrantsBoonOfDimensionalTravel_AtLevel19_ForTheRanger()
+    {
+        var stats = Stats(Lyra(19));
+        Assert.Contains("boon-of-dimensional-travel", stats.Feats);
+    }
+
+    // ───────────── Precise Hunter ─────────────
+
+    [Fact]
+    public void PreciseHunter_GivesAdvantage_AgainstTheMarkedCreature()
+    {
+        var sheet = Lyra(17);
+        Assert.NotNull(Stats(sheet).PreciseHunterSource);
+        var fight = Start(sheet, "gnoll-warrior", CombatRange.Melee, 20, 1);
+        var marked = fight.Enemies[0];
+        fight.CastSpell("marque du chasseur", marked.Id);
+        var scimitar = fight.AttacksOf(fight.Player).First(o => o.Id == "scimitar");
+        var setup = fight.BuildAttack(fight.Player, scimitar, marked, CombatRange.Melee);
+        Assert.Contains(setup.AdvantageSources, a => a.Source.French.Contains("Chasseur précis", StringComparison.Ordinal) && a.Mode == RollMode.Advantage);
+    }
+
+    // ───────────── Feral Senses ─────────────
+
+    [Fact]
+    public void FeralSenses_SeesThroughDarkness_WithinThirtyFeet()
+    {
+        Assert.Null(Stats(Lyra(17)).FeralSensesSource);
+        var sheet = Lyra(18);
+        Assert.NotNull(Stats(sheet).FeralSensesSource);
+        var fight = Fight.Start(Catalog, sheet, [new EnemyGroup("goblin-warrior", 1, CombatRange.Near)], new ThenTen([20, 1]), light: LightLevel.Darkness);
+        var goblin = fight.Enemies[0];
+        Assert.True(fight.CanSee(fight.Player, goblin));
+    }
+
+    // ───────────── Foe Slayer ─────────────
+
+    [Fact]
+    public void FoeSlayer_MakesHuntersMarkDealADTen_InsteadOfADSix()
+    {
+        var before = Lyra(19);
+        Assert.Null(Stats(before).FoeSlayerSource);
+        var sheet = Lyra(20);
+        Assert.NotNull(Stats(sheet).FoeSlayerSource);
+        // Precise Hunter gives Advantage against the marked target: two attack rolls.
+        var fight = Start(sheet, "gnoll-warrior", CombatRange.Melee, 20, 1, /* attack (advantage) */ 15, 16, /* scimitar */ 4, /* mark */ 7);
+        var marked = fight.Enemies[0];
+        fight.CastSpell("marque du chasseur", marked.Id);
+        fight.Attack("scimitar", marked.Id);
+        Assert.Contains("Marque du chasseur 1d10 [7]", Text(fight));
     }
 
     // ───────────── Aura Expansion ─────────────
@@ -159,10 +230,12 @@ public class PaladinRanger16To20Tests
 
     // ───────────── Fight simulation ─────────────
 
-    [Fact]
-    public void FightSimulation_RunsAtLevel20()
+    [Theory]
+    [InlineData("paladin")]
+    [InlineData("ranger")]
+    public void FightSimulation_RunsAtLevel20(string classId)
     {
-        var sheet = Builds.AtLevel(Pregenerated.OfClass("paladin")!, 20, Catalog);
+        var sheet = Builds.AtLevel(Pregenerated.OfClass(classId)!, 20, Catalog);
         var fight = Start(sheet, "ogre", 2, CombatRange.Near);
         CombatTactics.AutoResolve(fight);
         Assert.True(fight.IsOver);

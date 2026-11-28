@@ -173,7 +173,7 @@ public sealed partial class Fight
         {
             if (target.Dead || !IsMarkedBy(target, id) || !HasEffect(id) || !_catalog.Spells.TryGetValue(id, out var mark))
                 continue;
-            var (value, text) = RollDamage(DiceExpression.Parse("1d6"), critical, greatWeapon: false);
+            var (value, text) = RollDamage(DiceExpression.Parse(MarkDamageDie(pc, id)), critical, greatWeapon: false);
             Damage(pc, SpellSource(mark, type), target, value, type, critical, LocalizedText.Create(l => $"{mark.Name[l]} {text}"));
         }
     }

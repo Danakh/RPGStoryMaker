@@ -6,11 +6,18 @@ using Rpg.Systems.Srd521.Definitions;
 namespace Rpg.Systems.Srd521.Combat;
 
 /// <summary>
-/// Paladin features of levels 16 to 20 in fights: Aura Expansion and Holy Nimbus (Oath of Devotion). Aura Expansion itself is
+/// Paladin and Ranger features of levels 16 to 20 in fights: Aura Expansion and Holy Nimbus (Oath of Devotion) for the
+/// Paladin; Precise Hunter, Feral Senses (<c>Combat/FightLight.cs</c>) and Foe Slayer for the Ranger. Aura Expansion itself is
 /// read by the existing aura mechanism (<see cref="FightPaladinRanger6To10.InAuraOf"/>), not a separate rule.
 /// </summary>
 public sealed partial class Fight
 {
+    // ───────────── Foe Slayer ─────────────
+
+    /// <summary>Hunter's Mark's extra damage die: a d10 instead of a d6 after Foe Slayer (Ranger level 20); Hex is unaffected.</summary>
+    private string MarkDamageDie(Combatant pc, string spellId) =>
+        spellId == "hunters-mark" && pc.IsPlayer && Stats().FoeSlayerSource is not null ? "1d10" : "1d6";
+
     // ───────────── Holy Nimbus ─────────────
 
     private static readonly LocalizedText HolyNimbusName = new("Nimbe sacré", "Holy Nimbus");
