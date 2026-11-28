@@ -44,6 +44,10 @@ public static class Builds
             ("class.cleric.prepared11", ["blade-barrier"]),
             ("class.cleric.feat12", ["ability-score-improvement"]), ("class.cleric.feat12/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]),
             ("class.cleric.prepared13", ["fire-storm"]), ("class.cleric.prepared15", ["sunburst"]),
+            ("class.cleric.feat16", ["ability-score-improvement"]), ("class.cleric.feat16/feat.abilityScoreImprovement.increases", ["Wisdom", "Wisdom"]),
+            ("class.cleric.prepared17", ["mass-heal"]), ("class.cleric.prepared18", ["power-word-heal"]),
+            ("class.cleric.feat19", ["boon-of-fate"]), ("class.cleric.feat19/feat.boonOfFate.increase", ["Wisdom"]),
+            ("class.cleric.prepared19", ["harm"]), ("class.cleric.prepared20", ["sunbeam"]),
         ],
         ["wizard"] =
         [

@@ -1043,6 +1043,9 @@ public static class CharacterEvaluator
                 case NaturesSanctuaryGrant:
                     stats.NaturesSanctuarySource ??= new LocalizedText("Sanctuaire de dame Nature", "Nature's Sanctuary");
                     break;
+                case SupremeHealingGrant:
+                    stats.SupremeHealingSource ??= new LocalizedText("Guérison suprême", "Supreme Healing");
+                    break;
                 case AlwaysPreparedSpellsGrant g:
                     // Added once every other spell is known: a spell already prepared is not added twice.
                     _alwaysPrepared.Add((g, source, ClassLevel));

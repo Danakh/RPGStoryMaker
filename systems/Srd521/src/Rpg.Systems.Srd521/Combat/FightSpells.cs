@@ -309,16 +309,16 @@ public sealed partial class Fight
             case SpellHealEffect heal:
             {
                 var healDice = plan.Dice(heal.Dice);
-                var roll = new DiceRoller(_random).Roll(DiceExpression.Parse(healDice));
+                var (rollTotal, rollDisplay) = HealRoll(DiceExpression.Parse(healDice));
                 int disciple = DiscipleOfLife(plan);
-                int amount = Math.Max(0, roll.Total + (heal.AddModifier ? ability : 0)) + disciple;
+                int amount = Math.Max(0, rollTotal + (heal.AddModifier ? ability : 0)) + disciple;
                 // Mass Healing Word: every wounded character of the party (one roll); else the target, or the caster.
                 var healedOnes = heal.Mass && Companions.Count > 0
                     ? Party.Where(p => !p.Dead && p.HitPoints < p.MaxHitPoints).DefaultIfEmpty(pc).ToList()
                     : [target ?? pc];
                 var results = healedOnes.Select(who => (Who: who, Healed: Heal(who, amount))).ToList();
                 BlessedHealer(pc, plan, healedOnes);
-                Say(LocalizedText.Create(l => $"  {healDice} [{string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}] {RulesText.Signed(heal.AddModifier ? ability : 0)}{DiscipleText(disciple)[l]} = {amount}"
+                Say(LocalizedText.Create(l => $"  {healDice} {rollDisplay} {RulesText.Signed(heal.AddModifier ? ability : 0)}{DiscipleText(disciple)[l]} = {amount}"
                     + (results.Count == 1 && results[0].Who == pc
                         ? l.Pick($" → +{results[0].Healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}).", $" → +{results[0].Healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}).")
                         : " → " + string.Join(", ", results.Select(r => l.Pick($"{r.Who.Name[l]} +{r.Healed} PV ({r.Who.HitPoints}/{r.Who.MaxHitPoints})", $"{r.Who.Name[l]} +{r.Healed} HP ({r.Who.HitPoints}/{r.Who.MaxHitPoints})"))) + ".")));

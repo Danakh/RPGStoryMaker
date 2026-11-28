@@ -429,7 +429,9 @@ public static class ActivatedAbilities
                 // One more d8 at Cleric levels 7, 13 and 18.
                 int level = context.Stats.ClassLevel("cleric");
                 int count = 1 + (level >= 7 ? 1 : 0) + (level >= 13 ? 1 : 0) + (level >= 18 ? 1 : 0);
-                var rolls = Enumerable.Range(0, count).Select(_ => context.Random.NextInt(1, 8)).ToList();
+                // Supreme Healing (Life Domain, level 17) maxes the dice of the healing use, not of the damage one.
+                bool maxed = use.EnemyId is null && context.Stats.SupremeHealingSource is not null;
+                var rolls = maxed ? Enumerable.Repeat(8, count).ToList() : Enumerable.Range(0, count).Select(_ => context.Random.NextInt(1, 8)).ToList();
                 int roll = rolls.Sum();
                 int total = Math.Max(0, roll + wisdom);
                 var dice = $"{count}d8 [{string.Join(", ", rolls)}] {RulesText.Signed(wisdom)}";

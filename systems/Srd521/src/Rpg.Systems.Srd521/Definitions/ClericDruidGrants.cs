@@ -31,3 +31,6 @@ public sealed record ImprovedElementalFuryGrant : Grant;
 
 /// <summary>Circle of the Land Nature's Sanctuary (level 14): Magic action, a use of Wild Shape, Half Cover and Nature's Ward's Resistance for the party in the Druid's band for 1 minute.</summary>
 public sealed record NaturesSanctuaryGrant : Grant;
+
+/// <summary>Life Domain Supreme Healing (level 17): healing dice of a spell or Channel Divinity use their highest value instead of being rolled.</summary>
+public sealed record SupremeHealingGrant : Grant;

@@ -50,8 +50,10 @@ public class ClericDruid11To15Tests
             sheet = Builds.AtLevel(raised, level, Catalog);
             Stats(sheet);
         }
-        Assert.Equal(15, Advancement.LevelCap(Catalog.Classes[classId]));
-        Assert.Equal(15, Advancement.Apply(sheet with { Experience = 300000 }, Catalog).Sheet.Level);
+        // The Cleric now continues past level 15 (levels 16 to 20, see ClericDruid16To20Tests); the Druid stops here still.
+        int cap = classId == "cleric" ? 20 : 15;
+        Assert.Equal(cap, Advancement.LevelCap(Catalog.Classes[classId]));
+        Assert.Equal(cap, Advancement.Apply(sheet with { Experience = 1000000 }, Catalog).Sheet.Level);
     }
 
     [Fact]
