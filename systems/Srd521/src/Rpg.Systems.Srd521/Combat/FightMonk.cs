@@ -269,6 +269,15 @@ public sealed partial class Fight
         }
         if (kind == AttackKind.Flurry && pc.OpenHandEffect is { } effect && !target.Dead && Stats().OpenHandSource is { } openHand)
             OpenHand(target, effect, openHand);
+        // Quivering Palm (Warrior of the Open Hand level 17): spends its 4 Focus Points on the next Unarmed Strike hit.
+        if (pc.QuiveringPalmPending && option.Id == AttackOptions.UnarmedStrikeId && !target.Dead && RemainingFocus >= 4 && Stats().QuiveringPalmSource is { } palm)
+        {
+            pc.QuiveringPalmPending = false;
+            ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.FocusId, 4);
+            pc.QuiveringPalmTargetId = target.Id;
+            Say(LocalizedText.Create(l => l.Pick($"  {palm[l]} (4 points de Credo) : des vibrations imperceptibles s’installent dans le corps de {target.Name[l]}.",
+                $"  {palm[l]} (4 Focus Points): imperceptible vibrations settle into {target.Name[l]}’s body.")));
+        }
     }
 
     private void OpenHand(Combatant target, string effect, LocalizedText source)

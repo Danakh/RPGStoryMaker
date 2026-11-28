@@ -38,13 +38,13 @@ public class Martial11To15Tests
         _ => Pregenerated.OfClass(classId)!,
     }, 10);
 
-    /// <summary>Level-up 10 → 15 through the pending choices: every level reached is complete, and the cap is 15.</summary>
+    /// <summary>Level-up 10 → 15 through the pending choices: every level reached is complete (the cap, now 20, is checked by <c>Martial16To20Tests</c>).</summary>
     [Theory]
     [InlineData("barbarian")]
     [InlineData("fighter")]
     [InlineData("monk")]
     [InlineData("rogue")]
-    public void LevelUp_From10To15_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
+    public void LevelUp_From10To15_KeepsTheCharacterComplete(string classId)
     {
         var sheet = Level10SheetOf(classId);
         for (int level = 11; level <= 15; level++)
@@ -55,8 +55,7 @@ public class Martial11To15Tests
             sheet = At(raised, level);
             Stats(sheet);
         }
-        Assert.Equal(15, Advancement.LevelCap(Catalog.Classes[classId]));
-        Assert.Equal(15, Advancement.Apply(sheet with { Experience = 300000 }, Catalog).Sheet.Level);
+        Assert.True(Advancement.LevelCap(Catalog.Classes[classId]) >= 15);
     }
 
     // ───────────── Barbarian ─────────────

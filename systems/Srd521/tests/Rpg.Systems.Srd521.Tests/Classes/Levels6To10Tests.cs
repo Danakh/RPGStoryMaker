@@ -53,7 +53,8 @@ public class Levels6To10Tests
         }
         int cap = Advancement.LevelCap(Catalog.Classes[classId]);
         Assert.True(cap >= 10);
-        Assert.Equal(cap, Advancement.Apply(sheet with { Experience = 300000 }, Catalog).Sheet.Level);
+        // More than the Experience Points table's highest threshold (level 20: 355,000), so the character always reaches the cap.
+        Assert.Equal(cap, Advancement.Apply(sheet with { Experience = 1000000 }, Catalog).Sheet.Level);
     }
 
     // ───────────── Barbarian ─────────────

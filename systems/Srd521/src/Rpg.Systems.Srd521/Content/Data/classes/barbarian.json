@@ -1,7 +1,7 @@
 [
   {
     "id": "barbarian", "name": { "en": "Barbarian", "fr": "Barbare" },
-    "hitDie": 12, "maxLevel": 15,
+    "hitDie": 12, "maxLevel": 20,
     "primaryAbilities": ["strength"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["strength", "constitution"] },
@@ -16,7 +16,7 @@
       { "level": 1, "feature": { "id": "rage",
         "name": { "en": "Rage", "fr": "Rage" },
         "description": { "en": "As a Bonus Action, if you aren’t wearing Heavy armor, you enter a Rage (two uses at levels 1–2, three at levels 3–5, four from level 6; one regained on a Short Rest, all on a Long Rest). While active: Resistance to Bludgeoning, Piercing, and Slashing damage; +2 damage on attacks using Strength (+3 from level 9); Advantage on Strength checks and Strength saving throws; you can’t maintain Concentration or cast spells. It lasts until the end of your next turn and ends early if you don Heavy armor or have the Incapacitated condition; you extend it by making an attack roll against an enemy, forcing an enemy to make a saving throw, or taking a Bonus Action. Up to 10 minutes.", "fr": "Par une action Bonus, si vous ne portez pas d’armure lourde, vous entrez en Rage (deux utilisations aux niveaux 1 et 2, trois aux niveaux 3 à 5, quatre à partir du niveau 6 ; une regagnée par Repos court, tout le quota par Repos long). Tant qu’elle est active : Résistance aux dégâts contondants, perforants et tranchants ; +2 aux dégâts des attaques basées sur la Force (+3 à partir du niveau 9) ; Avantage aux tests et jets de sauvegarde de Force ; vous ne pouvez ni maintenir votre Concentration ni lancer de sorts. Elle persiste jusqu’à la fin de votre tour suivant et se termine si vous enfilez une armure lourde ou subissez l’état Neutralisé ; vous la prolongez en effectuant un jet d’attaque contre un ennemi, en contraignant un ennemi à un jet de sauvegarde ou par une action Bonus. 10 minutes au maximum." },
-        "grants": [ { "kind": "rage", "usesByLevel": [2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5], "damageByLevel": [2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3], "shortRestRecovery": 1 } ] } },
+        "grants": [ { "kind": "rage", "usesByLevel": [2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6], "damageByLevel": [2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4], "shortRestRecovery": 1 } ] } },
       { "level": 1, "feature": { "id": "unarmored-defense",
         "name": { "en": "Unarmored Defense", "fr": "Défense sans armure" },
         "description": { "en": "While you aren’t wearing any armor, your base Armor Class equals 10 plus your Dexterity and Constitution modifiers. You can use a Shield and still gain this benefit.", "fr": "Tant que vous ne portez pas d’armure, votre classe d’armure de base est égale à 10 + vos modificateurs de Dextérité et de Constitution. Vous conservez ce bénéfice si vous vous servez d’un bouclier." },
@@ -120,7 +120,29 @@
       { "level": 15, "feature": { "id": "persistent-rage",
         "name": { "en": "Persistent Rage", "fr": "Rage persistante" },
         "description": { "en": "When you roll Initiative, you can regain all expended uses of Rage. After you regain uses of Rage in this way, you can’t do so again until you finish a Long Rest. In addition, your Rage is so fierce that it now lasts for 10 minutes without you needing to do anything to extend it from round to round. Your Rage ends early if you have the Unconscious condition (not just the Incapacitated condition) or don Heavy armor.", "fr": "Lorsque vous jouez l’Initiative, vous pouvez récupérer toutes vos utilisations de Rage. Après avoir récupéré ainsi vos utilisations de Rage, vous devez terminer un Repos long pour pouvoir le refaire. De plus, votre Rage est si féroce qu’elle persiste désormais 10 minutes sans vous demander de la prolonger activement de round en round. Votre Rage prend fin prématurément si vous subissez l’état Inconscient (l’état Neutralisé seul n’y met plus fin) ou si vous enfilez une armure lourde." },
-        "grants": [ { "kind": "persistentRage" } ] } }
+        "grants": [ { "kind": "persistentRage" } ] } },
+      { "level": 16, "feature": { "id": "ability-score-improvement-16",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.barbarian.feat16", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 16: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 16 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 17, "feature": { "id": "improved-brutal-strike-17",
+        "name": { "en": "Improved Brutal Strike", "fr": "Coup brutal amélioré" },
+        "description": { "en": "The extra damage of your Brutal Strike increases to 2d10. In addition, you can use two different Brutal Strike effects whenever you use your Brutal Strike feature.", "fr": "Les dégâts supplémentaires de votre Coup brutal passent à 2d10. De plus, vous pouvez recourir à deux effets de Coup brutal différents chaque fois que vous utilisez cette aptitude." },
+        "grants": [ { "kind": "brutalStrike", "dice": 2 }, { "kind": "greaterBrutalStrike" } ] } },
+      { "level": 18, "feature": { "id": "indomitable-might",
+        "name": { "en": "Indomitable Might", "fr": "Puissance indomptable" },
+        "description": { "en": "If your total for a Strength check or Strength saving throw is less than your Strength score, you can use that score in place of the total.", "fr": "Si le total que vous obtenez lors d’un test ou jet de sauvegarde de Force est inférieur à votre valeur de Force, vous pouvez utiliser celle-ci à la place du total obtenu." },
+        "grants": [ { "kind": "indomitableMight" } ] } },
+      { "level": 19, "feature": { "id": "epic-boon",
+        "name": { "en": "Level 19: Epic Boon", "fr": "Niveau 19 : Faveur épique" },
+        "description": { "en": "You gain an Epic Boon feat (see \"Feats\") or another feat of your choice for which you qualify.", "fr": "Vous recevez un don de Faveur épique (cf. « Dons ») ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.barbarian.feat19", "categories": ["epicBoon", "general", "origin", "fightingStyle"], "scoped": true,
+          "prompt": { "en": "Level 19: choose a feat (an Epic Boon or another)", "fr": "Niveau 19 : choisissez un don (une Faveur épique ou un autre)" } } ] } },
+      { "level": 20, "feature": { "id": "primal-champion",
+        "name": { "en": "Primal Champion", "fr": "Champion primitif" },
+        "description": { "en": "You embody primal power. Your Strength and Constitution scores increase by 4, to a maximum of 25.", "fr": "Vous incarnez la puissance primitive. Vos valeurs de Force et de Constitution augmentent de 4, jusqu’à un maximum de 25." },
+        "grants": [ { "kind": "abilityScoreFlatIncrease", "abilities": ["strength", "constitution"], "amount": 4, "maximum": 25 } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "15 gp", "items": [

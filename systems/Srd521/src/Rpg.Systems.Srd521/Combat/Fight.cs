@@ -83,6 +83,8 @@ public sealed partial class Fight
     private readonly List<CombatLogEntry> _log = [];
     private int _turnIndex;
     private int _turnCounter;
+    /// <summary>Thief's Reflexes: position in <see cref="_order"/> of the player character's extra round 1 turn, removed once it is taken; null otherwise.</summary>
+    private int? _thiefReflexesExtraIndex;
     /// <summary>Set by <see cref="As{T}"/>: the party character the rules are about during another combatant's turn.</summary>
     private Combatant? _actorOverride;
 
@@ -259,6 +261,7 @@ public sealed partial class Fight
             Outcome = state.Outcome,
             _turnIndex = state.TurnIndex,
             _turnCounter = state.TurnCounter,
+            _thiefReflexesExtraIndex = state.ThiefReflexesExtraIndex,
             Light = state.Light,
             Sunlight = state.Sunlight,
             Underwater = state.Underwater,
@@ -266,8 +269,16 @@ public sealed partial class Fight
             Cover = state.Cover,
         };
         fight._lingering.AddRange(state.LingeringAreas ?? []);
+        int index = 0;
         foreach (var saved in state.Combatants)
         {
+            // Thief's Reflexes: the extra round 1 turn is the same character object as the normal one, not a second hero.
+            if (index == state.ThiefReflexesExtraIndex)
+            {
+                fight._order.Add(fight._order.First(c => c.IsHero));
+                index++;
+                continue;
+            }
             var monster = saved.MonsterId is { } id
                 ? catalog.Monsters.GetValueOrDefault(id) ?? throw new InvalidDataException($"Unknown monster in saved fight: \"{id}\".")
                 : null;
@@ -279,6 +290,7 @@ public sealed partial class Fight
                 combatant.Sheet = Equipment.Upgrade(state.Sheet, catalog);
             else if (combatant.IsPlayer)
                 combatant.Sheet = Equipment.Upgrade(saved.Sheet ?? throw new InvalidDataException($"Companion without a sheet in saved fight: \"{combatant.Id}\"."), catalog);
+            index++;
         }
         fight.Player = fight._order.Single(c => c.IsHero);
         var companionOrder = state.CompanionIds ?? [];
@@ -296,6 +308,7 @@ public sealed partial class Fight
         Round = Round,
         TurnIndex = _turnIndex,
         TurnCounter = _turnCounter,
+        ThiefReflexesExtraIndex = _thiefReflexesExtraIndex,
         Outcome = Outcome,
         Combatants = _order.Select(CombatantState.From).ToList(),
         EnemyIds = Enemies.Select(e => e.Id).ToList(),
@@ -439,6 +452,9 @@ public sealed partial class Fight
             .ThenByDescending(r => r.Combatant.InitiativeModifier)
             .ThenBy(r => r.Index)
             .Select(r => r.Combatant));
+        // Thief's Reflexes: a second turn during round 1, at Initiative minus 10 (the same character, not a second hero).
+        if (StatsOf(Player).ThiefsReflexesSource is { } reflexes)
+            _thiefReflexesExtraIndex = InsertThiefsReflexesTurn(reflexes);
         Say(LocalizedText.Create(l => l.Pick("Ordre d’Initiative : ", "Initiative order: ")
             + string.Join(", ", _order.Select(c => $"{c.Name[l]} {c.Initiative}"))));
 
@@ -635,6 +651,7 @@ public sealed partial class Fight
         c.PlayedPipes = false;
         c.Reckless = false;
         c.BrutalStrike = null;
+        c.BrutalStrike2 = null;
         c.TacticalMaster = null;
         c.PendingSmite = null;
         c.PendingSmiteSlot = null;
@@ -683,6 +700,7 @@ public sealed partial class Fight
                 $"{c.Name[l]} is dazed (Devious Strikes): no movement, an action or a Bonus Action but not both.")));
         }
         HeroicWarrior(c);
+        HeroicRally(c);
         BeginTurnSpells(c);
         BurnAtTurnStart(c);
         ExpireConditions(c, atEnd: false);
@@ -752,7 +770,16 @@ public sealed partial class Fight
         if (c.StudiedTargetId is not null && --c.StudiedTurns <= 0)
             c.StudiedTargetId = null;
 
+        int finishedIndex = _turnIndex;
         _turnIndex = (_turnIndex + 1) % _order.Count;
+        // Thief's Reflexes: the extra round 1 turn is removed once taken, so later rounds only see the normal turn.
+        if (_thiefReflexesExtraIndex == finishedIndex)
+        {
+            _order.RemoveAt(finishedIndex);
+            if (_turnIndex > finishedIndex)
+                _turnIndex--;
+            _thiefReflexesExtraIndex = null;
+        }
         if (_turnIndex == 0)
         {
             Round++;
@@ -847,7 +874,13 @@ public sealed partial class Fight
     {
         var stats = StatsOf(c);
         var setup = new D20TestSetup(D20TestSpec.Save(Ability.Constitution, 10)) { RerollNaturalOnesSource = stats.RerollNaturalOnesSource };
+        // Survivor, Defy Death: Advantage on Death Saving Throws.
+        if (stats.SurvivorSource is { } survivor)
+            setup.AddAdvantage(survivor, RollMode.Advantage);
         var result = D20TestResolver.Resolve(setup, _random);
+        // Survivor, Defy Death: 18-20 gains the benefit of rolling a 20 (the displayed roll stays the real one).
+        if (stats.SurvivorSource is not null && result.Natural is >= 18 and < 20)
+            result = result with { Natural = 20 };
         // Periapt of Wound Closure: a roll of 9 or lower becomes a 10.
         int natural = result.Natural;
         LocalizedText raised = LocalizedText.Empty;
@@ -1779,6 +1812,9 @@ public sealed partial class Fight
         }
         AddMonsterTraitModifiers(setup, attacker, option, target);
         AddLightModifiers(setup, attacker, target, range);
+        // Elusive: no attack roll can have Advantage against the target unless it has the Incapacitated condition.
+        if (target.IsPlayer && !target.Incapacitated && StatsOf(target).ElusiveSource is not null)
+            setup.AdvantageSources.RemoveAll(a => a.Mode == RollMode.Advantage);
         return setup;
     }
 
@@ -1911,6 +1947,9 @@ public sealed partial class Fight
         // Boon of Combat Prowess, Peerless Aim: once per turn, a missed attack roll becomes a hit.
         if (!hit)
             hit = PeerlessAim(attacker);
+        // Stroke of Luck: once per Short or Long Rest, a missed attack roll becomes a hit.
+        if (!hit && attacker.IsPlayer)
+            hit = StrokeOfLuckAttack(attacker);
         if (hit && target.IsPlayer && !attacker.IsPlayer && TryShield(result.Total, naturalCritical))
             hit = result.Total >= target.ArmorClass;
         if (hit && target.IsPlayer && !attacker.IsPlayer && !naturalCritical && CuttingWords(result.Total) is { } reduced)
@@ -2035,7 +2074,7 @@ public sealed partial class Fight
             total += value;
             parts.Add(LocalizedText.Create(l => $"+ {frenzy[l]} {text}"));
         }
-        if (brutal is not null)
+        if (brutal.Count > 0)
         {
             var (value, text) = RollDamage(DiceExpression.Parse($"{Stats().BrutalStrikeDice}d10"), critical, greatWeapon: false);
             total += value;
@@ -2114,8 +2153,9 @@ public sealed partial class Fight
 
         foreach (var cunningEffect in cunning)
             ApplyCunningStrike(attacker, target, cunningEffect);
-        if (brutal is not null && !target.Dead)
-            ApplyBrutalStrike(attacker, target, brutal);
+        if (!target.Dead)
+            foreach (var brutalEffect in brutal)
+                ApplyBrutalStrike(attacker, target, brutalEffect);
         if (attacker.IsPlayer && !target.Dead && option.SpellId is null)
             ExtraWeaponDamage(attacker, option, target, critical, wasHurt);
         if (attacker.IsPlayer && !target.Dead)
@@ -2331,11 +2371,12 @@ public sealed partial class Fight
     /// <summary>A combatant's Swim Speed: a monster's, a Wild Shape beast's, or a character's (Ring of Swimming…).</summary>
     public int SwimSpeed(Combatant c) => c.IsPlayer ? WildShapeBeastOf(c)?.SwimSpeed ?? StatsOf(c).SwimSpeed : c.Monster?.SwimSpeed ?? 0;
 
-    /// <summary>The <see cref="Actor"/>'s Resistances: the sheet's, plus Bludgeoning, Piercing and Slashing while raging, plus Nature's Sanctuary's and Superior Hunter's Defense's.</summary>
+    /// <summary>The <see cref="Actor"/>'s Resistances: the sheet's, plus Bludgeoning, Piercing and Slashing while raging, plus Nature's Sanctuary's, Superior Hunter's Defense's and the Monk's Superior Defense's (every type but Force).</summary>
     private bool PlayerResists(DamageType type) =>
         Stats().Resistances.Contains(type) || (Actor.Raging && type is DamageType.Bludgeoning or DamageType.Piercing or DamageType.Slashing)
         || NaturesSanctuaryResistanceType(Actor) == type
-        || (Actor.SuperiorDefenseTurn == _turnCounter && Actor.SuperiorDefenseType == type);
+        || (Actor.SuperiorDefenseTurn == _turnCounter && Actor.SuperiorDefenseType == type)
+        || (Actor.MonkSuperiorDefenseUntilRound > 0 && Round <= Actor.MonkSuperiorDefenseUntilRound && !Actor.Incapacitated && type != DamageType.Force);
 
     private (int Amount, LocalizedText? Note) AdjustForDefenses(Combatant attacker, Combatant target, int amount, DamageType type)
     {
@@ -2664,6 +2705,7 @@ public sealed partial class Fight
         result = BoostFate(c, result);
         result = DarkLuck(c, result);
         result = Inspire(c, setup, result);
+        result = StrokeOfLuckSave(c, result);
         return LegendaryResistance(c, result);
     }
 

@@ -12,6 +12,8 @@ public sealed record FightState
     public required int Round { get; init; }
     public required int TurnIndex { get; init; }
     public required int TurnCounter { get; init; }
+    /// <summary>Thief's Reflexes: position in <see cref="Combatants"/> of the player character's extra round 1 turn (the same character as its normal turn); null otherwise.</summary>
+    public int? ThiefReflexesExtraIndex { get; init; }
     public CombatOutcome? Outcome { get; init; }
     /// <summary>Every combatant, in initiative order.</summary>
     public required IReadOnlyList<CombatantState> Combatants { get; init; }
@@ -159,9 +161,13 @@ public sealed record CombatantState
     public bool Reckless { get; init; }
     public int FrenzyTurn { get; init; } = -1;
     public string? BrutalStrike { get; init; }
+    public string? BrutalStrike2 { get; init; }
     public int BrutalStrikeTurn { get; init; } = -1;
     public string? TacticalMaster { get; init; }
     public string? HamstrungBy { get; init; }
+    public bool QuiveringPalmPending { get; init; }
+    public string? QuiveringPalmTargetId { get; init; }
+    public int MonkSuperiorDefenseUntilRound { get; init; }
     public string? PendingSmite { get; init; }
     public int? PendingSmiteSlot { get; init; }
     public string? SearingDice { get; init; }
@@ -238,7 +244,8 @@ public sealed record CombatantState
         ShieldActive = c.ShieldActive, SlotSpentTurn = c.SlotSpentTurn, ResistanceTurn = c.ResistanceTurn,
         GuardiansTurn = c.GuardiansTurn, ConfusedDc = c.ConfusedDc, DeadRounds = c.DeadRounds, HoldDamage = c.HoldDamage, HoldDamageType = c.HoldDamageType, HoldSpell = c.HoldSpell, HasteActionUsed = c.HasteActionUsed, Lethargic = c.Lethargic, LethargyActive = c.LethargyActive,
         FreeRetreatTurn = c.FreeRetreatTurn, CunningStrike = c.CunningStrike, CunningStrike2 = c.CunningStrike2, SteadyAimSpeedZero = c.SteadyAimSpeedZero,
-        Raging = c.Raging, RageKeptTurn = c.RageKeptTurn, Reckless = c.Reckless, FrenzyTurn = c.FrenzyTurn, BrutalStrike = c.BrutalStrike, BrutalStrikeTurn = c.BrutalStrikeTurn, TacticalMaster = c.TacticalMaster, HamstrungBy = c.HamstrungBy,
+        Raging = c.Raging, RageKeptTurn = c.RageKeptTurn, Reckless = c.Reckless, FrenzyTurn = c.FrenzyTurn, BrutalStrike = c.BrutalStrike, BrutalStrike2 = c.BrutalStrike2, BrutalStrikeTurn = c.BrutalStrikeTurn, TacticalMaster = c.TacticalMaster, HamstrungBy = c.HamstrungBy,
+        QuiveringPalmPending = c.QuiveringPalmPending, QuiveringPalmTargetId = c.QuiveringPalmTargetId, MonkSuperiorDefenseUntilRound = c.MonkSuperiorDefenseUntilRound,
         PendingSmite = c.PendingSmite, PendingSmiteSlot = c.PendingSmiteSlot, SearingDice = c.SearingDice, SearingDc = c.SearingDc, Shining = c.Shining, Burning = c.Burning, OiledUntilRound = c.OiledUntilRound, SacredWeapon = c.SacredWeapon,
         Marked = c.Marked, Hexed = c.Hexed, EnsnaredDice = c.EnsnaredDice, ColossusTurn = c.ColossusTurn, HordeTurn = c.HordeTurn,
         StunPending = c.StunPending, StunTurn = c.StunTurn, PendingHurl = c.PendingHurl, HurlTurn = c.HurlTurn, StunnedBy = c.StunnedBy, ConcentrationBy = c.ConcentrationBy, Staggered = c.Staggered,
@@ -274,7 +281,8 @@ public sealed record CombatantState
         ShieldActive = ShieldActive, SlotSpentTurn = SlotSpentTurn, ResistanceTurn = ResistanceTurn,
         GuardiansTurn = GuardiansTurn, ConfusedDc = ConfusedDc, DeadRounds = DeadRounds, HoldDamage = HoldDamage, HoldDamageType = HoldDamageType, HoldSpell = HoldSpell, HasteActionUsed = HasteActionUsed, Lethargic = Lethargic, LethargyActive = LethargyActive,
         FreeRetreatTurn = FreeRetreatTurn, CunningStrike = CunningStrike, CunningStrike2 = CunningStrike2, SteadyAimSpeedZero = SteadyAimSpeedZero,
-        Raging = Raging, RageKeptTurn = RageKeptTurn, Reckless = Reckless, FrenzyTurn = FrenzyTurn, BrutalStrike = BrutalStrike, BrutalStrikeTurn = BrutalStrikeTurn, TacticalMaster = TacticalMaster, HamstrungBy = HamstrungBy,
+        Raging = Raging, RageKeptTurn = RageKeptTurn, Reckless = Reckless, FrenzyTurn = FrenzyTurn, BrutalStrike = BrutalStrike, BrutalStrike2 = BrutalStrike2, BrutalStrikeTurn = BrutalStrikeTurn, TacticalMaster = TacticalMaster, HamstrungBy = HamstrungBy,
+        QuiveringPalmPending = QuiveringPalmPending, QuiveringPalmTargetId = QuiveringPalmTargetId, MonkSuperiorDefenseUntilRound = MonkSuperiorDefenseUntilRound,
         PendingSmite = PendingSmite, PendingSmiteSlot = PendingSmiteSlot, SearingDice = SearingDice, SearingDc = SearingDc, Shining = Shining, Burning = Burning, OiledUntilRound = OiledUntilRound, SacredWeapon = SacredWeapon,
         Marked = Marked, Hexed = Hexed, EnsnaredDice = EnsnaredDice, ColossusTurn = ColossusTurn, HordeTurn = HordeTurn,
         StunPending = StunPending, StunTurn = StunTurn, PendingHurl = PendingHurl, HurlTurn = HurlTurn, StunnedBy = StunnedBy ?? (StunnedByPlayer ? Fight.HeroId : null), ConcentrationBy = ConcentrationBy, Staggered = Staggered,

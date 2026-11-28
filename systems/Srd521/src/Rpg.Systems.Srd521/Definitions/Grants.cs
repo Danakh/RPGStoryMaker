@@ -192,6 +192,15 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(EvergreenWildShapeGrant), "evergreenWildShape")]
 [JsonDerivedType(typeof(BeastSpellsGrant), "beastSpells")]
 [JsonDerivedType(typeof(NatureMagicianGrant), "natureMagician")]
+[JsonDerivedType(typeof(GreaterBrutalStrikeGrant), "greaterBrutalStrike")]
+[JsonDerivedType(typeof(IndomitableMightGrant), "indomitableMight")]
+[JsonDerivedType(typeof(AbilityScoreFlatIncreaseGrant), "abilityScoreFlatIncrease")]
+[JsonDerivedType(typeof(SurvivorGrant), "survivor")]
+[JsonDerivedType(typeof(QuiveringPalmGrant), "quiveringPalm")]
+[JsonDerivedType(typeof(SuperiorDefenseGrant), "superiorDefense")]
+[JsonDerivedType(typeof(ThiefsReflexesGrant), "thiefsReflexes")]
+[JsonDerivedType(typeof(ElusiveGrant), "elusive")]
+[JsonDerivedType(typeof(StrokeOfLuckGrant), "strokeOfLuck")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -661,6 +670,38 @@ public sealed record ImprovedCunningStrikeGrant : Grant;
 
 /// <summary>Rogue Devious Strikes (level 14): Daze, Knock Out and Obscure join the Cunning Strike effect options.</summary>
 public sealed record DeviousStrikesGrant : Grant;
+
+// ───────────── Martial levels 16 to 20 ─────────────
+
+/// <summary>Barbarian Improved Brutal Strike, greater (level 17): the extra damage becomes 2d10, and two different Brutal Strike effects can be used at once.</summary>
+public sealed record GreaterBrutalStrikeGrant : Grant;
+
+/// <summary>Barbarian Indomitable Might (level 18): the Strength score in place of a lower Strength check or saving throw total.</summary>
+public sealed record IndomitableMightGrant : Grant;
+
+/// <summary>
+/// A flat, unconditional increase of named ability scores (not a player choice), each capped at <see cref="Maximum"/>: Barbarian
+/// Primal Champion (Strength and Constitution +4, maximum 25), Monk Body and Mind (Dexterity and Wisdom +4, maximum 25).
+/// </summary>
+public sealed record AbilityScoreFlatIncreaseGrant(IReadOnlyList<Ability> Abilities, int Amount, int Maximum) : Grant;
+
+/// <summary>Champion Survivor (Fighter level 18): Advantage on Death Saving Throws (18–20 counts as a natural 20), and Heroic Rally heals 5 plus the Constitution modifier at the start of a Bloodied turn.</summary>
+public sealed record SurvivorGrant : Grant;
+
+/// <summary>Warrior of the Open Hand Quivering Palm (level 17): 4 Focus Points on an Unarmed Strike hit start lethal vibrations, ended later (an action, or forgoing an attack) for 10d12 Force damage (Constitution save for half).</summary>
+public sealed record QuiveringPalmGrant : Grant;
+
+/// <summary>Monk Superior Defense (level 18): at the start of the turn, 3 Focus Points give Resistance to all damage but Force for 1 minute or until Incapacitated.</summary>
+public sealed record SuperiorDefenseGrant : Grant;
+
+/// <summary>Thief Thief's Reflexes (level 17): two turns during the first round of a fight, the second at Initiative minus 10.</summary>
+public sealed record ThiefsReflexesGrant : Grant;
+
+/// <summary>Rogue Elusive (level 18): no attack roll can have Advantage against the character unless they have the Incapacitated condition.</summary>
+public sealed record ElusiveGrant : Grant;
+
+/// <summary>Rogue Stroke of Luck (level 20): once per Short or Long Rest, a failed D20 Test is turned into a natural 20.</summary>
+public sealed record StrokeOfLuckGrant : Grant;
 
 /// <summary>Wizard Ritual Adept: ritual spells of the spellbook can be cast as rituals without being prepared.</summary>
 public sealed record RitualAdeptGrant : Grant;

@@ -86,6 +86,8 @@ public static class Builds
             ("class.barbarian.weaponMastery4", ["longsword"]),
             ("class.barbarian.feat8", ["ability-score-improvement"]), ("class.barbarian.feat8/feat.abilityScoreImprovement.increases", ["Strength", "Constitution"]),
             ("class.barbarian.feat12", ["ability-score-improvement"]), ("class.barbarian.feat12/feat.abilityScoreImprovement.increases", ["Strength", "Strength"]),
+            ("class.barbarian.feat16", ["ability-score-improvement"]), ("class.barbarian.feat16/feat.abilityScoreImprovement.increases", ["Strength", "Constitution"]),
+            ("class.barbarian.feat19", ["boon-of-irresistible-offense"]), ("class.barbarian.feat19/feat.boonOfIrresistibleOffense.increase", ["Strength"]),
         ],
         ["bard"] =
         [

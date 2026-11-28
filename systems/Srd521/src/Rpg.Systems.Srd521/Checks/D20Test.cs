@@ -57,6 +57,9 @@ public sealed class D20TestSetup(D20TestSpec spec)
     /// <summary>Reliable Talent: a d20 roll below <see cref="MinimumNatural"/> counts as it (an ability check with a proficient skill or tool).</summary>
     public LocalizedText? MinimumNaturalSource { get; set; }
     public int MinimumNatural { get; set; }
+    /// <summary>Indomitable Might: a Strength check or saving throw total below <see cref="MinimumTotal"/> (the Strength score) counts as it.</summary>
+    public LocalizedText? MinimumTotalSource { get; set; }
+    public int MinimumTotal { get; set; }
 
     public D20TestSetup AddModifier(LocalizedText source, int value)
     {
@@ -160,7 +163,11 @@ public static class D20TestResolver
         int natural = values[keptIndex];
         if (setup.MinimumNaturalSource is not null && natural < setup.MinimumNatural)
             natural = setup.MinimumNatural;
-        return new D20TestResult(setup, mode, dice, natural, natural + setup.TotalModifier, setup.AutoFailSources.Count > 0);
+        int total = natural + setup.TotalModifier;
+        // Indomitable Might: the Strength score in place of a lower total.
+        if (setup.MinimumTotalSource is not null && total < setup.MinimumTotal)
+            total = setup.MinimumTotal;
+        return new D20TestResult(setup, mode, dice, natural, total, setup.AutoFailSources.Count > 0);
     }
 
     /// <summary>

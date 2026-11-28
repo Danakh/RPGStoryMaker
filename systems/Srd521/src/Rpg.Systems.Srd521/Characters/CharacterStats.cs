@@ -116,7 +116,7 @@ public sealed partial class CharacterStats
     public IEnumerable<LimitedUse> LimitedUses =>
         new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Indomitable, WholenessOfBody, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration, BardicInspiration, WildShape,
             BreathWeapon, GiantAncestry, LargeForm, AdrenalineRush, RelentlessEndurance, PersistentRage, IntimidatingPresence, BoonOfFate }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery)
-            .Append(DarkOnesOwnLuck).Append(Tireless).Append(HurlThroughHell).Append(DragonWings).OfType<LimitedUse>();
+            .Append(DarkOnesOwnLuck).Append(Tireless).Append(HurlThroughHell).Append(DragonWings).Append(StrokeOfLuck).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
     /// <summary>Fighter Action Surge (level 2).</summary>
@@ -334,6 +334,28 @@ public sealed partial class CharacterStats
     /// <summary>Devious Strikes (Rogue level 14): Daze, Knock Out, Obscure.</summary>
     public LocalizedText? DeviousStrikesSource { get; internal set; }
 
+    // ───────────── Martial levels 16 to 20 ─────────────
+
+    /// <summary>Improved Brutal Strike, Greater (Barbarian level 17): two different Brutal Strike effects at once.</summary>
+    public LocalizedText? GreaterBrutalStrikeSource { get; internal set; }
+    /// <summary>Indomitable Might (Barbarian level 18): the Strength score in place of a lower Strength check or save total.</summary>
+    public LocalizedText? IndomitableMightSource { get; internal set; }
+    /// <summary>Champion's Survivor (Fighter level 18): Advantage on Death Saving Throws (18–20 counts as a natural 20), and Heroic Rally heals a Bloodied character at the start of their turn.</summary>
+    public LocalizedText? SurvivorSource { get; internal set; }
+    public const string QuiveringPalmId = "quivering-palm";
+    /// <summary>Quivering Palm (Warrior of the Open Hand level 17): 4 Focus Points on an Unarmed Strike hit; ended later for 10d12 Force damage (Constitution save for half).</summary>
+    public LocalizedText? QuiveringPalmSource { get; internal set; }
+    public const string SuperiorDefenseId = "superior-defense";
+    /// <summary>Superior Defense (Monk level 18): 3 Focus Points for Resistance to all damage but Force, 1 minute or until Incapacitated.</summary>
+    public LocalizedText? SuperiorDefenseSource { get; internal set; }
+    /// <summary>Thief's Reflexes (Thief level 17): two turns during the first round of a fight.</summary>
+    public LocalizedText? ThiefsReflexesSource { get; internal set; }
+    /// <summary>Elusive (Rogue level 18): no attack roll can have Advantage against the character unless Incapacitated.</summary>
+    public LocalizedText? ElusiveSource { get; internal set; }
+    public const string StrokeOfLuckId = "stroke-of-luck";
+    /// <summary>Stroke of Luck (Rogue level 20): once per Short or Long Rest, a failed D20 Test is turned into a natural 20.</summary>
+    public LimitedUse? StrokeOfLuck { get; internal set; }
+
     // ───────────── Species ─────────────
 
     public const string BreathWeaponId = "breath-weapon";
@@ -512,6 +534,12 @@ public sealed partial class CharacterStats
         // Foresight: Advantage on every D20 Test (attack rolls, saving throws, ability checks).
         if (Sheet.ActiveSpells.Contains("foresight"))
             setup.AddAdvantage(new("Prémonition", "Foresight"), RollMode.Advantage);
+        // Indomitable Might (Barbarian level 18): the Strength score in place of a lower total of a Strength check or save.
+        if (spec.Ability == Ability.Strength && spec.Kind != D20TestKind.AttackRoll && IndomitableMightSource is { } indomitableMight)
+        {
+            setup.MinimumTotalSource = indomitableMight;
+            setup.MinimumTotal = Abilities[Ability.Strength];
+        }
 
         switch (spec.Kind)
         {

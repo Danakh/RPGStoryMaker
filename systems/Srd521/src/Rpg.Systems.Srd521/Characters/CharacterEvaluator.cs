@@ -670,6 +670,41 @@ public static class CharacterEvaluator
                 case DeviousStrikesGrant:
                     stats.DeviousStrikesSource ??= source;
                     break;
+                case GreaterBrutalStrikeGrant:
+                    stats.GreaterBrutalStrikeSource ??= source;
+                    break;
+                case IndomitableMightGrant:
+                    stats.IndomitableMightSource ??= source;
+                    break;
+                case AbilityScoreFlatIncreaseGrant g:
+                    foreach (var ability in g.Abilities)
+                    {
+                        int add = Math.Min(g.Amount, g.Maximum - Score(ability));
+                        if (add <= 0)
+                            continue;
+                        AbilityIncreases[ability] = AbilityIncreases.GetValueOrDefault(ability) + add;
+                        if (g.Maximum > AbilityScores.CharacterMaximum)
+                            stats.AbilityMaximums[ability] = Math.Max(stats.AbilityMaximums.GetValueOrDefault(ability, AbilityScores.CharacterMaximum), g.Maximum);
+                    }
+                    break;
+                case SurvivorGrant:
+                    stats.SurvivorSource ??= source;
+                    break;
+                case QuiveringPalmGrant:
+                    stats.QuiveringPalmSource ??= source;
+                    break;
+                case SuperiorDefenseGrant:
+                    stats.SuperiorDefenseSource ??= source;
+                    break;
+                case ThiefsReflexesGrant:
+                    stats.ThiefsReflexesSource ??= source;
+                    break;
+                case ElusiveGrant:
+                    stats.ElusiveSource ??= source;
+                    break;
+                case StrokeOfLuckGrant:
+                    stats.StrokeOfLuck = new LimitedUse(CharacterStats.StrokeOfLuckId, source, 1, ShortRestRecovery: 1);
+                    break;
                 case SneakAttackGrant:
                     stats.SneakAttack = new FeatureDice((ClassLevel + 1) / 2, source);
                     break;

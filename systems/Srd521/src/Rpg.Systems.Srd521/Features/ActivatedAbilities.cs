@@ -481,6 +481,7 @@ public static class ActivatedAbilities
         .. FightAbilities.All,
         .. MartialAbilities.All,
         .. Martial11To15Abilities.All,
+        .. Martial16To20Abilities.All,
         .. ClericDruidAbilities.All,
         .. ClericDruid11To15Abilities.All,
         .. ClericDruid16To20Abilities.All,

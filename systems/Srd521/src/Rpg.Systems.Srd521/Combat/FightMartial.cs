@@ -40,8 +40,11 @@ public sealed partial class Fight
             throw new LocalizedException("Coup brutal exige d’avoir recouru à Témérité à ce tour.", "Brutal Strike requires Reckless Attack this turn.");
         if (c.BrutalStrikeTurn == _turnCounter)
             throw new LocalizedException("Coup brutal est déjà utilisé à ce tour.", "Brutal Strike is already used this turn.");
-        if (c.BrutalStrike is not null)
-            throw new LocalizedException("Un Coup brutal est déjà prévu.", "A Brutal Strike is already planned.");
+        if (c.BrutalStrike == effect || c.BrutalStrike2 == effect)
+            throw new LocalizedException("Cet effet est déjà prévu.", "This effect is already planned.");
+        if (c.BrutalStrike is not null && (Stats().GreaterBrutalStrikeSource is null || c.BrutalStrike2 is not null))
+            throw new LocalizedException("Un seul Coup brutal peut être prévu (Coup brutal amélioré de niveau 17 requis pour un second).",
+                "Only one Brutal Strike effect can be planned (level 17's Improved Brutal Strike is needed for a second).");
         return chosen;
     }
 
@@ -50,7 +53,10 @@ public sealed partial class Fight
     {
         var (id, name) = PrepareBrutalStrike(effect);
         var c = Current;
-        c.BrutalStrike = id;
+        if (c.BrutalStrike is null)
+            c.BrutalStrike = id;
+        else
+            c.BrutalStrike2 = id;
         var source = Stats().BrutalStrikeSource!;
         int dice = Stats().BrutalStrikeDice;
         Say(LocalizedText.Create(l => l.Pick(
@@ -59,25 +65,30 @@ public sealed partial class Fight
     }
 
     /// <summary>
-    /// The Brutal Strike effect carried by this attack roll, or null: the planned one when the attack is a Strength attack that
-    /// does not have Disadvantage once the Advantage of Reckless Attack is forgone (otherwise the plan waits for another roll).
-    /// <paramref name="setup"/> is the one without that Advantage.
+    /// The Brutal Strike effect(s) carried by this attack roll (one, or two with Improved Brutal Strike, greater): the planned
+    /// ones when the attack is a Strength attack that does not have Disadvantage once the Advantage of Reckless Attack is
+    /// forgone (otherwise the plan waits for another roll). <paramref name="setup"/> is the one without that Advantage.
     /// </summary>
-    private string? TakeBrutalStrike(Combatant attacker, AttackOption option, ref D20TestSetup setup, Combatant target, CombatRange range)
+    private IReadOnlyList<string> TakeBrutalStrike(Combatant attacker, AttackOption option, ref D20TestSetup setup, Combatant target, CombatRange range)
     {
         if (attacker.BrutalStrike is not { } effect || !attacker.IsPlayer || option.Ability != Ability.Strength || option.SpellId is not null)
-            return null;
+            return [];
         if (setup.EffectiveMode == RollMode.Disadvantage)
         {
             // The chosen roll mustn't have Disadvantage: with the plan set aside, this roll keeps Reckless Attack's Advantage.
-            attacker.BrutalStrike = null;
+            var second = attacker.BrutalStrike2;
+            attacker.BrutalStrike = attacker.BrutalStrike2 = null;
             setup = BuildAttack(attacker, option, target, range);
             attacker.BrutalStrike = effect;
-            return null;
+            attacker.BrutalStrike2 = second;
+            return [];
         }
-        attacker.BrutalStrike = null;
+        List<string> effects = [effect];
+        if (attacker.BrutalStrike2 is { } second2)
+            effects.Add(second2);
+        attacker.BrutalStrike = attacker.BrutalStrike2 = null;
         attacker.BrutalStrikeTurn = _turnCounter;
-        return effect;
+        return effects;
     }
 
     private void ApplyBrutalStrike(Combatant attacker, Combatant target, string effect)
