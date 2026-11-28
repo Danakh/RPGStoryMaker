@@ -136,6 +136,8 @@ public static class Builds
             ("class.monk.feat4", ["ability-score-improvement"]), ("class.monk.feat4/feat.abilityScoreImprovement.increases", ["Dexterity", "Wisdom"]),
             ("class.monk.feat8", ["ability-score-improvement"]), ("class.monk.feat8/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]),
             ("class.monk.feat12", ["ability-score-improvement"]), ("class.monk.feat12/feat.abilityScoreImprovement.increases", ["Dexterity", "Wisdom"]),
+            ("class.monk.feat16", ["ability-score-improvement"]), ("class.monk.feat16/feat.abilityScoreImprovement.increases", ["Dexterity", "Wisdom"]),
+            ("class.monk.feat19", ["boon-of-irresistible-offense"]), ("class.monk.feat19/feat.boonOfIrresistibleOffense.increase", ["Dexterity"]),
         ],
         ["paladin"] =
         [

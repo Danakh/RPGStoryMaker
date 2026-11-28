@@ -45,6 +45,7 @@ public class Martial16To20Tests
     [Theory]
     [InlineData("barbarian")]
     [InlineData("fighter")]
+    [InlineData("monk")]
     public void LevelUp_From15To20_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
         var sheet = Level15SheetOf(classId);
@@ -157,5 +158,59 @@ public class Martial16To20Tests
         var nineteen = Stats(Thorin(19));
         Assert.Contains("boon-of-combat-prowess", nineteen.Feats);
         Assert.Equal(4, Stats(Thorin(20)).AttacksPerAction);
+    }
+
+    // ───────────── Monk ─────────────
+
+    private static CharacterSheet Shen(int level) => At(MonkTests.Shen(), level);
+
+    [Fact]
+    public void Monk_Level16To20_Table()
+    {
+        var sixteen = Stats(Shen(16));
+        Assert.Equal("1d10", sixteen.MartialArtsDie);
+        Assert.Equal(30 + 25, sixteen.Speed);
+        var seventeen = Stats(Shen(17));
+        Assert.Equal("1d12", seventeen.MartialArtsDie);
+        Assert.NotNull(seventeen.QuiveringPalmSource);
+        var eighteen = Stats(Shen(18));
+        Assert.NotNull(eighteen.SuperiorDefenseSource);
+        Assert.Equal(30 + 30, eighteen.Speed);
+    }
+
+    [Fact]
+    public void QuiveringPalm_StartsOnAnUnarmedStrikeHit_ThenEndsForMassiveForceDamage()
+    {
+        var fight = Start(Shen(17), "gnoll-warrior", CombatRange.Melee, 20, 1, /* unarmed hit */ 20, /* martial arts die */ 6);
+        fight.UseAbility("quivering-palm");
+        fight.Attack("unarmed-strike", "gnoll-warrior");
+        Assert.Contains("Paume vibratoire", Text(fight));
+        fight.EndTurn();
+        fight.UseAbility("end-quivering-palm");
+        var text = Text(fight);
+        Assert.Contains("les vibrations prennent fin", text);
+        Assert.True(fight.Enemies[0].Dead);
+    }
+
+    [Fact]
+    public void SuperiorDefense_GivesResistanceToAllDamageButForce()
+    {
+        var fight = Start(Shen(18), "gnoll-warrior", CombatRange.Melee, 20, 1, /* gnoll attack */ 20, /* damage */ 6);
+        fight.UseAbility("superior-defense");
+        Assert.Contains("Défense supérieure", Text(fight));
+        fight.EndTurn();
+        Assert.Contains("résistance", Text(fight));
+    }
+
+    [Fact]
+    public void Monk_Level19EpicBoon_ResolvesToIrresistibleOffense_AndLevel20RaisesDexterityAndWisdom()
+    {
+        var nineteenSheet = Shen(19);
+        var nineteen = Stats(nineteenSheet);
+        Assert.Contains("boon-of-irresistible-offense", nineteen.Feats);
+        // Chained from the already-resolved level 19 sheet: Body and Mind is not a player choice, so nothing else changes.
+        var twenty = Stats(At(nineteenSheet, 20));
+        Assert.Equal(Math.Min(25, nineteen.Abilities[Ability.Dexterity] + 4), twenty.Abilities[Ability.Dexterity]);
+        Assert.Equal(Math.Min(25, nineteen.Abilities[Ability.Wisdom] + 4), twenty.Abilities[Ability.Wisdom]);
     }
 }

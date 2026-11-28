@@ -1,7 +1,7 @@
 [
   {
     "id": "monk", "name": {"en": "Monk", "fr": "Moine"},
-    "hitDie": 8, "maxLevel": 15,
+    "hitDie": 8, "maxLevel": 20,
     "primaryAbilities": ["dexterity", "wisdom"],
     "proficiencies": [
       {"kind": "savingThrows", "abilities": ["strength", "dexterity"]},
@@ -14,7 +14,7 @@
       { "level": 1, "feature": { "id": "martial-arts",
         "name": {"en": "Martial Arts", "fr": "Arts martiaux"},
         "description": {"en": "While you are unarmed or wielding only Monk weapons (Simple Melee weapons and Martial Melee weapons that have the Light property) and you aren’t wearing armor or wielding a Shield: you can make an Unarmed Strike as a Bonus Action; you can roll your Martial Arts die (1d6, 1d8 from level 5) in place of the normal damage of your Unarmed Strike or Monk weapons; you can use your Dexterity modifier instead of your Strength modifier for their attack and damage rolls.", "fr": "Tant que vous combattez à mains nues ou avec des armes de Moine (armes courantes de corps à corps et armes de guerre de corps à corps dotées de la propriété Légère) et que vous ne portez ni armure ni bouclier : vous pouvez effectuer une attaque à mains nues par une action Bonus ; vous pouvez lancer votre dé d’Arts martiaux (1d6, 1d8 à partir du niveau 5) à la place des dégâts normaux de votre attaque à mains nues et de vos armes de Moine ; vous pouvez appliquer votre modificateur de Dextérité au lieu de celui de Force pour leurs jets d’attaque et de dégâts."},
-        "grants": [ {"kind": "martialArts", "dieByLevel": ["1d6", "1d6", "1d6", "1d6", "1d8", "1d8", "1d8", "1d8", "1d8", "1d8", "1d10"]} ] } },
+        "grants": [ {"kind": "martialArts", "dieByLevel": ["1d6", "1d6", "1d6", "1d6", "1d8", "1d8", "1d8", "1d8", "1d8", "1d8", "1d10", "1d10", "1d10", "1d10", "1d10", "1d10", "1d12", "1d12", "1d12", "1d12"]} ] } },
       { "level": 1, "feature": { "id": "unarmored-defense",
         "name": {"en": "Unarmored Defense", "fr": "Défense sans armure"},
         "description": {"en": "While you aren’t wearing armor or wielding a Shield, your base Armor Class equals 10 plus your Dexterity and Wisdom modifiers.", "fr": "Tant que vous ne portez ni armure ni bouclier, votre classe d’armure de base est égale à 10 + vos modificateurs de Dextérité et de Sagesse."},
@@ -26,7 +26,7 @@
       { "level": 2, "feature": { "id": "unarmored-movement",
         "name": {"en": "Unarmored Movement", "fr": "Déplacement sans armure"},
         "description": {"en": "Your speed increases by 10 feet while you aren’t wearing armor or wielding a Shield.", "fr": "Votre Vitesse augmente de 3 m tant que vous ne portez ni armure ni bouclier."},
-        "grants": [ {"kind": "speedBonus", "feet": 10, "unarmored": true, "feetByLevel": [10, 10, 10, 10, 10, 15, 15, 15, 15, 20, 20, 20, 20, 25, 25]} ] } },
+        "grants": [ {"kind": "speedBonus", "feet": 10, "unarmored": true, "feetByLevel": [10, 10, 10, 10, 10, 15, 15, 15, 15, 20, 20, 20, 20, 25, 25, 25, 25, 30, 30, 30]} ] } },
       { "level": 2, "feature": { "id": "uncanny-metabolism",
         "name": {"en": "Uncanny Metabolism", "fr": "Métabolisme surnaturel"},
         "description": {"en": "When you roll Initiative, you can regain all expended Focus Points. When you do so, roll your Martial Arts die, and regain a number of Hit Points equal to your Monk level plus the number rolled. Once you use this feature, you can’t use it again until you finish a Long Rest.", "fr": "Lorsque vous jouez l’Initiative, vous pouvez récupérer tous vos points de Credo dépensés. Ce faisant, lancez votre dé d’Arts martiaux et récupérez autant de points de vie que votre niveau de Moine plus le résultat du dé. Une fois que vous avez utilisé cette aptitude, vous devez terminer un Repos long pour pouvoir y recourir de nouveau."},
@@ -47,7 +47,11 @@
             { "level": 11, "feature": { "id": "fleet-step",
               "name": {"en": "Fleet Step", "fr": "Foulée preste"},
               "description": {"en": "When you take a Bonus Action other than Step of the Wind, you can also use Step of the Wind immediately after that Bonus Action.", "fr": "Lorsque vous entreprenez une action Bonus autre que Porté par le vent, vous pouvez aussi recourir à Porté par le vent aussitôt après cette action Bonus."},
-              "grants": [ {"kind": "fleetStep"} ] } }
+              "grants": [ {"kind": "fleetStep"} ] } },
+            { "level": 17, "feature": { "id": "quivering-palm",
+              "name": {"en": "Quivering Palm", "fr": "Paume vibratoire"},
+              "description": {"en": "You gain the ability to set up lethal vibrations in someone’s body. When you hit a creature with an Unarmed Strike, you can expend 4 Focus Points to start these imperceptible vibrations, which last for a number of days equal to your Monk level. The vibrations are harmless unless you take an action to end them. Alternatively, when you take the Attack action on your turn, you can forgo one of the attacks to end the vibrations. To end them, you and the target must be on the same plane of existence. When you end them, the target must make a Constitution saving throw, taking 10d12 Force damage on a failed save or half as much damage on a successful one. You can have only one creature under the effect of this feature at a time. You can end the vibrations harmlessly (no action required).", "fr": "Vous apprenez à produire des vibrations potentiellement mortelles dans le corps d’autrui. Lorsque vous touchez une créature avec une attaque à mains nues, vous pouvez dépenser 4 points de Credo pour déclencher ces vibrations imperceptibles, qui persistent autant de jours que votre niveau de Moine. Ces vibrations sont inoffensives jusqu’à ce que vous consacriez une action à y mettre fin. Par ailleurs, lorsque vous entreprenez l’action Attaque à votre tour, vous pouvez renoncer à l’une des attaques pour mettre un terme aux vibrations. Pour ce faire, vous et la cible devez vous trouver sur le même plan d’existence. Quand vous mettez fin aux vibrations, la cible effectue un jet de sauvegarde de Constitution, et subit 10d12 dégâts de force en cas d’échec, la moitié en cas de réussite. Vous ne pouvez avoir qu’une créature à la fois sous l’effet de cette aptitude. Vous pouvez aussi mettre fin aux vibrations de façon inoffensive (pas d’action requise)." },
+              "grants": [ {"kind": "quiveringPalm"} ] } }
           ]}]} ] } },
       { "level": 4, "feature": { "id": "ability-score-improvement",
         "name": {"en": "Ability Score Improvement", "fr": "Amélioration de caractéristique"},
@@ -104,7 +108,24 @@
       { "level": 15, "feature": { "id": "perfect-focus",
         "name": {"en": "Perfect Focus", "fr": "Credo parachevé"},
         "description": {"en": "When you roll Initiative and don’t use Uncanny Metabolism, you regain expended Focus Points until you have 4 if you have 3 or fewer.", "fr": "Lorsque vous jouez l’Initiative, que vous ne recourez pas à Métabolisme surnaturel et qu’il vous reste moins de 4 points de Credo, vous en récupérez jusqu’à en avoir 4."},
-        "grants": [ {"kind": "perfectFocus"} ] } }
+        "grants": [ {"kind": "perfectFocus"} ] } },
+      { "level": 16, "feature": { "id": "ability-score-improvement-16",
+        "name": {"en": "Ability Score Improvement", "fr": "Amélioration de caractéristique"},
+        "description": {"en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions."},
+        "grants": [ {"kind": "featChoice", "choiceId": "class.monk.feat16", "categories": ["general", "origin"], "scoped": true, "prompt": {"en": "Level 16: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 16 : choisissez un don (Amélioration de caractéristique ou un autre)"}} ] } },
+      { "level": 18, "feature": { "id": "superior-defense",
+        "name": {"en": "Superior Defense", "fr": "Défense supérieure"},
+        "description": {"en": "At the start of your turn, you can expend 3 Focus Points to bolster yourself against harm for 1 minute or until you have the Incapacitated condition. During that time, you have Resistance to all damage except Force damage.", "fr": "Au début de votre tour, vous pouvez dépenser 3 points de Credo pour consolider votre corps pendant 1 minute (l’effet prend fin si vous subissez l’état Neutralisé). Durant cet intervalle, vous bénéficiez de la Résistance à tous les dégâts hormis ceux de force."},
+        "grants": [ {"kind": "superiorDefense"} ] } },
+      { "level": 19, "feature": { "id": "epic-boon",
+        "name": { "en": "Level 19: Epic Boon", "fr": "Niveau 19 : Faveur épique" },
+        "description": { "en": "You gain an Epic Boon feat (see \"Feats\") or another feat of your choice for which you qualify.", "fr": "Vous recevez un don de Faveur épique (cf. « Dons ») ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.monk.feat19", "categories": ["epicBoon", "general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 19: choose a feat (an Epic Boon or another)", "fr": "Niveau 19 : choisissez un don (une Faveur épique ou un autre)" } } ] } },
+      { "level": 20, "feature": { "id": "body-and-mind",
+        "name": {"en": "Body and Mind", "fr": "Esprit et corps"},
+        "description": {"en": "You have developed your body and mind to new heights. Your Dexterity and Wisdom scores increase by 4, to a maximum of 25.", "fr": "Le développement de votre corps et de votre esprit atteint de nouveaux sommets. Vos valeurs de Dextérité et Sagesse augmentent de 4, jusqu’à un maximum de 25."},
+        "grants": [ {"kind": "abilityScoreFlatIncrease", "abilities": ["dexterity", "wisdom"], "amount": 4, "maximum": 25} ] } }
     ],
     "equipment": [
       {"id": "A", "gold": "11 gp", "items": [{"itemId": "spear"}, {"itemId": "dagger", "quantity": 5}, {"itemId": "@choice:class.monk.tool"}, {"itemId": "explorers-pack"}]},
