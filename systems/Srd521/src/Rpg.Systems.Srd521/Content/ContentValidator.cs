@@ -150,6 +150,20 @@ public static class ContentValidator
                     };
                     if (dice is not null && !DiceExpression.TryParse(dice, out _))
                         errors.Add($"Gear {gear.Id}: invalid dice \"{dice}\".");
+                    if (use is PoisonItemUse poisonUse)
+                    {
+                        foreach (var poisonDice in new[] { poisonUse.Damage, poisonUse.RepeatDamage, poisonUse.PoisonedHours }.OfType<string>())
+                            if (!DiceExpression.TryParse(poisonDice, out _))
+                                errors.Add($"Gear {gear.Id}: invalid dice \"{poisonDice}\".");
+                        if (poisonUse.Dc <= 0 || poisonUse.Damage is null && !poisonUse.Poisoned)
+                            errors.Add($"Gear {gear.Id}: a poison needs a DC and damage or the Poisoned condition.");
+                        if (!poisonUse.Poisoned && (poisonUse.While is not null || poisonUse.HalfSpeed || poisonUse.NoLies || poisonUse.Unhealable || poisonUse.Repeat == PoisonRepeat.Day))
+                            errors.Add($"Gear {gear.Id}: what a poison does \"while Poisoned in this way\" needs the Poisoned condition.");
+                        if (poisonUse.Poisoned && poisonUse.PoisonedMinutes is null && poisonUse.PoisonedHours is null && poisonUse.Repeat is null)
+                            errors.Add($"Gear {gear.Id}: the Poisoned condition of a poison needs a duration or repeated saves.");
+                        if (poisonUse.Midnight && (poisonUse.Damage is null || poisonUse.Poisoned))
+                            errors.Add($"Gear {gear.Id}: a poison acting at midnight deals damage then, nothing before.");
+                    }
                     if (use is ThrownItemUse t && (t.Damage is null) != (t.DamageType is null))
                         errors.Add($"Gear {gear.Id}: thrown damage and damage type go together.");
                     if (use is ThrownItemUse { Damage: null, Burning: false, Oil: false })

@@ -32,7 +32,7 @@ public sealed partial class Srd521Party
     /// <summary>How far the watch looks for what comes on the way (the fight's far band).</summary>
     private const int WatchFeet = 60;
 
-    public LocalizedText TimePasses(int minutes, bool uncertain = false)
+    public LocalizedText TimePasses(int minutes, bool uncertain = false, IRandomSource? random = null)
     {
         if (minutes <= 0)
             return LocalizedText.Empty;
@@ -41,7 +41,7 @@ public sealed partial class Srd521Party
         var lines = new List<LocalizedText>();
         foreach (var member in members)
         {
-            var ended = member.CountDown(minutes, uncertain);
+            var ended = member.CountDown(minutes, uncertain, random);
             lines.AddRange(member.TakeClockNotes());
             if (ended.Count > 0)
                 lines.Add(LocalizedText.Create(l => (members.Count > 1 ? $"{member.Name} — " : "")
@@ -73,6 +73,8 @@ public sealed partial class Srd521Party
     {
         var lines = new List<LocalizedText>();
         int days = Math.Max(journey.Days.Count, journey.Nights + 1);
+        // Pints drunk from the Waterskins, filled when the journey sets off.
+        int drawn = 0;
         for (int day = 0; day < days && !Hero.Sheet.Dead; day++)
         {
             int extra = (day < journey.Days.Count ? journey.Days[day] : 0) / 60 - TravelHoursBeforeFatigue;
@@ -93,10 +95,13 @@ public sealed partial class Srd521Party
             {
                 int night = day + 1;
                 var members = Members.ToList();
-                var meal = Supper(journey, night, members, random);
+                var meal = Supper(journey, night, members, random, out bool supplied);
+                var water = Drink(journey, night, members, supplied, ref drawn);
                 var exhausted = members.ToDictionary(m => m, m => m.Sheet.ExhaustionLevel);
                 var rest = Srd521PlayerCharacter.Join(Hero.LongRest(), Rest(RestKind.Long, null));
                 lines.Add(LocalizedText.Create(l => l.Pick($"Nuit {night} en chemin : ", $"Night {night} on the way: ") + (meal[l].Length > 0 ? meal[l] + " " : "") + rest[l]));
+                if (water[Language.French].Length > 0)
+                    lines.Add(water);
                 foreach (var starving in Starve(members, exhausted))
                     lines.Add(starving);
             }
@@ -109,12 +114,14 @@ public sealed partial class Srd521Party
     /// Normal or Slow pace, the guide forages (the game's reading of the "Foraging DC" of "Travel Terrain": a Wisdom (Survival)
     /// check — Advantage at a Slow pace — against the land's DC; success: food and water for the whole party that day);
     /// otherwise each member eats one of their Rations (or one shared by another member). Who eats nothing counts a day
-    /// without food (<see cref="CharacterSheet.DaysWithoutFood"/>).
+    /// without food (<see cref="CharacterSheet.DaysWithoutFood"/>). <paramref name="supplied"/>: the party found water too
+    /// (aboard, living off the land).
     /// </summary>
-    private static LocalizedText Supper(Journey journey, int night, List<Srd521PlayerCharacter> members, IRandomSource random)
+    private static LocalizedText Supper(Journey journey, int night, List<Srd521PlayerCharacter> members, IRandomSource random, out bool supplied)
     {
         int evening = night * GameTime.MinutesPerDay;
         var stage = journey.Stages.LastOrDefault(s => s.Start < evening);
+        supplied = stage is null || stage.Aboard;
         if (stage is null || stage.Aboard)
         {
             foreach (var member in members)
@@ -128,6 +135,7 @@ public sealed partial class Srd521Party
             var (found, roll) = guide.SurvivalCheck(land.ForagingDc, TravelEncounters.SurvivalMode(pace, dark: false), random, members.Count > 1);
             if (found)
             {
+                supplied = true;
                 foreach (var member in members)
                     member.Sheet = member.Sheet with { DaysWithoutFood = 0 };
                 return LocalizedText.Create(l => l.Pick($"Le groupe vit de ce qu'il trouve en chemin (alimentation DD {land.ForagingDc} : {roll[l]}).",

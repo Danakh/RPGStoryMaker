@@ -30,7 +30,13 @@ public sealed partial class Srd521PlayerCharacter
 
     /// <summary>The parsed parameters of a hazard action.</summary>
     private sealed record HazardSpec(DiceExpression? Damage, DamageType Type, Ability? Save, int Dc, bool HalfOnSuccess,
-        Condition? Condition, bool Exhaustion, bool Suffocation, EffectEnd EndsWith, bool WholeParty, string? Reason);
+        Condition? Condition, bool Exhaustion, bool Suffocation, EffectEnd EndsWith, bool WholeParty, string? Reason)
+    {
+        /// <summary>An SRD poison (<see cref="PoisonItemUse"/>, by item id): it says everything else.</summary>
+        public string? PoisonId { get; init; }
+        /// <summary>The Exhaustion level comes from dehydration: no rest removes it until the character drinks a full day's water.</summary>
+        public bool Dehydration { get; init; }
+    }
 
     /// <summary>Damage dice rolled once for everyone a hazard hits.</summary>
     private sealed record RolledDamage(int Amount, string Dice);
@@ -52,6 +58,25 @@ public sealed partial class Srd521PlayerCharacter
     private static LocalizedText? ParseHazard(GmAction action, out HazardSpec? spec)
     {
         spec = null;
+        bool wholeParty = false;
+        if (action.GetString("targets") is { } targets)
+        {
+            if (Find(HazardTargets, targets, t => t.Label) is not { } target)
+                return Invalid("targets", targets);
+            wholeParty = target.WholeParty;
+        }
+        // An SRD poison: its own saving throw and effects, whatever the other parameters say.
+        var poisonName = action.GetString("poison");
+        if (!IsNone(poisonName))
+        {
+            if (FindPoison(Content.ContentLoader.LoadSrd(), poisonName) is not { Use: PoisonItemUse poison } item)
+                return Invalid("poison", poisonName);
+            spec = new(null, DamageType.Poison, Ability.Constitution, poison.Dc, poison.HalfOnSuccess, null, false, false, EffectEnd.Timer, wholeParty, action.GetText("reason"))
+            {
+                PoisonId = item.Id,
+            };
+            return null;
+        }
         if (ParseDice(action.GetString("damage"), "damage", out var damage) is { } diceError)
             return diceError;
         if (!RulesText.TryParseDamageType(action.GetString("damage_type"), out var type))
@@ -74,10 +99,12 @@ public sealed partial class Srd521PlayerCharacter
             half = outcome.Half;
         }
         Condition? condition = null;
-        bool exhaustion = false, suffocation = false;
+        bool exhaustion = false, suffocation = false, dehydration = false;
         var conditionText = action.GetString("condition");
         if (conditionText is not null && (SameName(conditionText, SuffocationLabel.French) || SameName(conditionText, SuffocationLabel.English)))
             exhaustion = suffocation = true;
+        else if (conditionText is not null && (SameName(conditionText, DehydrationLabel.French) || SameName(conditionText, DehydrationLabel.English)))
+            exhaustion = dehydration = true;
         else if (conditionText is not null && (SameName(conditionText, RulesText.Exhaustion.French) || SameName(conditionText, RulesText.Exhaustion.English)))
             exhaustion = true;
         else if (!TryParseAgainst(conditionText, out condition) || condition is { } parsed && !HazardConditions.Contains(parsed))
@@ -89,17 +116,10 @@ public sealed partial class Srd521PlayerCharacter
                 return Invalid("until", until);
             ends = end.End;
         }
-        bool wholeParty = false;
-        if (action.GetString("targets") is { } targets)
-        {
-            if (Find(HazardTargets, targets, t => t.Label) is not { } target)
-                return Invalid("targets", targets);
-            wholeParty = target.WholeParty;
-        }
         if (damage is null && condition is null && !exhaustion)
             return new("Un danger inflige des dégâts (« damage »), un état ou de l'Épuisement (« condition ») ; sinon, raconte-le sans action.",
                 "A hazard deals damage (\"damage\"), a condition or Exhaustion (\"condition\"); otherwise, narrate it without an action.");
-        spec = new(damage, type, save, dc, half, condition, exhaustion, suffocation, ends, wholeParty, action.GetText("reason"));
+        spec = new(damage, type, save, dc, half, condition, exhaustion, suffocation, ends, wholeParty, action.GetText("reason")) { Dehydration = dehydration };
         return null;
     }
 
@@ -131,13 +151,19 @@ public sealed partial class Srd521PlayerCharacter
     /// <summary>"Danger : 2d10 contondants, jet de sauvegarde de Dextérité DD 13 (réussite : moitié des dégâts), tout le groupe — reason".</summary>
     private static LocalizedText HazardLabel(HazardSpec spec, bool withReason = true) => LocalizedText.Create(l =>
     {
+        if (spec.PoisonId is { } poisonId && Poisons.Find(Content.ContentLoader.LoadSrd(), poisonId) is { } found)
+            return l.Pick("Poison : ", "Poison: ") + Poisons.Label(found.Item, found.Use)[l] + " — " + Poisons.Effect(found.Use)[l]
+                + (spec.WholeParty ? l.Pick(", tout le groupe", ", the whole party") : "")
+                + (withReason && spec.Reason is not null ? $" — {spec.Reason}" : "");
         var parts = new List<string>();
         if (spec.Damage is not null)
             parts.Add($"{spec.Damage} {RulesText.Name(spec.Type)[l]}");
         if (spec.Condition is { } condition)
             parts.Add(RulesText.Name(condition)[l]);
         if (spec.Exhaustion)
-            parts.Add(spec.Suffocation ? l.Pick("1 niveau d’Épuisement (asphyxie)", "1 Exhaustion level (suffocation)") : l.Pick("1 niveau d’Épuisement", "1 Exhaustion level"));
+            parts.Add(spec.Suffocation ? l.Pick("1 niveau d’Épuisement (asphyxie)", "1 Exhaustion level (suffocation)")
+                : spec.Dehydration ? l.Pick("1 niveau d’Épuisement (déshydratation)", "1 Exhaustion level (dehydration)")
+                : l.Pick("1 niveau d’Épuisement", "1 Exhaustion level"));
         var text = l.Pick("Danger : ", "Hazard: ") + string.Join(", ", parts);
         if (spec.Save is { } save)
             text += l.Pick($", jet de sauvegarde {RulesText.OfAbility(save)} DD {spec.Dc}", $", DC {spec.Dc} {RulesText.Name(save)[l]} saving throw")
@@ -154,7 +180,14 @@ public sealed partial class Srd521PlayerCharacter
     private GmActionResult ApplyHazard(GmAction action)
     {
         ValidateHazard(action, out var spec);
-        if (spec!.Damage is not null || spec.Save is not null)
+        // Midnight Tears: nothing to roll before midnight.
+        if (spec!.PoisonId is { } delayed && Poisons.Find(catalog, delayed) is { Use.Midnight: true })
+        {
+            var poisoned = HitBy(spec);
+            var told = Lines(poisoned.Select(t => Named(t, poisoned, t.UndergoPoison(delayed, new SeededRandomSource(0)).Outcome)));
+            return new GmActionApplied(told, told);
+        }
+        if (spec.Damage is not null || spec.Save is not null)
             return new GmRollRequired(HazardLabel(spec!));
         var targets = HitBy(spec);
         var outcome = Lines(targets.Select(t => Named(t, targets, t.Suffer(spec, failed: true, null, null))));
@@ -178,7 +211,7 @@ public sealed partial class Srd521PlayerCharacter
         var reports = new List<LocalizedText>();
         foreach (var target in targets)
         {
-            var (saved, saveText, outcome) = target.Undergo(spec, rolled, random);
+            var (saved, saveText, outcome) = spec.PoisonId is { } poisonId ? target.UndergoPoison(poisonId, random) : target.Undergo(spec, rolled, random);
             if (target == this)
                 success = saved;
             details.Add(Named(target, targets, saveText is null ? outcome : Lines([saveText, outcome])));
@@ -288,11 +321,14 @@ public sealed partial class Srd521PlayerCharacter
                 {
                     ExhaustionLevel = level,
                     SuffocationExhaustion = spec.Suffocation ? Sheet.SuffocationExhaustion + 1 : Sheet.SuffocationExhaustion,
+                    DehydrationExhaustion = spec.Dehydration ? Sheet.DehydrationExhaustion + 1 : Sheet.DehydrationExhaustion,
                     Dead = level >= ConditionState.MaxExhaustion,
                 };
                 lines.Add(LocalizedText.Create(l => RulesText.Exhaustion[l] + l.Pick(" : ", ": ") + $"{level - 1} → {level}"
                     + (Sheet.Dead ? l.Pick($". {Sheet.Name} meurt d’épuisement.", $". {Sheet.Name} dies of exhaustion.")
                         : spec.Suffocation ? l.Pick(" (retiré quand il respire à nouveau : end_condition « Épuisement (asphyxie) »).", " (removed when they can breathe again: end_condition \"Exhaustion (suffocation)\").")
+                        : spec.Dehydration ? l.Pick(" (aucun repos ne le retire tant qu’il n’a pas bu son quota d’eau d’une journée : end_condition « Épuisement (déshydratation) »).",
+                            " (no rest removes it until they drink a full day’s water: end_condition \"Exhaustion (dehydration)\").")
                         : ".")));
             }
         }
@@ -341,6 +377,12 @@ public sealed partial class Srd521PlayerCharacter
         var line = LocalizedText.Create(l => l.Pick("Dégâts : ", "Damage: ") + steps[l] + $" → {amount} {RulesText.Name(type)[l]}"
             + (absorbed > 0 ? l.Pick($" ({absorbed} absorbés par les PV temporaires)", $" ({absorbed} absorbed by Temporary Hit Points)") : "")
             + l.Pick($". {Sheet.Name} : PV {hitPoints}/{max}.", $". {Sheet.Name}: HP {hitPoints}/{max}."));
+        // A poison's sleep (Essence of Ether, Oil of Taggit, Spider's Sting): damage wakes the character up.
+        if (damage > 0 && hitPoints > 0 && Poisons.SleepingFrom(Sheet, catalog) is not null)
+        {
+            Sheet = Poisons.Wake(Sheet);
+            return Sentences(line, LocalizedText.Create(l => l.Pick($"{Sheet.Name} se réveille.", $"{Sheet.Name} wakes up.")));
+        }
         if (damage == 0 || hitPoints > 0)
             return line;
         // Lycanthropy: a cursed character who drops to 0 Hit Points becomes a lycanthrope under the GM's control instead.
@@ -425,10 +467,28 @@ public sealed partial class Srd521PlayerCharacter
         if (text is not null && (SameName(text, SuffocationLabel.French) || SameName(text, SuffocationLabel.English)))
             return Sheet.SuffocationExhaustion > 0 ? null
                 : new($"{Sheet.Name} n’a pas d’Épuisement dû à l’asphyxie.", $"{Sheet.Name} has no Exhaustion from suffocating.");
+        if (text is not null && (SameName(text, DehydrationLabel.French) || SameName(text, DehydrationLabel.English)))
+            return Sheet.DehydrationExhaustion > 0 ? null
+                : new($"{Sheet.Name} n’a pas d’Épuisement dû à la déshydratation.", $"{Sheet.Name} has no Exhaustion from dehydration.");
+        if (RulesText.TryParseCondition(text, out var unconscious) && unconscious == Condition.Unconscious)
+        {
+            condition = unconscious;
+            return Poisons.SleepingFrom(Sheet, catalog) switch
+            {
+                null => new($"{Sheet.Name} ne dort pas du sommeil d’un poison (un personnage à 0 point de vie se soigne ou se stabilise).",
+                    $"{Sheet.Name} is not asleep from a poison (a character at 0 Hit Points is healed or stabilized)."),
+                { Use.ShakenAwake: false } sleep => LocalizedText.Create(l => l.Pick($"Seuls des dégâts tirent {Sheet.Name} du sommeil de {sleep.Item.Name[l]}.",
+                    $"Only damage wakes {Sheet.Name} from the sleep of {sleep.Item.Name[l]}.")),
+                _ => null,
+            };
+        }
         if (!RulesText.TryParseCondition(text, out var parsed) || !HazardConditions.Contains(parsed))
             return Invalid("condition", text);
         condition = parsed;
         if (Sheet.ActiveConditions.Contains(parsed))
+            return null;
+        // Midnight Tears: any effect that ends the Poisoned condition neutralizes it.
+        if (parsed == Condition.Poisoned && Poisons.Delayed(Sheet, catalog).Count > 0)
             return null;
         var active = Sheet.ActiveConditions.Where(HazardConditions.Contains).ToList();
         var name = RulesText.Name(parsed);
@@ -446,6 +506,13 @@ public sealed partial class Srd521PlayerCharacter
             return new GmActionApplied(LocalizedText.Create(l => $"{Sheet.Name} — {liftedText![l]}"));
         }
         ValidateEndCondition(action, out var ended);
+        if (ended is null && action.GetString("condition") is { } water && (SameName(water, DehydrationLabel.French) || SameName(water, DehydrationLabel.English)))
+            return new GmActionApplied(Quench());
+        if (ended == Condition.Unconscious)
+        {
+            Sheet = Poisons.Wake(Sheet);
+            return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{Sheet.Name} est secoué et se réveille (toujours Empoisonné).", $"{Sheet.Name} is shaken awake (still Poisoned).")));
+        }
         if (ended is not { } condition)
         {
             int before = Sheet.ExhaustionLevel;
@@ -453,8 +520,15 @@ public sealed partial class Srd521PlayerCharacter
             return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{Sheet.Name} respire à nouveau : ", $"{Sheet.Name} can breathe again: ")
                 + RulesText.Exhaustion[l] + $" {before} → {Sheet.ExhaustionLevel}."));
         }
+        bool neutralized = condition == Condition.Poisoned && Poisons.Delayed(Sheet, catalog).Count > 0;
+        var curedPoisons = condition == Condition.Poisoned ? Poisons.Active(Sheet, catalog).Select(p => p.Item.Name).ToList() : [];
+        bool had = Sheet.ActiveConditions.Contains(condition);
         Sheet = Sheet.WithoutCondition(condition);
-        return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{Sheet.Name} : fin de l’état {RulesText.Name(condition)[l]}.", $"{Sheet.Name}: the {RulesText.Name(condition)[l]} condition ends.")));
+        if (neutralized)
+            Sheet = Poisons.Neutralize(Sheet);
+        return new GmActionApplied(LocalizedText.Create(l => (had ? l.Pick($"{Sheet.Name} : fin de l’état {RulesText.Name(condition)[l]}.", $"{Sheet.Name}: the {RulesText.Name(condition)[l]} condition ends.") : $"{Sheet.Name} —")
+            + (curedPoisons.Count > 0 ? l.Pick(" Poison dissipé : ", " Poison gone: ") + string.Join(", ", curedPoisons.Select(n => n[l])) + "." : "")
+            + (neutralized ? l.Pick(" Les larmes de minuit sont neutralisées.", " The Midnight Tears are neutralized.") : "")));
     }
 
     /// <summary>An NPC's care (a temple priest, a healer, a sacred spring): dice of Hit Points regained, or all of them.</summary>

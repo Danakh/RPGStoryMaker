@@ -1181,6 +1181,8 @@ public sealed partial class Fight
         EndKnockOutOnDamage(target, damage);
         if (damage > 0 && target.SleepStage > 0 && !target.Dead)
             WakeUp(target);
+        if (damage > 0 && target.PoisonSleep is not null && !target.Dead && target.HitPoints > 0)
+            WakeFromPoison(target);
         // Charm Monster: damage from the charmer's side ends it (not a domination).
         if (damage > 0 && target.IsPlayer && !attacker.OnPartySide && target.CharmedBy is not null && !target.Dominated && target.Conditions.Has(Condition.Charmed) && !target.Dead)
         {

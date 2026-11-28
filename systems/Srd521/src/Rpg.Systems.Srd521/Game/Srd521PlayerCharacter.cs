@@ -192,6 +192,11 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 sb.AppendLine(itemEffects);
             if (TimedEffectsText(l) is { } timed)
                 sb.AppendLine(timed);
+            if (PoisonsText(l) is { } poisons)
+                sb.AppendLine(poisons);
+            if (Sheet.DehydrationExhaustion > 0)
+                sb.AppendLine(l.Pick($"Déshydratation : {Sheet.DehydrationExhaustion} niveau(x) d’Épuisement qu’aucun repos n’ôte tant qu’il n’a pas bu son quota d’eau pour une journée (end_condition « {DehydrationLabel.French} »).",
+                    $"Dehydration: {Sheet.DehydrationExhaustion} Exhaustion level(s) no rest removes until they drink a full day’s water (end_condition \"{DehydrationLabel.English}\")."));
 
             var worn = Sheet.Inventory.Where(e => e.Equipped).Select(e => ItemLabel(e, l))
                 .Concat(Sheet.StoryItems.Where(i => i.Equipped).Select(i => Quantity(i.Name, i.Quantity))).ToList();

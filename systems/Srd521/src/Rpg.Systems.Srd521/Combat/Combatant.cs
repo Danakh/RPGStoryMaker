@@ -165,6 +165,8 @@ public sealed partial class Combatant
     /// <summary>Sleep: 1 = Incapacitated, saves again at the start of its turn; 2 = Unconscious until damaged or the spell ends.</summary>
     internal int SleepStage { get; set; }
     internal int SleepDc { get; set; }
+    /// <summary>A poison's sleep (Essence of Ether, Oil of Taggit, Spider's Sting: Unconscious "while Poisoned in this way"): the poison's item id; null otherwise.</summary>
+    internal string? PoisonSleep { get; set; }
     /// <summary>
     /// A condition ended by a save repeated at the end of each of its turns (Hold Person, Blindness/Deafness, a monster's
     /// action): the DC; 0 when none. <see cref="HoldCondition"/> / <see cref="HoldAbility"/>: null = Paralyzed / Wisdom (Hold Person, older saves).

@@ -60,7 +60,7 @@ public sealed class FakeRules : IGameRules
 
         public LocalizedText Travel(Journey journey, IRandomSource random) => Hero.Travel(journey, random);
 
-        public LocalizedText TimePasses(int minutes, bool uncertain = false) => Hero.TimePasses(minutes, uncertain);
+        public LocalizedText TimePasses(int minutes, bool uncertain = false, Rpg.Core.Dice.IRandomSource? random = null) => Hero.TimePasses(minutes, uncertain);
     }
 
     public ICharacterStore Characters(Rpg.Game.Storage.IDocumentStore store) => throw new NotSupportedException();
@@ -90,7 +90,7 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
         int Minutes = 0, int UncertainMinutes = 0, int Journeys = 0);
 
     /// <summary>Counts the game time it was told about (and the end-of-scene part of it).</summary>
-    public LocalizedText TimePasses(int minutes, bool uncertain = false)
+    public LocalizedText TimePasses(int minutes, bool uncertain = false, Rpg.Core.Dice.IRandomSource? random = null)
     {
         Current = Current with { Minutes = Current.Minutes + minutes, UncertainMinutes = Current.UncertainMinutes + (uncertain ? minutes : 0) };
         return LocalizedText.Empty;

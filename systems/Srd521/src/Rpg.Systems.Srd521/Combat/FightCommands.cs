@@ -158,7 +158,7 @@ public static class FightCommands
                 var (itemWords, receiver) = TrailingAlly(fight, rest);
                 var (item, enemy) = ItemAndEnemy(itemWords);
                 if (item.Length == 0 && command is "enduire" or "coat")
-                    item = fight.CarriedConsumables.Select(c => c.Item).FirstOrDefault(i => i.Use is Definitions.WeaponPoisonItemUse)?.Id ?? "";
+                    item = fight.CarriedConsumables.Select(c => c.Item).FirstOrDefault(i => i.Use is Definitions.WeaponPoisonItemUse or Definitions.PoisonItemUse { Type: Definitions.PoisonKind.Injury })?.Id ?? "";
                 if (item.Length == 0)
                     throw new LocalizedException("Précisez l’objet.", "Specify the item.");
                 if (fight.FindConsumable(item) is { Use: Definitions.ThrownItemUse } thrown)
@@ -600,7 +600,7 @@ public static class FightCommands
     /// <summary>The sleeping member of the party's side named by <paramref name="text"/> (id or name), or the only one within reach.</summary>
     private static Combatant Sleeper(Fight fight, string text)
     {
-        var sleepers = fight.Party.Concat(fight.Allies).Where(p => p.SleepStage > 0 && !p.Dead).ToList();
+        var sleepers = fight.Party.Concat(fight.Allies).Where(p => (p.SleepStage > 0 || p.PoisonSleep is not null) && !p.Dead).ToList();
         if (text.Length == 0)
             return fight.Wakeable.Count == 1 ? fight.Wakeable[0] : sleepers.Count == 1 ? sleepers[0]
                 : throw new LocalizedException("Précisez qui réveiller.", "Specify whom to wake.");

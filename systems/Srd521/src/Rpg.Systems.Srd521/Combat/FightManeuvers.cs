@@ -561,8 +561,11 @@ public sealed partial class Fight
         var c = Current;
         if (!c.OnPartySide || !sleeper.OnPartySide || sleeper == c || sleeper.Dead)
             throw new LocalizedException("Cible invalide : un membre du groupe endormi.", "Invalid target: a sleeping member of the party.");
-        if (sleeper.SleepStage == 0)
-            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{sleeper.Name[l]} n’est pas endormi par un sort.", $"{sleeper.Name[l]} is not asleep by a spell.")));
+        if (sleeper.SleepStage == 0 && sleeper.PoisonSleep is not { } poison)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{sleeper.Name[l]} n’est pas endormi par un sort ni par un poison.", $"{sleeper.Name[l]} is not asleep by a spell nor a poison.")));
+        if (sleeper.SleepStage == 0 && Poisons.Find(_catalog, sleeper.PoisonSleep!) is { Use.ShakenAwake: false } deep)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Seuls des dégâts tirent {sleeper.Name[l]} du sommeil de {deep.Item.Name[l]}.",
+                $"Only damage wakes {sleeper.Name[l]} from the sleep of {deep.Item.Name[l]}.")));
         if (c.ActionUsed)
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
         if (RangeBetween(c, sleeper) != CombatRange.Melee)
@@ -576,6 +579,12 @@ public sealed partial class Fight
         CheckWake(sleeper);
         UseAction();
         var c = Current;
+        if (sleeper.SleepStage == 0)
+        {
+            Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} secoue {sleeper.Name[l]} pour le tirer du sommeil du poison (action).", $"{c.Name[l]} shakes {sleeper.Name[l]} out of the poison's sleep (action).")));
+            WakeFromPoison(sleeper);
+            return;
+        }
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} secoue {sleeper.Name[l]} pour le tirer du sommeil magique (action).", $"{c.Name[l]} shakes {sleeper.Name[l]} out of the magical sleep (action).")));
         WakeUp(sleeper);
     }

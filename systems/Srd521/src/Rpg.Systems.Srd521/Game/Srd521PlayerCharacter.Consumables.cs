@@ -64,9 +64,12 @@ public sealed partial class Srd521PlayerCharacter
                 $"{gear.Name[l]} stabilizes another Unconscious creature at 0 Hit Points: name it in \"target\".")),
             HealItemUse when self && Sheet.CurrentHitPoints >= Stats().MaxHitPoints => new(
                 $"{Sheet.Name} a déjà tous ses points de vie : la potion serait perdue.", $"{Sheet.Name} already has all their Hit Points: the potion would be wasted."),
-            WeaponPoisonItemUse when Consumables.HasEffect(Sheet, Consumables.WeaponPoisonEffect) => new(
+            WeaponPoisonItemUse or PoisonItemUse { Type: PoisonKind.Injury } when Consumables.IsCoated(Sheet, catalog) => new(
                 "L’arme du personnage est déjà enduite de poison.", "The character’s weapon is already coated with poison."),
-            WeaponPoisonItemUse when !PoisonableWeaponInHand() => new(
+            PoisonItemUse { Type: not PoisonKind.Injury } when self || PartyMember(action.GetText("target")) is not null => LocalizedText.Create(l => l.Pick(
+                $"Un membre du groupe qui subit {gear.Name[l]} : hazard avec « poison » = « {gear.Name[l]} » (le moteur lance son jet de sauvegarde) ; use_item sert à l’administrer à un PNJ (target = son nom).",
+                $"A member of the party subjected to {gear.Name[l]}: hazard with \"poison\" = \"{gear.Name[l]}\" (the engine rolls their saving throw); use_item gives it to an NPC (target = their name).")),
+            WeaponPoisonItemUse or PoisonItemUse { Type: PoisonKind.Injury } when !PoisonableWeaponInHand() => new(
                 "Il faut une arme perforante ou tranchante en main (le joueur l’équipe depuis sa fiche).", "A Piercing or Slashing weapon in hand is needed (the player equips it from their sheet)."),
             _ => null,
         };
@@ -127,6 +130,15 @@ public sealed partial class Srd521PlayerCharacter
             case ThrownItemUse when ObjectTarget(target) is { } untouched:
                 note = LocalizedText.Create(l => l.Pick($"{Sheet.Name} jette {gear.Name[l]} sur {untouched} : sans effet sur un objet.",
                     $"{Sheet.Name} throws {gear.Name[l]} at {untouched}: no effect on an object."));
+                break;
+            case PoisonItemUse { Type: PoisonKind.Injury } injury:
+                Sheet = Consumables.WithCoating(Sheet, gear);
+                note = LocalizedText.Create(l => l.Pick($"{Sheet.Name} enduit son arme de {gear.Name[l]} : le poison reste actif jusqu’au prochain coup perforant ou tranchant ({Poisons.Effect(injury)[l]}).",
+                    $"{Sheet.Name} coats their weapon with {gear.Name[l]}: the poison stays potent until the next Piercing or Slashing hit ({Poisons.Effect(injury)[l]})."));
+                break;
+            case PoisonItemUse given:
+                note = LocalizedText.Create(l => l.Pick($"{Sheet.Name} administre {gear.Name[l]} à {target} ({Poisons.KindName(given.Type)[l]}) : {Poisons.Effect(given)[l]}. À toi de jouer son effet sur ce PNJ.",
+                    $"{Sheet.Name} gives {gear.Name[l]} to {target} ({Poisons.KindName(given.Type)[l]}): {Poisons.Effect(given)[l]}. Yours to play its effect on that NPC."));
                 break;
             case WeaponPoisonItemUse poison:
                 Sheet = Consumables.WithEffect(Sheet, Consumables.WeaponPoisonEffect);
@@ -294,6 +306,8 @@ public sealed partial class Srd521PlayerCharacter
             => LocalizedText.Create(l => l.Pick($"Résistance aux dégâts {RulesText.Name(resisted)[l].ToLowerInvariant()}", $"Resistance to {RulesText.Name(resisted)[l]} damage")),
         Consumables.AntitoxinEffect => new("Antidote (Avantage aux JS contre l’état Empoisonné)", "Antitoxin (Advantage on saves against the Poisoned condition)"),
         Consumables.WeaponPoisonEffect => new("Arme enduite de poison (+1d4 poison au prochain coup)", "Weapon coated with poison (+1d4 Poison on the next hit)"),
+        _ when catalog.Items.GetValueOrDefault(effect) is GearDefinition { Use: PoisonItemUse coated } venom
+            => LocalizedText.Create(l => l.Pick($"Arme enduite de {venom.Name[l]} ({Poisons.Effect(coated)[l]})", $"Weapon coated with {venom.Name[l]} ({Poisons.Effect(coated)[l]})")),
         _ => LocalizedText.Invariant(effect),
     };
 

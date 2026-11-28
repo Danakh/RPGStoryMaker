@@ -107,6 +107,21 @@ public static class Consumables
 
     public static bool HasEffect(CharacterSheet sheet, string effect) => sheet.ItemEffects.Contains(effect);
 
+    /// <summary>The injury poison the character's weapon is coated with (<see cref="PoisonItemUse"/>), or null.</summary>
+    public static GearDefinition? CoatedPoison(CharacterSheet sheet, RulesCatalog catalog) =>
+        sheet.ItemEffects.Select(e => catalog.Items.GetValueOrDefault(e)).OfType<GearDefinition>().FirstOrDefault(g => g.Use is PoisonItemUse { Type: PoisonKind.Injury });
+
+    /// <summary>The weapon is coated already: with Basic Poison or an injury poison (one at a time).</summary>
+    public static bool IsCoated(CharacterSheet sheet, RulesCatalog catalog) => HasEffect(sheet, WeaponPoisonEffect) || CoatedPoison(sheet, catalog) is not null;
+
+    /// <summary>
+    /// A weapon coated with an injury poison: it "remains potent until delivered through a wound or washed off" — kept through
+    /// fights and rests until a hit delivers it.
+    /// </summary>
+    public static CharacterSheet WithCoating(CharacterSheet sheet, GearDefinition poison) =>
+        (sheet with { ItemEffects = sheet.ItemEffects.Contains(poison.Id) ? sheet.ItemEffects : [.. sheet.ItemEffects, poison.Id] })
+            .WithEffect(new TimedEffect(TimedEffect.OfItem(poison.Id), EffectEnd.Timer));
+
     /// <summary>Game minutes an item's effect lasts: Antitoxin 1 hour, a coated weapon's poison 1 minute.</summary>
     public static int EffectMinutes(string effect) => effect == AntitoxinEffect || effect.StartsWith("resistance:", StringComparison.Ordinal) ? 60 : 1;
 
@@ -200,7 +215,10 @@ public static class Consumables
         LastingItemUse { ApplyMinutes: > 0 } => new("Appliquer", "Apply"),
         LastingItemUse { Magic: true } => new("Utiliser", "Use"),
         HealItemUse or AntitoxinItemUse or ResistanceItemUse or LastingItemUse => new("Boire", "Drink"),
-        WeaponPoisonItemUse => new("Enduire son arme", "Coat weapon"),
+        WeaponPoisonItemUse or PoisonItemUse { Type: PoisonKind.Injury } => new("Enduire son arme", "Coat weapon"),
+        PoisonItemUse { Type: PoisonKind.Ingested } => new("Verser", "Pour"),
+        PoisonItemUse { Type: PoisonKind.Inhaled } => new("Répandre", "Release"),
+        PoisonItemUse => new("Appliquer", "Apply"),
         ThrownItemUse => new("Lancer", "Throw"),
         ScrollItemUse => new("Lire", "Read"),
         SaveItemUse { Utilize: true } => new("Lancer en l’air", "Throw into the air"),
@@ -230,6 +248,9 @@ public static class Consumables
             "Bonus Action: Advantage on saving throws against the Poisoned condition for 1 hour"),
         WeaponPoisonItemUse poison => l.Pick($"Action Bonus : le prochain coup perforant ou tranchant de l’arme inflige {poison.Dice} dégâts de poison de plus (1 minute)",
             $"Bonus Action: the weapon’s next Piercing or Slashing hit deals {poison.Dice} more Poison damage (1 minute)"),
+        PoisonItemUse { Type: PoisonKind.Injury } injury => l.Pick("Action Bonus : enduit l’arme en main jusqu’à son prochain coup perforant ou tranchant ; la créature touchée : ",
+            "Bonus Action: coats the weapon in hand until its next Piercing or Slashing hit; the creature hit: ") + Poisons.Effect(injury)[l],
+        PoisonItemUse poison => l.Pick($"Poison ({Poisons.KindName(poison.Type)[l]}), hors combat : ", $"Poison ({Poisons.KindName(poison.Type)[l]}), outside fights: ") + Poisons.Effect(poison)[l],
         ThrownItemUse thrown => l.Pick("Remplace une attaque de l’action Attaque, ", "Replaces one attack of the Attack action, ")
             + RulesText.Distance(thrown.RangeFeet, l) + l.Pick(" : JS de Dextérité (DD 8 + Dex + maîtrise) ou ", ": Dexterity save (DC 8 + Dex + proficiency) or ")
             + ThrownEffect(thrown, l),

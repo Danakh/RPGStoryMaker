@@ -21,10 +21,12 @@ public sealed partial class Srd521PlayerCharacter
     /// <summary>
     /// Counts <paramref name="minutes"/> down on this character's clock (<see cref="CharacterSheet.Effects"/>) — half of them,
     /// when <paramref name="uncertain"/>, for the effects started since time last passed —; ends those that ran out and
-    /// returns their names.
+    /// returns their names. A poison's save that falls due (every 24 hours, at midnight) is rolled with <paramref name="random"/>;
+    /// without dice it waits on the clock.
     /// </summary>
-    internal List<LocalizedText> CountDown(int minutes, bool uncertain)
+    internal List<LocalizedText> CountDown(int minutes, bool uncertain, IRandomSource? random = null)
     {
+        var due = new List<PoisonDue>();
         var (sheet, burnt) = LightSources.Burn(Sheet.WithoutStaleEffects(), catalog, minutes, uncertain);
         _clockNotes.AddRange(burnt);
         bool hadAid = sheet.ActiveSpells.Contains("aid");
@@ -49,6 +51,27 @@ public sealed partial class Srd521PlayerCharacter
                     sheet = Rot(sheet, decreases * Curses.MummyRotDecrease);
                 continue;
             }
+            // Pale Tincture: a save every 24 hours while Poisoned (as many as went by).
+            if (effect.Subject(TimedEffect.PoisonPrefix) is { } daily && Poisons.Find(catalog, daily) is { Use.Repeat: PoisonRepeat.Day } && effect.Minutes is { } untilSave)
+            {
+                int next = untilSave - passed, saves = 0;
+                if (random is not null)
+                    for (; next <= 0; next += GameTime.MinutesPerDay)
+                        saves++;
+                left.Add(effect with { Minutes = Math.Max(0, next), Started = false });
+                if (saves > 0)
+                    due.Add(new(daily, saves, Delayed: false));
+                continue;
+            }
+            // Midnight Tears: the save at the stroke of midnight.
+            if (effect.Subject(TimedEffect.DelayedPoisonPrefix) is { } delayed && effect.Minutes is { } untilMidnight)
+            {
+                if (untilMidnight > passed || random is null)
+                    left.Add(effect with { Minutes = Math.Max(0, untilMidnight - passed), Started = false });
+                else
+                    due.Add(new(delayed, 1, Delayed: true));
+                continue;
+            }
             if (effect.Minutes is not { } remaining)
                 left.Add(effect with { Started = false });
             else if (remaining > passed)
@@ -59,7 +82,9 @@ public sealed partial class Srd521PlayerCharacter
                 sheet = EndOf(sheet, effect);
             }
         }
-        Sheet = sheet with { Effects = left };
+        Sheet = Poisons.Settle(sheet with { Effects = left });
+        if (due.Count > 0)
+            RollDuePoisons(due, random!);
         // Aid's Hit Points go with it.
         if (hadAid && !Sheet.ActiveSpells.Contains("aid"))
             Sheet = Sheet with { CurrentHitPoints = Math.Min(Sheet.CurrentHitPoints, Stats().MaxHitPoints) };
@@ -128,6 +153,7 @@ public sealed partial class Srd521PlayerCharacter
         : effect.Subject(TimedEffect.AbilityPrefix) is "wild-shape" ? new("Forme sauvage", "Wild Shape")
         : effect.Subject(TimedEffect.AbilityPrefix) is "rage" ? new("Rage", "Rage")
         : effect.Subject(TimedEffect.CursePrefix) is { } curse ? Curses.Name(curse)
+        : (effect.Subject(TimedEffect.PoisonPrefix) ?? effect.Subject(TimedEffect.DelayedPoisonPrefix)) is { } poison && catalog.Items.TryGetValue(poison, out var venom) ? venom.Name
         : LocalizedText.Invariant(effect.Id);
 
     /// <summary>
@@ -137,7 +163,9 @@ public sealed partial class Srd521PlayerCharacter
     private string? TimedEffectsText(Language l)
     {
         var lit = LightSources.Lit(Sheet, catalog).Select(i => TimedEffect.OfLight(i.Id)).ToHashSet();
-        var effects = Sheet.WithoutStaleEffects().Effects.Where(e => e.Minutes is not null && e.Subject(TimedEffect.CursePrefix) is null && (e.Subject(TimedEffect.LightPrefix) is null || e.Minutes > 0 && lit.Contains(e.Id)))
+        var effects = Sheet.WithoutStaleEffects().Effects.Where(e => e.Minutes is not null && e.Subject(TimedEffect.CursePrefix) is null
+                && e.Subject(TimedEffect.PoisonPrefix) is null && e.Subject(TimedEffect.DelayedPoisonPrefix) is null
+                && (e.Subject(TimedEffect.LightPrefix) is null || e.Minutes > 0 && lit.Contains(e.Id)))
             .Select(e => (e.Subject(TimedEffect.ItemPrefix) is { } item ? ShortItemEffectName(item) : EffectName(e))[l] + $" ({GameTime.Duration(e.Minutes!.Value)[l]})")
             .ToList();
         return effects.Count == 0 ? null : l.Pick("Effets en cours (temps restant) : ", "Ongoing effects (time left): ") + string.Join(", ", effects) + ".";
@@ -151,6 +179,38 @@ public sealed partial class Srd521PlayerCharacter
         _ => ItemEffectName(effect),
     };
 
+
+    /// <summary>The character drinks a full day's water: the Exhaustion levels of dehydration go (SRD "Dehydration").</summary>
+    internal LocalizedText Quench()
+    {
+        int before = Sheet.ExhaustionLevel;
+        Sheet = Sheet with { ExhaustionLevel = Math.Max(0, before - Sheet.DehydrationExhaustion), DehydrationExhaustion = 0 };
+        int after = Sheet.ExhaustionLevel;
+        return LocalizedText.Create(l => l.Pick($"{Sheet.Name} boit son quota d’eau d’une journée : ", $"{Sheet.Name} drinks a full day’s water: ")
+            + RulesText.Exhaustion[l] + $" {before} → {after}.");
+    }
+
+    /// <summary>
+    /// A day drinking less than half the water needed (<paramref name="drunk"/> of <paramref name="need"/> pints): 1 Exhaustion
+    /// level that no rest removes until a full day's water — none for a Monk's Self-Restoration.
+    /// </summary>
+    internal LocalizedText Dehydrate(int drunk, int need)
+    {
+        if (Sheet.Dead)
+            return LocalizedText.Empty;
+        if (Stats().SelfRestorationSource is { } restoration)
+            return LocalizedText.Create(l => l.Pick($"{Sheet.Name} ne boit que {Srd521Party.Water(drunk, l)} sur {Srd521Party.Water(need, l)}, sans en souffrir ({restoration[l]}).",
+                $"{Sheet.Name} drinks only {Srd521Party.Water(drunk, l)} of {Srd521Party.Water(need, l)}, without suffering from it ({restoration[l]})."));
+        int before = Sheet.ExhaustionLevel;
+        int level = Math.Min(ConditionState.MaxExhaustion, before + 1);
+        Sheet = Sheet with { ExhaustionLevel = level, DehydrationExhaustion = Sheet.DehydrationExhaustion + 1, Dead = level >= ConditionState.MaxExhaustion };
+        bool dead = Sheet.Dead;
+        return LocalizedText.Create(l => l.Pick($"{Sheet.Name} n’a bu que {Srd521Party.Water(drunk, l)} sur {Srd521Party.Water(need, l)} (déshydratation) : ",
+                $"{Sheet.Name} drank only {Srd521Party.Water(drunk, l)} of {Srd521Party.Water(need, l)} (dehydration): ")
+            + RulesText.Exhaustion[l] + $" {before} → {level}"
+            + (dead ? l.Pick($". {Sheet.Name} meurt de soif.", $". {Sheet.Name} dies of thirst.")
+                : l.Pick(", qu’aucun repos n’ôte tant qu’il n’a pas bu son quota d’eau d’une journée.", ", which no rest removes until they drink a full day’s water.")));
+    }
 
     /// <summary>This member's Wisdom (Survival) check (finding the way, foraging), with the roll for the GM, named in a party.</summary>
     internal (bool Success, LocalizedText Roll) SurvivalCheck(int dc, RollMode mode, IRandomSource random, bool named)

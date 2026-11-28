@@ -8,7 +8,9 @@ using Rpg.Localization;
 namespace Rpg.Game.Rules;
 
 /// <summary>One parameter of a GM action: its JSON schema (all parameters are required) and what it means.</summary>
-public sealed record GmActionParameter(string Name, JsonObject Schema, LocalizedText Description);
+/// <param name="Optional">Written content (an adventure's planned rolls, consequences and grants) may leave it out; the GM's
+/// answers still give it (the schema requires every parameter).</param>
+public sealed record GmActionParameter(string Name, JsonObject Schema, LocalizedText Description, bool Optional = false);
 
 /// <summary>An action the GM may emit in the "actions" array of its answer.</summary>
 /// <param name="Declared">Something the character does as the player declares it (e.g. casting a spell): applied even when the

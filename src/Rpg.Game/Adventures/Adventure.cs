@@ -221,7 +221,7 @@ public sealed record Adventure
                     errors.Add($"{where}: unknown roll action \"{type.GetString()}\" for \"{check.Action.English}\".");
                 else
                 {
-                    var missing = definition.Parameters.Select(p => p.Name).Where(p => p != "reason" && !check.Roll.Value.TryGetProperty(p, out _)).ToList();
+                    var missing = definition.Parameters.Where(p => !p.Optional).Select(p => p.Name).Where(p => p != "reason" && !check.Roll.Value.TryGetProperty(p, out _)).ToList();
                     foreach (var parameter in missing)
                         errors.Add($"{where}: the roll of \"{check.Action.English}\" lacks \"{parameter}\".");
                     if (missing.Count == 0 && rules.ValidateRoll(new GmAction(type.GetString()!, check.Roll.Value)) is { } error)
@@ -247,7 +247,7 @@ public sealed record Adventure
                         errors.Add($"{where}: unknown consequence action \"{type.GetString()}\" for \"{check.Action.English}\".");
                         continue;
                     }
-                    var missing = definition.Parameters.Select(p => p.Name).Where(p => p != "reason" && !consequence.TryGetProperty(p, out _)).ToList();
+                    var missing = definition.Parameters.Where(p => !p.Optional).Select(p => p.Name).Where(p => p != "reason" && !consequence.TryGetProperty(p, out _)).ToList();
                     foreach (var parameter in missing)
                         errors.Add($"{where}: a consequence of \"{check.Action.English}\" lacks \"{parameter}\".");
                     if (missing.Count == 0 && rules.ValidateConsequence(new GmAction(type.GetString()!, consequence)) is { } error)
@@ -328,7 +328,7 @@ public sealed record Adventure
                     errors.Add($"{where}: \"{name}\" grants \"{type.GetString()}\", which is not an action of the rule system.");
                 else
                 {
-                    var missing = definition.Parameters.Select(p => p.Name).Where(p => p != "reason" && !grant.TryGetProperty(p, out _)).ToList();
+                    var missing = definition.Parameters.Where(p => !p.Optional).Select(p => p.Name).Where(p => p != "reason" && !grant.TryGetProperty(p, out _)).ToList();
                     foreach (var parameter in missing)
                         errors.Add($"{where}: a grant of \"{name}\" lacks \"{parameter}\".");
                     if (missing.Count == 0 && rules.ValidateReward(new GmAction(type.GetString()!, grant)) is { } error)

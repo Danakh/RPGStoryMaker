@@ -223,7 +223,9 @@ public sealed partial class Fight
     // A monster's condition that ends by itself at the start or end of a turn lasts no longer than the fight.
     // A monster's spell (Hold Person, Sleep) lasts no longer than the fight either, nor an item's (Dust of Sneezing and Choking:
     // the character breathes again, the Exhaustion levels of choking are removed).
-    public CharacterSheet ResultingSheetOf(Combatant c) => c.Sheet.WithConditions(c.SpellConditions.Select(Enum.Parse<Condition>)
+    public CharacterSheet ResultingSheetOf(Combatant c) => Poisons.Settle(ResultingSheetCore(c));
+
+    private CharacterSheet ResultingSheetCore(Combatant c) => c.Sheet.WithConditions(c.SpellConditions.Select(Enum.Parse<Condition>)
         .Concat(c.SleepStage > 0 ? [Condition.Incapacitated, Condition.Unconscious] : [])
         .Aggregate(c.TimedConditions.Aggregate(c.Conditions.Without(Condition.Invisible)
         .Without(c.LethargyActive ? Condition.Incapacitated : Condition.Invisible), (state, timed) => state.Without(timed.Condition)), (state, spell) => state.Without(spell))
@@ -339,6 +341,9 @@ public sealed partial class Fight
             InitiativeModifier = stats.InitiativeModifier,
         };
         c.Sheet = sheet;
+        // Asleep from a poison before the fight: damage or a shake wakes them up.
+        if (c.HitPoints > 0 && Poisons.SleepingFrom(sheet, _catalog) is { } sleep)
+            c.PoisonSleep = sleep.Item.Id;
         // Wild Shape or a Rage taken before the fight goes on in it.
         if (sheet.WildShapeForm is { } form && _catalog.Monsters.ContainsKey(form))
         {

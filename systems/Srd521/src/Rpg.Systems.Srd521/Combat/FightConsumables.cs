@@ -115,10 +115,14 @@ public sealed partial class Fight
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} a déjà tous ses points de vie.", $"{target.Name[l]} already has all their Hit Points.")));
             case AntitoxinItemUse when Consumables.HasEffect(ActorSheet, Consumables.AntitoxinEffect):
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} est déjà sous l’effet d’un antidote.", $"{c.Name[l]} is already under the effect of Antitoxin.")));
-            case WeaponPoisonItemUse when Consumables.HasEffect(ActorSheet, Consumables.WeaponPoisonEffect):
+            case WeaponPoisonItemUse or PoisonItemUse { Type: PoisonKind.Injury } when Consumables.IsCoated(ActorSheet, _catalog):
                 throw new LocalizedException("L’arme est déjà enduite de poison.", "The weapon is already coated with poison.");
-            case WeaponPoisonItemUse when !PoisonableWeaponInHand():
+            case WeaponPoisonItemUse or PoisonItemUse { Type: PoisonKind.Injury } when !PoisonableWeaponInHand():
                 throw new LocalizedException("Il faut une arme perforante ou tranchante en main à enduire.", "A Piercing or Slashing weapon in hand is needed to coat it.");
+            case PoisonItemUse { Type: not PoisonKind.Injury } other:
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                    $"{gear.Name[l]} est un poison par {Poisons.KindName(other.Type)[l]} : il se donne hors combat (une boisson, une poudre, un objet enduit).",
+                    $"{gear.Name[l]} is an {Poisons.KindName(other.Type)[l]} poison: it is given outside fights (a drink, a powder, a coated object).")));
         }
         if (WildShapeBeast is not null)
             throw new LocalizedException("Impossible en Forme sauvage.", "Impossible in Wild Shape.");
@@ -217,6 +221,11 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} boit {gear.Name[l]} : Avantage aux jets de sauvegarde contre l’état Empoisonné pendant 1 heure.",
                     $"{c.Name[l]} drinks {gear.Name[l]}: Advantage on saving throws against the Poisoned condition for 1 hour.")));
                 break;
+            case PoisonItemUse injury:
+                ActorSheet = Consumables.WithCoating(ActorSheet, gear);
+                Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} enduit son arme de {gear.Name[l]} : la prochaine créature qui en subit des dégâts perforants ou tranchants y est exposée ({Poisons.Effect(injury)[l]}).",
+                    $"{c.Name[l]} coats their weapon with {gear.Name[l]}: the next creature taking Piercing or Slashing damage from it is exposed ({Poisons.Effect(injury)[l]}).")));
+                break;
             case WeaponPoisonItemUse poison:
                 ActorSheet = Consumables.WithEffect(ActorSheet, Consumables.WeaponPoisonEffect);
                 Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} enduit son arme de {gear.Name[l]} : le prochain coup perforant ou tranchant inflige {poison.Dice} dégâts de poison de plus.",
@@ -253,6 +262,13 @@ public sealed partial class Fight
     /// <summary>Basic Poison on the weapon: a Piercing or Slashing weapon hit that dealt damage adds its Poison damage, then it is gone.</summary>
     private void WeaponPoisonDamage(Combatant attacker, AttackOption option, Combatant target, int dealt, bool critical)
     {
+        if (attacker.IsPlayer && dealt > 0 && !target.Dead && option.ItemId is not null && option.SpellId is null
+            && option.DamageType is DamageType.Piercing or DamageType.Slashing && Consumables.CoatedPoison(ActorSheet, _catalog) is { Use: PoisonItemUse injury } coated)
+        {
+            ActorSheet = Consumables.WithoutEffect(ActorSheet, coated.Id);
+            DeliverPoison(attacker, coated, injury, target);
+            return;
+        }
         if (!attacker.IsPlayer || dealt <= 0 || target.Dead || option.ItemId is null || option.SpellId is not null
             || option.DamageType is not (DamageType.Piercing or DamageType.Slashing) || !Consumables.HasEffect(ActorSheet, Consumables.WeaponPoisonEffect)
             || _catalog.Items.Values.OfType<GearDefinition>().FirstOrDefault(i => i.Use is WeaponPoisonItemUse) is not { Use: WeaponPoisonItemUse poison } gear)
@@ -260,6 +276,46 @@ public sealed partial class Fight
         ActorSheet = Consumables.WithoutEffect(ActorSheet, Consumables.WeaponPoisonEffect);
         var (value, text) = RollDamage(DiceExpression.Parse(poison.Dice), critical, greatWeapon: false);
         Damage(attacker, ItemSource(gear.Id, gear.Name, DamageType.Poison), target, value, DamageType.Poison, critical, LocalizedText.Create(l => $"{gear.Name[l]} {text}"));
+    }
+
+    /// <summary>
+    /// An injury poison delivered by a hit (<see cref="PoisonItemUse"/>): the target's Constitution saving throw, the poison's
+    /// damage, the Poisoned condition (for the rest of the fight: none of the SRD's injury poisons lasts less) and, failed by 5
+    /// or more for Spider's Sting, Unconscious until damage or a shake wakes it (<see cref="Combatant.PoisonSleep"/>).
+    /// </summary>
+    private void DeliverPoison(Combatant attacker, GearDefinition gear, PoisonItemUse poison, Combatant target)
+    {
+        var result = RollSave(target, Ability.Constitution, poison.Dc, poison.Poisoned ? Condition.Poisoned : null);
+        Say(LocalizedText.Create(l => $"  {gear.Name[l]}{l.Pick(" : ", ": ")}" + D20TestText.Describe(result, SaveLabel(target, Ability.Constitution))[l]));
+        bool failed = result.Success != true;
+        if (poison.Damage is not null && (failed || poison.HalfOnSuccess))
+        {
+            var (value, text) = RollDamage(DiceExpression.Parse(poison.Damage), false, greatWeapon: false);
+            if (!failed)
+                value /= 2;
+            Damage(attacker, ItemSource(gear.Id, gear.Name, DamageType.Poison), target, value, DamageType.Poison, false,
+                LocalizedText.Create(l => $"{gear.Name[l]} {text}" + (failed ? "" : l.Pick(", moitié", ", half"))));
+        }
+        if (!failed || target.Dead || !poison.Poisoned)
+            return;
+        bool had = target.Conditions.Has(Condition.Poisoned);
+        Inflict(target, Condition.Poisoned, gear.Name);
+        if (!target.Conditions.Has(Condition.Poisoned) || had && poison.While is null)
+            return;
+        if (poison.While is { } also && poison.Dc - result.Total >= poison.WhileFailedBy && !target.Conditions.Has(also))
+        {
+            Inflict(target, also, gear.Name);
+            if (also == Condition.Unconscious && target.Conditions.Has(Condition.Unconscious))
+                target.PoisonSleep = gear.Id;
+        }
+    }
+
+    /// <summary>A poison's sleep ends (damage, or a shake): Unconscious goes, Poisoned stays.</summary>
+    internal void WakeFromPoison(Combatant c)
+    {
+        c.PoisonSleep = null;
+        c.Conditions = c.Conditions.Without(Condition.Unconscious);
+        Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} se réveille.", $"  {c.Name[l]} wakes up.")));
     }
 
     // ───────────── Throwing (one attack of the Attack action) ─────────────

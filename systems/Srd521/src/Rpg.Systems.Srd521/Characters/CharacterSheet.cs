@@ -47,6 +47,15 @@ public sealed record TimedEffect(string Id, EffectEnd EndsWith = EffectEnd.Timer
 {
     public const string SpellPrefix = "spell:", ItemPrefix = "item:", ConditionPrefix = "condition:", LightPrefix = "light:", AbilityPrefix = "ability:", CursePrefix = "curse:";
 
+    /// <summary>
+    /// A poison the character is under (<see cref="Characters.Poisons"/>, "poison:&lt;item id&gt;"): it lasts while the
+    /// character has the Poisoned condition; <see cref="DelayedPoisonPrefix"/> for one that does nothing yet (Midnight Tears).
+    /// </summary>
+    public const string PoisonPrefix = "poison:", DelayedPoisonPrefix = "poison-delayed:";
+
+    /// <summary>A counter some effects keep: the successful saves already made against a poison (Pale Tincture: 7 end it).</summary>
+    public int Count { get; init; }
+
     /// <summary>A curse (<see cref="Characters.Curses"/>): only a cure ends it.</summary>
     public static string OfCurse(string curseId) => CursePrefix + curseId;
 
@@ -309,7 +318,7 @@ public sealed record CharacterSheet
 
     /// <summary>Ends a condition and its entry on the clock.</summary>
     public CharacterSheet WithoutCondition(Condition condition) =>
-        (this with { ActiveConditions = ActiveConditions.Where(c => c != condition).ToList() }).WithoutEffect(TimedEffect.Of(condition));
+        Poisons.Settle((this with { ActiveConditions = ActiveConditions.Where(c => c != condition).ToList() }).WithoutEffect(TimedEffect.Of(condition)));
 
     /// <summary>Forgets the entries whose subject ended otherwise (a spell ended by a fight, a condition cured, a light source no longer carried or set down).</summary>
     public CharacterSheet WithoutStaleEffects()
@@ -368,6 +377,18 @@ public sealed record CharacterSheet
     /// until the character eats); back to 0 when the character eats.
     /// </summary>
     public int DaysWithoutFood { get; init; }
+
+    /// <summary>
+    /// Exhaustion levels gained from dehydration (part of <see cref="ExhaustionLevel"/>, SRD "Dehydration"): no rest removes
+    /// them; all go once the character drinks a full day's water.
+    /// </summary>
+    public int DehydrationExhaustion { get; init; }
+
+    /// <summary>
+    /// Damage a poison dealt that can't be healed while the character is Poisoned by it (Pale Tincture): it lowers the Hit
+    /// Points the character can regain (<see cref="CharacterEvaluator"/> takes it off the maximum) until the poison ends.
+    /// </summary>
+    public int UnhealablePoisonDamage { get; init; }
 
     public ConditionState Conditions => new()
     {

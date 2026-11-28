@@ -435,6 +435,9 @@ public sealed class Srd521GameRules : IGameRules
     /// <summary>Value of hazard's "condition" and end_condition's: Exhaustion from suffocating, all removed when breathing again.</summary>
     internal static LocalizedText SuffocationLabel { get; } = new("Épuisement (asphyxie)", "Exhaustion (suffocation)");
 
+    /// <summary>Value of hazard's "condition" and end_condition's: Exhaustion from dehydration, removed only once the character drinks a full day's water.</summary>
+    internal static LocalizedText DehydrationLabel { get; } = new("Épuisement (déshydratation)", "Exhaustion (dehydration)");
+
     /// <summary>end_condition on a curse (<see cref="Characters.Curses"/>): it is lifted.</summary>
     internal static LocalizedText CurseLabel { get; } = new("malédiction", "curse");
 
@@ -567,17 +570,21 @@ public sealed class Srd521GameRules : IGameRules
                 new("target", GmSchema.String(), new($"qui en bénéficie : « {SelfTarget[l]} » ou le nom d'un membre du groupe", $"who benefits: \"{SelfTarget[l]}\" or the name of a member of the party")),
                 new("amount", GmSchema.Integer(0, 200), new("points d'une réserve à dépenser (Imposition des mains) ; 0 : ce qu'il faut", "points of a pool to spend (Lay On Hands); 0: what is needed")),
             ], Declared: true, CompanionsMayAct: true),
-            new(Hazard, new("Un danger hors combat touche le personnage : piège, chute, poison, éboulement, froid ou chaleur extrêmes. Le moteur lance le jet de sauvegarde et les dégâts, et applique l'état. Une action par personnage touché.",
-                "A danger outside a fight hits the character: a trap, a fall, poison, a cave-in, extreme cold or heat. The engine rolls the saving throw and the damage, and applies the condition. One action per character hit."),
+            new(Hazard, new("Un danger hors combat touche le personnage : piège, chute, poison, éboulement, froid ou chaleur extrêmes, manque d'eau. Le moteur lance le jet de sauvegarde et les dégâts, et applique l'état. Une action par personnage touché.",
+                "A danger outside a fight hits the character: a trap, a fall, poison, a cave-in, extreme cold or heat, lack of water. The engine rolls the saving throw and the damage, and applies the condition. One action per character hit."),
             [
+                new("poison", GmSchema.Enum(Rpg.Systems.Srd521.Characters.Poisons.All(Catalog).Select(p => p.Name[l]).Prepend(NoCondition[l])),
+                    new($"un poison du SRD (bu, inhalé, touché, sur une arme) : le moteur applique exactement ses effets et ignore damage, damage_type, save, dc, on_success, condition et until ; sinon « {NoCondition[l]} »",
+                        $"an SRD poison (drunk, inhaled, touched, on a weapon): the engine applies exactly its effects and ignores damage, damage_type, save, dc, on_success, condition and until; otherwise \"{NoCondition[l]}\""), Optional: true),
                 new("damage", GmSchema.String(), new($"dés de dégâts (« 2d10 » ; chute : 1d6 par tranche de 3 m, 20d6 au plus ; {Srd521PlayerCharacter.MaxHazardDice} dés au plus) ou « {NoCondition[l]} »",
                     $"damage dice (\"2d10\"; a fall: 1d6 per 10 feet, 20d6 at most; {Srd521PlayerCharacter.MaxHazardDice} dice at most) or \"{NoCondition[l]}\"")),
                 new("damage_type", GmSchema.Enum(Enum.GetValues<DamageType>().Select(t => RulesText.Name(t)[l])), new("type de dégâts ; sans dégâts, la nature du danger (froid, feu…)", "damage type; without damage, the nature of the danger (cold, fire…)")),
                 new("save", GmSchema.Enum(abilities.Prepend(NoCondition[l])), new($"jet de sauvegarde pour y échapper, ou « {NoCondition[l]} » (une chute)", $"saving throw to escape it, or \"{NoCondition[l]}\" (a fall)")),
                 new("dc", GmSchema.Integer(5, 30), new("Degré de difficulté du jet de sauvegarde", "Difficulty Class of the saving throw")),
                 new("on_success", GmSchema.Enum(SaveOutcomes.Select(o => o.Label[l])), new("ce que laisse un jet de sauvegarde réussi", "what a successful saving throw leaves")),
-                new("condition", GmSchema.Enum(HazardConditions.Select(c => RulesText.Name(c)[l]).Prepend(SuffocationLabel[l]).Prepend(RulesText.Exhaustion[l]).Prepend(NoCondition[l])),
-                    new("état infligé en cas d'échec (ou sans jet de sauvegarde) ; Épuisement = 1 niveau", "condition inflicted on a failure (or without a saving throw); Exhaustion = 1 level")),
+                new("condition", GmSchema.Enum(HazardConditions.Select(c => RulesText.Name(c)[l]).Prepend(DehydrationLabel[l]).Prepend(SuffocationLabel[l]).Prepend(RulesText.Exhaustion[l]).Prepend(NoCondition[l])),
+                    new("état infligé en cas d'échec (ou sans jet de sauvegarde) ; Épuisement = 1 niveau ; Épuisement (déshydratation) : une journée à boire moins de la moitié de son eau (les voyages le comptent seuls)",
+                        "condition inflicted on a failure (or without a saving throw); Exhaustion = 1 level; Exhaustion (dehydration): a day drinking less than half one's water (journeys count it themselves)")),
                 new("until", GmSchema.Enum(ConditionEnds.Select(e => e.Label[l])),
                     new("ce qui met fin à l'état au plus tard : repos court (1 heure au plus : un poison d'une heure), repos long (8 heures au plus), guérison (maladie, malédiction : seulement end_condition)",
                         "what ends the condition at the latest: short rest (1 hour at most: a one-hour poison), long rest (8 hours at most), cure (a disease, a curse: only end_condition)")),
@@ -589,9 +596,9 @@ public sealed class Srd521GameRules : IGameRules
             new(EndCondition, new("Un état du personnage prend fin avant le repos prévu (il se libère du filet, le poison se dissipe, on le soigne).",
                 "A condition of the character ends before the planned rest (they free themselves from the net, the poison wears off, they are treated)."),
             [
-                new("condition", GmSchema.Enum(HazardConditions.Select(c => RulesText.Name(c)[l]).Append(SuffocationLabel[l]).Append(CurseLabel[l])),
-                    new("état qui prend fin ; Épuisement (asphyxie) : il respire à nouveau ; malédiction : levée (Délivrance des malédictions d'un PNJ)",
-                        "condition that ends; Exhaustion (suffocation): they can breathe again; curse: lifted (an NPC's Remove Curse)")),
+                new("condition", GmSchema.Enum(HazardConditions.Select(c => RulesText.Name(c)[l]).Append(RulesText.Name(Condition.Unconscious)[l]).Append(SuffocationLabel[l]).Append(DehydrationLabel[l]).Append(CurseLabel[l])),
+                    new("état qui prend fin ; Empoisonné : met fin aussi au poison (et neutralise des larmes de minuit) ; Inconscient : on le secoue pour le tirer du sommeil d'un poison ; Épuisement (asphyxie) : il respire à nouveau ; Épuisement (déshydratation) : il a bu son quota d'eau d'une journée ; malédiction : levée (Délivrance des malédictions d'un PNJ)",
+                        "condition that ends; Poisoned: ends the poison too (and neutralizes Midnight Tears); Unconscious: shaken out of a poison's sleep; Exhaustion (suffocation): they can breathe again; Exhaustion (dehydration): they drank a full day's water; curse: lifted (an NPC's Remove Curse)")),
                 new("reason", GmSchema.String(), new("pourquoi", "why")),
             ], CompanionsMayAct: true),
             new(Heal, new("Un PNJ ou un lieu soigne le personnage (prêtre du temple contre une offrande, guérisseur, source sacrée) ; jamais pour un repos, un sort ou une potion du personnage.",

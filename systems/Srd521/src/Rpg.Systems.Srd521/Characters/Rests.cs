@@ -92,10 +92,10 @@ public static class Rests
         }
 
         // Tireless: the Exhaustion level decreases by 1.
-        if (stats.TirelessSource is { } tirelessName && sheet.ExhaustionLevel > 0)
+        if (stats.TirelessSource is { } tirelessName && sheet.ExhaustionLevel > sheet.DehydrationExhaustion)
         {
             int before = sheet.ExhaustionLevel;
-            sheet = sheet with { ExhaustionLevel = before - 1, SuffocationExhaustion = Math.Min(sheet.SuffocationExhaustion, before - 1) };
+            sheet = sheet with { ExhaustionLevel = Math.Max(sheet.DehydrationExhaustion, before - 1), SuffocationExhaustion = Math.Min(sheet.SuffocationExhaustion, before - 1) };
             lines.Add(LocalizedText.Create(l => tirelessName[l] + l.Pick(" : ", ": ") + RulesText.Exhaustion[l] + $" {before} → {before - 1}."));
         }
         // Arcane Recovery: once per Long Rest, expended spell slots with a combined level up to half the level (rounded up).
@@ -204,7 +204,8 @@ public static class Rests
             $"Dés de vie : {stats.MaxHitDice}/{stats.MaxHitDice}.",
             $"Hit Point Dice: {stats.MaxHitDice}/{stats.MaxHitDice}.")));
 
-        int exhaustion = Math.Max(0, sheet.ExhaustionLevel - 1);
+        // Dehydration: its Exhaustion levels stay until the character drinks a full day's water.
+        int exhaustion = Math.Max(Math.Min(sheet.DehydrationExhaustion, sheet.ExhaustionLevel), sheet.ExhaustionLevel - 1);
         if (exhaustion != sheet.ExhaustionLevel)
             lines.Add(LocalizedText.Create(l => RulesText.Exhaustion[l] + l.Pick(" : ", ": ") + $"{sheet.ExhaustionLevel} → {exhaustion}."));
 

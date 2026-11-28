@@ -108,14 +108,14 @@ public class LightTests
         var engine = new GameEngine(session, rules, provider);
         var character = (FakeCharacter)engine.Character;
         await engine.StartAsync();
-        Assert.Equal(new Surroundings("moulin", LightLevel.Bright), character.Surroundings);
+        Assert.Equal(new Surroundings("moulin", LightLevel.Bright), character.Surroundings with { Time = null });
 
         await engine.PlayAsync("Je vais à la grotte.");
         // Not moved yet (still at the mill): the scene's light already holds.
         Assert.Equal("cave", engine.Session.Adventure!.SceneId);
         Assert.Equal(LightLevel.Darkness, engine.CurrentLight);
         Assert.Equal(LightLevel.Bright, engine.Session.World.CurrentLocation!.Light);
-        Assert.Equal(new Surroundings("moulin", LightLevel.Darkness), character.Surroundings);
+        Assert.Equal(new Surroundings("moulin", LightLevel.Darkness), character.Surroundings with { Time = null });
         var request = provider.Requests[^1];
         Assert.Contains("Lumière : ténèbres (sauf source de lumière du personnage ou du lieu)", request.Messages[0].Content);
         Assert.EndsWith("Ana ne voit rien.", request.Messages[^1].Content);
@@ -125,12 +125,12 @@ public class LightTests
         Assert.Equal("Grotte", cave.Name);
         Assert.Equal(LightLevel.Darkness, cave.Light);
         Assert.Equal("cave", engine.Session.Adventure.LitScene);
-        Assert.Equal(new Surroundings(cave.Id, LightLevel.Darkness), character.Surroundings);
+        Assert.Equal(new Surroundings(cave.Id, LightLevel.Darkness), character.Surroundings with { Time = null });
 
         // Afterwards the GM changes it.
         await engine.PlayAsync("J'allume les braseros.");
         Assert.Equal(LightLevel.Bright, engine.CurrentLight);
-        Assert.Equal(new Surroundings(cave.Id, LightLevel.Bright), character.Surroundings);
+        Assert.Equal(new Surroundings(cave.Id, LightLevel.Bright), character.Surroundings with { Time = null });
 
         // Saved and restored.
         var restored = GameRepository.Deserialize(GameRepository.Serialize(engine.Session));

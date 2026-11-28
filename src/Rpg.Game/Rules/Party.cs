@@ -222,7 +222,9 @@ public interface IPartyRules
     /// </summary>
     /// <param name="uncertain">The rest of a scene's duration, given when it ends: an effect started since the previous call
     /// (cast during the scene, maybe just before it ended) ran for part of it only — the SRD counts half.</param>
-    LocalizedText TimePasses(int minutes, bool uncertain = false) => LocalizedText.Empty;
+    /// <param name="random">The game's dice, for what time brings that asks a roll (a poison's saving throw at midnight or
+    /// every 24 hours); null when no roll can be made (what needs one then waits).</param>
+    LocalizedText TimePasses(int minutes, bool uncertain = false, Core.Dice.IRandomSource? random = null) => LocalizedText.Empty;
 
     /// <summary>
     /// The clock passed dawn (<see cref="World.GameTime.DawnMinutes"/>): what is regained "at dawn" (SRD: magic items' charges).

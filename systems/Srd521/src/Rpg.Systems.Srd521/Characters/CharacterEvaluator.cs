@@ -308,6 +308,10 @@ public static class CharacterEvaluator
         stats.MaxHitPoints = Math.Max(1, maxHp + walker.HitPointsPerLevel * sheet.Level) + stats.AidHitPoints;
         // A drained maximum (Life Drain) until a Long Rest; a creature whose maximum reaches 0 dies (handled where it happens).
         stats.MaxHitPoints = Math.Max(0, stats.MaxHitPoints - sheet.HitPointMaximumReduction);
+        // Pale Tincture: the damage it dealt can't be healed while the character remains Poisoned (the game's reading: the
+        // Hit Points that can be regained stop below it).
+        if (sheet.UnhealablePoisonDamage > 0)
+            stats.MaxHitPoints = Math.Max(0, stats.MaxHitPoints - sheet.UnhealablePoisonDamage);
 
         decimal weight = 0;
         var armors = new List<ArmorDefinition>();
@@ -355,6 +359,9 @@ public static class CharacterEvaluator
         }
         if (walker.MinimumSpeed is { } minimum)
             stats.Speed = Math.Max(stats.Speed, minimum);
+        // Torpor: the Speed is halved while Poisoned in this way.
+        if (Poisons.HalvingSpeed(sheet, catalog) is not null)
+            stats.Speed /= 2;
         // Freedom of Movement: a Swim Speed equal to the Speed.
         if (sheet.ActiveSpells.Contains("freedom-of-movement"))
             walker.SwimSpeeds.Add(null);

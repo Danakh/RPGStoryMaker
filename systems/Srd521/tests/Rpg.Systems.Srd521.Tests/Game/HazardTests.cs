@@ -164,7 +164,7 @@ public class HazardTests
     public void Hazard_IsOfferedToTheGm_AndAllowedAsAPlannedRoll()
     {
         var hazard = Srd521GameRules.Instance.Actions(Language.English).Single(a => a.Type == Srd521GameRules.Hazard);
-        Assert.Equal(["damage", "damage_type", "save", "dc", "on_success", "condition", "until", "targets", "reason"], hazard.Parameters.Select(p => p.Name));
+        Assert.Equal(["poison", "damage", "damage_type", "save", "dc", "on_success", "condition", "until", "targets", "reason"], hazard.Parameters.Select(p => p.Name));
         Assert.Contains("Exhaustion", hazard.Parameters.Single(p => p.Name == "condition").Schema["enum"]!.AsArray().Select(v => v!.GetValue<string>()));
         Assert.Null(Srd521GameRules.Instance.ValidateRoll(Hazard("2d10", save: "Dextérité", dc: 13)));
         Assert.Contains("Pièges du SRD", Srd521GameRules.Instance.GmGuidelines.French);

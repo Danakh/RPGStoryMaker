@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Rpg.Localization;
 using Rpg.Core.Dice;
+using Rpg.Systems.Srd521.Conditions;
 
 namespace Rpg.Systems.Srd521.Definitions;
 
@@ -154,6 +155,7 @@ public sealed record VehicleDefinition
 [JsonDerivedType(typeof(ThrownItemUse), "thrown")]
 [JsonDerivedType(typeof(AntitoxinItemUse), "antitoxin")]
 [JsonDerivedType(typeof(WeaponPoisonItemUse), "weaponPoison")]
+[JsonDerivedType(typeof(PoisonItemUse), "poison")]
 [JsonDerivedType(typeof(StabilizeItemUse), "stabilize")]
 [JsonDerivedType(typeof(ScrollItemUse), "scroll")]
 [JsonDerivedType(typeof(SpellItemUse), "spell")]
@@ -197,6 +199,65 @@ public sealed record AntitoxinItemUse : ItemUse;
 
 /// <summary>Coats a weapon as a Bonus Action (Basic Poison): its next Piercing or Slashing hit within 1 minute deals <see cref="Dice"/> Poison damage more.</summary>
 public sealed record WeaponPoisonItemUse(string Dice) : ItemUse;
+
+/// <summary>How a poison is delivered (SRD "Poison": contact, ingested, inhaled, injury).</summary>
+public enum PoisonKind
+{
+    Contact,
+    Ingested,
+    Inhaled,
+    /// <summary>Applied to a weapon or ammunition as a Bonus Action; a creature taking Piercing or Slashing damage from it is exposed.</summary>
+    Injury,
+}
+
+/// <summary>When a poison asks its saving throw again.</summary>
+public enum PoisonRepeat
+{
+    /// <summary>At the start of each of the creature's turns (Burnt Othur Fumes).</summary>
+    TurnStart,
+    /// <summary>At the end of each of the creature's turns (Crawler Mucus).</summary>
+    TurnEnd,
+    /// <summary>Every 24 hours (Pale Tincture).</summary>
+    Day,
+}
+
+/// <summary>
+/// One of the SRD's sample poisons ("Sample Poisons"): a creature subjected to it makes a Constitution saving throw against
+/// <paramref name="Dc"/>; what a failure (and a success) does is data. Played on party characters by the GM's hazard action
+/// (<c>Srd521PlayerCharacter.Poisons</c>), on enemies by a weapon coated with an injury poison (<c>Fight</c>).
+/// </summary>
+public sealed record PoisonItemUse(PoisonKind Type, int Dc) : ItemUse
+{
+    /// <summary>Poison damage of a failed save ("1d12").</summary>
+    public string? Damage { get; init; }
+    /// <summary>A successful save halves <see cref="Damage"/> (else it avoids it).</summary>
+    public bool HalfOnSuccess { get; init; }
+    /// <summary>A failed save gives the Poisoned condition, for <see cref="PoisonedMinutes"/> or <see cref="PoisonedHours"/>, or until the repeated saves end it.</summary>
+    public bool Poisoned { get; init; }
+    public int? PoisonedMinutes { get; init; }
+    /// <summary>Hours rolled once (Torpor: "4d6").</summary>
+    public string? PoisonedHours { get; init; }
+    /// <summary>A condition the creature also has while Poisoned in this way (Paralyzed, Unconscious, Blinded).</summary>
+    public Condition? While { get; init; }
+    /// <summary><see cref="While"/> only when the save fails by at least this much (Spider's Sting: 5); 0 = on any failure.</summary>
+    public int WhileFailedBy { get; init; }
+    /// <summary>An Unconscious creature wakes up when another takes an action to shake it (it always wakes up on damage).</summary>
+    public bool ShakenAwake { get; init; }
+    /// <summary>The Speed is halved while Poisoned in this way (Torpor).</summary>
+    public bool HalfSpeed { get; init; }
+    /// <summary>The creature can't knowingly communicate a lie while Poisoned (Truth Serum): told to the GM.</summary>
+    public bool NoLies { get; init; }
+    /// <summary>When the save is made again after a failure; null: never.</summary>
+    public PoisonRepeat? Repeat { get; init; }
+    /// <summary>Poison damage of each failed repeated save ("1d6").</summary>
+    public string? RepeatDamage { get; init; }
+    /// <summary>Successful repeated saves that end the poison (Burnt Othur Fumes 3, Pale Tincture 7).</summary>
+    public int RepeatSuccesses { get; init; } = 1;
+    /// <summary>The damage the poison deals can't be healed while the creature remains Poisoned (Pale Tincture).</summary>
+    public bool Unhealable { get; init; }
+    /// <summary>No effect until the stroke of midnight, then the save (Midnight Tears); ending the Poisoned condition neutralizes it before.</summary>
+    public bool Midnight { get; init; }
+}
 
 /// <summary>Utilize action (Healer's Kit): stabilizes an Unconscious creature at 0 Hit Points without a Wisdom (Medicine) check.</summary>
 public sealed record StabilizeItemUse : ItemUse;
