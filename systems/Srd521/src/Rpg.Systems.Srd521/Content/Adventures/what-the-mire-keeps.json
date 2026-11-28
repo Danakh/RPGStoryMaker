@@ -1,7 +1,7 @@
 // Première aventure de la campagne « drowned-marches-chronicles » : un groupe de niveau 11, 5 scènes.
-// Rencontres (budget SRD au niveau 11 pour un personnage seul : Faible 1900, Modérée 2900, Élevée 4100 PX) : éclaireurs 2700, gardien 1800, Grannoch 2900.
-// Chaque combat peut être évité (surprise, ruse, discrétion). Trésor : Broche de défense portée par Grannoch.
-// XP en combattant partout : 2700+1800+2900 (monstres) + 1200 (enquête) + 900+900+1600 (objectifs) + 3000 (rapport) = 15000, le seuil du niveau 12.
+// Rencontres (budget SRD au niveau 11 pour un personnage seul : Faible 1900, Modérée 2900, Élevée 4100 PX) : éclaireurs 2700, gardien 1800, Ygrenne 1800.
+// Chaque combat peut être évité (surprise, ruse, discrétion). Trésor : Broche de défense portée par Ygrenne.
+// XP en combattant partout : 2700+1800+1800 (monstres) + 1200 (enquête) + 900+900+1600 (objectifs) + 4100 (rapport) = 15000, le seuil du niveau 12.
 {
   "id": "what-the-mire-keeps",
   "title": {
@@ -20,8 +20,8 @@
     "en": "The character reaches Fenwatch and enters the Drowned Lantern, where the vanished patrol is the talk. Captain Rowan Hale is looking for adventurers to go down into the Shallows where his wardens no longer dare go alone."
   },
   "background": {
-    "fr": "Grannoch, un oni qui se fait passer pour « Mère Orane », une recluse pleine de sagesse, garde la première pierre de garde du pacte d'Hadwin dans la Fontaine Creuse, au fond du sanctuaire englouti. Des fidèles du Chœur Noyé, menés par un ancien capitaine des Gardes-Fen passé à leur cause, tiennent la vase alentour pour le compte d'Edrin Voss, qui veut la pierre et paie en or volé à la Guilde.",
-    "en": "Grannoch, an oni posing as \"Mother Orane\", a recluse full of wisdom, guards the first ward-stone of Hadwin's pact in the Hollow Font, deep within the sunken shrine. Followers of the Drowned Choir, led by a former Fen Warden captain turned to their cause, hold the mire around it on behalf of Edrin Voss, who wants the stone and pays in gold stolen from the Wardens."
+    "fr": "Ygrenne, une guenaude nocturne qui se fait passer pour « Mère Orane », une recluse pleine de sagesse, garde la première pierre de garde du pacte d'Hadwin dans la Fontaine Creuse, au fond du sanctuaire englouti. Des fidèles du Chœur Noyé, menés par un ancien capitaine des Gardes-Fen passé à leur cause, tiennent la vase alentour pour le compte d'Edrin Voss, qui veut la pierre et paie en or volé à la Guilde.",
+    "en": "Ygrenne, a night hag posing as \"Mother Orane\", a recluse full of wisdom, guards the first ward-stone of Hadwin's pact in the Hollow Font, deep within the sunken shrine. Followers of the Drowned Choir, led by a former Fen Warden captain turned to their cause, hold the mire around it on behalf of Edrin Voss, who wants the stone and pays in gold stolen from the Wardens."
   },
   "quest": {
     "title": {
@@ -53,17 +53,17 @@
     {
       "id": "grannoch",
       "name": {
-        "fr": "Grannoch",
-        "en": "Grannoch"
+        "fr": "Ygrenne",
+        "en": "Ygrenne"
       },
       "description": {
-        "fr": "Un oni qui se présente comme « Mère Orane », petite vieille ridée en robe de roseaux tressés, assise près d'un bassin d'eau noire.",
-        "en": "An oni presenting itself as \"Mother Orane\", a small wrinkled old woman in a robe of braided reeds, seated by a basin of black water."
+        "fr": "Une guenaude nocturne qui se présente comme « Mère Orane », petite vieille ridée en robe de roseaux tressés, assise près d'un bassin d'eau noire.",
+        "en": "A night hag presenting herself as \"Mother Orane\", a small wrinkled old woman in a robe of braided reeds, seated by a basin of black water."
       },
       "attitude": "indifferent",
       "secret": {
-        "fr": "Il garde la pierre de garde pour le Chœur Noyé en échange d'or, et s'amuse à tester ceux qui descendent jusqu'à lui par des énigmes avant de révéler sa vraie nature s'ils insistent ou le menacent.",
-        "en": "It guards the ward-stone for the Drowned Choir in exchange for gold, and enjoys testing those who come down to it with riddles before revealing its true nature if they press or threaten it."
+        "fr": "Elle garde la pierre de garde pour le Chœur Noyé en échange d'or, et s'amuse à tester ceux qui descendent jusqu'à elle par des énigmes avant de révéler sa vraie nature s'ils insistent ou la menacent.",
+        "en": "She guards the ward-stone for the Drowned Choir in exchange for gold, and enjoys testing those who come down to her with riddles before revealing her true nature if they press or threaten her."
       }
     }
   ],
@@ -222,8 +222,8 @@
       },
       "place": "bog-shallows",
       "notes": {
-        "fr": "Une vase grise à perte de vue, piquée de roseaux et de pierres d'Aeswick à demi englouties. Un troll enchaîné à la volonté du Chœur Noyé et deux fanatiques gardent l'escalier qui descend vers le sanctuaire. Le personnage peut les surprendre, les éviter par les roseaux, ou les affronter.",
-        "en": "Gray mud as far as the eye can see, dotted with reeds and half-sunken stones of Aeswick. A troll bound to the Drowned Choir's will and two fanatics guard the stair down to the shrine. The character can surprise them, skirt them through the reeds, or fight them."
+        "fr": "Une vase grise à perte de vue, piquée de roseaux et de pierres d'Aeswick à demi englouties. Un crocodile géant dressé par le Chœur Noyé et deux fanatiques gardent l'escalier qui descend vers le sanctuaire. Le personnage peut les surprendre, les éviter par les roseaux, ou les affronter.",
+        "en": "Gray mud as far as the eye can see, dotted with reeds and half-sunken stones of Aeswick. A giant crocodile trained by the Drowned Choir and two fanatics guard the stair down to the shrine. The character can surprise them, skirt them through the reeds, or fight them."
       },
       "checks": [
         {
@@ -236,8 +236,8 @@
             "en": "Perception, DC 16"
           },
           "success": {
-            "fr": "le personnage voit le troll, les deux fanatiques et l'escalier, et choisit son approche",
-            "en": "the character sees the troll, the two fanatics and the stair, and picks an approach"
+            "fr": "le personnage voit le crocodile, les deux fanatiques et l'escalier, et choisit son approche",
+            "en": "the character sees the crocodile, the two fanatics and the stair, and picks an approach"
           },
           "failure": {
             "fr": "il ne voit que des silhouettes dans les roseaux ; les éclaireurs le remarquent peut-être (start_combat)",
@@ -265,8 +265,8 @@
             "en": "the character reaches the stair without a fight"
           },
           "failure": {
-            "fr": "le troll flaire le groupe et attaque (start_combat)",
-            "en": "the troll smells the party and attacks (start_combat)"
+            "fr": "le crocodile flaire le groupe et attaque (start_combat)",
+            "en": "the crocodile smells the party and attacks (start_combat)"
           },
           "roll": {
             "type": "request_check",
@@ -316,8 +316,8 @@
       ],
       "clues": [
         {
-          "fr": "Le troll porte un collier de fer gravé d'un symbole qui n'est pas d'Aeswick.",
-          "en": "The troll wears an iron collar graven with a symbol that is not Aeswick's."
+          "fr": "Le crocodile porte un collier de fer gravé d'un symbole qui n'est pas d'Aeswick.",
+          "en": "The crocodile wears an iron collar graven with a symbol that is not Aeswick's."
         }
       ],
       "encounters": [
@@ -327,12 +327,12 @@
             "en": "The Drowned Choir's lookouts"
           },
           "description": {
-            "fr": "Un troll enchaîné et deux fanatiques du Chœur gardent l'escalier qui descend vers le sanctuaire.",
-            "en": "A chained troll and two Choir fanatics guard the stair down to the shrine."
+            "fr": "Un crocodile géant dressé et deux fanatiques du Chœur gardent l'escalier qui descend vers le sanctuaire.",
+            "en": "A trained giant crocodile and two Choir fanatics guard the stair down to the shrine."
           },
           "foes": [
             {
-              "creature": "troll",
+              "creature": "giant-crocodile",
               "count": 1,
               "distance": "near"
             },
@@ -521,8 +521,8 @@
       },
       "place": "shrine-font",
       "notes": {
-        "fr": "Une chambre basse autour d'un bassin d'eau noire. « Mère Orane » y reçoit en petite vieille ridée, posant des énigmes à qui descend jusqu'à elle avant de parler de la pierre. Si on la menace, la méprise ou perce son jeu, elle abandonne sa forme et révèle Grannoch, l'oni qu'elle est vraiment. À son cou, une broche de bronze : son gage du Chœur Noyé.",
-        "en": "A low chamber around a basin of black water. \"Mother Orane\" receives there as a small wrinkled old woman, posing riddles to whoever comes down to her before speaking of the stone. If threatened, scorned or seen through, she drops her shape and reveals Grannoch, the oni she truly is. At her neck, a bronze brooch: its pledge from the Drowned Choir."
+        "fr": "Une chambre basse autour d'un bassin d'eau noire. « Mère Orane » y reçoit en petite vieille ridée, posant des énigmes à qui descend jusqu'à elle avant de parler de la pierre. Si on la menace, la méprise ou perce son jeu, elle abandonne sa forme et révèle Ygrenne, la guenaude nocturne qu'elle est vraiment. À son cou, une broche de bronze : son gage du Chœur Noyé.",
+        "en": "A low chamber around a basin of black water. \"Mother Orane\" receives there as a small wrinkled old woman, posing riddles to whoever comes down to her before speaking of the stone. If threatened, scorned or seen through, she drops her shape and reveals Ygrenne, the night hag she truly is. At her neck, a bronze brooch: its pledge from the Drowned Choir."
       },
       "checks": [
         {
@@ -585,8 +585,8 @@
             "en": "Arcana, DC 16"
           },
           "success": {
-            "fr": "une ombre d'oni passe sous sa forme de vieille femme, mais elle ne s'en prend pas si on ne la brusque pas",
-            "en": "an oni's shadow passes beneath her old woman's shape, but she does not retaliate unless provoked"
+            "fr": "une ombre inhumaine passe sous sa forme de vieille femme, mais elle ne s'en prend pas si on ne la brusque pas",
+            "en": "an inhuman shadow passes beneath her old woman's shape, but she does not retaliate unless provoked"
           },
           "failure": {
             "fr": "rien ne trahit la recluse",
@@ -612,16 +612,16 @@
       "encounters": [
         {
           "name": {
-            "fr": "Grannoch",
-            "en": "Grannoch"
+            "fr": "Ygrenne",
+            "en": "Ygrenne"
           },
           "description": {
-            "fr": "« Mère Orane » abandonne sa forme et révèle l'oni qu'elle est.",
-            "en": "\"Mother Orane\" drops her shape and reveals the oni she is."
+            "fr": "« Mère Orane » abandonne sa forme et révèle la guenaude nocturne qu'elle est.",
+            "en": "\"Mother Orane\" drops her shape and reveals the night hag she is."
           },
           "foes": [
             {
-              "creature": "oni",
+              "creature": "night-hag",
               "count": 1,
               "distance": "near",
               "npc": "grannoch"
@@ -646,16 +646,16 @@
       "plannedRewards": [
         {
           "label": {
-            "fr": "Grannoch réglé sans combat : convaincu, payé ou percé à jour sans heurt",
-            "en": "Grannoch settled without a fight: convinced, paid or seen through without a clash"
+            "fr": "Ygrenne réglée sans combat : convaincue, payée ou percée à jour sans heurt",
+            "en": "Ygrenne settled without a fight: convinced, paid or seen through without a clash"
           },
           "grants": [
             {
               "type": "award_xp",
-              "amount": 2800
+              "amount": 1700
             }
           ],
-          "avoids": "Grannoch"
+          "avoids": "Ygrenne"
         },
         {
           "label": {
@@ -708,7 +708,7 @@
           "grants": [
             {
               "type": "award_xp",
-              "amount": 3000
+              "amount": 4100
             },
             {
               "type": "give_money",
