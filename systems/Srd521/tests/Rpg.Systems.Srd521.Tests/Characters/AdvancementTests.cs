@@ -56,24 +56,29 @@ public class AdvancementTests
 
     /// <summary>
     /// A class at its cap is not offered for the next level; with no other class able to take it, advancement stops.
-    /// Fighter stands in here for a class still capped below the character level cap (milestone 2c, in progress, raises
-    /// the other classes to 20 one at a time: pick any class whose own cap in <c>Characters/Builds.cs</c> is still below
-    /// <see cref="Advancement.ExperienceThresholds"/>'s count, not necessarily Fighter once every class reaches 20).
+    /// Every SRD class now caps at 20, the character level cap itself, so the rule is checked against an in-memory
+    /// catalog whose Fighter stops at level 15 (<see cref="ClassDefinition.MaxLevel"/> is what <see cref="Advancement.LevelCap"/> reads).
     /// </summary>
     [Fact]
     public void MulticlassingCharacter_CannotChooseAClassAtItsCap()
     {
-        int cap = Advancement.LevelCap(Catalog.Classes["fighter"]);
-        Assert.True(cap < Advancement.ExperienceThresholds.Count, "This test needs a class still capped below the character level cap.");
-        var fighter = Builds.AtLevel(Pregenerated.OfClass("fighter")!, cap, Catalog);
+        var original = Catalog.Classes["fighter"];
+        var capped = original with { MaxLevel = 15, Features = [.. original.Features.Where(f => f.Level <= 15)] };
+        var catalog = new RulesCatalog(Catalog.Items.Values, Catalog.Species.Values, Catalog.Backgrounds.Values,
+            Catalog.Classes.Values.Where(c => c.Id != "fighter").Append(capped),
+            Catalog.Feats.Values, Catalog.Languages.Values, Catalog.Monsters.Values, Catalog.Spells.Values);
+
+        int cap = Advancement.LevelCap(capped);
+        Assert.Equal(15, cap);
+        var fighter = Builds.AtLevel(Pregenerated.OfClass("fighter")!, cap, catalog);
         // Single class: stops at the class's cap.
-        Assert.Equal(cap, Advancement.Apply(fighter with { Experience = 1000000 }, Catalog).Sheet.Level);
+        Assert.Equal(cap, Advancement.Apply(fighter with { Experience = 1000000 }, catalog).Sheet.Level);
 
         var multi = fighter with { Multiclassing = true, Experience = 1000000 };
-        Assert.True(Advancement.CanGainLevel(multi, Catalog));
-        var (raised, _) = Advancement.Apply(multi, Catalog);
+        Assert.True(Advancement.CanGainLevel(multi, catalog));
+        var (raised, _) = Advancement.Apply(multi, catalog);
         Assert.Equal(cap + 1, raised.Level); // one level, whose class is to be chosen
-        var choice = CharacterEvaluator.Evaluate(raised, Catalog).PendingChoices[0];
+        var choice = CharacterEvaluator.Evaluate(raised, catalog).PendingChoices[0];
         Assert.Equal(CharacterSheet.ClassChoiceId(cap + 1), choice.ChoiceId);
         Assert.DoesNotContain(choice.Options, o => o.Id == "fighter"); // the class at its cap is not offered
         Assert.NotEmpty(choice.Options);
