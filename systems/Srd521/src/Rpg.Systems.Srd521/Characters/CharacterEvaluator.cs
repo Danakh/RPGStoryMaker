@@ -1046,6 +1046,15 @@ public static class CharacterEvaluator
                 case SupremeHealingGrant:
                     stats.SupremeHealingSource ??= new LocalizedText("Guérison suprême", "Supreme Healing");
                     break;
+                case EvergreenWildShapeGrant:
+                    stats.EvergreenWildShapeSource ??= new LocalizedText("Forme sauvage immarcescible", "Evergreen Wild Shape");
+                    break;
+                case BeastSpellsGrant:
+                    stats.BeastSpellsSource ??= new LocalizedText("Incantation animale", "Beast Spells");
+                    break;
+                case NatureMagicianGrant:
+                    stats.FreeCasts.Add(new LimitedUse(CharacterStats.NatureMagicianId, new LocalizedText("Mage de dame Nature", "Nature Magician"), 1));
+                    break;
                 case AlwaysPreparedSpellsGrant g:
                     // Added once every other spell is known: a spell already prepared is not added twice.
                     _alwaysPrepared.Add((g, source, ClassLevel));

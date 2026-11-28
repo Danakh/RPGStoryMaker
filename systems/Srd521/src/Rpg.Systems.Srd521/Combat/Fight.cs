@@ -449,6 +449,8 @@ public sealed partial class Fight
             As(member, PersistentRageRefresh);
             As(member, BoonOfFateRefresh);
             As(member, SuperiorInspirationRefresh);
+            // Evergreen Wild Shape (Archdruid, level 20): a Wild Shape use is regained when rolling Initiative with none left.
+            ApplyEvergreenWildShape(member);
         }
         _turnIndex = 0;
         BeginTurn();

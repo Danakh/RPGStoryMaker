@@ -1,5 +1,6 @@
 using Rpg.Core.Dice;
 using Rpg.Game.Rules;
+using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Combat;
@@ -15,6 +16,8 @@ public class ClericDruid16To20Tests
     private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();
 
     private static CharacterSheet Cleric(int level, params (string Choice, string Option)[] overrides) => With(Builds.AtLevel(Pregenerated.OfClass("cleric")!, level, Catalog), overrides);
+
+    private static CharacterSheet Druid(int level, params (string Choice, string Option)[] overrides) => With(Builds.AtLevel(DruidTests.Brin(5), level, Catalog), overrides);
 
     private static CharacterSheet With(CharacterSheet sheet, (string Choice, string Option)[] overrides)
     {
@@ -35,10 +38,12 @@ public class ClericDruid16To20Tests
 
     private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
 
-    [Fact]
-    public void Cleric_LevelUp_From15To20_KeepsTheCharacterComplete_AndStopsAtTheCap()
+    [Theory]
+    [InlineData("cleric")]
+    [InlineData("druid")]
+    public void LevelUp_From15To20_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
-        var sheet = Cleric(15);
+        var sheet = classId == "cleric" ? Cleric(15) : Druid(15);
         for (int level = 16; level <= 20; level++)
         {
             var (raised, note) = Advancement.Apply(sheet with { Experience = Advancement.ExperienceThresholds[level - 1] }, Catalog);
@@ -47,7 +52,7 @@ public class ClericDruid16To20Tests
             sheet = Builds.AtLevel(raised, level, Catalog);
             Stats(sheet);
         }
-        int cap = Advancement.LevelCap(Catalog.Classes["cleric"]);
+        int cap = Advancement.LevelCap(Catalog.Classes[classId]);
         Assert.Equal(20, cap);
         Assert.Equal(cap, Advancement.Apply(sheet with { Experience = 1000000 }, Catalog).Sheet.Level);
     }
@@ -81,14 +86,49 @@ public class ClericDruid16To20Tests
     }
 
     [Fact]
-    public void Cleric_EpicBoon_PendingAtLevel19_AndResolved()
+    public void Druid_Table_FollowsTheClassTable_AtLevels16To20()
+    {
+        int Prepared(CharacterStats s) => s.Spells.Count(x => !x.Spell.IsCantrip && x.Source.English != "Circle of the Land");
+        var fifteen = Stats(Druid(15));
+        var sixteen = Stats(Druid(16));
+        Assert.Equal(fifteen.SpellSlots.Select(s => s.Maximum), sixteen.SpellSlots.Select(s => s.Maximum));
+        Assert.Equal(Prepared(fifteen), Prepared(sixteen));
+        Assert.Equal(3, sixteen.WildShape!.Maximum);
+
+        var seventeen = Stats(Druid(17));
+        Assert.Equal([4, 3, 3, 3, 2, 1, 1, 1, 1], seventeen.SpellSlots.Select(s => s.Maximum));
+        Assert.Equal(Prepared(sixteen) + 1, Prepared(seventeen));
+        Assert.Equal(4, seventeen.WildShape!.Maximum); // Wild Shape's third increase
+
+        var eighteen = Stats(Druid(18));
+        Assert.Equal([4, 3, 3, 3, 3, 1, 1, 1, 1], eighteen.SpellSlots.Select(s => s.Maximum));
+        Assert.Equal(Prepared(seventeen) + 1, Prepared(eighteen));
+        Assert.NotNull(eighteen.BeastSpellsSource);
+
+        var nineteen = Stats(Druid(19, ("class.druid.feat19", "boon-of-dimensional-travel"), ("class.druid.feat19/feat.boonOfDimensionalTravel.increase", "Wisdom")));
+        Assert.Equal([4, 3, 3, 3, 3, 2, 1, 1, 1], nineteen.SpellSlots.Select(s => s.Maximum));
+
+        var twenty = Stats(Druid(20, ("class.druid.feat19", "boon-of-dimensional-travel"), ("class.druid.feat19/feat.boonOfDimensionalTravel.increase", "Wisdom")));
+        Assert.Equal([4, 3, 3, 3, 3, 2, 2, 1, 1], twenty.SpellSlots.Select(s => s.Maximum));
+        Assert.NotNull(twenty.EvergreenWildShapeSource);
+        Assert.NotNull(twenty.NatureMagician);
+    }
+
+    [Fact]
+    public void EpicBoon_PendingAtLevel19_AndResolved_ForBothClasses()
     {
         // A sheet built up to level 18 (every earlier choice resolved), then raised to 19 without resolving its own choices.
-        var raised = Advancement.Apply(Cleric(18) with { Experience = Advancement.ExperienceThresholds[18] }, Catalog).Sheet;
-        Assert.Equal(19, raised.Level);
-        Assert.Contains(CharacterEvaluator.Evaluate(raised, Catalog).PendingChoices, c => c.ChoiceId == "class.cleric.feat19");
+        var clericRaised = Advancement.Apply(Cleric(18) with { Experience = Advancement.ExperienceThresholds[18] }, Catalog).Sheet;
+        Assert.Equal(19, clericRaised.Level);
+        Assert.Contains(CharacterEvaluator.Evaluate(clericRaised, Catalog).PendingChoices, c => c.ChoiceId == "class.cleric.feat19");
         var cleric = Stats(Cleric(19, ("class.cleric.feat19", "boon-of-fate"), ("class.cleric.feat19/feat.boonOfFate.increase", "Wisdom")));
         Assert.NotNull(cleric.BoonOfFate);
+
+        var druidRaised = Advancement.Apply(Druid(18) with { Experience = Advancement.ExperienceThresholds[18] }, Catalog).Sheet;
+        Assert.Equal(19, druidRaised.Level);
+        Assert.Contains(CharacterEvaluator.Evaluate(druidRaised, Catalog).PendingChoices, c => c.ChoiceId == "class.druid.feat19");
+        var druid = Stats(Druid(19, ("class.druid.feat19", "boon-of-dimensional-travel"), ("class.druid.feat19/feat.boonOfDimensionalTravel.increase", "Wisdom")));
+        Assert.Contains(druid.Spells, s => s.Spell.Id == "misty-step"); // Boon of Dimensional Travel's Blink Steps, at will
     }
 
     [Fact]
@@ -131,6 +171,56 @@ public class ClericDruid16To20Tests
         // Damage keeps rolling normally (not maxed by Supreme Healing): 4d8 at the minimum (1 each) = 4 + Wisdom,
         // well under the maxed 32 + Wisdom (a successful save would halve it further).
         Assert.True(damage.Enemies[0].HitPoints >= damage.Enemies[0].MaxHitPoints - (4 + wisdom));
+    }
+
+    [Fact]
+    public void BeastSpells_LetsADruidCastASpell_WhileShapeShifted()
+    {
+        var sheet = Druid(18);
+        var fight = Start(sheet, "zombie", CombatRange.Melee);
+        fight.UseAbility("wild-shape", new AbilityUse(Option: "wolf"));
+        Assert.NotNull(fight.Player.WildShapeForm);
+        Assert.Null(Record.Exception(() => fight.CastSpell("druidcraft"))); // a cantrip, no slot, no target needed
+        Assert.NotNull(fight.Player.WildShapeForm); // casting does not end the Wild Shape form
+    }
+
+    [Fact]
+    public void BeastSpells_Absent_StillForbidsCastingInWildShape()
+    {
+        var sheet = Druid(15); // no Beast Spells yet
+        var fight = Start(sheet, "zombie", CombatRange.Melee);
+        fight.UseAbility("wild-shape", new AbilityUse(Option: "wolf"));
+        Assert.Throws<Rpg.Localization.LocalizedException>(() => fight.CastSpell("druidcraft"));
+    }
+
+    [Fact]
+    public void EvergreenWildShape_RegainsAUse_AtTheStartOfAFight_WhenNoneIsLeft()
+    {
+        var sheet = Druid(20, ("class.druid.feat19", "boon-of-dimensional-travel"), ("class.druid.feat19/feat.boonOfDimensionalTravel.increase", "Wisdom"));
+        var maximum = Stats(sheet).WildShape!.Maximum;
+        var exhausted = sheet.WithExpendedUse(CharacterStats.WildShapeId, maximum);
+        Assert.Equal(0, Stats(exhausted).RemainingUses(Stats(exhausted).WildShape!));
+        var fight = Start(exhausted, "zombie", CombatRange.Melee);
+        Assert.Equal(1, fight.RemainingWildShapes);
+        Assert.Contains("Forme sauvage immarcescible", Text(fight));
+    }
+
+    [Fact]
+    public void NatureMagician_ConvertsWildShapeUses_IntoASpellSlot_OncePerLongRest()
+    {
+        var sheet = Druid(20, ("class.druid.feat19", "boon-of-dimensional-travel"), ("class.druid.feat19/feat.boonOfDimensionalTravel.increase", "Wisdom"));
+        var fight = Start(sheet, "zombie", CombatRange.Melee);
+        int wildShapesBefore = fight.RemainingWildShapes;
+        int slot4Before = fight.Stats().RemainingSlots(4);
+
+        Assert.Null(fight.CanNatureMagician("2"));
+        fight.NatureMagician("2");
+        Assert.Equal(wildShapesBefore - 2, fight.RemainingWildShapes);
+        Assert.Equal(slot4Before + 1, fight.Stats().RemainingSlots(4));
+        Assert.Contains("Mage de dame Nature", Text(fight));
+
+        // Once per Long Rest.
+        Assert.NotNull(fight.CanNatureMagician("1"));
     }
 
     [Fact]

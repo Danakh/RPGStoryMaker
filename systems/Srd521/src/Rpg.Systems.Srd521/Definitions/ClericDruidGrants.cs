@@ -34,3 +34,12 @@ public sealed record NaturesSanctuaryGrant : Grant;
 
 /// <summary>Life Domain Supreme Healing (level 17): healing dice of a spell or Channel Divinity use their highest value instead of being rolled.</summary>
 public sealed record SupremeHealingGrant : Grant;
+
+/// <summary>Druid Evergreen Wild Shape (Archdruid, level 20): a Wild Shape use is regained when rolling Initiative with none left.</summary>
+public sealed record EvergreenWildShapeGrant : Grant;
+
+/// <summary>Druid Beast Spells (level 18): spells may be cast while in a Wild Shape form (the Material component exception is told, not enforced).</summary>
+public sealed record BeastSpellsGrant : Grant;
+
+/// <summary>Druid Nature Magician (Archdruid, level 20): once per Long Rest, converts unexpended Wild Shape uses into one spell slot (2 levels per use), no action required.</summary>
+public sealed record NatureMagicianGrant : Grant;

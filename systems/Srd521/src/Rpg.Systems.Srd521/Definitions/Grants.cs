@@ -189,6 +189,9 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(BoonOfFateGrant), "boonOfFate")]
 [JsonDerivedType(typeof(ArcaneApotheosisGrant), "arcaneApotheosis")]
 [JsonDerivedType(typeof(SupremeHealingGrant), "supremeHealing")]
+[JsonDerivedType(typeof(EvergreenWildShapeGrant), "evergreenWildShape")]
+[JsonDerivedType(typeof(BeastSpellsGrant), "beastSpells")]
+[JsonDerivedType(typeof(NatureMagicianGrant), "natureMagician")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;

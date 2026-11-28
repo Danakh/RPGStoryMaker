@@ -83,7 +83,9 @@ public sealed partial class Fight
             throw new LocalizedException("Seul le personnage lance des sorts.", "Only the character casts spells.");
         if (pc.Raging)
             throw new LocalizedException("Impossible de lancer un sort en Rage.", "Cannot cast spells while raging.");
-        if (pc.WildShapeForm is not null)
+        // Beast Spells (Druid level 18) lifts this restriction; the SRD's exception for a costly or consumed Material
+        // component is told, not enforced (the engine does not track regular Material components either).
+        if (pc.WildShapeForm is not null && Stats().BeastSpellsSource is null)
             throw new LocalizedException("Impossible de lancer un sort sous une Forme sauvage.", "Cannot cast spells in a Wild Shape form.");
         var spell = Spellcasting.Find(_catalog, spellId)
             ?? throw new LocalizedException($"Sort inconnu : « {spellId} ».", $"Unknown spell: \"{spellId}\".");

@@ -120,6 +120,10 @@ public static class Builds
             ("class.druid.prepared11", ["wall-of-thorns"]),
             ("class.druid.feat12", ["ability-score-improvement"]), ("class.druid.feat12/feat.abilityScoreImprovement.increases", ["Wisdom", "Wisdom"]),
             ("class.druid.prepared13", ["fire-storm"]), ("class.druid.prepared15", ["sunburst"]),
+            ("class.druid.feat16", ["ability-score-improvement"]), ("class.druid.feat16/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]),
+            ("class.druid.prepared17", ["storm-of-vengeance"]), ("class.druid.prepared18", ["foresight"]),
+            ("class.druid.feat19", ["boon-of-dimensional-travel"]), ("class.druid.feat19/feat.boonOfDimensionalTravel.increase", ["Wisdom"]),
+            ("class.druid.prepared19", ["heal"]), ("class.druid.prepared20", ["sunbeam"]),
         ],
         ["monk"] =
         [
