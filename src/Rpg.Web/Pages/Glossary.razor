@@ -1,0 +1,285 @@
+@page "/glossary"
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>ORACLE — @(_article?.Name ?? T("Glossaire", "Glossary"))</PageTitle>
+
+<div class="glossary-toolbar">
+    @if (_systems.Count > 1)
+    {
+        <div class="field library-system">
+            <label for="system">@T("Système de règles", "Rule system")</label>
+            <select id="system" value="@_systemId" @onchange="OnSystemChanged">
+                @foreach (var system in _systems)
+                {
+                    <option value="@system.Id">@system.Name</option>
+                }
+            </select>
+        </div>
+    }
+    @if (_categories is { Count: > 0 })
+    {
+        <div class="sheet-tabs" role="tablist">
+            @foreach (var category in _categories)
+            {
+                <button role="tab" class="@(category.Id == _category?.Id ? "active" : "")" aria-selected="@(category.Id == _category?.Id)"
+                        @onclick="() => SelectCategory(category.Id)">@category.Name <span class="glossary-count">@category.Entries.Count</span></button>
+            }
+        </div>
+    }
+</div>
+
+@if (_error is not null)
+{
+    <p class="error">@_error</p>
+}
+
+@if (_categories is null)
+{
+    <p class="muted">@T("Chargement…", "Loading…")</p>
+}
+else if (_categories.Count == 0)
+{
+    <p class="muted">@T("Ce système de règles n’a pas de glossaire.", "This rule system has no glossary.")</p>
+}
+else if (_category is { } current)
+{
+    <div class="glossary-layout">
+        <section class="panel glossary-index">
+            <div class="glossary-filters">
+                <input type="search" placeholder="@T("Rechercher…", "Search…")" aria-label="@T("Rechercher", "Search")"
+                       value="@_search" @oninput="@(e => _search = e.Value?.ToString() ?? string.Empty)" />
+                @if (_groups.Count > 1)
+                {
+                    <select value="@_group" @onchange="@(e => _group = e.Value?.ToString() ?? string.Empty)" aria-label="@T("Groupe", "Group")">
+                        <option value="">@T("Tous", "All")</option>
+                        @foreach (var group in _groups)
+                        {
+                            <option value="@group">@group</option>
+                        }
+                    </select>
+                }
+                @if (_tags.Count > 0)
+                {
+                    <select value="@_tag" @onchange="@(e => _tag = e.Value?.ToString() ?? string.Empty)" aria-label="@T("Filtre", "Filter")">
+                        <option value="">@T("Toutes les listes", "Every list")</option>
+                        @foreach (var tag in _tags)
+                        {
+                            <option value="@tag">@tag</option>
+                        }
+                    </select>
+                }
+            </div>
+            @{
+                var shown = Filtered(current).ToList();
+            }
+            <p class="muted small">@T($"{shown.Count} entrée(s)", $"{shown.Count} entr{(shown.Count == 1 ? "y" : "ies")}")</p>
+            <ul class="glossary-list">
+                @{
+                    string? lastGroup = null;
+                }
+                @foreach (var entry in shown)
+                {
+                    if (entry.Group is not null && entry.Group != lastGroup)
+                    {
+                        lastGroup = entry.Group;
+                        <li class="glossary-group">@entry.Group</li>
+                    }
+                    <li>
+                        <button class="glossary-entry @(entry.Id == _entryId ? "active" : "")" @onclick="() => SelectEntry(entry.Id)">
+                            <strong>@entry.Name</strong>
+                            <span class="muted small">@entry.Summary</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="panel glossary-article" aria-live="polite">
+            @if (_entryId is null)
+            {
+                <p class="muted">@T("Choisissez une entrée dans la liste.", "Pick an entry in the list.")</p>
+            }
+            else if (_article is null)
+            {
+                <p class="muted">@T("Chargement…", "Loading…")</p>
+            }
+            else
+            {
+                <h1>@_article.Name</h1>
+                <p class="lead muted">@_article.Subtitle</p>
+                @if (_article.Facts.Count > 0)
+                {
+                    <div class="stat-tiles glossary-facts">
+                        @foreach (var fact in _article.Facts)
+                        {
+                            <div class="stat-tile" title="@fact.Hint">
+                                <span class="stat-value">@fact.Value</span>
+                                <span class="stat-label">@fact.Label</span>
+                                @if (fact.Hint is not null)
+                                {
+                                    <span class="stat-label glossary-hint">@fact.Hint</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                @if (_article.Description is { } description)
+                {
+                    <p class="prose">@description</p>
+                }
+                @foreach (var section in _article.Sections)
+                {
+                    <h2>@section.Title</h2>
+                    @foreach (var item in section.Items)
+                    {
+                        @* One line: .prose keeps line breaks, those of the markup included. *@
+                        <p class="prose glossary-item">@if (item.Name.Length > 0) {<strong>@(item.Name.TrimEnd('.') + ".")</strong>@(" ")}@item.Text</p>
+                    }
+                }
+            }
+        </section>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "system")]
+    public string? SystemQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "category")]
+    public string? CategoryQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "entry")]
+    public string? EntryQuery { get; set; }
+
+    private List<RuleSystemDto> _systems = [];
+    private string _systemId = "";
+    private List<GlossaryCategoryDto>? _categories;
+    private GlossaryCategoryDto? _category;
+    private string? _entryId;
+    private GlossaryArticleDto? _article;
+    private List<string> _groups = [];
+    private List<string> _tags = [];
+    private string _search = "";
+    private string _group = "";
+    private string _tag = "";
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
+            _systemId = _systems.FirstOrDefault(s => s.Id == SystemQuery)?.Id
+                ?? (_systems.FirstOrDefault(s => s.IsDefault) ?? _systems.FirstOrDefault())?.Id ?? "";
+            _entryId = EntryQuery;
+            await LoadAsync(CategoryQuery);
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    // Names change with the language: reload the lists and the open article, keeping the place.
+    protected override Task OnLanguageChangedAsync()
+    {
+        _group = "";
+        _tag = "";
+        return LoadAsync(_category?.Id);
+    }
+
+    private async Task OnSystemChanged(ChangeEventArgs e)
+    {
+        _systemId = e.Value?.ToString() ?? "";
+        _entryId = null;
+        await LoadAsync(null);
+    }
+
+    private async Task LoadAsync(string? categoryId)
+    {
+        _error = null;
+        try
+        {
+            _categories = await Api.GetAsync<List<GlossaryCategoryDto>>($"api/systems/{_systemId}/glossary");
+            ShowCategory(_categories.FirstOrDefault(c => c.Id == categoryId) ?? _categories.FirstOrDefault());
+            await LoadArticleAsync();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void ShowCategory(GlossaryCategoryDto? category)
+    {
+        _category = category;
+        _groups = category?.Entries.Select(e => e.Group).OfType<string>().Distinct().ToList() ?? [];
+        _tags = category?.Entries.SelectMany(e => e.Tags).Distinct().Order(StringComparer.CurrentCulture).ToList() ?? [];
+        if (_entryId is not null && category?.Entries.All(e => e.Id != _entryId) != false)
+            _entryId = null;
+    }
+
+    private async Task SelectCategory(string id)
+    {
+        if (id == _category?.Id)
+            return;
+        _entryId = null;
+        _article = null;
+        _search = "";
+        _group = "";
+        _tag = "";
+        ShowCategory(_categories?.FirstOrDefault(c => c.Id == id));
+        UpdateAddress();
+        await Task.CompletedTask;
+    }
+
+    private async Task SelectEntry(string id)
+    {
+        _entryId = id;
+        UpdateAddress();
+        await LoadArticleAsync();
+    }
+
+    private async Task LoadArticleAsync()
+    {
+        _article = null;
+        if (_entryId is null || _category is null)
+            return;
+        var requested = _entryId;
+        try
+        {
+            var article = await Api.GetAsync<GlossaryArticleDto>($"api/systems/{_systemId}/glossary/{_category.Id}/{Uri.EscapeDataString(requested)}");
+            if (requested == _entryId) // another entry was picked meanwhile
+                _article = article;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void UpdateAddress() => Nav.NavigateTo(Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
+    {
+        ["system"] = _systemId,
+        ["category"] = _category?.Id,
+        ["entry"] = _entryId,
+    }), replace: true);
+
+    private IEnumerable<GlossaryEntryDto> Filtered(GlossaryCategoryDto category)
+    {
+        var words = Normalize(_search).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return category.Entries.Where(e =>
+            (_group.Length == 0 || e.Group == _group)
+            && (_tag.Length == 0 || e.Tags.Contains(_tag))
+            && words.All(w => Normalize(e.Name + " " + e.Summary).Contains(w, StringComparison.Ordinal)));
+    }
+
+    /// <summary>Lower case without accents, so that "epee" finds "Épée".</summary>
+    private static string Normalize(string text)
+    {
+        var decomposed = text.ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD);
+        return new string([.. decomposed.Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)]);
+    }
+}

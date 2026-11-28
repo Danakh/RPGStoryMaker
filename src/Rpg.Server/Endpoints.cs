@@ -53,6 +53,11 @@ public static class Endpoints
             Run(context, () => Results.Ok(host.Campaign(system, id, LanguageOf(context), SpoilersOf(context)))));
         games.MapGet("/adventures/{id}", (string system, string id, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.Adventure(system, id, LanguageOf(context), SpoilersOf(context)))));
+        // Glossary: the rule system's reference content (classes, spells, creatures…), articles one at a time.
+        games.MapGet("/glossary", (string system, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.Glossary(system, LanguageOf(context)))));
+        games.MapGet("/glossary/{category}/{id}", (string system, string category, string id, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.GlossaryArticle(system, category, id, LanguageOf(context)))));
         games.MapGet("/content", (string system, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.PlayerContent(system, LanguageOf(context)))));
         games.MapPost("/content/generate", (string system, AuthoringPromptRequest request, GameHost host, HttpContext context, CancellationToken ct) =>

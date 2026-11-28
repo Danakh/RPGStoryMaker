@@ -123,6 +123,15 @@ public interface IGameRules
     IReadOnlyList<CampaignDefinition> Campaigns => [];
 
     /// <summary>
+    /// The system's reference content for the player to browse (classes, spells, creatures…), by category. Empty by default:
+    /// the system has no glossary.
+    /// </summary>
+    IReadOnlyList<GlossaryCategory> Glossary => [];
+
+    /// <summary>The article of the entry <paramref name="id"/> of the glossary category <paramref name="category"/>; null when unknown.</summary>
+    GlossaryArticle? GlossaryArticle(string category, string id) => null;
+
+    /// <summary>
     /// For authors of worlds, campaigns and adventures (a chatbot given <see cref="Settings.ContentAuthoring.Prompt"/>): the
     /// system's part of the format, in its official terms — creatures with their strength, how to write a planned roll,
     /// distances, encounter balance. Empty by default.

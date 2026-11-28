@@ -55,6 +55,21 @@ public sealed partial class GameHost
 
     public AdventureDetailDto Adventure(string systemId, string id, Language l, bool spoilers) => ContentViews.Adventure(Library(systemId), Rules(systemId), id, l, spoilers);
 
+    /// <summary>The system's glossary: its categories with their entries (no articles: one at a time through <see cref="GlossaryArticle"/>).</summary>
+    public IReadOnlyList<GlossaryCategoryDto> Glossary(string systemId, Language l) =>
+        Rules(systemId).Glossary
+            .Select(c => new GlossaryCategoryDto(c.Id, c.Name[l],
+                [.. c.Entries.Select(e => new GlossaryEntryDto(e.Id, e.Name[l], e.Summary[l], e.Group?[l], [.. (e.Tags ?? []).Select(t => t[l])]))]))
+            .ToList();
+
+    public GlossaryArticleDto GlossaryArticle(string systemId, string category, string id, Language l)
+    {
+        var article = Rules(systemId).GlossaryArticle(category, id)
+            ?? throw new LocalizedException($"Entrée du glossaire inconnue : {category}/{id}.", $"Unknown glossary entry: {category}/{id}.");
+        return new GlossaryArticleDto(category, id, article.Name[l], article.Subtitle[l], Entries(article.Facts, l), article.Description?[l],
+            [.. article.Sections.Select(s => new GlossarySectionDto(s.Title[l], [.. s.Items.Select(i => new GlossaryItemDto(i.Name[l], i.Text[l]))]))]);
+    }
+
     public PlayerContentListDto PlayerContent(string systemId, Language l)
     {
         var library = Library(systemId);

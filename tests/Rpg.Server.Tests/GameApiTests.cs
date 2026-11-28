@@ -402,6 +402,20 @@ public sealed class GameApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Glossary_ListsTheSystemsContent_ThenOneArticleAtATime()
+    {
+        const string System = "api/systems/srd-5.2.1";
+        var categories = (await _client.GetFromJsonAsync<List<GlossaryCategoryDto>>($"{System}/glossary?lang=fr"))!;
+        Assert.Equal(["classes", "spells", "monsters"], categories.Select(c => c.Id));
+        Assert.Contains(categories[1].Entries, e => e.Name == "Boule de feu" && e.Group == "Niveau 3");
+
+        var fireball = (await _client.GetFromJsonAsync<GlossaryArticleDto>($"{System}/glossary/spells/fireball?lang=en"))!;
+        Assert.Equal(("Fireball", "Level 3 Evocation"), (fireball.Name, fireball.Subtitle));
+        Assert.NotNull(fireball.Description);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync($"{System}/glossary/spells/nope")).StatusCode);
+    }
+
+    [Fact]
     public async Task Content_WrittenByAChatbot_IsCheckedThenSaved()
     {
         const string Content = "api/systems/srd-5.2.1/content";

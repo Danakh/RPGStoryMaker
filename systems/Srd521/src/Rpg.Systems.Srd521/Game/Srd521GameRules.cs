@@ -42,6 +42,13 @@ public sealed class Srd521GameRules : IGameRules
 
     public LocalizedText AuthoringGuide => Srd521Authoring.Guide(Catalog);
 
+    private Srd521Glossary? _glossary;
+    private Srd521Glossary GlossaryContent => _glossary ??= new(Catalog);
+
+    public IReadOnlyList<GlossaryCategory> Glossary => GlossaryContent.Categories();
+
+    public GlossaryArticle? GlossaryArticle(string category, string id) => GlossaryContent.Article(category, id);
+
     public LocalizedText? ValidateRoll(GmAction roll) => Srd521PlayerCharacter.ValidatePlannedRoll(roll);
 
     public LocalizedText? ValidateReward(GmAction grant) => Srd521PlayerCharacter.ValidatePlannedReward(grant);
