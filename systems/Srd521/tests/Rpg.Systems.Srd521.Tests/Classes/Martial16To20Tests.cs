@@ -46,6 +46,7 @@ public class Martial16To20Tests
     [InlineData("barbarian")]
     [InlineData("fighter")]
     [InlineData("monk")]
+    [InlineData("rogue")]
     public void LevelUp_From15To20_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
         var sheet = Level15SheetOf(classId);
@@ -212,5 +213,79 @@ public class Martial16To20Tests
         var twenty = Stats(At(nineteenSheet, 20));
         Assert.Equal(Math.Min(25, nineteen.Abilities[Ability.Dexterity] + 4), twenty.Abilities[Ability.Dexterity]);
         Assert.Equal(Math.Min(25, nineteen.Abilities[Ability.Wisdom] + 4), twenty.Abilities[Ability.Wisdom]);
+    }
+
+    // ───────────── Rogue ─────────────
+
+    private static CharacterSheet Pip(int level) => At(Pregenerated.OfClass("rogue")!, level);
+
+    [Fact]
+    public void Rogue_Level16To20_Table()
+    {
+        var sixteen = Stats(Pip(16));
+        Assert.Equal(8, sixteen.SneakAttack!.Count);
+        var seventeen = Stats(Pip(17));
+        Assert.Equal(9, seventeen.SneakAttack!.Count);
+        Assert.NotNull(seventeen.ThiefsReflexesSource);
+        var eighteen = Stats(Pip(18));
+        Assert.NotNull(eighteen.ElusiveSource);
+        var twenty = Stats(Pip(20));
+        Assert.Equal(10, twenty.SneakAttack!.Count);
+        Assert.NotNull(twenty.StrokeOfLuck);
+    }
+
+    [Fact]
+    public void ThiefsReflexes_GivesASecondTurnDuringRound1_RemovedAfterward()
+    {
+        var fight = Start(Pip(17), "gnoll-warrior", CombatRange.Melee, 20, 1);
+        Assert.True(fight.Current.IsPlayer);
+        Assert.Equal(1, fight.Round);
+        fight.EndTurn();
+        Assert.True(fight.Current.IsPlayer); // the extra round 1 turn
+        Assert.Equal(1, fight.Round);
+        Assert.Contains("Réflexes de voleur", Text(fight));
+        fight.EndTurn();
+        Assert.True(fight.Current.IsPlayer); // round 2's single normal turn, after the enemy acted
+        Assert.Equal(2, fight.Round);
+    }
+
+    [Fact]
+    public void Elusive_RemovesAdvantageFromPackTactics()
+    {
+        var fight = StartVsPack(Pip(18), "wolf", 2, /* player init */ 20, /* wolf inits */ 10, 9);
+        fight.EndTurn(); // the player's normal round 1 turn
+        fight.EndTurn(); // Thief's Reflexes' extra round 1 turn, then both wolves act
+        var text = Text(fight);
+        Assert.Contains("Loup", text);
+        Assert.DoesNotContain("Avantage", text);
+    }
+
+    [Fact]
+    public void StrokeOfLuck_TurnsAMissedAttackIntoAHit()
+    {
+        // Pip is a Halfling: a natural 1 rerolls once (Halfling Luck) before Stroke of Luck even applies, so the reroll must
+        // miss too (13 against AC 15) for the attack to actually fail and need Stroke of Luck.
+        var fight = Start(Pip(20), "gnoll-warrior", CombatRange.Melee, 20, 1, /* natural 1, rerolled */ 1, /* reroll, still a miss */ 2);
+        fight.Attack("dagger", "gnoll-warrior");
+        Assert.True(Text(fight).Contains("Coup de chance"), Text(fight));
+        Assert.True(fight.Enemies[0].HitPoints < fight.Enemies[0].MaxHitPoints);
+    }
+
+    [Fact]
+    public void StrokeOfLuck_TurnsAFailedSaveIntoASuccess()
+    {
+        // Constrict (a save action): Strength save DC 12; Halfling Luck rerolls a natural 1 once, so the reroll must fail too.
+        var fight = Start(Pip(20), "constrictor-snake", CombatRange.Melee, 20, 1, /* natural 1, rerolled */ 1, /* reroll, still fails */ 2);
+        fight.EndTurn(); // the player's normal round 1 turn
+        fight.EndTurn(); // Thief's Reflexes' extra round 1 turn, then the snake acts
+        Assert.True(Text(fight).Contains("Coup de chance"), Text(fight));
+        Assert.False(fight.Player.Conditions.Has(Condition.Grappled));
+    }
+
+    [Fact]
+    public void Rogue_Level19EpicBoon_ResolvesToTheNightSpirit()
+    {
+        var nineteen = Stats(Pip(19));
+        Assert.Contains("boon-of-the-night-spirit", nineteen.Feats);
     }
 }

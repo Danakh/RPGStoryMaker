@@ -1,7 +1,7 @@
 [
   {
     "id": "rogue", "name": { "en": "Rogue", "fr": "Roublard" },
-    "hitDie": 8, "maxLevel": 15,
+    "hitDie": 8, "maxLevel": 20,
     "primaryAbilities": ["dexterity"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["dexterity", "intelligence"] },
@@ -61,7 +61,11 @@
                 { "level": 13, "feature": { "id": "use-magic-device",
                   "name": { "en": "Use Magic Device", "fr": "Utilisation d’objets magiques" },
                   "description": { "en": "You’ve learned how to maximize use of magic items, granting you the following benefits. Charges: whenever you use a magic item property that expends charges, roll 1d6; on a roll of 6, you use the property without expending the charges. Attunement: you can attune to up to four magic items at once. Scrolls: you can use any Spell Scroll, using Intelligence as your spellcasting ability for the spell. If the spell is a cantrip or a level 1 spell, you can cast it reliably. If the scroll contains a higher-level spell, you must first succeed on an Intelligence (Arcana) check (DC 10 plus the spell’s level); on a successful check, you cast the spell from the scroll, on a failed check, the scroll disintegrates.", "fr": "Vous avez appris à tirer le meilleur parti des objets magiques, ce qui vous octroie les bénéfices suivants. Charges : chaque fois que vous utilisez une propriété d’objet magique qui dépense des charges, lancez 1d6 ; sur un résultat de 6, vous utilisez la propriété sans dépenser la moindre charge. Harmonisation : vous pouvez être harmonisé avec un maximum de quatre objets à la fois. Parchemins : vous pouvez utiliser n’importe quel parchemin de sort, en recourant à l’Intelligence comme caractéristique d’incantation pour le sort qui y est inscrit. Si ce sort est un sort mineur ou un sort du 1er niveau, vous le lancez à coup sûr. Si le parchemin contient un sort de niveau supérieur, vous devez au préalable réussir un test d’Intelligence (Arcanes) (DD 10 + le niveau du sort) ; en cas de réussite, vous lancez le sort inscrit sur le parchemin, en cas d’échec, le parchemin se désintègre." },
-                  "grants": [] } }
+                  "grants": [] } },
+                { "level": 17, "feature": { "id": "thiefs-reflexes",
+                  "name": { "en": "Thief's Reflexes", "fr": "Réflexes de voleur" },
+                  "description": { "en": "You are adept at laying ambushes and quickly escaping danger. You can take two turns during the first round of any combat. You take your first turn at your normal Initiative and your second turn at your Initiative minus 10.", "fr": "Vous avez acquis l’art de tendre une embuscade et d’échapper au danger promptement. Vous pouvez jouer deux tours lors du premier round de chaque combat. Vous jouez votre premier tour à votre rang d’Initiative normal et votre deuxième tour à ce même rang moins 10." },
+                  "grants": [ { "kind": "thiefsReflexes" } ] } }
               ] }
           ] } ] } },
       { "level": 4, "feature": { "id": "ability-score-improvement",
@@ -116,7 +120,25 @@
       { "level": 15, "feature": { "id": "slippery-mind",
         "name": { "en": "Slippery Mind", "fr": "Esprit fuyant" },
         "description": { "en": "Your cunning mind is exceptionally difficult to control. You gain proficiency in Wisdom and Charisma saving throws.", "fr": "Votre esprit retors est particulièrement difficile à contrôler. Vous recevez la maîtrise des jets de sauvegarde de Sagesse et de Charisme." },
-        "grants": [ { "kind": "savingThrows", "abilities": ["wisdom", "charisma"] } ] } }
+        "grants": [ { "kind": "savingThrows", "abilities": ["wisdom", "charisma"] } ] } },
+      { "level": 16, "feature": { "id": "ability-score-improvement-16",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.rogue.feat16", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 16: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 16 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 18, "feature": { "id": "elusive",
+        "name": { "en": "Elusive", "fr": "Insaisissable" },
+        "description": { "en": "You’re so evasive that attackers rarely gain the upper hand against you. No attack roll can have Advantage against you unless you have the Incapacitated condition.", "fr": "Vous êtes tellement agile que vos assaillants ont rarement le dessus sur vous. Aucun jet d’attaque ne peut avoir l’Avantage contre vous si vous ne subissez pas l’état Neutralisé." },
+        "grants": [ { "kind": "elusive" } ] } },
+      { "level": 19, "feature": { "id": "epic-boon",
+        "name": { "en": "Level 19: Epic Boon", "fr": "Niveau 19 : Faveur épique" },
+        "description": { "en": "You gain an Epic Boon feat (see \"Feats\") or another feat of your choice for which you qualify.", "fr": "Vous recevez un don de Faveur épique (cf. « Dons ») ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.rogue.feat19", "categories": ["epicBoon", "general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 19: choose a feat (an Epic Boon or another)", "fr": "Niveau 19 : choisissez un don (une Faveur épique ou un autre)" } } ] } },
+      { "level": 20, "feature": { "id": "stroke-of-luck",
+        "name": { "en": "Stroke of Luck", "fr": "Coup de chance" },
+        "description": { "en": "You have a marvelous knack for succeeding when you need to. If you fail a D20 Test, you can turn the roll into a 20. Once you use this feature, you can’t use it again until you finish a Short or Long Rest.", "fr": "Vous avez le chic pour réussir quand l’enjeu est de taille. Si vous ratez un Test d20, vous pouvez transformer le résultat du jet en 20. Une fois que vous avez utilisé cette aptitude, vous devez terminer un Repos court ou long pour pouvoir y recourir de nouveau." },
+        "grants": [ { "kind": "strokeOfLuck" } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "8 gp", "items": [
