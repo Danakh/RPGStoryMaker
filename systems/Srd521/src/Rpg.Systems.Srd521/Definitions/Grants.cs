@@ -819,14 +819,18 @@ public sealed record SpellcastingAbilityChoiceGrant(string ChoiceId, LocalizedTe
 /// <param name="Ability">Fixed spellcasting ability (Blessed Warrior: Cleric cantrips cast with Charisma).</param>
 /// <param name="Ritual">Only spells with the Ritual tag (Pact of the Tome). <see cref="List"/> "any" = every class's list; several lists are separated by "|" ("cleric|druid|wizard": Magical Discoveries, Magical Secrets).</param>
 /// <param name="IncludeCantrips">With <paramref name="UpToLevel"/>, cantrips too (Magical Discoveries: "a cantrip or a spell for which you have spell slots").</param>
+/// <param name="AtWill">Wizard Spell Mastery: the chosen spell can be cast at its own level without a spell slot, at will.</param>
+/// <param name="FreeCastShortRest">Wizard Signature Spells: like <see cref="FreeCast"/>, but the use also comes back on a Short Rest.</param>
+/// <param name="ActionCastingTime">Only spells with a casting time of an action (Wizard Spell Mastery).</param>
 public sealed record SpellChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, string List, int Level,
     bool Spellbook = false, string? FromChoice = null, string? AbilityChoiceId = null, bool FreeCast = false, bool FromSpellbook = false,
-    bool UpToLevel = false, SpellSchool? School = null, Ability? Ability = null, bool Ritual = false, bool IncludeCantrips = false) : ChoiceGrant(ChoiceId, Prompt, Count)
+    bool UpToLevel = false, SpellSchool? School = null, Ability? Ability = null, bool Ritual = false, bool IncludeCantrips = false,
+    bool AtWill = false, bool FreeCastShortRest = false, bool ActionCastingTime = false) : ChoiceGrant(ChoiceId, Prompt, Count)
 {
     /// <summary>Whether <paramref name="spell"/> has the list, level and school this choice offers (other conditions aside).</summary>
     public bool Offers(SpellDefinition spell) =>
         (List == "any" || List.Split('|').Any(spell.Lists.Contains)) && (UpToLevel ? spell.Level >= (IncludeCantrips ? 0 : 1) && spell.Level <= Level : spell.Level == Level)
-        && (School is null || spell.School == School) && (!Ritual || spell.Ritual);
+        && (School is null || spell.School == School) && (!Ritual || spell.Ritual) && (!ActionCastingTime || spell.CastingTime == SpellCastingTime.Action);
 }
 
 public enum CasterKind { Full, Half }

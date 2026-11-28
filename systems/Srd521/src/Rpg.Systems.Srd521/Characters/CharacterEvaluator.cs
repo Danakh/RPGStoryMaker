@@ -1212,7 +1212,7 @@ public static class CharacterEvaluator
                             stats.Spellbook.Add(spell);
                             continue;
                         }
-                        AddSpell(spell, ability, source, fromChoice: true, g.FreeCast);
+                        AddSpell(spell, ability, source, fromChoice: true, g.FreeCast, atWill: g.AtWill, shortRestRecovery: g.FreeCastShortRest ? 1 : 0);
                     }
                     break;
                 }
@@ -1240,7 +1240,7 @@ public static class CharacterEvaluator
             return Ability.Intelligence;
         }
 
-        private void AddSpell(SpellDefinition spell, Ability ability, LocalizedText source, bool fromChoice, bool freeCast, int freeCasts = 1, bool atWill = false, string? pool = null)
+        private void AddSpell(SpellDefinition spell, Ability ability, LocalizedText source, bool fromChoice, bool freeCast, int freeCasts = 1, bool atWill = false, string? pool = null, int shortRestRecovery = 0)
         {
             string? freeCastId = null;
             // Spells sharing one free cast (Natural Recovery: one of the circle spells, once per Long Rest).
@@ -1254,7 +1254,8 @@ public static class CharacterEvaluator
             if (freeCast && !spell.IsCantrip && freeCasts > 0)
             {
                 freeCastId = CharacterStats.FreeCastIdOf(spell.Id);
-                stats.FreeCasts.Add(new LimitedUse(freeCastId, LocalizedText.Create(l => l.Pick($"{spell.Name[l]} sans emplacement", $"{spell.Name[l]} without a slot")), freeCasts));
+                // Wizard Signature Spells: the use also comes back on a Short Rest (shortRestRecovery = freeCasts).
+                stats.FreeCasts.Add(new LimitedUse(freeCastId, LocalizedText.Create(l => l.Pick($"{spell.Name[l]} sans emplacement", $"{spell.Name[l]} without a slot")), freeCasts, shortRestRecovery));
             }
             stats.Spells.Add(new CharacterSpell(spell, ability, source, freeCastId, atWill));
             Sources(_spellSources, spell.Id).Add((source, fromChoice));

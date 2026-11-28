@@ -45,8 +45,9 @@ public class WizardSorcerer11To15Tests
             sheet = Builds.AtLevel(raised, level, Catalog);
             Stats(sheet);
         }
-        Assert.Equal(15, Advancement.LevelCap(Catalog.Classes[classId]));
-        Assert.Equal(15, Advancement.Apply(sheet with { Experience = 300000 }, Catalog).Sheet.Level);
+        // The class's own cap (Classes/WizardSorcerer16To20Tests goes further): huge Experience never exceeds it.
+        int cap = Advancement.LevelCap(Catalog.Classes[classId]);
+        Assert.Equal(cap, Advancement.Apply(sheet with { Experience = Advancement.ExperienceThresholds[^1] }, Catalog).Sheet.Level);
     }
 
     [Theory]

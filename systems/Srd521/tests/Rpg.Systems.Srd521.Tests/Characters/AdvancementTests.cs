@@ -54,22 +54,28 @@ public class AdvancementTests
         }
     }
 
-    /// <summary>A class at its cap is not offered for the next level; with no other class able to take it, advancement stops.</summary>
+    /// <summary>
+    /// A class at its cap is not offered for the next level; with no other class able to take it, advancement stops.
+    /// Fighter stands in here for a class still capped below the character level cap (milestone 2c, in progress, raises
+    /// the other classes to 20 one at a time: pick any class whose own cap in <c>Characters/Builds.cs</c> is still below
+    /// <see cref="Advancement.ExperienceThresholds"/>'s count, not necessarily Fighter once every class reaches 20).
+    /// </summary>
     [Fact]
     public void MulticlassingCharacter_CannotChooseAClassAtItsCap()
     {
-        int cap = Advancement.LevelCap(Catalog.Classes["wizard"]);
-        var wizard = Builds.AtLevel(Pregenerated.OfClass("wizard")!, cap, Catalog);
+        int cap = Advancement.LevelCap(Catalog.Classes["fighter"]);
+        Assert.True(cap < Advancement.ExperienceThresholds.Count, "This test needs a class still capped below the character level cap.");
+        var fighter = Builds.AtLevel(Pregenerated.OfClass("fighter")!, cap, Catalog);
         // Single class: stops at the class's cap.
-        Assert.Equal(cap, Advancement.Apply(wizard with { Experience = 1000000 }, Catalog).Sheet.Level);
+        Assert.Equal(cap, Advancement.Apply(fighter with { Experience = 1000000 }, Catalog).Sheet.Level);
 
-        var multi = wizard with { Multiclassing = true, Experience = 1000000 };
+        var multi = fighter with { Multiclassing = true, Experience = 1000000 };
         Assert.True(Advancement.CanGainLevel(multi, Catalog));
         var (raised, _) = Advancement.Apply(multi, Catalog);
         Assert.Equal(cap + 1, raised.Level); // one level, whose class is to be chosen
         var choice = CharacterEvaluator.Evaluate(raised, Catalog).PendingChoices[0];
         Assert.Equal(CharacterSheet.ClassChoiceId(cap + 1), choice.ChoiceId);
-        Assert.DoesNotContain(choice.Options, o => o.Id == "wizard"); // the class at its cap is not offered
+        Assert.DoesNotContain(choice.Options, o => o.Id == "fighter"); // the class at its cap is not offered
         Assert.NotEmpty(choice.Options);
     }
 

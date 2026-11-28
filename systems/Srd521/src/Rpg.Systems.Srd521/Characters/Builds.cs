@@ -65,6 +65,15 @@ public static class Builds
             ("class.wizard.evocationSavant13", ["delayed-blast-fireball"]), ("class.wizard.spellbook13", ["forcecage", "prismatic-spray"]), ("class.wizard.prepared13", ["delayed-blast-fireball"]),
             ("class.wizard.spellbook14", ["arcane-sword", "etherealness"]), ("class.wizard.prepared14", ["arcane-sword"]),
             ("class.wizard.evocationSavant15", ["sunburst"]), ("class.wizard.spellbook15", ["antimagic-field", "clone"]), ("class.wizard.prepared15", ["sunburst"]),
+            ("class.wizard.spellbook16", ["mind-blank", "vampiric-touch"]), ("class.wizard.prepared16", ["polymorph", "banishment"]),
+            ("class.wizard.feat16", ["ability-score-improvement"]), ("class.wizard.feat16/feat.abilityScoreImprovement.increases", ["Intelligence", "Intelligence"]),
+            ("class.wizard.evocationSavant17", ["meteor-swarm"]), ("class.wizard.spellbook17", ["time-stop", "wish"]), ("class.wizard.prepared17", ["meteor-swarm"]),
+            ("class.wizard.spellbook18", ["imprisonment", "prismatic-wall"]), ("class.wizard.prepared18", ["time-stop"]),
+            ("class.wizard.spellMastery1", ["charm-person"]), ("class.wizard.spellMastery2", ["hold-person"]),
+            ("class.wizard.spellbook19", ["power-word-kill", "gate"]), ("class.wizard.prepared19", ["wish"]),
+            ("class.wizard.feat19", ["boon-of-spell-recall"]), ("class.wizard.feat19/feat.boonOfSpellRecall.increase", ["Intelligence"]),
+            ("class.wizard.spellbook20", ["astral-projection", "foresight"]), ("class.wizard.prepared20", ["foresight"]),
+            ("class.wizard.signatureSpells", ["dispel-magic", "vampiric-touch"]),
         ],
         ["barbarian"] =
         [
