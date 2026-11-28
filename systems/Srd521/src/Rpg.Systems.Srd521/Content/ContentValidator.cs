@@ -279,7 +279,7 @@ public static class ContentValidator
          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility",
          "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door",
          "mislead", "dispel-evil-and-good", "greater-restoration", "summon-dragon", "animate-objects", "revive", "raise-dead", "reincarnate", "gentle-repose",
-         "chain-lightning", "disintegrate", "flesh-to-stone", "globe-of-invulnerability", "harm", "heal", "irresistible-dance", "true-seeing",
+         "chain-lightning", "flesh-to-stone", "globe-of-invulnerability", "harm", "heal", "irresistible-dance", "true-seeing",
          "animal-shapes", "antimagic-field", "holy-aura", "mind-blank", "earthquake", "maze", "power-word-stun",
          "conjure-celestial", "divine-word", "etherealness", "forcecage", "prismatic-spray", "resurrection",
          // Level 9 (milestone 2c).

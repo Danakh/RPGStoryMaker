@@ -219,10 +219,7 @@
       "fr": "Vous projetez un rayon vert vers une cible que vous voyez à portée. La cible peut être une créature, un objet non magique ou une création de force magique, telle que la paroi formée par mur de force. Une créature ciblée par ce sort effectue un jet de sauvegarde de Dextérité. En cas d’échec, elle subit 10d6 + 40 dégâts de force. Si ces dégâts la font tomber à 0 point de vie, elle est désintégrée en poussière grise avec tout objet non magique ce qu’elle porte. La cible ne peut être ramenée à la vie que par résurrection suprême ou souhait. Ce sort désintègre automatiquement un objet de taille G ou inférieure non magique, de même qu’une création de force magique dans la limite de cette taille. Dans le cas d’une taille TG ou supérieure, la désintégration ne concerne qu’une portion équivalente à un Cube de 3 m. Emplacement de niveau supérieur. Les dégâts augmentent de 3d6 par niveau d’emplacement au-delà du 6e."
     },
     "upcast": { "dice": "3d6" },
-    "effect": {
-      "type": "special",
-      "id": "disintegrate"
-    }
+    "effect": { "type": "save", "ability": "dexterity", "damage": "10d6+40", "damageType": "force" }
   },
   {
     "id": "eyebite",

@@ -8,14 +8,13 @@ using Rpg.Systems.Srd521.Magic;
 using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Combat;
-
 /// <summary>
-/// Spells of level 6 that need rules of their own: Chain Lightning's chained targets, Disintegrate's flat "+40" damage,
-/// Flesh to Stone's escalation to Petrified, Harm's Hit Point maximum reduction, Heal's flat healing and condition
-/// removal, Irresistible Dance's Charmed dancer, Globe of Invulnerability and True Seeing (lasting effects told and,
-/// for True Seeing, read by <see cref="Fight.SeesInvisible"/>) (handlers registered in <see cref="Fight.SpecialSpells"/>
-/// through <see cref="Level6Specials"/>). No character reaches a level 6 spell slot yet (level cap 10, highest slots at
-/// 9): they are cast from Spell Scrolls, like the half-casters' level 4–5 spells.
+/// Spells of level 6 that need rules of their own: Chain Lightning's chained targets, Flesh to Stone's escalation to
+/// Petrified, Harm's Hit Point maximum reduction, Heal's flat healing and condition removal, Irresistible Dance's Charmed
+/// dancer, Globe of Invulnerability and True Seeing (lasting effects told and, for True Seeing, read by
+/// <see cref="Fight.SeesInvisible"/>) — handlers registered in <see cref="Fight.SpecialSpells"/> through
+/// <see cref="Level6Specials"/>. Disintegrate needs none: its flat "+40" is a constant term of the damage string, which
+/// <see cref="Fight.RollDamage"/> adds once (never doubled on a Critical Hit).
 /// </summary>
 public sealed partial class Fight
 {
@@ -44,24 +43,6 @@ public sealed partial class Fight
                 Damage(cast.Caster, SpellSource(cast.Spell, DamageType.Lightning), t, amount, DamageType.Lightning, critical: false,
                     LocalizedText.Invariant(text + (failed ? "" : " / 2")));
         }
-    }
-
-    // ───────────── Disintegrate ─────────────
-
-    /// <summary>
-    /// A failed Dexterity save: 10d6 + 40 Force damage, no damage at all on a success (not half: a flat "+40" bonus, which
-    /// <see cref="Fight.RollDamage"/>'s dice-only rolling cannot add on its own, hence the special handler).
-    /// </summary>
-    private void Disintegrate(SpecialCast cast)
-    {
-        var target = cast.Target!;
-        var result = RollSave(target, Ability.Dexterity, cast.Dc, null, magical: true);
-        Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(target, Ability.Dexterity))[l]));
-        if (result.Success == true || target.Dead)
-            return;
-        string dice = SpellUpcast.AddDice("10d6", cast.Spell.Upcast?.Dice, cast.Plan.ExtraLevels);
-        var (value, text) = RollDamage(DiceExpression.Parse(dice), critical: false, greatWeapon: false);
-        Damage(cast.Caster, SpellSource(cast.Spell, DamageType.Force), target, value + 40, DamageType.Force, critical: false, LocalizedText.Invariant($"{text} + 40"));
     }
 
     // ───────────── Flesh to Stone ─────────────
@@ -153,11 +134,6 @@ public sealed partial class Fight
         {
             NeedsEnemy = true,
             Cast = (fight, cast) => fight.ChainLightning(cast),
-        },
-        new("disintegrate")
-        {
-            NeedsEnemy = true,
-            Cast = (fight, cast) => fight.Disintegrate(cast),
         },
         new("flesh-to-stone")
         {

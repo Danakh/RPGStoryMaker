@@ -126,12 +126,12 @@ public class Level6SpellTests
     [Fact]
     public void Disintegrate_DealsTenDSixPlusForty_NoDamageOnASuccess()
     {
-        var failed = Start(Elora("disintegrate"), [new EnemyGroup("ogre", 1, CombatRange.Near)], Dice([20, 1], [20], [2], Repeat(2, 10)));
+        // The damage dice come before the save, like every other save spell: 10d6 (2 each = 20) + 40 = 60.
+        var failed = Start(Elora("disintegrate"), [new EnemyGroup("ogre", 1, CombatRange.Near)], Dice([20, 1], [20], Repeat(2, 10), [2]));
         failed.CastSpell("disintegrate", failed.Enemies[0].Id, scroll: true);
-        // 10d6 (2 each = 20) + 40 = 60.
         Assert.Equal(Ogre - 60, failed.Enemies[0].HitPoints);
 
-        var saved = Start(Elora("disintegrate"), [new EnemyGroup("ogre", 1, CombatRange.Near)], Dice([20, 1], [20], [19]));
+        var saved = Start(Elora("disintegrate"), [new EnemyGroup("ogre", 1, CombatRange.Near)], Dice([20, 1], [20], Repeat(2, 10), [19]));
         saved.CastSpell("disintegrate", saved.Enemies[0].Id, scroll: true);
         Assert.Equal(Ogre, saved.Enemies[0].HitPoints);
     }
