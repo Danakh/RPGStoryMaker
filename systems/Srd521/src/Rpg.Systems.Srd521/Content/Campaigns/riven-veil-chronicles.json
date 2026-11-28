@@ -25,5 +25,7 @@
     "fr": "Le Chœur Rompu, société secrète qu'on disait éteinte avec l'empire de Sunreach, veut réunir les quatre Pierres de Garde pour briser le Voile et couronner le seigneur démon Vorgath l'Innommé. Sa maîtresse, l'archimage Ilsabet Voss, est la gardienne officielle de la Flèche de Verre, en qui le Castellan Brannor Vey a toute confiance : elle a elle-même organisé chaque vol, désigné de faux coupables et acheté la complicité d'un mort-vivant, d'un dragon et d'un général démon. Elle suit le groupe de près et ne se révèle qu'au Trône Creux ; les indices (gants jamais quittés, enquêtes détournées, trop grande connaissance des voleurs) doivent la désigner peu à peu.",
     "en": "The Severed Choir, a secret society said to have died with the Sunreach empire, wants to gather the four Wardstones to break the Veil and crown the demon lord Vorgath the Unmaking. Its mistress, the archmage Ilsabet Voss, is the Glass Spire's official keeper, whom Castellan Brannor Vey trusts entirely: she herself arranged every theft, pointed at false culprits and bought the complicity of an undead lord, a dragon and a demon general. She follows the party closely and reveals herself only at the Hollow Throne; the clues (gloves never removed, inquiries steered astray, too much knowledge of the thieves) must point to her little by little."
   },
-  "adventures": []
+  "adventures": [
+    "glass-spire"
+  ]
 }
