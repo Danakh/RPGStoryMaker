@@ -115,8 +115,8 @@ public static class TravelEncounters
         var rules = TerrainTable[id];
         var pace = LocalizedText.Create(l => rules.MaxPace is { } max
             ? l.Pick($"allure maximale {PaceNames[max][l]}", $"maximum pace {PaceNames[max][l]}")
-            : l.Pick("à bord d’un bateau : pas d’allure, la durée écrite sur le chemin (de jour comme de nuit avec un équipage)",
-                "aboard a vessel: no pace, the time written on the way (day and night with a crew)"));
+            : l.Pick("à bord d’un bateau : pas d’allure, la durée écrite sur le chemin, celle d’un bateau à voiles (de jour comme de nuit avec un équipage ; le moteur la change selon le navire du groupe)",
+                "aboard a vessel: no pace, the time written on the way, a Sailing Ship’s (day and night with a crew; the engine changes it for the party’s own vessel)"));
         return new Terrain(id, name, outdoors)
         {
             MaxPace = rules.MaxPace,

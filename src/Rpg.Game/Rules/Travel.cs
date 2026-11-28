@@ -20,6 +20,16 @@ public sealed record TravelPace(string Id, LocalizedText Name, double TimeFactor
     /// </summary>
     public int GallopMinutes { get; init; }
 
+    /// <summary>
+    /// Time aboard compared with the durations written on the links crossed aboard a vessel (<see cref="Terrain.Aboard"/>): the
+    /// vessel the party sails changes it (0.5 = a vessel twice as fast as the one the content writes for). Set by
+    /// <see cref="IPartyRules.Ride"/>; 1 by default.
+    /// </summary>
+    public double AboardFactor { get; init; } = 1;
+
+    /// <summary>The vessel the party sails on stages aboard ("drakkar"), shown with the journey; empty when none of its own.</summary>
+    public LocalizedText Vessel { get; init; } = LocalizedText.Empty;
+
     /// <summary>The pace of a system that has only one: link durations as written, 8 hours a day.</summary>
     public static TravelPace Normal { get; } = new("normal", new("allure normale", "normal pace"), 1, 8, LocalizedText.Empty);
 }
@@ -159,7 +169,7 @@ public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elaps
             if (minutes is null)
                 unknown.Add(place.Name);
             var stagePace = aboard ? pace : PaceAcross(pace, land, paces);
-            planned.Add(new JourneyStage(place.Id, place.Name, (int)Math.Round((minutes ?? 0) * (aboard ? 1 : stagePace.TimeFactor)), terrain)
+            planned.Add(new JourneyStage(place.Id, place.Name, (int)Math.Round((minutes ?? 0) * (aboard ? pace.AboardFactor : stagePace.TimeFactor)), terrain)
             {
                 Pace = aboard ? null : stagePace,
                 Known = place.Visited && place.Id.Length > 0,
@@ -249,7 +259,8 @@ public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elaps
                 $"Unknown travel time (to {string.Join(", ", Unknown)}).");
         bool afloat = Stages.Any(s => s.Aboard && s.Minutes > 0);
         var road = OnTheRoad > 0 ? GameTime.Duration(OnTheRoad)[l] + l.Pick(" de route", " on the road") : "";
-        var aboard = afloat ? GameTime.Duration(Stages.Where(s => s.Aboard).Sum(s => s.Minutes))[l] + l.Pick(" à bord", " aboard") : "";
+        var vessel = Pace.Vessel[l].Length > 0 ? $" ({Pace.Vessel[l]})" : "";
+        var aboard = afloat ? GameTime.Duration(Stages.Where(s => s.Aboard).Sum(s => s.Minutes))[l] + l.Pick(" à bord", " aboard") + vessel : "";
         var parts = string.Join(", ", new[] { road, aboard }.Where(p => p.Length > 0));
         var text = (OnTheRoad > 0 ? l.Pick($"Voyage, {Pace.Name[l]} : ", $"Journey, {Pace.Name[l]}: ") : l.Pick("Voyage : ", "Journey: "))
             + (Nights == 0 && !afloat ? parts

@@ -210,7 +210,8 @@ public interface IPartyRules
 
     /// <summary>
     /// <paramref name="pace"/> as the party goes, asked when a journey is planned: what it rides changes it (SRD: every member
-    /// mounted → <see cref="TravelPace.GallopMinutes"/>). The pace unchanged by default.
+    /// mounted → <see cref="TravelPace.GallopMinutes"/>; a vessel of its own → <see cref="TravelPace.AboardFactor"/>). The pace
+    /// unchanged by default.
     /// </summary>
     TravelPace Ride(TravelPace pace) => pace;
 

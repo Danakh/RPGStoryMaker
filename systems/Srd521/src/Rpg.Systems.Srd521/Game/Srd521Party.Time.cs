@@ -6,6 +6,7 @@ using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Game;
@@ -207,7 +208,9 @@ public sealed partial class Srd521Party
     /// hour of each day (SRD "Travel Pace": then the mounts need a rest — the night's). On foot otherwise; never at a forced
     /// march (the mounts rest when the riders do).
     /// </summary>
-    public TravelPace Ride(TravelPace pace)
+    public TravelPace Ride(TravelPace pace) => Sail(Gallop(pace));
+
+    private TravelPace Gallop(TravelPace pace)
     {
         if (pace.GallopMinutes > 0 || pace.HoursPerDay > TravelHoursBeforeFatigue || !Members.All(m => m.Mount() is not null))
             return pace;
@@ -216,6 +219,29 @@ public sealed partial class Srd521Party
             GallopMinutes = 60,
             Name = LocalizedText.Create(l => pace.Name[l] + l.Pick(" sur des montures", " on mounts")),
         };
+    }
+
+    /// <summary>
+    /// The game's rule: the time written on a link crossed aboard is a passage aboard a <see cref="ReferenceVesselId"/> (2 mph).
+    /// A party owning a faster or slower vessel that holds all its members (crew and passengers) sails it — its crew of hirelings
+    /// is taken as paid — and the time aboard follows its speed (SRD "Vehicles": the vessel's speed sets the rate of travel).
+    /// </summary>
+    private TravelPace Sail(TravelPace pace) => Vessel() is { Vehicle.Speed: { } speed } vessel && Hero.Catalog.Items.GetValueOrDefault(ReferenceVesselId) is GearDefinition { Vehicle.Speed: { } reference }
+        ? pace with { AboardFactor = (double)(reference / speed), Vessel = vessel.Name }
+        : pace;
+
+    /// <summary>The vessel whose speed the durations written on links crossed aboard assume (the game's rule).</summary>
+    public const string ReferenceVesselId = "sailing-ship";
+
+    /// <summary>The fastest large vehicle owned by a living member that holds every living member (crew + passengers); null when none.</summary>
+    public GearDefinition? Vessel()
+    {
+        var members = Members.ToList();
+        return members
+            .SelectMany(m => m.Sheet.Inventory.Select(e => m.Catalog.Items.GetValueOrDefault(e.ItemId)))
+            .OfType<GearDefinition>()
+            .Where(g => g.Vehicle is { Speed: > 0 } v && (v.Crew ?? 0) + (v.Passengers ?? 0) >= members.Count)
+            .MaxBy(g => g.Vehicle!.Speed);
     }
 
     /// <summary>

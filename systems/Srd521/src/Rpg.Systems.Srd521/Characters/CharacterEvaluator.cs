@@ -319,7 +319,9 @@ public static class CharacterEvaluator
                 errors.Add(L($"Objet inconnu dans l'inventaire : « {entry.ItemId} ».", $"Unknown item in inventory: \"{entry.ItemId}\"."));
                 continue;
             }
-            weight += item.Weight * entry.Quantity;
+            // A vehicle owned rolls, sails or flies: its weight is not carried.
+            if (item is not GearDefinition { Vehicle: not null })
+                weight += item.Weight * entry.Quantity;
             if (entry.Equipped && item is ArmorDefinition armor)
                 (armor.Category == ArmorCategory.Shield ? shields : armors).Add(armor);
         }
@@ -328,7 +330,7 @@ public static class CharacterEvaluator
         {
             var bagIds = bags.Select(b => b.Id).ToHashSet();
             decimal stowable = sheet.Inventory.Where(e => !e.Equipped && !bagIds.Contains(e.ItemId))
-                .Sum(e => (catalog.Items.GetValueOrDefault(e.ItemId)?.Weight ?? 0) * e.Quantity);
+                .Sum(e => (catalog.Items.GetValueOrDefault(e.ItemId) is { } item and not GearDefinition { Vehicle: not null } ? item.Weight : 0) * e.Quantity);
             weight -= Math.Min(stowable, bags.Sum(b => b.Holds));
         }
         stats.CarriedWeight = weight;

@@ -21,8 +21,10 @@ public static class Consumables
     public const string WeaponPoisonEffect = "basic-poison";
 
     /// <summary>Catalog item by id, name or alias in either language (case, accents and spacing ignored).</summary>
+    /// <remarks>An id wins over a name: "chariot" is the Chariot (French « Char »), not the Wagon (French « Chariot »).</remarks>
     public static ItemDefinition? FindInCatalog(RulesCatalog catalog, string name) =>
-        catalog.Items.Values.FirstOrDefault(i => i.Id == name || Same(i.Id, name) || Same(i.Name.French, name) || Same(i.Name.English, name))
+        catalog.Items.Values.FirstOrDefault(i => i.Id == name || Same(i.Id, name))
+        ?? catalog.Items.Values.FirstOrDefault(i => Same(i.Name.French, name) || Same(i.Name.English, name))
         ?? catalog.Items.Values.FirstOrDefault(i => i.Aliases.Any(a => Same(a, name)));
 
     /// <summary>The carried consumables, with their quantity.</summary>

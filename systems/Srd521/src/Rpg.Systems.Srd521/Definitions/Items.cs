@@ -113,6 +113,36 @@ public sealed record GearDefinition : ItemDefinition
     /// reading: unequipped items up to that weight); null for other gear.
     /// </summary>
     public decimal? Holds { get; init; }
+    /// <summary>
+    /// A vehicle ("Tack, Harness, and Drawn Vehicles", "Airborne and Waterborne Vehicles"); null for other gear. Owned like an
+    /// item, its weight is not carried (it rolls, sails or flies).
+    /// </summary>
+    public VehicleDefinition? Vehicle { get; init; }
+}
+
+/// <summary>
+/// A vehicle of the SRD. A drawn vehicle (carriage, cart, chariot, sled, wagon) has no speed of its own: its travelers choose
+/// a pace as normal, and the animal pulling it moves five times its carrying capacity. A large vehicle (airship, ships) has
+/// its speed in miles per hour: its travelers choose no pace (<c>Srd521Party.Ride</c>).
+/// </summary>
+public sealed record VehicleDefinition
+{
+    /// <summary>Pulled by animals ("Mounts and Cargo"): no speed of its own.</summary>
+    public bool Drawn { get; init; }
+    /// <summary>Speed of a large vehicle in miles per hour (the French SRD's km/h = mph × 1,5); null for a drawn vehicle.</summary>
+    public decimal? Speed { get; init; }
+    /// <summary>Minimum number of skilled hirelings crewing it.</summary>
+    public int? Crew { get; init; }
+    /// <summary>Small and Medium passengers in hammocks; null for none (the Galley).</summary>
+    public int? Passengers { get; init; }
+    /// <summary>Cargo in tons; null for none (the Rowboat).</summary>
+    public decimal? CargoTons { get; init; }
+    public int? ArmorClass { get; init; }
+    public int? HitPoints { get; init; }
+    /// <summary>Damage threshold ("Rules Glossary"); null for none.</summary>
+    public int? DamageThreshold { get; init; }
+    /// <summary>Flies (the Airship) rather than floats.</summary>
+    public bool Flies { get; init; }
 }
 
 /// <summary>
