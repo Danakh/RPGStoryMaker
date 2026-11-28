@@ -1,0 +1,549 @@
+// Troisième aventure de la campagne « drowned-marches-chronicles » : un groupe de niveau 13, 4 scènes.
+// Rencontres (budget SRD au niveau 13 pour un personnage seul : Faible 2600, Modérée 4200, Élevée 5400 PX) : gardiens de galerie 3600, geôle de chaînes 3900, le geôlier Mordrek 5000.
+// Chaque combat peut être évité (ruse, discrétion, parole). Trésor : Anneau de barrière mentale offert par la voyante délivrée.
+// XP en combattant partout : 3600+3900+5000 (monstres) + 900+1300+2000 (objectifs) + 3300 (rapport) = 20000, le seuil du niveau 14.
+{
+  "id": "brimstone-pit",
+  "title": {
+    "fr": "La Fosse de Soufre",
+    "en": "The Brimstone Pit"
+  },
+  "world": "drowned-marches",
+  "summary": {
+    "fr": "Une ancienne mine damnée où un pacte infernal d'Aeswick n'a jamais été rompu. Une aventure de niveau 13 : les galeries de soufre, une geôle de chaînes, le geôlier Mordrek.",
+    "en": "An old damned mine where an infernal pact of Aeswick's was never broken. A level 13 adventure: the brimstone galleries, a gaol of chains, the gaoler Mordrek."
+  },
+  "level": 13,
+  "partySize": 2,
+  "hook": {
+    "fr": "La faille au fond de la Forteresse du Plateau s'enfonce vers des fumées de soufre. Edrin Voss affirme que la troisième pierre de garde y repose depuis qu'Aeswick y a jadis lié un geôlier infernal en échange d'un service qu'elle n'a jamais fini de payer.",
+    "en": "The rift at the back of the Shelf Hold sinks toward fumes of brimstone. Edrin Voss claims the third ward-stone has lain there since Aeswick once bound an infernal gaoler there in exchange for a service it never finished paying for."
+  },
+  "background": {
+    "fr": "Un diable osseux nommé Mordrek tient la Fosse de Soufre depuis trois siècles, en vertu d'un pacte qu'Aeswick a rompu sans le savoir en sombrant. Il garde la troisième pierre de garde, non par fidélité au Chœur Noyé, mais parce que la rendre à qui saurait l'utiliser est la seule clause du pacte qui reste à honorer — et un diable honore toujours ses clauses. Une voyante du Fen, capturée dix ans plus tôt par erreur, est enchaînée dans sa geôle : elle en sait plus sur le pacte que Mordrek lui-même ne le laisse paraître.",
+    "en": "A bone devil named Mordrek has held the Brimstone Pit for three centuries, by a pact Aeswick unknowingly broke when it sank. He guards the third ward-stone, not out of loyalty to the Drowned Choir, but because giving it to whoever would know how to use it is the one clause of the pact still left to honor — and a devil always honors its clauses. A seer of the Fen, captured by mistake ten years past, is chained in his gaol: she knows more of the pact than Mordrek himself lets on."
+  },
+  "quest": {
+    "title": {
+      "fr": "La troisième pierre de garde",
+      "en": "The Third Ward-Stone"
+    },
+    "goal": {
+      "fr": "Obtenir la troisième pierre de garde que le geôlier infernal Mordrek tient depuis trois siècles.",
+      "en": "Obtain the third ward-stone the infernal gaoler Mordrek has held for three centuries."
+    }
+  },
+  "npcs": [
+    {
+      "id": "sela-dree",
+      "name": {
+        "fr": "Sela Dree",
+        "en": "Sela Dree"
+      },
+      "description": {
+        "fr": "Une voyante du Fen, enchaînée dix ans dans la Fosse, les yeux devenus d'un blanc laiteux à force d'y fixer les braises.",
+        "en": "A seer of the Fen, chained ten years in the Pit, her eyes gone milky-white from staring at the embers there."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Elle a appris, en dix ans à écouter Mordrek marmonner son pacte, que la pierre n'est due qu'à « l'héritier d'Aeswick » : un mot, bien choisi, pourrait suffire à la lui faire céder sans combat.",
+        "en": "In ten years of hearing Mordrek mutter his pact, she has learned the stone is owed only to \"Aeswick's heir\": one well-chosen word might be enough to make him yield it without a fight."
+      }
+    },
+    {
+      "id": "mordrek",
+      "name": {
+        "fr": "Mordrek",
+        "en": "Mordrek"
+      },
+      "description": {
+        "fr": "Un diable osseux voûté, à la voix de parchemin sec, qui compte et recompte les clauses d'un pacte que plus personne ne se souvient d'avoir signé.",
+        "en": "A stooped bone devil with a voice like dry parchment, who counts and recounts the clauses of a pact nobody remembers signing anymore."
+      },
+      "attitude": "indifferent",
+      "creature": "bone-devil",
+      "secret": {
+        "fr": "Il rendra la pierre à qui se présente comme l'héritier légitime d'Aeswick (par le sang, par le droit ou simplement par un argument qu'il juge recevable), car c'est la clause du pacte. Il ne cède à la menace ou à l'insulte que par le combat.",
+        "en": "He will hand over the stone to whoever presents themself as Aeswick's rightful heir (by blood, by right, or simply by an argument he finds admissible), for that is the pact's clause. He yields to threat or insult only through combat."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "sulfur-galleries",
+      "title": {
+        "fr": "Les galeries de soufre",
+        "en": "The Brimstone Galleries"
+      },
+      "goal": {
+        "fr": "Descendre vers le fond de la Fosse.",
+        "en": "Go down to the Pit's depths."
+      },
+      "place": "brimstone-vents",
+      "notes": {
+        "fr": "Des galeries rougeâtres suintant le soufre, où deux diables barbelés font les cent pas, chargés de maintenir les feux qui nourrissent le pacte. Une fumée âcre réduit la visibilité ; on peut les éviter dans les vapeurs, les attirer ailleurs, ou les affronter.",
+        "en": "Reddish galleries weeping brimstone, where two barbed devils pace back and forth, tasked with tending the fires that feed the pact. An acrid smoke cuts visibility; one can avoid them in the fumes, lure them elsewhere, or fight them."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Se couler dans les vapeurs de soufre sans les alerter",
+            "en": "Slipping through the brimstone fumes unnoticed"
+          },
+          "check": {
+            "fr": "Discrétion, DD 18",
+            "en": "Stealth, DC 18"
+          },
+          "success": {
+            "fr": "le personnage traverse la galerie sans être vu",
+            "en": "the character crosses the gallery unseen"
+          },
+          "failure": {
+            "fr": "une silhouette se découpe dans la fumée, et les diables attaquent (start_combat)",
+            "en": "a shape cuts through the smoke, and the devils attack (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 18,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Faire rouler une pierre pour les attirer plus loin",
+            "en": "Rolling a stone to lure them farther off"
+          },
+          "check": {
+            "fr": "Discrétion, DD 16",
+            "en": "Stealth, DC 16"
+          },
+          "success": {
+            "fr": "les diables se détournent pour inspecter le bruit",
+            "en": "the devils turn aside to inspect the noise"
+          },
+          "failure": {
+            "fr": "ils devinent la ruse et attaquent (start_combat)",
+            "en": "they guess the trick and attack (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lire les marques de pacte sur les parois",
+            "en": "Reading the pact-marks on the walls"
+          },
+          "check": {
+            "fr": "Arcanes, DD 17",
+            "en": "Arcana, DC 17"
+          },
+          "success": {
+            "fr": "les marques décrivent un service dû à Aeswick, jamais acquitté",
+            "en": "the marks describe a service owed to Aeswick, never discharged"
+          },
+          "failure": {
+            "fr": "les marques sont trop anciennes pour se lire",
+            "en": "the marks are too old to read"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 17,
+            "mode": "normal"
+          }
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Les marques de pacte parlent d'un « héritier » à qui un dû doit revenir.",
+          "en": "The pact-marks speak of an \"heir\" to whom a due must return."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Les gardiens de galerie",
+            "en": "The gallery's guardians"
+          },
+          "description": {
+            "fr": "Deux diables barbelés font les cent pas dans la fumée de soufre.",
+            "en": "Two barbed devils pace through the brimstone smoke."
+          },
+          "foes": [
+            {
+              "creature": "barbed-devil",
+              "count": 2,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Gardiens passés sans combat : évités ou détournés",
+            "en": "Guardians passed without a fight: avoided or lured off"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3500
+            }
+          ],
+          "avoids": "Les gardiens de galerie"
+        },
+        {
+          "label": {
+            "fr": "Sens du pacte entrevu",
+            "en": "Sense of the pact glimpsed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 900
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "chain-gaol",
+          "when": {
+            "fr": "Le personnage descend vers la geôle de chaînes.",
+            "en": "The character goes down to the gaol of chains."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chain-gaol",
+      "title": {
+        "fr": "La geôle de chaînes",
+        "en": "The Gaol of Chains"
+      },
+      "goal": {
+        "fr": "Délivrer la voyante enchaînée et apprendre le mot qui peut fléchir Mordrek.",
+        "en": "Free the chained seer and learn the word that may sway Mordrek."
+      },
+      "place": "brimstone-vents",
+      "notes": {
+        "fr": "Une geôle de chaînes rouillées où un diable des chaînes, posté par Mordrek, surveille Sela Dree sans grand zèle. Le personnage peut le tromper, le payer d'un service, ou l'affronter pour délivrer la voyante.",
+        "en": "A gaol of rusted chains where a chain devil, posted by Mordrek, watches Sela Dree without much zeal. The character can trick it, pay it a favor, or fight it to free the seer."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Lui promettre un service qu'il accepte en retour de son départ",
+            "en": "Promising it a favor it accepts in exchange for leaving"
+          },
+          "check": {
+            "fr": "Tromperie, DD 17",
+            "en": "Deception, DC 17"
+          },
+          "success": {
+            "fr": "il juge le marché honnête et s'en va rapporter l'affaire à Mordrek",
+            "en": "it finds the bargain honest and leaves to report the matter to Mordrek"
+          },
+          "failure": {
+            "fr": "il flaire le mensonge et attaque (start_combat)",
+            "en": "it smells the lie and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Deception",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Crocheter les chaînes de Sela sans alerter le diable",
+            "en": "Picking Sela's chains without alerting the devil"
+          },
+          "check": {
+            "fr": "Escamotage, DD 18",
+            "en": "Sleight of Hand, DC 18"
+          },
+          "success": {
+            "fr": "les chaînes cèdent en silence",
+            "en": "the chains give way in silence"
+          },
+          "failure": {
+            "fr": "le bruit du fer alerte le diable (start_combat)",
+            "en": "the clink of iron alerts the devil (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Sleight of Hand",
+            "dc": 18,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "npcs": [
+        "sela-dree"
+      ],
+      "clues": [
+        {
+          "fr": "Sela Dree a appris que Mordrek ne rendra la pierre qu'à « l'héritier d'Aeswick ».",
+          "en": "Sela Dree has learned Mordrek will yield the stone only to \"Aeswick's heir\"."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Le diable des chaînes",
+            "en": "The chain devil"
+          },
+          "description": {
+            "fr": "Un diable des chaînes surveille Sela Dree sans grand zèle.",
+            "en": "A chain devil watches Sela Dree without much zeal."
+          },
+          "foes": [
+            {
+              "creature": "chain-devil",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Diable réglé sans combat : trompé ou payé d'un service",
+            "en": "Devil settled without a fight: tricked or paid a favor"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3800
+            }
+          ],
+          "avoids": "Le diable des chaînes"
+        },
+        {
+          "label": {
+            "fr": "Sela Dree délivrée, le mot de Mordrek appris",
+            "en": "Sela Dree freed, Mordrek's word learned"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1300
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "pit-depths",
+          "when": {
+            "fr": "Le personnage s'enfonce vers le fond de la Fosse.",
+            "en": "The character goes deeper toward the Pit's depths."
+          }
+        }
+      ]
+    },
+    {
+      "id": "pit-depths",
+      "title": {
+        "fr": "Le fond de la Fosse",
+        "en": "The Pit's Depths"
+      },
+      "goal": {
+        "fr": "Obtenir la pierre de garde de Mordrek.",
+        "en": "Obtain the ward-stone from Mordrek."
+      },
+      "place": "vent-depths",
+      "notes": {
+        "fr": "Une fosse de braise où Mordrek compte ses clauses à voix haute depuis trois siècles, une pierre grise posée devant lui sur un socle de fer. Se présenter comme l'héritier d'Aeswick (par un argument recevable, pas seulement le mot de Sela) le fait céder la pierre sans discuter : c'est la clause. Toute menace ou insulte le fait combattre, froidement, jusqu'à ce que la clause soit honorée d'une autre façon.",
+        "en": "A pit of embers where Mordrek has counted his clauses aloud for three centuries, a gray stone set before him on an iron plinth. Presenting oneself as Aeswick's heir (with an admissible argument, not just Sela's word) makes him yield the stone without argument: that is the clause. Any threat or insult makes him fight, coldly, until the clause is honored some other way."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Se présenter comme l'héritier d'Aeswick avec le mot de Sela",
+            "en": "Presenting oneself as Aeswick's heir with Sela's word"
+          },
+          "check": {
+            "fr": "Persuasion, DD 18",
+            "en": "Persuasion, DC 18"
+          },
+          "success": {
+            "fr": "Mordrek relit ses clauses, hoche la tête et tend la pierre : « la clause est honorée »",
+            "en": "Mordrek rereads his clauses, nods and holds out the stone: \"the clause is honored\""
+          },
+          "failure": {
+            "fr": "il juge l'argument insuffisant et se fâche d'être pressé (start_combat)",
+            "en": "he finds the argument insufficient and resents being pressed (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 18,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lui prouver par les registres de Voss que le groupe agit pour Aeswick",
+            "en": "Proving with Voss's registers that the party acts for Aeswick"
+          },
+          "check": {
+            "fr": "Histoire, DD 17",
+            "en": "History, DC 17"
+          },
+          "success": {
+            "fr": "il examine les registres avec un soin méticuleux et les juge recevables",
+            "en": "he examines the registers with meticulous care and finds them admissible"
+          },
+          "failure": {
+            "fr": "il relève une faille dans l'argument et se fâche (start_combat)",
+            "en": "he finds a flaw in the argument and grows angry (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "History",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "npcs": [
+        "mordrek",
+        "sela-dree"
+      ],
+      "clues": [
+        {
+          "fr": "Mordrek répète que « la pierre revient à qui porte le pacte à son terme », sans savoir que c'est le Chœur Noyé qui le cherche par ses registres.",
+          "en": "Mordrek repeats that \"the stone returns to whoever carries the pact to its end\", not knowing the Drowned Choir is the one seeking it through his registers."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Mordrek",
+            "en": "Mordrek"
+          },
+          "description": {
+            "fr": "Mordrek se redresse de toute sa hauteur, la clause rompue entre ses mains.",
+            "en": "Mordrek draws up to his full height, the broken clause between his hands."
+          },
+          "foes": [
+            {
+              "creature": "bone-devil",
+              "count": 1,
+              "distance": "near",
+              "npc": "mordrek"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "ring-of-mind-shielding",
+          "name": {
+            "en": "Ring of Mind Shielding",
+            "fr": "Anneau de barrière mentale"
+          },
+          "spot": {
+            "fr": "au doigt de Sela, qui le retire pour le tendre au personnage",
+            "en": "on Sela's finger, which she takes off to offer the character"
+          },
+          "holder": "sela-dree"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Mordrek réglé sans combat : la clause honorée par la parole",
+            "en": "Mordrek settled without a fight: the clause honored by argument"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 4800
+            }
+          ],
+          "avoids": "Mordrek"
+        },
+        {
+          "label": {
+            "fr": "Troisième pierre de garde obtenue",
+            "en": "Third ward-stone obtained"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2000
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "report",
+          "when": {
+            "fr": "Le personnage redescend vers Guet-du-Fen avec Sela Dree.",
+            "en": "The character goes back down toward Fenwatch with Sela Dree."
+          }
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "title": {
+        "fr": "Retour au Bastion",
+        "en": "Back at the Bastion"
+      },
+      "goal": {
+        "fr": "Rendre compte à Rowan Hale et à Edrin Voss.",
+        "en": "Report to Rowan Hale and Edrin Voss."
+      },
+      "place": "fen-bastion",
+      "notes": {
+        "fr": "Retour au Bastion du Fen (change_location). Rowan accueille Sela Dree en larmes, dix ans après sa disparition. Edrin Voss, les trois pierres enfin réunies devant lui, se montre d'un calme presque étrange pour un homme face à un pacte infernal : il parle d'un dernier lieu à visiter pour « sceller l'affaire », le Palais Noyé au cœur du bourbier, et presse le groupe de s'y rendre avec lui sans attendre. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at the Fen Bastion (change_location). Rowan welcomes Sela Dree in tears, ten years after her disappearance. Edrin Voss, the three stones finally gathered before him, shows an almost strange calm for a man facing an infernal pact: he speaks of one last place to visit to \"seal the matter\", the Drowned Palace at the heart of the mire, and presses the party to go there with him without delay. End with a short epilogue then end_chapter."
+      },
+      "npcs": [
+        "rowan-hale",
+        "edrin-voss"
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Sela Dree ramenée, troisième pierre rapportée au Bastion",
+            "en": "Sela Dree brought back, third stone brought back to the Bastion"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3300
+            },
+            {
+              "type": "give_money",
+              "amount": 400,
+              "currency": "gp"
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "Quête « La troisième pierre de garde » accomplie (update_quest).",
+        "en": "Quest \"The Third Ward-Stone\" completed (update_quest)."
+      }
+    }
+  ]
+}

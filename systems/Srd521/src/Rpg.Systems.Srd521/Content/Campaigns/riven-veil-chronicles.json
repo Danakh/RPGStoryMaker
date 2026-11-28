@@ -1,0 +1,35 @@
+// Troisième campagne livrée : le Voile Rompu, du niveau 16 au niveau 20 — « glass-spire » (16), « blackmire-vault » (17), « veiled-wood » (18),
+// « stormwall-bastion » (19, atteint le niveau 20), et le dénouement « hollow-throne » (20) contre l'archimage Ilsabet Voss puis le balor Nhalkarath.
+// Groupe conseillé de deux membres (le héros et un compagnon), comme les deux premières campagnes.
+{
+  "id": "riven-veil-chronicles",
+  "version": "1.0",
+  "world": "riven-veil",
+  "worldVersion": "1.0",
+  "title": {
+    "fr": "Chroniques du Voile Rompu",
+    "en": "Riven Veil Chronicles"
+  },
+  "summary": {
+    "fr": "Les quatre Pierres de Garde qui tiennent le Voile tombent une à une aux mains d'un chœur qu'on croyait éteint, jusqu'au jour où le Voile lui-même se déchire. Une campagne pour un groupe de niveau 16 qui s'achève au niveau 20.",
+    "en": "The four Wardstones that hold the Veil fall one by one into the hands of a choir thought extinct, until the day the Veil itself tears open. A campaign for a level 16 party that ends at level 20."
+  },
+  "level": 16,
+  "partySize": 2,
+  "start": "gilded-quill",
+  "hook": {
+    "fr": "Le personnage s'arrête à la Plume Dorée, à Aerindor, où l'on chuchote déjà que la première Pierre de Garde a disparu de la Flèche de Verre. C'est le premier fil d'une affaire qui mènera le groupe des mares noires d'un mort-vivant couronné au bois d'un dragon vert, du bastion d'un général démoniaque jusqu'à la brèche où le Voile lui-même se rompt.",
+    "en": "The character stops at the Gilded Quill, in Aerindor, where it is already whispered that the first Wardstone has vanished from the Glass Spire. It is the first thread of an affair that will lead the party from the black mires of a crowned undead to the wood of a green dragon, from a demonic general's bastion to the breach where the Veil itself tears."
+  },
+  "background": {
+    "fr": "Le Chœur Rompu, société secrète qu'on disait éteinte avec l'empire de Sunreach, veut réunir les quatre Pierres de Garde pour briser le Voile et couronner le seigneur démon Vorgath l'Innommé. Sa maîtresse, l'archimage Ilsabet Voss, est la gardienne officielle de la Flèche de Verre, en qui le Castellan Brannor Vey a toute confiance : elle a elle-même organisé chaque vol, désigné de faux coupables et acheté la complicité d'un mort-vivant, d'un dragon et d'un général démon. Elle suit le groupe de près et ne se révèle qu'au Trône Creux ; les indices (gants jamais quittés, enquêtes détournées, trop grande connaissance des voleurs) doivent la désigner peu à peu.",
+    "en": "The Severed Choir, a secret society said to have died with the Sunreach empire, wants to gather the four Wardstones to break the Veil and crown the demon lord Vorgath the Unmaking. Its mistress, the archmage Ilsabet Voss, is the Glass Spire's official keeper, whom Castellan Brannor Vey trusts entirely: she herself arranged every theft, pointed at false culprits and bought the complicity of an undead lord, a dragon and a demon general. She follows the party closely and reveals herself only at the Hollow Throne; the clues (gloves never removed, inquiries steered astray, too much knowledge of the thieves) must point to her little by little."
+  },
+  "adventures": [
+    "glass-spire",
+    "blackmire-vault",
+    "veiled-wood",
+    "stormwall-bastion",
+    "hollow-throne"
+  ]
+}

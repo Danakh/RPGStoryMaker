@@ -1,0 +1,566 @@
+// Cinquième et dernière aventure de la campagne « riven-veil-chronicles », son dénouement : un groupe de niveau 20, 4 scènes.
+// Rencontres (budget SRD au niveau 20 pour un personnage seul : Faible 6400, Modérée 13200, Élevée 22000 PX) : les zélateurs du Trône 2700, l'archimage Voss démasquée 8400, la horde de Nhalkarath 15100 (glabrezu + 2 hezrous + 1 vrock — le balor Nhalkarath seul, bien que dans le budget à 22000 PX exactement, tue un Magicien de niveau 20 dans 82 % des simulations : trop de dégâts d'un coup pour un seul adversaire, même sous le plafond ; sa horde est jouée à sa place, lui-même lié au rituel plutôt qu'au combat).
+// Chaque combat peut être évité (ruse, rituel, persuasion). Trésor : Anneau de protection, Épée longue +3, Parchemin de sort (Souhait), or de Sunreach.
+{
+  "id": "hollow-throne",
+  "title": {
+    "fr": "Le Trône Creux",
+    "en": "The Hollow Throne"
+  },
+  "world": "riven-veil",
+  "summary": {
+    "fr": "Les quatre Pierres de Garde réunies, l'archimage Voss mène le groupe au Trône Creux, où le Voile fut tissé — et où elle entend le briser. Le dénouement de niveau 20 : des ruines de cendre froide, une archimage démasquée, un balor tenant la brèche.",
+    "en": "The four Wardstones reunited, archmage Voss leads the party to the Hollow Throne, where the Veil was woven — and where she means to break it. The level 20 denouement: ruins of cold ash, an unmasked archmage, a balor holding the breach."
+  },
+  "level": 20,
+  "partySize": 2,
+  "hook": {
+    "fr": "Le personnage suit l'archimage Voss jusqu'aux ruines du dernier palais de Sunreach, au sommet du monde, où le Voile fut tissé il y a des siècles et commence déjà à se fendre.",
+    "en": "The character follows archmage Voss to the ruins of Sunreach's last palace, at the top of the world, where the Veil was woven centuries ago and already begins to tear."
+  },
+  "background": {
+    "fr": "Ilsabet Voss, maîtresse du Chœur Rompu depuis le début, n'a jamais eu l'intention de protéger les quatre Pierres : elle les porte au Trône Creux pour les briser et couronner le seigneur démon Vorgath l'Innommé. Son rituel appelle déjà Nhalkarath, un balor hérault de Vorgath, chargé de tenir la brèche ouverte le temps que le rituel s'achève — qu'elle réussisse ou meure dans l'instant.",
+    "en": "Ilsabet Voss, mistress of the Severed Choir from the start, never meant to protect the four Stones: she carries them to the Hollow Throne to break them and crown the demon lord Vorgath the Unmaking. Her ritual already calls Nhalkarath, a balor herald of Vorgath, tasked with holding the breach open while the ritual completes — whether she succeeds or dies in the instant."
+  },
+  "quest": {
+    "title": {
+      "fr": "Le Voile scellé",
+      "en": "The Sealed Veil"
+    },
+    "goal": {
+      "fr": "Arrêter l'archimage Voss et refermer la Brèche du Voile.",
+      "en": "Stop archmage Voss and close the Veil Breach."
+    }
+  },
+  "npcs": [],
+  "scenes": [
+    {
+      "id": "throne-ruins",
+      "title": {
+        "fr": "Les ruines du Trône Creux",
+        "en": "The Hollow Throne's Ruins"
+      },
+      "goal": {
+        "fr": "Traverser les ruines jusqu'à la salle du trône brisé.",
+        "en": "Cross the ruins to the hall of the broken throne."
+      },
+      "place": "hollow-throne",
+      "notes": {
+        "fr": "Les ruines du dernier palais de Sunreach, colonnes renversées et cendre froide qui ne noircit jamais les mains. Des zélateurs du Chœur Rompu, venus préparer le rituel, montent une garde nerveuse aux abords de la salle du trône. L'archimage Voss, qui a mené le groupe jusqu'ici, s'éloigne « pour préparer le passage » — un prétexte, comme on le comprendra bientôt.",
+        "en": "The ruins of Sunreach's last palace, toppled columns and cold ash that never blackens the hands. Zealots of the Severed Choir, come to prepare the ritual, keep a nervous watch near the throne hall. Archmage Voss, who led the party here, steps away \"to prepare the passage\" — a pretext, as will soon become clear."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Repérer les zélateurs avant d'être vu",
+            "en": "Spotting the zealots before being seen"
+          },
+          "check": {
+            "fr": "Perception, DD 22",
+            "en": "Perception, DC 22"
+          },
+          "success": {
+            "fr": "le personnage voit les six zélateurs et une voie détournée vers la salle du trône",
+            "en": "the character sees the six zealots and a roundabout way to the throne hall"
+          },
+          "failure": {
+            "fr": "il ne voit que la cendre froide ; les zélateurs le remarquent peut-être (start_combat)",
+            "en": "they only see the cold ash; the zealots may notice them (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Perception",
+            "dc": 22,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Contourner la garde par les colonnes renversées",
+            "en": "Skirting the watch along the toppled columns"
+          },
+          "check": {
+            "fr": "Discrétion, DD 22",
+            "en": "Stealth, DC 22"
+          },
+          "success": {
+            "fr": "le personnage atteint la salle du trône sans combat",
+            "en": "the character reaches the throne hall without a fight"
+          },
+          "failure": {
+            "fr": "un zélateur se retourne et donne l'alerte (start_combat)",
+            "en": "a zealot turns and raises the alarm (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 22,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Lire les inscriptions du rituel sur les colonnes renversées",
+            "en": "Reading the ritual inscriptions on the toppled columns"
+          },
+          "check": {
+            "fr": "Arcanes, DD 23",
+            "en": "Arcana, DC 23"
+          },
+          "success": {
+            "fr": "le rituel n'appelle pas que la rupture du Voile : il appelle aussi un gardien pour la tenir ouverte, quoi qu'il advienne de celle qui le lance",
+            "en": "the ritual calls not only for the Veil's breaking: it also calls a guardian to hold it open, whatever becomes of the one who casts it"
+          },
+          "failure": {
+            "fr": "les inscriptions restent obscures pour l'instant",
+            "en": "the inscriptions stay obscure for now"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 23,
+            "mode": "normal"
+          }
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Le rituel appelle un gardien pour tenir la brèche ouverte, quoi qu'il advienne de celle qui le lance.",
+          "en": "The ritual calls a guardian to hold the breach open, whatever becomes of the one who casts it."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Les zélateurs du Trône",
+            "en": "The Throne's Zealots"
+          },
+          "description": {
+            "fr": "Six zélateurs fanatiques gardent les abords de la salle du trône.",
+            "en": "Six fanatic zealots guard the approach to the throne hall."
+          },
+          "foes": [
+            {
+              "creature": "cultist-fanatic",
+              "count": 6,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Zélateurs passés sans combat : repérés ou contournés",
+            "en": "Zealots passed without a fight: spotted or skirted"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2700
+            }
+          ],
+          "avoids": "Les zélateurs du Trône"
+        },
+        {
+          "label": {
+            "fr": "Nature du rituel comprise",
+            "en": "Ritual's nature understood"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2000
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "voss-unmasked",
+          "when": {
+            "fr": "Le personnage entre dans la salle du trône brisé.",
+            "en": "The character enters the broken throne hall."
+          }
+        }
+      ]
+    },
+    {
+      "id": "voss-unmasked",
+      "title": {
+        "fr": "Voss démasquée",
+        "en": "Voss Unmasked"
+      },
+      "goal": {
+        "fr": "Arrêter l'archimage Voss avant qu'elle n'achève le rituel.",
+        "en": "Stop archmage Voss before she completes the ritual."
+      },
+      "place": "hollow-throne",
+      "notes": {
+        "fr": "La salle du trône brisé, les quatre Pierres de Garde posées en cercle autour d'un trône de pierre fendu. Voss y trace les derniers signes du rituel, ses gants gris enfin retirés : ses mains portent les mêmes cicatrices que celles décrites par Sera et Tamsin. Elle ne nie plus rien, amusée d'être enfin comprise, et propose même de partager le pouvoir promis par Vorgath plutôt que de se battre tout de suite.",
+        "en": "The broken throne hall, the four Wardstones set in a circle around a cracked stone throne. Voss traces the ritual's last signs there, her gray gloves finally off: her hands bear the same scars Sera and Tamsin described. She denies nothing anymore, amused to be understood at last, and even offers to share the power Vorgath promised rather than fight at once."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "La convaincre que Vorgath la trahira comme elle a trahi les autres",
+            "en": "Convincing her that Vorgath will betray her as she betrayed the others"
+          },
+          "check": {
+            "fr": "Persuasion, DD 24",
+            "en": "Persuasion, DC 24"
+          },
+          "success": {
+            "fr": "un doute passe sur son visage, assez pour qu'elle recule du cercle et laisse les Pierres intactes",
+            "en": "doubt crosses her face, enough for her to step back from the circle and leave the Stones untouched"
+          },
+          "failure": {
+            "fr": "elle écarte le doute d'un rire et reprend le rituel (start_combat)",
+            "en": "she brushes the doubt aside with a laugh and resumes the ritual (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 24,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Briser sa concentration en désarmant un signe du cercle rituel",
+            "en": "Breaking her concentration by disarming a sign of the ritual circle"
+          },
+          "check": {
+            "fr": "Arcanes, DD 24",
+            "en": "Arcana, DC 24"
+          },
+          "success": {
+            "fr": "un signe s'efface sous la main du personnage ; le rituel se dérobe, Voss doit tout reprendre depuis le début",
+            "en": "a sign fades under the character's hand; the ritual collapses, Voss must start it all over"
+          },
+          "failure": {
+            "fr": "elle sent le geste et se retourne, furieuse (start_combat)",
+            "en": "she feels the gesture and turns, furious (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 24,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Jauger ce qu'elle attend vraiment de ce pouvoir",
+            "en": "Gauging what she truly expects from that power"
+          },
+          "check": {
+            "fr": "Intuition, DD 22",
+            "en": "Insight, DC 22"
+          },
+          "success": {
+            "fr": "elle n'a jamais cru aux promesses de Vorgath : elle veut seulement que le Conclave, qui l'a méprisée toute sa vie, tremble enfin devant elle",
+            "en": "she never believed Vorgath's promises: she only wants the Conclave, which scorned her all her life, to finally tremble before her"
+          },
+          "failure": {
+            "fr": "son sourire ne dit rien de plus",
+            "en": "her smile says nothing more"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Insight",
+            "dc": 22,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "ilsabet-voss"
+      ],
+      "clues": [
+        {
+          "fr": "Voss ne croit pas aux promesses de Vorgath : elle veut seulement que le Conclave la craigne enfin.",
+          "en": "Voss does not believe Vorgath's promises: she only wants the Conclave to finally fear her."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "L'archimage Voss démasquée",
+            "en": "Archmage Voss Unmasked"
+          },
+          "description": {
+            "fr": "Voss abandonne tout masque et lance ses premiers sorts.",
+            "en": "Voss drops every mask and casts her first spells."
+          },
+          "foes": [
+            {
+              "creature": "archmage",
+              "count": 1,
+              "distance": "near",
+              "npc": "ilsabet-voss"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Voss arrêtée sans combat : convaincue ou rituel désarmé",
+            "en": "Voss stopped without a fight: convinced or ritual disarmed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 8400
+            }
+          ],
+          "avoids": "L'archimage Voss démasquée"
+        },
+        {
+          "label": {
+            "fr": "Vraie motivation de Voss comprise",
+            "en": "Voss's true motive understood"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3000
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "veil-breach",
+          "when": {
+            "fr": "La brèche s'ouvre malgré tout ; le personnage s'y avance.",
+            "en": "The breach opens regardless; the character advances into it."
+          }
+        }
+      ]
+    },
+    {
+      "id": "veil-breach",
+      "title": {
+        "fr": "La Brèche du Voile",
+        "en": "The Veil Breach"
+      },
+      "goal": {
+        "fr": "Vaincre la horde qui tient la brèche et refermer le Voile.",
+        "en": "Defeat the horde holding the breach and close the Veil."
+      },
+      "place": "veil-breach",
+      "notes": {
+        "fr": "Une faille de ténèbres vivantes dans le roc, par où l'Abysse pousse déjà son haleine, qu'elle ait achevé le rituel ou non. Nhalkarath, un balor hérault de Vorgath, se tient au cœur de la faille, trop lié au rituel pour s'en détacher sans tout perdre : il ne combat pas lui-même, mais lance dans la mêlée les démons de sa horde pour gagner le temps qu'il faut à l'ancrage de se stabiliser. Briser cette horde rompt l'ancrage et renvoie Nhalkarath aux Abysses avant qu'il ait pu se libérer tout à fait.",
+        "en": "A rift of living darkness in the rock, through which the Abyss already breathes, whether or not the ritual was completed. Nhalkarath, a balor herald of Vorgath, stands at the rift's heart, too bound to the ritual to break free without losing everything: he does not fight himself, but throws the demons of his horde into the fray to buy the anchor the time it needs to stabilize. Breaking that horde severs the anchor and sends Nhalkarath back to the Abyss before he can fully free himself."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Reconnaître dans la faille le schéma du Voile originel",
+            "en": "Recognizing the original Veil's pattern in the rift"
+          },
+          "check": {
+            "fr": "Arcanes, DD 25",
+            "en": "Arcana, DC 25"
+          },
+          "success": {
+            "fr": "une formule de fermeture, murmurée au bon instant, peut sceller la brèche sans qu'il faille anéantir son gardien",
+            "en": "a closing formula, murmured at the right instant, can seal the breach without needing to annihilate its guardian"
+          },
+          "failure": {
+            "fr": "la faille reste trop instable pour qu'on y lise quoi que ce soit, pour l'instant",
+            "en": "the rift stays too unstable to read anything in it, for now"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 25,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Repousser la horde assez loin de la faille pour murmurer la formule",
+            "en": "Driving the horde far enough from the rift to murmur the formula"
+          },
+          "check": {
+            "fr": "Intimidation, DD 24",
+            "en": "Intimidation, DC 24"
+          },
+          "success": {
+            "fr": "les démons reculent d'un pas, assez longtemps pour que la formule referme la brèche et les renvoie aux Abysses avec leur maître",
+            "en": "the demons step back, long enough for the formula to seal the breach and send them back to the Abyss with their master"
+          },
+          "failure": {
+            "fr": "ils ne reculent que pour mieux frapper (start_combat)",
+            "en": "they only step back to strike harder (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Intimidation",
+            "dc": 24,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Refermer le Voile ne demande pas d'anéantir Nhalkarath, lié au rituel : seulement de briser la horde qui achète son temps.",
+          "en": "Closing the Veil does not require annihilating Nhalkarath, bound to the ritual: only breaking the horde that buys him time."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "La horde de Nhalkarath",
+            "en": "Nhalkarath's Horde"
+          },
+          "description": {
+            "fr": "Un glabrezu, deux hezrous et un vrock se jettent dans la mêlée pendant que Nhalkarath, lié à la faille, les regarde faire.",
+            "en": "A glabrezu, two hezrous and a vrock throw themselves into the fray while Nhalkarath, bound to the rift, watches them fight."
+          },
+          "foes": [
+            {
+              "creature": "glabrezu",
+              "count": 1,
+              "distance": "near"
+            },
+            {
+              "creature": "hezrou",
+              "count": 2,
+              "distance": "near"
+            },
+            {
+              "creature": "vrock",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "hollow-throne-ring",
+          "name": {
+            "en": "Ring of Protection",
+            "fr": "Anneau de protection"
+          },
+          "spot": {
+            "fr": "au doigt d'un squelette en robe d'archimage, mort depuis des siècles au bord de la faille",
+            "en": "on the finger of a skeleton in an archmage's robe, dead for centuries at the rift's edge"
+          }
+        },
+        {
+          "id": "hollow-throne-sword",
+          "name": {
+            "en": "Longsword +3",
+            "fr": "Épée longue +3"
+          },
+          "spot": {
+            "fr": "plantée dans la roche près du trône fendu, une arme de Sunreach jamais rouillée",
+            "en": "planted in the rock near the cracked throne, a Sunreach weapon never rusted"
+          }
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Horde repoussée de la faille sans l'anéantir : intimidée ou formule murmurée à temps",
+            "en": "Horde driven from the rift without annihilating it: cowed or formula murmured in time"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 10000
+            },
+            {
+              "type": "award_xp",
+              "amount": 5100
+            }
+          ],
+          "avoids": "La horde de Nhalkarath"
+        },
+        {
+          "label": {
+            "fr": "Brèche du Voile refermée",
+            "en": "Veil Breach closed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 4000
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "closing",
+          "when": {
+            "fr": "Le Voile se referme ; le personnage retourne à Aerindor.",
+            "en": "The Veil closes; the character returns to Aerindor."
+          }
+        }
+      ]
+    },
+    {
+      "id": "closing",
+      "title": {
+        "fr": "Ce que le Voile a coûté",
+        "en": "What the Veil Cost"
+      },
+      "goal": {
+        "fr": "Rendre compte au Castellan Brannor et conclure la campagne.",
+        "en": "Report to Castellan Brannor and conclude the campaign."
+      },
+      "place": "conclave-spire",
+      "notes": {
+        "fr": "Retour à la Flèche du Conclave (change_location). Brannor écoute, effondré, le récit de la trahison de Voss : un siècle de confiance aveugle, démenti en une nuit. Il ouvre le trésor du Conclave en remerciement, et promet qu'on relèvera les quatre Pierres de Garde, cette fois sous une garde que nul ne pourra jamais plus corrompre seul. Termine sur un épilogue qui referme la campagne puis end_chapter.",
+        "en": "Back at the Conclave Spire (change_location). Brannor listens, devastated, to the account of Voss's betrayal: a century of blind trust, undone in one night. He opens the Conclave's treasury in thanks, and promises the four Wardstones will be raised again, this time under a guard no one will ever corrupt alone. End with an epilogue that closes the campaign then end_chapter."
+      },
+      "npcs": [
+        "castellan-brannor"
+      ],
+      "items": [
+        {
+          "id": "hollow-throne-scroll",
+          "name": {
+            "en": "Spell Scroll (Wish)",
+            "fr": "Parchemin de sort (Souhait)"
+          },
+          "holder": "castellan-brannor"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Le Voile scellé, les quatre Pierres de Garde rendues au Conclave",
+            "en": "The Veil sealed, the four Wardstones returned to the Conclave"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 5000
+            },
+            {
+              "type": "give_money",
+              "amount": 8000,
+              "currency": "gp"
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "Le Parchemin de sort (Souhait) que le Conclave gardait pour la plus grande urgence, quête « Le Voile scellé » accomplie (update_quest), campagne achevée.",
+        "en": "The Spell Scroll (Wish) the Conclave kept for the greatest emergency, quest \"The Sealed Veil\" completed (update_quest), campaign concluded."
+      }
+    }
+  ]
+}

@@ -1,0 +1,764 @@
+// Quatrième aventure de la campagne « drowned-marches-chronicles » : un groupe de niveau 14, 6 scènes, dénouement face à Edrin Voss et à l'aboleth Qethrel.
+// Rencontres (budget SRD au niveau 14 pour un personnage seul : Faible 2900, Modérée 4900, Élevée 6200 PX) : naja du passage 3900, naja gardienne 5900, Voss 2300, Qethrel 5900.
+// Chaque combat peut être évité (discrétion, ruse, parole). Trésor : Bouclier +3 sous le trône noyé d'Hadwin.
+// XP en combattant partout : 3900+0+5900+2300+5900 (monstres) + 1700 (porte) + 1300 (pierres) + 2000 (éveil empêché) + 2000 (rapport) = 25000, le seuil du niveau 15.
+{
+  "id": "the-drowned-sovereign",
+  "title": {
+    "fr": "Le Souverain Noyé",
+    "en": "The Drowned Sovereign"
+  },
+  "world": "drowned-marches",
+  "summary": {
+    "fr": "Au cœur du grand bourbier, le Chœur Noyé s'apprête à parachever l'éveil de ce qu'Hadwin a lié il y a trois siècles. Niveau 14 : la chaussée, la porte d'algues, les galeries englouties, Edrin Voss, le Souverain.",
+    "en": "At the heart of the great mire, the Drowned Choir prepares to complete the waking of what Hadwin bound three centuries ago. Level 14: the causeway, the weed-choked door, the drowned galleries, Edrin Voss, the Sovereign."
+  },
+  "level": 14,
+  "partySize": 2,
+  "hook": {
+    "fr": "Avec les trois pierres de garde, le personnage suit Edrin Voss jusqu'au Palais Noyé. Les registres le disent : réunies sur le socle du trône d'Hadwin, les pierres referment le pacte pour de bon — ou l'achèvent, si celui qui les pose veut autre chose que la paix. Voss a pris une avance d'un jour sur le groupe.",
+    "en": "With the three ward-stones, the character follows Edrin Voss to the Drowned Palace. The registers say it: gathered on the plinth of Hadwin's throne, the stones seal the pact for good — or complete it, if whoever sets them wants something other than peace. Voss has taken a day's lead on the party."
+  },
+  "background": {
+    "fr": "Qethrel, une intelligence aberrante vieille de bien plus que trois siècles, fit jadis à Hadwin l'offre d'une sécheresse résolue contre un service à venir : le roi crut acheter l'eau, il vendit sa capitale. Les trois pierres de garde ne scellent pas Qethrel — elles l'ont maintenu endormi, à demi conscient, nourri par la vase pendant trois cents ans. Edrin Voss, convaincu que seule la puissance de Qethrel peut sauver la marche d'un siècle de sécheresses à venir, veut les lui offrir en échange de son plein éveil et de son obéissance. Mais Qethrel n'obéit à personne : il attend, patient, que quelqu'un lui rende enfin sa pleine conscience, pour faire ensuite tout ce qu'il voudra.",
+    "en": "Qethrel, an aberrant intelligence far older than three centuries, once offered Hadwin a drought resolved against a service to come: the king thought he was buying water; he sold his capital. The three ward-stones do not seal Qethrel — they have kept it asleep, half-aware, fed by the mire for three hundred years. Edrin Voss, convinced only Qethrel's power can save the march from a century of droughts to come, wants to offer them to it in exchange for its full waking and its obedience. But Qethrel obeys no one: it waits, patient, for someone to finally return its full awareness to it, so that it may then do exactly as it pleases."
+  },
+  "quest": {
+    "title": {
+      "fr": "Le Souverain Noyé",
+      "en": "The Drowned Sovereign"
+    },
+    "goal": {
+      "fr": "Empêcher Edrin Voss de poser les trois pierres de garde sur le socle du trône, et décider du sort de Qethrel.",
+      "en": "Stop Edrin Voss from setting the three ward-stones on the throne's plinth, and decide Qethrel's fate."
+    }
+  },
+  "npcs": [
+    {
+      "id": "qethrel",
+      "name": {
+        "fr": "Qethrel",
+        "en": "Qethrel"
+      },
+      "description": {
+        "fr": "Une masse pâle et lisse qui repose au fond d'un bassin noir, ses yeux jaunes ouverts depuis trois siècles sans jamais ciller.",
+        "en": "A pale, smooth mass resting at the bottom of a black pool, its yellow eyes open for three centuries without ever blinking."
+      },
+      "attitude": "indifferent",
+      "secret": {
+        "fr": "Il n'a aucune loyauté envers le Chœur Noyé ni envers Voss : il se sert d'eux comme il s'est servi d'Hadwin, pour qu'on le libère. Pleinement éveillé, il dominera quiconque l'a réveillé le premier. On ne peut ni le raisonner ni l'apaiser par la parole seule, mais le pacte d'Hadwin — brisé, et non achevé — peut encore le renvoyer à son sommeil.",
+        "en": "It has no loyalty to the Drowned Choir or to Voss: it uses them as it used Hadwin, to be set free. Fully awake, it will dominate whoever woke it first. It cannot be reasoned with or soothed by words alone, but Hadwin's pact — broken, not completed — can still send it back to sleep."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "causeway",
+      "title": {
+        "fr": "La chaussée noyée",
+        "en": "The Drowned Causeway"
+      },
+      "goal": {
+        "fr": "Atteindre le Palais Noyé.",
+        "en": "Reach the Drowned Palace."
+      },
+      "place": "drowned-palace",
+      "notes": {
+        "fr": "Une flèche de tourelles perce la vase au cœur du grand bourbier. Une naja corrupteur, restée fidèle au vieux pacte d'Aeswick plus qu'au Chœur Noyé, garde la chaussée qui y mène : elle n'attaque que si on la provoque ou la menace, préférant tester les intentions de qui approche.",
+        "en": "A spire of turrets breaks the mud at the heart of the great mire. A spirit naga, loyal to Aeswick's old pact rather than to the Drowned Choir, guards the causeway leading there: it attacks only if provoked or threatened, preferring to test the intentions of whoever approaches."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Lui exposer franchement les intentions du groupe",
+            "en": "Plainly laying out the party's intentions to it"
+          },
+          "check": {
+            "fr": "Persuasion, DD 18",
+            "en": "Persuasion, DC 18"
+          },
+          "success": {
+            "fr": "elle s'écarte, satisfaite que ce ne soit pas pour achever l'éveil",
+            "en": "it moves aside, satisfied this is not to complete the waking"
+          },
+          "failure": {
+            "fr": "elle doute de la sincérité du groupe et attaque (start_combat)",
+            "en": "it doubts the party's sincerity and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 18,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Se glisser sous l'eau trouble le long de la chaussée",
+            "en": "Slipping underwater along the causeway"
+          },
+          "check": {
+            "fr": "Discrétion, DD 19",
+            "en": "Stealth, DC 19"
+          },
+          "success": {
+            "fr": "le personnage passe sans être vu",
+            "en": "the character passes unseen"
+          },
+          "failure": {
+            "fr": "elle sent une présence et attaque (start_combat)",
+            "en": "it senses a presence and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 19,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "La naja parle d'une « dette d'Hadwin jamais payée » sans vouloir en dire plus.",
+          "en": "The naga speaks of \"Hadwin's debt, never paid\" without saying more."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "La naja du passage",
+            "en": "The causeway's naga"
+          },
+          "description": {
+            "fr": "La naja corrupteur se dresse hors de l'eau trouble.",
+            "en": "The spirit naga rises out of the murky water."
+          },
+          "foes": [
+            {
+              "creature": "spirit-naga",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Chaussée franchie sans combat : convaincue ou évitée",
+            "en": "Causeway crossed without a fight: convinced or avoided"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3800
+            }
+          ],
+          "avoids": "La naja du passage"
+        }
+      ],
+      "exits": [
+        {
+          "scene": "weed-gate",
+          "when": {
+            "fr": "Le personnage atteint la porte d'algues.",
+            "en": "The character reaches the weed-choked door."
+          }
+        }
+      ]
+    },
+    {
+      "id": "weed-gate",
+      "title": {
+        "fr": "La porte d'algues",
+        "en": "The Weed-Choked Door"
+      },
+      "goal": {
+        "fr": "Ouvrir la porte du Palais Noyé.",
+        "en": "Open the door of the Drowned Palace."
+      },
+      "place": "drowned-palace",
+      "notes": {
+        "fr": "Une porte de bronze verdi, nouée d'algues et de chaînes de fer rouillées, scellée depuis la chute d'Aeswick. On peut forcer le vieux mécanisme, déchiffrer le sceau royal, ou chercher une brèche ailleurs dans la façade noyée.",
+        "en": "A verdigrised bronze door, knotted with weeds and rusted iron chains, sealed since Aeswick's fall. One can force the old mechanism, decipher the royal seal, or look for a breach elsewhere in the drowned façade."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Forcer le vieux mécanisme à la force des bras",
+            "en": "Forcing the old mechanism by main strength"
+          },
+          "check": {
+            "fr": "Athlétisme, DD 17",
+            "en": "Athletics, DC 17"
+          },
+          "success": {
+            "fr": "les chaînes rouillées cèdent",
+            "en": "the rusted chains give way"
+          },
+          "failure": {
+            "fr": "une chaîne cède mal et blesse la main (hazard)",
+            "en": "a chain gives badly and hurts the hand (hazard)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Athletics",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "onFailure": [
+            {
+              "type": "hazard",
+              "damage": "2d6",
+              "damage_type": "Bludgeoning",
+              "save": "none",
+              "dc": 13,
+              "on_success": "half damage",
+              "condition": "none",
+              "until": "long rest",
+              "targets": "one character"
+            }
+          ]
+        },
+        {
+          "action": {
+            "fr": "Déchiffrer le sceau royal d'Aeswick",
+            "en": "Deciphering Aeswick's royal seal"
+          },
+          "check": {
+            "fr": "Histoire, DD 18",
+            "en": "History, DC 18"
+          },
+          "success": {
+            "fr": "le sceau cède à la bonne formule, sans bruit",
+            "en": "the seal yields to the right formula, without a sound"
+          },
+          "failure": {
+            "fr": "la formule est incomplète et le sceau reste clos",
+            "en": "the formula is incomplete and the seal stays shut"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "History",
+            "dc": 18,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Chercher une brèche dans la façade noyée",
+            "en": "Looking for a breach in the drowned façade"
+          },
+          "check": {
+            "fr": "Investigation, DD 16",
+            "en": "Investigation, DC 16"
+          },
+          "success": {
+            "fr": "une fenêtre effondrée livre un passage, sans ouvrir la porte",
+            "en": "a collapsed window gives a way through, without opening the door"
+          },
+          "failure": {
+            "fr": "la façade ne livre aucune autre voie",
+            "en": "the façade gives up no other way"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Investigation",
+            "dc": 16,
+            "mode": "normal"
+          }
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Porte franchie",
+            "en": "Door passed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1700
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "drowned-galleries",
+          "when": {
+            "fr": "Le personnage s'enfonce dans les galeries englouties.",
+            "en": "The character goes deeper into the drowned galleries."
+          }
+        }
+      ]
+    },
+    {
+      "id": "drowned-galleries",
+      "title": {
+        "fr": "Les galeries englouties",
+        "en": "The Drowned Galleries"
+      },
+      "goal": {
+        "fr": "Traverser les galeries et trouver la Salle du Souverain.",
+        "en": "Cross the galleries and find the Sovereign's Hall."
+      },
+      "place": "palace-galleries",
+      "notes": {
+        "fr": "Les couloirs à demi noyés du palais d'Hadwin, où nagent des choses sans nom. Une naja gardienne, bien plus ancienne que celle de la chaussée, veille sur le dernier passage : elle sert le pacte d'Hadwin depuis l'origine, et met à l'épreuve qui prétend vouloir l'honorer plutôt que le rompre.",
+        "en": "The half-drowned halls of Hadwin's palace, where nameless things swim. A guardian naga, far older than the one at the causeway, watches the last passage: it has served Hadwin's pact since the beginning, and tests whoever claims to want to honor it rather than break it."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Lui prouver qu'on vient honorer le pacte, pas l'achever",
+            "en": "Proving to it the party comes to honor the pact, not complete it"
+          },
+          "check": {
+            "fr": "Persuasion, DD 19",
+            "en": "Persuasion, DC 19"
+          },
+          "success": {
+            "fr": "elle s'incline, à sa manière, et ouvre le passage",
+            "en": "it bows, in its own way, and opens the passage"
+          },
+          "failure": {
+            "fr": "elle n'y croit pas et attaque (start_combat)",
+            "en": "it does not believe it and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 19,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Nager dans l'ombre des colonnes noyées",
+            "en": "Swimming in the shadow of the drowned columns"
+          },
+          "check": {
+            "fr": "Discrétion, DD 19",
+            "en": "Stealth, DC 19"
+          },
+          "success": {
+            "fr": "le personnage atteint la dernière galerie sans être vu",
+            "en": "the character reaches the last gallery unseen"
+          },
+          "failure": {
+            "fr": "elle sent une ondulation dans l'eau et attaque (start_combat)",
+            "en": "it senses a ripple in the water and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 19,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "La naja gardienne dit servir « ce qu'Hadwin a lié », pas le Chœur Noyé qui le cherche.",
+          "en": "The guardian naga says it serves \"what Hadwin bound\", not the Drowned Choir seeking it."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "La naja gardienne",
+            "en": "The guardian naga"
+          },
+          "description": {
+            "fr": "La naja gardienne se dresse devant le dernier passage.",
+            "en": "The guardian naga rises before the last passage."
+          },
+          "foes": [
+            {
+              "creature": "guardian-naga",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Naja gardienne passée sans combat : convaincue ou évitée",
+            "en": "Guardian naga passed without a fight: convinced or avoided"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 5700
+            }
+          ],
+          "avoids": "La naja gardienne"
+        }
+      ],
+      "exits": [
+        {
+          "scene": "confrontation",
+          "when": {
+            "fr": "Le personnage atteint la Salle du Souverain.",
+            "en": "The character reaches the Sovereign's Hall."
+          }
+        }
+      ]
+    },
+    {
+      "id": "confrontation",
+      "title": {
+        "fr": "La Salle du Souverain",
+        "en": "The Sovereign's Hall"
+      },
+      "goal": {
+        "fr": "Affronter Edrin Voss avant qu'il ne pose les pierres.",
+        "en": "Face Edrin Voss before he sets the stones."
+      },
+      "place": "sovereigns-hall",
+      "notes": {
+        "fr": "La salle du trône noyé d'Hadwin, aujourd'hui une fosse noire autour d'un bassin où repose Qethrel. Edrin Voss se tient sur le socle du trône, les trois pierres de garde en main. Il explique, avec une sincérité désarmante, ce qu'il fait et pourquoi : il croit sauver la marche. Il peut être convaincu, ou combattu : il se bat en mage.",
+        "en": "The hall of Hadwin's drowned throne, now a black pit around a pool where Qethrel rests. Edrin Voss stands on the throne's plinth, the three ward-stones in hand. He explains, with disarming sincerity, what he is doing and why: he believes he is saving the march. He can be convinced, or fought: he fights as a mage."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Lui dire que Qethrel ne servira personne, lui compris",
+            "en": "Telling him Qethrel will serve no one, himself included"
+          },
+          "check": {
+            "fr": "Persuasion, DD 20",
+            "en": "Persuasion, DC 20"
+          },
+          "success": {
+            "fr": "Voss hésite, les pierres tremblant dans sa main, et accepte de les poser lui-même sur le pacte pour l'honorer plutôt que l'achever",
+            "en": "Voss hesitates, the stones trembling in his hand, and agrees to set them himself on the pact to honor it rather than complete it"
+          },
+          "failure": {
+            "fr": "il sourit, certain d'avoir raison, et lève les pierres : le combat commence (start_combat)",
+            "en": "he smiles, certain he is right, and raises the stones: the fight begins (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 20,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lui arracher les pierres par surprise",
+            "en": "Snatching the stones from him by surprise"
+          },
+          "check": {
+            "fr": "Escamotage, DD 19",
+            "en": "Sleight of Hand, DC 19"
+          },
+          "success": {
+            "fr": "le personnage saisit les pierres avant qu'il ne réagisse",
+            "en": "the character seizes the stones before he reacts"
+          },
+          "failure": {
+            "fr": "il lance un sort et le combat commence (start_combat)",
+            "en": "he casts a spell and the fight begins (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Sleight of Hand",
+            "dc": 19,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lire ce que les pierres feraient, posées ainsi",
+            "en": "Reading what the stones would do, set this way"
+          },
+          "check": {
+            "fr": "Arcanes, DD 18",
+            "en": "Arcana, DC 18"
+          },
+          "success": {
+            "fr": "posées pour achever l'éveil, elles libèrent Qethrel plutôt que de le renvoyer dormir",
+            "en": "set to complete the waking, they free Qethrel rather than send it back to sleep"
+          },
+          "failure": {
+            "fr": "un enchantement trop dense à lire d'ici",
+            "en": "an enchantment too dense to read from here"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 18,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "edrin-voss"
+      ],
+      "clues": [
+        {
+          "fr": "Les pierres posées correctement renverraient Qethrel dormir ; posées à l'envers, elles l'éveillent tout à fait.",
+          "en": "The stones set correctly would send Qethrel back to sleep; set in reverse, they wake it fully."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Edrin Voss",
+            "en": "Edrin Voss"
+          },
+          "description": {
+            "fr": "Voss laisse tomber son air d'archiviste et lance ses premiers sorts.",
+            "en": "Voss drops his archivist's manner and casts his first spells."
+          },
+          "foes": [
+            {
+              "creature": "mage",
+              "count": 1,
+              "distance": "near",
+              "npc": "edrin-voss"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "shield-plus-3",
+          "name": {
+            "en": "Shield +3",
+            "fr": "Bouclier +3"
+          },
+          "spot": {
+            "fr": "sous le trône noyé d'Hadwin, parmi les restes de sa garde d'honneur",
+            "en": "beneath Hadwin's drowned throne, among the remains of his honor guard"
+          }
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Voss arrêté sans combat : convaincu ou dépossédé",
+            "en": "Voss stopped without a fight: convinced or dispossessed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2200
+            }
+          ],
+          "avoids": "Edrin Voss"
+        },
+        {
+          "label": {
+            "fr": "Les trois pierres de garde sécurisées",
+            "en": "The three ward-stones secured"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1300
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "sovereign",
+          "when": {
+            "fr": "Le personnage s'approche du bassin de Qethrel.",
+            "en": "The character approaches Qethrel's pool."
+          }
+        }
+      ]
+    },
+    {
+      "id": "sovereign",
+      "title": {
+        "fr": "Le Souverain Noyé",
+        "en": "The Drowned Sovereign"
+      },
+      "goal": {
+        "fr": "Décider du sort de Qethrel.",
+        "en": "Decide Qethrel's fate."
+      },
+      "place": "sovereigns-hall",
+      "notes": {
+        "fr": "Qethrel s'éveille à demi dans son bassin noir, son antre depuis trois siècles, et sonde les esprits présents de sa télépathie inquisitrice. Il ne négocie pas : il attend qu'on lui rende sa pleine conscience, ou il la prend. Poser correctement les trois pierres sur le socle (une manœuvre, pas un combat) le renvoie dormir ; le combattre dans son antre, c'est l'affronter au pire de sa force. Le tuer n'est pas nécessaire : c'est le dernier recours, et Qethrel renaît ailleurs si on y échoue (Restauration occulte).",
+        "en": "Qethrel half-wakes in its black pool, its lair for three centuries, and probes the minds present with its probing telepathy. It does not negotiate: it waits to have its full awareness returned, or it takes it. Setting the three stones correctly on the plinth (a maneuver, not a fight) sends it back to sleep; fighting it in its lair means facing it at its worst. Killing it is not needed: it is the last resort, and Qethrel is reborn elsewhere if that fails (Eldritch Restoration)."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Poser les trois pierres dans le bon sens sur le socle",
+            "en": "Setting the three stones the right way on the plinth"
+          },
+          "check": {
+            "fr": "Arcanes, DD 19",
+            "en": "Arcana, DC 19"
+          },
+          "success": {
+            "fr": "les pierres s'enfoncent dans la pierre du socle, et Qethrel replonge, à demi conscient, dans un sommeil qui doit encore durer",
+            "en": "the stones sink into the plinth's stone, and Qethrel sinks back, half-aware, into a sleep that must still last"
+          },
+          "failure": {
+            "fr": "une pierre résiste, et Qethrel se redresse tout à fait (start_combat)",
+            "en": "one stone resists, and Qethrel rises fully awake (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 19,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Résister à sa télépathie inquisitrice pour garder ses pensées secrètes",
+            "en": "Resisting its probing telepathy to keep one's thoughts secret"
+          },
+          "check": {
+            "fr": "Intuition, DD 18",
+            "en": "Insight, DC 18"
+          },
+          "success": {
+            "fr": "le personnage garde l'esprit clair, assez pour poser les pierres sans hésiter",
+            "en": "the character keeps a clear mind, enough to set the stones without hesitating"
+          },
+          "failure": {
+            "fr": "Qethrel lit un doute, et s'en sert pour se redresser (start_combat)",
+            "en": "Qethrel reads a doubt, and uses it to rise fully (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Insight",
+            "dc": 18,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "qethrel"
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Qethrel",
+            "en": "Qethrel"
+          },
+          "description": {
+            "fr": "Qethrel se redresse tout à fait dans son antre, les yeux jaunes enfin attentifs.",
+            "en": "Qethrel rises fully in its lair, its yellow eyes finally attentive."
+          },
+          "foes": [
+            {
+              "creature": "aboleth",
+              "count": 1,
+              "distance": "near",
+              "npc": "qethrel"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Qethrel renvoyé dormir sans combat : les pierres posées ou son esprit tenu en respect",
+            "en": "Qethrel sent back to sleep without a fight: the stones set or its mind kept at bay"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 5700
+            }
+          ],
+          "avoids": "Qethrel"
+        },
+        {
+          "label": {
+            "fr": "Éveil du Souverain empêché",
+            "en": "Waking of the Sovereign prevented"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2000
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "epilogue",
+          "when": {
+            "fr": "Le personnage remonte vers Guet-du-Fen.",
+            "en": "The character climbs back toward Fenwatch."
+          }
+        }
+      ]
+    },
+    {
+      "id": "epilogue",
+      "title": {
+        "fr": "Retour à Guet-du-Fen",
+        "en": "Back in Fenwatch"
+      },
+      "goal": {
+        "fr": "Rendre compte à Rowan Hale et conclure la campagne.",
+        "en": "Report to Rowan Hale and conclude the campaign."
+      },
+      "place": "fen-bastion",
+      "notes": {
+        "fr": "Retour au Bastion du Fen (change_location). Rowan Hale apprend qu'Edrin Voss, son archiviste de toujours, dirigeait le Chœur Noyé, et reste sans voix. Il remet la prime promise et une Potion de guérison (suprême) en gage, gardée depuis des années pour « le jour où la marche en aurait vraiment besoin ». Selon le sort de Voss et de Qethrel, les gens de Guet-du-Fen fêtent le groupe ou le regardent avec un respect craintif. Termine sur un court épilogue, la campagne conclue puis end_chapter.",
+        "en": "Back at the Fen Bastion (change_location). Rowan Hale learns that Edrin Voss, his longtime archivist, led the Drowned Choir, and is speechless. He hands over the promised bounty and a Potion of Healing (Supreme) as a pledge, kept for years for \"the day the march would truly need it\". Depending on the fate of Voss and Qethrel, the people of Fenwatch cheer the party or watch it with fearful respect. End with a short epilogue, the campaign concluded, then end_chapter."
+      },
+      "npcs": [
+        "rowan-hale"
+      ],
+      "items": [
+        {
+          "id": "bastion-supreme-healing",
+          "name": {
+            "en": "Potion of Healing (Supreme)",
+            "fr": "Potion de guérison (suprême)"
+          },
+          "holder": "rowan-hale"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Campagne accomplie : la marche est sauvée, la prime du Bastion est versée",
+            "en": "Campaign completed: the march is saved, the Bastion's bounty is paid"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2000
+            },
+            {
+              "type": "give_money",
+              "amount": 1000,
+              "currency": "gp"
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "La Potion de guérison (suprême) de Rowan, quête « Le Souverain Noyé » accomplie (update_quest).",
+        "en": "Rowan's Potion of Healing (Supreme), quest \"The Drowned Sovereign\" completed (update_quest)."
+      }
+    }
+  ]
+}

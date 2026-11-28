@@ -108,6 +108,31 @@ public class AdventureContentTests
         Assert.Contains(world.Locations, l => l.Id == campaign.Start);
     }
 
+    /// <summary>The third campaign: levels 11 to 15, four adventures of rising level, a party of two, a magic item in each.</summary>
+    [Fact]
+    public void TheDrownedMarchesCampaign_IsValid_RisesInLevel_AndPlacesMagicItems()
+    {
+        var world = Assert.Single(Rules.Worlds, w => w.Id == "drowned-marches");
+        var campaign = Assert.Single(Rules.Campaigns, c => c.Id == "drowned-marches-chronicles");
+        Assert.Empty(world.Validate(Rules));
+        Assert.Empty(campaign.Validate(world, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules));
+        Assert.Equal(11, campaign.Level);
+        Assert.Equal(2, campaign.PartySize);
+        var adventures = campaign.Adventures.Select(id => Rules.Adventures.Single(a => a.Id == id)).ToList();
+        Assert.Equal([11, 12, 13, 14], adventures.Select(a => a.Level));
+        Assert.All(adventures, a => Assert.Equal(2, a.PartySize));
+        var magic = adventures.ToDictionary(a => a.Id, a => a.Scenes.SelectMany(s => s.Items)
+            .Select(i => Consumables.FindInCatalog(Rules.Catalog, i.Name.English)).Where(i => i?.Rarity is not null).Select(i => i!.Id).ToList());
+        Assert.Equal(["brooch-of-shielding"], magic["what-the-mire-keeps"]);
+        Assert.Equal(["chain-mail-plus-2"], magic["shelf-toll"]);
+        Assert.Equal(["ring-of-mind-shielding"], magic["brimstone-pit"]);
+        Assert.Equal(["shield-plus-3"], magic["the-drowned-sovereign"]);
+        // The monsters go up to the CR 10 of the final fights, the first adventure's start is the campaign's place.
+        var monsters = adventures.SelectMany(a => a.Scenes).SelectMany(s => s.Encounters).SelectMany(e => e.Foes).Select(f => Rules.Catalog.Monsters[f.Creature]).ToList();
+        Assert.Contains(monsters, m => m.Experience >= 5900);
+        Assert.Contains(world.Locations, l => l.Id == campaign.Start);
+    }
+
     /// <summary>The first campaign is balanced for the hero and one companion (alone, most classes lose from level 2).</summary>
     [Fact]
     public void TheFirstCampaign_AdvisesAPartyOfTwo()
@@ -834,5 +859,43 @@ public class ImprovisedFightTests
             return;
         }
         Assert.Fail("No seed left the character Stable after a defeat.");
+    }
+}
+
+/// <summary>The third campaign: levels 16 to 20, five adventures of rising level, a party of two, a magic item in each.</summary>
+public class RivenVeilCampaignContentTests
+{
+    private static readonly Srd521GameRules Rules = Srd521GameRules.Instance;
+
+    [Fact]
+    public void TheRivenVeilCampaign_IsValid_RisesInLevel_AndPlacesMagicItems()
+    {
+        var world = Assert.Single(Rules.Worlds, w => w.Id == "riven-veil");
+        var campaign = Assert.Single(Rules.Campaigns, c => c.Id == "riven-veil-chronicles");
+        Assert.Empty(world.Validate(Rules));
+        Assert.Empty(campaign.Validate(world, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules));
+        Assert.Equal(16, campaign.Level);
+        Assert.Equal(2, campaign.PartySize);
+        var adventures = campaign.Adventures.Select(id => Rules.Adventures.Single(a => a.Id == id)).ToList();
+        Assert.Equal([16, 17, 18, 19, 20], adventures.Select(a => a.Level));
+        Assert.All(adventures, a => Assert.Equal(2, a.PartySize));
+        var magic = adventures.ToDictionary(a => a.Id, a => a.Scenes.SelectMany(s => s.Items)
+            .Select(i => Consumables.FindInCatalog(Rules.Catalog, i.Name.English)).Where(i => i?.Rarity is not null).Select(i => i!.Id).ToList());
+        Assert.Equal(["headband-of-intellect"], magic["glass-spire"]);
+        Assert.Equal(["ring-of-mind-shielding", "potion-of-resistance-necrotic"], magic["blackmire-vault"]);
+        Assert.Equal(["cloak-of-elvenkind"], magic["veiled-wood"]);
+        Assert.Equal(["chain-mail-plus-3", "potion-of-resistance-lightning"], magic["stormwall-bastion"]);
+        Assert.Equal(["ring-of-protection", "longsword-plus-3"], magic["hollow-throne"]);
+        // The monsters go up to the marilith's CR 16, the hardest single foe simulation keeps as a planned encounter: the
+        // balor (CR 19, exactly the lone level 20 character's High budget of 22,000 XP) fits that budget but killed the
+        // Wizard in most FightSimulation runs (one creature, too much burst damage per hit), so Nhalkarath's own stat
+        // block is never a planned foe — his demon horde (glabrezu, hezrou, vrock) stands in for him instead. Every
+        // ancient dragon, the lich, the solar, the kraken, the pit fiend and the tarasque (CR 20 to 30) are heavier than
+        // the budget alone, so none of them is a planned encounter of this campaign either.
+        var monsters = adventures.SelectMany(a => a.Scenes).SelectMany(s => s.Encounters).SelectMany(e => e.Foes).Select(f => Rules.Catalog.Monsters[f.Creature]).ToList();
+        Assert.Contains(monsters, m => m.Id == "marilith");
+        Assert.DoesNotContain(monsters, m => m.Id == "balor");
+        Assert.All(monsters, m => Assert.True(m.Experience <= 22000, $"{m.Id}: {m.Experience} XP"));
+        Assert.Contains(world.Locations, l => l.Id == campaign.Start);
     }
 }

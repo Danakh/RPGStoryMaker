@@ -1,0 +1,667 @@
+// Quatrième aventure de la campagne « riven-veil-chronicles » : un groupe de niveau 19, qui atteint le niveau 20 à sa fin. 5 scènes.
+// Rencontres (budget SRD au niveau 19 pour un personnage seul : Faible 5500, Modérée 10700, Élevée 17200 PX) : le gardien corrompu 10000, la garde gelée 11500, Ashkarra la marilith 15000.
+// Chaque combat peut être évité (raison, ruse, marché). Trésor : Cotte de mailles +3, Potion de résistance (foudre).
+{
+  "id": "stormwall-bastion",
+  "title": {
+    "fr": "Le Bastion des Tempêtes",
+    "en": "Stormwall Bastion"
+  },
+  "world": "riven-veil",
+  "summary": {
+    "fr": "Le cercle mène au Bastion des Tempêtes, citadelle de géants des tempêtes retournée par un général démoniaque du Chœur Rompu. Une aventure de niveau 19, qui porte le groupe au niveau 20 : une crête battue par l'orage, une salle de géants, une voûte de trésor.",
+    "en": "The circle leads to Stormwall Bastion, a storm giants' citadel turned by a demonic general of the Severed Choir. A level 19 adventure, carrying the party to level 20: a storm-lashed ridge, a giants' hall, a treasure vault."
+  },
+  "level": 19,
+  "partySize": 2,
+  "hook": {
+    "fr": "Le personnage atteint la crête du Bastion des Tempêtes, battue par un orage qui ne cesse jamais. Hroth, un géant des tempêtes échappé de la citadelle, attend sur le versant, trop effrayé pour y retourner seul.",
+    "en": "The character reaches Stormwall Bastion's ridge, lashed by a storm that never stops. Hroth, a storm giant who escaped the citadel, waits on the slope, too afraid to return alone."
+  },
+  "background": {
+    "fr": "Ashkarra, une marilith envoyée par le Chœur Rompu pour conclure le marché des géants, a pris la citadelle quand ceux-ci ont refusé de céder la quatrième Pierre de Garde. Elle tient les géants survivants sous la terreur et garde la Pierre dans la voûte, en attendant l'ordre de l'archimage Voss de la porter au Trône Creux.",
+    "en": "Ashkarra, a marilith sent by the Severed Choir to close the giants' bargain, took the citadel when they refused to give up the fourth Wardstone. She holds the surviving giants under terror and keeps the Stone in the vault, awaiting archmage Voss's order to carry it to the Hollow Throne."
+  },
+  "quest": {
+    "title": {
+      "fr": "Le marché rompu",
+      "en": "The Broken Bargain"
+    },
+    "goal": {
+      "fr": "Reprendre la quatrième Pierre de Garde à la marilith Ashkarra.",
+      "en": "Retrieve the fourth Wardstone from the marilith Ashkarra."
+    }
+  },
+  "npcs": [
+    {
+      "id": "hroth-giant",
+      "name": {
+        "fr": "Hroth",
+        "en": "Hroth"
+      },
+      "description": {
+        "fr": "Un géant des tempêtes échappé de la citadelle, barbe roussie par un éclair, qui n'ose plus y retourner seul.",
+        "en": "A storm giant who escaped the citadel, his beard scorched by lightning, who no longer dares return alone."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Son propre frère garde la grande salle, terrorisé par Ashkarra plutôt que loyal : Hroth espère qu'on pourra le ramener à la raison plutôt que le tuer.",
+        "en": "His own brother guards the great hall, terrorized by Ashkarra rather than loyal: Hroth hopes he can be brought back to reason rather than killed."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "ridge-approach",
+      "title": {
+        "fr": "La crête battue par l'orage",
+        "en": "The Storm-Lashed Ridge"
+      },
+      "goal": {
+        "fr": "Apprendre ce qui est arrivé aux géants du Bastion.",
+        "en": "Learn what happened to the Bastion's giants."
+      },
+      "place": "stormwall",
+      "notes": {
+        "fr": "Une crête de pierre battue sans relâche par l'orage, la citadelle des géants dressée au-dessus. Hroth attend, trempé, et raconte comment Ashkarra a pris la grande salle en une nuit. Pas de combat ici.",
+        "en": "A stone ridge endlessly lashed by the storm, the giants' citadel rising above. Hroth waits, soaked, and tells how Ashkarra took the great hall in one night. No fight here."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Faire raconter à Hroth la chute de la citadelle",
+            "en": "Getting Hroth to tell of the citadel's fall"
+          },
+          "check": {
+            "fr": "Persuasion, DD 20",
+            "en": "Persuasion, DC 20"
+          },
+          "success": {
+            "fr": "il décrit Ashkarra et son frère, Korgan, posté à la grande salle sous la terreur plutôt que par loyauté",
+            "en": "he describes Ashkarra and his brother Korgan, posted at the great hall out of terror rather than loyalty"
+          },
+          "failure": {
+            "fr": "il ne peut que répéter sa peur de la salle du trône",
+            "en": "he can only repeat his fear of the throne hall"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 20,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Trouver un chemin à l'abri des éclairs",
+            "en": "Finding a path sheltered from the lightning"
+          },
+          "check": {
+            "fr": "Survie, DD 21",
+            "en": "Survival, DC 21"
+          },
+          "success": {
+            "fr": "un passage sous la roche évite le pire de l'orage jusqu'à la citadelle",
+            "en": "a passage under the rock avoids the worst of the storm up to the citadel"
+          },
+          "failure": {
+            "fr": "la montée se fait sous les éclairs, sans dommage mais sans répit",
+            "en": "the climb is made under the lightning, without harm but without respite"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Survival",
+            "dc": 21,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Reconnaître la nature d'Ashkarra d'après la description de Hroth",
+            "en": "Recognizing Ashkarra's nature from Hroth's description"
+          },
+          "check": {
+            "fr": "Arcanes, DD 21",
+            "en": "Arcana, DC 21"
+          },
+          "success": {
+            "fr": "six bras, une queue de serpent : une marilith, général démoniaque, redoutable entourée mais seule bien plus dangereuse encore",
+            "en": "six arms, a serpent's tail: a marilith, a demonic general, formidable surrounded but far more dangerous still alone"
+          },
+          "failure": {
+            "fr": "la description seule ne suffit pas à la nommer",
+            "en": "the description alone is not enough to name her"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 21,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "hroth-giant"
+      ],
+      "clues": [
+        {
+          "fr": "Korgan, frère de Hroth, garde la grande salle sous la terreur d'Ashkarra plutôt que par loyauté.",
+          "en": "Korgan, Hroth's brother, guards the great hall under Ashkarra's terror rather than out of loyalty."
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Chute de la citadelle comprise : Hroth entendu ou chemin trouvé",
+            "en": "Citadel's fall understood: Hroth heard or path found"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2500
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "giant-hall",
+          "when": {
+            "fr": "Le personnage entre dans la citadelle.",
+            "en": "The character enters the citadel."
+          }
+        }
+      ]
+    },
+    {
+      "id": "giant-hall",
+      "title": {
+        "fr": "La grande salle des géants",
+        "en": "The Giants' Great Hall"
+      },
+      "goal": {
+        "fr": "Passer Korgan sans le tuer, si possible.",
+        "en": "Get past Korgan without killing him, if possible."
+      },
+      "place": "stormwall",
+      "notes": {
+        "fr": "Une salle à l'échelle des géants, trônes renversés et tapisseries d'orage déchirées. Korgan, le frère de Hroth, en garde l'entrée, terrorisé mais fidèle à sa terreur plus qu'à Ashkarra. Il peut être raisonné, mais frappe s'il croit qu'on vient achever ce qu'Ashkarra a commencé.",
+        "en": "A hall at a giant's scale, overturned thrones and torn storm tapestries. Korgan, Hroth's brother, guards its entrance, terrified but loyal to his terror more than to Ashkarra. He can be reasoned with, but strikes if he believes someone comes to finish what Ashkarra started."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Dire à Korgan que Hroth l'attend, libre, sur le versant",
+            "en": "Telling Korgan that Hroth waits for him, free, on the slope"
+          },
+          "check": {
+            "fr": "Persuasion, DD 22",
+            "en": "Persuasion, DC 22"
+          },
+          "success": {
+            "fr": "il vacille, puis s'écarte en pleurant, trop las de sa propre terreur pour se battre",
+            "en": "he wavers, then steps aside in tears, too weary of his own terror to fight"
+          },
+          "failure": {
+            "fr": "il croit à un piège d'Ashkarra et se dresse (start_combat)",
+            "en": "he believes it an Ashkarra trap and rises (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 22,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Se glisser le long des murs pendant qu'il fait le guet",
+            "en": "Slipping along the walls while he keeps watch"
+          },
+          "check": {
+            "fr": "Discrétion, DD 22",
+            "en": "Stealth, DC 22"
+          },
+          "success": {
+            "fr": "le personnage passe sans que Korgan ne doive choisir entre sa terreur et son frère",
+            "en": "the character passes without Korgan having to choose between his terror and his brother"
+          },
+          "failure": {
+            "fr": "il se retourne, hagard, et frappe par réflexe (start_combat)",
+            "en": "he turns, haggard, and strikes by reflex (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 22,
+            "mode": "normal"
+          },
+          "distance": "far"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Korgan n'est pas loyal à Ashkarra : il la craint, et craint pour son frère.",
+          "en": "Korgan is not loyal to Ashkarra: he fears her, and fears for his brother."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Korgan, le gardien terrorisé",
+            "en": "Korgan, the Terrorized Guardian"
+          },
+          "description": {
+            "fr": "Korgan se dresse, hagard, prêt à frapper par peur plus que par volonté.",
+            "en": "Korgan rises, haggard, ready to strike out of fear more than will."
+          },
+          "foes": [
+            {
+              "creature": "storm-giant",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Korgan réglé sans combat : convaincu ou évité",
+            "en": "Korgan settled without a fight: convinced or avoided"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 10000
+            }
+          ],
+          "avoids": "Korgan, le gardien terrorisé"
+        },
+        {
+          "label": {
+            "fr": "Grande salle traversée",
+            "en": "Great hall crossed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2000
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "frozen-ramp",
+          "when": {
+            "fr": "Le personnage descend la rampe vers la voûte.",
+            "en": "The character goes down the ramp toward the vault."
+          }
+        }
+      ]
+    },
+    {
+      "id": "frozen-ramp",
+      "title": {
+        "fr": "La rampe gelée",
+        "en": "The Frozen Ramp"
+      },
+      "goal": {
+        "fr": "Descendre jusqu'à la voûte du trésor sans alerter la garde d'Ashkarra.",
+        "en": "Go down to the treasure vault without alerting Ashkarra's watch."
+      },
+      "place": "stormwall",
+      "notes": {
+        "fr": "Une rampe de pierre gelée par un froid qui n'est pas celui de l'orage. Un diable gelé, posté par Ashkarra, veille la descente, impassible et patient.",
+        "en": "A stone ramp frozen by a cold that is not the storm's own. An ice devil, posted by Ashkarra, watches the descent, impassive and patient."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Repérer le diable avant d'être vu",
+            "en": "Spotting the devil before being seen"
+          },
+          "check": {
+            "fr": "Perception, DD 21",
+            "en": "Perception, DC 21"
+          },
+          "success": {
+            "fr": "le personnage voit le diable et choisit son approche",
+            "en": "the character sees the devil and picks an approach"
+          },
+          "failure": {
+            "fr": "il ne voit que la glace ; le diable le remarque peut-être (start_combat)",
+            "en": "they only see the ice; the devil may notice them (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Perception",
+            "dc": 21,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Se glisser sur la rampe gelée sans un bruit",
+            "en": "Slipping down the frozen ramp without a sound"
+          },
+          "check": {
+            "fr": "Discrétion, DD 22",
+            "en": "Stealth, DC 22"
+          },
+          "success": {
+            "fr": "le personnage atteint la voûte sans combat",
+            "en": "the character reaches the vault without a fight"
+          },
+          "failure": {
+            "fr": "la glace craque sous un pied (start_combat)",
+            "en": "the ice cracks underfoot (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 22,
+            "mode": "normal"
+          },
+          "distance": "far"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Le diable gelé obéit à Ashkarra sans poser de question : un soldat loué, pas un allié convaincu.",
+          "en": "The ice devil obeys Ashkarra without question: a hired soldier, not a convinced ally."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "La garde gelée",
+            "en": "The Frozen Watch"
+          },
+          "description": {
+            "fr": "Un diable gelé veille la descente vers la voûte.",
+            "en": "An ice devil watches the way down to the vault."
+          },
+          "foes": [
+            {
+              "creature": "ice-devil",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Garde gelée passée sans combat : repérée ou évitée",
+            "en": "Frozen watch passed without a fight: spotted or avoided"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 10000
+            },
+            {
+              "type": "award_xp",
+              "amount": 1500
+            }
+          ],
+          "avoids": "La garde gelée"
+        },
+        {
+          "label": {
+            "fr": "Voûte du trésor atteinte",
+            "en": "Treasure vault reached"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2500
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "vault-throne",
+          "when": {
+            "fr": "Le personnage entre dans la voûte.",
+            "en": "The character enters the vault."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vault-throne",
+      "title": {
+        "fr": "La voûte d'Ashkarra",
+        "en": "Ashkarra's Vault"
+      },
+      "goal": {
+        "fr": "Faire face à la marilith Ashkarra et reprendre la Pierre de Garde.",
+        "en": "Face the marilith Ashkarra and retrieve the Wardstone."
+      },
+      "place": "stormwall-vault",
+      "notes": {
+        "fr": "La salle du trésor des géants, or entassé et armes de géants accrochées aux murs. Ashkarra attend, six bras croisés, presque amusée de l'intrusion. Elle sait que le Chœur n'a plus besoin d'elle une fois la Pierre portée au Trône Creux, et peut être retournée contre ses propres maîtres si on le lui montre.",
+        "en": "The giants' treasure hall, heaped gold and giant weapons hung on the walls. Ashkarra waits, six arms crossed, almost amused by the intrusion. She knows the Choir will no longer need her once the Stone is carried to the Hollow Throne, and can be turned against her own masters if shown as much."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Lui montrer qu'elle ne sera pas payée, une fois la Pierre livrée",
+            "en": "Showing her she will not be paid, once the Stone is delivered"
+          },
+          "check": {
+            "fr": "Persuasion, DD 23",
+            "en": "Persuasion, DC 23"
+          },
+          "success": {
+            "fr": "elle siffle de rage contenue, reconnaît la vérité et cède la Pierre plutôt que de servir pour rien",
+            "en": "she hisses with contained rage, admits the truth and yields the Stone rather than serve for nothing"
+          },
+          "failure": {
+            "fr": "elle refuse d'y croire et se dresse (start_combat)",
+            "en": "she refuses to believe it and rises (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 23,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "La défier en duel, selon l'honneur des démons de rang",
+            "en": "Challenging her to a duel, by the honor of ranking demons"
+          },
+          "check": {
+            "fr": "Intimidation, DD 23",
+            "en": "Intimidation, DC 23"
+          },
+          "success": {
+            "fr": "elle accepte le défi d'un rang égal, et cède la Pierre si elle est vaincue à la loyale",
+            "en": "she accepts the challenge of an equal rank, and yields the Stone if fairly beaten"
+          },
+          "failure": {
+            "fr": "elle éclate d'un rire sifflant et attaque sans attendre (start_combat)",
+            "en": "she bursts into a hissing laugh and attacks without waiting (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Intimidation",
+            "dc": 23,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Repérer la Pierre parmi l'or entassé",
+            "en": "Spotting the Stone among the heaped gold"
+          },
+          "check": {
+            "fr": "Investigation, DD 20",
+            "en": "Investigation, DC 20"
+          },
+          "success": {
+            "fr": "la Pierre repose dans un coffre à part, à l'écart de l'or ordinaire",
+            "en": "the Stone rests in a separate chest, set apart from the ordinary gold"
+          },
+          "failure": {
+            "fr": "l'or entassé cache trop bien la Pierre pour l'instant",
+            "en": "the heaped gold hides the Stone too well for now"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Investigation",
+            "dc": 20,
+            "mode": "normal"
+          }
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Ashkarra, générale démoniaque",
+            "en": "Ashkarra, Demonic General"
+          },
+          "description": {
+            "fr": "Ashkarra déplie ses six bras, lame de pacte en main.",
+            "en": "Ashkarra unfolds her six arms, pact blade in hand."
+          },
+          "foes": [
+            {
+              "creature": "marilith",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "wardstone-fourth",
+          "name": {
+            "fr": "Quatrième Pierre de Garde",
+            "en": "Fourth Wardstone"
+          },
+          "spot": {
+            "fr": "dans un coffre à part, loin de l'or ordinaire",
+            "en": "in a separate chest, far from the ordinary gold"
+          }
+        },
+        {
+          "id": "stormwall-armor",
+          "name": {
+            "en": "Chain Mail +3",
+            "fr": "Cotte de mailles +3"
+          },
+          "spot": {
+            "fr": "accrochée parmi les armes de géants, taillée à une mesure de mortel",
+            "en": "hung among the giant weapons, cut to a mortal's measure"
+          }
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Ashkarra réglée sans combat : convaincue ou vaincue en combat singulier",
+            "en": "Ashkarra settled without a fight: convinced or beaten in single combat"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 9000
+            },
+            {
+              "type": "award_xp",
+              "amount": 6000
+            }
+          ],
+          "avoids": "Ashkarra, générale démoniaque"
+        },
+        {
+          "label": {
+            "fr": "Quatrième Pierre de Garde reprise",
+            "en": "Fourth Wardstone retrieved"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3000
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "report",
+          "when": {
+            "fr": "Le personnage retourne au Conclave.",
+            "en": "The character returns to the Conclave."
+          }
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "title": {
+        "fr": "Retour au Conclave",
+        "en": "Back at the Conclave"
+      },
+      "goal": {
+        "fr": "Rendre compte au Castellan Brannor et conclure.",
+        "en": "Report to Castellan Brannor and conclude."
+      },
+      "place": "conclave-spire",
+      "notes": {
+        "fr": "Retour à la Flèche du Conclave (change_location). Brannor exulte : les quatre Pierres sont réunies. L'archimage Voss propose aussitôt de les porter elle-même en lieu sûr « avant que le Chœur ne frappe à nouveau » — et cette hâte, pour la première fois, sonne faux à qui l'a assez observée. Elle insiste pour que le groupe l'accompagne au Trône Creux, où les Pierres furent forgées. Elle offre 3000 po. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at the Conclave Spire (change_location). Brannor exults: the four Stones are reunited. Archmage Voss at once offers to carry them herself to safety \"before the Choir strikes again\" — and that haste, for the first time, rings false to whoever has watched her closely enough. She insists the party accompany her to the Hollow Throne, where the Stones were forged. She offers 3,000 GP. End with a short epilogue then end_chapter."
+      },
+      "npcs": [
+        "castellan-brannor",
+        "ilsabet-voss"
+      ],
+      "items": [
+        {
+          "id": "stormwall-resistance",
+          "name": {
+            "en": "Potion of Resistance (Lightning)",
+            "fr": "Potion de résistance (foudre)"
+          },
+          "holder": "castellan-brannor"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Quatre Pierres réunies, prime versée",
+            "en": "Four Stones reunited, bounty paid"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3900
+            },
+            {
+              "type": "give_money",
+              "amount": 3000,
+              "currency": "gp"
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "La Potion de résistance (foudre) que Brannor tient en réserve, quête « Le marché rompu » accomplie (update_quest).",
+        "en": "The Potion of Resistance (Lightning) Brannor keeps in reserve, quest \"The Broken Bargain\" completed (update_quest)."
+      }
+    }
+  ]
+}

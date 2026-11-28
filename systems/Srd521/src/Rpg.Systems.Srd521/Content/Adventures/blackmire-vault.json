@@ -1,0 +1,700 @@
+// Deuxième aventure de la campagne « riven-veil-chronicles » : un groupe de niveau 17, 5 scènes.
+// Rencontres (budget SRD au niveau 17 pour un personnage seul : Faible 4500, Modérée 7200, Élevée 11700 PX) : les noyés 3200, les vampiriens 5400, le baron Thessaly 10000.
+// Chaque combat peut être évité (ruse, lumière du jour, marché). Trésor : Anneau de barrière mentale, Potion de résistance (nécrotique).
+{
+  "id": "blackmire-vault",
+  "title": {
+    "fr": "La Voûte de Blackmire",
+    "en": "The Blackmire Vault"
+  },
+  "world": "riven-veil",
+  "summary": {
+    "fr": "Le cercle de transport mène aux Mares Noires, où un seigneur mort-vivant couronné tient sa cour parmi les tombes englouties. Une aventure de niveau 17 : un marais funèbre, une nécropole noyée, une cour de morts.",
+    "en": "The transport circle leads to Blackmire, where a crowned undead lord holds court among the sunken graves. A level 17 adventure: a funereal marsh, a drowned necropolis, a court of the dead."
+  },
+  "level": 17,
+  "partySize": 2,
+  "hook": {
+    "fr": "Le personnage suit le cercle de transport jusqu'aux Mares Noires, où plus rien ne pousse depuis un siècle. Une gardienne de tombes, Sera, survit encore au bord du marais et peut guider le groupe.",
+    "en": "The character follows the transport circle to Blackmire, where nothing has grown for a century. A grave-warden, Sera, still survives at the marsh's edge and can guide the party."
+  },
+  "background": {
+    "fr": "Le baron Thessaly, un seigneur mort-vivant que l'archimage Voss a tiré de son sommeil séculaire, garde la seconde Pierre de Garde dans ses cryptes noyées, payé en promesses de pouvoir par le Chœur Rompu. Il ignore tout du Voile : il ne veut que régner sur son marais sans qu'on le dérange.",
+    "en": "Baron Thessaly, an undead lord archmage Voss roused from his age-old sleep, keeps the second Wardstone in his drowned crypts, paid in promises of power by the Severed Choir. He knows nothing of the Veil: he only wants to rule his marsh undisturbed."
+  },
+  "quest": {
+    "title": {
+      "fr": "La cour noyée",
+      "en": "The Drowned Court"
+    },
+    "goal": {
+      "fr": "Retrouver la seconde Pierre de Garde dans les cryptes de Blackmire.",
+      "en": "Find the second Wardstone in the Blackmire crypts."
+    }
+  },
+  "npcs": [
+    {
+      "id": "warden-sera",
+      "name": {
+        "fr": "Sera",
+        "en": "Sera"
+      },
+      "description": {
+        "fr": "La dernière gardienne de tombes de Blackmire, qui vit seule dans une cabane sur pilotis depuis que le marais a tué sa famille.",
+        "en": "Blackmire's last grave-warden, who has lived alone in a stilt hut since the marsh killed her family."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Elle a vu une femme aux gants gris déposer une couronne de fer sur la plus haute pierre tombale, la nuit où les morts se sont relevés.",
+        "en": "She saw a woman in gray gloves set an iron crown on the tallest gravestone, the night the dead rose."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "mire-edge",
+      "title": {
+        "fr": "Le bord des Mares Noires",
+        "en": "Blackmire's Edge"
+      },
+      "goal": {
+        "fr": "Comprendre ce qui a réveillé les morts de Blackmire.",
+        "en": "Understand what woke Blackmire's dead."
+      },
+      "place": "blackmire",
+      "notes": {
+        "fr": "Un marais stagnant, des pierres tombales à demi englouties, pas un oiseau. Sera vit encore dans sa cabane sur pilotis et raconte la nuit où les morts se sont levés, il y a un mois. Pas de combat ici.",
+        "en": "A stagnant marsh, half-sunken gravestones, not a bird in sight. Sera still lives in her stilt hut and tells of the night the dead rose, a month ago. No fight here."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Faire parler Sera sur la nuit du réveil",
+            "en": "Getting Sera to talk about the night of the waking"
+          },
+          "check": {
+            "fr": "Persuasion, DD 18",
+            "en": "Persuasion, DC 18"
+          },
+          "success": {
+            "fr": "elle décrit une femme aux gants gris qui a posé une couronne de fer sur la plus haute pierre tombale",
+            "en": "she describes a woman in gray gloves who set an iron crown on the tallest gravestone"
+          },
+          "failure": {
+            "fr": "elle ne se souvient que de cris et de brouillard",
+            "en": "she only remembers screams and fog"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 18,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Repérer la voie la plus sûre à travers les tourbières",
+            "en": "Spotting the safest way across the peat bogs"
+          },
+          "check": {
+            "fr": "Survie, DD 19",
+            "en": "Survival, DC 19"
+          },
+          "success": {
+            "fr": "une levée de terre ferme serpente jusqu'à la plus haute pierre tombale, sans détour",
+            "en": "a ridge of firm ground winds to the tallest gravestone, without a detour"
+          },
+          "failure": {
+            "fr": "la traversée prend plus longtemps et épuise les provisions",
+            "en": "the crossing takes longer and wears down the supplies"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Survival",
+            "dc": 19,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Reconnaître la nature de la couronne décrite",
+            "en": "Recognizing the nature of the crown described"
+          },
+          "check": {
+            "fr": "Religion, DD 20",
+            "en": "Religion, DC 20"
+          },
+          "success": {
+            "fr": "une couronne de fer qui relève les morts n'éveille qu'un seigneur, jamais une armée : quelqu'un a choisi Thessaly avec soin",
+            "en": "an iron crown that raises the dead wakes only a lord, never an army: someone chose Thessaly with care"
+          },
+          "failure": {
+            "fr": "ce n'est qu'une rumeur de marais, pour l'instant",
+            "en": "it is only a marsh rumor, for now"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Religion",
+            "dc": 20,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "warden-sera"
+      ],
+      "clues": [
+        {
+          "fr": "Une femme aux gants gris a posé une couronne de fer sur la plus haute pierre tombale, la nuit où les morts se sont relevés.",
+          "en": "A woman in gray gloves set an iron crown on the tallest gravestone, the night the dead rose."
+        },
+        {
+          "fr": "La couronne n'a réveillé qu'un seul seigneur mort-vivant, choisi avec soin.",
+          "en": "The crown woke only one undead lord, chosen with care."
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Nuit du réveil éclaircie : Sera entendue ou voie sûre trouvée",
+            "en": "Night of the waking clarified: Sera heard or safe way found"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 6000
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "drowned-dead",
+          "when": {
+            "fr": "Le personnage s'avance vers la plus haute pierre tombale.",
+            "en": "The character advances toward the tallest gravestone."
+          }
+        }
+      ]
+    },
+    {
+      "id": "drowned-dead",
+      "title": {
+        "fr": "Les noyés du marais",
+        "en": "The Marsh's Drowned"
+      },
+      "goal": {
+        "fr": "Atteindre l'escalier noyé sous la plus haute pierre tombale.",
+        "en": "Reach the flooded stair beneath the tallest gravestone."
+      },
+      "place": "blackmire",
+      "notes": {
+        "fr": "Des nécrontes et des spectres errent entre les tombes à demi englouties, réveillés par la couronne sans jamais la servir vraiment. Ils attaquent tout ce qui vit, sans ordre ni meneur. Le personnage peut les éviter en restant sur la levée de terre ferme, ou les disperser par la lumière.",
+        "en": "Wights and specters wander among the half-sunken graves, roused by the crown but never truly serving it. They attack anything living, with no order or leader. The character can avoid them by keeping to the ridge of firm ground, or scatter them with light."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Rester sur la levée de terre ferme sans être repéré",
+            "en": "Keeping to the firm-ground ridge unseen"
+          },
+          "check": {
+            "fr": "Discrétion, DD 20",
+            "en": "Stealth, DC 20"
+          },
+          "success": {
+            "fr": "le personnage passe sans attirer les noyés",
+            "en": "the character passes without drawing the drowned"
+          },
+          "failure": {
+            "fr": "les nécrontes sentent la vie passer et se lèvent (start_combat)",
+            "en": "the wights sense life passing and rise (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 20,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Brandir une lumière vive pour les tenir à distance",
+            "en": "Holding up a bright light to keep them at bay"
+          },
+          "check": {
+            "fr": "Religion, DD 19",
+            "en": "Religion, DC 19"
+          },
+          "success": {
+            "fr": "la lumière les fait reculer en gémissant, le temps de passer",
+            "en": "the light makes them recoil, moaning, long enough to pass"
+          },
+          "failure": {
+            "fr": "ils ne craignent pas assez la lumière pour reculer (start_combat)",
+            "en": "they do not fear the light enough to recoil (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Religion",
+            "dc": 19,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Les noyés errent sans meneur : ils ne servent pas la couronne, ils ne font que la subir.",
+          "en": "The drowned wander with no leader: they do not serve the crown, they only suffer it."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Les noyés du marais",
+            "en": "The Marsh's Drowned"
+          },
+          "description": {
+            "fr": "Quatre nécrontes et deux spectres errent entre les tombes.",
+            "en": "Four wights and two specters wander among the graves."
+          },
+          "foes": [
+            {
+              "creature": "wight",
+              "count": 4,
+              "distance": "near"
+            },
+            {
+              "creature": "specter",
+              "count": 2,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Noyés évités : discrétion ou lumière",
+            "en": "Drowned avoided: stealth or light"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3200
+            }
+          ],
+          "avoids": "Les noyés du marais"
+        },
+        {
+          "label": {
+            "fr": "Escalier noyé atteint",
+            "en": "Flooded stair reached"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2200
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "crypts-descent",
+          "when": {
+            "fr": "Le personnage descend l'escalier noyé.",
+            "en": "The character goes down the flooded stair."
+          }
+        }
+      ]
+    },
+    {
+      "id": "crypts-descent",
+      "title": {
+        "fr": "La descente dans les cryptes",
+        "en": "The Descent into the Crypts"
+      },
+      "goal": {
+        "fr": "Traverser l'ossuaire et atteindre la cour du baron.",
+        "en": "Cross the ossuary and reach the baron's court."
+      },
+      "place": "blackmire-crypts",
+      "notes": {
+        "fr": "Une nécropole noyée, sarcophages de plomb entrouverts et niches d'ossements. Trois vampiriens, thuriféraires du baron Thessaly, veillent l'ossuaire et se jettent sur quiconque ne porte pas la marque de la cour.",
+        "en": "A drowned necropolis, lead sarcophagi ajar and bone niches. Three vampire spawn, Baron Thessaly's thuribles, watch the ossuary and lunge at anyone not bearing the court's mark."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Se glisser entre les sarcophages sans bruit",
+            "en": "Slipping between the sarcophagi without a sound"
+          },
+          "check": {
+            "fr": "Discrétion, DD 21",
+            "en": "Stealth, DC 21"
+          },
+          "success": {
+            "fr": "le personnage passe sans éveiller les vampiriens",
+            "en": "the character passes without waking the vampire spawn"
+          },
+          "failure": {
+            "fr": "l'un d'eux ouvre un œil rouge (start_combat)",
+            "en": "one of them opens a red eye (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 21,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Se présenter comme des émissaires de la Dame aux gants gris",
+            "en": "Posing as emissaries of the Lady in gray gloves"
+          },
+          "check": {
+            "fr": "Tromperie, DD 20",
+            "en": "Deception, DC 20"
+          },
+          "success": {
+            "fr": "les vampiriens s'écartent, méfiants mais obéissants",
+            "en": "the vampire spawn step aside, wary but obedient"
+          },
+          "failure": {
+            "fr": "ils flairent le sang vivant sous le mensonge et attaquent (start_combat)",
+            "en": "they smell living blood under the lie and attack (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Deception",
+            "dc": 20,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lire les noms gravés sur les sarcophages de plomb",
+            "en": "Reading the names carved on the lead sarcophagi"
+          },
+          "check": {
+            "fr": "Histoire, DD 18",
+            "en": "History, DC 18"
+          },
+          "success": {
+            "fr": "ce sont les tombes d'une noblesse éteinte avec Sunreach : Thessaly en était le dernier seigneur vivant",
+            "en": "these are the graves of a nobility that died with Sunreach: Thessaly was its last living lord"
+          },
+          "failure": {
+            "fr": "les noms sont trop érodés pour être lus",
+            "en": "the names are too worn to read"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "History",
+            "dc": 18,
+            "mode": "normal"
+          }
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Thessaly fut le dernier seigneur vivant d'une noblesse éteinte avec l'empire de Sunreach.",
+          "en": "Thessaly was the last living lord of a nobility that died with the Sunreach empire."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Les thuriféraires de l'ossuaire",
+            "en": "The Ossuary's Thuribles"
+          },
+          "description": {
+            "fr": "Trois vampiriens veillent l'ossuaire pour le compte du baron.",
+            "en": "Three vampire spawn watch the ossuary on the baron's behalf."
+          },
+          "foes": [
+            {
+              "creature": "vampire-spawn",
+              "count": 3,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "blackmire-ring",
+          "name": {
+            "en": "Ring of Mind Shielding",
+            "fr": "Anneau de barrière mentale"
+          },
+          "spot": {
+            "fr": "au doigt d'un squelette oublié dans une niche",
+            "en": "on the finger of a skeleton forgotten in a niche"
+          }
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Thuriféraires passés sans combat : évités ou trompés",
+            "en": "Thuribles passed without a fight: avoided or tricked"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 5400
+            }
+          ],
+          "avoids": "Les thuriféraires de l'ossuaire"
+        },
+        {
+          "label": {
+            "fr": "Lignée de Thessaly identifiée",
+            "en": "Thessaly's lineage identified"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 4600
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "thessalys-court",
+          "when": {
+            "fr": "Le personnage atteint la cour du baron.",
+            "en": "The character reaches the baron's court."
+          }
+        }
+      ]
+    },
+    {
+      "id": "thessalys-court",
+      "title": {
+        "fr": "La cour du baron Thessaly",
+        "en": "Baron Thessaly's Court"
+      },
+      "goal": {
+        "fr": "Faire face au baron Thessaly et reprendre la Pierre de Garde.",
+        "en": "Face Baron Thessaly and retrieve the Wardstone."
+      },
+      "place": "blackmire-crypts",
+      "notes": {
+        "fr": "Une vaste salle aux piliers noyés, où le baron Thessaly tient une cour muette de squelettes figés. Il reçoit d'abord avec la courtoisie d'un siècle mort, curieux de nouvelles du monde des vivants. Il ne veut que régner en paix et ignore tout du Voile ; il cède la Pierre, qu'il juge sans valeur, contre la promesse qu'on le laisse tranquille — ou se bat si on le menace sans détour.",
+        "en": "A vast hall of flooded pillars, where Baron Thessaly holds a mute court of frozen skeletons. He receives first with the courtesy of a dead century, curious for news of the living world. He only wants to rule in peace and knows nothing of the Veil; he yields the Stone, which he deems worthless, for the promise of being left alone — or fights if threatened outright."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Négocier la Pierre contre la promesse de la paix",
+            "en": "Negotiating the Stone for the promise of peace"
+          },
+          "check": {
+            "fr": "Persuasion, DD 21",
+            "en": "Persuasion, DC 21"
+          },
+          "success": {
+            "fr": "Thessaly cède la Pierre, qu'il juge sans valeur, et nomme « la Dame aux gants gris » qui la lui a apportée",
+            "en": "Thessaly yields the Stone, which he deems worthless, and names \"the Lady in gray gloves\" who brought it to him"
+          },
+          "failure": {
+            "fr": "il juge l'offre indigne de son rang et se dresse (start_combat)",
+            "en": "he deems the offer beneath his rank and rises (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 21,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Le défier d'un rituel d'intimidation seigneuriale",
+            "en": "Challenging him with a lordly ritual of intimidation"
+          },
+          "check": {
+            "fr": "Intimidation, DD 21",
+            "en": "Intimidation, DC 21"
+          },
+          "success": {
+            "fr": "il reconnaît la forme, s'incline et cède la Pierre pour sauver la face",
+            "en": "he recognizes the form, bows and yields the Stone to save face"
+          },
+          "failure": {
+            "fr": "il y voit un affront mortel et se dresse (start_combat)",
+            "en": "he sees it as a mortal affront and rises (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Intimidation",
+            "dc": 21,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Repérer les failles de sa cour figée",
+            "en": "Spotting the weaknesses of his frozen court"
+          },
+          "check": {
+            "fr": "Investigation, DD 19",
+            "en": "Investigation, DC 19"
+          },
+          "success": {
+            "fr": "les squelettes figés ne bougeront pas d'eux-mêmes : seul Thessaly compte dans ce combat",
+            "en": "the frozen skeletons will not move on their own: only Thessaly matters in this fight"
+          },
+          "failure": {
+            "fr": "rien à en tirer avant que les choses ne tournent mal",
+            "en": "nothing to learn from them before things turn bad"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Investigation",
+            "dc": 19,
+            "mode": "normal"
+          }
+        }
+      ],
+      "clues": [
+        {
+          "fr": "« La Dame aux gants gris » a apporté la Pierre à Thessaly et lui a demandé de la garder.",
+          "en": "\"The Lady in gray gloves\" brought the Stone to Thessaly and asked him to keep it."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Le baron Thessaly",
+            "en": "Baron Thessaly"
+          },
+          "description": {
+            "fr": "Thessaly se lève de son trône de plomb, crocs découverts.",
+            "en": "Thessaly rises from his lead throne, fangs bared."
+          },
+          "foes": [
+            {
+              "creature": "vampire",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "wardstone-second",
+          "name": {
+            "fr": "Seconde Pierre de Garde",
+            "en": "Second Wardstone"
+          },
+          "spot": {
+            "fr": "posée sur l'accoudoir du trône de plomb",
+            "en": "set on the lead throne's armrest"
+          }
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Thessaly réglé sans combat : convaincu ou intimidé",
+            "en": "Thessaly settled without a fight: convinced or cowed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 10000
+            }
+          ],
+          "avoids": "Le baron Thessaly"
+        },
+        {
+          "label": {
+            "fr": "Seconde Pierre de Garde reprise",
+            "en": "Second Wardstone retrieved"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 4700
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "report",
+          "when": {
+            "fr": "Le personnage retourne au Conclave.",
+            "en": "The character returns to the Conclave."
+          }
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "title": {
+        "fr": "Retour au Conclave",
+        "en": "Back at the Conclave"
+      },
+      "goal": {
+        "fr": "Rendre compte au Castellan Brannor et conclure.",
+        "en": "Report to Castellan Brannor and conclude."
+      },
+      "place": "conclave-spire",
+      "notes": {
+        "fr": "Retour à la Flèche du Conclave (change_location). Brannor s'inquiète : qui est cette « Dame aux gants gris » ? L'archimage Voss, qui ne quitte jamais ses propres gants gris, n'en laisse rien paraître et suggère que la piste mène ensuite au Bois Voilé, où un dragon garde la troisième Pierre. Elle offre 1800 po pour la suite de l'enquête. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at the Conclave Spire (change_location). Brannor worries: who is this \"Lady in gray gloves\"? Archmage Voss, who never takes off her own gray gloves, shows nothing and suggests the trail next leads to the Veiled Wood, where a dragon guards the third Stone. She offers 1,800 GP for the inquiry's continuation. End with a short epilogue then end_chapter."
+      },
+      "npcs": [
+        "castellan-brannor",
+        "ilsabet-voss"
+      ],
+      "items": [
+        {
+          "id": "blackmire-resistance",
+          "name": {
+            "en": "Potion of Resistance (Necrotic)",
+            "fr": "Potion de résistance (nécrotique)"
+          },
+          "holder": "castellan-brannor"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Seconde Pierre rapportée au Conclave, prime versée",
+            "en": "Second Stone brought back to the Conclave, bounty paid"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 4800
+            },
+            {
+              "type": "give_money",
+              "amount": 1800,
+              "currency": "gp"
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "La Potion de résistance (nécrotique) que Brannor tient en réserve, quête « La cour noyée » accomplie (update_quest).",
+        "en": "The Potion of Resistance (Necrotic) Brannor keeps in reserve, quest \"The Drowned Court\" completed (update_quest)."
+      }
+    }
+  ]
+}

@@ -1,0 +1,727 @@
+// Première aventure de la campagne « drowned-marches-chronicles » : un groupe de niveau 11, 5 scènes.
+// Rencontres (budget SRD au niveau 11 pour un personnage seul : Faible 1900, Modérée 2900, Élevée 4100 PX) : éclaireurs 2700, gardien 1800, Ygrenne 1800.
+// Chaque combat peut être évité (surprise, ruse, discrétion). Trésor : Broche de défense portée par Ygrenne.
+// XP en combattant partout : 2700+1800+1800 (monstres) + 1200 (enquête) + 900+900+1600 (objectifs) + 4100 (rapport) = 15000, le seuil du niveau 12.
+{
+  "id": "what-the-mire-keeps",
+  "title": {
+    "fr": "Ce que la Vase Retient",
+    "en": "What the Mire Keeps"
+  },
+  "world": "drowned-marches",
+  "summary": {
+    "fr": "Une patrouille des Gardes-Fen a disparu dans les Hauts-Fonds, et un chercheur de reliques avant elle. Une enquête de niveau 11 : le Bastion, la vase, un sanctuaire englouti.",
+    "en": "A Fen Warden patrol has vanished in the Shallows, and a relic-hunter before it. A level 11 investigation: the Bastion, the mire, a sunken shrine."
+  },
+  "level": 11,
+  "partySize": 2,
+  "hook": {
+    "fr": "Le personnage arrive à Guet-du-Fen et entre à la Lanterne Noyée, où l'on parle de la patrouille disparue. Le capitaine Rowan Hale cherche des aventuriers pour descendre dans les Hauts-Fonds là où ses gardes n'osent plus aller seuls.",
+    "en": "The character reaches Fenwatch and enters the Drowned Lantern, where the vanished patrol is the talk. Captain Rowan Hale is looking for adventurers to go down into the Shallows where his wardens no longer dare go alone."
+  },
+  "background": {
+    "fr": "Ygrenne, une guenaude nocturne qui se fait passer pour « Mère Orane », une recluse pleine de sagesse, garde la première pierre de garde du pacte d'Hadwin dans la Fontaine Creuse, au fond du sanctuaire englouti. Des fidèles du Chœur Noyé, menés par un ancien capitaine des Gardes-Fen passé à leur cause, tiennent la vase alentour pour le compte d'Edrin Voss, qui veut la pierre et paie en or volé à la Guilde.",
+    "en": "Ygrenne, a night hag posing as \"Mother Orane\", a recluse full of wisdom, guards the first ward-stone of Hadwin's pact in the Hollow Font, deep within the sunken shrine. Followers of the Drowned Choir, led by a former Fen Warden captain turned to their cause, hold the mire around it on behalf of Edrin Voss, who wants the stone and pays in gold stolen from the Wardens."
+  },
+  "quest": {
+    "title": {
+      "fr": "La première pierre de garde",
+      "en": "The First Ward-Stone"
+    },
+    "goal": {
+      "fr": "Retrouver la patrouille disparue et apprendre ce que les Hauts-Fonds retiennent.",
+      "en": "Find the vanished patrol and learn what the Shallows keep."
+    }
+  },
+  "npcs": [
+    {
+      "id": "tam-soller",
+      "name": {
+        "fr": "Tam Soller",
+        "en": "Tam Soller"
+      },
+      "description": {
+        "fr": "Un jeune chercheur de reliques, revenu seul des Hauts-Fonds, la main gauche bandée, qui ne dort plus qu'à la lumière des chandelles.",
+        "en": "A young relic-hunter, back alone from the Shallows, his left hand bandaged, who now only sleeps by candlelight."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Il a vu une vieille recluse pleine de bonté dans le sanctuaire englouti, et sa raison lui dit qu'elle n'y était pas seule : son ombre bougeait mal. Il a gardé une page de carte déchirée qu'elle lui a laissée.",
+        "en": "He saw an old recluse full of kindness in the sunken shrine, and his reason tells him she was not alone there: her shadow moved wrong. He kept a torn map page she let him keep."
+      }
+    },
+    {
+      "id": "grannoch",
+      "name": {
+        "fr": "Ygrenne",
+        "en": "Ygrenne"
+      },
+      "description": {
+        "fr": "Une guenaude nocturne qui se présente comme « Mère Orane », petite vieille ridée en robe de roseaux tressés, assise près d'un bassin d'eau noire.",
+        "en": "A night hag presenting herself as \"Mother Orane\", a small wrinkled old woman in a robe of braided reeds, seated by a basin of black water."
+      },
+      "attitude": "indifferent",
+      "secret": {
+        "fr": "Elle garde la pierre de garde pour le Chœur Noyé en échange d'or, et s'amuse à tester ceux qui descendent jusqu'à elle par des énigmes avant de révéler sa vraie nature s'ils insistent ou la menacent.",
+        "en": "She guards the ward-stone for the Drowned Choir in exchange for gold, and enjoys testing those who come down to her with riddles before revealing her true nature if they press or threaten her."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "bastion",
+      "title": {
+        "fr": "Le Bastion du Fen",
+        "en": "The Fen Bastion"
+      },
+      "goal": {
+        "fr": "Apprendre ce qui est arrivé à la patrouille et au chercheur de reliques.",
+        "en": "Learn what happened to the patrol and the relic-hunter."
+      },
+      "place": "fen-bastion",
+      "notes": {
+        "fr": "Le Bastion du Fen au petit matin. Rowan Hale expose les faits : une patrouille entière disparue dans les Hauts-Fonds il y a dix jours, et avant elle Tam Soller, le seul à en être revenu. Il offre 350 po pour retrouver ses gardes ou au moins la vérité. L'archiviste Edrin Voss, présent, montre ses cartes de la vase et propose son aide. Tam Soller, à la Lanterne Noyée, a tout vu. Pas de combat ici.",
+        "en": "The Fen Bastion at dawn. Rowan Hale lays out the facts: a whole patrol vanished in the Shallows ten days ago, and before it Tam Soller, the only one to return. He offers 350 GP to find his wardens or at least the truth. Archivist Edrin Voss, present, shows his maps of the mire and offers to help. Tam Soller, at the Drowned Lantern, saw everything. No fight here."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Recouper les cartes et les rapports de patrouille",
+            "en": "Cross-checking the maps and patrol reports"
+          },
+          "check": {
+            "fr": "Investigation, DD 15",
+            "en": "Investigation, DC 15"
+          },
+          "success": {
+            "fr": "les gardes ont disparu près d'un sanctuaire englouti dont les cartes de Voss détaillent étrangement bien l'intérieur",
+            "en": "the wardens vanished near a sunken shrine whose inside Voss's maps detail oddly well"
+          },
+          "failure": {
+            "fr": "les cartes ne montrent qu'un bourbier sans nom",
+            "en": "the maps show only an unnamed bog"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Investigation",
+            "dc": 15,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Faire parler Tam Soller",
+            "en": "Getting Tam Soller to talk"
+          },
+          "check": {
+            "fr": "Persuasion, DD 14",
+            "en": "Persuasion, DC 14"
+          },
+          "success": {
+            "fr": "il raconte la vieille recluse et son ombre qui bougeait mal, et donne la page de carte qu'elle lui a laissée",
+            "en": "he tells of the old recluse and her wrongly moving shadow, and hands over the map page she let him keep"
+          },
+          "failure": {
+            "fr": "il ne parle que de sa main blessée sur une pierre coupante",
+            "en": "he only speaks of his hand, cut on a sharp stone"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 14,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Jauger l'archiviste Voss",
+            "en": "Sizing up archivist Voss"
+          },
+          "check": {
+            "fr": "Intuition, DD 16",
+            "en": "Insight, DC 16"
+          },
+          "success": {
+            "fr": "il connaît le sanctuaire en détail pour quelqu'un qui prétend n'y être jamais descendu, mais le personnage ne peut encore rien prouver",
+            "en": "he knows the shrine in detail for someone who claims never to have gone down there, but the character can prove nothing yet"
+          },
+          "failure": {
+            "fr": "il paraît sincèrement inquiet pour ses gardes",
+            "en": "he seems sincerely worried for his wardens"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Insight",
+            "dc": 16,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "rowan-hale",
+        "edrin-voss",
+        "tam-soller"
+      ],
+      "clues": [
+        {
+          "fr": "La patrouille a disparu près d'un sanctuaire englouti des Hauts-Fonds.",
+          "en": "The patrol vanished near a sunken shrine of the Shallows."
+        },
+        {
+          "fr": "Une vieille recluse vit dans le sanctuaire ; son ombre bougeait mal.",
+          "en": "An old recluse lives in the shrine; her shadow moved wrong."
+        }
+      ],
+      "items": [
+        {
+          "id": "torn-map-page",
+          "name": {
+            "fr": "Page de carte déchirée",
+            "en": "Torn map page"
+          },
+          "holder": "tam-soller"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Enquête menée : cartes recoupées ou Tam entendu",
+            "en": "Investigation done: maps cross-checked or Tam heard"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1200
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "Rowan promet 350 po une fois la vérité connue : c'est la récompense prévue de la dernière scène, ne la paie pas toi-même.",
+        "en": "Rowan promises 350 GP once the truth is known: it is the planned reward of the last scene, do not pay it yourself."
+      },
+      "exits": [
+        {
+          "scene": "mire-path",
+          "when": {
+            "fr": "Le personnage part pour les Hauts-Fonds.",
+            "en": "The character heads for the Shallows."
+          }
+        }
+      ]
+    },
+    {
+      "id": "mire-path",
+      "title": {
+        "fr": "La traversée des Hauts-Fonds",
+        "en": "Crossing the Shallows"
+      },
+      "goal": {
+        "fr": "Atteindre le sanctuaire englouti sans s'enliser ni être repéré.",
+        "en": "Reach the sunken shrine without sinking or being spotted."
+      },
+      "place": "bog-shallows",
+      "notes": {
+        "fr": "Une vase grise à perte de vue, piquée de roseaux et de pierres d'Aeswick à demi englouties. Un crocodile géant dressé par le Chœur Noyé et deux fanatiques gardent l'escalier qui descend vers le sanctuaire. Le personnage peut les surprendre, les éviter par les roseaux, ou les affronter.",
+        "en": "Gray mud as far as the eye can see, dotted with reeds and half-sunken stones of Aeswick. A giant crocodile trained by the Drowned Choir and two fanatics guard the stair down to the shrine. The character can surprise them, skirt them through the reeds, or fight them."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Repérer les éclaireurs avant d'être vu",
+            "en": "Spotting the lookouts before being seen"
+          },
+          "check": {
+            "fr": "Perception, DD 16",
+            "en": "Perception, DC 16"
+          },
+          "success": {
+            "fr": "le personnage voit le crocodile, les deux fanatiques et l'escalier, et choisit son approche",
+            "en": "the character sees the crocodile, the two fanatics and the stair, and picks an approach"
+          },
+          "failure": {
+            "fr": "il ne voit que des silhouettes dans les roseaux ; les éclaireurs le remarquent peut-être (start_combat)",
+            "en": "they only see shapes in the reeds; the lookouts may notice them (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Perception",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Se faufiler par les roseaux jusqu'à l'escalier",
+            "en": "Slipping through the reeds to the stair"
+          },
+          "check": {
+            "fr": "Discrétion, DD 17",
+            "en": "Stealth, DC 17"
+          },
+          "success": {
+            "fr": "le personnage atteint l'escalier sans combat",
+            "en": "the character reaches the stair without a fight"
+          },
+          "failure": {
+            "fr": "le crocodile flaire le groupe et attaque (start_combat)",
+            "en": "the crocodile smells the party and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lire la vase pour éviter les bas-fonds",
+            "en": "Reading the mud to avoid the sinkholes"
+          },
+          "check": {
+            "fr": "Survie, DD 14",
+            "en": "Survival, DC 14"
+          },
+          "success": {
+            "fr": "le personnage choisit une voie sûre jusqu'au sanctuaire",
+            "en": "the character picks a safe way to the shrine"
+          },
+          "failure": {
+            "fr": "un pas de trop l'enlise jusqu'à la taille (hazard)",
+            "en": "one step too many mires them to the waist (hazard)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Survival",
+            "dc": 14,
+            "mode": "normal"
+          },
+          "onFailure": [
+            {
+              "type": "hazard",
+              "damage": "2d6",
+              "damage_type": "Bludgeoning",
+              "save": "Strength",
+              "dc": 13,
+              "on_success": "half damage",
+              "condition": "none",
+              "until": "long rest",
+              "targets": "one character"
+            }
+          ]
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Le crocodile porte un collier de fer gravé d'un symbole qui n'est pas d'Aeswick.",
+          "en": "The crocodile wears an iron collar graven with a symbol that is not Aeswick's."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Les éclaireurs du Chœur Noyé",
+            "en": "The Drowned Choir's lookouts"
+          },
+          "description": {
+            "fr": "Un crocodile géant dressé et deux fanatiques du Chœur gardent l'escalier qui descend vers le sanctuaire.",
+            "en": "A trained giant crocodile and two Choir fanatics guard the stair down to the shrine."
+          },
+          "foes": [
+            {
+              "creature": "giant-crocodile",
+              "count": 1,
+              "distance": "near"
+            },
+            {
+              "creature": "cultist-fanatic",
+              "count": 2,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Éclaireurs passés sans combat : surpris, évités ou contournés",
+            "en": "Lookouts passed without a fight: surprised, avoided or skirted"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2600
+            }
+          ],
+          "avoids": "Les éclaireurs du Chœur Noyé"
+        },
+        {
+          "label": {
+            "fr": "Chemin sûr jusqu'au sanctuaire trouvé",
+            "en": "Safe way to the shrine found"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 900
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "sunken-shrine",
+          "when": {
+            "fr": "Le personnage descend l'escalier vers le sanctuaire.",
+            "en": "The character goes down the stair to the shrine."
+          }
+        }
+      ]
+    },
+    {
+      "id": "sunken-shrine",
+      "title": {
+        "fr": "Le sanctuaire englouti",
+        "en": "The Sunken Shrine"
+      },
+      "goal": {
+        "fr": "Traverser le sanctuaire et trouver la Fontaine Creuse.",
+        "en": "Cross the shrine and find the Hollow Font."
+      },
+      "place": "sunken-shrine",
+      "notes": {
+        "fr": "Un temple d'Aeswick à demi noyé, ses colonnes moussues portant les noms de prêtres oubliés. Un tertre errant, nourri par trois siècles d'eau stagnante, garde le passage vers la fontaine : masse de racines et de vase, il n'a ni malice ni raison, seulement une faim lente.",
+        "en": "A half-drowned temple of Aeswick, its mossy columns bearing the names of forgotten priests. A shambling mound, fed by three centuries of stagnant water, guards the way to the font: a mass of roots and mud, with no malice and no reason, only a slow hunger."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Lire les colonnes pour une entrée dérobée",
+            "en": "Reading the columns for a hidden entrance"
+          },
+          "check": {
+            "fr": "Investigation, DD 15",
+            "en": "Investigation, DC 15"
+          },
+          "success": {
+            "fr": "une niche derrière un pilier mène à la fontaine en évitant le tertre",
+            "en": "a niche behind a pillar leads to the font, bypassing the mound"
+          },
+          "failure": {
+            "fr": "les colonnes ne livrent rien de plus que des noms",
+            "en": "the columns give up nothing more than names"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Investigation",
+            "dc": 15,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Se glisser entre les colonnes sans déranger le tertre",
+            "en": "Slipping between the columns without disturbing the mound"
+          },
+          "check": {
+            "fr": "Discrétion, DD 16",
+            "en": "Stealth, DC 16"
+          },
+          "success": {
+            "fr": "le personnage atteint la fontaine sans combat",
+            "en": "the character reaches the font without a fight"
+          },
+          "failure": {
+            "fr": "le tertre sent le mouvement et se dresse (start_combat)",
+            "en": "the mound senses the movement and rises (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Les colonnes portent une litanie promettant « le retour du Souverain ».",
+          "en": "The columns bear a litany promising \"the Sovereign's return\"."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Le gardien du sanctuaire",
+            "en": "The shrine's guardian"
+          },
+          "description": {
+            "fr": "Un tertre errant se dresse entre les colonnes, masse de racines et de vase.",
+            "en": "A shambling mound rises between the columns, a mass of roots and mud."
+          },
+          "foes": [
+            {
+              "creature": "shambling-mound",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Gardien passé sans combat : évité ou contourné",
+            "en": "Guardian passed without a fight: avoided or bypassed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1800
+            }
+          ],
+          "avoids": "Le gardien du sanctuaire"
+        },
+        {
+          "label": {
+            "fr": "Passage vers la Fontaine Creuse ouvert",
+            "en": "Way to the Hollow Font opened"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 900
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "hollow-font",
+          "when": {
+            "fr": "Le personnage descend vers la Fontaine Creuse.",
+            "en": "The character goes down to the Hollow Font."
+          }
+        }
+      ]
+    },
+    {
+      "id": "hollow-font",
+      "title": {
+        "fr": "La Fontaine Creuse",
+        "en": "The Hollow Font"
+      },
+      "goal": {
+        "fr": "Faire face à « Mère Orane ».",
+        "en": "Face \"Mother Orane\"."
+      },
+      "place": "shrine-font",
+      "notes": {
+        "fr": "Une chambre basse autour d'un bassin d'eau noire. « Mère Orane » y reçoit en petite vieille ridée, posant des énigmes à qui descend jusqu'à elle avant de parler de la pierre. Si on la menace, la méprise ou perce son jeu, elle abandonne sa forme et révèle Ygrenne, la guenaude nocturne qu'elle est vraiment. À son cou, une broche de bronze : son gage du Chœur Noyé.",
+        "en": "A low chamber around a basin of black water. \"Mother Orane\" receives there as a small wrinkled old woman, posing riddles to whoever comes down to her before speaking of the stone. If threatened, scorned or seen through, she drops her shape and reveals Ygrenne, the night hag she truly is. At her neck, a bronze brooch: its pledge from the Drowned Choir."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Répondre à ses énigmes avec patience",
+            "en": "Answering her riddles patiently"
+          },
+          "check": {
+            "fr": "Intuition, DD 17",
+            "en": "Insight, DC 17"
+          },
+          "success": {
+            "fr": "elle sourit, satisfaite, et cède la pierre contre la promesse de ne jamais révéler l'avoir gardée",
+            "en": "she smiles, satisfied, and yields the stone for a promise never to reveal she kept it"
+          },
+          "failure": {
+            "fr": "elle se lasse du jeu et attaque (start_combat)",
+            "en": "she tires of the game and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Insight",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "La payer en or volé à la Guilde",
+            "en": "Paying her in gold stolen from the Wardens"
+          },
+          "check": {
+            "fr": "Persuasion, DD 17",
+            "en": "Persuasion, DC 17"
+          },
+          "success": {
+            "fr": "elle prend l'or, amusée, et laisse la pierre",
+            "en": "she takes the gold, amused, and leaves the stone"
+          },
+          "failure": {
+            "fr": "elle flaire la ruse et attaque (start_combat)",
+            "en": "she smells the trick and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Percer sa vraie nature du regard",
+            "en": "Seeing through her true nature"
+          },
+          "check": {
+            "fr": "Arcanes, DD 16",
+            "en": "Arcana, DC 16"
+          },
+          "success": {
+            "fr": "une ombre inhumaine passe sous sa forme de vieille femme, mais elle ne s'en prend pas si on ne la brusque pas",
+            "en": "an inhuman shadow passes beneath her old woman's shape, but she does not retaliate unless provoked"
+          },
+          "failure": {
+            "fr": "rien ne trahit la recluse",
+            "en": "nothing betrays the recluse"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 16,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "grannoch"
+      ],
+      "clues": [
+        {
+          "fr": "« Celle qui paie » tient le Chœur Noyé loin de Guet-du-Fen depuis trois siècles, en échange de pierres.",
+          "en": "\"The one who pays\" has kept the Drowned Choir away from Fenwatch for three centuries, in exchange for stones."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Ygrenne",
+            "en": "Ygrenne"
+          },
+          "description": {
+            "fr": "« Mère Orane » abandonne sa forme et révèle la guenaude nocturne qu'elle est.",
+            "en": "\"Mother Orane\" drops her shape and reveals the night hag she is."
+          },
+          "foes": [
+            {
+              "creature": "night-hag",
+              "count": 1,
+              "distance": "near",
+              "npc": "grannoch"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "brooch-of-shielding",
+          "name": {
+            "en": "Brooch of Shielding",
+            "fr": "Broche de défense"
+          },
+          "spot": {
+            "fr": "à son cou",
+            "en": "at her neck"
+          },
+          "holder": "grannoch"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Ygrenne réglée sans combat : convaincue, payée ou percée à jour sans heurt",
+            "en": "Ygrenne settled without a fight: convinced, paid or seen through without a clash"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1700
+            }
+          ],
+          "avoids": "Ygrenne"
+        },
+        {
+          "label": {
+            "fr": "Première pierre de garde obtenue",
+            "en": "First ward-stone obtained"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1600
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "report",
+          "when": {
+            "fr": "Le personnage retourne à Guet-du-Fen.",
+            "en": "The character returns to Fenwatch."
+          }
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "title": {
+        "fr": "Retour au Bastion",
+        "en": "Back at the Bastion"
+      },
+      "goal": {
+        "fr": "Rendre compte à Rowan Hale et conclure.",
+        "en": "Report to Rowan Hale and conclude."
+      },
+      "place": "fen-bastion",
+      "notes": {
+        "fr": "Retour au Bastion du Fen (change_location). Rowan paie les 350 po promises, soulagé d'apprendre que ses gardes ne reviendront pas mais amer de ne pas savoir ce qui les a pris. Edrin Voss, informé de la pierre, parle d'une « vieille société noyée » qu'il étudie depuis des années : un plateau de géants, plus à l'est sur la Vieille Route, en garderait une seconde selon ses registres. Il offre de financer l'expédition. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at the Fen Bastion (change_location). Rowan pays the promised 350 GP, relieved to learn his wardens will not return but bitter not to know what took them. Edrin Voss, told of the stone, speaks of an \"old drowned society\" he has studied for years: a giants' shelf, farther east on the Old Road, is said by his registers to keep a second one. He offers to fund the expedition. End with a short epilogue then end_chapter."
+      },
+      "npcs": [
+        "rowan-hale",
+        "edrin-voss"
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Vérité connue, prime du Bastion versée",
+            "en": "Truth known, Bastion bounty paid"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 4100
+            },
+            {
+              "type": "give_money",
+              "amount": 250,
+              "currency": "gp"
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "Quête « La première pierre de garde » accomplie (update_quest).",
+        "en": "Quest \"The First Ward-Stone\" completed (update_quest)."
+      }
+    }
+  ]
+}

@@ -1,0 +1,718 @@
+// Première aventure de la campagne « riven-veil-chronicles » : un groupe de niveau 16, 5 scènes.
+// Rencontres (budget SRD au niveau 16 pour un personnage seul : Faible 3800, Modérée 6100, Élevée 9800 PX) : gardiens de la flèche 7650 (diable cornu + 1 gargouille, allégé après simulation : 3 adversaires tuaient trop souvent le Magicien), Kythera l'érinye liée 8400.
+// Chaque combat peut être évité (ruse, négociation, discrétion). Trésor : Bandeau d'intelligence, Potion de guérison (supérieure).
+{
+  "id": "glass-spire",
+  "title": {
+    "fr": "La Flèche de Verre",
+    "en": "The Glass Spire"
+  },
+  "world": "riven-veil",
+  "summary": {
+    "fr": "La première Pierre de Garde a disparu de la tour où le Conclave la gardait. Une enquête de niveau 16 : la cité d'Aerindor, une tour de verre, ses archives, son sanctuaire caché.",
+    "en": "The first Wardstone has vanished from the tower where the Conclave kept it. A level 16 investigation: the city of Aerindor, a glass tower, its archive, its hidden sanctum."
+  },
+  "level": 16,
+  "partySize": 2,
+  "hook": {
+    "fr": "Le personnage s'arrête à la Plume Dorée, à Aerindor, où l'on parle déjà du vol. Le Castellan Brannor Vey cherche des aventuriers étrangers au Conclave pour mener l'enquête sans éveiller de soupçons chez les mages.",
+    "en": "The character stops at the Gilded Quill, in Aerindor, where the theft is already the talk. Castellan Brannor Vey is looking for adventurers outside the Conclave to lead the inquiry without raising the mages' suspicions."
+  },
+  "background": {
+    "fr": "L'archimage Ilsabet Voss a elle-même organisé le vol de la Pierre qu'elle gardait, pour le compte du Chœur Rompu. Elle a lié une érinye, Kythera, pour garder son sanctuaire privé dans la tour et brouiller les traces ; elle assiste en personne à l'enquête, en affichant une inquiétude sincère.",
+    "en": "The archmage Ilsabet Voss herself arranged the theft of the Stone she kept, on behalf of the Severed Choir. She bound an erinyes, Kythera, to guard her private sanctum in the tower and blur the trail; she personally attends the inquiry, wearing a sincere worry."
+  },
+  "quest": {
+    "title": {
+      "fr": "La Pierre volée",
+      "en": "The Stolen Stone"
+    },
+    "goal": {
+      "fr": "Retrouver qui a volé la première Pierre de Garde et où elle a été emportée.",
+      "en": "Find who stole the first Wardstone and where it was taken."
+    }
+  },
+  "npcs": [
+    {
+      "id": "mardek-steward",
+      "name": {
+        "fr": "Mardek",
+        "en": "Mardek"
+      },
+      "description": {
+        "fr": "Le vieux sénéchal de la Flèche de Verre, quarante ans de service, qui range les grimoires et déteste qu'on les dérange.",
+        "en": "The Glass Spire's old steward, forty years of service, who shelves the grimoires and hates having them disturbed."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Il a vu l'archimage Voss descendre seule aux archives la nuit du vol, mais n'a pas osé le dire : on ne questionne pas une archimage.",
+        "en": "He saw archmage Voss go down to the archive alone the night of the theft, but dared not say so: one does not question an archmage."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "conclave",
+      "title": {
+        "fr": "Le Conclave en émoi",
+        "en": "The Conclave in Turmoil"
+      },
+      "goal": {
+        "fr": "Apprendre comment la première Pierre de Garde a disparu.",
+        "en": "Learn how the first Wardstone vanished."
+      },
+      "place": "conclave-spire",
+      "notes": {
+        "fr": "La Flèche du Conclave au petit matin. Le Castellan Brannor Vey expose les faits : la Pierre a disparu de sa voûte scellée, sans trace de forçage, trois nuits plus tôt. Il offre 1200 po pour la retrouver. L'archimage Ilsabet Voss, présente, s'offre à ouvrir ses propres archives et paraît sincèrement bouleversée. Pas de combat ici.",
+        "en": "The Conclave Spire at dawn. Castellan Brannor Vey lays out the facts: the Stone vanished from its sealed vault, with no sign of forcing, three nights before. He offers 1,200 GP to find it. Archmage Ilsabet Voss, present, offers to open her own archive and seems sincerely shaken. No fight here."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Examiner la voûte scellée pour une trace de forçage",
+            "en": "Examining the sealed vault for a sign of forcing"
+          },
+          "check": {
+            "fr": "Investigation, DD 18",
+            "en": "Investigation, DC 18"
+          },
+          "success": {
+            "fr": "le sceau n'a pas été brisé mais contourné : quelqu'un en connaissait la formule exacte",
+            "en": "the seal was not broken but bypassed: someone knew its exact formula"
+          },
+          "failure": {
+            "fr": "le sceau est intact en apparence, rien de plus à en tirer",
+            "en": "the seal looks intact, nothing more to learn from it"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Investigation",
+            "dc": 18,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Jauger l'inquiétude de l'archimage Voss",
+            "en": "Sizing up archmage Voss's worry"
+          },
+          "check": {
+            "fr": "Intuition, DD 20",
+            "en": "Insight, DC 20"
+          },
+          "success": {
+            "fr": "son inquiétude sonne un peu trop juste, répétée comme un rôle appris",
+            "en": "her worry rings a little too true, rehearsed like a learned part"
+          },
+          "failure": {
+            "fr": "elle semble sincèrement bouleversée",
+            "en": "she seems sincerely shaken"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Insight",
+            "dc": 20,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Demander au Castellan ce que la Pierre protège vraiment",
+            "en": "Asking the Castellan what the Stone truly protects"
+          },
+          "check": {
+            "fr": "Histoire, DD 16",
+            "en": "History, DC 16"
+          },
+          "success": {
+            "fr": "les quatre Pierres tiennent ensemble le Voile qui retient l'Abysse ; une seule manquante l'affaiblit déjà",
+            "en": "the four Stones together hold the Veil that restrains the Abyss; even one missing already weakens it"
+          },
+          "failure": {
+            "fr": "le Castellan reste vague, par prudence",
+            "en": "the Castellan stays vague, out of caution"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "History",
+            "dc": 16,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "castellan-brannor",
+        "ilsabet-voss"
+      ],
+      "clues": [
+        {
+          "fr": "Le voleur connaissait la formule exacte du sceau : un initié du Conclave, ou quelqu'un renseigné par l'un d'eux.",
+          "en": "The thief knew the seal's exact formula: a Conclave initiate, or someone briefed by one."
+        },
+        {
+          "fr": "La disparition de la Pierre affaiblit déjà le Voile qui tient l'Abysse hors du monde.",
+          "en": "The Stone's disappearance already weakens the Veil that holds the Abyss out of the world."
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Enquête menée au Conclave : sceau examiné ou archimage jaugée",
+            "en": "Inquiry done at the Conclave: seal examined or archmage sized up"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3000
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "Brannor promet 1200 po une fois la Pierre retrouvée : c'est la récompense prévue de la dernière scène, ne la paie pas toi-même.",
+        "en": "Brannor promises 1,200 GP once the Stone is found: it is the planned reward of the last scene, do not pay it yourself."
+      },
+      "exits": [
+        {
+          "scene": "approach",
+          "when": {
+            "fr": "Le personnage part pour la Flèche de Verre.",
+            "en": "The character heads for the Glass Spire."
+          }
+        }
+      ]
+    },
+    {
+      "id": "approach",
+      "title": {
+        "fr": "Les abords de la Flèche",
+        "en": "The Spire's Approach"
+      },
+      "goal": {
+        "fr": "Entrer dans la Flèche de Verre sans donner l'alerte.",
+        "en": "Get into the Glass Spire without raising the alarm."
+      },
+      "place": "glass-spire",
+      "notes": {
+        "fr": "La tour d'obsidienne se dresse sur son piton, close depuis le vol. Un diable cornu monte la garde au porche, assisté d'une gargouille postée dans la roche. Le personnage peut les repérer avant d'être vu, se glisser derrière eux, ou se faire passer pour un inspecteur du Conclave.",
+        "en": "The obsidian tower stands on its spur, closed since the theft. A horned devil stands guard at the porch, helped by a gargoyle set into the rock. The character can spot them before being seen, slip behind them, or pose as a Conclave inspector."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Repérer les gardiens avant d'être vu",
+            "en": "Spotting the guardians before being seen"
+          },
+          "check": {
+            "fr": "Perception, DD 19",
+            "en": "Perception, DC 19"
+          },
+          "success": {
+            "fr": "le personnage voit le diable et la gargouille, et choisit son approche",
+            "en": "the character sees the devil and the gargoyle, and picks an approach"
+          },
+          "failure": {
+            "fr": "il ne voit que le porche ; les gardiens le remarquent peut-être (start_combat)",
+            "en": "they only see the porch; the guardians may notice them (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Perception",
+            "dc": 19,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Se glisser derrière les gardiens",
+            "en": "Slipping behind the guardians"
+          },
+          "check": {
+            "fr": "Discrétion, DD 20",
+            "en": "Stealth, DC 20"
+          },
+          "success": {
+            "fr": "le personnage atteint la porte sans combat",
+            "en": "the character reaches the door without a fight"
+          },
+          "failure": {
+            "fr": "une gargouille s'anime et donne l'alerte (start_combat)",
+            "en": "a gargoyle stirs and raises the alarm (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 20,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Se présenter comme un inspecteur du Conclave",
+            "en": "Posing as a Conclave inspector"
+          },
+          "check": {
+            "fr": "Tromperie, DD 18",
+            "en": "Deception, DC 18"
+          },
+          "success": {
+            "fr": "le diable s'écarte, méfiant mais obéissant",
+            "en": "the devil steps aside, wary but obedient"
+          },
+          "failure": {
+            "fr": "il flaire le mensonge et attaque (start_combat)",
+            "en": "it smells the lie and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Deception",
+            "dc": 18,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Le diable obéit à un ordre de « garder la tour close à tous, Conclave compris » : un ordre que seule une voix du Conclave a pu donner.",
+          "en": "The devil obeys an order to \"keep the tower closed to all, Conclave included\": an order only a Conclave voice could have given."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Les gardiens de la Flèche",
+            "en": "The Spire's Guardians"
+          },
+          "description": {
+            "fr": "Un diable cornu et une gargouille gardent le porche de la tour.",
+            "en": "A horned devil and a gargoyle guard the tower's porch."
+          },
+          "foes": [
+            {
+              "creature": "horned-devil",
+              "count": 1,
+              "distance": "near"
+            },
+            {
+              "creature": "gargoyle",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Gardiens passés sans combat : repérés, évités ou trompés",
+            "en": "Guardians passed without a fight: spotted, avoided or tricked"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 7650
+            }
+          ],
+          "avoids": "Les gardiens de la Flèche"
+        },
+        {
+          "label": {
+            "fr": "Porte de la tour ouverte",
+            "en": "Tower door opened"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1500
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "archive",
+          "when": {
+            "fr": "Le personnage entre dans la tour et descend aux archives.",
+            "en": "The character enters the tower and goes down to the archive."
+          }
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "title": {
+        "fr": "Les Archives de la Flèche",
+        "en": "The Spire Archive"
+      },
+      "goal": {
+        "fr": "Trouver qui est descendu aux archives la nuit du vol.",
+        "en": "Find who went down to the archive the night of the theft."
+      },
+      "place": "spire-archive",
+      "notes": {
+        "fr": "Une bibliothèque taillée dans le roc, grimoires enchaînés et miroirs de garde ternis. Mardek, le vieux sénéchal, range les rayonnages d'une main tremblante : il a vu quelque chose qu'il n'ose pas dire. Pas de combat ici.",
+        "en": "A library carved into the rock, chained grimoires and tarnished warding mirrors. Mardek, the old steward, shelves the stacks with a trembling hand: he saw something he dares not say."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Fouiller les registres de passage de la tour",
+            "en": "Searching the tower's visitor registers"
+          },
+          "check": {
+            "fr": "Investigation, DD 20",
+            "en": "Investigation, DC 20"
+          },
+          "success": {
+            "fr": "une page a été arrachée à la date du vol ; les bords correspondent à une page retrouvée ailleurs",
+            "en": "a page was torn out on the night of the theft; its edges match a page found elsewhere"
+          },
+          "failure": {
+            "fr": "les registres sont muets, rien d'anormal à lire",
+            "en": "the registers are silent, nothing out of order to read"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Investigation",
+            "dc": 20,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Identifier le sortilège qui a contourné le sceau",
+            "en": "Identifying the spell that bypassed the seal"
+          },
+          "check": {
+            "fr": "Arcanes, DD 19",
+            "en": "Arcana, DC 19"
+          },
+          "success": {
+            "fr": "c'est une formule enseignée aux seuls archimages du Conclave : le cercle des suspects se resserre",
+            "en": "it is a formula taught only to the Conclave's archmages: the circle of suspects narrows"
+          },
+          "failure": {
+            "fr": "la formule est trop effacée pour être lue",
+            "en": "the formula is too faded to read"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 19,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Encourager Mardek à parler",
+            "en": "Encouraging Mardek to talk"
+          },
+          "check": {
+            "fr": "Persuasion, DD 17",
+            "en": "Persuasion, DC 17"
+          },
+          "success": {
+            "fr": "il avoue avoir vu l'archimage Voss descendre seule aux archives, cette nuit-là",
+            "en": "he admits having seen archmage Voss go down to the archive alone that night"
+          },
+          "failure": {
+            "fr": "il se referme, trop effrayé pour accuser une archimage",
+            "en": "he closes up, too afraid to accuse an archmage"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 17,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "mardek-steward"
+      ],
+      "clues": [
+        {
+          "fr": "Une page arrachée aux registres porte les mêmes bords qu'une page retrouvée ailleurs dans la tour.",
+          "en": "A page torn from the registers shares its edges with a page found elsewhere in the tower."
+        },
+        {
+          "fr": "Le sortilège qui a contourné le sceau n'est enseigné qu'aux archimages du Conclave.",
+          "en": "The spell that bypassed the seal is taught only to the Conclave's archmages."
+        }
+      ],
+      "items": [
+        {
+          "id": "torn-ledger-page",
+          "name": {
+            "fr": "Page arrachée du registre",
+            "en": "Torn ledger page"
+          },
+          "spot": {
+            "fr": "coincée sous une étagère renversée",
+            "en": "wedged under a toppled shelf"
+          }
+        },
+        {
+          "id": "glass-spire-headband",
+          "name": {
+            "en": "Headband of Intellect",
+            "fr": "Bandeau d’intelligence"
+          },
+          "spot": {
+            "fr": "sur un lutrin, oublié depuis des années",
+            "en": "on a lectern, forgotten for years"
+          }
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Trace du voleur trouvée : registres fouillés, sortilège identifié ou Mardek entendu",
+            "en": "Thief's trail found: registers searched, spell identified or Mardek heard"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2500
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "sanctum",
+          "when": {
+            "fr": "Le personnage cherche le sanctuaire privé de l'archimage Voss.",
+            "en": "The character looks for archmage Voss's private sanctum."
+          }
+        }
+      ]
+    },
+    {
+      "id": "sanctum",
+      "title": {
+        "fr": "Le sanctuaire caché",
+        "en": "The Hidden Sanctum"
+      },
+      "goal": {
+        "fr": "Franchir la gardienne du sanctuaire de Voss et trouver où la Pierre a été emportée.",
+        "en": "Get past Voss's sanctum's guardian and find where the Stone was taken."
+      },
+      "place": "glass-spire",
+      "notes": {
+        "fr": "Une chambre ronde au sommet de la tour, miroirs voilés et cercles de craie à demi effacés. Kythera, une érinye liée par l'archimage Voss, en garde l'entrée : courtoise d'abord, elle se dresse si l'on insiste sans la convaincre. Elle ne sait rien du Chœur Rompu, seulement que « sa maîtresse » lui a ordonné de garder ce lieu et de brouiller les traces.",
+        "en": "A round chamber atop the tower, veiled mirrors and half-erased chalk circles. Kythera, an erinyes bound by archmage Voss, guards its entrance: courteous at first, she rises if pressed without being convinced. She knows nothing of the Severed Choir, only that \"her mistress\" ordered her to guard this place and blur the trail."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Convaincre Kythera que sa maîtresse l'a abandonnée",
+            "en": "Convincing Kythera that her mistress has abandoned her"
+          },
+          "check": {
+            "fr": "Persuasion, DD 20",
+            "en": "Persuasion, DC 20"
+          },
+          "success": {
+            "fr": "elle hésite, puis cède : sa maîtresse ne reviendra pas la libérer, elle le sait depuis longtemps",
+            "en": "she hesitates, then yields: her mistress will never return to free her, she has known it for a while"
+          },
+          "failure": {
+            "fr": "elle y voit un affront et se dresse (start_combat)",
+            "en": "she sees it as an affront and rises (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 20,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "L'intimider par la force de sa présence",
+            "en": "Intimidating her by sheer presence"
+          },
+          "check": {
+            "fr": "Intimidation, DD 20",
+            "en": "Intimidation, DC 20"
+          },
+          "success": {
+            "fr": "elle recule et s'écarte, sans perdre sa dignité",
+            "en": "she steps back and aside, without losing her dignity"
+          },
+          "failure": {
+            "fr": "elle éclate de rire et attaque (start_combat)",
+            "en": "she bursts out laughing and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Intimidation",
+            "dc": 20,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lire les cercles de craie à demi effacés",
+            "en": "Reading the half-erased chalk circles"
+          },
+          "check": {
+            "fr": "Arcanes, DD 18",
+            "en": "Arcana, DC 18"
+          },
+          "success": {
+            "fr": "un cercle de transport menait vers l'est, vers des mares stagnantes",
+            "en": "a transport circle led east, toward stagnant mires"
+          },
+          "failure": {
+            "fr": "les cercles sont trop effacés pour en tirer une direction",
+            "en": "the circles are too faded to give a direction"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 18,
+            "mode": "normal"
+          }
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Kythera n'obéit qu'à « sa maîtresse », qui l'a liée ici et ne reviendra jamais la libérer.",
+          "en": "Kythera obeys only \"her mistress\", who bound her here and will never return to free her."
+        },
+        {
+          "fr": "Un cercle de transport effacé menait vers l'est, vers des mares stagnantes.",
+          "en": "A faded transport circle led east, toward stagnant mires."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Kythera, l'érinye liée",
+            "en": "Kythera, the Bound Erinyes"
+          },
+          "description": {
+            "fr": "Kythera se dresse, ailes déployées, l'épée flétrissante en main.",
+            "en": "Kythera rises, wings spread, withering sword in hand."
+          },
+          "foes": [
+            {
+              "creature": "erinyes",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "wardstone-shard",
+          "name": {
+            "fr": "Éclat de la Pierre de Garde",
+            "en": "Wardstone shard"
+          },
+          "spot": {
+            "fr": "au centre du cercle de craie, tombé pendant le transport",
+            "en": "at the center of the chalk circle, dropped during the transport"
+          }
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Kythera réglée sans combat : convaincue ou intimidée",
+            "en": "Kythera settled without a fight: convinced or cowed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 8400
+            }
+          ],
+          "avoids": "Kythera, l'érinye liée"
+        },
+        {
+          "label": {
+            "fr": "Direction du cercle de transport trouvée",
+            "en": "Transport circle's direction found"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2000
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "report",
+          "when": {
+            "fr": "Le personnage retourne au Conclave.",
+            "en": "The character returns to the Conclave."
+          }
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "title": {
+        "fr": "Retour au Conclave",
+        "en": "Back at the Conclave"
+      },
+      "goal": {
+        "fr": "Rendre compte au Castellan Brannor et conclure.",
+        "en": "Report to Castellan Brannor and conclude."
+      },
+      "place": "conclave-spire",
+      "notes": {
+        "fr": "Retour à la Flèche du Conclave (change_location). Brannor paie les 1200 po promises et remercie chaleureusement. L'archimage Voss, informée de la piste vers l'est, propose d'y envoyer le groupe « avant que la Cour ne couvre ses traces », en se gardant bien de dire qu'elle l'a déjà fait. Les mares stagnantes à l'est s'appellent Blackmire. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at the Conclave Spire (change_location). Brannor pays the promised 1,200 GP and thanks them warmly. Archmage Voss, told of the eastward trail, offers to send the party there \"before the Choir covers its tracks\", careful not to say she has already done so. The stagnant mires to the east are called Blackmire. End with a short epilogue then end_chapter."
+      },
+      "npcs": [
+        "castellan-brannor",
+        "ilsabet-voss"
+      ],
+      "items": [
+        {
+          "id": "conclave-healing",
+          "name": {
+            "en": "Potion of Healing (Superior)",
+            "fr": "Potion de guérison (supérieure)"
+          },
+          "holder": "castellan-brannor"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Piste de la Pierre volée trouvée, prime du Conclave versée",
+            "en": "Stolen Stone's trail found, Conclave bounty paid"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 5000
+            },
+            {
+              "type": "give_money",
+              "amount": 1200,
+              "currency": "gp"
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "La Potion de guérison (supérieure) que Brannor tient en réserve, quête « La Pierre volée » accomplie (update_quest).",
+        "en": "The Potion of Healing (Superior) Brannor keeps in reserve, quest \"The Stolen Stone\" completed (update_quest)."
+      }
+    }
+  ]
+}
