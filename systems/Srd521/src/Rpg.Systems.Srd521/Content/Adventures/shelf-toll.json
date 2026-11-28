@@ -1,0 +1,553 @@
+// Deuxième aventure de la campagne « drowned-marches-chronicles » : un groupe de niveau 12, 5 scènes.
+// Rencontres (budget SRD au niveau 12 pour un personnage seul : Faible 2200, Modérée 3700, Élevée 4700 PX) : garde du sentier 2900, bande de la halle 2700, jarl Skarde 3900.
+// Chaque combat peut être évité (tribut, ruse, discrétion). Trésor : Cotte de mailles +2 dans le trésor du jarl.
+// XP en combattant partout : 2900+2700+3900 (monstres) + 1000+1200+2300 (objectifs) + 6000 (rapport) = 20000, le seuil du niveau 13.
+{
+  "id": "shelf-toll",
+  "title": {
+    "fr": "Le Péage du Plateau",
+    "en": "The Shelf's Toll"
+  },
+  "world": "drowned-marches",
+  "summary": {
+    "fr": "La Vieille Route grimpe vers un plateau que les géants taxent depuis toujours. Une aventure de niveau 12 : le sentier des géants, la Forteresse du Plateau, le jarl Skarde.",
+    "en": "The Old Road climbs toward a shelf giants have taxed since memory began. A level 12 adventure: the giants' path, the Shelf Hold, Jarl Skarde."
+  },
+  "level": 12,
+  "partySize": 2,
+  "hook": {
+    "fr": "Avec la page de carte de Tam Soller, le personnage suit la Vieille Route vers l'est. Edrin Voss a appris, dit-il par ses registres, qu'une seconde pierre de garde fut confiée aux géants du Plateau il y a trois siècles, en gage d'une vieille trêve.",
+    "en": "With Tam Soller's map page, the character follows the Old Road east. Edrin Voss has learned, he says from his registers, that a second ward-stone was entrusted to the Shelf's giants three centuries ago, as a pledge of an old truce."
+  },
+  "background": {
+    "fr": "Les géants du Plateau gardent la pierre sans savoir ce qu'elle scelle vraiment : pour eux, c'est un vieux gage de paix d'Aeswick, qu'ils montrent parfois aux voyageurs curieux contre le péage. Jarl Skarde a reçu de « marchands » (des fidèles du Chœur Noyé envoyés par Voss) une offre d'or considérable contre la pierre, et s'est mis à douter de la garder : il hésite encore, mais ses guerriers, eux, défendent la route sans poser de questions.",
+    "en": "The Shelf's giants keep the stone without knowing what it truly seals: to them, it is an old pledge of peace from Aeswick, which they sometimes show curious travelers for the toll. Jarl Skarde has been offered considerable gold by \"merchants\" (Drowned Choir followers sent by Voss) for the stone, and has begun to doubt keeping it: he still hesitates, but his warriors defend the road without asking questions."
+  },
+  "quest": {
+    "title": {
+      "fr": "La seconde pierre de garde",
+      "en": "The Second Ward-Stone"
+    },
+    "goal": {
+      "fr": "Obtenir la pierre de garde que gardent les géants du Plateau avant que le Chœur Noyé ne l'achète.",
+      "en": "Obtain the ward-stone the Shelf's giants keep before the Drowned Choir buys it."
+    }
+  },
+  "npcs": [
+    {
+      "id": "jarl-skarde",
+      "name": {
+        "fr": "Skarde",
+        "en": "Skarde"
+      },
+      "description": {
+        "fr": "Le jarl du Plateau : un géant du givre à la barbe tressée de fil de cuivre, qui préside sa halle depuis plus longtemps que la mémoire de quiconque.",
+        "en": "The Shelf's jarl: a frost giant with a beard braided with copper wire, who has presided over his hall longer than anyone can remember."
+      },
+      "attitude": "indifferent",
+      "creature": "frost-giant",
+      "secret": {
+        "fr": "Il tient à son vieux gage de paix, mais l'or des « marchands » l'a mis à rude épreuve : un bon argument, une bonne offre ou un vrai défi pourraient le faire céder sans combat.",
+        "en": "He holds to his old pledge of peace, but the \"merchants'\" gold has sorely tested him: a good argument, a good offer or a real challenge could make him yield without a fight."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "giants-path",
+      "title": {
+        "fr": "Le sentier des géants",
+        "en": "The Giants' Path"
+      },
+      "goal": {
+        "fr": "Atteindre la Forteresse du Plateau.",
+        "en": "Reach the Shelf Hold."
+      },
+      "place": "giants-shelf",
+      "notes": {
+        "fr": "Un haut plateau de roche nue, balayé par le vent, où un géant des pierres fait sa ronde pour le compte de Skarde : son métier est de surveiller la route, pas de tuer, et il préfère percevoir un péage ou laisser passer ceux qui montrent de l'esprit plutôt que de se battre.",
+        "en": "A high shelf of bare rock, wind-scoured, where a stone giant makes his round for Skarde: his trade is watching the road, not killing, and he would rather collect a toll or let by those who show some wit than fight."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Repérer le garde avant d'être vu",
+            "en": "Spotting the guard before being seen"
+          },
+          "check": {
+            "fr": "Perception, DD 17",
+            "en": "Perception, DC 17"
+          },
+          "success": {
+            "fr": "le personnage voit le géant des pierres avant lui, et choisit son approche",
+            "en": "the character sees the stone giant first, and picks an approach"
+          },
+          "failure": {
+            "fr": "le géant le voit le premier et s'avance (start_combat)",
+            "en": "the giant sees them first and comes on (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Perception",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Payer le péage de bonne grâce",
+            "en": "Paying the toll in good grace"
+          },
+          "check": {
+            "fr": "Persuasion, DD 15",
+            "en": "Persuasion, DC 15"
+          },
+          "success": {
+            "fr": "le géant prend l'or et indique le sentier vers la halle",
+            "en": "the giant takes the gold and points out the path to the hall"
+          },
+          "failure": {
+            "fr": "il juge l'offre insultante et se fâche (start_combat)",
+            "en": "he finds the offer insulting and grows angry (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 15,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Se faufiler derrière lui le long de la corniche",
+            "en": "Slipping past him along the ledge"
+          },
+          "check": {
+            "fr": "Discrétion, DD 18",
+            "en": "Stealth, DC 18"
+          },
+          "success": {
+            "fr": "le personnage passe la corniche sans être vu",
+            "en": "the character crosses the ledge unseen"
+          },
+          "failure": {
+            "fr": "une pierre roule sous un pied, et il attaque (start_combat)",
+            "en": "a stone rolls underfoot, and he attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 18,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Le géant des pierres parle d'étrangers venus récemment offrir de l'or au jarl pour « le vieux gage de paix ».",
+          "en": "The stone giant speaks of strangers who recently came to offer the jarl gold for \"the old pledge of peace\"."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Le garde du sentier",
+            "en": "The path's guard"
+          },
+          "description": {
+            "fr": "Un géant des pierres barre le chemin vers la halle.",
+            "en": "A stone giant bars the way to the hall."
+          },
+          "foes": [
+            {
+              "creature": "stone-giant",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Garde passé sans combat : évité, payé ou contourné",
+            "en": "Guard passed without a fight: avoided, paid or skirted"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2800
+            }
+          ],
+          "avoids": "Le garde du sentier"
+        },
+        {
+          "label": {
+            "fr": "Sentier franchi jusqu'à la halle",
+            "en": "Path crossed to the hall"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1000
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "shelf-hall",
+          "when": {
+            "fr": "Le personnage atteint la Forteresse du Plateau.",
+            "en": "The character reaches the Shelf Hold."
+          }
+        }
+      ]
+    },
+    {
+      "id": "shelf-hall",
+      "title": {
+        "fr": "La Forteresse du Plateau",
+        "en": "The Shelf Hold"
+      },
+      "goal": {
+        "fr": "Traverser la halle des géants jusqu'à Skarde.",
+        "en": "Cross the giants' hall to Skarde."
+      },
+      "place": "shelf-hold",
+      "notes": {
+        "fr": "Une halle taillée dans le roc, à l'échelle des géants, où deux ogres au service de Skarde et un vieux géant des collines montent la garde sur la table du jarl, encore couverte des reliefs du dernier festin. Ils sont bruyants, pas malins, et plus faciles à amadouer qu'à vaincre.",
+        "en": "A hall carved into the rock, at a giant's scale, where two ogres in Skarde's service and an old hill giant stand watch over the jarl's table, still covered with the last feast's leavings. They are loud, not clever, and easier to win over than to beat."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Se mêler aux restes du festin sans se faire remarquer",
+            "en": "Blending among the feast's leavings unnoticed"
+          },
+          "check": {
+            "fr": "Discrétion, DD 17",
+            "en": "Stealth, DC 17"
+          },
+          "success": {
+            "fr": "le personnage traverse la halle sans être remarqué",
+            "en": "the character crosses the hall unnoticed"
+          },
+          "failure": {
+            "fr": "un ogre le repère et crie l'alerte (start_combat)",
+            "en": "an ogre spots them and shouts the alarm (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Amuser les gardes d'une histoire bien contée",
+            "en": "Amusing the guards with a well-told tale"
+          },
+          "check": {
+            "fr": "Représentation, DD 16",
+            "en": "Performance, DC 16"
+          },
+          "success": {
+            "fr": "ils rient, ravis, et laissent passer le groupe jusqu'au trône de Skarde",
+            "en": "they laugh, delighted, and let the party through to Skarde's seat"
+          },
+          "failure": {
+            "fr": "ils se lassent vite et montrent les dents (start_combat)",
+            "en": "they tire of it fast and bare their teeth (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Performance",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "La bande de la halle",
+            "en": "The hall's band"
+          },
+          "description": {
+            "fr": "Deux ogres et un vieux géant des collines gardent la table du jarl.",
+            "en": "Two ogres and an old hill giant guard the jarl's table."
+          },
+          "foes": [
+            {
+              "creature": "ogre",
+              "count": 2,
+              "distance": "near"
+            },
+            {
+              "creature": "hill-giant",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Bande de la halle passée sans combat : évitée ou amusée",
+            "en": "Hall's band passed without a fight: avoided or amused"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2600
+            }
+          ],
+          "avoids": "La bande de la halle"
+        },
+        {
+          "label": {
+            "fr": "Trône de Skarde atteint",
+            "en": "Skarde's seat reached"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1200
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "skardes-seat",
+          "when": {
+            "fr": "Le personnage se présente devant Skarde.",
+            "en": "The character presents themself before Skarde."
+          }
+        }
+      ]
+    },
+    {
+      "id": "skardes-seat",
+      "title": {
+        "fr": "Le trône de Skarde",
+        "en": "Skarde's Seat"
+      },
+      "goal": {
+        "fr": "Obtenir la pierre de garde de Skarde.",
+        "en": "Obtain the ward-stone from Skarde."
+      },
+      "place": "shelf-hold",
+      "notes": {
+        "fr": "Skarde trône au fond de la halle, pensif, une pierre grise sertie dans le pommeau de son trône de bois de naufrage. Il raconte volontiers le vieux gage de paix d'Aeswick si on le traite avec respect, et avoue, si on le pousse, l'offre d'or des « marchands » qu'il n'a pas encore acceptée. Le défier à la lutte ou lui offrir mieux que l'or peuvent le convaincre sans combat.",
+        "en": "Skarde sits at the back of the hall, pensive, a gray stone set in the pommel of his driftwood throne. He gladly tells of Aeswick's old pledge of peace if treated with respect, and admits, if pressed, the \"merchants'\" gold offer he has not yet accepted. Challenging him to a feat of strength or offering him better than gold can win him over without a fight."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Le convaincre que les « marchands » le trompent",
+            "en": "Convincing him the \"merchants\" are deceiving him"
+          },
+          "check": {
+            "fr": "Persuasion, DD 18",
+            "en": "Persuasion, DC 18"
+          },
+          "success": {
+            "fr": "Skarde fronce les sourcils, convaincu, et cède la pierre contre une promesse de protection pour son peuple",
+            "en": "Skarde frowns, convinced, and yields the stone for a promise of protection for his people"
+          },
+          "failure": {
+            "fr": "il se sent manipulé et se fâche (start_combat)",
+            "en": "he feels manipulated and grows angry (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 18,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lui offrir une épreuve de force à la place de l'or",
+            "en": "Offering him a feat of strength instead of gold"
+          },
+          "check": {
+            "fr": "Athlétisme, DD 19",
+            "en": "Athletics, DC 19"
+          },
+          "success": {
+            "fr": "Skarde rit, ravi d'un défi honnête, et cède la pierre en gage d'estime",
+            "en": "Skarde laughs, delighted by an honest challenge, and yields the stone as a mark of esteem"
+          },
+          "failure": {
+            "fr": "il se vexe de l'échec et se fâche (start_combat)",
+            "en": "he is stung by the failure and grows angry (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Athletics",
+            "dc": 19,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lire le gage d'Aeswick gravé sur la pierre",
+            "en": "Reading Aeswick's pledge graven on the stone"
+          },
+          "check": {
+            "fr": "Histoire, DD 16",
+            "en": "History, DC 16"
+          },
+          "success": {
+            "fr": "la pierre ne scelle pas la paix, mais une part d'un pacte bien plus ancien",
+            "en": "the stone does not seal peace, but a part of a far older pact"
+          },
+          "failure": {
+            "fr": "les runes sont trop usées pour se lire",
+            "en": "the runes are too worn to read"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "History",
+            "dc": 16,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "jarl-skarde"
+      ],
+      "clues": [
+        {
+          "fr": "Les « marchands » qui ont offert de l'or à Skarde portaient la même broche en flamme que ceux de la Pointe-Noire, loin à l'ouest.",
+          "en": "The \"merchants\" who offered Skarde gold wore the same flame brooch as those of Black Point, far to the west."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Skarde",
+            "en": "Skarde"
+          },
+          "description": {
+            "fr": "Skarde se lève de son trône, la pierre serrée dans un poing.",
+            "en": "Skarde rises from his throne, the stone clenched in a fist."
+          },
+          "foes": [
+            {
+              "creature": "frost-giant",
+              "count": 1,
+              "distance": "near",
+              "npc": "jarl-skarde"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "chain-mail-plus-2",
+          "name": {
+            "en": "Chain Mail +2",
+            "fr": "Cotte de mailles +2"
+          },
+          "spot": {
+            "fr": "dans le coffre du trésor, derrière le trône",
+            "en": "in the treasure chest, behind the throne"
+          },
+          "holder": "jarl-skarde"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Skarde réglé sans combat : convaincu ou mis au défi",
+            "en": "Skarde settled without a fight: convinced or challenged"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3800
+            }
+          ],
+          "avoids": "Skarde"
+        },
+        {
+          "label": {
+            "fr": "Seconde pierre de garde obtenue",
+            "en": "Second ward-stone obtained"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2300
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "report",
+          "when": {
+            "fr": "Le personnage redescend vers Guet-du-Fen.",
+            "en": "The character goes back down toward Fenwatch."
+          }
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "title": {
+        "fr": "Retour au Bastion",
+        "en": "Back at the Bastion"
+      },
+      "goal": {
+        "fr": "Rendre compte à Rowan Hale et à Edrin Voss.",
+        "en": "Report to Rowan Hale and Edrin Voss."
+      },
+      "place": "fen-bastion",
+      "notes": {
+        "fr": "Retour au Bastion du Fen (change_location). Rowan se réjouit d'une seconde menace écartée. Edrin Voss, étudiant la pierre avec un intérêt un peu trop vif, note que les deux pierres portent le même sceau qu'une mine de soufre abandonnée à l'est, la Fosse de Soufre : un vieux pacte infernal d'Aeswick qu'il dit vouloir vérifier par prudence. Il offre de financer la suite. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at the Fen Bastion (change_location). Rowan is glad to see a second threat set aside. Edrin Voss, studying the stone with a touch too much interest, notes that both stones bear the same seal as an abandoned brimstone mine to the east, the Brimstone Pit: an old infernal pact of Aeswick's, he says he wants to check out of caution. He offers to fund what comes next. End with a short epilogue then end_chapter."
+      },
+      "npcs": [
+        "rowan-hale",
+        "edrin-voss"
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Seconde pierre rapportée au Bastion",
+            "en": "Second stone brought back to the Bastion"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 6000
+            },
+            {
+              "type": "give_money",
+              "amount": 500,
+              "currency": "gp"
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "Quête « La seconde pierre de garde » accomplie (update_quest).",
+        "en": "Quest \"The Second Ward-Stone\" completed (update_quest)."
+      }
+    }
+  ]
+}
