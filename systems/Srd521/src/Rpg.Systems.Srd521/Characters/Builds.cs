@@ -173,6 +173,12 @@ public static class Builds
             ("class.sorcerer.feat12", ["ability-score-improvement"]), ("class.sorcerer.feat12/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]),
             ("class.sorcerer.prepared13", ["delayed-blast-fireball"]),
             ("class.sorcerer.prepared15", ["sunburst"]),
+            ("class.sorcerer.feat16", ["ability-score-improvement"]), ("class.sorcerer.feat16/feat.abilityScoreImprovement.increases", ["Constitution", "Constitution"]),
+            ("class.sorcerer.prepared17", ["meteor-swarm"]), ("class.sorcerer.metamagic17", ["distant", "subtle"]),
+            ("class.sorcerer.prepared18", ["time-stop"]),
+            ("class.sorcerer.prepared19", ["wish"]),
+            ("class.sorcerer.feat19", ["boon-of-dimensional-travel"]), ("class.sorcerer.feat19/feat.boonOfDimensionalTravel.increase", ["Charisma"]),
+            ("class.sorcerer.prepared20", ["power-word-kill"]),
         ],
         ["warlock"] =
         [

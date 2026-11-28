@@ -715,6 +715,9 @@ public static class CharacterEvaluator
                 case SorceryIncarnateGrant:
                     stats.SorceryIncarnateSource ??= new LocalizedText("Sorcellerie incarnée", "Sorcery Incarnate");
                     break;
+                case ArcaneApotheosisGrant:
+                    stats.ArcaneApotheosisSource ??= new LocalizedText("Apothéose arcanique", "Arcane Apotheosis");
+                    break;
                 case PotentCantripGrant:
                     stats.PotentCantripSource ??= new LocalizedText("Sort mineur appuyé", "Potent Cantrip");
                     break;
@@ -1344,6 +1347,15 @@ public static class CharacterEvaluator
                         errors.Add(LocalizedText.Create(l => l.Pick($"Sort inconnu : « {id} » ({source[l]}).", $"Unknown spell: \"{id}\" ({source[l]}).")));
                     else if (grant.AtWill && stats.Spells.FindIndex(s => s.Spell == spell) is var index and >= 0)
                         stats.Spells[index] = stats.Spells[index] with { AtWill = true };
+                    // Dragon Companion (Draconic Sorcery level 18): Summon Dragon, already always prepared since level 9,
+                    // gains a free cast (no slot) once per Long Rest.
+                    else if (grant.FreeCastsAt(classLevel) is > 0 and var upgradeCasts && stats.Spells.FindIndex(s => s.Spell == spell) is var freeIndex and >= 0
+                        && stats.Spells[freeIndex].FreeCastId is null)
+                    {
+                        string freeCastId = CharacterStats.FreeCastIdOf(spell.Id);
+                        stats.FreeCasts.Add(new LimitedUse(freeCastId, LocalizedText.Create(l => l.Pick($"{spell.Name[l]} sans emplacement", $"{spell.Name[l]} without a slot")), upgradeCasts));
+                        stats.Spells[freeIndex] = stats.Spells[freeIndex] with { FreeCastId = freeCastId };
+                    }
                     else if (!stats.Spells.Any(s => s.Spell == spell))
                         AddSpell(spell, stats.SpellcastingAbilities.GetValueOrDefault(grant.List, Ability.Wisdom), source, fromChoice: false,
                             freeCast: grant.FreeCastsAt(classLevel) > 0, freeCasts: grant.FreeCastsAt(classLevel), atWill: grant.AtWill,

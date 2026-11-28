@@ -43,11 +43,12 @@ public sealed partial class Fight
 
     /// <summary>
     /// The Metamagic option the automatic turn adds to a spell cast with a slot: Empowered Spell on a damaging spell, while at least two
-    /// Sorcery Points would remain for Font of Magic or another spell; null otherwise.
+    /// Sorcery Points would remain for Font of Magic or another spell (Arcane Apotheosis, level 20: this turn's free option
+    /// makes it worth using even with fewer points left); null otherwise.
     /// </summary>
     internal string? AutomaticMetamagic(string spellId)
     {
-        if (!Stats().Metamagic.Contains("empowered") || RemainingSorceryPoints < 2 || Spellcasting.Find(_catalog, spellId) is not { } spell)
+        if (!Stats().Metamagic.Contains("empowered") || (RemainingSorceryPoints < 2 && !ArcaneApotheosisAvailable()) || Spellcasting.Find(_catalog, spellId) is not { } spell)
             return null;
         return spell.Effect is SpellAttackEffect or SpellSaveEffect { Damage: not null } or SpellMissilesEffect or SpellRaysEffect ? "empowered" : null;
     }
@@ -86,10 +87,18 @@ public sealed partial class Fight
         return option;
     }
 
-    /// <summary>Spends the Metamagic option and sets what it changes for this cast.</summary>
+    /// <summary>Arcane Apotheosis (level 20): one Metamagic option per turn costs no Sorcery Points, while Innate Sorcery is active.</summary>
+    private bool ArcaneApotheosisAvailable() =>
+        Actor.InnateSorcery && Stats().ArcaneApotheosisSource is not null && Actor.ArcaneApotheosisTurn != _turnCounter;
+
+    /// <summary>Spends the Metamagic option (free once per turn with Arcane Apotheosis) and sets what it changes for this cast.</summary>
     private void ApplyMetamagic(Combatant pc, SpellDefinition spell, (string Id, LocalizedText Name, int Cost, string[] Words) option)
     {
-        ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.SorceryPointsId, option.Cost);
+        bool free = ArcaneApotheosisAvailable();
+        if (free)
+            pc.ArcaneApotheosisTurn = _turnCounter;
+        else
+            ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.SorceryPointsId, option.Cost);
         switch (option.Id)
         {
             case "empowered": _empowerDice = Math.Max(1, Stats().AbilityModifier(Ability.Charisma)); break;
@@ -99,7 +108,9 @@ public sealed partial class Fight
             case "transmuted": _transmuted = true; break;
             case "extended" when spell.Concentration: pc.ExtendedConcentration = true; break;
         }
-        Say(LocalizedText.Create(l => l.Pick($"  Métamagie : {option.Name[l]} ({option.Cost} point(s) de Sorcellerie).", $"  Metamagic: {option.Name[l]} ({option.Cost} Sorcery Point(s)).")));
+        Say(LocalizedText.Create(l => l.Pick(
+            $"  Métamagie : {option.Name[l]}" + (free ? " (gratuite : Apothéose arcanique)." : $" ({option.Cost} point(s) de Sorcellerie)."),
+            $"  Metamagic: {option.Name[l]}" + (free ? " (free: Arcane Apotheosis)." : $" ({option.Cost} Sorcery Point(s)).") )));
     }
 
     private void ClearMetamagic()

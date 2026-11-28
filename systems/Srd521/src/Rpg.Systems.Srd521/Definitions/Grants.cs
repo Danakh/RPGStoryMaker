@@ -187,6 +187,7 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(OverchannelGrant), "overchannel")]
 [JsonDerivedType(typeof(DragonWingsGrant), "dragonWings")]
 [JsonDerivedType(typeof(BoonOfFateGrant), "boonOfFate")]
+[JsonDerivedType(typeof(ArcaneApotheosisGrant), "arcaneApotheosis")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -517,6 +518,9 @@ public sealed record EmpoweredEvocationGrant : Grant;
 
 /// <summary>Sorcerer Sorcery Incarnate: Innate Sorcery for 2 Sorcery Points when no use is left, and two Metamagic options per spell while it is active.</summary>
 public sealed record SorceryIncarnateGrant : Grant;
+
+/// <summary>Sorcerer Arcane Apotheosis (level 20): while Innate Sorcery is active, one Metamagic option per turn costs no Sorcery Points.</summary>
+public sealed record ArcaneApotheosisGrant : Grant;
 
 /// <summary>Extra Attack: <see cref="Attacks"/> attacks instead of one whenever the character takes the Attack action.</summary>
 public sealed record ExtraAttackGrant(int Attacks = 2) : Grant

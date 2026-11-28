@@ -47,7 +47,8 @@ public sealed partial class Fight
         if (ids.Distinct().Count() != ids.Length)
             throw new LocalizedException("Une option de Métamagie ne s’applique qu’une fois à un sort.", "A Metamagic option applies only once to a spell.");
         var options = ids.Select(id => CheckMetamagic(spell, id)!.Value).ToList();
-        int cost = options.Sum(o => o.Cost);
+        // Arcane Apotheosis (level 20): one Metamagic option per turn costs no Sorcery Points, while Innate Sorcery is active.
+        int cost = options.Sum(o => o.Cost) - (ArcaneApotheosisAvailable() ? options[0].Cost : 0);
         if (RemainingSorceryPoints < cost)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Ces options coûtent {cost} points de Sorcellerie.", $"These options cost {cost} Sorcery Points.")));
         return options;

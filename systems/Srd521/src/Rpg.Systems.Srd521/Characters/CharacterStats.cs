@@ -155,6 +155,9 @@ public sealed partial class CharacterStats
     /// <summary>Sorcerer Sorcery Incarnate (level 7).</summary>
     public LocalizedText? SorceryIncarnateSource { get; internal set; }
 
+    /// <summary>Sorcerer Arcane Apotheosis (level 20).</summary>
+    public LocalizedText? ArcaneApotheosisSource { get; internal set; }
+
     /// <summary>Attacks made with the Attack action (2 with Extra Attack).</summary>
     public int AttacksPerAction { get; internal set; } = 1;
 

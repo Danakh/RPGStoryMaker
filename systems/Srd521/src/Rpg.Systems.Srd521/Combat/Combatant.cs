@@ -156,6 +156,8 @@ public sealed partial class Combatant
     internal int PeerlessAimTurn { get; set; } = -1;
     /// <summary>Boon of the Night Spirit, Merge with Shadows: Invisible until the start of the next turn (cleared in <c>Fight.BeginTurn</c>).</summary>
     internal bool NightSpiritHiding { get; set; }
+    /// <summary>Arcane Apotheosis: the turn counter its one free Metamagic option (no Sorcery Points) was last used; -1 when never used.</summary>
+    internal int ArcaneApotheosisTurn { get; set; } = -1;
 
     // Spells.
     /// <summary>Guiding Bolt: the next attack against this creature has Advantage until this turn counter.</summary>

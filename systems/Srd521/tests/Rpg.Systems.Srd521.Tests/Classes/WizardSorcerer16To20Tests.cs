@@ -19,6 +19,8 @@ public class WizardSorcerer16To20Tests
 
     private static CharacterSheet Wizard(int level) => Builds.AtLevel(Pregenerated.OfClass("wizard")!, level, Catalog);
 
+    private static CharacterSheet Sorcerer(int level) => Builds.AtLevel(SorcererTests.Vesper(5), level, Catalog);
+
     private static CharacterStats Stats(CharacterSheet sheet)
     {
         var evaluation = CharacterEvaluator.Evaluate(sheet, Catalog);
@@ -29,10 +31,14 @@ public class WizardSorcerer16To20Tests
     private static Fight Start(CharacterSheet sheet, string monster, CombatRange range, params int[] dice) =>
         Fight.Start(Catalog, sheet, [new EnemyGroup(monster, 1, range)], new ThenTen(dice));
 
-    [Fact]
-    public void Wizard_LevelUp_From15To20_KeepsTheCharacterComplete_AndStopsAtTheCap()
+    private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
+
+    [Theory]
+    [InlineData("wizard")]
+    [InlineData("sorcerer")]
+    public void LevelUp_From15To20_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
-        var sheet = Wizard(15);
+        var sheet = classId == "wizard" ? Wizard(15) : Sorcerer(15);
         for (int level = 16; level <= 20; level++)
         {
             var (raised, note) = Advancement.Apply(sheet with { Experience = Advancement.ExperienceThresholds[level - 1] }, Catalog);
@@ -41,7 +47,7 @@ public class WizardSorcerer16To20Tests
             sheet = Builds.AtLevel(raised, level, Catalog);
             Stats(sheet);
         }
-        Assert.Equal(20, Advancement.LevelCap(Catalog.Classes["wizard"]));
+        Assert.Equal(20, Advancement.LevelCap(Catalog.Classes[classId]));
         Assert.Equal(20, Advancement.Apply(sheet with { Experience = Advancement.ExperienceThresholds[^1] }, Catalog).Sheet.Level);
     }
 
@@ -154,8 +160,9 @@ public class WizardSorcerer16To20Tests
         Assert.Equal(maxLevel3Slots, afterFirst.RemainingSlots(3));
         Assert.Equal(1, first.ResultingSheet.ExpendedUses[CharacterStats.FreeCastIdOf("vampiric-touch")]);
 
-        // No rest: the free use is gone, the second cast spends a real level 3 slot.
-        var second = Start(first.ResultingSheet, "ogre", CombatRange.Melee, 20, 1, 15, 4, 4, 4);
+        // No rest: the free use is gone, the second cast spends a real level 3 slot — and the recommended build's Boon of Spell
+        // Recall rolls its 1d4 first (a 1 is not the slot's level, so the slot is expended).
+        var second = Start(first.ResultingSheet, "ogre", CombatRange.Melee, 20, 1, 1, 15, 4, 4, 4);
         second.CastSpell("vampiric-touch", second.Enemies[0].Id);
         Assert.Equal(maxLevel3Slots - 1, CharacterEvaluator.Evaluate(second.ResultingSheet, Catalog).Stats!.RemainingSlots(3));
 
@@ -181,6 +188,130 @@ public class WizardSorcerer16To20Tests
 
         var resolved = Builds.Complete(raised.WithChoice("class.wizard.feat19", ["boon-of-spell-recall"])
             .WithChoice("class.wizard.feat19/feat.boonOfSpellRecall.increase", ["Intelligence"]), Catalog);
-        Assert.NotNull(Stats(resolved).SpellRecall);
+        // Since the SRD fix the boon is passive (a 1d4 per level 1-4 slot spent, in Spellcasting.Cast): the feat itself is what the sheet carries.
+        Assert.Contains("boon-of-spell-recall", Stats(resolved).Feats);
+    }
+
+    // ───────────── Sorcerer ─────────────
+
+    [Theory]
+    [InlineData(16, new[] { 4, 3, 3, 3, 2, 1, 1, 1 }, 18)]
+    [InlineData(17, new[] { 4, 3, 3, 3, 2, 1, 1, 1, 1 }, 19)]
+    [InlineData(18, new[] { 4, 3, 3, 3, 3, 1, 1, 1, 1 }, 20)]
+    [InlineData(19, new[] { 4, 3, 3, 3, 3, 2, 1, 1, 1 }, 21)]
+    [InlineData(20, new[] { 4, 3, 3, 3, 3, 2, 2, 1, 1 }, 22)]
+    public void Sorcerer_SpellSlotsAndPreparedSpells_FollowTheClassTable(int level, int[] slots, int prepared)
+    {
+        Assert.Equal(slots, Stats(Sorcerer(level)).SpellSlots.Select(s => s.Maximum));
+        // The always-prepared Draconic Spells (and, from level 18, Summon Dragon's free cast) come on top, free of the count.
+        string[] draconic = ["alter-self", "chromatic-orb", "command", "dragons-breath", "fear", "fly", "arcane-eye", "charm-monster", "legend-lore", "summon-dragon"];
+        Assert.Equal(prepared, Stats(Sorcerer(level)).Spells.Count(s => !s.Spell.IsCantrip && !draconic.Contains(s.Spell.Id)));
+    }
+
+    [Fact]
+    public void Sorcerer_AbilityScoreImprovement_AtLevel16()
+    {
+        Assert.Contains("class.sorcerer.feat16", Sorcerer(16).Choices.Keys);
+    }
+
+    [Fact]
+    public void Metamagic_TwoMoreOptionsAtSeventeen_NotOnesAlreadyKnown()
+    {
+        var seventeen = Sorcerer(17);
+        Assert.Equal(6, Stats(seventeen).Metamagic.Count);
+        var again = seventeen.WithChoice("class.sorcerer.metamagic17", ["empowered", "twinned"]);
+        Assert.NotEmpty(CharacterEvaluator.Evaluate(again, Catalog).Errors);
+    }
+
+    [Fact]
+    public void Sorcerer_CastsALevel9Spell_FromARealSlot()
+    {
+        var fight = Start(Sorcerer(17), "ogre", CombatRange.Near, 20, 1, 1);
+        int hp = fight.Enemies[0].HitPoints;
+        fight.CastSpell("meteor-swarm", fight.Enemies[0].Id);
+        Assert.True(fight.Enemies[0].HitPoints < hp);
+        Assert.Equal(0, CharacterEvaluator.Evaluate(fight.ResultingSheet, Catalog).Stats!.RemainingSlots(9));
+    }
+
+    // ───────────── Dragon Companion (Draconic Sorcery, level 18) ─────────────
+
+    [Fact]
+    public void DragonCompanion_GrantsAFreeCast_OfSummonDragon()
+    {
+        var spell = Assert.Single(Stats(Sorcerer(18)).Spells, s => s.Spell.Id == "summon-dragon");
+        Assert.NotNull(spell.FreeCastId);
+        // Already always prepared since level 9 (Draconic Spells): not granted twice.
+        Assert.Single(Stats(Sorcerer(18)).Spells, s => s.Spell.Id == "summon-dragon");
+    }
+
+    [Fact]
+    public void DragonCompanion_FirstCastIsFree_ThenSpendsASlot()
+    {
+        var sheet = Sorcerer(18);
+        int maxLevel5Slots = Stats(sheet).SpellSlots[4].Maximum;
+
+        var first = Start(sheet, "ogre", CombatRange.Near, 20, 1);
+        first.CastSpell("summon-dragon", null);
+        var afterFirst = CharacterEvaluator.Evaluate(first.ResultingSheet, Catalog).Stats!;
+        Assert.Equal(maxLevel5Slots, afterFirst.RemainingSlots(5));
+        Assert.Equal(1, first.ResultingSheet.ExpendedUses[CharacterStats.FreeCastIdOf("summon-dragon")]);
+
+        var second = Start(first.ResultingSheet, "ogre", CombatRange.Near, 20, 1);
+        second.CastSpell("summon-dragon", null);
+        Assert.Equal(maxLevel5Slots - 1, CharacterEvaluator.Evaluate(second.ResultingSheet, Catalog).Stats!.RemainingSlots(5));
+    }
+
+    // ───────────── Arcane Apotheosis (level 20) ─────────────
+
+    [Fact]
+    public void ArcaneApotheosis_FreesOneMetamagicOptionPerTurn_WhileInnateSorceryIsActive()
+    {
+        var sheet = Sorcerer(20);
+        Assert.NotNull(Stats(sheet).ArcaneApotheosisSource);
+        var fight = Start(sheet, "ogre", CombatRange.Melee, 20, 1, 1, 1, 1);
+        fight.InnateSorcery();
+        int points = fight.RemainingSorceryPoints;
+
+        // Empowered (1) + Heightened (2) = 3; Arcane Apotheosis makes the first option (Empowered) free: cost 2.
+        fight.CastSpell("burning-hands", fight.Enemies[0].Id, metamagic: "empowered,heightened");
+        Assert.Equal(points - 2, fight.RemainingSorceryPoints);
+        Assert.Contains("Sort renforcé (gratuite : Apothéose arcanique)", Text(fight));
+        Assert.Contains("Sort intensifié (2 point(s)", Text(fight));
+
+        // A new turn resets the free use.
+        fight.EndTurn();
+        int beforeSecond = fight.RemainingSorceryPoints;
+        fight.CastSpell("burning-hands", fight.Enemies[0].Id, metamagic: "empowered,heightened");
+        Assert.Equal(beforeSecond - 2, fight.RemainingSorceryPoints);
+    }
+
+    [Fact]
+    public void AutomaticTurn_UsesArcaneApotheosis_EvenWithFewerThanTwoSorceryPointsLeft()
+    {
+        var sheet = Sorcerer(20).WithExpendedUse(CharacterStats.SorceryPointsId, Stats(Sorcerer(20)).SorceryPoints!.Maximum - 1);
+        var fight = Fight.Start(Catalog, sheet, [new EnemyGroup("goblin-warrior", 4, CombatRange.Near)], new ThenTen(3));
+        Assert.Equal(1, fight.RemainingSorceryPoints);
+        fight.InnateSorcery();
+        CombatTactics.PlayPlayerTurn(fight);
+        Assert.Contains("Apothéose arcanique", Text(fight));
+        // The free use did not require spending the last Sorcery Point.
+        Assert.Equal(1, fight.RemainingSorceryPoints);
+    }
+
+    // ───────────── Epic Boon (level 19) ─────────────
+
+    [Fact]
+    public void Sorcerer_EpicBoon_OfferedAtLevel19_ThenGrantsTheChosenFeat()
+    {
+        var atEighteen = Sorcerer(18);
+        var (raised, _) = Advancement.Apply(atEighteen with { Experience = Advancement.ExperienceThresholds[18] }, Catalog);
+        Assert.Equal(19, raised.Level);
+        var pending = CharacterEvaluator.Evaluate(raised, Catalog).PendingChoices;
+        var feat19 = Assert.Single(pending, p => p.ChoiceId == "class.sorcerer.feat19");
+        Assert.Contains(feat19.Options, o => o.Id == "boon-of-dimensional-travel");
+
+        var resolved = Builds.Complete(raised.WithChoice("class.sorcerer.feat19", ["boon-of-dimensional-travel"])
+            .WithChoice("class.sorcerer.feat19/feat.boonOfDimensionalTravel.increase", ["Charisma"]), Catalog);
+        Assert.Contains(Stats(resolved).Spells, s => s.Spell.Id == "misty-step" && s.AtWill);
     }
 }
