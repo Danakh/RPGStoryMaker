@@ -836,3 +836,37 @@ public class ImprovisedFightTests
         Assert.Fail("No seed left the character Stable after a defeat.");
     }
 }
+
+/// <summary>The third campaign: levels 16 to 20, five adventures of rising level, a party of two, a magic item in each.</summary>
+public class RivenVeilCampaignContentTests
+{
+    private static readonly Srd521GameRules Rules = Srd521GameRules.Instance;
+
+    [Fact]
+    public void TheRivenVeilCampaign_IsValid_RisesInLevel_AndPlacesMagicItems()
+    {
+        var world = Assert.Single(Rules.Worlds, w => w.Id == "riven-veil");
+        var campaign = Assert.Single(Rules.Campaigns, c => c.Id == "riven-veil-chronicles");
+        Assert.Empty(world.Validate(Rules));
+        Assert.Empty(campaign.Validate(world, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules));
+        Assert.Equal(16, campaign.Level);
+        Assert.Equal(2, campaign.PartySize);
+        var adventures = campaign.Adventures.Select(id => Rules.Adventures.Single(a => a.Id == id)).ToList();
+        Assert.Equal([16, 17, 18, 19, 20], adventures.Select(a => a.Level));
+        Assert.All(adventures, a => Assert.Equal(2, a.PartySize));
+        var magic = adventures.ToDictionary(a => a.Id, a => a.Scenes.SelectMany(s => s.Items)
+            .Select(i => Consumables.FindInCatalog(Rules.Catalog, i.Name.English)).Where(i => i?.Rarity is not null).Select(i => i!.Id).ToList());
+        Assert.Equal(["headband-of-intellect"], magic["glass-spire"]);
+        Assert.Equal(["ring-of-mind-shielding", "potion-of-resistance-necrotic"], magic["blackmire-vault"]);
+        Assert.Equal(["cloak-of-elvenkind"], magic["veiled-wood"]);
+        Assert.Equal(["chain-mail-plus-3", "potion-of-resistance-lightning"], magic["stormwall-bastion"]);
+        Assert.Equal(["ring-of-protection", "longsword-plus-3"], magic["hollow-throne"]);
+        // The monsters go up to the balor's CR 19, the hardest single foe that still fits a lone level 20 character's High
+        // budget (22,000 XP): every ancient dragon, the lich, the solar, the kraken, the pit fiend and the tarasque (CR 20
+        // to 30) are all heavier than that budget alone, so none of them is a planned encounter of this campaign.
+        var monsters = adventures.SelectMany(a => a.Scenes).SelectMany(s => s.Encounters).SelectMany(e => e.Foes).Select(f => Rules.Catalog.Monsters[f.Creature]).ToList();
+        Assert.Contains(monsters, m => m.Id == "balor");
+        Assert.All(monsters, m => Assert.True(m.Experience <= 22000, $"{m.Id}: {m.Experience} XP"));
+        Assert.Contains(world.Locations, l => l.Id == campaign.Start);
+    }
+}

@@ -181,4 +181,68 @@ public class CampaignWalkthroughTests
             Assert.All(walk.Session.Log.OfType<GmAnswerRejected>(), r => Assert.NotEmpty(r.Nets));
         }
     }
+
+    /// <summary>The third campaign (levels 16 to 20), without its fights, walked through by every class.</summary>
+    [Theory]
+    [InlineData("fighter")]
+    [InlineData("wizard")]
+    [InlineData("rogue")]
+    [InlineData("cleric")]
+    [InlineData("barbarian")]
+    [InlineData("bard")]
+    [InlineData("druid")]
+    [InlineData("monk")]
+    [InlineData("paladin")]
+    [InlineData("ranger")]
+    [InlineData("sorcerer")]
+    [InlineData("warlock")]
+    public async Task TheRivenVeilCampaign_IsWalkedThrough_ByEveryClass(string classId)
+    {
+        var walk = await Play(classId, seed: 1, "riven-veil-chronicles", null, companion: true, fights: false);
+
+        if (walk.Stop.Reason == AutoPlayStopReason.Died)
+            return;
+        Assert.True(walk.Stop.Reason == AutoPlayStopReason.Completed, walk.Describe());
+        Assert.Equal(5, walk.Session.CompletedAdventures.Count);
+        Assert.True(walk.Engine.Character.Level >= 18, walk.Describe());
+        Assert.All(walk.Session.Log.OfType<GmAnswerRejected>(), r => Assert.NotEmpty(r.Nets));
+    }
+
+    /// <summary>With its fights, a Fighter and his companion reach the end of the third campaign on some seed.</summary>
+    [Fact]
+    public async Task TheRivenVeilCampaign_IsWon_FightsIncluded()
+    {
+        var stops = new List<string>();
+        for (ulong seed = 1; seed <= 12; seed++)
+        {
+            var walk = await Play("fighter", seed, "riven-veil-chronicles", null, companion: true);
+            stops.Add($"{seed}: {walk.Stop.Reason} {walk.Stop.Adventure} / {walk.Stop.Scene} (level {walk.Engine.Character.Level})");
+            if (walk.Stop.Reason is AutoPlayStopReason.Error or AutoPlayStopReason.Stuck or AutoPlayStopReason.MaxInputs)
+                Assert.Fail(walk.Describe());
+            if (walk.Stop.Reason != AutoPlayStopReason.Completed)
+                continue;
+            Assert.Equal(5, walk.Session.CompletedAdventures.Count);
+            Assert.True(walk.Engine.Character.Level >= 19, walk.Describe());
+            return;
+        }
+        Assert.Fail("No seed reached the end of the campaign: " + string.Join(" | ", stops));
+    }
+
+    /// <summary>Each of the third campaign's adventures alone, from its level, with every planned fight.</summary>
+    [Theory]
+    [InlineData("glass-spire")]
+    [InlineData("blackmire-vault")]
+    [InlineData("veiled-wood")]
+    [InlineData("stormwall-bastion")]
+    [InlineData("hollow-throne")]
+    public async Task EachAdventure_IsPlayedAlone_RivenVeil(string adventure)
+    {
+        foreach (var classId in new[] { "paladin", "sorcerer" })
+        {
+            var walk = await Play(classId, seed: 2, null, adventure, companion: true);
+
+            Assert.True(walk.Stop.Reason is AutoPlayStopReason.Completed or AutoPlayStopReason.Died, walk.Describe());
+            Assert.All(walk.Session.Log.OfType<GmAnswerRejected>(), r => Assert.NotEmpty(r.Nets));
+        }
+    }
 }
