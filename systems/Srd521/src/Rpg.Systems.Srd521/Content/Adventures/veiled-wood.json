@@ -1,0 +1,691 @@
+// Troisième aventure de la campagne « riven-veil-chronicles » : un groupe de niveau 18, 5 scènes.
+// Rencontres (budget SRD au niveau 18 pour un personnage seul : Faible 5000, Modérée 8700, Élevée 14200 PX) : l'émissaire et ses zélateurs 11800, Vermathiss 13000.
+// Chaque combat peut être évité (ruse, marché, énigme). Trésor : Cape elfique, Potion de guérison (suprême).
+{
+  "id": "veiled-wood",
+  "title": {
+    "fr": "Le Bois Voilé",
+    "en": "The Veiled Wood"
+  },
+  "world": "riven-veil",
+  "summary": {
+    "fr": "Le cercle mène au Bois Voilé, où un dragon vert garde la troisième Pierre de Garde contre la faveur d'un chœur qu'il croit pouvoir manipuler. Une aventure de niveau 18 : une forêt de brume, un camp de zélateurs, l'antre d'un dragon.",
+    "en": "The circle leads to the Veiled Wood, where a green dragon guards the third Wardstone in exchange for a choir's favor it believes it can manipulate. A level 18 adventure: a misted forest, a zealots' camp, a dragon's den."
+  },
+  "level": 18,
+  "partySize": 2,
+  "hook": {
+    "fr": "Le personnage pénètre dans le Bois Voilé, où les arbres se penchent comme pour écouter. Tamsin, une éclaireuse du Conclave perdue depuis une semaine, erre encore à la lisière, hagarde mais vivante.",
+    "en": "The character enters the Veiled Wood, where the trees lean as if listening. Tamsin, a Conclave scout lost for a week, still wanders the edge, haggard but alive."
+  },
+  "background": {
+    "fr": "Vermathiss, un dragon vert aussi vaniteux que rusé, garde la troisième Pierre de Garde pour le Chœur Rompu contre la promesse d'un pouvoir plus grand une fois le Voile rompu — une promesse qu'il croit pouvoir retourner à son avantage. Un nalfeshnie, émissaire du Chœur, négocie avec lui au camp des zélateurs et se méfie de tout étranger.",
+    "en": "Vermathiss, a green dragon as vain as he is cunning, guards the third Wardstone for the Severed Choir in exchange for the promise of greater power once the Veil breaks — a promise he believes he can turn to his own advantage. A nalfeshnee, the Choir's envoy, bargains with him at the zealots' camp and is wary of any stranger."
+  },
+  "quest": {
+    "title": {
+      "fr": "Le marché du dragon",
+      "en": "The Dragon's Bargain"
+    },
+    "goal": {
+      "fr": "Retrouver la troisième Pierre de Garde dans l'antre du dragon Vermathiss.",
+      "en": "Find the third Wardstone in the dragon Vermathiss's den."
+    }
+  },
+  "npcs": [
+    {
+      "id": "tamsin-scout",
+      "name": {
+        "fr": "Tamsin",
+        "en": "Tamsin"
+      },
+      "description": {
+        "fr": "Une éclaireuse du Conclave envoyée en reconnaissance une semaine plus tôt, encore hagarde d'avoir vu le camp des zélateurs.",
+        "en": "A Conclave scout sent to reconnoiter a week earlier, still haggard from having seen the zealots' camp."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Elle a vu l'archimage Voss elle-même, en visite discrète au camp, donner des ordres aux zélateurs : elle n'a pas osé le rapporter, certaine qu'on ne la croirait pas.",
+        "en": "She saw archmage Voss herself, visiting the camp discreetly, give orders to the zealots: she dared not report it, certain no one would believe her."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "wood-edge",
+      "title": {
+        "fr": "La lisière du Bois Voilé",
+        "en": "The Veiled Wood's Edge"
+      },
+      "goal": {
+        "fr": "Retrouver Tamsin et apprendre ce qu'elle a vu.",
+        "en": "Find Tamsin and learn what she saw."
+      },
+      "place": "veiled-wood",
+      "notes": {
+        "fr": "Une forêt ancienne couverte de brume, où les arbres se penchent comme pour écouter. Tamsin erre à la lisière depuis une semaine, trop effrayée pour s'enfoncer plus loin ou pour rentrer seule. Pas de combat ici.",
+        "en": "An ancient forest wrapped in mist, where the trees lean as if listening. Tamsin has wandered the edge for a week, too afraid to go deeper or to return alone. No fight here."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Calmer Tamsin et la faire parler",
+            "en": "Calming Tamsin and getting her to talk"
+          },
+          "check": {
+            "fr": "Persuasion, DD 19",
+            "en": "Persuasion, DC 19"
+          },
+          "success": {
+            "fr": "elle décrit un camp de zélateurs plus profond dans le bois, et une voix aux ordres qu'on ne questionne pas",
+            "en": "she describes a zealots' camp deeper in the wood, and a voice giving orders no one questions"
+          },
+          "failure": {
+            "fr": "elle ne peut que répéter qu'il ne faut pas s'enfoncer plus loin",
+            "en": "she can only repeat that one must not go deeper"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 19,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Suivre les traces du camp dans la brume",
+            "en": "Following the camp's tracks through the mist"
+          },
+          "check": {
+            "fr": "Survie, DD 20",
+            "en": "Survival, DC 20"
+          },
+          "success": {
+            "fr": "une piste de bottes et de cendres froides mène droit au camp",
+            "en": "a trail of boot prints and cold ash leads straight to the camp"
+          },
+          "failure": {
+            "fr": "la brume efface les traces aussi vite qu'on les trouve",
+            "en": "the mist erases the tracks as fast as they are found"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Survival",
+            "dc": 20,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Sentir l'attention de la forêt elle-même",
+            "en": "Sensing the forest's own attention"
+          },
+          "check": {
+            "fr": "Intuition, DD 21",
+            "en": "Insight, DC 21"
+          },
+          "success": {
+            "fr": "la forêt ne protège ni n'attaque : elle écoute, comme sous l'haleine d'un dragon endormi",
+            "en": "the forest neither protects nor attacks: it listens, as if under a sleeping dragon's breath"
+          },
+          "failure": {
+            "fr": "la brume ne dit rien de plus que son propre silence",
+            "en": "the mist says nothing beyond its own silence"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Insight",
+            "dc": 21,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "tamsin-scout"
+      ],
+      "clues": [
+        {
+          "fr": "Un camp de zélateurs se cache plus profond dans le bois, sous les ordres d'une voix qu'on ne questionne pas.",
+          "en": "A zealots' camp hides deeper in the wood, under the orders of a voice no one questions."
+        },
+        {
+          "fr": "La forêt tout entière semble écouter, comme sous l'haleine d'un dragon endormi.",
+          "en": "The whole forest seems to listen, as if under a sleeping dragon's breath."
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Lisière éclaircie : Tamsin entendue ou piste suivie",
+            "en": "Edge clarified: Tamsin heard or trail followed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3000
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "zealot-camp",
+          "when": {
+            "fr": "Le personnage s'enfonce vers le camp des zélateurs.",
+            "en": "The character heads deeper toward the zealots' camp."
+          }
+        }
+      ]
+    },
+    {
+      "id": "zealot-camp",
+      "title": {
+        "fr": "Le camp des zélateurs",
+        "en": "The Zealots' Camp"
+      },
+      "goal": {
+        "fr": "Traverser le camp sans que le marché du Chœur ne se referme sur le groupe.",
+        "en": "Cross the camp without the Choir's bargain closing on the party."
+      },
+      "place": "veiled-wood",
+      "notes": {
+        "fr": "Un camp de fortune sous les frondaisons, tentes de toile verdie et feux bas. Un nalfeshnie, émissaire du Chœur Rompu, négocie avec quatre zélateurs fanatiques les derniers termes du marché offert au dragon. Il se méfie de tout étranger et n'hésitera pas à faire taire des témoins.",
+        "en": "A makeshift camp under the boughs, greened canvas tents and low fires. A nalfeshnee, the Severed Choir's envoy, bargains with four fanatic zealots over the last terms of the offer made to the dragon. It is wary of any stranger and will not hesitate to silence witnesses."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Observer le camp avant d'être vu",
+            "en": "Observing the camp before being seen"
+          },
+          "check": {
+            "fr": "Perception, DD 20",
+            "en": "Perception, DC 20"
+          },
+          "success": {
+            "fr": "le personnage voit le nalfeshnie, les quatre zélateurs et une sente qui contourne le camp",
+            "en": "the character sees the nalfeshnee, the four zealots and a path that skirts the camp"
+          },
+          "failure": {
+            "fr": "il ne voit que la lueur des feux ; les zélateurs le remarquent peut-être (start_combat)",
+            "en": "they only see the firelight; the zealots may notice them (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Perception",
+            "dc": 20,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Contourner le camp par la sente",
+            "en": "Skirting the camp along the path"
+          },
+          "check": {
+            "fr": "Discrétion, DD 21",
+            "en": "Stealth, DC 21"
+          },
+          "success": {
+            "fr": "le personnage passe sans combat",
+            "en": "the character passes without a fight"
+          },
+          "failure": {
+            "fr": "une branche cède sous un pied ; le camp s'arme (start_combat)",
+            "en": "a branch gives way underfoot; the camp arms itself (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 21,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Se présenter comme de nouveaux émissaires du Chœur",
+            "en": "Posing as new emissaries of the Choir"
+          },
+          "check": {
+            "fr": "Tromperie, DD 20",
+            "en": "Deception, DC 20"
+          },
+          "success": {
+            "fr": "le nalfeshnie hésite, méfiant, mais laisse le groupe passer",
+            "en": "the nalfeshnee hesitates, wary, but lets the party pass"
+          },
+          "failure": {
+            "fr": "il flaire le mensonge et ordonne l'attaque (start_combat)",
+            "en": "it smells the lie and orders the attack (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Deception",
+            "dc": 20,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Le marché offre au dragon un pouvoir plus grand une fois le Voile rompu.",
+          "en": "The bargain offers the dragon greater power once the Veil breaks."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "L'émissaire et ses zélateurs",
+            "en": "The Envoy and Its Zealots"
+          },
+          "description": {
+            "fr": "Un nalfeshnie et quatre zélateurs fanatiques défendent le camp.",
+            "en": "A nalfeshnee and four fanatic zealots defend the camp."
+          },
+          "foes": [
+            {
+              "creature": "nalfeshnee",
+              "count": 1,
+              "distance": "near"
+            },
+            {
+              "creature": "cultist-fanatic",
+              "count": 4,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Camp traversé sans combat : repéré, contourné ou trompé",
+            "en": "Camp crossed without a fight: spotted, skirted or tricked"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 6000
+            },
+            {
+              "type": "award_xp",
+              "amount": 5800
+            }
+          ],
+          "avoids": "L'émissaire et ses zélateurs"
+        },
+        {
+          "label": {
+            "fr": "Termes du marché appris",
+            "en": "Bargain's terms learned"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2000
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "briar-tunnel",
+          "when": {
+            "fr": "Le personnage suit le tunnel de ronces vers l'antre du dragon.",
+            "en": "The character follows the briar tunnel toward the dragon's den."
+          }
+        }
+      ]
+    },
+    {
+      "id": "briar-tunnel",
+      "title": {
+        "fr": "Le tunnel de ronces",
+        "en": "The Briar Tunnel"
+      },
+      "goal": {
+        "fr": "Approcher l'antre de Vermathiss sans l'alarmer.",
+        "en": "Approach Vermathiss's den without alarming him."
+      },
+      "place": "veiled-wood",
+      "notes": {
+        "fr": "Un tunnel de ronces enchevêtrées s'ouvre sous un chêne mort, verdi par une haleine ancienne. Des inscriptions griffées dans l'écorce, à demi draconiques, avertissent les zélateurs de ne jamais réveiller Vermathiss sans offrande. Pas de combat ici : la prudence seule compte.",
+        "en": "A tunnel of tangled briars opens beneath a dead oak, greened by an old breath. Scratched inscriptions in the bark, half draconic, warn the zealots never to wake Vermathiss without an offering. No fight here: caution alone matters."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Déchiffrer les inscriptions à demi draconiques",
+            "en": "Deciphering the half-draconic inscriptions"
+          },
+          "check": {
+            "fr": "Arcanes, DD 21",
+            "en": "Arcana, DC 21"
+          },
+          "success": {
+            "fr": "une offrande d'or ou un récit flatteur apaise Vermathiss avant toute question",
+            "en": "a gift of gold or a flattering tale calms Vermathiss before any question"
+          },
+          "failure": {
+            "fr": "les inscriptions restent obscures",
+            "en": "the inscriptions stay obscure"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 21,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Avancer sans heurter les ronces vivantes",
+            "en": "Advancing without disturbing the living briars"
+          },
+          "check": {
+            "fr": "Discrétion, DD 22",
+            "en": "Stealth, DC 22"
+          },
+          "success": {
+            "fr": "le personnage atteint l'antre sans réveiller le dragon avant d'être prêt",
+            "en": "the character reaches the den without waking the dragon before being ready"
+          },
+          "failure": {
+            "fr": "une ronce se resserre et grince ; Vermathiss s'agite déjà",
+            "en": "a briar tightens and creaks; Vermathiss already stirs"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 22,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Évaluer la vanité du dragon à ses trophées entassés",
+            "en": "Gauging the dragon's vanity from his heaped trophies"
+          },
+          "check": {
+            "fr": "Intuition, DD 20",
+            "en": "Insight, DC 20"
+          },
+          "success": {
+            "fr": "Vermathiss aime qu'on le flatte et qu'on le croie plus rusé que son propre maître",
+            "en": "Vermathiss loves to be flattered and believed cleverer than his own master"
+          },
+          "failure": {
+            "fr": "rien de plus à en tirer avant de lui faire face",
+            "en": "nothing more to learn before facing him"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Insight",
+            "dc": 20,
+            "mode": "normal"
+          }
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Vermathiss se croit plus rusé que le Chœur qui l'a acheté : il aime qu'on le flatte en ce sens.",
+          "en": "Vermathiss believes himself cleverer than the Choir that bought him: he loves to be flattered along those lines."
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Antre approché sans alarmer le dragon",
+            "en": "Den approached without alarming the dragon"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3500
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "dragons-den",
+          "when": {
+            "fr": "Le personnage entre dans l'antre de Vermathiss.",
+            "en": "The character enters Vermathiss's den."
+          }
+        }
+      ]
+    },
+    {
+      "id": "dragons-den",
+      "title": {
+        "fr": "L'antre de Vermathiss",
+        "en": "Vermathiss's Den"
+      },
+      "goal": {
+        "fr": "Obtenir la troisième Pierre de Garde, avec ou sans combat.",
+        "en": "Obtain the third Wardstone, with or without a fight."
+      },
+      "place": "greenbriar-den",
+      "notes": {
+        "fr": "Une caverne de racines et de ronces enchevêtrées, verdie par l'haleine d'un dragon et jonchée de trophées volés aux caravanes. Vermathiss se love autour de la Pierre, vaniteux et curieux, prêt à discuter avant de mordre. Il croit pouvoir trahir le Chœur à son heure ; le convaincre qu'il se trompe, ou flatter son orgueil, peut lui faire céder la Pierre sans un coup.",
+        "en": "A cavern of tangled roots and briars, greened by a dragon's breath and littered with trophies stolen from caravans. Vermathiss coils around the Stone, vain and curious, ready to talk before he bites. He believes he can betray the Choir in his own time; convincing him he is wrong, or flattering his pride, can make him yield the Stone without a blow."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Flatter l'orgueil de Vermathiss",
+            "en": "Flattering Vermathiss's pride"
+          },
+          "check": {
+            "fr": "Persuasion, DD 22",
+            "en": "Persuasion, DC 22"
+          },
+          "success": {
+            "fr": "il ronronne presque et cède la Pierre, « puisqu'il n'en a plus besoin pour son propre jeu »",
+            "en": "he all but purrs and yields the Stone, \"since he no longer needs it for his own game\""
+          },
+          "failure": {
+            "fr": "il se sent moqué et se dresse (start_combat)",
+            "en": "he feels mocked and rises (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 22,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lui prouver que le Chœur le trahira le premier",
+            "en": "Proving to him that the Choir will betray him first"
+          },
+          "check": {
+            "fr": "Intuition, DD 21",
+            "en": "Insight, DC 21"
+          },
+          "success": {
+            "fr": "le doute s'installe ; il préfère garder la Pierre loin du Chœur plutôt que de la lui laisser prendre, et la cède au groupe",
+            "en": "doubt sets in; he would rather keep the Stone from the Choir than let it take it, and yields it to the party"
+          },
+          "failure": {
+            "fr": "il n'y croit pas encore et se dresse (start_combat)",
+            "en": "he does not yet believe it and rises (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Insight",
+            "dc": 21,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Examiner les trophées entassés pour une faiblesse",
+            "en": "Examining the heaped trophies for a weakness"
+          },
+          "check": {
+            "fr": "Investigation, DD 19",
+            "en": "Investigation, DC 19"
+          },
+          "success": {
+            "fr": "un trophée de fer froid, parmi les autres, semble le gêner : une vieille blessure jamais guérie",
+            "en": "a cold iron trophy, among the others, seems to bother him: an old wound never healed"
+          },
+          "failure": {
+            "fr": "rien d'utile parmi les trophées",
+            "en": "nothing useful among the trophies"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Investigation",
+            "dc": 19,
+            "mode": "normal"
+          }
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Vermathiss, dragon vert adulte",
+            "en": "Vermathiss, Adult Green Dragon"
+          },
+          "description": {
+            "fr": "Vermathiss se dresse dans un souffle empoisonné.",
+            "en": "Vermathiss rises in a breath of poison."
+          },
+          "foes": [
+            {
+              "creature": "adult-green-dragon",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "wardstone-third",
+          "name": {
+            "fr": "Troisième Pierre de Garde",
+            "en": "Third Wardstone"
+          },
+          "spot": {
+            "fr": "au creux de ses anneaux",
+            "en": "in the hollow of his coils"
+          }
+        },
+        {
+          "id": "veiled-wood-cloak",
+          "name": {
+            "en": "Cloak of Elvenkind",
+            "fr": "Cape elfique"
+          },
+          "spot": {
+            "fr": "parmi les trophées volés aux caravanes",
+            "en": "among the trophies stolen from caravans"
+          }
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Vermathiss réglé sans combat : flatté ou convaincu de la trahison du Chœur",
+            "en": "Vermathiss settled without a fight: flattered or convinced of the Choir's betrayal"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 7000
+            },
+            {
+              "type": "award_xp",
+              "amount": 6000
+            }
+          ],
+          "avoids": "Vermathiss, dragon vert adulte"
+        },
+        {
+          "label": {
+            "fr": "Troisième Pierre de Garde reprise",
+            "en": "Third Wardstone retrieved"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3500
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "report",
+          "when": {
+            "fr": "Le personnage retourne au Conclave.",
+            "en": "The character returns to the Conclave."
+          }
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "title": {
+        "fr": "Retour au Conclave",
+        "en": "Back at the Conclave"
+      },
+      "goal": {
+        "fr": "Rendre compte au Castellan Brannor et conclure.",
+        "en": "Report to Castellan Brannor and conclude."
+      },
+      "place": "conclave-spire",
+      "notes": {
+        "fr": "Retour à la Flèche du Conclave (change_location). Brannor se réjouit de la troisième Pierre reprise, mais s'inquiète ouvertement : une seule manque encore, gardée par les géants du col de Stormwall, dont on dit qu'un général démoniaque a pris la citadelle. L'archimage Voss, trop prompte à proposer d'y envoyer le groupe elle-même, insiste pour que ce soit elle qui coordonne la suite. Elle offre 2500 po. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at the Conclave Spire (change_location). Brannor rejoices at the third Stone's return, but openly worries: only one is still missing, kept by the Stormwall pass giants, where a demonic general is said to have taken the citadel. Archmage Voss, a little too quick to offer sending the party there herself, insists on coordinating what comes next. She offers 2,500 GP. End with a short epilogue then end_chapter."
+      },
+      "npcs": [
+        "castellan-brannor",
+        "ilsabet-voss"
+      ],
+      "items": [
+        {
+          "id": "veiled-wood-healing",
+          "name": {
+            "en": "Potion of Healing (Supreme)",
+            "fr": "Potion de guérison (suprême)"
+          },
+          "holder": "castellan-brannor"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Troisième Pierre rapportée au Conclave, prime versée",
+            "en": "Third Stone brought back to the Conclave, bounty paid"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3500
+            },
+            {
+              "type": "give_money",
+              "amount": 2500,
+              "currency": "gp"
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "La Potion de guérison (suprême) que Brannor tient en réserve, quête « Le marché du dragon » accomplie (update_quest).",
+        "en": "The Potion of Healing (Supreme) Brannor keeps in reserve, quest \"The Dragon's Bargain\" completed (update_quest)."
+      }
+    }
+  ]
+}
