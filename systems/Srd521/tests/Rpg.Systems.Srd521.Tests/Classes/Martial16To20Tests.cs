@@ -44,6 +44,7 @@ public class Martial16To20Tests
     /// <summary>Level-up 15 → 20 through the pending choices: every level reached is complete, and the cap is 20.</summary>
     [Theory]
     [InlineData("barbarian")]
+    [InlineData("fighter")]
     public void LevelUp_From15To20_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
         var sheet = Level15SheetOf(classId);
@@ -108,5 +109,53 @@ public class Martial16To20Tests
         var twenty = Stats(At(nineteenSheet, 20));
         Assert.Equal(Math.Min(25, nineteen.Abilities[Ability.Strength] + 4), twenty.Abilities[Ability.Strength]);
         Assert.Equal(Math.Min(25, nineteen.Abilities[Ability.Constitution] + 4), twenty.Abilities[Ability.Constitution]);
+    }
+
+    // ───────────── Fighter ─────────────
+
+    private static CharacterSheet Thorin(int level) => At(Pregenerated.OfClass("fighter")!, level);
+
+    [Fact]
+    public void Fighter_Level16To20_Table()
+    {
+        var seventeen = Stats(Thorin(17));
+        Assert.Equal(2, seventeen.ActionSurge!.Maximum);
+        Assert.Equal(3, seventeen.Indomitable!.Maximum);
+        var eighteen = Stats(Thorin(18));
+        Assert.NotNull(eighteen.SurvivorSource);
+        var twenty = Stats(Thorin(20));
+        Assert.Equal(4, twenty.AttacksPerAction);
+    }
+
+    [Fact]
+    public void Survivor_DefyDeath_TreatsEighteenOrNineteenAsANaturalTwenty_AndWakesUpWithOneHitPoint()
+    {
+        var thorin = Thorin(18) with { CurrentHitPoints = 1 };
+        // Mirrors FightTests' own death save scenario (goblin-warrior, shortbow, Near), except the Champion's Remarkable
+        // Athlete gives Thorin Advantage on Initiative (two low rolls, so the goblin still goes first); the death save then
+        // rolls with Advantage too (Defy Death): 18 and 1, keeping 18 — the benefit of a natural 20.
+        var fight = Start(thorin, "goblin-warrior", CombatRange.Near, /* Thorin's Initiative, Advantage */ 1, 1, /* goblin's Initiative */ 20,
+            /* shortbow */ 15, 3, /* death save, Advantage */ 18, 1);
+        Assert.False(fight.Player.Dead);
+        Assert.Equal(1, fight.Player.HitPoints);
+        Assert.Contains("reprend connaissance", Text(fight));
+    }
+
+    [Fact]
+    public void HeroicRally_HealsABloodiedCharacter_AtTheStartOfItsTurn()
+    {
+        var stats = Stats(Thorin(18));
+        var thorin = Thorin(18) with { CurrentHitPoints = 1 };
+        var fight = Start(thorin, "gnoll-warrior", CombatRange.Far, 20, 1);
+        Assert.Equal(1 + 5 + stats.AbilityModifier(Ability.Constitution), fight.Player.HitPoints);
+        Assert.Contains("Résilience héroïque", Text(fight));
+    }
+
+    [Fact]
+    public void Fighter_Level19EpicBoon_ResolvesToCombatProwess_AndLevel20AttacksFourTimes()
+    {
+        var nineteen = Stats(Thorin(19));
+        Assert.Contains("boon-of-combat-prowess", nineteen.Feats);
+        Assert.Equal(4, Stats(Thorin(20)).AttacksPerAction);
     }
 }

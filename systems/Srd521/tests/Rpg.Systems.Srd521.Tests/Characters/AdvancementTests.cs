@@ -89,7 +89,7 @@ public class AdvancementTests
         Assert.Contains("Fougue, Sens tactique", note!.French);
         Assert.Null(Advancement.Apply(sheet, Catalog).Note);
         var stats = Stats(sheet);
-        Assert.Equal(1, stats.ActionSurge!.Maximum);
+        Assert.Equal(2, stats.ActionSurge!.Maximum); // level 17's Action Surge (two uses), now that the Fighter reaches the cap
         Assert.NotNull(stats.TacticalMindSource);
     }
 

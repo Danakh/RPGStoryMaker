@@ -24,6 +24,9 @@ public static class Builds
             ("class.fighter.fightingStyle2", ["fighting-style-great-weapon-fighting"]),
             ("class.fighter.feat12", ["ability-score-improvement"]), ("class.fighter.feat12/feat.abilityScoreImprovement.increases", ["Strength", "Strength"]),
             ("class.fighter.feat14", ["ability-score-improvement"]), ("class.fighter.feat14/feat.abilityScoreImprovement.increases", ["Constitution", "Constitution"]),
+            ("class.fighter.feat16", ["ability-score-improvement"]), ("class.fighter.feat16/feat.abilityScoreImprovement.increases", ["Strength", "Strength"]),
+            ("class.fighter.weaponMastery16", ["handaxe"]),
+            ("class.fighter.feat19", ["boon-of-combat-prowess"]), ("class.fighter.feat19/feat.boonOfCombatProwess.increase", ["Strength"]),
         ],
         ["rogue"] =
         [

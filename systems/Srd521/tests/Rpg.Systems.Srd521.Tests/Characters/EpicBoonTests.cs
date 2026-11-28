@@ -15,10 +15,11 @@ namespace Rpg.Systems.Srd521.Tests.Characters;
 /// <summary>
 /// The 7 Epic Boon feats (level 19, <c>Content/Data/feats.json</c> category "epicBoon"): Boon of Combat Prowess, Boon of
 /// Dimensional Travel, Boon of Fate, Boon of Irresistible Offense, Boon of Spell Recall, Boon of the Night Spirit, Boon of
-/// Truesight. No real class JSON reaches level 19 yet (milestone in progress), so these tests clone the Fighter or Wizard
-/// class in memory with test-only features: a level 1 feature granting a feat directly (<see cref="FeatGrant"/>, like a
-/// background's fixed feat: no prerequisite check, only the mechanics are under test) and a level 19 feature offering the
-/// exact choice the level 16-20 class agents will copy into their own class JSON.
+/// Truesight. These tests clone the Fighter or Wizard class in memory with test-only features (any of the real class's own
+/// features from level 16 on removed first, since the level 16-20 agents gave Fighter and Wizard their own): a level 1
+/// feature granting a feat directly (<see cref="FeatGrant"/>, like a background's fixed feat: no prerequisite check, only
+/// the mechanics are under test) and a level 19 feature offering the Epic Boon choice, in the same JSON pattern as the
+/// real classes.
 /// </summary>
 public class EpicBoonTests
 {
@@ -27,8 +28,8 @@ public class EpicBoonTests
     private static CharacterSheet Thorin => Pregenerated.OfClass("fighter")!;
     private static CharacterSheet Elora => Pregenerated.OfClass("wizard")!;
 
-    /// <summary>A clone of <paramref name="classId"/> (Fighter or Wizard) with a level 1 feature granting <paramref name="featIds"/>
-    /// directly, and a level 19 feature offering the Epic Boon choice (the JSON pattern given to the class agents).</summary>
+    /// <summary>A clone of <paramref name="classId"/> (Fighter or Wizard), levels 16 and up of the real class removed, with a
+    /// level 1 feature granting <paramref name="featIds"/> directly and a level 19 feature offering the Epic Boon choice.</summary>
     private static RulesCatalog TestCatalog(string classId, params string[] featIds)
     {
         var original = Catalog.Classes[classId];
@@ -37,7 +38,7 @@ public class EpicBoonTests
             MaxLevel = 19,
             Features =
             [
-                .. original.Features,
+                .. original.Features.Where(f => f.Level < 16),
                 new ClassFeatureDefinition(1, new TraitDefinition($"test-grants-{classId}", new("Test", "Test"), new("Test.", "Test."))
                 {
                     Grants = [.. featIds.Select(id => new FeatGrant(id))],
