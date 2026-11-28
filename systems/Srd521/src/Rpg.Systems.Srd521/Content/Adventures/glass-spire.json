@@ -32,6 +32,7 @@
       "en": "Find who stole the first Wardstone and where it was taken."
     }
   },
+  "known": ["castellan-brannor", "glass-spire"],
   "npcs": [
     {
       "id": "mardek-steward",

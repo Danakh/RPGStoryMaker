@@ -33,6 +33,7 @@
       "en": "Stop Edrin Voss from setting the three ward-stones on the throne's plinth, and decide Qethrel's fate."
     }
   },
+  "known": ["edrin-voss", "drowned-palace"],
   "npcs": [
     {
       "id": "qethrel",

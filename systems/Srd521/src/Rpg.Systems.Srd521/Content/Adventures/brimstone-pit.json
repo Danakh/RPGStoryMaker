@@ -33,6 +33,7 @@
       "en": "Obtain the third ward-stone the infernal gaoler Mordrek has held for three centuries."
     }
   },
+  "known": ["edrin-voss", "shelf-hold", "brimstone-vents"],
   "npcs": [
     {
       "id": "sela-dree",

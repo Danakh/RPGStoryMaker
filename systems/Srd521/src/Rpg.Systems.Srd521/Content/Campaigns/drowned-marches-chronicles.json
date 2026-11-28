@@ -16,6 +16,7 @@
   "level": 11,
   "partySize": 2,
   "start": "drowned-lantern",
+  "known": ["bog-shallows"],
   "hook": {
     "fr": "Le personnage arrive à Guet-du-Fen et fait halte à la Lanterne Noyée. Ce soir-là, on y parle d'une patrouille des Gardes-Fen qui n'est pas revenue des Hauts-Fonds, et d'un chercheur de reliques qui en a rapporté une pierre gravée avant de disparaître à son tour. C'est le premier fil d'une affaire qui mènera le groupe d'un sanctuaire englouti à un plateau de géants, d'une fosse de soufre au cœur du grand bourbier.",
     "en": "The character reaches Fenwatch and stops at the Drowned Lantern. That evening, people talk of a Fen Warden patrol that never returned from the Shallows, and of a relic-hunter who brought back a graven stone before vanishing in turn. It is the first thread of an affair that will lead the party from a sunken shrine to a giants' shelf, from a brimstone pit to the heart of the great mire."

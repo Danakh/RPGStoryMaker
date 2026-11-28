@@ -33,6 +33,7 @@
       "en": "Obtain the ward-stone the Shelf's giants keep before the Drowned Choir buys it."
     }
   },
+  "known": ["edrin-voss", "old-road", "giants-shelf"],
   "npcs": [
     {
       "id": "jarl-skarde",

@@ -17,6 +17,7 @@
   "level": 16,
   "partySize": 2,
   "start": "gilded-quill",
+  "known": ["glass-spire"],
   "hook": {
     "fr": "Le personnage s'arrête à la Plume Dorée, à Aerindor, où l'on chuchote déjà que la première Pierre de Garde a disparu de la Flèche de Verre. C'est le premier fil d'une affaire qui mènera le groupe des mares noires d'un mort-vivant couronné au bois d'un dragon vert, du bastion d'un général démoniaque jusqu'à la brèche où le Voile lui-même se rompt.",
     "en": "The character stops at the Gilded Quill, in Aerindor, where it is already whispered that the first Wardstone has vanished from the Glass Spire. It is the first thread of an affair that will lead the party from the black mires of a crowned undead to the wood of a green dragon, from a demonic general's bastion to the breach where the Veil itself tears."

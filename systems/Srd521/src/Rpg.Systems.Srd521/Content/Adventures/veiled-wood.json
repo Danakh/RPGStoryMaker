@@ -32,6 +32,7 @@
       "en": "Find the third Wardstone in the dragon Vermathiss's den."
     }
   },
+  "known": ["tamsin-scout", "veiled-wood"],
   "npcs": [
     {
       "id": "tamsin-scout",

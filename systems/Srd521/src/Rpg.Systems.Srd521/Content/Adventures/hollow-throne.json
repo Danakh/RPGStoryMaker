@@ -32,6 +32,7 @@
       "en": "Stop archmage Voss and close the Veil Breach."
     }
   },
+  "known": ["ilsabet-voss", "hollow-throne"],
   "npcs": [],
   "scenes": [
     {

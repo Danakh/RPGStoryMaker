@@ -32,6 +32,7 @@
       "en": "Find the second Wardstone in the Blackmire crypts."
     }
   },
+  "known": ["warden-sera", "blackmire"],
   "npcs": [
     {
       "id": "warden-sera",

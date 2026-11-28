@@ -33,6 +33,7 @@
       "en": "Find the vanished patrol and learn what the Shallows keep."
     }
   },
+  "known": ["rowan-hale", "fen-bastion", "bog-shallows"],
   "npcs": [
     {
       "id": "tam-soller",

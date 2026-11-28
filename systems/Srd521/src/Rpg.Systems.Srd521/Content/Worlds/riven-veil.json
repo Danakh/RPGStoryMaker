@@ -16,6 +16,7 @@
     "fr": "Ton : fin de campagne, enjeux à l'échelle du monde, adversaires de légende (démons de rang, mort-vivants couronnés, dragons vénérables, et au bout, un seigneur démon). Aerindor est la dernière grande cité du Conclave arcanique, qui veille sur les quatre Pierres de Garde depuis la chute de Sunreach. Au-delà de ses remparts : une flèche de verre que les mages se sont approprié, des mares noires où un mort-vivant couronné tient sa cour, un bois voilé où dort un dragon vert, un bastion de géants des tempêtes retourné par un général démoniaque, et enfin le Trône Creux, où le Voile lui-même commence à se fendre.",
     "en": "Tone: campaign's end, world-scale stakes, legendary adversaries (ranking demons, crowned undead, venerable dragons, and at the end, a demon lord). Aerindor is the last great city of the Arcane Conclave, which has watched over the four Wardstones since Sunreach fell. Beyond its walls: a glass spire the mages made their own, black mires where a crowned undead holds court, a veiled wood where a green dragon sleeps, a storm giants' bastion turned by a demonic general, and finally the Hollow Throne, where the Veil itself begins to tear."
   },
+  "known": ["riven-veil", "aerindor", "conclave-spire"],
   "locations": [
     {
       "id": "riven-veil",
