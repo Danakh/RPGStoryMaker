@@ -142,6 +142,11 @@ public abstract record SettingLayer
     public IReadOnlyList<SettingNpc> Npcs { get; init; } = [];
     /// <summary>Canon facts the GM must stay consistent with.</summary>
     public IReadOnlyList<LocalizedText> Facts { get; init; } = [];
+    /// <summary>
+    /// Ids of the places and NPCs the character knows of when a game starts (the campaign glossary): a world's common
+    /// knowledge, what a campaign's hero already knows. The others enter the glossary through play.
+    /// </summary>
+    public IReadOnlyList<string> Known { get; init; } = [];
 
     /// <summary>The content can be played in <paramref name="language"/> (bilingual, or written in it).</summary>
     public bool Supports(Language language) => Language is null || Language == language;
@@ -281,6 +286,7 @@ public sealed class ResolvedSetting
         Factions = Merge(world.Factions, campaign?.Factions, f => f.Id);
         Npcs = Merge(world.Npcs, campaign?.Npcs, n => n.Id);
         Facts = [.. world.Facts, .. campaign?.Facts ?? []];
+        Known = [.. world.Known.Concat(campaign?.Known ?? []).Distinct()];
     }
 
     public WorldDefinition World { get; }
@@ -289,6 +295,8 @@ public sealed class ResolvedSetting
     public IReadOnlyList<SettingFaction> Factions { get; }
     public IReadOnlyList<SettingNpc> Npcs { get; }
     public IReadOnlyList<LocalizedText> Facts { get; }
+    /// <summary>The world's and the campaign's <see cref="SettingLayer.Known"/>.</summary>
+    public IReadOnlyList<string> Known { get; }
 
     public SettingLocation? FindLocation(string id) => Locations.FirstOrDefault(l => l.Id == id);
 
@@ -353,6 +361,13 @@ public sealed class ResolvedSetting
                 else if (FindNpc(relation.Npc) is null)
                     errors.Add($"{where}: relation with unknown NPC \"{relation.Npc}\".");
             }
+        }
+        foreach (var layer in new SettingLayer?[] { World, Campaign }.OfType<SettingLayer>())
+        {
+            foreach (var id in layer.Known.Where(id => FindLocation(id) is null && FindNpc(id) is null))
+                errors.Add($"{layer.Id}: known \"{id}\" is neither a place nor an NPC.");
+            foreach (var id in layer.Known.GroupBy(i => i).Where(g => g.Count() > 1).Select(g => g.Key))
+                errors.Add($"{layer.Id}: \"{id}\" listed twice in \"known\".");
         }
         foreach (var language in Languages.All)
         {

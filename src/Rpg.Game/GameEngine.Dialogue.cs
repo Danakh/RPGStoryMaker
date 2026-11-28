@@ -28,6 +28,7 @@ public sealed partial class GameEngine
             Log(new GmNarrated(response.Narration));
         }
         outputs.AddRange(warnings);
+        LearnNames(outputs, [response.Narration]);
     }
 
     /// <summary>Asks the GM, validating the answer and sending it back for correction when needed.</summary>

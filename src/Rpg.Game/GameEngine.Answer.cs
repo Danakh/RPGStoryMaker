@@ -113,6 +113,23 @@ public sealed partial class GameEngine
         && AdventureActions.LeadsAway(Adventure, progress, suggestion);
 
     /// <param name="forced">An answer the engine applies instead of asking the GM (<see cref="ForceProgressAsync"/>).</param>
+    /// <summary>
+    /// The places and NPCs of the world the player just heard named (the kept narration, what an NPC told them) enter the
+    /// campaign glossary (<see cref="World.CampaignGlossary.Learn"/>); a note says which.
+    /// </summary>
+    private void LearnNames(TurnOutputs outputs, IEnumerable<string> heard)
+    {
+        var learned = heard.SelectMany(text => World.CampaignGlossary.Learn(Session.World, text)).ToList();
+        if (learned.Count == 0)
+            return;
+        var note = World.CampaignGlossary.Note(learned);
+        outputs.Add(new GameOutput(GameOutputKind.Note, note));
+        Log(new ActionApplied(GlossaryType, note));
+    }
+
+    /// <summary>Type of the <see cref="ActionApplied"/> event logged when names enter the campaign glossary.</summary>
+    public const string GlossaryType = "glossary";
+
     private async Task GmStepAsync(TurnOutputs outputs, int followUp, CancellationToken cancellationToken, GmResponse? forced = null)
     {
         var warnings = new List<GameOutput>();
@@ -351,6 +368,7 @@ public sealed partial class GameEngine
         }
         outputs.AddRange(warnings);
         outputs.AddRange(answerOutputs);
+        LearnNames(outputs, [response.Narration, .. response.Actions.Where(a => a.Type == WorldActions.NpcTold).Select(a => a.GetText("info")).OfType<string>()]);
 
         if (reports.Count > 0)
             Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.Results(Language, reports)));

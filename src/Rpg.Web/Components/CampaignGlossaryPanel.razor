@@ -1,0 +1,195 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+@* The campaign glossary of a game: the places and NPCs the character knows of. Loaded when opened, reloaded after each turn while open. *@
+
+<section class="panel campaign-glossary">
+    <details @ontoggle="ToggledAsync">
+        <summary>
+            <strong>@T("Glossaire de campagne", "Campaign glossary")</strong>
+            @if (_glossary is not null)
+            {
+                <span class="muted"> (@(_glossary.Places.Count + _glossary.Npcs.Count))</span>
+            }
+        </summary>
+        @if (_error is not null)
+        {
+            <p class="error">@_error</p>
+        }
+        else if (_glossary is null)
+        {
+            <p class="muted">@T("Chargement…", "Loading…")</p>
+        }
+        else
+        {
+            <div class="sheet-tabs" role="tablist">
+                <button role="tab" class="@(_npcs ? "" : "active")" aria-selected="@(!_npcs)" @onclick="() => _npcs = false">
+                    @T("Lieux", "Places") <span class="glossary-count">@_glossary.Places.Count</span>
+                </button>
+                <button role="tab" class="@(_npcs ? "active" : "")" aria-selected="@_npcs" @onclick="() => _npcs = true">
+                    @T("PNJ", "NPCs") <span class="glossary-count">@_glossary.Npcs.Count</span>
+                </button>
+            </div>
+            @if (_glossary.Places.Count + _glossary.Npcs.Count > SearchFrom)
+            {
+                <input class="campaign-glossary-search" type="search" placeholder="@T("Chercher…", "Search…")" @bind="_search" @bind:event="oninput" />
+            }
+            @if (_npcs)
+            {
+                var npcs = _glossary.Npcs.Where(n => Matches(n.Name, n.Description)).ToList();
+                @if (npcs.Count == 0)
+                {
+                    <p class="muted">@T("Aucun PNJ connu.", "No NPC known.")</p>
+                }
+                <ul class="campaign-glossary-list">
+                    @foreach (var npc in npcs)
+                    {
+                        <li class="@(npc.Alive ? "" : "gone")">
+                            <details>
+                                <summary>
+                                    <span class="name">@npc.Name</span>
+                                    <span class="tags">
+                                        @if (!npc.Met)
+                                        {
+                                            <span class="tag">@T("connu de nom", "heard of")</span>
+                                        }
+                                        @if (npc.State is { } state)
+                                        {
+                                            <span class="tag">@state</span>
+                                        }
+                                    </span>
+                                </summary>
+                                <p>@npc.Description</p>
+                                @if (npc.SeenAt is { } seenAt)
+                                {
+                                    <p class="muted">@T("Vu pour la dernière fois : ", "Last seen: ")@seenAt</p>
+                                }
+                                @LinesOf(T("Vous a dit", "Told you"), npc.Told)
+                                @LinesOf(T("Faits", "Facts"), npc.Facts)
+                            </details>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                var places = _glossary.Places.Where(p => Matches(p.Name, p.Description)).ToList();
+                @if (places.Count == 0)
+                {
+                    <p class="muted">@T("Aucun lieu connu.", "No place known.")</p>
+                }
+                <ul class="campaign-glossary-list">
+                    @foreach (var place in places)
+                    {
+                        <li class="@(place.Destroyed ? "gone" : "")">
+                            <details>
+                                <summary>
+                                    <span class="name">@place.Name</span>
+                                    <span class="tags">
+                                        @if (place.Here)
+                                        {
+                                            <span class="tag dark">@T("ici", "here")</span>
+                                        }
+                                        else if (!place.Visited)
+                                        {
+                                            <span class="tag">@T("connu de nom", "heard of")</span>
+                                        }
+                                        @if (place.Destroyed)
+                                        {
+                                            <span class="tag">@T("détruit", "destroyed")</span>
+                                        }
+                                    </span>
+                                </summary>
+                                <p class="muted">@place.Kind@(place.Within is { } within ? T($" — dans : {within}", $" — in: {within}") : "")</p>
+                                <p>@place.Description</p>
+                                @LinesOf(T("Accès", "Ways"), place.Ways, inline: true)
+                                @LinesOf(T("Contient", "Contains"), place.Contains, inline: true)
+                                @LinesOf(T("PNJ vus ici", "NPCs seen here"), place.Npcs, inline: true)
+                                @LinesOf(T("Faits", "Facts"), place.Facts)
+                            </details>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+    </details>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string SystemId { get; set; } = "";
+    [Parameter, EditorRequired] public string GameId { get; set; } = "";
+    /// <summary>Changes after each turn (and undo): the glossary is reloaded then, while open.</summary>
+    [Parameter] public int Revision { get; set; }
+
+    /// <summary>A search field is shown past this many entries.</summary>
+    private const int SearchFrom = 12;
+
+    private CampaignGlossaryDto? _glossary;
+    private string? _error;
+    private bool _open;
+    private bool _npcs;
+    private string _search = "";
+    private int _loadedRevision = -1;
+
+    private async Task ToggledAsync()
+    {
+        _open = !_open;
+        if (_open)
+            await LoadAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_open && Revision != _loadedRevision)
+            await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (Revision == _loadedRevision && _glossary is not null)
+            return;
+        try
+        {
+            _glossary = await Api.GetAsync<CampaignGlossaryDto>($"api/systems/{SystemId}/games/{GameId}/glossary");
+            _loadedRevision = Revision;
+            _error = null;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    /// <summary>A labelled list: one line of items separated by commas, or one item per line.</summary>
+    private RenderFragment LinesOf(string title, IReadOnlyList<string> items, bool inline = false) => __builder =>
+    {
+        if (items.Count == 0)
+            return;
+        if (inline)
+        {
+            <p><strong>@title@T(" :", ":")</strong> @string.Join(", ", items)</p>
+        }
+        else
+        {
+            <p class="campaign-glossary-lines"><strong>@title@T(" :", ":")</strong></p>
+            <ul class="campaign-glossary-lines">
+                @foreach (var item in items)
+                {
+                    <li>@item</li>
+                }
+            </ul>
+        }
+    };
+
+    private bool Matches(string name, string description)
+    {
+        var words = Normalize(_search).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length == 0 || words.All(w => Normalize(name + " " + description).Contains(w, StringComparison.Ordinal));
+    }
+
+    /// <summary>Lower case without accents, so that "chateau" finds "Château".</summary>
+    private static string Normalize(string text)
+    {
+        var decomposed = text.ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD);
+        return new string([.. decomposed.Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)]);
+    }
+}

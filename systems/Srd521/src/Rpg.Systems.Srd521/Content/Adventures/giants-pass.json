@@ -32,6 +32,7 @@
       "en": "Cross Giants' Pass, obtain the ember key from Jarl Hrafna before the Ash Court, and reach Mount Cinder."
     }
   },
+  "known": ["dame-ysmerelde", "giants-pass", "mount-cinder"],
   "npcs": [
     {
       "id": "brokk",

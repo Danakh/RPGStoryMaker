@@ -16,6 +16,7 @@
     "fr": "Ton : aventure épique de moyenne puissance, menaces de la taille d'un monstre de légende (géants, morts-vivants puissants, dragons) mais encore à portée d'un petit groupe de héros aguerris. Port-Ardoise vit de la pêche, du cabotage et du sel ; la Guilde du Port tient les quais et paie la garde. À l'intérieur des terres, la route de la côte mène à une abbaye que la mer a avalée, puis au col des Géants et au Mont Cendré, dont le sommet fume depuis un siècle. Personne ne sait ce que les anciens ont enfermé dessous.",
     "en": "Tone: epic adventure of middling power, with monster-of-legend threats (giants, powerful undead, dragons) still within reach of a small group of seasoned heroes. Slateport lives on fishing, coastal trade and salt; the Harbor Guild holds the quays and pays the watch. Inland, the coast road leads to an abbey the sea swallowed, then to Giants' Pass and Mount Cinder, whose summit has smoked for a century. Nobody knows what the ancients locked away beneath it."
   },
+  "known": ["slate-reach", "slateport"],
   "locations": [
     {
       "id": "slate-reach",

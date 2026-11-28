@@ -32,6 +32,7 @@
       "en": "Find who causes the Slateport wrecks and put an end to them."
     }
   },
+  "known": ["teodor-brack", "cracked-anchor"],
   "npcs": [
     {
       "id": "old-fenn",

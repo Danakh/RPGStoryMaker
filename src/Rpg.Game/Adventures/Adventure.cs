@@ -46,6 +46,11 @@ public sealed record Adventure
     /// <summary>Main quest, added to the world when the game is created.</summary>
     public AdventureQuest? Quest { get; init; }
     public IReadOnlyList<AdventureNpc> Npcs { get; init; } = [];
+    /// <summary>
+    /// What the character knows of when the adventure starts (the campaign glossary): ids of the adventure's NPCs, of
+    /// scenes whose place they know, or of its world's places and NPCs. The rest enters the glossary through play.
+    /// </summary>
+    public IReadOnlyList<string> Known { get; init; } = [];
     public required IReadOnlyList<AdventureScene> Scenes { get; init; }
 
     public AdventureScene? FindScene(string id) => Scenes.FirstOrDefault(s => s.Id == id);
@@ -278,6 +283,9 @@ public sealed record Adventure
             }
         }
 
+        foreach (var id in Known.Where(id => !KnowsAtStart(id, setting)))
+            errors.Add($"{Id}: known \"{id}\" is neither an NPC of the adventure, a scene with a place, nor a place or NPC of its world.");
+        Duplicates(Known, "known", errors);
         if (!Scenes.Any(s => s.IsFinal))
             errors.Add($"{Id}: no final scene (a scene without exits).");
         var reachable = new HashSet<string> { Scenes[0].Id };
@@ -342,6 +350,11 @@ public sealed record Adventure
     public SettingItem? FindItem(string id) => Scenes.SelectMany(s => s.Items).FirstOrDefault(i => i.Id == id);
 
     /// <summary>An NPC of the adventure, or of its world (assumed when the world was not given).</summary>
+    /// <summary>An id <see cref="Known"/> may hold (the world's are not checked without the world).</summary>
+    private bool KnowsAtStart(string id, ResolvedSetting? setting) =>
+        FindNpc(id) is not null || FindScene(id) is { } scene && (scene.Location is not null || scene.Place is not null)
+        || (World is not null && (setting is null || setting.FindNpc(id) is not null || setting.FindLocation(id) is not null));
+
     private bool KnowsNpc(string id, ResolvedSetting? setting) =>
         FindNpc(id) is not null || (World is not null && (setting is null || setting.FindNpc(id) is not null));
 

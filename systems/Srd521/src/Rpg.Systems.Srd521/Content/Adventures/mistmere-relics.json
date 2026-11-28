@@ -28,6 +28,7 @@
     "title": { "fr": "Les calices de Mélisse", "en": "Melissa's Chalices" },
     "goal": { "fr": "Récupérer le calice vendu à Brumelac, trouver les pilleurs de sanctuaires et rendre le repos aux morts du Bois Gris.", "en": "Recover the chalice sold in Mistmere, find the shrine looters and lay the dead of Greywood to rest." }
   },
+  "known": ["sister-ysolde", "harvest-temple"],
   "npcs": [
     {
       "id": "osric",

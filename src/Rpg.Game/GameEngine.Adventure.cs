@@ -225,6 +225,7 @@ public sealed partial class GameEngine
         Adventure = next.Bind(Session.Setting.Resolve());
         _plannedTypes = PlannedTypes(next);
         GameSession.AddQuest(Session.World, next, Language);
+        GameSession.AddKnown(Session.World, Adventure, Language);
         FurnishScene(atCurrentPlace: false);
         Session.Remaining.Clear();
         Session.Suggestions.Clear();

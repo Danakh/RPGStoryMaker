@@ -35,6 +35,7 @@
       "en": "Find the people missing in the marshes, uncover the cult that takes them and stop the waking of what sleeps beneath the water."
     }
   },
+  "known": ["sister-ysolde", "captain-roderic", "harvest-temple"],
   "npcs": [
     {
       "id": "mother-tanguy",

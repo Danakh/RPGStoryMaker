@@ -26,6 +26,7 @@
     "title": { "fr": "Retrouver Tobie", "en": "Find Toby" },
     "goal": { "fr": "Retrouver le fils de la meunière, parti vers la colline du sanctuaire, et le ramener au Gué-aux-Saules.", "en": "Find the miller's son, who went toward the shrine hill, and bring him back to Willowford." }
   },
+  "known": ["leaning-willow-inn"],
   "npcs": [
     {
       "id": "bertha",

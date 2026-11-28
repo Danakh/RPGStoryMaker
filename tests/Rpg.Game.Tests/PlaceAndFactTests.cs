@@ -110,9 +110,9 @@ public class PlaceAndFactTests
         Assert.Equal("Lieu connu : La grotte", Assert.IsType<GmActionApplied>(applied).Note.French);
         var cave = world.FindLocation("La grotte")!;
         Assert.Equal("town", cave.ParentId);
-        Assert.False(cave.Visited);
+        Assert.True(cave is { Visited: false, Known: true });
         Assert.Equal("town", world.CurrentLocationId);
-        Assert.Contains("- La grotte (une heure à pied, pas encore visité) : Humide.", GmPrompts.DescribeWorld(world, Language.French));
+        Assert.Contains("- La grotte (une heure à pied, connu du personnage, pas encore visité) : Humide.", GmPrompts.DescribeWorld(world, Language.French));
     }
 
     [Fact]

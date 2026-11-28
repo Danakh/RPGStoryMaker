@@ -209,6 +209,7 @@
                 <PartySheetsPanel Name="@_state.CharacterName" Sheet="_state.Sheet" Companions="@(_state.Companions ?? [])" Tactics="_tactics"
                                   Busy="_busy" OnCommand="SheetCommandAsync" OnTactics="SetTacticsAsync" />
             }
+            <CampaignGlossaryPanel SystemId="@SystemId" GameId="@GameId" Revision="@(_state.EarlierOutputs + _state.History.Count)" />
             <DiceLogPanel Rolls="Rolls" />
         }
     </aside>

@@ -13,6 +13,7 @@
     "fr": "Ton : aventure rurale, menaces à taille humaine (bêtes, gobelins, morts agités), magie rare et impressionnante pour les villageois. Il y a deux générations, une épidémie a vidé le val ; on a enterré les morts sous les sanctuaires de Mélisse, puis on les a scellés. Aujourd'hui le val vit des moissons et du commerce avec Brumelac, la bourgade du lac au sud. Le seigneur est loin : chaque hameau a son bailli, Brumelac a sa garde.",
     "en": "Tone: rural adventure, human-sized threats (beasts, goblins, restless dead), magic rare and awe-inspiring to villagers. Two generations ago a plague emptied the vale; the dead were buried under Melissa's shrines, which were then sealed. Today the vale lives on harvests and trade with Mistmere, the lake town to the south. The lord is far away: each hamlet has its reeve, Mistmere has its watch."
   },
+  "known": ["willow-vale", "willowford", "mistmere"],
   "locations": [
     { "id": "willow-vale", "kind": "region", "name": { "fr": "Le Val des Saules", "en": "Willow Vale" },
       "description": { "fr": "Une vallée de prés et de saules le long de la Lente, entre des collines boisées.", "en": "A valley of meadows and willows along the Slowwater, between wooded hills." } },

@@ -16,6 +16,7 @@
   "level": 6,
   "partySize": 2,
   "start": "cracked-anchor",
+  "known": ["black-point"],
   "hook": {
     "fr": "Le personnage arrive à Port-Ardoise et fait halte à l'Ancre Fendue. Ce soir-là, on y parle du troisième navire jeté sur la Pointe-Noire en un mois, par une nuit sans lune. C'est le premier fil d'une affaire qui mènera le groupe des quais aux falaises, d'une abbaye noyée au col des Géants, jusqu'au Mont Cendré.",
     "en": "The character reaches Slateport and stops at the Cracked Anchor. That evening, people talk about the third ship thrown onto Black Point in a month, on a moonless night. It is the first thread of an affair that will lead the party from the quays to the cliffs, from a drowned abbey to Giants' Pass, all the way to Mount Cinder."

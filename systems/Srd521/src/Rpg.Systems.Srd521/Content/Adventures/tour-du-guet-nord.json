@@ -35,6 +35,7 @@
       "en": "Find Pell the peddler, held in the watchtower in the northern hills, and bring him back to Willowford."
     }
   },
+  "known": ["pell", "leaning-willow-inn"],
   "npcs": [
     {
       "id": "vrikka",

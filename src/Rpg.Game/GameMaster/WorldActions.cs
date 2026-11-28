@@ -491,10 +491,13 @@ public static class WorldActions
                 var leap = LeapTravel(action, world);
                 if (location is not null)
                 {
+                    bool firstVisit = !location.Visited;
                     location.Visited = true;
-                    // A known place no known way led to: the way made is now known, with its duration.
-                    if (leap is not null && world.CurrentLocation is { } left)
-                        left.Links.Add(new LocationLink(location.Id, leap));
+                    // A known place no known way led to: the way made is now known, with its duration. A place of the
+                    // adventure only heard of (Adventure.Known) is linked like a new place, with or without a duration.
+                    if (world.CurrentLocation is { } left && left != location
+                        && (leap is not null || (firstVisit && location.SourceId is null && world.Route(left, location) is null)))
+                        left.Links.Add(new LocationLink(location.Id, leap ?? ""));
                 }
                 if (location is null)
                 {
@@ -643,6 +646,7 @@ public static class WorldActions
                     Description = action.GetText("description")!,
                     ParentId = action.GetText("inside") is { } inside ? world.FindLocation(inside)!.Id : null,
                     Visited = false,
+                    Known = true,
                     Terrain = TerrainOf(action, terrains, out _),
                 };
                 world.Locations.Add(location);

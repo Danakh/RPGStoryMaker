@@ -111,6 +111,24 @@ public sealed class StorageTests : IDisposable
     }
 
     [Fact]
+    public void AFormat2Save_HasThePlacesTheGmMadeKnown_Known()
+    {
+        var session = NewSession();
+        session.World.Locations.Add(new World.Location { Id = "tour", Name = "Tour", Description = "", Visited = false });
+        session.World.Locations.Add(new World.Location { Id = "port", Name = "Port", Description = "", SourceId = "port", Visited = false });
+        session.World.Locations.Add(new World.Location { Id = "pont", Name = "Pont", Description = "" });
+        var json = JsonNode.Parse(GameRepository.Serialize(session))!.AsObject();
+        json[SaveMigrations.FormatProperty] = 2;
+        foreach (var location in json["world"]!["locations"]!.AsArray())
+            location!.AsObject().Remove("known");
+
+        var world = GameRepository.Deserialize(json.ToJsonString()).World;
+
+        Assert.Equal(["tour"], world.Locations.Where(l => l.Known).Select(l => l.Id));
+        Assert.Equal(["pont", "tour"], world.Locations.Where(l => l.InGlossary).Select(l => l.Id).Order());
+    }
+
+    [Fact]
     public void Upgrade_AppliesTheStepsFromTheSaveFormat_InOrder()
     {
         Action<JsonObject>[] steps =

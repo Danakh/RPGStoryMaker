@@ -33,6 +33,7 @@
       "en": "Defend the Harvest Temple, find who is raising the vale's dead, confront them in the Crypt of Melissa and decide the fate of the dead."
     }
   },
+  "known": ["sister-ysolde", "harvest-temple"],
   "npcs": [
     {
       "id": "orlen-vasque",

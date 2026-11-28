@@ -55,6 +55,19 @@ public sealed partial class GameHost
             games.CanUndo(session));
     }
 
+    internal static CampaignGlossaryDto CampaignGlossary(Rpg.Game.World.CampaignGlossary glossary, Language l) => new(
+        [.. glossary.Places.Select(p => new GlossaryPlaceDto(p.Id, p.Name, p.Description, ContentViews.KindLabel(p.Kind)[l], p.Visited, p.Here, p.Destroyed, p.Within,
+            [.. p.Ways.Select(w => w.Travel is null ? w.Place : $"{w.Place} ({w.Travel})")], p.Contains, p.Npcs, p.Facts))],
+        [.. glossary.Npcs.Select(n => new GlossaryNpcDto(n.Id, n.Name, n.Description, n.Met, NpcState(n, l), n.Status == Rpg.Game.World.NpcStatus.Alive, n.SeenAt, n.Told, n.Facts))]);
+
+    /// <summary>What the character knows of an NPC's state: "compagnon", "avec vous", "mort", "amical"…; null when only heard of.</summary>
+    private static string? NpcState(Rpg.Game.World.GlossaryNpc npc, Language l) =>
+        npc.Status != Rpg.Game.World.NpcStatus.Alive ? Rpg.Game.GameMaster.WorldActions.Label(npc.Status)[l]
+        : npc.Companion ? l.Pick("compagnon", "companion")
+        : npc.WithCharacter ? l.Pick("vous accompagne", "goes along with you")
+        : npc.Attitude is { } attitude ? Rpg.Game.GameMaster.WorldActions.Label(attitude)[l]
+        : null;
+
     /// <summary>A companion's tactics in words: the preset's name, "custom", or the default preset's name.</summary>
     private static string TacticsName(GameEngine engine, string? tactics, Language language)
     {

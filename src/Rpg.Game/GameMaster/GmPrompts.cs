@@ -159,6 +159,7 @@ public static class GmPrompts
             - Ne calcule jamais de résultat et n'invente jamais de jet.
             - Tout changement d'état passe par une action : objets gagnés, perdus ou laissés dans un lieu, argent, PX, lieux, PNJ (dont ceux qui accompagnent le personnage ou le quittent : npc_follow), quêtes, faits importants. Ce qui n'est pas dans une action n'existe pas pour le moteur.
             - Crée chaque PNJ (create_npc) la première fois qu'il apparaît, puis réutilise exactement les noms connus. Un PNJ ne dit que ce qu'il sait (sa description, « Sait », son secret) et se souvient de ce qu'il a déjà dit : quand il révèle au personnage quelque chose d'important, note-le (npc_told).
+            - Le joueur tient un glossaire des lieux et PNJ que le personnage connaît : un nom de lieu ou de PNJ du monde écrit dans la narration (ou dit par un PNJ) y entre. Ne nomme pas ce que le personnage ne connaît pas encore : « une silhouette encapuchonnée » tant qu'elle ne s'est pas présentée, pas son nom.
             - Les messages « {EngineTag(l)} » viennent du moteur (résultats des jets, actions appliquées ou refusées) : respecte-les.
             - Termine la scène (end_scene) quand le lieu ou le moment change nettement, avec le temps qu'elle a duré (« duration ») : le moteur tient l'heure, les repos et les voyages compris.
             - « intents » : ce que tente le joueur dans son dernier message, avec ses mots, une entrée par chose qu'il fait (pas des types d'action). Exemple : « Je lance Assistance puis je persuade le garde » → ["lancer Assistance", "persuader le garde"]. Traite-les dans l'ordre et le plus possible dans la même réponse : chaque entrée reçoit son action ou son jet (un test prévu de la scène reste un test). Quand l'une demande un jet, déclenche un combat ou mène à une autre scène, arrête-toi après elle et mets les suivantes dans « remaining » : le moteur les montre au joueur, qui les redemandera. Ne reporte rien d'autre ; « remaining » est vide quand tout est traité. Sans nouveau message du joueur (résultats, nouvelle scène…), reprends ce qu'il voulait encore faire, ou une liste vide.{suggestionRule}
@@ -180,6 +181,7 @@ public static class GmPrompts
             - Never compute a result and never invent a roll.
             - Every change of state goes through an action: items gained, lost or left at a place, money, XP, places, NPCs (including those who go along with the character or leave them: npc_follow), quests, important facts. What is not in an action does not exist for the engine.
             - Create each NPC (create_npc) the first time they appear, then reuse known names exactly. An NPC only says what they know (their description, "Knows", their secret) and remembers what they already said: when they reveal something important to the character, record it (npc_told).
+            - The player keeps a glossary of the places and NPCs the character knows of: a name of a place or NPC of the world written in the narration (or said by an NPC) enters it. Do not name what the character does not know yet: "a hooded figure" until they introduce themselves, not their name.
             - "{EngineTag(l)}" messages come from the engine (roll results, applied or rejected actions): respect them.
             - End the scene (end_scene) when the place or time clearly changes, with how long it lasted ("duration"): the engine keeps the time, rests and journeys included.
             - "intents": what the player attempts in their last message, in their words, one entry per thing they do (not action types). Example: "I cast Guidance then persuade the guard" → ["cast Guidance", "persuade the guard"]. Handle them in order and as many as you can in the same answer: each entry gets its action or roll (a planned check of the scene stays a check). When one needs a roll, starts a fight or leads to another scene, stop after it and put the next ones in "remaining": the engine shows them to the player, who will ask again. Defer nothing else; "remaining" is empty when everything is handled. Without a new message from the player (results, new scene…), list what they still wanted to do, or an empty list.{suggestionRule}
@@ -274,7 +276,7 @@ public static class GmPrompts
                 foreach (var (place, travel) in nearby)
                 {
                     near.Add(place.Id);
-                    var details = string.Join(", ", new[] { string.IsNullOrEmpty(travel) ? null : travel, place.Visited ? null : l.Pick("pas encore visité", "not visited yet"),
+                    var details = string.Join(", ", new[] { string.IsNullOrEmpty(travel) ? null : travel, place.Visited ? null : NotVisited(place, l),
                         place.Destroyed ? WorldActions.DestroyedLabel[l] : null, place.Light == LightLevel.Bright ? null : place.Light.Label()[l] }.OfType<string>());
                     var suffix = details.Length > 0 ? $" ({details})" : "";
                     sb.AppendLine($"- {place.Name}{suffix} : {place.Description}");
@@ -292,7 +294,7 @@ public static class GmPrompts
                 var route = here is not null && world.Route(here, place) is { Count: > 0 } stages
                     ? l.Pick(" (par ", " (via ") + string.Join(" → ", stages.Select(s => s.Place.Name + (s.Travel.Length > 0 ? $" : {s.Travel}" : ""))) + ")"
                     : here is null ? "" : l.Pick(" (chemin inconnu)", " (no known way)");
-                var details = (place.Visited ? "" : l.Pick(", pas encore visité", ", not visited yet")) + (place.Destroyed ? ", " + WorldActions.DestroyedLabel[l] : "");
+                var details = (place.Visited ? "" : ", " + NotVisited(place, l)) + (place.Destroyed ? ", " + WorldActions.DestroyedLabel[l] : "");
                 var secret = place.Secret is { } hidden ? l.Pick($" Secret (MJ) : {hidden}", $" Secret (GM): {hidden}") : "";
                 sb.AppendLine($"- {place.Name}{route}{details} : {place.Description}{secret}");
             }
@@ -301,7 +303,7 @@ public static class GmPrompts
         var others = world.Locations.Where(x => !near.Contains(x.Id) && x.Visited).Select(x => x.Name + Ruined(x, l)).ToList();
         if (others.Count > 0)
             sb.AppendLine(l.Pick("Autres lieux connus : ", "Other known places: ") + Names([.. others.AsEnumerable().Reverse()]));
-        var elsewhere = world.Locations.Where(x => !near.Contains(x.Id) && !x.Visited).Select(x => x.Name + Ruined(x, l)).ToList();
+        var elsewhere = world.Locations.Where(x => !near.Contains(x.Id) && !x.Visited).Select(x => x.Name + Ruined(x, l) + (x.Known ? HeardOf(l) : "")).ToList();
         if (elsewhere.Count > 0)
             sb.AppendLine(l.Pick("Autres lieux du monde (pas encore visités) : ", "Other places of the world (not visited yet): ") + Names(elsewhere));
 
@@ -335,7 +337,8 @@ public static class GmPrompts
                 sb.AppendLine(DescribeNpc(world, npc, l, bounded));
         }
         var absent = unmet.Except(present)
-            .Select(n => (n.Name, Details: new[] { world.LocationById(n.LocationId)?.Name, n.Status == NpcStatus.Alive ? null : WorldActions.Label(n.Status)[l] }.OfType<string>().ToList()))
+            .Select(n => (n.Name, Details: new[] { world.LocationById(n.LocationId)?.Name, n.Status == NpcStatus.Alive ? null : WorldActions.Label(n.Status)[l],
+                n.Known ? HeardOf(l).Trim(' ', '(', ')') : null }.OfType<string>().ToList()))
             .Select(n => n.Details.Count > 0 ? $"{n.Name} ({string.Join(", ", n.Details)})" : n.Name)
             .ToList();
         if (absent.Count > 0)
@@ -393,7 +396,7 @@ public static class GmPrompts
     }
 
     /// <summary>Words too common to tell a name apart ("le", "the", "sœur"…): a name is recognized by its other words.</summary>
-    private static readonly HashSet<string> CommonWords = new(StringComparer.Ordinal)
+    internal static readonly HashSet<string> CommonWords = new(StringComparer.Ordinal)
     {
         "le", "la", "les", "un", "une", "des", "du", "de", "au", "aux", "et", "the", "of", "and", "an",
         "soeur", "frere", "pere", "mere", "sister", "brother", "father", "mother", "maitre", "master", "dame", "lady", "sire", "sir",
@@ -471,6 +474,13 @@ public static class GmPrompts
         "Les compagnons du personnage le suivent toujours et combattent à ses côtés : leurs combats sont joués par le moteur (start_combat les inclut d'office, n'en fais pas des adversaires). Tu peux les faire parler, réagir et aider dans la narration, mais ils ne décident ni n'agissent à la place du joueur, ne le quittent pas et ne meurent pas hors des combats. Quand le joueur demande à un compagnon de faire quelque chose qui relève des règles (un test, un sort, un objet), émets l'action avec « by » = le nom du compagnon : ses compétences, sorts et objets sont utilisés ; « by » = le personnage pour ce que fait le personnage lui-même.",
         "The character's companions always follow them and fight at their side: their fights are played by the engine (start_combat includes them, never make them foes). You may have them speak, react and help in the narration, but they neither decide nor act for the player, never leave them and do not die outside fights. When the player asks a companion to do something the rules handle (a check, a spell, an item), emit the action with \"by\" = the companion's name: their skills, spells and items are used; \"by\" = the character for what the character does themselves.");
 
+    /// <summary>A place of the world the character has not been to: whether they know of it (campaign glossary).</summary>
+    private static string NotVisited(Location place, Language l) =>
+        place.Known ? l.Pick("connu du personnage, pas encore visité", "known to the character, not visited yet") : l.Pick("pas encore visité", "not visited yet");
+
+    /// <summary>An NPC or place not met or visited that the character has heard of.</summary>
+    private static string HeardOf(Language l) => l.Pick(" (connu de nom)", " (known by name)");
+
     private static string Ruined(Location place, Language l) => place.Destroyed ? $" ({WorldActions.DestroyedLabel[l]})" : "";
 
     private static string Lit(LightLevel light, Language l) => light == LightLevel.Bright ? "" : $" ({light.Label()[l]})";
@@ -491,6 +501,8 @@ public static class GmPrompts
             : npc.Met && npc.LocationId == world.CurrentLocationId && npc.Status == NpcStatus.Alive ? l.Pick($", ici : {where}", $", here: {where}")
             : npc.Met ? l.Pick($", vu à : {where}", $", last seen at: {where}")
             : $", {where}";
+        if (!npc.Met && npc.Known)
+            position += ", " + HeardOf(l).Trim(' ', '(', ')');
         var status = npc.Status == NpcStatus.Alive ? "" : $"{WorldActions.Label(npc.Status)[l]}, ";
         var factions = npc.Factions.Select(f => world.Factions.FirstOrDefault(x => x.Id == f)?.Name).OfType<string>().ToList();
         var member = factions.Count > 0 ? l.Pick($" Membre de : {string.Join(", ", factions)}.", $" Member of: {string.Join(", ", factions)}.") : "";

@@ -402,6 +402,21 @@ public sealed class GameApiTests : IDisposable
     }
 
     [Fact]
+    public async Task CampaignGlossary_StartsWithWhatTheContentListsAsKnown()
+    {
+        var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", CampaignId: "willow-vale-chronicles")));
+
+        var glossary = (await _client.GetFromJsonAsync<CampaignGlossaryDto>($"{Games}/{created.Id}/glossary?lang=en"))!;
+
+        Assert.Equal(["Auberge du Saule Penché", "Brumelac", "Le Gué-aux-Saules", "Le temple des Moissons", "Le Val des Saules"], glossary.Places.Select(p => p.Name));
+        var inn = glossary.Places[0];
+        Assert.True(inn is { Here: true, Visited: true, Kind: "Building", Within: "Le Gué-aux-Saules" });
+        Assert.False(glossary.Places.Single(p => p.Name == "Brumelac").Visited);
+        Assert.Empty(glossary.Npcs);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync($"{Games}/nope/glossary")).StatusCode);
+    }
+
+    [Fact]
     public async Task Glossary_ListsTheSystemsContent_ThenOneArticleAtATime()
     {
         const string System = "api/systems/srd-5.2.1";

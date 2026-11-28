@@ -58,7 +58,7 @@ dotnet run --project src/Rpg.Cli -- play new Thorin --companions auto --campaign
 dotnet run --project src/Rpg.Cli -- play continue mira
 ```
 
-`/aide` dans une partie liste les commandes (`/fiche`, `/groupe`, `/équiper`…). `--quality low|medium` règle ce que le moteur demande au MJ : `low` (défaut avec LM Studio, Ollama et les serveurs compatibles OpenAI) garde le prompt court pour un modèle local en 24k de contexte, `medium` (défaut avec Claude Code, l'API Anthropic et Codex) ajoute des rappels et un contrôle des tests prévus. Sur le serveur : `Game:Quality` dans `appsettings.json` (défaut `medium`).
+`/aide` dans une partie liste les commandes (`/fiche`, `/groupe`, `/glossaire`, `/équiper`…). `--quality low|medium` règle ce que le moteur demande au MJ : `low` (défaut avec LM Studio, Ollama et les serveurs compatibles OpenAI) garde le prompt court pour un modèle local en 24k de contexte, `medium` (défaut avec Claude Code, l'API Anthropic et Codex) ajoute des rappels et un contrôle des tests prévus. Sur le serveur : `Game:Quality` dans `appsettings.json` (défaut `medium`).
 
 ---
 
@@ -112,4 +112,4 @@ A local model works, but follows the scenario less faithfully and answers more s
 
 ### From the command line
 
-The `rpg` CLI plays without server or bridge, with the same models (see the commands above). `/help` in a game lists the commands (`/sheet`, `/party`, `/equip`…). `--quality low|medium` sets what the engine asks of the GM: `low` (default with LM Studio, Ollama and OpenAI-compatible servers) keeps the prompt short for a local model in a 24k context, `medium` (default with Claude Code, the Anthropic API and Codex) adds reminders and a check of the planned checks. On the server: `Game:Quality` in `appsettings.json` (default `medium`).
+The `rpg` CLI plays without server or bridge, with the same models (see the commands above). `/help` in a game lists the commands (`/sheet`, `/party`, `/glossary`, `/equip`…). `--quality low|medium` sets what the engine asks of the GM: `low` (default with LM Studio, Ollama and OpenAI-compatible servers) keeps the prompt short for a local model in a 24k context, `medium` (default with Claude Code, the Anthropic API and Codex) adds reminders and a check of the planned checks. On the server: `Game:Quality` in `appsettings.json` (default `medium`).

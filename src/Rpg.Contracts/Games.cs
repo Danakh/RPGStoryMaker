@@ -131,3 +131,29 @@ public sealed record PlayerInputRequest(string Text);
 
 /// <summary>What happened during one turn, then the new state of the game.</summary>
 public sealed record GameTurnResponse(IReadOnlyList<GameOutputDto> Outputs, GameStateDto State);
+
+/// <summary>
+/// The campaign glossary of a game: the places and NPCs the character knows of (visited or met, or only heard of), as the
+/// player may see them: names and descriptions in the game's language, labels in the language asked.
+/// </summary>
+public sealed record CampaignGlossaryDto(IReadOnlyList<GlossaryPlaceDto> Places, IReadOnlyList<GlossaryNpcDto> Npcs);
+
+/// <param name="Kind">Kind of place, in words ("Localité").</param>
+/// <param name="Visited">The character has been there; false: only heard of.</param>
+/// <param name="Here">The character is there now.</param>
+/// <param name="Within">The known place containing it.</param>
+/// <param name="Ways">Known places reachable from it, with the travel when known ("Moulinet (une journée)").</param>
+/// <param name="Contains">Known places inside it.</param>
+/// <param name="Npcs">NPCs met who were last seen there.</param>
+/// <param name="Facts">Facts recorded about it during the game.</param>
+public sealed record GlossaryPlaceDto(string Id, string Name, string Description, string Kind, bool Visited, bool Here, bool Destroyed, string? Within,
+    IReadOnlyList<string> Ways, IReadOnlyList<string> Contains, IReadOnlyList<string> Npcs, IReadOnlyList<string> Facts);
+
+/// <param name="Met">The character has met them; false: only heard of.</param>
+/// <param name="State">What the character knows of their state, in words: attitude once met, dead or missing, with the character.</param>
+/// <param name="Alive">Neither dead nor missing.</param>
+/// <param name="SeenAt">Known place where the character last saw them.</param>
+/// <param name="Told">What they told the character.</param>
+/// <param name="Facts">Facts recorded about them during the game.</param>
+public sealed record GlossaryNpcDto(string Id, string Name, string Description, bool Met, string? State, bool Alive, string? SeenAt,
+    IReadOnlyList<string> Told, IReadOnlyList<string> Facts);

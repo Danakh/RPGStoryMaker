@@ -251,8 +251,8 @@ public static class PlayCommands
             $"{engine.Character.Name} — partie « {session.Id} », graine {session.Seed}, modèle {modelLabel}, qualité {GmQualities.Name(engineOptions.Quality)}",
             $"{engine.Character.Name} — game \"{session.Id}\", seed {session.Seed}, model {modelLabel}, quality {GmQualities.Name(engineOptions.Quality)}"));
         Console.WriteLine(l.Pick(
-            "Commandes : /fiche, /monde, /annuler, /aide, /quitter. La partie est sauvegardée après chaque tour.",
-            "Commands: /sheet, /world, /undo, /help, /quit. The game is saved after every turn."));
+            "Commandes : /fiche, /monde, /glossaire, /annuler, /aide, /quitter. La partie est sauvegardée après chaque tour.",
+            "Commands: /sheet, /world, /glossary, /undo, /help, /quit. The game is saved after every turn."));
         Console.WriteLine();
 
         if (!session.IsStarted)
@@ -597,6 +597,9 @@ public static class PlayCommands
             case "fiche" or "sheet":
                 Console.WriteLine(engine.Character.Describe()[l]);
                 break;
+            case "glossaire" or "glossary":
+                Console.Write(DescribeGlossary(Rpg.Game.World.CampaignGlossary.Of(engine.Session.World), l));
+                break;
             case "monde" or "world":
                 Console.Write(GmPrompts.DescribeWorld(engine.Session.World, l));
                 if (engine.Adventure is { } adventure && engine.Session.Adventure is { } progress)
@@ -608,11 +611,52 @@ public static class PlayCommands
                 break;
             default:
                 Console.WriteLine(l.Pick(
-                    "/fiche : fiche du personnage ; /groupe : fiches des compagnons et ce qui vaut pour le groupe ; /tactique <compagnon> <tactique> : comment un compagnon combat ; /monde : lieux, PNJ, quêtes et faits ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; /utiliser <objet> : boire une potion, un antidote, enduire son arme de poison (en combat : boire <potion>, jeter <fiole> <adversaire>) ; choix : choix en attente du personnage (nouveau niveau) ; /annuler : annule le dernier tour (état, dés et mémoire comme avant, 10 tours au plus) ; /avancer <n> : quand une scène s'éternise, le moteur fait avancer l'histoire (combat prévu, sortie, conclusion) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
-                    "/sheet: character sheet; /party: the companions' sheets and what holds for the party; /tactics <companion> <tactics>: how a companion fights; /world: places, NPCs, quests and facts; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); /use <item>: drink a potion, Antitoxin, coat your weapon with poison (in a fight: drink <potion>, throw <flask> <enemy>); choices: the character's pending choices (new level); /undo: undoes the last turn (state, dice and memory as before, 10 turns at most); /advance <n>: when a scene drags on, the engine moves the story on (planned fight, exit, conclusion); /quit: save and quit. Any other text is an action or a line of your character."));
+                    "/fiche : fiche du personnage ; /groupe : fiches des compagnons et ce qui vaut pour le groupe ; /tactique <compagnon> <tactique> : comment un compagnon combat ; /monde : lieux, PNJ, quêtes et faits ; /glossaire : les lieux et PNJ que votre personnage connaît ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; /utiliser <objet> : boire une potion, un antidote, enduire son arme de poison (en combat : boire <potion>, jeter <fiole> <adversaire>) ; choix : choix en attente du personnage (nouveau niveau) ; /annuler : annule le dernier tour (état, dés et mémoire comme avant, 10 tours au plus) ; /avancer <n> : quand une scène s'éternise, le moteur fait avancer l'histoire (combat prévu, sortie, conclusion) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
+                    "/sheet: character sheet; /party: the companions' sheets and what holds for the party; /tactics <companion> <tactics>: how a companion fights; /world: places, NPCs, quests and facts; /glossary: the places and NPCs your character knows of; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); /use <item>: drink a potion, Antitoxin, coat your weapon with poison (in a fight: drink <potion>, throw <flask> <enemy>); choices: the character's pending choices (new level); /undo: undoes the last turn (state, dice and memory as before, 10 turns at most); /advance <n>: when a scene drags on, the engine moves the story on (planned fight, exit, conclusion); /quit: save and quit. Any other text is an action or a line of your character."));
                 break;
         }
         Console.WriteLine();
+    }
+
+    /// <summary>"/glossaire": the places and NPCs the character knows of, as the player may see them.</summary>
+    private static string DescribeGlossary(Rpg.Game.World.CampaignGlossary glossary, Language l)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine(l.Pick("Glossaire de campagne", "Campaign glossary"));
+        sb.AppendLine(l.Pick("Lieux :", "Places:") + (glossary.Places.Count == 0 ? l.Pick(" aucun", " none") : ""));
+        foreach (var place in glossary.Places)
+        {
+            var tags = new[]
+            {
+                place.Here ? l.Pick("ici", "here") : place.Visited ? null : l.Pick("connu de nom", "heard of"),
+                place.Destroyed ? l.Pick("détruit", "destroyed") : null,
+                place.Within is { } within ? l.Pick($"dans : {within}", $"in: {within}") : null,
+            }.OfType<string>().ToList();
+            sb.AppendLine($"- {place.Name}" + (tags.Count > 0 ? $" ({string.Join(", ", tags)})" : "") + $" : {place.Description}");
+            if (place.Ways.Count > 0)
+                sb.AppendLine(l.Pick("    Accès : ", "    Ways: ") + string.Join(", ", place.Ways.Select(w => w.Travel is null ? w.Place : $"{w.Place} ({w.Travel})")));
+            foreach (var fact in place.Facts)
+                sb.AppendLine($"    • {fact}");
+        }
+        sb.AppendLine(l.Pick("PNJ :", "NPCs:") + (glossary.Npcs.Count == 0 ? l.Pick(" aucun", " none") : ""));
+        foreach (var npc in glossary.Npcs)
+        {
+            var tags = new[]
+            {
+                npc.Met ? null : l.Pick("connu de nom", "heard of"),
+                npc.Status != Rpg.Game.World.NpcStatus.Alive ? WorldActions.Label(npc.Status)[l]
+                    : npc.Companion ? l.Pick("compagnon", "companion")
+                    : npc.WithCharacter ? l.Pick("vous accompagne", "goes along with you")
+                    : npc.Attitude is { } attitude ? WorldActions.Label(attitude)[l] : null,
+                npc.SeenAt is { } seen ? l.Pick($"vu à : {seen}", $"last seen: {seen}") : null,
+            }.OfType<string>().ToList();
+            sb.AppendLine($"- {npc.Name}" + (tags.Count > 0 ? $" ({string.Join(", ", tags)})" : "") + $" : {npc.Description}");
+            foreach (var told in npc.Told)
+                sb.AppendLine(l.Pick($"    « {told} »", $"    \"{told}\""));
+            foreach (var fact in npc.Facts)
+                sb.AppendLine($"    • {fact}");
+        }
+        return sb.ToString();
     }
 
     /// <summary>"/tactique Mira guérisseur": sets a companion's tactics (a preset id or name); without arguments, lists them.</summary>

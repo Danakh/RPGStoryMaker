@@ -138,7 +138,7 @@ Un **mode du serveur existant**, pas une seconde application de jeu.
 
 ### Vues du joueur : journal, carte, compendium
 
-- `PlayerKnowledge` (cœur) : **le** filtre de ce que le joueur sait (PNJ rencontrés, lieux connus, faits non secrets, résumés). Aujourd'hui c'est « contexte null » dans `GmPrompts.DescribeWorld` ; l'extraire en classe, utilisée par le journal, les outils MCP du monde, la mémoire corrigeable (jalon 5) et l'export d'une partie. Un test vérifie qu'aucun secret ni objet caché n'en sort.
+- `PlayerKnowledge` (cœur) : **le** filtre de ce que le joueur sait (PNJ rencontrés, lieux connus, faits non secrets, résumés). Aujourd'hui c'est « contexte null » dans `GmPrompts.DescribeWorld`, et `CampaignGlossary.Of` pour les lieux et PNJ connus (sans secret, factions ni liens) ; l'extraire en classe, utilisée par le journal, les outils MCP du monde, la mémoire corrigeable (jalon 5) et l'export d'une partie. Un test vérifie qu'aucun secret ni objet caché n'en sort.
 - `PlayerViews` (serveur, à côté de `ContentViews`) : `JournalDto`, `MapDto` (nœuds = lieux connus, arêtes = liens avec leur durée, emboîtement) ; disposition calculée côté client, avec `SettingLocation.MapPosition` facultatif dans le contenu. C'est le moment de découper `GameHost` (T13).
 - Compendium : `IGameRules.Compendium` → `ICompendium` (catégories, recherche, fiche d'une entrée rendue avec le même modèle de vue que la fiche de personnage : sections libellé / valeur). Références `compendium:<catégorie>/<id>` portées par `SheetEntry`, les lignes de combat et le journal des jets.
 

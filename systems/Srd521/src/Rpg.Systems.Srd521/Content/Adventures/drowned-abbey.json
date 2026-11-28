@@ -32,6 +32,7 @@
       "en": "Reach the drowned abbey's scriptorium, read the Ash Court's registers and lay the dead to rest."
     }
   },
+  "known": ["dame-ysmerelde", "drowned-abbey"],
   "npcs": [
     {
       "id": "mother-odile",

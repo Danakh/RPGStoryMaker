@@ -132,7 +132,7 @@ public static class ContentViews
         return text;
     }
 
-    private static LocalizedText KindLabel(LocationKind kind) => kind switch
+    internal static LocalizedText KindLabel(LocationKind kind) => kind switch
     {
         LocationKind.Region => new("Région", "Region"),
         LocationKind.Settlement => new("Localité", "Settlement"),

@@ -15,6 +15,7 @@
   "level": 1,
   "partySize": 2,
   "start": "leaning-willow-inn",
+  "known": ["harvest-temple"],
   "hook": {
     "fr": "Le personnage voyage dans le val et fait halte au Gué-aux-Saules, à l'auberge du Saule Penché. Ce soir-là, on y parle du fils de la meunière, qui n'est pas rentré de la colline du sanctuaire : c'est le premier fil d'une série d'événements étranges (reliques volées, disparitions dans les marais, colporteur introuvable, morts agités) qui mèneront le personnage de hameau en bourgade, jusqu'au temple des Moissons de Brumelac.",
     "en": "The character is traveling through the vale and stops in Willowford, at the Leaning Willow Inn. That evening, people talk about the miller's son, who has not come back from the shrine hill: it is the first thread of a series of strange events (stolen relics, disappearances in the marshes, a peddler gone missing, restless dead) that will lead the character from hamlet to town, all the way to Mistmere's Harvest Temple."

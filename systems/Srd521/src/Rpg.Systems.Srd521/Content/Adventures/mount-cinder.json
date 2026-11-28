@@ -32,6 +32,7 @@
       "en": "Stop Dame Ysmerelde from setting the Crown of Embers on the dragon of Mount Cinder, and decide the dragon's fate."
     }
   },
+  "known": ["dame-ysmerelde", "mount-cinder"],
   "npcs": [
     {
       "id": "ormeval",

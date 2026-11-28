@@ -747,6 +747,54 @@ button.secondary.colored {
         margin-bottom: 0.25rem;
     }
 
+/* --- Campaign glossary (play page): places and NPCs the character knows of --- */
+.campaign-glossary .sheet-tabs {
+    margin-top: 0.5rem;
+}
+
+.campaign-glossary-search {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 0.5rem;
+}
+
+.campaign-glossary-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 28rem;
+    overflow-y: auto;
+    font-size: 0.85rem;
+}
+
+    .campaign-glossary-list > li {
+        border-top: 1px solid var(--border);
+        padding: 0.3rem 0;
+    }
+
+    .campaign-glossary-list summary {
+        cursor: pointer;
+    }
+
+    .campaign-glossary-list .name {
+        font-weight: 600;
+        margin-right: 0.35rem;
+    }
+
+    .campaign-glossary-list li.gone .name {
+        text-decoration: line-through;
+        color: var(--muted);
+    }
+
+    .campaign-glossary-list p {
+        margin: 0.3rem 0;
+    }
+
+    .campaign-glossary-list ul.campaign-glossary-lines {
+        margin: 0 0 0.3rem;
+        padding-left: 1.2rem;
+    }
+
 /* --- Character creation --- */
 
 .creation h3 {

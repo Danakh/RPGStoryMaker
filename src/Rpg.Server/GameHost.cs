@@ -98,6 +98,10 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     public Task<GameStateDto> GetAsync(string systemId, string id, Language language) =>
         WithGameAsync(systemId, id, (engine, games) => Task.FromResult(State(engine, language, games)));
 
+    /// <summary>The campaign glossary of the game: what the character knows of its places and NPCs.</summary>
+    public Task<CampaignGlossaryDto> CampaignGlossaryAsync(string systemId, string id, Language language) =>
+        WithGameAsync(systemId, id, (engine, _) => Task.FromResult(CampaignGlossary(Rpg.Game.World.CampaignGlossary.Of(engine.Session.World), language)));
+
     public void Delete(string systemId, string id)
     {
         var games = Games(systemId);

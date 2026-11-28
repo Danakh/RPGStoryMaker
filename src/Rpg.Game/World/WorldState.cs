@@ -212,6 +212,7 @@ public sealed class WorldState
         };
         foreach (var place in setting.Locations.Where(p => p.Items.Count > 0))
             world.LocationById(place.Id)!.Furnish(place.Items, language, holderName: id => setting.FindNpc(id)?.Name[language]);
+        CampaignGlossary.KnowAtStart(world, setting.Known);
         if (setting.Campaign?.Start is { } start && world.LocationById(start) is { } here)
         {
             world.CurrentLocationId = here.Id;
@@ -304,6 +305,14 @@ public sealed class Location
     public string? Secret { get; set; }
     /// <summary>The character has been there. Places of the world start unvisited.</summary>
     public bool Visited { get; set; } = true;
+    /// <summary>
+    /// The character knows of the place without having been there (the content's "known", <c>create_location</c>, its name
+    /// heard in the narration): with the visited places, the campaign glossary (<see cref="CampaignGlossary"/>).
+    /// </summary>
+    public bool Known { get; set; }
+    /// <summary>In the campaign glossary: visited or known.</summary>
+    [JsonIgnore]
+    public bool InGlossary => Visited || Known;
     /// <summary>The place was destroyed during the game (burnt, collapsed…): it remains, as ruins.</summary>
     public bool Destroyed { get; set; }
     /// <summary>The light there now (content, then the GM: change_location, update_location; an adventure scene's own light).</summary>
@@ -409,6 +418,14 @@ public sealed class Npc
     public NpcStatus Status { get; set; } = NpcStatus.Alive;
     /// <summary>The character has met the NPC. NPCs of the world start unmet; the GM's create_npc or update_npc introduces them.</summary>
     public bool Met { get; set; } = true;
+    /// <summary>
+    /// The character has heard of the NPC without meeting them (the content's "known", their name heard in the narration or
+    /// from an NPC): with the NPCs met, the campaign glossary (<see cref="CampaignGlossary"/>).
+    /// </summary>
+    public bool Known { get; set; }
+    /// <summary>In the campaign glossary: met or known.</summary>
+    [JsonIgnore]
+    public bool InGlossary => Met || Known;
     public List<string> Factions { get; init; } = [];
     /// <summary>For the GM only: what the NPC knows or hides.</summary>
     public string? Secret { get; set; }

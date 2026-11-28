@@ -163,7 +163,10 @@ public sealed class GameSession
 
         var world = setting?.Resolve() is { } resolved ? WorldState.From(resolved, language) : new WorldState();
         if (adventure is not null)
+        {
             AddQuest(world, adventure, language);
+            AddKnown(world, adventure.Bind(setting?.Resolve()), language);
+        }
         var companionStates = new List<MemberState>();
         foreach (var companion in companions)
         {
@@ -200,6 +203,56 @@ public sealed class GameSession
             Setting = setting,
             Adventure = adventure is null ? null : AdventureProgress.Start(adventure),
         };
+    }
+
+    /// <summary>
+    /// What the character knows of when <paramref name="adventure"/> starts (<see cref="Adventure.Known"/>, the adventure bound
+    /// to the game's world): the world's places and NPCs become known; the adventure's NPCs and the places of its scenes enter
+    /// the world unmet / unvisited, known — the GM's create_npc and change_location with their exact name meet and reach them.
+    /// </summary>
+    internal static void AddKnown(WorldState world, Adventure adventure, Language language)
+    {
+        foreach (var id in adventure.Known)
+        {
+            if (adventure.FindNpc(id) is { FromWorld: false } written)
+            {
+                var name = written.Name[language];
+                if (world.FindNpc(name) is { } same)
+                    same.Known = true;
+                else
+                    world.Npcs.Add(new Npc
+                    {
+                        Id = WorldState.NewId(name, world.Npcs.Select(n => n.Id)),
+                        SourceId = written.Id,
+                        Name = name,
+                        Description = written.Description[language],
+                        Attitude = written.Attitude,
+                        Creature = written.Creature,
+                        Secret = written.Secret?[language],
+                        Met = false,
+                        Known = true,
+                    });
+            }
+            else if (adventure.FindScene(id) is { Place: null, Location: { } place })
+            {
+                var name = place.Name[language];
+                if (world.FindLocation(name) is { } same)
+                    same.Known = true;
+                else
+                    world.Locations.Add(new Location
+                    {
+                        Id = WorldState.NewId(name, world.Locations.Select(l => l.Id)),
+                        Name = name,
+                        Description = place.Description[language],
+                        Visited = false,
+                        Known = true,
+                    });
+            }
+            else if (adventure.FindScene(id) is { Place: { } worldPlace })
+                CampaignGlossary.KnowAtStart(world, [worldPlace]);
+            else
+                CampaignGlossary.KnowAtStart(world, [id]);
+        }
     }
 
     /// <summary>Adds the adventure's quest (if any) to the world, unless a quest of that title is already there.</summary>

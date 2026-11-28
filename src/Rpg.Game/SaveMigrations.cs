@@ -13,7 +13,7 @@ public static class SaveMigrations
     public const string FormatProperty = "format";
 
     /// <summary>Steps[i] turns a save of format i + 1 into format i + 2.</summary>
-    private static readonly IReadOnlyList<Action<JsonObject>> Steps = [PartyOfMembers];
+    private static readonly IReadOnlyList<Action<JsonObject>> Steps = [PartyOfMembers, KnownPlaces];
 
     /// <summary>
     /// Format 2: the player character ("character") and the companions ("companions") become one list of members ("party"),
@@ -35,6 +35,23 @@ public static class SaveMigrations
             }
         }
         save["party"] = party;
+    }
+
+    /// <summary>
+    /// Format 3: places and NPCs may be known without being visited or met (<c>known</c>, the campaign glossary). The places
+    /// the GM made known during the game (create_location: no "sourceId", not visited) are known.
+    /// </summary>
+    private static void KnownPlaces(JsonObject save)
+    {
+        if (save["world"]?["locations"] is not JsonArray locations)
+            return;
+        foreach (var location in locations.OfType<JsonObject>())
+        {
+            bool fromContent = location["sourceId"] is JsonValue source && source.TryGetValue<string>(out _);
+            bool visited = location["visited"] is not JsonValue value || !value.TryGetValue<bool>(out var flag) || flag;
+            if (!fromContent && !visited)
+                location["known"] = true;
+        }
     }
 
     /// <summary>Format written by this version.</summary>
