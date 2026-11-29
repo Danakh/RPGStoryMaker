@@ -601,4 +601,47 @@ public class MagicItemTests
             fight.EndTurn();
         Assert.Contains("  Graisse : Zombi", Log(fight));
     }
+
+    /// <summary>The rare, very rare and legendary items whose rules are grants: one item at a time (3 attuned items at most).</summary>
+    [Fact]
+    public void TheHigherRarities_GiveTheirScores_ResistancesAndImmunities()
+    {
+        Assert.Equal(21, Stats(Wearing(FightTests.Thorin(), "belt-of-giant-strength-hill")).Abilities.Strength);
+        Assert.Equal(29, Stats(Wearing(FightTests.Thorin(), "belt-of-giant-strength-storm")).Abilities.Strength);
+        Assert.Equal(Stats(FightTests.Thorin()).Abilities.Dexterity + 2, Stats(Wearing(FightTests.Thorin(), "ioun-stone-agility")).Abilities.Dexterity);
+        Assert.Contains(DamageType.Fire, Stats(Wearing(FightTests.Thorin(), "ring-of-resistance-fire")).Resistances);
+        Assert.Contains(Condition.Poisoned, Stats(Wearing(FightTests.Thorin(), "periapt-of-proof-against-poison")).ConditionImmunities);
+        Assert.Equal(120, Stats(Wearing(FightTests.Thorin(), "robe-of-eyes")).Darkvision);
+
+        // Dragon Scale Mail (Red): Scale Mail that gives +1 to Armor Class and Resistance to the dragon's damage type.
+        var scales = Stats(Wearing(FightTests.Thorin(), "dragon-scale-mail-red"));
+        Assert.Contains(DamageType.Fire, scales.Resistances);
+        Assert.Equal(Stats(Wearing(FightTests.Thorin(), "scale-mail")).ArmorClass.Total + 1, scales.ArmorClass.Total);
+    }
+
+    [Fact]
+    public void AWandOfFireballs_CastsFireballWithItsOwnSaveDc_AndAFigurineSummonsItsCreature()
+    {
+        var thorin = Wearing(FightTests.Thorin(), "wand-of-fireballs");
+        var wand = Catalog.Items["wand-of-fireballs"];
+        Assert.Equal(wand, MagicItems.WandOf(Stats(thorin), "fireball"));
+
+        var fight = Fight.Start(Catalog, thorin, [new EnemyGroup("goblin-warrior", 3, CombatRange.Far)], new SeededRandomSource(3));
+        while (fight.Current != fight.Player)
+            fight.EndTurn();
+        fight.CastSpell("fireball", fight.Enemies[0].Id, scroll: true);
+        // The wand's own save DC, not the wielder's, and one charge spent.
+        Assert.Contains("DD 15", Log(fight));
+        Assert.Equal(6, MagicItems.ChargesLeft(fight.ResultingSheet, wand));
+
+        // A Figurine of Wondrous Power spends its only charge, which comes back at the next dawn (the game's rule for the SRD's several days).
+        var figurine = Catalog.Items["figurine-of-wondrous-power-onyx-dog"];
+        var dogFight = Fight.Start(Catalog, Owning(FightTests.Thorin(), figurine.Id), [new EnemyGroup("goblin-warrior", 1, CombatRange.Near)], new ScriptedRandomSource([20, 1]));
+        Assert.True(FightCommands.Execute(dogFight, "utiliser figurine merveilleuse (chien d’onyx)"));
+        Assert.Equal("mastiff", Assert.Single(dogFight.Allies).Monster!.Id);
+        var sheet = dogFight.ResultingSheet;
+        Assert.Contains(sheet.Inventory, e => e.ItemId == figurine.Id);
+        Assert.Equal(0, MagicItems.ChargesLeft(sheet, figurine));
+        Assert.Equal(1, MagicItems.ChargesLeft(MagicItems.Dawn(sheet, Catalog, new ScriptedRandomSource([1])).Sheet, figurine));
+    }
 }

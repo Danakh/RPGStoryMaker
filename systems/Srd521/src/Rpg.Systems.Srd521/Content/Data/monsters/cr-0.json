@@ -206,6 +206,15 @@
     ]
   },
   {
+    // Stat block given with the Ebony Fly figurine ("Magic Items A–Z"), not in "Animals": a mount that cannot attack.
+    "id": "giant-fly", "name": {"en": "Giant Fly", "fr": "Mouche géante"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 11, "hitPoints": 19, "hitDice": "3d10+3", "speed": 30, "flySpeed": 60, "initiative": 1,
+    "abilities": {"strength": 14, "dexterity": 13, "constitution": 13, "intelligence": 2, "wisdom": 10, "charisma": 3},
+    "challengeRating": "0", "experience": 0, "darkvision": 60,
+    "attacks": []
+  },
+  {
     "id": "goat", "name": {"en": "Goat", "fr": "Chèvre"},
     "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
     "size": "medium", "armorClass": 10, "hitPoints": 4, "hitDice": "1d8", "speed": 40, "initiative": 0,
