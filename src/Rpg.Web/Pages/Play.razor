@@ -51,16 +51,16 @@
                 }
                 @foreach (var output in _state.History)
                 {
-                    <GameOutputLine Output="output" />
+                    <GameOutputLine Output="output" SystemId="@SystemId" />
                 }
             }
             @if (_pendingInput is not null)
             {
-                <GameOutputLine Output="@(new GameOutputDto("player", _pendingInput))" />
+                <GameOutputLine Output="@(new GameOutputDto("player", _pendingInput))" SystemId="@SystemId" />
             }
             @foreach (var output in _live)
             {
-                <GameOutputLine Output="output" />
+                <GameOutputLine Output="output" SystemId="@SystemId" />
             }
             @if (ShownStreaming is { Length: > 0 } streaming)
             {
@@ -196,21 +196,21 @@
         }
         @if (_state?.Encounter is { } encounter)
         {
-            <EncounterPanel Encounter="encounter" Busy="_busy" OnCommand="SendCommandAsync" />
+            <EncounterPanel Encounter="encounter" SystemId="@SystemId" Busy="_busy" OnCommand="SendCommandAsync" />
         }
         @if (_state is not null)
         {
             @if (_state.IsOver)
             {
-                <PartySheetsPanel Name="@_state.CharacterName" Sheet="_state.Sheet" Companions="@(_state.Companions ?? [])" Tactics="_tactics" Busy="true" />
+                <PartySheetsPanel Name="@_state.CharacterName" Sheet="_state.Sheet" SystemId="@SystemId" Companions="@(_state.Companions ?? [])" Tactics="_tactics" Busy="true" />
             }
             else
             {
-                <PartySheetsPanel Name="@_state.CharacterName" Sheet="_state.Sheet" Companions="@(_state.Companions ?? [])" Tactics="_tactics"
+                <PartySheetsPanel Name="@_state.CharacterName" Sheet="_state.Sheet" SystemId="@SystemId" Companions="@(_state.Companions ?? [])" Tactics="_tactics"
                                   Busy="_busy" OnCommand="SheetCommandAsync" OnTactics="SetTacticsAsync" />
             }
             <CampaignGlossaryPanel SystemId="@SystemId" GameId="@GameId" Revision="@(_state.EarlierOutputs + _state.History.Count)" />
-            <DiceLogPanel Rolls="Rolls" />
+            <DiceLogPanel Rolls="Rolls" SystemId="@SystemId" />
         }
     </aside>
 </div>
@@ -538,9 +538,9 @@
     }
 
     /// <summary>Rolls of the game, and the lines of fights that show dice ("[14] +4…").</summary>
-    private IReadOnlyList<string> Rolls => _state is null ? [] : _state.History
+    private IReadOnlyList<GameOutputDto> Rolls => _state is null ? [] : _state.History
         .Where(o => o.Kind == "roll" || (o.Kind == "encounter" && DiceInLinePattern.IsMatch(o.Text)))
-        .Select(o => o.Text.Trim())
+        .Select(o => o with { Text = o.Text.Trim() })
         .ToList();
 
     private static readonly System.Text.RegularExpressions.Regex DiceInLinePattern = new(@"\[\(?\d");

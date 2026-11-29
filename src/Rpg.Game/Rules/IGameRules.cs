@@ -132,6 +132,12 @@ public interface IGameRules
     GlossaryArticle? GlossaryArticle(string category, string id) => null;
 
     /// <summary>
+    /// The glossary terms <paramref name="text"/> names, so an interface can offer their articles (a line of a fight naming
+    /// a condition, a sheet line naming an item). Empty by default: the system links nothing.
+    /// </summary>
+    IReadOnlyList<CompendiumLink> CompendiumLinks(LocalizedText text) => [];
+
+    /// <summary>
     /// For authors of worlds, campaigns and adventures (a chatbot given <see cref="Settings.ContentAuthoring.Prompt"/>): the
     /// system's part of the format, in its official terms — creatures with their strength, how to write a planned roll,
     /// distances, encounter balance. Empty by default.

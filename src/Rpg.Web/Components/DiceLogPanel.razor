@@ -1,5 +1,5 @@
 @inherits LocalizedComponent
-@* Every roll of the game (checks, saves, hit dice), most recent first. *@
+@* Every roll of the game (checks, saves, hit dice), most recent first, with the glossary terms each line names. *@
 
 @if (Rolls.Count > 0)
 {
@@ -9,7 +9,7 @@
             <ol class="dice-log" reversed>
                 @foreach (var roll in Rolls.AsEnumerable().Reverse())
                 {
-                    <li>@roll</li>
+                    <li><CompendiumText Text="@roll.Text" Links="roll.Links" SystemId="@SystemId" /></li>
                 }
             </ol>
         </details>
@@ -17,5 +17,6 @@
 }
 
 @code {
-    [Parameter, EditorRequired] public IReadOnlyList<string> Rolls { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<GameOutputDto> Rolls { get; set; } = [];
+    [Parameter, EditorRequired] public string SystemId { get; set; } = "";
 }

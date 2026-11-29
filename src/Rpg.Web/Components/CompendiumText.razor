@@ -1,0 +1,54 @@
+@* A text whose glossary terms (CompendiumLinkDto) are links to their article of the compendium. *@
+@inherits LocalizedComponent
+@foreach (var part in Parts())
+{
+    @if (part.Link is { } link)
+    {
+        <a class="compendium-link" href="@Href(link)" title="@T($"Voir « {link.Name} » dans le glossaire", $"See “{link.Name}” in the glossary")">@part.Text</a>
+    }
+    else
+    {
+        @part.Text
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public IReadOnlyList<CompendiumLinkDto>? Links { get; set; }
+    [Parameter, EditorRequired] public string SystemId { get; set; } = "";
+
+    private string Href(CompendiumLinkDto link) =>
+        $"/glossary?system={Uri.EscapeDataString(SystemId)}&category={Uri.EscapeDataString(link.Category)}&entry={Uri.EscapeDataString(link.Id)}";
+
+    private sealed record Part(string Text, CompendiumLinkDto? Link = null);
+
+    /// <summary>
+    /// The text cut into plain parts and linked terms: every place a term of <see cref="Links"/> is written, the longest
+    /// term first so that "Arme ardente" wins over "Arme". The engine says which terms the line names; this only finds them.
+    /// </summary>
+    private IReadOnlyList<Part> Parts()
+    {
+        if (Links is not { Count: > 0 })
+            return [new Part(Text)];
+        var terms = Links.Where(l => l.Name.Length > 0).OrderByDescending(l => l.Name.Length).ToList();
+        var parts = new List<Part>();
+        int at = 0;
+        while (at < Text.Length)
+        {
+            var found = terms
+                .Select(term => (Term: term, At: Text.IndexOf(term.Name, at, StringComparison.Ordinal)))
+                .Where(f => f.At >= 0)
+                .OrderBy(f => f.At).ThenByDescending(f => f.Term.Name.Length)
+                .FirstOrDefault();
+            if (found.Term is null)
+                break;
+            if (found.At > at)
+                parts.Add(new Part(Text[at..found.At]));
+            parts.Add(new Part(found.Term.Name, found.Term));
+            at = found.At + found.Term.Name.Length;
+        }
+        if (at < Text.Length)
+            parts.Add(new Part(Text[at..]));
+        return parts;
+    }
+}

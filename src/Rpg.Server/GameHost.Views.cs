@@ -33,11 +33,11 @@ public sealed partial class GameHost
             session.IsStarted,
             engine.Character.Name,
             engine.Character.Describe()[language],
-            Sheet(engine.Character.View(), language),
+            Sheet(engine.Character.View(), language, engine.Rules),
             session.World.CurrentLocation?.Name,
-            Outputs(history.Skip(earlier), language),
+            Outputs(history.Skip(earlier), language, engine.Rules),
             session.PendingRolls.Select(r => r.Description[language]).ToList(),
-            engine.Encounter is { } encounter ? Encounter(encounter, language) : null,
+            engine.Encounter is { } encounter ? Encounter(encounter, language, engine.Rules) : null,
             engine.Adventure is { } adventure && session.Adventure is { } progress
                 ? new AdventureProgressDto(adventure.Title[language], progress.Visited.Count, adventure.Scenes.Count, progress.Completed,
                     session.Setting?.CampaignPosition(adventure.Id)?.Number, session.Setting?.CampaignPosition(adventure.Id)?.Count)
@@ -47,7 +47,7 @@ public sealed partial class GameHost
             engine.AwaitsPlayer ? [.. session.Suggestions] : [],
             engine.IsOver ? null : engine.Character.PendingChoices?.Title[language],
             engine.Companions.Count == 0 ? null : engine.Companions.Select(c => new CompanionDto(c.Id, c.Character.Name, c.Character.Summary[language], c.Tactics,
-                TacticsName(engine, c.Tactics, language), c.Character.IsDead, Sheet(c.Character.View(), language))).ToList(),
+                TacticsName(engine, c.Tactics, language), c.Character.IsDead, Sheet(c.Character.View(), language, engine.Rules))).ToList(),
             Rpg.Game.World.GameTime.Describe(session.Story.Time)[language],
             recap.Length == 0 ? null : recap,
             earlier,
@@ -76,31 +76,49 @@ public sealed partial class GameHost
             ?? language.Pick("personnalisée", "custom");
     }
 
-    internal static CharacterViewDto Sheet(CharacterView view, Language l) => new(
+    internal static CharacterViewDto Sheet(CharacterView view, Language l, IGameRules? rules = null) => new(
         view.Subtitle[l],
         view.Gauges.Select(g => new GaugeDto(g.Label[l], g.Value, g.Maximum)).ToList(),
-        Entries(view.Stats, l),
-        view.Sections.Select(s => new SheetSectionDto(s.Title[l], Entries(s.Entries, l))).ToList());
+        Entries(view.Stats, l, rules),
+        view.Sections.Select(s => new SheetSectionDto(s.Title[l], Entries(s.Entries, l, rules))).ToList());
 
-    private static List<SheetEntryDto> Entries(IEnumerable<SheetEntry> entries, Language l) =>
+    private static List<SheetEntryDto> Entries(IEnumerable<SheetEntry> entries, Language l, IGameRules? rules) =>
         entries.Select(e => new SheetEntryDto(e.Label[l], e.Value[l], e.Hint?[l],
-            e.Commands.Count == 0 ? null : [.. e.Commands.Select(c => new SheetCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color)))])).ToList();
+            e.Commands.Count == 0 ? null : [.. e.Commands.Select(c => new SheetCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color)))],
+            Links(rules, l, e.Label, e.Value, e.Hint))).ToList();
 
-    internal static EncounterDto Encounter(IEncounter encounter, Language l)
+    internal static EncounterDto Encounter(IEncounter encounter, Language l, IGameRules? rules = null)
     {
         var view = encounter.View;
         return new EncounterDto(
             encounter.Status[l],
             encounter.Help[l],
             view.Title[l],
-            view.Participants.Select(p => new EncounterParticipantDto(p.Name[l], p.IsPlayer, p.HitPoints, p.MaxHitPoints, p.State[l], p.IsActive, p.IsDown)).ToList(),
-            Entries(view.Resources, l),
+            view.Participants.Select(p => new EncounterParticipantDto(p.Name[l], p.IsPlayer, p.HitPoints, p.MaxHitPoints, p.State[l], p.IsActive, p.IsDown,
+                Links(rules, l, p.Name, p.State))).ToList(),
+            Entries(view.Resources, l, rules),
             view.Commands.Select(g => new EncounterCommandGroupDto(g.Title[l],
                 g.Commands.Select(c => new EncounterCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color))).ToList())).ToList());
     }
 
     private static string? ColorName(CommandColor color) => color == CommandColor.None ? null : color.ToString().ToLowerInvariant();
 
-    private static List<GameOutputDto> Outputs(IEnumerable<GameOutput> outputs, Language language) =>
-        outputs.Select(o => new GameOutputDto(o.Kind.ToString().ToLowerInvariant(), o.Text[language])).ToList();
+    private static List<GameOutputDto> Outputs(IEnumerable<GameOutput> outputs, Language language, IGameRules? rules = null) =>
+        outputs.Select(o => new GameOutputDto(o.Kind.ToString().ToLowerInvariant(), o.Text[language],
+            // The player's own words are left alone; everything the game writes offers the terms it names.
+            o.Kind == GameOutputKind.Player ? null : Links(rules, language, o.Text))).ToList();
+
+    /// <summary>
+    /// The glossary terms <paramref name="texts"/> name (<see cref="IGameRules.CompendiumLinks"/>), with each term as it is
+    /// written in the language asked, for the interface to link; null when there is none to offer.
+    /// </summary>
+    private static List<CompendiumLinkDto>? Links(IGameRules? rules, Language l, params IEnumerable<LocalizedText?> texts)
+    {
+        if (rules is null)
+            return null;
+        var links = texts.OfType<LocalizedText>().SelectMany(rules.CompendiumLinks)
+            .GroupBy(link => link.Reference).Select(g => g.First())
+            .Select(link => new CompendiumLinkDto(link.Category, link.Id, link.Name[l])).ToList();
+        return links.Count == 0 ? null : links;
+    }
 }

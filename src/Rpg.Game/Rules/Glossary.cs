@@ -26,3 +26,12 @@ public sealed record GlossarySection(LocalizedText Title, IReadOnlyList<Glossary
 
 /// <summary>A named paragraph of an article; <paramref name="Name"/> may be empty for plain text.</summary>
 public sealed record GlossaryItem(LocalizedText Name, LocalizedText Text);
+
+/// <summary>
+/// A glossary term a text names (<see cref="IGameRules.CompendiumLinks"/>): the article to open and the term as it is
+/// written in each language, so an interface finds it in the text it renders. Written "compendium:&lt;category&gt;/&lt;id&gt;".
+/// </summary>
+public sealed record CompendiumLink(string Category, string Id, LocalizedText Name)
+{
+    public string Reference => $"compendium:{Category}/{Id}";
+}

@@ -36,8 +36,13 @@ public sealed record CompanionTacticsRequest(string Tactics);
 /// <param name="Count">Number of adventures of the campaign; null outside a campaign.</param>
 public sealed record AdventureProgressDto(string Title, int Scene, int SceneCount, bool Completed, int? Number = null, int? Count = null);
 
+/// <summary>A term of the compendium the line names (see Rpg.Game.Rules.CompendiumLink): the article to open and the term
+/// as it is written in the line, for the interface to turn into a link.</summary>
+public sealed record CompendiumLinkDto(string Category, string Id, string Name);
+
 /// <param name="Kind">"narration", "note", "roll", "warning", "encounter" or "player".</param>
-public sealed record GameOutputDto(string Kind, string Text);
+/// <param name="Links">The glossary terms the line names; null when it names none.</param>
+public sealed record GameOutputDto(string Kind, string Text, IReadOnlyList<CompendiumLinkDto>? Links = null);
 
 public sealed record GaugeDto(string Label, int Value, int Maximum);
 
@@ -45,14 +50,16 @@ public sealed record GaugeDto(string Label, int Value, int Maximum);
 /// <c>POST games/{id}/command</c>, during one it is sent as the player's input.</summary>
 public sealed record SheetCommandDto(string Label, string Command, string? Hint, string? Color = null);
 
-public sealed record SheetEntryDto(string Label, string Value, string? Hint, IReadOnlyList<SheetCommandDto>? Commands = null);
+public sealed record SheetEntryDto(string Label, string Value, string? Hint, IReadOnlyList<SheetCommandDto>? Commands = null,
+    IReadOnlyList<CompendiumLinkDto>? Links = null);
 
 public sealed record SheetSectionDto(string Title, IReadOnlyList<SheetEntryDto> Entries);
 
 /// <summary>Structured character sheet (see Rpg.Game.Rules.CharacterView).</summary>
 public sealed record CharacterViewDto(string Subtitle, IReadOnlyList<GaugeDto> Gauges, IReadOnlyList<SheetEntryDto> Stats, IReadOnlyList<SheetSectionDto> Sections);
 
-public sealed record EncounterParticipantDto(string Name, bool IsPlayer, int HitPoints, int MaxHitPoints, string State, bool IsActive, bool IsDown);
+public sealed record EncounterParticipantDto(string Name, bool IsPlayer, int HitPoints, int MaxHitPoints, string State, bool IsActive, bool IsDown,
+    IReadOnlyList<CompendiumLinkDto>? Links = null);
 
 /// <param name="Command">Text sent as the player's input when the button is clicked.</param>
 /// <param name="Color">Color chosen by the rule system ("red", "orange", "yellow", "green", "blue", "purple"); null = none.</param>

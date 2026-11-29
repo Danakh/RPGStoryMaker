@@ -5,7 +5,7 @@
         <div class="narration">
             @foreach (var paragraph in Output.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
-                <p>@paragraph</p>
+                <p><CompendiumText Text="@paragraph" Links="Output.Links" SystemId="@SystemId" /></p>
             }
         </div>
         break;
@@ -13,19 +13,20 @@
         <p class="player-line">› @Output.Text</p>
         break;
     case "roll":
-        <p class="roll-line">🎲 @Output.Text</p>
+        <p class="roll-line">🎲 <CompendiumText Text="@Output.Text" Links="Output.Links" SystemId="@SystemId" /></p>
         break;
     case "warning":
-        <p class="warning-line">⚠ @Output.Text</p>
+        <p class="warning-line">⚠ <CompendiumText Text="@Output.Text" Links="Output.Links" SystemId="@SystemId" /></p>
         break;
     case "encounter":
-        <pre class="encounter-line">@Output.Text</pre>
+        <pre class="encounter-line"><CompendiumText Text="@Output.Text" Links="Output.Links" SystemId="@SystemId" /></pre>
         break;
     default:
-        <p class="note-line">• @Output.Text</p>
+        <p class="note-line">• <CompendiumText Text="@Output.Text" Links="Output.Links" SystemId="@SystemId" /></p>
         break;
 }
 
 @code {
     [Parameter, EditorRequired] public GameOutputDto Output { get; set; } = null!;
+    [Parameter, EditorRequired] public string SystemId { get; set; } = "";
 }

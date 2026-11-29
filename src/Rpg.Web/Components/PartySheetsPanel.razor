@@ -19,7 +19,7 @@
 {
     @if (chosen.Sheet is { } sheet && !chosen.Dead)
     {
-        <CharacterSheetPanel Name="@chosen.Name" Sheet="sheet" />
+        <CharacterSheetPanel Name="@chosen.Name" Sheet="sheet" SystemId="@SystemId" />
     }
     else
     {
@@ -52,17 +52,18 @@
 }
 else if (OnCommand.HasDelegate)
 {
-    <CharacterSheetPanel Name="@Name" Sheet="Sheet" Busy="Busy" OnCommand="OnCommand" />
+    <CharacterSheetPanel Name="@Name" Sheet="Sheet" SystemId="@SystemId" Busy="Busy" OnCommand="OnCommand" />
 }
 else
 {
-    <CharacterSheetPanel Name="@Name" Sheet="Sheet" />
+    <CharacterSheetPanel Name="@Name" Sheet="Sheet" SystemId="@SystemId" />
 }
 
 @code {
     /// <summary>The hero's name and sheet.</summary>
     [Parameter, EditorRequired] public string Name { get; set; } = "";
     [Parameter, EditorRequired] public CharacterViewDto Sheet { get; set; } = default!;
+    [Parameter] public string SystemId { get; set; } = "";
     [Parameter] public IReadOnlyList<CompanionDto> Companions { get; set; } = [];
     [Parameter] public IReadOnlyList<CompanionTacticsDto> Tactics { get; set; } = [];
     [Parameter] public bool Busy { get; set; }

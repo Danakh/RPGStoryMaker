@@ -288,6 +288,29 @@ public sealed class GameApiTests : IDisposable
     }
 
     [Fact]
+    public async Task WhatTheGameWrites_CarriesTheGlossaryTermsItNames()
+    {
+        var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", Premise: "Une forge.")));
+        _models.Answers.Enqueue("""{ "narration": "Le Zombi se relève et prend l’état À terre.", "actions": [] }""");
+        var turn = await Read<GameTurnResponse>(await _client.PostAsync($"{Games}/{created.Id}/start", null));
+
+        // The narration names a monster and a condition: both are offered as links to their article.
+        var narration = turn.Outputs.Single(o => o.Kind == "narration");
+        Assert.Equal([("monsters", "zombie", "Zombi"), ("rules", "prone", "À terre")],
+            narration.Links!.Select(l => (l.Category, l.Id, l.Name)));
+
+        // A line of the sheet names its item.
+        var flail = turn.State.Sheet.Sections.Single(s => s.Title == "Équipement").Entries.Single(e => e.Label == "Fléau d’armes");
+        Assert.Equal(("items", "flail"), (flail.Links![0].Category, flail.Links[0].Id));
+
+        // The player's own words are left alone.
+        _models.Answers.Enqueue("""{ "narration": "Le Zombi te fixe.", "actions": [] }""");
+        var input = await Read<GameTurnResponse>(await _client.PostAsJsonAsync($"{Games}/{created.Id}/input", new PlayerInputRequest("Je regarde le Zombi.")));
+        Assert.Null(input.State.History.Last(o => o.Kind == "player").Links);
+        Assert.NotNull(input.State.History.Last(o => o.Kind == "narration").Links);
+    }
+
+    [Fact]
     public async Task AGame_FollowsAWrittenAdventure()
     {
         var adventures = await _client.GetFromJsonAsync<List<AdventureSummaryDto>>("api/systems/srd-5.2.1/adventures?lang=en");

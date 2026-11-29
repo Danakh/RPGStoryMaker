@@ -1367,3 +1367,17 @@ button.trace-toggle {
         max-height: 45vh;
     }
 }
+
+/* A glossary term named by the game: discreet in the story, clickable to its article of the compendium. */
+.compendium-link {
+    color: inherit;
+    text-decoration: underline dotted var(--border);
+    text-underline-offset: 0.15em;
+    cursor: help;
+}
+
+    .compendium-link:hover,
+    .compendium-link:focus-visible {
+        color: var(--accent);
+        text-decoration: underline solid var(--accent);
+    }

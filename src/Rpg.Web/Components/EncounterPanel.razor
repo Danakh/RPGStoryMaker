@@ -8,7 +8,7 @@
         @foreach (var p in Encounter.Participants)
         {
             <li class="@(p.IsActive ? "active" : "") @(p.IsDown ? "down" : "") @(p.IsPlayer ? "player" : "")">
-                <div class="participant-name"><span>@(p.IsActive ? "▶ " : "")@p.Name</span><span class="muted">@p.HitPoints/@p.MaxHitPoints</span></div>
+                <div class="participant-name"><span>@(p.IsActive ? "▶ " : "")<CompendiumText Text="@p.Name" Links="p.Links" SystemId="@SystemId" /></span><span class="muted">@p.HitPoints/@p.MaxHitPoints</span></div>
                 <div class="gauge-track small">
                     <div class="gauge-fill @(p.IsPlayer ? "" : "enemy")" style="width: @(p.MaxHitPoints <= 0 ? 0 : Math.Clamp(p.HitPoints * 100 / p.MaxHitPoints, 0, 100))%"></div>
                 </div>
@@ -48,6 +48,7 @@
 
 @code {
     [Parameter, EditorRequired] public EncounterDto Encounter { get; set; } = null!;
+    [Parameter] public string SystemId { get; set; } = "";
     [Parameter] public bool Busy { get; set; }
     [Parameter] public EventCallback<string> OnCommand { get; set; }
 }

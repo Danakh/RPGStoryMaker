@@ -66,7 +66,7 @@ public sealed partial class GameHost
     {
         var article = Rules(systemId).GlossaryArticle(category, id)
             ?? throw new LocalizedException($"Entrée du glossaire inconnue : {category}/{id}.", $"Unknown glossary entry: {category}/{id}.");
-        return new GlossaryArticleDto(category, id, article.Name[l], article.Subtitle[l], Entries(article.Facts, l), article.Description?[l],
+        return new GlossaryArticleDto(category, id, article.Name[l], article.Subtitle[l], Entries(article.Facts, l, null), article.Description?[l],
             [.. article.Sections.Select(s => new GlossarySectionDto(s.Title[l], [.. s.Items.Select(i => new GlossaryItemDto(i.Name[l], i.Text[l]))]))]);
     }
 

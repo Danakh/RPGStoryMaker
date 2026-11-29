@@ -191,7 +191,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
                     $"Not possible in the current state of the game ({ex.Message}). Reload the page.");
             }
             games.Save(engine.Session, before, eventsBefore);
-            return new GameTurnResponse(Outputs(outcome.Outputs, language), State(engine, language, games));
+            return new GameTurnResponse(Outputs(outcome.Outputs, language, engine.Rules), State(engine, language, games));
         }, kind, input);
 
     /// <param name="traceKind">Not null: a turn whose model calls are recorded when the administration asks for it.</param>
