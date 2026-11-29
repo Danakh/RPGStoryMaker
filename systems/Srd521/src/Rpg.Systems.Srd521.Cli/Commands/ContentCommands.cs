@@ -7,7 +7,7 @@ namespace Rpg.Systems.Srd521.Cli.Commands;
 
 public static class ContentCommands
 {
-    public const string Kinds = "species, backgrounds, classes, feats, weapons, armor, gear, magic-items, languages, monsters";
+    public const string Kinds = "species, backgrounds, classes, feats, weapons, armor, gear, magic-items, languages, monsters, rules";
 
     public static int List(CliContext context)
     {
@@ -45,6 +45,9 @@ public static class ContentCommands
                 $"{i.Id,-40} {S(i.Name),-44} {S(RulesText.Name(i.Rarity!.Value)),-14} {i.Price.Format(language),-12}"
                 + (i.Attunement ? T("harmonisation", "attunement") : "")),
             "languages" => catalog.Languages.Values.Select(l => $"{l.Id,-22} {S(l.Name)}{(l.Rare ? T(" (rare)", " (rare)") : "")}"),
+            // The SRD's "Rules Glossary": the term, its family and the first sentence of its definition.
+            "rules" => catalog.Rules.Values.OrderBy(r => r.Id, StringComparer.Ordinal).Select(r =>
+                $"{r.Id,-28} {S(r.Name),-36} {(r.Tag is { } tag ? tag.ToString() : ""),-14} {Sentence(S(r.Description))}"),
             "monsters" => catalog.Monsters.Values.OrderBy(m => ChallengeRatings.ExperienceFor(m.ChallengeRating)).ThenBy(m => m.Id).Select(m =>
                 $"{m.Id,-16} {S(m.Name),-20} {T("FP", "CR")} {m.ChallengeRating,-4} {m.Experience,4} {T("PX", "XP")}  {T("CA", "AC")} {m.ArmorClass,-2} {T("PV", "HP")} {m.HitPoints,-3} "
                 + $"{RulesText.Distance(m.Speed, language),-6} — {string.Join(", ", m.Attacks.Select(a => $"{S(a.Name)} {RulesText.Signed(a.Bonus)} {a.Damage}{(a.ExtraDamage is { } x ? "+" + x : "")}"))}"),
@@ -53,5 +56,13 @@ public static class ContentCommands
         foreach (var line in lines)
             Console.WriteLine(line);
         return 0;
+    }
+
+    /// <summary>The first sentence of a definition, cut to a line.</summary>
+    private static string Sentence(string text)
+    {
+        var cut = text.IndexOf(". ", StringComparison.Ordinal);
+        var first = cut > 0 ? text[..(cut + 1)] : text;
+        return first.Length <= 110 ? first : first[..107].TrimEnd() + "…";
     }
 }

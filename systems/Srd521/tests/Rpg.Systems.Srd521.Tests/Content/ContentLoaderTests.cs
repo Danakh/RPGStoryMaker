@@ -20,6 +20,14 @@ public class ContentLoaderTests
         Assert.Equal(35, Catalog.ItemsOf<ArmorDefinition>().Count(a => a.Rarity is not null && !MagicItems.IsGenerated(a)));
         // Every magic item of "Magic Items A–Z" (Data/magic-items/<rarity>.json), the generated ones (+1/+2/+3 weapons, armor, shields and ammunition, Spell Scrolls) and the Potions of Healing aside.
         Assert.Equal(335, Catalog.Items.Values.Count(i => i.Rarity is not null && !MagicItems.IsGenerated(i)));
+        // The SRD's "Rules Glossary" (Data/rules.json): its 156 terms, "Save" aside (it only points to "Saving Throw").
+        Assert.Equal(155, Catalog.Rules.Count);
+        Assert.Equal([RuleTag.Action, RuleTag.AreaOfEffect, RuleTag.Attitude, RuleTag.Condition, RuleTag.Hazard],
+            Catalog.Rules.Values.Select(r => r.Tag).OfType<RuleTag>().Distinct().Order());
+        Assert.Equal(12, Catalog.Rules.Values.Count(r => r.Tag == RuleTag.Action));
+        // Every definition is the text of its document, in both languages: a few words at the very least.
+        Assert.All(Catalog.Rules.Values, r => Assert.True(r.Description.French.Length > 40 && r.Description.English.Length > 40, r.Id));
+        Assert.Equal(["Attaque à mains nues", "Unarmed Strike"], new[] { Catalog.Rules["unarmed-strike"].Name.French, Catalog.Rules["unarmed-strike"].Name.English });
         Assert.Equal(["dragonborn", "dwarf", "elf", "gnome", "goliath", "halfling", "human", "orc", "tiefling"], Catalog.Species.Keys.Order());
         Assert.Equal(["acolyte", "criminal", "sage", "soldier"], Catalog.Backgrounds.Keys.Order());
         Assert.Equal(["barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"], Catalog.Classes.Keys.Order());

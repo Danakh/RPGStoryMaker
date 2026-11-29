@@ -100,6 +100,32 @@ public sealed class GlossaryTests
     }
 
     [Fact]
+    public void TheCompendium_HasEveryCategory_RulesFeatsSpeciesAndBackgroundsIncluded()
+    {
+        var catalog = ContentLoader.LoadSrd();
+        Assert.Equal(["classes", "spells", "monsters", "items", "feats", "species", "backgrounds", "rules"], Rules.Glossary.Select(c => c.Id));
+        var categories = Rules.Glossary.ToDictionary(c => c.Id);
+        Assert.Equal(catalog.Feats.Count, categories[Srd521Glossary.Feats].Entries.Count);
+        Assert.Equal(catalog.Species.Count, categories[Srd521Glossary.Species].Entries.Count);
+        Assert.Equal(catalog.Backgrounds.Count, categories[Srd521Glossary.Backgrounds].Entries.Count);
+        Assert.Equal(catalog.Rules.Count, categories[Srd521Glossary.Rules].Entries.Count);
+
+        // A rules term: its family is its heading, and the article is the SRD's own definition.
+        var prone = categories[Srd521Glossary.Rules].Entries.Single(e => e.Id == "prone");
+        Assert.Equal(("À terre", "États"), (prone.Name.French, prone.Group!.French));
+        var article = Rules.GlossaryArticle(Srd521Glossary.Rules, "prone")!;
+        Assert.Equal(("À terre", "Règle du SRD (États)"), (article.Name.French, article.Subtitle.French));
+        Assert.Contains("ramper", article.Description!.French);
+        Assert.Contains("crawl", article.Description.English);
+
+        // A feat with its prerequisite and what it gives; a species with its traits; a background with its feat.
+        var grappler = Rules.GlossaryArticle(Srd521Glossary.Feats, "grappler")!;
+        Assert.Contains(grappler.Facts, f => f.Label.English == "Ability required" && f.Value.French.StartsWith("Force ou Dextérité", StringComparison.Ordinal));
+        Assert.Contains(Rules.GlossaryArticle(Srd521Glossary.Species, "dwarf")!.Sections.Single().Items, i => i.Name.French == "Résistance naine");
+        Assert.Contains(Rules.GlossaryArticle(Srd521Glossary.Backgrounds, "soldier")!.Facts, f => f.Label.French == "Don" && f.Value.French == "Sauvagerie martiale");
+    }
+
+    [Fact]
     public void ASpell_IsGroupedByLevel_AndTaggedWithItsClassLists()
     {
         var fireball = Rules.Glossary.Single(c => c.Id == Srd521Glossary.Spells).Entries.Single(e => e.Id == "fireball");

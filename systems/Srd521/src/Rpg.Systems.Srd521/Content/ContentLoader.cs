@@ -44,7 +44,8 @@ public static class ContentLoader
             Read<List<FeatDefinition>>("feats.json"),
             Read<List<LanguageDefinition>>("languages.json"),
             [.. ReadFolder<MonsterDefinition>("monsters", MonsterFileOrder), .. Magic.Summons.StatBlocks],
-            spells);
+            spells,
+            Read<List<RuleDefinition>>("rules.json"));
 
         var errors = ContentValidator.Validate(catalog);
         if (errors.Count > 0)

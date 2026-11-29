@@ -11,6 +11,8 @@ public sealed class RulesCatalog
     public IReadOnlyDictionary<string, LanguageDefinition> Languages { get; }
     public IReadOnlyDictionary<string, MonsterDefinition> Monsters { get; }
     public IReadOnlyDictionary<string, SpellDefinition> Spells { get; }
+    /// <summary>The SRD's "Rules Glossary": reference text the player browses, not rules the engine reads.</summary>
+    public IReadOnlyDictionary<string, RuleDefinition> Rules { get; }
 
     public RulesCatalog(
         IEnumerable<ItemDefinition> items,
@@ -20,7 +22,8 @@ public sealed class RulesCatalog
         IEnumerable<FeatDefinition> feats,
         IEnumerable<LanguageDefinition> languages,
         IEnumerable<MonsterDefinition>? monsters = null,
-        IEnumerable<SpellDefinition>? spells = null)
+        IEnumerable<SpellDefinition>? spells = null,
+        IEnumerable<RuleDefinition>? rules = null)
     {
         Items = Index(items, i => i.Id, "item");
         Species = Index(species, s => s.Id, "species");
@@ -30,6 +33,7 @@ public sealed class RulesCatalog
         Languages = Index(languages, l => l.Id, "language");
         Monsters = Index(monsters ?? [], m => m.Id, "monster");
         Spells = Index(spells ?? [], s => s.Id, "spell");
+        Rules = Index(rules ?? [], r => r.Id, "rule");
     }
 
     /// <summary>Spells of a class spell list ("cleric", "wizard", "druid") at a level (0 = cantrips), by name.</summary>

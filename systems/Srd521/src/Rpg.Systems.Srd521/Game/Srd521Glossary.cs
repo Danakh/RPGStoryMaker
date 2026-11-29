@@ -28,6 +28,10 @@ public sealed partial class Srd521Glossary(RulesCatalog catalog)
         new(Spells, L("Sorts", "Spells"), [.. catalog.Spells.Values.OrderBy(s => s.Level).ThenBy(s => s.Id, StringComparer.Ordinal).Select(SpellEntry)]),
         new(Monsters, L("Monstres", "Monsters"), [.. ListedMonsters.OrderBy(m => ChallengeRatings.Value(m.ChallengeRating)).ThenBy(m => m.Id, StringComparer.Ordinal).Select(MonsterEntry)]),
         new(Items, L("Objets", "Items"), [.. ListedItems.Select(ItemEntry)]),
+        new(Feats, L("Dons", "Feats"), [.. catalog.Feats.Values.OrderBy(f => f.Category).ThenBy(f => f.Name.French, StringComparer.Ordinal).Select(FeatEntry)]),
+        new(Species, L("Espèces", "Species"), [.. catalog.Species.Values.OrderBy(s => s.Name.French, StringComparer.Ordinal).Select(SpeciesEntry)]),
+        new(Backgrounds, L("Historiques", "Backgrounds"), [.. catalog.Backgrounds.Values.OrderBy(b => b.Name.French, StringComparer.Ordinal).Select(BackgroundEntry)]),
+        new(Rules, L("Règles", "Rules"), [.. catalog.Rules.Values.OrderBy(r => r.Name.French, StringComparer.Ordinal).Select(RuleEntry)]),
     ];
 
     public GlossaryArticle? Article(string category, string id) => category switch
@@ -36,6 +40,10 @@ public sealed partial class Srd521Glossary(RulesCatalog catalog)
         Spells => catalog.Spells.TryGetValue(id, out var s) ? SpellArticle(s) : null,
         Monsters => catalog.Monsters.TryGetValue(id, out var m) && !m.Summoned ? MonsterArticle(m) : null,
         Items => catalog.Items.TryGetValue(id, out var i) && i.Use is not ScrollItemUse ? ItemArticle(i) : null,
+        Feats => catalog.Feats.TryGetValue(id, out var f) ? FeatArticle(f) : null,
+        Species => catalog.Species.TryGetValue(id, out var sp) ? SpeciesArticle(sp) : null,
+        Backgrounds => catalog.Backgrounds.TryGetValue(id, out var b) ? BackgroundArticle(b) : null,
+        Rules => catalog.Rules.TryGetValue(id, out var r) ? RuleArticle(r) : null,
         _ => null,
     };
 
