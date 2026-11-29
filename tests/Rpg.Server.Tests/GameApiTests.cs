@@ -421,12 +421,16 @@ public sealed class GameApiTests : IDisposable
     {
         const string System = "api/systems/srd-5.2.1";
         var categories = (await _client.GetFromJsonAsync<List<GlossaryCategoryDto>>($"{System}/glossary?lang=fr"))!;
-        Assert.Equal(["classes", "spells", "monsters"], categories.Select(c => c.Id));
+        Assert.Equal(["classes", "spells", "monsters", "items"], categories.Select(c => c.Id));
         Assert.Contains(categories[1].Entries, e => e.Name == "Boule de feu" && e.Group == "Niveau 3");
+        Assert.Contains(categories[3].Entries, e => e.Name == "Arme ardente" && e.Group == "Objet rare");
 
         var fireball = (await _client.GetFromJsonAsync<GlossaryArticleDto>($"{System}/glossary/spells/fireball?lang=en"))!;
         Assert.Equal(("Fireball", "Level 3 Evocation"), (fireball.Name, fireball.Subtitle));
         Assert.NotNull(fireball.Description);
+        var tongue = (await _client.GetFromJsonAsync<GlossaryArticleDto>($"{System}/glossary/items/flame-tongue?lang=en"))!;
+        Assert.Equal(("Flame Tongue", "Martial weapon, rare item"), (tongue.Name, tongue.Subtitle));
+        Assert.Contains(tongue.Facts, f => f.Label == "Extra damage" && f.Value == "2d6 Fire");
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync($"{System}/glossary/spells/nope")).StatusCode);
     }
 

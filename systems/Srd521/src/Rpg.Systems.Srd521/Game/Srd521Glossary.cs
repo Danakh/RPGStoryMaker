@@ -11,7 +11,7 @@ namespace Rpg.Systems.Srd521.Game;
 /// the catalog, in the official terms of each language. Built from the definitions only; the stat blocks' actions are
 /// written from their figures (the content keeps no text for them).
 /// </summary>
-public sealed class Srd521Glossary(RulesCatalog catalog)
+public sealed partial class Srd521Glossary(RulesCatalog catalog)
 {
     public const string Classes = "classes";
     public const string Spells = "spells";
@@ -27,6 +27,7 @@ public sealed class Srd521Glossary(RulesCatalog catalog)
         new(Classes, L("Classes", "Classes"), [.. catalog.Classes.Values.OrderBy(c => c.Name.French, StringComparer.Ordinal).Select(ClassEntry)]),
         new(Spells, L("Sorts", "Spells"), [.. catalog.Spells.Values.OrderBy(s => s.Level).ThenBy(s => s.Id, StringComparer.Ordinal).Select(SpellEntry)]),
         new(Monsters, L("Monstres", "Monsters"), [.. ListedMonsters.OrderBy(m => ChallengeRatings.Value(m.ChallengeRating)).ThenBy(m => m.Id, StringComparer.Ordinal).Select(MonsterEntry)]),
+        new(Items, L("Objets", "Items"), [.. ListedItems.Select(ItemEntry)]),
     ];
 
     public GlossaryArticle? Article(string category, string id) => category switch
@@ -34,6 +35,7 @@ public sealed class Srd521Glossary(RulesCatalog catalog)
         Classes => catalog.Classes.TryGetValue(id, out var c) ? ClassArticle(c) : null,
         Spells => catalog.Spells.TryGetValue(id, out var s) ? SpellArticle(s) : null,
         Monsters => catalog.Monsters.TryGetValue(id, out var m) && !m.Summoned ? MonsterArticle(m) : null,
+        Items => catalog.Items.TryGetValue(id, out var i) && i.Use is not ScrollItemUse ? ItemArticle(i) : null,
         _ => null,
     };
 

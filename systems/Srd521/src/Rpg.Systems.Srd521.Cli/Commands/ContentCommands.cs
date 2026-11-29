@@ -7,7 +7,7 @@ namespace Rpg.Systems.Srd521.Cli.Commands;
 
 public static class ContentCommands
 {
-    public const string Kinds = "species, backgrounds, classes, feats, weapons, armor, gear, languages, monsters";
+    public const string Kinds = "species, backgrounds, classes, feats, weapons, armor, gear, magic-items, languages, monsters";
 
     public static int List(CliContext context)
     {
@@ -39,6 +39,11 @@ public static class ContentCommands
                 + (a.StealthDisadvantage ? T("  Discrétion : Désavantage", "  Stealth: Disadvantage") : "")),
             "gear" => catalog.Items.Values.Where(i => i is GearDefinition or ToolDefinition or PackDefinition).Select(i =>
                 $"{i.Id,-24} {S(i.Name),-38} {i.Price.Format(language),-8} {RulesText.Weight(i.Weight, language)}"),
+            // The magic items of "Magic Items A–Z", the per-spell Spell Scrolls aside (see `rpg content gear` for the mundane ones).
+            "magic-items" => catalog.Items.Values.Where(i => i.Rarity is not null && i.Use is not ScrollItemUse)
+                .OrderBy(i => (int)i.Rarity!.Value).ThenBy(i => i.Id, StringComparer.Ordinal).Select(i =>
+                $"{i.Id,-40} {S(i.Name),-44} {S(RulesText.Name(i.Rarity!.Value)),-14} {i.Price.Format(language),-12}"
+                + (i.Attunement ? T("harmonisation", "attunement") : "")),
             "languages" => catalog.Languages.Values.Select(l => $"{l.Id,-22} {S(l.Name)}{(l.Rare ? T(" (rare)", " (rare)") : "")}"),
             "monsters" => catalog.Monsters.Values.OrderBy(m => ChallengeRatings.ExperienceFor(m.ChallengeRating)).ThenBy(m => m.Id).Select(m =>
                 $"{m.Id,-16} {S(m.Name),-20} {T("FP", "CR")} {m.ChallengeRating,-4} {m.Experience,4} {T("PX", "XP")}  {T("CA", "AC")} {m.ArmorClass,-2} {T("PV", "HP")} {m.HitPoints,-3} "

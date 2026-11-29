@@ -1,5 +1,7 @@
 using Rpg.Localization;
+using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Content;
+using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Game;
 
 namespace Rpg.Systems.Srd521.Tests.Game;
@@ -58,6 +60,43 @@ public sealed class GlossaryTests
 
         Assert.StartsWith("Niveau 1 : Style de combat", fighter.Sections[0].Items[0].Name.French, StringComparison.Ordinal);
         Assert.Contains(fighter.Sections, s => s.Title.English == "Subclass: Champion");
+    }
+
+    [Fact]
+    public void TheItems_AreGroupedByRarity_WithTheirFiguresAndWhatTheyGive()
+    {
+        var catalog = ContentLoader.LoadSrd();
+        var items = Rules.Glossary.Single(c => c.Id == Srd521Glossary.Items);
+
+        // Every item of the catalog but the per-spell Spell Scrolls: the Spells category already lists what they cast.
+        Assert.Equal(catalog.Items.Values.Count(i => i.Use is not ScrollItemUse), items.Entries.Count);
+        Assert.Null(Rules.GlossaryArticle(Srd521Glossary.Items, Crafting.ScrollId("fireball")));
+
+        var flameTongue = items.Entries.Single(e => e.Id == "flame-tongue");
+        Assert.Equal("Objet rare", flameTongue.Group!.French);
+        Assert.Equal(["Arme de guerre", "Harmonisation requise"], flameTongue.Tags!.Select(t => t.French));
+
+        // A magic weapon: its damage, its extra damage and its price.
+        var article = Rules.GlossaryArticle(Srd521Glossary.Items, "flame-tongue")!;
+        Assert.Equal(("Arme ardente", "Arme de guerre, objet rare"), (article.Name.French, article.Subtitle.French));
+        Assert.Contains(article.Facts, f => f.Label.French == "Dégâts" && f.Value.French == "1d8 tranchants (1d10 à deux mains)");
+        Assert.Contains(article.Facts, f => f.Label.French == "Dégâts supplémentaires" && f.Value.French == "2d6 de feu");
+        Assert.Contains(article.Facts, f => f.Label.English == "Price" && f.Value.English == "4,015 GP");
+        Assert.NotNull(article.Description);
+
+        // What it gives while equipped, and what using it does.
+        var ring = Rules.GlossaryArticle(Srd521Glossary.Items, "ring-of-resistance-fire")!;
+        Assert.Equal("Résistance aux dégâts de feu", ring.Sections.Single(s => s.Title.English == "While equipped").Items.Single().Text.French);
+        var staff = Rules.GlossaryArticle(Srd521Glossary.Items, "staff-of-power")!;
+        Assert.Contains(staff.Sections, s => s.Title.English == "While equipped");
+        Assert.Contains(staff.Sections, s => s.Title.English == "Using it");
+        Assert.Contains(staff.Facts, f => f.Label.English == "Charges" && f.Value.English == "20" && f.Hint!.English == "2d8+4 at dawn");
+
+        // Mundane equipment is listed too, under its own heading, with a pack's contents.
+        var pack = items.Entries.Single(e => e.Id == "explorers-pack");
+        Assert.Equal("Équipement ordinaire", pack.Group!.French);
+        Assert.Contains(Rules.GlossaryArticle(Srd521Glossary.Items, "explorers-pack")!.Sections.Single(s => s.Title.English == "Contents").Items,
+            i => i.Name.French == "Corde" && i.Text.French == "×1");
     }
 
     [Fact]

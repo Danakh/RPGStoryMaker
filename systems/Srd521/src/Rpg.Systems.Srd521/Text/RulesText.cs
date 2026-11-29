@@ -103,6 +103,16 @@ public static class RulesText
         _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
 
+    /// <summary>
+    /// The damage type as it follows « dégâts » in French: "de feu" for the nouns, "tranchants" for the adjectives (in
+    /// English simply the type, as in "Slashing damage").
+    /// </summary>
+    public static string DamageOf(DamageType type, Language language) =>
+        language == Language.English || type is DamageType.Bludgeoning or DamageType.Necrotic or DamageType.Piercing
+            or DamageType.Psychic or DamageType.Radiant or DamageType.Slashing
+            ? Name(type)[language]
+            : "de " + Name(type)[language];
+
     public static LocalizedText Name(Size size) => size switch
     {
         Size.Tiny => L("Très petite (TP)", "Tiny"),
@@ -121,6 +131,18 @@ public static class RulesText
         ArmorCategory.Heavy => L("armures lourdes", "Heavy armor"),
         ArmorCategory.Shield => L("boucliers", "Shields"),
         _ => throw new ArgumentOutOfRangeException(nameof(category)),
+    };
+
+    /// <summary>A magic item's rarity ("Magic Item Rarity" / « Rareté des objets magiques »).</summary>
+    public static LocalizedText Name(Rarity rarity) => rarity switch
+    {
+        Rarity.Common => L("courant", "Common"),
+        Rarity.Uncommon => L("peu courant", "Uncommon"),
+        Rarity.Rare => L("rare", "Rare"),
+        Rarity.VeryRare => L("très rare", "Very Rare"),
+        Rarity.Legendary => L("légendaire", "Legendary"),
+        Rarity.Artifact => L("artefact", "Artifact"),
+        _ => throw new ArgumentOutOfRangeException(nameof(rarity)),
     };
 
     public static LocalizedText Name(WeaponCategory category) => category switch

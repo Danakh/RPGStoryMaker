@@ -63,7 +63,7 @@ else if (_category is { } current)
                 @if (_tags.Count > 0)
                 {
                     <select value="@_tag" @onchange="@(e => _tag = e.Value?.ToString() ?? string.Empty)" aria-label="@T("Filtre", "Filter")">
-                        <option value="">@T("Toutes les listes", "Every list")</option>
+                        <option value="">@T("Sans filtre", "No filter")</option>
                         @foreach (var tag in _tags)
                         {
                             <option value="@tag">@tag</option>
