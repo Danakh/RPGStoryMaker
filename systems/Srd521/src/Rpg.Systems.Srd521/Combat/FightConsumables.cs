@@ -17,10 +17,10 @@ namespace Rpg.Systems.Srd521.Combat;
 public sealed partial class Fight
 {
     /// <summary>The consumables the player character carries, with their quantity.</summary>
-    public IReadOnlyList<(GearDefinition Item, int Quantity)> CarriedConsumables => Consumables.Carried(ActorSheet, _catalog);
+    public IReadOnlyList<(ItemDefinition Item, int Quantity)> CarriedConsumables => Consumables.Carried(ActorSheet, _catalog);
 
     /// <summary>A carried consumable named by <paramref name="text"/> (id, name, alias, start of the name), or null.</summary>
-    public GearDefinition? FindConsumable(string text)
+    public ItemDefinition? FindConsumable(string text)
     {
         try
         {
@@ -47,10 +47,10 @@ public sealed partial class Fight
         : Try(() => PrepareUse(item, targetId));
 
     /// <summary>The carried item forcing a save that <paramref name="item"/> names, or null.</summary>
-    private GearDefinition? SaveItemOf(string item) => FindConsumable(item) is { Use: SaveItemUse } gear ? gear : null;
+    private ItemDefinition? SaveItemOf(string item) => FindConsumable(item) is { Use: SaveItemUse } gear ? gear : null;
 
     /// <summary>Whether using <paramref name="gear"/> takes the turn's action (Magic or Utilize action), not a Bonus Action.</summary>
-    public static bool TakesAction(GearDefinition gear) => MagicAction(gear) || gear.Use is StabilizeItemUse or SaveItemUse or SummonItemUse or InvisibilityItemUse or CallItemUse;
+    public static bool TakesAction(ItemDefinition gear) => MagicAction(gear) || gear.Use is StabilizeItemUse or SaveItemUse or SummonItemUse or InvisibilityItemUse or CallItemUse;
 
     /// <summary>The Spell Scroll or the wand <paramref name="item"/> names among the carried ones (its spell), or null.</summary>
     private ScrollItemUse? ScrollOf(string item)
@@ -70,7 +70,7 @@ public sealed partial class Fight
         }
     }
 
-    private (GearDefinition Gear, Combatant Target) PrepareUse(string item, string? targetId)
+    private (ItemDefinition Gear, Combatant Target) PrepareUse(string item, string? targetId)
     {
         EnsureCanAct();
         var c = Current;
@@ -138,7 +138,7 @@ public sealed partial class Fight
     }
 
     /// <summary>A magic item used with the Magic action (Pearl of Power, Periapt of Health), not a Bonus Action.</summary>
-    private static bool MagicAction(GearDefinition gear) => gear.Use is SpellSlotItemUse or SummonItemUse or LastingItemUse { Magic: true } or LastingItemUse { Poured: not null }
+    private static bool MagicAction(ItemDefinition gear) => gear.Use is SpellSlotItemUse or SummonItemUse or LastingItemUse { Magic: true } or LastingItemUse { Poured: not null }
         || gear.Use is HealItemUse && gear.Charges > 0;
 
     private bool PoisonableWeaponInHand() =>
@@ -239,7 +239,7 @@ public sealed partial class Fight
     /// band within the dust's Emanation (the melee band), whatever its side, have the Invisible condition for the rolled minutes;
     /// a party character keeps it as the item's effect on the clock, another creature until it acts (<see cref="MonsterActed"/>).
     /// </summary>
-    private void Disappear(GearDefinition gear, InvisibilityItemUse use)
+    private void Disappear(ItemDefinition gear, InvisibilityItemUse use)
     {
         var c = Current;
         var roll = new DiceRoller(_random).Roll(DiceExpression.Parse(use.Minutes));
@@ -271,7 +271,7 @@ public sealed partial class Fight
         }
         if (!attacker.IsPlayer || dealt <= 0 || target.Dead || option.ItemId is null || option.SpellId is not null
             || option.DamageType is not (DamageType.Piercing or DamageType.Slashing) || !Consumables.HasEffect(ActorSheet, Consumables.WeaponPoisonEffect)
-            || _catalog.Items.Values.OfType<GearDefinition>().FirstOrDefault(i => i.Use is WeaponPoisonItemUse) is not { Use: WeaponPoisonItemUse poison } gear)
+            || _catalog.Items.Values.OfType<ItemDefinition>().FirstOrDefault(i => i.Use is WeaponPoisonItemUse) is not { Use: WeaponPoisonItemUse poison } gear)
             return;
         ActorSheet = Consumables.WithoutEffect(ActorSheet, Consumables.WeaponPoisonEffect);
         var (value, text) = RollDamage(DiceExpression.Parse(poison.Dice), critical, greatWeapon: false);
@@ -283,7 +283,7 @@ public sealed partial class Fight
     /// damage, the Poisoned condition (for the rest of the fight: none of the SRD's injury poisons lasts less) and, failed by 5
     /// or more for Spider's Sting, Unconscious until damage or a shake wakes it (<see cref="Combatant.PoisonSleep"/>).
     /// </summary>
-    private void DeliverPoison(Combatant attacker, GearDefinition gear, PoisonItemUse poison, Combatant target)
+    private void DeliverPoison(Combatant attacker, ItemDefinition gear, PoisonItemUse poison, Combatant target)
     {
         var result = RollSave(target, Ability.Constitution, poison.Dc, poison.Poisoned ? Condition.Poisoned : null);
         Say(LocalizedText.Create(l => $"  {gear.Name[l]}{l.Pick(" : ", ": ")}" + D20TestText.Describe(result, SaveLabel(target, Ability.Constitution))[l]));
@@ -322,7 +322,7 @@ public sealed partial class Fight
 
     public LocalizedText? CanThrowItem(string item, string? targetId) => Try(() => PrepareThrow(item, targetId));
 
-    private (GearDefinition Item, ThrownItemUse Use, Combatant Target) PrepareThrow(string item, string? targetId)
+    private (ItemDefinition Item, ThrownItemUse Use, Combatant Target) PrepareThrow(string item, string? targetId)
     {
         EnsureCanAct();
         var c = Current;

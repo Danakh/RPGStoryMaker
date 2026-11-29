@@ -136,7 +136,7 @@ public static class CharacterEvaluator
             stats.ConditionImmunities.Add(Condition.Charmed);
         // Potions with a lasting effect drunk (Potion of Climbing, of Water Breathing): their grants while it lasts (item effect = the item's id).
         foreach (var effect in sheet.ItemEffects)
-            if (catalog.Items.GetValueOrDefault(effect) is GearDefinition { Use: LastingItemUse lasting } potion)
+            if (catalog.Items.GetValueOrDefault(effect) is { Use: LastingItemUse lasting } potion)
                 walker.Process(lasting.Grants, potion.Name);
         walker.Finish();
 

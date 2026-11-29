@@ -79,6 +79,12 @@ public abstract record ItemDefinition
     /// <summary>What the item gives while equipped (and attuned when it asks for it): grants like those of features.</summary>
     public IReadOnlyList<Grant> Grants { get; init; } = [];
 
+    /// <summary>
+    /// What using the item does (a consumable: potion, flask, kit…; a wand or a staff casting a spell, a weapon with its own
+    /// use like the Trident of Fish Command); null for an item with no rules effect of its own.
+    /// </summary>
+    public ItemUse? Use { get; init; }
+
     /// <summary>Charges of the item (a wand: 7); spent ones in <c>CharacterSheet.ItemUsesSpent</c>; 0 for an item without.</summary>
     public int Charges { get; init; }
 
@@ -100,8 +106,6 @@ public sealed record GearDefinition : ItemDefinition
     public LightEmission? Light { get; init; }
     /// <summary>Pieces of ammunition in one item ("Arrows (20)": 20), shot one by one (see <c>Characters.Ammunition</c>); 0 for other gear.</summary>
     public int Pieces { get; init; }
-    /// <summary>What using the item does (a consumable: potion, flask, kit…); null for gear without a rules effect.</summary>
-    public ItemUse? Use { get; init; }
     /// <summary>
     /// A mount ("Mounts and Other Animals"): its carrying capacity in pounds; null for other gear. Owned like an item (weight
     /// 0: it walks), it lets its owner ride on journeys (<c>Srd521PlayerCharacter.Ride</c>).

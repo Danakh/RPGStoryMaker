@@ -104,7 +104,7 @@ public sealed partial class Fight
     /// A magic item summons its creature (<see cref="SummonItemUse"/>; the action and the item or its charge are already
     /// spent): rolled on the item's table when it has several, it appears at the user's side and acts right after them.
     /// </summary>
-    private void SummonFromItem(GearDefinition gear, SummonItemUse use)
+    private void SummonFromItem(ItemDefinition gear, SummonItemUse use)
     {
         var c = Current;
         var id = use.Creatures[0];
@@ -129,6 +129,6 @@ public sealed partial class Fight
     /// <remarks>Empty while the fight goes on: the staff is a snake until then (the sheet followed mid-fight must not have it).</remarks>
     private IEnumerable<string> ReturningItems(Combatant c) => !IsOver ? [] : Allies
         .Where(a => a.SummonedBy == c.Id && a.SummonItem is { } item && !a.Killed
-            && _catalog.Items.GetValueOrDefault(item) is GearDefinition { Use: SummonItemUse { Returns: true } })
+            && _catalog.Items.GetValueOrDefault(item) is { Use: SummonItemUse { Returns: true } })
         .Select(a => a.SummonItem!);
 }

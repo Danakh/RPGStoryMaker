@@ -8,7 +8,7 @@ using Rpg.Systems.Srd521.Text;
 namespace Rpg.Systems.Srd521.Characters;
 
 /// <summary>
-/// Consumable items (<see cref="GearDefinition.Use"/>): finding the one the player names, spending a use, the lasting
+/// Consumable items (<see cref="ItemDefinition.Use"/>): finding the one the player names, spending a use, the lasting
 /// effects they leave on the sheet (<see cref="CharacterSheet.ItemEffects"/>) and their texts. Shared by the game outside
 /// fights (<c>Srd521PlayerCharacter</c>) and by fights (<c>Fight.UseItem</c>, <c>Fight.ThrowItem</c>).
 /// </summary>
@@ -28,9 +28,9 @@ public static class Consumables
         ?? catalog.Items.Values.FirstOrDefault(i => i.Aliases.Any(a => Same(a, name)));
 
     /// <summary>The carried consumables, with their quantity.</summary>
-    public static IReadOnlyList<(GearDefinition Item, int Quantity)> Carried(CharacterSheet sheet, RulesCatalog catalog) => sheet.Inventory
+    public static IReadOnlyList<(ItemDefinition Item, int Quantity)> Carried(CharacterSheet sheet, RulesCatalog catalog) => sheet.Inventory
         .GroupBy(e => e.ItemId)
-        .Select(g => (Item: catalog.Items.GetValueOrDefault(g.Key) as GearDefinition, Quantity: g.Sum(e => e.Quantity)))
+        .Select(g => (Item: catalog.Items.GetValueOrDefault(g.Key) as ItemDefinition, Quantity: g.Sum(e => e.Quantity)))
         .Where(c => c.Item?.Use is not null)
         .Select(c => (c.Item!, c.Quantity))
         .ToList();
@@ -39,12 +39,12 @@ public static class Consumables
     /// A carried consumable by id, name, alias, or a unique start of its name ("potion"); throws a <see cref="LocalizedException"/>
     /// naming what the character carries otherwise.
     /// </summary>
-    public static GearDefinition Find(CharacterSheet sheet, RulesCatalog catalog, string name)
+    public static ItemDefinition Find(CharacterSheet sheet, RulesCatalog catalog, string name)
     {
         var carried = Carried(sheet, catalog).Select(c => c.Item).ToList();
         var item = FindInCatalog(catalog, name);
         if (item is not null && carried.Contains(item))
-            return (GearDefinition)item;
+            return item;
         // "flûte": a carried item starting so (Pipes of Haunting) before the catalog's other one (a Flute); "gemme élémentaire":
         // the carried Elemental Gem (Blue Sapphire) rather than the plain one.
         if (item is null || !carried.Contains(item))
@@ -59,7 +59,7 @@ public static class Consumables
             if (started.Count > 1 && started.All(i => i.Use is HealItemUse))
                 return started.MinBy(i => AttackOption.Average(DiceExpression.Parse(((HealItemUse)i.Use!).Dice)))!;
         }
-        if (item is not null and not GearDefinition { Use: not null })
+        if (item is not null and not { Use: not null })
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{item.Name[l]} ne s’utilise pas ainsi (pas de consommable).", $"{item.Name[l]} cannot be used that way (not a consumable).")));
         throw new LocalizedException(LocalizedText.Create(l => l.Pick(
             $"{sheet.Name} n’a pas « {name} » parmi ses consommables ({List(sheet, catalog, l)}).",
@@ -74,7 +74,7 @@ public static class Consumables
     }
 
     /// <summary>Spends one use of <paramref name="item"/>: one item is removed once its last use is spent.</summary>
-    public static CharacterSheet Spend(CharacterSheet sheet, GearDefinition item)
+    public static CharacterSheet Spend(CharacterSheet sheet, ItemDefinition item)
     {
         // An item with charges (Pearl of Power) spends one and stays.
         if (item.Charges > 0)
@@ -102,14 +102,14 @@ public static class Consumables
     }
 
     /// <summary>Uses left on the item being used, for items with several uses (null otherwise).</summary>
-    public static int? UsesLeft(CharacterSheet sheet, GearDefinition item) =>
+    public static int? UsesLeft(CharacterSheet sheet, ItemDefinition item) =>
         item.Use is { Uses: > 1 } use ? use.Uses - sheet.ItemUsesSpent.GetValueOrDefault(item.Id) : null;
 
     public static bool HasEffect(CharacterSheet sheet, string effect) => sheet.ItemEffects.Contains(effect);
 
     /// <summary>The injury poison the character's weapon is coated with (<see cref="PoisonItemUse"/>), or null.</summary>
-    public static GearDefinition? CoatedPoison(CharacterSheet sheet, RulesCatalog catalog) =>
-        sheet.ItemEffects.Select(e => catalog.Items.GetValueOrDefault(e)).OfType<GearDefinition>().FirstOrDefault(g => g.Use is PoisonItemUse { Type: PoisonKind.Injury });
+    public static ItemDefinition? CoatedPoison(CharacterSheet sheet, RulesCatalog catalog) =>
+        sheet.ItemEffects.Select(e => catalog.Items.GetValueOrDefault(e)).OfType<ItemDefinition>().FirstOrDefault(g => g.Use is PoisonItemUse { Type: PoisonKind.Injury });
 
     /// <summary>The weapon is coated already: with Basic Poison or an injury poison (one at a time).</summary>
     public static bool IsCoated(CharacterSheet sheet, RulesCatalog catalog) => HasEffect(sheet, WeaponPoisonEffect) || CoatedPoison(sheet, catalog) is not null;
@@ -118,7 +118,7 @@ public static class Consumables
     /// A weapon coated with an injury poison: it "remains potent until delivered through a wound or washed off" — kept through
     /// fights and rests until a hit delivers it.
     /// </summary>
-    public static CharacterSheet WithCoating(CharacterSheet sheet, GearDefinition poison) =>
+    public static CharacterSheet WithCoating(CharacterSheet sheet, ItemDefinition poison) =>
         (sheet with { ItemEffects = sheet.ItemEffects.Contains(poison.Id) ? sheet.ItemEffects : [.. sheet.ItemEffects, poison.Id] })
             .WithEffect(new TimedEffect(TimedEffect.OfItem(poison.Id), EffectEnd.Timer));
 
@@ -132,7 +132,7 @@ public static class Consumables
     /// Null when <paramref name="item"/> can be used now: an item with charges needs one left (and to be equipped when worn
     /// and attuned when it asks for it); otherwise why not.
     /// </summary>
-    public static LocalizedText? CannotUse(CharacterStats stats, GearDefinition item)
+    public static LocalizedText? CannotUse(CharacterStats stats, ItemDefinition item)
     {
         if (item.Charges > 0 && MagicItems.ChargesLeft(stats.Sheet, item) == 0)
             return LocalizedText.Create(l => l.Pick($"{item.Name[l]} n’a plus de charge (elle revient à l’aube).", $"{item.Name[l]} has no charge left (it returns at dawn)."));
@@ -142,18 +142,18 @@ public static class Consumables
     }
 
     /// <summary>A potion with a lasting effect drunk (<see cref="LastingItemUse"/>): its grants for its duration, even through a rest.</summary>
-    public static CharacterSheet WithLastingEffect(CharacterSheet sheet, GearDefinition potion) =>
+    public static CharacterSheet WithLastingEffect(CharacterSheet sheet, ItemDefinition potion) =>
         (sheet with { ItemEffects = sheet.ItemEffects.Contains(potion.Id) ? sheet.ItemEffects : [.. sheet.ItemEffects, potion.Id] })
             .WithEffect(new TimedEffect(TimedEffect.OfItem(potion.Id), EffectEnd.Timer, ((LastingItemUse)potion.Use!).Minutes));
 
     /// <summary>The Invisible condition of a dust thrown into the air (<see cref="InvisibilityItemUse"/>) for <paramref name="minutes"/>: the item's effect on the clock.</summary>
-    public static CharacterSheet WithItemInvisibility(CharacterSheet sheet, GearDefinition dust, int minutes) =>
+    public static CharacterSheet WithItemInvisibility(CharacterSheet sheet, ItemDefinition dust, int minutes) =>
         (sheet with { ItemEffects = sheet.ItemEffects.Contains(dust.Id) ? sheet.ItemEffects : [.. sheet.ItemEffects, dust.Id] })
             .WithEffect(new TimedEffect(TimedEffect.OfItem(dust.Id), EffectEnd.Timer, minutes));
 
     /// <summary>The item whose dust makes the character Invisible now (<see cref="InvisibilityItemUse"/>), or null.</summary>
-    public static GearDefinition? InvisibleBy(CharacterSheet sheet, RulesCatalog catalog) =>
-        sheet.ItemEffects.Select(e => catalog.Items.GetValueOrDefault(e)).OfType<GearDefinition>().FirstOrDefault(g => g.Use is InvisibilityItemUse);
+    public static ItemDefinition? InvisibleBy(CharacterSheet sheet, RulesCatalog catalog) =>
+        sheet.ItemEffects.Select(e => catalog.Items.GetValueOrDefault(e)).OfType<ItemDefinition>().FirstOrDefault(g => g.Use is InvisibilityItemUse);
 
     /// <summary>"Vitesse d’escalade égale à la Vitesse, 1 heure": what a lasting potion gives, for texts.</summary>
     public static string LastingText(LastingItemUse lasting, Language l) =>
@@ -161,7 +161,7 @@ public static class Consumables
 
     /// <summary>"Thorin boit Potion d’escalade : …", "Thorin utilise Bottes ailées (action Magie) : …", "Thorin s’enduit d’Huile d’insaisissabilité (10 minutes) : …".</summary>
     /// <param name="chargesLeft">The item's charges left once used (Winged Boots).</param>
-    public static LocalizedText LastingNote(LocalizedText who, GearDefinition item, int chargesLeft = 0) => LocalizedText.Create(l =>
+    public static LocalizedText LastingNote(LocalizedText who, ItemDefinition item, int chargesLeft = 0) => LocalizedText.Create(l =>
     {
         var lasting = (LastingItemUse)item.Use!;
         var effect = LastingText(lasting, l);
@@ -208,7 +208,7 @@ public static class Consumables
     public static int ThrowDc(CharacterStats stats) => 8 + stats.AbilityModifier(Ability.Dexterity) + stats.ProficiencyBonus;
 
     /// <summary>The words of the button or command using the item: "Boire" (potions, Antitoxin), "Manger", "Enduire son arme", "Lancer", "Utiliser".</summary>
-    public static LocalizedText Verb(GearDefinition item) => item.Use switch
+    public static LocalizedText Verb(ItemDefinition item) => item.Use switch
     {
         HealItemUse when item.Id == "goodberry" => new("Manger", "Eat"),
         HealItemUse when item.Charges > 0 => new("Utiliser", "Use"),
@@ -229,7 +229,7 @@ public static class Consumables
     };
 
     /// <summary>What the item does, starting with what using it spends (hints of buttons, GM reports).</summary>
-    public static LocalizedText Summary(GearDefinition item) => LocalizedText.Create(l => item.Use switch
+    public static LocalizedText Summary(ItemDefinition item) => LocalizedText.Create(l => item.Use switch
     {
         HealItemUse heal when item.Charges > 0 => l.Pick($"Action Magie : récupère {heal.Dice} PV, une fois par aube", $"Magic action: regain {heal.Dice} HP, once per dawn"),
         HealItemUse heal => l.Pick($"Action Bonus : récupère {heal.Dice} PV", $"Bonus Action: regain {heal.Dice} HP"),
@@ -266,9 +266,9 @@ public static class Consumables
     });
 
     /// <summary>What an item forcing a save does, or its Cone (<see cref="SaveItemUse.ConeCharges"/>).</summary>
-    public static LocalizedText SaveSummary(GearDefinition item, bool cone) => LocalizedText.Create(l => SaveText(item, (SaveItemUse)item.Use!, cone, l));
+    public static LocalizedText SaveSummary(ItemDefinition item, bool cone) => LocalizedText.Create(l => SaveText(item, (SaveItemUse)item.Use!, cone, l));
 
-    private static string SaveText(GearDefinition item, SaveItemUse save, bool cone, Language l)
+    private static string SaveText(ItemDefinition item, SaveItemUse save, bool cone, Language l)
     {
         var action = save.Utilize ? l.Pick("Action Utilisation", "Utilize action") : l.Pick("Action Magie", "Magic action");
         var cost = cone ? l.Pick($", {save.ConeCharges} charges", $", {save.ConeCharges} charges") : item.Charges > 0 ? l.Pick(", une charge", ", one charge") : "";
@@ -281,7 +281,7 @@ public static class Consumables
             $"{action}{cost}: {who}, DC {save.Dc} {RulesText.Name(save.Ability)[l]} save or {condition} (save repeated at the end of each of its turns)");
     }
 
-    private static string SummonText(GearDefinition item, SummonItemUse summon, Language l)
+    private static string SummonText(ItemDefinition item, SummonItemUse summon, Language l)
     {
         var action = summon.Utilize ? l.Pick("Action Utilisation", "Utilize action") : l.Pick("Action Magie", "Magic action");
         var cost = item.Charges > 0 ? l.Pick(", une charge", ", one charge") : "";

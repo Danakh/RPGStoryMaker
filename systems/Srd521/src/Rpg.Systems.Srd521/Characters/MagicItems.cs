@@ -89,7 +89,7 @@ public static class MagicItems
         var catalog = Content.ContentLoader.LoadSrd();
         return stats.Sheet.Inventory.Where(e => catalog.Items.GetValueOrDefault(e.ItemId) is { Worn: false } || e.Equipped)
             .Select(e => catalog.Items.GetValueOrDefault(e.ItemId))
-            .FirstOrDefault(i => i is GearDefinition { Use: SpellItemUse use } && use.Casts(spellId)
+            .FirstOrDefault(i => i is { Use: SpellItemUse use } && use.Casts(spellId)
                 && (use.OncePerDawn ? !stats.Sheet.ItemUsesSpent.ContainsKey(DailyKey(i.Id, spellId)) : i.Charges == 0 || ChargesLeft(stats.Sheet, i) > 0)
                 && (!i.Attunement || stats.Attuned.Contains(i)));
     }
@@ -99,7 +99,7 @@ public static class MagicItems
 
     /// <summary>The item whose once-per-dawn spell <paramref name="key"/> stands for (<see cref="DailyKey"/>), or null.</summary>
     private static ItemDefinition? DailyItem(string key, RulesCatalog catalog) =>
-        key.IndexOf(':', StringComparison.Ordinal) is > 0 and var at && catalog.Items.GetValueOrDefault(key[..at]) is GearDefinition { Use: SpellItemUse { OncePerDawn: true } } item ? item : null;
+        key.IndexOf(':', StringComparison.Ordinal) is > 0 and var at && catalog.Items.GetValueOrDefault(key[..at]) is { Use: SpellItemUse { OncePerDawn: true } } item ? item : null;
 
     /// <summary>
     /// Pearl of Power (<see cref="SpellSlotItemUse"/>): the highest expended spell slot of <paramref name="maxLevel"/> or lower

@@ -602,6 +602,26 @@ public class MagicItemTests
         Assert.Contains("  Graisse : Zombi", Log(fight));
     }
 
+    /// <summary>A weapon can have its own use (<c>ItemDefinition.Use</c>): the Staff of Power strikes and casts its spells.</summary>
+    [Fact]
+    public void AStaffThatIsAlsoAWeapon_StrikesWithItsBonus_AndCastsItsSpellsWithACharge()
+    {
+        var elora = Pregenerated.OfClass("wizard")!;
+        var staff = Catalog.Item<WeaponDefinition>("staff-of-power");
+        var wielding = Wearing(elora, "staff-of-power");
+        var stats = Stats(wielding);
+        Assert.Equal(2, staff.MagicBonus);
+        Assert.Equal(Stats(elora).ArmorClass.Total + 2, stats.ArmorClass.Total);
+        // Its spells are read from the staff like a wand's, whatever the wizard's own list.
+        Assert.Equal(staff, MagicItems.WandOf(stats, "cone-of-cold"));
+        Assert.Equal(staff, MagicItems.WandOf(stats, "magic-missile"));
+
+        var fight = Fight.Start(Catalog, wielding, [new EnemyGroup("zombie", 2, CombatRange.Near)], new ScriptedRandomSource([20, 1, 1, 1, 1, 1, 1]));
+        fight.CastSpell("magic-missile", fight.Enemies[0].Id, scroll: true);
+        Assert.Equal(19, MagicItems.ChargesLeft(fight.ResultingSheet, staff));
+        Assert.Contains("Projectile magique", Log(fight));
+    }
+
     /// <summary>A magic weapon's extra damage: its own type or the weapon's, only against the creature types it names.</summary>
     [Fact]
     public void AMagicWeapon_DealsItsExtraDamage_OfItsOwnTypeAndAgainstItsCreatureTypes()

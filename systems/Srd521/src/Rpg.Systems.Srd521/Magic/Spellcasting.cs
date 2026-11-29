@@ -202,7 +202,7 @@ public static class Spellcasting
         // No scroll, but a wand of the spell with a charge left: any user casts it (with the wand's DC when it sets one).
         if (!stats.Sheet.Inventory.Any(e => e.ItemId == scrollId) && MagicItems.WandOf(stats, spell.Id) is { } wand)
         {
-            var use = (SpellItemUse)((GearDefinition)wand).Use!;
+            var use = (SpellItemUse)wand.Use!;
             var wandAbility = spell.Lists.Where(stats.SpellcastingAbilities.ContainsKey).Select(list => (Ability?)stats.SpellcastingAbilities[list]).FirstOrDefault()
                 ?? stats.SpellcastingAbilities.Values.Cast<Ability?>().FirstOrDefault() ?? Ability.Charisma;
             return new CastPlan(new CharacterSpell(spell, wandAbility, wand.Name) { FixedAttackBonus = use.AttackBonus }, use.OncePerDawn ? CastCost.Daily : wand.Charges > 0 ? CastCost.Charge : CastCost.AtWill, spell.Level)

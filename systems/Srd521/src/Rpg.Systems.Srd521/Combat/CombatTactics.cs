@@ -216,7 +216,7 @@ public static class CombatTactics
         _ => null,
     };
 
-    private static Definitions.GearDefinition? HealingPotion(Fight fight, Combatant pc)
+    private static Definitions.ItemDefinition? HealingPotion(Fight fight, Combatant pc)
     {
         int missing = pc.MaxHitPoints - pc.HitPoints;
         var potions = fight.CarriedConsumables.Select(c => c.Item)

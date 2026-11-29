@@ -145,54 +145,59 @@ public static class ContentValidator
                     if (light.Hooded is { } hooded && (hooded.Reach == 0 || hooded.Reach > light.Reach))
                         errors.Add($"Gear {source.Id}: a lowered hood sheds some light, less than the source.");
                     break;
-                case GearDefinition { Use: { } use } gear:
-                    if (use.Uses < 1)
-                        errors.Add($"Gear {gear.Id}: uses must be at least 1.");
-                    if (gear.Hands > 0)
-                        errors.Add($"Gear {gear.Id}: a consumable is not held gear.");
-                    var dice = use switch
-                    {
-                        HealItemUse heal => heal.Dice,
-                        WeaponPoisonItemUse poison => poison.Dice,
-                        ThrownItemUse thrown => thrown.Damage,
-                        _ => null,
-                    };
-                    if (dice is not null && !DiceExpression.TryParse(dice, out _))
-                        errors.Add($"Gear {gear.Id}: invalid dice \"{dice}\".");
-                    if (use is PoisonItemUse poisonUse)
-                    {
-                        foreach (var poisonDice in new[] { poisonUse.Damage, poisonUse.RepeatDamage, poisonUse.PoisonedHours }.OfType<string>())
-                            if (!DiceExpression.TryParse(poisonDice, out _))
-                                errors.Add($"Gear {gear.Id}: invalid dice \"{poisonDice}\".");
-                        if (poisonUse.Dc <= 0 || poisonUse.Damage is null && !poisonUse.Poisoned)
-                            errors.Add($"Gear {gear.Id}: a poison needs a DC and damage or the Poisoned condition.");
-                        if (!poisonUse.Poisoned && (poisonUse.While is not null || poisonUse.HalfSpeed || poisonUse.NoLies || poisonUse.Unhealable || poisonUse.Repeat == PoisonRepeat.Day))
-                            errors.Add($"Gear {gear.Id}: what a poison does \"while Poisoned in this way\" needs the Poisoned condition.");
-                        if (poisonUse.Poisoned && poisonUse.PoisonedMinutes is null && poisonUse.PoisonedHours is null && poisonUse.Repeat is null)
-                            errors.Add($"Gear {gear.Id}: the Poisoned condition of a poison needs a duration or repeated saves.");
-                        if (poisonUse.Midnight && (poisonUse.Damage is null || poisonUse.Poisoned))
-                            errors.Add($"Gear {gear.Id}: a poison acting at midnight deals damage then, nothing before.");
-                    }
-                    if (use is ThrownItemUse t && (t.Damage is null) != (t.DamageType is null))
-                        errors.Add($"Gear {gear.Id}: thrown damage and damage type go together.");
-                    if (use is ThrownItemUse { Damage: null, Burning: false, Oil: false })
-                        errors.Add($"Gear {gear.Id}: a thrown item without effect.");
-                    if (use is SaveItemUse save && (save.Dc <= 0 || save.RangeFeet <= 0 || save.SingleTarget && save.Everyone
-                        || save.ConeCharges is { } cone && (cone > gear.Charges || save.SingleTarget is false)))
-                        errors.Add($"Gear {gear.Id}: a save item needs a DC and a range, one target or an area, and a Cone only as a second use costing at most its charges.");
-                    if (use is SummonItemUse summon && (summon.Creatures.Count == 0 || summon.Creatures.Any(m => !catalog.Monsters.ContainsKey(m))))
-                        errors.Add($"Gear {gear.Id}: a summoning item needs creatures of the catalog.");
-                    if (use is CallItemUse call && (!catalog.Monsters.ContainsKey(call.Creature) || call.Indifferent.Any(m => !catalog.Monsters.ContainsKey(m))
-                        || call.Dc <= 0 || call.MaxCharges < 1 || call.MaxCharges > gear.Charges))
-                        errors.Add($"Gear {gear.Id}: pipes calling creatures need creatures of the catalog, a DC and charges.");
-                    if (use is LastingItemUse { Poured: { } poured } && (!catalog.Spells.TryGetValue(poured, out var pouredSpell)
-                        || pouredSpell.Effect is not SpellSaveEffect { Condition: not null, Lingers: true }))
-                        errors.Add($"Gear {gear.Id}: an oil poured duplicates a spell leaving an area with a condition (Grease).");
-                    if (use is LastingItemUse { Magic: true, ApplyMinutes: > 0 })
-                        errors.Add($"Gear {gear.Id}: an item used with the Magic action is not applied over minutes.");
-                    if (use is SpellItemUse { OncePerDawn: true } && gear.Charges > 0)
-                        errors.Add($"Gear {gear.Id}: an item casting each spell once per dawn has no charges.");
-                    break;
+            }
+
+            // What using the item does, for any item that has a use: gear (a consumable, a wand) or a weapon (the
+            // Trident of Fish Command, a staff that is also a Quarterstaff).
+            if (item is { Use: { } use } gear)
+            {
+                if (use.Uses < 1)
+                    errors.Add($"Item {gear.Id}: uses must be at least 1.");
+                var dice = use switch
+                {
+                    HealItemUse heal => heal.Dice,
+                    WeaponPoisonItemUse poison => poison.Dice,
+                    ThrownItemUse thrown => thrown.Damage,
+                    _ => null,
+                };
+                if (dice is not null && !DiceExpression.TryParse(dice, out _))
+                    errors.Add($"Item {gear.Id}: invalid dice \"{dice}\".");
+                if (use is PoisonItemUse poisonUse)
+                {
+                    foreach (var poisonDice in new[] { poisonUse.Damage, poisonUse.RepeatDamage, poisonUse.PoisonedHours }.OfType<string>())
+                        if (!DiceExpression.TryParse(poisonDice, out _))
+                            errors.Add($"Item {gear.Id}: invalid dice \"{poisonDice}\".");
+                    if (poisonUse.Dc <= 0 || poisonUse.Damage is null && !poisonUse.Poisoned)
+                        errors.Add($"Item {gear.Id}: a poison needs a DC and damage or the Poisoned condition.");
+                    if (!poisonUse.Poisoned && (poisonUse.While is not null || poisonUse.HalfSpeed || poisonUse.NoLies || poisonUse.Unhealable || poisonUse.Repeat == PoisonRepeat.Day))
+                        errors.Add($"Item {gear.Id}: what a poison does \"while Poisoned in this way\" needs the Poisoned condition.");
+                    if (poisonUse.Poisoned && poisonUse.PoisonedMinutes is null && poisonUse.PoisonedHours is null && poisonUse.Repeat is null)
+                        errors.Add($"Item {gear.Id}: the Poisoned condition of a poison needs a duration or repeated saves.");
+                    if (poisonUse.Midnight && (poisonUse.Damage is null || poisonUse.Poisoned))
+                        errors.Add($"Item {gear.Id}: a poison acting at midnight deals damage then, nothing before.");
+                }
+                if (use is ThrownItemUse t && (t.Damage is null) != (t.DamageType is null))
+                    errors.Add($"Item {gear.Id}: thrown damage and damage type go together.");
+                if (use is ThrownItemUse { Damage: null, Burning: false, Oil: false })
+                    errors.Add($"Item {gear.Id}: a thrown item without effect.");
+                if (use is SaveItemUse save && (save.Dc <= 0 || save.RangeFeet <= 0 || save.SingleTarget && save.Everyone
+                    || save.ConeCharges is { } cone && (cone > gear.Charges || save.SingleTarget is false)))
+                    errors.Add($"Item {gear.Id}: a save item needs a DC and a range, one target or an area, and a Cone only as a second use costing at most its charges.");
+                if (use is SummonItemUse summon && (summon.Creatures.Count == 0 || summon.Creatures.Any(m => !catalog.Monsters.ContainsKey(m))))
+                    errors.Add($"Item {gear.Id}: a summoning item needs creatures of the catalog.");
+                if (use is CallItemUse call && (!catalog.Monsters.ContainsKey(call.Creature) || call.Indifferent.Any(m => !catalog.Monsters.ContainsKey(m))
+                    || call.Dc <= 0 || call.MaxCharges < 1 || call.MaxCharges > gear.Charges))
+                    errors.Add($"Item {gear.Id}: pipes calling creatures need creatures of the catalog, a DC and charges.");
+                if (use is LastingItemUse { Poured: { } poured } && (!catalog.Spells.TryGetValue(poured, out var pouredSpell)
+                    || pouredSpell.Effect is not SpellSaveEffect { Condition: not null, Lingers: true }))
+                    errors.Add($"Item {gear.Id}: an oil poured duplicates a spell leaving an area with a condition (Grease).");
+                if (use is LastingItemUse { Magic: true, ApplyMinutes: > 0 })
+                    errors.Add($"Item {gear.Id}: an item used with the Magic action is not applied over minutes.");
+                if (use is SpellItemUse { OncePerDawn: true } && gear.Charges > 0)
+                    errors.Add($"Item {gear.Id}: an item casting each spell once per dawn has no charges.");
+                // An item used up by its use (no charges) is not held gear: a potion or a flask is not in hand (a wand or a gem is).
+                if (gear is GearDefinition { Hands: > 0 } && gear.Charges == 0)
+                    errors.Add($"Item {gear.Id}: an item used up by its use is not held gear.");
             }
         }
 

@@ -17,7 +17,7 @@ namespace Rpg.Systems.Srd521.Game;
 public sealed partial class Srd521PlayerCharacter
 {
     /// <summary>Checks a use_item action: an owned consumable that can be used outside a fight, on that target.</summary>
-    private LocalizedText? ValidateUseItem(GmAction action, out GearDefinition? item)
+    private LocalizedText? ValidateUseItem(GmAction action, out ItemDefinition? item)
     {
         item = null;
         if (action.GetText("item") is not { } name)
@@ -229,7 +229,7 @@ public sealed partial class Srd521PlayerCharacter
     /// Dust of Disappearance thrown into the air outside fights (already spent): every member of the party has the Invisible
     /// condition for the rolled minutes (the item's effect on each sheet's clock), until they attack, deal damage or cast a spell.
     /// </summary>
-    private LocalizedText Disappear(GearDefinition gear, IRandomSource random)
+    private LocalizedText Disappear(ItemDefinition gear, IRandomSource random)
     {
         var use = (InvisibilityItemUse)gear.Use!;
         var roll = new DiceRoller(random).Roll(DiceExpression.Parse(use.Minutes));
@@ -245,7 +245,7 @@ public sealed partial class Srd521PlayerCharacter
     }
 
     /// <summary>Rolls a healing consumable's dice; for the character (<paramref name="self"/>) the Hit Points are regained.</summary>
-    private (DiceRollResult Roll, int Healed) DrinkHealing(GearDefinition gear, IRandomSource random, bool self)
+    private (DiceRollResult Roll, int Healed) DrinkHealing(ItemDefinition gear, IRandomSource random, bool self)
     {
         var roll = new DiceRoller(random).Roll(DiceExpression.Parse(((HealItemUse)gear.Use!).Dice));
         if (!self)
@@ -285,7 +285,7 @@ public sealed partial class Srd521PlayerCharacter
     /// The button of a consumable's line: in a fight, a Bonus Action item usable now (a fight command, green; flasks are
     /// thrown from each enemy's buttons); outside fights, what the character can use on themselves right now.
     /// </summary>
-    private IReadOnlyList<SheetCommand> ConsumableCommands(GearDefinition item)
+    private IReadOnlyList<SheetCommand> ConsumableCommands(ItemDefinition item)
     {
         if (_fight is { } fight)
             return item.Use is not ThrownItemUse && fight.CanUseItem(item.Id) is null
@@ -300,13 +300,13 @@ public sealed partial class Srd521PlayerCharacter
 
     private LocalizedText ItemEffectName(string effect) => effect switch
     {
-        _ when catalog.Items.GetValueOrDefault(effect) is GearDefinition { Use: LastingItemUse lasting } potion
+        _ when catalog.Items.GetValueOrDefault(effect) is { Use: LastingItemUse lasting } potion
             => LocalizedText.Create(l => $"{potion.Name[l]} ({string.Join(", ", lasting.Grants.Select(g => Consumables.GrantName(g)[l]))})"),
         _ when effect.StartsWith("resistance:", StringComparison.Ordinal) && Enum.TryParse<DamageType>(effect["resistance:".Length..], ignoreCase: true, out var resisted)
             => LocalizedText.Create(l => l.Pick($"Résistance aux dégâts {RulesText.Name(resisted)[l].ToLowerInvariant()}", $"Resistance to {RulesText.Name(resisted)[l]} damage")),
         Consumables.AntitoxinEffect => new("Antidote (Avantage aux JS contre l’état Empoisonné)", "Antitoxin (Advantage on saves against the Poisoned condition)"),
         Consumables.WeaponPoisonEffect => new("Arme enduite de poison (+1d4 poison au prochain coup)", "Weapon coated with poison (+1d4 Poison on the next hit)"),
-        _ when catalog.Items.GetValueOrDefault(effect) is GearDefinition { Use: PoisonItemUse coated } venom
+        _ when catalog.Items.GetValueOrDefault(effect) is { Use: PoisonItemUse coated } venom
             => LocalizedText.Create(l => l.Pick($"Arme enduite de {venom.Name[l]} ({Poisons.Effect(coated)[l]})", $"Weapon coated with {venom.Name[l]} ({Poisons.Effect(coated)[l]})")),
         _ => LocalizedText.Invariant(effect),
     };
@@ -348,7 +348,7 @@ public sealed partial class Srd521PlayerCharacter
         });
 
         // The full names, and their first word when it is telling enough ("potion", "antidote", "trousse").
-        static IEnumerable<string[]> ItemNames(GearDefinition item)
+        static IEnumerable<string[]> ItemNames(ItemDefinition item)
         {
             foreach (var name in new[] { item.Name.French, item.Name.English }.Concat(item.Aliases))
             {

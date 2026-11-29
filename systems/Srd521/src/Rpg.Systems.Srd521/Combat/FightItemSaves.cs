@@ -17,9 +17,9 @@ namespace Rpg.Systems.Srd521.Combat;
 public sealed partial class Fight
 {
     /// <summary>Key of <see cref="Combatant.ImmuneTo"/> for an item a creature saved against (Pipes of Haunting).</summary>
-    private static string ItemImmunity(GearDefinition gear) => "item:" + gear.Id;
+    private static string ItemImmunity(ItemDefinition gear) => "item:" + gear.Id;
 
-    private (GearDefinition Gear, SaveItemUse Use, List<Combatant> Targets) PrepareSaveItem(GearDefinition gear, string? targetId, bool cone)
+    private (ItemDefinition Gear, SaveItemUse Use, List<Combatant> Targets) PrepareSaveItem(ItemDefinition gear, string? targetId, bool cone)
     {
         EnsureCanAct();
         var c = Current;
@@ -73,7 +73,7 @@ public sealed partial class Fight
     }
 
     /// <summary>The save item is used: its charges or the item spent, then each target saves or has the condition.</summary>
-    private void UseSaveItem(GearDefinition gear, string? targetId, bool cone)
+    private void UseSaveItem(ItemDefinition gear, string? targetId, bool cone)
     {
         var (_, use, targets) = PrepareSaveItem(gear, targetId, cone);
         var c = Current;

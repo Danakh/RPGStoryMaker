@@ -14,17 +14,17 @@ namespace Rpg.Systems.Srd521.Combat;
 public sealed partial class Fight
 {
     /// <summary>The carried pipes <paramref name="item"/> names, or null.</summary>
-    private GearDefinition? PipesOf(string item) => FindConsumable(item) is { Use: CallItemUse } gear ? gear : null;
+    private ItemDefinition? PipesOf(string item) => FindConsumable(item) is { Use: CallItemUse } gear ? gear : null;
 
     /// <summary>The creatures <paramref name="piper"/>'s pipes hold now (fighting at their side).</summary>
     private IEnumerable<Combatant> Swayed(Combatant piper) => Allies.Where(a => !a.Dead && a.SummonedBy == piper.Id && a.SummonItem is { } item
-        && _catalog.Items.GetValueOrDefault(item) is GearDefinition { Use: CallItemUse });
+        && _catalog.Items.GetValueOrDefault(item) is { Use: CallItemUse });
 
     /// <summary>
     /// Checks playing <paramref name="gear"/> calling <paramref name="count"/> creatures (null: one, or none while some already
     /// follow the music); the number of creatures called.
     /// </summary>
-    private int PreparePipes(GearDefinition gear, int? count)
+    private int PreparePipes(ItemDefinition gear, int? count)
     {
         EnsureCanAct();
         var c = Current;
@@ -56,7 +56,7 @@ public sealed partial class Fight
     /// Plays the pipes (Magic action): the creatures they sway keep following the piper this round; <paramref name="count"/>
     /// charges spent (Bonus Action) call as many creatures, each saving against the music or joining the piper's side.
     /// </summary>
-    private void PlayPipes(GearDefinition gear, int? count)
+    private void PlayPipes(ItemDefinition gear, int? count)
     {
         int called = PreparePipes(gear, count);
         var c = Current;
@@ -108,7 +108,7 @@ public sealed partial class Fight
     /// </summary>
     public bool IndifferentTo(Combatant monster, Combatant target) =>
         monster.IsEnemy && monster.Monster is { } m && target.IsPlayer && !monster.ThreatenedBy.Contains(target.Id)
-        && StatsOf(target).Attuned.Any(i => i is GearDefinition { Use: CallItemUse call } && call.Indifferent.Contains(m.Id));
+        && StatsOf(target).Attuned.Any(i => i is { Use: CallItemUse call } && call.Indifferent.Contains(m.Id));
 
     /// <summary>A party member attacked or harmed an enemy: it is no longer Indifferent to them.</summary>
     private static void Threaten(Combatant attacker, Combatant target)

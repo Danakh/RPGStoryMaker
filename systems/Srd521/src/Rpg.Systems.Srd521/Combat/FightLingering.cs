@@ -114,7 +114,7 @@ public sealed partial class Fight
     /// spent): the effect of its spell (Grease) on a 10-foot square before the user, the enemies in melee. The oil has no
     /// save DC of its own: the game's rule takes that of a thrown consumable (8 + Dexterity modifier + Proficiency Bonus).
     /// </summary>
-    private void Pour(GearDefinition gear, LastingItemUse use)
+    private void Pour(ItemDefinition gear, LastingItemUse use)
     {
         var c = Current;
         var spell = _catalog.Spells[use.Poured!];
