@@ -184,9 +184,11 @@ public static class AttackOptions
         {
             if (weapon.Ranged)
             {
-                if (weapon.AmmunitionId is { } ammunition && current.Sheet.Inventory.All(e => e.ItemId != ammunition))
+                // The piece nocked: the best magic ammunition carried for this weapon, else the ordinary one (none: no attack).
+                var loaded = weapon.AmmunitionId is null ? null : Ammunition.Loaded(current.Sheet, catalog, weapon);
+                if (weapon.AmmunitionId is not null && loaded is null)
                     continue;
-                options.Add(WeaponOption(weapon, melee: false, weapon.Id, weapon.Name, stats, current, otherHand) with { AmmunitionId = weapon.AmmunitionId });
+                options.Add(WeaponOption(weapon, melee: false, weapon.Id, weapon.Name, stats, current, otherHand, loaded) with { AmmunitionId = loaded?.Id });
                 continue;
             }
             options.Add(WeaponOption(weapon, melee: true, weapon.Id, weapon.Name, stats, current, otherHand));
@@ -215,7 +217,7 @@ public static class AttackOptions
         return options;
     }
 
-    private static AttackOption WeaponOption(WeaponDefinition weapon, bool melee, string id, LocalizedText name, Func<CharacterStats> stats, CharacterStats current, bool otherHand)
+    private static AttackOption WeaponOption(WeaponDefinition weapon, bool melee, string id, LocalizedText name, Func<CharacterStats> stats, CharacterStats current, bool otherHand, GearDefinition? ammunition = null)
     {
         // Ranged weapons use Dexterity; melee and thrown weapons Strength; Finesse the better of the two.
         var ability = weapon.Ranged ? Ability.Dexterity
@@ -247,7 +249,9 @@ public static class AttackOptions
         int modifier = current.AbilityModifier(ability);
         var (dice, flat) = Split(DiceExpression.Parse(damage));
         // A magic weapon's bonus; else Magic Weapon (simplification: every weapon of the character): +1 to attack and damage rolls.
-        int magic = weapon.MagicBonus > 0 ? weapon.MagicBonus : current.Sheet.ActiveSpells.Contains("magic-weapon") ? 1 : 0;
+        // The piece shot carries its own bonus ("Ammunition, +1, +2, or +3"), added to the weapon's.
+        int ammunitionBonus = ammunition?.MagicBonus ?? 0;
+        int magic = (weapon.MagicBonus > 0 ? weapon.MagicBonus : current.Sheet.ActiveSpells.Contains("magic-weapon") ? 1 : 0) + ammunitionBonus;
         flat += magic;
         // Bracers of Archery: more damage with ranged weapons.
         if (weapon.Ranged)
@@ -268,8 +272,10 @@ public static class AttackOptions
                 var setup = stats().BuildTest(new D20TestSpec(D20TestKind.AttackRoll, ability));
                 if (proficient)
                     setup.AddModifier(RulesText.ProficiencyBonus, current.ProficiencyBonus);
-                if (magic > 0)
-                    setup.AddModifier(weapon.MagicBonus > 0 ? weapon.Name : new("Arme magique", "Magic Weapon"), magic);
+                if (magic - ammunitionBonus > 0)
+                    setup.AddModifier(weapon.MagicBonus > 0 ? weapon.Name : new("Arme magique", "Magic Weapon"), magic - ammunitionBonus);
+                if (ammunitionBonus > 0)
+                    setup.AddModifier(ammunition!.Name, ammunitionBonus);
                 if (Corrosion.Of(stats().Sheet, weapon.Id) is > 0 and var eaten)
                     setup.AddModifier(Corrosion.Label(weapon), -eaten);
                 if (weapon.Ranged)

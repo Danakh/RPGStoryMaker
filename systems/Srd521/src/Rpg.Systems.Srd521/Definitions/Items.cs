@@ -85,6 +85,12 @@ public abstract record ItemDefinition
     /// </summary>
     public ItemUse? Use { get; init; }
 
+    /// <summary>
+    /// A magic item.s bonus to the attack and damage rolls made with it ("Weapon, +1, +2, or +3"; "Ammunition, +1, +2, or +3":
+    /// the bonus of the piece shot).
+    /// </summary>
+    public int MagicBonus { get; init; }
+
     /// <summary>Charges of the item (a wand: 7); spent ones in <c>CharacterSheet.ItemUsesSpent</c>; 0 for an item without.</summary>
     public int Charges { get; init; }
 
@@ -106,6 +112,11 @@ public sealed record GearDefinition : ItemDefinition
     public LightEmission? Light { get; init; }
     /// <summary>Pieces of ammunition in one item ("Arrows (20)": 20), shot one by one (see <c>Characters.Ammunition</c>); 0 for other gear.</summary>
     public int Pieces { get; init; }
+    /// <summary>
+    /// Magic ammunition ("Ammunition, +1, +2, or +3"): the id of the ordinary ammunition it stands for, so a weapon asking for
+    /// that one shoots it (<c>Characters.Ammunition.Loaded</c>); null for ordinary ammunition and other gear.
+    /// </summary>
+    public string? AmmunitionFor { get; init; }
     /// <summary>
     /// A mount ("Mounts and Other Animals"): its carrying capacity in pounds; null for other gear. Owned like an item (weight
     /// 0: it walks), it lets its owner ride on journeys (<c>Srd521PlayerCharacter.Ride</c>).
@@ -464,9 +475,6 @@ public sealed record WeaponDefinition : ItemDefinition
     /// Weapon Mastery applies to kinds of weapons, so variants share their base weapon's mastery choice.
     /// </summary>
     public string? WeaponKind { get; init; }
-
-    /// <summary>A magic weapon's bonus to its attack and damage rolls ("Weapon, +1, +2, or +3").</summary>
-    public int MagicBonus { get; init; }
 
     /// <summary>
     /// Extra damage a magic weapon deals on a hit, each entry with its condition: the first one that applies is dealt

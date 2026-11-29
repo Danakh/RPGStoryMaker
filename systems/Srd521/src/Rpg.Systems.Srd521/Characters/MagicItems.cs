@@ -40,10 +40,15 @@ public static class MagicItems
         "Tant que vous tenez ce bouclier, vous bénéficiez d’un bonus à la classe d’armure qui s’ajoute à celui qu’il confère normalement. Ce bonus dépend de la rareté du bouclier.",
         "While holding this Shield, you have a bonus to Armor Class in addition to the Shield’s normal bonus to AC. The bonus is determined by the Shield’s rarity.");
 
+    private static readonly LocalizedText AmmunitionDescription = new(
+        "Vous recevez un bonus aux jets d’attaque et de dégâts effectués avec ces munitions magiques. Ce bonus est déterminé par la rareté du projectile. Dès qu’il touche une cible, le projectile perd ses propriétés magiques. Ces munitions sont généralement trouvées ou vendues par quantités de dix ou vingt. Dix projectiles équivalent en valeur à une potion de même rareté.",
+        "You have a bonus to attack rolls and damage rolls made with this piece of magic ammunition. The bonus is determined by the rarity of the ammunition. Once it hits a target, the ammunition is no longer magical. This ammunition is typically found or sold in quantities of ten or twenty pieces. Ten pieces of this ammunition are equivalent in value to a potion of the same rarity.");
+
     /// <summary>
     /// "Weapon, +1, +2, or +3" (Uncommon, Rare, Very Rare), "Armor, +1, +2, or +3" (Rare, Very Rare, Legendary), "Shield, +1,
-    /// +2, or +3" (Uncommon, Rare, Very Rare): one item per base weapon, armor and shield and per bonus, valued at the
-    /// rarity's value plus the base item's cost.
+    /// +2, or +3" (Uncommon, Rare, Very Rare), "Ammunition, +1, +2, or +3" (Uncommon, Rare, Very Rare): one item per base
+    /// weapon, armor, shield and ammunition and per bonus, valued at the rarity's value plus the base item's cost (a bundle of
+    /// 20 pieces is worth twice the SRD's ten, so the rarity's value).
     /// </summary>
     public static IEnumerable<ItemDefinition> Variants(IEnumerable<ItemDefinition> items)
     {
@@ -62,6 +67,14 @@ public static class MagicItems
                     {
                         Id = PlusId(shield.Id, bonus), Name = Plus(shield.Name, bonus), ArmorClass = shield.ArmorClass + bonus,
                         Rarity = (Rarity)bonus, Cost = Cost(shield, (Rarity)bonus), Description = ShieldDescription, Aliases = [],
+                    };
+            else if (item is GearDefinition { Pieces: > 0, AmmunitionFor: null } ammunition)
+                for (int bonus = 1; bonus <= 3; bonus++)
+                    yield return ammunition with
+                    {
+                        Id = PlusId(ammunition.Id, bonus), Name = Plus(ammunition.Name, bonus), MagicBonus = bonus,
+                        Rarity = (Rarity)bonus, Cost = Cost(ammunition, (Rarity)bonus), Description = AmmunitionDescription,
+                        AmmunitionFor = ammunition.Id, Aliases = [],
                     };
             else if (item is ArmorDefinition armor)
                 for (int bonus = 1; bonus <= 3; bonus++)

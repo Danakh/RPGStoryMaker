@@ -18,8 +18,8 @@ public class ContentLoaderTests
         Assert.Equal(13 * 3, Catalog.ItemsOf<ArmorDefinition>().Count(a => a.Rarity is not null && MagicItems.IsGenerated(a)));
         // The SRD's other magic armors and shields, written by hand (Dragon Scale Mail and Armor of Resistance are 10 items each).
         Assert.Equal(35, Catalog.ItemsOf<ArmorDefinition>().Count(a => a.Rarity is not null && !MagicItems.IsGenerated(a)));
-        // Every magic item of "Magic Items A–Z" (Data/magic-items/<rarity>.json), the generated ones and the Potions of Healing aside.
-        Assert.Equal(334, Catalog.Items.Values.Count(i => i.Rarity is not null && !MagicItems.IsGenerated(i)));
+        // Every magic item of "Magic Items A–Z" (Data/magic-items/<rarity>.json), the generated ones (+1/+2/+3 weapons, armor, shields and ammunition, Spell Scrolls) and the Potions of Healing aside.
+        Assert.Equal(335, Catalog.Items.Values.Count(i => i.Rarity is not null && !MagicItems.IsGenerated(i)));
         Assert.Equal(["dragonborn", "dwarf", "elf", "gnome", "goliath", "halfling", "human", "orc", "tiefling"], Catalog.Species.Keys.Order());
         Assert.Equal(["acolyte", "criminal", "sage", "soldier"], Catalog.Backgrounds.Keys.Order());
         Assert.Equal(["barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"], Catalog.Classes.Keys.Order());

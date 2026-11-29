@@ -25,6 +25,20 @@ public static partial class Ammunition
     public static GearDefinition? Of(ItemDefinition? item) => item is GearDefinition { Pieces: > 0 } ammunition ? ammunition : null;
 
     /// <summary>
+    /// The ammunition <paramref name="weapon"/> shoots with the pieces the character carries: the magic one with the highest
+    /// bonus ("Ammunition, +1, +2, or +3") before the ordinary one (the game's rule: the best piece is nocked first). Null
+    /// when the character carries no piece for it, which hides the weapon's ranged attack.
+    /// </summary>
+    public static GearDefinition? Loaded(CharacterSheet sheet, RulesCatalog catalog, WeaponDefinition weapon)
+    {
+        if (weapon.AmmunitionId is not { } id)
+            return null;
+        return sheet.Inventory.Select(e => catalog.Items.GetValueOrDefault(e.ItemId)).OfType<GearDefinition>()
+            .Where(a => (a.Id == id || a.AmmunitionFor == id) && Left(sheet, a) > 0)
+            .OrderByDescending(a => a.MagicBonus).ThenBy(a => a.Id, StringComparer.Ordinal).FirstOrDefault();
+    }
+
+    /// <summary>
     /// How many pieces a quantity named in the story means: "Flèches (20)" ×1 (the item's full name) is a bundle of 20,
     /// "flèches" ×12 (an alias: the pieces) twelve arrows.
     /// </summary>

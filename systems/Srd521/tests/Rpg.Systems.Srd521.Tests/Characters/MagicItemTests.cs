@@ -602,6 +602,31 @@ public class MagicItemTests
         Assert.Contains("  Graisse : Zombi", Log(fight));
     }
 
+    /// <summary>Magic ammunition: the best piece carried is nocked first, carries its bonus and is the one spent.</summary>
+    [Fact]
+    public void MagicAmmunition_IsNockedFirst_AddsItsBonus_AndIsTheOneSpent()
+    {
+        var arrows = Catalog.Item<GearDefinition>("arrows-plus-2");
+        Assert.Equal((2, Rarity.Rare, "arrows", 20), (arrows.MagicBonus, arrows.Rarity!.Value, arrows.AmmunitionFor, arrows.Pieces));
+        Assert.Equal(Money.Gp(4_000 + 1), arrows.Price);
+
+        var pip = FightTests.Pip();
+        var bow = pip.Inventory.Select(e => Catalog.Items[e.ItemId]).OfType<WeaponDefinition>().First(w => w.AmmunitionId == "arrows");
+        var sheet = Equipment.Equip(Owning(pip, "arrows-plus-2"), Catalog, "shortbow").Sheet;
+        Assert.Equal("arrows-plus-2", Ammunition.Loaded(sheet, Catalog, bow)!.Id);
+        Assert.Equal("arrows", Ammunition.Loaded(pip, Catalog, bow)!.Id);
+
+        var fight = Fight.Start(Catalog, sheet, [new EnemyGroup("zombie", 1, CombatRange.Near)], new ScriptedRandomSource([20, 1, 15, 2, 2, 2, 2]));
+        var shot = fight.AttacksOf(fight.Player).First(o => o.Id == bow.Id);
+        Assert.Equal("arrows-plus-2", shot.AmmunitionId);
+        Assert.Equal(2, fight.BuildAttack(fight.Player, shot, fight.Enemies[0], CombatRange.Near).Modifiers.Single(m => m.Source.English.StartsWith("Arrows", StringComparison.Ordinal)).Value);
+        fight.Attack(shot.Id, fight.Enemies[0].Id);
+        // The magic piece is the one spent, and the ordinary arrows are untouched.
+        var after = fight.ResultingSheet;
+        Assert.Equal(19, Ammunition.Left(after, arrows));
+        Assert.Equal(20, Ammunition.Left(after, Catalog.Item<GearDefinition>("arrows")));
+    }
+
     /// <summary>A weapon can have its own use (<c>ItemDefinition.Use</c>): the Staff of Power strikes and casts its spells.</summary>
     [Fact]
     public void AStaffThatIsAlsoAWeapon_StrikesWithItsBonus_AndCastsItsSpellsWithACharge()
