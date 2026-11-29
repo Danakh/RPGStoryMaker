@@ -119,6 +119,15 @@ public static class ContentValidator
                         errors.Add($"Weapon {weapon.Id}: unknown ammunition \"{weapon.AmmunitionId}\".");
                     if (weapon.WeaponKind is { } kind && catalog.Items.GetValueOrDefault(kind) is not WeaponDefinition { WeaponKind: null })
                         errors.Add($"Weapon {weapon.Id}: weapon kind \"{kind}\" must be a base weapon.");
+                    foreach (var extra in weapon.ExtraDamage)
+                    {
+                        if (!DiceExpression.TryParse(extra.Dice, out _))
+                            errors.Add($"Weapon {weapon.Id}: invalid extra damage \"{extra.Dice}\".");
+                        if (extra.Ranged && !weapon.Ranged && !weapon.Has(WeaponProperty.Thrown))
+                            errors.Add($"Weapon {weapon.Id}: extra damage on a ranged attack needs a Ranged or Thrown weapon.");
+                        if (weapon.ExtraDamage.Count > 1 && extra.CreatureTypes.Count == 0 && !extra.Ranged && extra != weapon.ExtraDamage[^1])
+                            errors.Add($"Weapon {weapon.Id}: an extra damage without condition is only the last entry (the first one that applies is dealt).");
+                    }
                     break;
                 case PackDefinition pack:
                     foreach (var content in pack.Contents)

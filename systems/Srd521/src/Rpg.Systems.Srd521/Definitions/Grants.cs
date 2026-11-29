@@ -122,6 +122,12 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(AdrenalineRushGrant), "adrenalineRush")]
 [JsonDerivedType(typeof(RelentlessEnduranceGrant), "relentlessEndurance")]
 [JsonDerivedType(typeof(ArmorClassBonusGrant), "armorClassBonus")]
+[JsonDerivedType(typeof(UnarmoredArmorClassBonusGrant), "unarmoredArmorClassBonus")]
+[JsonDerivedType(typeof(UnarmoredBaseArmorClassGrant), "unarmoredBaseArmorClass")]
+[JsonDerivedType(typeof(MagicSaveAdvantageGrant), "magicSaveAdvantage")]
+[JsonDerivedType(typeof(RangedArmorClassBonusGrant), "rangedArmorClassBonus")]
+[JsonDerivedType(typeof(DisplacementGrant), "displacement")]
+[JsonDerivedType(typeof(SpellcastingBonusGrant), "spellcastingBonus")]
 [JsonDerivedType(typeof(SavingThrowBonusGrant), "savingThrowBonus")]
 [JsonDerivedType(typeof(AbilityCheckBonusGrant), "abilityCheckBonus")]
 [JsonDerivedType(typeof(AbilityScoreMinimumGrant), "abilityScoreMinimum")]
@@ -750,6 +756,39 @@ public sealed record RelentlessEnduranceGrant : Grant;
 
 /// <summary>A bonus to Armor Class (Cloak of Protection, Ring of Protection: +1).</summary>
 public sealed record ArmorClassBonusGrant(int Bonus) : Grant;
+
+/// <summary>A bonus to Armor Class while wearing no armor and using no Shield (Bracers of Defense: +2).</summary>
+public sealed record UnarmoredArmorClassBonusGrant(int Bonus) : Grant;
+
+/// <summary>
+/// The base Armor Class while wearing no armor, the Dexterity modifier still added (Robe of the Archmagi: 15); the best
+/// base of the character wins (Mage Armor, Unarmored Defense, this one).
+/// </summary>
+public sealed record UnarmoredBaseArmorClassGrant(int ArmorClass) : Grant;
+
+/// <summary>
+/// Advantage on saving throws against spells and other magical effects (Spellguard Shield, Mantle of Spell Resistance,
+/// Robe of the Archmagi).
+/// </summary>
+public sealed record MagicSaveAdvantageGrant : Grant;
+
+/// <summary>
+/// A bonus to Armor Class against ranged attack rolls only (Arrow-Catching Shield: +2), played as a penalty on the
+/// attacker's roll.
+/// </summary>
+public sealed record RangedArmorClassBonusGrant(int Bonus) : Grant;
+
+/// <summary>
+/// Cloak of Displacement: attack rolls against the wearer have Disadvantage; taking damage suppresses it until the start of
+/// the wearer's next turn.
+/// </summary>
+public sealed record DisplacementGrant : Grant;
+
+/// <summary>
+/// A bonus to spell attack rolls and, with <paramref name="SaveDc"/>, to the spell save DC (Wand of the War Mage, Staff of
+/// Power, Talisman of Pure Good: attack rolls only; Robe of the Archmagi: both).
+/// </summary>
+public sealed record SpellcastingBonusGrant(int Bonus, bool SaveDc = false) : Grant;
 
 /// <summary>A bonus to every saving throw (Cloak of Protection, Stone of Good Luck: +1).</summary>
 public sealed record SavingThrowBonusGrant(int Bonus) : Grant;

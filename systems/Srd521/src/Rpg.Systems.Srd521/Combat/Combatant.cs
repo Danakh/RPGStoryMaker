@@ -159,6 +159,9 @@ public sealed partial class Combatant
     /// <summary>Arcane Apotheosis: the turn counter its one free Metamagic option (no Sorcery Points) was last used; -1 when never used.</summary>
     internal int ArcaneApotheosisTurn { get; set; } = -1;
 
+    /// <summary>Cloak of Displacement: it took damage, so attacks no longer have Disadvantage until the start of its next turn.</summary>
+    internal bool DisplacementSuppressed { get; set; }
+
     // Spells.
     /// <summary>Guiding Bolt: the next attack against this creature has Advantage until this turn counter.</summary>
     internal int GuidedUntilTurn { get; set; } = -1;

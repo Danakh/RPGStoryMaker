@@ -343,7 +343,7 @@ public static class CharacterEvaluator
 
         stats.EquippedArmor = armors.FirstOrDefault();
         stats.EquippedShield = shields.FirstOrDefault();
-        stats.ArmorClass = ComputeArmorClass(stats, walker.ArmoredArmorClassBonuses);
+        stats.ArmorClass = ComputeArmorClass(stats, walker.ArmoredArmorClassBonuses, walker.UnarmoredArmorClassBonuses);
 
         stats.Speed = (walker.SpeedOverride ?? stats.Species.Speed)
             + walker.SpeedBonuses.Where(b => (!b.NoHeavyArmor || stats.EquippedArmor?.Category != ArmorCategory.Heavy)
@@ -377,7 +377,7 @@ public static class CharacterEvaluator
                 $"Carried weight ({RulesText.Weight(weight, l)}) exceeds carrying capacity ({RulesText.Weight(stats.CarryingCapacity, l)}).")));
     }
 
-    private static ArmorClassBreakdown ComputeArmorClass(CharacterStats stats, IReadOnlyList<(int Bonus, LocalizedText Source)> armoredBonuses)
+    private static ArmorClassBreakdown ComputeArmorClass(CharacterStats stats, IReadOnlyList<(int Bonus, LocalizedText Source)> armoredBonuses, IReadOnlyList<(int Bonus, LocalizedText Source)> unarmoredBonuses)
     {
         var parts = new List<D20Modifier>();
         int dex = stats.AbilityModifier(Ability.Dexterity);
@@ -399,22 +399,26 @@ public static class CharacterEvaluator
             }
             parts.AddRange(armoredBonuses.Select(b => new D20Modifier(b.Source, b.Bonus)));
         }
-        else if (stats.Sheet.ActiveSpells.Contains("mage-armor"))
-        {
-            parts.Add(new D20Modifier(new("Armure du mage", "Mage Armor"), 13));
-            parts.Add(new D20Modifier(dexLabel, dex));
-        }
-        else if (stats.UnarmoredDefense is ({ } unarmored, var source) && (unarmored.Shield || stats.EquippedShield is null))
-        {
-            // Unarmored Defense: 10 + Dexterity + Constitution (Barbarian) or Wisdom (Monk).
-            parts.Add(new D20Modifier(source, 10));
-            parts.Add(new D20Modifier(dexLabel, dex));
-            parts.Add(new D20Modifier(RulesText.Abbreviation(unarmored.Ability), stats.AbilityModifier(unarmored.Ability)));
-        }
         else
         {
-            parts.Add(new D20Modifier(RulesText.Unarmored, 10));
+            // No armor: the best base Armor Class the character has, the Dexterity modifier always added on top.
+            var bases = new List<(int Value, LocalizedText Source, Ability? Ability)> { (10, RulesText.Unarmored, null) };
+            if (stats.Sheet.ActiveSpells.Contains("mage-armor"))
+                bases.Add((13, new("Armure du mage", "Mage Armor"), null));
+            // Unarmored Defense: 10 + Dexterity + Constitution (Barbarian) or Wisdom (Monk).
+            if (stats.UnarmoredDefense is ({ } unarmored, var source) && (unarmored.Shield || stats.EquippedShield is null))
+                bases.Add((10 + stats.AbilityModifier(unarmored.Ability), source, unarmored.Ability));
+            // An item's base Armor Class while unarmored (Robe of the Archmagi: 15).
+            if (stats.UnarmoredBaseArmorClass is ({ } itemArmorClass, var itemSource))
+                bases.Add((itemArmorClass, itemSource, null));
+            var best = bases.MaxBy(b => b.Value);
+            parts.Add(new D20Modifier(best.Source, best.Ability is null ? best.Value : 10));
             parts.Add(new D20Modifier(dexLabel, dex));
+            if (best.Ability is { } ability)
+                parts.Add(new D20Modifier(RulesText.Abbreviation(ability), stats.AbilityModifier(ability)));
+            // Bracers of Defense: no armor and no Shield.
+            if (stats.EquippedShield is null)
+                parts.AddRange(unarmoredBonuses.Select(b => new D20Modifier(b.Source, b.Bonus)));
         }
         if (stats.Sheet.ActiveSpells.Contains("shield-of-faith"))
             parts.Add(new D20Modifier(new("Bouclier de la foi", "Shield of Faith"), 2));
@@ -471,6 +475,8 @@ public static class CharacterEvaluator
         public int? MinimumSpeed { get; private set; }
         public List<SpeedBonusGrant> SpeedBonuses { get; } = [];
         public List<(int Bonus, LocalizedText Source)> ArmoredArmorClassBonuses { get; } = [];
+        /// <summary>Bonuses to Armor Class while wearing no armor and using no Shield (Bracers of Defense).</summary>
+        public List<(int Bonus, LocalizedText Source)> UnarmoredArmorClassBonuses { get; } = [];
         /// <summary>Ability score increases of feats (Ability Score Improvement…), on top of the background's.</summary>
         public Dictionary<Ability, int> AbilityIncreases { get; } = [];
 
@@ -578,6 +584,28 @@ public static class CharacterEvaluator
                     break;
                 case ArmoredArmorClassBonusGrant g:
                     ArmoredArmorClassBonuses.Add((g.Bonus, source));
+                    break;
+                case UnarmoredArmorClassBonusGrant g:
+                    UnarmoredArmorClassBonuses.Add((g.Bonus, source));
+                    break;
+                case UnarmoredBaseArmorClassGrant g:
+                    if (stats.UnarmoredBaseArmorClass is null || stats.UnarmoredBaseArmorClass.Value.ArmorClass < g.ArmorClass)
+                        stats.UnarmoredBaseArmorClass = (g.ArmorClass, source);
+                    break;
+                case MagicSaveAdvantageGrant:
+                    stats.MagicSaveAdvantageSource ??= source;
+                    break;
+                case RangedArmorClassBonusGrant g:
+                    if (stats.RangedArmorClassBonus is null || stats.RangedArmorClassBonus.Value.Bonus < g.Bonus)
+                        stats.RangedArmorClassBonus = (g.Bonus, source);
+                    break;
+                case DisplacementGrant:
+                    stats.DisplacementSource ??= source;
+                    break;
+                case SpellcastingBonusGrant g:
+                    stats.SpellAttackBonusExtra += g.Bonus;
+                    if (g.SaveDc)
+                        stats.SpellSaveDcExtra += g.Bonus;
                     break;
                 case SkillBonusFromAbilityGrant g:
                     stats.SkillBonuses.Add((g, source));

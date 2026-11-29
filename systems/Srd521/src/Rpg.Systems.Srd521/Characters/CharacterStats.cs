@@ -193,6 +193,24 @@ public sealed partial class CharacterStats
     /// <summary>Unarmored Defense (Barbarian, Monk), with its source.</summary>
     public (UnarmoredDefenseGrant Grant, LocalizedText Source)? UnarmoredDefense { get; internal set; }
 
+    /// <summary>The best base Armor Class an item gives while wearing no armor (Robe of the Archmagi: 15), with its source.</summary>
+    public (int ArmorClass, LocalizedText Source)? UnarmoredBaseArmorClass { get; internal set; }
+
+    /// <summary>Advantage on saving throws against spells and other magical effects (Spellguard Shield), with its source.</summary>
+    public LocalizedText? MagicSaveAdvantageSource { get; internal set; }
+
+    /// <summary>A bonus to Armor Class against ranged attacks only (Arrow-Catching Shield: +2), with its source.</summary>
+    public (int Bonus, LocalizedText Source)? RangedArmorClassBonus { get; internal set; }
+
+    /// <summary>Cloak of Displacement: attacks against the wearer have Disadvantage, with its source.</summary>
+    public LocalizedText? DisplacementSource { get; internal set; }
+
+    /// <summary>A bonus to spell attack rolls (Wand of the War Mage, Staff of Power).</summary>
+    public int SpellAttackBonusExtra { get; internal set; }
+
+    /// <summary>A bonus to the spell save DC (Robe of the Archmagi).</summary>
+    public int SpellSaveDcExtra { get; internal set; }
+
     /// <summary>Advantage on saving throws of an ability unless Incapacitated (Danger Sense).</summary>
     public Dictionary<Ability, LocalizedText> SaveAdvantages { get; } = [];
 
@@ -479,9 +497,9 @@ public sealed partial class CharacterStats
 
     public static string FreeCastIdOf(string spellId) => $"free-cast:{spellId}";
 
-    public int SpellSaveDc(Ability ability) => 8 + ProficiencyBonus + AbilityModifier(ability);
+    public int SpellSaveDc(Ability ability) => 8 + ProficiencyBonus + AbilityModifier(ability) + SpellSaveDcExtra;
 
-    public int SpellAttackBonus(Ability ability) => ProficiencyBonus + AbilityModifier(ability);
+    public int SpellAttackBonus(Ability ability) => ProficiencyBonus + AbilityModifier(ability) + SpellAttackBonusExtra;
 
     /// <summary>Spell slots of <paramref name="level"/> left (0 when the character has none).</summary>
     public int RemainingSlots(int level) => level >= 1 && level <= SpellSlots.Count ? RemainingUses(SpellSlots[level - 1]) : 0;

@@ -654,6 +654,7 @@ public sealed partial class Fight
         c.CunningStrike2 = null;
         c.SteadyAimSpeedZero = false;
         c.PlayedPipes = false;
+        c.DisplacementSuppressed = false;
         c.Reckless = false;
         c.BrutalStrike = null;
         c.BrutalStrike2 = null;
@@ -1776,6 +1777,12 @@ public sealed partial class Fight
             setup.AddAdvantage(new("cible illuminée", "target outlined"), RollMode.Advantage);
         if (target.IsPlayer && HasEffect("blur"))
             setup.AddAdvantage(new("Flou", "Blur"), RollMode.Disadvantage);
+        // Arrow-Catching Shield: its bonus to Armor Class against ranged attacks, played as a penalty on the attack roll.
+        if (target.IsPlayer && !option.Melee && Stats().RangedArmorClassBonus is { } caught)
+            setup.AddModifier(caught.Source, -caught.Bonus);
+        // Cloak of Displacement: Disadvantage on attacks against the wearer, suppressed until its next turn once it takes damage.
+        if (target.IsPlayer && !target.DisplacementSuppressed && Stats().DisplacementSource is { } displacement)
+            setup.AddAdvantage(displacement, RollMode.Disadvantage);
         // Holy Aura: Disadvantage on attack rolls against the caster (the game's rule: self only, not the whole 30-foot Emanation).
         if (target.IsPlayer && HasEffect("holy-aura"))
             setup.AddAdvantage(new("Aura sacrée", "Holy Aura"), RollMode.Disadvantage);
@@ -1852,6 +1859,9 @@ public sealed partial class Fight
         damage *= DefenseFactor(target, option.DamageType);
         if (option.ExtraDamage is { } other)
             damage += AttackOption.Average(other.Dice) * DefenseFactor(target, other.Type);
+        // A magic weapon's extra damage against this target (Dragon Slayer, Flame Tongue): weighed like the attack's own.
+        if (MagicWeaponExtra(option, target) is { } magic)
+            damage += AttackOption.Average(magic.Entry.Expression) * DefenseFactor(target, magic.Type);
         // An attack that only grapples (the roper's Tentacle): the Grappled condition and the ones it brings, 5 each.
         if (option.NoDamage && option.Grapple is { } grapple && target.GrappledBy is null && Size(target) <= grapple.MaxSize
             && PartySide.Count(x => x.GrappledBy == attacker.Id) < grapple.Limit)
@@ -2161,6 +2171,8 @@ public sealed partial class Fight
         if (!target.Dead)
             foreach (var brutalEffect in brutal)
                 ApplyBrutalStrike(attacker, target, brutalEffect);
+        if (!target.Dead)
+            MagicWeaponDamage(attacker, option, target, critical);
         if (attacker.IsPlayer && !target.Dead && option.SpellId is null)
             ExtraWeaponDamage(attacker, option, target, critical, wasHurt);
         if (attacker.IsPlayer && !target.Dead)
@@ -2465,6 +2477,9 @@ public sealed partial class Fight
         int temporary = Math.Min(target.TemporaryHitPoints, adjusted);
         target.TemporaryHitPoints -= temporary;
         int damage = adjusted - temporary;
+        // Cloak of Displacement: damage suppresses it until the start of the wearer's next turn.
+        if (adjusted > 0)
+            target.DisplacementSuppressed = true;
         var consequences = new List<LocalizedText>();
         bool stoodUp = false;
 
@@ -2685,6 +2700,9 @@ public sealed partial class Fight
         // Holy Aura: Advantage on all saving throws for the caster (the game's rule: self only, not the whole 30-foot Emanation).
         if (c.IsPlayer && HasEffect("holy-aura"))
             setup.AddAdvantage(new("Aura sacrée", "Holy Aura"), RollMode.Advantage);
+        // An item giving Advantage on saving throws against spells and other magical effects (Spellguard Shield).
+        if (c.IsPlayer && magical && Stats().MagicSaveAdvantageSource is { } spellResistance)
+            setup.AddAdvantage(spellResistance, RollMode.Advantage);
         if (c.Raging && ability == Ability.Strength)
             setup.AddAdvantage(new("Rage", "Rage"), RollMode.Advantage);
         AddWeakness(setup, c, ability);

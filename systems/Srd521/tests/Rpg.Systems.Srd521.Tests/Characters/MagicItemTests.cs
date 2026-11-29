@@ -602,6 +602,83 @@ public class MagicItemTests
         Assert.Contains("  Graisse : Zombi", Log(fight));
     }
 
+    /// <summary>A magic weapon's extra damage: its own type or the weapon's, only against the creature types it names.</summary>
+    [Fact]
+    public void AMagicWeapon_DealsItsExtraDamage_OfItsOwnTypeAndAgainstItsCreatureTypes()
+    {
+        // Initiative 20 and 1, attack roll 18 (a hit, not a Critical Hit), then every damage die rolls 2.
+        int[] dice = [20, 1, 18, .. Enumerable.Repeat(2, 12)];
+        var thorin = FightTests.Thorin();
+        CharacterSheet Wielding(string item) => thorin with { Inventory = [.. thorin.Inventory.Select(e => e.ItemId == "greatsword" ? e with { ItemId = item } : e)] };
+
+        // Flame Tongue (a Longsword): 2d6 Fire on every hit, rolled and resisted apart from the weapon's Slashing damage.
+        var fight = Fight.Start(Catalog, Wielding("flame-tongue"), [new EnemyGroup("zombie", 1, CombatRange.Melee)], new ScriptedRandomSource(dice));
+        fight.Attack("flame-tongue", "zombie");
+        Assert.Contains("Arme ardente 2d6", Log(fight));
+        Assert.Equal(15 - (2 + 3) - (2 + 2), fight.Enemies[0].HitPoints); // 1d8 + Strength, then 2d6 Fire
+
+        // Dragon Slayer: 3d6 of the weapon's own type, against a Dragon only.
+        var zombies = Fight.Start(Catalog, Wielding("dragon-slayer"), [new EnemyGroup("zombie", 1, CombatRange.Melee)], new ScriptedRandomSource(dice));
+        zombies.Attack("dragon-slayer", "zombie");
+        Assert.DoesNotContain("Tueuse de dragons 3d6", Log(zombies));
+        Assert.Equal(15 - (2 + 3 + 1), zombies.Enemies[0].HitPoints);
+        var dragon = Fight.Start(Catalog, Wielding("dragon-slayer"), [new EnemyGroup("black-dragon-wyrmling", 1, CombatRange.Melee)], new ScriptedRandomSource(dice));
+        dragon.Attack("dragon-slayer", dragon.Enemies[0].Id);
+        Assert.Contains("Tueuse de dragons 3d6", Log(dragon));
+        Assert.Equal(2 + 3 + 1 + (2 + 2 + 2), dragon.Enemies[0].MaxHitPoints - dragon.Enemies[0].HitPoints);
+    }
+
+    [Fact]
+    public void ItemsWithAConditionalBonus_ApplyItOnlyWhenItHolds()
+    {
+        var thorin = FightTests.Thorin();
+        // Bracers of Defense: +2 only without armor and without a Shield.
+        var armored = Stats(Wearing(thorin, "bracers-of-defense"));
+        Assert.DoesNotContain(armored.ArmorClass.Parts, p => p.Source.English == "Bracers of Defense");
+        var bare = thorin with { Inventory = [.. thorin.Inventory.Where(e => Catalog.Items[e.ItemId] is not ArmorDefinition)] };
+        Assert.Equal(Stats(bare).ArmorClass.Total + 2, Stats(Wearing(bare, "bracers-of-defense")).ArmorClass.Total);
+
+        // Robe of the Archmagi: base Armor Class 15 + Dexterity without armor, +2 to the spell save DC and to spell attacks.
+        var elora = Pregenerated.OfClass("wizard")!;
+        var robed = Stats(Wearing(elora, "robe-of-the-archmagi"));
+        Assert.Equal(15 + robed.AbilityModifier(Ability.Dexterity), robed.ArmorClass.Total);
+        Assert.Equal(Stats(elora).SpellSaveDc(Ability.Intelligence) + 2, robed.SpellSaveDc(Ability.Intelligence));
+        Assert.Equal(Stats(elora).SpellAttackBonus(Ability.Intelligence) + 2, robed.SpellAttackBonus(Ability.Intelligence));
+        // The Wand of the War Mage raises spell attack rolls only.
+        var wanded = Stats(Wearing(elora, "wand-of-the-war-mage-2"));
+        Assert.Equal(Stats(elora).SpellAttackBonus(Ability.Intelligence) + 2, wanded.SpellAttackBonus(Ability.Intelligence));
+        Assert.Equal(Stats(elora).SpellSaveDc(Ability.Intelligence), wanded.SpellSaveDc(Ability.Intelligence));
+    }
+
+    [Fact]
+    public void TheArrowCatchingShieldAndCloakOfDisplacement_ActOnTheAttacksAgainstTheirBearer()
+    {
+        // Arrow-Catching Shield: its +2 Armor Class against ranged attacks is a penalty on the archer's roll.
+        var shielded = Wearing(FightTests.Thorin(), "arrow-catching-shield");
+        var fight = Fight.Start(Catalog, shielded, [new EnemyGroup("goblin-warrior", 1, CombatRange.Far)], new SeededRandomSource(1));
+        var goblin = fight.Enemies[0];
+        var bow = fight.AttacksOf(goblin).First(o => !o.Melee);
+        var melee = fight.AttacksOf(goblin).First(o => o.Melee);
+        Assert.Equal(-2, fight.BuildAttack(goblin, bow, fight.Player, CombatRange.Far).Modifiers.Single(m => m.Source.English == "Arrow-Catching Shield").Value);
+        Assert.DoesNotContain(fight.BuildAttack(goblin, melee, fight.Player, CombatRange.Melee).Modifiers, m => m.Source.English == "Arrow-Catching Shield");
+
+        // Cloak of Displacement: Disadvantage on attacks against the wearer until it takes damage.
+        var cloaked = Wearing(FightTests.Thorin(), "cloak-of-displacement");
+        var second = Fight.Start(Catalog, cloaked, [new EnemyGroup("goblin-warrior", 1, CombatRange.Melee)], new SeededRandomSource(1));
+        var attacker = second.Enemies[0];
+        var scimitar = second.AttacksOf(attacker).First(o => o.Melee);
+        Assert.Equal(RollMode.Disadvantage, second.BuildAttack(attacker, scimitar, second.Player, CombatRange.Melee).EffectiveMode);
+        // The goblin's own attack is rolled against it, and the wearer's next turn clears whatever damage suppressed.
+        second.EndTurn();
+        while (second.Current != second.Player && !second.IsOver)
+            second.EndTurn();
+        Assert.Contains("Cape de déplacement", Log(second));
+        Assert.False(second.Player.DisplacementSuppressed, Log(second));
+        // Damage suppresses it: the attacks that follow are rolled normally.
+        second.Player.DisplacementSuppressed = true;
+        Assert.Equal(RollMode.Normal, second.BuildAttack(attacker, scimitar, second.Player, CombatRange.Melee).EffectiveMode);
+    }
+
     /// <summary>The rare, very rare and legendary items whose rules are grants: one item at a time (3 attuned items at most).</summary>
     [Fact]
     public void TheHigherRarities_GiveTheirScores_ResistancesAndImmunities()

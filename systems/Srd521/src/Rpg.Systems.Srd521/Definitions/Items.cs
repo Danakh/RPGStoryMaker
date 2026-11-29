@@ -464,6 +464,12 @@ public sealed record WeaponDefinition : ItemDefinition
     /// <summary>A magic weapon's bonus to its attack and damage rolls ("Weapon, +1, +2, or +3").</summary>
     public int MagicBonus { get; init; }
 
+    /// <summary>
+    /// Extra damage a magic weapon deals on a hit, each entry with its condition: the first one that applies is dealt
+    /// (Dwarven Thrower: 2d8 against a Giant, else 1d8). Empty for a weapon dealing only its own damage.
+    /// </summary>
+    public IReadOnlyList<WeaponExtraDamage> ExtraDamage { get; init; } = [];
+
     [JsonIgnore]
     public string Kind => WeaponKind ?? Id;
 
@@ -471,6 +477,24 @@ public sealed record WeaponDefinition : ItemDefinition
 
     [JsonIgnore]
     public DiceExpression DamageExpression => DiceExpression.Parse(Damage);
+}
+
+/// <summary>
+/// Extra damage of a magic weapon on a hit (Flame Tongue: 2d6 Fire; Dragon Slayer: 3d6 of the weapon's own type against a
+/// Dragon), rolled apart from the weapon's damage and resisted on its own (<c>Fight.MagicWeaponDamage</c>).
+/// </summary>
+/// <param name="Dice">Dice rolled on a hit ("2d6"), doubled on a Critical Hit like any damage dice.</param>
+/// <param name="Type">Damage type; null for the weapon's own (Dragon Slayer, Giant Slayer, Vicious Weapon).</param>
+public sealed record WeaponExtraDamage(string Dice, DamageType? Type = null)
+{
+    /// <summary>Creature types it hurts (Dragon Slayer: Dragon; Holy Avenger: Fiend and Undead); empty = every creature.</summary>
+    public IReadOnlyList<string> CreatureTypes { get; init; } = [];
+
+    /// <summary>Only on a hit with a ranged attack (Dwarven Thrower: the hammer thrown).</summary>
+    public bool Ranged { get; init; }
+
+    [JsonIgnore]
+    public DiceExpression Expression => DiceExpression.Parse(Dice);
 }
 
 public sealed record ArmorDefinition : ItemDefinition
