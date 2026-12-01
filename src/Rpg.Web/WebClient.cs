@@ -1,0 +1,42 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Rpg.Web;
+
+/// <summary>Start-up of the web interface, shared by the applications hosting it.</summary>
+public static class WebClient
+{
+    /// <summary>
+    /// Registers the interface and its services. The API is reached through <c>HttpClient</c>: the server from the same origin
+    /// (the session cookie goes with every request), or <paramref name="api"/> (the browser demo answers it in the page itself).
+    /// </summary>
+    public static WebAssemblyHostBuilder AddOracleInterface(this WebAssemblyHostBuilder builder, HttpMessageHandler? api = null)
+    {
+        builder.RootComponents.Add<App>("#app");
+        builder.RootComponents.Add<HeadOutlet>("head::after");
+
+        // LLM calls can be slow on local hardware.
+        var unauthorized = new UnauthorizedHandler();
+        if (api is not null)
+            unauthorized.InnerHandler = api;
+        var http = new HttpClient(unauthorized)
+        {
+            BaseAddress = new Uri(builder.HostEnvironment.BaseAddress),
+            Timeout = TimeSpan.FromMinutes(10),
+        };
+        var language = new UiLanguage(http);
+        language.InitializeFrom(CultureInfo.CurrentUICulture.Name);
+        var session = new SessionService(http, language);
+        unauthorized.OnUnauthorized = session.Expired;
+
+        builder.Services.AddSingleton(http);
+        builder.Services.AddSingleton(language);
+        builder.Services.AddSingleton(session);
+        builder.Services.AddSingleton<ApiClient>();
+        builder.Services.AddSingleton<ModelsService>();
+        builder.Services.AddSingleton<AdminService>();
+        return builder;
+    }
+}

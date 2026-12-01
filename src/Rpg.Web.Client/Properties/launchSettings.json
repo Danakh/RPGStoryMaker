@@ -1,6 +1,6 @@
 {
   "profiles": {
-    "Rpg.Web": {
+    "Rpg.Web.Client": {
       "commandName": "Project",
       "launchBrowser": true,
       "environmentVariables": {

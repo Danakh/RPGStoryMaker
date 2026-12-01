@@ -10,7 +10,7 @@
     <ProjectReference Include="..\Rpg.Contracts\Rpg.Contracts.csproj" />
     <ProjectReference Include="..\Rpg.Hosting\Rpg.Hosting.csproj" />
     <ProjectReference Include="..\Rpg.Server.Data\Rpg.Server.Data.csproj" />
-    <ProjectReference Include="..\Rpg.Web\Rpg.Web.csproj" />
+    <ProjectReference Include="..\Rpg.Web.Client\Rpg.Web.Client.csproj" />
   </ItemGroup>
 
   <!-- Rule systems shipped with the server. -->
