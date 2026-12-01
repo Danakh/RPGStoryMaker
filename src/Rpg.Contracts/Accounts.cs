@@ -1,8 +1,8 @@
 namespace Rpg.Contracts;
 
-// ---- Accounts (cookie session for the web, bearer token for the ORACLE bridge) ----
+// ---- Accounts (cookie session for the web, bearer token for the Soroto bridge) ----
 
-/// <summary>The session of the browser: signed in or not, and as whom. <paramref name="Local"/>: ORACLE runs on this machine (local mode): signed in as the machine's account, no sign-out nor password.</summary>
+/// <summary>The session of the browser: signed in or not, and as whom. <paramref name="Local"/>: Soroto runs on this machine (local mode): signed in as the machine's account, no sign-out nor password.</summary>
 public sealed record SessionDto(bool SignedIn, string? Email = null, string? Language = null, bool Local = false);
 
 public sealed record SignInRequest(string Email, string Password);

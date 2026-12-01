@@ -12,7 +12,7 @@ public sealed record LlmDiagnosis(bool Configured, bool Reachable, LocalizedText
 /// Checks a model's settings: a required setting missing (model, API key, command), then a connection test
 /// (<see cref="ILlmProvider.ListModelsAsync"/>, at most <see cref="Timeout"/>). Each problem comes with the steps to fix it,
 /// written for the server in use (LM Studio, Ollama, llama.cpp, online services, Anthropic, Claude Code). Used by the
-/// desktop applications (ORACLE bridge, ORACLE Server), whose settings form has a "Test" button.
+/// desktop applications (Soroto bridge, Soroto Server), whose settings form has a "Test" button.
 /// </summary>
 public static class LlmDiagnostics
 {

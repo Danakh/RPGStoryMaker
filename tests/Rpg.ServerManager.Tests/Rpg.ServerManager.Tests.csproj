@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- ORACLE Server's logic (no window). -->
+    <!-- Soroto Server's logic (no window). -->
     <ProjectReference Include="..\..\src\Rpg.ServerManager\Rpg.ServerManager.csproj" />
   </ItemGroup>
 

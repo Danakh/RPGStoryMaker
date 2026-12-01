@@ -32,7 +32,7 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
         }
     }
 
-    /// <summary>Adds a line of ORACLE Server itself to the log (window and file).</summary>
+    /// <summary>Adds a line of Soroto Server itself to the log (window and file).</summary>
     public void Note(string line) => Write(line);
 
     private void Write(string line)
@@ -76,30 +76,30 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
     {
         if (IsRunning)
         {
-            Write("[ORACLE Server] Stop the server before publishing it.");
+            Write("[Soroto Server] Stop the server before publishing it.");
             return false;
         }
         if (IsPublishingBridge)
         {
             // Both builds share the libraries' obj folders.
-            Write("[ORACLE Server] Wait for the bridge's publication to end.");
+            Write("[Soroto Server] Wait for the bridge's publication to end.");
             return false;
         }
         IsPublishing = true;
         Changed?.Invoke();
         try
         {
-            Write($"[ORACLE Server] Publishing Rpg.Server into {settings.PublishFolder}…");
+            Write($"[Soroto Server] Publishing Rpg.Server into {settings.PublishFolder}…");
             var (code, _) = await RunAsync("dotnet",
                 ["publish", Path.Combine(settings.RepositoryRoot, "src", "Rpg.Server", "Rpg.Server.csproj"), "-c", "Release", "-o", settings.PublishFolder, "--nologo", "-v", "minimal"],
                 settings.RepositoryRoot, log: true);
             if (code != 0)
             {
-                Write($"[ORACLE Server] Publishing failed (exit code {code}).");
+                Write($"[Soroto Server] Publishing failed (exit code {code}).");
                 return false;
             }
             settings.LastPublishedCommit = await CurrentCommitAsync() ?? "";
-            Write("[ORACLE Server] Published.");
+            Write("[Soroto Server] Published.");
             return true;
         }
         finally
@@ -116,7 +116,7 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
 
     /// <summary>The bridge's executable for a platform in a folder of builds.</summary>
     public static string BridgeExecutable(string folder, string platform) =>
-        Path.Combine(folder, platform, platform.StartsWith("win", StringComparison.Ordinal) ? "oracle-bridge.exe" : "oracle-bridge");
+        Path.Combine(folder, platform, platform.StartsWith("win", StringComparison.Ordinal) ? "soroto-bridge.exe" : "soroto-bridge");
 
     /// <summary>The builds found in publish\bridge: platform, file and its date.</summary>
     public static IReadOnlyList<(string Platform, FileInfo File)> BridgeBuilds(ManagerSettings settings) =>
@@ -135,7 +135,7 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
     {
         if (IsPublishingBridge || IsPublishing)
         {
-            Write("[ORACLE Server] A publication is already running.");
+            Write("[Soroto Server] A publication is already running.");
             return false;
         }
         IsPublishingBridge = true;
@@ -147,7 +147,7 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
             bool ok = true;
             foreach (var platform in platforms ?? BridgePlatforms)
             {
-                Write($"[ORACLE Server] Publishing the bridge for {platform}…");
+                Write($"[Soroto Server] Publishing the bridge for {platform}…");
                 var output = Path.Combine(staging, platform);
                 if (Directory.Exists(output))
                     Directory.Delete(output, recursive: true);
@@ -158,7 +158,7 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
                     settings.RepositoryRoot, log: true);
                 if (code != 0 || !File.Exists(BridgeExecutable(staging, platform)))
                 {
-                    Write($"[ORACLE Server] Publishing the bridge for {platform} failed (exit code {code}).");
+                    Write($"[Soroto Server] Publishing the bridge for {platform} failed (exit code {code}).");
                     ok = false;
                     continue;
                 }
@@ -173,13 +173,13 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     // A download in progress keeps the file open: try again later.
-                    Write($"[ORACLE Server] Cannot replace the bridge for {platform} (file in use?): {ex.Message}");
+                    Write($"[Soroto Server] Cannot replace the bridge for {platform} (file in use?): {ex.Message}");
                     ok = false;
                 }
             }
             if (ok && commit is not null && (platforms is null || platforms.Count == BridgePlatforms.Count))
                 settings.LastBridgeCommit = commit;
-            Write(ok ? $"[ORACLE Server] Bridge published into {settings.BridgeFolder}." : "[ORACLE Server] The bridge was not published for every platform.");
+            Write(ok ? $"[Soroto Server] Bridge published into {settings.BridgeFolder}." : "[Soroto Server] The bridge was not published for every platform.");
             return ok;
         }
         finally
@@ -205,7 +205,7 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
             return true;
         if (!File.Exists(settings.ServerExecutable))
         {
-            Write("[ORACLE Server] The server is not published yet.");
+            Write("[Soroto Server] The server is not published yet.");
             return false;
         }
         var start = new ProcessStartInfo(settings.ServerExecutable)
@@ -227,14 +227,14 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
         process.ErrorDataReceived += (_, e) => { if (e.Data is not null) Write(e.Data); };
         process.Exited += (_, _) =>
         {
-            Write($"[ORACLE Server] Server stopped (exit code {process.ExitCode}).");
+            Write($"[Soroto Server] Server stopped (exit code {process.ExitCode}).");
             Changed?.Invoke();
         };
         process.Start();
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         _process = process;
-        Write($"[ORACLE Server] Server started on port {settings.Port}.");
+        Write($"[Soroto Server] Server started on port {settings.Port}.");
         Changed?.Invoke();
         return true;
     }
@@ -264,7 +264,7 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
     {
         if (_process is not { } process || process.HasExited)
             return;
-        Write("[ORACLE Server] Stopping the server…");
+        Write("[Soroto Server] Stopping the server…");
         process.Kill(entireProcessTree: true);
         await process.WaitForExitAsync();
         Changed?.Invoke();
@@ -279,7 +279,7 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
             using var request = new HttpRequestMessage(HttpMethod.Get, $"http://127.0.0.1:{settings.Port}/api/manager/status");
-            request.Headers.Add("X-Oracle-Manager", managementKey);
+            request.Headers.Add("X-Soroto-Manager", managementKey);
             using var response = await http.SendAsync(request);
             return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<ManagerStatusDto>() : null;
         }
@@ -298,7 +298,7 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
             using var request = new HttpRequestMessage(HttpMethod.Get, $"http://127.0.0.1:{settings.Port}/api/manager/trace");
-            request.Headers.Add("X-Oracle-Manager", managementKey);
+            request.Headers.Add("X-Soroto-Manager", managementKey);
             using var response = await http.SendAsync(request);
             return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<List<ManagerTraceDto>>() : null;
         }
@@ -320,7 +320,7 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
             {
                 Content = JsonContent.Create(new AdminSettingsDto(on)),
             };
-            request.Headers.Add("X-Oracle-Manager", managementKey);
+            request.Headers.Add("X-Soroto-Manager", managementKey);
             using var response = await http.SendAsync(request);
             return response.IsSuccessStatusCode;
         }
@@ -332,7 +332,7 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
 
     /// <summary>The Windows firewall rule letting players reach the port (to run as administrator).</summary>
     public static string FirewallCommand(int port) =>
-        $"netsh advfirewall firewall add rule name=\"ORACLE (TCP {port})\" dir=in action=allow protocol=TCP localport={port}";
+        $"netsh advfirewall firewall add rule name=\"Soroto (TCP {port})\" dir=in action=allow protocol=TCP localport={port}";
 
     /// <summary>Creates the firewall rule with elevated rights (Windows asks the user). Returns false when refused.</summary>
     public static bool CreateFirewallRule(int port)
@@ -340,7 +340,7 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
         try
         {
             using var process = Process.Start(new ProcessStartInfo("netsh",
-                $"advfirewall firewall add rule name=\"ORACLE (TCP {port})\" dir=in action=allow protocol=TCP localport={port}")
+                $"advfirewall firewall add rule name=\"Soroto (TCP {port})\" dir=in action=allow protocol=TCP localport={port}")
             {
                 UseShellExecute = true,
                 Verb = "runas",
@@ -396,7 +396,7 @@ public sealed class ServerProcess(ManagerSettings settings, SecretProtector? sec
         catch (System.ComponentModel.Win32Exception ex)
         {
             if (log)
-                Write($"[ORACLE Server] Cannot run {command}: {ex.Message}");
+                Write($"[Soroto Server] Cannot run {command}: {ex.Message}");
             return (-1, "");
         }
     }

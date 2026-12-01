@@ -18,7 +18,7 @@ using Rpg.Game.Storage;
 
 namespace Rpg.Bridge.Tests;
 
-/// <summary>The bridge application's client against a real ORACLE server: sign-in, token, reconnection, answering model calls.</summary>
+/// <summary>The bridge application's client against a real Soroto server: sign-in, token, reconnection, answering model calls.</summary>
 public sealed class BridgeClientTests : IAsyncLifetime
 {
     private const string Email = "joueur@example.com";
@@ -35,7 +35,7 @@ public sealed class BridgeClientTests : IAsyncLifetime
 
     public BridgeClientTests()
     {
-        var database = new OracleDatabase(Path.Combine(_root, "oracle.db"));
+        var database = new SorotoDatabase(Path.Combine(_root, "soroto.db"));
         database.Migrate();
         _accounts = new AccountService(database);
         _accounts.AcceptInvitation(_accounts.Invite(Email).Code, Password, Language.French);

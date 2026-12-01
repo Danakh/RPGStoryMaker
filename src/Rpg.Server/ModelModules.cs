@@ -8,7 +8,7 @@ namespace Rpg.Server;
 public sealed record ModuleHost(string MachineName, IReadOnlyList<BridgeModuleDto> Modules);
 
 /// <summary>
-/// Where the models of an account come from: its ORACLE bridge on the public server (<see cref="BridgeModules"/>), the server's
+/// Where the models of an account come from: its Soroto bridge on the public server (<see cref="BridgeModules"/>), the server's
 /// own machine in local mode (<see cref="LocalModules"/>).
 /// </summary>
 public interface IModelModules
@@ -26,7 +26,7 @@ public interface IModelModules
     event Action<int>? Changed;
 }
 
-/// <summary>The models of the account's connected ORACLE bridge.</summary>
+/// <summary>The models of the account's connected Soroto bridge.</summary>
 public sealed class BridgeModules(BridgeRegistry bridges, IHubContext<BridgeHub> hub, IConfiguration configuration) : IModelModules
 {
     public bool Local => false;

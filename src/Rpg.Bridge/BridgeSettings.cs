@@ -4,7 +4,7 @@ using Rpg.Desktop;
 namespace Rpg.Bridge;
 
 /// <summary>
-/// Settings of the bridge, in the user's folder (%APPDATA%\ORACLE\bridge\bridge.json). Secrets are encrypted
+/// Settings of the bridge, in the user's folder (%APPDATA%\Soroto\bridge\bridge.json). Secrets are encrypted
 /// (<see cref="SecretProtector"/>): the password only with "Remember me", the token, the modules' API keys. The API keys and
 /// local addresses never leave this machine.
 /// </summary>

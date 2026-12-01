@@ -1,12 +1,12 @@
-# Prise en main — ORACLE · Getting started
+# Prise en main — Soroto · Getting started
 
 *[English below](#english)*
 
-ORACLE est un jeu de rôle en solo : un modèle d'IA tient le rôle de maître du jeu (MJ), un moteur de règles (SRD 5.2.1, compatible 5E) arbitre les dés, les points de vie, les objets et les combats. Ce guide mène de zéro à une première partie.
+Soroto est un jeu de rôle en solo : un modèle d'IA tient le rôle de maître du jeu (MJ), un moteur de règles (SRD 5.2.1, compatible 5E) arbitre les dés, les points de vie, les objets et les combats. Ce guide mène de zéro à une première partie.
 
 ## 1. Un modèle d'IA
 
-Le serveur ORACLE ne fait pas tourner de modèle : vous apportez le vôtre par le **pont ORACLE**.
+Le serveur Soroto ne fait pas tourner de modèle : vous apportez le vôtre par le **pont Soroto**.
 
 | Choix | Pour qui | Mise en route |
 |---|---|---|
@@ -17,7 +17,7 @@ Le serveur ORACLE ne fait pas tourner de modèle : vous apportez le vôtre par l
 
 Un modèle local fonctionne, mais suit le scénario moins fidèlement et répond plus lentement (30 s à quelques minutes par tour) ; voir [GM_ISSUES.md](GM_ISSUES.md).
 
-## 2. Le pont ORACLE
+## 2. Le pont Soroto
 
 1. Connectez-vous au site (lien d'invitation reçu de l'administrateur).
 2. Page **Outils** : téléchargez le pont pour votre système et lancez-le (un seul fichier, rien à installer).
@@ -65,11 +65,11 @@ dotnet run --project src/Rpg.Cli -- play continue mira
 <a id="english"></a>
 ## English
 
-ORACLE is a solo roleplaying game: an AI model plays the game master (GM), a rules engine (SRD 5.2.1, 5E-compatible) arbitrates dice, hit points, items and fights. This guide goes from nothing to a first game.
+Soroto is a solo roleplaying game: an AI model plays the game master (GM), a rules engine (SRD 5.2.1, 5E-compatible) arbitrates dice, hit points, items and fights. This guide goes from nothing to a first game.
 
 ### 1. An AI model
 
-The ORACLE server runs no model: you bring your own through the **ORACLE bridge**.
+The Soroto server runs no model: you bring your own through the **Soroto bridge**.
 
 | Choice | For whom | Setup |
 |---|---|---|
@@ -80,7 +80,7 @@ The ORACLE server runs no model: you bring your own through the **ORACLE bridge*
 
 A local model works, but follows the scenario less faithfully and answers more slowly (30 s to a few minutes per turn); see [GM_ISSUES.md](GM_ISSUES.md).
 
-### 2. The ORACLE bridge
+### 2. The Soroto bridge
 
 1. Sign in to the site (invitation link from the administrator).
 2. **Tools** page: download the bridge for your system and run it (a single file, nothing to install).

@@ -12,7 +12,7 @@ public static class WebClient
     /// Registers the interface and its services. The API is reached through <c>HttpClient</c>: the server from the same origin
     /// (the session cookie goes with every request), or <paramref name="api"/> (the browser demo answers it in the page itself).
     /// </summary>
-    public static WebAssemblyHostBuilder AddOracleInterface(this WebAssemblyHostBuilder builder, HttpMessageHandler? api = null,
+    public static WebAssemblyHostBuilder AddSorotoInterface(this WebAssemblyHostBuilder builder, HttpMessageHandler? api = null,
         ClientFeatures? features = null)
     {
         builder.RootComponents.Add<App>("#app");

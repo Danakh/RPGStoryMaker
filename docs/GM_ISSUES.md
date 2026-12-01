@@ -1,4 +1,4 @@
-# Limitations du MJ (LLM) — ORACLE
+# Limitations du MJ (LLM) — Soroto
 
 Ce que les modèles font mal en tenant le rôle de MJ, observé en parties réelles (humaines ou `rpg play auto`) : ce qui reste à corriger ou à vérifier. Le moteur arbitre ; quand un modèle se trompe, la parade est d'abord déterministe (champ de décision obligatoire, filet à un coup, consigne dans le rappel), jamais un calcul confié au modèle. Depuis le 2026-11-24, la v1 (jalon 1 de la [feuille de route](ROADMAP.md)) vise Claude en qualité medium ; une différence avec les modèles locaux en qualité low est acceptée, et leurs problèmes propres (Qwen3-14B seul dans la colonne « Modèle ») attendent le jalon 3.
 

@@ -1,6 +1,6 @@
 namespace Rpg.Contracts;
 
-// ---- Protocol of the ORACLE bridge (hub /hubs/bridge, bearer token of the bridge) ----
+// ---- Protocol of the Soroto bridge (hub /hubs/bridge, bearer token of the bridge) ----
 // The bridge connects to the server, calls Hello, then answers the server's "Complete" calls (SignalR client results);
 // while streaming it sends the text chunks with the hub method StreamChunk(callId, text) before returning the result.
 

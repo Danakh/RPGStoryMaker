@@ -50,10 +50,10 @@ public static class PlayerModels
                 : Results.NotFound());
     }
 
-    /// <summary>The builds found in the folder: &lt;folder&gt;/&lt;platform&gt;/oracle-bridge(.exe).</summary>
+    /// <summary>The builds found in the folder: &lt;folder&gt;/&lt;platform&gt;/soroto-bridge(.exe).</summary>
     public static IReadOnlyList<BridgeDownloadDto> Downloads(string folder) =>
         [.. Platforms
-            .Select(platform => (platform, file: new FileInfo(Path.Combine(folder, platform, platform.StartsWith("win", StringComparison.Ordinal) ? "oracle-bridge.exe" : "oracle-bridge"))))
+            .Select(platform => (platform, file: new FileInfo(Path.Combine(folder, platform, platform.StartsWith("win", StringComparison.Ordinal) ? "soroto-bridge.exe" : "soroto-bridge"))))
             .Where(p => p.file.Exists)
             .Select(p => new BridgeDownloadDto(p.platform, p.file.Name, p.file.Length))];
 

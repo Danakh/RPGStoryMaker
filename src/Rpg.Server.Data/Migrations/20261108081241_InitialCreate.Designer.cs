@@ -10,7 +10,7 @@ using Rpg.Server.Data;
 
 namespace Rpg.Server.Data.Migrations
 {
-    [DbContext(typeof(OracleDbContext))]
+    [DbContext(typeof(SorotoDbContext))]
     [Migration("20261108081241_InitialCreate")]
     partial class InitialCreate
     {

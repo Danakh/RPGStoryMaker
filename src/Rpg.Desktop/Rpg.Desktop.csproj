@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Shared components of the desktop applications (ORACLE bridge, ORACLE Server): Avalonia 11, generic (no rule system). -->
+  <!-- Shared components of the desktop applications (Soroto bridge, Soroto Server): Avalonia 11, generic (no rule system). -->
   <PropertyGroup>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>

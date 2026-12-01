@@ -7,8 +7,8 @@ namespace Rpg.Desktop;
 /// Starting a desktop application with the user's session, minimized in the notification area: Windows = the current user's
 /// "Run" key, Linux = an XDG autostart entry (~/.config/autostart), macOS = a launch agent (~/Library/LaunchAgents).
 /// </summary>
-/// <param name="name">Shown name ("ORACLE Server").</param>
-/// <param name="id">File and key name, without spaces ("oracle-server").</param>
+/// <param name="name">Shown name ("Soroto Server").</param>
+/// <param name="id">File and key name, without spaces ("soroto-server").</param>
 /// <param name="executable">The program to start (default: this one).</param>
 /// <param name="home">The user's home folder (tests).</param>
 public sealed class AutoStart(string name, string id, string? executable = null, string? home = null)
@@ -28,7 +28,7 @@ public sealed class AutoStart(string name, string id, string? executable = null,
         ? config : Path.Combine(Home, ".config"), "autostart", $"{id}.desktop");
 
     /// <summary>The macOS launch agent.</summary>
-    public string LaunchAgentPath => Path.Combine(Home, "Library", "LaunchAgents", $"org.oracle.{id}.plist");
+    public string LaunchAgentPath => Path.Combine(Home, "Library", "LaunchAgents", $"org.soroto.{id}.plist");
 
     public bool IsEnabled
     {
@@ -82,7 +82,7 @@ public sealed class AutoStart(string name, string id, string? executable = null,
         <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
         <plist version="1.0">
         <dict>
-          <key>Label</key><string>org.oracle.{id}</string>
+          <key>Label</key><string>org.soroto.{id}</string>
           <key>ProgramArguments</key>
           <array><string>{SecurityElement.Escape(Executable)}</string><string>{MinimizedArgument}</string></array>
           <key>RunAtLoad</key><true/>

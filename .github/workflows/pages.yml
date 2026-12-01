@@ -1,6 +1,6 @@
 name: Demo
 
-# The online demo on GitHub Pages: ORACLE running entirely in the browser (Rpg.Web.Demo), no server, no model.
+# The online demo on GitHub Pages: Soroto running entirely in the browser (Rpg.Web.Demo), no server, no model.
 # Published from main (the demo follows development); can also be started by hand.
 on:
   push:

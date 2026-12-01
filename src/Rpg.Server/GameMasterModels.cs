@@ -12,7 +12,7 @@ public interface IAccountModels
 /// <summary>
 /// The models of an account, role by role ("gm", "summarizer", "author"). The game master: the account's choice
 /// (<see cref="AccountService.ModelChoices"/>: Server Test Model, or a module of its bridge), else the first ready module of its
-/// connected bridge, else Server Test Model when ORACLE Server offers it; nothing → a clear <see cref="LlmException"/> before any
+/// connected bridge, else Server Test Model when Soroto Server offers it; nothing → a clear <see cref="LlmException"/> before any
 /// call. The summarizer and the author use their own choice, else the game master's model. No model runs on the server except
 /// Server Test Model.
 /// </summary>
@@ -25,7 +25,7 @@ public sealed class AccountModels(AccountService accounts, IModelModules modules
 
     public static readonly IReadOnlyList<string> Roles = [GameMasterRole, SummarizerRole, AuthorRole];
 
-    /// <summary>Server Test Model is offered: turned on in ORACLE Server, never in local mode (the models are the machine's own).</summary>
+    /// <summary>Server Test Model is offered: turned on in Soroto Server, never in local mode (the models are the machine's own).</summary>
     public bool OffersServerTestModel => !modules.Local && serverSettings.ServerTestModel().Enabled;
 
     /// <summary>Where the models come from: the bridge, or this machine in local mode.</summary>
@@ -57,16 +57,16 @@ public sealed class AccountModels(AccountService accounts, IModelModules modules
         if (module is null)
             throw modules.Local
                 ? new LlmException(
-                    "Aucun modèle d’IA n’est configuré : ajoutez-en un dans la fenêtre d’ORACLE (icône de la zone de notification).",
-                    "No AI model is set up: add one in the ORACLE window (notification area icon).",
+                    "Aucun modèle d’IA n’est configuré : ajoutez-en un dans la fenêtre d’Soroto (icône de la zone de notification).",
+                    "No AI model is set up: add one in the Soroto window (notification area icon).",
                     failure: LlmFailure.NotFound)
                 : new LlmException(
-                    "Aucun modèle d’IA n’est disponible pour votre compte : lancez le pont ORACLE sur votre ordinateur (page Outils pour l’installer).",
-                    "No AI model is available for your account: start the ORACLE bridge on your computer (Tools page to install it).",
+                    "Aucun modèle d’IA n’est disponible pour votre compte : lancez le pont Soroto sur votre ordinateur (page Outils pour l’installer).",
+                    "No AI model is available for your account: start the Soroto bridge on your computer (Tools page to install it).",
                     failure: LlmFailure.NotFound);
         if (module == ModelChoice.ServerTestModule)
         {
-            // Read on every call: ORACLE Server may turn it off or change it while the server runs.
+            // Read on every call: Soroto Server may turn it off or change it while the server runs.
             var test = serverSettings.ServerTestModel();
             if (!OffersServerTestModel)
                 throw new LlmException("Server Test Model est désactivé sur ce serveur : choisissez un modèle de votre pont dans les Outils.",

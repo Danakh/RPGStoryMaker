@@ -11,18 +11,18 @@ using Rpg.Server.Data;
 
 namespace Rpg.Server.Tests;
 
-/// <summary>What ORACLE Server relies on: database checks and backups, account deletion, Server Test Model settings, status route.</summary>
+/// <summary>What Soroto Server relies on: database checks and backups, account deletion, Server Test Model settings, status route.</summary>
 public sealed class ServerManagementTests : IDisposable
 {
     private const string System = "srd-5.2.1";
     private readonly string _saves = Path.Combine(Path.GetTempPath(), "rpg-management-tests-" + Guid.NewGuid().ToString("N"));
-    private readonly OracleDatabase _database;
+    private readonly SorotoDatabase _database;
     private readonly AccountService _accounts;
     private readonly WebApplicationFactory<Program> _factory;
 
     public ServerManagementTests()
     {
-        _database = new OracleDatabase(Path.Combine(_saves, "oracle.db"));
+        _database = new SorotoDatabase(Path.Combine(_saves, "soroto.db"));
         _accounts = TestAccounts.Prepare(_database.Path);
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
@@ -31,7 +31,7 @@ public sealed class ServerManagementTests : IDisposable
             builder.UseSetting("LlmSettingsFile", Path.Combine(_saves, "llm-settings.json"));
             builder.UseSetting("AdminSettingsFile", Path.Combine(_saves, "admin-settings.json"));
             builder.UseSetting("ServerTestModelUrl", "http://127.0.0.1:1/v1");
-            // Requests come from the server's own machine (ORACLE Server runs there).
+            // Requests come from the server's own machine (Soroto Server runs there).
             builder.ConfigureServices(services => services.AddSingleton<IStartupFilter>(new ClientAddress(IPAddress.Loopback)));
         });
     }
@@ -67,16 +67,16 @@ public sealed class ServerManagementTests : IDisposable
         Assert.True(report.IsHealthy, report.Integrity ?? report.Error);
 
         var backup = DatabaseMaintenance.Backup(_database, new DateTime(2026, 11, 8, 9, 30, 0));
-        Assert.EndsWith(Path.Combine("backups", "oracle-2026-11-08-093000.db"), backup);
-        Assert.Single(new AccountService(new OracleDatabase(backup)).Accounts());
+        Assert.EndsWith(Path.Combine("backups", "soroto-2026-11-08-093000.db"), backup);
+        Assert.Single(new AccountService(new SorotoDatabase(backup)).Accounts());
 
-        var missing = new OracleDatabase(Path.Combine(_saves, "neuve", "oracle.db"));
+        var missing = new SorotoDatabase(Path.Combine(_saves, "neuve", "soroto.db"));
         Assert.Equal(DatabaseState.Missing, DatabaseMaintenance.Check(missing).State);
         Assert.Null(DatabaseMaintenance.MigrateWithBackup(missing));
         Assert.True(DatabaseMaintenance.Check(missing).IsHealthy);
 
         File.WriteAllText(Path.Combine(_saves, "abime.db"), "pas une base SQLite, mais un texte assez long pour en avoir l'air.......");
-        var damaged = DatabaseMaintenance.Check(new OracleDatabase(Path.Combine(_saves, "abime.db")));
+        var damaged = DatabaseMaintenance.Check(new SorotoDatabase(Path.Combine(_saves, "abime.db")));
         Assert.False(damaged.IsHealthy);
         Assert.NotNull(damaged.Error);
     }
@@ -104,7 +104,7 @@ public sealed class ServerManagementTests : IDisposable
     }
 
     [Fact]
-    public async Task ServerTestModel_TurnedOffInOracleServer_IsRefusedWithoutRestart()
+    public async Task ServerTestModel_TurnedOffInSorotoServer_IsRefusedWithoutRestart()
     {
         var accountId = _accounts.FindByEmail(TestAccounts.Email)!.Id;
         AccountIsolationTests.SaveThorin(AccountSaves.Directory(_saves, System, accountId));
@@ -191,7 +191,7 @@ public sealed class ServerManagementTests : IDisposable
     }
 
     [Fact]
-    public async Task OracleServer_ReadsTheActivity_AndTurnsTheTraceOn()
+    public async Task SorotoServer_ReadsTheActivity_AndTurnsTheTraceOn()
     {
         var key = new ServerSettingsService(_database).ManagementKey();
         using var local = _factory.CreateClient();

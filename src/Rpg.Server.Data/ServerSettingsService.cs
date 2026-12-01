@@ -3,16 +3,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rpg.Server.Data;
 
-/// <summary>Server Test Model as set in ORACLE Server: offered to every player or not, LM Studio's URL, the preferred model.</summary>
+/// <summary>Server Test Model as set in Soroto Server: offered to every player or not, LM Studio's URL, the preferred model.</summary>
 /// <param name="Url">LM Studio's OpenAI-compatible URL on the server's machine; empty = the server's default.</param>
 /// <param name="Model">Model to use when it is loaded; empty = whatever model is loaded.</param>
 public sealed record ServerTestModelSettings(bool Enabled = true, string Url = "", string Model = "");
 
 /// <summary>
-/// Settings of the server kept in the database (table ServerSettings), written by ORACLE Server and read by the server on every
+/// Settings of the server kept in the database (table ServerSettings), written by Soroto Server and read by the server on every
 /// use: a change applies without restarting.
 /// </summary>
-public sealed class ServerSettingsService(OracleDatabase database)
+public sealed class ServerSettingsService(SorotoDatabase database)
 {
     private const string TestEnabled = "ServerTestModel.Enabled";
     private const string TestUrl = "ServerTestModel.Url";
@@ -69,7 +69,7 @@ public sealed class ServerSettingsService(OracleDatabase database)
     private const string QuotaContents = "Quota.Contents";
 
     /// <summary>
-    /// The secret ORACLE Server sends to the server's local management routes (header <c>X-Oracle-Manager</c>); created on first use.
+    /// The secret Soroto Server sends to the server's local management routes (header <c>X-Soroto-Manager</c>); created on first use.
     /// </summary>
     public string ManagementKey()
     {

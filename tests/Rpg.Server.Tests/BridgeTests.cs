@@ -11,7 +11,7 @@ using Rpg.Server.Data;
 
 namespace Rpg.Server.Tests;
 
-/// <summary>The ORACLE bridge protocol: a fake bridge connected to /hubs/bridge answers in place of the model.</summary>
+/// <summary>The Soroto bridge protocol: a fake bridge connected to /hubs/bridge answers in place of the model.</summary>
 public sealed class BridgeTests : IAsyncLifetime
 {
     private const string System = "srd-5.2.1";
@@ -26,7 +26,7 @@ public sealed class BridgeTests : IAsyncLifetime
 
     public BridgeTests()
     {
-        var database = Path.Combine(_saves, "oracle.db");
+        var database = Path.Combine(_saves, "soroto.db");
         _accounts = TestAccounts.Prepare(database);
         TestAccounts.Create(_accounts, Other);
         _ownerId = _accounts.FindByEmail(TestAccounts.Email)!.Id;
@@ -172,7 +172,7 @@ public sealed class BridgeTests : IAsyncLifetime
 
         var missing = await player.PostAsync($"{Games}/{created.Id}/start", null);
         Assert.Equal(HttpStatusCode.BadGateway, missing.StatusCode);
-        Assert.StartsWith("Le pont ORACLE de votre compte n’est pas connecté", (await missing.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
+        Assert.StartsWith("Le pont Soroto de votre compte n’est pas connecté", (await missing.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
 
         var bridge = await ConnectAsync(_ownerId, "lmstudio", "claude");
         bridge.Answers.Enqueue(Opening);

@@ -26,13 +26,13 @@ public enum BridgeState
 }
 
 /// <summary>
-/// The bridge's connection to an ORACLE server: exchanges the e-mail and password for a bridge token, connects to the bridge
+/// The bridge's connection to an Soroto server: exchanges the e-mail and password for a bridge token, connects to the bridge
 /// hub (outgoing connection, reconnected on its own), announces the modules and answers the server's model calls with the
 /// providers of <see cref="Rpg.AI"/>. Prompts are never shown nor kept.
 /// </summary>
 public sealed class BridgeClient : IAsyncDisposable
 {
-    public static string ApplicationVersion => OracleVersion.Current;
+    public static string ApplicationVersion => SorotoVersion.Current;
 
     private readonly JsonFile<BridgeSettings> _file;
     private readonly SecretProtector _secrets;

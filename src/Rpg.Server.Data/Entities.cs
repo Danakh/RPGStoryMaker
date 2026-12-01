@@ -33,7 +33,7 @@ public sealed class Invitation
     public DateTime? CancelledAt { get; set; }
 }
 
-/// <summary>A revocable token of the ORACLE bridge, obtained with the account's e-mail and password. Only its hash is stored.</summary>
+/// <summary>A revocable token of the Soroto bridge, obtained with the account's e-mail and password. Only its hash is stored.</summary>
 public sealed class BridgeToken
 {
     public int Id { get; set; }
@@ -59,7 +59,7 @@ public sealed class ModelChoice
     public required string Module { get; set; }
 }
 
-/// <summary>A setting of the server written by ORACLE Server (Server Test Model…), as a key and a text value.</summary>
+/// <summary>A setting of the server written by Soroto Server (Server Test Model…), as a key and a text value.</summary>
 public sealed class ServerSetting
 {
     public required string Key { get; set; }

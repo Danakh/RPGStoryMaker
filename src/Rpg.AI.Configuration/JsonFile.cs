@@ -9,9 +9,9 @@ public sealed class JsonFile<T>(string path) where T : class, new()
 
     public string Path { get; } = path;
 
-    /// <summary>The application folder of the user: %APPDATA%\ORACLE\&lt;application&gt; (or ~/.config/ORACLE/…).</summary>
+    /// <summary>The application folder of the user: %APPDATA%\Soroto\&lt;application&gt; (or ~/.config/Soroto/…).</summary>
     public static string ApplicationFolder(string application) =>
-        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ORACLE", application);
+        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Soroto", application);
 
     /// <summary>The saved settings, or new ones when the file is missing or damaged.</summary>
     public T Load()

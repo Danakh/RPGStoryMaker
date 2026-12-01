@@ -16,14 +16,17 @@ public enum DatabaseState
 public sealed class DatabaseNotReadyException(string message) : Exception(message);
 
 /// <summary>The SQLite file of the server (one file, outside the repository): creation, migrations, contexts.</summary>
-public sealed class OracleDatabase(string path)
+public sealed class SorotoDatabase(string path)
 {
+    /// <summary>The file's name in a data folder.</summary>
+    public const string FileName = "soroto.db";
+
     public string Path { get; } = System.IO.Path.GetFullPath(path);
 
     private string ConnectionString => new SqliteConnectionStringBuilder { DataSource = Path, ForeignKeys = true }.ToString();
 
-    public OracleDbContext CreateContext() =>
-        new(new DbContextOptionsBuilder<OracleDbContext>().UseSqlite(ConnectionString).Options);
+    public SorotoDbContext CreateContext() =>
+        new(new DbContextOptionsBuilder<SorotoDbContext>().UseSqlite(ConnectionString).Options);
 
     public DatabaseState State
     {
@@ -56,9 +59,9 @@ public sealed class OracleDatabase(string path)
     {
         var state = State;
         if (state == DatabaseState.Missing)
-            throw new DatabaseNotReadyException($"The ORACLE database does not exist: {Path}. {howToFix}");
+            throw new DatabaseNotReadyException($"The Soroto database does not exist: {Path}. {howToFix}");
         if (state == DatabaseState.Outdated)
             throw new DatabaseNotReadyException(
-                $"The ORACLE database is not up to date ({string.Join(", ", PendingMigrations())} to apply): {Path}. {howToFix}");
+                $"The Soroto database is not up to date ({string.Join(", ", PendingMigrations())} to apply): {Path}. {howToFix}");
     }
 }

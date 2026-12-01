@@ -12,7 +12,7 @@ namespace Rpg.AI.Configuration;
 /// </summary>
 public sealed class SecretProtector(string keyDirectory, IKeychain? keychain = null)
 {
-    private static readonly byte[] Entropy = "ORACLE desktop secrets v1"u8.ToArray();
+    private static readonly byte[] Entropy = "Soroto desktop secrets v1"u8.ToArray();
 
     /// <summary>Base64 of the encrypted text (empty text → empty string).</summary>
     public string Protect(string secret)

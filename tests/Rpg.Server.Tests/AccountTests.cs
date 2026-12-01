@@ -21,7 +21,7 @@ public sealed class AccountTests : IDisposable
 
     public AccountTests()
     {
-        var database = Path.Combine(_saves, "oracle.db");
+        var database = Path.Combine(_saves, "soroto.db");
         _accounts = TestAccounts.Prepare(database);
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
@@ -64,7 +64,7 @@ public sealed class AccountTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("hubs/game/negotiate?negotiateVersion=1", null)).StatusCode);
 
         var health = await client.GetFromJsonAsync<System.Text.Json.JsonElement>("api/health");
-        Assert.Equal(OracleVersion.Current, health.GetProperty("version").GetString());
+        Assert.Equal(SorotoVersion.Current, health.GetProperty("version").GetString());
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("api/systems")).StatusCode);
         Assert.False((await client.GetFromJsonAsync<SessionDto>("api/auth/session"))!.SignedIn);
         // Unknown API routes stay 404; pages are the web client, which shows its sign-in page.

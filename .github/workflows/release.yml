@@ -1,6 +1,6 @@
 name: Release
 
-# A tag "v1.2.3" publishes the ORACLE packages (self-contained, one zip per application and platform) to a GitHub Release.
+# A tag "v1.2.3" publishes the Soroto packages (self-contained, one zip per application and platform) to a GitHub Release.
 on:
   push:
     tags: ['v*']
@@ -26,8 +26,8 @@ jobs:
       matrix:
         # project: the application; name: the package and executable name.
         app:
-          - { project: src/Rpg.Local/Rpg.Local.csproj, name: oracle }
-          - { project: src/Rpg.Bridge/Rpg.Bridge.csproj, name: oracle-bridge }
+          - { project: src/Rpg.Local/Rpg.Local.csproj, name: soroto }
+          - { project: src/Rpg.Bridge/Rpg.Bridge.csproj, name: soroto-bridge }
         rid: [win-x64, linux-x64, osx-x64, osx-arm64]
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +39,7 @@ jobs:
       - name: Publish
         # Each application in its own folder: applications share the libraries' binaries and must never be published together.
         # Single file and self-contained are set by each application's project for a runtime (-r): a global PublishSingleFile would
-        # reach the Blazor client project of the local ORACLE.
+        # reach the Blazor client project of the local Soroto.
         run: >
           dotnet publish ${{ matrix.app.project }} -c Release -r ${{ matrix.rid }} -p:DebugType=None
           -p:Version=${{ env.VERSION }} -o out/${{ matrix.app.name }}
@@ -66,5 +66,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "$GITHUB_REF_NAME" packages/*.zip --title "ORACLE $GITHUB_REF_NAME" --generate-notes
+          gh release create "$GITHUB_REF_NAME" packages/*.zip --title "Soroto $GITHUB_REF_NAME" --generate-notes
           $( [[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease )

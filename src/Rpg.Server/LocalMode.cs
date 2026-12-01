@@ -12,7 +12,7 @@ using Rpg.Server.Data;
 namespace Rpg.Server;
 
 /// <summary>
-/// ORACLE on the player's own machine (configuration <c>Mode: local</c>): the server listens on the loopback address only, every
+/// Soroto on the player's own machine (configuration <c>Mode: local</c>): the server listens on the loopback address only, every
 /// request is the single local account (no invitation, no password), the database is created and migrated at start-up, and
 /// the models are run by the server itself (<see cref="LocalModules"/>) instead of a bridge. The public server never registers
 /// any of this (<see cref="IsOn"/> is false by default).
@@ -22,7 +22,7 @@ public static class LocalMode
     public const string Scheme = "LocalAccount";
 
     /// <summary>The e-mail of the local account (never used to sign in: it has no password).</summary>
-    public const string AccountEmail = "player@oracle.local";
+    public const string AccountEmail = "player@soroto.local";
 
     /// <summary>Default port of the local mode (configuration "Port").</summary>
     public const int DefaultPort = 5055;
@@ -35,7 +35,7 @@ public static class LocalMode
     public static bool IsOn(IConfiguration configuration) =>
         string.Equals(configuration["Mode"], "local", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The folder of the local mode's own data: configuration "DataFolder", else %APPDATA%\ORACLE\local.</summary>
+    /// <summary>The folder of the local mode's own data: configuration "DataFolder", else %APPDATA%\Soroto\local.</summary>
     public static string DataFolder(IConfiguration configuration) =>
         configuration["DataFolder"] is { Length: > 0 } folder ? folder : JsonFile<LocalModelSettings>.ApplicationFolder("local");
 
@@ -49,7 +49,7 @@ public static class LocalMode
         var folder = DataFolder(configuration);
         var defaults = new Dictionary<string, string?>();
         if (string.IsNullOrEmpty(configuration["Database"]))
-            defaults["Database"] = Path.Combine(folder, "oracle.db");
+            defaults["Database"] = Path.Combine(folder, SorotoDatabase.FileName);
         if (string.IsNullOrEmpty(configuration["Saves"]))
             defaults["Saves"] = Path.Combine(folder, "saves");
         if (string.IsNullOrEmpty(configuration["AdminSettingsFile"]))
@@ -76,7 +76,7 @@ public static class LocalMode
     /// <summary>Creates or updates the database, then the local account; looks for the machine's models on a first start.</summary>
     public static void PrepareLocalMode(this WebApplication app)
     {
-        app.Services.GetRequiredService<OracleDatabase>().Migrate();
+        app.Services.GetRequiredService<SorotoDatabase>().Migrate();
         var account = app.Services.GetRequiredService<LocalAccount>();
         account.Ensure();
         var modules = app.Services.GetRequiredService<LocalModules>();
@@ -136,7 +136,7 @@ public sealed class LocalModelSettings
 }
 
 /// <summary>
-/// The models of the local mode: set up in the ORACLE window (or found on the machine at the first start), tested in the
+/// The models of the local mode: set up in the Soroto window (or found on the machine at the first start), tested in the
 /// background (ready or not, and why), called by the server itself.
 /// </summary>
 public sealed class LocalModules(JsonFile<LocalModelSettings> file, SecretProtector secrets) : IModelModules
@@ -150,7 +150,7 @@ public sealed class LocalModules(JsonFile<LocalModelSettings> file, SecretProtec
     /// <summary>The local account (the only one to which these models belong).</summary>
     public int AccountId { get; set; }
 
-    /// <summary>The secrets of the models (API keys), for the ORACLE window's form.</summary>
+    /// <summary>The secrets of the models (API keys), for the Soroto window's form.</summary>
     public SecretProtector Secrets => secrets;
 
     public IReadOnlyList<ModelSettings> Settings => _settings.Modules;
@@ -170,7 +170,7 @@ public sealed class LocalModules(JsonFile<LocalModelSettings> file, SecretProtec
         await CheckAsync(cancellationToken);
     }
 
-    /// <summary>Saves the models (from the ORACLE window) and tests them again.</summary>
+    /// <summary>Saves the models (from the Soroto window) and tests them again.</summary>
     public Task SaveAsync(IReadOnlyList<ModelSettings> modules)
     {
         _settings = new LocalModelSettings { Modules = [.. modules], Detected = true };

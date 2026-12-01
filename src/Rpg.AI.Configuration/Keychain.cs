@@ -19,7 +19,7 @@ public interface IKeychain
 
 public sealed class SystemKeychain : IKeychain
 {
-    private const string Service = "ORACLE";
+    private const string Service = "Soroto";
 
     public static IKeychain? ForThisSystem() => OperatingSystem.IsMacOS() || OperatingSystem.IsLinux() ? new SystemKeychain() : null;
 
@@ -29,7 +29,7 @@ public sealed class SystemKeychain : IKeychain
 
     public bool Write(string account, string secret) => OperatingSystem.IsMacOS()
         ? Run("security", ["add-generic-password", "-U", "-s", Service, "-a", account, "-w", secret]) is not null
-        : Run("secret-tool", ["store", $"--label=ORACLE ({account})", "service", Service, "account", account], input: secret) is not null;
+        : Run("secret-tool", ["store", $"--label=Soroto ({account})", "service", Service, "account", account], input: secret) is not null;
 
     /// <summary>The trimmed standard output, or null when the tool is missing, fails or takes too long.</summary>
     private static string? Run(string tool, IReadOnlyList<string> arguments, string? input = null)

@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The bridge against a real ORACLE server (WebApplicationFactory, temporary database). -->
+    <!-- The bridge against a real Soroto server (WebApplicationFactory, temporary database). -->
     <ProjectReference Include="..\..\src\Rpg.Bridge\Rpg.Bridge.csproj" />
     <ProjectReference Include="..\..\src\Rpg.Server\Rpg.Server.csproj" />
   </ItemGroup>

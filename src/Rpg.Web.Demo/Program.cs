@@ -7,7 +7,7 @@ using Rpg.Systems.Srd521.Game;
 using Rpg.Web;
 using Rpg.Web.Demo;
 
-// ORACLE in the browser alone: the API is answered in the page by the engine (DemoBackend), the visitor's games and
+// Soroto in the browser alone: the API is answered in the page by the engine (DemoBackend), the visitor's games and
 // characters are kept in the browser's storage.
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
@@ -16,7 +16,7 @@ foreach (var system in systems.All)
     system.Initialize();
 var storage = new BrowserStorage();
 var backend = new DemoBackend([Srd521GameRules.Instance], systems, storage.Open);
-builder.AddOracleInterface(backend.Api, ClientFeatures.BrowserDemo with
+builder.AddSorotoInterface(backend.Api, ClientFeatures.BrowserDemo with
 {
     SuggestedAdventure = "wisp-lantern",
     Downloads = builder.Configuration["Downloads"],

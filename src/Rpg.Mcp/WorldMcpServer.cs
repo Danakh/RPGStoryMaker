@@ -19,7 +19,7 @@ public static class WorldMcpServer
         var tools = new WorldTools(load);
         var options = new McpServerOptions
         {
-            ServerInfo = new Implementation { Name = Name, Title = "ORACLE — world of the game", Version = "1.0.0" },
+            ServerInfo = new Implementation { Name = Name, Title = "Soroto — world of the game", Version = "1.0.0" },
             ServerInstructions =
                 "Read-only lookups in the world of the solo game you are running as game master: NPCs, places, ways and facts that " +
                 "the prompt only names, and the past chapters and scenes it only shows condensed. Use them when you need details; change the world only through the actions of your answer.",

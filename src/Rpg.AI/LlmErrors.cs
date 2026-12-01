@@ -8,7 +8,7 @@ namespace Rpg.AI;
 /// </summary>
 public static class LlmErrors
 {
-    /// <param name="viaBridge">The models come from the player's ORACLE bridge (the server): the advice points there.</param>
+    /// <param name="viaBridge">The models come from the player's Soroto bridge (the server): the advice points there.</param>
     /// <param name="inGame">A game turn failed: the player is told the game did not change.</param>
     public static LocalizedText Explain(LlmException error, bool viaBridge = false, bool inGame = true) => LocalizedText.Create(l => string.Join(" ",
         new[] { error.Text[l].Trim(), Hint(error.Failure, viaBridge)[l], !inGame ? "" : l.Pick("La partie n'a pas changé : renvoyez votre dernière action.", "The game did not change: send your last action again.") }.Where(p => p.Length > 0)));
@@ -17,8 +17,8 @@ public static class LlmErrors
     public static LocalizedText Hint(LlmFailure failure, bool viaBridge = false) => failure switch
     {
         LlmFailure.Unreachable => viaBridge
-            ? new("Vérifiez que le pont ORACLE est lancé et connecté, et que son modèle répond (bouton « Tester »).",
-                "Check that the ORACLE bridge is running and connected, and that its model answers (\"Test\" button).")
+            ? new("Vérifiez que le pont Soroto est lancé et connecté, et que son modèle répond (bouton « Tester »).",
+                "Check that the Soroto bridge is running and connected, and that its model answers (\"Test\" button).")
             : new("Vérifiez que le serveur du modèle est lancé (LM Studio : « lms server start », Ollama…) et son adresse (--url).",
                 "Check that the model's server is running (LM Studio: \"lms server start\", Ollama…) and its address (--url)."),
         LlmFailure.Timeout => new("Le modèle a mis trop de temps : essayez un modèle plus léger, ou un délai plus long (--timeout, ou le réglage du pont).",

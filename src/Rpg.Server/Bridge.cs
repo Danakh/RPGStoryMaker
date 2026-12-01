@@ -14,7 +14,7 @@ public sealed record ConnectedBridge(int AccountId, string ConnectionId, string 
     IReadOnlyList<BridgeModuleDto> Modules, DateTimeOffset ConnectedAt);
 
 /// <summary>
-/// The ORACLE bridges connected to the server, one per account (the last one connected replaces the other), and the calls
+/// The Soroto bridges connected to the server, one per account (the last one connected replaces the other), and the calls
 /// waiting for their answer. In memory only.
 /// </summary>
 public sealed class BridgeRegistry
@@ -89,7 +89,7 @@ public sealed class BridgeRegistry
 }
 
 /// <summary>
-/// Hub of the ORACLE bridges (<see cref="BridgeProtocol.HubPath"/>, bridge token required). The bridge calls
+/// Hub of the Soroto bridges (<see cref="BridgeProtocol.HubPath"/>, bridge token required). The bridge calls
 /// <see cref="Hello"/>, then answers the server's <see cref="BridgeProtocol.Complete"/> calls; while streaming it sends
 /// <see cref="StreamChunk"/>. Its modules can change at any time (<see cref="UpdateModules"/>).
 /// </summary>
@@ -102,12 +102,12 @@ public sealed class BridgeHub(BridgeRegistry registry, ILogger<BridgeHub> logger
         var language = Languages.TryParse(hello.Language, out var l) ? l : Languages.Default;
         if (hello.ProtocolVersion < BridgeProtocol.MinimumVersion)
             throw new HubException(language.Pick(
-                $"Pont ORACLE trop ancien (protocole {hello.ProtocolVersion}, minimum {BridgeProtocol.MinimumVersion}) : mettez le pont à jour.",
-                $"ORACLE bridge too old (protocol {hello.ProtocolVersion}, minimum {BridgeProtocol.MinimumVersion}): update the bridge."));
+                $"Pont Soroto trop ancien (protocole {hello.ProtocolVersion}, minimum {BridgeProtocol.MinimumVersion}) : mettez le pont à jour.",
+                $"Soroto bridge too old (protocol {hello.ProtocolVersion}, minimum {BridgeProtocol.MinimumVersion}): update the bridge."));
         if (hello.ProtocolVersion > BridgeProtocol.Version)
             throw new HubException(language.Pick(
-                $"Pont ORACLE plus récent que le serveur (protocole {hello.ProtocolVersion}, serveur {BridgeProtocol.Version}) : le serveur doit être mis à jour.",
-                $"ORACLE bridge newer than the server (protocol {hello.ProtocolVersion}, server {BridgeProtocol.Version}): the server must be updated."));
+                $"Pont Soroto plus récent que le serveur (protocole {hello.ProtocolVersion}, serveur {BridgeProtocol.Version}) : le serveur doit être mis à jour.",
+                $"Soroto bridge newer than the server (protocol {hello.ProtocolVersion}, server {BridgeProtocol.Version}): the server must be updated."));
         var previous = registry.Register(new ConnectedBridge(AccountId, Context.ConnectionId, Trim(hello.MachineName), Trim(hello.BridgeVersion),
             Valid(hello.Modules), DateTimeOffset.UtcNow));
         logger.LogInformation("Bridge {Version} connected for account {Account} from {Machine} ({Modules} module(s))", hello.BridgeVersion, AccountId, hello.MachineName, hello.Modules.Count);
@@ -188,13 +188,13 @@ public sealed class BridgeProvider(BridgeRegistry registry, IHubContext<BridgeHu
         Task.FromResult<IReadOnlyList<string>>([Module(Bridge()).Model]);
 
     private ConnectedBridge Bridge() => registry.Find(accountId) ?? throw new LlmException(
-        "Le pont ORACLE de votre compte n’est pas connecté : lancez-le sur votre ordinateur et connectez-le à ce serveur.",
-        "Your account's ORACLE bridge is not connected: start it on your computer and connect it to this server.",
+        "Le pont Soroto de votre compte n’est pas connecté : lancez-le sur votre ordinateur et connectez-le à ce serveur.",
+        "Your account's Soroto bridge is not connected: start it on your computer and connect it to this server.",
         failure: LlmFailure.Unreachable);
 
     private BridgeModuleDto Module(ConnectedBridge bridge) => bridge.Modules.FirstOrDefault(m => m.Id == moduleId) ?? throw new LlmException(
-        $"Le modèle « {moduleId} » n’est plus déclaré par votre pont ORACLE : choisissez-en un autre dans les Outils.",
-        $"The model \"{moduleId}\" is no longer declared by your ORACLE bridge: choose another one in the Tools.",
+        $"Le modèle « {moduleId} » n’est plus déclaré par votre pont Soroto : choisissez-en un autre dans les Outils.",
+        $"The model \"{moduleId}\" is no longer declared by your Soroto bridge: choose another one in the Tools.",
         failure: LlmFailure.NotFound);
 
     private async Task<BridgeResultDto> InvokeAsync(ConnectedBridge bridge, BridgeRegistry.PendingCall call, LlmRequest request, bool stream,
@@ -211,14 +211,14 @@ public sealed class BridgeProvider(BridgeRegistry registry, IHubContext<BridgeHu
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             throw new LlmException(
-                $"Votre pont ORACLE n’a pas répondu en {timeout.TotalMinutes:0} min.", $"Your ORACLE bridge did not answer within {timeout.TotalMinutes:0} min.",
+                $"Votre pont Soroto n’a pas répondu en {timeout.TotalMinutes:0} min.", $"Your Soroto bridge did not answer within {timeout.TotalMinutes:0} min.",
                 failure: LlmFailure.Timeout);
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not LlmException)
         {
             throw new LlmException(
-                "Votre pont ORACLE s’est déconnecté pendant l’appel au modèle : rien n’a été enregistré, réessayez une fois le pont reconnecté.",
-                "Your ORACLE bridge disconnected during the model call: nothing was saved, try again once the bridge is back.",
+                "Votre pont Soroto s’est déconnecté pendant l’appel au modèle : rien n’a été enregistré, réessayez une fois le pont reconnecté.",
+                "Your Soroto bridge disconnected during the model call: nothing was saved, try again once the bridge is back.",
                 ex, LlmFailure.Unreachable);
         }
     }

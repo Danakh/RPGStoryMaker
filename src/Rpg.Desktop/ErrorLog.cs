@@ -5,7 +5,7 @@ namespace Rpg.Desktop;
 
 /// <summary>
 /// Safety net of the desktop applications: an unexpected error in the interface is written to
-/// %APPDATA%\ORACLE\&lt;application&gt;\errors.log (and shown through <paramref name="show"/>) instead of closing the application.
+/// %APPDATA%\Soroto\&lt;application&gt;\errors.log (and shown through <paramref name="show"/>) instead of closing the application.
 /// An error that does close it (another thread, the window procedure) is still written there first.
 /// </summary>
 public static class ErrorLog

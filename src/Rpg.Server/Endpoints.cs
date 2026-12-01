@@ -15,7 +15,7 @@ public static class Endpoints
     {
         var api = app.MapGroup("/api");
 
-        api.MapGet("/health", () => Results.Ok(new { status = "ok", version = OracleVersion.Current })).AllowAnonymous();
+        api.MapGet("/health", () => Results.Ok(new { status = "ok", version = SorotoVersion.Current })).AllowAnonymous();
 
         api.MapGet("/systems", (RuleSystemRegistry systems, HttpContext context) => ApiViews.Systems(systems, LanguageOf(context)))
             .AllowAnonymous(); // the footer shows each system's license statement on every page, sign-in included
@@ -127,14 +127,14 @@ public static class Endpoints
         admin.MapGet("/systems/{system}/games/{id}/llm-trace", (string system, string id, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.LlmTrace(system, id, LanguageOf(context)))));
 
-        // ORACLE Server: state of the running server (local, with the management key; elsewhere unknown).
+        // Soroto Server: state of the running server (local, with the management key; elsewhere unknown).
         api.MapGet("/manager/status", (HttpContext context, BridgeRegistry bridges, PlayerConnections players, RecentErrors errors, AdminSettingsStore admin) =>
             !ManagerAccess.IsManager(context) ? UnknownRoute(context)
             : Results.Ok(new ManagerStatusDto(players.StartedAt, players.Count,
                 [.. bridges.All.Select(b => new ManagerBridgeDto(b.AccountId, b.MachineName, b.BridgeVersion, b.Modules.Count, b.ConnectedAt))],
                 bridges.PendingCalls, errors.All, admin.Current.ShowLlmTrace)))
             .AllowAnonymous();
-        // The record of the model calls (prompts and raw answers), off by default: turned on and read by ORACLE Server.
+        // The record of the model calls (prompts and raw answers), off by default: turned on and read by Soroto Server.
         api.MapGet("/manager/trace", (HttpContext context, LlmTraceStore traces) =>
             !ManagerAccess.IsManager(context) ? UnknownRoute(context)
             : Results.Ok(traces.Recent(30).Select(e => e.Key.Split('/', 3) is [var account, var system, var game]
@@ -228,7 +228,7 @@ public static class Endpoints
 
     /// <summary>
     /// URL of the LM Studio behind "Server Test Model": always on the server's machine (config "ServerTestModelUrl" — tests point it
-    /// elsewhere —, else the URL set in ORACLE Server, else the LM Studio preset's).
+    /// elsewhere —, else the URL set in Soroto Server, else the LM Studio preset's).
     /// </summary>
     internal static string ServerTestUrl(IConfiguration configuration, ServerSettingsService? settings = null) =>
         configuration["ServerTestModelUrl"] is { Length: > 0 } url ? url

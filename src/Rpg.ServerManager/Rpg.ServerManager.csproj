@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- oracle-server: database, accounts, Server Test Model, publishing and running Rpg.Server (Avalonia). Generic: it launches
+  <!-- soroto-server: database, accounts, Server Test Model, publishing and running Rpg.Server (Avalonia). Generic: it launches
        Rpg.Server, which ships the rule systems; it references none. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>oracle-server</AssemblyName>
+    <AssemblyName>soroto-server</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Model settings of the applications run on a player's machine (bridge, local ORACLE, ORACLE Server): no user interface. -->
+  <!-- Model settings of the applications run on a player's machine (bridge, local Soroto, Soroto Server): no user interface. -->
   <ItemGroup>
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.14" />
   </ItemGroup>

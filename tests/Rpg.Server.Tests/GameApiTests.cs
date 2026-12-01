@@ -33,7 +33,7 @@ public sealed class GameApiTests : IDisposable
 
     public GameApiTests()
     {
-        _accounts = TestAccounts.Prepare(Path.Combine(_saves, "oracle.db"));
+        _accounts = TestAccounts.Prepare(Path.Combine(_saves, "soroto.db"));
         // The default account's saves (the server keeps each account's games, characters and content apart).
         _system = AccountSaves.Directory(_saves, "srd-5.2.1", _accounts.FindByEmail(TestAccounts.Email)!.Id);
         var catalog = Srd521System.Instance.Catalog;
@@ -61,7 +61,7 @@ public sealed class GameApiTests : IDisposable
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Saves", _saves);
-            builder.UseSetting("Database", Path.Combine(_saves, "oracle.db"));
+            builder.UseSetting("Database", Path.Combine(_saves, "soroto.db"));
             builder.UseSetting("LlmSettingsFile", Path.Combine(_saves, "llm-settings.json"));
             builder.UseSetting("AdminSettingsFile", Path.Combine(_saves, "admin-settings.json"));
             // "Server Test Model" never reaches a real LM Studio: nothing listens on port 1.

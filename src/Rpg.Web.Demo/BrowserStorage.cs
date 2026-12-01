@@ -9,7 +9,7 @@ namespace Rpg.Web.Demo;
 /// </summary>
 public sealed class BrowserStorage
 {
-    private const string Prefix = "oracle-demo:";
+    private const string Prefix = "soroto-demo:";
     private IJSInProcessRuntime? _js;
 
     /// <summary>Called once the page's JavaScript runtime exists (before any request of the interface).</summary>

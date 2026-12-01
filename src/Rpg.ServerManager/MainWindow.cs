@@ -12,15 +12,15 @@ using Rpg.Server.Data;
 namespace Rpg.ServerManager;
 
 /// <summary>
-/// ORACLE Server's window, in tabs: the server (state, start / stop / restart / publish, log), the settings (bridge downloads,
+/// Soroto Server's window, in tabs: the server (state, start / stop / restart / publish, log), the settings (bridge downloads,
 /// port, folders, HTTPS, quotas, start-up, firewall), the database (creation, check, dated backups, migrations), the accounts
 /// (invitations, disabling, bridge tokens, deletion, older saves), Server Test Model (the shared model form, on or off for every
 /// player) and the activity.
 /// </summary>
 public sealed class MainWindow : Window
 {
-    /// <summary>ORACLE Server started with the session (minimized; it then starts the game server).</summary>
-    private static readonly AutoStart ManagerAutoStart = new("ORACLE Server", "oracle-server");
+    /// <summary>Soroto Server started with the session (minimized; it then starts the game server).</summary>
+    private static readonly AutoStart ManagerAutoStart = new("Soroto Server", "soroto-server");
 
     private readonly ManagerSettings _settings;
     private readonly JsonFile<ManagerSettings> _file;
@@ -34,9 +34,9 @@ public sealed class MainWindow : Window
 
     // Server tab
     private readonly NumericUpDown _port = new() { Minimum = 1, Maximum = 65535, FormatString = "0", Width = 140, HorizontalAlignment = HorizontalAlignment.Left };
-    private readonly TextBox _saves = new(), _database = new(), _publicAddress = new() { Watermark = "http://oracle.example.com:7019" };
+    private readonly TextBox _saves = new(), _database = new(), _publicAddress = new() { Watermark = "http://soroto.example.com:7019" };
     private readonly NumericUpDown _httpsPort = new() { Minimum = 0, Maximum = 65535, FormatString = "0", Width = 140, HorizontalAlignment = HorizontalAlignment.Left };
-    private readonly TextBox _certificate = new() { Watermark = @"C:\Certificats\oracle.pfx" }, _certificatePassword = new() { PasswordChar = '•' }, _proxies = new() { Watermark = "127.0.0.1" };
+    private readonly TextBox _certificate = new() { Watermark = @"C:\Certificats\soroto.pfx" }, _certificatePassword = new() { PasswordChar = '•' }, _proxies = new() { Watermark = "127.0.0.1" };
     private readonly NumericUpDown _quotaGames = Quota(), _quotaCharacters = Quota(), _quotaContents = Quota();
 
     private readonly TextBox _log = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Consolas, Menlo, monospace"), FontSize = 12, Height = 520 };
@@ -78,8 +78,8 @@ public sealed class MainWindow : Window
             if (closing)
                 return; // the application's shutdown closes the window a second time
             closing = true;
-            // Why ORACLE Server closes, in the server log (window closed, "Quit", Windows session ending…).
-            _server.Note($"[ORACLE Server] Closing ({e.CloseReason}{(e.IsProgrammatic ? ", programmatic" : "")}): the server stops.");
+            // Why Soroto Server closes, in the server log (window closed, "Quit", Windows session ending…).
+            _server.Note($"[Soroto Server] Closing ({e.CloseReason}{(e.IsProgrammatic ? ", programmatic" : "")}): the server stops.");
             SaveFields();
             await _server.StopAsync();
         };
@@ -91,7 +91,7 @@ public sealed class MainWindow : Window
 
     private string T(string french, string english) => _l.T(french, english);
 
-    private OracleDatabase Database => new(_settings.DatabasePath);
+    private SorotoDatabase Database => new(_settings.DatabasePath);
 
     private bool DatabaseReady => _report?.IsHealthy == true;
 
@@ -125,7 +125,7 @@ public sealed class MainWindow : Window
     {
         // The controls kept in fields (log, lists, form fields) leave the previous tabs first.
         ControlReuse.DetachFields(this);
-        Title = "ORACLE Server";
+        Title = "Soroto Server";
         var tabs = new TabControl();
         tabs.Items.Add(new TabItem { Header = T("Serveur", "Server"), Content = Scroll(ServerTab()) });
         tabs.Items.Add(new TabItem { Header = T("Réglages", "Settings"), Content = Scroll(SettingsTab()) });
@@ -210,7 +210,7 @@ public sealed class MainWindow : Window
                 if (DatabaseReady)
                     _server.Start();
                 else
-                    AppendLog(T("[ORACLE Server] La base de données n’est pas prête (onglet Base de données).", "[ORACLE Server] The database is not ready (Database tab)."));
+                    AppendLog(T("[Soroto Server] La base de données n’est pas prête (onglet Base de données).", "[Soroto Server] The database is not ready (Database tab)."));
                 return Task.CompletedTask;
             }),
             Button(T("Arrêter", "Stop"), _server.StopAsync),
@@ -245,7 +245,7 @@ public sealed class MainWindow : Window
     /// <summary>A line in the Server tab's log, also shown under its button in the Settings tab.</summary>
     private void SettingsMessage(TextBlock target, string line)
     {
-        target.Text = line.Replace("[ORACLE Server] ", "", StringComparison.Ordinal);
+        target.Text = line.Replace("[Soroto Server] ", "", StringComparison.Ordinal);
         AppendLog(line);
     }
 
@@ -279,7 +279,7 @@ public sealed class MainWindow : Window
         {
             SaveFields();
             CheckDatabase();
-            SettingsMessage(_settingsMessage, T($"[ORACLE Server] Réglages enregistrés dans {_file.Path} : redémarrez le serveur pour les appliquer.", $"[ORACLE Server] Settings saved to {_file.Path}: restart the server to apply them."));
+            SettingsMessage(_settingsMessage, T($"[Soroto Server] Réglages enregistrés dans {_file.Path} : redémarrez le serveur pour les appliquer.", $"[Soroto Server] Settings saved to {_file.Path}: restart the server to apply them."));
             return Task.CompletedTask;
         })));
         panel.Children.Add(_settingsMessage);
@@ -289,8 +289,8 @@ public sealed class MainWindow : Window
             panel.Children.Add(Section(T("Démarrage", "Start-up")));
             var autoStart = new CheckBox
             {
-                Content = T("Lancer ORACLE Server à l’ouverture de la session (dans la zone de notification ; il démarre le serveur)",
-                    "Start ORACLE Server when the session opens (in the notification area; it starts the server)"),
+                Content = T("Lancer Soroto Server à l’ouverture de la session (dans la zone de notification ; il démarre le serveur)",
+                    "Start Soroto Server when the session opens (in the notification area; it starts the server)"),
                 IsChecked = ManagerAutoStart.IsEnabled,
             };
             autoStart.IsCheckedChanged += (_, _) => ManagerAutoStart.Set(autoStart.IsChecked == true);
@@ -304,8 +304,8 @@ public sealed class MainWindow : Window
             panel.Children.Add(Row(Button(T("Créer la règle (droits d’administrateur)", "Create the rule (administrator rights)"), () =>
             {
                 SettingsMessage(_firewallMessage, ServerProcess.CreateFirewallRule(_settings.Port)
-                    ? T("[ORACLE Server] Règle de pare-feu créée.", "[ORACLE Server] Firewall rule created.")
-                    : T("[ORACLE Server] Règle de pare-feu non créée (refusée ou échec).", "[ORACLE Server] Firewall rule not created (refused or failed)."));
+                    ? T("[Soroto Server] Règle de pare-feu créée.", "[Soroto Server] Firewall rule created.")
+                    : T("[Soroto Server] Règle de pare-feu non créée (refusée ou échec).", "[Soroto Server] Firewall rule not created (refused or failed)."));
                 return Task.CompletedTask;
             })));
         panel.Children.Add(_firewallMessage);
@@ -336,7 +336,7 @@ public sealed class MainWindow : Window
     private Control BridgeSection()
     {
         var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(Section(T("Pont ORACLE (téléchargement)", "ORACLE bridge (download)")));
+        panel.Children.Add(Section(T("Pont Soroto (téléchargement)", "Soroto bridge (download)")));
         panel.Children.Add(Muted(T(
             "La page Outils du site propose aux joueurs le pont compilé pour Windows, Linux et macOS. « Publier le pont » le recompile depuis les sources du dépôt ; le serveur le trouve aussitôt, sans redémarrage.",
             "The site's Tools page offers players the bridge built for Windows, Linux and macOS. \"Publish the bridge\" builds it again from the repository's sources; the server finds it at once, no restart.")));
@@ -454,7 +454,7 @@ public sealed class MainWindow : Window
         if (report.State != DatabaseState.Missing)
             buttons.Children.Add(Button(T("Faire une copie de sauvegarde", "Make a backup copy"), () =>
             {
-                AppendLog($"[ORACLE Server] Backup: {DatabaseMaintenance.Backup(Database)}");
+                AppendLog($"[Soroto Server] Backup: {DatabaseMaintenance.Backup(Database)}");
                 return Task.CompletedTask;
             }));
         buttons.Children.Add(Button(T("Vérifier", "Check"), () =>
@@ -474,11 +474,11 @@ public sealed class MainWindow : Window
         try
         {
             var backup = DatabaseMaintenance.MigrateWithBackup(Database);
-            AppendLog(backup is null ? $"[ORACLE Server] Database ready: {Database.Path}" : $"[ORACLE Server] Database updated, copy before: {backup}");
+            AppendLog(backup is null ? $"[Soroto Server] Database ready: {Database.Path}" : $"[Soroto Server] Database updated, copy before: {backup}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException or InvalidOperationException)
         {
-            AppendLog($"[ORACLE Server] {ex.Message}");
+            AppendLog($"[Soroto Server] {ex.Message}");
         }
         Build();
         if (DatabaseReady && !_server.IsRunning)
@@ -664,11 +664,11 @@ public sealed class MainWindow : Window
         try
         {
             var backup = ServerBackups.Create(Database, _settings.SavesPath, BackupFolder, reason);
-            AppendLog($"[ORACLE Server] Backup: {backup.Path} ({backup.Size / 1024} KB)");
+            AppendLog($"[Soroto Server] Backup: {backup.Path} ({backup.Size / 1024} KB)");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
         {
-            AppendLog($"[ORACLE Server] Backup failed: {ex.Message}");
+            AppendLog($"[Soroto Server] Backup failed: {ex.Message}");
         }
         RefreshBackups();
     }
@@ -723,11 +723,11 @@ public sealed class MainWindow : Window
         try
         {
             var safety = ServerBackups.Restore(backup, Database, _settings.SavesPath, BackupFolder);
-            AppendLog($"[ORACLE Server] Restored {backup.FileName} (current state saved first: {safety.FileName}).");
+            AppendLog($"[Soroto Server] Restored {backup.FileName} (current state saved first: {safety.FileName}).");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
         {
-            AppendLog($"[ORACLE Server] Restore failed: {ex.Message}");
+            AppendLog($"[Soroto Server] Restore failed: {ex.Message}");
         }
         Build();
         if (wasRunning && DatabaseReady)
@@ -752,7 +752,7 @@ public sealed class MainWindow : Window
         _traceOn.IsCheckedChanged += async (_, _) =>
         {
             if (DatabaseReady && !await _server.SetTraceAsync(new ServerSettingsService(Database).ManagementKey(), _traceOn.IsChecked == true))
-                AppendLog(T("[ORACLE Server] Le serveur ne répond pas : trace non modifiée.", "[ORACLE Server] The server does not answer: trace unchanged."));
+                AppendLog(T("[Soroto Server] Le serveur ne répond pas : trace non modifiée.", "[Soroto Server] The server does not answer: trace unchanged."));
         };
         panel.Children.Add(Row(_traceOn, Button(T("Afficher les derniers appels", "Show the last calls"), ShowTraceAsync)));
         panel.Children.Add(_trace);

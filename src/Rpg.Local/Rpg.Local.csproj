@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <!-- oracle: ORACLE on the player's own machine. Hosts the ORACLE server in its own process (local mode: loopback only, the
+  <!-- soroto: Soroto on the player's own machine. Hosts the Soroto server in its own process (local mode: loopback only, the
        machine's account and models), opens the browser and stays in the notification area. An application: it ships the rule
        systems through Rpg.Server. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>oracle</AssemblyName>
+    <AssemblyName>soroto</AssemblyName>
     <RootNamespace>Rpg.Local</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>

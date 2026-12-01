@@ -47,26 +47,26 @@ public sealed class ManagerTests
         {
             Assert.Equal(root, ManagerSettings.FindRepository(nested));
             var settings = new ManagerSettings { RepositoryRoot = root, Port = 7020 }.WithDefaults();
-            Assert.Equal(Path.Combine(root, "publish", "data", "oracle.db"), settings.DatabasePath);
+            Assert.Equal(Path.Combine(root, "publish", "data", "soroto.db"), settings.DatabasePath);
             Assert.Equal(Path.Combine(root, "saves"), settings.SavesPath);
             Assert.Equal(Path.Combine(root, "publish", "server"), settings.PublishFolder);
             Assert.EndsWith(":7020", settings.InvitationBase);
-            Assert.Equal("https://oracle.example.com", new ManagerSettings { PublicAddress = "https://oracle.example.com/" }.InvitationBase);
+            Assert.Equal("https://soroto.example.com", new ManagerSettings { PublicAddress = "https://soroto.example.com/" }.InvitationBase);
 
             var arguments = ServerProcess.Arguments(settings);
             Assert.Equal("http://0.0.0.0:7020", arguments[arguments.ToList().IndexOf("--urls") + 1]);
             Assert.Equal(settings.DatabasePath, arguments[arguments.ToList().IndexOf("--Database") + 1]);
             Assert.Equal(Path.Combine(root, "publish", "data", "admin-settings.json"), arguments[arguments.ToList().IndexOf("--AdminSettingsFile") + 1]);
             Assert.DoesNotContain("--Kestrel:Certificates:Default:Path", arguments);
-            // The server serves the bridge's builds from publish\bridge, where ORACLE Server publishes them.
+            // The server serves the bridge's builds from publish\bridge, where Soroto Server publishes them.
             Assert.Equal(Path.Combine(root, "publish", "bridge"), arguments[arguments.ToList().IndexOf("--BridgeDownloads") + 1]);
             Assert.Empty(ServerProcess.BridgeBuilds(settings));
             Directory.CreateDirectory(Path.Combine(settings.BridgeFolder, "win-x64"));
             File.WriteAllText(ServerProcess.BridgeExecutable(settings.BridgeFolder, "win-x64"), "exe");
-            Assert.Equal(Path.Combine(root, "publish", "bridge", "win-x64", "oracle-bridge.exe"), Assert.Single(ServerProcess.BridgeBuilds(settings)).File.FullName);
-            Assert.EndsWith(Path.Combine("linux-x64", "oracle-bridge"), ServerProcess.BridgeExecutable(settings.BridgeFolder, "linux-x64"));
+            Assert.Equal(Path.Combine(root, "publish", "bridge", "win-x64", "soroto-bridge.exe"), Assert.Single(ServerProcess.BridgeBuilds(settings)).File.FullName);
+            Assert.EndsWith(Path.Combine("linux-x64", "soroto-bridge"), ServerProcess.BridgeExecutable(settings.BridgeFolder, "linux-x64"));
             settings.HttpsPort = 7443;
-            settings.CertificatePath = @"C:\Certs\oracle.pfx";
+            settings.CertificatePath = @"C:\Certs\soroto.pfx";
             var secure = ServerProcess.Arguments(settings).ToList();
             Assert.Equal("http://0.0.0.0:7020;https://0.0.0.0:7443", secure[secure.IndexOf("--urls") + 1]);
             Assert.Equal("true", secure[secure.IndexOf("--HttpsRedirect") + 1]);

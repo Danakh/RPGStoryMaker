@@ -3,7 +3,7 @@
 @inject ApiClient Api
 @inject ClientFeatures Features
 
-@* The player's models: their ORACLE bridge (state, models offered), Server Test Model, the model of each role, and how to get the bridge. *@
+@* The player's models: their Soroto bridge (state, models offered), Server Test Model, the model of each role, and how to get the bridge. *@
 <section class="panel" id="models">
     <h2>@T("Modèles d’IA", "AI models")</h2>
     @if (Models.Current is not { } models)
@@ -14,29 +14,29 @@
     {
         @if (Features.Demo)
         {
-            <p>@T("Dans la démo, le maître du jeu n’est pas un modèle d’IA : il parcourt l’aventure écrite et propose l’étape suivante. Pour jouer avec un vrai MJ (LM Studio, Ollama, Claude Code, Codex ou une clé d’API), installez ORACLE sur votre ordinateur.",
-                "In the demo, the game master is no AI model: it walks the written adventure through and suggests the next step. To play with a real GM (LM Studio, Ollama, Claude Code, Codex or an API key), install ORACLE on your computer.")</p>
+            <p>@T("Dans la démo, le maître du jeu n’est pas un modèle d’IA : il parcourt l’aventure écrite et propose l’étape suivante. Pour jouer avec un vrai MJ (LM Studio, Ollama, Claude Code, Codex ou une clé d’API), installez Soroto sur votre ordinateur.",
+                "In the demo, the game master is no AI model: it walks the written adventure through and suggests the next step. To play with a real GM (LM Studio, Ollama, Claude Code, Codex or an API key), install Soroto on your computer.")</p>
             @if (Features.Downloads is { } downloads)
             {
-                <p><a class="button" href="@downloads" target="_blank" rel="noopener">@T("Télécharger ORACLE", "Download ORACLE")</a></p>
+                <p><a class="button" href="@downloads" target="_blank" rel="noopener">@T("Télécharger Soroto", "Download Soroto")</a></p>
             }
         }
         else if (models.Local)
         {
-            <p class="ok">@T("Les modèles de cet ordinateur", "This computer's models") (@models.BridgeMachine). @T("Ajoutez-les, modifiez-les et testez-les dans la fenêtre d’ORACLE (icône de la zone de notification, « Modèles ») ; ce panneau se met à jour tout seul.", "Add, edit and test them in the ORACLE window (notification area icon, \"Models\"); this panel updates on its own.")</p>
+            <p class="ok">@T("Les modèles de cet ordinateur", "This computer's models") (@models.BridgeMachine). @T("Ajoutez-les, modifiez-les et testez-les dans la fenêtre d’Soroto (icône de la zone de notification, « Modèles ») ; ce panneau se met à jour tout seul.", "Add, edit and test them in the Soroto window (notification area icon, \"Models\"); this panel updates on its own.")</p>
         }
         else if (models.BridgeConnected)
         {
-            <p class="ok">@T("Votre pont ORACLE est connecté", "Your ORACLE bridge is connected") (@models.BridgeMachine).</p>
+            <p class="ok">@T("Votre pont Soroto est connecté", "Your Soroto bridge is connected") (@models.BridgeMachine).</p>
         }
         else
         {
-            <p class="warning">@T("Votre pont ORACLE n’est pas connecté.", "Your ORACLE bridge is not connected.")</p>
+            <p class="warning">@T("Votre pont Soroto n’est pas connecté.", "Your Soroto bridge is not connected.")</p>
         }
         @if (models.Options.Count == 0)
         {
             <p>@(models.Local
-                ? T("Aucun modèle n’est configuré : ouvrez la fenêtre d’ORACLE et ajoutez-en un (« Détecter » trouve Claude Code, Codex, LM Studio et Ollama).", "No model is set up: open the ORACLE window and add one (\"Detect\" finds Claude Code, Codex, LM Studio and Ollama).")
+                ? T("Aucun modèle n’est configuré : ouvrez la fenêtre d’Soroto et ajoutez-en un (« Détecter » trouve Claude Code, Codex, LM Studio et Ollama).", "No model is set up: open the Soroto window and add one (\"Detect\" finds Claude Code, Codex, LM Studio and Ollama).")
                 : @T("Aucun modèle n’est disponible : installez et lancez le pont ci-dessous, puis ajoutez-y un modèle.",
                 "No model is available: install and start the bridge below, then add a model to it."))</p>
         }
@@ -88,7 +88,7 @@
 @if (Models.Current is not { Local: true } && !Features.Demo)
 {
 <section class="panel" id="bridge">
-    <h2>@T("Le pont ORACLE", "The ORACLE bridge")</h2>
+    <h2>@T("Le pont Soroto", "The Soroto bridge")</h2>
     <p>@T("Le pont est une petite application à installer sur votre ordinateur. Il prête au serveur les modèles d’IA de votre machine (LM Studio, Ollama, Claude Code, API Anthropic, OpenAI…) : vos clés et vos adresses locales restent chez vous.",
         "The bridge is a small application to install on your computer. It lends your machine's AI models to the server (LM Studio, Ollama, Claude Code, Anthropic API, OpenAI…): your keys and local addresses stay with you.")</p>
     @if (_downloads.Count > 0)

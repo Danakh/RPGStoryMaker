@@ -8,7 +8,7 @@ using Rpg.Desktop;
 namespace Rpg.ServerManager;
 
 /// <summary>
-/// ORACLE Server: one window and an icon in the notification area (minimized, the window hides there; "--minimized" starts it
+/// Soroto Server: one window and an icon in the notification area (minimized, the window hides there; "--minimized" starts it
 /// there, for the start with Windows). Quitting — closing the window or the icon's menu — stops the game server.
 /// </summary>
 public sealed class App : Application
@@ -28,7 +28,7 @@ public sealed class App : Application
                 settings.Port = port;
             file.Save(settings);
             var language = new DesktopLanguage(settings.Language is { Length: > 0 } code ? code : null);
-            var icon = new WindowIcon(AssetLoader.Open(new Uri("avares://oracle-server/Assets/oracle.png")));
+            var icon = new WindowIcon(AssetLoader.Open(new Uri("avares://soroto-server/Assets/soroto.png")));
             var window = new MainWindow(settings, file, language) { Icon = icon };
             // An unexpected error goes to the log and errors.log instead of closing the application (and stopping the server).
             ErrorLog.Install("server", window.Log);
@@ -42,14 +42,14 @@ public sealed class App : Application
             var quit = new NativeMenuItem();
             void Translate()
             {
-                show.Header = language.T("Afficher ORACLE Server", "Show ORACLE Server");
+                show.Header = language.T("Afficher Soroto Server", "Show Soroto Server");
                 quit.Header = language.T("Quitter (arrête le serveur)", "Quit (stops the server)");
             }
             Translate();
             language.Changed += Translate;
             show.Click += (_, _) => window.ShowFromTray();
             quit.Click += (_, _) => window.Close();
-            var tray = new TrayIcon { Icon = icon, ToolTipText = "ORACLE Server", Menu = [show, quit] };
+            var tray = new TrayIcon { Icon = icon, ToolTipText = "Soroto Server", Menu = [show, quit] };
             tray.Clicked += (_, _) => window.ShowFromTray();
             TrayIcon.SetIcons(this, [tray]);
             _ = window.StartupAsync();

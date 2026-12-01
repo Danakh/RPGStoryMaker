@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Games, characters and content of one player for an interface (web server, local ORACLE, browser demo): no ASP.NET, no
+  <!-- Games, characters and content of one player for an interface (web server, local Soroto, browser demo): no ASP.NET, no
        accounts, no rule system. What comes from accounts enters through IPlayerSpace. -->
   <ItemGroup>
     <ProjectReference Include="..\Rpg.Game\Rpg.Game.csproj" />

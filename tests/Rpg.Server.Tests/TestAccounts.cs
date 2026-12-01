@@ -16,7 +16,7 @@ internal static class TestAccounts
     /// <summary>Creates the database (migrations applied) with the default account.</summary>
     public static AccountService Prepare(string databasePath)
     {
-        var database = new OracleDatabase(databasePath);
+        var database = new SorotoDatabase(databasePath);
         database.Migrate();
         var accounts = new AccountService(database);
         Create(accounts, Email, Password);

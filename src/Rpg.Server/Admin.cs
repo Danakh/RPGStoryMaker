@@ -60,7 +60,7 @@ public sealed class AdminSettingsStore
     }
 }
 
-/// <summary>Open play pages (connections to the game hub), counted for ORACLE Server.</summary>
+/// <summary>Open play pages (connections to the game hub), counted for Soroto Server.</summary>
 public sealed class PlayerConnections
 {
     private int _count;
@@ -75,12 +75,12 @@ public sealed class PlayerConnections
 }
 
 /// <summary>
-/// Routes for ORACLE Server, on the server's machine only and with the management key of the database
+/// Routes for Soroto Server, on the server's machine only and with the management key of the database
 /// (header <see cref="Header"/>, <see cref="Rpg.Server.Data.ServerSettingsService.ManagementKey"/>); elsewhere 404 like an unknown route.
 /// </summary>
 public static class ManagerAccess
 {
-    public const string Header = "X-Oracle-Manager";
+    public const string Header = "X-Soroto-Manager";
 
     public static bool IsManager(HttpContext context)
     {
@@ -92,7 +92,7 @@ public static class ManagerAccess
     }
 }
 
-/// <summary>The last errors of the server (model failures, unexpected errors), for ORACLE Server; in memory only.</summary>
+/// <summary>The last errors of the server (model failures, unexpected errors), for Soroto Server; in memory only.</summary>
 public sealed class RecentErrors
 {
     public const int Kept = 50;

@@ -104,11 +104,11 @@ Les sorts durables sur un allié passent par `Spellcasting.AllyEffects` et `Rece
 
 ## 4. Jalon 3 — Tester depuis GitHub
 
-Les deux façons d'essayer ORACLE sans rien compiler sont posées : **chez soi** avec `oracle` (mode local du serveur), **dans le navigateur** avec la démo (`Rpg.Web.Demo`), qui partagent `Rpg.Hosting`. Reste ce qui suit.
+Les deux façons d'essayer Soroto sans rien compiler sont posées : **chez soi** avec `soroto` (mode local du serveur), **dans le navigateur** avec la démo (`Rpg.Web.Demo`), qui partagent `Rpg.Hosting`. Reste ce qui suit.
 
-### Assistant de premier lancement (ORACLE en local)
+### Assistant de premier lancement (Soroto en local)
 
-- La page Outils du mode local (`ModelsDto.Local`) lit la détection (`ModelDetection`, déjà faite au premier démarrage par `LocalModules`) et une table de recommandations **en données** (tranche de mémoire vidéo → modèles conseillés, commande `ollama pull`, lien LM Studio ; mise à jour à chaque banc), pas codée dans les pages. La mémoire vidéo est détectée au mieux par la plateforme (à côté de `Rpg.Desktop.AutoStart` et `SystemKeychain`), sinon le joueur choisit sa tranche. Le réglage des modèles depuis le navigateur (aujourd’hui dans la fenêtre d’`oracle`) demande des routes du mode local seulement : la clé d’API passe alors par le navigateur, qui est sur la même machine.
+- La page Outils du mode local (`ModelsDto.Local`) lit la détection (`ModelDetection`, déjà faite au premier démarrage par `LocalModules`) et une table de recommandations **en données** (tranche de mémoire vidéo → modèles conseillés, commande `ollama pull`, lien LM Studio ; mise à jour à chaque banc), pas codée dans les pages. La mémoire vidéo est détectée au mieux par la plateforme (à côté de `Rpg.Desktop.AutoStart` et `SystemKeychain`), sinon le joueur choisit sa tranche. Le réglage des modèles depuis le navigateur (aujourd’hui dans la fenêtre d’`soroto`) demande des routes du mode local seulement : la clé d’API passe alors par le navigateur, qui est sur la même machine.
 
 ### Avis de mise à jour, retours
 
@@ -135,7 +135,7 @@ Stockage **documentaire** : la sauvegarde reste un document JSON (sa forme chang
 
 - Nouveau projet générique `Rpg.Storage` (`Microsoft.Data.Sqlite`, pas d'EF : peu de tables, pas de modèle objet), implémentation `SqliteDocumentStore` de `IDocumentStore`. `Rpg.Server.Data` garde les comptes.
 - **En-tête léger** : `IDocumentStore.List` ne rend que l'id et la date, `GameHost.List` et `rpg play list` désérialisent chaque partie. L'en-tête (titre, personnage, aventure, tour) entre au contrat avec la colonne `header`. `GameHost.Store(systemId)` est le seul endroit du serveur qui choisit le stockage.
-- Base **distincte** de celle des comptes (`saves.db` à côté d'`oracle.db`) : sauvegardes et restaurations indépendantes, et la même base sert au CLI et à l'installation locale sans notion de compte obligatoire.
+- Base **distincte** de celle des comptes (`saves.db` à côté d'`soroto.db`) : sauvegardes et restaurations indépendantes, et la même base sert au CLI et à l'installation locale sans notion de compte obligatoire.
 
 | Table | Contenu |
 |---|---|
@@ -151,7 +151,7 @@ Stockage **documentaire** : la sauvegarde reste un document JSON (sa forme chang
 ### MCP
 
 - Serveur MCP de création en HTTP : les outils de `Rpg.Mcp` sont déjà indépendants du transport ; `MapMcp` dans `Rpg.Server` sous une politique à jeton (même mécanisme que les jetons de pont, type « mcp »), `ContentTools` construit sur le `IDocumentStore` du compte. Route à ajouter exprès au test `NoRoute_IsAnonymous_ButThePublicOnes`.
-- Outils du monde par le pont : le pont lance `claude` chez le joueur, la sauvegarde est sur le serveur. Le pont fournit donc un **relais MCP local** (`oracle-bridge mcp-world`, stdio) qui transmet les requêtes au serveur par le hub (`WorldQuery`) ; `BridgeCallDto` porte « outils du monde demandés », le pont y substitue sa propre commande. Version du protocole à incrémenter.
+- Outils du monde par le pont : le pont lance `claude` chez le joueur, la sauvegarde est sur le serveur. Le pont fournit donc un **relais MCP local** (`soroto-bridge mcp-world`, stdio) qui transmet les requêtes au serveur par le hub (`WorldQuery`) ; `BridgeCallDto` porte « outils du monde demandés », le pont y substitue sa propre commande. Version du protocole à incrémenter.
 
 ### Vues du joueur : journal et carte
 

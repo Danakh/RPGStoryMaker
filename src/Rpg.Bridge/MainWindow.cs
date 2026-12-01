@@ -18,7 +18,7 @@ public sealed class MainWindow : Window
     private readonly BridgeClient _client;
     private readonly DesktopLanguage _l;
     private readonly SecretProtector _secrets = BridgeSettings.Secrets();
-    private readonly TextBox _server = new() { Watermark = "http://oracle.example.com:7019" };
+    private readonly TextBox _server = new() { Watermark = "http://soroto.example.com:7019" };
     private readonly TextBox _email = new();
     private readonly TextBox _password = new() { PasswordChar = '•' };
     private readonly CheckBox _remember = new();
@@ -55,7 +55,7 @@ public sealed class MainWindow : Window
     {
         // The form fields and the modules list (kept in fields) leave the previous content first.
         ControlReuse.DetachFields(this);
-        Title = T("Pont ORACLE", "ORACLE bridge");
+        Title = T("Pont Soroto", "Soroto bridge");
         var root = new StackPanel { Spacing = 12, Margin = new(16) };
 
         var languages = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, HorizontalAlignment = HorizontalAlignment.Right };
@@ -76,12 +76,12 @@ public sealed class MainWindow : Window
             Children =
             {
                 languages.With(d => DockPanel.SetDock(d, Dock.Right)),
-                new TextBlock { Text = T("Pont ORACLE", "ORACLE bridge"), FontSize = 22, FontWeight = FontWeight.Bold },
+                new TextBlock { Text = T("Pont Soroto", "Soroto bridge"), FontSize = 22, FontWeight = FontWeight.Bold },
             },
         });
         root.Children.Add(Muted(T(
-            "Le pont prête les modèles d’IA de cet ordinateur à votre compte sur un serveur ORACLE. Vos clés d’API et vos adresses locales restent ici.",
-            "The bridge lends this computer's AI models to your account on an ORACLE server. Your API keys and local addresses stay here.")));
+            "Le pont prête les modèles d’IA de cet ordinateur à votre compte sur un serveur Soroto. Vos clés d’API et vos adresses locales restent ici.",
+            "The bridge lends this computer's AI models to your account on an Soroto server. Your API keys and local addresses stay here.")));
 
         root.Children.Add(Section(T("Connexion au serveur", "Connection to the server")));
         if (_client.State == BridgeState.SignedOut)

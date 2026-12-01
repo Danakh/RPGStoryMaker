@@ -21,7 +21,7 @@ public sealed record LlmTraceCallDto(string Source, bool Correction, string? Sch
 /// <param name="Role">"system", "user" or "assistant".</param>
 public sealed record LlmTraceMessageDto(string Role, string Content);
 
-// ---- Management by ORACLE Server (local route, header X-Oracle-Manager = the key kept in the database) ----
+// ---- Management by Soroto Server (local route, header X-Soroto-Manager = the key kept in the database) ----
 
 public sealed record ManagerBridgeDto(int AccountId, string MachineName, string BridgeVersion, int Modules, DateTimeOffset ConnectedAt);
 
@@ -32,5 +32,5 @@ public sealed record ManagerStatusDto(DateTimeOffset StartedAt, int Players, IRe
 /// <summary>A recent error of the server: when, for which account (0 = none), what (in English, without game content).</summary>
 public sealed record ManagerErrorDto(DateTimeOffset Time, int AccountId, string Message);
 
-/// <summary>A recorded turn of a game for ORACLE Server's trace (<c>GET /api/manager/trace</c>, while the trace is on).</summary>
+/// <summary>A recorded turn of a game for Soroto Server's trace (<c>GET /api/manager/trace</c>, while the trace is on).</summary>
 public sealed record ManagerTraceDto(int AccountId, string System, string Game, LlmTraceTurnDto Turn);

@@ -37,7 +37,7 @@ public sealed record SignInResult(Account? Account, LocalizedText? Error)
 /// hashed with ASP.NET Core Identity's <see cref="PasswordHasher{TUser}"/>; codes and tokens are random and stored hashed.
 /// Every call uses its own short-lived context (safe to share as a singleton).
 /// </summary>
-public sealed class AccountService(OracleDatabase database, TimeProvider? time = null)
+public sealed class AccountService(SorotoDatabase database, TimeProvider? time = null)
 {
     public const int MaxEmailLength = 254;
     public const int MinPasswordLength = 8;
@@ -298,7 +298,7 @@ public sealed class AccountService(OracleDatabase database, TimeProvider? time =
         return account;
     }
 
-    private static Invitation? FindInvitation(OracleDbContext context, string code)
+    private static Invitation? FindInvitation(SorotoDbContext context, string code)
     {
         if (string.IsNullOrWhiteSpace(code) || code.Length > 100)
             return null;

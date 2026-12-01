@@ -3,18 +3,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rpg.Server.Data;
 
-/// <summary>What ORACLE Server checks when it opens the database.</summary>
+/// <summary>What Soroto Server checks when it opens the database.</summary>
 /// <param name="Integrity">"ok", or what SQLite's integrity check found.</param>
 public sealed record DatabaseReport(DatabaseState State, IReadOnlyList<string> PendingMigrations, string? Integrity, string? Error)
 {
     public bool IsHealthy => State == DatabaseState.Ready && Integrity == "ok" && Error is null;
 }
 
-/// <summary>Checks, dated backup copies and migrations of the server's database (ORACLE Server).</summary>
+/// <summary>Checks, dated backup copies and migrations of the server's database (Soroto Server).</summary>
 public static class DatabaseMaintenance
 {
     /// <summary>State, pending migrations and integrity check; a damaged or unreadable file gives an error instead of throwing.</summary>
-    public static DatabaseReport Check(OracleDatabase database)
+    public static DatabaseReport Check(SorotoDatabase database)
     {
         try
         {
@@ -30,7 +30,7 @@ public static class DatabaseMaintenance
     }
 
     /// <summary>SQLite's <c>PRAGMA integrity_check</c>: "ok", or the problems found.</summary>
-    public static string IntegrityCheck(OracleDatabase database)
+    public static string IntegrityCheck(SorotoDatabase database)
     {
         using var context = database.CreateContext();
         var connection = context.Database.GetDbConnection();
@@ -45,10 +45,10 @@ public static class DatabaseMaintenance
     }
 
     /// <summary>
-    /// A consistent copy of the database next to it: "oracle.db" → "backups/oracle-2026-11-08-093000.db" (SQLite backup API, safe
+    /// A consistent copy of the database next to it: "soroto.db" → "backups/soroto-2026-11-08-093000.db" (SQLite backup API, safe
     /// while the server runs). Returns the copy's path.
     /// </summary>
-    public static string Backup(OracleDatabase database, DateTime? now = null)
+    public static string Backup(SorotoDatabase database, DateTime? now = null)
     {
         var folder = Path.Combine(Path.GetDirectoryName(database.Path)!, "backups");
         Directory.CreateDirectory(folder);
@@ -65,7 +65,7 @@ public static class DatabaseMaintenance
     }
 
     /// <summary>Applies the pending migrations after a dated backup copy (none for a new database). Returns the copy's path, if any.</summary>
-    public static string? MigrateWithBackup(OracleDatabase database)
+    public static string? MigrateWithBackup(SorotoDatabase database)
     {
         string? backup = database.State == DatabaseState.Outdated ? Backup(database) : null;
         database.Migrate();

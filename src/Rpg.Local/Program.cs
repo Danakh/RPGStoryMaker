@@ -4,8 +4,8 @@ namespace Rpg.Local;
 
 internal static class Program
 {
-    /// <summary>One ORACLE per user session: a second launch opens the browser on the running one and stops.</summary>
-    private const string InstanceName = "ORACLE-local-single-instance";
+    /// <summary>One Soroto per user session: a second launch opens the browser on the running one and stops.</summary>
+    private const string InstanceName = "Soroto-local-single-instance";
 
     [STAThread]
     public static void Main(string[] args)

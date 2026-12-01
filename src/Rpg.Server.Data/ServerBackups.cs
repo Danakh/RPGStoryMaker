@@ -11,22 +11,23 @@ public sealed record BackupInfo(string Path, DateTime CreatedAt, string Reason, 
 
 /// <summary>
 /// Full backups of a server: one dated zip holding a consistent copy of the database (SQLite backup API) and the saves folder
-/// (games, characters, content of every account). Made by ORACLE Server before each update and on demand, restored from it.
+/// (games, characters, content of every account). Made by Soroto Server before each update and on demand, restored from it.
 /// Automatic backups beyond <see cref="KeptAutomatic"/> are deleted, oldest first.
 /// </summary>
 public static class ServerBackups
 {
     public const int KeptAutomatic = 10;
-    private const string DatabaseEntry = "database/oracle.db";
+    private const string DatabaseEntry = "database/" + SorotoDatabase.FileName;
+    private const string Prefix = "soroto-backup-";
     private const string SavesPrefix = "saves/";
 
-    /// <summary>"oracle-backup-2026-11-08-093000-update.zip": reason "update" (automatic), "manual", "before-restore"…</summary>
-    public static BackupInfo Create(OracleDatabase database, string savesFolder, string backupFolder, string reason, DateTime? now = null)
+    /// <summary>"soroto-backup-2026-11-08-093000-update.zip": reason "update" (automatic), "manual", "before-restore"…</summary>
+    public static BackupInfo Create(SorotoDatabase database, string savesFolder, string backupFolder, string reason, DateTime? now = null)
     {
         Directory.CreateDirectory(backupFolder);
         var time = now ?? DateTime.Now;
-        var path = Path.Combine(backupFolder, $"oracle-backup-{time.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}-{reason}.zip");
-        var temporaryDatabase = Path.Combine(backupFolder, $"oracle-{Guid.NewGuid():N}.db.tmp");
+        var path = Path.Combine(backupFolder, $"{Prefix}{time.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}-{reason}.zip");
+        var temporaryDatabase = Path.Combine(backupFolder, $"soroto-{Guid.NewGuid():N}.db.tmp");
         try
         {
             using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
@@ -51,13 +52,13 @@ public static class ServerBackups
     }
 
     public static IReadOnlyList<BackupInfo> List(string backupFolder) => Directory.Exists(backupFolder)
-        ? [.. Directory.GetFiles(backupFolder, "oracle-backup-*.zip").Select(Read).OfType<BackupInfo>().OrderByDescending(b => b.CreatedAt)]
+        ? [.. Directory.GetFiles(backupFolder, Prefix + "*.zip").Select(Read).OfType<BackupInfo>().OrderByDescending(b => b.CreatedAt)]
         : [];
 
     private static BackupInfo? Read(string path)
     {
-        // oracle-backup-yyyy-MM-dd-HHmmss-<reason>.zip
-        var name = Path.GetFileNameWithoutExtension(path)["oracle-backup-".Length..];
+        // soroto-backup-yyyy-MM-dd-HHmmss-<reason>.zip
+        var name = Path.GetFileNameWithoutExtension(path)[Prefix.Length..];
         if (name.Length < 18 || !DateTime.TryParseExact(name[..17], "yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
             return null;
         return new BackupInfo(path, time, name.Length > 18 ? name[18..] : "", new FileInfo(path).Length);
@@ -73,7 +74,7 @@ public static class ServerBackups
     /// Restores a backup (the server must be stopped): a "before-restore" backup of the current state is made first, then the
     /// database file and the saves folder are replaced by the archive's. Returns the safety backup.
     /// </summary>
-    public static BackupInfo Restore(BackupInfo backup, OracleDatabase database, string savesFolder, string backupFolder)
+    public static BackupInfo Restore(BackupInfo backup, SorotoDatabase database, string savesFolder, string backupFolder)
     {
         var safety = Create(database, savesFolder, backupFolder, "before-restore");
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

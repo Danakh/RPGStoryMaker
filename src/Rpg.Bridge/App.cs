@@ -25,7 +25,7 @@ public sealed class App : Application
             var client = new BridgeClient(BridgeSettings.File(), BridgeSettings.Secrets());
             var language = new DesktopLanguage(client.Settings.Language is { Length: > 0 } code ? code : null);
             client.Language = language.Current;
-            var icon = new WindowIcon(AssetLoader.Open(new Uri("avares://oracle-bridge/Assets/oracle.png")));
+            var icon = new WindowIcon(AssetLoader.Open(new Uri("avares://soroto-bridge/Assets/soroto.png")));
             var window = new MainWindow(client, language) { Icon = icon };
             desktop.MainWindow = window;
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -34,7 +34,7 @@ public sealed class App : Application
             var quit = new NativeMenuItem();
             void Translate()
             {
-                show.Header = language.T("Afficher le pont ORACLE", "Show the ORACLE bridge");
+                show.Header = language.T("Afficher le pont Soroto", "Show the Soroto bridge");
                 quit.Header = language.T("Quitter", "Quit");
             }
             Translate();
@@ -45,7 +45,7 @@ public sealed class App : Application
                 await client.DisposeAsync();
                 desktop.Shutdown();
             };
-            var tray = new TrayIcon { Icon = icon, ToolTipText = "ORACLE bridge", Menu = [show, quit] };
+            var tray = new TrayIcon { Icon = icon, ToolTipText = "Soroto bridge", Menu = [show, quit] };
             tray.Clicked += (_, _) => window.ShowFromTray();
             TrayIcon.SetIcons(this, [tray]);
             window.Closed += async (_, _) =>

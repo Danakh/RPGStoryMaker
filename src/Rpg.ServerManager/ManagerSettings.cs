@@ -5,7 +5,7 @@ using Rpg.Desktop;
 namespace Rpg.ServerManager;
 
 /// <summary>
-/// Settings of ORACLE Server (%APPDATA%\ORACLE\server\server.json): where the repository, the database and the saves are, the
+/// Settings of Soroto Server (%APPDATA%\Soroto\server\server.json): where the repository, the database and the saves are, the
 /// port, and the commit last published. Defaults follow the repository's layout: server published in publish\server, its data
 /// (database, LLM and admin settings) in publish\data, saves in saves\.
 /// </summary>
@@ -17,7 +17,7 @@ public sealed class ManagerSettings
     public int Port { get; set; } = 7019;
     public string LastPublishedCommit { get; set; } = "";
     public string Language { get; set; } = "";
-    /// <summary>Address given in invitation links (e.g. http://oracle.example.com:7019); empty = this machine's name and the port.</summary>
+    /// <summary>Address given in invitation links (e.g. http://soroto.example.com:7019); empty = this machine's name and the port.</summary>
     public string PublicAddress { get; set; } = "";
     /// <summary>HTTPS port (0 = no HTTPS); needs <see cref="CertificatePath"/> (a .pfx file). HTTP then redirects to HTTPS.</summary>
     public int HttpsPort { get; set; }
@@ -28,7 +28,7 @@ public sealed class ManagerSettings
     public string KnownProxies { get; set; } = "";
     /// <summary>Publishes the bridge again (every platform) when an update of the sources arrives.</summary>
     public bool PublishBridgeOnUpdate { get; set; } = true;
-    /// <summary>The commit the bridge's builds were last published from (empty = never by ORACLE Server).</summary>
+    /// <summary>The commit the bridge's builds were last published from (empty = never by Soroto Server).</summary>
     public string LastBridgeCommit { get; set; } = "";
 
     [JsonIgnore]
@@ -50,8 +50,8 @@ public sealed class ManagerSettings
     [JsonIgnore]
     public string InvitationBase => (PublicAddress.Trim().Length > 0 ? PublicAddress.Trim() : $"http://{Environment.MachineName.ToLowerInvariant()}:{Port}").TrimEnd('/');
 
-    /// <summary>The settings file; the ORACLE_SERVER_SETTINGS variable points elsewhere (a trial run that must not touch the real settings).</summary>
-    public static JsonFile<ManagerSettings> File() => new(Environment.GetEnvironmentVariable("ORACLE_SERVER_SETTINGS") is { Length: > 0 } path
+    /// <summary>The settings file; the SOROTO_SERVER_SETTINGS variable points elsewhere (a trial run that must not touch the real settings).</summary>
+    public static JsonFile<ManagerSettings> File() => new(Environment.GetEnvironmentVariable("SOROTO_SERVER_SETTINGS") is { Length: > 0 } path
         ? path
         : Path.Combine(JsonFile<ManagerSettings>.ApplicationFolder("server"), "server.json"));
 
@@ -61,7 +61,7 @@ public sealed class ManagerSettings
         if (RepositoryRoot.Length == 0 || !System.IO.File.Exists(Path.Combine(RepositoryRoot, "Rpg.slnx")))
             RepositoryRoot = FindRepository(AppContext.BaseDirectory) ?? FindRepository(Environment.CurrentDirectory) ?? RepositoryRoot;
         if (DatabasePath.Length == 0)
-            DatabasePath = Path.Combine(DataFolder, "oracle.db");
+            DatabasePath = Path.Combine(DataFolder, Rpg.Server.Data.SorotoDatabase.FileName);
         if (SavesPath.Length == 0)
             SavesPath = Path.Combine(RepositoryRoot, "saves");
         return this;

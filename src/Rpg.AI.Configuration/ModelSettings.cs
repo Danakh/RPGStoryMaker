@@ -3,7 +3,7 @@ using Rpg.AI;
 namespace Rpg.AI.Configuration;
 
 /// <summary>
-/// A model configured in a desktop application (a module of the ORACLE bridge, Server Test Model of ORACLE Server): a preset of
+/// A model configured in a desktop application (a module of the Soroto bridge, Server Test Model of Soroto Server): a preset of
 /// <see cref="LlmPresets"/>, its URL (or command for Claude Code), its model and its API key, encrypted by <see cref="SecretProtector"/>.
 /// </summary>
 public sealed record ModelSettings

@@ -9,7 +9,7 @@
 @inject ClientFeatures Features
 
 <header class="app-header">
-    <h1><a href="about" title="Open Roleplaying AI, Campaign &amp; Lore Engine">ORACLE</a></h1>
+    <h1><a href="about" title="Solo Roleplaying Toolkit">Soroto</a></h1>
     <nav class="app-nav">
         <NavLink href="about">@L.T("Présentation", "About")</NavLink>
         @if (Session.SignedIn)
@@ -49,7 +49,7 @@
             "The game master is no AI here: it follows the written adventure step by step, whatever you type. Pick the suggestions and the engine's buttons; play \"The Wisp Lantern\" to see it told. Your games stay in this browser.")
         @if (Features.Downloads is { } downloads)
         {
-            <a href="@downloads" target="_blank" rel="noopener">@L.T("Installer ORACLE avec votre propre modèle", "Install ORACLE with your own model")</a>
+            <a href="@downloads" target="_blank" rel="noopener">@L.T("Installer Soroto avec votre propre modèle", "Install Soroto with your own model")</a>
         }
     </div>
 }
@@ -59,8 +59,8 @@
         <div class="llm-banner-text">
             <strong>@L.T("Aucun modèle d’IA n’est disponible pour votre compte : les parties et la création de contenu ne fonctionneront pas.", "No AI model is available for your account: games and content creation will not work.")</strong>
             <p>@(Session.Current!.Local
-                ? L.T("Ajoutez un modèle dans la fenêtre d’ORACLE (icône de la zone de notification, « Modèles »). Ce message disparaît tout seul dès qu’un modèle répond.", "Add a model in the ORACLE window (notification area icon, \"Models\"). This message goes away on its own once a model answers.")
-                : L.T("Lancez le pont ORACLE sur votre ordinateur et ajoutez-y un modèle. Ce message disparaît tout seul dès qu’il est connecté.", "Start the ORACLE bridge on your computer and add a model to it. This message goes away on its own once it is connected."))</p>
+                ? L.T("Ajoutez un modèle dans la fenêtre d’Soroto (icône de la zone de notification, « Modèles »). Ce message disparaît tout seul dès qu’un modèle répond.", "Add a model in the Soroto window (notification area icon, \"Models\"). This message goes away on its own once a model answers.")
+                : L.T("Lancez le pont Soroto sur votre ordinateur et ajoutez-y un modèle. Ce message disparaît tout seul dès qu’il est connecté.", "Start the Soroto bridge on your computer and add a model to it. This message goes away on its own once it is connected."))</p>
         </div>
         @if (!OnToolsPage && Session.Current!.Local is false)
         {

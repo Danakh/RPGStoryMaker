@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- oracle-bridge: the player's models for an ORACLE server (Avalonia, Windows / macOS / Linux). Generic: no rule system. -->
+  <!-- soroto-bridge: the player's models for an Soroto server (Avalonia, Windows / macOS / Linux). Generic: no rule system. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>oracle-bridge</AssemblyName>
+    <AssemblyName>soroto-bridge</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>

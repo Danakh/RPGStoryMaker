@@ -8,8 +8,8 @@ using Rpg.Desktop;
 namespace Rpg.Local;
 
 /// <summary>
-/// ORACLE on this machine: starts the server, opens the browser (unless started with --minimized, e.g. with the computer), and
-/// lives in the notification area: open ORACLE, the window (models, language), quit.
+/// Soroto on this machine: starts the server, opens the browser (unless started with --minimized, e.g. with the computer), and
+/// lives in the notification area: open Soroto, the window (models, language), quit.
 /// </summary>
 public sealed class App : Application
 {
@@ -27,7 +27,7 @@ public sealed class App : Application
         {
             ErrorLog.Install("local");
             var language = new DesktopLanguage();
-            var icon = new WindowIcon(AssetLoader.Open(new Uri("avares://oracle/Assets/oracle.png")));
+            var icon = new WindowIcon(AssetLoader.Open(new Uri("avares://soroto/Assets/soroto.png")));
             var window = new MainWindow(language) { Icon = icon };
             desktop.MainWindow = window;
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -38,7 +38,7 @@ public sealed class App : Application
             var quit = new NativeMenuItem();
             void Translate()
             {
-                open.Header = language.T("Ouvrir ORACLE", "Open ORACLE");
+                open.Header = language.T("Ouvrir Soroto", "Open Soroto");
                 show.Header = language.T("Modèles et réglages", "Models and settings");
                 quit.Header = language.T("Quitter", "Quit");
             }
@@ -52,10 +52,10 @@ public sealed class App : Application
                 desktop.Shutdown();
             }
             quit.Click += async (_, _) => await QuitAsync();
-            var tray = new TrayIcon { Icon = icon, ToolTipText = "ORACLE", Menu = [open, show, quit] };
+            var tray = new TrayIcon { Icon = icon, ToolTipText = "Soroto", Menu = [open, show, quit] };
             tray.Clicked += (_, _) => window.OpenBrowser();
             TrayIcon.SetIcons(this, [tray]);
-            // Closing the window keeps ORACLE running in the notification area.
+            // Closing the window keeps Soroto running in the notification area.
             window.Closing += (_, e) =>
             {
                 if (!window.Stopping)

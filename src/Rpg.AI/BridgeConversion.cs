@@ -4,7 +4,7 @@ using Rpg.Contracts;
 namespace Rpg.AI;
 
 /// <summary>
-/// Model requests, answers and errors to and from the DTOs of the ORACLE bridge protocol (<see cref="BridgeProtocol"/>):
+/// Model requests, answers and errors to and from the DTOs of the Soroto bridge protocol (<see cref="BridgeProtocol"/>):
 /// the server sends a request to the player's bridge, the bridge runs it with its own provider and sends the result back.
 /// MCP servers are not sent (the bridge has no world tools yet).
 /// </summary>

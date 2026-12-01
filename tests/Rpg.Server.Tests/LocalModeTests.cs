@@ -13,7 +13,7 @@ using Rpg.Server.Data;
 namespace Rpg.Server.Tests;
 
 /// <summary>
-/// ORACLE on the player's machine (<c>Mode: local</c>): no account to create, no sign-in, the database made at start-up, the
+/// Soroto on the player's machine (<c>Mode: local</c>): no account to create, no sign-in, the database made at start-up, the
 /// machine's own models; and none of it on the public server.
 /// </summary>
 public sealed class LocalModeTests : IDisposable
@@ -75,7 +75,7 @@ public sealed class LocalModeTests : IDisposable
         var session = await client.GetFromJsonAsync<SessionDto>("api/auth/session");
         Assert.True(session!.SignedIn);
         Assert.True(session.Local);
-        Assert.Equal(DatabaseState.Ready, new OracleDatabase(Path.Combine(_folder, "oracle.db")).State);
+        Assert.Equal(DatabaseState.Ready, new SorotoDatabase(Path.Combine(_folder, "soroto.db")).State);
 
         // Games and characters without signing in: the saves are in the data folder.
         var characters = await client.GetFromJsonAsync<List<CharacterSummaryDto>>($"api/systems/{System}/characters");

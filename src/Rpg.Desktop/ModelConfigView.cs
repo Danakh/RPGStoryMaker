@@ -8,7 +8,7 @@ using Rpg.Localization;
 namespace Rpg.Desktop;
 
 /// <summary>
-/// The form of one model, shared by the ORACLE bridge and ORACLE Server: preset (model type), name (filled from the type and
+/// The form of one model, shared by the Soroto bridge and Soroto Server: preset (model type), name (filled from the type and
 /// the model until the player types their own), URL (or command), model (with the models found by the test, or those LM Studio
 /// offers: for an LM Studio type the form looks for it as soon as it is shown), API key (kept encrypted, never shown back),
 /// timeout, and a "Test" button showing what is wrong and the steps to fix it (<see cref="LlmDiagnostics"/>).

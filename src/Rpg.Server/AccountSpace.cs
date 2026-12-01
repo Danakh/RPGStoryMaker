@@ -8,8 +8,8 @@ namespace Rpg.Server;
 
 /// <summary>
 /// An account of the server for its <see cref="GameHost"/>: games, characters and content in
-/// "&lt;saves&gt;/&lt;system&gt;/accounts/&lt;id&gt;/" (<see cref="AccountSaves"/>), the quotas set in ORACLE Server, the model calls recorded
-/// when the administration shows them, errors kept for ORACLE Server's activity tab.
+/// "&lt;saves&gt;/&lt;system&gt;/accounts/&lt;id&gt;/" (<see cref="AccountSaves"/>), the quotas set in Soroto Server, the model calls recorded
+/// when the administration shows them, errors kept for Soroto Server's activity tab.
 /// </summary>
 public sealed class AccountSpace(int accountId, string saves, Func<AccountQuotas> quotas, Func<bool> recordModelCalls, RecentErrors? errors) : IPlayerSpace
 {

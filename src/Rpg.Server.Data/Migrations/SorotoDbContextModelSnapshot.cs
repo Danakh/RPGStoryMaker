@@ -9,8 +9,8 @@ using Rpg.Server.Data;
 
 namespace Rpg.Server.Data.Migrations
 {
-    [DbContext(typeof(OracleDbContext))]
-    partial class OracleDbContextModelSnapshot : ModelSnapshot
+    [DbContext(typeof(SorotoDbContext))]
+    partial class SorotoDbContextModelSnapshot : ModelSnapshot
     {
         protected override void BuildModel(ModelBuilder modelBuilder)
         {

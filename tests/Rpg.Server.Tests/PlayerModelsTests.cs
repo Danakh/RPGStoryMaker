@@ -21,13 +21,13 @@ public sealed class PlayerModelsTests : IAsyncLifetime
 
     public PlayerModelsTests()
     {
-        var database = Path.Combine(_saves, "oracle.db");
+        var database = Path.Combine(_saves, "soroto.db");
         _accounts = TestAccounts.Prepare(database);
         _accountId = _accounts.FindByEmail(TestAccounts.Email)!.Id;
         AccountIsolationTests.SaveThorin(AccountSaves.Directory(_saves, System, _accountId));
         var downloads = Path.Combine(_saves, "bridge");
         Directory.CreateDirectory(Path.Combine(downloads, "win-x64"));
-        File.WriteAllBytes(Path.Combine(downloads, "win-x64", "oracle-bridge.exe"), [1, 2, 3, 4]);
+        File.WriteAllBytes(Path.Combine(downloads, "win-x64", "soroto-bridge.exe"), [1, 2, 3, 4]);
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Saves", _saves);
@@ -85,7 +85,7 @@ public sealed class PlayerModelsTests : IAsyncLifetime
         Assert.False(models.Available);
 
         // Server Test Model turned off: the game says no model is available, without calling anything.
-        new ServerSettingsService(new OracleDatabase(Path.Combine(_saves, "oracle.db"))).SetServerTestModel(new ServerTestModelSettings(Enabled: false));
+        new ServerSettingsService(new SorotoDatabase(Path.Combine(_saves, "soroto.db"))).SetServerTestModel(new ServerTestModelSettings(Enabled: false));
         var created = await player.PostAsJsonAsync($"api/systems/{System}/games", new NewGameRequest("thorin"));
         Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
         var game = (await created.Content.ReadFromJsonAsync<GameStateDto>())!;
@@ -146,7 +146,7 @@ public sealed class PlayerModelsTests : IAsyncLifetime
 
         using var player = await PlayerAsync();
         var download = Assert.Single((await player.GetFromJsonAsync<List<BridgeDownloadDto>>("api/bridge/downloads"))!);
-        Assert.Equal(("win-x64", "oracle-bridge.exe", 4L), (download.Platform, download.FileName, download.Size));
+        Assert.Equal(("win-x64", "soroto-bridge.exe", 4L), (download.Platform, download.FileName, download.Size));
         Assert.Equal([1, 2, 3, 4], await player.GetByteArrayAsync("downloads/bridge/win-x64"));
         Assert.Equal(HttpStatusCode.NotFound, (await player.GetAsync("downloads/bridge/osx-arm64")).StatusCode);
     }

@@ -35,13 +35,13 @@ public sealed class WindowTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void OracleServer_RebuildsItsTabs_WhenShown()
+    public void SorotoServer_RebuildsItsTabs_WhenShown()
     {
         var file = new JsonFile<ManagerSettings>(Path.Combine(_folder, "server.json"));
         var settings = new ManagerSettings
         {
             RepositoryRoot = _folder,
-            DatabasePath = Path.Combine(_folder, "data", "oracle.db"),
+            DatabasePath = Path.Combine(_folder, "data", "soroto.db"),
             SavesPath = Path.Combine(_folder, "saves"),
             Port = 7092,
         };
@@ -50,7 +50,7 @@ public sealed class WindowTests : IDisposable
         window.Show();
 
         // What "Create the database" does, then a language change: both rebuild every tab.
-        new Rpg.Server.Data.OracleDatabase(settings.DatabasePath).Migrate();
+        new Rpg.Server.Data.SorotoDatabase(settings.DatabasePath).Migrate();
         language.Set(Language.English);
         language.Set(Language.French);
         window.Close();

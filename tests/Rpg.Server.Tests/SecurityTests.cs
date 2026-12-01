@@ -20,7 +20,7 @@ public sealed class SecurityTests : IDisposable
 
     public SecurityTests()
     {
-        _database = Path.Combine(_saves, "oracle.db");
+        _database = Path.Combine(_saves, "soroto.db");
         var accounts = TestAccounts.Prepare(_database);
         _accountId = accounts.FindByEmail(TestAccounts.Email)!.Id;
         AccountIsolationTests.SaveThorin(AccountSaves.Directory(_saves, System, _accountId));
@@ -113,7 +113,7 @@ public sealed class SecurityTests : IDisposable
     [Fact]
     public async Task Quotas_LimitGamesPerAccount_AndContentHasAMaximumSize()
     {
-        new ServerSettingsService(new OracleDatabase(_database)).SetQuotas(new AccountQuotas(Games: 1));
+        new ServerSettingsService(new SorotoDatabase(_database)).SetQuotas(new AccountQuotas(Games: 1));
         using var factory = Factory();
         using var player = await PlayerAsync(factory);
         Assert.True((await player.PostAsJsonAsync($"api/systems/{System}/games", new NewGameRequest("thorin"))).IsSuccessStatusCode);

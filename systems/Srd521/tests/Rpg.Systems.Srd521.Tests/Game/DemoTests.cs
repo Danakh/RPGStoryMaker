@@ -21,7 +21,7 @@ public class DemoTests
     {
         var systems = new RuleSystemRegistry().Register(Srd521System.Instance);
         var backend = new DemoBackend([Srd521GameRules.Instance], systems);
-        var client = new HttpClient(backend.Api) { BaseAddress = new Uri("https://demo.example/oracle/") };
+        var client = new HttpClient(backend.Api) { BaseAddress = new Uri("https://demo.example/soroto/") };
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(language);
         return (backend, client);
     }

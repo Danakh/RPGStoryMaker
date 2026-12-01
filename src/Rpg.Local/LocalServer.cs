@@ -9,8 +9,8 @@ using Rpg.Server;
 namespace Rpg.Local;
 
 /// <summary>
-/// The ORACLE server hosted in this process, in local mode (<see cref="LocalMode"/>): built by the same
-/// <see cref="ServerApplication.Build"/> as the public server, its data in %APPDATA%\ORACLE\local (database, saves, models).
+/// The Soroto server hosted in this process, in local mode (<see cref="LocalMode"/>): built by the same
+/// <see cref="ServerApplication.Build"/> as the public server, its data in %APPDATA%\Soroto\local (database, saves, models).
 /// </summary>
 public sealed class LocalServer : IAsyncDisposable
 {
@@ -74,10 +74,10 @@ public sealed class LocalServer : IAsyncDisposable
         return preferred;
     }
 
-    /// <summary>The address of the ORACLE already running on this machine (a second launch only opens the browser), or null.</summary>
+    /// <summary>The address of the Soroto already running on this machine (a second launch only opens the browser), or null.</summary>
     public static string? RunningAddress() => File.Exists(AddressFile) ? File.ReadAllText(AddressFile).Trim() : null;
 
-    /// <summary>Opens a page of ORACLE in the default browser.</summary>
+    /// <summary>Opens a page of Soroto in the default browser.</summary>
     public static void OpenBrowser(string address)
     {
         try
@@ -108,7 +108,7 @@ public sealed class LocalServer : IAsyncDisposable
     }
 }
 
-/// <summary>The server's log in files of the data folder (one per day), like ORACLE Server's.</summary>
+/// <summary>The server's log in files of the data folder (one per day), like Soroto Server's.</summary>
 internal sealed class FileLoggerProvider(string folder) : ILoggerProvider
 {
     private readonly Lock _gate = new();
@@ -126,7 +126,7 @@ internal sealed class FileLoggerProvider(string folder) : ILoggerProvider
             try
             {
                 Directory.CreateDirectory(folder);
-                File.AppendAllText(Path.Combine(folder, $"oracle-{DateTime.Now:yyyy-MM-dd}.log"), line + Environment.NewLine);
+                File.AppendAllText(Path.Combine(folder, $"soroto-{DateTime.Now:yyyy-MM-dd}.log"), line + Environment.NewLine);
             }
             catch (IOException)
             {

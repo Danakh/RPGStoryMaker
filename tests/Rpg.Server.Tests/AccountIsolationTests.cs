@@ -27,7 +27,7 @@ public sealed class AccountIsolationTests : IDisposable
 
     public AccountIsolationTests()
     {
-        var database = Path.Combine(_saves, "oracle.db");
+        var database = Path.Combine(_saves, "soroto.db");
         _accounts = TestAccounts.Prepare(database);
         TestAccounts.Create(_accounts, Other);
         _ownerId = _accounts.FindByEmail(TestAccounts.Email)!.Id;

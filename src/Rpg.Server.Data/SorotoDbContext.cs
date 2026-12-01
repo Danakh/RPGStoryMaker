@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Design;
 namespace Rpg.Server.Data;
 
 /// <summary>The server's SQLite database: accounts, invitations, bridge tokens, model choices, server settings.</summary>
-public sealed class OracleDbContext(DbContextOptions<OracleDbContext> options) : DbContext(options)
+public sealed class SorotoDbContext(DbContextOptions<SorotoDbContext> options) : DbContext(options)
 {
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
@@ -40,7 +40,7 @@ public sealed class OracleDbContext(DbContextOptions<OracleDbContext> options) :
 }
 
 /// <summary>For the EF Core tools: <c>dotnet tool run dotnet-ef migrations add Name --project src/Rpg.Server.Data</c>.</summary>
-public sealed class DesignTimeOracleDbContextFactory : IDesignTimeDbContextFactory<OracleDbContext>
+public sealed class DesignTimeSorotoDbContextFactory : IDesignTimeDbContextFactory<SorotoDbContext>
 {
-    public OracleDbContext CreateDbContext(string[] args) => new OracleDatabase("design-time.db").CreateContext();
+    public SorotoDbContext CreateDbContext(string[] args) => new SorotoDatabase("design-time.db").CreateContext();
 }

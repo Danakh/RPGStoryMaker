@@ -11,13 +11,13 @@ using Rpg.Server;
 namespace Rpg.Local;
 
 /// <summary>
-/// The window of ORACLE on this machine: the server's state and address (open in the browser), the models of this computer
+/// The window of Soroto on this machine: the server's state and address (open in the browser), the models of this computer
 /// (add, detect, edit, remove; tested in the background), start with the session, language. Closed or minimized, it hides in
-/// the notification area: ORACLE keeps running until "Quit".
+/// the notification area: Soroto keeps running until "Quit".
 /// </summary>
 public sealed class MainWindow : Window
 {
-    private static readonly AutoStart SessionStart = new("ORACLE", "oracle");
+    private static readonly AutoStart SessionStart = new("Soroto", "soroto");
 
     private readonly DesktopLanguage _l;
     private readonly ListBox _models = new() { MinHeight = 120 };
@@ -81,7 +81,7 @@ public sealed class MainWindow : Window
     private void Render()
     {
         ControlReuse.DetachFields(this);
-        Title = "ORACLE";
+        Title = "Soroto";
         var root = new StackPanel { Spacing = 12, Margin = new(16) };
 
         var languages = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, HorizontalAlignment = HorizontalAlignment.Right };
@@ -94,26 +94,26 @@ public sealed class MainWindow : Window
         DockPanel.SetDock(languages, Dock.Right);
         root.Children.Add(new DockPanel
         {
-            Children = { languages, new TextBlock { Text = "ORACLE", FontSize = 22, FontWeight = FontWeight.Bold } },
+            Children = { languages, new TextBlock { Text = "Soroto", FontSize = 22, FontWeight = FontWeight.Bold } },
         });
         root.Children.Add(Muted(T(
-            $"Jeu de rôle solo sur cet ordinateur (version {OracleVersion.Current}). La partie se joue dans le navigateur ; cette fenêtre règle les modèles d’IA. Fermée, elle se range dans la zone de notification.",
-            $"Solo roleplaying game on this computer (version {OracleVersion.Current}). The game is played in the browser; this window sets up the AI models. Closed, it goes to the notification area.")));
+            $"Jeu de rôle solo sur cet ordinateur (version {SorotoVersion.Current}). La partie se joue dans le navigateur ; cette fenêtre règle les modèles d’IA. Fermée, elle se range dans la zone de notification.",
+            $"Solo roleplaying game on this computer (version {SorotoVersion.Current}). The game is played in the browser; this window sets up the AI models. Closed, it goes to the notification area.")));
 
         if (_error is not null)
-            root.Children.Add(new TextBlock { Text = T($"ORACLE n’a pas pu démarrer : {_error}", $"ORACLE could not start: {_error}"), Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap });
+            root.Children.Add(new TextBlock { Text = T($"Soroto n’a pas pu démarrer : {_error}", $"Soroto could not start: {_error}"), Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap });
         else if (_server is null)
             root.Children.Add(new TextBlock { Text = T("Démarrage…", "Starting…"), Foreground = Brushes.Goldenrod });
         else
         {
-            var open = new Button { Content = T("Ouvrir ORACLE dans le navigateur", "Open ORACLE in the browser") };
+            var open = new Button { Content = T("Ouvrir Soroto dans le navigateur", "Open Soroto in the browser") };
             open.Click += (_, _) => OpenBrowser();
             root.Children.Add(new StackPanel
             {
                 Spacing = 4,
                 Children =
                 {
-                    new TextBlock { Text = T("ORACLE est prêt", "ORACLE is ready"), Foreground = Brushes.SeaGreen, FontWeight = FontWeight.SemiBold },
+                    new TextBlock { Text = T("Soroto est prêt", "Soroto is ready"), Foreground = Brushes.SeaGreen, FontWeight = FontWeight.SemiBold },
                     new SelectableTextBlock { Text = _server.Address },
                     open,
                 },
@@ -168,8 +168,8 @@ public sealed class MainWindow : Window
             root.Children.Add(Section(T("Démarrage", "Start-up")));
             var autoStart = new CheckBox
             {
-                Content = T("Lancer ORACLE à l’ouverture de la session (dans la zone de notification, sans ouvrir le navigateur)",
-                    "Start ORACLE when the session opens (in the notification area, without opening the browser)"),
+                Content = T("Lancer Soroto à l’ouverture de la session (dans la zone de notification, sans ouvrir le navigateur)",
+                    "Start Soroto when the session opens (in the notification area, without opening the browser)"),
                 IsChecked = SessionStart.IsEnabled,
             };
             autoStart.IsCheckedChanged += (_, _) => SessionStart.Set(autoStart.IsChecked == true);

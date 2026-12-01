@@ -1,6 +1,6 @@
-# ORACLE — notices
+# Soroto — notices
 
-ORACLE is licensed under the PolyForm Noncommercial License 1.0.0 (file LICENSE).
+Soroto is licensed under the PolyForm Noncommercial License 1.0.0 (file LICENSE).
 
 ### Contenu des systèmes de règles / Rule system content
 
@@ -8,7 +8,7 @@ Le matériel issu d'un système de règles reste sous sa propre licence, qui pri
 
 #### SRD 5.2.1
 
-Le texte et les règles du SRD 5.2.1 repris dans ce projet restent sous licence CC-BY-4.0 et peuvent être réutilisés selon ses termes, y compris commercialement ; seul le code et le contenu propres à ORACLE sont sous licence PolyForm Noncommercial. / The SRD 5.2.1 text and rules reproduced in this project remain under CC-BY-4.0 and may be reused under its terms, including commercially; only ORACLE's own code and content are under the PolyForm Noncommercial License.
+Le texte et les règles du SRD 5.2.1 repris dans ce projet restent sous licence CC-BY-4.0 et peuvent être réutilisés selon ses termes, y compris commercialement ; seul le code et le contenu propres à Soroto sont sous licence PolyForm Noncommercial. / The SRD 5.2.1 text and rules reproduced in this project remain under CC-BY-4.0 and may be reused under its terms, including commercially; only Soroto's own code and content are under the PolyForm Noncommercial License.
 
 Cette œuvre inclut du matériel issu du System Reference Document 5.2.1 (« SRD 5.2.1 ») de Wizards of the Coast LLC, disponible à l’adresse https://www.dndbeyond.com/srd. Le SRD 5.2.1 est régi par la Licence Creative Commons Attribution 4.0 International, disponible à l’adresse https://creativecommons.org/licenses/by/4.0/legalcode.
 

@@ -1,33 +1,33 @@
-# Déploiement d'un serveur ORACLE
+# Déploiement d'un serveur Soroto
 
-Ce guide installe un serveur ORACLE ouvert à des joueurs à distance, sur une machine Windows. Il s'appuie sur deux applications :
+Ce guide installe un serveur Soroto ouvert à des joueurs à distance, sur une machine Windows. Il s'appuie sur deux applications :
 
-- **ORACLE Server** (`oracle-server`), sur la machine du serveur : base de données, comptes, Server Test Model, publication et lancement du serveur de jeu (`Rpg.Server`).
-- **Le pont ORACLE** (`oracle-bridge`), chez chaque joueur : il prête au serveur les modèles d'IA de sa machine (LM Studio, Ollama, Claude Code, Codex, API Anthropic, OpenAI…).
+- **Soroto Server** (`soroto-server`), sur la machine du serveur : base de données, comptes, Server Test Model, publication et lancement du serveur de jeu (`Rpg.Server`).
+- **Le pont Soroto** (`soroto-bridge`), chez chaque joueur : il prête au serveur les modèles d'IA de sa machine (LM Studio, Ollama, Claude Code, Codex, API Anthropic, OpenAI…).
 
 Décisions et architecture : [SERVER.md](SERVER.md).
 
 ## Prérequis
 
-- Windows 10 ou 11 (ORACLE Server n'a été essayé que sous Windows).
+- Windows 10 ou 11 (Soroto Server n'a été essayé que sous Windows).
 - [SDK .NET 10](https://dotnet.microsoft.com/download) et [git](https://git-scm.com), dans le `PATH`.
 - Facultatif : [LM Studio](https://lmstudio.ai/download), pour proposer **Server Test Model** (le modèle chargé dans LM Studio, partagé par tous les joueurs). C'est le seul modèle qui tourne sur le serveur.
 - Un port ouvert vers Internet (7019 par défaut) : règle de pare-feu Windows et, derrière une box, redirection de port.
 
 ## Première installation
 
-1. Clonez le dépôt, par exemple dans `C:\ORACLE` :
+1. Clonez le dépôt, par exemple dans `C:\Soroto` :
    ```
-   git clone https://github.com/Danakh/RPGStoryMaker.git C:\ORACLE
+   git clone https://github.com/Danakh/RPGStoryMaker.git C:\Soroto
    ```
-2. Lancez `updateLaunch.bat` (éventuellement `updateLaunch.bat 7019` pour fixer le port). Le script arrête ce qui tourne, fait un `git pull`, compile ORACLE Server dans `publish\manager` puis l'ouvre.
-3. Dans ORACLE Server, onglet **Base de données** : cliquez « Créer la base ». Elle est créée dans `publish\data\oracle.db`, et l'emplacement se change dans l'onglet Réglages. ORACLE Server publie alors le serveur de jeu (`publish\server`) et le démarre.
+2. Lancez `updateLaunch.bat` (éventuellement `updateLaunch.bat 7019` pour fixer le port). Le script arrête ce qui tourne, fait un `git pull`, compile Soroto Server dans `publish\manager` puis l'ouvre.
+3. Dans Soroto Server, onglet **Base de données** : cliquez « Créer la base ». Elle est créée dans `publish\data\soroto.db`, et l'emplacement se change dans l'onglet Réglages. Soroto Server publie alors le serveur de jeu (`publish\server`) et le démarre.
 4. Onglet **Réglages** :
-   - réglez l'**adresse publique**, celle que les joueurs utilisent, par exemple `http://oracle.example.com:7019`. Elle sert aux liens d'invitation ;
+   - réglez l'**adresse publique**, celle que les joueurs utilisent, par exemple `http://soroto.example.com:7019`. Elle sert aux liens d'invitation ;
    - créez la **règle de pare-feu** avec le bouton prévu (droits d'administrateur) ou la commande affichée ;
-   - cochez « Lancer ORACLE Server à l'ouverture de la session Windows » si la machine doit redémarrer seule.
+   - cochez « Lancer Soroto Server à l'ouverture de la session Windows » si la machine doit redémarrer seule.
 5. Onglet **Comptes** : invitez-vous vous-même (e-mail seul), copiez le lien `…/invite#…`, ouvrez-le et choisissez votre mot de passe. Faites de même pour chaque joueur et envoyez-lui son lien (usage unique, 7 jours).
-6. Publiez le pont pour les joueurs : onglet **Réglages**, section « Pont ORACLE », bouton « Publier le pont » (ou `publishBridge.bat`). Les exécutables autonomes vont dans `publish\bridge\<plateforme>` (Windows, Linux, macOS Intel et Apple). La page **Outils** du site les propose aussitôt au téléchargement, sans redémarrage. L'option « Republier aussi le pont quand une mise à jour arrive » est cochée par défaut : ORACLE Server recompile alors le pont à l'ouverture après chaque nouveau commit, une fois le serveur démarré.
+6. Publiez le pont pour les joueurs : onglet **Réglages**, section « Pont Soroto », bouton « Publier le pont » (ou `publishBridge.bat`). Les exécutables autonomes vont dans `publish\bridge\<plateforme>` (Windows, Linux, macOS Intel et Apple). La page **Outils** du site les propose aussitôt au téléchargement, sans redémarrage. L'option « Republier aussi le pont quand une mise à jour arrive » est cochée par défaut : Soroto Server recompile alors le pont à l'ouverture après chaque nouveau commit, une fois le serveur démarré.
 
 ### Saves d'avant les comptes
 
@@ -47,7 +47,7 @@ Deux possibilités :
 - **Certificat sur le serveur.** Procurez-vous un certificat `.pfx`, par exemple avec [win-acme](https://www.win-acme.com) (Let's Encrypt). Dans l'onglet Réglages, réglez ensuite le port HTTPS (443 ou 7443), le chemin du `.pfx` et son mot de passe, qui est enregistré chiffré. Le HTTP redirige alors vers le HTTPS, et HSTS est envoyé.
 - **Proxy inverse** (IIS, Caddy, nginx) qui gère lui-même le HTTPS et transmet au port HTTP du serveur. Laissez le port HTTPS à 0 et indiquez l'adresse du proxy dans « Adresses du proxy inverse ». Seul ce proxy est cru pour l'adresse réelle des clients. Exemple Caddy :
   ```
-  oracle.example.com {
+  soroto.example.com {
       reverse_proxy 127.0.0.1:7019
   }
   ```
@@ -58,15 +58,15 @@ Mettez l'adresse publique en `https://…` pour que les liens d'invitation soien
 
 Relancez `updateLaunch.bat`. Le script :
 
-- arrête ORACLE Server et le serveur ;
+- arrête Soroto Server et le serveur ;
 - fait un `git pull --ff-only` ;
-- recompile ORACLE Server et le rouvre.
+- recompile Soroto Server et le rouvre.
 
-ORACLE Server voit ensuite le nouveau commit. Il fait une **sauvegarde complète datée** (base et sauvegardes des joueurs), republie le serveur et le redémarre. Si la base a des migrations en retard, l'onglet Base de données propose de les appliquer, avec une copie datée de la base avant.
+Soroto Server voit ensuite le nouveau commit. Il fait une **sauvegarde complète datée** (base et sauvegardes des joueurs), republie le serveur et le redémarre. Si la base a des migrations en retard, l'onglet Base de données propose de les appliquer, avec une copie datée de la base avant.
 
 ## Sauvegardes et restauration
 
-- Onglet **Base de données**, section « Sauvegardes complètes ». Chaque archive (`backups\oracle-backup-AAAA-MM-JJ-HHMMSS-<motif>.zip`, à côté de la base) contient une copie cohérente de la base et tout le dossier `saves`.
+- Onglet **Base de données**, section « Sauvegardes complètes ». Chaque archive (`backups\soroto-backup-AAAA-MM-JJ-HHMMSS-<motif>.zip`, à côté de la base) contient une copie cohérente de la base et tout le dossier `saves`.
 - Une sauvegarde est faite avant chaque mise à jour ; les 10 dernières sont gardées. Le bouton « Sauvegarder maintenant » en ajoute une à la demande.
 - « Restaurer la sauvegarde choisie » arrête le serveur, sauvegarde d'abord l'état actuel (`before-restore`), remplace la base et le dossier `saves`, puis relance le serveur.
 - Copiez de temps en temps le dossier `backups` sur un autre disque.
@@ -91,7 +91,7 @@ ORACLE Server voit ensuite le nouveau commit. Il fait une **sauvegarde complète
 
 | Problème | Que faire |
 |---|---|
-| Le serveur ne démarre pas : « The ORACLE database does not exist / is not up to date » | Onglet Base de données : créer la base, ou appliquer les mises à jour |
+| Le serveur ne démarre pas : « The Soroto database does not exist / is not up to date » | Onglet Base de données : créer la base, ou appliquer les mises à jour |
 | Les joueurs n'arrivent pas jusqu'au site | Règle de pare-feu (onglet Réglages), redirection de port de la box, adresse publique |
 | « Aucun modèle d'IA n'est disponible pour votre compte » | Le joueur lance son pont et y ajoute un modèle, ou l'administrateur active Server Test Model avec un modèle chargé dans LM Studio |
 | Le pont dit « Ce pont est trop ancien » | Republier le pont (« Publier le pont » dans l'onglet Réglages, ou `publishBridge.bat`) ; le joueur télécharge la nouvelle version |
@@ -100,7 +100,7 @@ ORACLE Server voit ensuite le nouveau commit. Il fait une **sauvegarde complète
 
 ## Pour le développement
 
-Le serveur se lance aussi sans ORACLE Server :
+Le serveur se lance aussi sans Soroto Server :
 
 ```powershell
 dotnet run --project src/Rpg.Server -- db migrate

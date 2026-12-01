@@ -11,7 +11,7 @@ using Rpg.Localization;
 namespace Rpg.Hosting;
 
 /// <summary>
-/// The ORACLE API answered in the same process, without a server: the web interface's <c>HttpClient</c> goes through this
+/// The Soroto API answered in the same process, without a server: the web interface's <c>HttpClient</c> goes through this
 /// handler, which calls a <see cref="GameHost"/> as the server's endpoints do (same routes, same DTOs, same errors). Used by
 /// the browser demo; what needs an account, a bridge or the administration answers as a server without them would.
 /// </summary>
@@ -59,7 +59,7 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
 
     private void MapRoutes()
     {
-        Get("health", (_, _) => new { status = "ok", version = OracleVersion.Current });
+        Get("health", (_, _) => new { status = "ok", version = SorotoVersion.Current });
         Get("systems", (_, r) => ApiViews.Systems(systems, r.Language));
         Get("auth/session", (_, _) => session);
         Get("models", (_, _) => models);

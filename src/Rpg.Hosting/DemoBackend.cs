@@ -10,7 +10,7 @@ using Rpg.Game.Storage;
 namespace Rpg.Hosting;
 
 /// <summary>
-/// The back end of the browser demo, without server nor model: the ORACLE API answered in the page (<see cref="InProcessApi"/>)
+/// The back end of the browser demo, without server nor model: the Soroto API answered in the page (<see cref="InProcessApi"/>)
 /// by a <see cref="GameHost"/> whose game master is the <see cref="WalkthroughGameMaster"/> (it walks any written adventure
 /// through, with the narrations an adventure writes for it), the visitor's documents in memory (<see cref="MemoryDocumentStore"/>,
 /// one per rule system, that the page copies to the browser's storage). Built the same way by the demo and by its tests.
@@ -67,8 +67,8 @@ public sealed class DemoBackend
     private sealed class NoAuthor : ILlmProvider
     {
         private static LlmException Refused() => new(
-            "La dÃ©mo nâ€™a pas de modÃ¨le dâ€™IA pour Ã©crire du contenu. Copiez la consigne dans un chatbot, puis importez sa rÃ©ponse ; ou installez ORACLE pour la gÃ©nÃ©ration.",
-            "The demo has no AI model to write content. Copy the prompt into a chatbot, then import its answer; or install ORACLE for generation.",
+            "La dÃ©mo nâ€™a pas de modÃ¨le dâ€™IA pour Ã©crire du contenu. Copiez la consigne dans un chatbot, puis importez sa rÃ©ponse ; ou installez Soroto pour la gÃ©nÃ©ration.",
+            "The demo has no AI model to write content. Copy the prompt into a chatbot, then import its answer; or install Soroto for generation.",
             failure: LlmFailure.NotFound);
 
         public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default) => throw Refused();

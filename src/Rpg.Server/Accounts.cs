@@ -12,36 +12,36 @@ namespace Rpg.Server;
 
 /// <summary>
 /// Accounts on the server: the web client signs in with a cookie (same origin, HttpOnly, SameSite=Strict, Secure in HTTPS),
-/// the ORACLE bridge with a bearer token. Every endpoint requires a signed-in browser unless it allows anonymous access
+/// the Soroto bridge with a bearer token. Every endpoint requires a signed-in browser unless it allows anonymous access
 /// (<see cref="AuthorizationOptions.FallbackPolicy"/>); a bridge token only opens the endpoints of the <see cref="BridgePolicy"/>.
 /// </summary>
 public static class Accounts
 {
     public const string BridgeScheme = "Bridge";
     public const string BridgePolicy = "Bridge";
-    public const string AccountIdClaim = "oracle:account";
-    public const string StampClaim = "oracle:stamp";
+    public const string AccountIdClaim = "soroto:account";
+    public const string StampClaim = "soroto:stamp";
 
-    /// <summary>What to do when the database is missing or outdated (until ORACLE Server does it).</summary>
+    /// <summary>What to do when the database is missing or outdated (until Soroto Server does it).</summary>
     public const string HowToFixDatabase =
-        "Create or update it with ORACLE Server, or with: Rpg.Server db migrate (from the sources: dotnet run --project src/Rpg.Server -- db migrate).";
+        "Create or update it with Soroto Server, or with: Rpg.Server db migrate (from the sources: dotnet run --project src/Rpg.Server -- db migrate).";
 
-    /// <summary>Configuration "Database" (path of the SQLite file), else data/oracle.db under the content root.</summary>
-    public static OracleDatabase Database(IConfiguration configuration, IHostEnvironment environment) =>
-        new(configuration["Database"] is { Length: > 0 } path ? path : Path.Combine(environment.ContentRootPath, "data", "oracle.db"));
+    /// <summary>Configuration "Database" (path of the SQLite file), else data/soroto.db under the content root.</summary>
+    public static SorotoDatabase Database(IConfiguration configuration, IHostEnvironment environment) =>
+        new(configuration["Database"] is { Length: > 0 } path ? path : Path.Combine(environment.ContentRootPath, "data", SorotoDatabase.FileName));
 
     /// <param name="local">Local mode: every request is the local account (<see cref="LocalMode"/>) instead of a signed-in browser.</param>
     public static void AddAccounts(this IServiceCollection services, bool local = false)
     {
         services.AddSingleton(provider => Database(provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>()));
         services.AddSingleton(TimeProvider.System);
-        services.AddSingleton(provider => new AccountService(provider.GetRequiredService<OracleDatabase>(), provider.GetRequiredService<TimeProvider>()));
-        services.AddSingleton(provider => new ServerSettingsService(provider.GetRequiredService<OracleDatabase>()));
+        services.AddSingleton(provider => new AccountService(provider.GetRequiredService<SorotoDatabase>(), provider.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(provider => new ServerSettingsService(provider.GetRequiredService<SorotoDatabase>()));
 
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
             {
-                options.Cookie.Name = "oracle.session";
+                options.Cookie.Name = "soroto.session";
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SameSite = SameSiteMode.Strict;
                 options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
@@ -159,7 +159,7 @@ public static class Accounts
             }
         });
 
-        // The ORACLE bridge: e-mail + password → a revocable token (same lockout as the web sign-in).
+        // The Soroto bridge: e-mail + password → a revocable token (same lockout as the web sign-in).
         auth.MapPost("/bridge-token", (BridgeTokenRequest request, HttpContext context, AccountService accounts, ILoggerFactory logs) =>
         {
             var result = accounts.SignIn(request.Email ?? "", request.Password ?? "");

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-**ORACLE** (Open Roleplaying AI, Campaign & Lore Engine): solo tabletop RPG supporting **several rule systems** (currently one: SRD 5.2.1, CC-BY-4.0): an LLM acts as game master, a deterministic C# rules engine arbitrates everything else. Web UI for play, CLI for testing. **Bilingual product, French and English**; code identifiers, comments and developer-facing messages (logs, content validation, programming errors) in English.
+**Soroto** (Solo Roleplaying Toolkit): solo tabletop RPG supporting **several rule systems** (currently one: SRD 5.2.1, CC-BY-4.0): an LLM acts as game master, a deterministic C# rules engine arbitrates everything else. Web UI for play, CLI for testing. **Bilingual product, French and English**; code identifiers, comments and developer-facing messages (logs, content validation, programming errors) in English.
 
 **Core rule — the engine arbitrates, the LLM narrates.** The LLM never computes game results or mutates state; it emits structured intents (JSON) that the engine validates and resolves. All randomness goes through `IRandomSource` so games are reproducible from a seed.
 
@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `docs/ROADMAP.md`: what remains (state, SRD coverage, milestones). When completing work, remove the finished item (its detail goes in the relevant `CLAUDE.md` and the commit message), rewrite what is left, keep the tables up to date.
 - `docs/ARCHITECTURE.md`: planned refactorings per milestone; read it before starting a milestone, remove finished items.
 - `docs/GM_ISSUES.md`: what the LLM game master gets wrong, per model.
-- `docs/SERVER.md` (public server, accounts, `oracle-bridge`, `oracle-server`), `docs/DEPLOYMENT.md`, `docs/GETTING_STARTED.md` (players, FR + EN), `docs/RULE_SYSTEMS.md` (adding a system).
+- `docs/SERVER.md` (public server, accounts, `soroto-bridge`, `soroto-server`), `docs/DEPLOYMENT.md`, `docs/GETTING_STARTED.md` (players, FR + EN), `docs/RULE_SYSTEMS.md` (adding a system).
 - **Per-project `CLAUDE.md`** (component details, loaded when working in that folder): `src/Rpg.Core`, `src/Rpg.AI`, `src/Rpg.Game`, `src/Rpg.Server` (+ Server.Data, Web), `src/Rpg.Mcp`, `src/Rpg.Desktop`, `src/Rpg.Bridge`, `src/Rpg.Local`, `src/Rpg.ServerManager`, `systems/Srd521`. Document new components there, not here.
 
 ## Rule systems — isolation rules
@@ -51,9 +51,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `src/Rpg.Web.Client` | Blazor WebAssembly app of the server (same origin as the API) |
 | `src/Rpg.Web.Demo` | Blazor WebAssembly app of the online demo (GitHub Pages): engine in the page, `DemoBackend`, no server nor model |
 | `src/Rpg.Desktop` | Shared Avalonia 11 components (UI in C#, no AXAML) |
-| `src/Rpg.Bridge` | `oracle-bridge`: connects a player's own models to the server |
-| `src/Rpg.Local` | `oracle`: ORACLE on the player's machine (server in local mode in its own process, tray icon, the machine's models) |
-| `src/Rpg.ServerManager` | `oracle-server`: database, accounts, publishing and running the server |
+| `src/Rpg.Bridge` | `soroto-bridge`: connects a player's own models to the server |
+| `src/Rpg.Local` | `soroto`: Soroto on the player's machine (server in local mode in its own process, tray icon, the machine's models) |
+| `src/Rpg.ServerManager` | `soroto-server`: database, accounts, publishing and running the server |
 | `systems/Srd521/src/Rpg.Systems.Srd521` | SRD 5.2.1 rules + content + `Srd521System` |
 | `systems/Srd521/src/Rpg.Systems.Srd521.Cli` | SRD commands for the CLI (`Srd521CliModule`) |
 | `tests/*`, `systems/*/tests/*` | xUnit; **no test may require a running model** (use `ScriptedProvider`) |
