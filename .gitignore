@@ -26,3 +26,5 @@ saves
 
 # Worktrees des agents Claude Code
 .claude/worktrees/
+/src/Rpg.Local/Properties/launchSettings.json
+/src/Rpg.Web.Demo/Properties/launchSettings.json
