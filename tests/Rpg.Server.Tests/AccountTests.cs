@@ -63,7 +63,8 @@ public sealed class AccountTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("api/models")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("hubs/game/negotiate?negotiateVersion=1", null)).StatusCode);
 
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("api/health")).StatusCode);
+        var health = await client.GetFromJsonAsync<System.Text.Json.JsonElement>("api/health");
+        Assert.Equal(OracleVersion.Current, health.GetProperty("version").GetString());
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("api/systems")).StatusCode);
         Assert.False((await client.GetFromJsonAsync<SessionDto>("api/auth/session"))!.SignedIn);
         // Unknown API routes stay 404; pages are the web client, which shows its sign-in page.

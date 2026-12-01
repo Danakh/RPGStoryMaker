@@ -4,7 +4,6 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName>oracle-bridge</AssemblyName>
-    <Version>0.1.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
   </PropertyGroup>

@@ -14,7 +14,7 @@ public static class Endpoints
     {
         var api = app.MapGroup("/api");
 
-        api.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+        api.MapGet("/health", () => Results.Ok(new { status = "ok", version = OracleVersion.Current })).AllowAnonymous();
 
         api.MapGet("/systems", (RuleSystemRegistry systems, HttpContext context) =>
         {

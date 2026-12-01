@@ -31,7 +31,7 @@ public enum BridgeState
 /// </summary>
 public sealed class BridgeClient : IAsyncDisposable
 {
-    public const string ApplicationVersion = "0.1.0";
+    public static string ApplicationVersion => OracleVersion.Current;
 
     private readonly JsonFile<BridgeSettings> _file;
     private readonly SecretProtector _secrets;
