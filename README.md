@@ -18,11 +18,19 @@ dotnet run --project src/Rpg.Cli -- --help       # client en ligne de commande (
 dotnet test Rpg.slnx
 ```
 
-## Licence du contenu / Content license
+## Licence / License
 
-Chaque système de règles a sa propre licence ; voir son dossier dans `systems/`. / Each rule system has its own license; see its folder under `systems/`.
+ORACLE est distribué sous la [PolyForm Noncommercial License 1.0.0](LICENSE) : utilisation, modification et redistribution libres et gratuites à des fins non commerciales, à condition de transmettre cette licence avec toute copie. Toute exploitation commerciale est interdite (y compris faire tourner un serveur ORACLE payant ou financé par la publicité). Ce n'est pas une licence « open source » au sens de l'OSI.
 
-### SRD 5.2.1
+*ORACLE is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE): free use, modification and redistribution for any noncommercial purpose, as long as this license is passed on with every copy. Commercial use is not permitted (including running a paid or ad-funded ORACLE server). This is not an OSI "open source" license.*
+
+### Contenu des systèmes de règles / Rule system content
+
+Le matériel issu d'un système de règles reste sous sa propre licence, qui prime sur la PolyForm pour ce matériel ; voir le dossier du système dans `systems/`. / Material taken from a rule system stays under its own license, which takes precedence over PolyForm for that material; see the system's folder under `systems/`.
+
+#### SRD 5.2.1
+
+Le texte et les règles du SRD 5.2.1 repris dans ce projet restent sous licence CC-BY-4.0 et peuvent être réutilisés selon ses termes, y compris commercialement ; seul le code et le contenu propres à ORACLE sont sous licence PolyForm Noncommercial. / The SRD 5.2.1 text and rules reproduced in this project remain under CC-BY-4.0 and may be reused under its terms, including commercially; only ORACLE's own code and content are under the PolyForm Noncommercial License.
 
 Cette œuvre inclut du matériel issu du System Reference Document 5.2.1 (« SRD 5.2.1 ») de Wizards of the Coast LLC, disponible à l’adresse https://www.dndbeyond.com/srd. Le SRD 5.2.1 est régi par la Licence Creative Commons Attribution 4.0 International, disponible à l’adresse https://creativecommons.org/licenses/by/4.0/legalcode.
 
