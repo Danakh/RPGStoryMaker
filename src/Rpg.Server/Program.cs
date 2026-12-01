@@ -36,6 +36,7 @@ builder.Services.AddSingleton(systems);
 builder.Services.AddSingleton<IGameRules>(Srd521GameRules.Instance);
 // Models of each account: its ORACLE bridge (connected to /hubs/bridge), else Server Test Model.
 builder.Services.AddSingleton<BridgeRegistry>();
+builder.Services.AddSingleton<IModelModules, BridgeModules>();
 builder.Services.AddSingleton<PlayerConnections>();
 builder.Services.AddSingleton<AccountModels>();
 builder.Services.AddSingleton<IAccountModels>(provider => provider.GetRequiredService<AccountModels>());

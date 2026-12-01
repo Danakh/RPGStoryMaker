@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.SignalR;
 using Rpg.AI;
 using Rpg.Server.Data;
 
@@ -17,7 +16,7 @@ public interface IAccountModels
 /// call. The summarizer and the author use their own choice, else the game master's model. No model runs on the server except
 /// Server Test Model.
 /// </summary>
-public sealed class AccountModels(AccountService accounts, BridgeRegistry bridges, IHubContext<BridgeHub> hub,
+public sealed class AccountModels(AccountService accounts, IModelModules modules,
     IHttpClientFactory httpClients, IConfiguration configuration, ServerSettingsService serverSettings) : IAccountModels
 {
     public const string GameMasterRole = "gm";
@@ -26,8 +25,11 @@ public sealed class AccountModels(AccountService accounts, BridgeRegistry bridge
 
     public static readonly IReadOnlyList<string> Roles = [GameMasterRole, SummarizerRole, AuthorRole];
 
-    /// <summary>Configuration "Bridge:CallTimeout" (default 10 minutes): longest wait for one answer of a bridge.</summary>
-    private TimeSpan BridgeTimeout => configuration.GetValue("Bridge:CallTimeout", TimeSpan.FromMinutes(10));
+    /// <summary>Server Test Model is offered: turned on in ORACLE Server, never in local mode (the models are the machine's own).</summary>
+    public bool OffersServerTestModel => !modules.Local && serverSettings.ServerTestModel().Enabled;
+
+    /// <summary>Where the models come from: the bridge, or this machine in local mode.</summary>
+    public IModelModules Modules => modules;
 
     public IModelSet For(int accountId) => new Models(this, accountId);
 
@@ -45,23 +47,28 @@ public sealed class AccountModels(AccountService accounts, BridgeRegistry bridge
     /// <summary>Without a choice: the first ready module of the bridge (else its first one), else Server Test Model if offered.</summary>
     private string? DefaultModule(int accountId)
     {
-        if (bridges.Find(accountId) is { Modules.Count: > 0 } bridge)
-            return (bridge.Modules.FirstOrDefault(m => m.Ready) ?? bridge.Modules[0]).Id;
-        return serverSettings.ServerTestModel().Enabled ? ModelChoice.ServerTestModule : null;
+        if (modules.Find(accountId) is { Modules.Count: > 0 } host)
+            return (host.Modules.FirstOrDefault(m => m.Ready) ?? host.Modules[0]).Id;
+        return OffersServerTestModel ? ModelChoice.ServerTestModule : null;
     }
 
     private ILlmProvider Provider(int accountId, string? module)
     {
         if (module is null)
-            throw new LlmException(
-                "Aucun modèle d’IA n’est disponible pour votre compte : lancez le pont ORACLE sur votre ordinateur (page Outils pour l’installer).",
-                "No AI model is available for your account: start the ORACLE bridge on your computer (Tools page to install it).",
-                failure: LlmFailure.NotFound);
+            throw modules.Local
+                ? new LlmException(
+                    "Aucun modèle d’IA n’est configuré : ajoutez-en un dans la fenêtre d’ORACLE (icône de la zone de notification).",
+                    "No AI model is set up: add one in the ORACLE window (notification area icon).",
+                    failure: LlmFailure.NotFound)
+                : new LlmException(
+                    "Aucun modèle d’IA n’est disponible pour votre compte : lancez le pont ORACLE sur votre ordinateur (page Outils pour l’installer).",
+                    "No AI model is available for your account: start the ORACLE bridge on your computer (Tools page to install it).",
+                    failure: LlmFailure.NotFound);
         if (module == ModelChoice.ServerTestModule)
         {
             // Read on every call: ORACLE Server may turn it off or change it while the server runs.
             var test = serverSettings.ServerTestModel();
-            if (!test.Enabled)
+            if (!OffersServerTestModel)
                 throw new LlmException("Server Test Model est désactivé sur ce serveur : choisissez un modèle de votre pont dans les Outils.",
                     "Server Test Model is turned off on this server: choose a model of your bridge in the Tools.", failure: LlmFailure.NotFound);
             return LlmProviderFactory.Create(new LlmProviderOptions
@@ -71,7 +78,7 @@ public sealed class AccountModels(AccountService accounts, BridgeRegistry bridge
                 Model = test.Model,
             }, httpClients.CreateClient());
         }
-        return new BridgeProvider(bridges, hub, accountId, module, BridgeTimeout);
+        return modules.Provider(accountId, module);
     }
 
     /// <summary>The name of a role in the account's choices and in the API.</summary>

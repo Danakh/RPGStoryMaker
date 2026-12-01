@@ -8,9 +8,10 @@ public sealed record ModelOptionDto(string Id, string Name, string Kind, string 
 /// <summary>
 /// The account's models: its bridge (connected or not), what it offers, Server Test Model when offered and loaded, the choice per role
 /// ("gm", "summarizer", "author"; null = default) and the module each role uses now (null = nothing available).
+/// <paramref name="Local"/>: local mode, the models are the server machine's own (no bridge; set up in the ORACLE window).
 /// </summary>
 public sealed record ModelsDto(bool BridgeConnected, string? BridgeMachine, IReadOnlyList<ModelOptionDto> Options,
-    IReadOnlyDictionary<string, string?> Choices, IReadOnlyDictionary<string, string?> Effective)
+    IReadOnlyDictionary<string, string?> Choices, IReadOnlyDictionary<string, string?> Effective, bool Local = false)
 {
     /// <summary>The game master has a model: games can be played.</summary>
     public bool Available => Effective.GetValueOrDefault("gm") is not null;
