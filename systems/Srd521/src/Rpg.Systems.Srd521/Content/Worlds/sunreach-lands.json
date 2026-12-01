@@ -1,0 +1,1314 @@
+// Le monde livré : les Terres de Sunreach, quatre régions d'un même monde, une par campagne (de la moins à la plus dangereuse) :
+// le Val des Saules (« willow-vale-chronicles », niveaux 1 à 5), les Landes d'Ardoise (« slate-reach-chronicles », 6 à 10),
+// les Marches Noyées (« drowned-marches-chronicles », 11 à 15) et le Voile Rompu (« riven-veil-chronicles », 16 à 20).
+// Brumelac est le carrefour qui relie les quatre régions. Quelques PNJ secondaires reparaissent d'une campagne à l'autre
+// (Pell à Port-Ardoise, Brokk au Plateau des Géants, Tam Soller à Aerindor) : chaque aventure les décrit sans supposer que le joueur
+// a joué la précédente. Les PNJ récurrents d'une campagne sont dans le monde ; ceux de chaque aventure restent dans l'aventure.
+// Les scènes des aventures renvoient à ses lieux par leur id (« place ») et à ses PNJ par leur id (« npcs »).
+{
+  "id": "sunreach-lands",
+  "version": "2.0",
+  "title": { "fr": "Les Terres de Sunreach", "en": "The Sunreach Lands" },
+  "summary": {
+    "fr": "Quatre régions nées des ruines de l'empire de Sunreach : un val paisible de moissons, une côte d'ardoise battue par les vents, des marches englouties par la tourbière et, tout au nord, la cité des mages où le Voile du monde s'amincit.",
+    "en": "Four regions born from the ruins of the Sunreach empire: a quiet vale of harvests, a wind-beaten slate coast, marches swallowed by the bog and, far to the north, the mages' city where the world's Veil grows thin."
+  },
+  "description": {
+    "fr": "Les quatre régions sont ce qui reste de l'empire de Sunreach, tombé il y a des siècles : aucun roi ne les unit plus, chacune a ses villes, ses gardes et ses vieux secrets scellés. Plus on s'éloigne du val, plus les menaces sont grandes et la magie commune. Brumelac, au bord de son lac, est leur carrefour. Le Val des Saules (au centre) : aventure rurale, menaces à taille humaine (bêtes, gobelins, morts agités), magie rare ; il y a deux générations, une épidémie a vidé le val, et l'on a enterré ses morts sous les sanctuaires de Mélisse, l'ancienne déesse des moissons, puis on les a scellés. Les Landes d'Ardoise (à l'ouest, sur la mer) : menaces de légende (géants, morts-vivants puissants, dragons) ; Port-Ardoise vit de la pêche et du sel, la Guilde du Port tient les quais, et le Mont Cendré fume depuis un siècle. Les Marches Noyées (à l'est) : fléaux régionaux (géants, diables, horreurs antédiluviennes) ; il y a trois siècles, le roi Hadwin d'Aeswick scella un pacte avec une intelligence tapie sous la tourbière, qui monta et engloutit sa capitale ; les Gardes-Fen de Guet-du-Fen tiennent la ligne depuis. Le Voile Rompu (au nord, en haut du monde) : enjeux à l'échelle du monde, adversaires de légende (démons, morts-vivants couronnés, dragons vénérables) ; Aerindor, la dernière grande cité du Conclave arcanique, veille sur les quatre Pierres de Garde qui tiennent l'Abysse hors du monde depuis la chute de Sunreach.",
+    "en": "The four regions are what remains of the Sunreach empire, fallen centuries ago: no king unites them anymore, each has its towns, its watch and its old sealed secrets. The further from the vale, the greater the threats and the more common magic. Mistmere, on its lake, is their crossroads. Willow Vale (in the middle): rural adventure, human-sized threats (beasts, goblins, restless dead), rare magic; two generations ago a plague emptied the vale, and its dead were buried under the shrines of Melissa, the old harvest goddess, which were then sealed. The Slate Reach (to the west, on the sea): monster-of-legend threats (giants, powerful undead, dragons); Slateport lives on fishing and salt, the Harbor Guild holds the quays, and Mount Cinder has smoked for a century. The Drowned Marches (to the east): regional scourges (giants, devils, antediluvian horrors); three centuries ago, King Hadwin of Aeswick sealed a pact with an intelligence lurking beneath the peat bog, which rose and swallowed his capital; the Fen Wardens of Fenwatch have held the line ever since. The Riven Veil (to the north, at the top of the world): world-scale stakes, legendary adversaries (demons, crowned undead, venerable dragons); Aerindor, the last great city of the Arcane Conclave, watches over the four Wardstones that have kept the Abyss out of the world since Sunreach fell."
+  },
+  "known": ["sunreach-lands", "willow-vale", "willowford", "mistmere", "slate-reach", "slateport", "drowned-marches", "fenwatch", "riven-veil", "aerindor"],
+  "locations": [
+    { "id": "sunreach-lands", "kind": "region", "name": { "fr": "Les Terres de Sunreach", "en": "The Sunreach Lands" },
+      "description": { "fr": "Les anciennes provinces de l'empire de Sunreach : un val, une côte, des marches de tourbe et de hautes montagnes au nord.", "en": "The old provinces of the Sunreach empire: a vale, a coast, peat marches and high mountains to the north." } },
+    { "id": "willow-vale", "kind": "region", "parent": "sunreach-lands", "name": { "fr": "Le Val des Saules", "en": "Willow Vale" },
+      "description": { "fr": "Une vallée de prés et de saules le long de la Lente, entre des collines boisées.", "en": "A valley of meadows and willows along the Slowwater, between wooded hills." } },
+    { "id": "willowford", "kind": "settlement", "terrain": "urban", "parent": "willow-vale", "name": { "fr": "Le Gué-aux-Saules", "en": "Willowford" },
+      "description": { "fr": "Un hameau d'une trentaine de feux autour d'un gué, d'un moulin et d'une auberge.", "en": "A hamlet of some thirty hearths around a ford, a mill and an inn." },
+      "links": [
+        { "to": "bramble-path", "travel": { "fr": "on le prend à la sortie nord du hameau", "en": "it starts at the hamlet's northern edge" } },
+        { "to": "mistmere", "terrain": "road", "travel": { "fr": "une journée de marche vers le sud par la route du lac", "en": "a day's walk south along the lake road" } }
+      ] },
+    { "id": "leaning-willow-inn", "kind": "building", "parent": "willowford", "name": { "fr": "Auberge du Saule Penché", "en": "Leaning Willow Inn" },
+      "description": { "fr": "Une salle basse enfumée, un grand âtre, quelques chambres à l'étage ; le cœur du hameau le soir.", "en": "A low smoky common room, a wide hearth, a few rooms upstairs; the heart of the hamlet at night." } },
+    { "id": "willowford-mill", "kind": "building", "parent": "willowford", "name": { "fr": "Le moulin du gué", "en": "The ford mill" },
+      "description": { "fr": "Un moulin à eau sur la Lente, sa roue grinçante et ses greniers à grain.", "en": "A watermill on the Slowwater, its creaking wheel and grain lofts." } },
+    { "id": "bramble-path", "kind": "route", "terrain": "forest", "parent": "willow-vale", "name": { "fr": "Sentier des Ronces", "en": "Bramble Path" },
+      "description": { "fr": "Un chemin forestier envahi de ronces qui grimpe vers la colline du nord.", "en": "A forest trail overgrown with brambles, climbing toward the northern hill." },
+      "links": [
+        { "to": "shrine-ruins", "travel": { "fr": "deux heures de marche en montée", "en": "a two-hour uphill walk" } },
+        { "to": "greywood", "travel": { "fr": "une heure de marche hors du sentier", "en": "an hour's walk off the trail" } }
+      ] },
+    { "id": "shrine-ruins", "kind": "site", "terrain": "hill", "parent": "willow-vale", "name": { "fr": "Ruines du sanctuaire de Mélisse", "en": "Ruins of the Shrine of Melissa" },
+      "description": { "fr": "Les murs écroulés d'un sanctuaire des moissons au sommet de la colline, envahis de lierre.", "en": "The collapsed walls of a harvest shrine on the hilltop, overgrown with ivy." } },
+    { "id": "melissa-crypt", "kind": "site", "terrain": "underground", "light": "darkness", "parent": "shrine-ruins", "name": { "fr": "Crypte de Mélisse", "en": "Crypt of Melissa" },
+      "description": { "fr": "La crypte scellée sous le sanctuaire, où reposent les morts de l'épidémie.", "en": "The sealed crypt under the shrine, where the plague dead lie." } },
+    { "id": "greywood", "kind": "site", "terrain": "forest", "parent": "willow-vale", "name": { "fr": "Le Bois Gris", "en": "Greywood" },
+      "description": { "fr": "Une forêt de vieux chênes où l'on chasse le sanglier et où les loups rôdent l'hiver.", "en": "A forest of old oaks where boar are hunted and wolves prowl in winter." },
+      "secret": { "fr": "Un ancien autel de Mélisse y est caché sous un chêne foudroyé ; on y trouve encore des offrandes de grain récentes.", "en": "An old altar of Melissa is hidden there under a lightning-struck oak; recent grain offerings still lie on it." } },
+    { "id": "lightning-oak", "kind": "site", "terrain": "forest", "parent": "greywood", "name": { "fr": "Le chêne foudroyé", "en": "The Lightning-Struck Oak" },
+      "description": { "fr": "Un vieux chêne fendu par la foudre au fond d'une clairière, entre les racines duquel s'ouvre une trappe de pierre gravée d'épis.", "en": "An old oak split by lightning at the back of a clearing; a stone trapdoor carved with ears of wheat opens between its roots." },
+      "secret": { "fr": "La trappe mène à un ossuaire de l'épidémie, gardé en repos par un calice d'argent posé sur son autel.", "en": "The trapdoor leads to a plague ossuary, kept at rest by a silver chalice set on its altar." } },
+    { "id": "mistmere", "kind": "settlement", "terrain": "urban", "parent": "willow-vale", "name": { "fr": "Brumelac", "en": "Mistmere" },
+      "description": { "fr": "Une bourgade fortifiée au bord d'un lac souvent noyé de brume : marché, port de pêche, garde.", "en": "A walled town on a lake often drowned in mist: market, fishing harbor, watch." },
+      "links": [
+        { "to": "slateport", "terrain": "road", "travel": { "fr": "quatre jours vers l'ouest par la route du fleuve, qui suit la Lente jusqu'à la mer", "en": "four days west along the river road, which follows the Slowwater down to the sea" } },
+        { "to": "fenwatch", "terrain": "swamp", "travel": { "fr": "cinq jours vers l'est par la route des tourbières, au-delà de la Vasière", "en": "five days east along the peat road, beyond the Mudflats" } }
+      ] },
+    { "id": "harvest-temple", "kind": "building", "parent": "mistmere", "name": { "fr": "Le temple des Moissons", "en": "The Harvest Temple" },
+      "description": { "fr": "Le dernier temple de Mélisse du val : une petite chapelle de pierre blonde près du marché.", "en": "Melissa's last temple in the vale: a small chapel of pale stone by the market." } },
+    { "id": "mudbridge", "kind": "settlement", "terrain": "urban", "parent": "willow-vale", "name": { "fr": "Pontvase", "en": "Mudbridge" },
+      "description": { "fr": "Une douzaine de huttes sur pilotis reliées par des passerelles de planches, au bord d'une mer de roseaux ; des filets sèchent partout et l'air sent la vase.", "en": "A dozen huts on stilts linked by plank walkways, on the edge of a sea of reeds; nets dry everywhere and the air smells of mud." },
+      "links": [
+        { "to": "mistmere", "terrain": "road", "travel": { "fr": "une demi-journée de marche par la route du lac, vers le sud", "en": "half a day's walk south along the lake road" } },
+        { "to": "mudflats", "travel": { "fr": "quelques minutes en barque ou à pied", "en": "a few minutes by boat or on foot" } }
+      ] },
+    { "id": "mudflats", "kind": "site", "terrain": "swamp", "parent": "willow-vale", "name": { "fr": "Les roselières de la Vasière", "en": "The reed beds of the Mudflats" },
+      "description": { "fr": "Un labyrinthe de chenaux d'eau brune entre des roseaux de trois mètres, des îlots de saules morts et de la brume basse, au nord du lac de Brumelac.", "en": "A maze of brown-water channels between 10-foot reeds, islets of dead willows and low mist, north of Mistmere's lake." },
+      "secret": { "fr": "Lors de l'épidémie, des centaines de morts ont été jetés dans les marais, sur un sanctuaire de Mélisse aujourd'hui englouti.", "en": "During the plague, hundreds of dead were thrown into the marshes, over a shrine of Melissa that is now sunken." } },
+    { "id": "heron-pass", "kind": "site", "terrain": "swamp", "parent": "mudflats", "name": { "fr": "La passe des Hérons", "en": "Heron Pass" },
+      "description": { "fr": "Un îlot de saules tordus, quelques huttes de roseaux et un embarcadère glissant qui s'enfonce vers une porte de pierre moussue.", "en": "An islet of twisted willows, a few reed huts and a slippery landing that sinks toward a mossy stone door." } },
+    { "id": "sunken-shrine", "kind": "site", "terrain": "underground", "light": "dim", "parent": "heron-pass", "name": { "fr": "Le sanctuaire englouti de Mélisse", "en": "The sunken shrine of Melissa" },
+      "description": { "fr": "Une nef à moitié noyée aux piliers gravés d'épis de blé ; au fond, un autel immergé et une cave à grille.", "en": "A half-drowned nave with pillars carved with ears of wheat; at the far end, a submerged altar and a cellar behind a grate." },
+      "secret": { "fr": "Un calice d'argent posé sur l'autel immergé gardait en repos les morts jetés dans les marais.", "en": "A silver chalice set on the submerged altar kept the dead thrown into the marshes at rest." } },
+    { "id": "hill-watchtower", "kind": "site", "terrain": "hill", "parent": "willow-vale", "name": { "fr": "La tour de guet des collines", "en": "The hill watchtower" },
+      "description": { "fr": "Une tour carrée de pierre sombre couronnée de créneaux ébréchés, bâtie jadis pour surveiller le col au nord du val ; une cour de terre battue et une palissade bricolée de planches et de chariots.", "en": "A square tower of dark stone crowned with chipped battlements, built long ago to watch the pass north of the vale; a yard of beaten earth and a makeshift palisade of planks and carts." },
+      "links": [
+        { "to": "bramble-path", "travel": { "fr": "deux heures par le sentier des Ronces, puis une crête rocheuse", "en": "two hours along the Bramble Path, then a rocky ridge" } },
+        { "to": "giants-pass", "terrain": "mountain", "travel": { "fr": "quatre jours vers le nord-ouest par le vieux col, jusqu'aux montagnes des Landes d'Ardoise", "en": "four days north-west over the old pass, into the mountains of the Slate Reach" } }
+      ] },
+    { "id": "watchtower-hall", "kind": "building", "parent": "hill-watchtower", "name": { "fr": "La grande salle de la tour", "en": "The tower's great hall" },
+      "description": { "fr": "Une salle voûtée aux fenêtres murées, un feu au centre.", "en": "A vaulted hall with walled-up windows, a fire in the middle." } },
+    { "id": "watchtower-cellar", "kind": "building", "terrain": "underground", "light": "darkness", "parent": "hill-watchtower", "name": { "fr": "La cave de la tour", "en": "The tower's cellar" },
+      "description": { "fr": "Une pièce basse et humide, des jarres de grain et un couloir de pierre vers une citerne asséchée.", "en": "A low, damp room, jars of grain and a stone corridor toward a dried-up cistern." } },
+    {
+      "id": "slate-reach",
+      "kind": "region", "parent": "sunreach-lands",
+      "name": {
+        "fr": "Les Landes d'Ardoise",
+        "en": "The Slate Reach"
+      },
+      "description": {
+        "fr": "Une côte de falaises sombres, de landes rases et de montagnes lointaines.",
+        "en": "A coast of dark cliffs, low moors and distant mountains."
+      }
+    },
+    {
+      "id": "slateport",
+      "kind": "settlement",
+      "terrain": "urban",
+      "parent": "slate-reach",
+      "name": {
+        "fr": "Port-Ardoise",
+        "en": "Slateport"
+      },
+      "description": {
+        "fr": "Un port de pierre sombre accroché aux falaises, ses entrepôts, ses criées et ses cent bateaux de pêche.",
+        "en": "A port of dark stone clinging to the cliffs, its warehouses, fish markets and hundred fishing boats."
+      },
+      "links": [
+        {
+          "to": "black-point",
+          "terrain": "coast",
+          "travel": {
+            "fr": "une demi-journée à pied le long des falaises",
+            "en": "half a day on foot along the cliffs"
+          }
+        },
+        {
+          "to": "coast-road",
+          "terrain": "road",
+          "travel": {
+            "fr": "la route de la côte part par la porte nord",
+            "en": "the coast road leaves through the north gate"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cracked-anchor",
+      "kind": "building",
+      "parent": "slateport",
+      "name": {
+        "fr": "L'Ancre Fendue",
+        "en": "The Cracked Anchor"
+      },
+      "description": {
+        "fr": "Une taverne de marins enfumée, sous une ancre de fer fendue en deux, où l'on apprend tout ce qui se passe sur les quais.",
+        "en": "A smoky sailors' tavern under an iron anchor split in two, where one learns everything that happens on the quays."
+      }
+    },
+    {
+      "id": "tide-hall",
+      "kind": "building",
+      "parent": "slateport",
+      "name": {
+        "fr": "La Halle des Marées",
+        "en": "The Tide Hall"
+      },
+      "description": {
+        "fr": "Le siège de la Guilde du Port : registres de cargaisons, cartes de marées et une grande salle aux poutres de mâts.",
+        "en": "The Harbor Guild's seat: cargo ledgers, tide charts and a great hall with mast beams."
+      }
+    },
+    {
+      "id": "black-point",
+      "kind": "site",
+      "terrain": "coast",
+      "parent": "slate-reach",
+      "name": {
+        "fr": "La Pointe-Noire",
+        "en": "Black Point"
+      },
+      "description": {
+        "fr": "Un cap de falaises d'ardoise où se brisent les navires, à l'ouest de Port-Ardoise.",
+        "en": "A headland of slate cliffs where ships break, west of Slateport."
+      },
+      "links": [
+        {
+          "to": "wreckers-cave",
+          "travel": {
+            "fr": "un escalier de pêcheurs descend à la crique",
+            "en": "a fishermen's stair goes down to the cove"
+          }
+        }
+      ]
+    },
+    {
+      "id": "wreckers-cave",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "dim",
+      "parent": "black-point",
+      "name": {
+        "fr": "La grotte des naufrageurs",
+        "en": "The Wreckers' Cave"
+      },
+      "description": {
+        "fr": "Une caverne marine qui s'ouvre à marée basse, pleine d'épaves, de cordages et de feux trompeurs.",
+        "en": "A sea cave opening at low tide, full of wrecks, ropes and false lights."
+      }
+    },
+    {
+      "id": "coast-road",
+      "kind": "route",
+      "terrain": "road",
+      "parent": "slate-reach",
+      "name": {
+        "fr": "La route de la côte",
+        "en": "The Coast Road"
+      },
+      "description": {
+        "fr": "Une route de pierre qui longe la mer vers le nord, puis s'enfonce vers les montagnes.",
+        "en": "A stone road that follows the sea north, then climbs toward the mountains."
+      },
+      "links": [
+        {
+          "to": "drowned-abbey",
+          "terrain": "coast",
+          "travel": {
+            "fr": "une journée de marche, la fin à marée basse seulement",
+            "en": "a day's walk, the last stretch at low tide only"
+          }
+        },
+        {
+          "to": "giants-pass",
+          "terrain": "mountain",
+          "travel": {
+            "fr": "deux jours de marche en montée",
+            "en": "two days' uphill walk"
+          }
+        }
+      ]
+    },
+    {
+      "id": "drowned-abbey",
+      "kind": "site",
+      "terrain": "coast",
+      "parent": "slate-reach",
+      "name": {
+        "fr": "L'abbaye engloutie de Saint-Marin",
+        "en": "The Drowned Abbey of Saint Marin"
+      },
+      "description": {
+        "fr": "Une abbaye de pierre blanche que la mer a envahie un jour de grande marée : on y entre à marée basse par une chaussée, et la mer revient vite.",
+        "en": "A white stone abbey the sea invaded on a day of great tide: one enters at low tide by a causeway, and the sea returns fast."
+      },
+      "links": [
+        {
+          "to": "abbey-vaults",
+          "travel": {
+            "fr": "un escalier de la nef descend au scriptorium",
+            "en": "a stair from the nave goes down to the scriptorium"
+          }
+        }
+      ]
+    },
+    {
+      "id": "abbey-vaults",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "darkness",
+      "parent": "drowned-abbey",
+      "name": {
+        "fr": "Les cryptes de l'abbaye",
+        "en": "The Abbey Vaults"
+      },
+      "description": {
+        "fr": "Le scriptorium, l'ossuaire et la salle des reliques, plus bas que la mer et suintants d'humidité.",
+        "en": "The scriptorium, the ossuary and the relic hall, lower than the sea and weeping with damp."
+      }
+    },
+    {
+      "id": "giants-pass",
+      "kind": "route",
+      "terrain": "mountain",
+      "parent": "slate-reach",
+      "name": {
+        "fr": "Le col des Géants",
+        "en": "Giants' Pass"
+      },
+      "description": {
+        "fr": "Un col venteux entre deux murailles de roc, semé de cairns aussi hauts que des maisons.",
+        "en": "A windy pass between two rock walls, strewn with cairns as tall as houses."
+      },
+      "links": [
+        {
+          "to": "stone-hold",
+          "travel": {
+            "fr": "un sentier de chèvres monte à la forteresse",
+            "en": "a goat track climbs to the hold"
+          }
+        },
+        {
+          "to": "mount-cinder",
+          "terrain": "mountain",
+          "travel": {
+            "fr": "un jour de marche vers le nord, sur la route de cendre",
+            "en": "a day's walk north, along the ash road"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stone-hold",
+      "kind": "site",
+      "terrain": "mountain",
+      "parent": "slate-reach",
+      "name": {
+        "fr": "La Forteresse de pierre",
+        "en": "The Stone Hold"
+      },
+      "description": {
+        "fr": "La forteresse des géants du col : des salles à l'échelle de géants, taillées dans la montagne.",
+        "en": "The hold of the pass giants: halls at a giant's scale, carved into the mountain."
+      },
+      "links": [
+        {
+          "to": "giants-forge",
+          "travel": {
+            "fr": "un escalier de géant descend à la forge",
+            "en": "a giant's stair goes down to the forge"
+          }
+        }
+      ]
+    },
+    {
+      "id": "giants-forge",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "dim",
+      "parent": "stone-hold",
+      "name": {
+        "fr": "La forge des géants",
+        "en": "The Giants' Forge"
+      },
+      "description": {
+        "fr": "Une forge souterraine alimentée par un filon de feu, chaude et rougeoyante.",
+        "en": "An underground forge fed by a vein of fire, hot and glowing."
+      }
+    },
+    {
+      "id": "mount-cinder",
+      "kind": "site",
+      "terrain": "mountain",
+      "parent": "slate-reach",
+      "name": {
+        "fr": "Le Mont Cendré",
+        "en": "Mount Cinder"
+      },
+      "description": {
+        "fr": "Un volcan éteint à demi, dont le cratère fume : la route de cendre mène à une porte de bronze dans la roche.",
+        "en": "A half-dead volcano whose crater smokes: the ash road leads to a bronze door in the rock."
+      },
+      "links": [
+        {
+          "to": "ember-halls",
+          "travel": {
+            "fr": "la porte de bronze s'ouvre sur un escalier chaud",
+            "en": "the bronze door opens on a warm stair"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ember-halls",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "dim",
+      "parent": "mount-cinder",
+      "name": {
+        "fr": "Les salles de braise",
+        "en": "The Ember Halls"
+      },
+      "description": {
+        "fr": "Des galeries de roche vitrifiée, éclairées par des veines de lave : l'ancien sanctuaire des Cendres.",
+        "en": "Galleries of vitrified rock, lit by veins of lava: the old sanctuary of the Ashes."
+      },
+      "links": [
+        {
+          "to": "crown-chamber",
+          "travel": {
+            "fr": "la dernière galerie débouche sur une vaste caverne",
+            "en": "the last gallery opens on a vast cavern"
+          }
+        }
+      ]
+    },
+    {
+      "id": "crown-chamber",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "dim",
+      "parent": "ember-halls",
+      "name": {
+        "fr": "La chambre de la Couronne",
+        "en": "The Crown Chamber"
+      },
+      "description": {
+        "fr": "Une caverne de métal fondu et d'or, où dort un dragon sous une couronne de braise.",
+        "en": "A cavern of molten metal and gold, where a dragon sleeps under a crown of embers."
+      }
+    },
+    {
+      "id": "drowned-marches",
+      "kind": "region", "parent": "sunreach-lands",
+      "name": {
+        "fr": "Les Marches Noyées",
+        "en": "The Drowned Marches"
+      },
+      "description": {
+        "fr": "Une marche de tourbières grises, de collines pelées et de montagnes lointaines.",
+        "en": "A march of gray peat bogs, bald hills and distant mountains."
+      }
+    },
+    {
+      "id": "fenwatch",
+      "kind": "settlement",
+      "terrain": "urban",
+      "parent": "drowned-marches",
+      "name": {
+        "fr": "Guet-du-Fen",
+        "en": "Fenwatch"
+      },
+      "description": {
+        "fr": "Une bourgade de bois et de tourbe sur une butte sèche, ses palissades, son beffroi de guet et ses digues.",
+        "en": "A town of wood and peat on a dry rise, its palisades, its watch belfry and its dikes."
+      },
+      "links": [
+        {
+          "to": "bog-shallows",
+          "terrain": "swamp",
+          "travel": {
+            "fr": "une demi-journée de marche sur la digue",
+            "en": "half a day's walk along the dike"
+          }
+        },
+        {
+          "to": "old-road",
+          "terrain": "road",
+          "travel": {
+            "fr": "la Vieille Route part par la porte de l'est",
+            "en": "the Old Road leaves through the east gate"
+          }
+        }
+      ]
+    },
+    {
+      "id": "drowned-lantern",
+      "kind": "building",
+      "parent": "fenwatch",
+      "name": {
+        "fr": "La Lanterne Noyée",
+        "en": "The Drowned Lantern"
+      },
+      "description": {
+        "fr": "Une taverne basse aux poutres noircies, sous une lanterne verdie qu'on dit remontée de la cité engloutie, où se racontent toutes les disparitions du Fen.",
+        "en": "A low tavern with blackened beams, under a greened lantern said to have been fished from the sunken city, where every disappearance of the Fen is told."
+      }
+    },
+    {
+      "id": "fen-bastion",
+      "kind": "building",
+      "parent": "fenwatch",
+      "name": {
+        "fr": "Le Bastion du Fen",
+        "en": "The Fen Bastion"
+      },
+      "description": {
+        "fr": "Le siège des Gardes-Fen : une salle de garde de rondins, des cartes de la tourbière clouées aux murs et, au fond, l'archive du capitaine.",
+        "en": "The Fen Wardens' seat: a log guardhall, maps of the bog nailed to the walls and, at the back, the captain's archive."
+      }
+    },
+    {
+      "id": "bog-shallows",
+      "kind": "site",
+      "terrain": "swamp",
+      "parent": "drowned-marches",
+      "name": {
+        "fr": "Les Hauts-Fonds de la Vase",
+        "en": "The Bog Shallows"
+      },
+      "description": {
+        "fr": "La frange du grand bourbier, où les ruines d'Aeswick percent encore la vase par endroits, à une demi-journée de Guet-du-Fen.",
+        "en": "The fringe of the great mire, where the ruins of Aeswick still break the mud here and there, half a day from Fenwatch."
+      },
+      "links": [
+        {
+          "to": "aeswick-shrine",
+          "travel": {
+            "fr": "un escalier à demi noyé descend vers un sanctuaire englouti",
+            "en": "a half-drowned stair goes down to a sunken shrine"
+          }
+        },
+        {
+          "to": "drowned-palace",
+          "terrain": "swamp",
+          "travel": {
+            "fr": "une journée de plus dans la vase, au cœur du bourbier",
+            "en": "a further day through the mud, at the heart of the mire"
+          }
+        }
+      ]
+    },
+    {
+      "id": "aeswick-shrine",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "dim",
+      "parent": "bog-shallows",
+      "name": {
+        "fr": "Le sanctuaire englouti",
+        "en": "The Sunken Shrine"
+      },
+      "description": {
+        "fr": "Un temple d'Aeswick à demi noyé, dont l'eau n'a jamais fini de descendre, aux colonnes tapissées de mousse.",
+        "en": "A half-drowned temple of Aeswick, whose water never finished receding, its columns hung with moss."
+      },
+      "links": [
+        {
+          "to": "shrine-font",
+          "travel": {
+            "fr": "derrière l'autel, une volée de marches descend vers une fontaine creuse",
+            "en": "behind the altar, a flight of steps goes down to a hollow font"
+          }
+        }
+      ]
+    },
+    {
+      "id": "shrine-font",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "dim",
+      "parent": "aeswick-shrine",
+      "name": {
+        "fr": "La Fontaine Creuse",
+        "en": "The Hollow Font"
+      },
+      "description": {
+        "fr": "Une chambre basse autour d'un bassin d'eau noire, où l'on dit que les prêtres d'Aeswick prenaient conseil.",
+        "en": "A low chamber around a basin of black water, where the priests of Aeswick are said to have taken counsel."
+      }
+    },
+    {
+      "id": "old-road",
+      "kind": "route",
+      "terrain": "road",
+      "parent": "drowned-marches",
+      "name": {
+        "fr": "La Vieille Route",
+        "en": "The Old Road"
+      },
+      "description": {
+        "fr": "Une route de pierre usée qui grimpe vers l'est, des collines pelées jusqu'aux contreforts du Plateau.",
+        "en": "A worn stone road climbing east, from bald hills to the foothills of the Shelf."
+      },
+      "links": [
+        {
+          "to": "giants-shelf",
+          "terrain": "mountain",
+          "travel": {
+            "fr": "deux jours de marche en montée",
+            "en": "two days' uphill walk"
+          }
+        },
+        {
+          "to": "aerindor",
+          "terrain": "mountain",
+          "travel": {
+            "fr": "dix jours vers le nord, au-delà du Plateau, par les routes de haute montagne",
+            "en": "ten days north, beyond the Shelf, along the high mountain roads"
+          }
+        }
+      ]
+    },
+    {
+      "id": "giants-shelf",
+      "kind": "site",
+      "terrain": "mountain",
+      "parent": "drowned-marches",
+      "name": {
+        "fr": "Le Plateau des Géants",
+        "en": "The Giants' Shelf"
+      },
+      "description": {
+        "fr": "Un haut plateau rocheux balayé par le vent, où les géants perçoivent depuis toujours le péage de la Vieille Route.",
+        "en": "A high, wind-scoured rock shelf, where giants have levied the Old Road's toll since memory began."
+      },
+      "links": [
+        {
+          "to": "shelf-hold",
+          "travel": {
+            "fr": "un sentier de géants grimpe vers une forteresse de pierre",
+            "en": "a giants' path climbs to a fortress of stone"
+          }
+        }
+      ]
+    },
+    {
+      "id": "shelf-hold",
+      "kind": "site",
+      "terrain": "mountain",
+      "parent": "giants-shelf",
+      "name": {
+        "fr": "La Forteresse du Plateau",
+        "en": "The Shelf Hold"
+      },
+      "description": {
+        "fr": "La halle des géants du Plateau, taillée dans le roc, pleine du butin de trois siècles de péage.",
+        "en": "The hall of the Shelf giants, carved into the rock, full of three centuries of tolls."
+      },
+      "links": [
+        {
+          "to": "hold-vault",
+          "travel": {
+            "fr": "un escalier de géant descend vers la salle du trésor",
+            "en": "a giant's stair goes down to the treasure hall"
+          }
+        },
+        {
+          "to": "brimstone-vents",
+          "terrain": "underground",
+          "travel": {
+            "fr": "une faille au fond de la halle s'enfonce vers des fumées de soufre",
+            "en": "a rift at the back of the hall sinks toward fumes of sulfur"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hold-vault",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "dim",
+      "parent": "shelf-hold",
+      "name": {
+        "fr": "La salle du trésor",
+        "en": "The Treasure Hall"
+      },
+      "description": {
+        "fr": "Une chambre basse où le jarl du Plateau entasse le péage de la route, sous une lampe à huile de géant.",
+        "en": "A low chamber where the Shelf's jarl piles the road's toll, under a giant's oil lamp."
+      }
+    },
+    {
+      "id": "brimstone-vents",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "dim",
+      "parent": "drowned-marches",
+      "name": {
+        "fr": "La Fosse de Soufre",
+        "en": "The Brimstone Pit"
+      },
+      "description": {
+        "fr": "Une ancienne mine damnée, ses galeries rougeâtres suintant le soufre, où un pacte infernal tenu par Aeswick n'a jamais été rompu.",
+        "en": "An old damned mine, its reddish galleries weeping brimstone, where an infernal pact kept by Aeswick was never broken."
+      },
+      "links": [
+        {
+          "to": "vent-depths",
+          "travel": {
+            "fr": "la galerie la plus basse débouche sur une fosse de braise",
+            "en": "the lowest gallery opens onto a pit of embers"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vent-depths",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "darkness",
+      "parent": "brimstone-vents",
+      "name": {
+        "fr": "Le fond de la Fosse",
+        "en": "The Pit's Depths"
+      },
+      "description": {
+        "fr": "Une fosse de braise et de chaînes rouillées, où un geôlier infernal garde ce qu'Aeswick lui a autrefois promis.",
+        "en": "A pit of embers and rusted chains, where an infernal gaoler keeps what Aeswick once promised it."
+      }
+    },
+    {
+      "id": "drowned-palace",
+      "kind": "site",
+      "terrain": "swamp",
+      "parent": "drowned-marches",
+      "name": {
+        "fr": "Le Palais Noyé",
+        "en": "The Drowned Palace"
+      },
+      "description": {
+        "fr": "Le cœur de l'ancienne Aeswick, une flèche de tourelles noyées qui perce la vase au centre du grand bourbier.",
+        "en": "The heart of old Aeswick, a spire of drowned turrets breaking the mud at the center of the great mire."
+      },
+      "links": [
+        {
+          "to": "palace-galleries",
+          "travel": {
+            "fr": "une porte d'algues cède sur des galeries englouties",
+            "en": "a weed-choked door gives onto drowned galleries"
+          }
+        }
+      ]
+    },
+    {
+      "id": "palace-galleries",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "dim",
+      "parent": "drowned-palace",
+      "name": {
+        "fr": "Les galeries englouties",
+        "en": "The Drowned Galleries"
+      },
+      "description": {
+        "fr": "Les couloirs du palais d'Hadwin, à demi noyés, où nagent des choses qui n'ont pas de nom.",
+        "en": "The halls of Hadwin's palace, half-drowned, where nameless things swim."
+      },
+      "links": [
+        {
+          "to": "sovereigns-hall",
+          "travel": {
+            "fr": "les dernières galeries s'ouvrent sur la salle du trône englouti",
+            "en": "the last galleries open onto the hall of the drowned throne"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sovereigns-hall",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "darkness",
+      "parent": "palace-galleries",
+      "name": {
+        "fr": "La Salle du Souverain",
+        "en": "The Sovereign's Hall"
+      },
+      "description": {
+        "fr": "La salle du trône d'Hadwin, aujourd'hui une fosse noire où dort ce que le pacte a vraiment réveillé.",
+        "en": "Hadwin's throne hall, now a black pit where what the pact truly woke now sleeps."
+      }
+    },
+    {
+      "id": "riven-veil",
+      "kind": "region", "parent": "sunreach-lands",
+      "name": {
+        "fr": "Le Voile Rompu",
+        "en": "The Riven Veil"
+      },
+      "description": {
+        "fr": "Une terre de hautes flèches, de mares noires, de forêts voilées et de montagnes où le monde s'amincit.",
+        "en": "A land of high spires, black mires, veiled forests and mountains where the world grows thin."
+      }
+    },
+    {
+      "id": "aerindor",
+      "kind": "settlement",
+      "terrain": "urban",
+      "parent": "riven-veil",
+      "name": {
+        "fr": "Aerindor",
+        "en": "Aerindor"
+      },
+      "description": {
+        "fr": "La dernière grande cité du Conclave arcanique, bâtie en terrasses de pierre blanche autour de sa citadelle de mages.",
+        "en": "The last great city of the Arcane Conclave, built in terraces of white stone around its mages' citadel."
+      },
+      "links": [
+        {
+          "to": "glass-spire",
+          "terrain": "mountain",
+          "travel": {
+            "fr": "une journée de marche vers les contreforts du nord",
+            "en": "a day's walk toward the northern foothills"
+          }
+        }
+      ]
+    },
+    {
+      "id": "conclave-spire",
+      "kind": "building",
+      "parent": "aerindor",
+      "name": {
+        "fr": "La Flèche du Conclave",
+        "en": "The Conclave Spire"
+      },
+      "description": {
+        "fr": "Le siège du Conclave arcanique : salles de jugement, bibliothèques scellées et la voûte où dormaient les quatre Pierres de Garde.",
+        "en": "The Arcane Conclave's seat: judgment halls, sealed libraries and the vault where the four Wardstones used to sleep."
+      }
+    },
+    {
+      "id": "gilded-quill",
+      "kind": "building",
+      "parent": "aerindor",
+      "name": {
+        "fr": "La Plume Dorée",
+        "en": "The Gilded Quill"
+      },
+      "description": {
+        "fr": "Une auberge de lettrés et de mercenaires, près des portes du Conclave, où l'on recrute pour les missions que les mages ne peuvent avouer.",
+        "en": "An inn of scholars and mercenaries, near the Conclave's gates, where one is hired for the missions the mages cannot admit to."
+      }
+    },
+    {
+      "id": "glass-spire",
+      "kind": "site",
+      "terrain": "mountain",
+      "parent": "riven-veil",
+      "name": {
+        "fr": "La Flèche de Verre",
+        "en": "The Glass Spire"
+      },
+      "description": {
+        "fr": "Une tour d'obsidienne polie plantée sur un piton rocheux, où le Conclave gardait la première Pierre de Garde.",
+        "en": "A tower of polished obsidian set on a rocky spur, where the Conclave kept the first Wardstone."
+      },
+      "links": [
+        {
+          "to": "spire-archive",
+          "travel": {
+            "fr": "un escalier de verre descend sous la tour",
+            "en": "a glass stair goes down beneath the tower"
+          }
+        },
+        {
+          "to": "blackmire",
+          "terrain": "swamp",
+          "travel": {
+            "fr": "deux jours de marche vers l'est, en descendant des contreforts",
+            "en": "two days' walk east, down from the foothills"
+          }
+        }
+      ]
+    },
+    {
+      "id": "spire-archive",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "dim",
+      "parent": "glass-spire",
+      "name": {
+        "fr": "Les Archives de la Flèche",
+        "en": "The Spire Archive"
+      },
+      "description": {
+        "fr": "Une bibliothèque taillée dans le roc sous la tour, pleine de grimoires enchaînés et de miroirs de garde.",
+        "en": "A library carved into the rock beneath the tower, full of chained grimoires and warding mirrors."
+      }
+    },
+    {
+      "id": "blackmire",
+      "kind": "site",
+      "terrain": "swamp",
+      "parent": "riven-veil",
+      "name": {
+        "fr": "Les Mares Noires",
+        "en": "Blackmire"
+      },
+      "description": {
+        "fr": "Un marais stagnant semé de pierres tombales englouties, où plus rien ne pousse depuis un siècle.",
+        "en": "A stagnant marsh strewn with sunken gravestones, where nothing has grown for a century."
+      },
+      "links": [
+        {
+          "to": "blackmire-crypts",
+          "travel": {
+            "fr": "un escalier noyé descend sous la plus haute pierre tombale",
+            "en": "a flooded stair goes down beneath the tallest gravestone"
+          }
+        },
+        {
+          "to": "veiled-wood",
+          "terrain": "forest",
+          "travel": {
+            "fr": "deux jours de marche à travers les tourbières",
+            "en": "two days' walk across the peat bogs"
+          }
+        }
+      ]
+    },
+    {
+      "id": "blackmire-crypts",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "darkness",
+      "parent": "blackmire",
+      "name": {
+        "fr": "Les Cryptes de Blackmire",
+        "en": "The Blackmire Crypts"
+      },
+      "description": {
+        "fr": "Une nécropole noyée où un seigneur mort-vivant tient sa cour parmi des sarcophages de plomb.",
+        "en": "A drowned necropolis where an undead lord holds court among lead sarcophagi."
+      }
+    },
+    {
+      "id": "veiled-wood",
+      "kind": "site",
+      "terrain": "forest",
+      "parent": "riven-veil",
+      "name": {
+        "fr": "Le Bois Voilé",
+        "en": "The Veiled Wood"
+      },
+      "description": {
+        "fr": "Une forêt ancienne toujours couverte de brume, où les arbres se penchent comme pour écouter.",
+        "en": "An ancient forest forever wrapped in mist, where the trees lean as if listening."
+      },
+      "links": [
+        {
+          "to": "greenbriar-den",
+          "travel": {
+            "fr": "un tunnel de ronces s'ouvre sous un chêne mort",
+            "en": "a tunnel of brambles opens beneath a dead oak"
+          }
+        },
+        {
+          "to": "stormwall",
+          "terrain": "mountain",
+          "travel": {
+            "fr": "trois jours de marche en montée vers les cimes",
+            "en": "three days' uphill walk toward the peaks"
+          }
+        }
+      ]
+    },
+    {
+      "id": "greenbriar-den",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "dim",
+      "parent": "veiled-wood",
+      "name": {
+        "fr": "La Tanière des Ronces-Vertes",
+        "en": "The Greenbriar Den"
+      },
+      "description": {
+        "fr": "Une caverne de racines et de ronces enchevêtrées, verdie par l'haleine d'un dragon.",
+        "en": "A cavern of tangled roots and briars, greened by a dragon's breath."
+      }
+    },
+    {
+      "id": "stormwall",
+      "kind": "site",
+      "terrain": "mountain",
+      "parent": "riven-veil",
+      "name": {
+        "fr": "Le Bastion des Tempêtes",
+        "en": "Stormwall Bastion"
+      },
+      "description": {
+        "fr": "Une citadelle de géants des tempêtes bâtie à cheval sur une crête, sans cesse battue par l'orage.",
+        "en": "A storm giants' citadel built astride a ridge, forever lashed by the storm."
+      },
+      "links": [
+        {
+          "to": "stormwall-vault",
+          "travel": {
+            "fr": "une rampe de pierre descend sous la grande salle",
+            "en": "a stone ramp goes down beneath the great hall"
+          }
+        },
+        {
+          "to": "hollow-throne",
+          "terrain": "mountain",
+          "travel": {
+            "fr": "un jour de marche le long de l'arête, jusqu'au sommet",
+            "en": "a day's walk along the ridge, up to the summit"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stormwall-vault",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "dim",
+      "parent": "stormwall",
+      "name": {
+        "fr": "La Voûte de Stormwall",
+        "en": "The Stormwall Vault"
+      },
+      "description": {
+        "fr": "La salle du trésor des géants, sous la citadelle, où la troisième Pierre volée attendait un acheteur.",
+        "en": "The giants' treasure hall, beneath the citadel, where the third stolen Stone awaited a buyer."
+      }
+    },
+    {
+      "id": "hollow-throne",
+      "kind": "site",
+      "terrain": "mountain",
+      "parent": "riven-veil",
+      "name": {
+        "fr": "Le Trône Creux",
+        "en": "The Hollow Throne"
+      },
+      "description": {
+        "fr": "Les ruines du dernier palais de Sunreach, au sommet du monde, où le Voile fut tissé et commence à se fendre.",
+        "en": "The ruins of Sunreach's last palace, at the top of the world, where the Veil was woven and begins to tear."
+      },
+      "links": [
+        {
+          "to": "veil-breach",
+          "travel": {
+            "fr": "un escalier de cendre froide descend sous le trône brisé",
+            "en": "a stair of cold ash goes down beneath the broken throne"
+          }
+        }
+      ]
+    },
+    {
+      "id": "veil-breach",
+      "kind": "site",
+      "terrain": "underground",
+      "light": "darkness",
+      "parent": "hollow-throne",
+      "name": {
+        "fr": "La Brèche du Voile",
+        "en": "The Veil Breach"
+      },
+      "description": {
+        "fr": "Une faille de ténèbres vivantes dans le roc, par où l'Abysse pousse déjà son haleine.",
+        "en": "A rift of living darkness in the rock, through which the Abyss already breathes."
+      }
+    }
+  ],
+  "factions": [
+    { "id": "harvest-faithful", "name": { "fr": "Les fidèles des Moissons", "en": "The Harvest Faithful" },
+      "description": { "fr": "Les derniers dévots de Mélisse, quelques vieilles familles du val et la prêtresse de Brumelac.", "en": "Melissa's last devotees, a few old families of the vale and the priestess of Mistmere." } },
+    { "id": "mistmere-watch", "name": { "fr": "La garde de Brumelac", "en": "The Mistmere Watch" },
+      "description": { "fr": "Une vingtaine de gardes qui tiennent les portes et patrouillent parfois la route du lac.", "en": "Some twenty guards who hold the gates and sometimes patrol the lake road." },
+      "secret": { "fr": "La garde manque d'hommes et ne sort plus au nord de la route.", "en": "The watch is short of men and no longer goes north of the road." } },
+    {
+      "id": "harbor-guild",
+      "name": {
+        "fr": "La Guilde du Port",
+        "en": "The Harbor Guild"
+      },
+      "description": {
+        "fr": "Les armateurs et capitaines de Port-Ardoise, qui tiennent les quais, la criée et la milice du port.",
+        "en": "Slateport's shipowners and captains, who hold the quays, the fish market and the harbor militia."
+      }
+    },
+    {
+      "id": "ash-court",
+      "name": {
+        "fr": "La Cour de Cendre",
+        "en": "The Ash Court"
+      },
+      "description": {
+        "fr": "Une société secrète qu'on dit éteinte depuis un siècle.",
+        "en": "A secret society said to have died out a century ago."
+      },
+      "secret": {
+        "fr": "Elle vit encore : ses fidèles naufragent des navires pour payer l'éveil de ce qui dort sous le Mont Cendré.",
+        "en": "It lives on: its followers wreck ships to pay for the waking of what sleeps under Mount Cinder."
+      }
+    },
+    {
+      "id": "fen-wardens",
+      "name": {
+        "fr": "Les Gardes-Fen",
+        "en": "The Fen Wardens"
+      },
+      "description": {
+        "fr": "La compagnie frontière qui tient Guet-du-Fen et patrouille la lisière du bourbier.",
+        "en": "The border company that holds Fenwatch and patrols the mire's edge."
+      }
+    },
+    {
+      "id": "drowned-choir",
+      "name": {
+        "fr": "Le Chœur Noyé",
+        "en": "The Drowned Choir"
+      },
+      "description": {
+        "fr": "Une secte qu'on dit éteinte depuis la chute d'Aeswick.",
+        "en": "A cult said to have died out when Aeswick fell."
+      },
+      "secret": {
+        "fr": "Elle vit encore, cachée parmi les Gardes-Fen eux-mêmes : ses fidèles réunissent les pierres de garde qui scellent le pacte d'Hadwin, pour parachever l'éveil de ce qui dort sous le Palais Noyé.",
+        "en": "It lives on, hidden within the Fen Wardens themselves: its followers gather the ward-stones that seal Hadwin's pact, to complete the waking of what sleeps beneath the Drowned Palace."
+      }
+    },
+    {
+      "id": "arcane-conclave",
+      "name": {
+        "fr": "Le Conclave arcanique",
+        "en": "The Arcane Conclave"
+      },
+      "description": {
+        "fr": "Les mages d'Aerindor, gardiens déclarés des quatre Pierres de Garde depuis la chute de Sunreach.",
+        "en": "The mages of Aerindor, declared keepers of the four Wardstones since Sunreach fell."
+      }
+    },
+    {
+      "id": "severed-choir",
+      "name": {
+        "fr": "Le Chœur Rompu",
+        "en": "The Severed Choir"
+      },
+      "description": {
+        "fr": "Une société secrète qu'on croyait éteinte avec Sunreach.",
+        "en": "A secret society believed to have died with Sunreach."
+      },
+      "secret": {
+        "fr": "Elle vit encore, dirigée depuis l'intérieur même du Conclave : elle veut briser le Voile et couronner Vorgath l'Innommé.",
+        "en": "It lives on, led from within the Conclave itself: it wants to break the Veil and crown Vorgath the Unmaking."
+      }
+    }
+  ],
+  "npcs": [
+    { "id": "sister-ysolde", "name": { "fr": "Sœur Ysolde", "en": "Sister Ysolde" }, "location": "harvest-temple", "factions": ["harvest-faithful"], "attitude": "friendly",
+      "description": { "fr": "La prêtresse de Mélisse à Brumelac, petite femme âgée aux mains calleuses, douce mais têtue.", "en": "Melissa's priestess in Mistmere, a small elderly woman with calloused hands, gentle but stubborn." },
+      "secret": { "fr": "Elle garde le registre des sanctuaires scellés : chaque crypte a un calice d'argent qui garde les morts en repos.", "en": "She keeps the register of the sealed shrines: each crypt has a silver chalice that keeps the dead at rest." },
+      "relations": [ { "npc": "captain-roderic", "relation": { "fr": "un vieil ami, à qui elle se fie", "en": "an old friend she trusts" } } ] },
+    { "id": "captain-roderic", "name": { "fr": "Capitaine Roderic", "en": "Captain Roderic" }, "location": "mistmere", "factions": ["mistmere-watch"], "creature": "guard",
+      "description": { "fr": "Le capitaine de la garde de Brumelac, quadragénaire massif, pragmatique, à court d'hommes.", "en": "The captain of the Mistmere Watch, a heavy-set man in his forties, practical, short of men." },
+      "relations": [ { "npc": "pell", "relation": { "fr": "un colporteur qu'il soupçonne de receler", "en": "a peddler he suspects of fencing goods" } } ] },
+    { "id": "pell", "name": { "fr": "Pell le colporteur", "en": "Pell the Peddler" }, "location": "willowford",
+      "description": { "fr": "Un colporteur jovial qui fait la route du lac avec sa mule, chargé de rubans, de clous et de rumeurs.", "en": "A jovial peddler who travels the lake road with his mule, loaded with ribbons, nails and rumors." },
+      "secret": { "fr": "Il achète sans poser de questions ; il a revendu à Brumelac des objets anciens trouvés « dans les collines ».", "en": "He buys without asking questions; he has sold old objects found \"in the hills\" in Mistmere." } },
+    {
+      "id": "teodor-brack",
+      "name": {
+        "fr": "Teodor Brack",
+        "en": "Teodor Brack"
+      },
+      "location": "tide-hall",
+      "factions": [
+        "harbor-guild"
+      ],
+      "attitude": "friendly",
+      "description": {
+        "fr": "Le maître de port : soixante ans, barbe de sel, voix de cuivre, qui connaît chaque coque de la rade.",
+        "en": "The harbormaster: sixty, salt beard, brass voice, who knows every hull in the roads."
+      },
+      "secret": {
+        "fr": "Il a engagé son propre argent dans les cargaisons perdues : il ne dort plus.",
+        "en": "He staked his own money on the lost cargoes: he no longer sleeps."
+      },
+      "relations": [
+        {
+          "npc": "dame-ysmerelde",
+          "relation": {
+            "fr": "sa meilleure inspectrice, à qui il se fie sans réserve",
+            "en": "his best inspector, whom he trusts without reserve"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dame-ysmerelde",
+      "name": {
+        "fr": "Dame Ysmerelde Kaal",
+        "en": "Dame Ysmerelde Kaal"
+      },
+      "location": "tide-hall",
+      "factions": [
+        "harbor-guild"
+      ],
+      "attitude": "friendly",
+      "creature": "mage",
+      "description": {
+        "fr": "L'inspectrice de la Guilde : quarante ans, gantée de cuir gris, courtoise, érudite, qui cite les vieux registres de mémoire.",
+        "en": "The Guild's inspector: forty, gloved in gray leather, courteous, learned, who quotes the old registers from memory."
+      },
+      "secret": {
+        "fr": "Elle dirige la Cour de Cendre. Elle a voulu les naufrages pour financer l'éveil du Mont Cendré, et elle suit le groupe de près en se faisant passer pour une alliée.",
+        "en": "She leads the Ash Court. She wanted the wrecks to fund the waking of Mount Cinder, and she follows the party closely while posing as an ally."
+      }
+    },
+    {
+      "id": "rowan-hale",
+      "name": {
+        "fr": "Rowan Hale",
+        "en": "Rowan Hale"
+      },
+      "location": "fen-bastion",
+      "factions": [
+        "fen-wardens"
+      ],
+      "attitude": "friendly",
+      "description": {
+        "fr": "Le capitaine des Gardes-Fen : cinquante ans, une cicatrice de griffe au menton, qui a enterré plus d'amis dans la vase qu'il ne veut le dire.",
+        "en": "The Fen Wardens' captain: fifty, a claw scar on his chin, who has buried more friends in the mud than he cares to say."
+      },
+      "secret": {
+        "fr": "Il craint que le bourbier ne finisse par avaler Guet-du-Fen comme il a avalé Aeswick, et il ne s'en remettra jamais si c'est son propre archiviste qui en est la cause.",
+        "en": "He fears the mire will one day swallow Fenwatch as it swallowed Aeswick, and he will never recover if his own archivist turns out to be the cause."
+      },
+      "relations": [
+        {
+          "npc": "edrin-voss",
+          "relation": {
+            "fr": "son archiviste de toujours, en qui il place une confiance entière",
+            "en": "his longtime archivist, in whom he places complete trust"
+          }
+        }
+      ]
+    },
+    {
+      "id": "edrin-voss",
+      "name": {
+        "fr": "Edrin Voss",
+        "en": "Edrin Voss"
+      },
+      "location": "fen-bastion",
+      "factions": [
+        "fen-wardens"
+      ],
+      "attitude": "friendly",
+      "creature": "mage",
+      "description": {
+        "fr": "L'archiviste des Gardes-Fen : soixante ans, voix posée, qui connaît chaque pierre d'Aeswick par les registres qu'il a passé sa vie à rassembler.",
+        "en": "The Fen Wardens' archivist: sixty, a measured voice, who knows every stone of Aeswick from the registers he has spent his life gathering."
+      },
+      "secret": {
+        "fr": "Il dirige le Chœur Noyé. Il rassemble les pierres de garde du pacte d'Hadwin pour achever l'éveil de ce qui dort sous le Palais Noyé, convaincu que seule cette puissance peut sauver la marche d'un siècle de sécheresses à venir. Il suit le groupe de près en se faisant passer pour un allié, et ne se révèle qu'au Palais Noyé.",
+        "en": "He leads the Drowned Choir. He gathers the ward-stones of Hadwin's pact to complete the waking of what sleeps beneath the Drowned Palace, convinced only that power can save the march from a century of droughts to come. He follows the party closely while posing as an ally, and reveals himself only at the Drowned Palace."
+      },
+      "relations": [
+        {
+          "npc": "ilsabet-voss",
+          "relation": {
+            "fr": "sa nièce, archimage à Aerindor, qui lui écrivait jadis pour emprunter ses registres sur les vieux pactes ; il ne lui a plus écrit depuis des années",
+            "en": "his niece, an archmage in Aerindor, who used to write to him to borrow his registers on the old pacts; he has not written to her in years"
+          }
+        }
+      ]
+    },
+    {
+      "id": "castellan-brannor",
+      "name": {
+        "fr": "Castellan Brannor Vey",
+        "en": "Castellan Brannor Vey"
+      },
+      "location": "conclave-spire",
+      "factions": [
+        "arcane-conclave"
+      ],
+      "attitude": "friendly",
+      "description": {
+        "fr": "Le bras séculier du Conclave : cinquante ans, armure cérémonielle, voix lasse d'avoir trop vu de prodiges tourner mal.",
+        "en": "The Conclave's secular arm: fifty years old, ceremonial armor, a voice weary of too many wonders turned bad."
+      },
+      "secret": {
+        "fr": "Il soupçonne une fuite au sommet du Conclave, mais n'ose pas accuser une archimage.",
+        "en": "He suspects a leak at the top of the Conclave, but dares not accuse an archmage."
+      },
+      "relations": [
+        {
+          "npc": "ilsabet-voss",
+          "relation": {
+            "fr": "son alliée de toujours au Conclave, en qui il a une confiance totale",
+            "en": "his longtime ally on the Conclave, in whom he has total trust"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ilsabet-voss",
+      "name": {
+        "fr": "Ilsabet Voss",
+        "en": "Ilsabet Voss"
+      },
+      "location": "conclave-spire",
+      "factions": [
+        "arcane-conclave"
+      ],
+      "attitude": "friendly",
+      "creature": "archmage",
+      "description": {
+        "fr": "Une archimage au visage impassible, gardienne officielle de la Flèche de Verre, qui offre son aide avec une courtoisie sans faille.",
+        "en": "An archmage with an unreadable face, official keeper of the Glass Spire, who offers her help with flawless courtesy."
+      },
+      "secret": {
+        "fr": "Elle dirige le Chœur Rompu depuis l'intérieur du Conclave. Elle a elle-même organisé le vol des quatre Pierres de Garde pour briser le Voile et couronner Vorgath l'Innommé ; elle suit chaque enquête du groupe pour en détourner les conclusions.",
+        "en": "She leads the Severed Choir from within the Conclave. She herself arranged the theft of the four Wardstones to break the Veil and crown Vorgath the Unmaking; she follows every inquiry the party makes to steer its conclusions astray."
+      },
+      "relations": [
+        {
+          "npc": "edrin-voss",
+          "relation": {
+            "fr": "son oncle, l'archiviste de Guet-du-Fen, dont les registres lui ont appris la première comment on rompt un vieux pacte ; elle dit ne plus l'avoir vu depuis des années",
+            "en": "her uncle, the archivist of Fenwatch, whose registers first taught her how an old pact is broken; she says she has not seen him in years"
+          }
+        }
+      ]
+    }
+  ],
+  "facts": [
+    { "fr": "Le culte de Mélisse, déesse des moissons, est presque oublié : seul le temple de Brumelac l'honore encore.", "en": "The cult of Melissa, the harvest goddess, is almost forgotten: only the temple of Mistmere still honors her." },
+    { "fr": "La route du lac entre le Gué-aux-Saules et Brumelac est sûre de jour.", "en": "The lake road between Willowford and Mistmere is safe by day." },
+    { "fr": "Les pierres de garde du pacte d'Hadwin, dans les Marches Noyées, n'ont rien à voir avec les quatre Pierres de Garde du Conclave, malgré le nom.", "en": "The ward-stones of Hadwin's pact, in the Drowned Marches, have nothing to do with the Conclave's four Wardstones, despite the name." },
+    {
+      "fr": "La route de la côte entre Port-Ardoise et l'abbaye est sûre de jour ; la chaussée de l'abbaye n'est praticable qu'à marée basse.",
+      "en": "The coast road between Slateport and the abbey is safe by day; the abbey causeway can only be crossed at low tide."
+    },
+    {
+      "fr": "Le Mont Cendré fume depuis un siècle ; les bergers n'y mènent plus leurs bêtes.",
+      "en": "Mount Cinder has smoked for a century; shepherds no longer take their flocks there."
+    },
+    {
+      "fr": "La chaussée des Hauts-Fonds n'est sûre qu'à l'heure de la marée basse de tourbière ; après la nuit tombée, les noyés d'Aeswick ne restent pas couchés.",
+      "en": "The Shallows' causeway is only safe at the bog's low hour; after dark, Aeswick's drowned do not stay down."
+    },
+    {
+      "fr": "Les géants du Plateau taxent toute caravane qui emprunte la Vieille Route, mais n'ont jamais franchi la route pour attaquer Guet-du-Fen.",
+      "en": "The Shelf's giants tax every caravan on the Old Road, but have never crossed it to raid Fenwatch."
+    },
+    {
+      "fr": "Depuis la chute de Sunreach, le Conclave arcanique garde quatre Pierres de Garde dont dépend le Voile qui tient l'Abysse hors du monde.",
+      "en": "Since Sunreach fell, the Arcane Conclave has kept four Wardstones on which depends the Veil that holds the Abyss out of the world."
+    },
+    {
+      "fr": "Le Chœur Rompu, qu'on croyait éteint depuis un siècle, rêve de briser le Voile pour couronner Vorgath l'Innommé.",
+      "en": "The Severed Choir, believed dead for a century, dreams of breaking the Veil to crown Vorgath the Unmaking."
+    }
+  ]
+}

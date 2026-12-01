@@ -1,4 +1,5 @@
 // Deuxième aventure de la campagne « drowned-marches-chronicles » : un groupe de niveau 12, 4 scènes.
+// Brokk, le gardien de la porte du col des Géants (« giants-pass », deuxième campagne), reparaît dans la halle du Plateau : décrit ici sans supposer que le joueur l'a déjà rencontré.
 // Rencontres (budget SRD au niveau 12 pour un personnage seul : Faible 2200, Modérée 3700, Élevée 4700 PX) : garde du sentier 2900, bande de la halle 2700, jarl Skarde 3900.
 // Chaque combat peut être évité (tribut, ruse, discrétion). Trésor : Cotte de mailles +2 dans le trésor du jarl.
 // XP en combattant partout : 2900+2700+3900 (monstres) + 1000+1200+2300 (objectifs) + 6000 (rapport) = 20000, le seuil du niveau 13.
@@ -8,7 +9,7 @@
     "fr": "Le Péage du Plateau",
     "en": "The Shelf's Toll"
   },
-  "world": "drowned-marches",
+  "world": "sunreach-lands",
   "summary": {
     "fr": "La Vieille Route grimpe vers un plateau que les géants taxent depuis toujours. Une aventure de niveau 12 : le sentier des géants, la Forteresse du Plateau, le jarl Skarde.",
     "en": "The Old Road climbs toward a shelf giants have taxed since memory began. A level 12 adventure: the giants' path, the Shelf Hold, Jarl Skarde."
@@ -50,6 +51,23 @@
       "secret": {
         "fr": "Il tient à son vieux gage de paix, mais l'or des « marchands » l'a mis à rude épreuve : un bon argument, une bonne offre ou un vrai défi pourraient le faire céder sans combat.",
         "en": "He holds to his old pledge of peace, but the \"merchants'\" gold has sorely tested him: a good argument, a good offer or a real challenge could make him yield without a fight."
+      }
+    },
+    {
+      "id": "brokk",
+      "name": {
+        "fr": "Brokk",
+        "en": "Brokk"
+      },
+      "description": {
+        "fr": "Un vieux géant des collines au visage tanné, la peau couverte de cairns tatoués : l'ancien gardien de la porte du col des Géants, dans les Landes d'Ardoise, que la Jarl Hrafna a envoyé au Plateau pour sceller l'amitié des deux halles.",
+        "en": "An old hill giant with a weathered face, skin covered in tattooed cairns: the former gate warden of Giants' Pass, in the Slate Reach, whom Jarl Hrafna sent to the Shelf to seal the friendship of the two halls."
+      },
+      "attitude": "indifferent",
+      "creature": "hill-giant",
+      "secret": {
+        "fr": "Il aime toujours les défis plus que l'or : il laisse passer qui le bat au bras de fer ou le fait rire, et il entraîne les ogres avec lui. Si le joueur dit que son personnage l'a déjà affronté au col, Brokk s'en souvient, rit très fort et réclame sa revanche — au bras de fer, pas à la massue.",
+        "en": "He still likes challenges more than gold: he lets pass whoever beats him at arm-wrestling or makes him laugh, and the ogres follow his lead. If the player says their character already faced him at the pass, Brokk remembers, laughs very loudly and demands a rematch — at arm-wrestling, not with the club."
       }
     }
   ],
@@ -220,10 +238,38 @@
       },
       "place": "shelf-hold",
       "notes": {
-        "fr": "Une halle taillée dans le roc, à l'échelle des géants, où deux ogres au service de Skarde et un vieux géant des collines montent la garde sur la table du jarl, encore couverte des reliefs du dernier festin. Ils sont bruyants, pas malins, et plus faciles à amadouer qu'à vaincre.",
-        "en": "A hall carved into the rock, at a giant's scale, where two ogres in Skarde's service and an old hill giant stand watch over the jarl's table, still covered with the last feast's leavings. They are loud, not clever, and easier to win over than to beat."
+        "fr": "Une halle taillée dans le roc, à l'échelle des géants, où deux ogres au service de Skarde et un vieux géant des collines montent la garde sur la table du jarl, encore couverte des reliefs du dernier festin. Le vieux géant est Brokk, l'ancien gardien de la porte du col des Géants, dans les Landes d'Ardoise, envoyé ici par la Jarl Hrafna : il propose volontiers un bras de fer aux visiteurs, comme jadis au col. Ils sont bruyants, pas malins, et plus faciles à amadouer qu'à vaincre.",
+        "en": "A hall carved into the rock, at a giant's scale, where two ogres in Skarde's service and an old hill giant stand watch over the jarl's table, still covered with the last feast's leavings. The old giant is Brokk, the former gate warden of Giants' Pass, in the Slate Reach, sent here by Jarl Hrafna: he gladly offers visitors an arm-wrestle, as he once did at the pass. They are loud, not clever, and easier to win over than to beat."
       },
+      "npcs": [
+        "brokk"
+      ],
       "checks": [
+        {
+          "action": {
+            "fr": "Battre Brokk au bras de fer",
+            "en": "Beating Brokk at arm-wrestling"
+          },
+          "check": {
+            "fr": "Athlétisme, DD 18",
+            "en": "Athletics, DC 18"
+          },
+          "success": {
+            "fr": "Brokk rit à faire trembler la halle et escorte lui-même le groupe jusqu'au trône de Skarde",
+            "en": "Brokk laughs fit to shake the hall and escorts the party to Skarde's seat himself"
+          },
+          "failure": {
+            "fr": "Brokk gagne, ravi, mais les ogres se moquent du vaincu et cherchent la bagarre (start_combat)",
+            "en": "Brokk wins, delighted, but the ogres mock the loser and look for a brawl (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Athletics",
+            "dc": 18,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
         {
           "action": {
             "fr": "Se mêler aux restes du festin sans se faire remarquer",
@@ -282,8 +328,8 @@
             "en": "The hall's band"
           },
           "description": {
-            "fr": "Deux ogres et un vieux géant des collines gardent la table du jarl.",
-            "en": "Two ogres and an old hill giant guard the jarl's table."
+            "fr": "Deux ogres et Brokk, un vieux géant des collines, gardent la table du jarl.",
+            "en": "Two ogres and Brokk, an old hill giant, guard the jarl's table."
           },
           "foes": [
             {

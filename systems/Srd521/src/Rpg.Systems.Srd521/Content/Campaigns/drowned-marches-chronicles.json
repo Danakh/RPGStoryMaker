@@ -3,8 +3,8 @@
 {
   "id": "drowned-marches-chronicles",
   "version": "1.0",
-  "world": "drowned-marches",
-  "worldVersion": "1.0",
+  "world": "sunreach-lands",
+  "worldVersion": "2.0",
   "title": {
     "fr": "Chroniques des Marches Noyées",
     "en": "Drowned Marches Chronicles"

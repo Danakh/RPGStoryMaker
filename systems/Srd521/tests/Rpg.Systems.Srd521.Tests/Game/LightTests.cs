@@ -369,7 +369,7 @@ public class LightTests
     {
         var rules = Srd521GameRules.Instance;
         Assert.Equal(LightLevel.Darkness, rules.Adventures.Single(a => a.Id == "willowford-shrine").FindScene("crypt")!.Light);
-        var world = rules.Worlds.Single(w => w.Id == "willow-vale");
+        var world = rules.Worlds.Single(w => w.Id == "sunreach-lands");
         Assert.Equal(LightLevel.Darkness, world.Locations.Single(l => l.Id == "melissa-crypt").Light);
         Assert.Equal(LightLevel.Bright, world.Locations.Single(l => l.Id == "leaning-willow-inn").Light);
     }

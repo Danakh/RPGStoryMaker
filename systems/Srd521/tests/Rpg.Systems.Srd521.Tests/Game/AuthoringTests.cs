@@ -24,7 +24,7 @@ public sealed class AuthoringTests : IDisposable
     [Fact]
     public void AdventurePrompt_HoldsTheSystemsGuide_AndTheWorld()
     {
-        var prompt = ContentAuthoring.Prompt(new AuthoringRequest(ContentKind.Adventure, Language.French, "Une enquête au moulin", World: "willow-vale"), Rules, Library);
+        var prompt = ContentAuthoring.Prompt(new AuthoringRequest(ContentKind.Adventure, Language.French, "Une enquête au moulin", World: "sunreach-lands"), Rules, Library);
 
         Assert.Contains("- goblin-warrior : Combattant gobelin", prompt);
         Assert.Contains("\"type\": \"request_check\"", prompt);

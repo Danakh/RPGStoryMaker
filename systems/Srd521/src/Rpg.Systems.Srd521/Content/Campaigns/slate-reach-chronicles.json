@@ -3,8 +3,8 @@
 {
   "id": "slate-reach-chronicles",
   "version": "1.0",
-  "world": "slate-reach",
-  "worldVersion": "1.0",
+  "world": "sunreach-lands",
+  "worldVersion": "2.0",
   "title": {
     "fr": "Chroniques des Landes d'Ardoise",
     "en": "Slate Reach Chronicles"
@@ -17,6 +17,22 @@
   "partySize": 2,
   "start": "cracked-anchor",
   "known": ["black-point"],
+  "npcs": [
+    {
+      "id": "pell",
+      "name": { "fr": "Pell le colporteur", "en": "Pell the Peddler" },
+      "location": "cracked-anchor",
+      "attitude": "friendly",
+      "description": {
+        "fr": "Un colporteur jovial venu du Val des Saules avec sa mule par la route du fleuve, pour tenter sa chance sur les quais de Port-Ardoise : rubans, clous et rumeurs.",
+        "en": "A jovial peddler who came down the river road from Willow Vale with his mule, to try his luck on Slateport's quays: ribbons, nails and rumors."
+      },
+      "secret": {
+        "fr": "Depuis une mauvaise affaire dans les collines du val (des gobelins, une cage, des objets pillés dans les sanctuaires), il jure de ne plus faire que du commerce honnête. Des brigands lui ont proposé à bas prix des marchandises tirées des épaves : il a refusé, mais il sait qu'ils déchargent à marée basse au pied de la Pointe-Noire. Si le joueur dit que son personnage l'a déjà tiré d'affaire, Pell le reconnaît et l'accueille comme un sauveur.",
+        "en": "Since a bad affair in the hills of the vale (goblins, a cage, objects looted from the shrines), he swears he only trades honestly now. Brigands offered him goods salvaged from the wrecks at a low price: he refused, but he knows they unload at low tide at the foot of Black Point. If the player says their character already got him out of trouble, Pell recognizes them and greets them as a savior."
+      }
+    }
+  ],
   "hook": {
     "fr": "Le personnage arrive à Port-Ardoise et fait halte à l'Ancre Fendue. Ce soir-là, on y parle du troisième navire jeté sur la Pointe-Noire en un mois, par une nuit sans lune. C'est le premier fil d'une affaire qui mènera le groupe des quais aux falaises, d'une abbaye noyée au col des Géants, jusqu'au Mont Cendré.",
     "en": "The character reaches Slateport and stops at the Cracked Anchor. That evening, people talk about the third ship thrown onto Black Point in a month, on a moonless night. It is the first thread of an affair that will lead the party from the quays to the cliffs, from a drowned abbey to Giants' Pass, all the way to Mount Cinder."

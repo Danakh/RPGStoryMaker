@@ -344,7 +344,7 @@ public sealed class GameApiTests : IDisposable
     {
         var campaigns = await _client.GetFromJsonAsync<List<CampaignSummaryDto>>("api/systems/srd-5.2.1/campaigns?lang=en");
         var campaign = Assert.Single(campaigns!, c => c.Id == "willow-vale-chronicles");
-        Assert.Equal(("Willow Vale", "willow-vale"), (campaign.World, campaign.WorldId));
+        Assert.Equal(("The Sunreach Lands", "sunreach-lands"), (campaign.World, campaign.WorldId));
         Assert.Equal(["The Willowford Shrine", "The Mistmere Relics", "The Rite of the Sleeping Waters", "The Watchtower in the Hills", "The Harvest Requiem"], campaign.Adventures);
 
         var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", CampaignId: "willow-vale-chronicles")));
@@ -370,8 +370,8 @@ public sealed class GameApiTests : IDisposable
     public async Task Library_ShowsWorldsCampaignsAndAdventures_SecretsOnlyOnRequest()
     {
         const string System = "api/systems/srd-5.2.1";
-        var world = (await _client.GetFromJsonAsync<WorldDetailDto>($"{System}/worlds/willow-vale?lang=en"))!;
-        Assert.Equal(("Willow Vale", false, null), (world.Title, world.Own, world.Language));
+        var world = (await _client.GetFromJsonAsync<WorldDetailDto>($"{System}/worlds/sunreach-lands?lang=en"))!;
+        Assert.Equal(("The Sunreach Lands", false, null), (world.Title, world.Own, world.Language));
         var oak = Assert.Single(world.Locations, l => l.Id == "lightning-oak");
         Assert.Equal(("Site", "greywood", "Greywood", null), (oak.Kind, oak.Parent!.Id, oak.Parent.Title, oak.Secret));
         // The land, in the rule system's words; the form editor lists the system's terrains.
@@ -382,16 +382,16 @@ public sealed class GameApiTests : IDisposable
         Assert.Equal(("Mistmere", "Guard (CR 1/8, 25 XP)", true), (roderic.Location!.Title, roderic.Creature, roderic.Alive));
         Assert.Contains(world.Campaigns, c => c.Id == "willow-vale-chronicles");
         Assert.Contains(world.Adventures, a => a.Id == "willowford-shrine");
-        var secrets = (await _client.GetFromJsonAsync<WorldDetailDto>($"{System}/worlds/willow-vale?lang=fr&spoilers=true"))!;
+        var secrets = (await _client.GetFromJsonAsync<WorldDetailDto>($"{System}/worlds/sunreach-lands?lang=fr&spoilers=true"))!;
         Assert.StartsWith("Un ancien autel de Mélisse", Assert.Single(secrets.Locations, l => l.Id == "greywood").Secret);
 
         var campaign = (await _client.GetFromJsonAsync<CampaignDetailDto>($"{System}/campaigns/willow-vale-chronicles?lang=en"))!;
-        Assert.Equal(("willow-vale", "Willow Vale"), (campaign.World.Id, campaign.World.Title));
+        Assert.Equal(("sunreach-lands", "The Sunreach Lands"), (campaign.World.Id, campaign.World.Title));
         Assert.Equal(["willowford-shrine", "mistmere-relics", "marsh-drowned-rite", "tour-du-guet-nord", "harvest-requiem"], campaign.Adventures.Select(a => a.Id));
         Assert.Null(campaign.Background);
 
         var hidden = (await _client.GetFromJsonAsync<AdventureDetailDto>($"{System}/adventures/willowford-shrine?lang=en"))!;
-        Assert.Equal(("willow-vale", 0, null), (hidden.World!.Id, hidden.Scenes.Count, hidden.Hook));
+        Assert.Equal(("sunreach-lands", 0, null), (hidden.World!.Id, hidden.Scenes.Count, hidden.Hook));
         Assert.True(hidden.SceneCount > 0);
         Assert.Contains(hidden.Campaigns, c => c.Id == "willow-vale-chronicles");
         var adventure = (await _client.GetFromJsonAsync<AdventureDetailDto>($"{System}/adventures/willowford-shrine?lang=en&spoilers=true"))!;
@@ -431,8 +431,8 @@ public sealed class GameApiTests : IDisposable
 
         var glossary = (await _client.GetFromJsonAsync<CampaignGlossaryDto>($"{Games}/{created.Id}/glossary?lang=en"))!;
 
-        Assert.Equal(["Auberge du Saule Penché", "Brumelac", "Le Gué-aux-Saules", "Le temple des Moissons", "Le Val des Saules"], glossary.Places.Select(p => p.Name));
-        var inn = glossary.Places[0];
+        Assert.Equal(["Aerindor", "Auberge du Saule Penché", "Brumelac", "Guet-du-Fen", "Le Gué-aux-Saules", "Les Landes d'Ardoise", "Les Marches Noyées", "Les Terres de Sunreach", "Le temple des Moissons", "Le Val des Saules", "Le Voile Rompu", "Port-Ardoise"], glossary.Places.Select(p => p.Name));
+        var inn = glossary.Places.Single(p => p.Name == "Auberge du Saule Penché");
         Assert.True(inn is { Here: true, Visited: true, Kind: "Building", Within: "Le Gué-aux-Saules" });
         Assert.False(glossary.Places.Single(p => p.Name == "Brumelac").Visited);
         Assert.Empty(glossary.Npcs);
@@ -463,15 +463,15 @@ public sealed class GameApiTests : IDisposable
     {
         const string Content = "api/systems/srd-5.2.1/content";
         var prompt = await Read<AuthoringPromptDto>(await _client.PostAsJsonAsync($"{Content}/prompt",
-            new AuthoringPromptRequest("campaign", "fr", "Une campagne de brigands", "willow-vale", Example: false)));
-        Assert.Contains("## Le monde de la campagne (\"world\": \"willow-vale\")", prompt.Prompt);
+            new AuthoringPromptRequest("campaign", "fr", "Une campagne de brigands", "sunreach-lands", Example: false)));
+        Assert.Contains("## Le monde de la campagne (\"world\": \"sunreach-lands\")", prompt.Prompt);
         Assert.Contains("Une campagne de brigands", prompt.Prompt);
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync($"{Content}/prompt", new AuthoringPromptRequest("campaign", "fr"))).StatusCode);
 
         const string Answer = """
             Voilà :
             ```json
-            { "id": "brigands", "language": "fr", "world": "willow-vale", "title": "Les brigands du val", "summary": "Des brigands.",
+            { "id": "brigands", "language": "fr", "world": "sunreach-lands", "title": "Les brigands du val", "summary": "Des brigands.",
               "start": "nowhere", "adventures": ["willowford-shrine"] }
             ```
             """;
@@ -485,7 +485,7 @@ public sealed class GameApiTests : IDisposable
         var fixedAnswer = Answer.Replace("nowhere", "willowford");
         var saved = await Read<ContentImportDto>(await _client.PostAsJsonAsync(Content, new ContentImportRequest(fixedAnswer, Language: "fr")));
         Assert.True(saved.Saved);
-        Assert.Equal("monde « willow-vale », niveau 1, 1 aventures, 0 lieux et 0 PNJ propres", saved.Summary);
+        Assert.Equal("monde « sunreach-lands », niveau 1, 1 aventures, 0 lieux et 0 PNJ propres", saved.Summary);
         var mine = await _client.GetFromJsonAsync<PlayerContentListDto>(Content);
         Assert.Equal(new PlayerContentDto("campaign", "brigands", "Les brigands du val", "fr"), Assert.Single(mine!.Items));
 
@@ -495,7 +495,7 @@ public sealed class GameApiTests : IDisposable
         var file = await _client.GetFromJsonAsync<ContentFileDto>($"{Content}/campaign/brigands");
         Assert.Equal(("brigands", "fr"), (file!.Id, file.Language));
         Assert.Contains("\"title\": \"Les brigands du val\"", file.Json);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync($"{Content}/world/willow-vale")).StatusCode); // not the player's
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync($"{Content}/world/sunreach-lands")).StatusCode); // not the player's
         var edited = await Read<ContentImportDto>(await _client.PostAsJsonAsync($"{Content}/import",
             new ContentImportRequest(file.Json.Replace("Les brigands du val", "Les brigands du Val"), "campaign", "fr")));
         Assert.Equal(["Champs modifiés : title"], edited.Changes);
@@ -505,7 +505,7 @@ public sealed class GameApiTests : IDisposable
         _models.Answers.Enqueue(Answer.Replace("brigands", "contrebandiers"));
         _models.Answers.Enqueue(fixedAnswer.Replace("brigands", "contrebandiers"));
         var generated = await Read<ContentGenerationDto>(await _client.PostAsJsonAsync($"{Content}/generate",
-            new AuthoringPromptRequest("campaign", "fr", "Des contrebandiers", "willow-vale")));
+            new AuthoringPromptRequest("campaign", "fr", "Des contrebandiers", "sunreach-lands")));
         Assert.Equal((2, true, "contrebandiers", false), (generated.Attempts, generated.Import.Valid, generated.Import.Id, generated.Import.Saved));
         Assert.Contains("\"contrebandiers\"", generated.Text);
         Assert.Single((await _client.GetFromJsonAsync<PlayerContentListDto>(Content))!.Items);
@@ -514,7 +514,7 @@ public sealed class GameApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"{Content}/campaign/brigands")).StatusCode);
         Assert.Empty((await _client.GetFromJsonAsync<PlayerContentListDto>(Content))!.Items);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _client.DeleteAsync($"{Content}/world/willow-vale")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.DeleteAsync($"{Content}/world/sunreach-lands")).StatusCode);
     }
 
     [Fact]
@@ -522,7 +522,7 @@ public sealed class GameApiTests : IDisposable
     {
         const string Content = "api/systems/srd-5.2.1/content";
         const string Campaign = """
-            { "id": "brigands", "language": "fr", "version": "1.2", "world": "willow-vale", "worldVersion": "0.9", "title": "Les brigands du val",
+            { "id": "brigands", "language": "fr", "version": "1.2", "world": "sunreach-lands", "worldVersion": "0.9", "title": "Les brigands du val",
               "summary": "Des brigands.", "adventures": ["willowford-shrine"] }
             """;
         var saved = await Read<ContentImportDto>(await _client.PostAsJsonAsync(Content, new ContentImportRequest(Campaign, Language: "fr")));
@@ -544,7 +544,7 @@ public sealed class GameApiTests : IDisposable
         Assert.Equal("srd-5.2.1", (string?)package["system"]);
         Assert.Empty(package["worlds"]!.AsArray());
         Assert.Empty(package["adventures"]!.AsArray()); // the game's own adventure is not copied
-        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync($"{Content}/export/world/willow-vale")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync($"{Content}/export/world/sunreach-lands")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"{Content}/export")).StatusCode);
 
         // Import: checked first (nothing saved), then saved.

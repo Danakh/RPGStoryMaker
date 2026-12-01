@@ -1,4 +1,5 @@
 // Première aventure de la campagne « slate-reach-chronicles » : un groupe de niveau 6, 5 scènes.
+// Pell le colporteur (PNJ du monde, venu du Val des Saules : première campagne) reparaît à l'Ancre Fendue.
 // Rencontres (budget SRD au niveau 6 pour un personnage seul : Faible 600, Modérée 1000, Élevée 1400 PX) : guetteurs 1150, trieurs 1400, Nérys et son loup 1400.
 // Chaque combat peut être évité (surprise, ruse, argent, intimidation). Trésor : Anneau de protection porté par Nérys, Potion de guérison (importante).
 {
@@ -7,7 +8,7 @@
     "fr": "Les naufrageurs de la Pointe-Noire",
     "en": "The Wreckers of Black Point"
   },
-  "world": "slate-reach",
+  "world": "sunreach-lands",
   "summary": {
     "fr": "Trois navires se sont jetés sur les falaises en un mois, par des nuits sans lune, guidés par un faux feu. Une enquête de niveau 6 : quais, falaises, grotte marine.",
     "en": "Three ships have run onto the cliffs in a month, on moonless nights, led by a false light. A level 6 investigation: quays, cliffs, a sea cave."
@@ -80,8 +81,8 @@
       },
       "place": "tide-hall",
       "notes": {
-        "fr": "La Halle des Marées au petit matin. Teodor Brack expose les faits : trois navires en un mois, à chaque fois sans lune, à chaque fois sur la Pointe-Noire, et personne ne dit avoir vu de phare. Il offre 300 po pour la fin des naufrages. Dame Ysmerelde Kaal, présente, offre son aide et les registres. Vieux Fenn, à l'Ancre Fendue, a tout vu. Pas de combat ici.",
-        "en": "The Tide Hall at dawn. Teodor Brack lays out the facts: three ships in a month, each time moonless, each time on Black Point, and nobody claims to have seen a lighthouse. He offers 300 GP for an end to the wrecks. Dame Ysmerelde Kaal, present, offers her help and the registers. Old Fenn, at the Cracked Anchor, saw everything. No fight here."
+        "fr": "La Halle des Marées au petit matin. Teodor Brack expose les faits : trois navires en un mois, à chaque fois sans lune, à chaque fois sur la Pointe-Noire, et personne ne dit avoir vu de phare. Il offre 300 po pour la fin des naufrages. Dame Ysmerelde Kaal, présente, offre son aide et les registres. Vieux Fenn, à l'Ancre Fendue, a tout vu. À la même table, Pell, un colporteur jovial venu du Val des Saules, raconte à qui veut l'entendre que des brigands lui ont proposé des marchandises tirées des épaves, déchargées à marée basse au pied de la Pointe-Noire ; il a refusé, « cette fois ». Pas de combat ici.",
+        "en": "The Tide Hall at dawn. Teodor Brack lays out the facts: three ships in a month, each time moonless, each time on Black Point, and nobody claims to have seen a lighthouse. He offers 300 GP for an end to the wrecks. Dame Ysmerelde Kaal, present, offers her help and the registers. Old Fenn, at the Cracked Anchor, saw everything. At the same table, Pell, a jovial peddler from Willow Vale, tells anyone who will listen that brigands offered him goods salvaged from the wrecks, unloaded at low tide at the foot of Black Point; he refused, \"this time\". No fight here."
       },
       "checks": [
         {
@@ -160,7 +161,8 @@
       "npcs": [
         "teodor-brack",
         "dame-ysmerelde",
-        "old-fenn"
+        "old-fenn",
+        "pell"
       ],
       "clues": [
         {

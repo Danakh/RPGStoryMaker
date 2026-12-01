@@ -8,7 +8,7 @@
     "fr": "Ce que la Vase Retient",
     "en": "What the Mire Keeps"
   },
-  "world": "drowned-marches",
+  "world": "sunreach-lands",
   "summary": {
     "fr": "Une patrouille des Gardes-Fen a disparu dans les Hauts-Fonds, et un chercheur de reliques avant elle. Une enquête de niveau 11 : le Bastion, la vase, un sanctuaire englouti.",
     "en": "A Fen Warden patrol has vanished in the Shallows, and a relic-hunter before it. A level 11 investigation: the Bastion, the mire, a sunken shrine."
@@ -392,7 +392,7 @@
         "fr": "Traverser le sanctuaire et trouver la Fontaine Creuse.",
         "en": "Cross the shrine and find the Hollow Font."
       },
-      "place": "sunken-shrine",
+      "place": "aeswick-shrine",
       "notes": {
         "fr": "Un temple d'Aeswick à demi noyé, ses colonnes moussues portant les noms de prêtres oubliés. Un tertre errant, nourri par trois siècles d'eau stagnante, garde le passage vers la fontaine : masse de racines et de vase, il n'a ni malice ni raison, seulement une faim lente.",
         "en": "A half-drowned temple of Aeswick, its mossy columns bearing the names of forgotten priests. A shambling mound, fed by three centuries of stagnant water, guards the way to the font: a mass of roots and mud, with no malice and no reason, only a slow hunger."

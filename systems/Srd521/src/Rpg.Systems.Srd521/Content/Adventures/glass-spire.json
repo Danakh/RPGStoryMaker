@@ -1,4 +1,5 @@
 // Première aventure de la campagne « riven-veil-chronicles » : un groupe de niveau 16, 5 scènes.
+// Tam Soller, le chercheur de reliques de « what-the-mire-keeps » (troisième campagne), reparaît à la Plume Dorée : un premier indice sur le nom de Voss.
 // Rencontres (budget SRD au niveau 16 pour un personnage seul : Faible 3800, Modérée 6100, Élevée 9800 PX) : gardiens de la flèche 7650 (diable cornu + 1 gargouille, allégé après simulation : 3 adversaires tuaient trop souvent le Magicien), Kythera l'érinye liée 8400.
 // Chaque combat peut être évité (ruse, négociation, discrétion). Trésor : Bandeau d'intelligence, Potion de guérison (supérieure).
 {
@@ -7,7 +8,7 @@
     "fr": "La Flèche de Verre",
     "en": "The Glass Spire"
   },
-  "world": "riven-veil",
+  "world": "sunreach-lands",
   "summary": {
     "fr": "La première Pierre de Garde a disparu de la tour où le Conclave la gardait. Une enquête de niveau 16 : la cité d'Aerindor, une tour de verre, ses archives, son sanctuaire caché.",
     "en": "The first Wardstone has vanished from the tower where the Conclave kept it. A level 16 investigation: the city of Aerindor, a glass tower, its archive, its hidden sanctum."
@@ -15,8 +16,8 @@
   "level": 16,
   "partySize": 2,
   "hook": {
-    "fr": "Le personnage s'arrête à la Plume Dorée, à Aerindor, où l'on parle déjà du vol. Le Castellan Brannor Vey cherche des aventuriers étrangers au Conclave pour mener l'enquête sans éveiller de soupçons chez les mages.",
-    "en": "The character stops at the Gilded Quill, in Aerindor, where the theft is already the talk. Castellan Brannor Vey is looking for adventurers outside the Conclave to lead the inquiry without raising the mages' suspicions."
+    "fr": "Le personnage s'arrête à la Plume Dorée, à Aerindor, où l'on parle déjà du vol ; au comptoir, Tam Soller, un chercheur de reliques venu des Marches Noyées, vend ses cartes à qui veut l'écouter. Le Castellan Brannor Vey cherche des aventuriers étrangers au Conclave pour mener l'enquête sans éveiller de soupçons chez les mages.",
+    "en": "The character stops at the Gilded Quill, in Aerindor, where the theft is already the talk; at the counter, Tam Soller, a relic-hunter from the Drowned Marches, sells his maps to anyone who will listen. Castellan Brannor Vey is looking for adventurers outside the Conclave to lead the inquiry without raising the mages' suspicions."
   },
   "background": {
     "fr": "L'archimage Ilsabet Voss a elle-même organisé le vol de la Pierre qu'elle gardait, pour le compte du Chœur Rompu. Elle a lié une érinye, Kythera, pour garder son sanctuaire privé dans la tour et brouiller les traces ; elle assiste en personne à l'enquête, en affichant une inquiétude sincère.",
@@ -34,6 +35,22 @@
   },
   "known": ["castellan-brannor", "glass-spire"],
   "npcs": [
+    {
+      "id": "tam-soller",
+      "name": {
+        "fr": "Tam Soller",
+        "en": "Tam Soller"
+      },
+      "description": {
+        "fr": "Un chercheur de reliques des Marches Noyées, la main gauche couturée de cicatrices, venu à Aerindor vendre aux érudits du Conclave des cartes d'Aeswick ; il ne dort toujours qu'à la lumière des chandelles.",
+        "en": "A relic-hunter from the Drowned Marches, his left hand seamed with scars, who came to Aerindor to sell maps of Aeswick to the Conclave's scholars; he still only sleeps by candlelight."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Il sait que l'archiviste de Guet-du-Fen, Edrin Voss, s'est révélé le maître du Chœur Noyé et n'est jamais revenu du Palais Noyé. En entendant le nom de l'archimage Voss, il pâlit et dit qu'à Guet-du-Fen aussi, « celui qui tenait les registres était le plus aimable de tous » ; il ignore qu'elle est la nièce d'Edrin. Si le joueur dit que son personnage l'a connu à Guet-du-Fen, Tam le reconnaît et lui offre à boire.",
+        "en": "He knows that Fenwatch's archivist, Edrin Voss, turned out to be the master of the Drowned Choir and never came back from the Drowned Palace. Hearing archmage Voss's name, he goes pale and says that in Fenwatch too, \"the one who kept the registers was the kindest of all\"; he does not know she is Edrin's niece. If the player says their character knew him in Fenwatch, Tam recognizes them and buys them a drink."
+      }
+    },
     {
       "id": "mardek-steward",
       "name": {
@@ -64,8 +81,8 @@
       },
       "place": "conclave-spire",
       "notes": {
-        "fr": "La Flèche du Conclave au petit matin. Le Castellan Brannor Vey expose les faits : la Pierre a disparu de sa voûte scellée, sans trace de forçage, trois nuits plus tôt. Il offre 1200 po pour la retrouver. L'archimage Ilsabet Voss, présente, s'offre à ouvrir ses propres archives et paraît sincèrement bouleversée. Pas de combat ici.",
-        "en": "The Conclave Spire at dawn. Castellan Brannor Vey lays out the facts: the Stone vanished from its sealed vault, with no sign of forcing, three nights before. He offers 1,200 GP to find it. Archmage Ilsabet Voss, present, offers to open her own archive and seems sincerely shaken. No fight here."
+        "fr": "La Flèche du Conclave au petit matin. Le Castellan Brannor Vey expose les faits : la Pierre a disparu de sa voûte scellée, sans trace de forçage, trois nuits plus tôt. Il offre 1200 po pour la retrouver. L'archimage Ilsabet Voss, présente, s'offre à ouvrir ses propres archives et paraît sincèrement bouleversée. Tam Soller, croisé à la Plume Dorée, peut raconter ce qu'il sait d'un autre Voss, l'archiviste de Guet-du-Fen. Pas de combat ici.",
+        "en": "The Conclave Spire at dawn. Castellan Brannor Vey lays out the facts: the Stone vanished from its sealed vault, with no sign of forcing, three nights before. He offers 1,200 GP to find it. Archmage Ilsabet Voss, present, offers to open her own archive and seems sincerely shaken. Tam Soller, met at the Gilded Quill, can tell what he knows of another Voss, the archivist of Fenwatch. No fight here."
       },
       "checks": [
         {
@@ -143,7 +160,8 @@
       ],
       "npcs": [
         "castellan-brannor",
-        "ilsabet-voss"
+        "ilsabet-voss",
+        "tam-soller"
       ],
       "clues": [
         {

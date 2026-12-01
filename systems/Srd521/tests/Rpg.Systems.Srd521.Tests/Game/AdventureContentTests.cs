@@ -76,7 +76,7 @@ public class AdventureContentTests
     [Fact]
     public void ShippedWorldsAndCampaigns_AreValid()
     {
-        var world = Assert.Single(Rules.Worlds, w => w.Id == "willow-vale");
+        var world = Assert.Single(Rules.Worlds, w => w.Id == "sunreach-lands");
         var campaign = Assert.Single(Rules.Campaigns, c => c.Id == "willow-vale-chronicles");
         Assert.Empty(world.Validate(Rules));
         Assert.Empty(campaign.Validate(world, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules));
@@ -87,7 +87,7 @@ public class AdventureContentTests
     [Fact]
     public void TheSlateReachCampaign_IsValid_RisesInLevel_AndPlacesMagicItems()
     {
-        var world = Assert.Single(Rules.Worlds, w => w.Id == "slate-reach");
+        var world = Assert.Single(Rules.Worlds, w => w.Id == "sunreach-lands");
         var campaign = Assert.Single(Rules.Campaigns, c => c.Id == "slate-reach-chronicles");
         Assert.Empty(world.Validate(Rules));
         Assert.Empty(campaign.Validate(world, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules));
@@ -112,7 +112,7 @@ public class AdventureContentTests
     [Fact]
     public void TheDrownedMarchesCampaign_IsValid_RisesInLevel_AndPlacesMagicItems()
     {
-        var world = Assert.Single(Rules.Worlds, w => w.Id == "drowned-marches");
+        var world = Assert.Single(Rules.Worlds, w => w.Id == "sunreach-lands");
         var campaign = Assert.Single(Rules.Campaigns, c => c.Id == "drowned-marches-chronicles");
         Assert.Empty(world.Validate(Rules));
         Assert.Empty(campaign.Validate(world, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules));
@@ -206,8 +206,8 @@ public class AdventureContentTests
         Assert.Contains(session.World.Quests, q => q.Title == "Find Toby");
         var prompt = GmPrompts.System(session, Rules, Rules.CreateCharacter(Pip()), [.. WorldActions.Definitions(Language.English), .. Rules.Actions(Language.English)],
             Rules.Adventures.Single(a => a.Id == "willowford-shrine"));
-        Assert.Contains("## Setting: Willow Vale", prompt);
-        Assert.Contains("Located in: Willowford > Willow Vale", prompt);
+        Assert.Contains("## Setting: The Sunreach Lands", prompt);
+        Assert.Contains("Located in: Willowford > Willow Vale > The Sunreach Lands", prompt);
         Assert.Contains("Pell the Peddler", prompt);
     }
 
@@ -492,7 +492,7 @@ public class AdventureContentTests
 
         var prompt = GmPrompts.System(session, Rules, engine.Character, [.. WorldActions.Definitions(Language.English), .. Rules.Actions(Language.English)], engine.Adventure);
 
-        Assert.Equal("willow-vale", setting!.World!.Id);
+        Assert.Equal("sunreach-lands", setting!.World!.Id);
         Assert.Contains("Place: The Harvest Temple — Melissa's last temple in the vale", prompt);
         Assert.Contains("- Sister Ysolde (NPC of the world) [friendly]", prompt);
     }
@@ -870,7 +870,7 @@ public class RivenVeilCampaignContentTests
     [Fact]
     public void TheRivenVeilCampaign_IsValid_RisesInLevel_AndPlacesMagicItems()
     {
-        var world = Assert.Single(Rules.Worlds, w => w.Id == "riven-veil");
+        var world = Assert.Single(Rules.Worlds, w => w.Id == "sunreach-lands");
         var campaign = Assert.Single(Rules.Campaigns, c => c.Id == "riven-veil-chronicles");
         Assert.Empty(world.Validate(Rules));
         Assert.Empty(campaign.Validate(world, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules));
