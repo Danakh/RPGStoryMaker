@@ -38,6 +38,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `src/Rpg.Localization` | `Language`, `LocalizedText`, `LocalizedException`, `TextKeys.Normalize`; no dependencies |
 | `src/Rpg.Core` | Dice, random tables, rule system abstraction |
 | `src/Rpg.AI` | `ILlmProvider` and providers (OpenAI-compatible, Anthropic, Claude Code, Codex, Server Test Model, scripted), `IModelSet` / `ModelRole` |
+| `src/Rpg.AI.Configuration` | Model settings kept on a player's machine (`ModelSettings`, `ModelDetection`, `SecretProtector`, `JsonFile<T>`), no UI |
 | `src/Rpg.Game` | GM loop (`GameEngine`, `GameSession`), world, story memory, adventures/worlds/campaigns, party, automatic player, bench; `IDocumentStore` |
 | `src/Rpg.Contracts` | DTOs shared by server and web client (no logic), one file per domain |
 | `src/Rpg.Cli.Abstractions` | `CliArgs`, `CliOptions`, `ICliModule`, `CliContext`, console creation wizard |

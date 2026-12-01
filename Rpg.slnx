@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Rpg.AI.Configuration/Rpg.AI.Configuration.csproj" />
     <Project Path="src/Rpg.AI/Rpg.AI.csproj" />
     <Project Path="src/Rpg.Bridge/Rpg.Bridge.csproj" />
     <Project Path="src/Rpg.Cli.Abstractions/Rpg.Cli.Abstractions.csproj" />

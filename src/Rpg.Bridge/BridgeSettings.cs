@@ -1,3 +1,4 @@
+using Rpg.AI.Configuration;
 using Rpg.Desktop;
 
 namespace Rpg.Bridge;

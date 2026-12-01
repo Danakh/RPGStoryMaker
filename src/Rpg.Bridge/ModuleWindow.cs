@@ -1,3 +1,4 @@
+using Rpg.AI.Configuration;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Rpg.Desktop;

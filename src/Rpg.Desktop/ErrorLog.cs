@@ -1,3 +1,4 @@
+using Rpg.AI.Configuration;
 using Avalonia.Threading;
 
 namespace Rpg.Desktop;

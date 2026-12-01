@@ -1,3 +1,4 @@
+using Rpg.AI.Configuration;
 using System.Net;
 using System.Text;
 using Avalonia.Controls;

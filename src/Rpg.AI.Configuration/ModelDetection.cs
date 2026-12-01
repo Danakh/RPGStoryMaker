@@ -1,6 +1,6 @@
 using Rpg.AI;
 
-namespace Rpg.Desktop;
+namespace Rpg.AI.Configuration;
 
 /// <summary>
 /// Looks for models usable on this machine: Claude Code or Codex installed (and its version answers), LM Studio running with models

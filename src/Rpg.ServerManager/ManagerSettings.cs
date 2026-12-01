@@ -1,3 +1,4 @@
+using Rpg.AI.Configuration;
 using System.Text.Json.Serialization;
 using Rpg.Desktop;
 

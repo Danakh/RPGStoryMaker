@@ -1,3 +1,4 @@
+using Rpg.AI.Configuration;
 using System.Diagnostics;
 using System.Net.Http.Json;
 using Rpg.Contracts;
@@ -7,7 +8,7 @@ namespace Rpg.ServerManager;
 /// <summary>
 /// Publishes Rpg.Server (Release) and runs it as a child process, its output kept as a log. Stopping kills the process tree.
 /// </summary>
-public sealed class ServerProcess(ManagerSettings settings, Rpg.Desktop.SecretProtector? secrets = null) : IDisposable
+public sealed class ServerProcess(ManagerSettings settings, SecretProtector? secrets = null) : IDisposable
 {
     private const int MaxLogLines = 3000;
     private readonly List<string> _log = [];

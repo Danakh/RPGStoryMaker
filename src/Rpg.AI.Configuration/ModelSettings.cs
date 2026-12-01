@@ -1,6 +1,6 @@
 using Rpg.AI;
 
-namespace Rpg.Desktop;
+namespace Rpg.AI.Configuration;
 
 /// <summary>
 /// A model configured in a desktop application (a module of the ORACLE bridge, Server Test Model of ORACLE Server): a preset of

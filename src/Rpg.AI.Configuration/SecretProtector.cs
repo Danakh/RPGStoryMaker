@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Rpg.Desktop;
+namespace Rpg.AI.Configuration;
 
 /// <summary>
 /// Encrypts secrets kept on the user's machine (password remembered by "Remember me", bridge token, API keys).

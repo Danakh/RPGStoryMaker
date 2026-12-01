@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Rpg.Desktop;
+namespace Rpg.AI.Configuration;
 
 /// <summary>A settings file of a desktop application, in JSON, written atomically (temporary file then move).</summary>
 public sealed class JsonFile<T>(string path) where T : class, new()
