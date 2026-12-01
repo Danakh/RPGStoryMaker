@@ -55,7 +55,9 @@ public sealed class StorageTests : IDisposable
     [InlineData("..")]
     [InlineData("../other")]
     [InlineData("sub/game")]
-    [InlineData("a\b")]
+    [InlineData("a\\b")]
+    [InlineData("a\bb")]
+    [InlineData("a:b")]
     public void FileStore_RefusesIdsThatAreNotANameInTheCollection(string id)
     {
         var store = new FileDocumentStore(_directory);

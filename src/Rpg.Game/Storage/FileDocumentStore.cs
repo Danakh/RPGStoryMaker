@@ -46,9 +46,17 @@ public sealed class FileDocumentStore(string directory) : IDocumentStore
 
     private string PathOf(string collection, string id) => Path.Combine(Directory, collection, id + Extension);
 
-    /// <summary>An id is a file name: no path, nothing the file system refuses.</summary>
+    /// <summary>
+    /// Characters refused in an id on every platform, so that saves move between Windows and Linux: both path
+    /// separators, control characters and what Windows refuses in a file name
+    /// (<see cref="Path.GetInvalidFileNameChars"/> only lists '\0' and '/' on Linux).
+    /// </summary>
+    private static readonly System.Buffers.SearchValues<char> InvalidIdChars = System.Buffers.SearchValues.Create(
+        [.. Enumerable.Range(0, 32).Select(c => (char)c), '/', '\\', '<', '>', ':', '"', '|', '?', '*']);
+
+    /// <summary>An id is a file name: no path, nothing a file system refuses.</summary>
     private static bool IsValidId(string id) =>
-        id.Length > 0 && id != "." && id != ".." && id.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
+        id.Length > 0 && id != "." && id != ".." && id.AsSpan().IndexOfAny(InvalidIdChars) < 0;
 
     private static void CheckId(string id)
     {
