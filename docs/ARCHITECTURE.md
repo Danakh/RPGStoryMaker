@@ -1,6 +1,6 @@
 # Architecture — refactorings et architectures à venir, par jalon
 
-Ce document accompagne la [feuille de route](ROADMAP.md) : pour chaque jalon, il dit **ce qu'il faut restructurer dans l'existant** et **quelle architecture poser** avant d'écrire les fonctionnalités. Il ne décrit pas ce qui est fait (voir les `CLAUDE.md`) ni le détail fonctionnel (voir la feuille de route). Écrit le 2026-11-11, remis à jour le 2026-11-24 (jalons renumérotés comme la feuille de route).
+Ce document accompagne la [feuille de route](ROADMAP.md) : pour chaque jalon, il dit **ce qu'il faut restructurer dans l'existant** et **quelle architecture poser** avant d'écrire les fonctionnalités. Il ne décrit pas ce qui est fait (voir les `CLAUDE.md`) ni le détail fonctionnel (voir la feuille de route). Écrit le 2026-11-11, remis à jour le 2026-11-24 (jalons renumérotés comme la feuille de route) puis le 2026-12-01 (jalon 3 découpé : tester depuis GitHub, puis 3bis).
 
 Comme la feuille de route, il ne garde que ce qui reste : un chantier terminé sort de cette page, son résultat est décrit dans le `CLAUDE.md` du projet concerné.
 
@@ -23,17 +23,17 @@ Mesures prises sur le code le 2026-11-24 (lignes).
 
 | # | Constat | Mesure | Gêne pour |
 |---|---|---|---|
-| T1 | **`GameEngine` fait tout** : dialogue avec le MJ et corrections, filets, application des actions, aventure (scènes, récompenses, avancée forcée, enchaînement de campagne), mémoire et résumés, temps, rencontres, groupe — rangé en fichiers partiels, mais **une seule classe** et un seul état partagé | ≈ 2 900 lignes en 10 fichiers | Jalons 3 (modèle selon le tour, commerce), 5 (oracle, événements, limites, retour arrière) : tous s'insèrent dans ce même tour |
+| T1 | **`GameEngine` fait tout** : dialogue avec le MJ et corrections, filets, application des actions, aventure (scènes, récompenses, avancée forcée, enchaînement de campagne), mémoire et résumés, temps, rencontres, groupe — rangé en fichiers partiels, mais **une seule classe** et un seul état partagé | ≈ 2 900 lignes en 10 fichiers | Jalons 3bis (modèle selon le tour, commerce), 5 (oracle, événements, limites, retour arrière) : tous s'insèrent dans ce même tour |
 | T3 | **Géométrie du combat dans `Fight`** : positions par créature (ligne de zones, `RangeBetween` entre deux combattants) lues et écrites directement dans `Fight` et `Combatant` | `Range` / `Advance` / `RangeBetween` dans des dizaines de fichiers du SRD | Jalon 4 (grille) |
 | T4 | **« Côté du groupe » et « a une fiche »** séparés (`CombatSide.Ally`, `OnPartySide` / `IsEnemy`, `IsPlayer` = a une fiche), mais les règles lisent soit la fiche (`Stats()`), soit le bloc de stats, sans `ICreatureStats` commun | ≈ 200 usages de `IsPlayer` dans le SRD | Invocations en combat, Forme sauvage complète, monstres lanceurs de sorts (jalon 2) |
 | T5 | **Aptitudes de classe écrites dans `Fight`** : un fichier par classe (`FightMonk`, `FightPaladin`…) ; le registre d'aptitudes porte les aptitudes activables (commande, boutons et tactique dérivés), mais quatre seulement ont leurs règles hors de `Fight` | `Fight*.cs` ≈ 12 000 lignes, `FightState` ≈ 160 propriétés | Jalon 2 (15 niveaux de plus) |
-| T6 | **Une partie = un seul document JSON récrit en entier à chaque étape**, journal compris ; lister les parties les désérialise toutes ; l'annulation garde jusqu'à 10 copies complètes de la partie (collection `undo`) | ≈ 1 Mo par partie après une campagne | Jalons 3 (SQLite, local), 5 (embranchements) |
-| T7 | **Quatre rôles de modèle** (`ModelRole` : MJ, résumeur, auteur, juge) ; `rpg play` câble encore ses modèles à la main (`--summary-model`) | — | Jalon 3 (modèle selon le tour, image, voix) |
+| T6 | **Une partie = un seul document JSON récrit en entier à chaque étape**, journal compris ; lister les parties les désérialise toutes ; l'annulation garde jusqu'à 10 copies complètes de la partie (collection `undo`) | ≈ 1 Mo par partie après une campagne | Jalons 3 (local, démo), 3bis (SQLite), 5 (embranchements) |
+| T7 | **Quatre rôles de modèle** (`ModelRole` : MJ, résumeur, auteur, juge) ; `rpg play` câble encore ses modèles à la main (`--summary-model`) | — | Jalon 3bis (modèle selon le tour, image, voix) |
 | T8 | **Options de partie éparpillées** : `GameEngineOptions` (application, dont `GmQuality`), configuration du serveur (`Game:SuggestActions`, `Game:Quality`), drapeaux du CLI ; rien n'est gardé par partie | — | Jalons 4 (mode tactique), 5 (séance zéro, options de campagne, mode de fer) |
 | T9 | **Les effets d'un combat ne lui survivent pas** : la fiche SRD n'a qu'une horloge (`CharacterSheet.Effects`), mais tout ce qu'un combat modélise s'éteint avec lui | — | Jalon 2 (effets longs des monstres et des sorts) |
 | T10 | **Quatre vocabulaires d'effets** qui disent la même chose (dégâts, JS, état, soin) : `SpellEffect`, `ItemUse`, actions des monstres, `hazard` | — | Jalon 2 (monstres, sorts et objets magiques des hauts niveaux) |
 | T11 | **Catalogue dans le schéma et le prompt du MJ** : `start_combat` filtré selon le contexte (`GmContext`), mais `give_item` et le reste du catalogue non | ≈ 250 monstres aujourd'hui, ≈ 330 à terme | Jalon 2, petits modèles sous grammaire |
-| T13 | **`GameHost` reste une seule classe** (personnages, contenu, parties, vues ; quatre fichiers partiels) | ≈ 570 lignes en 4 fichiers | Jalon 3 (journal, carte, commerce) |
+| T13 | **`GameHost` reste une seule classe** (personnages, contenu, parties, vues ; quatre fichiers partiels) | ≈ 570 lignes en 4 fichiers | Jalons 3 (`Rpg.Hosting` pour la démo), 3bis (journal, carte, commerce) |
 
 ### Du fichier partiel à la classe (T1, T13)
 
@@ -44,7 +44,9 @@ Les fichiers partiels de `GameEngine` partagent tous les champs de la classe. Ch
 ```
 J1  scènes générées
 J2  effets communs (T10), horloge après combat (T9), aptitudes hors de Fight (T5), ICreatureStats (T4) ─▶ niveaux 6 à 20
-J3  GmPrompts en sections ─▶ budget du prompt ; GmDialogue + IModelRouter ─▶ modèle selon le tour        SQLite (Rpg.Storage) ─▶ J5 embranchements
+J3  Rpg.AI.Configuration ─▶ mode local du serveur + lanceur ; Rpg.Hosting + services typés de Rpg.Web ─▶ démo GitHub Pages
+    version dans le build ─▶ release.yml, avis de mise à jour ; GmPrompts en sections ─▶ budget du prompt
+J3b GmDialogue + IModelRouter ─▶ modèle selon le tour        SQLite (Rpg.Storage) ─▶ J5 embranchements
     PlayerKnowledge ─▶ journal, carte, MCP du monde ─▶ J5 mémoire corrigeable
 J4  IBattlefield (LineField puis GridField), Rpg.Tactics ─▶ J6 donjons, régions
 J5  GameOptions (T8), consignes imposées (Directive + IAnswerCheck) ─▶ oracle, événements, menaces, limites
@@ -54,7 +56,7 @@ J5  GameOptions (T8), consignes imposées (Directive + IAnswerCheck) ─▶ orac
 
 ### Scènes générées
 
-`AdventureScene` n'a pas de marque propre (les ids `generated-N` en tiennent lieu) ; les PNJ qu'une scène générée introduit sont créés par le MJ, pas définis dans la scène. `rpg play` passe encore l'auteur des scènes générées comme étant le MJ (voir « Modèle selon le tour » au jalon 3).
+`AdventureScene` n'a pas de marque propre (les ids `generated-N` en tiennent lieu) ; les PNJ qu'une scène générée introduit sont créés par le MJ, pas définis dans la scène. `rpg play` passe encore l'auteur des scènes générées comme étant le MJ (voir « Modèle selon le tour » au jalon 3bis).
 
 ## 3. Jalon 2 — Contenu et niveaux 6 à 20
 
@@ -101,7 +103,45 @@ Les sorts durables sur un allié passent par `Spellcasting.AllyEffects` et `Rece
 
 `Pregenerated.AtLevel(n)` (choix automatiques par `AutoChoices`) pour lancer scénarios et simulations à tout niveau ; une passe du joueur automatique par tranche.
 
-## 4. Jalon 3 — Application complète
+## 4. Jalon 3 — Tester depuis GitHub
+
+Deux façons d'essayer ORACLE sans rien compiler : **chez soi** avec l'installation locale, et **dans le navigateur** avec la démo sur GitHub Pages. Elles partagent un même travail : rendre le cœur du serveur (parties, personnages, contenu, vues) indépendant d'ASP.NET et des comptes.
+
+### ORACLE en local
+
+Un **mode du serveur existant**, pas une seconde application de jeu.
+
+- `Rpg.Server` en `Mode: local` : il écoute sur la boucle locale uniquement. Un schéma d'authentification `LocalAccount` connecte toute requête locale au compte unique, sans invitation. La base des comptes est créée et migrée au démarrage : en local, pas de `db migrate` à la main. `IAccountModels` → `LocalModels`, qui crée les fournisseurs directement par `LlmProviderFactory`. La décision « le serveur ne fait tourner aucun modèle » ne vaut que pour le mode public ; un test de sécurité vérifie que `LocalModels` et `LocalAccount` ne sont jamais enregistrés hors du mode local.
+- Refactoring préalable : sortir `ModelSettings`, `ModelDetection` et `SecretProtector` de `Rpg.Desktop` (Avalonia) vers un projet sans interface graphique (`Rpg.AI.Configuration`), que le serveur local, le pont et ORACLE Server partagent. `ModelConfigView` reste dans `Rpg.Desktop`.
+- Lanceur `oracle` (Avalonia, réutilise `Rpg.Desktop` : icône de zone de notification, réglage des modèles, mise à jour). Il héberge le serveur **dans son propre processus** (`WebApplication` construite par une méthode partagée avec le `Program` de `Rpg.Server`, pas un `dotnet publish` ni un processus enfant comme ORACLE Server), puis ouvre le navigateur. Les fichiers de `Rpg.Web` publiés sont copiés à côté de l'exécutable. Il embarque des systèmes : à ajouter à la liste des applications d'`IsolationTests`.
+- Services du système derrière une interface `IPlatformServices` (démarrage automatique, pare-feu, trousseau, mémoire vidéo pour l'assistant) : même travail que le portage macOS / Linux d'ORACLE Server et du pont.
+- Assistant de premier lancement : la page Outils du mode local lit la détection (`ModelDetection`) et une table de recommandations **en données** (tranche de mémoire vidéo → modèles conseillés, commande `ollama pull`, lien LM Studio ; mise à jour à chaque banc), pas codée dans les pages. La mémoire vidéo est détectée au mieux par `IPlatformServices`, sinon le joueur choisit sa tranche.
+
+### Paquets, versions, retours
+
+- **Version** : `Directory.Build.props` porte `Version` (`0.0.0-dev` par défaut), que le workflow remplace par le tag (`-p:Version=`). `/api/health` la rend ; le pont l'envoie dans `Hello` (à côté de la version du protocole).
+- **`release.yml`** : une matrice d'exécuteurs (`windows-latest`, `ubuntu-latest`, `macos-latest` pour les deux architectures macOS), un `dotnet publish` autonome par application et plateforme, un zip par paquet, `gh release create`. Le pont et le lanceur ne sont jamais publiés dans un même dossier (ils partagent les binaires des bibliothèques, comme le remarque déjà `ServerProcess`). Les tests de `ci.yml` passent avant toute publication.
+- **Avis de mise à jour** : `UpdateCheck` (dans `Rpg.AI.Configuration` ou un petit projet commun) lit `api.github.com/repos/<dépôt>/releases/latest` sans authentification, au plus une fois par jour (limite de 60 appels par heure et par adresse), résultat gardé en cache, désactivable. Le dépôt est un réglage de l'application, jamais codé dans les bibliothèques.
+- **Export de diagnostic** : endpoint du mode local seulement (même filtre que `/api/admin`), qui assemble un zip (journal du serveur, trace des appels au modèle de la partie si elle est active, sauvegarde de la partie, versions, modèle employé). Il ne contient ni clé ni URL de module : le zip passe par le même filtre que ce que le pont ne transmet jamais. Le joueur l'ouvre avant de le joindre à une issue.
+
+### Démo en ligne (GitHub Pages)
+
+GitHub Pages ne sert que des fichiers statiques : **le moteur doit tourner dans le navigateur** (Blazor WebAssembly), sans serveur, sans compte et sans modèle.
+
+- **MJ sans modèle** : `WalkthroughGameMaster` existe déjà. Il parcourt n'importe quelle aventure écrite (tests prévus, combats prévus, récompenses, sortie), il est déterministe et ses suggestions nomment l'étape suivante. Ses narrations sont des textes de remplacement : la démo joue une **aventure courte écrite pour elle**, dont le contenu porte des narrations par étape dans les deux langues (champ facultatif des scènes, lu par le walkthrough quand il existe, ignoré par les vrais MJ). Le texte libre du joueur ne change pas ce que fait le walkthrough : la page le dit et met en avant les suggestions et les commandes du moteur.
+- **Refactoring 1 — l'hébergement sort de `Rpg.Server`** : `GameHost` (et `.Characters`, `.Content`, `.Views`) et `ContentViews` vont dans un projet générique sans ASP.NET (`Rpg.Hosting` : `Rpg.Game` + `Rpg.Contracts`). Ce qui vient des comptes (`AccountSaves`, quotas de `Rpg.Server.Data`) entre par une interface (`IPlayerSpace` : stockage du joueur, quotas). C'est le découpage de `GameHost` (T13) fait plus tôt, par domaine. `Rpg.Server` ne garde que les endpoints, le hub, les comptes et le pont.
+- **Refactoring 2 — le client web ne sait plus qu'il parle HTTP** : aujourd'hui les pages appellent `ApiClient` avec des URL (≈ 60 appels) et `Play.razor` / `ModelsService` ouvrent des `HubConnection`. Introduire des services typés par domaine (`IGamesApi`, `ICharactersApi`, `ILibraryApi`, `IGlossaryApi`…), un `IGameStream` pour les événements d'un tour (narration en streaming, sorties, mises à jour de rencontre) et `IBackendFeatures` (comptes, pont, modèles, administration, génération de contenu : présents ou non). Deux implémentations : HTTP + SignalR (le serveur), et en mémoire (la démo, qui appelle `Rpg.Hosting` et branche un `IGameObserver` à la place du hub). À migrer domaine par domaine, sous les tests existants.
+- **Projets** : `Rpg.Web` devient une bibliothèque de composants Razor (pages, composants, services, sans système), hébergée par deux applications WebAssembly. `Rpg.Web.Client` est celle du serveur, celle d'aujourd'hui. `Rpg.Web.Demo` référence `Rpg.Hosting` et les systèmes ; c'est une application, à ajouter à la liste d'`IsolationTests`. Les pages masquent ce que `IBackendFeatures` n'offre pas (connexion, pont, modèles, administration, génération par le modèle auteur).
+- **Stockage** : `IDocumentStore` est synchrone. IndexedDB ne l'est pas, localStorage l'est (`IJSInProcessRuntime`) mais plafonne à ≈ 5 Mo. Retenu : un magasin en mémoire chargé au démarrage et recopié dans IndexedDB après chaque écriture (sans attendre), avec un export / import de la partie en fichier. Une partie de démo reste petite ; le contenu du système est dans les ressources embarquées, rien à stocker.
+- **Contraintes de WebAssembly** : un seul fil d'exécution (le moteur est déjà asynchrone ; la simulation d'équilibre reste au CLI). Le découpage du code (trimming) casse `System.Text.Json` par réflexion : garder nos assemblies entières (`TrimmerRootAssembly`) ou passer aux générateurs de sources, à mesurer. La taille du téléchargement est à mesurer dès le premier essai : ressources embarquées du SRD, DLL du moteur. Chargement paresseux des assemblies si besoin. Aucun `Process`, `File` ni socket dans le chemin de la démo : un test de la démo le vérifie en exécutant une partie walkthrough par `Rpg.Hosting`, hors navigateur.
+- **Hébergement** : workflow `pages.yml` (`actions/deploy-pages`) sur un tag, ou sur `main` si la démo doit suivre le développement. `<base href>` réécrit pour `/<dépôt>/`, `404.html` = copie d'`index.html` pour les liens profonds (`play/srd-5.2.1/…`), `.nojekyll`. Pas d'en-têtes de sécurité sur Pages : CSP en balise `<meta>`.
+- **Modèle du visiteur (étape 2)** : `OpenAiCompatibleProvider` passe par `HttpClient`, qui fonctionne dans le navigateur ; le streaming demande `SetBrowserResponseStreamingEnabled` sur la requête. Cibles : OpenRouter (clé du visiteur, gardée dans le navigateur, jamais ailleurs) et Ollama / LM Studio sur la machine du visiteur, qui doivent autoriser l'origine de la page (`OLLAMA_ORIGINS`, réglage CORS de LM Studio). Claude Code et Codex sont impossibles dans le navigateur (processus locaux). `IBackendFeatures` dit alors « modèle du navigateur ».
+
+### Modèles locaux : budget de taille du prompt
+
+Rien n'est posé : le prompt du MJ n'a aucune limite (jusqu'à ≈ 116 000 caractères en fin de campagne, au-delà des 24k de contexte d'un modèle local que LM Studio tronque alors sans erreur). Il faut connaître le contexte du modèle (réglage du préréglage ou du module du pont), construire le prompt en sections nommées et ordonnées par utilité pour couper les moins utiles en premier, et comparer `usage.prompt_tokens` à ce qui a été envoyé pour repérer une troncature. Le banc et le rapport du joueur automatique comptent les sections coupées.
+
+## 5. Jalon 3bis — Application complète
 
 ### Persistance SQLite (T6)
 
@@ -121,15 +161,6 @@ Stockage **documentaire** : la sauvegarde reste un document JSON (sa forme chang
 
 - `GameSession.Log` reste une liste en mémoire pendant un tour (le moteur la relit à une dizaine d'endroits) ; le dépôt ne **récrit** que l'état et **ajoute** les événements nouveaux. L'écriture d'une étape passe de ≈ 1 Mo à quelques Ko.
 - Le format fichier reste un format d'**échange** : `rpg saves export|import`, export d'une partie, tests. Migration : outil qui parcourt l'arborescence par compte et remplit la base, les fichiers renommés et gardés.
-
-### ORACLE en local
-
-Un **mode du serveur existant**, pas une seconde application de jeu.
-
-- `Rpg.Server` en `Mode: local` : écoute sur la boucle locale uniquement, schéma d'authentification `LocalAccount` qui connecte toute requête locale au compte unique, pas d'invitation ; `IAccountModels` → `LocalModels`, qui crée les fournisseurs par `LlmProviderFactory` directement. La décision « le serveur ne fait tourner aucun modèle » ne vaut que pour le mode public ; un test de sécurité vérifie que `LocalModels` et `LocalAccount` ne sont jamais enregistrés hors du mode local.
-- Refactoring préalable : sortir `ModelSettings`, `ModelDetection` et `SecretProtector` de `Rpg.Desktop` (Avalonia) vers un projet sans interface graphique (`Rpg.AI.Configuration`), que le serveur local, le pont et ORACLE Server partagent. `ModelConfigView` reste dans `Rpg.Desktop`.
-- Lanceur `oracle` (Avalonia, réutilise `Rpg.Desktop` : icône de zone de notification, réglage des modèles, mise à jour) qui démarre le serveur et ouvre le navigateur. Il embarque des systèmes : à ajouter à la liste des applications d'`IsolationTests`.
-- Services du système derrière une interface `IPlatformServices` (démarrage automatique, pare-feu, trousseau) : même travail que le portage macOS / Linux d'ORACLE Server et du pont.
 
 ### MCP
 
@@ -155,10 +186,6 @@ Les prix sont au système, la boutique est au monde.
 - Les fichiers vont dans `assets` (jamais dans le JSON de la partie), référencés par id depuis `Npc.ImageId` / `Location.ImageId`.
 - Génération **après** le tour, sans le bloquer : file de tâches par partie (`IBackgroundTasks`), événement de hub `AssetReady`. Un échec ne casse jamais un tour.
 
-### Modèles locaux : budget de taille du prompt
-
-Rien n'est posé : le prompt du MJ n'a aucune limite (jusqu'à ≈ 116 000 caractères en fin de campagne, au-delà des 24k de contexte d'un modèle local que LM Studio tronque alors sans erreur). Il faut connaître le contexte du modèle (réglage du préréglage ou du module du pont), construire le prompt en sections nommées et ordonnées par utilité pour couper les moins utiles en premier, et comparer `usage.prompt_tokens` à ce qui a été envoyé pour repérer une troncature. Le banc et le rapport du joueur automatique comptent les sections coupées.
-
 ### Modèle selon le tour, budget (T7)
 
 - Refactoring (T1) : `GameEngine.Dialogue` devient `GmDialogue` (prompt, schéma, boucle de correction, streaming).
@@ -174,7 +201,7 @@ Accessibilité, mobile et PWA ne touchent que `Rpg.Web` : conventions de composa
 
 `TravelEncounters` (SRD) tient les tables de rencontres en route et l'ajustement au budget du groupe. Avant un second système, remonter dans le cœur la boucle « un tirage par tranche d'étape » et ne laisser au système que l'interprétation d'une ligne.
 
-## 5. Jalon 4 — Mode tactique sur grille
+## 6. Jalon 4 — Mode tactique sur grille
 
 La feuille de route en fixe les étapes ; voici comment elles s'accrochent au reste.
 
@@ -208,7 +235,7 @@ public interface IBattlefield
 - **Contrôle du groupe** (4.5) : `Combatant.Control` (`Player`, `Tactics`) et les fiches par membre (`PartySheetsPanel`) ; la délégation d'un compagnon est une option de partie (`GameOptions`).
 - **Moteur de partie** (4.6) : `GameEngine.Encounters` devient `EncounterRunner` (T1). Le mode de la partie est la première option gardée par partie : c'est le moment d'introduire `GameOptions` (T8, détail au jalon 5).
 
-## 6. Jalon 5 — Outils du jeu solo
+## 7. Jalon 5 — Outils du jeu solo
 
 ### Options de partie (T8)
 
@@ -218,7 +245,7 @@ public interface IBattlefield
 
 L'oracle, les événements aléatoires, les étapes de menace, la « carte X » et les intentions restantes ont la même forme : **le moteur a décidé quelque chose, le MJ doit raconter avec**. Un seul mécanisme au lieu de retouches de `GmPrompts` par fonctionnalité :
 
-- `GameSession.Directives` : liste de `Directive { Kind, Text, Until (prochaine réponse / fin de scène), Check? }`, rendue dans le rappel de fin de prompt par `GmDialogue` (jalon 3), retirée une fois servie.
+- `GameSession.Directives` : liste de `Directive { Kind, Text, Until (prochaine réponse / fin de scène), Check? }`, rendue dans le rappel de fin de prompt par `GmDialogue` (jalon 3bis), retirée une fois servie.
 - Filets derrière une interface publique `IAnswerCheck` (T1 : `GameEngine.Checks`, aujourd'hui des enregistrements privés ; le banc les compte déjà par nom, `GmAnswerRejected.AllNets`) ; y ranger `MissedRewards`, qui a sa propre règle (une fois par entrée, à toute tentative). Un filet optionnel par consigne. Pour ce qui ne se vérifie pas par règles (la narration contredit-elle l'oracle ? un sujet interdit est-il abordé ?), un appel court au rôle `Judge`, activable par option — jamais de liste de mots comme seule garde.
 
 ### Oracle, événements, menaces
@@ -229,13 +256,13 @@ L'oracle, les événements aléatoires, les étapes de menace, la « carte X » 
 
 ### Retour arrière et embranchements
 
-- L'annulation existe (`GameRepository.Undo`, copies complètes avant chaque tour, 10 au plus) ; avec SQLite (jalon 3) elles passent dans `game_snapshots`.
+- L'annulation existe (`GameRepository.Undo`, copies complètes avant chaque tour, 10 au plus) ; avec SQLite (jalon 3bis) elles passent dans `game_snapshots`.
 - Régénérer une narration = rejouer le dernier appel en « narration seule » (`GmResponse.NarrationSchema` existe) avec les mêmes actions appliquées ; embranchement = nouvelle partie créée depuis un instantané (`ParentGame`, `ParentTurn`).
 - Mode de fer : aucune écriture d'instantané.
 
 ### Mémoire corrigeable
 
-Lecture par `PlayerKnowledge` (jalon 3) étendue à ce que le MJ sait de la partie (résumés, chronique) ; écriture par des commandes du moteur (`CorrectFact`, `RemoveNote`, `RewriteSummary`) journalisées (`MemoryCorrected`) ; une correction est montrée au MJ comme vérité (marque dans `Fact`).
+Lecture par `PlayerKnowledge` (jalon 3bis) étendue à ce que le MJ sait de la partie (résumés, chronique) ; écriture par des commandes du moteur (`CorrectFact`, `RemoveNote`, `RewriteSummary`) journalisées (`MemoryCorrected`) ; une correction est montrée au MJ comme vérité (marque dans `Fact`).
 
 ### Options de campagne
 
@@ -243,7 +270,7 @@ Lecture par `PlayerKnowledge` (jalon 3) étendue à ce que le MJ sait de la part
 - Isekai : pur contenu de prompt et de création (consigne du MJ, ouverture, consigne des auteurs) — une `CampaignOption` du cœur, sans code système.
 - Contenu adulte : la vérification se fait **en un point** (`AdultGate`, serveur) à la création de la partie et à chaque tour : réglage du serveur, drapeau du compte (`Rpg.Server.Data`), module du pont déclaré compatible (`BridgeModuleDto`, protocole), jamais Server Test Model. Contenu marqué `Adult` filtré par `SettingLibrary` et par l'export. Les interdits absolus sont dans le prompt de base du moteur, hors de toute option, avec leur filet.
 
-## 7. Jalon 6 — Exploration structurée
+## 8. Jalon 6 — Exploration structurée
 
 Réutilise `Rpg.Tactics` (jalon 4) et le monde existant plutôt que d'ajouter un troisième modèle d'espace.
 
@@ -251,7 +278,7 @@ Réutilise `Rpg.Tactics` (jalon 4) et le monde existant plutôt que d'ajouter un
 - Tour d'exploration de 10 minutes = `PassTime` ; sources de lumière par `TimedEffect` ; rencontres errantes par `RandomTable` et horloges (jalon 5).
 - Région : `IGridTopology` hexagonale (4.1), terrain par case → allure (`TravelPace`) et milieu des rencontres ; un lieu découvert est un `create_location` fait par le moteur.
 
-## 8. Invariants à garder dans tous les jalons
+## 9. Invariants à garder dans tous les jalons
 
 1. `src/` ne connaît aucun système ; tout nouveau projet générique entre dans `IsolationTests`.
 2. Le MJ ne calcule rien : toute nouveauté qui change l'état est une action validée ou une décision du moteur.
@@ -262,10 +289,12 @@ Réutilise `Rpg.Tactics` (jalon 4) et le monde existant plutôt que d'ajouter un
 7. Ce que le joueur voit passe par `PlayerKnowledge` ; ce que le MJ voit passe par `GmPrompts` : aucun secret ne prend un autre chemin.
 8. Les refactorings se font sous tests golden inchangés, séparés des changements de comportement (commits distincts).
 
-## 9. Décisions validées (2026-11-11) encore à appliquer
+## 10. Décisions validées (2026-11-11) encore à appliquer
 
 | # | Décision | Choix retenu | Alternative écartée |
 |---|---|---|---|
 | D3 | Registre d'aptitudes | Migration progressive, deux contextes (combat, hors combat) | Continuer dans `Fight` et migrer d'un bloc avant les niveaux 6 à 20 |
-| D4 | SQLite (jalon 3) | Documents JSON + tables d'index, journal en ajout seul, base séparée des comptes | Modèle relationnel du monde |
+| D4 | SQLite (jalon 3bis) | Documents JSON + tables d'index, journal en ajout seul, base séparée des comptes | Modèle relationnel du monde |
 | D5 | Local (jalon 3) | Mode de `Rpg.Server` + lanceur | Application de bureau complète (Blazor Hybrid) |
+| D6 | Démo en ligne (jalon 3, 2026-12-01) | GitHub Pages : moteur dans le navigateur, MJ sans modèle (`WalkthroughGameMaster`) | Serveur de démo hébergé (coût, modèle à fournir, abus) ; vidéo seule |
+| D7 | Paquets (jalon 3, 2026-12-01) | Zips portables attachés aux GitHub Releases ; installateur et signature plus tard | Pont livré avec le serveur local (deux processus, jeton à échanger : en local, le serveur exécute les modèles lui-même) |
