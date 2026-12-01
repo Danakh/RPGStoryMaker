@@ -1,3 +1,4 @@
+using Rpg.Hosting;
 using Rpg.AI;
 using Microsoft.AspNetCore.SignalR;
 using Rpg.Contracts;

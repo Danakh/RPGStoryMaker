@@ -8,9 +8,8 @@ using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Game.Storage;
 using Rpg.Localization;
-using Rpg.Server.Data;
 
-namespace Rpg.Server;
+namespace Rpg.Hosting;
 
 // The account's characters: list and creation.
 public sealed partial class GameHost

@@ -24,7 +24,7 @@ public static class Security
     public const int MaxInputLength = 4000;
 
     /// <summary>Largest content (world, campaign, adventure, package) pasted or imported (characters).</summary>
-    public const int MaxContentLength = 2_000_000;
+    public const int MaxContentLength = Rpg.Hosting.GameHost.MaxContentLength;
 
     public static void AddSecurity(this WebApplicationBuilder builder)
     {

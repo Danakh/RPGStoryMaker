@@ -6,7 +6,7 @@ using Rpg.Game.Settings;
 using Rpg.Game.World;
 using Rpg.Localization;
 
-namespace Rpg.Server;
+namespace Rpg.Hosting;
 
 /// <summary>
 /// Detailed views of worlds, campaigns and adventures for the library pages. Built from the content definitions only,

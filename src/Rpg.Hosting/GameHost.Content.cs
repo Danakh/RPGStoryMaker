@@ -8,17 +8,16 @@ using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Game.Storage;
 using Rpg.Localization;
-using Rpg.Server.Data;
 
-namespace Rpg.Server;
+namespace Rpg.Hosting;
 
 // Worlds, campaigns and adventures: lists, library views, the player's own content (authoring, import, export).
 public sealed partial class GameHost
 {
     private static void CheckContentSize(string? text)
     {
-        if (text is { Length: > Security.MaxContentLength })
-            throw new LocalizedException($"Contenu trop long ({Security.MaxContentLength:N0} caractères au plus).", $"Content too long ({Security.MaxContentLength:N0} characters at most).");
+        if (text is { Length: > MaxContentLength })
+            throw new LocalizedException($"Contenu trop long ({MaxContentLength:N0} caractères au plus).", $"Content too long ({MaxContentLength:N0} characters at most).");
     }
 
     private void CheckContentQuota(SettingLibrary library, int added)

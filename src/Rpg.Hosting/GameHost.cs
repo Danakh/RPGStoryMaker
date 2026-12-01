@@ -8,49 +8,44 @@ using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Game.Storage;
 using Rpg.Localization;
-using Rpg.Server.Data;
 
-namespace Rpg.Server;
+namespace Rpg.Hosting;
 
 /// <summary>
-/// Runs games for the web client. Every request loads the game from its save, runs the engine and saves it back,
-/// under a per-game lock (a GM call can take a minute): a failed model call leaves the save untouched.
-/// Each instance works for one account (<see cref="GameHostFactory.For"/>): its games, characters and content are in
-/// "&lt;saves&gt;/&lt;system id&gt;/accounts/&lt;account id&gt;/" (<see cref="AccountSaves"/>), so another account's game is simply unknown.
+/// Runs the games of one player for an interface (the web server's endpoints and hub, the browser demo). Every request loads
+/// the game from its save, runs the engine and saves it back, under a per-game lock (a GM call can take a minute): a failed
+/// model call leaves the save untouched. Where the player's games, characters and content are kept, their limits and whether
+/// model calls are recorded come from <paramref name="space"/> (an account of the server: "&lt;saves&gt;/&lt;system&gt;/accounts/&lt;id&gt;/"),
+/// so another player's game is simply unknown.
 /// </summary>
-public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet models, IConfiguration configuration,
-    AdminSettingsStore admin, LlmTraceStore traces, int accountId, Func<AccountQuotas>? quotas = null, RecentErrors? errors = null)
+/// <param name="traces">Where the recorded model calls go (administration); null: never recorded.</param>
+public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet models, IPlayerSpace space, GameEngineOptions? engineOptions = null,
+    LlmTraceStore? traces = null)
 {
-    /// <summary>One lock per game file, shared by every instance (one per request).</summary>
+    /// <summary>One lock per game, shared by every instance (one per request).</summary>
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
 
-    public int AccountId { get; } = accountId;
+    /// <summary>The longest content text accepted (characters).</summary>
+    public const int MaxContentLength = 2_000_000;
 
-    /// <summary>Configuration "Saves", else RPG_SAVES_DIR, else "saves" (relative to the working directory, like the CLI).</summary>
-    public string SavesDirectory { get; } = SavesOf(configuration);
-
-    public static string SavesOf(IConfiguration configuration) =>
-        configuration["Saves"] ?? Environment.GetEnvironmentVariable("RPG_SAVES_DIR") ?? "saves";
+    public IPlayerSpace Space => space;
 
     public IGameRules Rules(string systemId) =>
         rules.FirstOrDefault(r => r.SystemId == systemId)
         ?? throw new LocalizedException($"Système inconnu ou non jouable : {systemId}.", $"Unknown or unplayable system: {systemId}.");
 
-    /// <summary>The account's saves directory for the system (laid out like the CLI's system directory).</summary>
-    private string SystemDirectory(string systemId) => AccountSaves.Directory(SavesDirectory, Rules(systemId).SystemId, AccountId);
-
-    /// <summary>Limits of the account (set in ORACLE Server).</summary>
-    private AccountQuotas Quotas => quotas?.Invoke() ?? new AccountQuotas();
+    /// <summary>Limits of the player.</summary>
+    private HostQuotas Quotas => space.Quotas;
 
     private static LocalizedException QuotaReached(int limit, string french, string english) => new(
         $"Limite atteinte : {limit} {french} au plus par compte. Supprimez-en pour en créer d’autres.",
         $"Limit reached: {limit} {english} at most per account. Delete some to create others.");
 
-    /// <summary>The LLM traces are kept per account and game.</summary>
-    private string TraceScope(string systemId) => $"{AccountId}/{Rules(systemId).SystemId}";
+    /// <summary>The LLM traces are kept per player and game.</summary>
+    private string TraceScope(string systemId) => $"{space.Id}/{Rules(systemId).SystemId}";
 
-    /// <summary>Where the account keeps its games, characters and content for a system: the only place that decides it.</summary>
-    private IDocumentStore Store(string systemId) => new FileDocumentStore(SystemDirectory(systemId));
+    /// <summary>Where the player keeps their games, characters and content for a system.</summary>
+    private IDocumentStore Store(string systemId) => space.Store(Rules(systemId).SystemId);
 
     private GameRepository Games(string systemId) => new(Store(systemId));
 
@@ -106,12 +101,12 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     {
         var games = Games(systemId);
         games.Delete(games.Find(CheckId(id)));
-        traces.Clear(TraceScope(systemId), id);
+        traces?.Clear(TraceScope(systemId), id);
     }
 
     /// <summary>The model calls recorded for the game (administration), oldest turn first.</summary>
     public IReadOnlyList<LlmTraceTurnDto> LlmTrace(string systemId, string id, Language language) =>
-        traces.Turns(TraceScope(systemId), CheckId(id)).Select(t => t.ToDto(language)).ToList();
+        (traces?.Turns(TraceScope(systemId), CheckId(id)) ?? []).Select(t => t.ToDto(language)).ToList();
 
     /// <summary>The GM narrates the opening scene of a new game.</summary>
     public Task<GameTurnResponse> StartAsync(string systemId, string id, Language language, CancellationToken ct, IGameObserver? observer = null) =>
@@ -200,16 +195,16 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     {
         var gameRules = Rules(systemId);
         var games = Games(systemId);
-        var gameLock = Locks.GetOrAdd(Path.GetFullPath(Path.Combine(SystemDirectory(systemId), "games", CheckId(id))), _ => new SemaphoreSlim(1, 1));
+        var gameLock = Locks.GetOrAdd($"{space.Id}/{gameRules.SystemId}/{CheckId(id)}", _ => new SemaphoreSlim(1, 1));
         await gameLock.WaitAsync();
-        var trace = traceKind is not null && admin.Current.ShowLlmTrace ? traces.Begin(TraceScope(systemId), id, traceKind, traceInput) : null;
+        var trace = traceKind is not null && traces is not null && space.RecordModelCalls ? traces.Begin(TraceScope(systemId), id, traceKind, traceInput) : null;
         try
         {
             return await action(Engine(games.Find(id), gameRules, trace), games);
         }
         catch (Exception ex)
         {
-            errors?.Add(AccountId, ex);
+            space.ReportError(ex);
             if (trace is not null)
                 trace.Error = ex;
             throw;
@@ -217,22 +212,12 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         finally
         {
             if (trace is not null)
-                traces.DropIfEmpty(TraceScope(systemId), id, trace);
+                traces!.DropIfEmpty(TraceScope(systemId), id, trace);
             gameLock.Release();
         }
     }
 
-    /// <summary>Configuration "Game:SuggestActions" (default true): the GM suggests 2 or 3 next actions in each answer;
-    /// "Game:CheckSceneRewards" (default false): leaving an adventure scene, the GM applies its forgotten rewards;
-    /// "Game:GenerateScenes" (default false): out of an adventure's frame, the author model writes a scene;
-    /// "Game:Quality" (low or medium, default medium): how much the engine asks of the GM model (<see cref="GmQuality"/>).</summary>
-    private readonly GameEngineOptions _engineOptions = new()
-    {
-        SuggestActions = configuration.GetValue("Game:SuggestActions", true),
-        CheckSceneRewards = configuration.GetValue("Game:CheckSceneRewards", false),
-        GenerateScenes = configuration.GetValue("Game:GenerateScenes", false),
-        Quality = GmQualities.Parse(configuration.GetValue<string>("Game:Quality")) ?? GmQuality.Medium,
-    };
+    private readonly GameEngineOptions _engineOptions = engineOptions ?? new();
 
     /// <param name="trace">Records the model calls of the turn.</param>
     private GameEngine Engine(GameSession session, IGameRules gameRules, LlmTraceTurn? trace = null)
@@ -255,9 +240,3 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     private static partial Regex IdPattern();
 }
 
-/// <summary>Creates the <see cref="GameHost"/> of an account (registered scoped for the signed-in account of a request).</summary>
-public sealed class GameHostFactory(IEnumerable<IGameRules> rules, IAccountModels models, IConfiguration configuration, ServerSettingsService serverSettings,
-    AdminSettingsStore admin, LlmTraceStore traces, RecentErrors errors)
-{
-    public GameHost For(int accountId) => new(rules, models.For(accountId), configuration, admin, traces, accountId, serverSettings.Quotas, errors);
-}

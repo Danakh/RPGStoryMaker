@@ -1,3 +1,4 @@
+using Rpg.Hosting;
 using System.Diagnostics;
 using Rpg.AI;
 using Rpg.Contracts;

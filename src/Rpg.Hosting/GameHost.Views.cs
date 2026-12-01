@@ -8,9 +8,8 @@ using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Game.Storage;
 using Rpg.Localization;
-using Rpg.Server.Data;
 
-namespace Rpg.Server;
+namespace Rpg.Hosting;
 
 // What the web client is sent about a game: state, character sheet, encounter, outputs.
 public sealed partial class GameHost
@@ -55,7 +54,7 @@ public sealed partial class GameHost
             games.CanUndo(session));
     }
 
-    internal static CampaignGlossaryDto CampaignGlossary(Rpg.Game.World.CampaignGlossary glossary, Language l) => new(
+    public static CampaignGlossaryDto CampaignGlossary(Rpg.Game.World.CampaignGlossary glossary, Language l) => new(
         [.. glossary.Places.Select(p => new GlossaryPlaceDto(p.Id, p.Name, p.Description, ContentViews.KindLabel(p.Kind)[l], p.Visited, p.Here, p.Destroyed, p.Within,
             [.. p.Ways.Select(w => w.Travel is null ? w.Place : $"{w.Place} ({w.Travel})")], p.Contains, p.Npcs, p.Facts))],
         [.. glossary.Npcs.Select(n => new GlossaryNpcDto(n.Id, n.Name, n.Description, n.Met, NpcState(n, l), n.Status == Rpg.Game.World.NpcStatus.Alive, n.SeenAt, n.Told, n.Facts))]);
@@ -76,7 +75,7 @@ public sealed partial class GameHost
             ?? language.Pick("personnalisée", "custom");
     }
 
-    internal static CharacterViewDto Sheet(CharacterView view, Language l, IGameRules? rules = null) => new(
+    public static CharacterViewDto Sheet(CharacterView view, Language l, IGameRules? rules = null) => new(
         view.Subtitle[l],
         view.Gauges.Select(g => new GaugeDto(g.Label[l], g.Value, g.Maximum)).ToList(),
         Entries(view.Stats, l, rules),
@@ -87,7 +86,7 @@ public sealed partial class GameHost
             e.Commands.Count == 0 ? null : [.. e.Commands.Select(c => new SheetCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color)))],
             Links(rules, l, e.Label, e.Value, e.Hint))).ToList();
 
-    internal static EncounterDto Encounter(IEncounter encounter, Language l, IGameRules? rules = null)
+    public static EncounterDto Encounter(IEncounter encounter, Language l, IGameRules? rules = null)
     {
         var view = encounter.View;
         return new EncounterDto(

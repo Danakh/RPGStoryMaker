@@ -41,6 +41,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `src/Rpg.AI.Configuration` | Model settings kept on a player's machine (`ModelSettings`, `ModelDetection`, `SecretProtector`, `JsonFile<T>`), no UI |
 | `src/Rpg.Game` | GM loop (`GameEngine`, `GameSession`), world, story memory, adventures/worlds/campaigns, party, automatic player, bench; `IDocumentStore` |
 | `src/Rpg.Contracts` | DTOs shared by server and web client (no logic), one file per domain |
+| `src/Rpg.Hosting` | `GameHost` (games, characters, content and their DTO views for one player), `ContentViews`, `LlmTraceStore`; `IPlayerSpace` = what comes from accounts (storage, quotas). No ASP.NET: shared by the server and the browser demo |
 | `src/Rpg.Cli.Abstractions` | `CliArgs`, `CliOptions`, `ICliModule`, `CliContext`, console creation wizard |
 | `src/Rpg.Cli` | Console app `rpg`: generic commands (`systems`, `roll`, `llm`, `play`, `author`, `mcp`, `bench`), dispatches the rest to the system's module |
 | `src/Rpg.Mcp` | MCP servers: content creation (`rpg mcp`), game world read-only (`rpg mcp world <game>`) |
