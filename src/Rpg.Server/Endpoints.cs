@@ -17,17 +17,8 @@ public static class Endpoints
 
         api.MapGet("/health", () => Results.Ok(new { status = "ok", version = OracleVersion.Current })).AllowAnonymous();
 
-        api.MapGet("/systems", (RuleSystemRegistry systems, HttpContext context) =>
-        {
-            var language = LanguageOf(context);
-            return systems.All.Select(s => new RuleSystemDto(
-                s.Id,
-                s.Name[language],
-                s.Description[language],
-                s.Attribution[language],
-                s == systems.Default,
-                s.Documents.Select(d => new ReferenceDocumentDto(d.Language.Code(), d.Title[language], d.Path)).ToList()));
-        }).AllowAnonymous(); // the footer shows each system's license statement on every page, sign-in included
+        api.MapGet("/systems", (RuleSystemRegistry systems, HttpContext context) => ApiViews.Systems(systems, LanguageOf(context)))
+            .AllowAnonymous(); // the footer shows each system's license statement on every page, sign-in included
 
         // Sign-in, invitations, password, bridge tokens.
         api.MapAccounts();
@@ -231,37 +222,8 @@ public static class Endpoints
         new ErrorResponse((ex is LlmException model ? LlmErrors.Explain(model, viaBridge: true, inGame: context.Request.Path.Value?.Contains("/games/", StringComparison.Ordinal) == true) : ex.Text)[LanguageOf(context)]),
         statusCode: ex is LlmException ? StatusCodes.Status502BadGateway : StatusCodes.Status400BadRequest);
 
-    private static IResult RollDice(DiceRollRequest request, HttpContext context)
-    {
-        var language = LanguageOf(context);
-        if (!DiceExpression.TryParse(request.Expression, out var expression, out var error))
-            return Results.BadRequest(new ErrorResponse(error![language]));
-        if (!RollModes.TryParse(request.Mode, out var mode))
-            return Results.BadRequest(new ErrorResponse(language.Pick($"Mode de jet inconnu : {request.Mode}.", $"Unknown roll mode: {request.Mode}.")));
-
-        var random = request.Seed is { } seed ? new SeededRandomSource(seed) : SeededRandomSource.CreateRandom();
-        DiceRollResult result;
-        try
-        {
-            result = new DiceRoller(random).Roll(expression, mode);
-        }
-        catch (LocalizedException ex)
-        {
-            return Results.BadRequest(new ErrorResponse(ex.Text[language]));
-        }
-
-        return Results.Ok(new DiceRollResponse(
-            result.Expression.ToString(),
-            result.Mode.ToString().ToLowerInvariant(),
-            result.Total,
-            result.NaturalD20,
-            result.Describe(language),
-            result.Terms.Select(t => new DiceTermDto(
-                t.Term.ToString()!,
-                t.Term.Sign,
-                t.Dice.Select(d => new DieDto(d.Sides, d.Value, d.Kept)).ToList(),
-                t.Value)).ToList()));
-    }
+    private static IResult RollDice(DiceRollRequest request, HttpContext context) =>
+        Run(context, () => Results.Ok(ApiViews.Roll(request, LanguageOf(context))));
 
 
     /// <summary>

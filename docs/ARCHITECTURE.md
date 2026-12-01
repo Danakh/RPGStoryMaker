@@ -33,7 +33,7 @@ Mesures prises sur le code le 2026-11-24 (lignes).
 | T9 | **Les effets d'un combat ne lui survivent pas** : la fiche SRD n'a qu'une horloge (`CharacterSheet.Effects`), mais tout ce qu'un combat modélise s'éteint avec lui | — | Jalon 2 (effets longs des monstres et des sorts) |
 | T10 | **Quatre vocabulaires d'effets** qui disent la même chose (dégâts, JS, état, soin) : `SpellEffect`, `ItemUse`, actions des monstres, `hazard` | — | Jalon 2 (monstres, sorts et objets magiques des hauts niveaux) |
 | T11 | **Catalogue dans le schéma et le prompt du MJ** : `start_combat` filtré selon le contexte (`GmContext`), mais `give_item` et le reste du catalogue non | ≈ 250 monstres aujourd'hui, ≈ 330 à terme | Jalon 2, petits modèles sous grammaire |
-| T13 | **`GameHost` reste une seule classe** (personnages, contenu, parties, vues ; quatre fichiers partiels) | ≈ 570 lignes en 4 fichiers | Jalons 3 (`Rpg.Hosting` pour la démo), 3bis (journal, carte, commerce) |
+| T13 | **`GameHost` reste une seule classe** (personnages, contenu, parties, vues ; quatre fichiers partiels) | ≈ 570 lignes en 4 fichiers | Jalon 3bis (journal, carte, commerce) ; déjà dans `Rpg.Hosting` |
 
 ### Du fichier partiel à la classe (T1, T13)
 
@@ -44,8 +44,7 @@ Les fichiers partiels de `GameEngine` partagent tous les champs de la classe. Ch
 ```
 J1  scènes générées
 J2  effets communs (T10), horloge après combat (T9), aptitudes hors de Fight (T5), ICreatureStats (T4) ─▶ niveaux 6 à 20
-J3  Rpg.Hosting + services typés de Rpg.Web ─▶ démo GitHub Pages
-    version dans le build ─▶ release.yml, avis de mise à jour ; GmPrompts en sections ─▶ budget du prompt
+J3  version dans le build ─▶ avis de mise à jour ; GmPrompts en sections ─▶ budget du prompt ; IndexedDB, providers hors de Rpg.AI ─▶ suite de la démo
 J3b GmDialogue + IModelRouter ─▶ modèle selon le tour        SQLite (Rpg.Storage) ─▶ J5 embranchements
     PlayerKnowledge ─▶ journal, carte, MCP du monde ─▶ J5 mémoire corrigeable
 J4  IBattlefield (LineField puis GridField), Rpg.Tactics ─▶ J6 donjons, régions
@@ -105,7 +104,7 @@ Les sorts durables sur un allié passent par `Spellcasting.AllyEffects` et `Rece
 
 ## 4. Jalon 3 — Tester depuis GitHub
 
-Deux façons d'essayer ORACLE sans rien compiler : **chez soi** avec l'installation locale, et **dans le navigateur** avec la démo sur GitHub Pages. Elles partagent un même travail : rendre le cœur du serveur (parties, personnages, contenu, vues) indépendant d'ASP.NET et des comptes.
+Les deux façons d'essayer ORACLE sans rien compiler sont posées : **chez soi** avec `oracle` (mode local du serveur), **dans le navigateur** avec la démo (`Rpg.Web.Demo`), qui partagent `Rpg.Hosting`. Reste ce qui suit.
 
 ### Assistant de premier lancement (ORACLE en local)
 
@@ -116,18 +115,13 @@ Deux façons d'essayer ORACLE sans rien compiler : **chez soi** avec l'installat
 - **Avis de mise à jour** : `UpdateCheck` (dans `Rpg.AI.Configuration` ou un petit projet commun) lit `api.github.com/repos/<dépôt>/releases/latest` sans authentification, au plus une fois par jour (limite de 60 appels par heure et par adresse), résultat gardé en cache, désactivable. Le dépôt est un réglage de l'application, jamais codé dans les bibliothèques.
 - **Export de diagnostic** : endpoint du mode local seulement (même filtre que `/api/admin`), qui assemble un zip (journal du serveur, trace des appels au modèle de la partie si elle est active, sauvegarde de la partie, versions, modèle employé). Il ne contient ni clé ni URL de module : le zip passe par le même filtre que ce que le pont ne transmet jamais. Le joueur l'ouvre avant de le joindre à une issue.
 
-### Démo en ligne (GitHub Pages)
+### Démo en ligne (GitHub Pages) : ce qui reste
 
-GitHub Pages ne sert que des fichiers statiques : **le moteur doit tourner dans le navigateur** (Blazor WebAssembly), sans serveur, sans compte et sans modèle.
+La démo est faite (`Rpg.Web.Demo` : le moteur dans la page, `DemoBackend` = `InProcessApi` + `WalkthroughGameMaster` + `MemoryDocumentStore` copié dans localStorage ; détail dans `src/Rpg.Server/CLAUDE.md`). **Écart assumé avec le plan** : le « refactoring 2 » (services typés `IGamesApi`… à la place des URL) n'a pas été fait. La démo sert la même API dans le processus : un `HttpMessageHandler` (`InProcessApi`) appelle `GameHost` comme le font les endpoints du serveur. Les pages n'ont pas changé et parlent toujours HTTP, et la table des routes existe deux fois (`Endpoints`, `InProcessApi`), ce que des services typés auraient demandé aussi (une implémentation HTTP, une en mémoire). `ClientFeatures` remplace `IBackendFeatures` (pas de hubs, démo, aventure proposée, lien de téléchargement).
 
-- **MJ sans modèle** : `WalkthroughGameMaster` existe déjà. Il parcourt n'importe quelle aventure écrite (tests prévus, combats prévus, récompenses, sortie), il est déterministe et ses suggestions nomment l'étape suivante. Ses narrations sont des textes de remplacement : la démo joue une **aventure courte écrite pour elle**, dont le contenu porte des narrations par étape dans les deux langues (champ facultatif des scènes, lu par le walkthrough quand il existe, ignoré par les vrais MJ). Le texte libre du joueur ne change pas ce que fait le walkthrough : la page le dit et met en avant les suggestions et les commandes du moteur.
-- **Refactoring 1 — l'hébergement sort de `Rpg.Server`** : `GameHost` (et `.Characters`, `.Content`, `.Views`) et `ContentViews` vont dans un projet générique sans ASP.NET (`Rpg.Hosting` : `Rpg.Game` + `Rpg.Contracts`). Ce qui vient des comptes (`AccountSaves`, quotas de `Rpg.Server.Data`) entre par une interface (`IPlayerSpace` : stockage du joueur, quotas). C'est le découpage de `GameHost` (T13) fait plus tôt, par domaine. `Rpg.Server` ne garde que les endpoints, le hub, les comptes et le pont.
-- **Refactoring 2 — le client web ne sait plus qu'il parle HTTP** : aujourd'hui les pages appellent `ApiClient` avec des URL (≈ 60 appels) et `Play.razor` / `ModelsService` ouvrent des `HubConnection`. Introduire des services typés par domaine (`IGamesApi`, `ICharactersApi`, `ILibraryApi`, `IGlossaryApi`…), un `IGameStream` pour les événements d'un tour (narration en streaming, sorties, mises à jour de rencontre) et `IBackendFeatures` (comptes, pont, modèles, administration, génération de contenu : présents ou non). Deux implémentations : HTTP + SignalR (le serveur), et en mémoire (la démo, qui appelle `Rpg.Hosting` et branche un `IGameObserver` à la place du hub). À migrer domaine par domaine, sous les tests existants.
-- **Projets** : `Rpg.Web` devient une bibliothèque de composants Razor (pages, composants, services, sans système), hébergée par deux applications WebAssembly. `Rpg.Web.Client` est celle du serveur, celle d'aujourd'hui. `Rpg.Web.Demo` référence `Rpg.Hosting` et les systèmes ; c'est une application, à ajouter à la liste d'`IsolationTests`. Les pages masquent ce que `IBackendFeatures` n'offre pas (connexion, pont, modèles, administration, génération par le modèle auteur).
-- **Stockage** : `IDocumentStore` est synchrone. IndexedDB ne l'est pas, localStorage l'est (`IJSInProcessRuntime`) mais plafonne à ≈ 5 Mo. Retenu : un magasin en mémoire chargé au démarrage et recopié dans IndexedDB après chaque écriture (sans attendre), avec un export / import de la partie en fichier. Une partie de démo reste petite ; le contenu du système est dans les ressources embarquées, rien à stocker.
-- **Contraintes de WebAssembly** : un seul fil d'exécution (le moteur est déjà asynchrone ; la simulation d'équilibre reste au CLI). Le découpage du code (trimming) casse `System.Text.Json` par réflexion : garder nos assemblies entières (`TrimmerRootAssembly`) ou passer aux générateurs de sources, à mesurer. La taille du téléchargement est à mesurer dès le premier essai : ressources embarquées du SRD, DLL du moteur. Chargement paresseux des assemblies si besoin. Aucun `Process`, `File` ni socket dans le chemin de la démo : un test de la démo le vérifie en exécutant une partie walkthrough par `Rpg.Hosting`, hors navigateur.
-- **Hébergement** : workflow `pages.yml` (`actions/deploy-pages`) sur un tag, ou sur `main` si la démo doit suivre le développement. `<base href>` réécrit pour `/<dépôt>/`, `404.html` = copie d'`index.html` pour les liens profonds (`play/srd-5.2.1/…`), `.nojekyll`. Pas d'en-têtes de sécurité sur Pages : CSP en balise `<meta>`.
-- **Modèle du visiteur (étape 2)** : `OpenAiCompatibleProvider` passe par `HttpClient`, qui fonctionne dans le navigateur ; le streaming demande `SetBrowserResponseStreamingEnabled` sur la requête. Cibles : OpenRouter (clé du visiteur, gardée dans le navigateur, jamais ailleurs) et Ollama / LM Studio sur la machine du visiteur, qui doivent autoriser l'origine de la page (`OLLAMA_ORIGINS`, réglage CORS de LM Studio). Claude Code et Codex sont impossibles dans le navigateur (processus locaux). `IBackendFeatures` dit alors « modèle du navigateur ».
+- **Stockage** : localStorage plafonne à ≈ 5 Mo ; une partie courte avec ses 10 points d'annulation pèse ≈ 1 Mo. Passer à IndexedDB (asynchrone : le magasin en mémoire reste, la copie part sans attendre) et offrir l'export / import d'une partie.
+- **Taille** : ≈ 30 Mo bruts, ≈ 10 Mo en gzip (GitHub Pages compresse à la volée). `Anthropic.dll` (10,8 Mo) vient de `Rpg.AI` sans servir à la démo : sortir les fournisseurs dans leurs assemblies, ou chargement paresseux. Le découpage (trimming) laisse nos assemblies entières, `System.Text.Json` par réflexion fonctionne.
+- **Modèle du visiteur (étape 2)** : `OpenAiCompatibleProvider` passe par `HttpClient`, qui fonctionne dans le navigateur ; le streaming demande `SetBrowserResponseStreamingEnabled` sur la requête, et la démo n'a pas de hub (`ClientFeatures.LiveUpdates`) : il faudra un `IGameObserver` branché dans la page. Cibles : OpenRouter (clé du visiteur, gardée dans le navigateur, jamais ailleurs) et Ollama / LM Studio sur la machine du visiteur, qui doivent autoriser l'origine de la page (`OLLAMA_ORIGINS`, réglage CORS de LM Studio). Claude Code et Codex sont impossibles dans le navigateur (processus locaux).
 
 ### Modèles locaux : budget de taille du prompt
 
@@ -162,7 +156,7 @@ Stockage **documentaire** : la sauvegarde reste un document JSON (sa forme chang
 ### Vues du joueur : journal et carte
 
 - `PlayerKnowledge` (cœur) : **le** filtre de ce que le joueur sait (PNJ rencontrés, lieux connus, faits non secrets, résumés). Aujourd'hui c'est « contexte null » dans `GmPrompts.DescribeWorld`, et `CampaignGlossary.Of` pour les lieux et PNJ connus (sans secret, factions ni liens) ; l'extraire en classe, utilisée par le journal, les outils MCP du monde, la mémoire corrigeable (jalon 5) et l'export d'une partie. Un test vérifie qu'aucun secret ni objet caché n'en sort.
-- `PlayerViews` (serveur, à côté de `ContentViews`) : `JournalDto`, `MapDto` (nœuds = lieux connus, arêtes = liens avec leur durée, emboîtement) ; disposition calculée côté client, avec `SettingLocation.MapPosition` facultatif dans le contenu. C'est le moment de découper `GameHost` (T13).
+- `PlayerViews` (`Rpg.Hosting`, à côté de `ContentViews`) : `JournalDto`, `MapDto` (nœuds = lieux connus, arêtes = liens avec leur durée, emboîtement) ; disposition calculée côté client, avec `SettingLocation.MapPosition` facultatif dans le contenu. C'est le moment de découper `GameHost` (T13).
 
 ### Commerce
 

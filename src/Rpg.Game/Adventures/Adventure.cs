@@ -428,6 +428,12 @@ public sealed record AdventureScene
     public LocalizedText? Rewards { get; init; }
     public IReadOnlyList<AdventureExit> Exits { get; init; } = [];
 
+    /// <summary>
+    /// Narrations written for the game master without model (<see cref="GameMaster.WalkthroughGameMaster"/>: the browser demo);
+    /// ignored by the real game masters, and left out of the content schema given to authors.
+    /// </summary>
+    public SceneScript? Script { get; init; }
+
     /// <summary>A scene without exits concludes the adventure.</summary>
     [JsonIgnore]
     public bool IsFinal => Exits.Count == 0;
@@ -477,6 +483,27 @@ public enum Surprised
     /// <summary>The character (ambushed).</summary>
     Character,
 }
+
+/// <summary>
+/// What the game master without model narrates in a scene, in its order: <see cref="Opening"/> presents it; each player input is one
+/// step (<see cref="Steps"/>: the planned checks, then the planned fights, then leaving or concluding); after the roll of a planned
+/// check, its outcome (<see cref="Checks"/>, same order as the scene's checks); after a planned fight, <see cref="Fights"/>.
+/// A step that asks for a roll or starts a fight is not shown (the engine drops a narration told before the dice), but keeps
+/// its place in <see cref="Steps"/>. A missing text falls back to the walkthrough's placeholder.
+/// </summary>
+public sealed record SceneScript
+{
+    public LocalizedText? Opening { get; init; }
+    public IReadOnlyList<LocalizedText> Steps { get; init; } = [];
+    public IReadOnlyList<ScriptedOutcome> Checks { get; init; } = [];
+    public IReadOnlyList<LocalizedText> Fights { get; init; } = [];
+
+    /// <summary>Final scene: what is told once the adventure is over.</summary>
+    public LocalizedText? Epilogue { get; init; }
+}
+
+/// <summary>The narration of a planned check's outcome.</summary>
+public sealed record ScriptedOutcome(LocalizedText Success, LocalizedText Failure);
 
 /// <summary>A fight that may break out, if the situation turns violent.</summary>
 /// <param name="Name">Short neutral name ("Fight against the wolf"), the value the GM gives in the "fight" field; defaults to the description.</param>

@@ -4,6 +4,7 @@
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 @inject AdminService Admin
+@inject ClientFeatures Features
 @using Microsoft.AspNetCore.SignalR
 @using Microsoft.AspNetCore.SignalR.Client
 
@@ -292,6 +293,9 @@
 
     protected override async Task OnInitializedAsync()
     {
+        // Without live updates (the browser demo), every turn goes through the API.
+        if (!Features.LiveUpdates)
+            return;
         _hub = new HubConnectionBuilder()
             .WithUrl(Navigation.ToAbsoluteUri("hubs/game"))
             .WithAutomaticReconnect()

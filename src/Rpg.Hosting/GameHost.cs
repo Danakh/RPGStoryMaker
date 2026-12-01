@@ -219,8 +219,18 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
 
     private readonly GameEngineOptions _engineOptions = engineOptions ?? new();
 
+    /// <summary>Called with each engine the host creates (a game master without model reads the engine it plays for).</summary>
+    public Action<GameEngine>? EngineCreated { get; init; }
+
     /// <param name="trace">Records the model calls of the turn.</param>
     private GameEngine Engine(GameSession session, IGameRules gameRules, LlmTraceTurn? trace = null)
+    {
+        var engine = NewEngine(session, gameRules, trace);
+        EngineCreated?.Invoke(engine);
+        return engine;
+    }
+
+    private GameEngine NewEngine(GameSession session, IGameRules gameRules, LlmTraceTurn? trace)
     {
         if (trace is null)
             return new(session, gameRules, models, _engineOptions);

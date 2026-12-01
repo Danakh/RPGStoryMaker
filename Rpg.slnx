@@ -17,6 +17,7 @@
     <Project Path="src/Rpg.Server/Rpg.Server.csproj" />
     <Project Path="src/Rpg.ServerManager/Rpg.ServerManager.csproj" />
     <Project Path="src/Rpg.Web.Client/Rpg.Web.Client.csproj" />
+    <Project Path="src/Rpg.Web.Demo/Rpg.Web.Demo.csproj" />
     <Project Path="src/Rpg.Web/Rpg.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -1,0 +1,206 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Rpg.AI;
+using Rpg.Contracts;
+using Rpg.Core.Systems;
+using Rpg.Localization;
+
+namespace Rpg.Hosting;
+
+/// <summary>
+/// The ORACLE API answered in the same process, without a server: the web interface's <c>HttpClient</c> goes through this
+/// handler, which calls a <see cref="GameHost"/> as the server's endpoints do (same routes, same DTOs, same errors). Used by
+/// the browser demo; what needs an account, a bridge or the administration answers as a server without them would.
+/// </summary>
+/// <param name="session">What <c>/api/auth/session</c> answers (the demo is always "signed in").</param>
+/// <param name="models">What <c>/api/models</c> answers.</param>
+public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, SessionDto session, ModelsDto models) : HttpMessageHandler
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>Longest player input, as on the server.</summary>
+    public const int MaxInputLength = 4000;
+
+    private delegate Task<object?> Handler(Match route, Request request);
+
+    /// <summary>A request: its body, query and language.</summary>
+    private sealed record Request(string? Body, IReadOnlyDictionary<string, string> Query, Language Language, CancellationToken Cancellation)
+    {
+        public T Read<T>() => (Body is { Length: > 0 } ? JsonSerializer.Deserialize<T>(Body, Json) : default)
+            ?? throw new LocalizedException("Requête vide.", "Empty request.");
+
+        public bool Flag(string name) => Query.TryGetValue(name, out var value) && bool.TryParse(value, out var flag) && flag;
+    }
+
+    /// <summary>A file to download (export).</summary>
+    private sealed record FileResult(string FileName, string Json);
+
+    /// <summary>Raw JSON (a schema).</summary>
+    private sealed record RawJson(string Json);
+
+    /// <summary>No content (204).</summary>
+    private sealed record NoContent;
+
+    private readonly List<(HttpMethod Method, Regex Pattern, Handler Handle)> _routes = [];
+
+    private void Map(HttpMethod method, string pattern, Handler handle) =>
+        _routes.Add((method, new Regex("^" + Regex.Replace(pattern, @"\{(\w+)\}", "(?<$1>[^/]+)") + "$", RegexOptions.CultureInvariant), handle));
+
+    private void Get(string pattern, Func<Match, Request, object?> handle) => Map(HttpMethod.Get, pattern, (m, r) => Task.FromResult(handle(m, r)));
+
+    private void Post(string pattern, Func<Match, Request, object?> handle) => Map(HttpMethod.Post, pattern, (m, r) => Task.FromResult(handle(m, r)));
+
+    private void PostAsync(string pattern, Func<Match, Request, Task<object?>> handle) => Map(HttpMethod.Post, pattern, (m, r) => handle(m, r));
+
+    private bool _mapped;
+
+    private void MapRoutes()
+    {
+        Get("health", (_, _) => new { status = "ok", version = OracleVersion.Current });
+        Get("systems", (_, r) => ApiViews.Systems(systems, r.Language));
+        Get("auth/session", (_, _) => session);
+        Get("models", (_, _) => models);
+        Post("dice/roll", (_, r) => ApiViews.Roll(r.Read<DiceRollRequest>(), r.Language));
+
+        const string S = "systems/{system}/";
+        static string Sys(Match m) => Uri.UnescapeDataString(m.Groups["system"].Value);
+        static string Id(Match m, string name = "id") => Uri.UnescapeDataString(m.Groups[name].Value);
+
+        Get(S + "characters", (m, r) => host.Characters(Sys(m), r.Language));
+        Post(S + "characters/creation", (m, r) => host.CreationStep(Sys(m), r.Read<CreationRequest>().Answers, r.Language));
+        Post(S + "characters", (m, r) => host.CreateCharacter(Sys(m), r.Read<CreationRequest>().Answers, r.Language));
+        Get(S + "adventures", (m, r) => host.Adventures(Sys(m), r.Language));
+        Get(S + "worlds", (m, r) => host.Worlds(Sys(m), r.Language));
+        Get(S + "campaigns", (m, r) => host.Campaigns(Sys(m), r.Language));
+        Get(S + "worlds/{id}", (m, r) => host.World(Sys(m), Id(m), r.Language, r.Flag("spoilers")));
+        Get(S + "campaigns/{id}", (m, r) => host.Campaign(Sys(m), Id(m), r.Language, r.Flag("spoilers")));
+        Get(S + "adventures/{id}", (m, r) => host.Adventure(Sys(m), Id(m), r.Language, r.Flag("spoilers")));
+        Get(S + "glossary", (m, r) => host.Glossary(Sys(m), r.Language));
+        Get(S + "glossary/{category}/{id}", (m, r) => host.GlossaryArticle(Sys(m), Id(m, "category"), Id(m), r.Language));
+        Get(S + "content", (m, r) => host.PlayerContent(Sys(m), r.Language));
+        PostAsync(S + "content/generate", async (m, r) => await host.GenerateContentAsync(Sys(m), r.Read<AuthoringPromptRequest>(), r.Language, r.Cancellation));
+        Post(S + "content/prompt", (m, r) => host.AuthoringPrompt(Sys(m), r.Read<AuthoringPromptRequest>(), r.Language));
+        Post(S + "content/import", (m, r) => host.ImportContent(Sys(m), r.Read<ContentImportRequest>(), r.Language, save: false));
+        Post(S + "content", (m, r) => host.ImportContent(Sys(m), r.Read<ContentImportRequest>(), r.Language, save: true));
+        Get(S + "content/export", (m, _) => File(host.ExportContent(Sys(m), null, null, false)));
+        Get(S + "content/export/{kind}/{id}", (m, r) => File(host.ExportContent(Sys(m), Id(m, "kind"), Id(m), r.Flag("world"))));
+        Post(S + "content/package/import", (m, r) => host.ImportPackage(Sys(m), r.Read<ContentPackageRequest>(), r.Language, save: false));
+        Post(S + "content/package", (m, r) => host.ImportPackage(Sys(m), r.Read<ContentPackageRequest>(), r.Language, save: true));
+        Get(S + "content/schema/{kind}", (m, _) => new RawJson(host.ContentSchema(Sys(m), Id(m, "kind"))));
+        Get(S + "content/{kind}/{id}", (m, _) => host.ContentFile(Sys(m), Id(m, "kind"), Id(m)));
+        Map(HttpMethod.Delete, S + "content/{kind}/{id}", (m, _) =>
+        {
+            host.DeleteContent(Sys(m), Id(m, "kind"), Id(m));
+            return Task.FromResult<object?>(new NoContent());
+        });
+        Get(S + "games", (m, _) => host.List(Sys(m)));
+        Post(S + "games", (m, r) => host.Create(Sys(m), r.Read<NewGameRequest>(), r.Language));
+        Map(HttpMethod.Get, S + "games/{id}", async (m, r) => await host.GetAsync(Sys(m), Id(m), r.Language));
+        Map(HttpMethod.Get, S + "games/{id}/glossary", async (m, r) => await host.CampaignGlossaryAsync(Sys(m), Id(m), r.Language));
+        Map(HttpMethod.Delete, S + "games/{id}", (m, _) =>
+        {
+            host.Delete(Sys(m), Id(m));
+            return Task.FromResult<object?>(new NoContent());
+        });
+        PostAsync(S + "games/{id}/start", async (m, r) => await host.StartAsync(Sys(m), Id(m), r.Language, r.Cancellation));
+        PostAsync(S + "games/{id}/input", async (m, r) => await host.InputAsync(Sys(m), Id(m), Text(r, r.Read<PlayerInputRequest>().Text), r.Language, r.Cancellation));
+        PostAsync(S + "games/{id}/choices", async (m, r) => await host.ChoiceStepAsync(Sys(m), Id(m), r.Read<CreationRequest>().Answers, r.Language));
+        PostAsync(S + "games/{id}/choices/apply", async (m, r) => await host.ChooseAsync(Sys(m), Id(m), r.Read<CreationRequest>().Answers, r.Language));
+        PostAsync(S + "games/{id}/command", async (m, r) => await host.CommandAsync(Sys(m), Id(m), Text(r, r.Read<PlayerInputRequest>().Text), r.Language));
+        Get(S + "companion-tactics", (m, r) => host.CompanionTactics(Sys(m), r.Language));
+        PostAsync(S + "games/{id}/companions/{companion}/tactics", async (m, r) =>
+            await host.SetCompanionTacticsAsync(Sys(m), Id(m), Id(m, "companion"), r.Read<CompanionTacticsRequest>().Tactics, r.Language));
+        PostAsync(S + "games/{id}/progress", async (m, r) => await host.ProgressAsync(Sys(m), Id(m), r.Read<ProgressRequest>().Option ?? "", r.Language, r.Cancellation));
+        PostAsync(S + "games/{id}/undo", async (m, r) => await host.UndoAsync(Sys(m), Id(m), r.Language));
+        PostAsync(S + "games/{id}/roll", async (m, r) => await host.RollAsync(Sys(m), Id(m), r.Language, r.Cancellation));
+    }
+
+    /// <summary>The player's text, checked as the server does.</summary>
+    private static string Text(Request request, string? text) =>
+        string.IsNullOrWhiteSpace(text) ? throw new LocalizedException("Texte vide.", "Empty text.")
+        : text.Length > MaxInputLength ? throw new LocalizedException(
+            $"Texte trop long ({MaxInputLength} caractères au plus).", $"Text too long ({MaxInputLength} characters at most).")
+        : text;
+
+    private static FileResult File((string FileName, string Json) file) => new(file.FileName, file.Json);
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        lock (_routes)
+        {
+            if (!_mapped)
+            {
+                MapRoutes();
+                _mapped = true;
+            }
+        }
+        var uri = request.RequestUri!;
+        var path = uri.AbsolutePath;
+        int api = path.IndexOf("/api/", StringComparison.Ordinal);
+        var language = LanguageOf(request, uri);
+        if (api < 0)
+            return Respond(HttpStatusCode.NotFound, new ErrorResponse(language.Pick($"Route inconnue : {path}", $"Unknown route: {path}")));
+        var route = path[(api + "/api/".Length)..].TrimEnd('/');
+        var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+        var call = new Request(body, Query(uri), language, cancellationToken);
+        foreach (var (method, pattern, handle) in _routes)
+        {
+            if (method != request.Method || pattern.Match(route) is not { Success: true } match)
+                continue;
+            try
+            {
+                return await handle(match, call) switch
+                {
+                    NoContent => new HttpResponseMessage(HttpStatusCode.NoContent) { Content = new ByteArrayContent([]) },
+                    RawJson raw => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(raw.Json, Encoding.UTF8, "application/json") },
+                    FileResult file => FileResponse(file),
+                    var result => Respond(HttpStatusCode.OK, result),
+                };
+            }
+            catch (LocalizedException ex)
+            {
+                return ex is LlmException model
+                    ? Respond(HttpStatusCode.BadGateway, new ErrorResponse(LlmErrors.Explain(model, viaBridge: false, inGame: route.Contains("/games/", StringComparison.Ordinal))[language]))
+                    : Respond(HttpStatusCode.BadRequest, new ErrorResponse(ex.Text[language]));
+            }
+            catch (JsonException)
+            {
+                return Respond(HttpStatusCode.BadRequest, new ErrorResponse(language.Pick("Requête illisible.", "Unreadable request.")));
+            }
+        }
+        return Respond(HttpStatusCode.NotFound, new ErrorResponse(language.Pick($"Route d’API inconnue : {path}", $"Unknown API route: {path}")));
+    }
+
+    private static HttpResponseMessage Respond(HttpStatusCode status, object? value) =>
+        new(status) { Content = JsonContent.Create(value, value?.GetType() ?? typeof(object), options: Json) };
+
+    private static HttpResponseMessage FileResponse(FileResult file)
+    {
+        var content = new ByteArrayContent(Encoding.UTF8.GetBytes(file.Json));
+        content.Headers.ContentType = new("application/json");
+        content.Headers.ContentDisposition = new("attachment") { FileName = file.FileName };
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+    }
+
+    private static Dictionary<string, string> Query(Uri uri) =>
+        uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => part.Split('=', 2))
+            .GroupBy(p => Uri.UnescapeDataString(p[0]))
+            .ToDictionary(g => g.Key, g => g.First() is { Length: 2 } p ? Uri.UnescapeDataString(p[1].Replace('+', ' ')) : "");
+
+    /// <summary>"lang" query parameter, else the first supported Accept-Language, else French (as the server).</summary>
+    private static Language LanguageOf(HttpRequestMessage request, Uri uri)
+    {
+        if (Query(uri).TryGetValue("lang", out var lang) && Languages.TryParse(lang, out var fromQuery))
+            return fromQuery;
+        foreach (var accepted in request.Headers.AcceptLanguage.OrderByDescending(h => h.Quality ?? 1))
+        {
+            if (Languages.TryParse(accepted.Value, out var language))
+                return language;
+        }
+        return Languages.Default;
+    }
+}

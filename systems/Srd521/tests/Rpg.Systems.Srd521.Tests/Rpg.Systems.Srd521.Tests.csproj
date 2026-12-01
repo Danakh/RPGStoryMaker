@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rpg.Systems.Srd521\Rpg.Systems.Srd521.csproj" />
+    <!-- The browser demo's back end, played end to end with the SRD (DemoTests). -->
+    <ProjectReference Include="..\..\..\..\src\Rpg.Hosting\Rpg.Hosting.csproj" />
   </ItemGroup>
 
 </Project>

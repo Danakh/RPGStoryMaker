@@ -1,6 +1,7 @@
 @inherits LocalizedComponent
 @inject ModelsService Models
 @inject ApiClient Api
+@inject ClientFeatures Features
 
 @* The player's models: their ORACLE bridge (state, models offered), Server Test Model, the model of each role, and how to get the bridge. *@
 <section class="panel" id="models">
@@ -11,7 +12,16 @@
     }
     else
     {
-        @if (models.Local)
+        @if (Features.Demo)
+        {
+            <p>@T("Dans la démo, le maître du jeu n’est pas un modèle d’IA : il parcourt l’aventure écrite et propose l’étape suivante. Pour jouer avec un vrai MJ (LM Studio, Ollama, Claude Code, Codex ou une clé d’API), installez ORACLE sur votre ordinateur.",
+                "In the demo, the game master is no AI model: it walks the written adventure through and suggests the next step. To play with a real GM (LM Studio, Ollama, Claude Code, Codex or an API key), install ORACLE on your computer.")</p>
+            @if (Features.Downloads is { } downloads)
+            {
+                <p><a class="button" href="@downloads" target="_blank" rel="noopener">@T("Télécharger ORACLE", "Download ORACLE")</a></p>
+            }
+        }
+        else if (models.Local)
         {
             <p class="ok">@T("Les modèles de cet ordinateur", "This computer's models") (@models.BridgeMachine). @T("Ajoutez-les, modifiez-les et testez-les dans la fenêtre d’ORACLE (icône de la zone de notification, « Modèles ») ; ce panneau se met à jour tout seul.", "Add, edit and test them in the ORACLE window (notification area icon, \"Models\"); this panel updates on its own.")</p>
         }
@@ -75,7 +85,7 @@
     }
 </section>
 
-@if (Models.Current is not { Local: true })
+@if (Models.Current is not { Local: true } && !Features.Demo)
 {
 <section class="panel" id="bridge">
     <h2>@T("Le pont ORACLE", "The ORACLE bridge")</h2>

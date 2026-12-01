@@ -197,6 +197,9 @@ public static class ContentAuthoring
                     return new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("fr", "en") };
                 if (type == typeof(JsonElement) || type == typeof(JsonElement?))
                     return new JsonObject { ["type"] = "object" };
+                // The walkthrough's narrations are written by hand for the demo, never asked of an author.
+                if (type == typeof(AdventureScene) && node is JsonObject sceneNode && sceneNode["properties"] is JsonObject sceneProperties)
+                    sceneProperties.Remove("script");
                 return node;
             },
         }), type, options);

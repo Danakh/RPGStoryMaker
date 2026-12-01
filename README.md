@@ -6,7 +6,12 @@ Jeu de rôle solo dans le navigateur, en français et en anglais, prévu pour pl
 
 > En développement — voir [la feuille de route](docs/ROADMAP.md). Pour ouvrir un serveur à des joueurs à distance (comptes, pont ORACLE, ORACLE Server) : [guide de déploiement](docs/DEPLOYMENT.md).
 
-## Démarrer
+## Essayer / Try it
+
+- **Dans le navigateur, sans rien installer** : la [démo en ligne](https://danakh.github.io/RPGStoryMaker/) fait tourner le moteur dans la page, avec un maître du jeu sans IA qui suit une courte aventure écrite pour elle (« La lanterne des feux follets »). Les parties restent dans votre navigateur. / *In the browser, nothing to install: the [online demo](https://danakh.github.io/RPGStoryMaker/) runs the engine in the page, with a game master without AI that follows a short adventure written for it ("The Wisp Lantern"). Games stay in your browser.*
+- **Chez soi, avec son propre modèle** : téléchargez `oracle` pour votre système dans les [Releases](https://github.com/Danakh/RPGStoryMaker/releases/latest), dézippez et lancez-le : le navigateur s’ouvre, sans compte ni serveur à monter ; il détecte LM Studio, Ollama, Claude Code et Codex. / *At home, with your own model: download `oracle` for your system from the [Releases](https://github.com/Danakh/RPGStoryMaker/releases/latest), unzip and run it: the browser opens, no account nor server to set up; it detects LM Studio, Ollama, Claude Code and Codex.*
+
+## Démarrer (développement)
 
 Prérequis : SDK .NET 10, et un serveur LLM compatible OpenAI (par exemple [Ollama](https://ollama.com) ou [LM Studio](https://lmstudio.ai/download)).
 

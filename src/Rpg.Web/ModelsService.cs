@@ -10,7 +10,7 @@ namespace Rpg.Web;
 /// to date live: the server sends "ModelsChanged" on the game hub when the bridge connects, disconnects or changes its modules.
 /// The layout shows a banner while no model is available.
 /// </summary>
-public sealed class ModelsService(HttpClient http, NavigationManager navigation) : IAsyncDisposable
+public sealed class ModelsService(HttpClient http, NavigationManager navigation, ClientFeatures features) : IAsyncDisposable
 {
     private HubConnection? _hub;
 
@@ -27,6 +27,8 @@ public sealed class ModelsService(HttpClient http, NavigationManager navigation)
     {
         await RefreshAsync();
         if (_hub is not null)
+            return;
+        if (!features.LiveUpdates)
             return;
         _hub = new HubConnectionBuilder().WithUrl(navigation.ToAbsoluteUri("hubs/game")).WithAutomaticReconnect().Build();
         _hub.On("ModelsChanged", RefreshAsync);

@@ -55,7 +55,7 @@ public sealed class FileDocumentStore(string directory) : IDocumentStore
         [.. Enumerable.Range(0, 32).Select(c => (char)c), '/', '\\', '<', '>', ':', '"', '|', '?', '*']);
 
     /// <summary>An id is a file name: no path, nothing a file system refuses.</summary>
-    private static bool IsValidId(string id) =>
+    internal static bool IsValidId(string id) =>
         id.Length > 0 && id != "." && id != ".." && id.AsSpan().IndexOfAny(InvalidIdChars) < 0;
 
     private static void CheckId(string id)

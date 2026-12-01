@@ -12,7 +12,8 @@ public static class WebClient
     /// Registers the interface and its services. The API is reached through <c>HttpClient</c>: the server from the same origin
     /// (the session cookie goes with every request), or <paramref name="api"/> (the browser demo answers it in the page itself).
     /// </summary>
-    public static WebAssemblyHostBuilder AddOracleInterface(this WebAssemblyHostBuilder builder, HttpMessageHandler? api = null)
+    public static WebAssemblyHostBuilder AddOracleInterface(this WebAssemblyHostBuilder builder, HttpMessageHandler? api = null,
+        ClientFeatures? features = null)
     {
         builder.RootComponents.Add<App>("#app");
         builder.RootComponents.Add<HeadOutlet>("head::after");
@@ -31,6 +32,7 @@ public static class WebClient
         var session = new SessionService(http, language);
         unauthorized.OnUnauthorized = session.Expired;
 
+        builder.Services.AddSingleton(features ?? ClientFeatures.Server);
         builder.Services.AddSingleton(http);
         builder.Services.AddSingleton(language);
         builder.Services.AddSingleton(session);

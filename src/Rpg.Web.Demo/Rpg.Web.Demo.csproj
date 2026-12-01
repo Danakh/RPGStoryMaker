@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!-- The online demo (GitHub Pages): the interface of Rpg.Web with the engine running in the browser, no server, no account,
+       no model (DemoBackend: the walkthrough game master). An application: it ships the rule systems. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.14" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rpg.Web\Rpg.Web.csproj" />
+    <ProjectReference Include="..\Rpg.Hosting\Rpg.Hosting.csproj" />
+    <ProjectReference Include="..\..\systems\Srd521\src\Rpg.Systems.Srd521\Rpg.Systems.Srd521.csproj" />
+  </ItemGroup>
+
+</Project>
