@@ -210,7 +210,7 @@ public sealed class BridgeTests : IAsyncLifetime
         await using var connection = BridgeConnection(_accounts.IssueBridgeToken(_ownerId, "PC").Token);
         await connection.StartAsync();
         var old = await Assert.ThrowsAsync<HubException>(() =>
-            connection.InvokeAsync<BridgeWelcomeDto>("Hello", new BridgeHelloDto(BridgeProtocol.MinimumVersion - 1, "0.1", "PC", [])));
+            connection.InvokeAsync<BridgeWelcomeDto>("Hello", new BridgeHelloDto(BridgeProtocol.MinimumVersion - 1, "0.1", "PC", [], "fr")));
         Assert.Contains("mettez le pont à jour", old.Message);
         var newer = await Assert.ThrowsAsync<HubException>(() =>
             connection.InvokeAsync<BridgeWelcomeDto>("Hello", new BridgeHelloDto(BridgeProtocol.Version + 1, "9.0", "PC", [], "en")));

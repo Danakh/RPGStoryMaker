@@ -35,7 +35,7 @@
         {
             <NavLink class="account-link" href="login">@L.T("Se connecter", "Sign in")</NavLink>
         }
-        @foreach (var language in Languages.All)
+        @foreach (var language in Languages.InMenuOrder)
         {
             <button class="@(language == L.Current ? "active" : "")" @onclick="() => L.Set(language)">@language.Code().ToUpperInvariant()</button>
         }

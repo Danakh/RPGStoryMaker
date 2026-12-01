@@ -11,19 +11,23 @@ public enum Language
 
 public static class Languages
 {
-    public const Language Default = Language.French;
+    public const Language Default = Language.English;
 
+    /// <summary>Every language, in the enum's order (stable: prompt fingerprints and validation messages follow it).</summary>
     public static IReadOnlyList<Language> All { get; } = Enum.GetValues<Language>();
+
+    /// <summary>The order of the language pickers: the default language first.</summary>
+    public static IReadOnlyList<Language> InMenuOrder { get; } = [Default, .. All.Where(l => l != Default)];
 
     /// <summary>ISO 639-1 code: "fr", "en".</summary>
     public static string Code(this Language language) => language switch
     {
-        Language.English => "en",
-        _ => "fr",
+        Language.French => "fr",
+        _ => "en",
     };
 
     public static CultureInfo Culture(this Language language) =>
-        CultureInfo.GetCultureInfo(language == Language.English ? "en-US" : "fr-FR");
+        CultureInfo.GetCultureInfo(language == Language.French ? "fr-FR" : "en-US");
 
     /// <summary>Picks the French or English variant. Shorthand for building texts per language.</summary>
     public static string Pick(this Language language, string french, string english) =>

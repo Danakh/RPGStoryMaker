@@ -40,8 +40,8 @@
         <div class="field">
             <label for="content-language">@T("Langue du contenu", "Content language")</label>
             <select id="content-language" @bind="_language" disabled="@(_revise is not null)">
-                <option value="fr">Français</option>
                 <option value="en">English</option>
+                <option value="fr">Français</option>
             </select>
         </div>
         @if (_kind != "world" && _revise is null)
@@ -298,7 +298,7 @@
     private List<WorldSummaryDto> _worlds = [];
     private PlayerContentListDto? _content;
     private string _kind = "world";
-    private string _language = "fr";
+    private string _language = "en";
     private string _worldId = "";
     private string _request = "";
     private bool _example = true;

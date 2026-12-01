@@ -1,286 +1,286 @@
-# Architecture — refactorings et architectures à venir, par jalon
+# Architecture — upcoming refactorings and architectures, per milestone
 
-Ce document accompagne la [feuille de route](ROADMAP.md) : pour chaque jalon, il dit **ce qu'il faut restructurer dans l'existant** et **quelle architecture poser** avant d'écrire les fonctionnalités. Il ne décrit pas ce qui est fait (voir les `CLAUDE.md`) ni le détail fonctionnel (voir la feuille de route). Écrit le 2026-11-11, remis à jour le 2026-11-24 (jalons renumérotés comme la feuille de route) puis le 2026-12-01 (jalon 3 découpé : tester depuis GitHub, puis 3bis).
+This document goes with the [roadmap](ROADMAP.md): for each milestone, it says **what must be restructured in the existing code** and **which architecture to set up** before writing the features. It describes neither what is done (see the `CLAUDE.md` files) nor the functional detail (see the roadmap). Written on 2026-11-11, updated on 2026-11-24 (milestones renumbered like the roadmap) then on 2026-12-01 (milestone 3 split: testing from GitHub, then 3bis).
 
-Comme la feuille de route, il ne garde que ce qui reste : un chantier terminé sort de cette page, son résultat est décrit dans le `CLAUDE.md` du projet concerné.
+Like the roadmap, it keeps only what remains: a finished piece of work leaves this page, its result is described in the concerned project's `CLAUDE.md`.
 
-## 1. État des lieux
+## 1. Current state
 
-### Ce qui tient bien et ne doit pas changer
+### What holds well and must not change
 
-| Acquis | Pourquoi le garder |
+| Asset | Why keep it |
 |---|---|
-| Couches `Rpg.Localization` ← `Rpg.Core` ← `Rpg.AI` ← `Rpg.Game` ← systèmes ← applications, vérifiées par `IsolationTests` | Aucun cycle, aucun système référencé depuis `src/` ; tout le plan ci-dessous s'y conforme |
-| « Le moteur arbitre, le LLM raconte » : réponse JSON contrainte, actions validées sur un monde cloné, hasard par `IRandomSource` | C'est ce qui rend le jeu testable sans modèle et rejouable depuis une graine |
-| Effets en données (`Grant`, `SpellEffect`, `ItemUse`), fiche = décisions + état, valeurs dérivées jamais stockées | Seule façon de tenir ≈ 340 sorts, ≈ 330 monstres, 20 niveaux |
-| Contenu figé copié dans la sauvegarde, état dynamique à côté | Les parties ne cassent pas quand le contenu change |
-| Vues structurées (`CharacterView`, `EncounterView`) et commandes textuelles communes au web, au CLI et au joueur automatique | Une seule voie d'entrée vers le moteur ; le mode grille et le contrôle du groupe passent par là |
-| Scénarios scriptés et journal d'événements golden | Filet de sécurité de tous les refactorings ci-dessous |
+| Layers `Rpg.Localization` ← `Rpg.Core` ← `Rpg.AI` ← `Rpg.Game` ← systems ← applications, checked by `IsolationTests` | No cycle, no system referenced from `src/`; the whole plan below complies with it |
+| "The engine arbitrates, the LLM narrates": constrained JSON answer, actions validated on a cloned world, randomness through `IRandomSource` | This is what makes the game testable without a model and replayable from a seed |
+| Effects as data (`Grant`, `SpellEffect`, `ItemUse`), sheet = decisions + state, derived values never stored | The only way to handle ≈ 340 spells, ≈ 330 monsters, 20 levels |
+| Fixed content copied into the save, dynamic state beside it | Games do not break when the content changes |
+| Structured views (`CharacterView`, `EncounterView`) and text commands shared by the web, the CLI and the automatic player | A single way into the engine; grid mode and party control go through it |
+| Scripted scenarios and golden event log | The safety net of every refactoring below |
 
-### Points de tension
+### Pain points
 
-Mesures prises sur le code le 2026-11-24 (lignes).
+Measures taken on the code on 2026-11-24 (lines).
 
-| # | Constat | Mesure | Gêne pour |
+| # | Finding | Measure | Hinders |
 |---|---|---|---|
-| T1 | **`GameEngine` fait tout** : dialogue avec le MJ et corrections, filets, application des actions, aventure (scènes, récompenses, avancée forcée, enchaînement de campagne), mémoire et résumés, temps, rencontres, groupe — rangé en fichiers partiels, mais **une seule classe** et un seul état partagé | ≈ 2 900 lignes en 10 fichiers | Jalons 3bis (modèle selon le tour, commerce), 5 (oracle, événements, limites, retour arrière) : tous s'insèrent dans ce même tour |
-| T3 | **Géométrie du combat dans `Fight`** : positions par créature (ligne de zones, `RangeBetween` entre deux combattants) lues et écrites directement dans `Fight` et `Combatant` | `Range` / `Advance` / `RangeBetween` dans des dizaines de fichiers du SRD | Jalon 4 (grille) |
-| T4 | **« Côté du groupe » et « a une fiche »** séparés (`CombatSide.Ally`, `OnPartySide` / `IsEnemy`, `IsPlayer` = a une fiche), mais les règles lisent soit la fiche (`Stats()`), soit le bloc de stats, sans `ICreatureStats` commun | ≈ 200 usages de `IsPlayer` dans le SRD | Invocations en combat, Forme sauvage complète, monstres lanceurs de sorts (jalon 2) |
-| T5 | **Aptitudes de classe écrites dans `Fight`** : un fichier par classe (`FightMonk`, `FightPaladin`…) ; le registre d'aptitudes porte les aptitudes activables (commande, boutons et tactique dérivés), mais quatre seulement ont leurs règles hors de `Fight` | `Fight*.cs` ≈ 12 000 lignes, `FightState` ≈ 160 propriétés | Jalon 2 (15 niveaux de plus) |
-| T6 | **Une partie = un seul document JSON récrit en entier à chaque étape**, journal compris ; lister les parties les désérialise toutes ; l'annulation garde jusqu'à 10 copies complètes de la partie (collection `undo`) | ≈ 1 Mo par partie après une campagne | Jalons 3 (local, démo), 3bis (SQLite), 5 (embranchements) |
-| T7 | **Quatre rôles de modèle** (`ModelRole` : MJ, résumeur, auteur, juge) ; `rpg play` câble encore ses modèles à la main (`--summary-model`) | — | Jalon 3bis (modèle selon le tour, image, voix) |
-| T8 | **Options de partie éparpillées** : `GameEngineOptions` (application, dont `GmQuality`), configuration du serveur (`Game:SuggestActions`, `Game:Quality`), drapeaux du CLI ; rien n'est gardé par partie | — | Jalons 4 (mode tactique), 5 (séance zéro, options de campagne, mode de fer) |
-| T9 | **Les effets d'un combat ne lui survivent pas** : la fiche SRD n'a qu'une horloge (`CharacterSheet.Effects`), mais tout ce qu'un combat modélise s'éteint avec lui | — | Jalon 2 (effets longs des monstres et des sorts) |
-| T10 | **Quatre vocabulaires d'effets** qui disent la même chose (dégâts, JS, état, soin) : `SpellEffect`, `ItemUse`, actions des monstres, `hazard` | — | Jalon 2 (monstres, sorts et objets magiques des hauts niveaux) |
-| T11 | **Catalogue dans le schéma et le prompt du MJ** : `start_combat` filtré selon le contexte (`GmContext`), mais `give_item` et le reste du catalogue non | ≈ 250 monstres aujourd'hui, ≈ 330 à terme | Jalon 2, petits modèles sous grammaire |
-| T13 | **`GameHost` reste une seule classe** (personnages, contenu, parties, vues ; quatre fichiers partiels) | ≈ 570 lignes en 4 fichiers | Jalon 3bis (journal, carte, commerce) ; déjà dans `Rpg.Hosting` |
+| T1 | **`GameEngine` does everything**: dialogue with the GM and corrections, safety nets, applying actions, adventure (scenes, rewards, forced progress, campaign chaining), memory and summaries, time, encounters, party — split into partial files, but **a single class** and a single shared state | ≈ 2,900 lines in 10 files | Milestones 3bis (model per turn, trade), 5 (oracle, events, limits, going back): all plug into that same turn |
+| T3 | **Combat geometry inside `Fight`**: positions per creature (line of zones, `RangeBetween` between two combatants) read and written directly in `Fight` and `Combatant` | `Range` / `Advance` / `RangeBetween` in dozens of SRD files | Milestone 4 (grid) |
+| T4 | **"Party side" and "has a sheet"** separated (`CombatSide.Ally`, `OnPartySide` / `IsEnemy`, `IsPlayer` = has a sheet), but the rules read either the sheet (`Stats()`) or the stat block, without a common `ICreatureStats` | ≈ 200 uses of `IsPlayer` in the SRD | Summons in fights, complete Wild Shape, spellcasting monsters (milestone 2) |
+| T5 | **Class features written in `Fight`**: one file per class (`FightMonk`, `FightPaladin`…); the ability registry carries the activatable abilities (command, buttons and tactic derived), but only four have their rules outside `Fight` | `Fight*.cs` ≈ 12,000 lines, `FightState` ≈ 160 properties | Milestone 2 (15 more levels) |
+| T6 | **A game = a single JSON document rewritten whole at each step**, log included; listing games deserializes them all; undo keeps up to 10 complete copies of the game (`undo` collection) | ≈ 1 MB per game after a campaign | Milestones 3 (local, demo), 3bis (SQLite), 5 (branches) |
+| T7 | **Four model roles** (`ModelRole`: GM, summarizer, author, judge); `rpg play` still wires its models by hand (`--summary-model`) | — | Milestone 3bis (model per turn, image, voice) |
+| T8 | **Scattered game options**: `GameEngineOptions` (application, including `GmQuality`), server configuration (`Game:SuggestActions`, `Game:Quality`), CLI flags; nothing is kept per game | — | Milestones 4 (tactical mode), 5 (session zero, campaign options, iron mode) |
+| T9 | **A fight's effects do not outlive it**: the SRD sheet has only one clock (`CharacterSheet.Effects`), but everything a fight models dies out with it | — | Milestone 2 (long effects of monsters and spells) |
+| T10 | **Four vocabularies of effects** that say the same thing (damage, save, condition, healing): `SpellEffect`, `ItemUse`, monster actions, `hazard` | — | Milestone 2 (monsters, spells and magic items of high levels) |
+| T11 | **Catalog in the GM's schema and prompt**: `start_combat` filtered by context (`GmContext`), but not `give_item` and the rest of the catalog | ≈ 250 monsters today, ≈ 330 eventually | Milestone 2, small models under grammar |
+| T13 | **`GameHost` remains a single class** (characters, content, games, views; four partial files) | ≈ 570 lines in 4 files | Milestone 3bis (journal, map, trade); already in `Rpg.Hosting` |
 
-### Du fichier partiel à la classe (T1, T13)
+### From partial file to class (T1, T13)
 
-Les fichiers partiels de `GameEngine` partagent tous les champs de la classe. Chacun devient une vraie classe **quand un jalon doit s'y brancher**, pas avant : c'est ce besoin qui dit quel état lui appartient. L'extraction est rangée dans le jalon qui la déclenche (classes visées : `GmDialogue`, `IAnswerCheck`, `AnswerApplier`, `AdventureDirector`, `StoryKeeper`, `EncounterRunner`). Ne pas chercher un pipeline générique de « modules de tour » : des classes nommées suffisent. Même démarche pour `GameHost` (`.Characters`, `.Content`, `.Views`).
+The partial files of `GameEngine` all share the class's fields. Each becomes a real class **when a milestone needs to plug into it**, not before: that need is what says which state belongs to it. The extraction is placed in the milestone that triggers it (target classes: `GmDialogue`, `IAnswerCheck`, `AnswerApplier`, `AdventureDirector`, `StoryKeeper`, `EncounterRunner`). Do not look for a generic pipeline of "turn modules": named classes are enough. Same approach for `GameHost` (`.Characters`, `.Content`, `.Views`).
 
-### Carte des dépendances entre chantiers
+### Dependency map between pieces of work
 
 ```
-J1  scènes générées
-J2  effets communs (T10), horloge après combat (T9), aptitudes hors de Fight (T5), ICreatureStats (T4) ─▶ niveaux 6 à 20
-J3  version dans le build ─▶ avis de mise à jour ; GmPrompts en sections ─▶ budget du prompt ; IndexedDB, providers hors de Rpg.AI ─▶ suite de la démo
-J3b GmDialogue + IModelRouter ─▶ modèle selon le tour        SQLite (Rpg.Storage) ─▶ J5 embranchements
-    PlayerKnowledge ─▶ journal, carte, MCP du monde ─▶ J5 mémoire corrigeable
-J4  IBattlefield (LineField puis GridField), Rpg.Tactics ─▶ J6 donjons, régions
-J5  GameOptions (T8), consignes imposées (Directive + IAnswerCheck) ─▶ oracle, événements, menaces, limites
+M1  generated scenes
+M2  common effects (T10), clock after fights (T9), abilities out of Fight (T5), ICreatureStats (T4) ─▶ levels 6 to 20
+M3  version in the build ─▶ update notice; GmPrompts in sections ─▶ prompt budget; IndexedDB, providers out of Rpg.AI ─▶ demo follow-up
+M3b GmDialogue + IModelRouter ─▶ model per turn        SQLite (Rpg.Storage) ─▶ M5 branches
+    PlayerKnowledge ─▶ journal, map, world MCP ─▶ M5 correctable memory
+M4  IBattlefield (LineField then GridField), Rpg.Tactics ─▶ M6 dungeons, regions
+M5  GameOptions (T8), imposed instructions (Directive + IAnswerCheck) ─▶ oracle, events, threats, limits
 ```
 
-## 2. Jalon 1 — Clore la v1
+## 2. Milestone 1 — Close v1
 
-### Scènes générées
+### Generated scenes
 
-`AdventureScene` n'a pas de marque propre (les ids `generated-N` en tiennent lieu) ; les PNJ qu'une scène générée introduit sont créés par le MJ, pas définis dans la scène. `rpg play` passe encore l'auteur des scènes générées comme étant le MJ (voir « Modèle selon le tour » au jalon 3bis).
+`AdventureScene` has no mark of its own (the `generated-N` ids stand for one); the NPCs a generated scene introduces are created by the GM, not defined in the scene. `rpg play` still passes the GM as the author of generated scenes (see "Model per turn" in milestone 3bis).
 
-## 3. Jalon 2 — Contenu et niveaux 6 à 20
+## 3. Milestone 2 — Content and levels 6 to 20
 
-Aucune architecture nouvelle si les refactorings ci-dessous sont faits : c'est le test des choix des jalons précédents. Budget de complexité : avant chaque tranche, vérifier que `Fight` (hors aptitudes migrées) ne grossit plus — si une tranche demande d'y ajouter du code par classe, c'est que le registre d'aptitudes a une lacune à combler d'abord.
+No new architecture if the refactorings below are done: this is the test of the previous milestones' choices. Complexity budget: before each tranche, check that `Fight` (outside migrated abilities) no longer grows — if a tranche requires adding per-class code there, the ability registry has a gap to fill first.
 
-### Vocabulaire d'effets commun (T10)
+### Common effect vocabulary (T10)
 
-Les actions de monstre sont déjà en données (`MonsterSaveAttackDefinition` : zone, portée, recharge, utilisations par jour, moitié des dégâts, état et JS répété, `ConditionEnd`, `Worsens`, `MonsterHitSave`, traits dans `Combat/FightMonsterTraits.cs`). Reste la famille commune : une petite famille de primitives SRD — `Damage`, `Save` (réussite / échec → effets), `ApplyCondition` (durée, JS répété, fin), `Heal`, `TemporaryHitPoints`, `Push`, `Recharge` — que référencent les effets de sort, les usages d'objet (potions et objets dont l'effet n'est qu'une primitive), les actions de monstre et `hazard`. Le neuf utilise les primitives, l'ancien migre quand on y touche.
+Monster actions are already data (`MonsterSaveAttackDefinition`: area, range, recharge, uses per day, half damage, condition and repeated save, `ConditionEnd`, `Worsens`, `MonsterHitSave`, traits in `Combat/FightMonsterTraits.cs`). What remains is the common family: a small family of SRD primitives — `Damage`, `Save` (success / failure → effects), `ApplyCondition` (duration, repeated save, end), `Heal`, `TemporaryHitPoints`, `Push`, `Recharge` — referenced by spell effects, item uses (potions and items whose effect is just a primitive), monster actions and `hazard`. New code uses the primitives, old code migrates when touched.
 
-### Horloge d'effets : ce qui survit au combat (T9)
+### Effect clock: what outlives the fight (T9)
 
-`ActiveSpells`, `ItemEffects` et `ActiveConditions` restent les listes de ce qui est actif ; `Effects` ne porte que la durée et la fin. Un combat éteint tout ce qu'il modélise : quand un monstre ou un sort infligera un effet plus long (poison d'une heure), `AfterFight` devra le **verser** dans `Effects` (`WithLastingCondition(état, fin, minutes, source)` existe pour cela) au lieu de l'éteindre. `EffectEnd.Dawn` est lu par les repos mais rien ne le pose encore.
+`ActiveSpells`, `ItemEffects` and `ActiveConditions` stay the lists of what is active; `Effects` only carries the duration and the end. A fight puts out everything it models: when a monster or a spell inflicts a longer effect (a one-hour poison), `AfterFight` will have to **pour** it into `Effects` (`WithLastingCondition(condition, end, minutes, source)` exists for that) instead of putting it out. `EffectEnd.Dawn` is read by rests but nothing sets it yet.
 
-### Aptitudes activables : poursuivre la migration (T5)
+### Activatable abilities: continue the migration (T5)
 
-Le registre porte les aptitudes de classe ; la commande de combat, les boutons (`UsableAbilities`, `UsableAbilitiesOn`) et la tactique automatique (`Tactic`, `TacticPhase`, `Fight.UseTacticalAbilities`) en sont dérivés. Quatre ont leurs règles écrites contre `IRulesContext` (Second souffle, Imposition des mains, Survivance, Étincelle divine) ; les autres désignent encore la méthode de `Fight` qui les exécute (`FightCheck` / `FightRun`, `EnemyCheck` / `EnemyRun`).
+The registry carries class abilities; the combat command, the buttons (`UsableAbilities`, `UsableAbilitiesOn`) and the automatic tactic (`Tactic`, `TacticPhase`, `Fight.UseTacticalAbilities`) derive from it. Four have their rules written against `IRulesContext` (Second Wind, Lay on Hands, Survival, Divine Spark); the others still name the `Fight` method that runs them (`FightCheck` / `FightRun`, `EnemyCheck` / `EnemyRun`).
 
-- **Une aptitude quitte `Fight` quand on y touche** : vraie définition (`Feature`, `Cost`, `Run`) contre `IRulesContext`, élargi seulement de ce qu'il lui faut (poser un état, déplacer, Concentration). Forme sauvage et Rage ont leur partie hors combat contre le contexte (`TimedEffect.OfAbility`), leur partie en combat reste dans `Fight` — les réunir quand le combat lira ces états depuis la fiche plutôt que depuis `Combatant`.
-- **`CompanionTactics`** appelle encore Second souffle et Imposition des mains par leurs méthodes ; à brancher sur `Tactic` quand ses règles changeront.
-- **Sorts `special`** : l'évaluateur de la fiche lit encore quelques ids d'effets durables (Armure du mage, Écorce, Aide) ; à passer par les gestionnaires (`SpecialSpell`) quand un effet nouveau en aura besoin.
+- **An ability leaves `Fight` when touched**: a real definition (`Feature`, `Cost`, `Run`) against `IRulesContext`, widened only by what it needs (set a condition, move, Concentration). Wild Shape and Rage have their outside-fight part against the context (`TimedEffect.OfAbility`), their in-fight part stays in `Fight` — merge them when combat reads these states from the sheet rather than from `Combatant`.
+- **`CompanionTactics`** still calls Second Wind and Lay on Hands through their methods; to be plugged into `Tactic` when its rules change.
+- **`special` spells**: the sheet's evaluator still reads a few ids of lasting effects (Mage Armor, Barkskin, Aid); to go through the handlers (`SpecialSpell`) when a new effect needs it.
 
-### Stats de créature communes (T4)
+### Common creature stats (T4)
 
-`ICreatureStats` (CA, PV max, Vitesse, JS, résistances, sens, attaques, DD et bonus d'attaque des sorts — adaptateurs sur `CharacterStats` et `MonsterDefinition`) pour supprimer les branches « fiche ou bloc de stats ». Prérequis des monstres lanceurs de sorts et des invocations des hauts niveaux.
+`ICreatureStats` (AC, max HP, Speed, saves, resistances, senses, attacks, spell save DC and attack bonus — adapters over `CharacterStats` and `MonsterDefinition`) to remove the "sheet or stat block" branches. A prerequisite of spellcasting monsters and high-level summons.
 
-### Ciblage en données
+### Targeting as data
 
-Les sorts durables sur un allié passent par `Spellcasting.AllyEffects` et `Receive`. Avec les sorts des niveaux 4 et plus (nombre de cibles par niveau d'emplacement, cible créature quelconque), passer à un `TargetSpec` sur les effets de sort et d'aptitude (soi, allié, adversaire, créature ; nombre ; portée) ; les commandes accepteront alors une cible par numéro quel que soit le côté et `FightCommands.TrailingAlly` disparaîtra.
+Lasting spells on an ally go through `Spellcasting.AllyEffects` and `Receive`. With spells of level 4 and up (number of targets per slot level, any creature as target), move to a `TargetSpec` on spell and ability effects (self, ally, foe, creature; number; range); commands will then accept a target by number whatever its side, and `FightCommands.TrailingAlly` will go away.
 
-### Moteur de combat
+### Combat engine
 
-- **Ordre des tours enrichi** : **écarté au jalon 2b**, et c'est assumé. Les actions légendaires (`Combat/FightLegendaryActions.cs`) sont résolues comme une Réaction ordinaire juste après le tour d'un autre combattant, sans `TurnSlot` : le SRD 5.2.1 n'a pas d'action d'antre à l'initiative 20 (l'antre ne change que le nombre d'utilisations, la Résistance légendaire et les PX), donc un créneau ne servirait rien aujourd'hui alors qu'il toucherait `_order` / `_turnIndex`, lus par des dizaines de fichiers. À reprendre le jour où un système aura de vraies actions d'antre à une initiative propre — le mode tactique du jalon 4 est le premier candidat.
-- **Monstres lanceurs de sorts** : posés pour quelques effets (`MonsterDefinition.Spells`, `Fight.MonsterCastSpell`, Contresort automatique) ; par `ICreatureStats`, un monstre lancera tout `SpellDefinition` par le même chemin qu'un personnage, et Contresort deviendra une Réaction ordinaire.
-- **Choix du joueur pendant une résolution** : hors combat, un jet peut attendre un choix (`GmRollResolution.Held` + `PendingChoices`). En combat, ne pas suspendre une résolution (il faudrait rendre `Fight` réentrant) : les réactions au choix (Bouclier, Esquive instinctive) deviennent des préférences sur la fiche, comme l'Inspiration héroïque.
-- Moral : règle du moteur (`Fight.HasMorale`, `MoraleDc`) ; une donnée `morale` du bloc de stats seulement si des monstres doivent y déroger (sans peur, lâches).
+- **Richer turn order**: **ruled out in milestone 2b**, deliberately. Legendary actions (`Combat/FightLegendaryActions.cs`) are resolved like an ordinary Reaction right after another combatant's turn, without `TurnSlot`: the SRD 5.2.1 has no lair action at initiative 20 (the lair only changes the number of uses, Legendary Resistance and XP), so a slot would serve nothing today while it would touch `_order` / `_turnIndex`, read by dozens of files. To revisit the day a system has real lair actions at their own initiative — the tactical mode of milestone 4 is the first candidate.
+- **Spellcasting monsters**: set up for a few effects (`MonsterDefinition.Spells`, `Fight.MonsterCastSpell`, automatic Counterspell); through `ICreatureStats`, a monster will cast any `SpellDefinition` through the same path as a character, and Counterspell will become an ordinary Reaction.
+- **Player's choice during a resolution**: outside fights, a roll can wait for a choice (`GmRollResolution.Held` + `PendingChoices`). In fights, do not suspend a resolution (`Fight` would have to be reentrant): reactions by choice (Shield, Uncanny Dodge) become preferences on the sheet, like Heroic Inspiration.
+- Morale: an engine rule (`Fight.HasMorale`, `MoraleDc`); a `morale` field of the stat block only if monsters must depart from it (fearless, cowardly).
 
-### Fiche et contenu
+### Sheet and content
 
-- Multiclassage : un pool de dés de vie par type de dé (aujourd'hui ceux de la classe initiale) ; tout nouveau calcul « par niveau » d'une aptitude de classe passe par `ClassLevel`.
-- Catalogue par contexte (T11) : le milieu du lieu dans `GmContext` ; le reste s'obtient par un outil de recherche (MCP du monde) pour les modèles qui savent s'en servir, ou par une correction qui propose les noms proches. Même principe pour les objets (`give_item`).
-- Montures : une monture possédée reste un objet (galop en voyage) ; en faire une créature du groupe (un accompagnant, comme la monture d'Appel de destrier) quand une aventure en aura besoin.
+- Multiclassing: one pool of hit dice per die type (today those of the initial class); any new "per level" computation of a class feature goes through `ClassLevel`.
+- Catalog per context (T11): the place's terrain in `GmContext`; the rest is obtained through a search tool (world MCP) for models that can use it, or through a correction that offers close names. Same principle for items (`give_item`).
+- Mounts: an owned mount stays an item (galloping on journeys); make it a creature of the party (a follower, like the Find Steed mount) when an adventure needs it.
 
-### Outillage
+### Tooling
 
-`Pregenerated.AtLevel(n)` (choix automatiques par `AutoChoices`) pour lancer scénarios et simulations à tout niveau ; une passe du joueur automatique par tranche.
+`Pregenerated.AtLevel(n)` (automatic choices through `AutoChoices`) to run scenarios and simulations at any level; an automatic player pass per tranche.
 
-## 4. Jalon 3 — Tester depuis GitHub
+## 4. Milestone 3 — Testing from GitHub
 
-Les deux façons d'essayer Soroto sans rien compiler sont posées : **chez soi** avec `soroto` (mode local du serveur), **dans le navigateur** avec la démo (`Rpg.Web.Demo`), qui partagent `Rpg.Hosting`. Reste ce qui suit.
+The two ways to try Soroto without building anything are in place: **at home** with `soroto` (the server's local mode), **in the browser** with the demo (`Rpg.Web.Demo`), which share `Rpg.Hosting`. What follows remains.
 
-### Assistant de premier lancement (Soroto en local)
+### First-run assistant (local Soroto)
 
-- La page Outils du mode local (`ModelsDto.Local`) lit la détection (`ModelDetection`, déjà faite au premier démarrage par `LocalModules`) et une table de recommandations **en données** (tranche de mémoire vidéo → modèles conseillés, commande `ollama pull`, lien LM Studio ; mise à jour à chaque banc), pas codée dans les pages. La mémoire vidéo est détectée au mieux par la plateforme (à côté de `Rpg.Desktop.AutoStart` et `SystemKeychain`), sinon le joueur choisit sa tranche. Le réglage des modèles depuis le navigateur (aujourd’hui dans la fenêtre d’`soroto`) demande des routes du mode local seulement : la clé d’API passe alors par le navigateur, qui est sur la même machine.
+- The Tools page of the local mode (`ModelsDto.Local`) reads the detection (`ModelDetection`, already done at the first start by `LocalModules`) and a table of recommendations **as data** (video memory tranche → recommended models, `ollama pull` command, LM Studio link; updated at each bench), not coded in the pages. Video memory is detected as best the platform allows (next to `Rpg.Desktop.AutoStart` and `SystemKeychain`), otherwise the player picks their tranche. Setting up models from the browser (today in the `soroto` window) requires routes of the local mode only: the API key then goes through the browser, which is on the same machine.
 
-### Avis de mise à jour, retours
+### Update notice, feedback
 
-- **Avis de mise à jour** : `UpdateCheck` (dans `Rpg.AI.Configuration` ou un petit projet commun) lit `api.github.com/repos/<dépôt>/releases/latest` sans authentification, au plus une fois par jour (limite de 60 appels par heure et par adresse), résultat gardé en cache, désactivable. Le dépôt est un réglage de l'application, jamais codé dans les bibliothèques.
-- **Export de diagnostic** : endpoint du mode local seulement (même filtre que `/api/admin`), qui assemble un zip (journal du serveur, trace des appels au modèle de la partie si elle est active, sauvegarde de la partie, versions, modèle employé). Il ne contient ni clé ni URL de module : le zip passe par le même filtre que ce que le pont ne transmet jamais. Le joueur l'ouvre avant de le joindre à une issue.
+- **Update notice**: `UpdateCheck` (in `Rpg.AI.Configuration` or a small shared project) reads `api.github.com/repos/<repository>/releases/latest` without authentication, at most once a day (limit of 60 calls per hour per address), result cached, can be turned off. The repository is a setting of the application, never coded in the libraries.
+- **Diagnostic export**: an endpoint of the local mode only (same filter as `/api/admin`), which assembles a zip (server log, trace of the game's model calls if active, game save, versions, model used). It holds neither key nor module URL: the zip goes through the same filter as what the bridge never transmits. The player opens it before attaching it to an issue.
 
-### Démo en ligne (GitHub Pages) : ce qui reste
+### Online demo (GitHub Pages): what remains
 
-La démo est faite (`Rpg.Web.Demo` : le moteur dans la page, `DemoBackend` = `InProcessApi` + `WalkthroughGameMaster` + `MemoryDocumentStore` copié dans localStorage ; détail dans `src/Rpg.Server/CLAUDE.md`). **Écart assumé avec le plan** : le « refactoring 2 » (services typés `IGamesApi`… à la place des URL) n'a pas été fait. La démo sert la même API dans le processus : un `HttpMessageHandler` (`InProcessApi`) appelle `GameHost` comme le font les endpoints du serveur. Les pages n'ont pas changé et parlent toujours HTTP, et la table des routes existe deux fois (`Endpoints`, `InProcessApi`), ce que des services typés auraient demandé aussi (une implémentation HTTP, une en mémoire). `ClientFeatures` remplace `IBackendFeatures` (pas de hubs, démo, aventure proposée, lien de téléchargement).
+The demo is done (`Rpg.Web.Demo`: the engine in the page, `DemoBackend` = `InProcessApi` + `WalkthroughGameMaster` + `MemoryDocumentStore` copied into localStorage; details in `src/Rpg.Server/CLAUDE.md`). **Deliberate departure from the plan**: "refactoring 2" (typed services `IGamesApi`… instead of URLs) was not done. The demo serves the same API in process: an `HttpMessageHandler` (`InProcessApi`) calls `GameHost` as the server's endpoints do. The pages did not change and still speak HTTP, and the route table exists twice (`Endpoints`, `InProcessApi`), which typed services would have required too (one HTTP implementation, one in memory). `ClientFeatures` replaces `IBackendFeatures` (no hubs, demo, suggested adventure, download link).
 
-- **Stockage** : localStorage plafonne à ≈ 5 Mo ; une partie courte avec ses 10 points d'annulation pèse ≈ 1 Mo. Passer à IndexedDB (asynchrone : le magasin en mémoire reste, la copie part sans attendre) et offrir l'export / import d'une partie.
-- **Taille** : ≈ 30 Mo bruts, ≈ 10 Mo en gzip (GitHub Pages compresse à la volée). `Anthropic.dll` (10,8 Mo) vient de `Rpg.AI` sans servir à la démo : sortir les fournisseurs dans leurs assemblies, ou chargement paresseux. Le découpage (trimming) laisse nos assemblies entières, `System.Text.Json` par réflexion fonctionne.
-- **Modèle du visiteur (étape 2)** : `OpenAiCompatibleProvider` passe par `HttpClient`, qui fonctionne dans le navigateur ; le streaming demande `SetBrowserResponseStreamingEnabled` sur la requête, et la démo n'a pas de hub (`ClientFeatures.LiveUpdates`) : il faudra un `IGameObserver` branché dans la page. Cibles : OpenRouter (clé du visiteur, gardée dans le navigateur, jamais ailleurs) et Ollama / LM Studio sur la machine du visiteur, qui doivent autoriser l'origine de la page (`OLLAMA_ORIGINS`, réglage CORS de LM Studio). Claude Code et Codex sont impossibles dans le navigateur (processus locaux).
+- **Storage**: localStorage caps at ≈ 5 MB; a short game with its 10 undo points weighs ≈ 1 MB. Move to IndexedDB (asynchronous: the in-memory store stays, the copy leaves without waiting) and offer export / import of a game.
+- **Size**: ≈ 30 MB raw, ≈ 10 MB gzipped (GitHub Pages compresses on the fly). `Anthropic.dll` (10.8 MB) comes from `Rpg.AI` without serving the demo: move the providers into their own assemblies, or lazy loading. Trimming leaves our assemblies whole, `System.Text.Json` by reflection works.
+- **The visitor's model (step 2)**: `OpenAiCompatibleProvider` goes through `HttpClient`, which works in the browser; streaming requires `SetBrowserResponseStreamingEnabled` on the request, and the demo has no hub (`ClientFeatures.LiveUpdates`): an `IGameObserver` plugged into the page will be needed. Targets: OpenRouter (the visitor's key, kept in the browser, nowhere else) and Ollama / LM Studio on the visitor's machine, which must allow the page's origin (`OLLAMA_ORIGINS`, LM Studio's CORS setting). Claude Code and Codex are impossible in the browser (local processes).
 
-### Modèles locaux : budget de taille du prompt
+### Local models: prompt size budget
 
-Rien n'est posé : le prompt du MJ n'a aucune limite (jusqu'à ≈ 116 000 caractères en fin de campagne, au-delà des 24k de contexte d'un modèle local que LM Studio tronque alors sans erreur). Il faut connaître le contexte du modèle (réglage du préréglage ou du module du pont), construire le prompt en sections nommées et ordonnées par utilité pour couper les moins utiles en premier, et comparer `usage.prompt_tokens` à ce qui a été envoyé pour repérer une troncature. Le banc et le rapport du joueur automatique comptent les sections coupées.
+Nothing is in place: the GM's prompt has no limit (up to ≈ 116,000 characters at the end of a campaign, beyond the 24k context of a local model, which LM Studio then silently truncates). The model's context must be known (setting of the preset or of the bridge module), the prompt built in named sections ordered by usefulness so the least useful are cut first, and `usage.prompt_tokens` compared with what was sent to detect a truncation. The bench and the automatic player's report count the sections cut.
 
-## 5. Jalon 3bis — Application complète
+## 5. Milestone 3bis — Complete application
 
-### Persistance SQLite (T6)
+### SQLite persistence (T6)
 
-Stockage **documentaire** : la sauvegarde reste un document JSON (sa forme change à chaque jalon), SQLite apporte l'index, la transaction et l'ajout incrémental.
+**Document** storage: the save stays a JSON document (its shape changes at every milestone), SQLite brings the index, the transaction and incremental appends.
 
-- Nouveau projet générique `Rpg.Storage` (`Microsoft.Data.Sqlite`, pas d'EF : peu de tables, pas de modèle objet), implémentation `SqliteDocumentStore` de `IDocumentStore`. `Rpg.Server.Data` garde les comptes.
-- **En-tête léger** : `IDocumentStore.List` ne rend que l'id et la date, `GameHost.List` et `rpg play list` désérialisent chaque partie. L'en-tête (titre, personnage, aventure, tour) entre au contrat avec la colonne `header`. `GameHost.Store(systemId)` est le seul endroit du serveur qui choisit le stockage.
-- Base **distincte** de celle des comptes (`saves.db` à côté d'`soroto.db`) : sauvegardes et restaurations indépendantes, et la même base sert au CLI et à l'installation locale sans notion de compte obligatoire.
+- New generic project `Rpg.Storage` (`Microsoft.Data.Sqlite`, no EF: few tables, no object model), implementation `SqliteDocumentStore` of `IDocumentStore`. `Rpg.Server.Data` keeps the accounts.
+- **Light header**: `IDocumentStore.List` returns only the id and the date, `GameHost.List` and `rpg play list` deserialize each game. The header (title, character, adventure, turn) enters the contract with the `header` column. `GameHost.Store(systemId)` is the only place in the server that chooses the storage.
+- A database **separate** from the accounts' (`saves.db` next to `soroto.db`): independent backups and restores, and the same database serves the CLI and the local installation without a mandatory notion of account.
 
-| Table | Contenu |
+| Table | Contents |
 |---|---|
-| `documents(space, collection, id, title, updated, header, json)` | parties (état sans journal), personnages, mondes, campagnes, aventures |
-| `game_events(space, game, seq, turn, json)` | journal en ajout seul — sort du document de la partie |
-| `game_snapshots(space, game, turn, json)` | points d'annulation (aujourd'hui la collection `undo`, copies complètes) et embranchements (jalon 5) |
-| `assets(space, game, id, kind, bytes)` | images et sons générés |
-| `usage(space, game, day, role, prompt_tokens, completion_tokens)` | suivi des jetons et du coût |
+| `documents(space, collection, id, title, updated, header, json)` | games (state without the log), characters, worlds, campaigns, adventures |
+| `game_events(space, game, seq, turn, json)` | append-only log — leaves the game document |
+| `game_snapshots(space, game, turn, json)` | undo points (today the `undo` collection, complete copies) and branches (milestone 5) |
+| `assets(space, game, id, kind, bytes)` | generated images and sounds |
+| `usage(space, game, day, role, prompt_tokens, completion_tokens)` | token and cost tracking |
 
-- `GameSession.Log` reste une liste en mémoire pendant un tour (le moteur la relit à une dizaine d'endroits) ; le dépôt ne **récrit** que l'état et **ajoute** les événements nouveaux. L'écriture d'une étape passe de ≈ 1 Mo à quelques Ko.
-- Le format fichier reste un format d'**échange** : `rpg saves export|import`, export d'une partie, tests. Migration : outil qui parcourt l'arborescence par compte et remplit la base, les fichiers renommés et gardés.
+- `GameSession.Log` stays an in-memory list during a turn (the engine reads it back in about ten places); the repository only **rewrites** the state and **appends** the new events. Writing a step goes from ≈ 1 MB to a few KB.
+- The file format stays an **exchange** format: `rpg saves export|import`, export of a game, tests. Migration: a tool that walks the per-account tree and fills the database, the files renamed and kept.
 
 ### MCP
 
-- Serveur MCP de création en HTTP : les outils de `Rpg.Mcp` sont déjà indépendants du transport ; `MapMcp` dans `Rpg.Server` sous une politique à jeton (même mécanisme que les jetons de pont, type « mcp »), `ContentTools` construit sur le `IDocumentStore` du compte. Route à ajouter exprès au test `NoRoute_IsAnonymous_ButThePublicOnes`.
-- Outils du monde par le pont : le pont lance `claude` chez le joueur, la sauvegarde est sur le serveur. Le pont fournit donc un **relais MCP local** (`soroto-bridge mcp-world`, stdio) qui transmet les requêtes au serveur par le hub (`WorldQuery`) ; `BridgeCallDto` porte « outils du monde demandés », le pont y substitue sa propre commande. Version du protocole à incrémenter.
+- Creation MCP server over HTTP: the tools of `Rpg.Mcp` are already transport-independent; `MapMcp` in `Rpg.Server` under a token policy (same mechanism as bridge tokens, kind "mcp"), `ContentTools` built on the account's `IDocumentStore`. Route to add on purpose to the `NoRoute_IsAnonymous_ButThePublicOnes` test.
+- World tools through the bridge: the bridge runs `claude` at the player's, the save is on the server. The bridge therefore provides a **local MCP relay** (`soroto-bridge mcp-world`, stdio) that forwards requests to the server through the hub (`WorldQuery`); `BridgeCallDto` carries "world tools requested", the bridge substitutes its own command. Protocol version to increment.
 
-### Vues du joueur : journal et carte
+### Player views: journal and map
 
-- `PlayerKnowledge` (cœur) : **le** filtre de ce que le joueur sait (PNJ rencontrés, lieux connus, faits non secrets, résumés). Aujourd'hui c'est « contexte null » dans `GmPrompts.DescribeWorld`, et `CampaignGlossary.Of` pour les lieux et PNJ connus (sans secret, factions ni liens) ; l'extraire en classe, utilisée par le journal, les outils MCP du monde, la mémoire corrigeable (jalon 5) et l'export d'une partie. Un test vérifie qu'aucun secret ni objet caché n'en sort.
-- `PlayerViews` (`Rpg.Hosting`, à côté de `ContentViews`) : `JournalDto`, `MapDto` (nœuds = lieux connus, arêtes = liens avec leur durée, emboîtement) ; disposition calculée côté client, avec `SettingLocation.MapPosition` facultatif dans le contenu. C'est le moment de découper `GameHost` (T13).
+- `PlayerKnowledge` (core): **the** filter of what the player knows (NPCs met, known places, non-secret facts, summaries). Today it is "null context" in `GmPrompts.DescribeWorld`, and `CampaignGlossary.Of` for known places and NPCs (without secrets, factions or links); extract it as a class, used by the journal, the world MCP tools, correctable memory (milestone 5) and the export of a game. A test checks that no secret or hidden item gets out of it.
+- `PlayerViews` (`Rpg.Hosting`, next to `ContentViews`): `JournalDto`, `MapDto` (nodes = known places, edges = links with their duration, nesting); layout computed on the client side, with an optional `SettingLocation.MapPosition` in the content. This is the moment to split `GameHost` (T13).
 
-### Commerce
+### Trade
 
-Les prix sont au système, la boutique est au monde.
-- Générique : `SettingNpc.Shop` / `Npc.Shop` (stock par référence d'objet, bourse), `ShopView` pour le web.
-- Système : actions `buy_item` / `sell_item` validées (objet au catalogue, prix, fonds, stock), `IGameRules.PriceOf`. Le marchandage est un test ordinaire qui modifie le prix. `give_item` + `take_money` à la main deviennent un filet (« passe par `buy_item` »).
-- Refactoring (T1) : `GameEngine.Answer` devient `AnswerApplier` ; découper d'abord `GmStepAsync` en étapes nommées.
+Prices belong to the system, the shop belongs to the world.
+- Generic: `SettingNpc.Shop` / `Npc.Shop` (stock by item reference, purse), `ShopView` for the web.
+- System: `buy_item` / `sell_item` actions validated (item in the catalog, price, funds, stock), `IGameRules.PriceOf`. Haggling is an ordinary check that changes the price. `give_item` + `take_money` by hand become a safety net ("go through `buy_item`").
+- Refactoring (T1): `GameEngine.Answer` becomes `AnswerApplier`; first split `GmStepAsync` into named steps.
 
-### Image et son
+### Image and sound
 
-- Ce ne sont pas des `ILlmProvider` : `IImageProvider`, `ISpeechProvider`, `ITranscriptionProvider` dans `Rpg.AI`, rôles `ModelRole` correspondants.
-- Protocole du pont : capacités par module (`chat`, `image`, `tts`, `stt`), nouveaux appels ; version incrémentée.
-- Les fichiers vont dans `assets` (jamais dans le JSON de la partie), référencés par id depuis `Npc.ImageId` / `Location.ImageId`.
-- Génération **après** le tour, sans le bloquer : file de tâches par partie (`IBackgroundTasks`), événement de hub `AssetReady`. Un échec ne casse jamais un tour.
+- These are not `ILlmProvider`s: `IImageProvider`, `ISpeechProvider`, `ITranscriptionProvider` in `Rpg.AI`, matching `ModelRole` roles.
+- Bridge protocol: capabilities per module (`chat`, `image`, `tts`, `stt`), new calls; version incremented.
+- Files go into `assets` (never into the game's JSON), referenced by id from `Npc.ImageId` / `Location.ImageId`.
+- Generation **after** the turn, without blocking it: a task queue per game (`IBackgroundTasks`), hub event `AssetReady`. A failure never breaks a turn.
 
-### Modèle selon le tour, budget (T7)
+### Model per turn, budget (T7)
 
-- Refactoring (T1) : `GameEngine.Dialogue` devient `GmDialogue` (prompt, schéma, boucle de correction, streaming).
-- `IModelRouter.Choose(TurnKind)` consulté par `GmDialogue` ; `TurnKind` calculé par le moteur (ouverture, début de scène, conclusion, combat narré, tour simple). Réglage par compte : un module par niveau, repli sur le MJ.
-- Le CLI construit un `IModelSet` depuis ses options (comme le banc) au lieu de la surcharge `GameEngine(session, rules, gm, summarizer)` ; l'auteur des scènes générées y devient un rôle à part.
-- `LlmUsage` existe déjà dans les réponses : le cumuler dans `usage` ; budgets vérifiés par `GameHost` avec les quotas existants.
+- Refactoring (T1): `GameEngine.Dialogue` becomes `GmDialogue` (prompt, schema, correction loop, streaming).
+- `IModelRouter.Choose(TurnKind)` consulted by `GmDialogue`; `TurnKind` computed by the engine (opening, start of a scene, conclusion, narrated fight, simple turn). Setting per account: one module per level, falling back to the GM.
+- The CLI builds an `IModelSet` from its options (like the bench) instead of the `GameEngine(session, rules, gm, summarizer)` overload; the author of generated scenes becomes a role of its own there.
+- `LlmUsage` already exists in the answers: accumulate it in `usage`; budgets checked by `GameHost` with the existing quotas.
 
 ### Web
 
-Accessibilité, mobile et PWA ne touchent que `Rpg.Web` : conventions de composants (rôles ARIA, zone `aria-live` pour la narration en streaming), panneaux repliables de `Play.razor`. Le service worker ne met en cache que la coquille, jamais `/api` ; la CSP reçoit `worker-src 'self'`. `Play.razor` (≈ 600 lignes) est à découper en composants avant d'y ajouter journal, carte et grille.
+Accessibility, mobile and PWA only touch `Rpg.Web`: component conventions (ARIA roles, an `aria-live` region for the streaming narration), collapsible panels of `Play.razor`. The service worker only caches the shell, never `/api`; the CSP gets `worker-src 'self'`. `Play.razor` (≈ 600 lines) is to be split into components before adding journal, map and grid to it.
 
-### Second système de règles (plus tard)
+### Second rule system (later)
 
-`TravelEncounters` (SRD) tient les tables de rencontres en route et l'ajustement au budget du groupe. Avant un second système, remonter dans le cœur la boucle « un tirage par tranche d'étape » et ne laisser au système que l'interprétation d'une ligne.
+`TravelEncounters` (SRD) holds the encounter tables on the way and the fitting to the party's budget. Before a second system, move up into the core the "one draw per leg tranche" loop and leave only the interpretation of a line to the system.
 
-## 6. Jalon 4 — Mode tactique sur grille
+## 6. Milestone 4 — Tactical grid mode
 
-La feuille de route en fixe les étapes ; voici comment elles s'accrochent au reste.
+The roadmap sets its steps; here is how they hook into the rest.
 
-### Champ de bataille abstrait (T3) — avant tout le reste
+### Abstract battlefield (T3) — before anything else
 
-Les positions par créature existent à l'échelle des zones : une ligne de zones vue du héros (toujours en 0), les adversaires à leur `Range`, les membres du côté du groupe à leur `Combatant.Advance` ; toute distance passe par `Fight.RangeBetween` / `RangeOf`, les mouvements par `Approach` (le héros mène, le groupe suit), `Step` (chacun pour soi), `Rejoin`, `GatherParty`, `PushAway`. Sortir cette géométrie de `Fight` derrière une interface, la ligne de zones devenant la première implémentation (`LineField`, comportement actuel à l'identique) et la grille la seconde (`GridField`).
+Positions per creature exist at the scale of zones: a line of zones seen from the hero (always at 0), foes at their `Range`, members of the party's side at their `Combatant.Advance`; every distance goes through `Fight.RangeBetween` / `RangeOf`, movements through `Approach` (the hero leads, the party follows), `Step` (each on their own), `Rejoin`, `GatherParty`, `PushAway`. Move this geometry out of `Fight` behind an interface, the line of zones becoming the first implementation (`LineField`, current behavior unchanged) and the grid the second (`GridField`).
 
 ```csharp
 public interface IBattlefield
 {
-    int Distance(Combatant a, Combatant b);                    // en pieds
+    int Distance(Combatant a, Combatant b);                    // in feet
     bool InReach(Combatant attacker, Combatant target, int reach);
     IReadOnlyList<Combatant> InArea(AreaShape shape, Combatant origin, Combatant? target);
     Cover CoverBetween(Combatant attacker, Combatant target);
     LightLevel LightAt(Combatant c);
-    MoveResult Move(Combatant mover, MoveIntent intent, int feet);   // vers / à l'écart de / jusqu'à
-    IEnumerable<Combatant> LeavesReachOf(Combatant mover, MoveIntent intent);   // attaques d'Opportunité
+    MoveResult Move(Combatant mover, MoveIntent intent, int feet);   // towards / away from / up to
+    IEnumerable<Combatant> LeavesReachOf(Combatant mover, MoveIntent intent);   // Opportunity Attacks
     JsonElement Save();
 }
 ```
 
-`FightState.Field` sera polymorphe (`"kind"`) ; un combat en cours garde son champ (un combat ne change pas de mode). L'allonge de 3 m et plusieurs mêlées distinctes dans une même zone n'ont de sens qu'à cette échelle. Les alliés, qui ne subissent aujourd'hui ni les zones ni les sorts des monstres (cibles : les personnages du groupe), les subissent par `InArea`.
+`FightState.Field` will be polymorphic (`"kind"`); a fight in progress keeps its field (a fight does not change mode). 10-foot reach and several separate melees within one zone only make sense at that scale. Allies, which today suffer neither monsters' areas nor spells (targets: the party's characters), suffer them through `InArea`.
 
-### Étapes
+### Steps
 
-- **`src/Rpg.Tactics`** (4.1) : projet générique qui ne dépend que de `Rpg.Core` et `Rpg.Localization`. Topologie abstraite dès le départ (`IGridTopology` : cases carrées, puis hexagones pour le jalon 6) ; `TacticalMap`, occupation, chemins (A* avec coût fourni), ligne de vue, gabarits. Ajouté aux tests d'isolement.
-- **Contrat du système** : `IGridRules` (coût d'entrée d'une case, espace occupé selon la taille, traversée, abri d'un occupant) passé aux algorithmes ; implémenté dans le SRD.
-- **Branchement sur le combat** : `GridField : IBattlefield`. Attaques, sorts, états, aptitudes ne voient que l'interface ; les zones d'effet passent par `InArea` avec les gabarits de `Rpg.Tactics`. Si une règle du mode grille demande de modifier `Fight` ailleurs que dans le champ de bataille, l'interface est à compléter plutôt qu'à contourner.
-- **Contenu** (4.2) : `TacticalMapDefinition` dans `Rpg.Game/Settings`, porté par `SettingLocation.Map` et `AdventureEncounter.Map` ; passe par l'import, le schéma d'auteur et l'éditeur comme le reste.
-- **Vues** : `EncounterView.Map` (`TacticalMapView` : cases, jetons, cases atteignables, visibles, gabarit en aperçu) → `EncounterDto.Map` ; l'événement de hub `EncounterUpdated` suffit. Les commandes restent du texte (`move e5`) : CLI, web et joueur automatique gardent la même voie.
-- **Contrôle du groupe** (4.5) : `Combatant.Control` (`Player`, `Tactics`) et les fiches par membre (`PartySheetsPanel`) ; la délégation d'un compagnon est une option de partie (`GameOptions`).
-- **Moteur de partie** (4.6) : `GameEngine.Encounters` devient `EncounterRunner` (T1). Le mode de la partie est la première option gardée par partie : c'est le moment d'introduire `GameOptions` (T8, détail au jalon 5).
+- **`src/Rpg.Tactics`** (4.1): a generic project that only depends on `Rpg.Core` and `Rpg.Localization`. Abstract topology from the start (`IGridTopology`: square cells, then hexes for milestone 6); `TacticalMap`, occupation, paths (A* with a provided cost), line of sight, templates. Added to the isolation tests.
+- **The system's contract**: `IGridRules` (cost of entering a square, space occupied depending on size, moving through, cover from an occupant) passed to the algorithms; implemented in the SRD.
+- **Plugging into combat**: `GridField : IBattlefield`. Attacks, spells, conditions, abilities only see the interface; areas of effect go through `InArea` with the templates of `Rpg.Tactics`. If a rule of grid mode requires changing `Fight` anywhere other than in the battlefield, the interface is to be completed rather than worked around.
+- **Content** (4.2): `TacticalMapDefinition` in `Rpg.Game/Settings`, carried by `SettingLocation.Map` and `AdventureEncounter.Map`; goes through import, the author schema and the editor like the rest.
+- **Views**: `EncounterView.Map` (`TacticalMapView`: squares, tokens, reachable and visible squares, template preview) → `EncounterDto.Map`; the `EncounterUpdated` hub event is enough. Commands stay text (`move e5`): CLI, web and automatic player keep the same way in.
+- **Party control** (4.5): `Combatant.Control` (`Player`, `Tactics`) and the sheets per member (`PartySheetsPanel`); delegating a companion is a game option (`GameOptions`).
+- **Game engine** (4.6): `GameEngine.Encounters` becomes `EncounterRunner` (T1). The game's mode is the first option kept per game: this is the moment to introduce `GameOptions` (T8, details in milestone 5).
 
-## 7. Jalon 5 — Outils du jeu solo
+## 7. Milestone 5 — Solo play tools
 
-### Options de partie (T8)
+### Game options (T8)
 
-`GameSession.Options` : un objet `GameOptions` typé (ton, lignes et voiles, létalité, difficulté, rythme, mode de fer, combat tactique, délégation des compagnons, options de campagne, qualité du MJ) choisi à la création, modifiable en jeu, journalisé quand il change. `GameEngineOptions` ne garde que ce qui relève de l'application (jetons, températures, outils). Les réglages propres au système (létalité → règle de mort, difficulté → budget de rencontre) sont lus par `IGameRules` / `IPartyRules`, qui reçoivent les options.
+`GameSession.Options`: a typed `GameOptions` object (tone, lines and veils, lethality, difficulty, pace, iron mode, tactical combat, delegation of companions, campaign options, GM quality) chosen at creation, changeable in play, logged when it changes. `GameEngineOptions` only keeps what belongs to the application (tokens, temperatures, tools). The system's own settings (lethality → death rule, difficulty → encounter budget) are read by `IGameRules` / `IPartyRules`, which receive the options.
 
-### Consignes imposées au MJ
+### Instructions imposed on the GM
 
-L'oracle, les événements aléatoires, les étapes de menace, la « carte X » et les intentions restantes ont la même forme : **le moteur a décidé quelque chose, le MJ doit raconter avec**. Un seul mécanisme au lieu de retouches de `GmPrompts` par fonctionnalité :
+The oracle, random events, threat steps, the "X card" and remaining intents have the same shape: **the engine decided something, the GM must narrate with it**. A single mechanism instead of touching up `GmPrompts` per feature:
 
-- `GameSession.Directives` : liste de `Directive { Kind, Text, Until (prochaine réponse / fin de scène), Check? }`, rendue dans le rappel de fin de prompt par `GmDialogue` (jalon 3bis), retirée une fois servie.
-- Filets derrière une interface publique `IAnswerCheck` (T1 : `GameEngine.Checks`, aujourd'hui des enregistrements privés ; le banc les compte déjà par nom, `GmAnswerRejected.AllNets`) ; y ranger `MissedRewards`, qui a sa propre règle (une fois par entrée, à toute tentative). Un filet optionnel par consigne. Pour ce qui ne se vérifie pas par règles (la narration contredit-elle l'oracle ? un sujet interdit est-il abordé ?), un appel court au rôle `Judge`, activable par option — jamais de liste de mots comme seule garde.
+- `GameSession.Directives`: a list of `Directive { Kind, Text, Until (next answer / end of scene), Check? }`, rendered in the reminder at the end of the prompt by `GmDialogue` (milestone 3bis), removed once served.
+- Safety nets behind a public `IAnswerCheck` interface (T1: `GameEngine.Checks`, today private records; the bench already counts them by name, `GmAnswerRejected.AllNets`); put `MissedRewards` there, which has its own rule (once per input, at any attempt). An optional safety net per instruction. For what cannot be checked by rules (does the narration contradict the oracle? is a forbidden subject touched?), a short call to the `Judge` role, enabled by an option — never a word list as the only guard.
 
-### Oracle, événements, menaces
+### Oracle, events, threats
 
-- Oracle : entrée du moteur `AskOracleAsync(question, probabilité)` ; tirage par `IRandomSource` ; réponse = consigne + fait du monde ; événement `OracleAnswered`.
-- Événements aléatoires et facteur de tension : `RandomTable` (`Rpg.Core/Tables`), état dans `StoryState` (`Tension`), tirage aux points fixes du tour (début de scène, double de l'oracle).
-- Menaces : `GameEngine.Story` devient `StoryKeeper` (T1 ; `PassTime` reste le point de passage unique du temps). `WorldState.Threats` (`Threat` : faction, étapes, progression, vitesse), avancées par `StoryKeeper.PassTime` et par les échecs ; une étape franchie = fait + consigne. Réputation : `Faction.Reputation`, action générique bornée `faction_reputation`, lue pour l'attitude de départ des PNJ de la faction. Contenu : `SettingFaction.Goals`.
+- Oracle: engine entry `AskOracleAsync(question, likelihood)`; draw through `IRandomSource`; answer = instruction + fact of the world; `OracleAnswered` event.
+- Random events and chaos factor: `RandomTable` (`Rpg.Core/Tables`), state in `StoryState` (`Tension`), draw at fixed points of the turn (start of a scene, oracle double).
+- Threats: `GameEngine.Story` becomes `StoryKeeper` (T1; `PassTime` stays the single passage point of time). `WorldState.Threats` (`Threat`: faction, steps, progress, speed), advanced by `StoryKeeper.PassTime` and by failures; a step reached = fact + instruction. Reputation: `Faction.Reputation`, a bounded generic action `faction_reputation`, read for the starting attitude of the faction's NPCs. Content: `SettingFaction.Goals`.
 
-### Retour arrière et embranchements
+### Going back and branches
 
-- L'annulation existe (`GameRepository.Undo`, copies complètes avant chaque tour, 10 au plus) ; avec SQLite (jalon 3bis) elles passent dans `game_snapshots`.
-- Régénérer une narration = rejouer le dernier appel en « narration seule » (`GmResponse.NarrationSchema` existe) avec les mêmes actions appliquées ; embranchement = nouvelle partie créée depuis un instantané (`ParentGame`, `ParentTurn`).
-- Mode de fer : aucune écriture d'instantané.
+- Undo exists (`GameRepository.Undo`, complete copies before each turn, 10 at most); with SQLite (milestone 3bis) they move to `game_snapshots`.
+- Regenerating a narration = replaying the last call in "narration only" (`GmResponse.NarrationSchema` exists) with the same actions applied; branch = a new game created from a snapshot (`ParentGame`, `ParentTurn`).
+- Iron mode: no snapshot written.
 
-### Mémoire corrigeable
+### Correctable memory
 
-Lecture par `PlayerKnowledge` (jalon 3bis) étendue à ce que le MJ sait de la partie (résumés, chronique) ; écriture par des commandes du moteur (`CorrectFact`, `RemoveNote`, `RewriteSummary`) journalisées (`MemoryCorrected`) ; une correction est montrée au MJ comme vérité (marque dans `Fact`).
+Reading through `PlayerKnowledge` (milestone 3bis) extended to what the GM knows of the game (summaries, chronicle); writing through engine commands (`CorrectFact`, `RemoveNote`, `RewriteSummary`) that are logged (`MemoryCorrected`); a correction is shown to the GM as truth (mark in `Fact`).
 
-### Options de campagne
+### Campaign options
 
-- Refactoring (T1) : `GameEngine.Adventure` (avec `.Scenes` et `.Progress`) devient `AdventureDirector`.
-- Isekai : pur contenu de prompt et de création (consigne du MJ, ouverture, consigne des auteurs) — une `CampaignOption` du cœur, sans code système.
-- Contenu adulte : la vérification se fait **en un point** (`AdultGate`, serveur) à la création de la partie et à chaque tour : réglage du serveur, drapeau du compte (`Rpg.Server.Data`), module du pont déclaré compatible (`BridgeModuleDto`, protocole), jamais Server Test Model. Contenu marqué `Adult` filtré par `SettingLibrary` et par l'export. Les interdits absolus sont dans le prompt de base du moteur, hors de toute option, avec leur filet.
+- Refactoring (T1): `GameEngine.Adventure` (with `.Scenes` and `.Progress`) becomes `AdventureDirector`.
+- Isekai: pure prompt and creation content (GM instruction, opening, authors' instruction) — a `CampaignOption` of the core, without system code.
+- Adult content: the check happens **at one point** (`AdultGate`, server) when the game is created and at each turn: server setting, account flag (`Rpg.Server.Data`), bridge module declared compatible (`BridgeModuleDto`, protocol), never Server Test Model. Content marked `Adult` filtered by `SettingLibrary` and by export. The absolute prohibitions are in the engine's base prompt, outside any option, with their safety net.
 
-## 8. Jalon 6 — Exploration structurée
+## 8. Milestone 6 — Structured exploration
 
-Réutilise `Rpg.Tactics` (jalon 4) et le monde existant plutôt que d'ajouter un troisième modèle d'espace.
+Reuses `Rpg.Tactics` (milestone 4) and the existing world rather than adding a third model of space.
 
-- Donjon : chaque salle est une **région nommée du plan** et un **`Location` enfant** du lieu — visité, objets, lumière, faits, PNJ fonctionnent déjà. Refactoring : `LocationLink` gagne un état (`ouverte / fermée / verrouillée / coincée`, secrète) ; `travel` et `Route` le respectent.
-- Tour d'exploration de 10 minutes = `PassTime` ; sources de lumière par `TimedEffect` ; rencontres errantes par `RandomTable` et horloges (jalon 5).
-- Région : `IGridTopology` hexagonale (4.1), terrain par case → allure (`TravelPace`) et milieu des rencontres ; un lieu découvert est un `create_location` fait par le moteur.
+- Dungeon: each room is a **named region of the map** and a **child `Location`** of the place — visited, items, light, facts, NPCs already work. Refactoring: `LocationLink` gains a state (`open / closed / locked / stuck`, secret); `travel` and `Route` respect it.
+- 10-minute exploration turn = `PassTime`; light sources through `TimedEffect`; wandering encounters through `RandomTable` and clocks (milestone 5).
+- Region: hexagonal `IGridTopology` (4.1), terrain per cell → pace (`TravelPace`) and encounter terrain; a discovered place is a `create_location` done by the engine.
 
-## 9. Invariants à garder dans tous les jalons
+## 9. Invariants to keep in every milestone
 
-1. `src/` ne connaît aucun système ; tout nouveau projet générique entre dans `IsolationTests`.
-2. Le MJ ne calcule rien : toute nouveauté qui change l'état est une action validée ou une décision du moteur.
-3. Tout hasard passe par `IRandomSource`, y compris oracle, tables, événements, placement sur la grille.
-4. Une seule voie d'entrée pour le joueur : commandes textuelles et vues structurées, identiques pour le web, le CLI et le joueur automatique.
-5. Le contenu décrit, le code interprète : aptitudes, effets, monstres, objets en données ; du code par élément seulement quand les primitives ne suffisent pas, et alors derrière un id enregistré.
-6. Tout changement de forme d'une sauvegarde incrémente `GameSession.Format` (ou `SheetVersion`) et ajoute une sauvegarde de test de l'ancien format.
-7. Ce que le joueur voit passe par `PlayerKnowledge` ; ce que le MJ voit passe par `GmPrompts` : aucun secret ne prend un autre chemin.
-8. Les refactorings se font sous tests golden inchangés, séparés des changements de comportement (commits distincts).
+1. `src/` knows no system; every new generic project enters `IsolationTests`.
+2. The GM computes nothing: every novelty that changes the state is a validated action or a decision of the engine.
+3. All randomness goes through `IRandomSource`, including oracle, tables, events, placement on the grid.
+4. A single way in for the player: text commands and structured views, identical for the web, the CLI and the automatic player.
+5. Content describes, code interprets: abilities, effects, monsters, items as data; code per element only when the primitives are not enough, and then behind a registered id.
+6. Every change of a save's shape increments `GameSession.Format` (or `SheetVersion`) and adds a test save of the old format.
+7. What the player sees goes through `PlayerKnowledge`; what the GM sees goes through `GmPrompts`: no secret takes another path.
+8. Refactorings are done under unchanged golden tests, separate from behavior changes (distinct commits).
 
-## 10. Décisions validées (2026-11-11) encore à appliquer
+## 10. Validated decisions (2026-11-11) still to apply
 
-| # | Décision | Choix retenu | Alternative écartée |
+| # | Decision | Choice made | Alternative ruled out |
 |---|---|---|---|
-| D3 | Registre d'aptitudes | Migration progressive, deux contextes (combat, hors combat) | Continuer dans `Fight` et migrer d'un bloc avant les niveaux 6 à 20 |
-| D4 | SQLite (jalon 3bis) | Documents JSON + tables d'index, journal en ajout seul, base séparée des comptes | Modèle relationnel du monde |
-| D5 | Local (jalon 3) | Mode de `Rpg.Server` + lanceur | Application de bureau complète (Blazor Hybrid) |
-| D6 | Démo en ligne (jalon 3, 2026-12-01) | GitHub Pages : moteur dans le navigateur, MJ sans modèle (`WalkthroughGameMaster`) | Serveur de démo hébergé (coût, modèle à fournir, abus) ; vidéo seule |
-| D7 | Paquets (jalon 3, 2026-12-01) | Zips portables attachés aux GitHub Releases ; installateur et signature plus tard | Pont livré avec le serveur local (deux processus, jeton à échanger : en local, le serveur exécute les modèles lui-même) |
+| D3 | Ability registry | Progressive migration, two contexts (in fights, outside fights) | Continue in `Fight` and migrate in one block before levels 6 to 20 |
+| D4 | SQLite (milestone 3bis) | JSON documents + index tables, append-only log, database separate from accounts | Relational model of the world |
+| D5 | Local (milestone 3) | A mode of `Rpg.Server` + launcher | Complete desktop application (Blazor Hybrid) |
+| D6 | Online demo (milestone 3, 2026-12-01) | GitHub Pages: engine in the browser, GM without a model (`WalkthroughGameMaster`) | Hosted demo server (cost, model to provide, abuse); video only |
+| D7 | Packages (milestone 3, 2026-12-01) | Portable zips attached to GitHub Releases; installer and signing later | Bridge shipped with the local server (two processes, token to exchange: locally, the server runs the models itself) |

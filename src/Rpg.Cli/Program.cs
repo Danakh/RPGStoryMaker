@@ -126,7 +126,7 @@ const string OptionsFr = """
       --timeout <s>      Délai max en secondes (défaut 300)
 
     Options générales :
-      --lang fr|en       Langue (ou variable RPG_LANG ; défaut fr). Les termes de jeu peuvent être saisis dans les deux langues.
+      --lang fr|en       Langue (ou variable RPG_LANG ; défaut en). Les termes de jeu peuvent être saisis dans les deux langues.
       --system <id>      Système de règles (ou variable RPG_SYSTEM ; défaut : le premier listé par « rpg systems »)
       --saves <dossier>  Dossier des sauvegardes (ou variable RPG_SAVES_DIR ; défaut ./saves), un sous-dossier par système
     """;
@@ -140,7 +140,7 @@ const string OptionsEn = """
       --timeout <s>      Timeout in seconds (default 300)
 
     General options:
-      --lang fr|en       Language (or RPG_LANG; default fr). Game terms can be typed in either language.
+      --lang fr|en       Language (or RPG_LANG; default en). Game terms can be typed in either language.
       --system <id>      Rule system (or RPG_SYSTEM; default: the first one listed by "rpg systems")
       --saves <dir>      Saves directory (or RPG_SAVES_DIR; default ./saves), one subdirectory per system
     """;

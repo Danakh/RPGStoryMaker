@@ -191,7 +191,7 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
             .GroupBy(p => Uri.UnescapeDataString(p[0]))
             .ToDictionary(g => g.Key, g => g.First() is { Length: 2 } p ? Uri.UnescapeDataString(p[1].Replace('+', ' ')) : "");
 
-    /// <summary>"lang" query parameter, else the first supported Accept-Language, else French (as the server).</summary>
+    /// <summary>"lang" query parameter, else the first supported Accept-Language, else English (as the server).</summary>
     private static Language LanguageOf(HttpRequestMessage request, Uri uri)
     {
         if (Query(uri).TryGetValue("lang", out var lang) && Languages.TryParse(lang, out var fromQuery))

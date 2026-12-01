@@ -137,7 +137,7 @@ public sealed class MainWindow : Window
         tabs.SelectionChanged += (_, _) => _tab = tabs.SelectedIndex;
 
         var languages = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(8) };
-        foreach (var language in Languages.All)
+        foreach (var language in Languages.InMenuOrder)
         {
             var button = new Button { Content = language.Code().ToUpperInvariant(), IsEnabled = language != _l.Current };
             button.Click += (_, _) =>

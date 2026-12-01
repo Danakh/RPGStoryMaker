@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-**Soroto** (Solo Roleplaying Toolkit): solo tabletop RPG supporting **several rule systems** (currently one: SRD 5.2.1, CC-BY-4.0): an LLM acts as game master, a deterministic C# rules engine arbitrates everything else. Web UI for play, CLI for testing. **Bilingual product, French and English**; code identifiers, comments and developer-facing messages (logs, content validation, programming errors) in English.
+**Soroto** (Solo Roleplaying Toolkit): solo tabletop RPG supporting **several rule systems** (currently one: SRD 5.2.1, CC-BY-4.0): an LLM acts as game master, a deterministic C# rules engine arbitrates everything else. Web UI for play, CLI for testing. **Bilingual product, English by default, French as an option** (every default language — CLI, server, web, bridge, local app — is English; French is chosen by the player or detected from the browser/OS); code identifiers, comments, developer-facing messages (logs, content validation, programming errors) and **all documentation (README, `docs/`, `CLAUDE.md`) in English** — only player guides carry a French section after the English one.
 
 **Core rule — the engine arbitrates, the LLM narrates.** The LLM never computes game results or mutates state; it emits structured intents (JSON) that the engine validates and resolves. All randomness goes through `IRandomSource` so games are reproducible from a seed.
 
@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `docs/ROADMAP.md`: what remains (state, SRD coverage, milestones). When completing work, remove the finished item (its detail goes in the relevant `CLAUDE.md` and the commit message), rewrite what is left, keep the tables up to date.
 - `docs/ARCHITECTURE.md`: planned refactorings per milestone; read it before starting a milestone, remove finished items.
 - `docs/GM_ISSUES.md`: what the LLM game master gets wrong, per model.
-- `docs/SERVER.md` (public server, accounts, `soroto-bridge`, `soroto-server`), `docs/DEPLOYMENT.md`, `docs/GETTING_STARTED.md` (players, FR + EN), `docs/RULE_SYSTEMS.md` (adding a system).
+- `docs/SERVER.md` (public server, accounts, `soroto-bridge`, `soroto-server`), `docs/DEPLOYMENT.md`, `docs/GETTING_STARTED.md` (players, EN then FR), `docs/RULE_SYSTEMS.md` (adding a system).
 - **Per-project `CLAUDE.md`** (component details, loaded when working in that folder): `src/Rpg.Core`, `src/Rpg.AI`, `src/Rpg.Game`, `src/Rpg.Server` (+ Server.Data, Web), `src/Rpg.Mcp`, `src/Rpg.Desktop`, `src/Rpg.Bridge`, `src/Rpg.Local`, `src/Rpg.ServerManager`, `systems/Srd521`. Document new components there, not here.
 
 ## Rule systems — isolation rules
@@ -29,7 +29,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Each system's reference documents define its official terms. For the SRD: `systems/Srd521/docs/SRD_CC_v5.2.1.pdf` (English) and `FR_SRD_CC_v5.2.1.pdf` (official French translation), with their text extracted next to them (`.txt`). **Always use the exact terms of each document** (e.g. Insight = « Intuition », Quarterstaff = « Bâton de combat », Weapon Mastery = « Bottes d’arme »). SRD units follow each document: feet/pounds/GP in English, meters/kilograms/po in French (5 ft = 1,50 m, 1 lb = 0,5 kg).
 - Libraries never return user-facing `string`s: they return `LocalizedText` (`Rpg.Localization`) and throw `LocalizedException`; only the presentation layer (CLI, server endpoints, web components) picks a `Language`. Build composite texts with `LocalizedText.Create(l => l.Pick(fr, en))`. `LocalizedText.ToString()` shows both languages on purpose — seeing "x | y" in output means a language was not chosen.
 - Content JSON: every name/description/prompt is `{ "fr": "…", "en": "…" }`; a missing translation fails at load time. Player-written content is monolingual (`"language"` + plain strings).
-- CLI: `--lang fr|en` or `RPG_LANG` (default fr). Server: `?lang=` then `Accept-Language`. Web: `UiLanguage` service + `LocalizedComponent` base class (`T(fr, en)`).
+- CLI: `--lang fr|en` or `RPG_LANG` (default en). Server: `?lang=` then `Accept-Language`. Web: `UiLanguage` service + `LocalizedComponent` base class (`T(fr, en)`).
 
 ## Solution (`Rpg.slnx`, all net10.0)
 

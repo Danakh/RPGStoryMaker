@@ -15,7 +15,8 @@ public sealed class SimulateCommandsTests : IDisposable
 
     private string Run(params string[] args)
     {
-        var cli = new CliArgs(["simulate", .. args], new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "log" });
+        // French unless a test asks otherwise (English is the CLI's default).
+        var cli = new CliArgs(["simulate", .. (args.Contains("--lang") ? args : [.. args, "--lang", "fr"])], new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "log" });
         var context = new CliContext(cli, CliOptions.Language(cli), Srd521System.Instance, _directory);
         var output = new StringWriter();
         Assert.Equal(0, SimulateCommands.Run(context, output));

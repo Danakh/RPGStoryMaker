@@ -1,82 +1,82 @@
-# Limitations du MJ (LLM) — Soroto
+# GM (LLM) limitations — Soroto
 
-Ce que les modèles font mal en tenant le rôle de MJ, observé en parties réelles (humaines ou `rpg play auto`) : ce qui reste à corriger ou à vérifier. Le moteur arbitre ; quand un modèle se trompe, la parade est d'abord déterministe (champ de décision obligatoire, filet à un coup, consigne dans le rappel), jamais un calcul confié au modèle. Depuis le 2026-11-24, la v1 (jalon 1 de la [feuille de route](ROADMAP.md)) vise Claude en qualité medium ; une différence avec les modèles locaux en qualité low est acceptée, et leurs problèmes propres (Qwen3-14B seul dans la colonne « Modèle ») attendent le jalon 3.
+What models get wrong when playing the GM, observed in real games (human or `rpg play auto`): what remains to fix or to check. The engine arbitrates; when a model makes a mistake, the remedy is deterministic first (required decision field, one-shot safety net, instruction in the reminder), never a computation handed to the model. Since 2026-11-24, v1 (milestone 1 of the [roadmap](ROADMAP.md)) targets Claude at medium quality; a gap with local models at low quality is accepted, and their own problems (Qwen3-14B alone in the "Model" column) wait for milestone 3.
 
-Ce que le moteur demande au MJ dépend de la qualité (`GmQuality`, `--quality low|medium`) : `low` (défaut avec LM Studio et les serveurs compatibles OpenAI) pour Qwen3-14B en 24k de contexte, `medium` (défaut avec Claude Code, l'API Anthropic et Codex) pour Haiku et au-delà ; une correction qui alourdit le prompt ou renvoie plus de réponses va dans `medium`. Pour chiffrer un problème ou une correction : `rpg bench run all` puis `rpg bench compare` (rejets par filet, actions refusées, récompenses perdues, notes du juge, par modèle et par empreinte du prompt).
+What the engine asks of the GM depends on the quality (`GmQuality`, `--quality low|medium`): `low` (default with LM Studio and OpenAI-compatible servers) for Qwen3-14B in a 24k context, `medium` (default with Claude Code, the Anthropic API and Codex) for Haiku and above; a fix that makes the prompt heavier or sends more answers back goes into `medium`. To measure a problem or a fix: `rpg bench run all` then `rpg bench compare` (rejections per safety net, refused actions, lost rewards, the judge's scores, per model and per prompt fingerprint).
 
-Une correction faite passe en section 2 ; une fois éprouvée en partie réelle, elle sort de cette page (son détail reste dans le message de commit). Les corrections antérieures au 2026-11-24 ont toutes tourné pendant les passes des 12 classes avec Haiku et Qwen3-14B : ce qui y est resté défaillant est en section 1. Les bancs et les passes en détail (chiffres par cas et par classe) sont dans l'historique de ce fichier.
+A fix that is done moves to section 2; once proven in a real game, it leaves this page (its detail stays in the commit message). The fixes made before 2026-11-24 all ran during the 12-class passes with Haiku and Qwen3-14B: what still failed is in section 1. The benches and passes in detail (figures per case and per class) are in this file's history.
 
-## Modèles observés
+## Observed models
 
-| Modèle | Fournisseur | Dernières mesures | Bilan |
+| Model | Provider | Latest measures | Assessment |
 |---|---|---|---|
-| **Qwen3-14B** (local, LM Studio Vulkan) | `lmstudio` | Banc du 2026-11-21, qualité low (juge Sonnet) : 2,4/5, 2,55 réponses renvoyées pour 10 entrées. Passe des 12 classes du 2026-11-21 au 2026-11-24 : 2 campagnes terminées, 5 morts, 5 parties arrêtées à 800 entrées dans une scène qui ne finit pas ; ~170 entrées par aventure | Suit le scénario de façon fragile, s'enlise dans une scène ; la plupart des filets viennent de lui. Médiane de 13 s par entrée entièrement sur la carte graphique |
-| **gpt-oss-20b** (local, LM Studio Vulkan, effort de raisonnement low) | `lmstudio` | Banc du 2026-11-26, qualité low, empreinte `4c6222cfaa9d` (juge Sonnet) : 1,83/5 contre 2,07 pour Qwen3-14B sur la même empreinte, 2 réponses renvoyées pour 10 entrées ; effort medium 1,93 (dans le bruit) pour un temps doublé. Passe des 12 classes du 2026-11-26 au 2026-11-27 : 3 campagnes terminées, 9 morts, aucune partie enlisée (avancée forcée par le moteur 0 à 8 fois par partie) ; ~90 entrées par aventure | Avance dans le scénario mais perd des récompenses prévues (4 à 10 par partie : héros en retard d'un niveau, Vesper au niveau 1 dans l'aventure 2) ; les 9 morts sont dans des combats prévus que la simulation gagne à 90–100 %, presque toutes après la mort du compagnon (jamais relevé ensuite) ; combat de « Rupture du marché » lancé après une négociation réussie (Korga). Continuité faible (1/5 au banc), fautes de français. Médiane de 9 s par entrée, ≈ 50 jetons/s |
-| **Claude Haiku** | `claude-code` | Bancs du 2026-11-20 : 3,3 à 3,5/5 (low et medium). Passe des 12 classes du 2026-11-21, qualité medium : 10 campagnes terminées, paladin et roublard morts dans des combats prévus (question d'équilibre) ; ~60 entrées par aventure, ≈ 1 réponse renvoyée pour 10 entrées | Bon suivi du scénario ; continuité faible ; laisse partir le joueur sans résoudre la scène. Médiane 9 s |
-| **Claude Sonnet** | `claude-code` | Banc du 2026-11-20 : 3,6/5 (noté par Sonnet lui-même) | Le meilleur sur le scénario, la continuité et les PNJ ; décide encore des gestes du personnage. Médiane 7 s |
-| Claude Opus, Anthropic (API), Codex, Ollama, OpenAI-compatible | — | Jamais en partie réelle | Voir section 3 |
+| **Qwen3-14B** (local, LM Studio Vulkan) | `lmstudio` | Bench of 2026-11-21, low quality (Sonnet judge): 2.4/5, 2.55 answers sent back per 10 inputs. 12-class pass from 2026-11-21 to 2026-11-24: 2 campaigns finished, 5 deaths, 5 games stopped at 800 inputs in a scene that never ends; ~170 inputs per adventure | Follows the scenario fragilely, gets stuck in a scene; most safety nets fire for it. Median of 13 s per input entirely on the GPU |
+| **gpt-oss-20b** (local, LM Studio Vulkan, low reasoning effort) | `lmstudio` | Bench of 2026-11-26, low quality, fingerprint `4c6222cfaa9d` (Sonnet judge): 1.83/5 against 2.07 for Qwen3-14B on the same fingerprint, 2 answers sent back per 10 inputs; medium effort 1.93 (within noise) for twice the time. 12-class pass from 2026-11-26 to 2026-11-27: 3 campaigns finished, 9 deaths, no game stuck (progress forced by the engine 0 to 8 times per game); ~90 inputs per adventure | Moves through the scenario but loses planned rewards (4 to 10 per game: hero a level behind, Vesper at level 1 in adventure 2); the 9 deaths are in planned fights the simulation wins 90–100 % of the time, almost all after the companion's death (never revived afterwards); the "Market rupture" fight started after a successful negotiation (Korga). Weak continuity (1/5 at the bench), French mistakes. Median of 9 s per input, ≈ 50 tokens/s |
+| **Claude Haiku** | `claude-code` | Benches of 2026-11-20: 3.3 to 3.5/5 (low and medium). 12-class pass of 2026-11-21, medium quality: 10 campaigns finished, paladin and rogue dead in planned fights (a balance question); ~60 inputs per adventure, ≈ 1 answer sent back per 10 inputs | Good scenario following; weak continuity; lets the player leave without resolving the scene. Median 9 s |
+| **Claude Sonnet** | `claude-code` | Bench of 2026-11-20: 3.6/5 (scored by Sonnet itself) | The best on scenario, continuity and NPCs; still decides the character's actions. Median 7 s |
+| Claude Opus, Anthropic (API), Codex, Ollama, OpenAI-compatible | — | Never in a real game | See section 3 |
 
-« Non noté » = le modèle de la partie n'a pas été consigné (sans doute Qwen3-14B, la plupart des parties de ces jours-là).
+"Not recorded" = the game's model was not written down (probably Qwen3-14B, most games of those days).
 
-**Bruit du juge** : les mêmes parties notées trois fois donnent 3,43, 3,57 et 3,50 ; un écart de moins de 0,2 entre deux bancs ne dit rien, juger sur les filets et les faits de la partie.
+**Judge noise**: the same games scored three times give 3.43, 3.57 and 3.50; a gap below 0.2 between two benches says nothing, judge on the safety nets and the facts of the game.
 
-**Modèle local** : un MJ local demande 24k de contexte (en 16k, `harvest-siege-fr` dépasse dès la première requête), et le prompt monte jusqu'à ≈ 100 000 caractères en fin de campagne, au-delà des 24k : LM Studio renvoie alors la requête raccourcie sans erreur (449 fois pendant la passe Qwen3-14B, dont 445 dans les parties en français, sans lien avec les scènes qui ne finissent pas). Sur la machine de test (Radeon RX 9060 XT, 16 Go de VRAM), Qwen3-14B Q4_K_M en 24k tient entièrement sur la carte (environ 12 Go) avec `lms load … --gpu max --parallel 1` et, dans la configuration du modèle de LM Studio, `llm.load.llama.keepModelInMemory` et `llm.load.llama.tryMmap` à `false` : moins de 2 Go de RAM. Si le modèle est déchargé en cours de partie, la requête suivante le recharge avec la configuration par défaut (16k) : tout décharger (`lms unload --all`) et recharger en 24k. gpt-oss-20b (MXFP4) tient en 64k sur la même carte (14,2 Go ; 13,4 Go en 32k, la fenêtre glissante de la moitié des couches limite le cache) : 100 000 caractères font ≈ 26 000 jetons en français, aucune troncature pendant sa passe (prompt maximal 117 000 caractères). Son raisonnement arrive dans le champ `reasoning`, hors du `content` ; l'effort se règle dans LM Studio (`ext.virtualModel.customField.openai.gptOss20b.reasoningEffort`, low par défaut) : en high il dépasse `GmMaxTokens`.
+**Local model**: a local GM needs a 24k context (at 16k, `harvest-siege-fr` overflows from the first request), and the prompt grows up to ≈ 100,000 characters at the end of a campaign, beyond 24k: LM Studio then silently sends the request truncated (449 times during the Qwen3-14B pass, 445 of them in French games, unrelated to the scenes that never end). On the test machine (Radeon RX 9060 XT, 16 GB of VRAM), Qwen3-14B Q4_K_M at 24k fits entirely on the GPU (about 12 GB) with `lms load … --gpu max --parallel 1` and, in LM Studio's model configuration, `llm.load.llama.keepModelInMemory` and `llm.load.llama.tryMmap` set to `false`: less than 2 GB of RAM. If the model is unloaded during a game, the next request reloads it with the default configuration (16k): unload everything (`lms unload --all`) and reload at 24k. gpt-oss-20b (MXFP4) fits at 64k on the same GPU (14.2 GB; 13.4 GB at 32k, the sliding window of half the layers limits the cache): 100,000 characters are ≈ 26,000 tokens in French, no truncation during its pass (largest prompt 117,000 characters). Its reasoning arrives in the `reasoning` field, outside `content`; the effort is set in LM Studio (`ext.virtualModel.customField.openai.gptOss20b.reasoningEffort`, low by default): at high it exceeds `GmMaxTokens`.
 
-## 1. Problèmes connus, non corrigés
+## 1. Known problems, not fixed
 
-### Suivi du scénario et narration
+### Scenario following and narration
 
-| Problème | Modèle | Piste |
+| Problem | Model | Lead |
 |---|---|---|
-| Reformule la question du joueur sans donner la réponse du PNJ | Qwen3-14B | Consigne « un PNJ interrogé répond » dans le rappel ; filet si la narration ne contient pas de réplique ? |
-| Retient un indice que la scène dit « donné librement » | Qwen3-14B | Marquer les indices libres dans le contenu, les rappeler tant qu'ils ne sont pas donnés |
-| Narration de départ qui décrit déjà le lieu suivant, autrement que ses notes | Qwen3-14B | Le rappel d'aventure dit déjà de s'arrêter au départ ; à renforcer si ça persiste |
-| Issue prévue d'un test non respectée (raconte l'inverse du résultat ou du `PlannedOutcome`) | Qwen3-14B | Filet sur la narration qui suit un test prévu ? |
-| Prompt au-delà du contexte, renvoyé tronqué par LM Studio sans erreur (voir « Modèle local » plus haut) | Qwen3-14B en 24k (LM Studio) | Budget de taille du prompt (jalon 3 de la feuille de route) |
-| Combat improvisé à la place du combat prévu de la scène (10 méphites vaporeux au lieu de la vague du tocsin : Thorin et Mira tués) | Qwen3-14B (qualité low) | Dans une scène dont un combat prévu n'est pas encore livré, renvoyer un `start_combat` improvisé vers le combat prévu ; compter le nombre d'adversaires dans le budget |
-| Narration qui décide à la place du joueur (gestes, pensées, serment, « vous comprenez que… », déplacements) | Tous (banc du 2026-11-20 : liberté 3, 3,6 et 3,2 pour Qwen3-14B, Haiku et Sonnet) | Consigne de la qualité medium (`GmPrompts.Freedom`, 2026-11-20) : sans effet mesurable au banc (Haiku 3,6 → 3,4) ; filet sur les déplacements du personnage non annoncés ? |
-| Laisse partir le joueur d'une scène sans en résoudre l'objectif (descend dans la crypte sans libérer Tobie, quitte le marché sans le calice) : les récompenses prévues sont perdues | Claude Haiku (banc medium du 2026-11-20 : 5 récompenses perdues) | Les départs viennent souvent d'une suggestion du MJ menant vers la sortie : qualité medium, rappel des objectifs encore ouverts (`AdventureActions.OpenGoals` : la première suggestion mène vers l'un d'eux) ; ensuite 2 et 3 récompenses perdues, dont des objectifs ratés honnêtement (Persuasion et Intimidation d'Osric échouées) |
-| Revient dans une scène déjà jouée : adversaires morts revenus, calice de nouveau au cou de Grisk, loup tué qui resurgit | Qwen3-14B (banc, `shrine-inn-fr`) | Rappeler dans la scène en cours les adversaires morts et les objets déjà pris ; refuser un combat prévu d'une scène déjà quittée |
-| Éléments prévus d'une scène sautés : la fronde de Tobie jamais trouvée, la piste de grains de blé, Wenna jamais interrogée, le squelette en manteau tué sans que sa clé d'argent et sa carte soient trouvées | Qwen3-14B (qualité low) ; Claude en qualité medium : rappel « encore à découvrir » (`AdventureActions.ToDiscover`), Hedda toujours absente au banc | Indices (`clues`) : impossible de savoir lesquels sont découverts, faute de lien avec `record_fact` |
-| État d'un objet contradictoire (fronde rangée dans le sac, puis serrée par Tobie) | Claude Haiku (banc) | — |
-| Détails inventés hors du contenu (Pendentif d'argent donné par le moteur, allumettes + briquet, torche dans une scène en ténèbres) | Qwen3-14B (banc, `shrine-en`) | Filet sur un objet de valeur créé dans un lieu « meublé » ? |
-| Sorties événementielles (« Les premiers morts émergent… ») jamais déclenchées par le MJ | Non noté (scène `tocsin` de `harvest-requiem`), Qwen3-14B (banc du 2026-11-19, `harvest-siege-fr` : 20 entrées sans quitter la scène d'ouverture, aucun des deux combats prévus) ; Claude : corrigé en qualité medium (`AdventureActions.FoesComing`) | Consigne générique sur les sorties déclenchées par un événement + indication dans la scène ; la consigne medium des combats prévus est à essayer en low sur Qwen3-14B ; l'avancée forcée du moteur propose désormais les combats prévus pas encore livrés |
-| Combat raconté sans le moteur : coups portés et morts abattus en narration, sans jet ni combat, créature inventée (« mort-livide ») | Qwen3-14B (banc, `harvest-siege-fr`) | Filet sur une narration de coups portés quand le joueur attaque sans que la réponse lance un combat ? |
-| Test annoncé dans la narration (« Un test de Sagesse (Perception) est nécessaire ») sans le champ `check` : rien n'est lancé, trois fois de suite | Qwen3-14B (banc, `shrine-party-fr`) | Filet : nom d'une compétence + « test » dans la narration sans `check` |
-| Passage de narration répété mot pour mot d'un tour à l'autre | Qwen3-14B (banc, `harvest-siege-fr`) | Filet sur une narration identique à la précédente ? |
-| État d'un PNJ contradictoire (Tobie délié, puis « toujours ligoté » à l'auberge, puis délié ; « son père » pour Berthe ; Tobie qui a dix ou douze ans au lieu de quinze) | Qwen3-14B (qualité low) ; Claude : corrigé en qualité medium (`GmPrompts.PartyStates`) | La description du contenu reste figée (« ligoté et affamé ») : un état initial distinct de la description ? |
-| Détour hors de l'aventure raconté dans la scène en cours (la cabane du passeur au sud du hameau, avec `--generate-scenes`) : « hors du cadre » jamais choisi, aucun `change_location`, et le personnage est de nouveau à l'auberge à l'entrée suivante | Claude Haiku (essai du 2026-11-21) | Proposer « hors du cadre » dans le rappel quand l'entrée nomme un lieu inconnu de l'aventure et du monde ? |
-| Combat prévu qui s'ouvre sur un groupe blessé ou déjà au contact au lieu de « proche » : 4 des 5 morts de la passe dans des combats que la simulation gagne à 97–99 % (Varek, ossuaire) | Qwen3-14B (qualité low) | Rappeler l'état du groupe avant un combat prévu, proposer un repos court ; distance de départ d'un combat prévu donnée par le contenu ? |
-| Téléportations entre lieux, indices et objets inventés (un calice dans les ronces, des parchemins) | Qwen3-14B (banc du 2026-11-21) | — |
-| Fautes de français (« vous courrez », « Il faut que vous tiennent », « s'advance », « un grand cloche ») ; jetons chinois malgré le filet `foreignScript` (138 renvois dans la passe, tous en français) | Qwen3-14B | Limite du modèle |
-| Narrations de moments décisifs presque identiques dans un long combat | Non noté | Passer au MJ ses dernières narrations de moments décisifs, demander de varier |
-| Passe des niveaux 6 à 10 (Landes d'Ardoise, 2026-11-25) : 6 à 11 réponses rejetées par partie sur 80 à 120 entrées, aucune action refusée ; pas de problème de MJ nouveau relevé avant la fin des parties | Claude Haiku (passe, graine 1) | À relire quand les parties seront finies |
+| Rephrases the player's question without giving the NPC's answer | Qwen3-14B | Instruction "a questioned NPC answers" in the reminder; safety net if the narration holds no line of dialogue? |
+| Withholds a clue the scene says is "given freely" | Qwen3-14B | Mark free clues in the content, remind them until given |
+| Departure narration that already describes the next place, differently from its notes | Qwen3-14B | The adventure reminder already says to stop at the departure; strengthen if it persists |
+| Planned outcome of a check not respected (narrates the opposite of the result or of the `PlannedOutcome`) | Qwen3-14B | Safety net on the narration that follows a planned check? |
+| Prompt beyond the context, silently sent truncated by LM Studio (see "Local model" above) | Qwen3-14B at 24k (LM Studio) | Prompt size budget (milestone 3 of the roadmap) |
+| Improvised fight instead of the scene's planned fight (10 steam mephits instead of the tocsin's wave: Thorin and Mira killed) | Qwen3-14B (low quality) | In a scene whose planned fight is not delivered yet, redirect an improvised `start_combat` to the planned fight; count the number of foes in the budget |
+| Narration that decides for the player (actions, thoughts, oath, "you understand that…", movements) | All (bench of 2026-11-20: freedom 3, 3.6 and 3.2 for Qwen3-14B, Haiku and Sonnet) | Medium-quality instruction (`GmPrompts.Freedom`, 2026-11-20): no measurable effect at the bench (Haiku 3.6 → 3.4); safety net on unannounced movements of the character? |
+| Lets the player leave a scene without resolving its goal (goes down into the crypt without freeing Tobie, leaves the market without the chalice): the planned rewards are lost | Claude Haiku (medium bench of 2026-11-20: 5 rewards lost) | Departures often come from a GM suggestion leading to the exit: medium quality, reminder of the goals still open (`AdventureActions.OpenGoals`: the first suggestion leads to one of them); then 2 and 3 rewards lost, including goals honestly failed (Persuasion and Intimidation of Osric failed) |
+| Comes back to a scene already played: dead foes back, chalice around Grisk's neck again, killed wolf reappearing | Qwen3-14B (bench, `shrine-inn-fr`) | Remind in the current scene the dead foes and the items already taken; refuse a planned fight of a scene already left |
+| Planned elements of a scene skipped: Tobie's sling never found, the trail of wheat grains, Wenna never questioned, the skeleton in a coat killed without its silver key and map being found | Qwen3-14B (low quality); Claude at medium quality: "still to discover" reminder (`AdventureActions.ToDiscover`), Hedda still missing at the bench | Clues (`clues`): impossible to know which are discovered, lacking a link with `record_fact` |
+| Contradictory state of an item (sling put away in the bag, then clutched by Tobie) | Claude Haiku (bench) | — |
+| Details invented outside the content (Silver pendant given by the engine, matches + lighter, torch in a scene in darkness) | Qwen3-14B (bench, `shrine-en`) | Safety net on a valuable item created in a "furnished" place? |
+| Event-driven exits ("The first dead emerge…") never triggered by the GM | Not recorded (`tocsin` scene of `harvest-requiem`), Qwen3-14B (bench of 2026-11-19, `harvest-siege-fr`: 20 inputs without leaving the opening scene, neither of the two planned fights); Claude: fixed at medium quality (`AdventureActions.FoesComing`) | Generic instruction on exits triggered by an event + hint in the scene; the medium instruction on planned fights is to be tried at low on Qwen3-14B; the engine's forced progress now offers the planned fights not delivered yet |
+| Fight narrated without the engine: blows struck and dead cut down in the narration, without roll or fight, invented creature ("mort-livide") | Qwen3-14B (bench, `harvest-siege-fr`) | Safety net on a narration of blows struck when the player attacks without the answer starting a fight? |
+| Check announced in the narration ("A Wisdom (Perception) check is needed") without the `check` field: nothing is rolled, three times in a row | Qwen3-14B (bench, `shrine-party-fr`) | Safety net: a skill name + "check" in the narration without `check` |
+| Narration passage repeated word for word from one turn to the next | Qwen3-14B (bench, `harvest-siege-fr`) | Safety net on a narration identical to the previous one? |
+| Contradictory state of an NPC (Tobie untied, then "still tied up" at the inn, then untied; "his father" for Berthe; Tobie aged ten or twelve instead of fifteen) | Qwen3-14B (low quality); Claude: fixed at medium quality (`GmPrompts.PartyStates`) | The content's description stays frozen ("tied up and starving"): an initial state distinct from the description? |
+| Detour outside the adventure narrated in the current scene (the ferryman's hut south of the hamlet, with `--generate-scenes`): "outside the frame" never chosen, no `change_location`, and the character is back at the inn at the next input | Claude Haiku (try of 2026-11-21) | Offer "outside the frame" in the reminder when the input names a place unknown to the adventure and the world? |
+| Planned fight opening on a wounded party or already in melee instead of "near": 4 of the pass's 5 deaths in fights the simulation wins 97–99 % of the time (Varek, ossuary) | Qwen3-14B (low quality) | Remind the party's state before a planned fight, offer a short rest; starting distance of a planned fight given by the content? |
+| Teleportations between places, invented clues and items (a chalice in the brambles, scrolls) | Qwen3-14B (bench of 2026-11-21) | — |
+| French mistakes ("vous courrez", "Il faut que vous tiennent", "s'advance", "un grand cloche"); Chinese tokens despite the `foreignScript` safety net (138 send-backs in the pass, all in French) | Qwen3-14B | Limit of the model |
+| Narrations of decisive moments almost identical in a long fight | Not recorded | Give the GM its last decisive-moment narrations, ask it to vary |
+| Levels 6 to 10 pass (Slate Reach, 2026-11-25): 6 to 11 rejected answers per game over 80 to 120 inputs, no refused action; no new GM problem noted before the end of the games | Claude Haiku (pass, seed 1) | To review once the games are finished |
 
-### Règles et actions
+### Rules and actions
 
-| Problème | Modèle | Piste |
+| Problem | Model | Lead |
 |---|---|---|
-| « Une heure à soigner ses blessures » sans repos court | Qwen3-14B | Le filet `AnnouncesRest` couvre l'entrée du joueur, pas une durée racontée par le MJ : étendre à la narration |
-| Surprise accordée sans raison (`surprise` sur un combat improvisé) | Qwen3-14B | Refuser la surprise d'un combat improvisé sans test de Discrétion réussi dans la scène ? |
-| `remaining` peu utilisé (intentions du joueur oubliées après un jet ou un combat) | Qwen3-14B | — |
+| "An hour tending their wounds" without a short rest | Qwen3-14B | The `AnnouncesRest` safety net covers the player's input, not a duration narrated by the GM: extend it to the narration |
+| Surprise granted for no reason (`surprise` on an improvised fight) | Qwen3-14B | Refuse surprise on an improvised fight without a successful Stealth check in the scene? |
+| `remaining` little used (the player's intentions forgotten after a roll or a fight) | Qwen3-14B | — |
 
-### Contenu
+### Content
 
-| Problème | Modèle | Piste |
+| Problem | Model | Lead |
 |---|---|---|
-| Libellé d'un test prévu qui révèle un secret au joueur (le libellé est montré) | Tous (défaut du contenu) | Libellé joueur distinct, ou consigne d'écriture dans `AuthoringGuide` |
+| Label of a planned check that reveals a secret to the player (the label is shown) | All (content flaw) | A distinct player label, or a writing instruction in `AuthoringGuide` |
 
-## 2. Corrigés, à vérifier en partie réelle
+## 2. Fixed, to check in a real game
 
-| Problème observé | Modèle | Correction | Date |
+| Problem observed | Model | Fix | Date |
 |---|---|---|---|
-| Scène qui ne finit pas : petites actions et indices inventés sans fin, sorties jamais proposées (jusqu'à ~600 entrées dans une scène ; 2 campagnes terminées sur 12) | Qwen3-14B (qualité low, passe du 2026-11-21 au 2026-11-24) | Le moteur propose de faire avancer l'histoire passé `AdventureActions.ForcedProgressAfter` entrées (12, 10 en scène finale) : combats prévus pas encore livrés, sorties, conclusion, à part des idées du MJ (web : cadre « Moteur » ; CLI : `/avancer <n>`) ; le joueur automatique s'en sert passé 30 entrées (`--force-progress`) | 2026-11-24 |
+| Scene that never ends: small actions and clues invented endlessly, exits never offered (up to ~600 inputs in one scene; 2 campaigns finished out of 12) | Qwen3-14B (low quality, pass from 2026-11-21 to 2026-11-24) | The engine offers to move the story forward past `AdventureActions.ForcedProgressAfter` inputs (12, 10 in the final scene): planned fights not delivered yet, exits, conclusion, apart from the GM's ideas (web: "Engine" frame; CLI: `/advance <n>`); the automatic player uses it past 30 inputs (`--force-progress`) | 2026-11-24 |
 
-## 3. Fournisseurs jamais essayés en vrai
+## 3. Providers never tried for real
 
-| Fournisseur | À vérifier |
+| Provider | To check |
 |---|---|
-| Anthropic (API Messages) | Schéma du MJ accepté par `output_config.format` ? Cache du préfixe ? Coût par tour |
-| Codex (OpenAI) | Latence, schéma strict (`--output-schema`), limites d'usage |
-| Claude Code | Outils MCP du monde (`rpg mcp world`) : le MJ s'en sert-il ? |
-| Claude Sonnet / Opus | Partie complète pour comparer à Haiku |
+| Anthropic (Messages API) | GM schema accepted by `output_config.format`? Prefix caching? Cost per turn |
+| Codex (OpenAI) | Latency, strict schema (`--output-schema`), usage limits |
+| Claude Code | MCP tools of the world (`rpg mcp world`): does the GM use them? |
+| Claude Sonnet / Opus | A full game to compare with Haiku |

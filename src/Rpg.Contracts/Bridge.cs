@@ -32,7 +32,7 @@ public sealed record BridgeModuleDto(string Id, string Name, string Kind, string
 
 /// <summary>First message of the bridge after connecting (hub method Hello). <paramref name="Language"/>: of its interface ("fr", "en"), for the errors.</summary>
 public sealed record BridgeHelloDto(int ProtocolVersion, string BridgeVersion, string MachineName, IReadOnlyList<BridgeModuleDto> Modules,
-    string Language = "fr");
+    string Language = "en");
 
 /// <summary>The server's answer to Hello.</summary>
 public sealed record BridgeWelcomeDto(string Email, int ProtocolVersion);

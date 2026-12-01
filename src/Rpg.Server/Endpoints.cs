@@ -172,7 +172,7 @@ public static class Endpoints
         return Results.NotFound(new ErrorResponse(LanguageOf(context).Pick($"Route d’API inconnue : {path}", $"Unknown API route: {path}")));
     }
 
-    /// <summary>"lang" query parameter, else the first supported Accept-Language, else French.</summary>
+    /// <summary>"lang" query parameter, else the first supported Accept-Language, else English.</summary>
     public static Language LanguageOf(HttpContext context)
     {
         if (Languages.TryParse(context.Request.Query["lang"], out var fromQuery))

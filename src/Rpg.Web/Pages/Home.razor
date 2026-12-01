@@ -176,8 +176,8 @@
             <div class="field">
                 <label for="language">@T("Langue du MJ", "GM language")</label>
                 <select id="language" @bind="_language">
-                    <option value="fr">Français</option>
                     <option value="en">English</option>
+                    <option value="fr">Français</option>
                 </select>
             </div>
             <button @onclick="CreateAsync" disabled="@(_busy || string.IsNullOrEmpty(_characterId))">@T("Commencer", "Start")</button>
@@ -234,7 +234,7 @@
     private string _characterId = "";
     private string _title = "";
     private string _premise = "";
-    private string _language = "fr";
+    private string _language = "en";
     private bool _busy;
     private string? _error;
     private string? _confirmDelete;

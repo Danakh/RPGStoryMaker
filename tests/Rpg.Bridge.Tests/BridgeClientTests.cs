@@ -203,7 +203,7 @@ public sealed class BridgeClientTests : IAsyncLifetime
     {
         var client = NewClient();
         var error = await client.SignInAsync(_factory.Server.BaseAddress.ToString(), Email, "mauvais", remember: true);
-        Assert.Equal("Adresse e-mail ou mot de passe incorrect.", error?[Language.French]);
+        Assert.Equal("Wrong e-mail address or password.", error?[Language.English]);
         Assert.Equal(BridgeState.SignedOut, client.State);
         Assert.Equal("", client.Settings.ProtectedPassword);
         Assert.False(client.HasToken);

@@ -59,7 +59,7 @@ public sealed class MainWindow : Window
         var root = new StackPanel { Spacing = 12, Margin = new(16) };
 
         var languages = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, HorizontalAlignment = HorizontalAlignment.Right };
-        foreach (var language in Languages.All)
+        foreach (var language in Languages.InMenuOrder)
         {
             var button = new Button { Content = language.Code().ToUpperInvariant(), IsEnabled = language != _l.Current };
             button.Click += (_, _) =>

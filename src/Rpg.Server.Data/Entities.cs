@@ -9,7 +9,7 @@ public sealed class Account
     public required string Email { get; set; }
     public required string PasswordHash { get; set; }
     /// <summary>Language code of the interface ("fr", "en").</summary>
-    public string Language { get; set; } = "fr";
+    public string Language { get; set; } = "en";
     public DateTime CreatedAt { get; set; }
     public DateTime? LastLoginAt { get; set; }
     public bool Disabled { get; set; }

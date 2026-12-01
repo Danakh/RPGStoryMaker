@@ -33,7 +33,8 @@ public sealed class CombatCommandsTests : IDisposable
             var wizard = new CharacterWizard(Catalog, new StringReader(string.Join('\n', ThorinAnswers) + '\n'), TextWriter.Null, new SeededRandomSource(1), Language.English);
             repository.Save(wizard.Run("thorin"));
         }
-        var cli = new CliArgs(["combat", "thorin", .. args], new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "auto", "save" });
+        // The fights are read in French unless a test asks otherwise (English is the CLI's default).
+        var cli = new CliArgs(["combat", "thorin", .. (args.Contains("--lang") ? args : [.. args, "--lang", "fr"])], new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "auto", "save" });
         var context = new CliContext(cli, CliOptions.Language(cli), Srd521System.Instance, _directory);
         var output = new StringWriter();
         int code = CombatCommands.Run(context, new StringReader(commands), output);

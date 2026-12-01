@@ -27,9 +27,9 @@ public static class LocalMode
     /// <summary>Default port of the local mode (configuration "Port").</summary>
     public const int DefaultPort = 5055;
 
-    /// <summary>The language of the machine's interface (French unless it is English).</summary>
+    /// <summary>The language of the machine's interface (English unless it is French).</summary>
     public static Language MachineLanguage =>
-        Languages.TryParse(System.Globalization.CultureInfo.CurrentUICulture.Name, out var language) ? language : Language.French;
+        Languages.TryParse(System.Globalization.CultureInfo.CurrentUICulture.Name, out var language) ? language : Languages.Default;
 
     /// <summary>Configuration "Mode" is "local".</summary>
     public static bool IsOn(IConfiguration configuration) =>
