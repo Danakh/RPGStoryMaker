@@ -95,6 +95,7 @@
       {"kind": "multiattack", "count": 2, "with": ["roar"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The sphinx makes two Claw attacks and uses Roar.", "fr": "Le sphinx effectue deux attaques de Griffe et recourt à Rugissement."}},
       {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The sphinx casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 20): At Will: Detect Evil and Good, Thaumaturgy 1/Day Each: Detect Magic, Dispel Magic, Greater Restoration, Heroes’ Feast, Zone of Truth", "fr": "Le sphinx lance l’un des sorts suivants, sans composantes matérielles, la Sagesse étant sa caractéristique d’incantation (DD de sauvegarde 20) : À volonté : détection du mal et du bien, thaumaturgie 1/jour chacun : détection de la magie, dissipation de la magie, festin des héros, restauration suprême, zone de vérité"}}
     ],
+    "spells": [{"spell": "dispel-magic", "level": 3, "dc": 20, "attackBonus": 12, "perDay": 1, "ability": "wisdom"}],
     "attacks": [
       {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 12, "damage": "4d6+6", "damageType": "slashing"}
     ],

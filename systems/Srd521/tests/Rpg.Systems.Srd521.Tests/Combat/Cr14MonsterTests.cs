@@ -74,7 +74,9 @@ public class Cr14MonsterTests
     [Fact]
     public void TheAdultBlackDragon_TakesALegendaryAction_EitherPounceOrCloudOfInsects()
     {
-        var fight = Start("adult-black-dragon", CombatRange.Near, Enumerable.Repeat(1, 200).ToArray());
+        // A level 10 Fighter: the dragon's opening Vitriolic Sphere does not end the fight.
+        var fight = Fight.Start(Catalog, Builds.AtLevel(FightTests.Thorin(), 10, Catalog), [new EnemyGroup("adult-black-dragon", 1, CombatRange.Near)],
+            new ScriptedRandomSource(Enumerable.Repeat(1, 200).ToArray()));
         var dragon = fight.Enemies[0];
         fight.TakeLegendaryAction(dragon);
         var log = Text(fight);

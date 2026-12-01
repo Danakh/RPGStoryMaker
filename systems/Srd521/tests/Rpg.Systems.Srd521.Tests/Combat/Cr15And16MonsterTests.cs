@@ -317,8 +317,15 @@ public class Cr15And16MonsterTests
     [Fact]
     public void AMummyLordsDreadfulGlare_CanParalyzeOnAFailedSave()
     {
-        // All rolls a 1: Dreadful Glare fails Thorin's Wisdom save every time (DC 17 vs a +1 modifier).
-        var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("mummy-lord", 1, CombatRange.Melee)], Misses());
+        // Thorin plays first (20 at Initiative), then all rolls a 1: Dreadful Glare fails Thorin's Wisdom save every time
+        // (DC 17 vs a +1 modifier). The mummy lord's daily spells are spent, so it makes its Multiattack and uses the Glare.
+        var started = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("mummy-lord", 1, CombatRange.Melee)],
+            new ScriptedRandomSource([20, .. Enumerable.Repeat(1, 2000)]));
+        Assert.Equal(started.Player, started.Current);
+        var state = started.Save();
+        var fight = Fight.Restore(Catalog, state with { Combatants = [.. state.Combatants.Select(c => c.MonsterId == "mummy-lord"
+            ? c with { SpellsCast = new Dictionary<string, int> { ["harm"] = 1, ["insect-plague"] = 1 } } : c)] }, Misses());
+        fight.EndTurn();
         Assert.Contains("Regard effroyable", Text(fight));
         Assert.Contains("Paralysé", Text(fight));
     }

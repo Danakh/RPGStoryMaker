@@ -15,7 +15,8 @@
       {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 16): At Will: Detect Magic, Minor Illusion, Scorching Ray, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell), Speak with Animals 1/Day Each: Detect Thoughts, Control Weather", "fr": "Le dragon lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 16) : À volonté : changement de forme (Bête ou Humanoïde uniquement, le sort ne fait pas gagner de points de vie temporaires, ni Concentration ni points de vie temporaires nécessaires pour maintenir le sort), communication avec les animaux, détection de la magie, illusion mineure, rayon ardent 1/jour chacun : contrôle du climat, détection des pensées"}}
     ],
     "attacks": [
-      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 11, "reach": 10, "damage": "2d10+6", "damageType": "slashing", "extraDamage": "1d8", "extraDamageType": "fire"}
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 11, "reach": 10, "damage": "2d10+6", "damageType": "slashing", "extraDamage": "1d8", "extraDamageType": "fire"},
+      {"id": "scorching-ray", "name": {"en": "Scorching Ray", "fr": "Rayon ardent"}, "kind": "ranged", "bonus": 8, "rangeNormal": 120, "rangeLong": 120, "damage": "2d6", "damageType": "fire"}
     ],
     "saveAttacks": [
       {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 18, "area": "far", "damage": "10d8", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
@@ -90,6 +91,7 @@
       {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The rakshasa makes three Cursed Touch attacks.", "fr": "Le rakshasa effectue trois attaques de Contact maudit."}},
       {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The rakshasa casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Detect Thoughts, Disguise Self, Mage Hand, Minor Illusion 1/Day Each: Fly, Invisibility, Major Image, Plane Shift", "fr": "Le rakshasa lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 18) : À volonté : déguisement, détection de la magie, détection des pensées, illusion mineure, main du mage 1/jour chacun : changement de plan, image majeure, invisibilité, vol"}}
     ],
+    "spells": [{"spell": "invisibility", "level": 2, "dc": 18, "attackBonus": 10, "perDay": 1, "ability": "charisma"}],
     "attacks": [
       {"id": "cursed-touch", "name": {"en": "Cursed Touch", "fr": "Contact maudit"}, "kind": "melee", "bonus": 10, "reach": 5, "damage": "2d6+5", "damageType": "slashing", "extraDamage": "3d12", "extraDamageType": "necrotic"}
     ],

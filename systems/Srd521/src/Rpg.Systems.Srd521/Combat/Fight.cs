@@ -617,7 +617,7 @@ public sealed partial class Fight
     /// </summary>
     public int StepCostFor(Combatant mover, CombatRange from, CombatRange to) =>
         CombatRanges.StepCost(from, to) + (mover.IsEnemy && to == CombatRange.Melee && from == CombatRange.Near && SpiritGuardiansUp ? 10 : 0)
-            + (mover.IsEnemy && _lingering.Any(a => a.Band == to) && OnTheGround(mover) ? 10 : 0);
+            + (mover.IsEnemy && _lingering.Any(a => a.Band == to && a.CasterId is null) && OnTheGround(mover) ? 10 : 0);
 
     public int RemainingSecondWinds => Stats().SecondWind is { } feature ? Stats().RemainingUses(feature) : 0;
 
@@ -1970,6 +1970,8 @@ public sealed partial class Fight
         if (hit && target.IsPlayer && !attacker.IsPlayer && !naturalCritical && CuttingWords(result.Total) is { } reduced)
             hit = reduced >= target.ArmorClass;
         if (hit && Parry(target, option, result.Total, naturalCritical))
+            hit = false;
+        if (hit && MonsterShield(target, result.Total, naturalCritical))
             hit = false;
         bool critical = hit && (naturalCritical
             || (range == CombatRange.Melee && (target.Conditions.Has(Condition.Paralyzed) || target.Conditions.Has(Condition.Unconscious))));

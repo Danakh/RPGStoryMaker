@@ -199,6 +199,8 @@ public class Level6SpellTests
     public void GlobeOfInvulnerability_BlocksAMonstersSpellOfLevelFiveOrLower()
     {
         var fight = Start(Elora("globe-of-invulnerability"), [new EnemyGroup("mage", 1, CombatRange.Near)], Dice([20, 1], [20]));
+        // The mage's Reaction already used: no Counterspell (Protective Magic) against the globe.
+        fight.Enemies[0].ReactionUsed = true;
         fight.CastSpell("globe-of-invulnerability", null, scroll: true);
         Assert.Contains("globe-of-invulnerability", fight.ResultingSheet.ActiveSpells);
 

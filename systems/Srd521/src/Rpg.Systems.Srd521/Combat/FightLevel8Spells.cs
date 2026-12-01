@@ -32,6 +32,9 @@ public sealed partial class Fight
 
     // ───────────── Power Word Stun ─────────────
 
+    /// <summary>Power Word Stun: "If the target has 150 Hit Points or fewer, it has the Stunned condition".</summary>
+    private const int PowerWordStunMaximum = 150;
+
     /// <summary>
     /// Power Word Stun: no saving throw on the cast itself. At 150 Hit Points or fewer the target is Stunned (its own
     /// Constitution save, repeated at the end of its turns, ends it: <see cref="Hold"/>); otherwise its Speed drops to 0
@@ -40,7 +43,7 @@ public sealed partial class Fight
     private void PowerWordStun(SpecialCast cast)
     {
         var target = cast.Target!;
-        if (target.HitPoints <= 150)
+        if (target.HitPoints <= PowerWordStunMaximum)
         {
             Inflict(target, Condition.Stunned, cast.Spell.Name);
             Hold(target, cast.Dc, Condition.Stunned, Ability.Constitution);
@@ -97,6 +100,6 @@ public sealed partial class Fight
                     $"{target.Name[l]} is banished into a labyrinthine demiplane and can do nothing (Concentration, up to 10 minutes); the game does not play its escape attempt (DC 20 Intelligence (Investigation) check).")));
             },
         },
-        new("power-word-stun") { NeedsEnemy = true, Cast = (fight, cast) => fight.PowerWordStun(cast) },
+        new("power-word-stun") { NeedsEnemy = true, ForMonsters = true, Cast = (fight, cast) => fight.PowerWordStun(cast) },
     ];
 }

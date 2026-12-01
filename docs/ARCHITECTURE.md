@@ -25,7 +25,7 @@ Measures taken on the code on 2026-11-24 (lines).
 |---|---|---|---|
 | T1 | **`GameEngine` does everything**: dialogue with the GM and corrections, safety nets, applying actions, adventure (scenes, rewards, forced progress, campaign chaining), memory and summaries, time, encounters, party — split into partial files, but **a single class** and a single shared state | ≈ 2,900 lines in 10 files | Milestones 3bis (model per turn, trade), 5 (oracle, events, limits, going back): all plug into that same turn |
 | T3 | **Combat geometry inside `Fight`**: positions per creature (line of zones, `RangeBetween` between two combatants) read and written directly in `Fight` and `Combatant` | `Range` / `Advance` / `RangeBetween` in dozens of SRD files | Milestone 4 (grid) |
-| T4 | **"Party side" and "has a sheet"** separated (`CombatSide.Ally`, `OnPartySide` / `IsEnemy`, `IsPlayer` = has a sheet), but the rules read either the sheet (`Stats()`) or the stat block, without a common `ICreatureStats` | ≈ 200 uses of `IsPlayer` in the SRD | Summons in fights, complete Wild Shape, spellcasting monsters (milestone 2) |
+| T4 | **"Party side" and "has a sheet"** separated (`CombatSide.Ally`, `OnPartySide` / `IsEnemy`, `IsPlayer` = has a sheet), but the rules read either the sheet (`Stats()`) or the stat block, without a common `ICreatureStats` | ≈ 200 uses of `IsPlayer` in the SRD | Summons in fights, complete Wild Shape |
 | T5 | **Class features written in `Fight`**: one file per class (`FightMonk`, `FightPaladin`…); the ability registry carries the activatable abilities (command, buttons and tactic derived), but only four have their rules outside `Fight` | `Fight*.cs` ≈ 12,000 lines, `FightState` ≈ 160 properties | Milestone 2 (15 more levels) |
 | T6 | **A game = a single JSON document rewritten whole at each step**, log included; listing games deserializes them all; undo keeps up to 10 complete copies of the game (`undo` collection) | ≈ 1 MB per game after a campaign | Milestones 3 (local, demo), 3bis (SQLite), 5 (branches) |
 | T7 | **Four model roles** (`ModelRole`: GM, summarizer, author, judge); `rpg play` still wires its models by hand (`--summary-model`) | — | Milestone 3bis (model per turn, image, voice) |
@@ -79,7 +79,7 @@ The registry carries class abilities; the combat command, the buttons (`UsableAb
 
 ### Common creature stats (T4)
 
-`ICreatureStats` (AC, max HP, Speed, saves, resistances, senses, attacks, spell save DC and attack bonus — adapters over `CharacterStats` and `MonsterDefinition`) to remove the "sheet or stat block" branches. A prerequisite of spellcasting monsters and high-level summons.
+`ICreatureStats` (AC, max HP, Speed, saves, resistances, senses, attacks, spell save DC and attack bonus — adapters over `CharacterStats` and `MonsterDefinition`) to remove the "sheet or stat block" branches. A prerequisite of high-level summons and of a complete Wild Shape. Spellcasting monsters were done without it: the monster path covers every generic effect shape (attack, rays, save, missiles, healing) and the special spells whose handler reads only the caster, the target and the DC (`SpecialSpell.ForMonsters`); a new special spell a monster needs gets that flag rather than code of its own.
 
 ### Targeting as data
 
@@ -88,7 +88,7 @@ Lasting spells on an ally go through `Spellcasting.AllyEffects` and `Receive`. W
 ### Combat engine
 
 - **Richer turn order**: **ruled out in milestone 2b**, deliberately. Legendary actions (`Combat/FightLegendaryActions.cs`) are resolved like an ordinary Reaction right after another combatant's turn, without `TurnSlot`: the SRD 5.2.1 has no lair action at initiative 20 (the lair only changes the number of uses, Legendary Resistance and XP), so a slot would serve nothing today while it would touch `_order` / `_turnIndex`, read by dozens of files. To revisit the day a system has real lair actions at their own initiative — the tactical mode of milestone 4 is the first candidate.
-- **Spellcasting monsters**: set up for a few effects (`MonsterDefinition.Spells`, `Fight.MonsterCastSpell`, automatic Counterspell); through `ICreatureStats`, a monster will cast any `SpellDefinition` through the same path as a character, and Counterspell will become an ordinary Reaction.
+- **Monster spells and the Multiattack**: a spell cast by a monster takes its whole action (`Fight.MonsterCastSpell`); stat blocks whose Multiattack replaces one attack with a spell (the dragons' Guiding Bolt, Scorching Ray, Mind Spike, Shatter) keep that spell as an attack or save action of the stat block. Letting `MultiattackTrait.Replace` name a spell would remove that duplication, once a third stat block needs it.
 - **Player's choice during a resolution**: outside fights, a roll can wait for a choice (`GmRollResolution.Held` + `PendingChoices`). In fights, do not suspend a resolution (`Fight` would have to be reentrant): reactions by choice (Shield, Uncanny Dodge) become preferences on the sheet, like Heroic Inspiration.
 - Morale: an engine rule (`Fight.HasMorale`, `MoraleDc`); a `morale` field of the stat block only if monsters must depart from it (fearless, cowardly).
 

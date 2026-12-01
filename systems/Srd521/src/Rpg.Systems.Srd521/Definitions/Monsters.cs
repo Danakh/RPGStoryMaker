@@ -174,6 +174,7 @@ public sealed record MonsterHitSave
 [JsonDerivedType(typeof(EvasionTrait), "evasion")]
 [JsonDerivedType(typeof(MultipleHeadsTrait), "multipleHeads")]
 [JsonDerivedType(typeof(LightSensitivityTrait), "lightSensitivity")]
+[JsonDerivedType(typeof(ProtectiveMagicTrait), "protectiveMagic")]
 public abstract record MonsterTrait
 {
     public required LocalizedText Name { get; init; }
@@ -227,6 +228,17 @@ public sealed record LegendaryResistanceTrait : MonsterTrait
 public sealed record ParryTrait : MonsterTrait
 {
     public required int Bonus { get; init; }
+}
+
+/// <summary>
+/// Protective Magic (the mage, the archmage, the lich): with its Reaction, the monster casts Shield when an attack roll hits
+/// it, or Counterspell when a creature of the party's side casts a spell, <see cref="PerDay"/> times a day between the two
+/// (null: at will), with its spell save <see cref="Dc"/> (<c>Combat/FightProtectiveMagic.cs</c>).
+/// </summary>
+public sealed record ProtectiveMagicTrait : MonsterTrait
+{
+    public required int Dc { get; init; }
+    public int? PerDay { get; init; }
 }
 
 /// <summary>While Bloodied: Advantage on attack rolls (melee ones only with <see cref="MeleeOnly"/>) and, with <see cref="Saves"/>, saving throws.</summary>
@@ -580,6 +592,8 @@ public sealed record MonsterSaveAttackDefinition
     public bool CorrodesMetal { get; init; }
     /// <summary>A magical effect (a spell cast by the monster): Magic Resistance applies to the save.</summary>
     public bool Magical { get; init; }
+    /// <summary>The level a monster's spell is cast at, when this action stands for one (Globe of Invulnerability blocks levels 5 and lower); null: not a spell.</summary>
+    public int? SpellLevel { get; init; }
     /// <summary>Damage the target takes at the start of each of its turns while it has <see cref="Condition"/> (the vrock's Spores: 1d10 Poison).</summary>
     public string? ConditionDamage { get; init; }
     public DamageType? ConditionDamageType { get; init; }

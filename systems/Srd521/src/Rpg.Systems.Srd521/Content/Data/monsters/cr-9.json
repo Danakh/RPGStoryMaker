@@ -51,7 +51,7 @@
       {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The giant casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 15): At Will: Detect Magic, Fog Cloud, Light 1/Day Each: Control Weather, Gaseous Form, Telekinesis", "fr": "Le géant lance l’un des sorts suivants, sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 15) : À volonté : détection de la magie, lumière, nappe de brouillard 1/jour chacun : contrôle du climat, forme gazeuse, télékinésie"}},
       {"kind": "text", "name": {"en": "Misty Step", "fr": "Foulée brumeuse"}, "description": {"en": "Bonus Action. The giant casts the Misty Step spell, using the same spellcasting ability as Spellcasting.", "fr": "Action Bonus. Le géant lance le sort foulée brumeuse avec la même caractéristique d’incantation que pour Incantation."}}
     ],
-    "spells": [{"spell": "telekinesis", "level": 5, "dc": 15, "attackBonus": 7, "perDay": 1, "ability": "charisma"}],
+    "spells": [{"spell": "telekinesis", "level": 5, "dc": 15, "attackBonus": 7, "perDay": 1, "ability": "charisma"}, {"spell": "misty-step", "level": 2, "dc": 15, "attackBonus": 7, "ability": "charisma", "bonusAction": true}],
     "attacks": [
       {"id": "thunderous-mace", "name": {"en": "Thunderous Mace", "fr": "Masse d’armes tonitruante"}, "kind": "melee", "bonus": 12, "reach": 10, "damage": "3d8+8", "damageType": "bludgeoning", "extraDamage": "2d6", "extraDamageType": "thunder"},
       {"id": "thundercloud", "name": {"en": "Thundercloud", "fr": "Nuage de tonnerre"}, "kind": "ranged", "bonus": 12, "rangeNormal": 240, "rangeLong": 240, "damage": "3d6+8", "damageType": "thunder", "conditionOnHit": "incapacitated", "conditionOnHitMaxSize": "gargantuan", "conditionOnHitUntil": "targetTurnEnd"}
@@ -89,7 +89,7 @@
       {"kind": "multiattack", "count": 2, "with": ["pummel"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The glabrezu makes two Pincer attacks and uses Pummel or Spellcasting.", "fr": "Le glabrezu effectue deux attaques de Pince et recourt à Incantation ou Petits poings."}},
       {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The glabrezu casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 16): At Will: Darkness, Detect Magic, Dispel Magic 1/Day Each: Confusion, Fly, Power Word Stun", "fr": "Le glabrezu lance l’un des sorts suivants sans composantes matérielles, l’Intelligence étant sa caractéristique d’incantation (DD de sauvegarde 16) : À volonté : détection de la magie, dissipation de la magie, ténèbres 1/jour chacun : confusion, mot de pouvoir étourdissant, vol"}}
     ],
-    "spells": [{"spell": "confusion", "level": 4, "dc": 16, "attackBonus": 9, "perDay": 1, "ability": "intelligence"}],
+    "spells": [{"spell": "confusion", "level": 4, "dc": 16, "attackBonus": 9, "perDay": 1, "ability": "intelligence"}, {"spell": "dispel-magic", "level": 3, "dc": 16, "attackBonus": 9, "ability": "intelligence"}, {"spell": "power-word-stun", "level": 8, "dc": 16, "attackBonus": 9, "perDay": 1, "ability": "intelligence"}],
     "attacks": [
       {"id": "pincer", "name": {"en": "Pincer", "fr": "Pince"}, "kind": "melee", "bonus": 9, "reach": 10, "damage": "2d10+5", "damageType": "slashing", "grapple": {"escapeDc": 15, "maxSize": "medium", "limit": 2}}
     ],

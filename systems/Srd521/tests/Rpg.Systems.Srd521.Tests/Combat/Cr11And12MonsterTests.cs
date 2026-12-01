@@ -150,7 +150,7 @@ public class Cr11And12MonsterTests
     public void AnArchmagesSpells_IncludeLightningBoltAndConeOfCold_CastAboveTheirBaseLevel()
     {
         var archmage = Catalog.Monsters["archmage"];
-        Assert.Equal(["lightning-bolt", "cone-of-cold"], archmage.Spells.Select(s => s.Spell));
+        Assert.Equal(["lightning-bolt", "cone-of-cold", "invisibility", "misty-step"], archmage.Spells.Select(s => s.Spell));
         Assert.Equal((7, 17, 9, 2), (archmage.Spells[0].Level, archmage.Spells[0].Dc, archmage.Spells[0].AttackBonus, archmage.Spells[0].PerDay));
         Assert.Equal((9, 17, 9, 1), (archmage.Spells[1].Level, archmage.Spells[1].Dc, archmage.Spells[1].AttackBonus, archmage.Spells[1].PerDay));
         Assert.Equal(4, archmage.Traits.OfType<MultiattackTrait>().Single().Count);

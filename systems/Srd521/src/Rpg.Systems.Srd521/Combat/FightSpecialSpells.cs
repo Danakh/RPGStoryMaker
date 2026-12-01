@@ -32,6 +32,12 @@ internal sealed record SpecialSpell(string Id)
     /// <summary>No use in a fight (Goodberry, Guidance), or only by Reaction (Shield: cast by the engine).</summary>
     public bool NoUseInFights { get; init; }
 
+    /// <summary>
+    /// <see cref="Cast"/> reads only the caster, the target and the save DC of the <see cref="SpecialCast"/>, never the caster's
+    /// sheet: a monster casts it at a creature of the party's side through the same handler (Harm, Power Word Stun).
+    /// </summary>
+    public bool ForMonsters { get; init; }
+
     /// <summary>Whether it is offered in this fight at all (Spare the Dying: only with companions); null: always.</summary>
     public Func<Fight, bool>? Offered { get; init; }
 

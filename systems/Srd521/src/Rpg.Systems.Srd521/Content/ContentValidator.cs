@@ -254,9 +254,7 @@ public static class ContentValidator
                     errors.Add($"Monster {monster.Id}: unknown spell \"{spell.Spell}\".");
                 else if (spell.Level < definition.Level)
                     errors.Add($"Monster {monster.Id}: {spell.Spell} cast below its level.");
-                else if (spell.BonusAction
-                    ? definition.Effect is not (SpellHealEffect or SpellAttackEffect { Rider: "spiritualWeapon" } or SpellSpecialEffect { Id: "bless" or "sanctuary" or "lesser-restoration" or "dispel-magic" })
-                    : definition.Effect is not (SpellAttackEffect { Rider: null } or SpellSaveEffect { Flee: false, Sap: false, Outline: false, Lingers: false } or SpellMissilesEffect or SpellSpecialEffect { Id: "command" or "sleep" or "invisibility" or "spirit-guardians" }))
+                else if (!Combat.Fight.MonsterCastable(definition, spell.BonusAction))
                     errors.Add($"Monster {monster.Id}: {spell.Spell} has an effect the engine does not play for monsters{(spell.BonusAction ? " as a Bonus Action" : "")}.");
                 else if (spell.Pool is not null && spell.PerDay is null)
                     errors.Add($"Monster {monster.Id}: {spell.Spell} has a pool but no uses per day.");
@@ -438,6 +436,7 @@ public static class ContentValidator
                 case DeflectMissileTrait deflect when !DiceExpression.TryParse(deflect.Reduction, out _, out _) || !DiceExpression.TryParse(deflect.Damage, out _, out _)
                     || deflect.Recharge is < 2 or > 6 || deflect.Dc is < 5 or > 30:
                 case ParryTrait { Bonus: < 1 }:
+                case ProtectiveMagicTrait { Dc: < 5 or > 30 } or ProtectiveMagicTrait { PerDay: < 1 }:
                 case LegendaryResistanceTrait { PerDay: < 1 }:
                     errors.Add($"{context} / {trait.Name.English}: invalid value.");
                     break;

@@ -241,6 +241,12 @@ public sealed partial class Fight
             pc.SlotSpentTurn = _turnCounter;
         if (spell.Concentration)
             pc.ExtendedConcentration = false;
+        // A monster's Counterspell (Protective Magic): the spell dissipates and the action is wasted, but not the slot.
+        if (MonsterCounterspell(pc, spell))
+        {
+            CheckOutcome();
+            return;
+        }
 
         var previous = ConcentrationSpell();
         bool wasActive = HasEffect(spell.Id);

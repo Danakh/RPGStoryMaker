@@ -68,13 +68,16 @@ public sealed partial class Fight
 
     // ───────────── Harm ─────────────
 
-    /// <summary>A failed Constitution save: 14d6 Necrotic damage (half on a success), the Hit Point maximum reduced by the same amount, never below 1.</summary>
+    /// <summary>Harm's damage: "14d6 Necrotic damage".</summary>
+    private const string HarmDice = "14d6";
+
+    /// <summary>A failed Constitution save: 14d6 Necrotic damage and the Hit Point maximum reduced by the same amount, never below 1; a success: half the damage only.</summary>
     private void Harm(SpecialCast cast)
     {
         var target = cast.Target!;
         var result = RollSave(target, Ability.Constitution, cast.Dc, null, magical: true);
         Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(target, Ability.Constitution))[l]));
-        var (value, text) = RollDamage(DiceExpression.Parse("14d6"), critical: false, greatWeapon: false);
+        var (value, text) = RollDamage(DiceExpression.Parse(HarmDice), critical: false, greatWeapon: false);
         bool failed = result.Success != true;
         int amount = failed ? value : value / 2;
         if (amount <= 0 || target.Dead)
@@ -83,11 +86,15 @@ public sealed partial class Fight
             LocalizedText.Invariant(text + (failed ? "" : " / 2")));
         if (target.Dead)
             return;
-        int reduction = Math.Min(dealt, Math.Max(0, target.MaxHitPoints - 1));
+        // "On a successful save, it takes half as much damage only."
+        int reduction = failed ? Math.Min(dealt, Math.Max(0, target.MaxHitPoints - 1)) : 0;
         if (reduction <= 0)
             return;
         target.MaxHitPoints -= reduction;
         target.HitPoints = Math.Min(target.HitPoints, target.MaxHitPoints);
+        // A monster's Harm on a party character: the reduction lasts until a Long Rest, on the sheet.
+        if (target.IsPlayer)
+            target.Sheet = target.Sheet with { HitPointMaximumReduction = target.Sheet.HitPointMaximumReduction + reduction };
         Say(LocalizedText.Create(l => l.Pick($"  Maximum de points de vie de {target.Name[l]} réduit de {reduction} ({cast.Spell.Name[l]}) : {target.MaxHitPoints}.",
             $"  {target.Name[l]}’s Hit Point maximum decreases by {reduction} ({cast.Spell.Name[l]}): {target.MaxHitPoints}.")));
     }
@@ -143,6 +150,7 @@ public sealed partial class Fight
         new("harm")
         {
             NeedsEnemy = true,
+            ForMonsters = true,
             Cast = (fight, cast) => fight.Harm(cast),
         },
         new("heal")

@@ -59,11 +59,15 @@ public sealed partial class Fight
 
     /// <summary>
     /// A creature that succeeded on its save against an action of this monster that grants immunity (Dreadful Glare), or a
-    /// creature warded by Globe of Invulnerability against a magical action (every monster spell modeled so far is of
-    /// level 5 or lower, so the globe blocks all of them; the higher-level nuance is not modeled).
+    /// creature warded by Globe of Invulnerability against a magical action: a spell of level 5 or lower, or a magical
+    /// action that is not a spell.
     /// </summary>
     private static bool Immune(Combatant monster, MonsterSaveAttackDefinition action, Combatant p) =>
-        (action.ImmuneOnSuccess && ImmuneTo(p, monster, action.Id)) || (action.Magical && HasEffect(p, "globe-of-invulnerability"));
+        (action.ImmuneOnSuccess && ImmuneTo(p, monster, action.Id))
+        || (action.Magical && action.SpellLevel is null or <= GlobeMaximumLevel && HasEffect(p, "globe-of-invulnerability"));
+
+    /// <summary>Globe of Invulnerability: "any spell of level 5 or lower cast from outside the barrier can't affect anything within it".</summary>
+    private const int GlobeMaximumLevel = 5;
 
     /// <summary>A creature already under the hindrance of the action (Weakening Breath: "each creature that isn't currently affected").</summary>
     private static bool Hindered(MonsterSaveAttackDefinition action, Combatant p) => action.Hindrance is { } kind && p.Has(kind);

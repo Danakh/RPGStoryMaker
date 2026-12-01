@@ -19,8 +19,14 @@ namespace Rpg.Systems.Srd521.Combat;
 /// <param name="Condition">The condition of a failed save; null for an area that only hurts (Wall of Fire).</param>
 /// <param name="Damage">Damage dice dealt at the end of an enemy's turn there (Wall of Fire, Black Tentacles), half on a success when <paramref name="HalfOnSuccess"/>.</param>
 /// <param name="SpellId">The spell that laid it (damage areas); <paramref name="Concentration"/>: it ends with the Concentration.</param>
+/// <param name="CasterId">
+/// A monster's area (Wall of Fire, Insect Plague cast by a monster), aimed at the party's side: <paramref name="Band"/> is then its
+/// distance from that monster, and a creature of the party's side ending its turn at that distance from it is in the area (the
+/// game's reading on bands). It ends with the monster's Concentration. Null: an area of the party, aimed at enemies.
+/// </param>
 public sealed record LingeringArea(CombatRange Band, Ability Ability, int Dc, Condition? Condition, LocalizedText Source,
-    string? Damage = null, DamageType? DamageType = null, bool HalfOnSuccess = false, string? SpellId = null, bool Concentration = false);
+    string? Damage = null, DamageType? DamageType = null, bool HalfOnSuccess = false, string? SpellId = null, bool Concentration = false,
+    string? CasterId = null);
 
 public sealed partial class Fight
 {
@@ -32,8 +38,15 @@ public sealed partial class Fight
     /// <summary>An area stays on the ground (a new one at the same distance with the same condition replaces it).</summary>
     internal void AddLingering(LingeringArea area)
     {
-        _lingering.RemoveAll(a => a.Band == area.Band && a.Condition == area.Condition && a.SpellId == area.SpellId);
+        _lingering.RemoveAll(a => a.Band == area.Band && a.Condition == area.Condition && a.SpellId == area.SpellId && a.CasterId == area.CasterId);
         _lingering.Add(area);
+        if (area.CasterId is not null && CasterOf(area) is { } caster)
+        {
+            Say(LocalizedText.Create(l => l.Pick(
+                $"  {area.Source[l]} reste en place ({area.Band.Name()[l]} de {caster.Name[l]}) : qui y finit son tour fait un JS de {RulesText.Name(area.Ability)[l]} DD {area.Dc} ou subit {area.Damage} dégâts.",
+                $"  {area.Source[l]} stays ({area.Band.Name()[l]} from {caster.Name[l]}): whoever ends their turn there makes a DC {area.Dc} {RulesText.Name(area.Ability)[l]} save or takes {area.Damage} damage.")));
+            return;
+        }
         if (area.Damage is not null)
         {
             Say(LocalizedText.Create(l => l.Pick(
@@ -47,17 +60,28 @@ public sealed partial class Fight
     }
 
     /// <summary>The areas of the Concentration that ended vanish (Wall of Fire, Black Tentacles).</summary>
-    private void EndConcentrationAreas() => _lingering.RemoveAll(a => a.Concentration);
+    private void EndConcentrationAreas() => _lingering.RemoveAll(a => a.Concentration && a.CasterId is null);
+
+    /// <summary>The areas of a monster's Concentration vanish with it.</summary>
+    private void EndMonsterAreas(Combatant monster) => _lingering.RemoveAll(a => a.CasterId == monster.Id);
+
+    /// <summary>The monster that laid an area, while it is still in the fight; null for an area of the party.</summary>
+    private Combatant? CasterOf(LingeringArea area) => area.CasterId is { } id ? _order.FirstOrDefault(c => c.Id == id && !c.Dead) : null;
+
+    /// <summary>Whether <paramref name="c"/> stands in <paramref name="area"/>: an enemy at its band, or a creature of the party's side at its distance from the monster that laid it.</summary>
+    private bool InArea(LingeringArea area, Combatant c) => area.CasterId is null
+        ? c.IsEnemy && area.Band == c.Range
+        : c.OnPartySide && CasterOf(area) is { } caster && RangeBetween(caster, c) == area.Band;
 
     /// <summary>Whether <paramref name="c"/> stands on the ground (no Fly Speed), so that an area on the ground reaches it.</summary>
     private bool OnTheGround(Combatant c) => c.IsPlayer ? StatsOf(c).FlySpeed == 0 && !c.DragonWingsActive : c.Monster?.FlySpeed is null or 0;
 
-    /// <summary>The end of an enemy's turn in a lingering area: the save again, or the condition.</summary>
+    /// <summary>The end of a turn in a lingering area (an enemy in the party's, a creature of the party's side in a monster's): the save again, or the condition.</summary>
     private void LingeringAtTurnEnd(Combatant c)
     {
-        if (!c.IsEnemy || c.Dead || c.HitPoints <= 0 || Absent(c))
+        if (c.Dead || c.HitPoints <= 0 || Absent(c))
             return;
-        foreach (var area in _lingering.Where(a => a.Band == c.Range).ToList())
+        foreach (var area in _lingering.Where(a => InArea(a, c)).ToList())
         {
             if (c.Dead || c.HitPoints <= 0)
                 break;
@@ -75,7 +99,7 @@ public sealed partial class Fight
                 var (value, text) = RollDamage(Rpg.Core.Dice.DiceExpression.Parse(dice), critical: false, greatWeapon: false);
                 int amount = failed ? value : area.HalfOnSuccess ? value / 2 : 0;
                 if (amount > 0)
-                    Damage(Player, source, c, amount, type, critical: false, LocalizedText.Invariant(text + (failed ? "" : " / 2")));
+                    Damage(CasterOf(area) ?? Player, source, c, amount, type, critical: false, LocalizedText.Invariant(text + (failed ? "" : " / 2")));
             }
             if (failed && area.Condition is { } toInflict && !hasCondition && !c.Dead)
             {

@@ -1,6 +1,7 @@
 using Rpg.Core.Dice;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
@@ -11,12 +12,16 @@ namespace Rpg.Systems.Srd521.Combat;
 
 /// <summary>
 /// Monsters that cast spells (<see cref="MonsterDefinition.Spells"/>), with the stat block's DC and attack bonus and a daily
-/// limit counted on the combatant (per spell, or per pool: Divine Aid): a spell attack, a saving throw (damage and/or a
-/// condition, on one creature or an area — played as a monster action, <see cref="MonsterSaveAttackDefinition"/>), Magic
-/// Missile's darts, Command, Sleep, Invisibility on itself (ended by its attack roll, damage or spell), Spirit Guardians; as
-/// a Bonus Action, healing on a Bloodied ally (Divine Aid's Healing Word, Unicorn’s Blessing), Spiritual Weapon, which
-/// strikes again as a Bonus Action on later turns, Bless before its action (<see cref="Combatant.BlessedBy"/>) and
-/// Sanctuary on a Bloodied ally (<see cref="Combatant.SanctuaryDc"/>). A monster keeps one Concentration spell
+/// limit counted on the combatant (per spell, or per pool: Divine Aid): a spell attack (Guiding Bolt's Advantage on the next
+/// attack against its target), rays (Scorching Ray), a saving throw (damage and/or a condition, on one creature or an area —
+/// played as a monster action, <see cref="MonsterSaveAttackDefinition"/>; an area that lingers, Wall of Fire or Insect
+/// Plague, stays at its distance from the monster while it concentrates: <see cref="LingeringArea.CasterId"/>), Magic
+/// Missile's darts, Command, Sleep, Invisibility on itself (ended by its attack roll, damage or spell), Spirit Guardians,
+/// Dispel Magic on an Incapacitated ally held by a party character's spell, and the special spells whose handler is written
+/// for any caster (<see cref="SpecialSpell.ForMonsters"/>: Harm, Power Word Stun); as a Bonus Action, healing on a Bloodied
+/// ally (Divine Aid's Healing Word, Unicorn’s Blessing), Spiritual Weapon, which strikes again as a Bonus Action on later
+/// turns, Bless before its action (<see cref="Combatant.BlessedBy"/>), Sanctuary on a Bloodied ally
+/// (<see cref="Combatant.SanctuaryDc"/>) and Misty Step out of melee once Bloodied. A monster keeps one Concentration spell
 /// (<see cref="Combatant.Concentration"/>): the conditions it inflicted end when the monster is out of the fight, fails a
 /// Constitution save after taking damage, or casts another Concentration spell. A party character who has Counterspell
 /// prepared, a spell slot of level 3 or more, their Reaction and the caster in sight answers it automatically (SRD
@@ -31,6 +36,23 @@ public sealed partial class Fight
     private const string SanctuaryId = "sanctuary";
     private const string LesserRestorationId = "lesser-restoration";
     private const string DispelMagicId = "dispel-magic";
+    private const string MistyStepId = "misty-step";
+    private const string HarmId = "harm";
+    private const string PowerWordStunId = "power-word-stun";
+
+    /// <summary>
+    /// Whether a monster can cast <paramref name="definition"/> (with its action, or as a Bonus Action): the effects the monster
+    /// path plays. The content validator refuses any other spell in a stat block's <see cref="MonsterDefinition.Spells"/>.
+    /// </summary>
+    internal static bool MonsterCastable(SpellDefinition definition, bool bonusAction) => bonusAction
+        ? definition.Effect is SpellHealEffect or SpellAttackEffect { Rider: "spiritualWeapon" }
+            or SpellSpecialEffect { Id: BlessId or SanctuaryId or LesserRestorationId or DispelMagicId or MistyStepId }
+        : definition.Effect is SpellAttackEffect { Rider: null or "advantageNextAttack" } or SpellRaysEffect { Beams: false } or SpellMissilesEffect
+            or SpellSaveEffect { Sap: false, Outline: false, Lingers: false }
+            // An area that stays: only one that hurts (a monster lays no Grease).
+            or SpellSaveEffect { Sap: false, Outline: false, Lingers: true, Damage: not null }
+            or SpellSpecialEffect { Id: "command" or SleepId or MonsterInvisibilityId or SpiritGuardiansId or DispelMagicId }
+            || definition.Effect is SpellSpecialEffect { Id: var id } && SpecialSpells.TryGetValue(id, out var handler) && handler.ForMonsters;
 
     /// <summary>The key of a spell's daily casts in <see cref="Combatant.SpellsCast"/>: its pool, or the spell itself.</summary>
     private static string CastKey(MonsterSpellDefinition spell) => spell.Pool is { } pool ? "pool:" + pool : spell.Spell;
@@ -74,13 +96,20 @@ public sealed partial class Fight
                 case SpellSpecialEffect { Id: SpiritGuardiansId }:
                     Consider(spell, monster, 3 * Party.Where(p => !p.IsDown && RangeBetween(monster, p) == CombatRange.Melee).Sum(p => ExpectedGuardians(spell, definition, p)));
                     continue;
+                // Dispel Magic with its action: only to free an ally a party character's spell leaves Incapacitated (Hold Monster, Banishment…).
+                case SpellSpecialEffect { Id: DispelMagicId }:
+                    if (SpellTargets(monster, definition, Enemies.Where(e => !e.Dead && e.Incapacitated && DispellableCaster(e) is not null)).FirstOrDefault() is { } freed)
+                        return (spell, freed);
+                    continue;
             }
             var targets = SpellTargets(monster, definition, standing);
             if (targets.Count == 0)
                 continue;
             switch (definition.Effect)
             {
-                case SpellSaveEffect { Condition: { } condition, Damage: null, Area: SpellArea.Single } when spell.PerDay is not null || condition == Condition.Charmed:
+                // A spell that only hinders one creature: a limited one on its first chance; an at-will one when it holds the
+                // condition by Concentration (Hold Monster), so that it is not cast again while it lasts.
+                case SpellSaveEffect { Condition: { } condition, Damage: null, Area: SpellArea.Single } when spell.PerDay is not null || condition == Condition.Charmed || definition.Concentration:
                     if ((targets.Contains(preferred) ? preferred : targets.FirstOrDefault(t => !t.Conditions.Has(condition))) is { } held && !held.Conditions.Has(condition))
                         return (spell, held);
                     break;
@@ -94,11 +123,13 @@ public sealed partial class Fight
                     if ((targets.Contains(preferred) ? preferred : targets[0]) is { SkipTurn: false } commanded)
                         return (spell, commanded);
                     break;
-                case SpellSaveEffect:
+                case SpellSaveEffect save:
                 {
                     var action = SaveActionOf(spell, definition);
+                    // An area that stays hurts again: about one more round of it.
+                    double rounds = save.Lingers ? 2 : 1;
                     foreach (var target in SaveAttackTargets(monster, action).Where(standing.Contains))
-                        Consider(spell, target, ExpectedSaveAttack(monster, action, target));
+                        Consider(spell, target, rounds * ExpectedSaveAttack(monster, action, target));
                     break;
                 }
                 case SpellMissilesEffect missiles:
@@ -108,6 +139,27 @@ public sealed partial class Fight
                 case SpellAttackEffect { Rider: not "spiritualWeapon" }:
                     foreach (var target in targets)
                         Consider(spell, target, ExpectedDamage(monster, SpellAttackOf(monster, spell, definition), target, RangeBetween(monster, target)));
+                    break;
+                case SpellRaysEffect rays:
+                {
+                    var option = RayOf(monster, spell, definition, rays);
+                    foreach (var target in targets)
+                        Consider(spell, target, RayCount(spell, definition, rays) * ExpectedDamage(monster, option, target, RangeBetween(monster, target)));
+                    break;
+                }
+                // Harm: 14d6 Necrotic, half on a success; the Hit Point maximum lost on a failure counts a quarter more.
+                case SpellSpecialEffect { Id: HarmId }:
+                    foreach (var target in targets)
+                    {
+                        double fails = Math.Clamp((spell.Dc - 1 - StatsOf(target).SavingThrowModifier(Ability.Constitution)) / 20.0, 0.05, 0.95);
+                        double damage = AttackOption.Average(DiceExpression.Parse(HarmDice)) * DefenseFactor(target, DamageType.Necrotic);
+                        Consider(spell, target, fails * damage * 1.25 + (1 - fails) * damage / 2);
+                    }
+                    break;
+                // Power Word Stun: no save to resist it, on the preferred character with 150 Hit Points or fewer not yet Stunned.
+                case SpellSpecialEffect { Id: PowerWordStunId }:
+                    if ((targets.Contains(preferred) ? preferred : targets[0]) is { } stunned && stunned.HitPoints <= PowerWordStunMaximum && !stunned.Conditions.Has(Condition.Stunned))
+                        return (spell, stunned);
                     break;
             }
         }
@@ -156,6 +208,7 @@ public sealed partial class Fight
             },
             RangeFeet = Math.Max(save.ReachFeet ?? definition.RangeFeet ?? 5, 5),
             Magical = true,
+            SpellLevel = spell.Level,
             ExtraDamage = save.ExtraDamage,
             ExtraDamageType = save.ExtraDamageType,
             ExtraOnFailOnly = save.ExtraOnFailOnly,
@@ -173,12 +226,25 @@ public sealed partial class Fight
     {
         var attack = (SpellAttackEffect)definition.Effect!;
         var dice = SpellUpcast.AddDice(attack.Damage, definition.Upcast?.Dice, spell.Level - definition.Level);
+        return SpellAttackOption(monster, spell, definition, attack.Melee, dice, attack.DamageType, attack.AddModifier);
+    }
+
+    /// <summary>One ray of a monster's rays spell (Scorching Ray): a ranged spell attack with the ray's damage.</summary>
+    private AttackOption RayOf(Combatant monster, MonsterSpellDefinition spell, SpellDefinition definition, SpellRaysEffect rays) =>
+        SpellAttackOption(monster, spell, definition, melee: false, rays.Damage, rays.DamageType, addModifier: false);
+
+    /// <summary>The rays at the level the spell is cast at ("one additional ray for each spell slot level above 2").</summary>
+    private static int RayCount(MonsterSpellDefinition spell, SpellDefinition definition, SpellRaysEffect rays) =>
+        rays.Count + (definition.Upcast?.Count ?? 0) * (spell.Level - definition.Level);
+
+    private AttackOption SpellAttackOption(Combatant monster, MonsterSpellDefinition spell, SpellDefinition definition, bool melee, string dice, DamageType type, bool addModifier)
+    {
         return new AttackOption
         {
             Id = "spell:" + spell.Spell,
             Name = definition.Name,
-            Melee = attack.Melee,
-            RangeNormal = attack.Melee ? null : definition.RangeFeet,
+            Melee = melee,
+            RangeNormal = melee ? null : definition.RangeFeet,
             BuildTest = () =>
             {
                 var setup = new D20TestSetup(new D20TestSpec(D20TestKind.AttackRoll, spell.Ability)).AddModifier(AttackOptions.AttackBonus, spell.AttackBonus);
@@ -186,8 +252,8 @@ public sealed partial class Fight
                 return setup;
             },
             DamageDice = DiceExpression.Parse(dice),
-            DamageBonus = attack.AddModifier ? SpellcastingModifier(monster, spell) : 0,
-            DamageType = attack.DamageType,
+            DamageBonus = addModifier ? SpellcastingModifier(monster, spell) : 0,
+            DamageType = type,
         };
     }
 
@@ -219,18 +285,53 @@ public sealed partial class Fight
         switch (definition.Effect)
         {
             case SpellAttackEffect attack:
-                ResolveAttack(monster, SpellAttackOf(monster, spell, definition), target, AttackKind.Normal);
+            {
+                bool hit = ResolveAttack(monster, SpellAttackOf(monster, spell, definition), target, AttackKind.Normal);
                 if (attack.Rider == "spiritualWeapon" && !monster.Dead)
                 {
                     monster.Concentration = spell.Spell;
                     Say(LocalizedText.Create(l => l.Pick($"  {definition.Name[l]} : par une action Bonus aux tours suivants, l’arme attaque de nouveau (Concentration).",
                         $"  {definition.Name[l]}: as a Bonus Action on later turns, the weapon attacks again (Concentration).")));
                 }
+                // Guiding Bolt: until the end of the caster's next turn (every other combatant plays once before it).
+                if (attack.Rider == "advantageNextAttack" && hit && !target.Dead)
+                {
+                    target.GuidedUntilTurn = _turnCounter + _order.Count;
+                    Say(LocalizedText.Create(l => l.Pick($"  {definition.Name[l]} : la prochaine attaque contre {target.Name[l]} a l’Avantage.",
+                        $"  {definition.Name[l]}: the next attack against {target.Name[l]} has Advantage.")));
+                }
                 break;
-            case SpellSaveEffect:
+            }
+            case SpellRaysEffect rays:
+            {
+                var option = RayOf(monster, spell, definition, rays);
+                int range = definition.RangeFeet ?? 0;
+                for (int i = RayCount(spell, definition, rays); i > 0 && !IsOver && !monster.IsDown; i--)
+                {
+                    // Once the target is down, the next rays go to the nearest standing creature of the party's side in range.
+                    if (target.IsDown)
+                    {
+                        if (PartySide.Where(p => !p.IsDown && !Hidden(p) && p.SwallowedBy is null && RangeBetween(monster, p).Feet() <= range && CanSee(monster, p))
+                                .OrderBy(p => RangeBetween(monster, p)).FirstOrDefault() is not { } next)
+                            break;
+                        target = next;
+                    }
+                    ResolveAttack(monster, option, target, AttackKind.Normal);
+                }
+                break;
+            }
+            case SpellSaveEffect save:
                 ResolveSaveAction(monster, SaveActionOf(spell, definition), target, definition.Concentration ? spell.Spell : null);
                 if (definition.Concentration && Party.Any(p => p.ConcentrationBy == monster.Id))
                     monster.Concentration = spell.Spell;
+                // Wall of Fire, Insect Plague: the area stays at its distance from the monster while it concentrates.
+                if (save.Lingers && save.Damage is { } lingering && !IsOver && !monster.Dead)
+                {
+                    monster.Concentration = spell.Spell;
+                    AddLingering(new LingeringArea(RangeBetween(monster, target), save.Ability, spell.Dc, save.Condition, definition.Name,
+                        SpellUpcast.AddDice(lingering, definition.Upcast?.Dice, spell.Level - definition.Level), save.DamageType, save.HalfOnSuccess,
+                        spell.Spell, Concentration: true, CasterId: monster.Id));
+                }
                 break;
             case SpellMissilesEffect missiles:
             {
@@ -319,6 +420,18 @@ public sealed partial class Fight
                 }
                 break;
             }
+            // Misty Step: a 30-foot teleport out of melee, one band farther from the party (no Opportunity Attacks).
+            case SpellSpecialEffect { Id: MistyStepId }:
+                if (PartySide.FirstOrDefault(p => !p.Dead && RangeBetween(monster, p) == CombatRange.Melee) is { } close)
+                    PushAway(close, monster);
+                Say(LocalizedText.Create(l => l.Pick($"  {monster.Name[l]} se téléporte ({RulesText.Distance(30, l)}) : {monster.Range.Name()[l]}.",
+                    $"  {monster.Name[l]} teleports ({RulesText.Distance(30, l)}): {monster.Range.Name()[l]}.")));
+                break;
+            // The special spells whose handler serves any caster: the same code as a character's cast (Harm, Power Word Stun).
+            case SpellSpecialEffect { Id: var id } when SpecialSpells.TryGetValue(id, out var handler) && handler.ForMonsters:
+                handler.Cast(this, new SpecialCast(monster, new CastPlan(new CharacterSpell(definition, spell.Ability, monster.Name, AtWill: true), CastCost.AtWill, spell.Level),
+                    spell.Dc, target));
+                break;
         }
         CheckOutcome();
         if (!IsOver)
@@ -391,12 +504,28 @@ public sealed partial class Fight
     }
 
     /// <summary>
+    /// Misty Step as a Bonus Action before its action (the game's tactic): a Bloodied monster in melee with a standing creature
+    /// of the party's side, neither holding nor held in a grapple, teleports out of melee. Whether it used its Bonus Action.
+    /// </summary>
+    private bool MonsterMistyStep(Combatant monster)
+    {
+        if (IsOver || monster.IsDown || monster.Incapacitated || monster.BonusActionUsed || !monster.Bloodied || monster.Conditions.Has(Condition.Grappled)
+            || monster.Monster?.Spells.FirstOrDefault(s => s.BonusAction && s.Spell == MistyStepId && CastsLeft(monster, s) is not 0) is not { } spell
+            || !PartySide.Any(p => !p.IsDown && RangeBetween(monster, p) == CombatRange.Melee) || PartySide.Any(p => p.GrappledBy == monster.Id))
+            return false;
+        MonsterCastSpell(monster, spell, monster);
+        return true;
+    }
+
+    /// <summary>
     /// The monster's Bonus Action spell before its action, if it has one to use now: Bless (itself and two allies within 30
     /// feet) when it keeps no Concentration spell and has none left to cast with its action, and, when it shares its uses
     /// with a healing spell, only with two uses left or two allies to bless. Whether it used its Bonus Action.
     /// </summary>
     internal bool MonsterOpeningSpell(Combatant monster)
     {
+        if (MonsterMistyStep(monster))
+            return true;
         if (IsOver || monster.IsDown || monster.Incapacitated || monster.BonusActionUsed || monster.Concentration is not null
             || monster.Monster is not { Spells.Count: > 0 } stats || !Party.Any(p => !p.IsDown))
             return false;
@@ -587,6 +716,7 @@ public sealed partial class Fight
         if (monster.Concentration is not { } spellId)
             return;
         monster.Concentration = null;
+        EndMonsterAreas(monster);
         var name = _catalog.Spells.GetValueOrDefault(spellId)?.Name ?? LocalizedText.Invariant(spellId);
         Say(lost
             ? LocalizedText.Create(l => l.Pick($"  {monster.Name[l]} perd sa concentration ({why[l]}) : {name[l]} prend fin.", $"  {monster.Name[l]} loses concentration ({why[l]}): {name[l]} ends."))

@@ -412,4 +412,173 @@ public class MonsterSpellTests
         FightCommands.Execute(fight, $"sort dissipation de la magie {fight.Enemies.ToList().IndexOf(bandit) + 1}");
         Assert.Contains("Bénédiction prend fin sur Bandit.", Text(fight));
     }
+
+    // ───────────── Spells of levels 6 to 9, rays, lingering areas, Misty Step ─────────────
+
+    [Fact]
+    public void TheBestiary_CastsItsHighLevelSpells()
+    {
+        Assert.Equal(7, SpellOf("efreeti", "wall-of-fire").Level);
+        Assert.Equal(["dispel-magic", "harm", "insect-plague"], Catalog.Monsters["mummy-lord"].Spells.Select(s => s.Spell));
+        Assert.Equal(1, SpellOf("glabrezu", "power-word-stun").PerDay);
+        Assert.Equal(6, SpellOf("ancient-red-dragon", "fireball").Level);
+        Assert.All(new[] { "mage", "archmage", "cloud-giant" }, m => Assert.True(SpellOf(m, "misty-step").BonusAction));
+        // What the monster path plays, the content validator accepts; a monster lays no Grease, nor Misty Steps with its action.
+        Assert.True(Fight.MonsterCastable(Catalog.Spells["harm"], bonusAction: false));
+        Assert.True(Fight.MonsterCastable(Catalog.Spells["scorching-ray"], bonusAction: false));
+        Assert.False(Fight.MonsterCastable(Catalog.Spells["grease"], bonusAction: false));
+        Assert.False(Fight.MonsterCastable(Catalog.Spells["misty-step"], bonusAction: false));
+        Assert.False(Fight.MonsterCastable(Catalog.Spells["heal"], bonusAction: false));
+    }
+
+    [Fact]
+    public void AMonstersScorchingRay_ThrowsOneAttackPerRay()
+    {
+        var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("mage", 1, CombatRange.Near)], new SeededRandomSource(1));
+        // Level 3: one ray more than the three of level 2.
+        fight.MonsterCastSpell(fight.Enemies[0], new MonsterSpellDefinition("scorching-ray", 3, 14, 6) { Ability = Rpg.Systems.Srd521.Abilities.Ability.Intelligence }, fight.Player);
+        var rays = fight.Log.Count(e => e.Text.French.Contains("Rayon ardent") && !e.Text.French.Contains(" lance "));
+        Assert.True(rays >= 4 || fight.Player.IsDown, Text(fight));
+    }
+
+    [Fact]
+    public void AMonstersGuidingBolt_GivesAdvantageToTheNextAttack()
+    {
+        var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("mage", 1, CombatRange.Near)], new SeededRandomSource(2));
+        // +20 to hit: only a natural 1 misses.
+        fight.MonsterCastSpell(fight.Enemies[0], new MonsterSpellDefinition("guiding-bolt", 1, 14, 20), fight.Player);
+        Assert.True(fight.Player.IsDown || Text(fight).Contains("la prochaine attaque contre Thorin a l’Avantage"), Text(fight));
+    }
+
+    [Fact]
+    public void AnEfreetisWallOfFire_StaysAtItsDistance_AndBurnsTheCharacterEndingItsTurnThere()
+    {
+        var hero = Builds.AtLevel(Pregenerated.OfClass("fighter")!, 15, Catalog);
+        var fight = Fight.Start(Catalog, hero, [new EnemyGroup("efreeti", 1, CombatRange.Near)], new SeededRandomSource(4));
+        while (fight.Current != fight.Player)
+            CombatTactics.PlayMonsterTurn(fight, fight.Current);
+        var efreeti = fight.Enemies[0];
+        fight.MonsterCastSpell(efreeti, SpellOf("efreeti", "wall-of-fire"), fight.Player);
+        var area = Assert.Single(fight.LingeringAreas);
+        Assert.Equal((efreeti.Id, CombatRange.Near, "8d8"), (area.CasterId, area.Band, area.Damage));
+        Assert.Equal(area, Assert.Single(Fight.Restore(Catalog, fight.Save(), new SeededRandomSource(4)).LingeringAreas));
+        int saves = fight.Log.Count(e => e.Text.French.StartsWith("  Mur de feu : "));
+        fight.EndTurn();
+        Assert.Equal(saves + 1, fight.Log.Count(e => e.Text.French.StartsWith("  Mur de feu : ")));
+    }
+
+    [Fact]
+    public void AMummyLordsHarm_LowersTheHitPointMaximumOfACharacter_UntilALongRest()
+    {
+        bool reduced = false;
+        for (ulong seed = 1; seed <= 20 && !reduced; seed++)
+        {
+            var hero = Builds.AtLevel(Pregenerated.OfClass("wizard")!, 15, Catalog);
+            var fight = Fight.Start(Catalog, hero, [new EnemyGroup("mummy-lord", 1, CombatRange.Near)], new SeededRandomSource(seed));
+            int maximum = fight.Player.MaxHitPoints;
+            fight.MonsterCastSpell(fight.Enemies[0], SpellOf("mummy-lord", "harm"), fight.Player);
+            if (fight.Player.MaxHitPoints == maximum)
+                continue;
+            reduced = true;
+            Assert.Contains("Contamination", Text(fight));
+            Assert.Equal(maximum - fight.Player.MaxHitPoints, fight.ResultingSheet.HitPointMaximumReduction);
+        }
+        Assert.True(reduced);
+    }
+
+    [Fact]
+    public void AGlabrezusPowerWordStun_StunsACharacterWith150HitPointsOrFewer()
+    {
+        var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("glabrezu", 1, CombatRange.Near)], new SeededRandomSource(1));
+        var glabrezu = fight.Enemies[0];
+        Assert.Equal((SpellOf("glabrezu", "power-word-stun"), fight.Player),
+            fight.BestMonsterSpell(glabrezu, [fight.Player], fight.Player, planScore: 100));
+        fight.MonsterCastSpell(glabrezu, SpellOf("glabrezu", "power-word-stun"), fight.Player);
+        Assert.True(fight.Player.Conditions.Has(Condition.Stunned), Text(fight));
+    }
+
+    [Fact]
+    public void ABloodiedMage_MistySteps_OutOfMelee()
+    {
+        var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("mage", 1, CombatRange.Melee)], new SeededRandomSource(1));
+        var state = fight.Save();
+        fight = Fight.Restore(Catalog, state with { Combatants = [.. state.Combatants.Select(c => c.MonsterId == "mage" ? c with { HitPoints = 10 } : c)] }, new SeededRandomSource(1));
+        var mage = fight.Enemies[0];
+        Assert.True(fight.MonsterOpeningSpell(mage));
+        Assert.Contains("Mage lance Foulée brumeuse (action Bonus).", Text(fight));
+        Assert.Equal(CombatRange.Near, mage.Range);
+    }
+
+    [Fact]
+    public void AGlabrezu_DispelsTheSpellParalyzingAnAlly_WithItsAction()
+    {
+        var mira = SpellActionTests.Mira() with { ActiveSpells = ["bless"] };
+        var fight = Fight.Start(Catalog, mira, [new EnemyGroup("glabrezu", 1, CombatRange.Far), new EnemyGroup("bandit", 1, CombatRange.Melee)], new SeededRandomSource(1));
+        var state = fight.Save();
+        fight = Fight.Restore(Catalog, state with { Combatants = [.. state.Combatants.Select(c => c.MonsterId == "bandit" ? c with { Conditions = [Condition.Paralyzed], ConcentrationBy = "pc" } : c)] },
+            new SeededRandomSource(1));
+        var glabrezu = fight.Enemies.Single(e => e.Monster!.Id == "glabrezu");
+        var bandit = fight.Enemies.Single(e => e.Monster!.Id == "bandit");
+        Assert.Equal((SpellOf("glabrezu", "dispel-magic"), bandit), fight.BestMonsterSpell(glabrezu, [fight.Player], fight.Player, planScore: 100));
+    }
+
+    // ───────────── Protective Magic: Shield and Counterspell ─────────────
+
+    /// <summary>A fight against a mage where the player character plays first.</summary>
+    private static Fight AgainstAMage(CharacterSheet hero, ulong seed)
+    {
+        var fight = Fight.Start(Catalog, hero, [new EnemyGroup("mage", 1, CombatRange.Melee)], new SeededRandomSource(seed));
+        while (fight.Current != fight.Player && !fight.IsOver)
+            CombatTactics.PlayMonsterTurn(fight, fight.Current);
+        return fight;
+    }
+
+    [Fact]
+    public void AMagesShield_TurnsAHitIntoAMiss_ThreeTimesADay()
+    {
+        Assert.Equal((14, 3), Catalog.Monsters["mage"].Traits.OfType<ProtectiveMagicTrait>().Select(t => (t.Dc, t.PerDay!.Value)).Single());
+        Assert.Null(Catalog.Monsters["lich"].Traits.OfType<ProtectiveMagicTrait>().Single().PerDay);
+        bool shielded = false;
+        for (ulong seed = 1; seed <= 40 && !shielded; seed++)
+        {
+            var fight = AgainstAMage(FightTests.Thorin(), seed);
+            var mage = fight.Enemies[0];
+            fight.Attack(fight.AttacksOf(fight.Player)[0].Id, mage.Id);
+            if (!Text(fight).Contains("lance Bouclier (Magie protectrice (3/jour), Réaction)"))
+                continue;
+            shielded = true;
+            Assert.Contains("→ raté", Text(fight));
+            Assert.Equal(1, fight.Save().Combatants.Single(c => c.Id == mage.Id).SpellsCast["trait:protective-magic"]);
+        }
+        Assert.True(shielded);
+    }
+
+    [Fact]
+    public void AMagesCounterspell_DissipatesASpell_WithoutSpendingItsSlot()
+    {
+        bool countered = false, resisted = false;
+        for (ulong seed = 1; seed <= 40 && !(countered && resisted); seed++)
+        {
+            var fight = AgainstAMage(FightSpellTests.MiraLevel3(), seed);
+            if (fight.IsOver || fight.Player.IsDown)
+                continue;
+            var mage = fight.Enemies[0];
+            fight.CastSpell("guiding-bolt", mage.Id, 2);
+            var log = Text(fight);
+            Assert.Contains("Mage lance Contresort contre Rayon traçant de Mira", log);
+            bool spent = fight.ResultingSheet.ExpendedUses.ContainsKey(CharacterStats.SpellSlotId(2));
+            if (log.Contains("Rayon traçant se dissipe sans effet"))
+            {
+                countered = true;
+                Assert.False(spent, log);
+                Assert.DoesNotContain("Mira lance Rayon traçant", log);
+            }
+            else
+            {
+                resisted = true;
+                Assert.True(spent, log);
+            }
+        }
+        Assert.True(countered && resisted);
+    }
 }
