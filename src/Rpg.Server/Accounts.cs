@@ -30,7 +30,8 @@ public static class Accounts
     public static OracleDatabase Database(IConfiguration configuration, IHostEnvironment environment) =>
         new(configuration["Database"] is { Length: > 0 } path ? path : Path.Combine(environment.ContentRootPath, "data", "oracle.db"));
 
-    public static void AddAccounts(this IServiceCollection services)
+    /// <param name="local">Local mode: every request is the local account (<see cref="LocalMode"/>) instead of a signed-in browser.</param>
+    public static void AddAccounts(this IServiceCollection services, bool local = false)
     {
         services.AddSingleton(provider => Database(provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>()));
         services.AddSingleton(TimeProvider.System);
@@ -74,7 +75,7 @@ public static class Accounts
 
         services.AddAuthorization(options =>
         {
-            options.FallbackPolicy = new AuthorizationPolicyBuilder(CookieAuthenticationDefaults.AuthenticationScheme)
+            options.FallbackPolicy = new AuthorizationPolicyBuilder(local ? LocalMode.Scheme : CookieAuthenticationDefaults.AuthenticationScheme)
                 .RequireAuthenticatedUser()
                 .Build();
             options.AddPolicy(BridgePolicy, policy => policy.AddAuthenticationSchemes(BridgeScheme).RequireAuthenticatedUser());
@@ -95,13 +96,13 @@ public static class Accounts
         context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, Principal(account, CookieAuthenticationDefaults.AuthenticationScheme),
             new AuthenticationProperties { IsPersistent = true });
 
-    private static SessionDto SessionOf(Account account) => new(true, account.Email, account.Language);
+    private static SessionDto SessionOf(Account account, bool local = false) => new(true, account.Email, account.Language, local);
 
     public static void MapAccounts(this RouteGroupBuilder api)
     {
         var auth = api.MapGroup("/auth");
-        auth.MapGet("/session", (HttpContext context, AccountService accounts) =>
-            AccountIdOf(context.User) is { } id && accounts.Find(id) is { } account ? SessionOf(account) : new SessionDto(false))
+        auth.MapGet("/session", (HttpContext context, AccountService accounts, IConfiguration configuration) =>
+            AccountIdOf(context.User) is { } id && accounts.Find(id) is { } account ? SessionOf(account, LocalMode.IsOn(configuration)) : new SessionDto(false))
             .AllowAnonymous();
 
         auth.MapPost("/sign-in", async (SignInRequest request, HttpContext context, AccountService accounts, ILoggerFactory logs) =>

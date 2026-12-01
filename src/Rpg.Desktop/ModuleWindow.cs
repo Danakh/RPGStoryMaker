@@ -1,9 +1,8 @@
 using Rpg.AI.Configuration;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Rpg.Desktop;
 
-namespace Rpg.Bridge;
+namespace Rpg.Desktop;
 
 /// <summary>Adds or edits a module: the shared model form (<see cref="ModelConfigView"/>), then Save or Cancel.</summary>
 public sealed class ModuleWindow : Window

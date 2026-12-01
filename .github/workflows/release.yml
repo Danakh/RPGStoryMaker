@@ -26,6 +26,7 @@ jobs:
       matrix:
         # project: the application; name: the package and executable name.
         app:
+          - { project: src/Rpg.Local/Rpg.Local.csproj, name: oracle }
           - { project: src/Rpg.Bridge/Rpg.Bridge.csproj, name: oracle-bridge }
         rid: [win-x64, linux-x64, osx-x64, osx-arm64]
     steps:
@@ -37,9 +38,10 @@ jobs:
         run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
       - name: Publish
         # Each application in its own folder: applications share the libraries' binaries and must never be published together.
+        # Single file and self-contained are set by each application's project for a runtime (-r): a global PublishSingleFile would
+        # reach the Blazor client project of the local ORACLE.
         run: >
-          dotnet publish ${{ matrix.app.project }} -c Release -r ${{ matrix.rid }} --self-contained true
-          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None
+          dotnet publish ${{ matrix.app.project }} -c Release -r ${{ matrix.rid }} -p:DebugType=None
           -p:Version=${{ env.VERSION }} -o out/${{ matrix.app.name }}
       - name: Zip
         run: |

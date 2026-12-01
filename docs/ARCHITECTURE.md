@@ -44,7 +44,7 @@ Les fichiers partiels de `GameEngine` partagent tous les champs de la classe. Ch
 ```
 J1  scènes générées
 J2  effets communs (T10), horloge après combat (T9), aptitudes hors de Fight (T5), ICreatureStats (T4) ─▶ niveaux 6 à 20
-J3  Rpg.AI.Configuration ─▶ mode local du serveur + lanceur ; Rpg.Hosting + services typés de Rpg.Web ─▶ démo GitHub Pages
+J3  Rpg.Hosting + services typés de Rpg.Web ─▶ démo GitHub Pages
     version dans le build ─▶ release.yml, avis de mise à jour ; GmPrompts en sections ─▶ budget du prompt
 J3b GmDialogue + IModelRouter ─▶ modèle selon le tour        SQLite (Rpg.Storage) ─▶ J5 embranchements
     PlayerKnowledge ─▶ journal, carte, MCP du monde ─▶ J5 mémoire corrigeable
@@ -107,20 +107,12 @@ Les sorts durables sur un allié passent par `Spellcasting.AllyEffects` et `Rece
 
 Deux façons d'essayer ORACLE sans rien compiler : **chez soi** avec l'installation locale, et **dans le navigateur** avec la démo sur GitHub Pages. Elles partagent un même travail : rendre le cœur du serveur (parties, personnages, contenu, vues) indépendant d'ASP.NET et des comptes.
 
-### ORACLE en local
+### Assistant de premier lancement (ORACLE en local)
 
-Un **mode du serveur existant**, pas une seconde application de jeu.
+- La page Outils du mode local (`ModelsDto.Local`) lit la détection (`ModelDetection`, déjà faite au premier démarrage par `LocalModules`) et une table de recommandations **en données** (tranche de mémoire vidéo → modèles conseillés, commande `ollama pull`, lien LM Studio ; mise à jour à chaque banc), pas codée dans les pages. La mémoire vidéo est détectée au mieux par la plateforme (à côté de `Rpg.Desktop.AutoStart` et `SystemKeychain`), sinon le joueur choisit sa tranche. Le réglage des modèles depuis le navigateur (aujourd’hui dans la fenêtre d’`oracle`) demande des routes du mode local seulement : la clé d’API passe alors par le navigateur, qui est sur la même machine.
 
-- `Rpg.Server` en `Mode: local` : il écoute sur la boucle locale uniquement. Un schéma d'authentification `LocalAccount` connecte toute requête locale au compte unique, sans invitation. La base des comptes est créée et migrée au démarrage : en local, pas de `db migrate` à la main. `IAccountModels` → `LocalModels`, qui crée les fournisseurs directement par `LlmProviderFactory`. La décision « le serveur ne fait tourner aucun modèle » ne vaut que pour le mode public ; un test de sécurité vérifie que `LocalModels` et `LocalAccount` ne sont jamais enregistrés hors du mode local.
-- Refactoring préalable : sortir `ModelSettings`, `ModelDetection` et `SecretProtector` de `Rpg.Desktop` (Avalonia) vers un projet sans interface graphique (`Rpg.AI.Configuration`), que le serveur local, le pont et ORACLE Server partagent. `ModelConfigView` reste dans `Rpg.Desktop`.
-- Lanceur `oracle` (Avalonia, réutilise `Rpg.Desktop` : icône de zone de notification, réglage des modèles, mise à jour). Il héberge le serveur **dans son propre processus** (`WebApplication` construite par une méthode partagée avec le `Program` de `Rpg.Server`, pas un `dotnet publish` ni un processus enfant comme ORACLE Server), puis ouvre le navigateur. Les fichiers de `Rpg.Web` publiés sont copiés à côté de l'exécutable. Il embarque des systèmes : à ajouter à la liste des applications d'`IsolationTests`.
-- Services du système derrière une interface `IPlatformServices` (démarrage automatique, pare-feu, trousseau, mémoire vidéo pour l'assistant) : même travail que le portage macOS / Linux d'ORACLE Server et du pont.
-- Assistant de premier lancement : la page Outils du mode local lit la détection (`ModelDetection`) et une table de recommandations **en données** (tranche de mémoire vidéo → modèles conseillés, commande `ollama pull`, lien LM Studio ; mise à jour à chaque banc), pas codée dans les pages. La mémoire vidéo est détectée au mieux par `IPlatformServices`, sinon le joueur choisit sa tranche.
+### Avis de mise à jour, retours
 
-### Paquets, versions, retours
-
-- **Version** : `Directory.Build.props` porte `Version` (`0.0.0-dev` par défaut), que le workflow remplace par le tag (`-p:Version=`). `/api/health` la rend ; le pont l'envoie dans `Hello` (à côté de la version du protocole).
-- **`release.yml`** : une matrice d'exécuteurs (`windows-latest`, `ubuntu-latest`, `macos-latest` pour les deux architectures macOS), un `dotnet publish` autonome par application et plateforme, un zip par paquet, `gh release create`. Le pont et le lanceur ne sont jamais publiés dans un même dossier (ils partagent les binaires des bibliothèques, comme le remarque déjà `ServerProcess`). Les tests de `ci.yml` passent avant toute publication.
 - **Avis de mise à jour** : `UpdateCheck` (dans `Rpg.AI.Configuration` ou un petit projet commun) lit `api.github.com/repos/<dépôt>/releases/latest` sans authentification, au plus une fois par jour (limite de 60 appels par heure et par adresse), résultat gardé en cache, désactivable. Le dépôt est un réglage de l'application, jamais codé dans les bibliothèques.
 - **Export de diagnostic** : endpoint du mode local seulement (même filtre que `/api/admin`), qui assemble un zip (journal du serveur, trace des appels au modèle de la partie si elle est active, sauvegarde de la partie, versions, modèle employé). Il ne contient ni clé ni URL de module : le zip passe par le même filtre que ce que le pont ne transmet jamais. Le joueur l'ouvre avant de le joindre à une issue.
 

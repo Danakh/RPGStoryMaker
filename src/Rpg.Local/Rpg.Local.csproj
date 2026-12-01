@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- oracle: ORACLE on the player's own machine. Hosts the ORACLE server in its own process (local mode: loopback only, the
+       machine's account and models), opens the browser and stays in the notification area. An application: it ships the rule
+       systems through Rpg.Server. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>oracle</AssemblyName>
+    <RootNamespace>Rpg.Local</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <!-- Published for one platform (-r): a single executable, next to the web client's files (wwwroot). Set here, not on the
+       command line: a global PublishSingleFile would reach the Blazor client project, which cannot be one. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <SelfContained>true</SelfContained>
+    <!-- Rpg.Server is referenced as a library (ServerApplication), never run as its own process from here. -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.22" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rpg.Server\Rpg.Server.csproj" />
+    <ProjectReference Include="..\Rpg.Desktop\Rpg.Desktop.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rpg.Desktop.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -9,6 +9,7 @@
     <Project Path="src/Rpg.Core/Rpg.Core.csproj" />
     <Project Path="src/Rpg.Desktop/Rpg.Desktop.csproj" />
     <Project Path="src/Rpg.Game/Rpg.Game.csproj" />
+    <Project Path="src/Rpg.Local/Rpg.Local.csproj" />
     <Project Path="src/Rpg.Localization/Rpg.Localization.csproj" />
     <Project Path="src/Rpg.Mcp/Rpg.Mcp.csproj" />
     <Project Path="src/Rpg.Server.Data/Rpg.Server.Data.csproj" />

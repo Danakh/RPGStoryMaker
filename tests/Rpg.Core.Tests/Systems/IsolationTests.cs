@@ -8,7 +8,7 @@ namespace Rpg.Core.Tests.Systems;
 /// </summary>
 public class IsolationTests
 {
-    private static readonly string[] Applications = ["Rpg.Cli", "Rpg.Server"];
+    private static readonly string[] Applications = ["Rpg.Cli", "Rpg.Server", "Rpg.Local"];
 
     private static string RepositoryRoot()
     {

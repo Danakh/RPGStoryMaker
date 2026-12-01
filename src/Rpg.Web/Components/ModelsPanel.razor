@@ -11,7 +11,11 @@
     }
     else
     {
-        @if (models.BridgeConnected)
+        @if (models.Local)
+        {
+            <p class="ok">@T("Les modèles de cet ordinateur", "This computer's models") (@models.BridgeMachine). @T("Ajoutez-les, modifiez-les et testez-les dans la fenêtre d’ORACLE (icône de la zone de notification, « Modèles ») ; ce panneau se met à jour tout seul.", "Add, edit and test them in the ORACLE window (notification area icon, \"Models\"); this panel updates on its own.")</p>
+        }
+        else if (models.BridgeConnected)
         {
             <p class="ok">@T("Votre pont ORACLE est connecté", "Your ORACLE bridge is connected") (@models.BridgeMachine).</p>
         }
@@ -21,8 +25,10 @@
         }
         @if (models.Options.Count == 0)
         {
-            <p>@T("Aucun modèle n’est disponible : installez et lancez le pont ci-dessous, puis ajoutez-y un modèle.",
-                "No model is available: install and start the bridge below, then add a model to it.")</p>
+            <p>@(models.Local
+                ? T("Aucun modèle n’est configuré : ouvrez la fenêtre d’ORACLE et ajoutez-en un (« Détecter » trouve Claude Code, Codex, LM Studio et Ollama).", "No model is set up: open the ORACLE window and add one (\"Detect\" finds Claude Code, Codex, LM Studio and Ollama).")
+                : @T("Aucun modèle n’est disponible : installez et lancez le pont ci-dessous, puis ajoutez-y un modèle.",
+                "No model is available: install and start the bridge below, then add a model to it."))</p>
         }
         else
         {
@@ -55,7 +61,7 @@
                         }
                         @if (models.Choices.GetValueOrDefault(role.Id) is { } chosen && models.Options.All(o => o.Id != chosen))
                         {
-                            <option value="@chosen">@T($"{chosen} (absent du pont)", $"{chosen} (not in the bridge)")</option>
+                            <option value="@chosen">@T($"{chosen} (absent)", $"{chosen} (missing)")</option>
                         }
                     </select>
                     <span class="muted">@role.Hint</span>
@@ -69,6 +75,8 @@
     }
 </section>
 
+@if (Models.Current is not { Local: true })
+{
 <section class="panel" id="bridge">
     <h2>@T("Le pont ORACLE", "The ORACLE bridge")</h2>
     <p>@T("Le pont est une petite application à installer sur votre ordinateur. Il prête au serveur les modèles d’IA de votre machine (LM Studio, Ollama, Claude Code, API Anthropic, OpenAI…) : vos clés et vos adresses locales restent chez vous.",
@@ -98,6 +106,7 @@
     </ol>
     <p class="muted">@T($"Adresse de ce serveur : {_address}", $"This server's address: {_address}")</p>
 </section>
+}
 
 @code {
     [Inject]

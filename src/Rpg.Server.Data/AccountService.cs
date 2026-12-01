@@ -98,6 +98,30 @@ public sealed class AccountService(OracleDatabase database, TimeProvider? time =
         return context.Accounts.AsNoTracking().SingleOrDefault(a => a.Email == normalized);
     }
 
+    /// <summary>
+    /// The account with this e-mail, created without invitation if missing. It has no usable password (a random one, never
+    /// shown): only the local mode, where the machine itself is the account, uses it.
+    /// </summary>
+    public Account EnsureAccount(string email, Language language)
+    {
+        if (FindByEmail(email) is { } existing)
+            return existing;
+        using var context = database.CreateContext();
+        var account = new Account
+        {
+            Email = NormalizeEmail(email),
+            PasswordHash = "",
+            Language = language.Code(),
+            CreatedAt = Now,
+            LastLoginAt = Now,
+            SecurityStamp = NewSecret(),
+        };
+        account.PasswordHash = Hasher.HashPassword(account, NewSecret());
+        context.Accounts.Add(account);
+        context.SaveChanges();
+        return account;
+    }
+
     public IReadOnlyList<Account> Accounts()
     {
         using var context = database.CreateContext();

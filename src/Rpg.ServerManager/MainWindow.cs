@@ -19,11 +19,14 @@ namespace Rpg.ServerManager;
 /// </summary>
 public sealed class MainWindow : Window
 {
+    /// <summary>ORACLE Server started with the session (minimized; it then starts the game server).</summary>
+    private static readonly AutoStart ManagerAutoStart = new("ORACLE Server", "oracle-server");
+
     private readonly ManagerSettings _settings;
     private readonly JsonFile<ManagerSettings> _file;
     private readonly DesktopLanguage _l;
     private readonly ServerProcess _server;
-    private readonly SecretProtector _secrets = new(JsonFile<ManagerSettings>.ApplicationFolder("server"));
+    private readonly SecretProtector _secrets = new(JsonFile<ManagerSettings>.ApplicationFolder("server"), SystemKeychain.ForThisSystem());
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private ManagerStatusDto? _status;
     private DatabaseReport? _report;
@@ -286,11 +289,11 @@ public sealed class MainWindow : Window
             panel.Children.Add(Section(T("Démarrage", "Start-up")));
             var autoStart = new CheckBox
             {
-                Content = T("Lancer ORACLE Server à l’ouverture de la session Windows (dans la zone de notification ; il démarre le serveur)",
-                    "Start ORACLE Server when the Windows session opens (in the notification area; it starts the server)"),
-                IsChecked = AutoStart.IsEnabled,
+                Content = T("Lancer ORACLE Server à l’ouverture de la session (dans la zone de notification ; il démarre le serveur)",
+                    "Start ORACLE Server when the session opens (in the notification area; it starts the server)"),
+                IsChecked = ManagerAutoStart.IsEnabled,
             };
-            autoStart.IsCheckedChanged += (_, _) => AutoStart.Set(autoStart.IsChecked == true);
+            autoStart.IsCheckedChanged += (_, _) => ManagerAutoStart.Set(autoStart.IsChecked == true);
             panel.Children.Add(autoStart);
         }
         panel.Children.Add(Section(T("Pare-feu", "Firewall")));

@@ -20,5 +20,5 @@ public sealed class BridgeSettings
 
     public static JsonFile<BridgeSettings> File() => new(Path.Combine(JsonFile<BridgeSettings>.ApplicationFolder("bridge"), "bridge.json"));
 
-    public static SecretProtector Secrets() => new(JsonFile<BridgeSettings>.ApplicationFolder("bridge"));
+    public static SecretProtector Secrets() => new(JsonFile<BridgeSettings>.ApplicationFolder("bridge"), SystemKeychain.ForThisSystem());
 }

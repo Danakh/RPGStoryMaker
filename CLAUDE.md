@@ -14,7 +14,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `docs/ARCHITECTURE.md`: planned refactorings per milestone; read it before starting a milestone, remove finished items.
 - `docs/GM_ISSUES.md`: what the LLM game master gets wrong, per model.
 - `docs/SERVER.md` (public server, accounts, `oracle-bridge`, `oracle-server`), `docs/DEPLOYMENT.md`, `docs/GETTING_STARTED.md` (players, FR + EN), `docs/RULE_SYSTEMS.md` (adding a system).
-- **Per-project `CLAUDE.md`** (component details, loaded when working in that folder): `src/Rpg.Core`, `src/Rpg.AI`, `src/Rpg.Game`, `src/Rpg.Server` (+ Server.Data, Web), `src/Rpg.Mcp`, `src/Rpg.Desktop`, `src/Rpg.Bridge`, `src/Rpg.ServerManager`, `systems/Srd521`. Document new components there, not here.
+- **Per-project `CLAUDE.md`** (component details, loaded when working in that folder): `src/Rpg.Core`, `src/Rpg.AI`, `src/Rpg.Game`, `src/Rpg.Server` (+ Server.Data, Web), `src/Rpg.Mcp`, `src/Rpg.Desktop`, `src/Rpg.Bridge`, `src/Rpg.Local`, `src/Rpg.ServerManager`, `systems/Srd521`. Document new components there, not here.
 
 ## Rule systems — isolation rules
 
@@ -49,6 +49,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `src/Rpg.Web` | Blazor WebAssembly client, same origin as the API |
 | `src/Rpg.Desktop` | Shared Avalonia 11 components (UI in C#, no AXAML) |
 | `src/Rpg.Bridge` | `oracle-bridge`: connects a player's own models to the server |
+| `src/Rpg.Local` | `oracle`: ORACLE on the player's machine (server in local mode in its own process, tray icon, the machine's models) |
 | `src/Rpg.ServerManager` | `oracle-server`: database, accounts, publishing and running the server |
 | `systems/Srd521/src/Rpg.Systems.Srd521` | SRD 5.2.1 rules + content + `Srd521System` |
 | `systems/Srd521/src/Rpg.Systems.Srd521.Cli` | SRD commands for the CLI (`Srd521CliModule`) |

@@ -5,11 +5,12 @@ namespace Rpg.AI.Configuration;
 
 /// <summary>
 /// Encrypts secrets kept on the user's machine (password remembered by "Remember me", bridge token, API keys).
-/// Windows: DPAPI for the user's session (only this Windows account can decrypt). Elsewhere, until the system keychain is
-/// used: AES-GCM with a random key in a file of the application folder readable by the user only.
+/// Windows: DPAPI for the user's session (only this Windows account can decrypt). Elsewhere: AES-GCM with a random key kept in
+/// the system keychain (<paramref name="keychain"/>: macOS Keychain, Linux Secret Service), else in a file of the application folder
+/// readable by the user only (also the key of the installations made before the keychain).
 /// Nothing is ever sent anywhere.
 /// </summary>
-public sealed class SecretProtector(string keyDirectory)
+public sealed class SecretProtector(string keyDirectory, IKeychain? keychain = null)
 {
     private static readonly byte[] Entropy = "ORACLE desktop secrets v1"u8.ToArray();
 
@@ -53,13 +54,34 @@ public sealed class SecretProtector(string keyDirectory)
         }
     }
 
-    private byte[] Key()
+    private byte[]? _key;
+
+    /// <summary>The keychain entry: one per application folder ("bridge", "server", "local").</summary>
+    private string KeychainAccount => Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(keyDirectory)));
+
+    private byte[] Key() => _key ??= LoadKey();
+
+    private byte[] LoadKey()
     {
         var path = Path.Combine(keyDirectory, "secret.key");
         if (File.Exists(path))
             return File.ReadAllBytes(path);
+        if (keychain?.Read(KeychainAccount) is { Length: > 0 } stored)
+        {
+            try
+            {
+                if (Convert.FromBase64String(stored) is { Length: 32 } fromKeychain)
+                    return fromKeychain;
+            }
+            catch (FormatException)
+            {
+                // Not ours: a new key replaces it.
+            }
+        }
         Directory.CreateDirectory(keyDirectory);
         var key = RandomNumberGenerator.GetBytes(32);
+        if (keychain?.Write(KeychainAccount, Convert.ToBase64String(key)) == true)
+            return key;
         File.WriteAllBytes(path, key);
         if (!OperatingSystem.IsWindows())
             File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);

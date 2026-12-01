@@ -26,11 +26,11 @@
         }
     </nav>
     <span class="language-switch">
-        @if (Session.SignedIn)
+        @if (Session.SignedIn && Session.Current!.Local is false)
         {
             <NavLink class="account-link" href="account" title="@L.T("Mon compte", "My account")">@Session.Current!.Email</NavLink>
         }
-        else if (Session.IsLoaded)
+        else if (Session.IsLoaded && !Session.SignedIn)
         {
             <NavLink class="account-link" href="login">@L.T("Se connecter", "Sign in")</NavLink>
         }
@@ -45,9 +45,11 @@
     <div class="llm-banner" role="alert">
         <div class="llm-banner-text">
             <strong>@L.T("Aucun modèle d’IA n’est disponible pour votre compte : les parties et la création de contenu ne fonctionneront pas.", "No AI model is available for your account: games and content creation will not work.")</strong>
-            <p>@L.T("Lancez le pont ORACLE sur votre ordinateur et ajoutez-y un modèle. Ce message disparaît tout seul dès qu’il est connecté.", "Start the ORACLE bridge on your computer and add a model to it. This message goes away on its own once it is connected.")</p>
+            <p>@(Session.Current!.Local
+                ? L.T("Ajoutez un modèle dans la fenêtre d’ORACLE (icône de la zone de notification, « Modèles »). Ce message disparaît tout seul dès qu’un modèle répond.", "Add a model in the ORACLE window (notification area icon, \"Models\"). This message goes away on its own once a model answers.")
+                : L.T("Lancez le pont ORACLE sur votre ordinateur et ajoutez-y un modèle. Ce message disparaît tout seul dès qu’il est connecté.", "Start the ORACLE bridge on your computer and add a model to it. This message goes away on its own once it is connected."))</p>
         </div>
-        @if (!OnToolsPage)
+        @if (!OnToolsPage && Session.Current!.Local is false)
         {
             <div class="row"><a class="button" href="tools#bridge">@L.T("Installer le pont", "Install the bridge")</a></div>
         }

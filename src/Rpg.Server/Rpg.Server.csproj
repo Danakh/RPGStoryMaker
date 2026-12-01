@@ -6,7 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Rpg.Core\Rpg.Core.csproj" />
-    <ProjectReference Include="..\Rpg.AI\Rpg.AI.csproj" />
+    <ProjectReference Include="..\Rpg.AI.Configuration\Rpg.AI.Configuration.csproj" />
     <ProjectReference Include="..\Rpg.Contracts\Rpg.Contracts.csproj" />
     <ProjectReference Include="..\Rpg.Game\Rpg.Game.csproj" />
     <ProjectReference Include="..\Rpg.Server.Data\Rpg.Server.Data.csproj" />
