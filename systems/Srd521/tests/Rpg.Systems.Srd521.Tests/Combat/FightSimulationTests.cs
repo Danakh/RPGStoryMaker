@@ -133,4 +133,32 @@ public class FightSimulationTests
         Assert.DoesNotContain(fight.Log, e => e.Text.French.Contains("emplacement du niveau"));
         Assert.Contains(fight.Log, e => e.Text.French.Contains("(sort mineur)"));
     }
+
+    /// <summary>Enemies with many turns of cantrips in Hit Points (two ogres at level 5) make a hard spot: a slot is spent.</summary>
+    [Fact]
+    public void AutomaticTurns_SpendSpellSlots_AgainstAToughEnemy()
+    {
+        var elora = Builds.AtLevel(Pregenerated.OfClass("wizard")!, 5, Catalog);
+        var fight = Enumerable.Range(1, 200)
+            .Select(seed => Fight.Start(Catalog, elora, [new EnemyGroup("ogre", 2, CombatRange.Near)], new SeededRandomSource((ulong)seed)))
+            .First(f => f.Round == 1 && f.Current == f.Player);
+
+        CombatTactics.PlayPlayerTurn(fight);
+
+        Assert.Contains(fight.Log, e => e.Text.French.Contains("emplacement du niveau"));
+    }
+
+    /// <summary>Enemies coming to fight in melee: the Cleric's automatic turn casts Spirit Guardians.</summary>
+    [Fact]
+    public void AutomaticTurns_CastSpiritGuardians_AgainstAGroupInMelee()
+    {
+        var mira = Builds.AtLevel(Pregenerated.OfClass("cleric")!, 5, Catalog);
+        var fight = Enumerable.Range(1, 200)
+            .Select(seed => Fight.Start(Catalog, mira, [new EnemyGroup("gnoll-warrior", 4, CombatRange.Melee)], new SeededRandomSource((ulong)seed)))
+            .First(f => f.Round == 1 && f.Current == f.Player);
+
+        CombatTactics.PlayPlayerTurn(fight);
+
+        Assert.Contains(fight.Log, e => e.Text.English.StartsWith("Mira casts Spirit Guardians", StringComparison.Ordinal));
+    }
 }

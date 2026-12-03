@@ -358,6 +358,41 @@ public sealed partial class Fight
     /// <summary>Disciple of Life: 2 + the slot's level more Hit Points for a healing spell cast with a spell slot; else 0.</summary>
     private int DiscipleOfLife(CastPlan plan) => Spellcasting.DiscipleOfLife(Stats(), plan);
 
+    /// <summary>Healing spells with an effect of their own (not a <see cref="SpellHealEffect"/>), weighed by <see cref="ExpectedHealing"/>.</summary>
+    internal static readonly IReadOnlySet<string> SpecialHeals = new HashSet<string> { "heal", "power-word-heal", "mass-heal" };
+
+    /// <summary>
+    /// The Hit Points a healing spell cast now by the current combatant at <paramref name="slotLevel"/> (null: its usual
+    /// cost) would restore on average — never more than what is missing; for a mass healing, the total over the wounded
+    /// of the party —, and the cast's plan; null when it cannot be cast so.
+    /// </summary>
+    internal (double Amount, CastPlan Plan)? ExpectedHealing(string spellId, string? targetId, int? slotLevel)
+    {
+        if (PlanCast(spellId, targetId, slotLevel) is not { } plan)
+            return null;
+        var patient = targetId is null ? Current : Find(targetId);
+        static double Missing(Combatant c) => c.Dead ? 0 : c.MaxHitPoints - c.HitPoints;
+        double? amount = plan.Spell.Spell.Effect switch
+        {
+            SpellHealEffect heal => HealEffectAmount(plan, heal) is var each && heal.Mass && Companions.Count > 0
+                ? Party.Where(p => !p.Dead && p.HitPoints < p.MaxHitPoints).Sum(p => Math.Min(each, Missing(p)))
+                : Math.Min(each, Missing(patient)),
+            SpellSpecialEffect { Id: "heal" } => Math.Min(70 + plan.ExtraHitPoints, Missing(patient)),
+            SpellSpecialEffect { Id: "power-word-heal" } => Missing(patient),
+            SpellSpecialEffect { Id: "mass-heal" } => Math.Min(700, Party.Sum(Missing)),
+            _ => null,
+        };
+        return amount is { } value ? (value, plan) : null;
+    }
+
+    /// <summary>What a <see cref="SpellHealEffect"/> heals each creature on average (Supreme Healing: the dice's maximum).</summary>
+    private double HealEffectAmount(CastPlan plan, SpellHealEffect heal)
+    {
+        var dice = DiceExpression.Parse(plan.Dice(heal.Dice));
+        return (Stats().SupremeHealingSource is not null ? dice.Maximum : AttackOption.Average(dice))
+            + (heal.AddModifier ? Stats().AbilityModifier(plan.Spell.Ability) : 0) + DiscipleOfLife(plan);
+    }
+
     private static LocalizedText DiscipleText(int bonus) =>
         bonus == 0 ? LocalizedText.Empty : LocalizedText.Create(l => l.Pick($" +{bonus} Disciple de la Vie", $" +{bonus} Disciple of Life"));
 
@@ -443,7 +478,7 @@ public sealed partial class Fight
     {
         var spell = known.Spell;
         if (spell.IsCantrip || spell.CastingTime != SpellCastingTime.Action || target.Monster is null
-            || spell.Effect is not (SpellAttackEffect or SpellMissilesEffect or SpellRaysEffect or SpellSaveEffect { Damage: not null }))
+            || spell.Effect is not (SpellAttackEffect or SpellMissilesEffect or SpellRaysEffect or SpellSaveEffect { Damage: not null } or SpellSpecialEffect { Id: SpiritGuardiansId }))
             return 0;
         if (PlanCast(spell.Id, NeedsTarget(spell) ? target.Id : null) is not { } plan)
             return 0;
@@ -479,7 +514,7 @@ public sealed partial class Fight
                 double total = 0;
                 foreach (var enemy in reached.Where(e => e.Monster is not null))
                 {
-                    double fail = Math.Clamp((dc - enemy.Monster!.SavingThrow(save.Ability) - 1) / 20.0, 0.05, 0.95);
+                    double fail = SpellSaveFailChance(enemy, save.Ability, dc);
                     double factor = fail + (save.HalfOnSuccess ? (1 - fail) / 2 : 0);
                     double damageDone = average * DefenseFactor(enemy, type) * factor
                         + (save.ExtraDamage is { } extraDamage && save.ExtraDamageType is { } extraType
@@ -488,9 +523,37 @@ public sealed partial class Fight
                 }
                 return total;
             }
+            case SpellSpecialEffect { Id: SpiritGuardiansId }:
+                return ExpectedSpiritGuardiansDamage(known, plan);
             default:
                 return 0;
         }
+    }
+
+    /// <summary>The chance a monster fails a saving throw against a spell (Magic Resistance: with Advantage).</summary>
+    private static double SpellSaveFailChance(Combatant enemy, Ability ability, int dc)
+    {
+        double fail = Math.Clamp((dc - enemy.Monster!.SavingThrow(ability) - 1) / 20.0, 0.05, 0.95);
+        return enemy.Monster.Traits.OfType<MagicResistanceTrait>().Any() ? fail * fail : fail;
+    }
+
+    /// <summary>
+    /// Spirit Guardians, weighed by the automatic turn (none while it already lasts): its Radiant damage on each enemy in
+    /// melee or coming to fight there, counted for two of their turns (the cast or their arrival, then the end of a turn).
+    /// </summary>
+    private double ExpectedSpiritGuardiansDamage(CharacterSpell known, CastPlan plan)
+    {
+        if (HasEffect(SpiritGuardiansId))
+            return 0;
+        double average = AttackOption.Average(DiceExpression.Parse(SpellUpcast.AddDice("3d8", known.Spell.Upcast?.Dice, plan.ExtraLevels)));
+        int dc = Stats().SpellSaveDc(known.Ability);
+        return Enemies.Where(e => !e.Dead && !Absent(e) && e.Monster is not null
+                && (RangeBetween(Actor, e) == CombatRange.Melee || e.Monster.Attacks.Any(a => a.IsMelee)))
+            .Sum(e =>
+            {
+                double fail = SpellSaveFailChance(e, Ability.Wisdom, dc);
+                return Math.Min(e.HitPoints, 2 * average * DefenseFactor(e, DamageType.Radiant) * (fail + (1 - fail) / 2));
+            });
     }
 
     /// <summary>An option standing for a spell in damage logs (no attack roll).</summary>

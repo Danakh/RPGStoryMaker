@@ -94,7 +94,11 @@ public class MonsterLevel4SpellTests
     [Fact]
     public void ADominatedHero_LosesItsTurns_UntilTheSpellEnds()
     {
-        var (fight, succubus) = CastUntil("succubus", "dominate-person", Condition.Charmed);
+        // Alone with the succubus: no companion breaks its Concentration before the hero's turn.
+        var (fight, succubus) = Enumerable.Range(1, 60)
+            .Select(seed => Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("succubus", 1, CombatRange.Melee)], new SeededRandomSource((ulong)seed)))
+            .Select(f => { f.MonsterCastSpell(f.Enemies[0], SpellOf("succubus", "dominate-person"), f.Player); return (Fight: f, Monster: f.Enemies[0]); })
+            .First(x => x.Fight.Player.Conditions.Has(Condition.Charmed));
         Assert.True(fight.Player.Dominated);
         Assert.Equal("dominate-person", State(fight, succubus).Concentration);
         Assert.Contains(fight.Save().Combatants, c => c.ConcentrationBy == succubus.Id);

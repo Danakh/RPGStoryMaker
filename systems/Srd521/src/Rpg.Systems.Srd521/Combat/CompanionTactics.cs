@@ -2,6 +2,7 @@ using System.Text.Json;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Magic;
 using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Combat;
@@ -279,13 +280,13 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
     {
         string? target = patient == healer ? null : patient.Id;
         var spells = fight.CombatSpells();
-        var heals = spells.Where(s => s.Spell.Effect is SpellHealEffect heal && (!heal.Mass || fight.Party.Count(p => !p.Dead && p.HitPoints < p.MaxHitPoints) >= 2))
-            .OrderBy(s => s.Spell.CastingTime == SpellCastingTime.BonusAction ? 0 : 1)
-            .ThenBy(s => s.Spell.Level)
-            .ToList();
-        foreach (var spell in heals.Where(s => s.Spell.CastingTime == SpellCastingTime.BonusAction))
-            if (fight.CanCast(spell.Spell.Id, target) is null)
-                return Do(() => fight.CastSpell(spell.Spell.Id, target));
+        var heals = HealingOptions(fight, spells, target);
+        // Enough: what is missing, up to half their Hit Point maximum — half of that for a Bonus Action, which leaves the action
+        // to fight. The cheapest heal that does it (a Bonus Action first, then the lowest slot); a level 1 Healing Word does not
+        // put a level 18 back on their feet.
+        double goal = Math.Min(patient.MaxHitPoints - patient.HitPoints, patient.MaxHitPoints / 2.0);
+        if (heals.Where(h => h.Amount >= (h.Bonus ? goal / 2 : goal)).OrderBy(h => h.Bonus ? 0 : 1).ThenBy(h => Cost(h.Plan)).FirstOrDefault() is { Spell: not null } enough)
+            return Do(() => fight.CastSpell(enough.Spell, target, Slot(enough.Plan)));
         if (patient == healer && fight.RemainingSecondWinds > 0 && !healer.BonusActionUsed)
             return Do(fight.SecondWind);
         if (fight.CanLayOnHands(target) is null)
@@ -295,9 +296,9 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
             .FirstOrDefault(i => fight.CanUseItem(i.Id, target) is null);
         if (potion is not null)
             return Do(() => fight.UseItem(potion.Id, target));
-        foreach (var spell in heals.Where(s => s.Spell.CastingTime != SpellCastingTime.BonusAction))
-            if (fight.CanCast(spell.Spell.Id, target) is null)
-                return Do(() => fight.CastSpell(spell.Spell.Id, target));
+        // Nothing heals enough: the heal that does the most (the Bonus Action, then the lowest slot, on a tie).
+        if (heals.OrderByDescending(h => h.Amount).ThenBy(h => h.Bonus ? 0 : 1).ThenBy(h => Cost(h.Plan)).FirstOrDefault() is { Spell: not null } best)
+            return Do(() => fight.CastSpell(best.Spell, target, Slot(best.Plan)));
         if (patient.HitPoints > 0 || patient == healer)
             return false;
         if (spells.FirstOrDefault(s => s.Spell.Effect is SpellSpecialEffect { Id: "stabilize" }) is { } spare && fight.CanCast(spare.Spell.Id, patient.Id) is null)
@@ -305,6 +306,34 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
         var kit = fight.CarriedConsumables.Select(c => c.Item).FirstOrDefault(i => i.Use is StabilizeItemUse && fight.CanUseItem(i.Id, patient.Id) is null);
         return kit is not null && Do(() => fight.UseItem(kit.Id, patient.Id));
     }
+
+    /// <summary>
+    /// The healing spells the current combatant can cast on <paramref name="target"/> now, at each slot level it has (and at
+    /// their usual cost: a free cast), with what each heals on average. A mass healing counts only with two wounded or more.
+    /// </summary>
+    private static List<(string Spell, CastPlan Plan, double Amount, bool Bonus)> HealingOptions(Fight fight, IReadOnlyList<CharacterSpell> spells, string? target)
+    {
+        int wounded = fight.Party.Count(p => !p.Dead && p.HitPoints < p.MaxHitPoints);
+        var options = new List<(string Spell, CastPlan Plan, double Amount, bool Bonus)>();
+        foreach (var spell in spells)
+        {
+            bool mass = spell.Spell.Effect is SpellHealEffect { Mass: true } or SpellSpecialEffect { Id: "mass-heal" };
+            if (!(spell.Spell.Effect is SpellHealEffect || spell.Spell.Effect is SpellSpecialEffect { Id: var id } && Fight.SpecialHeals.Contains(id))
+                || (mass && wounded < 2))
+                continue;
+            foreach (int? level in new int?[] { null }.Concat(Enumerable.Range(Math.Max(1, spell.Spell.Level), 10 - Math.Max(1, spell.Spell.Level)).Select(l => (int?)l)))
+                if (fight.ExpectedHealing(spell.Spell.Id, target, level) is { } heal && heal.Amount > 0
+                    && !options.Any(o => o.Spell == spell.Spell.Id && o.Plan.Cost == heal.Plan.Cost && o.Plan.SlotLevel == heal.Plan.SlotLevel))
+                    options.Add((spell.Spell.Id, heal.Plan, heal.Amount, spell.Spell.CastingTime == SpellCastingTime.BonusAction));
+        }
+        return options;
+    }
+
+    /// <summary>The slot level to ask for: a slot's own, none for a cast that spends no slot.</summary>
+    private static int? Slot(CastPlan plan) => plan.Cost == CastCost.Slot ? plan.SlotLevel : null;
+
+    /// <summary>What a cast spends, to prefer the cheapest: nothing for a cast without a slot, else the slot's level.</summary>
+    private static int Cost(CastPlan plan) => plan.Cost == CastCost.Slot ? plan.SlotLevel : 0;
 
     private static bool Do(Action action)
     {

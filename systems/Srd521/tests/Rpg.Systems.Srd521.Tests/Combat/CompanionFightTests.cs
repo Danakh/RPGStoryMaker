@@ -71,6 +71,26 @@ public class CompanionFightTests
         Assert.True(healed);
     }
 
+    /// <summary>
+    /// At level 11 a level 1 Healing Word (2d4 + 5) does not put a badly wounded Fighter back on their feet: the companion
+    /// spends the slot or the spell that heals enough (half their Hit Point maximum; half of that for a Bonus Action).
+    /// </summary>
+    [Fact]
+    public void AHealingCompanion_HealsEnough_WithAHigherSlotOrABiggerSpell()
+    {
+        var thorin = Builds.AtLevel(Pregenerated.OfClass("fighter")!, 11, Catalog);
+        var mira = Builds.AtLevel(Pregenerated.OfClass("cleric")!, 11, Catalog);
+        int maximum = CharacterEvaluator.Evaluate(thorin, Catalog).Stats!.MaxHitPoints;
+        var fight = Fight.Start(Catalog, thorin with { CurrentHitPoints = 10 }, Encounters.Parse(Catalog, "2 ogre", CombatRange.Far),
+            new SeededRandomSource(1), companions: [new("mira", mira, CompanionTactics.Default)]);
+        CombatTactics.AutoResolve(fight);
+        var heal = fight.Log.Select(e => e.Text[Language.English]).FirstOrDefault(t => t.StartsWith("Mira casts", StringComparison.Ordinal) && t.Contains("→ Thorin"));
+        Assert.True(heal is not null, Text(fight));
+        Assert.DoesNotContain("level 1 spell slot", heal);
+        var healed = fight.Log.Select(e => e.Text[Language.English]).SkipWhile(t => t != heal).Skip(1).First(t => t.Contains("Thorin +", StringComparison.Ordinal));
+        Assert.True(int.Parse(System.Text.RegularExpressions.Regex.Match(healed, @"Thorin \+(\d+) HP").Groups[1].Value) >= maximum / 4, Text(fight));
+    }
+
     [Fact]
     public void TheFightGoesOn_WhileACompanionStands_AndTheCompanionTendsTheDyingCharacter()
     {

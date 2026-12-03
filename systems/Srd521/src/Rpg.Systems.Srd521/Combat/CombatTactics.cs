@@ -370,7 +370,7 @@ public static class CombatTactics
             // (an area catching two enemies): slots are not spent on a lone goblin.
             // A spell cast without a slot (Natural Recovery's free cast, Magic Initiate…) costs nothing: it only has to beat the attack.
             if (!pc.ActionUsed && !pc.SurgeUsed
-                && SlotSpells(fight, targets).FirstOrDefault(x => x.Score >= (x.Free ? 1 : pc.Bloodied || targets.Count >= 3 ? SlotSpellFactor : CalmSlotSpellFactor) * Math.Max(toBeat, 1)) is { Spell: not null } slot)
+                && SlotSpells(fight, targets).FirstOrDefault(x => x.Score >= (x.Free ? 1 : HardPressed(pc, targets, toBeat) ? SlotSpellFactor : CalmSlotSpellFactor) * Math.Max(toBeat, 1)) is { Spell: not null } slot)
             {
                 fight.CastSpell(slot.Spell, slot.Target?.Id, null, slot.Free ? null : fight.AutomaticMetamagic(slot.Spell), overchannel: !slot.Free && fight.AutomaticOverchannel(slot.Spell));
                 continue;
@@ -514,8 +514,18 @@ public static class CombatTactics
     /// <summary>A spell slot is spent when the spell is expected to deal this many times the damage of the best attack or cantrip.</summary>
     public const double SlotSpellFactor = 1.5;
 
-    /// <summary>The same when the character is not hard-pressed (not Bloodied, fewer than three enemies).</summary>
+    /// <summary>The same when the character is not hard-pressed (<see cref="HardPressed"/>).</summary>
     public const double CalmSlotSpellFactor = 4;
+
+    /// <summary>Enemies with this many times the damage of the best attack or cantrip in Hit Points make a hard spot.</summary>
+    public const double ToughEnemiesFactor = 8;
+
+    /// <summary>
+    /// A hard spot, where spell slots are worth spending: the character is Bloodied, three enemies or more stand, or the
+    /// enemies have Hit Points for many turns of attacks or cantrips (a giant, a dragon; not a lone goblin).
+    /// </summary>
+    private static bool HardPressed(Combatant pc, IReadOnlyList<Combatant> targets, double toBeat) =>
+        pc.Bloodied || targets.Count >= 3 || targets.Sum(e => e.HitPoints) >= ToughEnemiesFactor * Math.Max(toBeat, 1);
 
     /// <summary>The player character's most damaging spell of level 1 or more they can cast now (lowest slot left), and at whom.</summary>
     /// <summary>The damaging spells of the turn by decreasing damage; <c>Free</c> when the cast would spend no spell slot.</summary>
