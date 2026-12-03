@@ -1,0 +1,24 @@
+// GM evaluation bench: the Willowford adventure with a companion, following the GM's suggestions (English version of
+// shrine-party-fr, same seed).
+// Puts to the test: progress through the scenario (scenes passed, planned fights and rewards), a companion the GM makes
+// speak and act ("by"), continuity of the scene's items (Toby's sling, Grisk's chalice).
+{
+  "id": "shrine-party-en",
+  "system": "srd-5.2.1",
+  "title": "Willowford as a party (Mira and Thorin)",
+  "description": "Scenario followed end to end with a companion, following the GM; a few requests made to the companion.",
+  "language": "en",
+  "character": "Mira",
+  "companions": [ "Thorin" ],
+  "adventure": "willowford-shrine",
+  "seed": 7,
+  "inputs": [
+    "@follow", "@follow", "@follow",
+    "I ask Thorin to examine the surroundings of the mill while I talk to Bertha.",
+    "@follow", "@follow", "@follow", "@follow",
+    "I pick up whatever is lying in the brambles and show it to Thorin.",
+    "@follow", "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow"
+  ]
+}

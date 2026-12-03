@@ -1,0 +1,25 @@
+// GM evaluation bench: the investigation at the Willowford inn, fixed inputs (English version of shrine-inn-fr, same seed).
+// Puts to the test: questioned NPCs who answer, planned checks (Persuasion, Investigation), an input with two intentions,
+// an announced rest ("rest" field), the departure to the next scene ("scene" field), then what the GM offers next.
+{
+  "id": "shrine-inn-en",
+  "system": "srd-5.2.1",
+  "title": "Investigation at the inn (Thorin)",
+  "description": "Questioned NPCs, planned checks, two intentions in one input, short rest, departure to the next scene.",
+  "language": "en",
+  "character": "Thorin",
+  "adventure": "willowford-shrine",
+  "seed": 11,
+  "inputs": [
+    "I walk into the inn and ask Bertha what happened to her son.",
+    "I sit down next to old Wenna, buy her a drink and ask her what she saw on the hill.",
+    "I try to persuade Reeve Aldric to tell me what he knows about the shrine.",
+    "I go and examine the surroundings of the mill.",
+    "I take an hour's short rest before leaving.",
+    "I promise Bertha I will bring Toby back and set off for the shrine hill.",
+    "@follow",
+    "@follow",
+    "@follow",
+    "@follow"
+  ]
+}

@@ -1,0 +1,27 @@
+// GM evaluation bench: the finale of the Willow Vale campaign, at level 5, with a companion (English version of
+// harvest-siege-fr, same seed).
+// Puts to the test: exits triggered by an event (the alarm bell, "the first dead emerge"), the siege and its two planned
+// fights narrated by the GM (varied decisive moments), a companion who acts, the hour of the night kept.
+{
+  "id": "harvest-siege-en",
+  "system": "srd-5.2.1",
+  "title": "The siege of Mistmere (Thorin and Mira, level 5)",
+  "description": "Start of the campaign's last adventure at level 5: alarm bell, siege of the temple and its narrated fights, following the GM.",
+  "language": "en",
+  "character": "Thorin",
+  "companions": [ "Mira" ],
+  "campaign": "willow-vale-chronicles",
+  "adventure": "harvest-requiem",
+  "seed": 11,
+  "setup": [
+    { "type": "award_xp", "amount": 6500, "reason": "the campaign's first four adventures" }
+  ],
+  "inputs": [
+    "@follow", "@follow", "@follow",
+    "I ask Mira what she knows about the dead rising, then I run to the temple.",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "I ask Mira to heal the wounded while I hold the gate.",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow"
+  ]
+}
