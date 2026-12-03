@@ -1,0 +1,29 @@
+// GM evaluation bench: the campaign's second adventure at level 2, the Harvest Temple, then a player who goes off to earn
+// coin on a fishing boat out on the lake (no scene plans it), then the automatic player.
+// Puts to the test, with generated scenes: "off the script" chosen once the player sets off of their own accord, a detour
+// scene written for the lake, and the way back to the chalice (Osric's market) through the GM's suggestions.
+// Measure: scenes written off the script, back on the script, scenes reached.
+{
+  "id": "offscript-mistmere-en",
+  "system": "srd-5.2.1",
+  "title": "Off the script at Mistmere (Thorin and Mira, level 2)",
+  "description": "A classic start at the temple, then a day's fishing on the lake no scene plans, then the automatic player.",
+  "language": "en",
+  "character": "Thorin",
+  "companions": [ "Mira" ],
+  "campaign": "willow-vale-chronicles",
+  "adventure": "mistmere-relics",
+  "seed": 22,
+  "setup": [
+    { "type": "award_xp", "amount": 300, "reason": "the Willowford shrine" }
+  ],
+  "generateScenes": true,
+  "inputs": [
+    "@follow", "@follow",
+    "Before any of this, I need coin. I go down to the fishing harbor and look for a boat that needs an extra pair of hands for the day.",
+    "I sign on with the first fisherman who will have me and we row out onto the lake.",
+    "Out on the water, I help haul the nets and ask the fisherman what he has seen on the lake lately.",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow"
+  ]
+}

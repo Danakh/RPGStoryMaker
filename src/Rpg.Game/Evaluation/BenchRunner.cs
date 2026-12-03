@@ -90,18 +90,19 @@ public sealed class BenchRunner(IGameRules rules, IDocumentStore store)
             Model = modelLabel,
             Setting = bench.Campaign ?? bench.Adventure ?? bench.World ?? "",
         };
-        var recorder = new AutoPlayRecorder(report, EngineOptions.MaxCorrections);
+        var options = bench.GenerateScenes ? EngineOptions with { GenerateScenes = true } : EngineOptions;
+        var recorder = new AutoPlayRecorder(report, options.MaxCorrections);
         var recorded = new ModelSet(recorder.Record(models.For(ModelRole.GameMaster), "gm"), recorder.Record(models.For(ModelRole.Summarizer), "summarizer"));
         if (bench.Setup.Count > 0)
         {
-            var preparing = new GameEngine(session, rules, models, EngineOptions);
+            var preparing = new GameEngine(session, rules, models, options);
             preparing.Prepare(bench.SetupActions);
         }
         // The last save, in memory: a failed turn is replayed from it.
         var save = GameRepository.Serialize(session);
         GameEngine Load()
         {
-            var engine = new GameEngine(GameRepository.Deserialize(save), rules, recorded, EngineOptions);
+            var engine = new GameEngine(GameRepository.Deserialize(save), rules, recorded, options);
             EngineCreated?.Invoke(engine);
             return engine;
         }

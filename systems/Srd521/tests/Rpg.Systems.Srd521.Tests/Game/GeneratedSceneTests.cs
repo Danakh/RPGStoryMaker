@@ -23,7 +23,7 @@ public class GeneratedSceneTests
     private static string Gm(string narration, string scene) =>
         JsonSerializer.Serialize(new { narration, actions = Array.Empty<object>(), scene, check = "aucun", fight = "aucun", rewards = Array.Empty<string>(), intents = Array.Empty<string>(), remaining = Array.Empty<string>(), suggestions = Array.Empty<string>() });
 
-    private static string Scene(int xp) => JsonSerializer.Serialize(new
+    private static string Scene(int xp, string exit = "forest") => JsonSerializer.Serialize(new
     {
         id = "anything",
         title = "Le vieux moulin en amont",
@@ -31,7 +31,7 @@ public class GeneratedSceneTests
         notes = "Un moulin en ruine, des traces de petits pieds nus : les gobelins y cachent du grain. Rien sur Tobie ici ; la piste mène vers la colline.",
         location = new { name = "Vieux moulin", description = "Une ruine moussue au bord de l'eau." },
         plannedRewards = new[] { new { label = "Cachette des gobelins trouvée", grants = new object[] { new { type = "award_xp", amount = xp } } } },
-        exits = new[] { new { scene = "forest", when = "Le personnage suit la piste vers la colline." } },
+        exits = new[] { new { scene = exit, when = "Le personnage suit la piste vers la colline." } },
     });
 
     private static (GameEngine Engine, ScriptedProvider Gm, ScriptedProvider Author) Start(bool generate, params string[] authorAnswers)
@@ -97,6 +97,21 @@ public class GeneratedSceneTests
         Assert.Contains("5000 PX", author.Requests[1].Messages[^1].Content);
         Assert.Equal("generated-1", engine.Session.Adventure!.SceneId);
         Assert.NotEmpty(GeneratedScenes.Guide([1]).French);
+    }
+
+    [Fact]
+    public async Task ADetour_ThatSkipsScenes_IsSentBack()
+    {
+        // From the inn, the ruins are two scenes away (past the Bramble Path): the detour may only lead to the inn or the forest.
+        var (engine, _, author) = Start(true, Scene(10, exit: "ruins"), Scene(10));
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je remonte la rivière jusqu'au vieux moulin abandonné.");
+
+        Assert.Contains("Sorties possibles de la nouvelle scène : inn (L'auberge du Saule Penché), forest (Le sentier des Ronces)", author.Requests[0].Messages[^1].Content);
+        Assert.Equal(2, author.Requests.Count);
+        Assert.Contains("la sortie vers « ruins » saute des scènes de l'aventure : seulement vers « inn », « forest »", author.Requests[1].Messages[^1].Content);
+        Assert.Equal("generated-1", engine.Session.Adventure!.SceneId);
     }
 
     [Fact]

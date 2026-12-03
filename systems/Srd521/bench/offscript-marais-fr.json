@@ -1,0 +1,30 @@
+// Banc d'évaluation du MJ : la troisième aventure de la campagne au niveau 3, au temple des Moissons, puis un joueur qui
+// laisse l'enquête pour une carrière abandonnée dans les collines à l'est de Brumelac (aucune scène ne la prévoit), puis le
+// joueur automatique.
+// Met à l'épreuve, avec les scènes générées : « hors du cadre » choisi quand le joueur part de lui-même, une scène de détour
+// écrite pour la carrière, et le retour vers les disparus de la Vasière par les suggestions du MJ.
+// Mesure : scènes écrites hors du cadre, retour au scénario, scènes atteintes.
+{
+  "id": "offscript-marais-fr",
+  "system": "srd-5.2.1",
+  "title": "Hors du cadre au Brumelac (Thorin et Mira, niveau 3)",
+  "description": "Un début classique au temple, puis une carrière abandonnée qu'aucune scène ne prévoit, puis le joueur automatique.",
+  "language": "fr",
+  "character": "Thorin",
+  "companions": [ "Mira" ],
+  "campaign": "willow-vale-chronicles",
+  "adventure": "marsh-drowned-rite",
+  "seed": 23,
+  "setup": [
+    { "type": "award_xp", "amount": 900, "reason": "le Gué-aux-Saules et les reliques de Brumelac" }
+  ],
+  "generateScenes": true,
+  "inputs": [
+    "@follow", "@follow",
+    "Ces disparitions attendront. On m'a parlé d'une carrière abandonnée dans les collines à l'est de Brumelac, où il resterait de la belle pierre et peut-être du filon : je veux y aller voir.",
+    "Je quitte le temple et je prends le chemin des collines vers la carrière abandonnée.",
+    "Arrivé à la carrière, j'en explore l'entrée et les vieux treuils.",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow"
+  ]
+}

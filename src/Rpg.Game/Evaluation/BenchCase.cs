@@ -61,6 +61,12 @@ public sealed record BenchCase
     /// <summary>An input chosen by the automatic player (<see cref="AutoPlay.SuggestionPolicy"/>) instead of a fixed text.</summary>
     public const string Follow = "@follow";
 
+    /// <summary>
+    /// The case is played with generated scenes (<see cref="GameEngineOptions.GenerateScenes"/>) whatever the command line says:
+    /// a player leaving the adventure's frame, to see the GM choose "off the script" and the story come back to its scenes.
+    /// </summary>
+    public bool GenerateScenes { get; init; }
+
     [JsonIgnore]
     public Language Language => LanguageCode == "en" ? Language.English : Language.French;
 

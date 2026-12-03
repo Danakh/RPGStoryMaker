@@ -113,6 +113,22 @@ public class BenchTests
     }
 
     [Fact]
+    public void ScenesWrittenOffTheScript_AreCounted_WithTheWayBack()
+    {
+        Assert.True(BenchCase.Load(Path.Combine(BenchDirectory(), "offscript-willowford-en.json")).GenerateScenes);
+        var session = Rpg.Game.GameSession.Create("g", "G", Rules, Rules.Characters(EmptyStore()).Load("Pip"), Language.English, 1);
+        var report = new Rpg.Game.AutoPlay.AutoPlayReport { GameId = session.Id, Language = Language.English };
+        (int, bool) Measured() => BenchMetrics.Of(report, session) is var m ? (m.GeneratedScenes, m.BackOnScript) : default;
+
+        Assert.Equal((0, false), Measured());
+        session.Log.Add(new SceneGenerated("willowford-shrine", AdventureActions.GeneratedScenePrefix + "1", "The ferryman's hut", "the ferryman"));
+        session.Log.Add(new AdventureSceneStarted(AdventureActions.GeneratedScenePrefix + "1", LocalizedText.Invariant("The ferryman's hut")));
+        Assert.Equal((1, false), Measured());
+        session.Log.Add(new AdventureSceneStarted("forest", LocalizedText.Invariant("The Bramble Path")));
+        Assert.Equal((1, true), Measured());
+    }
+
+    [Fact]
     public async Task AnUnreadableJudgement_IsSentBackOnce()
     {
         var session = Rpg.Game.GameSession.Create("j", "J", Rules, Rules.Characters(EmptyStore()).Load("Pip"), Language.English, 1);

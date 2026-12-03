@@ -82,6 +82,14 @@ public static class SceneGenerator
         if (adventure.Scenes.Any(s => World.WorldState.SameName(s.Title[l], scene.Title[l])))
             errors.Add(l.Pick($"le titre « {scene.Title[l]} » est déjà celui d'une scène de l'aventure : donne-lui un titre nouveau",
                 $"the title \"{scene.Title[l]}\" is already a scene's of the adventure: give it a new title"));
+        // The story resumes where the player left it: the way back, or the ways the scene left had (Claude Haiku led a detour
+        // from the temple straight to the lake road, past the market and its chalice).
+        var allowed = AllowedExits(adventure, left);
+        var allowedFr = string.Join(", ", allowed.Select(id => "« " + id + " »"));
+        var allowedEn = string.Join(", ", allowed.Select(id => "\"" + id + "\""));
+        foreach (var exit in scene.Exits.Where(e => !allowed.Contains(e.Scene) && adventure.FindScene(e.Scene) is not null))
+            errors.Add(l.Pick($"la sortie vers « {exit.Scene} » saute des scènes de l'aventure : seulement vers {allowedFr}",
+                $"the exit to \"{exit.Scene}\" skips scenes of the adventure: only to {allowedEn}"));
         // A way back to the scene left, always.
         if (scene.Exits.All(e => e.Scene != left.Id))
             scene = scene with
@@ -105,6 +113,10 @@ public static class SceneGenerator
         return errors.Count == 0 ? (scene, withScene, []) : (null, null, errors);
     }
 
+    /// <summary>The scenes a generated scene may lead to: the scene left and its own exits.</summary>
+    private static IReadOnlyList<string> AllowedExits(Adventure adventure, AdventureScene left) =>
+        [left.Id, .. left.Exits.Select(e => e.Scene).Where(id => id != left.Id).Distinct()];
+
     public static string Instructions(SceneRequest request, IGameRules rules)
     {
         var l = request.Language;
@@ -118,7 +130,7 @@ public static class SceneGenerator
             - « id » : n'importe lequel (le moteur le remplace). « title » : un titre nouveau, court. « goal » : ce que le personnage peut accomplir ici. « notes » : pour le MJ, la situation, ce qui s'y passe, comment les PNJ se comportent, et comment revenir vers l'aventure.
             - « location » : le lieu (nom et description) quand la scène se passe dans un lieu nouveau ; ou « place » : l'id d'un lieu du monde de l'aventure. Pas les deux.
             - « npcs » : seulement des ids de PNJ déjà définis par l'aventure (ou son monde), ou une liste vide : le MJ crée lui-même les PNJ de passage.
-            - « exits » : vers des scènes existantes de l'aventure (leur id), avec quand y aller ; le moteur ajoute toujours le retour vers la scène quittée.
+            - « exits » : seulement vers la scène quittée ou ses propres sorties (ids donnés plus bas), avec quand y aller : l'histoire reprend là où le joueur l'a laissée, sans sauter de scène ; le moteur ajoute toujours le retour vers la scène quittée.
             - Tests et combats prévus, récompenses prévues : facultatifs, modestes (voir les bornes ci-dessous). « items » : facultatif, rien d'unique ni de magique.
             - Ne donne pas au personnage ce que l'aventure réserve à ses scènes prévues (indices décisifs, récompenses, adversaires principaux).
             """,
@@ -130,7 +142,7 @@ public static class SceneGenerator
             - "id": anything (the engine replaces it). "title": a new, short title. "goal": what the character can achieve here. "notes": for the GM, the situation, what happens, how NPCs behave, and how to get back to the adventure.
             - "location": the place (name and description) when the scene happens in a new place; or "place": the id of a place of the adventure's world. Not both.
             - "npcs": only ids of NPCs the adventure (or its world) already defines, or an empty list: the GM creates passing NPCs itself.
-            - "exits": to existing scenes of the adventure (their id), with when to go; the engine always adds the way back to the scene left.
+            - "exits": only to the scene left or its own exits (ids given below), with when to go: the story resumes where the player left it, skipping no scene; the engine always adds the way back to the scene left.
             - Planned checks and fights, planned rewards: optional, modest (see the bounds below). "items": optional, nothing unique or magical.
             - Do not give the character what the adventure keeps for its planned scenes (decisive clues, rewards, main foes).
             """));
@@ -150,6 +162,8 @@ public static class SceneGenerator
         sb.AppendLine(l.Pick("## L'aventure", "## The adventure"));
         sb.AppendLine(ContentAuthoring.InLanguage(request.Adventure, l)).AppendLine();
         sb.AppendLine(l.Pick($"## Scène quittée : {left.Title[l]} (id « {left.Id} »)", $"## Scene left: {left.Title[l]} (id \"{left.Id}\")"));
+        var exits = AllowedExits(request.Adventure, left).Select(id => $"{id} ({request.Adventure.FindScene(id)!.Title[l]})");
+        sb.AppendLine(l.Pick($"Sorties possibles de la nouvelle scène : {string.Join(", ", exits)}.", $"Possible exits of the new scene: {string.Join(", ", exits)}."));
         sb.AppendLine(l.Pick($"Niveaux du groupe : {string.Join(", ", request.Levels)}.", $"Party levels: {string.Join(", ", request.Levels)}."));
         sb.AppendLine(l.Pick($"Ce que veut le joueur : {request.Intent}", $"What the player wants: {request.Intent}"));
         if (request.Narration.Length > 0)

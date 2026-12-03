@@ -125,6 +125,8 @@ internal static class BenchCommands
                 Console.WriteLine(l.Pick(
                     $"→ {m.Inputs} entrées, {m.RejectedAnswers} réponses rejetées, {m.Nets.Values.Sum()} filets, {m.RefusedActions} actions refusées, {m.ScenesReached} scènes, {m.RewardsForgone} récompenses perdues, arrêt : {m.Stop}",
                     $"→ {m.Inputs} inputs, {m.RejectedAnswers} rejected answers, {m.Nets.Values.Sum()} nets, {m.RefusedActions} refused actions, {m.ScenesReached} scenes, {m.RewardsForgone} rewards lost, stop: {m.Stop}")
+                    + (m.GeneratedScenes > 0 || bench.GenerateScenes ? l.Pick($", {m.GeneratedScenes} scène(s) écrite(s) hors du cadre, retour au scénario : {(m.BackOnScript ? "oui" : "non")}",
+                        $", {m.GeneratedScenes} scene(s) written off the script, back on the script: {(m.BackOnScript ? "yes" : "no")}") : "")
                     + (run.Result.Verdict is { } v ? l.Pick($", juge {v.Average.ToString("0.##", l.Culture())}/5", $", judge {v.Average.ToString("0.##", l.Culture())}/5") : "")
                     + (run.Result.JudgeError is { } e ? l.Pick($" (juge : {e})", $" (judge: {e})") : ""));
                 Console.WriteLine(l.Pick($"Résultat : {basePath}.json", $"Result: {basePath}.json"));

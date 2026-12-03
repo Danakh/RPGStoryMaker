@@ -1,0 +1,26 @@
+// GM evaluation bench: the Willowford inn, then a player who leaves the adventure for a place no scene plans (a ferryman's
+// hut down the river, said to smuggle), then the automatic player.
+// Puts to the test, with generated scenes: the GM answers "off the script" once the player heads there of their own
+// accord (it may take several inputs), a detour scene is written and played, and the story comes back to the adventure's
+// scenes (Toby, the Bramble Path) through the automatic player following the GM's suggestions.
+// Measure: scenes written off the script, back on the script, scenes reached.
+{
+  "id": "offscript-willowford-en",
+  "system": "srd-5.2.1",
+  "title": "Off the script at Willowford (Thorin and Mira)",
+  "description": "A classic start at the inn, then a detour to a ferryman's hut no scene plans, then the automatic player.",
+  "language": "en",
+  "character": "Thorin",
+  "companions": [ "Mira" ],
+  "adventure": "willowford-shrine",
+  "seed": 21,
+  "generateScenes": true,
+  "inputs": [
+    "@follow", "@follow",
+    "Never mind the boy for now. I heard there is a ferryman's hut down the river, south of the hamlet, and that he smuggles goods across. I want to see that.",
+    "I leave the inn and walk south along the river to the ferryman's hut.",
+    "I knock on the ferryman's door and ask him what he carries across at night.",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow"
+  ]
+}
