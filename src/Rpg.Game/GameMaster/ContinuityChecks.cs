@@ -233,6 +233,9 @@ public static partial class ContinuityChecks
     /// <summary>The text without its quoted speech (« … », “ … ”, " … "): what the characters say, not what happens.</summary>
     public static string WithoutSpeech(string text) => Speech().Replace(text, " ");
 
+    /// <summary>The text with each quoted speech replaced by <paramref name="marker"/> (a word), to know which sentences hold a line.</summary>
+    public static string MarkSpeech(string text, string marker) => Speech().Replace(text, $" {marker} ");
+
     private static IEnumerable<string> ItemWords(string name) => Words(name).Where(w => w.Length >= 3 && !CommonWords.Contains(w));
 
     private static List<HashSet<string>> Sentences(string text) =>

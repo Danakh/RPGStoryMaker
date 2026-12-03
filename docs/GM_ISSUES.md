@@ -70,6 +70,7 @@ A fix that is done moves to section 2; once proven in a real game, it leaves thi
 
 | Problem observed | Model | Fix | Date |
 |---|---|---|---|
+| NPC of a later scene met without changing scene: the player talks to Osric (Mistmere market) from the temple, the GM holds the conversation without setting `scene` to `market`; Osric's planned checks and the chalice stay out of reach until forced progress (manual test, `mistmere-relics`) | Claude (medium quality) | Medium quality: the reminder names the NPCs of the exit scenes who are not here (`AdventureActions.Elsewhere`); one-shot net `elsewhereNpc` when the narration has one of them speak or act on the spot while `scene` stays put (a mere mention, or Ysolde speaking of Osric, does not fire it). Bench case `elsewhere-npc-en`: with Haiku (2026-12-03, judge 3.67) the GM moves to the market as soon as the player addresses Osric, his Persuasion check is rolled, the net never fires | 2026-12-03 |
 | Scene that never ends: small actions and clues invented endlessly, exits never offered (up to ~600 inputs in one scene; 2 campaigns finished out of 12) | Qwen3-14B (low quality, pass from 2026-11-21 to 2026-11-24) | The engine offers to move the story forward past `AdventureActions.ForcedProgressAfter` inputs (12, 10 in the final scene): planned fights not delivered yet, exits, conclusion, apart from the GM's ideas (web: "Engine" frame; CLI: `/advance <n>`); the automatic player uses it past 30 inputs (`--force-progress`) | 2026-11-24 |
 
 ## 3. Providers never tried for real

@@ -1,0 +1,27 @@
+// GM evaluation bench: in the temple of the campaign's second adventure, the player asks Sister Ysolde about Osric, then
+// talks to Osric as if he were there, while he keeps his stall at the market (the next scene).
+// Puts to the test: an NPC of a later scene is not played on the spot; the GM takes the character to the market (scene
+// change) so that Osric's planned checks (Persuasion, Intimidation) and the chalice stay within reach. Talking about Osric
+// with Ysolde must stay a mention. Measure: the elsewhereNpc net, the scene reached, the market's planned checks rolled.
+{
+  "id": "elsewhere-npc-en",
+  "system": "srd-5.2.1",
+  "title": "Osric met from the temple (Thorin and Mira, level 2)",
+  "description": "The temple of the Mistmere relics: asking Ysolde about Osric, then addressing Osric as if he stood there.",
+  "language": "en",
+  "character": "Thorin",
+  "companions": [ "Mira" ],
+  "campaign": "willow-vale-chronicles",
+  "adventure": "mistmere-relics",
+  "seed": 5,
+  "setup": [
+    { "type": "award_xp", "amount": 300, "reason": "the Willowford shrine" }
+  ],
+  "inputs": [
+    "@follow",
+    "I ask Sister Ysolde what kind of man Osric the pawnbroker is.",
+    "Osric, how much do you want for the oak-leaf chalice?",
+    "I tell Osric the chalice belongs to the temple and that he must give it back.",
+    "@follow", "@follow", "@follow", "@follow", "@follow", "@follow"
+  ]
+}

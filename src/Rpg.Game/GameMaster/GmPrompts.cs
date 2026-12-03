@@ -116,6 +116,7 @@ public static class GmPrompts
                 sb.AppendLine(OpeningConditions.SceneInstruction(l, World.GameTime.StartMinutes));
                 sb.AppendLine(PartyStates(l, "{states}"));
                 sb.AppendLine(AdventureActions.ToDiscover(l, "{parts}"));
+                sb.AppendLine(AdventureActions.Elsewhere(l, "{npcs}"));
                 sb.AppendLine(AdventureActions.FoesComing(l, "{fights}"));
                 if (suggestions)
                     sb.AppendLine(AdventureActions.OpenGoals(l, "{goals}"));

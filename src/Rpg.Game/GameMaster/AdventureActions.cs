@@ -482,6 +482,98 @@ public static class AdventureActions
     }
 
     /// <summary>
+    /// The NPCs of the current scene's exit scenes who are not in the current scene, with the first exit scene that has them:
+    /// the character meets them by changing scene. Not those following the character or dead.
+    /// </summary>
+    public static IReadOnlyList<(AdventureNpc Npc, AdventureScene Scene)> ElsewhereNpcs(Adventure adventure, AdventureProgress progress, WorldState world, Language l)
+    {
+        if (progress.Completed)
+            return [];
+        var current = adventure.FindScene(progress.SceneId)!;
+        var found = new List<(AdventureNpc, AdventureScene)>();
+        var seen = current.Npcs.ToHashSet(StringComparer.Ordinal);
+        foreach (var exit in current.Exits.Select(e => adventure.FindScene(e.Scene)!))
+            foreach (var id in exit.Npcs.Where(seen.Add))
+            {
+                if (adventure.FindNpc(id) is not { } npc
+                    || WorldNpc(npc, world, l) is { } state && (state.Following || state.Status != NpcStatus.Alive || state.LocationId is { } at && at == world.CurrentLocationId && state.Met))
+                    continue;
+                found.Add((npc, exit));
+            }
+        return found;
+    }
+
+    private static Npc? WorldNpc(AdventureNpc npc, WorldState world, Language l) =>
+        world.Npcs.FirstOrDefault(w => (npc.FromWorld && w.SourceId == npc.Id) || WorldState.SameName(w.Name, npc.Name[l]));
+
+    /// <summary>
+    /// For the reminder (<see cref="GmQuality.Medium"/>): the NPCs of the exit scenes, who are not here. Claude held a whole
+    /// conversation with Osric, at the market, while the game stayed in the temple scene: his planned checks and the chalice
+    /// stayed out of reach. Empty when there are none.
+    /// </summary>
+    public static string Elsewhere(Adventure adventure, AdventureProgress progress, WorldState world, Language l)
+    {
+        var npcs = ElsewhereNpcs(adventure, progress, world, l);
+        return npcs.Count == 0 ? ""
+            : Elsewhere(l, string.Join(l.Pick(" ; ", "; "), npcs.Select(n => l.Pick($"{n.Npc.Name[l]} (scène « {n.Scene.Title[l]} »)", $"{n.Npc.Name[l]} (scene \"{n.Scene.Title[l]}\")"))));
+    }
+
+    public static string Elsewhere(Language l, string npcs) => l.Pick(
+        $"Ailleurs dans l'aventure, pas ici : {npcs}. Pour les faire parler ou agir, le personnage doit d'abord se rendre dans leur scène (champ « scene ») ; parler d'eux ici ne les fait pas venir.",
+        $"Elsewhere in the adventure, not here: {npcs}. To have them speak or act, the character must first go to their scene (\"scene\" field); talking about them here does not bring them.");
+
+    /// <summary>
+    /// An NPC of an exit scene (<see cref="ElsewhereNpcs"/>) speaking or acting on the spot while "scene" stays put: outside quoted
+    /// speech, a sentence starts with their name ("Osric leans over his counter", "says Osric") or attributes a line to them
+    /// ("Behind the stall, Osric: « … »"), and names no NPC who is here ("Ysolde speaks of Osric: « … »" is a mention). Returns
+    /// the correction for the GM, who may keep its answer if the NPC really came.
+    /// </summary>
+    public static LocalizedText? ElsewhereNpc(Adventure adventure, AdventureProgress progress, GmResponse response, WorldState world, Language language)
+    {
+        if (progress.Completed || response.Narration.Length == 0 || Resolve(response.Scene, adventure, progress) is not { Next: null, End: false })
+            return null;
+        var elsewhere = ElsewhereNpcs(adventure, progress, world, language);
+        if (elsewhere.Count == 0)
+            return null;
+        var current = adventure.FindScene(progress.SceneId)!;
+        // Who is here: the scene's NPCs, those met at this place, the party's followers (the hero is "you").
+        var present = current.Npcs.Select(adventure.FindNpc).OfType<AdventureNpc>().SelectMany(n => new[] { n.Name.French, n.Name.English })
+            .Concat(world.Npcs.Where(n => n.Following || n.Met && n.LocationId is { } at && at == world.CurrentLocationId).Select(n => n.Name))
+            .SelectMany(NameKeys).ToHashSet(StringComparer.Ordinal);
+        var others = adventure.Npcs.Where(n => elsewhere.All(e => e.Npc.Id != n.Id)).SelectMany(n => new[] { n.Name.French, n.Name.English })
+            .SelectMany(Words).ToHashSet(StringComparer.Ordinal);
+        const string speech = "speechmark";
+        var sentences = System.Text.RegularExpressions.Regex.Split(ContinuityChecks.MarkSpeech(response.Narration.Replace('’', '\''), speech), @"[.!?;\n…]+")
+            .Select(s => System.Text.RegularExpressions.Regex.Split(s, @"[^\p{L}\p{N}']+").Where(w => w.Length > 0).ToList())
+            .Where(s => s.Count > 0).ToList();
+        foreach (var (npc, scene) in elsewhere)
+        {
+            var keys = new[] { npc.Name.French, npc.Name.English }.SelectMany(NameKeys).Where(k => !others.Contains(k)).ToHashSet(StringComparer.Ordinal);
+            if (keys.Count == 0)
+                continue;
+            foreach (var raw in sentences)
+            {
+                bool quoted = raw.Any(w => w == speech);
+                var words = raw.Where(w => w != speech).ToList();
+                // A capitalized word of the name, not possessive ("Osric's stall", "l'échoppe d'Osric").
+                int at = words.FindIndex(w => char.IsUpper(w[0]) && keys.Contains(TextKeys.Normalize(w)));
+                if (at < 0 || !quoted && at > 2 || words.Any(w => present.Contains(TextKeys.Normalize(w.Split('\'')[^1])) && !keys.Contains(TextKeys.Normalize(w))))
+                    continue;
+                if (words.Any(w => w.EndsWith("'s", StringComparison.Ordinal) && keys.Contains(TextKeys.Normalize(w[..^2]))))
+                    continue;
+                var exit = current.Exits.First(e => e.Scene == scene.Id);
+                return LocalizedText.Create(l => l.Pick(
+                    $"ta narration fait parler ou agir ici {npc.Name[l]}, qui est dans la scène « {scene.Title[l]} » (sortie : {exit.When[l].TrimEnd('.')}), mais « scene » reste « {current.Title[l]} » : ses tests, objets et récompenses prévus ne se jouent que dans sa scène. Si le personnage se rend auprès de {npc.Name[l]}, renvoie ta réponse avec scene = « {scene.Title[l]} » et une narration qui s'arrête au départ (ce que le joueur veut de {npc.Name[l]} va dans « remaining »). Si {npc.Name[l]} n'est pas là (on parle seulement de {npc.Name[l]}), réécris sans {npc.Name[l]} sur place. Si {npc.Name[l]} se trouve vraiment ici, renvoie ta réponse telle quelle.",
+                    $"your narration has {npc.Name[l]} speak or act here, but {npc.Name[l]} is in the scene \"{scene.Title[l]}\" (exit: {exit.When[l].TrimEnd('.')}) and \"scene\" stays \"{current.Title[l]}\": their planned checks, items and rewards are only played in their scene. If the character goes to {npc.Name[l]}, send your answer again with scene = \"{scene.Title[l]}\" and a narration that stops at the departure (what the player wants from {npc.Name[l]} goes in \"remaining\"). If {npc.Name[l]} is not there (they are only talked about), rewrite without {npc.Name[l]} on the spot. If {npc.Name[l]} really came here, send your answer again unchanged."));
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The words that tell a name apart (4 letters or more, not a title or article), normalized.</summary>
+    private static IEnumerable<string> NameKeys(string name) => Words(name).Where(w => w.Length >= 4 && !GmPrompts.CommonWords.Contains(w));
+
+    /// <summary>
     /// A planned check resolved without its roll (<see cref="GmQuality.Medium"/>): what the player announced shares at least two
     /// significant words with a planned check still to roll (« barricader le portail » and « Organiser une barricade et placer
     /// les gardes pour tenir le portail »), and the answer requests no roll, fight or later handling of it. Claude Haiku and

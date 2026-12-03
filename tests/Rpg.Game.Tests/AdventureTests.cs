@@ -849,6 +849,67 @@ public class AdventureTests
         Assert.DoesNotContain("Liberté du joueur", low.Requests[1].Messages[^1].Content);
     }
 
+    /// <summary>The sample with a hermit, Odilon, in the woods (an exit of the village).</summary>
+    private static readonly Adventure WithHermit = Adventure.Parse(Json
+        .Replace("\"He fears the dark.\" } }", "\"He fears the dark.\" } }, { \"id\": \"hermit\", \"name\": { \"fr\": \"Frère Odilon\", \"en\": \"Brother Odilon\" }, "
+            + "\"description\": { \"fr\": \"Un ermite.\", \"en\": \"A hermit.\" } }")
+        .Replace("\"A wolf.\" },", "\"A wolf.\" }, \"npcs\": [\"hermit\"],"));
+
+    [Fact]
+    public void AnNpcOfAnExitScene_PlayedOnTheSpot_IsCaught_NotWhenOnlyTalkedAbout()
+    {
+        Assert.Contains("hermit", WithHermit.Scenes[1].Npcs);
+        var progress = AdventureProgress.Start(WithHermit);
+        var world = new WorldState();
+        GmResponse Answer(string narration) => new(narration, []) { Scene = "Le village" };
+        LocalizedText? Check(string narration) => AdventureActions.ElsewhereNpc(WithHermit, progress, Answer(narration), world, Language.French);
+
+        // Odilon speaks or acts in the village.
+        Assert.NotNull(Check("Odilon se penche vers vous : « Le rat craint le feu. »"));
+        Assert.NotNull(Check("« Le rat craint le feu », murmure Frère Odilon."));
+        Assert.NotNull(Check("Derrière la haie, le vieil ermite Odilon : « Suivez-moi. »"));
+        var english = Check("Brother Odilon leans closer. \"The rat fears fire.\"");
+        Assert.Contains("Les bois", english![Language.French]);
+        Assert.Contains("scene = \"The woods\"", english[Language.English]);
+        // Talked about: by Jacques, who is here, in his words, or in a later sentence.
+        Assert.Null(Check("Jacques hausse les épaules : « Odilon ? Il vit dans les bois. »"));
+        Assert.Null(Check("Jacques parle d'Odilon : « Un brave homme. »"));
+        Assert.Null(Check("Vous repensez à ce que l'on dit de l'ermite des bois, Odilon."));
+        Assert.Null(Check("Odilon's hut lies somewhere in the woods."));
+        // Going to the woods: no net.
+        Assert.Null(AdventureActions.ElsewhereNpc(WithHermit, progress, new GmResponse("Odilon vous attend.", []) { Scene = "Les bois" }, world, Language.French));
+        // Odilon following the character is here.
+        world.Npcs.Add(new Npc { Id = "odilon", Name = "Frère Odilon", Description = "Un ermite.", Following = true });
+        Assert.Null(Check("Odilon se penche vers vous : « Le rat craint le feu. »"));
+    }
+
+    [Fact]
+    public async Task TheElsewhereNpcNet_AndReminder_AreForTheMediumQualityOnly()
+    {
+        var rules = new FakeRules { Adventures = [WithHermit] };
+        async Task<ScriptedProvider> Play(GmQuality quality)
+        {
+            var provider = new ScriptedProvider([
+                Gm("Le moulin grince."),
+                GmFull("Le village", "aucun", "Odilon sourit : « Le rat craint le feu. »", ["parler à Odilon"], []),
+                GmFull("Le village", "aucun", "Jacques vous apprend que l'ermite Odilon vit dans les bois.", ["parler à Odilon"], []),
+            ]);
+            var session = GameSession.Create("test", "Test", rules, rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))),
+                Language.French, seed: 7, adventure: WithHermit);
+            var engine = new GameEngine(session, rules, provider, options: new GameEngineOptions { Quality = quality });
+            await engine.StartAsync();
+            await engine.PlayAsync("Je vais parler à Odilon.");
+            return provider;
+        }
+
+        var medium = await Play(GmQuality.Medium);
+        Assert.Contains("Ailleurs dans l'aventure, pas ici : Frère Odilon (scène « Les bois »)", medium.Requests[1].Messages[^1].Content);
+        Assert.Contains("ta narration fait parler ou agir ici Frère Odilon", medium.Requests[2].Messages[^1].Content);
+        var low = await Play(GmQuality.Low);
+        Assert.Equal(2, low.Requests.Count);
+        Assert.DoesNotContain("Ailleurs dans l'aventure", low.Requests[1].Messages[^1].Content);
+    }
+
     [Fact]
     public void ToDiscover_NamesTheScenesNpcsNotMet_AndWhatIsHiddenHere()
     {

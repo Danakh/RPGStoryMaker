@@ -390,6 +390,8 @@ public sealed partial class GameEngine
                 reminder += " " + adventureReminder;
             if (Medium && Adventure is not null && AdventureActions.ToDiscover(Adventure, Session.Adventure!, Session.World, Language) is { Length: > 0 } discover)
                 reminder += " " + discover;
+            if (Medium && Adventure is not null && AdventureActions.Elsewhere(Adventure, Session.Adventure!, Session.World, Language) is { Length: > 0 } elsewhere)
+                reminder += " " + elsewhere;
             if (Medium && Adventure is not null && AdventureActions.FoesComing(Adventure, Session.Adventure!, _rules, Language, Session.World) is { Length: > 0 } foes)
                 reminder += " " + foes;
             if (Medium && _options.SuggestActions && Adventure is not null

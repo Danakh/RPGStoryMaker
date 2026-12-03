@@ -62,6 +62,12 @@ public sealed partial class GameEngine
             || Session.Adventure!.PendingScene is not null || _pendingScene is not null
                 ? null
                 : AdventureActions.MissedSceneChange(Adventure, Session.Adventure!, c.Answer, Announced(c.Answer), motion: Medium)?[Language]),
+        // An NPC of an exit scene played on the spot without changing scene (medium quality: one more call when it fires).
+        new(GmAnswerRejected.ElsewhereNpc, c => !Medium || c.NarrationOnly || Adventure is null || CanGenerateScene && AdventureActions.IsOffScript(c.Answer.Scene)
+            || DerivedActions(c.Answer).Any(a => _plannedTypes.Contains(a.Type))
+            || Session.Adventure!.PendingScene is not null || _pendingScene is not null
+                ? null
+                : AdventureActions.ElsewhereNpc(Adventure, Session.Adventure!, c.Answer, Session.World, Language)?[Language]),
     ];
 
     /// <summary>
