@@ -519,8 +519,8 @@ public static class AdventureActions
     }
 
     public static string Elsewhere(Language l, string npcs) => l.Pick(
-        $"Ailleurs dans l'aventure, pas ici : {npcs}. Pour les faire parler ou agir, le personnage doit d'abord se rendre dans leur scène (champ « scene ») ; parler d'eux ici ne les fait pas venir.",
-        $"Elsewhere in the adventure, not here: {npcs}. To have them speak or act, the character must first go to their scene (\"scene\" field); talking about them here does not bring them.");
+        $"Ailleurs dans l'aventure, pas ici : {npcs}. Ils ne parlent ni n'agissent ici : si le joueur s'adresse à l'un d'eux d'ici, raconte qu'il n'est pas là et propose d'aller le trouver dans « suggestions » ; change de scène (champ « scene ») quand le joueur dit y aller. Parler d'eux ici ne les fait pas venir.",
+        $"Elsewhere in the adventure, not here: {npcs}. They neither speak nor act here: if the player addresses one of them from here, narrate that they are not there and offer to go and find them in \"suggestions\"; change scenes (\"scene\" field) when the player says they go. Talking about them here does not bring them.");
 
     /// <summary>
     /// An NPC of an exit scene (<see cref="ElsewhereNpcs"/>) speaking or acting on the spot while "scene" stays put: outside quoted
@@ -561,14 +561,24 @@ public static class AdventureActions
                     continue;
                 if (words.Any(w => w.EndsWith("'s", StringComparison.Ordinal) && keys.Contains(TextKeys.Normalize(w[..^2]))))
                     continue;
+                // What the reminder asks for: "Osric is not here", « Osric n'est pas là ».
+                if (words.SelectMany(w => w.Split('\'')).Select(TextKeys.Normalize).Any(AbsenceWords.Contains))
+                    continue;
                 var exit = current.Exits.First(e => e.Scene == scene.Id);
                 return LocalizedText.Create(l => l.Pick(
-                    $"ta narration fait parler ou agir ici {npc.Name[l]}, qui est dans la scène « {scene.Title[l]} » (sortie : {exit.When[l].TrimEnd('.')}), mais « scene » reste « {current.Title[l]} » : ses tests, objets et récompenses prévus ne se jouent que dans sa scène. Si le personnage se rend auprès de {npc.Name[l]}, renvoie ta réponse avec scene = « {scene.Title[l]} » et une narration qui s'arrête au départ (ce que le joueur veut de {npc.Name[l]} va dans « remaining »). Si {npc.Name[l]} n'est pas là (on parle seulement de {npc.Name[l]}), réécris sans {npc.Name[l]} sur place. Si {npc.Name[l]} se trouve vraiment ici, renvoie ta réponse telle quelle.",
-                    $"your narration has {npc.Name[l]} speak or act here, but {npc.Name[l]} is in the scene \"{scene.Title[l]}\" (exit: {exit.When[l].TrimEnd('.')}) and \"scene\" stays \"{current.Title[l]}\": their planned checks, items and rewards are only played in their scene. If the character goes to {npc.Name[l]}, send your answer again with scene = \"{scene.Title[l]}\" and a narration that stops at the departure (what the player wants from {npc.Name[l]} goes in \"remaining\"). If {npc.Name[l]} is not there (they are only talked about), rewrite without {npc.Name[l]} on the spot. If {npc.Name[l]} really came here, send your answer again unchanged."));
+                    $"ta narration fait parler ou agir ici {npc.Name[l]}, qui est dans la scène « {scene.Title[l]} » (sortie : {exit.When[l].TrimEnd('.')}), mais « scene » reste « {current.Title[l]} » : ses tests, objets et récompenses prévus ne se jouent que dans sa scène. Réécris sans {npc.Name[l]} sur place : si le joueur s'adresse à {npc.Name[l]}, raconte que {npc.Name[l]} n'est pas là et propose d'aller le trouver dans « suggestions » ; ne fais pas partir le personnage à sa place. Seulement si le joueur a dit se rendre auprès de {npc.Name[l]}, renvoie ta réponse avec scene = « {scene.Title[l]} » et une narration qui s'arrête au départ (ce qu'il veut de {npc.Name[l]} va dans « remaining »). Si {npc.Name[l]} se trouve vraiment ici, renvoie ta réponse telle quelle.",
+                    $"your narration has {npc.Name[l]} speak or act here, but {npc.Name[l]} is in the scene \"{scene.Title[l]}\" (exit: {exit.When[l].TrimEnd('.')}) and \"scene\" stays \"{current.Title[l]}\": their planned checks, items and rewards are only played in their scene. Rewrite without {npc.Name[l]} on the spot: if the player addresses {npc.Name[l]}, narrate that {npc.Name[l]} is not there and offer to go and find them in \"suggestions\"; do not make the character leave in the player's stead. Only if the player said they go to {npc.Name[l]}, send your answer again with scene = \"{scene.Title[l]}\" and a narration that stops at the departure (what they want from {npc.Name[l]} goes in \"remaining\"). If {npc.Name[l]} really came here, send your answer again unchanged."));
             }
         }
         return null;
     }
+
+    /// <summary>Words saying that someone is not there, in either language (normalized; "isn't" splits into "isn" and "t").</summary>
+    private static readonly HashSet<string> AbsenceWords = new(StringComparer.Ordinal)
+    {
+        "not", "isn", "wasn", "never", "nowhere", "absent", "elsewhere", "gone",
+        "pas", "jamais", "absente", "ailleurs", "nulle",
+    };
 
     /// <summary>The words that tell a name apart (4 letters or more, not a title or article), normalized.</summary>
     private static IEnumerable<string> NameKeys(string name) => Words(name).Where(w => w.Length >= 4 && !GmPrompts.CommonWords.Contains(w));

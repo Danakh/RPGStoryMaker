@@ -889,6 +889,9 @@ public class AdventureTests
         Assert.Null(Check("Jacques parle d'Odilon : « Un brave homme. »"));
         Assert.Null(Check("Vous repensez à ce que l'on dit de l'ermite des bois, Odilon."));
         Assert.Null(Check("Odilon's hut lies somewhere in the woods."));
+        // Saying he is not here, as the reminder asks.
+        Assert.Null(Check("Odilon n'est pas là. Sa cabane est dans les bois."));
+        Assert.Null(Check("Odilon isn't here: his hut lies in the woods."));
         // Jack, who is here, tells of Odilon (Claude Haiku: Osric telling of Pell, "Osric's gaze").
         Assert.Null(Check("\"Odilon is a fine fellow.\" Asked what else Odilon sold him, Jack's gaze goes to the counter."));
         // Going to the woods: no net.
