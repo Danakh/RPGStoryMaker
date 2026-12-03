@@ -48,6 +48,7 @@ public sealed partial class GameEngine
         var nets = new List<string>();
         // The planned rewards net asks once per player input, even when another net sent the first answer back.
         bool rewardsAsked = false;
+        var departureTold = narrationOnly ? null : DepartureRewards();
 
         for (int attempt = 1; attempt <= _options.MaxCorrections + 1; attempt++)
         {
@@ -118,7 +119,8 @@ public sealed partial class GameEngine
                         break;
                     }
                 }
-                if (!rewardsAsked && attempt <= _options.MaxCorrections && errors.Count == 0 && !narrationOnly && MissedRewards(parsed) is { } unclaimed)
+                // Rewards already put before the GM with the departure the player announced: leaving them out is its choice.
+                if (!rewardsAsked && departureTold is null && attempt <= _options.MaxCorrections && errors.Count == 0 && !narrationOnly && MissedRewards(parsed) is { } unclaimed)
                 {
                     rewardsAsked = true;
                     errors.Add(unclaimed);
@@ -342,6 +344,23 @@ public sealed partial class GameEngine
             : GmResponse.Schema(_actions.Where(a => !PlannedOnly(a.Type)), scenes, checks, fights, _decisions, _options.SuggestActions, GmResponse.RollChoices(Language), rewards, opening);
     }
 
+    /// <summary>
+    /// Medium quality: the player's last input seems to leave the current adventure scene (<see cref="AdventureActions.AnnouncesDeparture"/>)
+    /// while planned rewards are still open there: the reminder lists them so that the GM names those earned in its first answer.
+    /// The <see cref="GmAnswerRejected.MissedRewards"/> net then stays quiet: in the passes of levels 6 to 20, Claude Haiku
+    /// answered three times out of four that the rewards it asked about were forgone, one more call per departure. Null otherwise.
+    /// </summary>
+    private string? DepartureRewards()
+    {
+        if (!Medium || Adventure is null || Session.Adventure is not { Completed: false } progress || Adventure.FindScene(progress.SceneId)!.IsFinal
+            || Scene.Transcript.Count == 0 || Scene.Transcript[^1].Role != TranscriptRole.Player
+            || !AdventureActions.AnnouncesDeparture(Adventure, progress, Scene.Transcript[^1].Content))
+            return null;
+        var open = AdventureActions.AvailableRewards(Adventure, progress).Select(r => r.Reward.Label[Language]).ToList();
+        return open.Count == 0 ? null
+            : AdventureActions.DepartureRewards(Language, string.Join(Language.Pick(" ; ", "; "), open.Select(o => Language.Pick($"« {o} »", $"\"{o}\""))));
+    }
+
     /// <summary>The engine asks more of the GM model (<see cref="GmQuality.Medium"/>).</summary>
     private bool Medium => _options.Quality >= GmQuality.Medium;
 
@@ -397,6 +416,8 @@ public sealed partial class GameEngine
             if (Medium && _options.SuggestActions && Adventure is not null
                 && AdventureActions.OpenGoals(Adventure, Session.Adventure!, Language, AdventureSceneInputs()) is { Length: > 0 } goals)
                 reminder += " " + goals;
+            if (DepartureRewards() is { } departure)
+                reminder += " " + departure;
             if (CanGenerateScene)
                 reminder += " " + AdventureActions.OffScriptReminder(Language);
             if (PartyRules.Situation[Language] is { Length: > 0 } situation)

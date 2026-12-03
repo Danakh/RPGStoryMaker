@@ -557,7 +557,7 @@ public static class AdventureActions
                 var words = raw.Where(w => w != speech).ToList();
                 // A capitalized word of the name, not possessive ("Osric's stall", "l'échoppe d'Osric").
                 int at = words.FindIndex(w => char.IsUpper(w[0]) && keys.Contains(TextKeys.Normalize(w)));
-                if (at < 0 || !quoted && at > 2 || words.Any(w => present.Contains(TextKeys.Normalize(w.Split('\'')[^1])) && !keys.Contains(TextKeys.Normalize(w))))
+                if (at < 0 || !quoted && at > 2 || words.SelectMany(w => w.Split('\'')).Any(w => present.Contains(TextKeys.Normalize(w)) && !keys.Contains(TextKeys.Normalize(w))))
                     continue;
                 if (words.Any(w => w.EndsWith("'s", StringComparison.Ordinal) && keys.Contains(TextKeys.Normalize(w[..^2]))))
                     continue;
@@ -689,6 +689,10 @@ public static class AdventureActions
         $"Objectifs encore ouverts dans cette scène : {goals}. Tant que le joueur ne dit pas partir, la première de tes « suggestions » mène vers l'un d'eux (une personne à convaincre, un lieu à fouiller, un obstacle à franchir), avant toute sortie ; le joueur reste libre de partir.",
         $"Goals still open in this scene: {goals}. Until the player says they leave, the first of your \"suggestions\" leads toward one of them (someone to convince, a place to search, an obstacle to overcome), before any exit; the player stays free to leave.");
 
+    public static string DepartureRewards(Language l, string rewards) => l.Pick(
+        $"Le joueur semble quitter cette scène alors que ces récompenses prévues sont encore ouvertes : {rewards}. Si le personnage part maintenant, mets dans « rewards » celles dont l'objectif a été atteint dans cette scène (franchir le passage compte quand c'est l'objectif) ; les autres seront perdues. S'il reste, ignore ceci.",
+        $"The player seems to be leaving this scene while these planned rewards are still open: {rewards}. If the character leaves now, put in \"rewards\" those whose objective was reached in this scene (getting through counts when that is the objective); the others will be forgone. If they stay, ignore this.");
+
     /// <summary>Words of an input that leaves the place ("quitter la crypte", "head back"), in either language.</summary>
     private static readonly HashSet<string> LeaveWords = new(StringComparer.Ordinal)
     {
@@ -711,6 +715,25 @@ public static class AdventureActions
         return current.Exits.Select(e => adventure.FindScene(e.Scene)!)
             .SelectMany(exit => Words(exit))
             .Any(w => w.Length >= 4 && !own.Contains(w) && !here.Contains(w) && !ConditionWords.Contains(w) && words.Contains(w));
+    }
+
+    /// <summary>
+    /// Whether the player's input announces leaving the current scene, for the departure reminder (<see cref="DepartureRewards(Language, string)"/>):
+    /// <see cref="LeadsAway"/>, or a word of motion with a word of an exit's title or place that the current scene's title and
+    /// place do not have, even when its notes do ("Head out along the lake road after Pell", the market's notes telling of
+    /// Pell's lake road).
+    /// </summary>
+    public static bool AnnouncesDeparture(Adventure adventure, AdventureProgress progress, string input)
+    {
+        if (LeadsAway(adventure, progress, input))
+            return true;
+        var words = Words(input).ToHashSet(StringComparer.Ordinal);
+        if (!words.Overlaps(ContinuityChecks.MotionWords))
+            return false;
+        var current = adventure.FindScene(progress.SceneId)!;
+        var own = Words(current).ToHashSet(StringComparer.Ordinal);
+        return current.Exits.Select(e => adventure.FindScene(e.Scene)!).SelectMany(Words)
+            .Any(w => w.Length >= 4 && !own.Contains(w) && !ConditionWords.Contains(w) && words.Contains(w));
     }
 
     /// <summary>Words that never say where the character goes (in exit conditions and titles).</summary>

@@ -156,6 +156,48 @@ public class PlannedRewardTests
     }
 
     [Fact]
+    public async Task MediumQuality_ADepartureThePlayerAnnounces_ListsTheOpenRewards_InsteadOfTheNet()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("La fin", "Vous repartez.", ["Piste trouvée"]),
+            "Résumé.",
+            Gm("La fin", "Le village vous accueille."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider, options: new GameEngineOptions { Quality = GmQuality.Medium });
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je repars.");
+
+        Assert.Contains("Le joueur semble quitter cette scène alors que ces récompenses prévues sont encore ouvertes : « Loup évité » ; « Idole posée sur l'autel » ; « Piste trouvée »",
+            provider.Requests[1].Messages[^1].Content);
+        Assert.Empty(engine.Session.Log.OfType<GmAnswerRejected>());
+        Assert.Equal("end", engine.Session.Adventure!.SceneId);
+        Assert.Equal(5, Ana(engine).Gold);
+        Assert.Equal(["Loup évité", "Idole posée sur l'autel"], Assert.Single(engine.Session.Log.OfType<RewardsForgone>()).Labels.Select(l => l.French));
+    }
+
+    [Fact]
+    public async Task MediumQuality_ADepartureTheGmDecides_StillGoesThroughTheNet()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("La fin", "Le loup s'enfuit, vous repartez."),
+            Gm("La fin", "Le loup s'enfuit, vous repartez.", ["Loup évité"]),
+            "Résumé.",
+            Gm("La fin", "Le village vous accueille."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider, options: new GameEngineOptions { Quality = GmQuality.Medium });
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je salue le loup.");
+
+        Assert.DoesNotContain("Le joueur semble quitter cette scène", provider.Requests[1].Messages[^1].Content);
+        Assert.Equal([GmAnswerRejected.MissedRewards], Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>()).Nets);
+        Assert.Equal(50, Ana(engine).Xp);
+    }
+
+    [Fact]
     public async Task TheRewardsNet_StillAsks_AfterAnotherNetSentTheFirstAnswerBack()
     {
         var provider = new ScriptedProvider([

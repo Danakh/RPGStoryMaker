@@ -856,6 +856,19 @@ public class AdventureTests
         .Replace("\"A wolf.\" },", "\"A wolf.\" }, \"npcs\": [\"hermit\"],"));
 
     [Fact]
+    public void ADeparture_IsAnnounced_ByAMotionTowardAnExit_EvenNamedInTheScenesNotes()
+    {
+        var adventure = Adventure.Parse(Json.Replace("\"Le meunier explique.\"", "\"Le meunier parle de la grotte.\""));
+        var progress = AdventureProgress.Start(adventure);
+
+        Assert.False(AdventureActions.LeadsAway(adventure, progress, "Je file vers la grotte."));
+        Assert.True(AdventureActions.AnnouncesDeparture(adventure, progress, "Je file vers la grotte."));
+        Assert.True(AdventureActions.AnnouncesDeparture(adventure, progress, "Je repars."));
+        Assert.False(AdventureActions.AnnouncesDeparture(adventure, progress, "Je demande au meunier où est la grotte."));
+        Assert.False(AdventureActions.AnnouncesDeparture(adventure, progress, "Je marche jusqu'au moulin."));
+    }
+
+    [Fact]
     public void AnNpcOfAnExitScene_PlayedOnTheSpot_IsCaught_NotWhenOnlyTalkedAbout()
     {
         Assert.Contains("hermit", WithHermit.Scenes[1].Npcs);
@@ -876,6 +889,8 @@ public class AdventureTests
         Assert.Null(Check("Jacques parle d'Odilon : « Un brave homme. »"));
         Assert.Null(Check("Vous repensez à ce que l'on dit de l'ermite des bois, Odilon."));
         Assert.Null(Check("Odilon's hut lies somewhere in the woods."));
+        // Jack, who is here, tells of Odilon (Claude Haiku: Osric telling of Pell, "Osric's gaze").
+        Assert.Null(Check("\"Odilon is a fine fellow.\" Asked what else Odilon sold him, Jack's gaze goes to the counter."));
         // Going to the woods: no net.
         Assert.Null(AdventureActions.ElsewhereNpc(WithHermit, progress, new GmResponse("Odilon vous attend.", []) { Scene = "Les bois" }, world, Language.French));
         // Odilon following the character is here.

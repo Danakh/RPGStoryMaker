@@ -120,6 +120,7 @@ public static class GmPrompts
                 sb.AppendLine(AdventureActions.FoesComing(l, "{fights}"));
                 if (suggestions)
                     sb.AppendLine(AdventureActions.OpenGoals(l, "{goals}"));
+                sb.AppendLine(AdventureActions.DepartureRewards(l, "{rewards}"));
                 sb.AppendLine(AdventureActions.SkippedCheck(l, "{action}", "{check}"));
             }
         }
