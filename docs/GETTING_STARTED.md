@@ -34,7 +34,7 @@ A local model works, but follows the scenario less faithfully and answers more s
 **Games** page → "New game":
 
 - The **campaign** "Willow Vale Chronicles": five adventures from level 1 to level 5. The recommended way to start.
-- **A companion** is recommended: the campaign's fights are written for a character and one companion (alone, they get very hard from level 2). Tick another of your characters (a pregenerated one will do: Mira with a fighter or a rogue, Thorin with a spellcaster).
+- **A companion** is recommended: the campaign's fights are written for a character and one companion (alone, they get very hard from level 2). Tick another of your characters (a pregenerated one will do: Thorin, or Korga with a fighter).
 - Or a single adventure, a world to explore freely, or nothing: the GM improvises.
 
 ## 5. Playing
@@ -97,7 +97,7 @@ Page **Parties** → « Créer un personnage » : espèce, classe, historique, c
 Page **Parties** → « Nouvelle partie » :
 
 - **Campagne** « Chroniques du Val des Saules » : cinq aventures du niveau 1 au niveau 5. C'est la partie conseillée pour commencer.
-- **Un compagnon** est conseillé : les combats de la campagne sont écrits pour un personnage et un compagnon (seul, ils deviennent très durs dès le niveau 2). Cochez un autre de vos personnages (un prétiré convient : Mira avec un guerrier ou un roublard, Thorin avec un lanceur de sorts).
+- **Un compagnon** est conseillé : les combats de la campagne sont écrits pour un personnage et un compagnon (seul, ils deviennent très durs dès le niveau 2). Cochez un autre de vos personnages (un prétiré convient : Thorin, ou Korga avec un guerrier).
 - Ou une aventure seule, un monde à explorer librement, ou rien : le MJ improvise.
 
 ### 5. Jouer

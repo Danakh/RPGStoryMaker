@@ -116,6 +116,16 @@ public class WarlockTests
         Assert.Contains("Morwen lance Représailles infernales en Réaction", Text(rebuke));
     }
 
+    /// <summary>Hellish Rebuke's fire would do nothing to a creature immune to it: neither the slot nor the Reaction is spent.</summary>
+    [Fact]
+    public void HellishRebuke_IsNotWasted_OnACreatureImmuneToFire()
+    {
+        var fight = Start(Morwen(2), "magmin", CombatRange.Melee, 2, 20, /* magmin: touch */ 19, 3, 3);
+        Assert.True(fight.Player.HitPoints < fight.Player.MaxHitPoints, Text(fight));
+        Assert.DoesNotContain("Représailles infernales", Text(fight));
+        Assert.False(fight.ResultingSheet.ExpendedUses.ContainsKey(CharacterStats.SpellSlotId(1)), Text(fight));
+    }
+
     [Fact]
     public void DarkOnesBlessing_GivesTemporaryHitPoints_OnAKill()
     {

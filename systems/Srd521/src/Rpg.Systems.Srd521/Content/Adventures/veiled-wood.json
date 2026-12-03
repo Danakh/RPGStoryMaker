@@ -1,5 +1,5 @@
 // Troisième aventure de la campagne « riven-veil-chronicles » : un groupe de niveau 18, 5 scènes.
-// Rencontres (budget SRD au niveau 18 pour un personnage seul : Faible 5000, Modérée 8700, Élevée 14200 PX) : l'émissaire et ses zélateurs 11800, Vermathiss 13000.
+// Rencontres (budget SRD au niveau 18 pour un personnage seul : Faible 5000, Modérée 8700, Élevée 14200 PX) : l'émissaire et ses zélateurs 11350, Vermathiss 13000.
 // Chaque combat peut être évité (ruse, marché, énigme). Trésor : Cape elfique, Potion de guérison (suprême).
 {
   "id": "veiled-wood",
@@ -190,8 +190,8 @@
       },
       "place": "veiled-wood",
       "notes": {
-        "fr": "Un camp de fortune sous les frondaisons, tentes de toile verdie et feux bas. Un nalfeshnie, émissaire du Chœur Rompu, négocie avec quatre zélateurs fanatiques les derniers termes du marché offert au dragon. Il se méfie de tout étranger et n'hésitera pas à faire taire des témoins.",
-        "en": "A makeshift camp under the boughs, greened canvas tents and low fires. A nalfeshnee, the Severed Choir's envoy, bargains with four fanatic zealots over the last terms of the offer made to the dragon. It is wary of any stranger and will not hesitate to silence witnesses."
+        "fr": "Un camp de fortune sous les frondaisons, tentes de toile verdie et feux bas. Un nalfeshnie, émissaire du Chœur Rompu, négocie avec trois zélateurs fanatiques les derniers termes du marché offert au dragon. Il se méfie de tout étranger et n'hésitera pas à faire taire des témoins.",
+        "en": "A makeshift camp under the boughs, greened canvas tents and low fires. A nalfeshnee, the Severed Choir's envoy, bargains with three fanatic zealots over the last terms of the offer made to the dragon. It is wary of any stranger and will not hesitate to silence witnesses."
       },
       "checks": [
         {
@@ -204,8 +204,8 @@
             "en": "Perception, DC 20"
           },
           "success": {
-            "fr": "le personnage voit le nalfeshnie, les quatre zélateurs et une sente qui contourne le camp",
-            "en": "the character sees the nalfeshnee, the four zealots and a path that skirts the camp"
+            "fr": "le personnage voit le nalfeshnie, les trois zélateurs et une sente qui contourne le camp",
+            "en": "the character sees the nalfeshnee, the three zealots and a path that skirts the camp"
           },
           "failure": {
             "fr": "il ne voit que la lueur des feux ; les zélateurs le remarquent peut-être (start_combat)",
@@ -283,8 +283,8 @@
             "en": "The Envoy and Its Zealots"
           },
           "description": {
-            "fr": "Un nalfeshnie et quatre zélateurs fanatiques défendent le camp.",
-            "en": "A nalfeshnee and four fanatic zealots defend the camp."
+            "fr": "Un nalfeshnie et trois zélateurs fanatiques défendent le camp.",
+            "en": "A nalfeshnee and three fanatic zealots defend the camp."
           },
           "foes": [
             {
@@ -294,7 +294,7 @@
             },
             {
               "creature": "cultist-fanatic",
-              "count": 4,
+              "count": 3,
               "distance": "near"
             }
           ]
@@ -313,7 +313,7 @@
             },
             {
               "type": "award_xp",
-              "amount": 5800
+              "amount": 5350
             }
           ],
           "avoids": "L'émissaire et ses zélateurs"

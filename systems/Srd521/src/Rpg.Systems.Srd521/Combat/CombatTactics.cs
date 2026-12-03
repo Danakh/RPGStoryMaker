@@ -39,7 +39,7 @@ public static class CombatTactics
         ShapeShiftForTurn(fight, monster);
         var multiattack = monster.Monster?.Traits.OfType<Definitions.MultiattackTrait>().FirstOrDefault();
         bool attacked = false, replaced = false, reeled = false;
-        for (int guard = 0; guard < 10 && !fight.IsOver && !monster.IsDown && (!monster.ActionUsed || monster.AttacksLeft > 0); guard++)
+        for (int guard = 0; guard < 10 && !fight.IsOver && !monster.IsDown && !monster.Incapacitated && (!monster.ActionUsed || monster.AttacksLeft > 0); guard++)
         {
             // Reel, part of the Multiattack: those its first attacks grappled are pulled within reach of the others.
             if (!reeled && fight.Reel(monster))
@@ -541,7 +541,8 @@ public static class CombatTactics
         {
             fight.Approach(plan.Target.Id);
         }
-        if (fight.IsOver || attacker.IsDown || plan.Target.Dead)
+        // A reaction on the way (an Opportunity Attack that Stuns…) may leave it Incapacitated: its turn ends there.
+        if (fight.IsOver || attacker.IsDown || attacker.Incapacitated || plan.Target.Dead)
             return;
         if (fight.CheckAttack(attacker, plan.Option, plan.Target) is not null)
             return;

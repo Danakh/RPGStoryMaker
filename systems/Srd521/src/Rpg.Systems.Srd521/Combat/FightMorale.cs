@@ -68,7 +68,8 @@ public sealed partial class Fight
             if (enemy.Range == CombatRange.Melee && !enemy.BonusActionUsed && CanDisengageAsBonus(enemy))
                 Disengage(bonusAction: true);
             bool dashed = false;
-            while (!IsOver && !enemy.IsDown && enemy.Range != CombatRange.Far && Speed(enemy) > 0)
+            // A reaction on the way (an Opportunity Attack that Stuns…) may leave it Incapacitated: it stops there.
+            while (!IsOver && !enemy.IsDown && !enemy.Incapacitated && enemy.Range != CombatRange.Far && Speed(enemy) > 0)
             {
                 if (enemy.MovementLeft >= CombatRanges.StepCost(enemy.Range, enemy.Range + 1))
                 {

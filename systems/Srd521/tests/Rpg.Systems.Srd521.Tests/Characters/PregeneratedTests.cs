@@ -59,11 +59,11 @@ public sealed class PregeneratedTests : IDisposable
     }
 
     [Fact]
-    public void TheSuggestedCompanion_IsTheClericForFighters_AndTheFighterForSpellcasters()
+    public void TheSuggestedCompanion_IsTheFighter_AndTheBarbarianForAFighter()
     {
         var store = Srd521GameRules.Instance.Characters(new FileDocumentStore(_directory));
-        Assert.Equal([Pregenerated.ClericId], store.SuggestedCompanions(Pregenerated.FighterId));
-        Assert.Equal([Pregenerated.ClericId], store.SuggestedCompanions(Pregenerated.RogueId));
+        Assert.Equal([Pregenerated.BarbarianId], store.SuggestedCompanions(Pregenerated.FighterId));
+        Assert.Equal([Pregenerated.FighterId], store.SuggestedCompanions(Pregenerated.RogueId));
         Assert.Equal([Pregenerated.FighterId], store.SuggestedCompanions(Pregenerated.WizardId));
         Assert.Equal([Pregenerated.FighterId], store.SuggestedCompanions(Pregenerated.ClericId));
     }

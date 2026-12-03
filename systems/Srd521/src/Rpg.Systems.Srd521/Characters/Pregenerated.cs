@@ -254,15 +254,14 @@ public static class Pregenerated
 
     public static bool IsPregenerated(string id) => id.StartsWith(IdPrefix, StringComparison.Ordinal);
 
-    /// <summary>Classes that rely on their spells (full casters); the others fight first.</summary>
-    private static readonly HashSet<string> Spellcasters = ["bard", "cleric", "druid", "sorcerer", "warlock", "wizard"];
-
     /// <summary>
-    /// The companion given to <paramref name="hero"/> for tests and automatic games: the Cleric for a character who fights
-    /// first (Fighter, Rogue, Barbarian…), the Fighter for a spellcaster.
+    /// The companion suggested to <paramref name="hero"/> (new games, tests and automatic games): the Fighter, or the
+    /// Barbarian for a Fighter. Measured with <c>rpg simulate</c> on the campaigns of levels 6 to 20 (2026-12-03): a martial
+    /// companion who holds the front wins far more often than the Cleric for every class, the Cleric companion losing most
+    /// fights from level 9 on (its tactics heal with its lowest slots).
     /// </summary>
     public static CharacterSheet CompanionFor(CharacterSheet hero) =>
-        All.First(p => p.Id == (Spellcasters.Contains(hero.ClassId) ? FighterId : ClericId));
+        All.First(p => p.Id == (hero.ClassId == "fighter" ? BarbarianId : FighterId));
 
     /// <summary>The pregenerated character of a class (by class id), or null.</summary>
     public static CharacterSheet? OfClass(string classId) => All.FirstOrDefault(p => p.ClassId == classId);
