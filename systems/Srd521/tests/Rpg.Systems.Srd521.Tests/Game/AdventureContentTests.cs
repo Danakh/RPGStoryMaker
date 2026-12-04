@@ -196,7 +196,7 @@ public class AdventureContentTests
     [Fact]
     public void ACampaignGame_StartsAtTheCampaignsPlace()
     {
-        var library = new Rpg.Game.Settings.SettingLibrary(Rules, new Rpg.Game.Storage.FileDocumentStore(Path.Combine(Path.GetTempPath(), "rpg-no-saves-" + Guid.NewGuid().ToString("N"))));
+        var library = new Rpg.Game.Settings.SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
         var (setting, adventure) = library.Setup(null, "willow-vale-chronicles", null);
 
         var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(Pip()), Language.English, 1, adventure: adventure, setting: setting);
@@ -215,7 +215,7 @@ public class AdventureContentTests
     [Fact]
     public async Task TheCampaign_ChainsItsShippedAdventures()
     {
-        var library = new Rpg.Game.Settings.SettingLibrary(Rules, new Rpg.Game.Storage.FileDocumentStore(Path.Combine(Path.GetTempPath(), "rpg-no-saves-" + Guid.NewGuid().ToString("N"))));
+        var library = new Rpg.Game.Settings.SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
         var (setting, adventure) = library.Setup(null, "willow-vale-chronicles", null);
         var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(Pip()), Language.French, 1, adventure: adventure, setting: setting);
         session.Adventure!.SceneId = "return";
@@ -442,7 +442,7 @@ public class AdventureContentTests
     [Fact]
     public async Task APlannedFightAgainstAnNpc_RecordsTheNpcsDeath()
     {
-        var library = new Rpg.Game.Settings.SettingLibrary(Rules, new Rpg.Game.Storage.FileDocumentStore(Path.Combine(Path.GetTempPath(), "rpg-no-saves-" + Guid.NewGuid().ToString("N"))));
+        var library = new Rpg.Game.Settings.SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
         var (setting, adventure) = library.Setup(null, "willow-vale-chronicles", "mistmere-relics");
         var scene = adventure!.FindScene("greywood")!;
         for (ulong seed = 1; seed <= 40; seed++)
@@ -485,7 +485,7 @@ public class AdventureContentTests
     [Fact]
     public void AScene_DescribesTheWorldsNpcsItRefersTo()
     {
-        var library = new Rpg.Game.Settings.SettingLibrary(Rules, new Rpg.Game.Storage.FileDocumentStore(Path.Combine(Path.GetTempPath(), "rpg-no-saves-" + Guid.NewGuid().ToString("N"))));
+        var library = new Rpg.Game.Settings.SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
         var (setting, adventure) = library.Setup(null, null, "mistmere-relics");
         var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(Pip()), Language.English, 1, adventure: adventure, setting: setting);
         var engine = new GameEngine(session, Rules, new ScriptedProvider([]));
@@ -788,7 +788,7 @@ public class ImprovisedFightTests
     [Fact]
     public async Task AFightAgainstTheCreatureOfAHostileNpcHere_NamesTheNpc()
     {
-        var library = new Rpg.Game.Settings.SettingLibrary(Rules, new Rpg.Game.Storage.FileDocumentStore(Path.Combine(Path.GetTempPath(), "rpg-no-saves-" + Guid.NewGuid().ToString("N"))));
+        var library = new Rpg.Game.Settings.SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
         var (setting, adventure) = library.Setup(null, "willow-vale-chronicles", "mistmere-relics");
         var scene = adventure!.FindScene("greywood")!;
         var session = GameSession.Create("varek", "Varek", Rules, Rules.CreateCharacter(Combat.FightTests.Thorin()), Language.French, 3, adventure: adventure, setting: setting);

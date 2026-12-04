@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO.Compression;
+using Rpg.Storage;
 
 namespace Rpg.Server.Data;
 
@@ -11,8 +12,8 @@ public sealed record BackupInfo(string Path, DateTime CreatedAt, string Reason, 
 
 /// <summary>
 /// Full backups of a server: one dated zip holding a consistent copy of the database (SQLite backup API) and the saves folder
-/// (games, characters, content of every account). Made by Soroto Server before each update and on demand, restored from it.
-/// Automatic backups beyond <see cref="KeptAutomatic"/> are deleted, oldest first.
+/// (its saves database copied the same way: games, characters, content of every account). Made by Soroto Server before each
+/// update and on demand, restored from it. Automatic backups beyond <see cref="KeptAutomatic"/> are deleted, oldest first.
 /// </summary>
 public static class ServerBackups
 {
@@ -28,6 +29,7 @@ public static class ServerBackups
         var time = now ?? DateTime.Now;
         var path = Path.Combine(backupFolder, $"{Prefix}{time.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}-{reason}.zip");
         var temporaryDatabase = Path.Combine(backupFolder, $"soroto-{Guid.NewGuid():N}.db.tmp");
+        var temporarySaves = Path.Combine(backupFolder, $"saves-{Guid.NewGuid():N}.db.tmp");
         try
         {
             using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
@@ -38,13 +40,29 @@ public static class ServerBackups
                 zip.CreateEntryFromFile(temporaryDatabase, DatabaseEntry);
             }
             if (Directory.Exists(savesFolder))
+            {
+                var saves = new SavesDatabase(savesFolder);
                 foreach (var file in Directory.GetFiles(savesFolder, "*", SearchOption.AllDirectories))
-                    zip.CreateEntryFromFile(file, SavesPrefix + Path.GetRelativePath(savesFolder, file).Replace('\\', '/'));
+                {
+                    var entry = SavesPrefix + Path.GetRelativePath(savesFolder, file).Replace('\\', '/');
+                    if (Path.GetFullPath(file).Equals(saves.Path, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // The saves database through the SQLite backup API: a consistent copy even while the server writes.
+                        saves.Backup(temporarySaves);
+                        zip.CreateEntryFromFile(temporarySaves, entry);
+                    }
+                    else if (!file.EndsWith(SavesDatabase.FileName + "-wal", StringComparison.OrdinalIgnoreCase)
+                        && !file.EndsWith(SavesDatabase.FileName + "-shm", StringComparison.OrdinalIgnoreCase))
+                        zip.CreateEntryFromFile(file, entry);
+                }
+            }
         }
         finally
         {
-            if (File.Exists(temporaryDatabase))
-                File.Delete(temporaryDatabase);
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            foreach (var temporary in new[] { temporaryDatabase, temporarySaves })
+                if (File.Exists(temporary))
+                    File.Delete(temporary);
         }
         if (reason == "update")
             Prune(backupFolder);

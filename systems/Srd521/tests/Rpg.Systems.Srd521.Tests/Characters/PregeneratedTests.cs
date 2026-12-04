@@ -38,10 +38,10 @@ public sealed class PregeneratedTests : IDisposable
     [Fact]
     public void ThePregeneratedCharacters_ComeAfterThePlayers_AndCannotBeChangedNorDeleted()
     {
-        var repository = new CharacterRepository(new FileDocumentStore(_directory));
+        var repository = new CharacterRepository(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1"));
         repository.Save(SpellActionTests.Mira() with { Id = "zelda", Name = "Zelda" });
 
-        var store = Srd521GameRules.Instance.Characters(new FileDocumentStore(_directory));
+        var store = Srd521GameRules.Instance.Characters(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1"));
         var list = store.List();
         Assert.Equal(["Zelda", "Thorin", "Elora", "Pip", "Mira", "Korga", "Lirien", "Brin", "Shen", "Sigrun", "Lyra", "Vesper", "Morwen"], list.Select(c => c.Name));
         Assert.False(list[0].Pregenerated);
@@ -61,7 +61,7 @@ public sealed class PregeneratedTests : IDisposable
     [Fact]
     public void TheSuggestedCompanion_IsTheFighter_AndTheBarbarianForAFighter()
     {
-        var store = Srd521GameRules.Instance.Characters(new FileDocumentStore(_directory));
+        var store = Srd521GameRules.Instance.Characters(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1"));
         Assert.Equal([Pregenerated.BarbarianId], store.SuggestedCompanions(Pregenerated.FighterId));
         Assert.Equal([Pregenerated.FighterId], store.SuggestedCompanions(Pregenerated.RogueId));
         Assert.Equal([Pregenerated.FighterId], store.SuggestedCompanions(Pregenerated.WizardId));
@@ -72,11 +72,11 @@ public sealed class PregeneratedTests : IDisposable
     public void AGame_TakesThreeCompanionsAtMost()
     {
         var rules = Srd521GameRules.Instance;
-        var store = rules.Characters(new FileDocumentStore(_directory));
+        var store = rules.Characters(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1"));
         var three = new[] { "Elora", "Pip", "Mira" }.Select(n => new NewCompanion(store.Load(n))).ToList();
         Assert.Equal(3, GameSession.Create("g", "g", rules, store.Load("Thorin"), Language.French, 1, companions: three).Companions.Count);
 
-        new CharacterRepository(new FileDocumentStore(_directory)).Save(FightTests.Thorin() with { Id = "borin", Name = "Borin" });
+        new CharacterRepository(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1")).Save(FightTests.Thorin() with { Id = "borin", Name = "Borin" });
         Assert.Throws<LocalizedException>(() => GameSession.Create("g", "g", rules, store.Load("Thorin"), Language.French, 1,
             companions: [.. three, new NewCompanion(store.Load("Borin"))]));
     }

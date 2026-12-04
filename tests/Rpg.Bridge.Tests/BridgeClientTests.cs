@@ -40,7 +40,7 @@ public sealed class BridgeClientTests : IAsyncLifetime
         _accounts = new AccountService(database);
         _accounts.AcceptInvitation(_accounts.Invite(Email).Code, Password, Language.French);
         _accountId = _accounts.FindByEmail(Email)!.Id;
-        SaveThorin(AccountSaves.Directory(Path.Combine(_root, "saves"), System, _accountId));
+        SaveThorin(AccountSaves.Store(Path.Combine(_root, "saves"), System, _accountId));
         _factory = new WebApplicationFactory<global::Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Saves", Path.Combine(_root, "saves"));
@@ -63,7 +63,7 @@ public sealed class BridgeClientTests : IAsyncLifetime
             Directory.Delete(_root, recursive: true);
     }
 
-    private static void SaveThorin(string systemDirectory)
+    private static void SaveThorin(Rpg.Game.Storage.IDocumentStore store)
     {
         var catalog = Srd521System.Instance.Catalog;
         var sheet = new CharacterSheet
@@ -84,7 +84,7 @@ public sealed class BridgeClientTests : IAsyncLifetime
                 ["class.fighter.weaponMastery"] = ["greatsword", "flail", "javelin"],
             },
         };
-        new CharacterRepository(new FileDocumentStore(systemDirectory))
+        new CharacterRepository(store)
             .Save(CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(sheet, catalog, "A", "A"), catalog));
     }
 

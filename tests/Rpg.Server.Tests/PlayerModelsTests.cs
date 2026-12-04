@@ -24,7 +24,7 @@ public sealed class PlayerModelsTests : IAsyncLifetime
         var database = Path.Combine(_saves, "soroto.db");
         _accounts = TestAccounts.Prepare(database);
         _accountId = _accounts.FindByEmail(TestAccounts.Email)!.Id;
-        AccountIsolationTests.SaveThorin(AccountSaves.Directory(_saves, System, _accountId));
+        AccountIsolationTests.SaveThorin(AccountSaves.Store(_saves, System, _accountId));
         var downloads = Path.Combine(_saves, "bridge");
         Directory.CreateDirectory(Path.Combine(downloads, "win-x64"));
         File.WriteAllBytes(Path.Combine(downloads, "win-x64", "soroto-bridge.exe"), [1, 2, 3, 4]);

@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Rpg.Storage\Rpg.Storage.csproj" />
     <ProjectReference Include="..\..\src\Rpg.Mcp\Rpg.Mcp.csproj" />
     <!-- The fake rule system of the game tests. -->
     <Compile Include="..\Rpg.Game.Tests\FakeRules.cs" Link="FakeRules.cs" />

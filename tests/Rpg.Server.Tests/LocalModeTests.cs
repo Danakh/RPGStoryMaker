@@ -82,7 +82,7 @@ public sealed class LocalModeTests : IDisposable
         Assert.Contains(characters!, c => c.Pregenerated);
         var created = await client.PostAsJsonAsync($"api/systems/{System}/games", new NewGameRequest(characters!.First().Id));
         Assert.Equal(HttpStatusCode.OK, created.StatusCode);
-        Assert.True(Directory.Exists(Path.Combine(_folder, "saves", System)));
+        Assert.True(File.Exists(Path.Combine(_folder, "saves", Rpg.Storage.SavesDatabase.FileName)));
     }
 
     [Fact]

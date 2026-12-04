@@ -11,6 +11,7 @@ using Rpg.Systems.Srd521;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Game.Storage;
+using Rpg.Storage;
 
 namespace Rpg.Server.Tests;
 
@@ -31,7 +32,7 @@ public sealed class AccountIsolationTests : IDisposable
         _accounts = TestAccounts.Prepare(database);
         TestAccounts.Create(_accounts, Other);
         _ownerId = _accounts.FindByEmail(TestAccounts.Email)!.Id;
-        SaveThorin(AccountSaves.Directory(_saves, System, _ownerId));
+        SaveThorin(AccountSaves.Store(_saves, System, _ownerId));
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Saves", _saves);
@@ -49,7 +50,7 @@ public sealed class AccountIsolationTests : IDisposable
             Directory.Delete(_saves, recursive: true);
     }
 
-    internal static void SaveThorin(string systemDirectory)
+    internal static void SaveThorin(Rpg.Game.Storage.IDocumentStore store)
     {
         var catalog = Srd521System.Instance.Catalog;
         var sheet = new CharacterSheet
@@ -70,7 +71,7 @@ public sealed class AccountIsolationTests : IDisposable
                 ["class.fighter.weaponMastery"] = ["greatsword", "flail", "javelin"],
             },
         };
-        new CharacterRepository(new FileDocumentStore(systemDirectory))
+        new CharacterRepository(store)
             .Save(CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(sheet, catalog, "A", "A"), catalog));
     }
 
@@ -89,7 +90,7 @@ public sealed class AccountIsolationTests : IDisposable
         using var other = await ClientAsync(Other);
 
         var created = await (await owner.PostAsJsonAsync(Games, new NewGameRequest("thorin", Premise: "Un pont."))).Content.ReadFromJsonAsync<GameStateDto>();
-        Assert.True(File.Exists(Path.Combine(AccountSaves.Directory(_saves, System, _ownerId), "games", created!.Id + ".json")));
+        Assert.True(AccountSaves.Store(_saves, System, _ownerId).Exists("games", created!.Id));
 
         // The other account has neither the character (only the system's pregenerated ones) nor the game.
         Assert.All((await other.GetFromJsonAsync<List<CharacterSummaryDto>>($"api/systems/{System}/characters"))!, c => Assert.True(c.Pregenerated));
@@ -121,9 +122,7 @@ public sealed class AccountIsolationTests : IDisposable
     [Fact]
     public async Task PlayerContent_BelongsToItsAccount()
     {
-        var ownerSaves = AccountSaves.Directory(_saves, System, _ownerId);
-        Directory.CreateDirectory(Path.Combine(ownerSaves, "worlds"));
-        File.WriteAllText(Path.Combine(ownerSaves, "worlds", "broken.json"), "{ pas du json");
+        AccountSaves.Store(_saves, System, _ownerId).Write("worlds", "broken", "{ pas du json");
 
         using var owner = await ClientAsync(TestAccounts.Email);
         using var other = await ClientAsync(Other);
@@ -134,28 +133,30 @@ public sealed class AccountIsolationTests : IDisposable
     [Fact]
     public void SavesFromBeforeAccounts_AreAttachedToAnAccount()
     {
-        var legacy = Path.Combine(_saves, System);
+        // The CLI's space of the system: the saves from before accounts.
+        var legacy = new SavesDatabase(_saves).Space(System);
         SaveThorin(legacy);
-        Directory.CreateDirectory(Path.Combine(legacy, "games"));
-        File.WriteAllText(Path.Combine(legacy, "games", "thorin-1.json"), "{}");
+        legacy.Write("games", "thorin-1", "{}", null, 0, ["{}", "{}"]);
         // Already in the account: kept there, the old one stays in place.
-        File.WriteAllText(Path.Combine(_saves, "srd-5.2.1", "characters", "thorin-copy.json"), "{}");
+        legacy.Write("characters", "thorin-copy", "{}");
         var otherId = _accounts.FindByEmail(Other)!.Id;
-        var target = AccountSaves.Directory(_saves, System, otherId);
-        Directory.CreateDirectory(Path.Combine(target, "characters"));
-        File.WriteAllText(Path.Combine(target, "characters", "thorin-copy.json"), """{ "mine": true }""");
+        var target = AccountSaves.Store(_saves, System, otherId);
+        target.Write("characters", "thorin-copy", """{ "mine": true }""");
 
         Assert.Equal(3, AccountSaves.Legacy(_saves).Count);
         var attached = AccountSaves.AttachLegacy(_saves, otherId);
 
         Assert.Equal(2, attached.Moved.Count);
-        Assert.Equal(Path.Combine(System, "characters", "thorin-copy.json"), Assert.Single(attached.Skipped));
-        Assert.True(File.Exists(Path.Combine(target, "games", "thorin-1.json")));
-        Assert.Contains("mine", File.ReadAllText(Path.Combine(target, "characters", "thorin-copy.json")));
-        Assert.False(Directory.Exists(Path.Combine(legacy, "games")));
+        Assert.Equal($"{System}/characters/thorin-copy", Assert.Single(attached.Skipped));
+        Assert.True(target.Exists("games", "thorin-1"));
+        Assert.Equal(2, target.CountEntries("games", "thorin-1"));
+        Assert.Contains("mine", target.Read("characters", "thorin-copy"));
+        Assert.False(legacy.Exists("games", "thorin-1"));
         Assert.Single(AccountSaves.Legacy(_saves));
 
         AccountSaves.DeleteAccount(_saves, otherId);
-        Assert.False(Directory.Exists(target));
+        Assert.Empty(target.List("characters"));
+        Assert.Empty(target.List("games"));
+        Assert.Single(AccountSaves.Legacy(_saves));
     }
 }

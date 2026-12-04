@@ -188,7 +188,7 @@ public sealed class SettingLibrary
             ?? items.FirstOrDefault(i => TextKeys.Normalize(id(i)) == key || TextKeys.Normalize(title(i).French) == key || TextKeys.Normalize(title(i).English) == key);
     }
 
-    /// <summary>The valid documents of a collection, with their id in it. Errors name the document as a file ("isle.json").</summary>
+    /// <summary>The valid documents of a collection, with their id in it. Errors start with the document's id ("isle: …").</summary>
     private IEnumerable<(string Document, T Item)> Load<T>(string collection) where T : class
     {
         foreach (var document in _store.List(collection))
@@ -198,11 +198,11 @@ public sealed class SettingLibrary
             {
                 item = JsonSerializer.Deserialize<T>(_store.Read(collection, document.Id) ?? "null", Adventure.PlayerJsonOptions);
                 if (item is null)
-                    _errors.Add($"{document.Id}.json: empty file.");
+                    _errors.Add($"{document.Id}: empty document.");
             }
             catch (Exception ex) when (ex is JsonException or IOException or InvalidOperationException or NotSupportedException)
             {
-                _errors.Add($"{document.Id}.json: {ex.Message}");
+                _errors.Add($"{document.Id}: {ex.Message}");
             }
             if (item is not null)
                 yield return (document.Id, item);
@@ -217,7 +217,7 @@ public sealed class SettingLibrary
         if (existing.Contains(id))
             all.Add($"the id \"{id}\" is already used.");
         foreach (var error in all)
-            _errors.Add($"{document}.json: {error}");
+            _errors.Add($"{document}: {error}");
         return all.Count == 0;
     }
 

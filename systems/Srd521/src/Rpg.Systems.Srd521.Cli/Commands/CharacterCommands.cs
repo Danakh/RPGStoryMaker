@@ -25,7 +25,7 @@ public static class CharacterCommands
         Console.WriteLine();
         Console.WriteLine(new SheetFormatter(language).Format(Evaluate(sheet, catalog), catalog));
         Console.WriteLine();
-        Console.WriteLine(language.Pick("Personnage enregistré : ", "Character saved: ") + Path.Combine(repository.Location, sheet.Id + ".json"));
+        Console.WriteLine(language.Pick("Personnage enregistré : ", "Character saved: ") + $"{sheet.Id} ({repository.Location})");
         return 0;
     }
 
@@ -86,8 +86,8 @@ public static class CharacterCommands
         var name = cli.Get("name") ?? $"{sheet.Name}{raised.Level}";
         raised = raised with { Name = name, Id = repository.NewId(name) };
         repository.Save(raised);
-        Console.WriteLine(language.Pick($"Personnage enregistré : {raised.Name} (niveau {raised.Level}) — {Path.Combine(repository.Location, raised.Id + ".json")}",
-            $"Character saved: {raised.Name} (level {raised.Level}) — {Path.Combine(repository.Location, raised.Id + ".json")}"));
+        Console.WriteLine(language.Pick($"Personnage enregistré : {raised.Name} (niveau {raised.Level}) — {raised.Id} ({repository.Location})",
+            $"Character saved: {raised.Name} (level {raised.Level}) — {raised.Id} ({repository.Location})"));
         return 0;
     }
 

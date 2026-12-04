@@ -26,7 +26,7 @@ public class BenchTests
         throw new DirectoryNotFoundException("Repository not found.");
     }
 
-    private static IDocumentStore EmptyStore() => new FileDocumentStore(Path.Combine(Path.GetTempPath(), "rpg-bench-" + Guid.NewGuid().ToString("N")));
+    private static IDocumentStore EmptyStore() => new Rpg.Game.Storage.MemoryDocumentStore();
 
     [Fact]
     public void TheShippedCases_AreValid_AndPlayable()

@@ -9,7 +9,8 @@ namespace Rpg.Web.Demo;
 /// </summary>
 public sealed class BrowserStorage
 {
-    private const string Prefix = "soroto-demo:";
+    // "-2": since games keep their log as entries (an older copy is left unread).
+    private const string Prefix = "soroto-demo-2:";
     private IJSInProcessRuntime? _js;
 
     /// <summary>Called once the page's JavaScript runtime exists (before any request of the interface).</summary>

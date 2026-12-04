@@ -31,7 +31,7 @@ public sealed class BridgeTests : IAsyncLifetime
         TestAccounts.Create(_accounts, Other);
         _ownerId = _accounts.FindByEmail(TestAccounts.Email)!.Id;
         _otherId = _accounts.FindByEmail(Other)!.Id;
-        AccountIsolationTests.SaveThorin(AccountSaves.Directory(_saves, System, _ownerId));
+        AccountIsolationTests.SaveThorin(AccountSaves.Store(_saves, System, _ownerId));
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Saves", _saves);

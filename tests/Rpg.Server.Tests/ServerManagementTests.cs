@@ -87,9 +87,8 @@ public sealed class ServerManagementTests : IDisposable
         var account = _accounts.FindByEmail(TestAccounts.Email)!;
         _accounts.IssueBridgeToken(account.Id, "PC");
         _accounts.SetModelChoice(account.Id, "gm", "lm");
-        var folder = AccountSaves.Directory(_saves, System, account.Id);
-        Directory.CreateDirectory(Path.Combine(folder, "games"));
-        File.WriteAllText(Path.Combine(folder, "games", "x.json"), "{}");
+        var store = AccountSaves.Store(_saves, System, account.Id);
+        store.Write("games", "x", "{}");
 
         _accounts.DeleteAccount(account.Id);
         AccountSaves.DeleteAccount(_saves, account.Id);
@@ -98,7 +97,7 @@ public sealed class ServerManagementTests : IDisposable
         Assert.Empty(_accounts.BridgeTokens(account.Id));
         Assert.Empty(_accounts.ModelChoices(account.Id));
         Assert.Empty(_accounts.Invitations());
-        Assert.False(Directory.Exists(folder));
+        Assert.Empty(store.List("games"));
         // The e-mail can be invited again.
         Assert.Equal(InvitationState.Valid, _accounts.CheckInvitation(_accounts.Invite(TestAccounts.Email).Code).State);
     }
@@ -107,7 +106,7 @@ public sealed class ServerManagementTests : IDisposable
     public async Task ServerTestModel_TurnedOffInSorotoServer_IsRefusedWithoutRestart()
     {
         var accountId = _accounts.FindByEmail(TestAccounts.Email)!.Id;
-        AccountIsolationTests.SaveThorin(AccountSaves.Directory(_saves, System, accountId));
+        AccountIsolationTests.SaveThorin(AccountSaves.Store(_saves, System, accountId));
         _accounts.SetModelChoice(accountId, "gm", ModelChoice.ServerTestModule);
         using var player = _factory.CreateClient();
         player.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
@@ -164,22 +163,21 @@ public sealed class ServerManagementTests : IDisposable
     public void FullBackups_HoldTheDatabaseAndTheSaves_AndAreRestored()
     {
         var saves = Path.Combine(_saves, "saves-backup");
-        var game = Path.Combine(saves, System, "accounts", "1", "games", "pont.json");
-        Directory.CreateDirectory(Path.GetDirectoryName(game)!);
-        File.WriteAllText(game, "{ \"avant\": true }");
+        var games = AccountSaves.Store(saves, System, 1);
+        games.Write("games", "pont", "{ \"avant\": true }");
         var folder = Path.Combine(_saves, "backups");
 
         var backup = ServerBackups.Create(_database, saves, folder, "manual", new DateTime(2026, 11, 8, 10, 0, 0));
         Assert.Equal(("manual", new DateTime(2026, 11, 8, 10, 0, 0)), (backup.Reason, backup.CreatedAt));
 
         // Things change after the backup…
-        File.WriteAllText(game, "{ \"après\": true }");
+        games.Write("games", "pont", "{ \"après\": true }");
         File.WriteAllText(Path.Combine(saves, "nouveau.json"), "{}");
         _accounts.Invite("apres@example.com");
 
         var safety = ServerBackups.Restore(backup, _database, saves, folder);
         Assert.Equal("before-restore", safety.Reason);
-        Assert.Contains("avant", File.ReadAllText(game));
+        Assert.Contains("avant", games.Read("games", "pont"));
         Assert.False(File.Exists(Path.Combine(saves, "nouveau.json")));
         Assert.DoesNotContain(new AccountService(_database).Invitations(), i => i.Email == "apres@example.com");
         Assert.Equal(2, ServerBackups.List(folder).Count);
@@ -207,7 +205,7 @@ public sealed class ServerManagementTests : IDisposable
 
         // A turn whose model fails: recorded in the trace and among the recent errors.
         var accountId = _accounts.FindByEmail(TestAccounts.Email)!.Id;
-        AccountIsolationTests.SaveThorin(AccountSaves.Directory(_saves, System, accountId));
+        AccountIsolationTests.SaveThorin(AccountSaves.Store(_saves, System, accountId));
         _accounts.SetModelChoice(accountId, "gm", ModelChoice.ServerTestModule);
         using var player = _factory.CreateClient();
         await TestAccounts.SignInAsync(player);

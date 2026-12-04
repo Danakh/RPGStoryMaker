@@ -174,11 +174,8 @@ public static class PlayCommands
             Console.WriteLine(l.Pick("Aucune partie. Commencez-en une avec « rpg play new <personnage> ».", "No game. Start one with \"rpg play new <character>\"."));
             return 0;
         }
-        foreach (var game in games)
-        {
-            var place = game.World.CurrentLocation?.Name ?? "—";
-            Console.WriteLine($"{game.Id,-20} {game.Title,-24} [{game.Language.Code()}] {l.Pick("tour", "turn")} {game.Turn,-4} {l.Pick("scène", "scene")} {game.Story.SceneCount,-3} {place}");
-        }
+        foreach (var (id, game, _) in games)
+            Console.WriteLine($"{id,-20} {game.Title,-24} [{game.Language.Code()}] {l.Pick("tour", "turn")} {game.Turn,-4} {l.Pick("scène", "scene")} {game.Scenes,-3} {game.Location ?? "—"}");
         return 0;
     }
 
@@ -259,11 +256,10 @@ public static class PlayCommands
         {
             // Saved before the first GM call: the world tools read the save.
             repository.Save(session);
-            var unstarted = GameRepository.Serialize(session);
-            int startEvents = session.Log.Count;
+            var unstarted = GameRepository.Checkpoint(session);
             if (!await StepAsync(() => engine.StartAsync(), l))
                 return 1;
-            repository.Save(session, unstarted, startEvents);
+            repository.Save(session, unstarted);
         }
         else
         {
@@ -311,11 +307,10 @@ public static class PlayCommands
                     if (answer is null || IsQuit(answer))
                         break;
                 }
-                var beforeRoll = GameRepository.Serialize(session);
-                int rollEvents = session.Log.Count;
+                var beforeRoll = GameRepository.Checkpoint(session);
                 if (!await StepAsync(() => engine.RollAsync(), l))
                     return 1;
-                repository.Save(session, beforeRoll, rollEvents);
+                repository.Save(session, beforeRoll);
                 continue;
             }
 
@@ -376,8 +371,7 @@ public static class PlayCommands
                 continue;
             }
             // The save before this turn, to undo it.
-            var before = GameRepository.Serialize(session);
-            int events = session.Log.Count;
+            var before = GameRepository.Checkpoint(session);
             if (input.StartsWith('/') && input[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries) is [var verb, var number]
                 && TextKeys.Normalize(verb) is "avancer" or "advance")
             {
@@ -400,7 +394,7 @@ public static class PlayCommands
                     engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
                     continue;
                 }
-                repository.Save(session, before, events);
+                repository.Save(session, before);
                 continue;
             }
             // "2" sends the second proposal (what was left for later, then the GM's suggestions).
@@ -421,7 +415,7 @@ public static class PlayCommands
                     var answers = new ConsoleCreationWizard(reader, Console.Out, l).Run(pending.Next);
                     Console.WriteLine();
                     Print(engine.Choose(answers), l);
-                    repository.Save(session, before, events);
+                    repository.Save(session, before);
                 }
                 showStatus = false;
                 continue;
@@ -432,7 +426,7 @@ public static class PlayCommands
                 try
                 {
                     Print(engine.CharacterCommand(input[1..]), l);
-                    repository.Save(session, before, events);
+                    repository.Save(session, before);
                 }
                 catch (LocalizedException ex)
                 {
@@ -446,7 +440,7 @@ public static class PlayCommands
             {
                 Command(input, engine, l);
                 // A companion's tactics may have changed.
-                repository.Save(session, before, events);
+                repository.Save(session, before);
                 showStatus = false;
                 continue;
             }
@@ -462,8 +456,8 @@ public static class PlayCommands
                     continue;
                 }
                 // Invalid commands and help change nothing: no need to show the status again.
-                showStatus = session.Log.Count > events;
-                repository.Save(session, before, events);
+                showStatus = session.Log.Count > before.Events;
+                repository.Save(session, before);
                 continue;
             }
 
@@ -476,7 +470,7 @@ public static class PlayCommands
                 engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
                 continue;
             }
-            repository.Save(session, before, events);
+            repository.Save(session, before);
         }
 
         repository.Save(session);

@@ -14,7 +14,7 @@ public sealed class CharacterCreatorTests : IDisposable
 
     public CharacterCreatorTests()
     {
-        _store = Srd521GameRules.Instance.Characters(new FileDocumentStore(_directory));
+        _store = Srd521GameRules.Instance.Characters(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1"));
         _creator = _store.Creator!;
     }
 
@@ -69,7 +69,7 @@ public sealed class CharacterCreatorTests : IDisposable
         var character = _store.Load("brune");
         Assert.Contains("Brune", character.Describe().French);
         // The last question: the pronouns, told to the GM.
-        Assert.Equal(Pronouns.She, new CharacterRepository(new FileDocumentStore(_directory)).Find("brune").Pronouns);
+        Assert.Equal(Pronouns.She, new CharacterRepository(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1")).Find("brune").Pronouns);
         Assert.Contains("Pronoms : elle (accords au féminin).", character.Describe().French);
         var refused = _creator.Next([.. answers.SkipLast(1), ["unstated"]]);
         Assert.Equal(answers.Count - 1, refused.AnswerIndex);
@@ -101,7 +101,7 @@ public sealed class CharacterCreatorTests : IDisposable
         });
 
         var summary = _creator.Create(answers);
-        var sheet = new CharacterRepository(new FileDocumentStore(_directory)).Find(summary.Id);
+        var sheet = new CharacterRepository(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1")).Find(summary.Id);
         Assert.Equal((species, background, @class), (sheet.SpeciesId, sheet.BackgroundId, sheet.ClassId));
         var evaluation = CharacterEvaluator.Evaluate(sheet, Srd521System.Instance.Catalog);
         Assert.Empty(evaluation.Errors);

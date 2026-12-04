@@ -21,7 +21,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `src/` is the **generic core**: it must never reference a rule system. Only the applications `Rpg.Cli` and `Rpg.Server` reference systems, to ship and register them. Enforced by `tests/Rpg.Core.Tests/Systems/IsolationTests.cs`.
 - Everything system-specific (rules, content, terminology, units, reference PDFs, license text, CLI commands, tests) lives in `systems/<Name>/`. The SRD 5.2.1 is in `systems/Srd521/` (id `srd-5.2.1`).
 - A generic feature that needs system behavior defines an interface in the core and each system implements it. Main contracts: `IRuleSystem` + `RuleSystemRegistry` (`Rpg.Core.Systems`), `IGameRules` + `IPlayerCharacter` + `IPartyRules` (`Rpg.Game.Rules`), `ICliModule` (`Rpg.Cli.Abstractions`). Anything that depends on the situation of the party asks `IPartyRules`, not the hero.
-- System ids are stored in saves: never rename them. Saves are per system: `<saves>/<system id>/`.
+- System ids are stored in saves: never rename them. Saves are per system: space `<system id>` of the saves database `<saves>/saves.db` (`Rpg.Storage`), files in `<saves>/<system id>/`.
 - Libraries reach storage only through `IDocumentStore` (enforced by `IsolationTests`).
 
 ## Localization rules (French / English)
@@ -41,6 +41,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `src/Rpg.AI.Configuration` | Model settings kept on a player's machine (`ModelSettings`, `ModelDetection`, `SecretProtector`, `JsonFile<T>`), no UI |
 | `src/Rpg.Game` | GM loop (`GameEngine`, `GameSession`), world, story memory, adventures/worlds/campaigns, party, automatic player, bench; `IDocumentStore` |
 | `src/Rpg.Contracts` | DTOs shared by server and web client (no logic), one file per domain |
+| `src/Rpg.Storage` | Saves database: `SavesDatabase` (`<saves>/saves.db`, spaces, move, backup) and `SqliteDocumentStore` (`IDocumentStore` over `Microsoft.Data.Sqlite`) |
 | `src/Rpg.Hosting` | `GameHost` (games, characters, content and their DTO views for one player), `ContentViews`, `LlmTraceStore`; `IPlayerSpace` = what comes from accounts (storage, quotas). No ASP.NET: shared by the server and the browser demo |
 | `src/Rpg.Cli.Abstractions` | `CliArgs`, `CliOptions`, `ICliModule`, `CliContext`, console creation wizard |
 | `src/Rpg.Cli` | Console app `rpg`: generic commands (`systems`, `roll`, `llm`, `play`, `author`, `mcp`, `bench`), dispatches the rest to the system's module |
@@ -75,11 +76,11 @@ dotnet tool run dotnet-ef migrations add <Name> --project src/Rpg.Server.Data   
 # CLI
 dotnet run --project src/Rpg.Cli -- systems
 dotnet run --project src/Rpg.Cli -- roll 1d20+5 --adv --seed 42
-dotnet run --project src/Rpg.Cli -- character create            # interactive, saves to ./saves/srd-5.2.1/characters
+dotnet run --project src/Rpg.Cli -- character create            # interactive, saves to ./saves/saves.db (space srd-5.2.1)
 dotnet run --project src/Rpg.Cli -- check Thorin stealth --dc 15 --lang en
 dotnet run --project src/Rpg.Cli -- llm ping --preset lmstudio
 
-# Game with the GM (saves to ./saves/srd-5.2.1/games/<id>.json)
+# Game with the GM (saved in ./saves/saves.db)
 dotnet run --project src/Rpg.Cli -- play new Thorin --adventure willowford-shrine --preset lmstudio --model qwen3-14b
 dotnet run --project src/Rpg.Cli -- play continue thorin --preset lmstudio [--summary-model qwen3-4b] [--no-highlights] [--no-suggestions]
 dotnet run --project src/Rpg.Cli -- play new Mira --adventure willowford-shrine --preset claude-code --model sonnet --timeout 600

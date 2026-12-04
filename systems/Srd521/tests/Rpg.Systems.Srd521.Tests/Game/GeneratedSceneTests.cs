@@ -36,9 +36,9 @@ public class GeneratedSceneTests
 
     private static (GameEngine Engine, ScriptedProvider Gm, ScriptedProvider Author) Start(bool generate, params string[] authorAnswers)
     {
-        var library = new SettingLibrary(Rules, new FileDocumentStore(Path.Combine(Path.GetTempPath(), "rpg-gen-" + Guid.NewGuid().ToString("N"))));
+        var library = new SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
         var (setting, adventure) = library.Setup(null, null, "willowford-shrine");
-        var session = GameSession.Create("gen", "Gen", Rules, Rules.Characters(new FileDocumentStore(Path.GetTempPath())).Load("Thorin"), Language.French, 2,
+        var session = GameSession.Create("gen", "Gen", Rules, Rules.Characters(new Rpg.Game.Storage.MemoryDocumentStore()).Load("Thorin"), Language.French, 2,
             adventure: adventure, setting: setting);
         var gm = new ScriptedProvider([
             Gm("Vous entrez dans l'auberge.", Inn),

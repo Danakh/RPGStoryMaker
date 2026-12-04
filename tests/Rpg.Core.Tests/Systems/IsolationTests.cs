@@ -55,10 +55,9 @@ public class IsolationTests
         Assert.Empty(offenders);
     }
 
-    /// <summary>Sources of the libraries that may touch the disk: the file store, and what reads or writes a file the user names.</summary>
+    /// <summary>Sources of the libraries that may touch the disk: what reads or writes a file the user names.</summary>
     private static readonly string[] FileAccessAllowed =
     [
-        "src/Rpg.Game/Storage/FileDocumentStore.cs",
         "src/Rpg.Game/AutoPlay/AutoPlayReportWriter.cs",
         "src/Rpg.Game/ScenarioScript.cs",
         // Bench cases are test material read from the repository, like scenarios.
@@ -67,7 +66,7 @@ public class IsolationTests
 
     /// <summary>
     /// Games, characters and content go through <c>IDocumentStore</c>: the game library, the MCP tools and the rule
-    /// systems never read or write files themselves, so that the storage can change (files today, a database later).
+    /// systems never read or write files themselves, so that the storage can change (a SQLite database, memory).
     /// </summary>
     [Fact]
     public void GameAndRuleSystemLibraries_ReachStorageOnlyThroughTheDocumentStore()

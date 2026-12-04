@@ -61,16 +61,16 @@ public static class ServerCommands
                         Console.WriteLine($"  {open.Email}: invited, link valid until {open.ExpiresAt.ToLocalTime():g}{(open.ExpiresAt <= DateTime.UtcNow ? " (expired)" : "")}");
                     var legacy = AccountSaves.Legacy(GameHostFactory.SavesOf(configuration));
                     if (legacy.Count > 0)
-                        Console.WriteLine($"{legacy.Count} save file(s) from before accounts, not attached to any account (\"attach-saves <email>\").");
+                        Console.WriteLine($"{legacy.Count} saved document(s) of the CLI, not attached to any account (\"attach-saves <email>\").");
                     return 0;
                 case ("attach-saves", { } owner):
                     database.EnsureReady(Accounts.HowToFixDatabase);
                     var target = new AccountService(database).FindByEmail(owner)
                         ?? throw new LocalizedException($"Aucun compte pour {owner}.", $"No account for {owner}.");
                     var attached = AccountSaves.AttachLegacy(GameHostFactory.SavesOf(configuration), target.Id);
-                    Console.WriteLine($"{attached.Moved.Count} file(s) attached to {target.Email}.");
+                    Console.WriteLine($"{attached.Moved.Count} document(s) attached to {target.Email}.");
                     foreach (var skipped in attached.Skipped)
-                        Console.WriteLine($"  kept in place (the account already has this file): {skipped}");
+                        Console.WriteLine($"  kept in place (the account already has this document): {skipped}");
                     return 0;
                 default:
                     Console.WriteLine("""

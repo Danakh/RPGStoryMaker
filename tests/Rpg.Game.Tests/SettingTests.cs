@@ -86,7 +86,7 @@ public sealed class SettingTests : IDisposable
 
     private GameSession NewGame(Language language = Language.French)
     {
-        var (setting, adventure) = new SettingLibrary(Rules, new FileDocumentStore(_saves)).Setup(null, "vale-shadows", null);
+        var (setting, adventure) = new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_saves).Space("test")).Setup(null, "vale-shadows", null);
         return GameSession.Create("test", "Test", Rules, Ana, language, seed: 3, adventure: adventure, setting: setting);
     }
 
@@ -282,7 +282,7 @@ public sealed class SettingTests : IDisposable
     [Fact]
     public void Setup_ResolvesCampaignWorldAndAdventures()
     {
-        var library = new SettingLibrary(Rules, new FileDocumentStore(_saves));
+        var library = new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_saves).Space("test"));
 
         var (setting, first) = library.Setup(null, "Les ombres du val", null);
         Assert.Equal("vale", setting!.World!.Id);
@@ -302,8 +302,8 @@ public sealed class SettingTests : IDisposable
     [Fact]
     public void PlayerContent_HasOneLanguage_AndPlainTexts()
     {
-        Directory.CreateDirectory(Path.Combine(_saves, "worlds"));
-        File.WriteAllText(Path.Combine(_saves, "worlds", "isle.json"), """
+        var store = new Rpg.Storage.SavesDatabase(_saves).Space("test");
+        store.Write("worlds", "isle", """
             {
               "id": "isle", "language": "fr",
               "title": "L'île", "summary": "Une île.", "description": "Brumeuse.",
@@ -311,20 +311,20 @@ public sealed class SettingTests : IDisposable
               "npcs": [ { "id": "fisher", "name": "Marin", "description": "Un pêcheur.", "location": "port", "creature": "rat" } ]
             }
             """);
-        File.WriteAllText(Path.Combine(_saves, "worlds", "no-language.json"), """{ "id": "nolang", "title": "x", "summary": "x", "description": "x" }""");
-        File.WriteAllText(Path.Combine(_saves, "worlds", "clash.json"), """{ "id": "vale", "language": "en", "title": "x", "summary": "x", "description": "x" }""");
-        File.WriteAllText(Path.Combine(_saves, "worlds", "broken.json"), "{ nope");
+        store.Write("worlds", "no-language", """{ "id": "nolang", "title": "x", "summary": "x", "description": "x" }""");
+        store.Write("worlds", "clash", """{ "id": "vale", "language": "en", "title": "x", "summary": "x", "description": "x" }""");
+        store.Write("worlds", "broken", "{ nope");
 
-        var library = new SettingLibrary(Rules, new FileDocumentStore(_saves));
+        var library = new SettingLibrary(Rules, store);
 
         Assert.Equal(["vale", "isle"], library.Worlds.Select(w => w.Id));
         var isle = library.FindWorld("l'ile");
         Assert.Equal(Language.French, isle.Language);
         Assert.Equal("Le port", isle.Locations[0].Name.English);
         Assert.Equal(3, library.Errors.Count);
-        Assert.Contains(library.Errors, e => e.StartsWith("no-language.json: ") && e.Contains("\"language\""));
-        Assert.Contains(library.Errors, e => e.StartsWith("clash.json: ") && e.Contains("already used"));
-        Assert.Contains(library.Errors, e => e.StartsWith("broken.json: "));
+        Assert.Contains(library.Errors, e => e.StartsWith("no-language: ") && e.Contains("\"language\""));
+        Assert.Contains(library.Errors, e => e.StartsWith("clash: ") && e.Contains("already used"));
+        Assert.Contains(library.Errors, e => e.StartsWith("broken: "));
 
         var (setting, _) = library.Setup("isle", null, null);
         Assert.Throws<LocalizedException>(() => GameSession.Create("g", "G", Rules, Ana, Language.English, 1, setting: setting));
@@ -334,7 +334,7 @@ public sealed class SettingTests : IDisposable
     [Fact]
     public void PlayerContent_IsSavedAsPlainTexts_AndReloaded()
     {
-        var library = new SettingLibrary(Rules, new FileDocumentStore(_saves));
+        var library = new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_saves).Space("test"));
         var world = new WorldDefinition
         {
             Id = "isle",
@@ -346,8 +346,8 @@ public sealed class SettingTests : IDisposable
         };
 
         library.Save(world);
-        var json = File.ReadAllText(Path.Combine(_saves, "worlds", "isle.json"));
-        var reloaded = new SettingLibrary(Rules, new FileDocumentStore(_saves)).FindWorld("isle");
+        var json = new Rpg.Storage.SavesDatabase(_saves).Space("test").Read("worlds", "isle")!;
+        var reloaded = new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_saves).Space("test")).FindWorld("isle");
 
         Assert.Contains("\"title\": \"The Isle\"", json);
         Assert.Contains("\"language\": \"en\"", json);

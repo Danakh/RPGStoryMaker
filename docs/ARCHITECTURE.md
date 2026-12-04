@@ -27,7 +27,6 @@ Measures taken on the code on 2026-11-24 (lines).
 | T3 | **Combat geometry inside `Fight`**: positions per creature (line of zones, `RangeBetween` between two combatants) read and written directly in `Fight` and `Combatant` | `Range` / `Advance` / `RangeBetween` in dozens of SRD files | Milestone 4 (grid) |
 | T4 | **"Party side" and "has a sheet"** separated (`CombatSide.Ally`, `OnPartySide` / `IsEnemy`, `IsPlayer` = has a sheet), but the rules read either the sheet (`Stats()`) or the stat block, without a common `ICreatureStats` | ≈ 200 uses of `IsPlayer` in the SRD | Summons in fights, complete Wild Shape |
 | T5 | **Class features written in `Fight`**: one file per class (`FightMonk`, `FightPaladin`…); the ability registry carries the activatable abilities (command, buttons and tactic derived), but only four have their rules outside `Fight` | `Fight*.cs` ≈ 12,000 lines, `FightState` ≈ 160 properties | Milestone 2 (15 more levels) |
-| T6 | **A game = a single JSON document rewritten whole at each step**, log included; listing games deserializes them all; undo keeps up to 10 complete copies of the game (`undo` collection) | ≈ 1 MB per game after a campaign | Milestones 3 (local, demo), 3bis (SQLite), 5 (branches) |
 | T7 | **Four model roles** (`ModelRole`: GM, summarizer, author, judge); `rpg play` still wires its models by hand (`--summary-model`) | — | Milestone 3bis (model per turn, image, voice) |
 | T8 | **Scattered game options**: `GameEngineOptions` (application, including `GmQuality`), server configuration (`Game:SuggestActions`, `Game:Quality`), CLI flags; nothing is kept per game | — | Milestones 4 (tactical mode), 5 (session zero, campaign options, iron mode) |
 | T9 | **A fight's effects do not outlive it**: the SRD sheet has only one clock (`CharacterSheet.Effects`), but everything a fight models dies out with it | — | Milestone 2 (long effects of monsters and spells) |
@@ -45,7 +44,7 @@ The partial files of `GameEngine` all share the class's fields. Each becomes a r
 M1  generated scenes
 M2  common effects (T10), clock after fights (T9), abilities out of Fight (T5), ICreatureStats (T4) ─▶ levels 6 to 20
 M3  version in the build ─▶ update notice; GmPrompts in sections ─▶ prompt budget; IndexedDB, providers out of Rpg.AI ─▶ demo follow-up
-M3b GmDialogue + IModelRouter ─▶ model per turn        SQLite (Rpg.Storage) ─▶ M5 branches
+M3b GmDialogue + IModelRouter ─▶ model per turn        (SQLite done) ─▶ M5 branches
     PlayerKnowledge ─▶ journal, map, world MCP ─▶ M5 correctable memory
 M4  IBattlefield (LineField then GridField), Rpg.Tactics ─▶ M6 dungeons, regions
 M5  GameOptions (T8), imposed instructions (Directive + IAnswerCheck) ─▶ oracle, events, threats, limits
@@ -129,24 +128,17 @@ Nothing is in place: the GM's prompt has no limit (up to ≈ 116,000 characters 
 
 ## 5. Milestone 3bis — Complete application
 
-### SQLite persistence (T6)
+### SQLite storage: what is left
 
-**Document** storage: the save stays a JSON document (its shape changes at every milestone), SQLite brings the index, the transaction and incremental appends.
-
-- New generic project `Rpg.Storage` (`Microsoft.Data.Sqlite`, no EF: few tables, no object model), implementation `SqliteDocumentStore` of `IDocumentStore`. `Rpg.Server.Data` keeps the accounts.
-- **Light header**: `IDocumentStore.List` returns only the id and the date, `GameHost.List` and `rpg play list` deserialize each game. The header (title, character, adventure, turn) enters the contract with the `header` column. `GameHost.Store(systemId)` is the only place in the server that chooses the storage.
-- A database **separate** from the accounts' (`saves.db` next to `soroto.db`): independent backups and restores, and the same database serves the CLI and the local installation without a mandatory notion of account.
+Done (2026-12-04): `Rpg.Storage` (`SavesDatabase`, `SqliteDocumentStore`; tables `documents` and `entries`), a game = its state + its log as entries, game headers, undo points without the log. Still planned, when the features come:
 
 | Table | Contents |
 |---|---|
-| `documents(space, collection, id, title, updated, header, json)` | games (state without the log), characters, worlds, campaigns, adventures |
-| `game_events(space, game, seq, turn, json)` | append-only log — leaves the game document |
-| `game_snapshots(space, game, turn, json)` | undo points (today the `undo` collection, complete copies) and branches (milestone 5) |
-| `assets(space, game, id, kind, bytes)` | generated images and sounds |
-| `usage(space, game, day, role, prompt_tokens, completion_tokens)` | token and cost tracking |
+| `assets(space, game, id, kind, bytes)` | generated images and sounds (milestone 3bis) |
+| `usage(space, game, day, role, prompt_tokens, completion_tokens)` | token and cost tracking (model per turn) |
 
-- `GameSession.Log` stays an in-memory list during a turn (the engine reads it back in about ten places); the repository only **rewrites** the state and **appends** the new events. Writing a step goes from ≈ 1 MB to a few KB.
-- The file format stays an **exchange** format: `rpg saves export|import`, export of a game, tests. Migration: a tool that walks the per-account tree and fills the database, the files renamed and kept.
+- Branches (milestone 5): a new game created from an undo point; snapshots may become their own table then.
+- An **exchange** format for games (`rpg saves export|import`): `GameRepository.Serialize` / `Deserialize` already give a whole game as one JSON text.
 
 ### MCP
 
@@ -242,7 +234,7 @@ The oracle, random events, threat steps, the "X card" and remaining intents have
 
 ### Going back and branches
 
-- Undo exists (`GameRepository.Undo`, complete copies before each turn, 10 at most); with SQLite (milestone 3bis) they move to `game_snapshots`.
+- Undo exists (`GameRepository.Undo`: the state without the log before each turn, 10 at most; undoing cuts the log back).
 - Regenerating a narration = replaying the last call in "narration only" (`GmResponse.NarrationSchema` exists) with the same actions applied; branch = a new game created from a snapshot (`ParentGame`, `ParentTurn`).
 - Iron mode: no snapshot written.
 
@@ -280,7 +272,7 @@ Reuses `Rpg.Tactics` (milestone 4) and the existing world rather than adding a t
 | # | Decision | Choice made | Alternative ruled out |
 |---|---|---|---|
 | D3 | Ability registry | Progressive migration, two contexts (in fights, outside fights) | Continue in `Fight` and migrate in one block before levels 6 to 20 |
-| D4 | SQLite (milestone 3bis) | JSON documents + index tables, append-only log, database separate from accounts | Relational model of the world |
+| D4 | SQLite (done 2026-12-04) | JSON documents + headers, entries appended to a document (a game's log), database separate from accounts (`<saves>/saves.db`), unpooled connections | Relational model of the world |
 | D5 | Local (milestone 3) | A mode of `Rpg.Server` + launcher | Complete desktop application (Blazor Hybrid) |
 | D6 | Online demo (milestone 3, 2026-12-01) | GitHub Pages: engine in the browser, GM without a model (`WalkthroughGameMaster`) | Hosted demo server (cost, model to provide, abuse); video only |
 | D7 | Packages (milestone 3, 2026-12-01) | Portable zips attached to GitHub Releases; installer and signing later | Bridge shipped with the local server (two processes, token to exchange: locally, the server runs the models itself) |

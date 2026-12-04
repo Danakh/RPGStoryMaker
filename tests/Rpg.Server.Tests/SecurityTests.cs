@@ -23,7 +23,7 @@ public sealed class SecurityTests : IDisposable
         _database = Path.Combine(_saves, "soroto.db");
         var accounts = TestAccounts.Prepare(_database);
         _accountId = accounts.FindByEmail(TestAccounts.Email)!.Id;
-        AccountIsolationTests.SaveThorin(AccountSaves.Directory(_saves, System, _accountId));
+        AccountIsolationTests.SaveThorin(AccountSaves.Store(_saves, System, _accountId));
     }
 
     public void Dispose()

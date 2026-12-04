@@ -15,7 +15,7 @@ namespace Rpg.Hosting;
 /// Runs the games of one player for an interface (the web server's endpoints and hub, the browser demo). Every request loads
 /// the game from its save, runs the engine and saves it back, under a per-game lock (a GM call can take a minute): a failed
 /// model call leaves the save untouched. Where the player's games, characters and content are kept, their limits and whether
-/// model calls are recorded come from <paramref name="space"/> (an account of the server: "&lt;saves&gt;/&lt;system&gt;/accounts/&lt;id&gt;/"),
+/// model calls are recorded come from <paramref name="space"/> (an account of the server: its spaces of the saves database),
 /// so another player's game is simply unknown.
 /// </summary>
 /// <param name="traces">Where the recorded model calls go (administration); null: never recorded.</param>
@@ -53,16 +53,13 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     {
         var games = Games(systemId);
         var adventures = Rules(systemId).Adventures;
-        return games.ListWithDates()
+        return games.List()
             .Select(saved =>
             {
-                var g = saved.Game;
-                return new GameSummaryDto(g.Id, g.Title, g.Language.Code(), g.Turn, g.Story.SceneCount, g.World.CurrentLocation?.Name,
-                    saved.Updated,
-                    g.Adventure is { } progress
-                        ? (g.Setting?.FindAdventure(progress.AdventureId) ?? adventures.FirstOrDefault(a => a.Id == progress.AdventureId))?.Title[g.Language]
-                        : null,
-                    g.Setting?.Campaign?.Title[g.Language]);
+                var g = saved.Header;
+                return new GameSummaryDto(saved.Id, g.Title, g.Language.Code(), g.Turn, g.Scenes, g.Location, saved.Updated,
+                    g.Adventure ?? (g.AdventureId is { } adventureId ? adventures.FirstOrDefault(a => a.Id == adventureId)?.Title[g.Language] : null),
+                    g.Campaign);
             })
             .OrderByDescending(g => g.LastPlayed)
             .ToList();
@@ -171,8 +168,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         {
             engine.Observer = observer;
             // The save before the turn, kept to undo it.
-            var before = GameRepository.Serialize(engine.Session);
-            int eventsBefore = engine.Session.Log.Count;
+            var before = GameRepository.Checkpoint(engine.Session);
             TurnOutcome outcome;
             try
             {
@@ -185,7 +181,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
                     $"Action impossible dans l’état actuel de la partie ({ex.Message}). Rechargez la page.",
                     $"Not possible in the current state of the game ({ex.Message}). Reload the page.");
             }
-            games.Save(engine.Session, before, eventsBefore);
+            games.Save(engine.Session, before);
             return new GameTurnResponse(Outputs(outcome.Outputs, language, engine.Rules), State(engine, language, games));
         }, kind, input);
 

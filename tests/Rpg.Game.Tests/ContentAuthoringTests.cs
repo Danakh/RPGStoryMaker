@@ -25,7 +25,7 @@ public sealed class ContentAuthoringTests : IDisposable
             Directory.Delete(_saves, recursive: true);
     }
 
-    private SettingLibrary Library => new(Rules, new Rpg.Game.Storage.FileDocumentStore(_saves));
+    private SettingLibrary Library => new(Rules, new Rpg.Storage.SavesDatabase(_saves).Space("test"));
 
     private const string IsleAnswer = """
         Voici ton monde !

@@ -26,16 +26,16 @@ public sealed class RaiseCommandTests : IDisposable
     {
         Assert.Equal(0, Run("thorin", "--level", "6"));
 
-        var saved = new CharacterRepository(new FileDocumentStore(_directory)).Find("Thorin6");
+        var saved = new CharacterRepository(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1")).Find("Thorin6");
         Assert.Equal(6, saved.Level);
         Assert.Equal("fighter", saved.ClassId);
         var evaluation = CharacterEvaluator.Evaluate(saved, Srd521System.Instance.Catalog);
         Assert.True(evaluation.IsComplete);
         Assert.Equal(evaluation.Stats!.MaxHitPoints, saved.CurrentHitPoints);
         // The pregenerated one is untouched, and a name can be given.
-        Assert.Equal(1, new CharacterRepository(new FileDocumentStore(_directory)).Find("thorin").Level);
+        Assert.Equal(1, new CharacterRepository(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1")).Find("thorin").Level);
         Assert.Equal(0, Run("elora", "--level", "7", "--name", "Elora la Grise"));
-        Assert.Equal(7, new CharacterRepository(new FileDocumentStore(_directory)).Find("Elora la Grise").Level);
+        Assert.Equal(7, new CharacterRepository(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1")).Find("Elora la Grise").Level);
     }
 
     [Fact]

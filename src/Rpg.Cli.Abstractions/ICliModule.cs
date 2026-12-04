@@ -4,11 +4,14 @@ using Rpg.Localization;
 
 namespace Rpg.Cli.Abstractions;
 
-/// <param name="SavesDirectory">Directory reserved to the current system ("&lt;saves&gt;/&lt;system id&gt;"), so systems never share files.</param>
-public sealed record CliContext(CliArgs Args, Language Language, IRuleSystem System, string SavesDirectory)
+/// <param name="Saves">The saves directory (<c>--saves</c>), holding the saves database (<see cref="Rpg.Storage.SavesDatabase"/>).</param>
+public sealed record CliContext(CliArgs Args, Language Language, IRuleSystem System, string Saves)
 {
-    /// <summary>The games, characters and content of the current system, kept in <see cref="SavesDirectory"/>.</summary>
-    public Rpg.Game.Storage.IDocumentStore Store { get; } = new Rpg.Game.Storage.FileDocumentStore(SavesDirectory);
+    /// <summary>The games, characters and content of the current system: its space of the saves database (the system id).</summary>
+    public Rpg.Game.Storage.IDocumentStore Store { get; } = new Rpg.Storage.SavesDatabase(Saves).Space(System.Id);
+
+    /// <summary>Directory reserved to the current system's files ("&lt;saves&gt;/&lt;system id&gt;": reports, bench runs), so systems never share files.</summary>
+    public string SavesDirectory => Path.Combine(Saves, System.Id);
 }
 
 /// <summary>

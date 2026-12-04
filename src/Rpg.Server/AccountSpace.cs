@@ -7,8 +7,8 @@ using Rpg.Server.Data;
 namespace Rpg.Server;
 
 /// <summary>
-/// An account of the server for its <see cref="GameHost"/>: games, characters and content in
-/// "&lt;saves&gt;/&lt;system&gt;/accounts/&lt;id&gt;/" (<see cref="AccountSaves"/>), the quotas set in Soroto Server, the model calls recorded
+/// An account of the server for its <see cref="GameHost"/>: games, characters and content in the account's spaces of the saves
+/// database (<see cref="AccountSaves"/>), the quotas set in Soroto Server, the model calls recorded
 /// when the administration shows them, errors kept for Soroto Server's activity tab.
 /// </summary>
 public sealed class AccountSpace(int accountId, string saves, Func<AccountQuotas> quotas, Func<bool> recordModelCalls, RecentErrors? errors) : IPlayerSpace
@@ -17,7 +17,7 @@ public sealed class AccountSpace(int accountId, string saves, Func<AccountQuotas
 
     public string Id => accountId.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    public IDocumentStore Store(string systemId) => new FileDocumentStore(AccountSaves.Directory(saves, systemId, accountId));
+    public IDocumentStore Store(string systemId) => AccountSaves.Store(saves, systemId, accountId);
 
     public HostQuotas Quotas => quotas() is var q ? new HostQuotas(q.Games, q.Characters, q.Contents) : HostQuotas.Unlimited;
 

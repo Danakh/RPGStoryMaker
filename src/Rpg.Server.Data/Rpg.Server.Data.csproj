@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Rpg.Localization\Rpg.Localization.csproj" />
+    <ProjectReference Include="..\Rpg.Storage\Rpg.Storage.csproj" />
   </ItemGroup>
 
 </Project>

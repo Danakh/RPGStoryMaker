@@ -290,7 +290,7 @@ public class GameEngineTests
         var directory = Path.Combine(Path.GetTempPath(), "rpg-tests-" + Guid.NewGuid().ToString("N"));
         try
         {
-            var repository = new GameRepository(new FileDocumentStore(directory));
+            var repository = new GameRepository(new Rpg.Storage.SavesDatabase(directory).Space("test"));
             var session = NewSession();
             repository.Save(session);
 

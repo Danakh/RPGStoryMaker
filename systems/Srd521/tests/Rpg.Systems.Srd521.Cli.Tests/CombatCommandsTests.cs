@@ -27,7 +27,7 @@ public sealed class CombatCommandsTests : IDisposable
 
     private (int ExitCode, string Output, CharacterRepository Repository) Run(string commands, params string[] args)
     {
-        var repository = new CharacterRepository(new FileDocumentStore(_directory));
+        var repository = new CharacterRepository(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1"));
         if (repository.List().Count == 0)
         {
             var wizard = new CharacterWizard(Catalog, new StringReader(string.Join('\n', ThorinAnswers) + '\n'), TextWriter.Null, new SeededRandomSource(1), Language.English);

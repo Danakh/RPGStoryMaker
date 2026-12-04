@@ -31,7 +31,7 @@ Decisions and architecture: [SERVER.md](SERVER.md).
 
 ### Saves from before accounts
 
-If the server was used before accounts existed, its games are no longer visible until they are attached to an account. In the Accounts tab, select the account then click "Attach the older saves".
+Games and characters made with the `rpg` command line in the same saves folder belong to no account. To give them to one, in the Accounts tab, select the account then click "Attach the older saves".
 
 ## Player side
 
@@ -66,7 +66,7 @@ Soroto Server then sees the new commit. It makes a **dated full backup** (databa
 
 ## Backups and restore
 
-- **Database** tab, "Full backups" section. Each archive (`backups\soroto-backup-YYYY-MM-DD-HHMMSS-<reason>.zip`, next to the database) holds a consistent copy of the database and the whole `saves` folder.
+- **Database** tab, "Full backups" section. Each archive (`backups\soroto-backup-YYYY-MM-DD-HHMMSS-<reason>.zip`, next to the database) holds a consistent copy of the database and of the `saves` folder (its `saves.db` database copied the same way).
 - A backup is made before each update; the last 10 are kept. The "Back up now" button adds one on demand.
 - "Restore the chosen backup…" stops the server, first backs up the current state (`before-restore`), replaces the database and the `saves` folder, then starts the server again.
 - Copy the `backups` folder to another disk from time to time.

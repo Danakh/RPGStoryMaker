@@ -45,7 +45,7 @@ public sealed class ContentPackageTests : IDisposable
     /// <summary>Saves a world, an adventure and a campaign in <paramref name="saves"/>.</summary>
     private static SettingLibrary Install(string saves, string worldVersion = "1.0", string? campaignWorldVersion = "1.0")
     {
-        var library = new SettingLibrary(Rules, new FileDocumentStore(saves));
+        var library = new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(saves).Space("test"));
         foreach (var (kind, json) in new[] { (ContentKind.World, WorldJson(worldVersion)), (ContentKind.Adventure, AdventureJson), (ContentKind.Campaign, CampaignJson(campaignWorldVersion)) })
         {
             var import = ContentAuthoring.Import(kind, json, Language.French, Rules, library);
@@ -60,7 +60,7 @@ public sealed class ContentPackageTests : IDisposable
     public void Versions_AreKept_AndChecked()
     {
         var library = Install(_saves);
-        Assert.Equal("1.0", new SettingLibrary(Rules, new FileDocumentStore(_saves)).Worlds.Single().Version);
+        Assert.Equal("1.0", new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_saves).Space("test")).Worlds.Single().Version);
         Assert.Equal("1.0", library.Campaigns.Single().WorldVersion);
         Assert.Equal("2", library.Campaigns.Single().Version);
 
@@ -97,7 +97,7 @@ public sealed class ContentPackageTests : IDisposable
             { "id": "shipped", "title": { "fr": "A", "en": "A" }, "summary": { "fr": "A", "en": "A" }, "hook": { "fr": "A", "en": "A" }, "background": { "fr": "A", "en": "A" },
               "scenes": [ { "id": "a", "title": { "fr": "A", "en": "A" }, "goal": { "fr": "A", "en": "A" }, "notes": { "fr": "A", "en": "A" } } ] }
             """)] };
-        var library = new SettingLibrary(rules, new FileDocumentStore(_saves));
+        var library = new SettingLibrary(rules, new Rpg.Storage.SavesDatabase(_saves).Space("test"));
         Assert.Throws<LocalizedException>(() => ContentPackages.Export(library, System, ContentKind.Adventure, "shipped"));
     }
 
@@ -105,16 +105,16 @@ public sealed class ContentPackageTests : IDisposable
     public void Import_AllExported_IntoAnotherInstallation_SavesEverythingInOrder()
     {
         var package = ContentPackages.ExportAll(Install(_saves), System).ToJson();
-        var other = new SettingLibrary(Rules, new FileDocumentStore(_otherSaves));
+        var other = new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_otherSaves).Space("test"));
 
         var import = ContentPackages.Import(package, System, Language.English, Rules, other);
         Assert.True(import.IsValid, string.Join("; ", import.Items.SelectMany(i => i.Errors)));
         Assert.Equal([ContentKind.World, ContentKind.Adventure, ContentKind.Campaign], import.Items.Select(i => i.Kind));
         // Checking writes nothing.
-        Assert.Empty(new SettingLibrary(Rules, new FileDocumentStore(_otherSaves)).PlayerContent);
+        Assert.Empty(new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_otherSaves).Space("test")).PlayerContent);
 
         ContentPackages.Save(import, other);
-        var reloaded = new SettingLibrary(Rules, new FileDocumentStore(_otherSaves));
+        var reloaded = new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_otherSaves).Space("test"));
         Assert.Equal(3, reloaded.PlayerContent.Count);
         Assert.Empty(reloaded.Errors);
         Assert.Equal(Language.French, reloaded.Campaigns.Single().Language);
@@ -127,15 +127,15 @@ public sealed class ContentPackageTests : IDisposable
 
         // Same version installed: no warning.
         Install(_otherSaves);
-        var same = ContentPackages.Import(campaign, System, Language.French, Rules, new SettingLibrary(Rules, new FileDocumentStore(_otherSaves)));
+        var same = ContentPackages.Import(campaign, System, Language.French, Rules, new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_otherSaves).Space("test")));
         Assert.True(same.IsValid);
         Assert.All(same.Items, i => Assert.Empty(i.Warnings));
         Assert.All(same.Items, i => Assert.True(i.Replaces));
 
         // The other player has version 1.1 of the world: still valid, with a warning.
-        var newer = new SettingLibrary(Rules, new FileDocumentStore(_otherSaves));
+        var newer = new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_otherSaves).Space("test"));
         ContentAuthoring.Save(ContentAuthoring.Import(ContentKind.World, WorldJson("1.1"), Language.French, Rules, newer), newer);
-        var import = ContentPackages.Import(campaign, System, Language.French, Rules, new SettingLibrary(Rules, new FileDocumentStore(_otherSaves)));
+        var import = ContentPackages.Import(campaign, System, Language.French, Rules, new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_otherSaves).Space("test")));
         Assert.True(import.IsValid);
         var warning = Assert.Single(import.Items.Single(i => i.Kind == ContentKind.Campaign).Warnings);
         Assert.Contains("version 1.0", warning.French);
@@ -146,19 +146,19 @@ public sealed class ContentPackageTests : IDisposable
     public void Import_CampaignWithoutItsWorld_WhenTheWorldIsMissing_SavesNothing()
     {
         var campaign = ContentPackages.Export(Install(_saves), System, ContentKind.Campaign, "isle-tales").ToJson();
-        var other = new SettingLibrary(Rules, new FileDocumentStore(_otherSaves));
+        var other = new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_otherSaves).Space("test"));
 
         var import = ContentPackages.Import(campaign, System, Language.French, Rules, other);
         Assert.False(import.IsValid);
         Assert.Contains(import.Items.SelectMany(i => i.Errors), e => e.Contains("unknown world \"isle\""));
         Assert.Throws<LocalizedException>(() => ContentPackages.Save(import, other));
-        Assert.Empty(new SettingLibrary(Rules, new FileDocumentStore(_otherSaves)).PlayerContent);
+        Assert.Empty(new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_otherSaves).Space("test")).PlayerContent);
     }
 
     [Fact]
     public void Import_RejectsAnotherSystem_ANewerFormat_AndDuplicates()
     {
-        var library = new SettingLibrary(Rules, new FileDocumentStore(_otherSaves));
+        var library = new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_otherSaves).Space("test"));
         var world = JsonNode.Parse(WorldJson("1"))!;
 
         string Package(string system, int formatVersion, params JsonNode[] worlds) =>
@@ -174,11 +174,11 @@ public sealed class ContentPackageTests : IDisposable
     [Fact]
     public void Import_ASingleContentFile_Works()
     {
-        var library = new SettingLibrary(Rules, new FileDocumentStore(_otherSaves));
+        var library = new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_otherSaves).Space("test"));
         var import = ContentPackages.Import(WorldJson("3"), System, Language.French, Rules, library);
         Assert.True(import.IsValid);
         ContentPackages.Save(import, library);
-        Assert.Equal("3", new SettingLibrary(Rules, new FileDocumentStore(_otherSaves)).Worlds.Single().Version);
+        Assert.Equal("3", new SettingLibrary(Rules, new Rpg.Storage.SavesDatabase(_otherSaves).Space("test")).Worlds.Single().Version);
     }
 
     [Fact]

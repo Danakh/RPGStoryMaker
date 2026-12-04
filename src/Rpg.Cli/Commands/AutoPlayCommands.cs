@@ -26,6 +26,7 @@ internal static class AutoPlayCommands
                 "Attention : sans propositions du MJ (--no-suggestions), le joueur automatique n'envoie que les « restes » et une entrée générique.",
                 "Warning: without the GM's suggestions (--no-suggestions), the automatic player only sends what was left for later and a generic input."));
         var script = cli.Get("script") is { } path ? ScenarioScript.Load(path) : null;
+        var reports = Path.Combine(context.SavesDirectory, "reports");
         using var cancellation = new CancellationTokenSource();
         ConsoleCancelEventHandler cancel = (_, e) =>
         {
@@ -41,7 +42,7 @@ internal static class AutoPlayCommands
                 : cli.Get("continue");
             if (resume is not null)
             {
-                var result = await RunGameAsync(repository.Find(resume), rules, repository, cli, l, script, cli.Get("report"), cancellation.Token);
+                var result = await RunGameAsync(repository.Find(resume), rules, repository, reports, cli, l, script, cli.Get("report"), cancellation.Token);
                 return ExitCode([result]);
             }
 
@@ -66,13 +67,13 @@ internal static class AutoPlayCommands
                 // Saved before the first GM call: the automatic player starts from the save (and the world tools read it).
                 repository.Save(session);
                 var reportPath = batch ? cli.Get("report") is { } directory ? Path.Combine(directory, session.Id) : null : cli.Get("report");
-                results.Add(await RunGameAsync(session, rules, repository, cli, l, script, reportPath, cancellation.Token));
+                results.Add(await RunGameAsync(session, rules, repository, reports, cli, l, script, reportPath, cancellation.Token));
                 // The model failed again and again (server down, usage limit): the next characters would fail the same way.
                 if (results[^1].Report.Stop?.Reason is AutoPlayStopReason.ModelFailures)
                     break;
             }
             if (batch)
-                PrintBatch(results, repository, cli, l);
+                PrintBatch(results, reports, cli, l);
             return ExitCode(results);
         }
         finally
@@ -84,21 +85,21 @@ internal static class AutoPlayCommands
     private static int ExitCode(IEnumerable<RunResult> results) =>
         results.Any(r => r.Report.Stop?.Reason is AutoPlayStopReason.Error) ? 1 : 0;
 
-    /// <summary>"&lt;games&gt;/reports/&lt;id&gt;" (without extension): next to the save, outside the games folder's listing.</summary>
-    private static string ReportBase(GameRepository repository, string gameId, string? requested)
+    /// <summary>"&lt;saves&gt;/&lt;system&gt;/reports/&lt;id&gt;" (without extension) unless a path is given.</summary>
+    private static string ReportBase(string reports, string gameId, string? requested)
     {
         if (requested is null)
-            return Path.Combine(repository.Location, "reports", gameId);
+            return Path.Combine(reports, gameId);
         var extension = Path.GetExtension(requested);
         return extension is ".md" or ".json" ? requested[..^extension.Length] : requested;
     }
 
-    private static async Task<RunResult> RunGameAsync(GameSession session, IGameRules rules, GameRepository repository, CliArgs cli, Language l,
+    private static async Task<RunResult> RunGameAsync(GameSession session, IGameRules rules, GameRepository repository, string reports, CliArgs cli, Language l,
         ScenarioScript? script, string? reportPath, CancellationToken cancellationToken)
     {
         var models = await PlayCommands.CreateModelsAsync(session, rules, cli, l, script);
         var engineOptions = PlayCommands.EngineOptions(cli, script, models.WorldTools, models.Kind);
-        var basePath = ReportBase(repository, session.Id, reportPath);
+        var basePath = ReportBase(reports, session.Id, reportPath);
         var report = AutoPlayReportWriter.Load(basePath) ?? new AutoPlayReport
         {
             GameId = session.Id,
@@ -176,7 +177,7 @@ internal static class AutoPlayCommands
     }
 
     /// <summary>One line per game of the batch, on the console and in "batch-&lt;date&gt;.md".</summary>
-    private static void PrintBatch(IReadOnlyList<RunResult> results, GameRepository repository, CliArgs cli, Language l)
+    private static void PrintBatch(IReadOnlyList<RunResult> results, string reports, CliArgs cli, Language l)
     {
         var culture = l.Culture();
         var md = new StringBuilder();
@@ -192,7 +193,7 @@ internal static class AutoPlayCommands
             md.AppendLine($"| {result.Character} | {result.GameId} | {stop} | {s.Inputs} | {s.ScenesReached} | {s.AdventuresCompleted} | {s.Fights} | {s.LevelUps} | " +
                 $"{s.CorrectionsPer10Inputs.ToString("0.##", culture)} | {s.MedianSeconds.ToString("0.##", culture)} | {s.MaxPromptCharacters} | {Path.GetFileName(result.ReportPath)} |");
         }
-        var directory = cli.Get("report") ?? Path.Combine(repository.Location, "reports");
+        var directory = cli.Get("report") ?? reports;
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, $"batch-{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}.md");
         File.WriteAllText(path, md.ToString());

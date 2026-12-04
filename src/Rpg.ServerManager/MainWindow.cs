@@ -520,15 +520,15 @@ public sealed class MainWindow : Window
             Button(T("Rattacher les anciennes sauvegardes", "Attach the older saves"), () => OnSelected(row => row.AccountId is { } id ? Do(() =>
             {
                 var attached = AccountSaves.AttachLegacy(_settings.SavesPath, id);
-                Message(T($"{attached.Moved.Count} fichier(s) rattaché(s) à {row.Email}, {attached.Skipped.Count} laissé(s) en place (déjà présents).",
-                    $"{attached.Moved.Count} file(s) attached to {row.Email}, {attached.Skipped.Count} left in place (already there)."));
+                Message(T($"{attached.Moved.Count} document(s) rattaché(s) à {row.Email}, {attached.Skipped.Count} laissé(s) en place (déjà présents).",
+                    $"{attached.Moved.Count} document(s) attached to {row.Email}, {attached.Skipped.Count} left in place (already there)."));
             }) : null)),
             Button(T("Supprimer le compte…", "Delete the account…"), DeleteSelectedAsync)));
         panel.Children.Add(_accountMessage);
         var legacy = SafeLegacyCount();
         if (legacy > 0)
-            panel.Children.Add(Muted(T($"{legacy} fichier(s) de sauvegarde d’avant les comptes ne sont rattachés à aucun compte : choisissez un compte puis « Rattacher les anciennes sauvegardes ».",
-                $"{legacy} save file(s) from before accounts are not attached to any account: pick an account, then \"Attach the older saves\".")));
+            panel.Children.Add(Muted(T($"{legacy} sauvegarde(s) de la ligne de commande ne sont rattachées à aucun compte : choisissez un compte puis « Rattacher les anciennes sauvegardes ».",
+                $"{legacy} save(s) of the command line are not attached to any account: pick an account, then \"Attach the older saves\".")));
         return panel;
     }
 
@@ -538,7 +538,7 @@ public sealed class MainWindow : Window
         {
             return AccountSaves.Legacy(_settings.SavesPath).Count;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
         {
             return 0;
         }

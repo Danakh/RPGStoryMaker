@@ -28,14 +28,14 @@ public sealed class GameApiTests : IDisposable
     private readonly ScriptedModels _models = new();
     private readonly WebApplicationFactory<Program> _factory;
     private readonly AccountService _accounts;
-    private readonly string _system;
+    private readonly Rpg.Game.Storage.IDocumentStore _system;
     private readonly HttpClient _client;
 
     public GameApiTests()
     {
         _accounts = TestAccounts.Prepare(Path.Combine(_saves, "soroto.db"));
         // The default account's saves (the server keeps each account's games, characters and content apart).
-        _system = AccountSaves.Directory(_saves, "srd-5.2.1", _accounts.FindByEmail(TestAccounts.Email)!.Id);
+        _system = AccountSaves.Store(_saves, "srd-5.2.1", _accounts.FindByEmail(TestAccounts.Email)!.Id);
         var catalog = Srd521System.Instance.Catalog;
         var sheet = new CharacterSheet
         {
@@ -55,7 +55,7 @@ public sealed class GameApiTests : IDisposable
                 ["class.fighter.weaponMastery"] = ["greatsword", "flail", "javelin"],
             },
         };
-        new CharacterRepository(new FileDocumentStore(_system))
+        new CharacterRepository(_system)
             .Save(CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(sheet, catalog, "A", "A"), catalog));
 
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
@@ -121,7 +121,7 @@ public sealed class GameApiTests : IDisposable
     [Fact]
     public async Task AGame_WithACompanion_ShowsIt_AndItsTacticsCanBeChanged()
     {
-        var repository = new CharacterRepository(new FileDocumentStore(_system));
+        var repository = new CharacterRepository(_system);
         repository.Save(repository.Find("thorin") with { Id = "borin", Name = "Borin" });
 
         var tactics = await _client.GetFromJsonAsync<List<CompanionTacticsDto>>("api/systems/srd-5.2.1/companion-tactics");
@@ -241,7 +241,7 @@ public sealed class GameApiTests : IDisposable
                 ["class.cleric.prepared"] = ["cure-wounds", "guiding-bolt", "healing-word", "shield-of-faith"],
             },
         };
-        new CharacterRepository(new FileDocumentStore(_system))
+        new CharacterRepository(_system)
             .Save(CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(mira, catalog, "A", "A"), catalog));
         var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("mira", Premise: "Une chapelle.")));
         _models.Answers.Enqueue("""{ "narration": "Une chapelle.", "actions": [] }""");
@@ -354,8 +354,7 @@ public sealed class GameApiTests : IDisposable
         Assert.Equal(("Chroniques du Val des Saules", "Auberge du Saule Penché"), (game.Campaign, game.Location));
 
         // A world written by the player, in French only.
-        Directory.CreateDirectory(Path.Combine(_system, "worlds"));
-        File.WriteAllText(Path.Combine(_system, "worlds", "isle.json"), """
+        _system.Write("worlds", "isle", """
             { "id": "isle", "language": "fr", "title": "L'île aux brumes", "summary": "Une île.", "description": "Brumeuse.",
               "locations": [ { "id": "port", "name": "Le port", "description": "Des barques." } ] }
             """);
@@ -414,8 +413,7 @@ public sealed class GameApiTests : IDisposable
         Assert.All(adventure.Scenes.SelectMany(s => s.Exits), e => Assert.NotNull(e.Scene.Title));
 
         // The player's content is marked as theirs; unknown ids are errors.
-        Directory.CreateDirectory(Path.Combine(_system, "worlds"));
-        File.WriteAllText(Path.Combine(_system, "worlds", "isle.json"), """
+        _system.Write("worlds", "isle", """
             { "id": "isle", "language": "fr", "title": "L'île aux brumes", "summary": "Une île.", "description": "Brumeuse.",
               "locations": [ { "id": "port", "name": "Le port", "description": "Des barques.", "secret": "Un trésor." } ] }
             """);

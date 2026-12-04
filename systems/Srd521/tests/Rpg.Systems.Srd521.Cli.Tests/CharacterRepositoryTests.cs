@@ -38,7 +38,7 @@ public sealed class CharacterRepositoryTests : IDisposable
     [Fact]
     public void SaveThenFind_RoundTripsEveryField()
     {
-        var repository = new CharacterRepository(new FileDocumentStore(_directory));
+        var repository = new CharacterRepository(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1"));
         var sheet = Sample("elora", "Élora");
 
         repository.Save(sheet);
@@ -56,7 +56,7 @@ public sealed class CharacterRepositoryTests : IDisposable
     [Fact]
     public void Find_ByNameIgnoresCaseAndAccents()
     {
-        var repository = new CharacterRepository(new FileDocumentStore(_directory));
+        var repository = new CharacterRepository(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1"));
         repository.Save(Sample("elora", "Élora"));
 
         Assert.Equal("elora", repository.Find("ELORA").Id);
@@ -66,7 +66,7 @@ public sealed class CharacterRepositoryTests : IDisposable
     [Fact]
     public void NewId_IsUniqueSlug()
     {
-        var repository = new CharacterRepository(new FileDocumentStore(_directory));
+        var repository = new CharacterRepository(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1"));
         Assert.Equal("elora", repository.NewId("Élora"));
 
         repository.Save(Sample("elora", "Élora"));

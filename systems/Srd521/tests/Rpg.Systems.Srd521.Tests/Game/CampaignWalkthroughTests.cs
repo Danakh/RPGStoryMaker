@@ -30,7 +30,7 @@ public class CampaignWalkthroughTests
     internal static async Task<Walk> Play(string classId, ulong seed, string? campaign, string? adventure, bool companion, bool fights = true,
         Language language = Language.French, int maxInputs = 400)
     {
-        var library = new SettingLibrary(Rules, new FileDocumentStore(Path.Combine(Path.GetTempPath(), "rpg-no-saves-" + Guid.NewGuid().ToString("N"))));
+        var library = new SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
         var (setting, start) = library.Setup(null, campaign, adventure);
         // A campaign starts with its first adventure.
         int level = (start ?? setting!.Adventures[0]).Level;

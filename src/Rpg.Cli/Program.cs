@@ -182,7 +182,7 @@ try
     if (systemModule is not null)
     {
         system.Initialize();
-        var context = new CliContext(cli, language, system, Path.Combine(CliOptions.SavesDirectory(cli), system.Id));
+        var context = new CliContext(cli, language, system, CliOptions.SavesDirectory(cli));
         if (cli.Positional[0].Equals("play", StringComparison.OrdinalIgnoreCase))
             return await PlayCommands.RunAsync(context, systemModule);
         if (cli.Positional[0].Equals("author", StringComparison.OrdinalIgnoreCase))
