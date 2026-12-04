@@ -296,6 +296,24 @@ public class EquipmentTests
     }
 
     [Fact]
+    public void GiveItem_RefusesExperienceAndMoney_ButNotAnItemNamedAfterThem()
+    {
+        var character = (Srd521PlayerCharacter)Rules.CreateCharacter(FightTests.Pip());
+        LocalizedText? Given(string item) => character.Validate(GmAction.Create(Srd521GameRules.GiveItem, new { item, quantity = 25 }));
+
+        // Gemma 4 12B, 2026-12-04: "XP" ×25 handed to the companion besides award_xp.
+        Assert.Contains("award_xp", Given("XP")!.English);
+        Assert.Contains("award_xp", Given("points d'expérience")!.French);
+        Assert.Contains("give_money", Given("Gold pieces")!.English);
+        Assert.Contains("give_money", Given("po")!.French);
+        Assert.Contains("give_money", Given("pièces d'or")!.French);
+
+        Assert.Null(Given("Gold Ring"));
+        Assert.Null(Given("Oak-Leaf Chalice"));
+        Assert.Null(Given("Bourse de pièces anciennes"));
+    }
+
+    [Fact]
     public void Ammunition_IsFoundOrGivenAwayByThePiece_OrByTheBundleWhenNamedSo()
     {
         var pip = FightTests.Pip();

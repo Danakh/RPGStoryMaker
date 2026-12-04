@@ -463,8 +463,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 return IsAttack(action) ?? ValidateRoll(action);
 
             case GiveItem:
-                if (action.GetText("item") is null)
+                if (action.GetText("item") is not { } given)
                     return Missing("item");
+                if (NotAnItem(given) is { } notAnItem)
+                    return notAnItem;
                 return action.GetInt("quantity") is >= 1 ? null : Invalid("quantity", action.GetInt("quantity")?.ToString());
 
             case TakeItem:
@@ -1787,6 +1789,35 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     }
 
     private static bool SameName(string a, string b) => RulesText.Normalize(a) == RulesText.Normalize(b);
+
+    /// <summary>
+    /// Names that are experience or money, not an item: give_item "XP" ×25 handed to a companion besides award_xp
+    /// (Gemma 4 12B, 2026-12-04) put an item "XP" in their inventory. Only the bare name is refused ("Gold Ring" is an item).
+    /// </summary>
+    private static readonly HashSet<string> ExperienceNames =
+        ["xp", "px", "exp", "experience", "experiencepoint", "experiencepoints", "pointdexperience", "pointsdexperience", "pointsexperience"];
+
+    private static readonly HashSet<string> MoneyNames =
+    [
+        "gp", "po", "gold", "goldpiece", "goldpieces", "goldcoin", "goldcoins", "piecedor", "piecesdor", "or",
+        "sp", "pa", "silver", "silverpiece", "silverpieces", "silvercoin", "silvercoins", "piecedargent", "piecesdargent",
+        "cp", "pc", "copper", "copperpiece", "copperpieces", "coppercoin", "coppercoins", "piecedecuivre", "piecesdecuivre",
+        "pp", "platinum", "platinumpiece", "platinumpieces", "piecedeplatine", "piecesdeplatine",
+        "ep", "pe", "electrum", "electrumpiece", "electrumpieces", "piecedelectrum", "piecesdelectrum",
+        "coin", "coins", "money", "piece", "pieces", "argent",
+    ];
+
+    private static LocalizedText? NotAnItem(string name)
+    {
+        var key = new string(RulesText.Normalize(name).Where(char.IsLetter).ToArray());
+        if (ExperienceNames.Contains(key))
+            return new($"« {name} » est de l'expérience, pas un objet : utilise award_xp (le moteur partage l'XP avec les compagnons), ou retire cette action si l'XP est déjà accordée.",
+                $"\"{name}\" is experience, not an item: use award_xp (the engine shares XP with the companions), or remove this action if the XP is already granted.");
+        return MoneyNames.Contains(key)
+            ? new($"« {name} » est de l'argent, pas un objet : utilise give_money (montant et monnaie).",
+                $"\"{name}\" is money, not an item: use give_money (amount and currency).")
+            : null;
+    }
 
     private static LocalizedText Missing(string parameter) =>
         new($"Paramètre « {parameter} » manquant ou vide.", $"Parameter \"{parameter}\" is missing or empty.");
