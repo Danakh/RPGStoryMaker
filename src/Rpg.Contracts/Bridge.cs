@@ -56,3 +56,23 @@ public sealed record BridgeResultDto(string? Content, string? FinishReason = nul
 
 /// <summary>What the server accepts from bridges (<c>GET /api/bridge/version</c>, no account needed): checked before signing in.</summary>
 public sealed record BridgeServerInfoDto(int ProtocolVersion, int MinimumProtocolVersion);
+
+// ---- The bridge for Soroto in the browser: a small HTTP API on this computer only (http://localhost:<port>) ----
+// The web page (GitHub Pages) calls it with the key the bridge's window shows (header "Authorization: Bearer <key>"):
+// GET <Modules> → BridgePageInfoDto; POST <Complete> with a BridgeCallDto (Stream ignored) → BridgeResultDto.
+
+public static class BridgePageProtocol
+{
+    /// <summary>The port the bridge listens on by default (local Soroto uses 5055).</summary>
+    public const int DefaultPort = 5056;
+
+    public const string Modules = "/soroto/modules";
+
+    public const string Complete = "/soroto/complete";
+
+    /// <summary>The bridge's address for the page by default.</summary>
+    public static string DefaultUrl => $"http://localhost:{DefaultPort}";
+}
+
+/// <summary>What the bridge offers the page: its version, machine and modules.</summary>
+public sealed record BridgePageInfoDto(int ProtocolVersion, string BridgeVersion, string MachineName, IReadOnlyList<BridgeModuleDto> Modules);

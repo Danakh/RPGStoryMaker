@@ -16,8 +16,8 @@ namespace Rpg.Hosting;
 /// the browser demo; what needs an account, a bridge or the administration answers as a server without them would.
 /// </summary>
 /// <param name="session">What <c>/api/auth/session</c> answers (the demo is always "signed in").</param>
-/// <param name="models">What <c>/api/models</c> answers.</param>
-public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, SessionDto session, ModelsDto models) : HttpMessageHandler
+/// <param name="models">The page's models: <c>/api/models</c> and <c>/api/page/*</c>.</param>
+public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, SessionDto session, PageModels models) : HttpMessageHandler
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -62,7 +62,18 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Get("health", (_, _) => new { status = "ok", version = SorotoVersion.Current });
         Get("systems", (_, r) => ApiViews.Systems(systems, r.Language));
         Get("auth/session", (_, _) => session);
-        Get("models", (_, _) => models);
+        Get("models", (_, r) => models.View(r.Language));
+        Post("models/choice", (_, r) => models.Choose(r.Read<ModelChoiceRequest>(), r.Language));
+        PostAsync("models/check", async (_, r) =>
+        {
+            await models.CheckAsync(r.Cancellation);
+            return models.View(r.Language);
+        });
+        Get("page/models", (_, r) => models.Settings(r.Language));
+        PostAsync("page/models", async (_, r) => await models.SaveModelAsync(r.Read<PageModelRequest>(), r.Language, r.Cancellation));
+        Map(HttpMethod.Delete, "page/models/{id}", (m, r) => Task.FromResult<object?>(models.DeleteModel(Uri.UnescapeDataString(m.Groups["id"].Value), r.Language)));
+        PostAsync("page/bridge", async (_, r) => await models.ConnectBridgeAsync(r.Read<PageBridgeRequest>(), r.Language, r.Cancellation));
+        Map(HttpMethod.Delete, "page/bridge", (_, r) => Task.FromResult<object?>(models.DisconnectBridge(r.Language)));
         Post("dice/roll", (_, r) => ApiViews.Roll(r.Read<DiceRollRequest>(), r.Language));
 
         const string S = "systems/{system}/";

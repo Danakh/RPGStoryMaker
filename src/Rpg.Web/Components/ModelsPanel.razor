@@ -14,12 +14,10 @@
     {
         @if (Features.Demo)
         {
-            <p>@T("Dans la démo, le maître du jeu n’est pas un modèle d’IA : il parcourt l’aventure écrite et propose l’étape suivante. Pour jouer avec un vrai MJ (LM Studio, Ollama, Claude Code, Codex ou une clé d’API), installez Soroto sur votre ordinateur.",
-                "In the demo, the game master is no AI model: it walks the written adventure through and suggests the next step. To play with a real GM (LM Studio, Ollama, Claude Code, Codex or an API key), install Soroto on your computer.")</p>
-            @if (Features.Downloads is { } downloads)
-            {
-                <p><a class="button" href="@downloads" target="_blank" rel="noopener">@T("Télécharger Soroto", "Download Soroto")</a></p>
-            }
+            <p>@(models.BridgeConnected
+                ? T($"Les modèles de cette page et ceux de votre pont Soroto ({models.BridgeMachine}) : choisissez celui de chaque rôle.", $"This page's models and those of your Soroto bridge ({models.BridgeMachine}): choose each role's.")
+                : T("Les modèles de cette page : choisissez celui de chaque rôle. Sans modèle, le MJ suit l’aventure écrite pas à pas (« La lanterne des feux follets » est racontée ainsi).",
+                    "This page's models: choose each role's. Without a model, the GM follows the written adventure step by step (\"The Wisp Lantern\" is told that way)."))</p>
         }
         else if (models.Local)
         {

@@ -10,34 +10,39 @@ using Rpg.Game.Storage;
 namespace Rpg.Hosting;
 
 /// <summary>
-/// The back end of the browser demo, without server nor model: the Soroto API answered in the page (<see cref="InProcessApi"/>)
-/// by a <see cref="GameHost"/> whose game master is the <see cref="WalkthroughGameMaster"/> (it walks any written adventure
-/// through, with the narrations an adventure writes for it), the visitor's documents in memory (<see cref="MemoryDocumentStore"/>,
-/// one per rule system, that the page copies to the browser's storage). Built the same way by the demo and by its tests.
+/// The back end of Soroto in the browser (GitHub Pages), without server: the Soroto API answered in the page
+/// (<see cref="InProcessApi"/>) by a <see cref="GameHost"/> whose models are the page's own (<see cref="PageModels"/>: an
+/// OpenAI-compatible server the page calls, the Soroto bridge of the visitor's computer, else the
+/// <see cref="WalkthroughGameMaster"/> that walks any written adventure through with the narrations an adventure writes for it),
+/// the visitor's documents in memory (<see cref="MemoryDocumentStore"/>, one per rule system, that the page copies to the
+/// browser's storage). Built the same way by the page and by its tests.
 /// </summary>
 public sealed class DemoBackend
 {
-    /// <summary>The single "model" of the demo, as the Tools page lists it.</summary>
+    /// <summary>The game master without model, as the Tools page lists it.</summary>
     public const string ModelId = WalkthroughGameMaster.Name;
 
     private readonly Dictionary<string, MemoryDocumentStore> _stores = [];
     private readonly Func<string, MemoryDocumentStore> _newStore;
 
-    public DemoBackend(IEnumerable<IGameRules> rules, RuleSystemRegistry systems, Func<string, MemoryDocumentStore>? newStore = null)
+    /// <param name="models">Builds the page's models from the walkthrough game master and the author without model (null: only the walkthrough).</param>
+    public DemoBackend(IEnumerable<IGameRules> rules, RuleSystemRegistry systems, Func<string, MemoryDocumentStore>? newStore = null,
+        Func<ILlmProvider, ILlmProvider, PageModels>? models = null)
     {
         _newStore = newStore ?? (_ => new MemoryDocumentStore("demo"));
         var walkthrough = new WalkthroughGameMaster();
-        var models = new ModelSet(walkthrough, author: new NoAuthor());
-        Host = new GameHost(rules, models, new Space(this),
+        var noAuthor = new NoAuthor();
+        Models = models?.Invoke(walkthrough, noAuthor) ?? new PageModels(walkthrough, noAuthor);
+        Host = new GameHost(rules, Models, new Space(this),
             new GameEngineOptions { NarrateEncounterHighlights = false })
         {
             EngineCreated = engine => walkthrough.Engine = engine,
         };
-        var options = new ModelOptionDto(ModelId, "DÃ©mo : MJ sans modÃ¨le / Demo: GM without a model", WalkthroughGameMaster.Name, WalkthroughGameMaster.Name, true, null);
-        Api = new InProcessApi(Host, systems, new SessionDto(true),
-            new ModelsDto(false, null, [options], new Dictionary<string, string?> { ["gm"] = null, ["summarizer"] = null, ["author"] = null },
-                new Dictionary<string, string?> { ["gm"] = ModelId, ["summarizer"] = ModelId, ["author"] = null }));
+        Api = new InProcessApi(Host, systems, new SessionDto(true), Models);
     }
+
+    /// <summary>The page's models.</summary>
+    public PageModels Models { get; }
 
     public GameHost Host { get; }
 
@@ -63,12 +68,12 @@ public sealed class DemoBackend
         }
     }
 
-    /// <summary>The demo writes no content: the Create page's generation says so.</summary>
+    /// <summary>Without a model, no content is written: the Create page's generation says so.</summary>
     private sealed class NoAuthor : ILlmProvider
     {
         private static LlmException Refused() => new(
-            "La dÃ©mo nâ€™a pas de modÃ¨le dâ€™IA pour Ã©crire du contenu. Copiez la consigne dans un chatbot, puis importez sa rÃ©ponse ; ou installez Soroto pour la gÃ©nÃ©ration.",
-            "The demo has no AI model to write content. Copy the prompt into a chatbot, then import its answer; or install Soroto for generation.",
+            "Aucun modèle d’IA n’écrit le contenu : ajoutez-en un dans les Outils, ou copiez la consigne dans un chatbot puis importez sa réponse.",
+            "No AI model writes the content: add one in the Tools, or copy the prompt into a chatbot, then import its answer.",
             failure: LlmFailure.NotFound);
 
         public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default) => throw Refused();

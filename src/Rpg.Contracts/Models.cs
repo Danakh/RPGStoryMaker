@@ -56,3 +56,23 @@ public sealed record LocalDetectResultDto(int Found, int Added);
 /// <paramref name="Issues"/> = where testers report a problem (new GitHub issue), null when the repository is not set.
 /// </summary>
 public sealed record UpdateDto(string Current, string? Latest, string? Url, bool Enabled, string? Issues = null);
+
+// ---- The models of Soroto in the browser (GitHub Pages; routes /api/page/*, answered in the page) ----
+// Set up in the page and kept in the visitor's browser: an OpenAI-compatible server (OpenRouter, Ollama, LM Studio…) called
+// from the page itself, and the Soroto bridge of the visitor's computer (its local address and key), which lends the page the
+// models a browser cannot call (Claude Code, Codex, the Anthropic API…).
+
+/// <summary>A model set up in the page. <paramref name="HasKey"/>: an API key is kept (never sent back to the interface).</summary>
+/// <param name="Preset">Its type: "openrouter", "ollama", "lmstudio", "openai", "llamacpp", "openai-compatible".</param>
+public sealed record PageModelDto(string Id, string Name, string Preset, string BaseUrl, string Model, bool HasKey, int? ContextTokens);
+
+/// <summary>The bridge the page uses: its local address, whether it answered, its machine, and why not.</summary>
+public sealed record PageBridgeDto(string Url, bool Connected, string? Machine, string? Problem);
+
+public sealed record PageModelsDto(IReadOnlyList<PageModelDto> Models, PageBridgeDto? Bridge);
+
+/// <summary>Adds (<paramref name="Id"/> null) or changes a model of the page; <paramref name="ApiKey"/> null keeps the saved key.</summary>
+public sealed record PageModelRequest(string? Id, string Name, string Preset, string BaseUrl, string Model, string? ApiKey = null, int? ContextTokens = null);
+
+/// <summary>Connects the page to the bridge of this computer: its address and the key its window shows.</summary>
+public sealed record PageBridgeRequest(string Url, string Key);

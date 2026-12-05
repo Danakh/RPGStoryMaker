@@ -70,6 +70,19 @@ public sealed class BridgeClient : IAsyncDisposable
 
     public bool HasToken => _secrets.Unprotect(Settings.ProtectedToken) is not null;
 
+    /// <summary>The key of Soroto in the browser (<see cref="PageServer"/>), made on first use or when <paramref name="renew"/>.</summary>
+    public string PageKey(bool renew = false)
+    {
+        var key = renew ? null : _secrets.Unprotect(Settings.ProtectedPageKey);
+        if (key is null)
+        {
+            key = PageServer.NewKey();
+            Settings.ProtectedPageKey = _secrets.Protect(key);
+            Save();
+        }
+        return key;
+    }
+
     public event Action? Changed;
 
     private void Set(BridgeState state, LocalizedText? error = null)
@@ -284,6 +297,9 @@ public sealed class BridgeClient : IAsyncDisposable
         _ = CheckModulesAsync();
     }
 
+    /// <summary>The modules as the server and the page see them (state found by the last test).</summary>
+    public List<BridgeModuleDto> ModuleDtos() => Modules();
+
     private List<BridgeModuleDto> Modules() => [.. Settings.Modules.Select(m =>
     {
         var (ready, problem) = _readiness.GetValueOrDefault(m.Id, (true, null));
@@ -304,7 +320,7 @@ public sealed class BridgeClient : IAsyncDisposable
     }
 
     /// <summary>Tests every module (detection: server running, model loaded, Claude Code logged in…) and tells the server.</summary>
-    private async Task CheckModulesAsync()
+    public async Task CheckModulesAsync()
     {
         var checks = Settings.Modules.Select(async m =>
         {
@@ -347,28 +363,37 @@ public sealed class BridgeClient : IAsyncDisposable
     public (bool Ready, string? Problem)? Readiness(string moduleId) => _readiness.TryGetValue(moduleId, out var r) ? r : null;
 
     /// <summary>Runs one model call of the server with the module's provider; streamed chunks go back as they come.</summary>
-    internal async Task<BridgeResultDto> CompleteAsync(HubConnection connection, BridgeCallDto call)
+    internal Task<BridgeResultDto> CompleteAsync(HubConnection connection, BridgeCallDto call) =>
+        RunAsync(call, chunk => connection.SendAsync("StreamChunk", call.CallId, chunk), fromServer: true);
+
+    /// <summary>Runs one model call of Soroto in the browser (<see cref="PageServer"/>), not streamed.</summary>
+    public Task<BridgeResultDto> RunAsync(BridgeCallDto call) => RunAsync(call with { Stream = false }, null, fromServer: false);
+
+    private async Task<BridgeResultDto> RunAsync(BridgeCallDto call, Func<string, Task>? sendChunk, bool fromServer)
     {
         var module = Settings.Modules.FirstOrDefault(m => m.Id == call.Module);
         if (module is null)
             return BridgeConversion.ToDto(new LlmException(
                 $"Le pont ne connaît pas le modèle « {call.Module} ».", $"The bridge does not know the model \"{call.Module}\".", failure: LlmFailure.NotFound));
-        Interlocked.Increment(ref _calls);
-        Set(BridgeState.Calling);
+        if (fromServer)
+        {
+            Interlocked.Increment(ref _calls);
+            Set(BridgeState.Calling);
+        }
         var clock = Stopwatch.StartNew();
         try
         {
             using var http = new HttpClient();
             var provider = _providers(module.ToOptions(_secrets), http);
             var request = BridgeConversion.ToRequest(call.Request);
-            if (!call.Stream)
+            if (!call.Stream || sendChunk is null)
                 return BridgeConversion.ToDto(await provider.CompleteAsync(request));
             var answer = new StringBuilder();
             LlmUsage? usage = null;
             await foreach (var chunk in provider.StreamAsync(request with { OnUsage = u => usage = u }))
             {
                 answer.Append(chunk);
-                await connection.SendAsync("StreamChunk", call.CallId, chunk);
+                await sendChunk(chunk);
             }
             return new BridgeResultDto(answer.ToString(), "stop", usage?.PromptTokens, usage?.CompletionTokens);
         }
@@ -383,7 +408,10 @@ public sealed class BridgeClient : IAsyncDisposable
         finally
         {
             LastCallDuration = clock.Elapsed;
-            Set(Interlocked.Decrement(ref _calls) > 0 ? BridgeState.Calling : BridgeState.Connected);
+            if (fromServer)
+                Set(Interlocked.Decrement(ref _calls) > 0 ? BridgeState.Calling : BridgeState.Connected);
+            else
+                Changed?.Invoke();
         }
     }
 

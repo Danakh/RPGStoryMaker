@@ -17,10 +17,32 @@ public sealed class BrowserStorage
     private readonly Dictionary<string, string?> _loaded = [];
     private IJSRuntime? _js;
 
+    /// <summary>The page's models (<see cref="Rpg.Hosting.PageModels"/>), read before the interface starts: API keys included, they never leave this browser.</summary>
+    private const string ModelsKey = "soroto-models-1";
+    private string? _models;
+
+    public string? Models() => _models;
+
+    public void SaveModels(string json)
+    {
+        if (_js is null)
+            return;
+        _ = _js.InvokeAsync<bool>("sorotoDemoStore.save", ModelsKey, json).AsTask()
+            .ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+    }
+
     /// <summary>Reads the saved documents of the systems (before any request of the interface).</summary>
     public async Task LoadAsync(IJSRuntime js, IEnumerable<string> systemIds)
     {
         _js = js;
+        try
+        {
+            _models = await js.InvokeAsync<string?>("sorotoDemoStore.load", ModelsKey, ModelsKey);
+        }
+        catch (JSException)
+        {
+            _models = null;
+        }
         foreach (var system in systemIds)
             try
             {

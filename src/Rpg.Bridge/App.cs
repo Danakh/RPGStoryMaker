@@ -29,7 +29,8 @@ public sealed class App : Application
             var icon = new WindowIcon(AssetLoader.Open(new Uri("avares://soroto-bridge/Assets/soroto.png")));
             var updates = new UpdateCheck(new JsonFile<UpdateState>(Path.Combine(JsonFile<UpdateState>.ApplicationFolder("bridge"), "update.json")),
                 Program.Repository, BridgeClient.ApplicationVersion, () => new HttpClient());
-            var window = new MainWindow(client, language, updates) { Icon = icon };
+            var page = new PageServer(client);
+            var window = new MainWindow(client, language, updates, page) { Icon = icon };
             desktop.MainWindow = window;
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
@@ -45,6 +46,7 @@ public sealed class App : Application
             show.Click += (_, _) => window.ShowFromTray();
             quit.Click += async (_, _) =>
             {
+                page.Dispose();
                 await client.DisposeAsync();
                 desktop.Shutdown();
             };
@@ -53,6 +55,7 @@ public sealed class App : Application
             TrayIcon.SetIcons(this, [tray]);
             window.Closed += async (_, _) =>
             {
+                page.Dispose();
                 await client.DisposeAsync();
                 desktop.Shutdown();
             };

@@ -1,0 +1,267 @@
+@inherits LocalizedComponent
+@using System.Globalization
+@inject ApiClient Api
+@inject ModelsService Models
+@inject ClientFeatures Features
+
+@* Soroto in the browser (routes /api/page/*, answered in the page): the models the page calls itself (OpenAI-compatible servers,
+   kept in this browser with their key) and the Soroto bridge of this computer (Claude Code, Codex, Anthropic API…). *@
+<section class="panel" id="page-models">
+    <h2>@T("Brancher votre modèle", "Plug in your model")</h2>
+    <p>@T("Cette page appelle directement le modèle que vous choisissez : un service en ligne avec votre clé d’API, ou un serveur de modèles sur votre ordinateur. Rien ne passe par un serveur Soroto.",
+        "This page calls the model you choose directly: an online service with your API key, or a model server on your computer. Nothing goes through a Soroto server.")</p>
+
+    @if (_settings is { Models.Count: > 0 } settings)
+    {
+        <ul class="model-list">
+            @foreach (var model in settings.Models)
+            {
+                var option = Models.Current?.Options.FirstOrDefault(o => o.Id == "page-" + model.Id);
+                <li>
+                    <span class="@(option?.Ready != false ? "ok" : "error")">@(option?.Ready != false ? "✔" : "✖")</span>
+                    <b>@model.Name</b> <span class="muted">@model.BaseUrl</span>
+                    <button class="secondary" disabled="@_busy" @onclick="() => Edit(model)">@T("Modifier", "Edit")</button>
+                    <button class="secondary" disabled="@_busy" @onclick="() => DeleteAsync(model)">@T("Supprimer", "Remove")</button>
+                    @if (option?.Problem is { } problem)
+                    {
+                        <div class="error">@problem</div>
+                    }
+                </li>
+            }
+        </ul>
+        <p><button class="secondary" disabled="@_busy" @onclick="CheckAsync">@T("Tester à nouveau", "Test again")</button></p>
+    }
+
+    <h3>@(_editing is null ? T("Ajouter un modèle", "Add a model") : T("Modifier le modèle", "Edit the model"))</h3>
+    <div class="field">
+        <label for="page-preset">@T("Type", "Type")</label>
+        <select id="page-preset" value="@_preset" @onchange="e => ChoosePreset((string)e.Value!)">
+            @foreach (var preset in Presets)
+            {
+                <option value="@preset.Id">@preset.Name</option>
+            }
+        </select>
+    </div>
+    <div class="field">
+        <label for="page-url">@T("Adresse du serveur", "Server address")</label>
+        <input id="page-url" @bind="_url" />
+    </div>
+    <div class="field">
+        <label for="page-model">@T("Modèle (identifiant sur le serveur)", "Model (id on the server)")</label>
+        <input id="page-model" @bind="_model" placeholder="@Current.ModelExample" />
+    </div>
+    @if (Current.NeedsKey || _preset == "openai-compatible")
+    {
+        <div class="field">
+            <label for="page-key">@T("Clé d’API", "API key")</label>
+            <input id="page-key" type="password" @bind="_key" placeholder="@(_editingHasKey ? T("(gardée : laissez vide pour ne pas la changer)", "(kept: leave empty to keep it)") : "")" />
+        </div>
+    }
+    <div class="field">
+        <label for="page-context">@T("Contexte (tokens, facultatif)", "Context (tokens, optional)")</label>
+        <input id="page-context" type="number" min="0" step="1024" @bind="_context" />
+        <span class="muted">@T("La taille du contexte chargé (Ollama, llama.cpp) : le MJ raccourcit ses consignes pour y tenir.", "The context the model is loaded with (Ollama, llama.cpp): the GM shortens its prompt to fit.")</span>
+    </div>
+    <div class="field">
+        <label for="page-name">@T("Nom (facultatif)", "Name (optional)")</label>
+        <input id="page-name" @bind="_name" />
+    </div>
+    <div class="row">
+        <button disabled="@(_busy || string.IsNullOrWhiteSpace(_model))" @onclick="SaveAsync">@(_busy ? T("Test…", "Testing…") : T("Enregistrer et tester", "Save and test"))</button>
+        @if (_editing is not null)
+        {
+            <button class="secondary" @onclick="Reset">@T("Annuler", "Cancel")</button>
+        }
+    </div>
+    <div class="muted">@Help(_preset)</div>
+    <p class="muted">@T("Vos réglages et vos clés restent dans ce navigateur (son stockage, non chiffré) : ils ne vont qu’au service que vous indiquez.",
+        "Your settings and keys stay in this browser (its storage, not encrypted): they only go to the service you set.")</p>
+    @if (_error is not null)
+    {
+        <p class="error">@_error</p>
+    }
+</section>
+
+<section class="panel" id="page-bridge">
+    <h2>@T("Claude Code, Codex, API Anthropic : le pont Soroto", "Claude Code, Codex, Anthropic API: the Soroto bridge")</h2>
+    <p>@T("Une page web ne peut pas lancer Claude Code ni Codex. Le pont Soroto, une petite application pour votre ordinateur, les prête à cette page (ainsi que l’API Anthropic et tout modèle de la machine) : vos identifiants restent chez vous.",
+        "A web page cannot run Claude Code or Codex. The Soroto bridge, a small application for your computer, lends them to this page (and the Anthropic API, and any model of the machine): your credentials stay with you.")</p>
+    <ol>
+        <li>@T("Téléchargez le pont pour votre système et lancez-le (un seul fichier, rien à installer).", "Download the bridge for your system and run it (a single file, nothing to install).")
+            @if (Features.Downloads is { } downloads)
+            {
+                <a href="@downloads" target="_blank" rel="noopener">@T("Téléchargements", "Downloads")</a>
+            }
+        </li>
+        <li>@T("Ajoutez-y un modèle (« Détecter » trouve Claude Code, Codex, LM Studio et Ollama).", "Add a model to it (\"Detect\" finds Claude Code, Codex, LM Studio and Ollama).")</li>
+        <li>@T("Copiez la clé de sa section « Page web Soroto » et collez-la ici. Si le navigateur demande l’accès aux appareils du réseau local, acceptez : c’est le pont.",
+            "Copy the key of its \"Soroto web page\" section and paste it here. If the browser asks for access to local network devices, accept: that is the bridge.")</li>
+    </ol>
+    @if (_settings?.Bridge is { } bridge)
+    {
+        <p class="@(bridge.Connected ? "ok" : "error")">
+            @(bridge.Connected ? T($"Pont connecté ({bridge.Machine}).", $"Bridge connected ({bridge.Machine}).") : T("Le pont ne répond pas.", "The bridge does not answer."))
+            <span class="muted">@bridge.Url</span>
+        </p>
+        @if (bridge.Problem is { } problem)
+        {
+            <p class="error">@problem</p>
+        }
+    }
+    <div class="field">
+        <label for="bridge-url">@T("Adresse du pont", "Bridge address")</label>
+        <input id="bridge-url" @bind="_bridgeUrl" />
+    </div>
+    <div class="field">
+        <label for="bridge-key">@T("Clé du pont", "Bridge key")</label>
+        <input id="bridge-key" type="password" @bind="_bridgeKey" />
+    </div>
+    <div class="row">
+        <button disabled="@(_busy || string.IsNullOrWhiteSpace(_bridgeKey))" @onclick="ConnectAsync">@T("Connecter", "Connect")</button>
+        @if (_settings?.Bridge is not null)
+        {
+            <button class="secondary" disabled="@_busy" @onclick="CheckAsync">@T("Tester à nouveau", "Test again")</button>
+            <button class="secondary" disabled="@_busy" @onclick="DisconnectAsync">@T("Oublier le pont", "Forget the bridge")</button>
+        }
+    </div>
+    @if (_bridgeError is not null)
+    {
+        <p class="error">@_bridgeError</p>
+    }
+    @if (Features.Downloads is { } releases)
+    {
+        <p class="muted">@T("Vous préférez une application ? Soroto existe aussi pour votre ordinateur (parties dans un dossier, modèles détectés tout seuls) :",
+            "Rather an application? Soroto also exists for your computer (games in a folder, models found on their own):")
+            <a href="@releases" target="_blank" rel="noopener">@T("Télécharger Soroto", "Download Soroto")</a></p>
+    }
+</section>
+
+@code {
+    private sealed record Preset(string Id, string Name, string Url, bool NeedsKey, string ModelExample);
+
+    /// <summary>The servers a browser can call (Rpg.AI's presets of the same ids).</summary>
+    private static readonly IReadOnlyList<Preset> Presets =
+    [
+        new("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", true, "vendor/model:free"),
+        new("ollama", "Ollama", "http://localhost:11434/v1", false, "gemma4:12b"),
+        new("lmstudio", "LM Studio", "http://127.0.0.1:1234/v1", false, "gemma-4-12b"),
+        new("openai", "OpenAI", "https://api.openai.com/v1", true, ""),
+        new("llamacpp", "llama.cpp server", "http://localhost:8080/v1", false, ""),
+        new("openai-compatible", "Other (OpenAI-compatible)", "", false, ""),
+    ];
+
+    private PageModelsDto? _settings;
+    private bool _busy;
+    private string? _error, _bridgeError;
+    private string? _editing;
+    private bool _editingHasKey;
+    private string _preset = "openrouter", _url = "https://openrouter.ai/api/v1", _model = "", _key = "", _name = "";
+    private int? _context;
+    private string _bridgeUrl = "http://localhost:5056", _bridgeKey = "";
+
+    private Preset Current => Presets.FirstOrDefault(p => p.Id == _preset) ?? Presets[^1];
+
+    private string Help(string preset) => preset switch
+    {
+        "openrouter" => T("Créez une clé sur openrouter.ai/keys. Les modèles dont l’identifiant finit par « :free » sont gratuits (limités en appels par jour) ; prenez de préférence un modèle qui suit les schémas JSON.",
+            "Create a key at openrouter.ai/keys. Models whose id ends with \":free\" are free (a few calls per day); preferably take a model that follows JSON schemas."),
+        "ollama" => T("Ollama doit accepter cette page : lancez-le avec OLLAMA_ORIGINS=* (et OLLAMA_CONTEXT_LENGTH=32768 pour un contexte de 32k), puis « ollama pull » du modèle.",
+            "Ollama must accept this page: start it with OLLAMA_ORIGINS=* (and OLLAMA_CONTEXT_LENGTH=32768 for a 32k context), then \"ollama pull\" the model."),
+        "lmstudio" => T("Dans LM Studio, onglet Developer : chargez le modèle (32k de contexte), démarrez le serveur et cochez « Enable CORS ».",
+            "In LM Studio, Developer tab: load the model (32k context), start the server and tick \"Enable CORS\"."),
+        "openai" => T("Une clé d’API OpenAI (platform.openai.com).", "An OpenAI API key (platform.openai.com)."),
+        _ => T("Le serveur doit parler l’API OpenAI (/chat/completions) et accepter les appels d’autres sites (CORS).",
+            "The server must speak the OpenAI API (/chat/completions) and accept calls from other sites (CORS)."),
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Models.Changed += OnModelsChanged;
+        try
+        {
+            _settings = await Api.GetAsync<PageModelsDto>("api/page/models");
+            if (_settings.Bridge is { } bridge)
+                _bridgeUrl = bridge.Url;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void ChoosePreset(string id)
+    {
+        _preset = id;
+        _url = Current.Url;
+    }
+
+    private void Edit(PageModelDto model)
+    {
+        (_editing, _editingHasKey) = (model.Id, model.HasKey);
+        (_preset, _url, _model, _key, _name, _context) = (model.Preset, model.BaseUrl, model.Model, "", model.Name, model.ContextTokens);
+    }
+
+    private void Reset()
+    {
+        (_editing, _editingHasKey) = (null, false);
+        (_model, _key, _name, _context) = ("", "", "", null);
+        ChoosePreset(_preset);
+    }
+
+    private async Task RunAsync(Func<Task> action, bool bridge = false)
+    {
+        _busy = true;
+        (_error, _bridgeError) = (null, null);
+        try
+        {
+            await action();
+            await Models.RefreshAsync();
+        }
+        catch (ApiException ex)
+        {
+            if (bridge)
+                _bridgeError = ex.Message;
+            else
+                _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        _settings = await Api.PostAsync<PageModelsDto>("api/page/models", new PageModelRequest(_editing, _name, _preset, _url, _model,
+            string.IsNullOrEmpty(_key) && _editing is not null ? null : _key, _context));
+        Reset();
+    });
+
+    private Task DeleteAsync(PageModelDto model) => RunAsync(async () =>
+    {
+        await Api.DeleteAsync($"api/page/models/{Uri.EscapeDataString(model.Id)}");
+        _settings = await Api.GetAsync<PageModelsDto>("api/page/models");
+    });
+
+    private Task CheckAsync() => RunAsync(async () =>
+    {
+        await Api.PostAsync<ModelsDto>("api/models/check");
+        _settings = await Api.GetAsync<PageModelsDto>("api/page/models");
+    });
+
+    private Task ConnectAsync() => RunAsync(async () =>
+    {
+        _settings = await Api.PostAsync<PageModelsDto>("api/page/bridge", new PageBridgeRequest(_bridgeUrl, _bridgeKey));
+        _bridgeKey = "";
+    }, bridge: true);
+
+    private Task DisconnectAsync() => RunAsync(async () =>
+    {
+        await Api.DeleteAsync("api/page/bridge");
+        _settings = await Api.GetAsync<PageModelsDto>("api/page/models");
+    }, bridge: true);
+
+    private void OnModelsChanged() => InvokeAsync(StateHasChanged);
+
+    protected override void OnDispose() => Models.Changed -= OnModelsChanged;
+}
