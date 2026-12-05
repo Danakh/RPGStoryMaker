@@ -29,9 +29,22 @@ public sealed partial class Srd521PlayerCharacter
     internal const int MaxHazardDice = 20;
 
     /// <summary>The parsed parameters of a hazard action.</summary>
-    private sealed record HazardSpec(DiceExpression? Damage, DamageType Type, Ability? Save, int Dc, bool HalfOnSuccess,
+    private sealed record HazardSpec(DiceExpression? Damage, DamageType Type, Ability? SaveAbility, int Dc, bool HalfOnSuccess,
         Condition? Condition, bool Exhaustion, bool Suffocation, EffectEnd EndsWith, bool WholeParty, string? Reason)
     {
+        /// <summary>
+        /// The hazard's saving throw in the common vocabulary (<see cref="SaveEffect"/>), null without one: its damage taken
+        /// (half or none on a success, Evasion) is the same arithmetic as a spell's or a monster's.
+        /// </summary>
+        public SaveEffect? Save => SaveAbility is { } ability
+            ? new(ability, Dc)
+            {
+                Damage = Damage is null ? null : new DamageEffect(Damage.ToString(), Type),
+                HalfOnSuccess = HalfOnSuccess,
+                Condition = Condition is { } condition ? new ConditionEffect(condition) { Lasting = new() { End = EndsWith, Minutes = ConditionMinutes(EndsWith) } } : null,
+            }
+            : null;
+
         /// <summary>An SRD poison (<see cref="PoisonItemUse"/>, by item id): it says everything else.</summary>
         public string? PoisonId { get; init; }
         /// <summary>The Exhaustion level comes from dehydration: no rest removes it until the character drinks a full day's water.</summary>
@@ -165,7 +178,7 @@ public sealed partial class Srd521PlayerCharacter
                 : spec.Dehydration ? l.Pick("1 niveau d’Épuisement (déshydratation)", "1 Exhaustion level (dehydration)")
                 : l.Pick("1 niveau d’Épuisement", "1 Exhaustion level"));
         var text = l.Pick("Danger : ", "Hazard: ") + string.Join(", ", parts);
-        if (spec.Save is { } save)
+        if (spec.SaveAbility is { } save)
             text += l.Pick($", jet de sauvegarde {RulesText.OfAbility(save)} DD {spec.Dc}", $", DC {spec.Dc} {RulesText.Name(save)[l]} saving throw")
                 + (spec.Damage is null ? "" : spec.HalfOnSuccess ? l.Pick(" (réussite : moitié des dégâts)", " (success: half damage)") : l.Pick(" (réussite : aucun effet)", " (success: no effect)"));
         if (spec.WholeParty)
@@ -187,7 +200,7 @@ public sealed partial class Srd521PlayerCharacter
             var told = Lines(poisoned.Select(t => Named(t, poisoned, t.UndergoPoison(delayed, new SeededRandomSource(0)).Outcome)));
             return new GmActionApplied(told, told);
         }
-        if (spec.Damage is not null || spec.Save is not null)
+        if (spec.Damage is not null || spec.SaveAbility is not null)
             return new GmRollRequired(HazardLabel(spec!));
         var targets = HitBy(spec);
         var outcome = Lines(targets.Select(t => Named(t, targets, t.Suffer(spec, failed: true, null, null))));
@@ -241,7 +254,7 @@ public sealed partial class Srd521PlayerCharacter
         // Necklace of Adaptation: breathing normally in any environment, no suffocation.
         if (spec.Suffocation && Stats().BreathAnywhereSource is { } breath)
             return (null, null, LocalizedText.Create(l => l.Pick($"{Sheet.Name} respire normalement ({breath[l]}) : pas d’asphyxie.", $"{Sheet.Name} breathes normally ({breath[l]}): no suffocation.")));
-        if (spec.Save is { } ability)
+        if (spec.SaveAbility is { } ability)
         {
             var stats = Stats();
             if (spec.Damage is null && stats.Resistances.Contains(spec.Type))
@@ -266,13 +279,13 @@ public sealed partial class Srd521PlayerCharacter
             }
         }
         // Evasion: a Dexterity save against a half-damage effect gives no damage on a success and half on a failure.
-        bool evades = spec.Save == Ability.Dexterity && spec.HalfOnSuccess && Stats().EvasionSource is not null
+        bool evades = spec.Save?.Evaded(Stats().EvasionSource is not null) == true
             && !new[] { Condition.Incapacitated, Condition.Paralyzed, Condition.Petrified, Condition.Stunned, Condition.Unconscious }.Any(Sheet.Conditions.Has);
         return (success, saveText, Suffer(spec, success != true, rolled, random, evasion: evades));
     }
 
     /// <summary>
-    /// Damage (the arithmetic of <see cref="SaveEffect.Taken"/>: halved after a successful save, none when the save avoids it
+    /// Damage (the arithmetic of <see cref="SaveEffect.DamageTaken"/>: halved after a successful save, none when the save avoids it
     /// all, Evasion), then the condition on a failure.
     /// </summary>
     private LocalizedText Suffer(HazardSpec spec, bool failed, RolledDamage? rolled, IRandomSource? random, bool evasion = false)
@@ -287,7 +300,8 @@ public sealed partial class Srd521PlayerCharacter
                 goto afterDamage;
             }
             bool halved = !failed || evasion;
-            int taken = SaveEffect.Taken(rolled.Amount, failed, spec.HalfOnSuccess, evasion);
+            // Without a save the hazard always "fails": all the damage.
+            int taken = spec.Save?.DamageTaken(rolled.Amount, failed, evasion) ?? rolled.Amount;
             bool resists = Stats().Resistances.Contains(spec.Type);
             // Warding Bond: Resistance to all damage while its caster stands; the caster takes the same damage.
             var bond = resists ? null : WardingBondCaster();
