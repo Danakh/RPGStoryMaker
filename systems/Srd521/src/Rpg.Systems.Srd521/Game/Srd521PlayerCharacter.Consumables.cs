@@ -217,7 +217,7 @@ public sealed partial class Srd521PlayerCharacter
         var (roll, healed) = DrinkHealing(gear, random, self);
         var member = self ? null : PartyMember(target);
         if (member is not null)
-            healed = member.ReceiveHealing(Math.Max(0, roll.Total));
+            healed = member.ReceiveHealing(HealEffect.Amount(roll.Total));
         var detail = LocalizedText.Create(l => $"{gear.Name[l]}{l.Pick(" : ", ": ")}{roll.Describe(l)}" + (self && Sheet.CannotRegainHitPoints ? HealedText(this, healed)[l]
             : self ? l.Pick($" → +{healed} PV ({Sheet.CurrentHitPoints}/{Stats().MaxHitPoints}).", $" → +{healed} HP ({Sheet.CurrentHitPoints}/{Stats().MaxHitPoints}).")
             : member is not null ? HealedText(member, healed)[l]
@@ -247,10 +247,10 @@ public sealed partial class Srd521PlayerCharacter
     /// <summary>Rolls a healing consumable's dice; for the character (<paramref name="self"/>) the Hit Points are regained.</summary>
     private (DiceRollResult Roll, int Healed) DrinkHealing(ItemDefinition gear, IRandomSource random, bool self)
     {
-        var roll = new DiceRoller(random).Roll(DiceExpression.Parse(((HealItemUse)gear.Use!).Dice));
+        var roll = ((HealItemUse)gear.Use!).Healing.Roll(random);
         if (!self)
             return (roll, 0);
-        return (roll, ReceiveHealing(Math.Max(0, roll.Total)));
+        return (roll, ReceiveHealing(HealEffect.Amount(roll.Total)));
     }
 
     /// <summary>"use &lt;item&gt;" from the sheet, outside fights, for the character: a potion, Antitoxin, Basic Poison.</summary>

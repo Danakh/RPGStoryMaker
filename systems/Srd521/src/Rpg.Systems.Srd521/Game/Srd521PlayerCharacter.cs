@@ -1246,11 +1246,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         }
         if (spell.Effect is SpellHealEffect heal)
         {
-            var healDice = plan.Dice(heal.Dice);
-            var roll = new Core.Dice.DiceRoller(random).Roll(Core.Dice.DiceExpression.Parse(healDice));
+            // The same healing as in fights (Fight.HealSpell): Supreme Healing maxes the dice.
+            var healing = heal.Healing(plan);
+            var (rolled, dice) = healing.Roll(random, stats.SupremeHealingSource is not null);
             int modifier = heal.AddModifier ? stats.AbilityModifier(plan.Spell.Ability) : 0;
             int disciple = Spellcasting.DiscipleOfLife(stats, plan);
-            int amount = Math.Max(0, roll.Total + modifier) + disciple;
+            int amount = HealEffect.Amount(rolled, modifier) + disciple;
             int healed = amount;
             var member = self ? null : PartyMember(target);
             if (self)
@@ -1259,8 +1260,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 healed = member.ReceiveHealing(amount);
             // Blessed Healer: the caster regains 2 + the slot's level when a slot spell heals someone else.
             int blessed = !self && stats.BlessedHealerSource is not null && plan.Cost == CastCost.Slot ? ReceiveHealing(2 + plan.SlotLevel) : 0;
-            var dice = string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value));
-            var detail = LocalizedText.Create(l => label[l] + l.Pick(" : ", ": ") + $"{healDice} [{dice}] {RulesText.Signed(modifier)}" + (blessed > 0 ? l.Pick($" (Guérisseur béni : +{blessed} PV pour le lanceur)", $" (Blessed Healer: +{blessed} HP for the caster)") : "") + (disciple > 0 ? l.Pick($" +{disciple} Disciple de la Vie", $" +{disciple} Disciple of Life") : "") + $" = {amount}"
+            var detail = LocalizedText.Create(l => label[l] + l.Pick(" : ", ": ") + $"{healing.Dice} {dice} {RulesText.Signed(modifier)}" + (blessed > 0 ? l.Pick($" (Guérisseur béni : +{blessed} PV pour le lanceur)", $" (Blessed Healer: +{blessed} HP for the caster)") : "") + (disciple > 0 ? l.Pick($" +{disciple} Disciple de la Vie", $" +{disciple} Disciple of Life") : "") + $" = {amount}"
                 + (self ? (Sheet.CannotRegainHitPoints ? HealedText(this, healed)[l] : l.Pick($" → +{healed} PV ({Sheet.CurrentHitPoints}/{stats.MaxHitPoints}).", $" → +{healed} HP ({Sheet.CurrentHitPoints}/{stats.MaxHitPoints})."))
                     : member is not null ? HealedText(member, healed)[l]
                     : l.Pick($" points de vie rendus à {target}.", $" Hit Points restored to {target}.")));

@@ -315,23 +315,8 @@ public sealed partial class Fight
                 Rays(pc, plan, rays, target!);
                 break;
             case SpellHealEffect heal:
-            {
-                var healDice = plan.Dice(heal.Dice);
-                var (rollTotal, rollDisplay) = HealRoll(DiceExpression.Parse(healDice));
-                int disciple = DiscipleOfLife(plan);
-                int amount = Math.Max(0, rollTotal + (heal.AddModifier ? ability : 0)) + disciple;
-                // Mass Healing Word: every wounded character of the party (one roll); else the target, or the caster.
-                var healedOnes = heal.Mass && Companions.Count > 0
-                    ? Party.Where(p => !p.Dead && p.HitPoints < p.MaxHitPoints).DefaultIfEmpty(pc).ToList()
-                    : [target ?? pc];
-                var results = healedOnes.Select(who => (Who: who, Healed: Heal(who, amount))).ToList();
-                BlessedHealer(pc, plan, healedOnes);
-                Say(LocalizedText.Create(l => $"  {healDice} {rollDisplay} {RulesText.Signed(heal.AddModifier ? ability : 0)}{DiscipleText(disciple)[l]} = {amount}"
-                    + (results.Count == 1 && results[0].Who == pc
-                        ? l.Pick($" → +{results[0].Healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}).", $" → +{results[0].Healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}).")
-                        : " → " + string.Join(", ", results.Select(r => l.Pick($"{r.Who.Name[l]} +{r.Healed} PV ({r.Who.HitPoints}/{r.Who.MaxHitPoints})", $"{r.Who.Name[l]} +{r.Healed} HP ({r.Who.HitPoints}/{r.Who.MaxHitPoints})"))) + ".")));
+                HealSpell(pc, plan, heal, ability, target);
                 break;
-            }
             case SpellSaveEffect save:
                 SaveSpell(pc, plan, save, dc, target);
                 break;
@@ -354,6 +339,30 @@ public sealed partial class Fight
     }
 
     // ───────────── Effects ─────────────
+
+    /// <summary>
+    /// A healing spell of the party (<paramref name="heal"/>, cast with <paramref name="plan"/>): its <see cref="HealEffect"/>
+    /// rolled once — maxed by Supreme Healing —, plus the spellcasting modifier (<paramref name="ability"/>) and Disciple of
+    /// Life, for the target or the caster, or every wounded character of the party (Mass Healing Word, Mass Cure Wounds).
+    /// </summary>
+    private void HealSpell(Combatant pc, CastPlan plan, SpellHealEffect heal, int ability, Combatant? target)
+    {
+        var healing = heal.Healing(plan);
+        var (rolled, values) = healing.Roll(_random, Stats().SupremeHealingSource is not null);
+        int modifier = heal.AddModifier ? ability : 0;
+        int disciple = DiscipleOfLife(plan);
+        int amount = HealEffect.Amount(rolled, modifier) + disciple;
+        var healedOnes = heal.Mass && Companions.Count > 0
+            ? Party.Where(p => !p.Dead && p.HitPoints < p.MaxHitPoints).DefaultIfEmpty(pc).ToList()
+            : [target ?? pc];
+        var results = healedOnes.Select(who => (Who: who, Healed: Heal(who, amount))).ToList();
+        BlessedHealer(pc, plan, healedOnes);
+        Say(LocalizedText.Create(l => $"  {healing.Dice} {values} {RulesText.Signed(modifier)}{DiscipleText(disciple)[l]} = {amount}"
+            + (results.Count == 1 && results[0].Who == pc
+                ? l.Pick($" → +{results[0].Healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}).", $" → +{results[0].Healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}).")
+                : " → " + string.Join(", ", results.Select(r => l.Pick($"{r.Who.Name[l]} +{r.Healed} PV ({r.Who.HitPoints}/{r.Who.MaxHitPoints})", $"{r.Who.Name[l]} +{r.Healed} HP ({r.Who.HitPoints}/{r.Who.MaxHitPoints})"))) + ".")));
+    }
+
 
     /// <summary>Disciple of Life: 2 + the slot's level more Hit Points for a healing spell cast with a spell slot; else 0.</summary>
     private int DiscipleOfLife(CastPlan plan) => Spellcasting.DiscipleOfLife(Stats(), plan);

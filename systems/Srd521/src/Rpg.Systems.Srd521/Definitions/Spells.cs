@@ -141,7 +141,11 @@ public sealed record SpellSaveEffect(Ability Ability, SpellArea Area = SpellArea
 }
 
 /// <summary>Healing: dice plus the spellcasting ability modifier. <paramref name="Mass"/>: every wounded character of the party (Mass Healing Word, Mass Cure Wounds), one roll.</summary>
-public sealed record SpellHealEffect(string Dice, bool AddModifier = true, bool Mass = false) : SpellEffect;
+public sealed record SpellHealEffect(string Dice, bool AddModifier = true, bool Mass = false) : SpellEffect
+{
+    /// <summary>The healing of the spell cast with <paramref name="plan"/>: its dice increased for the slot used.</summary>
+    public HealEffect Healing(Magic.CastPlan plan) => new(plan.Dice(Dice));
+}
 
 /// <summary>Darts that hit automatically (Magic Missile).</summary>
 public sealed record SpellMissilesEffect(int Count, string Damage, DamageType DamageType) : SpellEffect;

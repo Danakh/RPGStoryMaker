@@ -221,20 +221,8 @@ public sealed partial class Fight
                 Rays(pc, innerPlan, rays, target!);
                 break;
             case SpellHealEffect heal:
-            {
-                int ability = Stats().AbilityModifier(wishPlan.Spell.Ability);
-                var roll = new DiceRoller(_random).Roll(DiceExpression.Parse(heal.Dice));
-                int amount = Math.Max(0, roll.Total + (heal.AddModifier ? ability : 0));
-                var healedOnes = heal.Mass && Companions.Count > 0
-                    ? Party.Where(p => !p.Dead && p.HitPoints < p.MaxHitPoints).DefaultIfEmpty(pc).ToList()
-                    : [target ?? pc];
-                foreach (var who in healedOnes)
-                {
-                    int healed = Heal(who, amount);
-                    Say(LocalizedText.Create(l => l.Pick($"  {who.Name[l]} +{healed} PV ({who.HitPoints}/{who.MaxHitPoints}).", $"  {who.Name[l]} +{healed} HP ({who.HitPoints}/{who.MaxHitPoints}).")));
-                }
+                HealSpell(pc, innerPlan, heal, Stats().AbilityModifier(wishPlan.Spell.Ability), target);
                 break;
-            }
             case SpellSaveEffect save:
                 SaveSpell(pc, innerPlan, save, dc, target);
                 break;

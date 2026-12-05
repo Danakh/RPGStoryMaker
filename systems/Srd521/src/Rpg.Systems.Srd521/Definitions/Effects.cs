@@ -83,6 +83,24 @@ public sealed record SaveEffect(Ability Ability, int Dc)
 public sealed record HealEffect(string Dice)
 {
     [JsonIgnore] public DiceExpression Expression => DiceExpression.Parse(Dice);
+
+    /// <summary>The dice rolled.</summary>
+    public DiceRollResult Roll(IRandomSource random) => new DiceRoller(random).Roll(Expression);
+
+    /// <summary>
+    /// The dice rolled, or their maximum when <paramref name="maximized"/> (Supreme Healing: "you instead use the highest
+    /// number possible for each die"): the total and its breakdown ("[3, 5]", "(max)").
+    /// </summary>
+    public (int Total, string Values) Roll(IRandomSource random, bool maximized)
+    {
+        if (maximized)
+            return (Expression.Maximum, "(max)");
+        var roll = Roll(random);
+        return (roll.Total, $"[{string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}]");
+    }
+
+    /// <summary>The Hit Points a roll gives with what the source adds (a spellcasting modifier): never fewer than 0.</summary>
+    public static int Amount(int rolled, int bonus = 0) => Math.Max(0, rolled + bonus);
 }
 
 /// <summary>Temporary Hit Points: <see cref="Dice"/> rolled (False Life's "2d4+4", the unicorn's Shimmering Shield).</summary>

@@ -575,8 +575,8 @@ public sealed partial class Srd521PlayerCharacter
     private GmRollResolution RollHeal(GmAction action, IRandomSource random)
     {
         ValidateHeal(action, out var dice, out _);
-        var roll = new DiceRoller(random).Roll(dice!);
-        int healed = ReceiveHealing(Math.Max(0, roll.Total));
+        var roll = new HealEffect(dice!.ToString()).Roll(random);
+        int healed = ReceiveHealing(HealEffect.Amount(roll.Total));
         var values = string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value));
         var reason = action.GetText("reason");
         var detail = LocalizedText.Create(l => l.Pick("Soins", "Healing") + (reason is null ? "" : $" ({reason})") + l.Pick(" : ", ": ") + $"{dice} [{values}] = {roll.Total}" + HealedText(this, healed)[l]);

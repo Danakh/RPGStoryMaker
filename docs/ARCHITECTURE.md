@@ -59,9 +59,9 @@ No new architecture if the refactorings below are done: this is the test of the 
 
 ### Common effect vocabulary (T10)
 
-Done: `DamageEffect`, `SaveEffect`, `ConditionEffect`, `HealEffect` and `TemporaryHitPointsEffect` (`Definitions/Effects.cs`); spell saves (`SpellSaveEffect.AsSave`), monster save actions and hit saves, save items and lingering areas expose their save (`Save`), healing items and legendary actions their healing, and fights resolve them in one place (`Combat/FightEffects.cs`); the hazards outside fights share the save arithmetic (`SaveEffect.Taken`), every Temporary Hit Points gain the non-stacking rule (`TemporaryHitPointsEffect.Keep`). What remains, new code first, old code when touched:
+Done: `DamageEffect`, `SaveEffect`, `ConditionEffect`, `HealEffect` and `TemporaryHitPointsEffect` (`Definitions/Effects.cs`); spell saves (`SpellSaveEffect.AsSave`), monster save actions and hit saves, save items and lingering areas expose their save (`Save`), healing items, healing spells (`SpellHealEffect.Healing`) and legendary actions their healing, and fights resolve them in one place (`Combat/FightEffects.cs`); the hazards outside fights share the save arithmetic (`SaveEffect.Taken`), every Temporary Hit Points gain the non-stacking rule (`TemporaryHitPointsEffect.Keep`); every healing roll, in fights or not (spells, potions, the GM's `heal`), goes through `HealEffect.Roll` (Supreme Healing maxes it) and `HealEffect.Amount`. What remains, new code first, old code when touched:
 
-- The party's healing spells (`SpellHealEffect`: Supreme Healing, Disciple of Life, mass healing) and the healing outside fights (potions, the GM's `heal`) still roll their own dice; `Push` (Thunderwave's only) and `Recharge` (monster save actions' only) wait for a second user.
+- `Push` (Thunderwave's only) and `Recharge` (monster save actions' only) wait for a second user; Divine Spark keeps its own roll (one roll for healing or damage).
 - The data side: content written with the primitives themselves (an item use or a monster action whose effect is just a `SaveEffect`) instead of a new `ItemUse` kind or new fields on `MonsterSaveAttackDefinition`; the hazard's `HazardSpec` as a `SaveEffect`.
 
 ### Abilities and special spells: what remains

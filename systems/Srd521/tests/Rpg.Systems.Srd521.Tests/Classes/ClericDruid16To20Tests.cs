@@ -147,6 +147,22 @@ public class ClericDruid16To20Tests
         Assert.Equal(Math.Min(before + maxHeal, fight.Player.MaxHitPoints), fight.Player.HitPoints);
     }
 
+    [Fact]
+    public void SupremeHealing_MaxesTheHealingDiceOfASpell_OutsideFights()
+    {
+        var sheet = Cleric(17);
+        var stats = Stats(sheet);
+        var cleric = (Rpg.Systems.Srd521.Game.Srd521PlayerCharacter)Rpg.Systems.Srd521.Game.Srd521GameRules.Instance.CreateCharacter(sheet with { CurrentHitPoints = 1 });
+        var cast = GmAction.Create(Rpg.Systems.Srd521.Game.Srd521GameRules.CastSpell, new { spell = "Cure Wounds", target = "soi-même", mode = "normal" });
+        Assert.IsType<GmRollRequired>(cleric.Apply(cast));
+        var resolution = cleric.Roll(cast, new MinDice());
+        Assert.Contains("(max)", resolution.Detail.English);
+        var heal = (SpellHealEffect)Catalog.Spells["cure-wounds"].Effect!;
+        // The lowest slot (level 1): Disciple of Life adds 2 + 1; Blessed Healer gives nothing for a spell on oneself.
+        int maxHeal = DiceExpression.Parse(heal.Dice).Maximum + stats.AbilityModifier(Ability.Wisdom) + 3;
+        Assert.Equal(Math.Min(1 + maxHeal, stats.MaxHitPoints), cleric.Sheet.CurrentHitPoints);
+    }
+
     /// <summary>Every roll comes back as the minimum, to contrast with Supreme Healing's maximum.</summary>
     private sealed class MinDice : IRandomSource
     {

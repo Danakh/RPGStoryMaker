@@ -65,8 +65,8 @@ public sealed partial class Fight
     /// <summary><paramref name="heal"/> rolled (plus <paramref name="bonus"/>): <paramref name="target"/> regains that many Hit Points. Returns those regained and the roll.</summary>
     private (int Healed, DiceRollResult Roll) RegainHitPoints(Combatant target, HealEffect heal, int bonus = 0)
     {
-        var roll = new DiceRoller(_random).Roll(heal.Expression);
-        return (Heal(target, Math.Max(0, roll.Total + bonus)), roll);
+        var roll = heal.Roll(_random);
+        return (Heal(target, HealEffect.Amount(roll.Total, bonus)), roll);
     }
 
     /// <summary>A monster's healing told: "  Gobelin récupère 5 PV (1d10 : [5] = 5) : 12/15."</summary>
