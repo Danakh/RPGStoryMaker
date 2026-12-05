@@ -21,7 +21,7 @@ public sealed class App : Application
         {
             var file = ManagerSettings.File();
             var settings = file.Load().WithDefaults();
-            // "--port N" (updateLaunch.bat) sets the port for good.
+            // "--port N" (command line) sets the port for good.
             var args = desktop.Args ?? [];
             var portIndex = Array.IndexOf(args, "--port");
             if (portIndex >= 0 && portIndex + 1 < args.Length && int.TryParse(args[portIndex + 1], out var port) && port is > 0 and < 65536)

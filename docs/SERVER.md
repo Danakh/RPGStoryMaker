@@ -1,6 +1,6 @@
 # Public server, accounts and Soroto bridge
 
-A Soroto server reachable remotely, where each player has an account and brings their own model through the **Soroto bridge** (`soroto-bridge`), a small application installed on their machine. On the server side, the **Soroto Server** application (`soroto-server`) manages the database, the accounts, Server Test Model, publishing and running the server; `updateLaunch.bat` merely updates the repository and starts Soroto Server.
+A Soroto server reachable remotely, where each player has an account and brings their own model through the **Soroto bridge** (`soroto-bridge`), a small application installed on their machine. On the server side, the **Soroto Server** application (`soroto-server`) manages the database, the accounts, Server Test Model, publishing and running the server.
 
 The CLI is not concerned: it keeps every provider local (LM Studio, Ollama, Claude Code, Anthropic…), without an account.
 
@@ -29,14 +29,14 @@ Browser (Rpg.Web) ──cookie──▶ Rpg.Server ◀──bridge token── s
                                 │  BridgeProvider : ILlmProvider ──▶ call sent to the account's bridge
                                 │  ServerTestModelProvider ──▶ server's local LM Studio (only server model)
                                 │
-updateLaunch.bat ─ git pull ─▶ soroto-server (same machine) ──publishes / starts / stops──┘
+git pull + dotnet publish ─▶ soroto-server (same machine) ──publishes / starts / stops──┘
          └──────────────── SQLite: accounts, invitations, bridge tokens, module choices, server settings
 ```
 
 - **`src/Rpg.Server.Data`** (EF Core SQLite): database model, migrations, account and invitation services. Used by `Rpg.Server` and Soroto Server.
 - **`src/Rpg.Desktop`** (Avalonia, generic): localization of the windows (`Rpg.Localization`), local encrypted storage, configuration component of a model (preset, URL, model, key, detection, test, troubleshooting steps) shared by the bridge and Soroto Server.
 - **`src/Rpg.Bridge`** (`soroto-bridge` application, generic: references no rule system): window, local configuration of the modules, SignalR client, running the calls with the providers of `Rpg.AI`. Published as a self-contained executable, downloadable from the web page.
-- **`src/Rpg.ServerManager`** (`soroto-server` application): database, accounts, Server Test Model, publishing and running the server. Started by `updateLaunch.bat` after the `git pull`. References no rule system: it starts `Rpg.Server`, which ships them.
+- **`src/Rpg.ServerManager`** (`soroto-server` application): database, accounts, Server Test Model, publishing and running the server. Built into `publish\manager` after a `git pull` ([DEPLOYMENT.md](DEPLOYMENT.md)). References no rule system: it starts `Rpg.Server`, which ships them.
 - **Bridge protocol** (DTOs in `Rpg.Contracts`, versioned): `BridgeHello` (protocol version, bridge version, modules), `BridgeModule` (id, name, kind, model, capabilities: streaming, JSON schema, state), `BridgeCall` (call id, module, serialized `LlmRequest`), complete answer or streaming fragments with the call id, error (`LlmFailure` + message). An incompatible version is refused with a clear message ("update the bridge").
 - **`BridgeProvider : ILlmProvider`** (server): calls the account's bridge connection for the chosen module. Streaming comes back through a hub method, then is relayed to the player by `GameHub`. Bridge absent → `LlmException` (`Unreachable`) with a message pointing to the bridge; disconnection in the middle of a turn → turn cancelled, save intact (the usual behavior of a model failure).
 - **Models per account** (`IAccountModels.For(account)` → `IModelSet` of `Rpg.AI`, one provider per role): a game's models are those of the owning account (bridge module per role, or Server Test Model). `LlmSettingsStore` is gone from the server: the configuration of Server Test Model is in the database, written by Soroto Server.

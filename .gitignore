@@ -20,7 +20,7 @@ TestResults/
 # CLI saves
 /saves/
 
-# Server published by updateLaunch.bat (contains data/: LLM settings incl. API keys)
+# Server published by soroto-server (contains data/: LLM settings incl. API keys)
 /publish/
 saves
 
@@ -28,3 +28,6 @@ saves
 .claude/worktrees/
 /src/Rpg.Local/Properties/launchSettings.json
 /src/Rpg.Web.Demo/Properties/launchSettings.json
+
+# OVH FTP credentials used by deploy/deploy-ovh.ps1
+/deploy/secret.ini

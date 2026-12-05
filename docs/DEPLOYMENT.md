@@ -20,7 +20,12 @@ Decisions and architecture: [SERVER.md](SERVER.md).
    ```
    git clone https://github.com/Danakh/RPGStoryMaker.git C:\Soroto
    ```
-2. Run `updateLaunch.bat` (optionally `updateLaunch.bat 7019` to set the port). The script stops what is running, does a `git pull`, builds Soroto Server into `publish\manager` then opens it.
+2. Build Soroto Server into `publish\manager` (its own folder: it cannot replace its executable while it runs) and open it (`--port 7019` optionally sets the port for good):
+   ```
+   cd C:\Soroto
+   dotnet publish src\Rpg.ServerManager\Rpg.ServerManager.csproj -c Release -o publish\manager
+   publish\manager\soroto-server.exe --port 7019
+   ```
 3. In Soroto Server, **Database** tab: click "Create the database". It is created in `publish\data\soroto.db`; the location can be changed in the Settings tab. Soroto Server then publishes the game server (`publish\server`) and starts it.
 4. **Settings** tab:
    - set the **public address**, the one players use, for example `http://soroto.example.com:7019`. It is used for invitation links;
@@ -56,11 +61,14 @@ Set the public address to `https://…` so that invitation links use HTTPS. The 
 
 ## Updates
 
-Run `updateLaunch.bat` again. The script:
-
-- stops Soroto Server and the server;
-- does a `git pull --ff-only`;
-- rebuilds Soroto Server and opens it again.
+1. Quit Soroto Server ("Quit" in the tray menu): it stops the game server, whose files would otherwise be locked.
+2. Update the repository and rebuild Soroto Server, then open it again:
+   ```
+   cd C:\Soroto
+   git pull --ff-only
+   dotnet publish src\Rpg.ServerManager\Rpg.ServerManager.csproj -c Release -o publish\manager
+   publish\manager\soroto-server.exe
+   ```
 
 Soroto Server then sees the new commit. It makes a **dated full backup** (database and players' saves), publishes the server again and restarts it. If the database has pending migrations, the Database tab offers to apply them, with a dated copy of the database first.
 
