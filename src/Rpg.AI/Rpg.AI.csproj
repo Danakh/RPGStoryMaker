@@ -1,13 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- The model abstraction and the providers without heavy dependencies (also in the browser demo); the Anthropic SDK and the
+       factory are in Rpg.AI.Providers. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rpg.AI.Providers" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Rpg.Localization\Rpg.Localization.csproj" />
     <!-- DTOs of the Soroto bridge protocol (BridgeConversion). -->
     <ProjectReference Include="..\Rpg.Contracts\Rpg.Contracts.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Anthropic" Version="13.4.0" />
   </ItemGroup>
 
 </Project>

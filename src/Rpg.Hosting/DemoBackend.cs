@@ -53,8 +53,8 @@ public sealed class DemoBackend
 
         public IDocumentStore Store(string systemId) => owner.Store(systemId);
 
-        /// <summary>The browser keeps about 5 MB: a short game with its undo points weighs about 1 MB.</summary>
-        public HostQuotas Quotas { get; } = new(Games: 4, Characters: 20, Contents: 20);
+        /// <summary>IndexedDB holds far more than the 5 MB of localStorage: a short game with its undo points weighs about 1 MB.</summary>
+        public HostQuotas Quotas { get; } = new(Games: 20, Characters: 50, Contents: 50);
 
         public bool RecordModelCalls => false;
 

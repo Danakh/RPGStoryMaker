@@ -16,7 +16,10 @@ public sealed class ApiClient(HttpClient http, UiLanguage language)
 
     public async Task DeleteAsync(string url) => await SendAsync<object?>(() => http.DeleteAsync(url));
 
-    private async Task<T> SendAsync<T>(Func<Task<HttpResponseMessage>> send)
+    /// <summary>A file of the API as text (an export), errors as for the JSON calls.</summary>
+    public Task<string> GetTextAsync(string url) => SendAsync<string>(() => http.GetAsync(url), text: true);
+
+    private async Task<T> SendAsync<T>(Func<Task<HttpResponseMessage>> send, bool text = false)
     {
         HttpResponseMessage response;
         try
@@ -47,6 +50,8 @@ public sealed class ApiClient(HttpClient http, UiLanguage language)
                 }
                 throw new ApiException(error?.Error ?? language.T($"Erreur du serveur ({(int)response.StatusCode}).", $"Server error ({(int)response.StatusCode})."));
             }
+            if (text)
+                return (T)(object)await response.Content.ReadAsStringAsync();
             if (response.Content.Headers.ContentLength == 0 || typeof(T) == typeof(object))
                 return default!;
             return (await response.Content.ReadFromJsonAsync<T>())!;

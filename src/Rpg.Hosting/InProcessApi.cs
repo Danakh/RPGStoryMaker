@@ -98,6 +98,8 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         });
         Get(S + "games", (m, _) => host.List(Sys(m)));
         Post(S + "games", (m, r) => host.Create(Sys(m), r.Read<NewGameRequest>(), r.Language));
+        Post(S + "games/import", (m, r) => host.ImportGame(Sys(m), r.Read<GameImportRequest>().Json ?? ""));
+        Get(S + "games/{id}/export", (m, _) => File(host.ExportGameFile(Sys(m), Id(m))));
         Map(HttpMethod.Get, S + "games/{id}", async (m, r) => await host.GetAsync(Sys(m), Id(m), r.Language));
         Map(HttpMethod.Get, S + "games/{id}/glossary", async (m, r) => await host.CampaignGlossaryAsync(Sys(m), Id(m), r.Language));
         Map(HttpMethod.Delete, S + "games/{id}", (m, _) =>

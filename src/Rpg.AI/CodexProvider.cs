@@ -231,13 +231,13 @@ public sealed class CodexProvider : ILlmProvider
     }
 
     /// <summary>
-    /// The schema as OpenAI's strict structured outputs accept it (<see cref="AnthropicProvider.Constrainable"/>: unsupported
+    /// The schema as OpenAI's strict structured outputs accept it (<see cref="StructuredOutputSchema.Constrainable"/>: unsupported
     /// keywords removed, objects closed), or null when it has a free-form object or an optional property: it is then
     /// written in the prompt, and the engine checks the answer as for any server.
     /// </summary>
     public static JsonObject? StrictSchema(JsonElement schema)
     {
-        var constrained = AnthropicProvider.Constrainable(schema);
+        var constrained = StructuredOutputSchema.Constrainable(schema);
         return constrained is not null && constrained["type"]?.GetValueKind() == JsonValueKind.String
             && constrained["type"]!.GetValue<string>() == "object" && AllRequired(constrained) ? constrained : null;
     }

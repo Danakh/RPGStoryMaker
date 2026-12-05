@@ -21,15 +21,11 @@ namespace Rpg.AI;
 /// </summary>
 public sealed class AnthropicProvider : ILlmProvider
 {
-    public const string DefaultBaseUrl = "https://api.anthropic.com";
+    public const string DefaultBaseUrl = LlmPresets.AnthropicBaseUrl;
     public const string DefaultModel = "claude-opus-5-5";
 
     /// <summary>Output tokens always allowed on top of the request's: thinking is counted in <c>max_tokens</c>.</summary>
     public const int ThinkingHeadroom = 16_000;
-
-    /// <summary>Keywords the structured outputs reject (numbers, string and array constraints), removed from the schema.</summary>
-    private static readonly HashSet<string> UnsupportedKeywords =
-        ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "minLength", "maxLength", "pattern", "minItems", "maxItems", "uniqueItems", "default"];
 
     private readonly AnthropicClient _client;
     private readonly LlmProviderOptions _options;
@@ -152,7 +148,7 @@ public sealed class AnthropicProvider : ILlmProvider
             Betas = [AnthropicBeta.ServerSideFallback2026_07_01],
             Fallbacks = new BetaFallbacksParam(JsonSerializer.SerializeToElement("default")),
         };
-        if (request.JsonSchema is { } schema && Constrainable(schema.Schema) is { } constrained)
+        if (request.JsonSchema is { } schema && StructuredOutputSchema.Constrainable(schema.Schema) is { } constrained)
             parameters = parameters with
             {
                 OutputConfig = new BetaOutputConfig
@@ -164,67 +160,6 @@ public sealed class AnthropicProvider : ILlmProvider
                 },
             };
         return parameters;
-    }
-
-    /// <summary>
-    /// The schema as structured outputs accept it (<see cref="Sanitize"/>, every object closed with
-    /// "additionalProperties": false), or null when it has a free-form object (e.g. a planned roll): the request is then
-    /// sent without a schema, and the engine checks the answer as for any server.
-    /// </summary>
-    public static JsonObject? Constrainable(JsonElement schema)
-    {
-        var node = Sanitize(JsonNode.Parse(schema.GetRawText())!) as JsonObject;
-        return node is not null && Close(node) ? node : null;
-    }
-
-    private static bool Close(JsonNode? node, bool fieldNames = false)
-    {
-        switch (node)
-        {
-            case JsonObject obj when fieldNames:
-                return obj.All(p => Close(p.Value));
-            case JsonObject obj:
-                var types = obj["type"] switch
-                {
-                    JsonValue value => [value.GetValue<string>()],
-                    JsonArray array => array.Select(t => t!.GetValue<string>()).ToList(),
-                    _ => new List<string>(),
-                };
-                if (types.Contains("object"))
-                {
-                    if (obj["properties"] is not JsonObject)
-                        return false;
-                    obj["additionalProperties"] = false;
-                }
-                return obj.All(p => p.Key == "additionalProperties" || Close(p.Value, fieldNames: p.Key == "properties"));
-            case JsonArray array:
-                return array.All(item => Close(item));
-            default:
-                return true;
-        }
-    }
-
-    /// <summary>The schema without the keywords structured outputs reject, at every level.</summary>
-    /// <param name="fieldNames">The object is a "properties" map: its keys are field names, not keywords.</param>
-    public static JsonNode Sanitize(JsonNode node, bool fieldNames = false)
-    {
-        switch (node)
-        {
-            case JsonObject obj:
-                foreach (var key in obj.Select(p => p.Key).ToList())
-                {
-                    if (!fieldNames && UnsupportedKeywords.Contains(key))
-                        obj.Remove(key);
-                    else if (obj[key] is { } child)
-                        Sanitize(child, fieldNames: !fieldNames && key == "properties");
-                }
-                break;
-            case JsonArray array:
-                foreach (var item in array.OfType<JsonNode>())
-                    Sanitize(item);
-                break;
-        }
-        return node;
     }
 
     /// <summary>The SDK's errors as <see cref="LlmException"/>s for the player; null for errors that are not the API's.</summary>

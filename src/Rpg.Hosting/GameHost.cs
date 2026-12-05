@@ -101,12 +101,34 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         traces?.Clear(TraceScope(systemId), id);
     }
 
-    /// <summary>The whole game as one JSON text (<see cref="GameRepository.Serialize"/>): for a diagnostic.</summary>
-    public string ExportGame(string systemId, string id)
+    /// <summary>The whole game as one JSON text (<see cref="GameRepository.Serialize"/>): a file to keep or move, a diagnostic.</summary>
+    public string ExportGame(string systemId, string id) => GameRepository.Serialize(Games(systemId).Find(CheckId(id)));
+
+    /// <summary>The game as a file to download (<c>&lt;id&gt;.soroto-game.json</c>).</summary>
+    public (string FileName, string Json) ExportGameFile(string systemId, string id) => ($"{CheckId(id)}.soroto-game.json", ExportGame(systemId, id));
+
+    /// <summary>A game file (<see cref="ExportGame"/>) added as a new game of the player, under the quota.</summary>
+    public GameSummaryDto ImportGame(string systemId, string json)
     {
-        var games = Games(systemId);
-        return GameRepository.Serialize(games.Find(CheckId(id)));
+        var gameRules = Rules(systemId);
+        if (List(systemId).Count >= Quotas.Games)
+            throw QuotaReached(Quotas.Games, "parties", "games");
+        if (json.Length > MaxGameFileLength)
+            throw new LocalizedException("Fichier de partie trop gros.", "Game file too large.");
+        GameSession session;
+        try
+        {
+            session = Games(systemId).Import(json, gameRules.SystemId);
+        }
+        catch (InvalidDataException)
+        {
+            throw new LocalizedException("Ce fichier n’est pas une partie Soroto (ou il est abîmé).", "This file is not a Soroto game (or it is damaged).");
+        }
+        return List(systemId).First(g => g.Id == session.Id);
     }
+
+    /// <summary>A game file at most (characters): a long campaign weighs a few megabytes.</summary>
+    public const int MaxGameFileLength = 30_000_000;
 
     /// <summary>The model calls recorded for the game (administration), oldest turn first.</summary>
     public IReadOnlyList<LlmTraceTurnDto> LlmTrace(string systemId, string id, Language language) =>

@@ -130,10 +130,10 @@ public class AnthropicProviderTests
     [Fact]
     public void Constrainable_ClosesObjects_OrGivesUpOnFreeForms()
     {
-        var closed = AnthropicProvider.Constrainable(JsonDocument.Parse("""{ "type": "object", "properties": { "a": { "type": "object", "properties": {} } } }""").RootElement)!;
+        var closed = StructuredOutputSchema.Constrainable(JsonDocument.Parse("""{ "type": "object", "properties": { "a": { "type": "object", "properties": {} } } }""").RootElement)!;
         Assert.False(closed["additionalProperties"]!.GetValue<bool>());
         Assert.False(closed["properties"]!["a"]!["additionalProperties"]!.GetValue<bool>());
-        Assert.Null(AnthropicProvider.Constrainable(JsonDocument.Parse("""{ "type": "object", "properties": { "roll": { "type": ["object", "null"] } } }""").RootElement));
+        Assert.Null(StructuredOutputSchema.Constrainable(JsonDocument.Parse("""{ "type": "object", "properties": { "roll": { "type": ["object", "null"] } } }""").RootElement));
     }
 
     [Fact]

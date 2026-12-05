@@ -27,7 +27,7 @@ public sealed record LlmRequest(IReadOnlyList<LlmMessage> Messages)
     public LlmJsonSchema? JsonSchema { get; init; }
     /// <summary>
     /// Length of the start of the system prompt that stays the same from one call to the next (rules, action catalog):
-    /// providers with prompt caching cache it (<see cref="AnthropicProvider"/>); null: nothing marked.
+    /// providers with prompt caching cache it (the Anthropic provider); null: nothing marked.
     /// </summary>
     public int? StableSystemPrefix { get; init; }
     /// <summary>MCP servers whose tools the model may call while answering; ignored by providers without tool support.</summary>

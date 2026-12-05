@@ -3,6 +3,7 @@
 @inject ApiClient Api
 @inject NavigationManager Navigation
 @inject ClientFeatures Features
+@inject IJSRuntime JS
 
 <PageTitle>Soroto</PageTitle>
 
@@ -47,11 +48,23 @@
                         }
                         else
                         {
+                            <button class="secondary small" @onclick="() => ExportAsync(game)" title="@T("Enregistrer la partie dans un fichier (à garder, ou à reprendre dans un autre Soroto)", "Save the game to a file (to keep, or to go on in another Soroto)")">⬇</button>
                             <button class="secondary small" @onclick="() => _confirmDelete = game.Id" title="@T("Supprimer", "Delete")">✕</button>
                         }
                     </li>
                 }
             </ul>
+        }
+        @if (_games is not null)
+        {
+            <div class="field">
+                <label>@T("Reprendre une partie enregistrée dans un fichier", "Go on with a game saved to a file")</label>
+                <InputFile OnChange="ImportAsync" accept=".json,application/json" />
+                @if (_imported is not null)
+                {
+                    <span class="ok">@T($"« {_imported} » ajoutée.", $"\"{_imported}\" added.")</span>
+                }
+            </div>
         }
     </section>
 
@@ -326,6 +339,51 @@
             _busy = false;
         }
     }
+
+    /// <summary>A game file at most (bytes): a long campaign weighs a few megabytes.</summary>
+    private const long MaxGameFile = 30_000_000;
+
+    private async Task ExportAsync(GameSummaryDto game)
+    {
+        try
+        {
+            var json = await Api.GetTextAsync($"api/systems/{_systemId}/games/{game.Id}/export");
+            await JS.InvokeVoidAsync("rpg.download", $"{game.Id}.soroto-game.json", json, "application/json");
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task ImportAsync(InputFileChangeEventArgs e)
+    {
+        _error = null;
+        string json;
+        try
+        {
+            using var reader = new StreamReader(e.File.OpenReadStream(MaxGameFile));
+            json = await reader.ReadToEndAsync();
+        }
+        catch (IOException)
+        {
+            _error = T("Fichier illisible ou trop gros (30 Mo au plus).", "Unreadable or too large file (30 MB at most).");
+            return;
+        }
+        try
+        {
+            var imported = await Api.PostAsync<GameSummaryDto>($"api/systems/{_systemId}/games/import", new GameImportRequest(json));
+            _games = await Api.GetAsync<List<GameSummaryDto>>($"api/systems/{_systemId}/games");
+            _imported = imported.Title;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    /// <summary>The title of the game just imported, shown under the list.</summary>
+    private string? _imported;
 
     private async Task DeleteAsync(GameSummaryDto game)
     {

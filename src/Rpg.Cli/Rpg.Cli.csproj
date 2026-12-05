@@ -7,7 +7,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Rpg.Cli.Abstractions\Rpg.Cli.Abstractions.csproj" />
-    <ProjectReference Include="..\Rpg.AI\Rpg.AI.csproj" />
+    <ProjectReference Include="..\Rpg.AI.Providers\Rpg.AI.Providers.csproj" />
   </ItemGroup>
 
   <!-- Rule systems shipped with the CLI. -->

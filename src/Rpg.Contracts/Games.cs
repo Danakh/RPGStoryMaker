@@ -164,3 +164,6 @@ public sealed record GlossaryPlaceDto(string Id, string Name, string Description
 /// <param name="Facts">Facts recorded about them during the game.</param>
 public sealed record GlossaryNpcDto(string Id, string Name, string Description, bool Met, string? State, bool Alive, string? SeenAt,
     IReadOnlyList<string> Told, IReadOnlyList<string> Facts);
+
+/// <summary>A game file (exported by <c>GET games/{id}/export</c>) to add as a new game.</summary>
+public sealed record GameImportRequest(string Json);

@@ -113,6 +113,11 @@ public static class Endpoints
             RunAsync(context, async () => Results.Ok(await host.ProgressAsync(system, id, request.Option ?? "", LanguageOf(context), ct)))).RequireRateLimiting(Security.TurnPolicy);
         games.MapPost("/games/{id}/undo", (string system, string id, GameHost host, HttpContext context) =>
             RunAsync(context, async () => Results.Ok(await host.UndoAsync(system, id, LanguageOf(context))))).RequireRateLimiting(Security.TurnPolicy);
+        // A game as a file: to keep, to move to another Soroto (local, server, demo), to attach to an issue.
+        games.MapGet("/games/{id}/export", (string system, string id, GameHost host, HttpContext context) =>
+            Run(context, () => File(host.ExportGameFile(system, id))));
+        games.MapPost("/games/import", (string system, GameImportRequest request, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.ImportGame(system, request.Json ?? ""))));
         games.MapPost("/games/{id}/roll", (string system, string id, GameHost host, HttpContext context, CancellationToken ct) =>
             RunAsync(context, async () => Results.Ok(await host.RollAsync(system, id, LanguageOf(context), ct)))).RequireRateLimiting(Security.TurnPolicy);
 

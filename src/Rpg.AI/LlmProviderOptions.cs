@@ -6,7 +6,7 @@ public enum LlmProviderKind
     OpenAiCompatible,
     /// <summary>The Claude Code command line (<c>claude -p</c>) with the user's login; the URL is the command.</summary>
     ClaudeCode,
-    /// <summary>The Anthropic Messages API with an API key (<see cref="AnthropicProvider"/>).</summary>
+    /// <summary>The Anthropic Messages API with an API key (AnthropicProvider, in Rpg.AI.Providers).</summary>
     Anthropic,
     /// <summary>
     /// "Server Test Model": whatever model is loaded in LM Studio on the game server's machine, looked up on every call
@@ -39,6 +39,9 @@ public sealed record LlmPreset(string Id, string DisplayName, string BaseUrl, bo
 
 public static class LlmPresets
 {
+    /// <summary>The Anthropic API's address (the provider lives in Rpg.AI.Providers, with the SDK).</summary>
+    public const string AnthropicBaseUrl = "https://api.anthropic.com";
+
     public static readonly LlmPreset Ollama = new("ollama", "Ollama", "http://localhost:11434/v1", IsLocal: true, RequiresApiKey: false);
     /// <summary>127.0.0.1 rather than localhost: see <see cref="PreferIpv4"/>.</summary>
     public static readonly LlmPreset LmStudio = new("lmstudio", "LM Studio", "http://127.0.0.1:1234/v1", IsLocal: true, RequiresApiKey: false);
@@ -50,7 +53,7 @@ public static class LlmPresets
 
     public static readonly LlmPreset Codex = new("codex", "Codex (OpenAI)", CodexProvider.DefaultCommand, IsLocal: false, RequiresApiKey: false, LlmProviderKind.Codex);
 
-    public static readonly LlmPreset Anthropic = new("anthropic", "Anthropic (API)", AnthropicProvider.DefaultBaseUrl, IsLocal: false, RequiresApiKey: true, LlmProviderKind.Anthropic);
+    public static readonly LlmPreset Anthropic = new("anthropic", "Anthropic (API)", AnthropicBaseUrl, IsLocal: false, RequiresApiKey: true, LlmProviderKind.Anthropic);
 
     /// <summary>The model loaded in LM Studio on this machine (offered by the web settings only while one is loaded).</summary>
     public static readonly LlmPreset ServerTestModel = new("server-test", "Server Test Model", LmStudio.BaseUrl, IsLocal: true, RequiresApiKey: false, LlmProviderKind.ServerTestModel);
@@ -82,22 +85,4 @@ public static class LlmPresets
         options.Kind is LlmProviderKind.OpenAiCompatible or LlmProviderKind.ServerTestModel
             ? options with { BaseUrl = PreferIpv4(options.BaseUrl) }
             : options;
-}
-
-public static class LlmProviderFactory
-{
-    /// <summary>Builds a provider. The caller owns <paramref name="httpClient"/>; its timeout is set from the options.</summary>
-    public static ILlmProvider Create(LlmProviderOptions options, HttpClient httpClient)
-    {
-        httpClient.Timeout = options.Timeout;
-        return options.Kind switch
-        {
-            LlmProviderKind.OpenAiCompatible => new OpenAiCompatibleProvider(httpClient, options),
-            LlmProviderKind.ClaudeCode => new ClaudeCodeProvider(options),
-            LlmProviderKind.Anthropic => new AnthropicProvider(options, httpClient),
-            LlmProviderKind.ServerTestModel => new ServerTestModelProvider(httpClient, options),
-            LlmProviderKind.Codex => new CodexProvider(options),
-            _ => throw new NotSupportedException($"Unsupported LLM provider: {options.Kind}."),
-        };
-    }
 }

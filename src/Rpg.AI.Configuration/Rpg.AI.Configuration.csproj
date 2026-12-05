@@ -10,7 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Rpg.AI\Rpg.AI.csproj" />
+    <ProjectReference Include="..\Rpg.AI.Providers\Rpg.AI.Providers.csproj" />
   </ItemGroup>
 
 </Project>

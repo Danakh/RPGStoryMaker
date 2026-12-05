@@ -116,4 +116,29 @@ public class DemoTests
         copy.Import("not json");
         Assert.Empty(copy.List(Collections.Games));
     }
+
+    /// <summary>A game saved to a file and taken back, here or in another Soroto: a new game, the same story; another system's file is refused.</summary>
+    [Fact]
+    public async Task AGame_IsExported_ThenImportedAsANewGame()
+    {
+        var (_, client) = Demo("en");
+        var games = $"api/systems/{System}/games";
+        var state = await Read<GameStateDto>(await client.PostAsJsonAsync(games, new NewGameRequest("pregen-thorin", AdventureId: "wisp-lantern", Seed: 3)));
+        await Read<GameTurnResponse>(await client.PostAsync($"{games}/{state.Id}/start", null));
+
+        using var export = await client.GetAsync($"{games}/{state.Id}/export");
+        Assert.True(export.IsSuccessStatusCode);
+        Assert.Equal($"{state.Id}.soroto-game.json", export.Content.Headers.ContentDisposition?.FileNameStar ?? export.Content.Headers.ContentDisposition?.FileName?.Trim('"'));
+        var json = await export.Content.ReadAsStringAsync();
+
+        var imported = await Read<GameSummaryDto>(await client.PostAsJsonAsync($"{games}/import", new GameImportRequest(json)));
+        Assert.NotEqual(state.Id, imported.Id);
+        var copy = await Read<GameStateDto>(await client.GetAsync($"{games}/{imported.Id}"));
+        Assert.Equal(state.Title, copy.Title);
+        Assert.Equal(2, (await client.GetFromJsonAsync<List<GameSummaryDto>>(games))!.Count);
+
+        var other = json.Replace($"\"systemId\": \"{System}\"", "\"systemId\": \"another-system\"");
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{games}/import", new GameImportRequest(other))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{games}/import", new GameImportRequest("not json"))).StatusCode);
+    }
 }

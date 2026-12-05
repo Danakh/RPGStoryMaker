@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What creates and checks providers from settings (LlmProviderFactory, LlmDiagnostics) and the Anthropic provider with its
+       SDK (≈ 11 MB): apart from Rpg.AI so that what only runs the engine (the browser demo) does not ship them. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Rpg.AI\Rpg.AI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Anthropic" Version="13.4.0" />
+  </ItemGroup>
+
+</Project>

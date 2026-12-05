@@ -202,6 +202,41 @@ public sealed class GameRepository(IDocumentStore store)
     /// <summary>The game without its log (the state document).</summary>
     private static string SerializeState(GameSession session) => JsonSerializer.Serialize(session, StateOptions);
 
+    /// <summary>
+    /// Adds a whole game exported as one JSON text (<see cref="Serialize"/>, any format) under a new id taken from its title, so
+    /// that it never replaces a game of the store; its undo points stay behind.
+    /// </summary>
+    /// <param name="systemId">The rule system of the store: a game of another one is refused.</param>
+    /// <exception cref="InvalidDataException">Not a game file, or one of another rule system.</exception>
+    public GameSession Import(string json, string systemId)
+    {
+        JsonObject save;
+        try
+        {
+            save = JsonNode.Parse(json) as JsonObject ?? throw new InvalidDataException("Empty game file.");
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException("Not a JSON game file.", ex);
+        }
+        if (save["title"]?.GetValueKind() != JsonValueKind.String || save["systemId"]?.GetValueKind() != JsonValueKind.String)
+            throw new InvalidDataException("Not a game file.");
+        if (save["systemId"]!.GetValue<string>() != systemId)
+            throw new InvalidDataException($"A game of {save["systemId"]}, not {systemId}.");
+        save["id"] = NewId(save["title"]!.GetValue<string>());
+        GameSession session;
+        try
+        {
+            session = FromNode(save);
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException("Damaged game file.", ex);
+        }
+        Save(session);
+        return session;
+    }
+
     /// <summary>Reads a whole game of any format: older ones are upgraded first (<see cref="SaveMigrations"/>).</summary>
     public static GameSession Deserialize(string json) =>
         FromNode(JsonNode.Parse(json) as JsonObject ?? throw new InvalidDataException("Empty game file."));
