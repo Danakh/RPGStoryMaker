@@ -1,15 +1,19 @@
 # Soroto — Solo Roleplaying Toolkit
 
-Solo roleplaying game in the browser, designed for several rule systems. Available system: SRD 5.2.1 (5E compatible), see [systems/Srd521](systems/Srd521/README.md) and [docs/RULE_SYSTEMS.md](docs/RULE_SYSTEMS.md). A language model (local or online) plays the game master; a rules engine handles the rolls, combat and progression.
+Solo roleplaying game in the browser: an AI model (local or online) plays the game master, a rules engine handles the rolls, the fights and the progression. Designed for several rule systems; available: SRD 5.2.1 (5E compatible), see [systems/Srd521](systems/Srd521/README.md).
 
-The game is in English, with a full French translation available as an option (FR/EN switch at the top right of the interface, `--lang fr` on the command line). *Le jeu est aussi entièrement disponible en français.*
-
-> In development — see [the roadmap](docs/ROADMAP.md). To open a server to remote players (accounts, Soroto bridge, Soroto Server): [deployment guide](docs/DEPLOYMENT.md). For players: [getting started](docs/GETTING_STARTED.md).
+In English, with a full French translation (FR/EN switch at the top right). *Le jeu est aussi entièrement disponible en français : [guide en français](docs/GETTING_STARTED.md#francais).*
 
 ## Try it
 
-- **In the browser, nothing to install**: the [online demo](https://danakh.github.io/RPGStoryMaker/) runs the engine in the page, with a game master without AI that follows a short adventure written for it ("The Wisp Lantern"). Games stay in your browser.
-- **At home, with your own model**: download `soroto` for your system from the [Releases](https://github.com/Danakh/RPGStoryMaker/releases/latest), unzip and run it: the browser opens, no account nor server to set up; it detects LM Studio, Ollama, Claude Code and Codex.
+| | |
+|---|---|
+| **▶ [Play the online demo](https://danakh.github.io/RPGStoryMaker/)** | In the browser, nothing to install: a short adventure ("The Wisp Lantern") with a game master without AI that follows it. Games stay in your browser. |
+| **⬇ [Download Soroto](https://github.com/Danakh/RPGStoryMaker/releases/latest)** | On your computer (Windows, Linux, macOS), with your own model: Claude Code, Codex, LM Studio, Ollama or an API key. Unzip, run `soroto`: the browser opens, no account nor server to set up, and an assistant tells which model suits your machine. |
+
+**[Getting started](docs/GETTING_STARTED.md)**: which model for which machine, first launch (SmartScreen, Gatekeeper), first game. Found a problem? **Export a diagnostic** under the game and [open an issue](https://github.com/Danakh/RPGStoryMaker/issues/new/choose).
+
+> In development — see [the roadmap](docs/ROADMAP.md). To open a server to remote players (accounts, Soroto bridge, Soroto Server): [deployment guide](docs/DEPLOYMENT.md). Adding a rule system: [docs/RULE_SYSTEMS.md](docs/RULE_SYSTEMS.md).
 
 ## Getting started (development)
 

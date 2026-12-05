@@ -2,34 +2,51 @@
 
 *[En français plus bas](#francais)*
 
-Soroto is a solo roleplaying game: an AI model plays the game master (GM), a rules engine (SRD 5.2.1, 5E-compatible) arbitrates dice, hit points, items and fights. This guide goes from nothing to a first game.
+Soroto is a solo roleplaying game: an AI model plays the game master (GM), a rules engine (SRD 5.2.1, 5E-compatible) arbitrates dice, hit points, items and fights. This guide goes from nothing to a first game: download, run, play.
 
-## 1. An AI model
+## 1. My setup → what to choose
 
-The Soroto server runs no model: you bring your own through the **Soroto bridge**.
-
-| Choice | For whom | Setup |
+| Your setup | What to choose | GM quality |
 |---|---|---|
-| **Claude Code** (Claude subscription) | Simplest, and the best GM observed | Install Claude Code, run `claude` once to sign in |
-| **Codex** (ChatGPT subscription) | ChatGPT subscribers | `npm install -g @openai/codex`, then `codex login` |
-| **Anthropic API** | Pay as you go | Create a key in the Anthropic console |
-| **LM Studio / Ollama** (local) | A GPU with 12 GB or more | Install LM Studio, download **Qwen3-14B**, start the server (`lms server start`) and load the model with a 24k context, fully on the GPU: `lms load qwen3-14b --context-length 24576 --gpu max --parallel 1` (16k is not enough at level 5 with a companion) |
+| Just curious, any device, nothing to install | The **[online demo](https://danakh.github.io/RPGStoryMaker/)**: a short adventure, a GM without AI that follows it | Scripted |
+| A **Claude** subscription | **Soroto** on your computer + **Claude Code** | The best measured (bench 3.4–3.5 / 5) |
+| A **ChatGPT** subscription | **Soroto** + **Codex** | Good |
+| A graphics card with **16 GB** or more | **Soroto** + LM Studio or Ollama: **Muse Glimmer 30B** or **Gemma 4 26B**, 32k context | Fair (2.7–2.9 / 5), free, offline |
+| A graphics card with **10 to 16 GB** | **Soroto** + **Gemma 4 12B**, 32k context | Fair (2.6 / 5), more answers corrected |
+| No graphics card, no subscription | **Soroto** + an **OpenRouter** API key (free models, a few calls a day) — or the demo | Depends on the model |
+| Someone runs a **Soroto server** for you | The **Soroto bridge** (section 8) | Depends on your model |
 
-A local model works, but follows the scenario less faithfully and answers more slowly (30 s to a few minutes per turn); see [GM_ISSUES.md](GM_ISSUES.md).
+Soroto runs on Windows, Linux and macOS (Intel and Apple silicon). Its assistant (Tools page) reads your graphics card and recommends the same models.
 
-## 2. The Soroto bridge
+## 2. Download and run Soroto
 
-1. Sign in to the site (invitation link from the administrator).
-2. **Tools** page: download the bridge for your system and run it (a single file, nothing to install).
-3. In the bridge: server address, e-mail, password, "Sign in".
-4. "Detect" finds Claude Code, Codex, LM Studio and Ollama; add the model, then "Test": the form says what to do if something is missing.
-5. The site's **Tools** page: choose the GM's model (and, if you wish, a lighter one for summaries). Keep the bridge open while you play (it hides in the notification area).
+1. On the [latest release](https://github.com/Danakh/RPGStoryMaker/releases/latest), download `soroto-<version>-<platform>.zip`: `win-x64` (Windows), `linux-x64` (Linux), `osx-arm64` (Mac with Apple silicon), `osx-x64` (Intel Mac).
+2. Unzip it anywhere and run `soroto` (`soroto.exe` on Windows). Nothing to install: it is one folder.
+   - **Windows**: the packages are not signed yet, SmartScreen may say "Windows protected your PC": **More info → Run anyway**.
+   - **macOS**: Gatekeeper blocks unsigned downloads; once, in a terminal, in the unzipped folder: `xattr -dr com.apple.quarantine .` then `./soroto`.
+   - **Linux**: `./soroto`; the notification icon depends on the desktop (GNOME needs the AppIndicator extension).
+3. Your browser opens on Soroto (an address like `http://127.0.0.1:5055`). Soroto stays in the notification area: its window lists your models, starts Soroto with your session if you wish, and tells when a new version is out. Closing the browser does not stop it: **Quit** from the icon.
 
-## 3. A character
+Your games, characters and settings stay on your computer: `%APPDATA%\Soroto\local` on Windows, `~/.config/Soroto/local` on Linux and macOS.
+
+## 3. Set up the game master's model
+
+**Tools** page → **"Assistant: which model to choose?"**. It shows your graphics card and the models that fit, and adds the one you pick:
+
+- **Claude Code**: install it ([claude.com/claude-code](https://claude.com/claude-code)), run `claude` once in a terminal to sign in, then "Add".
+- **Codex**: `npm install -g @openai/codex`, then `codex login`, then "Add".
+- **OpenRouter**: create a key at [openrouter.ai/keys](https://openrouter.ai/keys), type it with a model id (ending with `:free` for free models), "Add". The key is encrypted on your computer and only goes to OpenRouter.
+- **A local model**: install [LM Studio](https://lmstudio.ai/download) or [Ollama](https://ollama.com/download).
+  - LM Studio: search the model in its search tab, download it, start its server ("Developer" tab, or `lms server start`) and load the model with a **32k context** (`lms load <model> --context-length 32768 --gpu max`), then "Add (LM Studio)".
+  - Ollama: `ollama pull <tag>` (the assistant gives the command), start Ollama with `OLLAMA_CONTEXT_LENGTH=32768` (its default of 4k is far too small), then "Add (Ollama)".
+
+Soroto keeps the GM's prompt within the model's context (it reads LM Studio's; for Ollama, the assistant writes 32k in the model's settings): when it does not fit, the least useful parts are left out first. If the server still cuts the prompt, a warning says so: load the model with a larger context. The Soroto window ("Models") also adds, edits and tests models; "Detect" finds Claude Code, Codex, LM Studio and Ollama.
+
+## 4. A character
 
 **Games** page → "Create a character": species, class, background, abilities, equipment, one question at a time, with the sheet as a preview. Four **pregenerated** characters are ready to play: Thorin (Fighter), Elora (Wizard), Pip (Rogue), Mira (Cleric).
 
-## 4. The first game
+## 5. The first game
 
 **Games** page → "New game":
 
@@ -37,62 +54,96 @@ A local model works, but follows the scenario less faithfully and answers more s
 - **A companion** is recommended: the campaign's fights are written for a character and one companion (alone, they get very hard from level 2). Tick another of your characters (a pregenerated one will do: Thorin, or Korga with a fighter).
 - Or a single adventure, a world to explore freely, or nothing: the GM improvises.
 
-## 5. Playing
+## 6. Playing
 
 - **Write what your character does**, in the first person: "I ask Bertha what happened to her son." Several actions in one sentence are handled in order.
 - **The GM's ideas** (buttons under the input) send an action in one click; what the GM left for later is there too.
 - **Rolls**: when the GM asks for a check, the engine rolls once you confirm, then the GM narrates what follows.
 - **Fights** are played turn by turn with the encounter's buttons (attack, spells, movement…); the GM narrates the decisive moments.
 - **The sheet** (one tab per party member): equip, drink a potion, light a torch; level choices show up when the character gains one.
+- **Engine** box: undo the GM's last answer, or move on a scene that drags.
 - **Resuming a game**: open it again from the Games page; "Previously…" sums up what happened.
 - If the model fails (server stopped, timeout), **the game does not change**: the message says what to do, then send your action again.
 
+## 7. Keeping games, updates, reporting a problem
+
+- **A game in a file**: on the Games page, ⬇ saves a game to a file; "Go on with a game saved to a file" takes it back, here or in another Soroto (the demo included).
+- **Updates**: Soroto and the bridge look for a new version once a day on GitHub (it can be turned off in their window) and offer the download. Your data stays where it is.
+- **A problem, a GM mistake, a fight too hard, a wrong translation**: under the game, **Export a diagnostic** makes a zip (versions, models without addresses nor keys, the game, the logs): open it, check it, then attach it to a [new issue](https://github.com/Danakh/RPGStoryMaker/issues/new/choose). Nothing is ever sent automatically.
+
+## 8. Playing on a Soroto server (the bridge)
+
+A Soroto server runs no model: you lend it yours through the **Soroto bridge** (`soroto-bridge-<version>-<platform>.zip` on the releases, or from the server's Tools page).
+
+1. Sign in to the site (invitation link from the administrator).
+2. Run the bridge (a single folder, nothing to install; same SmartScreen and Gatekeeper steps as above).
+3. In the bridge: server address, e-mail, password, "Sign in".
+4. "Detect" finds Claude Code, Codex, LM Studio and Ollama; add the model, then "Test": the form says what to do if something is missing. Its "context" field takes the model's context (0 = found on LM Studio).
+5. The site's **Tools** page: choose the GM's model (and, if you wish, a lighter one for summaries). Keep the bridge open while you play (it hides in the notification area).
+
 ## From the command line
 
-The `rpg` CLI plays without server or bridge, with the same models:
+The `rpg` CLI (from the sources, .NET 10 SDK) plays without server or bridge, with the same models:
 
 ```powershell
 dotnet run --project src/Rpg.Cli -- character list
 dotnet run --project src/Rpg.Cli -- play new Mira --companions Thorin --campaign willow-vale-chronicles --preset claude-code --model sonnet --timeout 600
-dotnet run --project src/Rpg.Cli -- play new Thorin --companions auto --campaign willow-vale-chronicles --preset lmstudio --model qwen3-14b
+dotnet run --project src/Rpg.Cli -- play new Thorin --companions auto --campaign willow-vale-chronicles --preset lmstudio --model gemma-4-12b --context 32768
 dotnet run --project src/Rpg.Cli -- play continue mira
 ```
 
-`/help` in a game lists the commands (`/sheet`, `/party`, `/glossary`, `/equip`…). `--quality low|medium` sets what the engine asks of the GM: `low` (default with LM Studio, Ollama and OpenAI-compatible servers) keeps the prompt short for a local model in a 24k context, `medium` (default with Claude Code, the Anthropic API and Codex) adds reminders and a check of the planned checks. On the server: `Game:Quality` in `appsettings.json` (default `medium`).
+`/help` in a game lists the commands (`/sheet`, `/party`, `/glossary`, `/equip`…). `--quality low|medium` sets what the engine asks of the GM: `low` (default with LM Studio, Ollama and OpenAI-compatible servers) keeps the prompt short for a local model, `medium` (default with Claude Code, the Anthropic API and Codex) adds reminders and a check of the planned checks. `--context <tokens>` gives the model's context when the server does not tell it. On the server: `Game:Quality` in `appsettings.json` (default `medium`).
 
 ---
 
 <a id="francais"></a>
 ## Français
 
-Soroto est un jeu de rôle en solo : un modèle d'IA tient le rôle de maître du jeu (MJ), un moteur de règles (SRD 5.2.1, compatible 5E) arbitre les dés, les points de vie, les objets et les combats. Ce guide mène de zéro à une première partie.
+Soroto est un jeu de rôle en solo : un modèle d'IA tient le rôle de maître du jeu (MJ), un moteur de règles (SRD 5.2.1, compatible 5E) arbitre les dés, les points de vie, les objets et les combats. Ce guide mène de zéro à une première partie : télécharger, lancer, jouer.
 
-### 1. Un modèle d'IA
+### 1. Ma machine → quoi choisir
 
-Le serveur Soroto ne fait pas tourner de modèle : vous apportez le vôtre par le **pont Soroto**.
-
-| Choix | Pour qui | Mise en route |
+| Votre situation | Quoi choisir | Qualité du MJ |
 |---|---|---|
-| **Claude Code** (abonnement Claude) | Le plus simple, et le meilleur MJ observé | Installez Claude Code, lancez `claude` une fois pour vous connecter |
-| **Codex** (abonnement ChatGPT) | Abonnés ChatGPT | `npm install -g @openai/codex`, puis `codex login` |
-| **API Anthropic** | Paiement à l'usage | Créez une clé dans la console Anthropic |
-| **LM Studio / Ollama** (local) | Carte graphique de 12 Go ou plus | Installez LM Studio, téléchargez **Qwen3-14B**, démarrez le serveur (`lms server start`) et chargez le modèle avec 24k de contexte, entièrement sur la carte : `lms load qwen3-14b --context-length 24576 --gpu max --parallel 1` (16k ne suffit pas au niveau 5 avec un compagnon) |
+| Simple curiosité, n'importe quel appareil, rien à installer | La **[démo en ligne](https://danakh.github.io/RPGStoryMaker/)** : une courte aventure, un MJ sans IA qui la suit | Scénarisé |
+| Un abonnement **Claude** | **Soroto** sur votre ordinateur + **Claude Code** | Le meilleur mesuré (banc 3,4–3,5 / 5) |
+| Un abonnement **ChatGPT** | **Soroto** + **Codex** | Bon |
+| Une carte graphique de **16 Go** ou plus | **Soroto** + LM Studio ou Ollama : **Muse Glimmer 30B** ou **Gemma 4 26B**, 32k de contexte | Correct (2,7–2,9 / 5), gratuit, hors ligne |
+| Une carte graphique de **10 à 16 Go** | **Soroto** + **Gemma 4 12B**, 32k de contexte | Correct (2,6 / 5), plus de réponses corrigées |
+| Ni carte graphique ni abonnement | **Soroto** + une clé d'API **OpenRouter** (modèles gratuits, quelques appels par jour) — ou la démo | Selon le modèle |
+| Quelqu'un fait tourner un **serveur Soroto** pour vous | Le **pont Soroto** (section 8) | Selon votre modèle |
 
-Un modèle local fonctionne, mais suit le scénario moins fidèlement et répond plus lentement (30 s à quelques minutes par tour) ; voir [GM_ISSUES.md](GM_ISSUES.md).
+Soroto fonctionne sous Windows, Linux et macOS (Intel et Apple silicon). Son assistant (page Outils) lit votre carte graphique et recommande les mêmes modèles.
 
-### 2. Le pont Soroto
+### 2. Télécharger et lancer Soroto
 
-1. Connectez-vous au site (lien d'invitation reçu de l'administrateur).
-2. Page **Outils** : téléchargez le pont pour votre système et lancez-le (un seul fichier, rien à installer).
-3. Dans le pont : adresse du serveur, e-mail, mot de passe, « Se connecter ».
-4. « Détecter » trouve Claude Code, Codex, LM Studio et Ollama ; ajoutez le modèle, puis « Tester » : le formulaire dit quoi faire si quelque chose manque.
-5. Page **Outils** du site : choisissez le modèle du MJ (et, si vous voulez, un modèle plus léger pour les résumés). Gardez le pont ouvert pendant la partie (il se range dans la zone de notification).
+1. Sur la [dernière version](https://github.com/Danakh/RPGStoryMaker/releases/latest), téléchargez `soroto-<version>-<plateforme>.zip` : `win-x64` (Windows), `linux-x64` (Linux), `osx-arm64` (Mac Apple silicon), `osx-x64` (Mac Intel).
+2. Décompressez-le où vous voulez et lancez `soroto` (`soroto.exe` sous Windows). Rien à installer : c'est un seul dossier.
+   - **Windows** : les paquets ne sont pas encore signés, SmartScreen peut afficher « Windows a protégé votre ordinateur » : **Informations complémentaires → Exécuter quand même**.
+   - **macOS** : Gatekeeper bloque les téléchargements non signés ; une fois, dans un terminal, dans le dossier décompressé : `xattr -dr com.apple.quarantine .` puis `./soroto`.
+   - **Linux** : `./soroto` ; l'icône de notification dépend du bureau (GNOME demande l'extension AppIndicator).
+3. Votre navigateur s'ouvre sur Soroto (une adresse comme `http://127.0.0.1:5055`). Soroto reste dans la zone de notification : sa fenêtre liste vos modèles, lance Soroto avec votre session si vous le voulez, et signale une nouvelle version. Fermer le navigateur ne l'arrête pas : **Quitter** depuis l'icône.
 
-### 3. Un personnage
+Vos parties, personnages et réglages restent sur votre ordinateur : `%APPDATA%\Soroto\local` sous Windows, `~/.config/Soroto/local` sous Linux et macOS.
+
+### 3. Régler le modèle du MJ
+
+Page **Outils** → **« Assistant : quel modèle choisir ? »**. Il montre votre carte graphique et les modèles qui conviennent, et ajoute celui que vous choisissez :
+
+- **Claude Code** : installez-le ([claude.com/claude-code](https://claude.com/claude-code)), lancez `claude` une fois dans un terminal pour vous connecter, puis « Ajouter ».
+- **Codex** : `npm install -g @openai/codex`, puis `codex login`, puis « Ajouter ».
+- **OpenRouter** : créez une clé sur [openrouter.ai/keys](https://openrouter.ai/keys), saisissez-la avec un identifiant de modèle (finissant par `:free` pour les modèles gratuits), « Ajouter ». La clé est chiffrée sur votre ordinateur et ne va qu'à OpenRouter.
+- **Un modèle local** : installez [LM Studio](https://lmstudio.ai/download) ou [Ollama](https://ollama.com/download).
+  - LM Studio : cherchez le modèle dans l'onglet de recherche, téléchargez-le, démarrez son serveur (onglet « Developer », ou `lms server start`) et chargez le modèle avec **32k de contexte** (`lms load <modèle> --context-length 32768 --gpu max`), puis « Ajouter (LM Studio) ».
+  - Ollama : `ollama pull <tag>` (l'assistant donne la commande), lancez Ollama avec `OLLAMA_CONTEXT_LENGTH=32768` (ses 4k par défaut sont bien trop peu), puis « Ajouter (Ollama) ».
+
+Soroto tient le prompt du MJ dans le contexte du modèle (il lit celui de LM Studio ; pour Ollama, l'assistant inscrit 32k dans les réglages du modèle) : quand il ne tient pas, le moins utile est laissé de côté d'abord. Si le serveur coupe quand même le prompt, un avertissement le dit : chargez le modèle avec un contexte plus grand. La fenêtre de Soroto (« Modèles ») ajoute, modifie et teste aussi les modèles ; « Détecter » trouve Claude Code, Codex, LM Studio et Ollama.
+
+### 4. Un personnage
 
 Page **Parties** → « Créer un personnage » : espèce, classe, historique, caractéristiques, équipement, une question à la fois, avec la fiche en aperçu. Quatre personnages **prétirés** sont prêts à jouer : Thorin (Guerrier), Elora (Magicienne), Pip (Roublard), Mira (Clerc).
 
-### 4. La première partie
+### 5. La première partie
 
 Page **Parties** → « Nouvelle partie » :
 
@@ -100,16 +151,33 @@ Page **Parties** → « Nouvelle partie » :
 - **Un compagnon** est conseillé : les combats de la campagne sont écrits pour un personnage et un compagnon (seul, ils deviennent très durs dès le niveau 2). Cochez un autre de vos personnages (un prétiré convient : Thorin, ou Korga avec un guerrier).
 - Ou une aventure seule, un monde à explorer librement, ou rien : le MJ improvise.
 
-### 5. Jouer
+### 6. Jouer
 
 - **Écrivez ce que fait votre personnage**, à la première personne : « Je demande à Berthe ce qui est arrivé à son fils. » Plusieurs actions dans une phrase sont traitées dans l'ordre.
 - **Les idées** du MJ (boutons sous la saisie) envoient une action en un clic ; ce que le MJ a laissé pour plus tard y figure aussi.
 - **Les jets** : quand le MJ demande un test, le moteur lance les dés après votre confirmation, puis le MJ raconte la suite.
 - **Les combats** se jouent au tour par tour avec les boutons de la rencontre (attaque, sorts, déplacement…) ; le MJ raconte les moments décisifs.
 - **La fiche** (onglet par membre du groupe) : équiper, utiliser une potion, allumer une torche ; les choix de niveau apparaissent quand le personnage en gagne un.
+- Encadré **Moteur** : annuler la dernière réponse du MJ, ou faire avancer une scène qui s'éternise.
 - **Reprendre une partie** : rouvrez-la depuis la page Parties ; « Précédemment… » résume ce qui s'est passé.
 - Si le modèle échoue (serveur arrêté, délai dépassé), **la partie ne change pas** : le message dit quoi faire, puis renvoyez votre action.
 
+### 7. Garder ses parties, mises à jour, signaler un problème
+
+- **Une partie dans un fichier** : sur la page Parties, ⬇ enregistre une partie dans un fichier ; « Reprendre une partie enregistrée dans un fichier » la reprend, ici ou dans un autre Soroto (la démo comprise).
+- **Mises à jour** : Soroto et le pont cherchent une nouvelle version une fois par jour sur GitHub (désactivable dans leur fenêtre) et proposent le téléchargement. Vos données restent où elles sont.
+- **Un problème, une erreur du MJ, un combat trop dur, une traduction fausse** : sous la partie, **Exporter un diagnostic** produit un zip (versions, modèles sans adresse ni clé, la partie, les journaux) : ouvrez-le, vérifiez-le, puis joignez-le à un [nouveau ticket](https://github.com/Danakh/RPGStoryMaker/issues/new/choose). Rien n'est jamais envoyé automatiquement.
+
+### 8. Jouer sur un serveur Soroto (le pont)
+
+Un serveur Soroto ne fait tourner aucun modèle : vous lui prêtez le vôtre par le **pont Soroto** (`soroto-bridge-<version>-<plateforme>.zip` dans les versions publiées, ou depuis la page Outils du serveur).
+
+1. Connectez-vous au site (lien d'invitation reçu de l'administrateur).
+2. Lancez le pont (un seul dossier, rien à installer ; mêmes étapes SmartScreen et Gatekeeper que plus haut).
+3. Dans le pont : adresse du serveur, e-mail, mot de passe, « Se connecter ».
+4. « Détecter » trouve Claude Code, Codex, LM Studio et Ollama ; ajoutez le modèle, puis « Tester » : le formulaire dit quoi faire si quelque chose manque. Son champ « contexte » prend le contexte du modèle (0 = lu sur LM Studio).
+5. Page **Outils** du site : choisissez le modèle du MJ (et, si vous voulez, un modèle plus léger pour les résumés). Gardez le pont ouvert pendant la partie (il se range dans la zone de notification).
+
 ### En ligne de commande
 
-Le CLI `rpg` joue sans serveur ni pont, avec les mêmes modèles (voir les commandes plus haut, avec `--lang fr`). `/aide` dans une partie liste les commandes (`/fiche`, `/groupe`, `/glossaire`, `/équiper`…). `--quality low|medium` règle ce que le moteur demande au MJ : `low` (défaut avec LM Studio, Ollama et les serveurs compatibles OpenAI) garde le prompt court pour un modèle local en 24k de contexte, `medium` (défaut avec Claude Code, l'API Anthropic et Codex) ajoute des rappels et un contrôle des tests prévus. Sur le serveur : `Game:Quality` dans `appsettings.json` (défaut `medium`).
+Le CLI `rpg` (depuis les sources, SDK .NET 10) joue sans serveur ni pont, avec les mêmes modèles (voir les commandes plus haut, avec `--lang fr`). `/aide` dans une partie liste les commandes (`/fiche`, `/groupe`, `/glossaire`, `/équiper`…). `--quality low|medium` règle ce que le moteur demande au MJ : `low` (défaut avec LM Studio, Ollama et les serveurs compatibles OpenAI) garde le prompt court pour un modèle local, `medium` (défaut avec Claude Code, l'API Anthropic et Codex) ajoute des rappels et un contrôle des tests prévus. `--context <tokens>` donne le contexte du modèle quand le serveur ne le dit pas. Sur le serveur : `Game:Quality` dans `appsettings.json` (défaut `medium`).
