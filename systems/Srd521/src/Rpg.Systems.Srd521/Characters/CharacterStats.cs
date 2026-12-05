@@ -205,8 +205,8 @@ public sealed partial class CharacterStats
     /// <summary>Cloak of Displacement: attacks against the wearer have Disadvantage, with its source.</summary>
     public LocalizedText? DisplacementSource { get; internal set; }
 
-    /// <summary>A bonus to spell attack rolls (Wand of the War Mage, Staff of Power).</summary>
-    public int SpellAttackBonusExtra { get; internal set; }
+    /// <summary>Bonuses to spell attack rolls (Wand of the War Mage, Staff of Power), with their sources.</summary>
+    public List<D20Modifier> SpellAttackBonuses { get; } = [];
 
     /// <summary>A bonus to the spell save DC (Robe of the Archmagi).</summary>
     public int SpellSaveDcExtra { get; internal set; }
@@ -499,7 +499,23 @@ public sealed partial class CharacterStats
 
     public int SpellSaveDc(Ability ability) => 8 + ProficiencyBonus + AbilityModifier(ability) + SpellSaveDcExtra;
 
-    public int SpellAttackBonus(Ability ability) => ProficiencyBonus + AbilityModifier(ability) + SpellAttackBonusExtra;
+    public int SpellAttackBonus(Ability ability) => ProficiencyBonus + AbilityModifier(ability) + SpellAttackBonuses.Sum(b => b.Value);
+
+    /// <summary>
+    /// A spell attack roll with <paramref name="ability"/>: the ability modifier, the Proficiency Bonus and the item bonuses
+    /// (<see cref="SpellAttackBonuses"/>), or an item's own attack bonus in their place (<paramref name="fixedBonus"/>: Circlet
+    /// of Blasting); with the character's own effects and conditions, like any of their d20 tests.
+    /// </summary>
+    public D20TestSetup BuildSpellAttack(Ability ability, D20Modifier? fixedBonus = null)
+    {
+        var spec = new D20TestSpec(D20TestKind.AttackRoll, ability);
+        if (fixedBonus is not null)
+            return BuildTest(spec, applyConditions: true, abilityModifier: false).AddModifier(fixedBonus.Source, fixedBonus.Value);
+        var setup = BuildTest(spec).AddModifier(RulesText.ProficiencyBonus, ProficiencyBonus);
+        foreach (var bonus in SpellAttackBonuses)
+            setup.AddModifier(bonus.Source, bonus.Value);
+        return setup;
+    }
 
     /// <summary>Spell slots of <paramref name="level"/> left (0 when the character has none).</summary>
     public int RemainingSlots(int level) => level >= 1 && level <= SpellSlots.Count ? RemainingUses(SpellSlots[level - 1]) : 0;
@@ -542,16 +558,14 @@ public sealed partial class CharacterStats
     public int PassivePerception => 10 + SkillModifier(Skill.Perception);
 
     /// <summary>Gathers every modifier and advantage source applying to a d20 test made by this character.</summary>
-    public D20TestSetup BuildTest(D20TestSpec spec, bool applyConditions = true)
+    public D20TestSetup BuildTest(D20TestSpec spec, bool applyConditions = true) => BuildTest(spec, applyConditions, abilityModifier: true);
+
+    private D20TestSetup BuildTest(D20TestSpec spec, bool applyConditions, bool abilityModifier)
     {
         var setup = new D20TestSetup(spec);
-        setup.AddModifier(RulesText.Abbreviation(spec.Ability), AbilityModifier(spec.Ability));
-        // Raise Dead: coming back from the dead is an ordeal (−4 to D20 Tests, 1 less per Long Rest).
-        if (Sheet.D20Penalty > 0)
-            setup.AddModifier(new("Retour d’entre les morts", "Back from the dead"), -Sheet.D20Penalty);
-        // Foresight: Advantage on every D20 Test (attack rolls, saving throws, ability checks).
-        if (Sheet.ActiveSpells.Contains("foresight"))
-            setup.AddAdvantage(new("Prémonition", "Foresight"), RollMode.Advantage);
+        if (abilityModifier)
+            setup.AddModifier(RulesText.Abbreviation(spec.Ability), AbilityModifier(spec.Ability));
+        AddOwnEffects(setup);
         // Indomitable Might (Barbarian level 18): the Strength score in place of a lower total of a Strength check or save.
         if (spec.Ability == Ability.Strength && spec.Kind != D20TestKind.AttackRoll && IndomitableMightSource is { } indomitableMight)
         {
@@ -646,6 +660,21 @@ public sealed partial class CharacterStats
         if (applyConditions)
             ConditionRules.ApplyToOwnTest(setup, Sheet.Conditions);
 
+        return setup;
+    }
+
+    /// <summary>
+    /// What weighs on every d20 test of the character whatever made it (a Wild Shape beast's attack too): Raise Dead's
+    /// penalty, Foresight's Advantage.
+    /// </summary>
+    public D20TestSetup AddOwnEffects(D20TestSetup setup)
+    {
+        // Raise Dead: coming back from the dead is an ordeal (−4 to D20 Tests, 1 less per Long Rest).
+        if (Sheet.D20Penalty > 0)
+            setup.AddModifier(new("Retour d’entre les morts", "Back from the dead"), -Sheet.D20Penalty);
+        // Foresight: Advantage on every D20 Test (attack rolls, saving throws, ability checks).
+        if (Sheet.ActiveSpells.Contains("foresight"))
+            setup.AddAdvantage(new("Prémonition", "Foresight"), RollMode.Advantage);
         return setup;
     }
 

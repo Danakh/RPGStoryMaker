@@ -293,7 +293,7 @@ public sealed partial class Fight
 
         int ability = Stats().AbilityModifier(plan.Spell.Ability);
         // Innate Sorcery: +1 to the save DC of Sorcerer spells.
-        int dc = plan.FixedDc ?? Stats().SpellSaveDc(plan.Spell.Ability) + (InnateFor(plan.Spell) ? 1 : 0);
+        int dc = plan.FixedDc ?? CreatureOf(Actor).SpellSaveDc(plan.Spell.Ability) + (InnateFor(plan.Spell) ? 1 : 0);
         // A lasting effect that starts now (Aid's Hit Points, Haste's movement this turn).
         if (!wasActive)
             SpecialOf(spell)?.Started?.Invoke(this, pc);
@@ -427,15 +427,10 @@ public sealed partial class Fight
             RangeLong = attack.Melee ? null : spell.RangeFeet,
             BuildTest = () =>
             {
-                var stats = StatsOf(caster);
-                var setup = new D20TestSetup(new D20TestSpec(D20TestKind.AttackRoll, known.Ability));
                 // An item's own attack bonus (Circlet of Blasting) replaces the caster's.
-                if (known.FixedAttackBonus is { } fixedBonus)
-                    setup.AddModifier(known.Source, fixedBonus);
-                else
-                    setup.AddModifier(RulesText.Abbreviation(known.Ability), stats.AbilityModifier(known.Ability))
-                        .AddModifier(new("Maîtrise", "Proficiency"), stats.ProficiencyBonus);
-                ConditionRules.ApplyToOwnTest(setup, caster.Conditions);
+                var setup = known.FixedAttackBonus is { } fixedBonus
+                    ? StatsOf(caster).BuildSpellAttack(known.Ability, new(known.Source, fixedBonus))
+                    : CreatureOf(caster).SpellAttack(known.Ability);
                 if (InnateFor(known))
                     setup.AddAdvantage(new("Sorcellerie innée", "Innate Sorcery"), RollMode.Advantage);
                 return setup;
@@ -460,7 +455,7 @@ public sealed partial class Fight
             || target.Monster is null || CanCast(known.Spell.Id, target.Id) is not null)
             return 0;
         int dc = Stats().SpellSaveDc(known.Ability) + (InnateFor(known) ? 1 : 0);
-        int bonus = target.Monster.SavingThrow(save.Ability);
+        int bonus = CreatureOf(target).SavingThrowModifier(save.Ability);
         double fail = Math.Clamp((dc - bonus - 1) / 20.0, 0.05, 0.95);
         if (target.Dodging && save.Ability == Ability.Dexterity)
             fail *= fail;

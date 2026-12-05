@@ -444,9 +444,9 @@ public class MonsterSpellTests
     [Fact]
     public void AMonstersGuidingBolt_GivesAdvantageToTheNextAttack()
     {
-        var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("mage", 1, CombatRange.Near)], new SeededRandomSource(2));
-        // +20 to hit: only a natural 1 misses.
-        fight.MonsterCastSpell(fight.Enemies[0], new MonsterSpellDefinition("guiding-bolt", 1, 14, 20), fight.Player);
+        var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("mage", 1, CombatRange.Near)], new SeededRandomSource(3));
+        // With the mage's Spellcasting (Intelligence, +6 to hit): a seed where the bolt hits.
+        fight.MonsterCastSpell(fight.Enemies[0], new MonsterSpellDefinition("guiding-bolt", 1, 14, 6) { Ability = Rpg.Systems.Srd521.Abilities.Ability.Intelligence }, fight.Player);
         Assert.True(fight.Player.IsDown || Text(fight).Contains("la prochaine attaque contre Thorin a l’Avantage"), Text(fight));
     }
 

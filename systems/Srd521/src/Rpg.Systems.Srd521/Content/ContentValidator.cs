@@ -249,6 +249,8 @@ public static class ContentValidator
             CheckMonster(monster, errors);
             foreach (var limbs in monster.Traits.OfType<LoathsomeLimbsTrait>().Where(t => !catalog.Monsters.ContainsKey(t.Limb)))
                 errors.Add($"Monster {monster.Id} / {limbs.Name.English}: unknown limb \"{limbs.Limb}\".");
+            foreach (var ability in monster.Spells.GroupBy(s => s.Ability).Where(g => g.Select(s => (s.Dc, s.AttackBonus)).Distinct().Count() > 1))
+                errors.Add($"Monster {monster.Id}: its {ability.Key} spells do not share one save DC and attack bonus.");
             foreach (var spell in monster.Spells)
             {
                 if (!catalog.Spells.TryGetValue(spell.Spell, out var definition))

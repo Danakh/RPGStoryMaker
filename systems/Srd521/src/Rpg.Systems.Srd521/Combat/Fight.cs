@@ -1699,8 +1699,6 @@ public sealed partial class Fight
     {
         var setup = option.BuildTest();
         var t = target.Conditions;
-        if (attacker.IsPlayer && attacker.Sheet.D20Penalty > 0)
-            setup.AddModifier(new("Retour d’entre les morts", "Back from the dead"), -attacker.Sheet.D20Penalty);
 
         if (target.Dodging && !target.Incapacitated)
             setup.AddAdvantage(new("Esquive de la cible", "Target is Dodging"), RollMode.Disadvantage);

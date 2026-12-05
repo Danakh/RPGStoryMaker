@@ -64,6 +64,9 @@ public sealed partial class Fight
     /// <summary>The modifier of the monster's spellcasting ability.</summary>
     private static int SpellcastingModifier(Combatant monster, MonsterSpellDefinition spell) => monster.Monster!.Abilities.Modifier(spell.Ability);
 
+    /// <summary>The monster's spell save DC for <paramref name="spell"/> (<see cref="ICreatureStats.SpellSaveDc"/>).</summary>
+    private int SpellDc(Combatant monster, MonsterSpellDefinition spell) => CreatureOf(monster).SpellSaveDc(spell.Ability);
+
     /// <summary>
     /// The spell the monster casts now with its action, if any: a limited spell that hinders one creature (a condition,
     /// Command) at the preferred standing party character not yet hindered, on its first chance; else the spell whose
@@ -94,7 +97,7 @@ public sealed partial class Fight
                     continue;
                 // Spirit Guardians: the expected damage of three rounds on those in melee with it.
                 case SpellSpecialEffect { Id: SpiritGuardiansId }:
-                    Consider(spell, monster, 3 * Party.Where(p => !p.IsDown && RangeBetween(monster, p) == CombatRange.Melee).Sum(p => ExpectedGuardians(spell, definition, p)));
+                    Consider(spell, monster, 3 * Party.Where(p => !p.IsDown && RangeBetween(monster, p) == CombatRange.Melee).Sum(p => ExpectedGuardians(monster, spell, definition, p)));
                     continue;
                 // Dispel Magic with its action: only to free an ally a party character's spell leaves Incapacitated (Hold Monster, Banishment…).
                 case SpellSpecialEffect { Id: DispelMagicId }:
@@ -125,7 +128,7 @@ public sealed partial class Fight
                     break;
                 case SpellSaveEffect save:
                 {
-                    var action = SaveActionOf(spell, definition);
+                    var action = SaveActionOf(monster, spell, definition);
                     // An area that stays hurts again: about one more round of it.
                     double rounds = save.Lingers ? 2 : 1;
                     foreach (var target in SaveAttackTargets(monster, action).Where(standing.Contains))
@@ -151,7 +154,7 @@ public sealed partial class Fight
                 case SpellSpecialEffect { Id: HarmId }:
                     foreach (var target in targets)
                     {
-                        double fails = Math.Clamp((spell.Dc - 1 - StatsOf(target).SavingThrowModifier(Ability.Constitution)) / 20.0, 0.05, 0.95);
+                        double fails = Math.Clamp((SpellDc(monster, spell) - 1 - CreatureOf(target).SavingThrowModifier(Ability.Constitution)) / 20.0, 0.05, 0.95);
                         double damage = AttackOption.Average(DiceExpression.Parse(HarmDice)) * DefenseFactor(target, DamageType.Necrotic);
                         Consider(spell, target, fails * damage * 1.25 + (1 - fails) * damage / 2);
                     }
@@ -185,7 +188,7 @@ public sealed partial class Fight
     /// A spell with a saving throw as a monster's action: its area seen from the monster (a Cube or Cone from it → those in
     /// melee, a Sphere on a point → those at one distance), its damage at the level it is cast at, a magical effect.
     /// </summary>
-    private static MonsterSaveAttackDefinition SaveActionOf(MonsterSpellDefinition spell, SpellDefinition definition)
+    private MonsterSaveAttackDefinition SaveActionOf(Combatant monster, MonsterSpellDefinition spell, SpellDefinition definition)
     {
         var save = (SpellSaveEffect)definition.Effect!;
         return new MonsterSaveAttackDefinition
@@ -193,7 +196,7 @@ public sealed partial class Fight
             Id = "spell:" + spell.Spell,
             Name = definition.Name,
             Ability = save.Ability,
-            Dc = spell.Dc,
+            Dc = SpellDc(monster, spell),
             Damage = save.Damage is { } damage ? SpellUpcast.AddDice(damage, definition.Upcast?.Dice, spell.Level - definition.Level) : null,
             DamageType = save.DamageType,
             HalfOnSuccess = save.HalfOnSuccess,
@@ -247,9 +250,7 @@ public sealed partial class Fight
             RangeNormal = melee ? null : definition.RangeFeet,
             BuildTest = () =>
             {
-                var setup = new D20TestSetup(new D20TestSpec(D20TestKind.AttackRoll, spell.Ability)).AddModifier(AttackOptions.AttackBonus, spell.AttackBonus);
-                ConditionRules.ApplyToOwnTest(setup, monster.Conditions);
-                return setup;
+                return CreatureOf(monster).SpellAttack(spell.Ability);
             },
             DamageDice = DiceExpression.Parse(dice),
             DamageBonus = addModifier ? SpellcastingModifier(monster, spell) : 0,
@@ -321,14 +322,14 @@ public sealed partial class Fight
                 break;
             }
             case SpellSaveEffect save:
-                ResolveSaveAction(monster, SaveActionOf(spell, definition), target, definition.Concentration ? spell.Spell : null);
+                ResolveSaveAction(monster, SaveActionOf(monster, spell, definition), target, definition.Concentration ? spell.Spell : null);
                 if (definition.Concentration && Party.Any(p => p.ConcentrationBy == monster.Id))
                     monster.Concentration = spell.Spell;
                 // Wall of Fire, Insect Plague: the area stays at its distance from the monster while it concentrates.
                 if (save.Lingers && save.Damage is { } lingering && !IsOver && !monster.Dead)
                 {
                     monster.Concentration = spell.Spell;
-                    AddLingering(new LingeringArea(RangeBetween(monster, target), save.Ability, spell.Dc, save.Condition, definition.Name,
+                    AddLingering(new LingeringArea(RangeBetween(monster, target), save.Ability, SpellDc(monster, spell), save.Condition, definition.Name,
                         SpellUpcast.AddDice(lingering, definition.Upcast?.Dice, spell.Level - definition.Level), save.DamageType, save.HalfOnSuccess,
                         spell.Spell, Concentration: true, CasterId: monster.Id));
                 }
@@ -405,13 +406,14 @@ public sealed partial class Fight
                 }
                 break;
             case SpellSpecialEffect { Id: SanctuaryId }:
-                target.SanctuaryDc = spell.Dc;
-                Say(LocalizedText.Create(l => l.Pick($"  Pour attaquer {target.Name[l]} ou le viser d’un sort, il faut réussir un jet de sauvegarde de Sagesse (DD {spell.Dc}) ; le sort prend fin si {target.Name[l]} attaque, lance un sort ou inflige des dégâts.",
-                    $"  To attack {target.Name[l]} or target it with a spell, a creature must succeed on a Wisdom saving throw (DC {spell.Dc}); the spell ends if {target.Name[l]} attacks, casts a spell or deals damage.")));
+                int sanctuaryDc = SpellDc(monster, spell);
+                target.SanctuaryDc = sanctuaryDc;
+                Say(LocalizedText.Create(l => l.Pick($"  Pour attaquer {target.Name[l]} ou le viser d’un sort, il faut réussir un jet de sauvegarde de Sagesse (DD {sanctuaryDc}) ; le sort prend fin si {target.Name[l]} attaque, lance un sort ou inflige des dégâts.",
+                    $"  To attack {target.Name[l]} or target it with a spell, a creature must succeed on a Wisdom saving throw (DC {sanctuaryDc}); the spell ends if {target.Name[l]} attacks, casts a spell or deals damage.")));
                 break;
             case SpellSpecialEffect { Id: "command" }:
             {
-                var result = RollSave(target, Ability.Wisdom, spell.Dc, null, magical: true);
+                var result = RollSave(target, Ability.Wisdom, SpellDc(monster, spell), null, magical: true);
                 Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(target, Ability.Wisdom))[l]));
                 if (result.Success != true)
                 {
@@ -430,7 +432,7 @@ public sealed partial class Fight
             // The special spells whose handler serves any caster: the same code as a character's cast (Harm, Power Word Stun).
             case SpellSpecialEffect { Id: var id } when SpecialSpells.TryGetValue(id, out var handler) && handler.ForMonsters:
                 handler.Cast(this, new SpecialCast(monster, new CastPlan(new CharacterSpell(definition, spell.Ability, monster.Name, AtWill: true), CastCost.AtWill, spell.Level),
-                    spell.Dc, target));
+                    SpellDc(monster, spell), target));
                 break;
         }
         CheckOutcome();
@@ -644,7 +646,7 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} ne peut pas être endormi par la magie.", $"  {t.Name[l]} can’t be put to sleep by magic.")));
                 continue;
             }
-            var result = RollSave(t, Ability.Wisdom, spell.Dc, null, magical: true);
+            var result = RollSave(t, Ability.Wisdom, SpellDc(monster, spell), null, magical: true);
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(t, Ability.Wisdom))[l]));
             if (result.Success == true)
                 continue;
@@ -652,7 +654,7 @@ public sealed partial class Fight
             if (!t.Conditions.Has(Condition.Incapacitated))
                 continue;
             t.SleepStage = 1;
-            t.SleepDc = spell.Dc;
+            t.SleepDc = SpellDc(monster, spell);
             t.ConcentrationBy = monster.Id;
         }
         if (Party.Any(p => p.ConcentrationBy == monster.Id && p.SleepStage > 0))
@@ -666,9 +668,9 @@ public sealed partial class Fight
         Enemies.Any(e => !e.Dead && e.Concentration == SpiritGuardiansId && RangeBetween(e, c) == CombatRange.Melee);
 
     /// <summary>The damage of the spell's Wisdom save on <paramref name="target"/> (half on a success), weighed by its chance.</summary>
-    private double ExpectedGuardians(MonsterSpellDefinition spell, SpellDefinition definition, Combatant target)
+    private double ExpectedGuardians(Combatant monster, MonsterSpellDefinition spell, SpellDefinition definition, Combatant target)
     {
-        double fails = Math.Clamp((spell.Dc - 1 - StatsOf(target).SavingThrowModifier(Ability.Wisdom)) / 20.0, 0.05, 0.95);
+        double fails = Math.Clamp((SpellDc(monster, spell) - 1 - CreatureOf(target).SavingThrowModifier(Ability.Wisdom)) / 20.0, 0.05, 0.95);
         double damage = AttackOption.Average(GuardiansDice(spell, definition)) * DefenseFactor(target, DamageType.Radiant);
         return fails * damage + (1 - fails) * damage / 2;
     }
@@ -688,7 +690,7 @@ public sealed partial class Fight
             return;
         target.GuardiansTurn = _turnCounter;
         var definition = _catalog.Spells[SpiritGuardiansId];
-        var result = RollSave(target, Ability.Wisdom, spell.Dc, null, magical: true);
+        var result = RollSave(target, Ability.Wisdom, SpellDc(caster, spell), null, magical: true);
         Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(target, Ability.Wisdom))[l] + $" ({definition.Name[l]})"));
         var (value, text) = RollDamage(GuardiansDice(spell, definition), critical: false, greatWeapon: false);
         bool failed = result.Success != true;

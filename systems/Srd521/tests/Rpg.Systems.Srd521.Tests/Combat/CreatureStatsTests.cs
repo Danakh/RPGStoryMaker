@@ -85,4 +85,41 @@ public class CreatureStatsTests
         Assert.All(hero.Attacks, o => Assert.Equal(stats.AttacksWith(o.ItemId), hero.AttacksPerAction(o)));
         Assert.Equal(hero.Attacks.Select(o => o.Id), fight.AttacksOf(fight.Player).Select(o => o.Id));
     }
+
+    [Fact]
+    public void SpellFigures_AreTheStatBlocksSpellcasting_WithTheMonstersConditions()
+    {
+        var fight = Start(FightTests.Thorin(), "cultist-fanatic");
+        var fanatic = fight.Enemies.Single();
+        var creature = fight.CreatureOf(fanatic);
+        Assert.Equal(12, creature.SpellSaveDc(Ability.Wisdom));
+        Assert.Equal(4, creature.SpellAttack(Ability.Wisdom).TotalModifier);
+        fanatic.Conditions = fanatic.Conditions.With(Condition.Poisoned);
+        Assert.Equal(RollMode.Disadvantage, fight.CreatureOf(fanatic).SpellAttack(Ability.Wisdom).EffectiveMode);
+    }
+
+    [Fact]
+    public void ASpellAttackInAFight_TakesTheItemBonusOfTheSheet()
+    {
+        // Wand of the War Mage +2: +2 to spell attack rolls, counted by the sheet and by the fight alike.
+        var elora = Characters.MagicTests.Elora();
+        elora = Equipment.Equip(elora with { Inventory = [.. elora.Inventory, new InventoryEntry("wand-of-the-war-mage-2")] }, Catalog, "wand-of-the-war-mage-2").Sheet;
+        var fight = Start(elora, "zombie");
+        var stats = fight.StatsOf(fight.Player);
+        var fireBolt = stats.Spells.First(s => s.Spell.Id == "fire-bolt");
+        var setup = fight.SpellAttackOption(fireBolt).BuildTest();
+        Assert.Equal(stats.SpellAttackBonus(Ability.Intelligence), setup.TotalModifier);
+        Assert.Contains(setup.Modifiers, m => m.Value == 2);
+    }
+
+    [Fact]
+    public void RaiseDeadsPenalty_WeighsOnceOnAnAttackRoll()
+    {
+        var fight = Start(FightTests.Thorin() with { D20Penalty = 4 }, "zombie");
+        var zombie = fight.Enemies.Single();
+        var option = fight.AttacksOf(fight.Player).First(o => o.Melee);
+        var setup = fight.BuildAttack(fight.Player, option, zombie, CombatRange.Melee);
+        Assert.Single(setup.Modifiers, m => m.Value == -4);
+        Assert.Equal(option.BuildTest().TotalModifier, setup.TotalModifier);
+    }
 }

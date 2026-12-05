@@ -603,7 +603,7 @@ public static class CharacterEvaluator
                     stats.DisplacementSource ??= source;
                     break;
                 case SpellcastingBonusGrant g:
-                    stats.SpellAttackBonusExtra += g.Bonus;
+                    stats.SpellAttackBonuses.Add(new(source, g.Bonus));
                     if (g.SaveDc)
                         stats.SpellSaveDcExtra += g.Bonus;
                     break;

@@ -66,6 +66,15 @@ public interface ICreatureStats
     /// weapon), a Multiattack's count (one per living head of a hydra), else one.
     /// </summary>
     int AttacksPerAction(AttackOption option);
+
+    /// <summary>The creature's spell save DC with <paramref name="ability"/> (a monster: its Spellcasting's).</summary>
+    int SpellSaveDc(Ability ability);
+
+    /// <summary>
+    /// A spell attack roll of the creature with <paramref name="ability"/>: its spell attack bonus (a character's ability,
+    /// proficiency and item bonuses, a monster's Spellcasting bonus) and its conditions.
+    /// </summary>
+    D20TestSetup SpellAttack(Ability ability);
 }
 
 /// <summary>
@@ -103,11 +112,14 @@ internal sealed class CharacterCreatureStats(Func<CharacterStats> statsOf, Comba
         return setup;
     }
 
+    /// <summary>A Wild Shape beast's attacks carry what weighs on every d20 test of the character (Raise Dead's penalty, Foresight).</summary>
     public IReadOnlyList<AttackOption> Attacks => beast is not null
-        ? AttackOptions.ForMonster(beast, () => combatant.Conditions)
+        ? [.. AttackOptions.ForMonster(beast, () => combatant.Conditions).Select(o => o with { BuildTest = () => statsOf().AddOwnEffects(o.BuildTest()) })]
         : AttackOptions.ForCharacter(statsOf, catalog);
 
     public int AttacksPerAction(AttackOption option) => Stats.AttacksWith(option.ItemId);
+    public int SpellSaveDc(Ability ability) => Stats.SpellSaveDc(ability);
+    public D20TestSetup SpellAttack(Ability ability) => Stats.BuildSpellAttack(ability);
 }
 
 /// <summary>
@@ -145,6 +157,19 @@ internal sealed class MonsterCreatureStats(Combatant combatant, MonsterForm? for
 
     public int AttacksPerAction(AttackOption option) =>
         monster.Traits.OfType<MultiattackTrait>().FirstOrDefault() is { } multiattack ? Fight.HeadsOf(combatant) ?? multiattack.Count : 1;
+
+    public int SpellSaveDc(Ability ability) => SpellcastingOf(ability).Dc;
+
+    public D20TestSetup SpellAttack(Ability ability) =>
+        Test(new D20TestSpec(D20TestKind.AttackRoll, ability), AttackOptions.AttackBonus, SpellcastingOf(ability).AttackBonus);
+
+    /// <summary>
+    /// The stat block's Spellcasting with <paramref name="ability"/>: its spells of one ability share their DC and attack bonus
+    /// (checked by the content validator), so the first one says them.
+    /// </summary>
+    private MonsterSpellDefinition SpellcastingOf(Ability ability) =>
+        monster.Spells.FirstOrDefault(s => s.Ability == ability)
+        ?? throw new InvalidOperationException($"{monster.Id} casts no spell with {ability}.");
 
     private D20TestSetup Test(D20TestSpec spec, Localization.LocalizedText source, int modifier)
     {
