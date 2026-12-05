@@ -184,8 +184,7 @@ public sealed partial class Fight
                 break;
             case HealItemUse heal:
             {
-                var roll = new DiceRoller(_random).Roll(DiceExpression.Parse(heal.Dice));
-                int healed = Heal(target, Math.Max(0, roll.Total));
+                var (healed, roll) = RegainHitPoints(target, heal.Healing);
                 Say(LocalizedText.Create(l => $"{c.Name[l]} — {gear.Name[l]}{(target == c ? "" : " → " + target.Name[l])}{l.Pick(" : ", ": ")}{roll.Describe(l)}"
                     + l.Pick($" → +{healed} PV ({target.HitPoints}/{target.MaxHitPoints}).", $" → +{healed} HP ({target.HitPoints}/{target.MaxHitPoints}).")));
                 break;

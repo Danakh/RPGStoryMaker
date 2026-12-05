@@ -59,9 +59,9 @@ No new architecture if the refactorings below are done: this is the test of the 
 
 ### Common effect vocabulary (T10)
 
-Done: `DamageEffect`, `SaveEffect` and `ConditionEffect` (`Definitions/Effects.cs`); spell saves (`SpellSaveEffect.AsSave`), monster save actions and hit saves, save items and lingering areas expose theirs (`Save`) and fights resolve them in one place (`Combat/FightEffects.cs`: `SaveDamage`, `ApplyCondition`); the hazards outside fights share the arithmetic (`SaveEffect.Taken`). What remains, new code first, old code when touched:
+Done: `DamageEffect`, `SaveEffect`, `ConditionEffect`, `HealEffect` and `TemporaryHitPointsEffect` (`Definitions/Effects.cs`); spell saves (`SpellSaveEffect.AsSave`), monster save actions and hit saves, save items and lingering areas expose their save (`Save`), healing items and legendary actions their healing, and fights resolve them in one place (`Combat/FightEffects.cs`); the hazards outside fights share the save arithmetic (`SaveEffect.Taken`), every Temporary Hit Points gain the non-stacking rule (`TemporaryHitPointsEffect.Keep`). What remains, new code first, old code when touched:
 
-- `Heal` and `TemporaryHitPoints`: the dice differ per vocabulary (`HealItemUse`, `SpellHealEffect`, `HealLegendaryAction`, the GM's `heal`) though they already end in `Fight.Heal`; `Push` (Thunderwave's only) and `Recharge` (monster save actions' only) wait for a second user.
+- The party's healing spells (`SpellHealEffect`: Supreme Healing, Disciple of Life, mass healing) and the healing outside fights (potions, the GM's `heal`) still roll their own dice; `Push` (Thunderwave's only) and `Recharge` (monster save actions' only) wait for a second user.
 - The data side: content written with the primitives themselves (an item use or a monster action whose effect is just a `SaveEffect`) instead of a new `ItemUse` kind or new fields on `MonsterSaveAttackDefinition`; the hazard's `HazardSpec` as a `SaveEffect`.
 
 ### Abilities and special spells: what remains

@@ -96,7 +96,7 @@ public sealed partial class Fight
             {
                 var (amount, dice) = Spellcasting.FalseLife(cast.Plan, fight._random);
                 var pc = cast.Caster;
-                pc.TemporaryHitPoints = Math.Max(pc.TemporaryHitPoints, amount);
+                fight.GiveTemporaryHitPoints(pc, amount);
                 fight.Say(cast.Line(l => l.Pick($"{dice} = {amount} points de vie temporaires ({pc.TemporaryHitPoints}).", $"{dice} = {amount} Temporary Hit Points ({pc.TemporaryHitPoints}).")));
             },
         },

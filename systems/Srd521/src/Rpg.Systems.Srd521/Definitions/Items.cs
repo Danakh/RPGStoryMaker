@@ -188,7 +188,11 @@ public abstract record ItemUse
 }
 
 /// <summary>Drunk or eaten as a Bonus Action (Potion of Healing, Goodberry): the creature regains <see cref="Dice"/> Hit Points.</summary>
-public sealed record HealItemUse(string Dice) : ItemUse;
+public sealed record HealItemUse(string Dice) : ItemUse
+{
+    /// <summary>This use as the common primitive.</summary>
+    [JsonIgnore] public HealEffect Healing => new(Dice);
+}
 
 /// <summary>
 /// Thrown in place of one attack of the Attack action at a creature within <see cref="RangeFeet"/> (Acid, Alchemist's Fire,

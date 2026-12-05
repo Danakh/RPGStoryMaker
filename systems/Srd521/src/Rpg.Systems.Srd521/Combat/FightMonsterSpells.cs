@@ -350,13 +350,9 @@ public sealed partial class Fight
             }
             case SpellHealEffect heal:
             {
-                var dice = DiceExpression.Parse(SpellUpcast.AddDice(heal.Dice, definition.Upcast?.Dice, spell.Level - definition.Level));
-                var roll = new DiceRoller(_random).Roll(dice);
                 int modifier = heal.AddModifier ? SpellcastingModifier(monster, spell) : 0;
-                int healed = Heal(target, Math.Max(0, roll.Total + modifier));
-                string rolled = $"{dice}[{string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}]" + (modifier != 0 ? $" {modifier:+0;-0}" : "");
-                Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} récupère {healed} PV ({rolled}) : {target.HitPoints}/{target.MaxHitPoints}.",
-                    $"  {target.Name[l]} regains {healed} HP ({rolled}): {target.HitPoints}/{target.MaxHitPoints}.")));
+                var (healed, roll) = RegainHitPoints(target, new HealEffect(SpellUpcast.AddDice(heal.Dice, definition.Upcast?.Dice, spell.Level - definition.Level)), modifier);
+                SayRegained(target, healed, roll, modifier);
                 break;
             }
             case SpellSpecialEffect { Id: SleepId }:

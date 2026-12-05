@@ -101,32 +101,25 @@ public sealed partial class Fight
     {
         var action = monster.Monster!.SaveAttacks.First(a => a.Id == save.SaveAttackId);
         MonsterSaveAttack(monster, action, target, partOfAttack: true);
-        if (save.Heal is not { } dice || monster.Dead || IsOver)
+        if (save.Healing is not { } heal || monster.Dead || IsOver)
             return;
-        var (value, text) = RollDamage(DiceExpression.Parse(dice), critical: false, greatWeapon: false);
-        int before = monster.HitPoints;
-        int healed = Heal(monster, value);
-        Say(LocalizedText.Create(l => l.Pick($"  {monster.Name[l]} récupère {healed} point(s) de vie ({text}) : {before} → {monster.HitPoints} PV.",
-            $"  {monster.Name[l]} regains {healed} Hit Point(s) ({text}): {before} → {monster.HitPoints} HP.")));
+        var (healed, roll) = RegainHitPoints(monster, heal);
+        SayRegained(monster, healed, roll);
     }
 
     /// <summary>Shimmering Shield (the unicorn): healing and/or Temporary Hit Points on <paramref name="target"/> (itself, or an ally for a future monster), no attack roll or save.</summary>
     private void ExecuteLegendaryHeal(HealLegendaryAction heal, Combatant target)
     {
-        if (heal.Heal is { } healDice)
+        if (heal.Healing is { } healing)
         {
-            var (value, text) = RollDamage(DiceExpression.Parse(healDice), critical: false, greatWeapon: false);
-            int before = target.HitPoints;
-            int healed = Heal(target, value);
-            Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} récupère {healed} point(s) de vie ({text}) : {before} → {target.HitPoints} PV.",
-                $"  {target.Name[l]} regains {healed} Hit Point(s) ({text}): {before} → {target.HitPoints} HP.")));
+            var (healed, roll) = RegainHitPoints(target, healing);
+            SayRegained(target, healed, roll);
         }
-        if (heal.TemporaryHitPoints is { } tempDice)
+        if (heal.TemporaryHitPointsGiven is { } temporary)
         {
-            var (value, text) = RollDamage(DiceExpression.Parse(tempDice), critical: false, greatWeapon: false);
-            GiveTemporaryHitPoints(target, value);
-            Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} gagne {target.TemporaryHitPoints} point(s) de vie temporaires ({text}).",
-                $"  {target.Name[l]} gains {target.TemporaryHitPoints} Temporary Hit Point(s) ({text}).")));
+            var roll = GainTemporaryHitPoints(target, temporary);
+            Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} a {target.TemporaryHitPoints} point(s) de vie temporaires ({roll.Describe(l)}).",
+                $"  {target.Name[l]} has {target.TemporaryHitPoints} Temporary Hit Point(s) ({roll.Describe(l)}).")));
         }
     }
 

@@ -356,7 +356,7 @@ public sealed partial class Fight
         if (sheet.WildShapeForm is { } form && _catalog.Monsters.ContainsKey(form))
         {
             c.WildShapeForm = form;
-            c.TemporaryHitPoints = Math.Max(c.TemporaryHitPoints, Math.Max(1, StatsOf(c).ClassLevel("druid")));
+            GiveTemporaryHitPoints(c, Math.Max(1, StatsOf(c).ClassLevel("druid")));
             c.ArmorClass = _catalog.Monsters[form].ArmorClass;
         }
         if (sheet.Raging)

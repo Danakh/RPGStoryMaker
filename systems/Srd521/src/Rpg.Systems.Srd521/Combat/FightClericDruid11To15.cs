@@ -30,7 +30,7 @@ public sealed partial class Fight
         int amount = Math.Max(0, 2 * stats.AbilityModifier(Ability.Wisdom));
         if (amount <= 0)
             return;
-        pc.TemporaryHitPoints = Math.Max(pc.TemporaryHitPoints, amount);
+        GiveTemporaryHitPoints(pc, amount);
         Say(LocalizedText.Create(l => l.Pick($"  {source[l]} : {pc.Name[l]} reçoit {amount} points de vie temporaires.",
             $"  {source[l]}: {pc.Name[l]} gains {amount} Temporary Hit Points.")));
     }

@@ -1270,7 +1270,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         if (spell.Effect is SpellSpecialEffect { Id: "false-life" })
         {
             var (amount, dice) = Spellcasting.FalseLife(plan, random);
-            Sheet = Sheet with { TemporaryHitPoints = Math.Max(Sheet.TemporaryHitPoints, amount) };
+            Sheet = Sheet with { TemporaryHitPoints = TemporaryHitPointsEffect.Keep(Sheet.TemporaryHitPoints, amount) };
             var gained = LocalizedText.Create(l => label[l] + l.Pick($" : {dice} = {amount} points de vie temporaires ({Sheet.TemporaryHitPoints}).",
                 $": {dice} = {amount} Temporary Hit Points ({Sheet.TemporaryHitPoints})."));
             return new GmRollResolution(gained, gained, null);

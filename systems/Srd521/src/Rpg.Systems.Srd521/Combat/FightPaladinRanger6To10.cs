@@ -129,5 +129,4 @@ public sealed partial class Fight
     }
 
     /// <summary>Tireless: Temporary Hit Points of the combatant (kept if higher).</summary>
-    internal void GiveTemporaryHitPoints(Combatant c, int amount) => c.TemporaryHitPoints = Math.Max(c.TemporaryHitPoints, amount);
 }

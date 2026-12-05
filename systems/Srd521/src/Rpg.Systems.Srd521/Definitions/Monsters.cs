@@ -747,6 +747,9 @@ public sealed record SaveAttackLegendaryAction : LegendaryAction
 {
     public required string SaveAttackId { get; init; }
     public string? Heal { get; init; }
+
+    /// <summary><see cref="Heal"/> as the common primitive.</summary>
+    [JsonIgnore] public HealEffect? Healing => Heal is { } dice ? new(dice) : null;
 }
 
 /// <summary>
@@ -758,6 +761,10 @@ public sealed record HealLegendaryAction : LegendaryAction
 {
     public string? Heal { get; init; }
     public string? TemporaryHitPoints { get; init; }
+    /// <summary><see cref="Heal"/> as the common primitive.</summary>
+    [JsonIgnore] public HealEffect? Healing => Heal is { } dice ? new(dice) : null;
+    /// <summary><see cref="TemporaryHitPoints"/> as the common primitive.</summary>
+    [JsonIgnore] public TemporaryHitPointsEffect? TemporaryHitPointsGiven => TemporaryHitPoints is { } dice ? new(dice) : null;
     /// <summary>May target an ally (a monster, never a party character) instead of itself.</summary>
     public bool Ally { get; init; }
     public int RangeFeet { get; init; } = 5;

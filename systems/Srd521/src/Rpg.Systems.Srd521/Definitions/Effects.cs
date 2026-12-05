@@ -78,3 +78,21 @@ public sealed record SaveEffect(Ability Ability, int Dc)
     /// <summary>Whether Evasion applies to this save: a Dexterity save for half damage.</summary>
     private bool Evadable(bool halfOnSuccess) => Ability == Ability.Dexterity && halfOnSuccess;
 }
+
+/// <summary>Hit Points regained: <see cref="Dice"/> rolled (a potion's "2d4+2", a monster's "1d10"), plus what the source adds (a spellcasting modifier).</summary>
+public sealed record HealEffect(string Dice)
+{
+    [JsonIgnore] public DiceExpression Expression => DiceExpression.Parse(Dice);
+}
+
+/// <summary>Temporary Hit Points: <see cref="Dice"/> rolled (False Life's "2d4+4", the unicorn's Shimmering Shield).</summary>
+public sealed record TemporaryHitPointsEffect(string Dice)
+{
+    [JsonIgnore] public DiceExpression Expression => DiceExpression.Parse(Dice);
+
+    /// <summary>
+    /// The SRD's rule: Temporary Hit Points don't stack — a creature that has some and receives more keeps whichever it
+    /// wants, so the higher (<paramref name="current"/> or <paramref name="gained"/>).
+    /// </summary>
+    public static int Keep(int current, int gained) => Math.Max(current, gained);
+}

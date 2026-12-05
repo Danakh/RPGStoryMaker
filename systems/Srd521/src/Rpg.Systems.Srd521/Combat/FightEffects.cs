@@ -1,3 +1,4 @@
+using Rpg.Core.Dice;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Definitions;
 
@@ -8,6 +9,7 @@ namespace Rpg.Systems.Srd521.Combat;
 /// successful save does to one target, whoever forces it — a party character's spell, a monster's action or spell, a magic
 /// item, an area left on the ground. Each caller rolls the saves and the damage (once for every target) and keeps what is
 /// its own (a spell's Concentration, a monster's charm or grapple); the damage taken and the condition given are decided here.
+/// Healing (<see cref="HealEffect"/>) and Temporary Hit Points (<see cref="TemporaryHitPointsEffect"/>) are rolled and given here too.
 /// </summary>
 public sealed partial class Fight
 {
@@ -59,4 +61,27 @@ public sealed partial class Fight
         Outlasts(target, effect.Worsens ?? effect.Condition, effect.Lasting);
         return true;
     }
+
+    /// <summary><paramref name="heal"/> rolled (plus <paramref name="bonus"/>): <paramref name="target"/> regains that many Hit Points. Returns those regained and the roll.</summary>
+    private (int Healed, DiceRollResult Roll) RegainHitPoints(Combatant target, HealEffect heal, int bonus = 0)
+    {
+        var roll = new DiceRoller(_random).Roll(heal.Expression);
+        return (Heal(target, Math.Max(0, roll.Total + bonus)), roll);
+    }
+
+    /// <summary>A monster's healing told: "  Gobelin récupère 5 PV (1d10 : [5] = 5) : 12/15."</summary>
+    private void SayRegained(Combatant target, int healed, DiceRollResult roll, int bonus = 0) =>
+        Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} récupère {healed} PV", $"  {target.Name[l]} regains {healed} HP")
+            + $" ({roll.Describe(l)}{(bonus == 0 ? "" : " " + Text.RulesText.Signed(bonus))})" + l.Pick(" : ", ": ") + $"{target.HitPoints}/{target.MaxHitPoints}."));
+
+    /// <summary><paramref name="effect"/> rolled: <paramref name="target"/> keeps those Temporary Hit Points or its own, the higher. Returns the roll.</summary>
+    private DiceRollResult GainTemporaryHitPoints(Combatant target, TemporaryHitPointsEffect effect)
+    {
+        var roll = new DiceRoller(_random).Roll(effect.Expression);
+        GiveTemporaryHitPoints(target, Math.Max(0, roll.Total));
+        return roll;
+    }
+
+    /// <summary><paramref name="c"/> receives <paramref name="amount"/> Temporary Hit Points: it keeps the higher (<see cref="TemporaryHitPointsEffect.Keep"/>).</summary>
+    internal void GiveTemporaryHitPoints(Combatant c, int amount) => c.TemporaryHitPoints = TemporaryHitPointsEffect.Keep(c.TemporaryHitPoints, amount);
 }
