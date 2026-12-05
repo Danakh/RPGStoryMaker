@@ -377,8 +377,8 @@ public sealed partial class Srd521PlayerCharacter
         var line = LocalizedText.Create(l => l.Pick("Dégâts : ", "Damage: ") + steps[l] + $" → {amount} {RulesText.Name(type)[l]}"
             + (absorbed > 0 ? l.Pick($" ({absorbed} absorbés par les PV temporaires)", $" ({absorbed} absorbed by Temporary Hit Points)") : "")
             + l.Pick($". {Sheet.Name} : PV {hitPoints}/{max}.", $". {Sheet.Name}: HP {hitPoints}/{max}."));
-        // A poison's sleep (Essence of Ether, Oil of Taggit, Spider's Sting): damage wakes the character up.
-        if (damage > 0 && hitPoints > 0 && Poisons.SleepingFrom(Sheet, catalog) is not null)
+        // A poison's sleep (Essence of Ether, Oil of Taggit, Spider's Sting) or a monster's (Sleep Breath): damage wakes the character up.
+        if (damage > 0 && hitPoints > 0 && (Poisons.SleepingFrom(Sheet, catalog) is not null || Sheet.Slumbers))
         {
             Sheet = Poisons.Wake(Sheet);
             return Sentences(line, LocalizedText.Create(l => l.Pick($"{Sheet.Name} se réveille.", $"{Sheet.Name} wakes up.")));
@@ -473,10 +473,12 @@ public sealed partial class Srd521PlayerCharacter
         if (RulesText.TryParseCondition(text, out var unconscious) && unconscious == Condition.Unconscious)
         {
             condition = unconscious;
+            if (Sheet.Slumbers)
+                return null;
             return Poisons.SleepingFrom(Sheet, catalog) switch
             {
-                null => new($"{Sheet.Name} ne dort pas du sommeil d’un poison (un personnage à 0 point de vie se soigne ou se stabilise).",
-                    $"{Sheet.Name} is not asleep from a poison (a character at 0 Hit Points is healed or stabilized)."),
+                null => new($"{Sheet.Name} ne dort pas du sommeil d’un poison ni d’un monstre (un personnage à 0 point de vie se soigne ou se stabilise).",
+                    $"{Sheet.Name} is not asleep from a poison nor a monster (a character at 0 Hit Points is healed or stabilized)."),
                 { Use.ShakenAwake: false } sleep => LocalizedText.Create(l => l.Pick($"Seuls des dégâts tirent {Sheet.Name} du sommeil de {sleep.Item.Name[l]}.",
                     $"Only damage wakes {Sheet.Name} from the sleep of {sleep.Item.Name[l]}.")),
                 _ => null,
@@ -510,8 +512,11 @@ public sealed partial class Srd521PlayerCharacter
             return new GmActionApplied(Quench());
         if (ended == Condition.Unconscious)
         {
+            bool poisoned = !Sheet.Slumbers || Sheet.ActiveConditions.Contains(Condition.Poisoned);
             Sheet = Poisons.Wake(Sheet);
-            return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{Sheet.Name} est secoué et se réveille (toujours Empoisonné).", $"{Sheet.Name} is shaken awake (still Poisoned).")));
+            return new GmActionApplied(LocalizedText.Create(l => poisoned
+                ? l.Pick($"{Sheet.Name} est secoué et se réveille (toujours Empoisonné).", $"{Sheet.Name} is shaken awake (still Poisoned).")
+                : l.Pick($"{Sheet.Name} est secoué et se réveille.", $"{Sheet.Name} is shaken awake.")));
         }
         if (ended is not { } condition)
         {

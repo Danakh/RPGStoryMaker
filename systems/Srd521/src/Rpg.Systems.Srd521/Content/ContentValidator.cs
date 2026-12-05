@@ -1,5 +1,6 @@
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Core.Dice;
 
@@ -472,7 +473,14 @@ public static class ContentValidator
             if (attack.Grapple is { } grapple && (grapple.EscapeDc is < 5 or > 30 || !attack.IsMelee))
                 errors.Add($"{attackContext}: a grapple needs a melee attack and an escape DC between 5 and 30.");
             if (attack.SaveOnHit?.Lasting is { } hitLasting)
-                CheckLasting(hitLasting, attack.SaveOnHit.Until, attackContext, errors);
+                CheckLasting(hitLasting, attack.SaveOnHit.Worsens ?? attack.SaveOnHit.Condition, attack.SaveOnHit.Until, attackContext, errors);
+            foreach (var dropped in attack.OnDropToZero)
+            {
+                if (dropped.FailedBy != 0)
+                    errors.Add($"{attackContext}: onDropToZero has no save, so no failedBy.");
+                if (dropped.Lasting is { } droppedLasting)
+                    CheckLasting(droppedLasting, dropped.Condition, null, attackContext, errors);
+            }
             if (attack.SaveOnHit is { Dc: < 5 or > 30 } || attack.CurseDc is < 5 or > 30)
                 errors.Add($"{attackContext}: DCs go from 5 to 30.");
             if ((attack.Curse == MonsterCurse.Lycanthropy) != (attack.CurseDc is not null))
@@ -502,8 +510,22 @@ public static class ContentValidator
             {
                 if (save.Condition is null)
                     errors.Add($"{context} / {save.Id}: lasting needs a condition.");
-                CheckLasting(lasting, save.Worsens is null ? save.Until : null, $"{context} / {save.Id}", errors);
+                else
+                    CheckLasting(lasting, save.Worsens ?? save.Condition.Value, save.Worsens is null ? save.Until : null, $"{context} / {save.Id}", errors);
             }
+            if ((save.Also.Count > 0 || save.ConditionUpTo is not null) && save.Condition is null)
+                errors.Add($"{context} / {save.Id}: also and conditionUpTo need a condition.");
+            foreach (var also in save.Also)
+            {
+                if (also.FailedBy < 0)
+                    errors.Add($"{context} / {save.Id}: failedBy is 0 or more.");
+                if (also.Lasting is { } alsoLasting)
+                    CheckLasting(alsoLasting, also.Condition, null, $"{context} / {save.Id}", errors);
+            }
+            if (save.ConditionUpTo is not null && save.Damage is null)
+                errors.Add($"{context} / {save.Id}: conditionUpTo needs damage (what a target above it takes).");
+            if (save.CharmBreak is not null && save.Condition != Condition.Charmed)
+                errors.Add($"{context} / {save.Id}: charmBreak needs the Charmed condition.");
             if ((save.DropsToZeroAt is not null || save.DrainsMaximum) && save.Damage is null)
                 errors.Add($"{context} / {save.Id}: dropsToZeroAt and drainsMaximum need damage.");
             if (save.Grapple is not null && save.Area != MonsterArea.Single && save.Grapple.Limit == 1)
@@ -569,11 +591,15 @@ public static class ContentValidator
         }
     }
 
-    /// <summary>A condition outlasting the fight: a positive time or an end other than the timer, and never one that already ends by itself at a turn.</summary>
-    private static void CheckLasting(ConditionLasting lasting, ConditionEnd? until, string context, List<string> errors)
+    /// <summary>A condition outlasting the fight: a positive time, an end other than the timer or a holder condition, and never one that already ends by itself at a turn.</summary>
+    private static void CheckLasting(ConditionLasting lasting, Condition? condition, ConditionEnd? until, string context, List<string> errors)
     {
-        if (lasting.Minutes is <= 0 || lasting.Minutes is null && lasting.End == EffectEnd.Timer)
-            errors.Add($"{context}: lasting needs positive minutes, or an end other than the timer.");
+        if (lasting.Minutes is <= 0 || lasting.Minutes is null && lasting.End == EffectEnd.Timer && lasting.While is null)
+            errors.Add($"{context}: lasting needs positive minutes, an end other than the timer, or a condition it lasts while.");
+        if (lasting.Wakes && condition != Condition.Unconscious)
+            errors.Add($"{context}: only the Unconscious condition wakes.");
+        if (lasting.While is { } holder && holder == condition)
+            errors.Add($"{context}: a condition cannot last while itself.");
         if (until is not null)
             errors.Add($"{context}: a condition that ends at a turn (until) does not outlast the fight.");
     }

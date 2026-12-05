@@ -261,11 +261,11 @@ public static class Rests
         if (conditions.Count > 0)
             lines.Add(LocalizedText.Create(l => l.Pick("Fin de l’état : ", "Condition ended: ")
                 + string.Join(", ", conditions.Select(c => Text.RulesText.Name(c)[l])) + "."));
-        return sheet with
+        return (sheet with
         {
             ActiveConditions = sheet.ActiveConditions.Where(c => !conditions.Contains(c)).ToList(),
             Effects = sheet.Effects.Except(ended).ToList(),
-        };
+        }).WithoutUnheldConditions();
     }
 
     private static LocalizedText Recharged(LimitedUse feature, int remaining) => LocalizedText.Create(l =>

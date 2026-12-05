@@ -977,6 +977,7 @@ public sealed partial class Fight
                 c.HoldWorsens = null;
                 c.Conditions = c.Conditions.Without(condition);
                 Inflict(c, worse, LocalizedText.Create(l => l.Pick($"second échec, au lieu de {RulesText.Name(condition)[l]}", $"second failure, instead of {RulesText.Name(condition)[l]}")));
+                FallAsleep(c);
                 CheckOutcome();
             }
             return;
@@ -1252,8 +1253,9 @@ public sealed partial class Fight
             WakeUp(target);
         if (damage > 0 && target.PoisonSleep is not null && !target.Dead && target.HitPoints > 0)
             WakeFromPoison(target);
-        // Charm Monster: damage from the charmer's side ends it (not a domination).
-        if (damage > 0 && target.IsPlayer && !attacker.OnPartySide && target.CharmedBy is not null && !target.Dominated && target.Conditions.Has(Condition.Charmed) && !target.Dead)
+        // Charm Monster: damage from the charmer's side ends it (not a domination, nor a charm that damage doesn't end).
+        if (damage > 0 && target.IsPlayer && !attacker.OnPartySide && target.CharmedBy is not null && !target.Dominated && target.Conditions.Has(Condition.Charmed) && !target.Dead
+            && (target.CharmBreak == CharmBreak.Damage || target.CharmBreak == CharmBreak.NotByCharmer && attacker.Id != target.CharmedBy))
         {
             target.Conditions = target.Conditions.Without(Condition.Charmed);
             target.SpellConditions = [.. target.SpellConditions.Where(c => c != nameof(Condition.Charmed))];

@@ -144,11 +144,13 @@
       {"kind": "text", "name": {"en": "Succubus Form", "fr": "Forme de succube"}, "description": {"en": "When the incubus finishes a Long Rest, it can shape-shift into a Succubus, using that stat block instead of this one. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Lorsque l’incube termine un Repos long, il peut se transformer en succube, le profil de celle-ci remplaçant alors le sien. Rien de ce qu’il porte n’est transformé."}},
       {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The incubus makes two Restless Touch attacks.", "fr": "L’incube effectue deux attaques de Contact fébrile."}},
       {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The incubus casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 15): At Will: Disguise Self, Etherealness 1/Day Each: Dream, Hypnotic Pattern", "fr": "L’incube lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 15) : À volonté : déguisement, forme éthérée 1/jour chacun : motif hypnotique, songe"}},
-      {"kind": "text", "name": {"en": "Nightmare (Recharge 6)", "fr": "Cauchemar (recharge 6)"}, "description": {"en": "Bonus Action. Wisdom Saving Throw: DC 15, one creature the incubus can see within 60 feet. Failure: If the target has 20 Hit Points or fewer, it has the Unconscious condition for 1 hour, until it takes damage, or until a creature within 5 feet of it takes an action to wake it. Otherwise, the target takes 18 (4d8) Psychic damage.", "fr": "Action Bonus. JS Sagesse : DD 15, une créature que l’incube voit dans un rayon de 18 m. Échec : si la cible a 20 points de vie ou moins, elle subit l’état Inconscient pendant 1 heure, jusqu’à ce qu’elle subisse des dégâts ou qu’une créature dans un rayon de 1,50 m consacre une action à la réveiller. Sinon, la cible subit 18 (4d8) dégâts psychiques."}}
     ],
     "spells": [{"spell": "hypnotic-pattern", "level": 3, "dc": 15, "attackBonus": 7, "perDay": 1, "ability": "charisma"}],
     "attacks": [
       {"id": "restless-touch", "name": {"en": "Restless Touch", "fr": "Contact fébrile"}, "kind": "melee", "bonus": 7, "damage": "3d6+5", "damageType": "psychic"}
+    ],
+    "saveAttacks": [
+      {"id": "nightmare", "name": {"en": "Nightmare", "fr": "Cauchemar"}, "ability": "wisdom", "dc": 15, "rangeFeet": 60, "bonusAction": true, "recharge": 6, "damage": "4d8", "damageType": "psychic", "condition": "unconscious", "conditionUpTo": 20, "lasting": {"minutes": 60, "wakes": true}}
     ]
   },
   {
@@ -167,7 +169,8 @@
       {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 5, "damage": "1d8+3", "damageType": "slashing", "extraDamage": "2d6", "extraDamageType": "psychic"}
     ],
     "saveAttacks": [
-      {"id": "corrupting-touch", "name": {"en": "Corrupting Touch", "fr": "Contact corrupteur"}, "ability": "wisdom", "dc": 13, "damage": "3d8", "damageType": "psychic"}
+      // "Cursed for 1 hour: Charmed and Poisoned": the curse is its two conditions, Poisoned held by Charmed (the game's rule: ended like any condition, not by Remove Curse alone).
+      {"id": "corrupting-touch", "name": {"en": "Corrupting Touch", "fr": "Contact corrupteur"}, "ability": "wisdom", "dc": 13, "damage": "3d8", "damageType": "psychic", "condition": "charmed", "lasting": {"minutes": 60}, "also": [{"condition": "poisoned", "lasting": {"while": "charmed"}}]}
     ]
   },
   {

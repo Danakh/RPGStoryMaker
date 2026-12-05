@@ -47,6 +47,8 @@ public sealed record AttackOption
     public MonsterGrapple? Grapple { get; init; }
     /// <summary>A monster's attack whose target saves against a condition when hit (the ghast's Claw).</summary>
     public MonsterHitSave? SaveOnHit { get; init; }
+    /// <summary>A monster's attack that leaves a party character it drops to 0 Hit Points Stable with these conditions (the phase spider's Bite).</summary>
+    public IReadOnlyList<MonsterExtraCondition> OnDropToZero { get; init; } = [];
     /// <summary>A monster's attack that curses the creature it hits (<see cref="MonsterAttackDefinition.Curse"/>).</summary>
     public MonsterCurse? Curse { get; init; }
     /// <summary>The Constitution save against <see cref="Curse"/> (lycanthropy), or null.</summary>
@@ -158,6 +160,7 @@ public static class AttackOptions
                     DrainsMaximum = attack.DrainsMaximum,
                     Grapple = attack.Grapple,
                     SaveOnHit = attack.SaveOnHit,
+                    OnDropToZero = attack.OnDropToZero,
                     Curse = attack.Curse,
                     CurseDc = attack.CurseDc,
                     AdvantageIfGrappled = attack.AdvantageIfGrappled,

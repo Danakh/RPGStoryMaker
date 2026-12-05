@@ -19,7 +19,9 @@ public sealed record TimedCondition(Condition Condition, string TurnOf, bool AtE
 /// A condition a monster inflicted on a party character that outlasts the fight (<see cref="ConditionLasting"/>: the
 /// cockatrice's Petrified for 24 hours), kept on the sheet's clock once the fight is over if the character still has it.
 /// </summary>
-public sealed record LastingCondition(Condition Condition, EffectEnd End, int? Minutes);
+/// <param name="Wakes">A sleep: damage or a shake ends it (<see cref="TimedEffect.Wakes"/>).</param>
+/// <param name="While">It lasts only while the character has this condition too.</param>
+public sealed record LastingCondition(Condition Condition, EffectEnd End, int? Minutes, bool Wakes = false, Condition? While = null);
 
 /// <summary>
 /// Monster traits read by the combat engine besides attacks and actions: conditions that end by themselves, auras at the
@@ -55,12 +57,61 @@ public sealed partial class Fight
     {
         if (lasting is null || !target.IsPlayer)
             return;
-        target.LastingConditions = [.. target.LastingConditions.Where(l => l.Condition != condition), new LastingCondition(condition, lasting.End, lasting.Minutes)];
+        target.LastingConditions = [.. target.LastingConditions.Where(l => l.Condition != condition),
+            new LastingCondition(condition, lasting.End, lasting.Minutes, lasting.Wakes, lasting.While)];
+        FallAsleep(target);
+    }
+
+    /// <summary>A party character Unconscious from a monster's sleep (<see cref="ConditionLasting.Wakes"/>, with Hit Points left): damage or a shake wakes it.</summary>
+    internal static void FallAsleep(Combatant c)
+    {
+        if (c.PoisonSleep is null && c.HitPoints > 0 && c.Conditions.Has(Condition.Unconscious)
+            && c.LastingConditions.Any(l => l.Condition == Condition.Unconscious && l.Wakes))
+            c.PoisonSleep = SlumberId;
+    }
+
+    /// <summary><see cref="Combatant.PoisonSleep"/> of a monster's sleep, not a poison's.</summary>
+    internal const string SlumberId = "sleep";
+
+    /// <summary>
+    /// <paramref name="condition"/> and the conditions a failed save adds (<see cref="MonsterSaveAttackDefinition.Also"/>,
+    /// <paramref name="failedBy"/>: how much the save missed by), each lasting as its data says.
+    /// </summary>
+    private void InflictAlso(Combatant target, IReadOnlyList<MonsterExtraCondition> also, int failedBy, LocalizedText source)
+    {
+        foreach (var extra in also.Where(e => failedBy >= e.FailedBy))
+        {
+            if (target.Dead || target.Conditions.Has(extra.Condition))
+                continue;
+            Inflict(target, extra.Condition, source);
+            if (target.Conditions.Has(extra.Condition))
+                Outlasts(target, extra.Condition, extra.Lasting);
+        }
+    }
+
+    /// <summary>
+    /// The conditions that last only while another one does (<see cref="LastingCondition.While"/>: Paralyzed while Poisoned)
+    /// end once that one is gone (a cure, a save).
+    /// </summary>
+    internal void EndUnheldConditions()
+    {
+        foreach (var c in _order.Where(o => o.LastingConditions.Any(l => l.While is not null)))
+            foreach (var held in c.LastingConditions.Where(l => l.While is { } holder && !c.Conditions.Has(holder) && c.Conditions.Has(l.Condition)).ToList())
+            {
+                c.Conditions = c.Conditions.Without(held.Condition);
+                c.LastingConditions = [.. c.LastingConditions.Where(l => l != held)];
+                if (held.Condition == Condition.Unconscious)
+                    c.PoisonSleep = null;
+                if (!c.Dead)
+                    Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} n’a plus l’état {RulesText.Name(held.Condition)[l]} (plus {RulesText.Name(held.While!.Value)[l]}).",
+                        $"  {c.Name[l]} no longer has the {RulesText.Name(held.Condition)[l]} condition (no longer {RulesText.Name(held.While!.Value)[l]}).")));
+            }
     }
 
     /// <summary>At the start (or end) of <paramref name="c"/>'s turn, the conditions ending then end.</summary>
     private void ExpireConditions(Combatant c, bool atEnd)
     {
+        EndUnheldConditions();
         foreach (var other in _order.Where(o => o.TimedConditions.Count > 0))
         {
             var ending = other.TimedConditions.Where(t => t.TurnOf == c.Id && t.AtEnd == atEnd && t.Since < _turnCounter).ToList();
@@ -375,5 +426,26 @@ public sealed partial class Fight
         }
         if (target.Conditions.Has(effect.Condition))
             Outlasts(target, effect.Worsens ?? effect.Condition, effect.Lasting);
+    }
+
+    /// <summary>
+    /// A party character a monster's attack dropped to 0 Hit Points becomes Stable with the attack's conditions (the phase
+    /// spider's Bite: Poisoned for 1 hour, Paralyzed while Poisoned); null when the attack has none.
+    /// </summary>
+    private LocalizedText? DroppedByAttack(AttackOption option, Combatant target)
+    {
+        if (option.OnDropToZero.Count == 0 || !target.IsPlayer || target.Dead)
+            return null;
+        target.Stable = true;
+        foreach (var dropped in option.OnDropToZero)
+        {
+            if (target.Conditions.Has(dropped.Condition) || target.Monster?.ConditionImmunities.Contains(dropped.Condition) == true
+                || StatsOf(target).ConditionImmunities.Contains(dropped.Condition))
+                continue;
+            target.Conditions = target.Conditions.With(dropped.Condition);
+            Outlasts(target, dropped.Condition, dropped.Lasting);
+        }
+        var given = option.OnDropToZero.Select(d => d.Condition).Where(target.Conditions.Has).ToList();
+        return LocalizedText.Create(l => l.Pick("Stabilisé", "Stable") + (given.Count == 0 ? "" : ", " + string.Join(", ", given.Select(g => RulesText.Name(g)[l]))));
     }
 }

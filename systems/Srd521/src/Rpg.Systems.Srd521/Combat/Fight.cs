@@ -225,7 +225,8 @@ public sealed partial class Fight
     // A monster's spell (Hold Person, Sleep) lasts no longer than the fight either, nor an item's (Dust of Sneezing and Choking:
     // the character breathes again, the Exhaustion levels of choking are removed).
     public CharacterSheet ResultingSheetOf(Combatant c) => Poisons.Settle(c.LastingConditions.Where(l => c.Conditions.Has(l.Condition))
-        .Aggregate(ResultingSheetCore(c), (sheet, l) => sheet.WithLastingCondition(l.Condition, l.End, l.Minutes)));
+        .Aggregate(ResultingSheetCore(c), (sheet, l) => sheet.WithLastingCondition(l.Condition, l.End, l.Minutes,
+            l.While is { } holder ? TimedEffect.Of(holder) : null, l.Wakes)));
 
     private CharacterSheet ResultingSheetCore(Combatant c) => c.Sheet.WithConditions(c.SpellConditions.Select(Enum.Parse<Condition>)
         .Concat(c.SleepStage > 0 ? [Condition.Incapacitated, Condition.Unconscious] : [])
@@ -343,9 +344,14 @@ public sealed partial class Fight
             InitiativeModifier = stats.InitiativeModifier,
         };
         c.Sheet = sheet;
-        // Asleep from a poison before the fight: damage or a shake wakes them up.
+        // Asleep from a poison or a monster before the fight: damage or a shake wakes them up.
         if (c.HitPoints > 0 && Poisons.SleepingFrom(sheet, _catalog) is { } sleep)
             c.PoisonSleep = sleep.Item.Id;
+        else if (c.HitPoints > 0 && sheet.Slumbers)
+            c.PoisonSleep = SlumberId;
+        // A condition that lasts while another one does (Paralyzed while Poisoned) ends in the fight with it.
+        c.LastingConditions = [.. sheet.Effects.Where(e => e.Condition is not null && e.Source is { } source && new TimedEffect(source).Condition is not null)
+            .Select(e => new LastingCondition(e.Condition!.Value, e.EndsWith, e.Minutes, e.Wakes, new TimedEffect(e.Source!).Condition))];
         // Wild Shape or a Rage taken before the fight goes on in it.
         if (sheet.WildShapeForm is { } form && _catalog.Monsters.ContainsKey(form))
         {
@@ -2545,6 +2551,8 @@ public sealed partial class Fight
                         target.Conditions = target.Conditions.With(Condition.Unconscious).With(Condition.Prone);
                         target.DeathSaveSuccesses = target.DeathSaveFailures = 0;
                         consequences.Add(new("tombe Inconscient à 0 point de vie", "falls Unconscious at 0 Hit Points"));
+                        if (DroppedByAttack(option, target) is { } dropped)
+                            consequences.Add(dropped);
                     }
                 }
                 else if (KnocksOut(attacker, option, target))

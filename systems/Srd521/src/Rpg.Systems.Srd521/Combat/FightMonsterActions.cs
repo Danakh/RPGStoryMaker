@@ -196,7 +196,9 @@ public sealed partial class Fight
                 DropToZero(monster, t, action.Name);
                 continue;
             }
-            if (action.Damage is { } dice && action.DamageType is { } type && (failed || action.HalfOnSuccess))
+            // Nightmare: a target with few enough Hit Points has the condition instead of the damage; the others only the damage.
+            bool overwhelmed = failed && action.ConditionUpTo is { } upTo && t.HitPoints <= upTo;
+            if (action.Damage is { } dice && action.DamageType is { } type && (failed || action.HalfOnSuccess) && !overwhelmed)
             {
                 var rolled = damage ??= RollDamage(DiceExpression.Parse(dice), critical: false, greatWeapon: false);
                 int amount = failed ? rolled.Value : rolled.Value / 2;
@@ -231,13 +233,14 @@ public sealed partial class Fight
             if (action.Condition is Condition.Paralyzed or Condition.Restrained && action.Magical && FreedomOfMovement(t) is { } free)
                 Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} ne subit pas l’état {RulesText.Name(action.Condition!.Value)[l]} ({free[l]}).",
                     $"  {t.Name[l]} doesn’t have the {RulesText.Name(action.Condition!.Value)[l]} condition ({free[l]}).")));
-            else if (action.Condition is { } condition && !t.IsDown && !t.Conditions.Has(condition))
+            else if (action.Condition is { } condition && !t.IsDown && !t.Conditions.Has(condition) && (action.ConditionUpTo is null || overwhelmed))
             {
                 InflictUntil(t, condition, action.Name, action.Until, monster);
                 if (condition == Condition.Charmed && t.IsPlayer && t.Conditions.Has(condition))
                 {
                     t.CharmedBy = monster.Id;
                     t.Dominated = action.Dominates;
+                    t.CharmBreak = action.CharmBreak ?? (action.Magical ? CharmBreak.Damage : CharmBreak.Never);
                     Say(LocalizedText.Create(l => action.Dominates
                         ? l.Pick($"  {t.Name[l]} est dominé : il obéit à {monster.Name[l]} et ne fera rien à ses tours.", $"  {t.Name[l]} is dominated: it obeys {monster.Name[l]} and does nothing on its turns.")
                         : l.Pick($"  {t.Name[l]} ne peut pas attaquer {monster.Name[l]} ni le viser d’un sort nuisible.", $"  {t.Name[l]} can’t attack {monster.Name[l]} nor target it with a harmful spell.")));
@@ -248,7 +251,10 @@ public sealed partial class Fight
                     t.HoldWorsens = action.Worsens;
                 }
                 if (t.Conditions.Has(condition))
+                {
                     Outlasts(t, action.Worsens ?? condition, action.Lasting);
+                    InflictAlso(t, action.Also, action.Dc - save.Total, action.Name);
+                }
                 if (action.ConditionDamage is not null && t.Conditions.Has(condition))
                     StartConditionDamage(monster, action, t);
                 if (concentration is not null && t.Conditions.Has(condition))

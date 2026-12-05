@@ -56,6 +56,12 @@ public sealed record TimedEffect(string Id, EffectEnd EndsWith = EffectEnd.Timer
     /// <summary>A counter some effects keep: the successful saves already made against a poison (Pale Tincture: 7 end it).</summary>
     public int Count { get; init; }
 
+    /// <summary>
+    /// A sleep (an Unconscious entry): it ends when the character takes damage or is shaken awake (the brass dragon's Sleep
+    /// Breath). A poison's sleep says it through its poison instead (<see cref="Characters.Poisons.SleepingFrom"/>).
+    /// </summary>
+    public bool Wakes { get; init; }
+
     /// <summary>A curse (<see cref="Characters.Curses"/>): only a cure ends it.</summary>
     public static string OfCurse(string curseId) => CursePrefix + curseId;
 
@@ -311,10 +317,37 @@ public sealed record CharacterSheet
     /// <summary>True when <paramref name="condition"/> was inflicted outside fights or outlasts them (it has its entry in <see cref="Effects"/>).</summary>
     public bool Lasting(Condition condition) => Effects.Any(e => e.Id == TimedEffect.Of(condition));
 
-    /// <summary>The condition, kept on the clock until <paramref name="end"/> or for <paramref name="minutes"/>.</summary>
-    public CharacterSheet WithLastingCondition(Condition condition, EffectEnd end, int? minutes = null, string? source = null) =>
+    /// <summary>
+    /// The condition, kept on the clock until <paramref name="end"/> or for <paramref name="minutes"/>. <paramref name="source"/>:
+    /// a poison's entry, or another condition's (<see cref="TimedEffect.Of(Condition)"/>) for one that lasts only while that
+    /// condition does (<see cref="WithoutUnheldConditions"/>); <paramref name="wakes"/>: a sleep (<see cref="TimedEffect.Wakes"/>).
+    /// </summary>
+    public CharacterSheet WithLastingCondition(Condition condition, EffectEnd end, int? minutes = null, string? source = null, bool wakes = false) =>
         (this with { ActiveConditions = ActiveConditions.Contains(condition) ? ActiveConditions : [.. ActiveConditions, condition] })
-            .WithEffect(new TimedEffect(TimedEffect.Of(condition), end, minutes, Source: source));
+            .WithEffect(new TimedEffect(TimedEffect.Of(condition), end, minutes, Source: source) { Wakes = wakes });
+
+    /// <summary>Asleep in a way that damage or a shake ends (<see cref="TimedEffect.Wakes"/>), not from a poison.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Slumbers => ActiveConditions.Contains(Condition.Unconscious) && Effect(TimedEffect.Of(Condition.Unconscious)) is { Wakes: true };
+
+    /// <summary>
+    /// Ends the conditions that last only while another one does ("while Poisoned, the target also has the Paralyzed
+    /// condition": their entry's <see cref="TimedEffect.Source"/> is that condition's) once the character no longer has it.
+    /// </summary>
+    public CharacterSheet WithoutUnheldConditions()
+    {
+        var unheld = Effects.Where(e => e.Condition is not null && e.Source is { } source
+            && new TimedEffect(source).Condition is { } holder && !ActiveConditions.Contains(holder)).ToList();
+        if (unheld.Count == 0)
+            return this;
+        var ended = unheld.Select(e => e.Condition!.Value).ToHashSet();
+        // An ended condition may hold another in turn.
+        return (this with
+        {
+            Effects = Effects.Except(unheld).ToList(),
+            ActiveConditions = ActiveConditions.Where(c => !ended.Contains(c)).ToList(),
+        }).WithoutUnheldConditions();
+    }
 
     /// <summary>Ends a condition and its entry on the clock.</summary>
     public CharacterSheet WithoutCondition(Condition condition) =>

@@ -73,7 +73,7 @@
     ],
     "saveAttacks": [
       {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 21, "area": "far", "damage": "13d8", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
-      {"id": "sleep-breath", "name": {"en": "Sleep Breath", "fr": "Souffle soporifique"}, "ability": "constitution", "dc": 21, "area": "far", "condition": "incapacitated", "repeatSave": true, "worsens": "unconscious"},
+      {"id": "sleep-breath", "name": {"en": "Sleep Breath", "fr": "Souffle soporifique"}, "ability": "constitution", "dc": 21, "area": "far", "condition": "incapacitated", "repeatSave": true, "worsens": "unconscious", "lasting": {"minutes": 10, "wakes": true}},
       {"id": "scorching-sands", "name": {"en": "Scorching Sands", "fr": "Sables brûlants"}, "ability": "dexterity", "dc": 20, "area": "single", "rangeFeet": 120, "damage": "8d8", "damageType": "fire"}
     ],
     "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [

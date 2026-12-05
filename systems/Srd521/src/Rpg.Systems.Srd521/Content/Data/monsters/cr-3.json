@@ -330,7 +330,7 @@
       {"kind": "text", "name": {"en": "Ethereal Jaunt", "fr": "Saut éthéré"}, "description": {"en": "Bonus Action. The spider teleports from the Material Plane to the Ethereal Plane or vice versa.", "fr": "Action Bonus. L’araignée se téléporte du Plan Matériel vers le Plan Éthéré ou vice versa."}}
     ],
     "attacks": [
-      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1d10+3", "damageType": "piercing", "extraDamage": "2d8", "extraDamageType": "poison"}
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1d10+3", "damageType": "piercing", "extraDamage": "2d8", "extraDamageType": "poison", "onDropToZero": [{"condition": "poisoned", "lasting": {"minutes": 60}}, {"condition": "paralyzed", "lasting": {"while": "poisoned"}}]}
     ]
   },
   {
@@ -348,7 +348,7 @@
       {"kind": "nimbleEscape", "hide": false, "name": {"en": "Deathless Agility", "fr": "Agilité immortelle"}, "description": {"en": "Bonus Action. The familiar takes the Dash or Disengage action.", "fr": "Action Bonus. Le familier effectue l’action Désengagement ou Pointe."}}
     ],
     "attacks": [
-      {"id": "umbral-dagger", "name": {"en": "Umbral Dagger", "fr": "Dague des ombres"}, "kind": "meleeOrRanged", "bonus": 5, "rangeNormal": 20, "rangeLong": 60, "damage": "1d4+3", "damageType": "piercing", "extraDamage": "3d4", "extraDamageType": "necrotic", "conditionOnHit": "paralyzed", "conditionOnHitMaxSize": "gargantuan"}
+      {"id": "umbral-dagger", "name": {"en": "Umbral Dagger", "fr": "Dague des ombres"}, "kind": "meleeOrRanged", "bonus": 5, "rangeNormal": 20, "rangeLong": 60, "damage": "1d4+3", "damageType": "piercing", "extraDamage": "3d4", "extraDamageType": "necrotic", "onDropToZero": [{"condition": "poisoned", "lasting": {"minutes": 60}}, {"condition": "paralyzed", "lasting": {"while": "poisoned"}}]}
     ]
   },
   {

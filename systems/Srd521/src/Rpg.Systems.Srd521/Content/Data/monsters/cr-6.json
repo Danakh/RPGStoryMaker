@@ -186,7 +186,7 @@
     ],
     "saveAttacks": [
       {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 14, "area": "near", "damage": "11d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
-      {"id": "sleep-breath", "name": {"en": "Sleep Breath", "fr": "Souffle soporifique"}, "ability": "constitution", "dc": 14, "area": "near", "condition": "incapacitated", "repeatSave": true, "worsens": "unconscious"}
+      {"id": "sleep-breath", "name": {"en": "Sleep Breath", "fr": "Souffle soporifique"}, "ability": "constitution", "dc": 14, "area": "near", "condition": "incapacitated", "repeatSave": true, "worsens": "unconscious", "lasting": {"minutes": 1, "wakes": true}}
     ]
   },
   {

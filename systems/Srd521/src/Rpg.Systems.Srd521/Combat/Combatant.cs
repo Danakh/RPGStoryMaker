@@ -168,7 +168,11 @@ public sealed partial class Combatant
     /// <summary>Sleep: 1 = Incapacitated, saves again at the start of its turn; 2 = Unconscious until damaged or the spell ends.</summary>
     internal int SleepStage { get; set; }
     internal int SleepDc { get; set; }
-    /// <summary>A poison's sleep (Essence of Ether, Oil of Taggit, Spider's Sting: Unconscious "while Poisoned in this way"): the poison's item id; null otherwise.</summary>
+    /// <summary>
+    /// A sleep that damage ends (and a shake, unless the poison says otherwise): the poison's item id (Essence of Ether, Oil of
+    /// Taggit, Spider's Sting: Unconscious "while Poisoned in this way"), or <see cref="Fight.SlumberId"/> for a monster's
+    /// (Sleep Breath, Nightmare); null otherwise.
+    /// </summary>
     internal string? PoisonSleep { get; set; }
     /// <summary>
     /// A condition ended by a save repeated at the end of each of its turns (Hold Person, Blindness/Deafness, a monster's
@@ -218,6 +222,8 @@ public sealed partial class Combatant
     internal int TurnedUntilRound { get; set; }
     /// <summary>The monster that charmed this party character with a spell or an action (read only while Charmed): it can't attack that monster.</summary>
     public string? CharmedBy { get; internal set; }
+    /// <summary>Which damage ends the Charmed condition of <see cref="CharmedBy"/> (Charm Person: any from the charmer's side; a curse: none).</summary>
+    internal CharmBreak CharmBreak { get; set; }
     /// <summary>The Charmed condition is a domination (Dominate Person): the character obeys its charmer and loses its turns.</summary>
     public bool Dominated { get; internal set; }
     /// <summary>Command ("Halt"): does nothing on its next turn.</summary>

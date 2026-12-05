@@ -63,6 +63,11 @@ public sealed record MonsterAttackDefinition
     public MonsterGrapple? Grapple { get; init; }
     /// <summary>A saving throw the target of a hit makes, e.g. the ghast's Claw: "Constitution Saving Throw: DC 10. Failure: Paralyzed until the end of its next turn".</summary>
     public MonsterHitSave? SaveOnHit { get; init; }
+    /// <summary>
+    /// A party character this attack drops to 0 Hit Points becomes Stable and has these conditions (the phase spider's Bite:
+    /// Poisoned for 1 hour, and Paralyzed while Poisoned).
+    /// </summary>
+    public IReadOnlyList<MonsterExtraCondition> OnDropToZero { get; init; } = [];
     /// <summary>A curse laid on a creature it hits (the mummy's Rotting Fist); a character it drops to 0 Hit Points dies.</summary>
     public MonsterCurse? Curse { get; init; }
     /// <summary>The Constitution saving throw DC against <see cref="Curse"/>, for a curse that allows one (lycanthropy); null: no save (the mummy's).</summary>
@@ -141,9 +146,37 @@ public sealed record MonsterHitSave
 /// </summary>
 public sealed record ConditionLasting
 {
-    /// <summary>Game time it lasts; null: no time limit (then <see cref="End"/> is not <see cref="EffectEnd.Timer"/>).</summary>
+    /// <summary>Game time it lasts; null: no time limit (then <see cref="End"/> is not <see cref="EffectEnd.Timer"/>, or <see cref="While"/> holds it).</summary>
     public int? Minutes { get; init; }
     public EffectEnd End { get; init; } = EffectEnd.Timer;
+    /// <summary>A sleep: the Unconscious condition ends when the character takes damage or is shaken awake (an action within 5 feet).</summary>
+    public bool Wakes { get; init; }
+    /// <summary>The condition lasts only while the character has this one ("while Poisoned, the target also has the Paralyzed condition").</summary>
+    public Condition? While { get; init; }
+}
+
+/// <summary>
+/// A condition a monster's action inflicts besides its main one (the lamia's curse: Charmed and Poisoned; the pseudodragon's
+/// Sting: Unconscious on a failure by 5 or more), or on a target its attack drops to 0 Hit Points (the phase spider's Bite).
+/// </summary>
+public sealed record MonsterExtraCondition
+{
+    public required Condition Condition { get; init; }
+    /// <summary>Only on a save failed by this much or more ("Failure by 5 or More"); 0: any failure.</summary>
+    public int FailedBy { get; init; }
+    /// <summary>How long it outlasts the fight; null: it ends with the fight.</summary>
+    public ConditionLasting? Lasting { get; init; }
+}
+
+/// <summary>Which damage ends a Charmed condition a monster's action inflicts (<see cref="Combat.Combatant.CharmedBy"/>).</summary>
+public enum CharmBreak
+{
+    /// <summary>Damage from the charmer or its allies (Charm Person, Charm Monster).</summary>
+    Damage,
+    /// <summary>Damage from the charmer's allies, not the charmer's own (the vampire's Charm: its Bite doesn't end the spell).</summary>
+    NotByCharmer,
+    /// <summary>No damage: the charm ends otherwise (a curse, a time, a repeated save).</summary>
+    Never,
 }
 
 /// <summary>
@@ -625,6 +658,15 @@ public sealed record MonsterSaveAttackDefinition
     public bool Dominates { get; init; }
     /// <summary>The target has Advantage on the save because the caster is fighting it (Charm Person, Charm Monster).</summary>
     public bool TargetAdvantage { get; init; }
+    /// <summary>Conditions inflicted on a failure besides <see cref="Condition"/> (the lamia's Corrupting Touch: Poisoned while Charmed).</summary>
+    public IReadOnlyList<MonsterExtraCondition> Also { get; init; } = [];
+    /// <summary>
+    /// A failure inflicts <see cref="Condition"/> (and <see cref="Also"/>) only on a target with this many Hit Points or fewer,
+    /// which then takes no damage; a target above takes the damage only (the incubus's Nightmare: 20).
+    /// </summary>
+    public int? ConditionUpTo { get; init; }
+    /// <summary>Which damage ends a Charmed <see cref="Condition"/>; null: damage does when the action is <see cref="Magical"/> (a charm spell), never otherwise.</summary>
+    public CharmBreak? CharmBreak { get; init; }
 }
 
 /// <summary>

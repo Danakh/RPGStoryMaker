@@ -62,10 +62,12 @@ public static class Poisons
 
     /// <summary>
     /// The poisons whose Poisoned condition is gone end, with the conditions they gave "while Poisoned" and the damage that
-    /// could not be healed. Called wherever a condition ends.
+    /// could not be healed; so do the conditions held by another one that ended (<see cref="CharacterSheet.WithoutUnheldConditions"/>).
+    /// Called wherever a condition ends.
     /// </summary>
     public static CharacterSheet Settle(CharacterSheet sheet)
     {
+        sheet = sheet.WithoutUnheldConditions();
         if (sheet.ActiveConditions.Contains(Condition.Poisoned))
             return sheet;
         bool anyPoison = sheet.Effects.Any(e => e.Subject(TimedEffect.PoisonPrefix) is not null);
