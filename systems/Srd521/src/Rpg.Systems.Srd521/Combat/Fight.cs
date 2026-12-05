@@ -581,10 +581,9 @@ public sealed partial class Fight
         if (MountOf(combatant) is { IsDown: false } mount)
             return Speed(mount);
         // A Fly Speed (a monster's, a character's: Winged Boots, Fly, Dragon Wings): the better of the two.
-        int speed = !combatant.IsPlayer ? Math.Max(FormOf(combatant)?.Speed ?? combatant.Monster!.Speed, combatant.Monster!.FlySpeed)
-            : (WildShapeBeastOf(combatant) is { } beast ? Math.Max(beast.Speed, beast.FlySpeed)
-                : Math.Max(StatsOf(combatant).Speed, Math.Max(StatsOf(combatant).FlySpeed, combatant.DragonWingsActive ? 60 : 0)))
-                - 5 * combatant.Conditions.ExhaustionLevel;
+        var creature = CreatureOf(combatant);
+        int speed = Math.Max(creature.Speed, Math.Max(creature.FlySpeed, combatant.DragonWingsActive ? 60 : 0))
+            - (combatant.IsPlayer ? 5 * combatant.Conditions.ExhaustionLevel : 0);
         // Underwater: the Swim Speed, or half the Speed without one (swimming costs 1 extra foot per foot).
         if (Underwater)
             speed = SwimSpeed(combatant) is > 0 and var swim ? swim - (combatant.IsPlayer ? 5 * combatant.Conditions.ExhaustionLevel : 0) : speed / 2;
@@ -2333,12 +2332,22 @@ public sealed partial class Fight
     }
 
     /// <summary>Size category: a monster's, a party character's species size (their Wild Shape beast's).</summary>
-    private Size Size(Combatant c) => c.Monster is { } monster ? (Size)Math.Max(0, (int)(FormOf(c)?.Size ?? monster.Size) - c.Shrink) : (c.IsPlayer ? WildShapeBeastOf(c)?.Size ?? StatsOf(c).Size : Definitions.Size.Medium);
+    private Size Size(Combatant c) => CreatureOf(c).Size;
+
+    /// <summary>
+    /// <paramref name="c"/>'s figures, whatever they come from: a party character's evaluated sheet (with the fight's hit points
+    /// and conditions, their Wild Shape beast's body), a monster's or an ally's stat block (its current form).
+    /// </summary>
+    public ICreatureStats CreatureOf(Combatant c) => c.IsPlayer
+        ? new CharacterCreatureStats(StatsOf(c), WildShapeBeastOf(c))
+        : new MonsterCreatureStats(c.Monster!, FormOf(c), c.Shrink);
+
+    /// <summary>Whether <paramref name="c"/> has Immunity to <paramref name="condition"/> by its sheet or stat block (auras and Mindless Rage aside).</summary>
+    internal bool ImmuneTo(Combatant c, Condition condition) => CreatureOf(c).ConditionImmunities.Contains(condition);
 
     private void Inflict(Combatant target, Condition condition, LocalizedText source)
     {
-        if (target.Monster?.ConditionImmunities.Contains(condition) == true || target.Conditions.Has(condition) || MindlessRageImmune(target, condition) || AuraImmune(target, condition)
-            || (target.IsPlayer && StatsOf(target).ConditionImmunities.Contains(condition)))
+        if (target.Conditions.Has(condition) || ImmuneTo(target, condition) || MindlessRageImmune(target, condition) || AuraImmune(target, condition))
             return;
         target.Conditions = target.Conditions.With(condition);
         Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} subit l’état {RulesText.Name(condition)[l]} ({source[l]}).",
@@ -2387,47 +2396,48 @@ public sealed partial class Fight
         return (total, string.Join(" + ", terms));
     }
 
-    internal double DefenseFactor(Combatant target, DamageType type) =>
-        target.Monster is { } monster
-            ? monster.Immunities.Contains(type) ? 0 : monster.Resistances.Contains(type) || WaterResists(type) ? (monster.Vulnerabilities.Contains(type) ? 1 : 0.5) : monster.Vulnerabilities.Contains(type) ? 2 : 1
-            : PlayerResists(type) || WaterResists(type) ? 0.5 : 1;
+    internal double DefenseFactor(Combatant target, DamageType type)
+    {
+        var creature = CreatureOf(target);
+        bool vulnerable = creature.Vulnerabilities.Contains(type);
+        return creature.Immunities.Contains(type) ? 0 : Resists(target, creature, type) || WaterResists(type) ? (vulnerable ? 1 : 0.5) : vulnerable ? 2 : 1;
+    }
 
     /// <summary>Underwater Combat: anything underwater has Resistance to Fire damage.</summary>
     private bool WaterResists(DamageType type) => Underwater && type == DamageType.Fire;
 
     /// <summary>A combatant's Swim Speed: a monster's, a Wild Shape beast's, or a character's (Ring of Swimming…).</summary>
-    public int SwimSpeed(Combatant c) => c.IsPlayer ? WildShapeBeastOf(c)?.SwimSpeed ?? StatsOf(c).SwimSpeed : c.Monster?.SwimSpeed ?? 0;
+    public int SwimSpeed(Combatant c) => CreatureOf(c).SwimSpeed;
 
-    /// <summary>The <see cref="Actor"/>'s Resistances: the sheet's, plus Bludgeoning, Piercing and Slashing while raging, plus Nature's Sanctuary's, Superior Hunter's Defense's and the Monk's Superior Defense's (every type but Force).</summary>
-    private bool PlayerResists(DamageType type) =>
-        Stats().Resistances.Contains(type) || (Actor.Raging && type is DamageType.Bludgeoning or DamageType.Piercing or DamageType.Slashing)
-        || NaturesSanctuaryResistanceType(Actor) == type
-        || (Actor.SuperiorDefenseTurn == _turnCounter && Actor.SuperiorDefenseType == type)
-        || (Actor.MonkSuperiorDefenseUntilRound > 0 && Round <= Actor.MonkSuperiorDefenseUntilRound && !Actor.Incapacitated && type != DamageType.Force);
+    /// <summary>
+    /// <paramref name="c"/>'s Resistances: its sheet's or stat block's, plus Bludgeoning, Piercing and Slashing while raging, plus
+    /// Nature's Sanctuary's, Superior Hunter's Defense's and the Monk's Superior Defense's (every type but Force).
+    /// </summary>
+    private bool Resists(Combatant c, ICreatureStats creature, DamageType type) =>
+        creature.Resistances.Contains(type) || (c.Raging && type is DamageType.Bludgeoning or DamageType.Piercing or DamageType.Slashing)
+        || NaturesSanctuaryResistanceType(c) == type
+        || (c.SuperiorDefenseTurn == _turnCounter && c.SuperiorDefenseType == type)
+        || (c.MonkSuperiorDefenseUntilRound > 0 && Round <= c.MonkSuperiorDefenseUntilRound && !c.Incapacitated && type != DamageType.Force);
 
     private (int Amount, LocalizedText? Note) AdjustForDefenses(Combatant attacker, Combatant target, int amount, DamageType type)
     {
         var name = RulesText.Name(type);
-        if (target.Monster is { } monster)
-        {
-            if (monster.Immunities.Contains(type))
-                return (0, LocalizedText.Create(l => l.Pick($"immunité ({name[l]})", $"immunity ({name[l]})")));
-            // Boon of Irresistible Offense, Overcome Defenses: Bludgeoning, Piercing and Slashing damage always ignores Resistance (not Immunity, above).
-            bool resists = !IgnoresPhysicalResistance(attacker, type) && (monster.Resistances.Contains(type) || WaterResists(type));
-            // Resistance and Vulnerability to the same damage cancel out (underwater Fire on a creature vulnerable to it).
-            if (resists && monster.Vulnerabilities.Contains(type))
-                return (amount, LocalizedText.Create(l => l.Pick($"résistance sous l’eau et vulnérabilité ({name[l]})", $"underwater resistance and vulnerability ({name[l]})")));
-            if (resists)
-                return (amount / 2, LocalizedText.Create(l => l.Pick($"résistance ({name[l]}{(WaterResists(type) && !monster.Resistances.Contains(type) ? ", sous l’eau" : "")})",
-                    $"resistance ({name[l]}{(WaterResists(type) && !monster.Resistances.Contains(type) ? ", underwater" : "")})")));
-            if (monster.Vulnerabilities.Contains(type))
-                return (amount * 2, LocalizedText.Create(l => l.Pick($"vulnérabilité ({name[l]})", $"vulnerability ({name[l]})")));
-            return (amount, null);
-        }
-        return PlayerResists(type) || WaterResists(type)
-            ? (amount / 2, LocalizedText.Create(l => l.Pick($"résistance ({name[l]}{(WaterResists(type) && !PlayerResists(type) ? ", sous l’eau" : "")})",
-                $"resistance ({name[l]}{(WaterResists(type) && !PlayerResists(type) ? ", underwater" : "")})")))
-            : (amount, null);
+        var creature = CreatureOf(target);
+        if (creature.Immunities.Contains(type))
+            return (0, LocalizedText.Create(l => l.Pick($"immunité ({name[l]})", $"immunity ({name[l]})")));
+        bool own = Resists(target, creature, type);
+        // Boon of Irresistible Offense, Overcome Defenses: Bludgeoning, Piercing and Slashing damage always ignores Resistance (not Immunity, above).
+        bool resists = !IgnoresPhysicalResistance(attacker, type) && (own || WaterResists(type));
+        bool vulnerable = creature.Vulnerabilities.Contains(type);
+        // Resistance and Vulnerability to the same damage cancel out (underwater Fire on a creature vulnerable to it).
+        if (resists && vulnerable)
+            return (amount, LocalizedText.Create(l => l.Pick($"résistance sous l’eau et vulnérabilité ({name[l]})", $"underwater resistance and vulnerability ({name[l]})")));
+        if (resists)
+            return (amount / 2, LocalizedText.Create(l => l.Pick($"résistance ({name[l]}{(!own ? ", sous l’eau" : "")})",
+                $"resistance ({name[l]}{(!own ? ", underwater" : "")})")));
+        if (vulnerable)
+            return (amount * 2, LocalizedText.Create(l => l.Pick($"vulnérabilité ({name[l]})", $"vulnerability ({name[l]})")));
+        return (amount, null);
     }
 
     /// <summary>Applies damage (defenses, Temporary Hit Points, 0 HP rules) and logs it. Returns the damage actually taken.</summary>

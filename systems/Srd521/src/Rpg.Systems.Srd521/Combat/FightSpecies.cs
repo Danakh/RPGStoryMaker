@@ -108,7 +108,7 @@ public sealed partial class Fight
         if (stats.GiantBoon is not ("fire" or "frost" or "hill") || RemainingGiantAncestry == 0)
             return;
         if (stats.GiantBoon == "hill" && (Size(target) > Definitions.Size.Large || target.Conditions.Has(Condition.Prone)
-            || target.Monster?.ConditionImmunities.Contains(Condition.Prone) == true))
+            || ImmuneTo(target, Condition.Prone)))
             return;
         attacker.GiantBoonTurn = _turnCounter;
         ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.GiantAncestryId);

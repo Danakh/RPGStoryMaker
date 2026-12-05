@@ -38,7 +38,7 @@ public sealed partial class Fight
     /// </summary>
     private void InflictUntil(Combatant target, Condition condition, LocalizedText name, ConditionEnd? until, Combatant source)
     {
-        if (target.Conditions.Has(condition) || target.Monster?.ConditionImmunities.Contains(condition) == true)
+        if (target.Conditions.Has(condition) || ImmuneTo(target, condition))
             return;
         Inflict(target, condition, name);
         if (until is not { } end)
@@ -439,8 +439,7 @@ public sealed partial class Fight
         target.Stable = true;
         foreach (var dropped in option.OnDropToZero)
         {
-            if (target.Conditions.Has(dropped.Condition) || target.Monster?.ConditionImmunities.Contains(dropped.Condition) == true
-                || StatsOf(target).ConditionImmunities.Contains(dropped.Condition))
+            if (target.Conditions.Has(dropped.Condition) || ImmuneTo(target, dropped.Condition))
                 continue;
             target.Conditions = target.Conditions.With(dropped.Condition);
             Outlasts(target, dropped.Condition, dropped.Lasting);

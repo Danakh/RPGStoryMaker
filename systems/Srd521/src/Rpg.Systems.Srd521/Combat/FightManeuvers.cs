@@ -126,14 +126,14 @@ public sealed partial class Fight
                 throw new LocalizedException("La Lutte demande une main libre.", "Grappling requires a free hand.");
             if (target.GrappledBy is not null)
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est déjà Agrippé.", $"{target.Name[l]} is already Grappled.")));
-            if (target.Monster?.ConditionImmunities.Contains(Condition.Grappled) == true)
+            if (ImmuneTo(target, Condition.Grappled))
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} ne peut pas être Agrippé.", $"{target.Name[l]} can’t be Grappled.")));
         }
         else if (prone)
         {
             if (target.Conditions.Has(Condition.Prone))
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est déjà À terre.", $"{target.Name[l]} is already Prone.")));
-            if (target.Monster?.ConditionImmunities.Contains(Condition.Prone) == true)
+            if (ImmuneTo(target, Condition.Prone))
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} ne peut pas être mis À terre.", $"{target.Name[l]} can’t be knocked Prone.")));
         }
     }
@@ -510,7 +510,7 @@ public sealed partial class Fight
             || c.PunchAndGrabTurn == _turnCounter || StatsOf(c).GrapplerSource is not { } grappler
             || target.GrappledBy is not null || GrappledByOf(c) is not null || c.WildShapeForm is not null
             || Equipment.FreeHands(c.Sheet, _catalog) == 0 || Size(target) > Size(c) + 1
-            || target.Monster?.ConditionImmunities.Contains(Condition.Grappled) == true)
+            || ImmuneTo(target, Condition.Grappled))
             return;
         c.PunchAndGrabTurn = _turnCounter;
         TryGrapple(c, target, LocalizedText.Create(l => $"{grappler[l]}, " + l.Pick("Frappe et empoignade", "Punch and Grab")));
@@ -812,9 +812,9 @@ public sealed partial class Fight
     }
 
     /// <summary>Whether a blow reducing <paramref name="target"/> to 0 Hit Points knocks it out instead of killing it.</summary>
-    private static bool KnocksOut(Combatant attacker, AttackOption option, Combatant target) =>
+    private bool KnocksOut(Combatant attacker, AttackOption option, Combatant target) =>
         attacker.IsPlayer && attacker.NonLethal && option.Melee && !target.IsPlayer
-        && target.Monster?.ConditionImmunities.Contains(Condition.Unconscious) != true;
+        && !ImmuneTo(target, Condition.Unconscious);
 
     private static void KnockOutAtZero(Combatant target)
     {

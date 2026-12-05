@@ -53,10 +53,11 @@ public sealed partial class Fight
 
     private readonly Dictionary<string, int> _darkvision = [];
 
-    /// <summary>Darkvision range in feet: a party character's (or their Wild Shape beast's), a monster's.</summary>
+    /// <summary>Darkvision range in feet: a party character's (the better of theirs and their Wild Shape beast's), a monster's.</summary>
     public int DarkvisionOf(Combatant c) => c.IsPlayer
+        // The sheet's range is kept for the fight: sight is read for every attack, and evaluating a sheet is not cheap.
         ? Math.Max(_darkvision.TryGetValue(c.Id, out var range) ? range : _darkvision[c.Id] = StatsOf(c).Darkvision, WildShapeBeastOf(c)?.Darkvision ?? 0)
-        : c.Monster?.Darkvision ?? 0;
+        : CreatureOf(c).Darkvision;
 
     /// <summary>
     /// Whether <paramref name="viewer"/> sees <paramref name="target"/> as far as light goes (conditions such as Blinded or

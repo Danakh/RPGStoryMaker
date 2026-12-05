@@ -54,7 +54,7 @@ public sealed partial class Fight
     }
 
     /// <summary>Half the rider's own Speed: what mounting or dismounting costs.</summary>
-    private int SaddleCost(Combatant rider) => (WildShapeBeastOf(rider)?.Speed ?? StatsOf(rider).Speed) / 2;
+    private int SaddleCost(Combatant rider) => CreatureOf(rider).Speed / 2;
 
     /// <summary>The current party character mounts <paramref name="allyId"/>: it is controlled from now on.</summary>
     public void Mount(string allyId)

@@ -74,7 +74,7 @@ public sealed partial class Fight
         : c.OnPartySide && CasterOf(area) is { } caster && RangeBetween(caster, c) == area.Band;
 
     /// <summary>Whether <paramref name="c"/> stands on the ground (no Fly Speed), so that an area on the ground reaches it.</summary>
-    private bool OnTheGround(Combatant c) => c.IsPlayer ? StatsOf(c).FlySpeed == 0 && !c.DragonWingsActive : c.Monster?.FlySpeed is null or 0;
+    private bool OnTheGround(Combatant c) => CreatureOf(c).FlySpeed == 0 && !c.DragonWingsActive;
 
     /// <summary>The end of a turn in a lingering area (an enemy in the party's, a creature of the party's side in a monster's): the save again, or the condition.</summary>
     private void LingeringAtTurnEnd(Combatant c)
@@ -88,7 +88,7 @@ public sealed partial class Fight
             // A condition area lies on the ground; a damage area with no condition (Wall of Fire) reaches fliers too.
             if (area.Condition is not null && !OnTheGround(c))
                 continue;
-            bool hasCondition = area.Condition is { } cond && (c.Conditions.Has(cond) || c.Monster?.ConditionImmunities.Contains(cond) == true);
+            bool hasCondition = area.Condition is { } cond && (c.Conditions.Has(cond) || ImmuneTo(c, cond));
             if (area.Damage is null && hasCondition)
                 continue;
             var result = RollSave(c, area.Ability, area.Dc, area.Condition, magical: true);
@@ -123,7 +123,7 @@ public sealed partial class Fight
         var areaCondition = area.Condition!.Value;
         foreach (var enemy in Enemies.Where(e => !e.Dead && e.HitPoints > 0 && !Absent(e) && e.Range == area.Band && OnTheGround(e)).ToList())
         {
-            if (enemy.Conditions.Has(areaCondition) || enemy.Monster?.ConditionImmunities.Contains(areaCondition) == true)
+            if (enemy.Conditions.Has(areaCondition) || ImmuneTo(enemy, areaCondition))
                 continue;
             var result = RollSave(enemy, area.Ability, area.Dc, areaCondition, magical: true);
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(enemy, area.Ability))[l]));

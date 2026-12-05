@@ -99,7 +99,7 @@ public sealed partial class Fight
     {
         int count = Math.Max(1, StatsOf(pc).AbilityModifier(Ability.Charisma));
         return [.. Enemies.Where(e => !e.Dead && !e.Incapacitated && e.AbjuredUntilRound == 0 && !e.Conditions.Has(Condition.Frightened)
-            && e.Monster?.ConditionImmunities.Contains(Condition.Frightened) != true)
+            && !ImmuneTo(e, Condition.Frightened))
             .OrderByDescending(ExperienceOf).Take(count)];
     }
 

@@ -110,7 +110,7 @@ public sealed partial class Fight
 
     private List<Combatant> IntimidatingPresenceTargets(Combatant pc) =>
         [.. Enemies.Where(e => !e.Dead && !e.Incapacitated && RangeBetween(pc, e) != CombatRange.Far
-            && !e.Conditions.Has(Condition.Frightened) && e.Monster?.ConditionImmunities.Contains(Condition.Frightened) != true)];
+            && !e.Conditions.Has(Condition.Frightened) && !ImmuneTo(e, Condition.Frightened))];
 
     private (LimitedUse Feature, List<Combatant> Targets) PrepareIntimidatingPresence()
     {
