@@ -224,6 +224,36 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
         }
     }
 
+    /// <summary>
+    /// The models a server offers (its <c>/models</c>), asked when the Tools page picks a type or an address, before anything is
+    /// saved; a failure is not an error: the page lets the player type the model's id, and says what the server lacks.
+    /// </summary>
+    public async Task<PageModelScanDto> ScanAsync(PageModelScanRequest request, Language language, CancellationToken cancellationToken = default)
+    {
+        var preset = Presets.FirstOrDefault(p => p.Id == request.Preset);
+        var url = (string.IsNullOrWhiteSpace(request.BaseUrl) ? preset?.BaseUrl : request.BaseUrl)?.Trim().TrimEnd('/');
+        if (url is null || !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
+            return new([], new LocalizedText("Adresse du serveur invalide (http:// ou https://).", "Invalid server address (http:// or https://).")[language]);
+        var key = string.IsNullOrWhiteSpace(request.ApiKey)
+            ? _saved.Models.FirstOrDefault(m => m.Id == request.Id)?.ApiKey
+            : request.ApiKey.Trim();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        try
+        {
+            var models = await Provider(new Entry { BaseUrl = url, ApiKey = key }).ListModelsAsync(timeout.Token);
+            return new([.. models.Distinct(StringComparer.Ordinal).Order(StringComparer.OrdinalIgnoreCase)],
+                models.Count == 0 ? new LocalizedText("Le serveur ne propose aucun modèle (chargé ou téléchargé).", "The server offers no model (loaded or downloaded).")[language] : null);
+        }
+        catch (Exception ex) when (ex is LlmException or HttpRequestException or OperationCanceledException or JsonException or NotSupportedException)
+        {
+            if (cancellationToken.IsCancellationRequested)
+                throw;
+            var text = ex is LlmException model ? model.Text : LocalizedText.Invariant(ex.Message);
+            return new([], $"{text[language]} {Hint(request.Preset)[language]}".Trim());
+        }
+    }
+
     /// <summary>What a browser needs from a local server: to accept calls from other sites (CORS).</summary>
     public static LocalizedText Hint(string preset) => preset switch
     {

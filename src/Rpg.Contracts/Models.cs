@@ -74,5 +74,14 @@ public sealed record PageModelsDto(IReadOnlyList<PageModelDto> Models, PageBridg
 /// <summary>Adds (<paramref name="Id"/> null) or changes a model of the page; <paramref name="ApiKey"/> null keeps the saved key.</summary>
 public sealed record PageModelRequest(string? Id, string Name, string Preset, string BaseUrl, string Model, string? ApiKey = null, int? ContextTokens = null);
 
+/// <summary>
+/// Asks a server for its models before saving one (the Tools page fills its list from it): <paramref name="Id"/> = the model
+/// being edited, whose saved key is used when <paramref name="ApiKey"/> is empty.
+/// </summary>
+public sealed record PageModelScanRequest(string Preset, string BaseUrl, string? ApiKey = null, string? Id = null);
+
+/// <summary>The models a server offers (sorted), or why it could not be asked.</summary>
+public sealed record PageModelScanDto(IReadOnlyList<string> Models, string? Problem);
+
 /// <summary>Connects the page to the bridge of this computer: its address and the key its window shows.</summary>
 public sealed record PageBridgeRequest(string Url, string Key);

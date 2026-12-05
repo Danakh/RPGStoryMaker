@@ -44,19 +44,64 @@
     </div>
     <div class="field">
         <label for="page-url">@T("Adresse du serveur", "Server address")</label>
-        <input id="page-url" @bind="_url" />
-    </div>
-    <div class="field">
-        <label for="page-model">@T("Modèle (identifiant sur le serveur)", "Model (id on the server)")</label>
-        <input id="page-model" @bind="_model" placeholder="@Current.ModelExample" />
+        <input id="page-url" @bind="_url" @bind:after="ScanAsync" />
     </div>
     @if (Current.NeedsKey || _preset == "openai-compatible")
     {
         <div class="field">
             <label for="page-key">@T("Clé d’API", "API key")</label>
-            <input id="page-key" type="password" @bind="_key" placeholder="@(_editingHasKey ? T("(gardée : laissez vide pour ne pas la changer)", "(kept: leave empty to keep it)") : "")" />
+            <input id="page-key" type="password" @bind="_key" @bind:after="ScanAsync" placeholder="@(_editingHasKey ? T("(gardée : laissez vide pour ne pas la changer)", "(kept: leave empty to keep it)") : "")" />
         </div>
     }
+    <div class="field">
+        <label for="page-model">@T("Modèle (identifiant sur le serveur)", "Model (id on the server)")</label>
+        @if (_found is { Count: > 0 } found && !_typed)
+        {
+            var free = found.Where(m => m.EndsWith(":free", StringComparison.OrdinalIgnoreCase)).ToList();
+            <select id="page-model" value="@_model" @onchange="e => ChooseModel((string)e.Value!)">
+                @if (!found.Contains(_model))
+                {
+                    <option value="@_model">@(_model.Length == 0 ? T("— choisissez —", "— choose —") : _model)</option>
+                }
+                @if (free.Count > 0)
+                {
+                    <optgroup label="@T("Gratuits", "Free")">
+                        @foreach (var model in free)
+                        {
+                            <option value="@model">@model</option>
+                        }
+                    </optgroup>
+                    <optgroup label="@T("Payants", "Paid")">
+                        @foreach (var model in found.Except(free))
+                        {
+                            <option value="@model">@model</option>
+                        }
+                    </optgroup>
+                }
+                else
+                {
+                    @foreach (var model in found)
+                    {
+                        <option value="@model">@model</option>
+                    }
+                }
+                <option value="@TypeIt">@T("Autre : saisir l’identifiant…", "Other: type the id…")</option>
+            </select>
+        }
+        else
+        {
+            <input id="page-model" @bind="_model" placeholder="@Current.ModelExample" />
+        }
+        <button class="secondary" disabled="@_scanning" @onclick="RescanAsync">@(_scanning ? T("Recherche…", "Searching…") : T("Chercher les modèles", "Find the models"))</button>
+        @if (_scanProblem is not null)
+        {
+            <span class="muted">@_scanProblem</span>
+        }
+        else if (_found is { Count: > 0 } listed)
+        {
+            <span class="muted">@T($"{listed.Count} modèle(s) sur le serveur.", $"{listed.Count} model(s) on the server.")</span>
+        }
+    </div>
     <div class="field">
         <label for="page-context">@T("Contexte (tokens, facultatif)", "Context (tokens, optional)")</label>
         <input id="page-context" type="number" min="0" step="1024" @bind="_context" />
@@ -159,6 +204,14 @@
     private int? _context;
     private string _bridgeUrl = "http://localhost:5056", _bridgeKey = "";
 
+    /// <summary>The list's last choice: back to typing the model's id.</summary>
+    private const string TypeIt = "type";
+
+    private IReadOnlyList<string>? _found;
+    private string? _scanProblem;
+    private bool _scanning, _typed;
+    private int _scan;
+
     private Preset Current => Presets.FirstOrDefault(p => p.Id == _preset) ?? Presets[^1];
 
     private string Help(string preset) => preset switch
@@ -187,25 +240,66 @@
         {
             _error = ex.Message;
         }
+        await ScanAsync();
     }
 
-    private void ChoosePreset(string id)
+    private Task ChoosePreset(string id)
     {
         _preset = id;
         _url = Current.Url;
+        _typed = false;
+        return ScanAsync();
     }
 
-    private void Edit(PageModelDto model)
+    private void ChooseModel(string model)
     {
-        (_editing, _editingHasKey) = (model.Id, model.HasKey);
-        (_preset, _url, _model, _key, _name, _context) = (model.Preset, model.BaseUrl, model.Model, "", model.Name, model.ContextTokens);
+        if (model == TypeIt)
+            _typed = true;
+        else
+            _model = model;
     }
 
-    private void Reset()
+    private Task RescanAsync()
+    {
+        _typed = false;
+        return ScanAsync();
+    }
+
+    /// <summary>Asks the server for its models (the page calls it); the last request wins when several overlap.</summary>
+    private async Task ScanAsync()
+    {
+        var scan = ++_scan;
+        _scanning = true;
+        try
+        {
+            var result = await Api.PostAsync<PageModelScanDto>("api/page/models/scan", new PageModelScanRequest(_preset, _url, _key, _editing));
+            if (scan == _scan)
+                (_found, _scanProblem) = (result.Models, result.Problem);
+        }
+        catch (ApiException ex)
+        {
+            if (scan == _scan)
+                (_found, _scanProblem) = (null, ex.Message);
+        }
+        finally
+        {
+            if (scan == _scan)
+                _scanning = false;
+        }
+    }
+
+    private Task Edit(PageModelDto model)
+    {
+        (_editing, _editingHasKey, _typed) = (model.Id, model.HasKey, false);
+        (_preset, _url, _model, _key, _name, _context) = (model.Preset, model.BaseUrl, model.Model, "", model.Name, model.ContextTokens);
+        return ScanAsync();
+    }
+
+    private Task Reset()
     {
         (_editing, _editingHasKey) = (null, false);
         (_model, _key, _name, _context) = ("", "", "", null);
-        ChoosePreset(_preset);
+        return ChoosePreset(_preset);
     }
 
     private async Task RunAsync(Func<Task> action, bool bridge = false)
@@ -234,7 +328,7 @@
     {
         _settings = await Api.PostAsync<PageModelsDto>("api/page/models", new PageModelRequest(_editing, _name, _preset, _url, _model,
             string.IsNullOrEmpty(_key) && _editing is not null ? null : _key, _context));
-        Reset();
+        await Reset();
     });
 
     private Task DeleteAsync(PageModelDto model) => RunAsync(async () =>

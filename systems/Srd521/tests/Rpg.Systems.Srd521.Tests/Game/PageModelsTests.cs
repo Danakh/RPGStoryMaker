@@ -161,6 +161,31 @@ public class PageModelsTests
     }
 
     [Fact]
+    public async Task ChoosingAType_ScansTheServerModels_WithTheTypedOrSavedKey()
+    {
+        var page = Open();
+
+        var scan = await Read<PageModelScanDto>(await page.Client.PostAsJsonAsync("api/page/models/scan",
+            new PageModelScanRequest("openrouter", "https://openrouter.ai/api/v1/", "sk-typed")));
+        Assert.Equal(["vendor/model:free"], scan.Models);
+        Assert.Null(scan.Problem);
+        Assert.Equal(("https://openrouter.ai/api/v1/models", "Bearer sk-typed"), (page.Network.Requests[^1].Url, page.Network.Requests[^1].Authorization));
+
+        // Editing a saved model: an empty key field uses its saved key.
+        await Read<PageModelsDto>(await page.Client.PostAsJsonAsync("api/page/models", OpenRouter));
+        await Read<PageModelScanDto>(await page.Client.PostAsJsonAsync("api/page/models/scan", new PageModelScanRequest("openrouter", "", "", "1")));
+        Assert.Equal("Bearer sk-secret", page.Network.Requests[^1].Authorization);
+
+        // Nothing is saved by a scan, and a bad address is a problem to show, not an error.
+        var count = page.Network.Requests.Count;
+        var bad = await Read<PageModelScanDto>(await page.Client.PostAsJsonAsync("api/page/models/scan", new PageModelScanRequest("openai-compatible", "localhost:1234")));
+        Assert.Empty(bad.Models);
+        Assert.Contains("Invalid server address", bad.Problem);
+        Assert.Equal(count, page.Network.Requests.Count);
+        Assert.Single((await Read<PageModelsDto>(await page.Client.GetAsync("api/page/models"))).Models);
+    }
+
+    [Fact]
     public async Task WrongSettings_AreRefusedWithAMessage()
     {
         var page = Open();
