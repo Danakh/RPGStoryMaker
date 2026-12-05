@@ -1,0 +1,222 @@
+@inherits LocalizedComponent
+@using System.Globalization
+@inject ApiClient Api
+@inject ModelsService Models
+@inject IJSRuntime JS
+
+@* First-run assistant of local Soroto (routes /api/local/*): what was found on this machine, and otherwise what to choose for it.
+   Open while no model is available, folded once one is. *@
+<section class="panel" id="setup">
+    <details open="@(Models.Current is { Available: false })">
+        <summary><h2 class="inline">@T("Assistant : quel modèle choisir ?", "Assistant: which model to choose?")</h2></summary>
+        @if (_setup is not { } setup)
+        {
+            <p class="muted">@(_error ?? T("Chargement…", "Loading…"))</p>
+        }
+        else
+        {
+            <p>
+                @if (setup.VideoMemoryGb is { } found)
+                {
+                    @T($"Carte graphique trouvée : {setup.Gpu ?? "?"}, {found:0.#} Go{(setup.UnifiedMemory ? " utilisables (mémoire partagée)" : "")}.",
+                        $"Graphics card found: {setup.Gpu ?? "?"}, {found:0.#} GB{(setup.UnifiedMemory ? " usable (shared memory)" : "")}.")
+                }
+                else
+                {
+                    @T("La mémoire de votre carte graphique n’a pas pu être lue : choisissez-la ci-dessous.", "Your graphics card's memory could not be read: pick it below.")
+                }
+            </p>
+            <div class="field">
+                <label for="setup-memory">@T("Mémoire graphique", "Graphics memory")</label>
+                <select id="setup-memory" value="@_tier" @onchange="e => _tier = int.Parse((string)e.Value!, CultureInfo.InvariantCulture)">
+                    <option value="0">@T("Pas de carte graphique, ou moins de " + Smallest(setup) + " Go", "No graphics card, or less than " + Smallest(setup) + " GB")</option>
+                    @foreach (var tier in setup.Tiers.OrderBy(t => t.MinVideoMemoryGb))
+                    {
+                        <option value="@tier.MinVideoMemoryGb">@T($"{tier.MinVideoMemoryGb} Go ou plus", $"{tier.MinVideoMemoryGb} GB or more")</option>
+                    }
+                </select>
+                <button class="secondary" disabled="@_busy" @onclick="DetectAsync">@T("Chercher à nouveau sur cet ordinateur", "Search this computer again")</button>
+                @if (_detected is not null)
+                {
+                    <span class="muted">@_detected</span>
+                }
+            </div>
+
+            var local = setup.Tiers.Where(t => _tier >= t.MinVideoMemoryGb).SelectMany(t => t.Models).ToList();
+            @if (local.Count > 0)
+            {
+                <h3>@T("Sur votre carte graphique (gratuit, rien ne quitte l’ordinateur)", "On your graphics card (free, nothing leaves the computer)")</h3>
+                <p class="muted">@T("Installez Ollama ou LM Studio, téléchargez le modèle, chargez-le avec le contexte indiqué, puis ajoutez-le ici.",
+                    "Install Ollama or LM Studio, download the model, load it with the context shown, then add it here.")
+                    <a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a> ·
+                    <a href="https://lmstudio.ai/download" target="_blank" rel="noopener">LM Studio</a></p>
+                <ul class="model-list">
+                    @foreach (var model in local)
+                    {
+                        <li>
+                            <b>@model.Name</b> @Score(model)
+                            <div>@model.Note</div>
+                            @if (model.Ollama is { } tag)
+                            {
+                                <div class="row">
+                                    <code>ollama pull @tag</code>
+                                    <button class="secondary" @onclick="@(() => JS.InvokeVoidAsync("rpg.copy", $"ollama pull {tag}").AsTask())">@T("Copier", "Copy")</button>
+                                    <button disabled="@_busy" @onclick="@(() => AddAsync(new LocalModelRequest("ollama", tag, ContextTokens: model.Context, Name: $"Ollama — {model.Name}")))">@T("Ajouter (Ollama)", "Add (Ollama)")</button>
+                                </div>
+                                @if (model.Context is { } context)
+                                {
+                                    <div class="muted">@T($"Ollama garde 4k de contexte par défaut : lancez-le avec OLLAMA_CONTEXT_LENGTH={context}.", $"Ollama keeps a 4k context by default: start it with OLLAMA_CONTEXT_LENGTH={context}.")</div>
+                                }
+                            }
+                            @if (model.LmStudio is { } search)
+                            {
+                                <div class="row">
+                                    <span>@T($"LM Studio : cherchez « {search} » dans l’onglet de recherche, chargez-le en {model.Context / 1024}k de contexte, puis", $"LM Studio: search \"{search}\" in the search tab, load it with a {model.Context / 1024}k context, then")</span>
+                                    <button disabled="@_busy" @onclick="@(() => AddAsync(new LocalModelRequest("lmstudio", search, Name: $"LM Studio — {model.Name}")))">@T("Ajouter (LM Studio)", "Add (LM Studio)")</button>
+                                </div>
+                                <div class="muted">@T("Soroto prend le modèle de LM Studio dont le nom contient ce terme (chargé de préférence) ; sinon, corrigez-le dans la fenêtre de Soroto (« Modèles »).",
+                                    "Soroto takes the LM Studio model whose name holds that term (a loaded one first); otherwise, fix it in the Soroto window (\"Models\").")</div>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="muted">@T("Aucun modèle libre mesuré ne tient dans cette mémoire : prenez plutôt un des modèles en ligne ci-dessous.",
+                    "No open model measured fits in this memory: rather take one of the online models below.")</p>
+            }
+
+            <h3>@T("En ligne (sur toute machine)", "Online (on any machine)")</h3>
+            <ul class="model-list">
+                @foreach (var model in setup.Hosted)
+                {
+                    <li>
+                        <b>@model.Name</b> @Score(model)
+                        @if (model.Link is { } link)
+                        {
+                            <a href="@link" target="_blank" rel="noopener">@link</a>
+                        }
+                        <div>@model.Note</div>
+                        @if (model.NeedsKey)
+                        {
+                            <div class="row">
+                                <input type="password" placeholder="@T("Clé d’API", "API key")" @bind="_keys[model.Name]" />
+                                <input placeholder="@T("Modèle (identifiant)", "Model (id)")" @bind="_models[model.Name]" />
+                                <button disabled="@(_busy || string.IsNullOrWhiteSpace(_keys.GetValueOrDefault(model.Name)) || string.IsNullOrWhiteSpace(_models.GetValueOrDefault(model.Name)))"
+                                        @onclick="@(() => AddAsync(new LocalModelRequest(model.Preset, _models[model.Name], _keys[model.Name])))">@T("Ajouter", "Add")</button>
+                            </div>
+                            <div class="muted">@T("La clé est chiffrée sur cet ordinateur ; elle ne va qu’à ce service.", "The key is encrypted on this computer; it only goes to this service.")</div>
+                        }
+                        else
+                        {
+                            <div class="row">
+                                <button disabled="@_busy" @onclick="@(() => AddAsync(new LocalModelRequest(model.Preset, model.Model)))">@T("Ajouter", "Add")</button>
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (_added is not null)
+            {
+                <p class="@(_addedOk ? "ok" : "warning")">@_added</p>
+            }
+            @if (_error is not null)
+            {
+                <p class="error">@_error</p>
+            }
+            @if (setup.DemoUrl is { } demo)
+            {
+                <p class="muted">@T("Rien de tout cela ? Essayez la démo en ligne, sans modèle :", "None of these? Try the online demo, without a model:")
+                    <a href="@demo" target="_blank" rel="noopener">@demo</a></p>
+            }
+            <p class="muted">@T($"Recommandations du {setup.Updated}, d’après le banc d’essai du MJ.", $"Recommendations of {setup.Updated}, from the GM bench.")</p>
+        }
+    </details>
+</section>
+
+@code {
+    private ModelSetupDto? _setup;
+    private int _tier;
+    private bool _busy;
+    private string? _error, _detected, _added;
+    private bool _addedOk;
+    private readonly Dictionary<string, string> _keys = [];
+    private readonly Dictionary<string, string> _models = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Models.Changed += OnModelsChanged;
+        try
+        {
+            _setup = await Api.GetAsync<ModelSetupDto>("api/local/setup");
+            _tier = _setup.VideoMemoryGb is { } gb
+                ? _setup.Tiers.Where(t => gb >= t.MinVideoMemoryGb - 0.5).Select(t => t.MinVideoMemoryGb).DefaultIfEmpty(0).Max()
+                : 0;
+            foreach (var model in _setup.Hosted.Where(m => m.NeedsKey))
+            {
+                _keys[model.Name] = "";
+                _models[model.Name] = model.Model;
+            }
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private static int Smallest(ModelSetupDto setup) => setup.Tiers.Count == 0 ? 0 : setup.Tiers.Min(t => t.MinVideoMemoryGb);
+
+    private RenderFragment Score(RecommendedModelDto model) => builder =>
+    {
+        if (model.Score is { } score)
+            builder.AddMarkupContent(0, $"<span class=\"muted\">— {T("banc", "bench")} {T(score.ToString("0.00", CultureInfo.InvariantCulture).Replace('.', ','), score.ToString("0.00", CultureInfo.InvariantCulture))}/5</span> ");
+    };
+
+    private async Task DetectAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var result = await Api.PostAsync<LocalDetectResultDto>("api/local/models/detect");
+            _detected = T($"{result.Found} trouvé(s), {result.Added} ajouté(s).", $"{result.Found} found, {result.Added} added.");
+            await Models.RefreshAsync();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task AddAsync(LocalModelRequest request)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var added = await Api.PostAsync<ModelOptionDto>("api/local/models", request);
+            _addedOk = added.Ready;
+            _added = added.Ready
+                ? T($"« {added.Name} » ajouté : il répond.", $"\"{added.Name}\" added: it answers.")
+                : T($"« {added.Name} » ajouté, mais il ne répond pas encore : {added.Problem}", $"\"{added.Name}\" added, but it does not answer yet: {added.Problem}");
+            await Models.RefreshAsync();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void OnModelsChanged() => InvokeAsync(StateHasChanged);
+
+    protected override void OnDispose() => Models.Changed -= OnModelsChanged;
+}

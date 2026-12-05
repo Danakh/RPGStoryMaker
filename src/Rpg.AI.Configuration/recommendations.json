@@ -1,0 +1,85 @@
+{
+  "_comment": "Models recommended by the first-run assistant (local Soroto, Tools page). Updated after each bench (docs/GM_ISSUES.md): score = the judge's average on the English bench. Check the Ollama tags and LM Studio searches when updating.",
+  "updated": "2026-12-05",
+  "hosted": [
+    {
+      "name": "Claude Code",
+      "preset": "claude-code",
+      "model": "sonnet",
+      "score": 3.42,
+      "link": "https://claude.com/claude-code",
+      "note": {
+        "fr": "Le meilleur MJ mesuré (Haiku 3,50, Sonnet 3,42). Il faut un abonnement Claude et Claude Code installé et connecté (« claude » dans un terminal).",
+        "en": "The best GM measured (Haiku 3.50, Sonnet 3.42). Needs a Claude subscription and Claude Code installed and signed in (\"claude\" in a terminal)."
+      }
+    },
+    {
+      "name": "Codex (OpenAI)",
+      "preset": "codex",
+      "model": "",
+      "link": "https://developers.openai.com/codex/cli",
+      "note": {
+        "fr": "Avec un abonnement ChatGPT : installez Codex et connectez-le (« codex login »).",
+        "en": "With a ChatGPT plan: install Codex and sign it in (\"codex login\")."
+      }
+    },
+    {
+      "name": "OpenRouter",
+      "preset": "openrouter",
+      "model": "",
+      "needsKey": true,
+      "link": "https://openrouter.ai/keys",
+      "note": {
+        "fr": "Sans carte graphique ni abonnement : créez une clé d’API gratuite et choisissez un modèle dont l’identifiant finit par « :free » (limité en nombre d’appels par jour), ou un modèle payant.",
+        "en": "Without a graphics card or a subscription: create a free API key and pick a model whose id ends with \":free\" (a few calls per day), or a paid model."
+      }
+    }
+  ],
+  "tiers": [
+    {
+      "minVideoMemoryGb": 16,
+      "models": [
+        {
+          "name": "Muse Glimmer 30B",
+          "preset": "lmstudio",
+          "lmStudio": "muse-glimmer-30b",
+          "context": 32768,
+          "score": 2.89,
+          "note": {
+            "fr": "Le meilleur modèle libre mesuré (quantification Q3, 32k de contexte ≈ 13,5 Go). Environ 40 s par réponse sur une carte de 16 Go.",
+            "en": "The best open model measured (Q3 quantization, 32k context ≈ 13.5 GB). About 40 s per answer on a 16 GB card."
+          }
+        },
+        {
+          "name": "Gemma 4 26B A4B",
+          "preset": "ollama",
+          "ollama": "gemma4:26b",
+          "lmStudio": "gemma-4-26b-a4b",
+          "context": 32768,
+          "score": 2.73,
+          "note": {
+            "fr": "Presque aussi bon (IQ4_XS, 32k de contexte), plus rapide : un modèle à experts dont une partie peut rester en mémoire vive.",
+            "en": "Almost as good (IQ4_XS, 32k context), faster: a mixture of experts, part of which can stay in RAM."
+          }
+        }
+      ]
+    },
+    {
+      "minVideoMemoryGb": 10,
+      "models": [
+        {
+          "name": "Gemma 4 12B",
+          "preset": "ollama",
+          "ollama": "gemma4:12b",
+          "lmStudio": "gemma-4-12b",
+          "context": 32768,
+          "score": 2.62,
+          "note": {
+            "fr": "Le plus petit modèle qui tient une campagne (QAT, réflexion coupée, 32k de contexte) ; plus de réponses à corriger que les deux autres.",
+            "en": "The smallest model that holds a campaign (QAT, thinking off, 32k context); more answers to correct than the two others."
+          }
+        }
+      ]
+    }
+  ]
+}

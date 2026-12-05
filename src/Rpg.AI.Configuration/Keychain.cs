@@ -32,7 +32,7 @@ public sealed class SystemKeychain : IKeychain
         : Run("secret-tool", ["store", $"--label=Soroto ({account})", "service", Service, "account", account], input: secret) is not null;
 
     /// <summary>The trimmed standard output, or null when the tool is missing, fails or takes too long.</summary>
-    private static string? Run(string tool, IReadOnlyList<string> arguments, string? input = null)
+    internal static string? Run(string tool, IReadOnlyList<string> arguments, string? input = null)
     {
         try
         {

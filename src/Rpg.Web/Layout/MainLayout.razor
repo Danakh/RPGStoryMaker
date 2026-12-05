@@ -59,7 +59,7 @@
         <div class="llm-banner-text">
             <strong>@L.T("Aucun modèle d’IA n’est disponible pour votre compte : les parties et la création de contenu ne fonctionneront pas.", "No AI model is available for your account: games and content creation will not work.")</strong>
             <p>@(Session.Current!.Local
-                ? L.T("Ajoutez un modèle dans la fenêtre d’Soroto (icône de la zone de notification, « Modèles »). Ce message disparaît tout seul dès qu’un modèle répond.", "Add a model in the Soroto window (notification area icon, \"Models\"). This message goes away on its own once a model answers.")
+                ? L.T("Ajoutez un modèle avec l’assistant de la page Outils, ou dans la fenêtre de Soroto (icône de la zone de notification, « Modèles »). Ce message disparaît tout seul dès qu’un modèle répond.", "Add a model with the assistant of the Tools page, or in the Soroto window (notification area icon, \"Models\"). This message goes away on its own once a model answers.")
                 : L.T("Lancez le pont Soroto sur votre ordinateur et ajoutez-y un modèle. Ce message disparaît tout seul dès qu’il est connecté.", "Start the Soroto bridge on your computer and add a model to it. This message goes away on its own once it is connected."))</p>
         </div>
         @if (!OnToolsPage && Session.Current!.Local is false)

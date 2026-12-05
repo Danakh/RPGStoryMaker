@@ -6,6 +6,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="recommendations.json" LogicalName="Rpg.AI.Configuration.recommendations.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Rpg.AI\Rpg.AI.csproj" />
   </ItemGroup>
 

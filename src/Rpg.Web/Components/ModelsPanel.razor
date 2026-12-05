@@ -36,7 +36,7 @@
         @if (models.Options.Count == 0)
         {
             <p>@(models.Local
-                ? T("Aucun modèle n’est configuré : ouvrez la fenêtre d’Soroto et ajoutez-en un (« Détecter » trouve Claude Code, Codex, LM Studio et Ollama).", "No model is set up: open the Soroto window and add one (\"Detect\" finds Claude Code, Codex, LM Studio and Ollama).")
+                ? T("Aucun modèle n’est configuré : l’assistant ci-contre aide à en choisir un ; la fenêtre de Soroto permet aussi d’en ajouter (« Détecter » trouve Claude Code, Codex, LM Studio et Ollama).", "No model is set up: the assistant alongside helps choose one; the Soroto window can add one too (\"Detect\" finds Claude Code, Codex, LM Studio and Ollama).")
                 : @T("Aucun modèle n’est disponible : installez et lancez le pont ci-dessous, puis ajoutez-y un modèle.",
                 "No model is available: install and start the bridge below, then add a model to it."))</p>
         }

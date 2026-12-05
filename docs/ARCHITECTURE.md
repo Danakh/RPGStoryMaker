@@ -92,10 +92,6 @@ Lasting spells on an ally go through `Spellcasting.AllyEffects` and `Receive`. W
 
 The two ways to try Soroto without building anything are in place: **at home** with `soroto` (the server's local mode), **in the browser** with the demo (`Rpg.Web.Demo`), which share `Rpg.Hosting`. What follows remains.
 
-### First-run assistant (local Soroto)
-
-- The Tools page of the local mode (`ModelsDto.Local`) reads the detection (`ModelDetection`, already done at the first start by `LocalModules`) and a table of recommendations **as data** (video memory tranche → recommended models, `ollama pull` command, LM Studio link; updated at each bench), not coded in the pages. Video memory is detected as best the platform allows (next to `Rpg.Desktop.AutoStart` and `SystemKeychain`), otherwise the player picks their tranche. Setting up models from the browser (today in the `soroto` window) requires routes of the local mode only: the API key then goes through the browser, which is on the same machine.
-
 ### Update notice, feedback
 
 - **Update notice**: `UpdateCheck` (in `Rpg.AI.Configuration` or a small shared project) reads `api.github.com/repos/<repository>/releases/latest` without authentication, at most once a day (limit of 60 calls per hour per address), result cached, can be turned off. The repository is a setting of the application, never coded in the libraries.

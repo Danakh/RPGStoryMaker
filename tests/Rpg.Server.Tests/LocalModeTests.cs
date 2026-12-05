@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rpg.AI.Configuration;
 using Rpg.Contracts;
@@ -119,5 +120,43 @@ public sealed class LocalModeTests : IDisposable
         using var client = factory.CreateClient();
         Assert.False((await client.GetFromJsonAsync<SessionDto>("api/auth/session"))!.SignedIn);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync($"api/systems/{System}/games")).StatusCode);
+    }
+
+    [Fact]
+    public async Task TheAssistant_RecommendsModels_AndAddsOneFromTheBrowser()
+    {
+        using var factory = Factory();
+        using var client = factory.CreateClient();
+        var setup = await client.GetFromJsonAsync<ModelSetupDto>("api/local/setup?lang=en");
+        Assert.Contains(setup!.Hosted, m => m.Preset == "claude-code");
+        Assert.Contains(setup.Hosted, m => m.NeedsKey);
+        Assert.NotEmpty(setup.Tiers);
+        Assert.All(setup.Tiers.SelectMany(t => t.Models), m => Assert.False(string.IsNullOrEmpty(m.Note)));
+        Assert.Equal("https://danakh.github.io/RPGStoryMaker/", LocalSetup.DemoUrl(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Repository"] = "Danakh/RPGStoryMaker" }).Build()));
+
+        // A key is required where the service needs one; an unknown type is refused.
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("api/local/models", new LocalModelRequest("openrouter", "x"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("api/local/models", new LocalModelRequest("server-test", ""))).StatusCode);
+
+        var added = await client.PostAsJsonAsync("api/local/models", new LocalModelRequest("ollama", "gemma4:12b", ContextTokens: 32768, Name: "Ollama — Gemma"));
+        Assert.Equal(HttpStatusCode.OK, added.StatusCode);
+        var option = (await added.Content.ReadFromJsonAsync<ModelOptionDto>())!;
+        var models = await client.GetFromJsonAsync<ModelsDto>("api/models");
+        Assert.Contains(models!.Options, o => o.Id == option.Id && o.Name == "Ollama — Gemma");
+        var saved = factory.Services.GetRequiredService<LocalModules>().Settings.Single(m => m.Id == option.Id);
+        Assert.Equal(32768, saved.ContextTokens);
+        Assert.Equal("ollama", saved.Preset);
+    }
+
+    [Fact]
+    public async Task ThePublicServer_HasNoAssistantRoutes()
+    {
+        TestAccounts.Prepare(Path.Combine(_folder, "public.db"));
+        using var factory = Factory(local: false);
+        using var client = factory.CreateClient();
+        await TestAccounts.SignInAsync(client);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("api/local/setup")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync("api/local/models", new LocalModelRequest("ollama", "x"))).StatusCode);
     }
 }

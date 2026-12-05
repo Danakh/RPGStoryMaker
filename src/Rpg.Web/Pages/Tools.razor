@@ -1,10 +1,23 @@
 @page "/tools"
 @inherits LocalizedComponent
+@inject ModelsService Models
 
 <PageTitle>Soroto — @T("Outils", "Tools")</PageTitle>
 
 <div class="panels">
     @* The player's models come from their Soroto bridge (or Server Test Model): no model settings on the server. *@
     <ModelsPanel />
+    @if (Models.Current is { Local: true })
+    {
+        <ModelSetupPanel />
+    }
     <DiceRollerPanel />
 </div>
+
+@code {
+    protected override void OnInitialized() => Models.Changed += OnModelsChanged;
+
+    private void OnModelsChanged() => InvokeAsync(StateHasChanged);
+
+    protected override void OnDispose() => Models.Changed -= OnModelsChanged;
+}

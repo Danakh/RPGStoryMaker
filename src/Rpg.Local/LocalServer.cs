@@ -41,6 +41,8 @@ public sealed class LocalServer : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Mode"] = "local",
+            // The GitHub repository Soroto comes from: online demo, releases (update notice).
+            ["Repository"] = Program.Repository,
             ["DataFolder"] = DataFolder,
             ["Port"] = FreePort(builder.Configuration.GetValue("Port", LocalMode.DefaultPort)).ToString(System.Globalization.CultureInfo.InvariantCulture),
         });

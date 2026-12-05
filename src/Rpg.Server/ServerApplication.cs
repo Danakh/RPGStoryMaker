@@ -78,6 +78,7 @@ public static class ServerApplication
         app.MapStaticAssets().AllowAnonymous();
 
         app.MapPlayerModels();
+        app.MapLocalSetup();
         app.MapApi();
         app.NotifyModelChanges();
         app.MapHub<GameHub>(GameHub.Path);

@@ -181,6 +181,19 @@ public sealed class LocalModules(JsonFile<LocalModelSettings> file, SecretProtec
         return CheckAsync();
     }
 
+    /// <summary>Adds a model (first-run assistant) and tests every model.</summary>
+    public Task AddAsync(ModelSettings module) => SaveAsync([.. Settings, module]);
+
+    /// <summary>Searches the machine again (<see cref="ModelDetection"/>) and adds the models not set up yet (same name, or same type and model).</summary>
+    public async Task<(int Found, int Added)> DetectAsync(CancellationToken cancellationToken = default)
+    {
+        var found = await ModelDetection.DetectAsync(() => new HttpClient(), cancellationToken);
+        var added = found.Where(f => Settings.All(m => m.Name != f.Name && !(m.Preset == f.Preset && m.Model == f.Model))).ToList();
+        if (added.Count > 0)
+            await SaveAsync([.. Settings, .. added]);
+        return (found.Count, added.Count);
+    }
+
     /// <summary>Tests every model (server running, model loaded, Claude Code logged in…).</summary>
     public async Task CheckAsync(CancellationToken cancellationToken = default)
     {

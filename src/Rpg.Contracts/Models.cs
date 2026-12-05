@@ -23,3 +23,30 @@ public sealed record ModelChoiceRequest(string Role, string? Module);
 /// <summary>A downloadable build of the bridge.</summary>
 /// <param name="Platform">Runtime id: "win-x64", "linux-x64", "osx-x64", "osx-arm64".</param>
 public sealed record BridgeDownloadDto(string Platform, string FileName, long Size);
+
+// ---- First-run assistant of local Soroto (routes /api/local/*, local mode only) ----
+
+/// <summary>
+/// What the assistant shows: the graphics memory found on this machine (null: unknown, the player picks a tier), the models
+/// recommended for any machine (<paramref name="Hosted"/>: subscriptions, API keys) and by tier of graphics memory, and the
+/// online demo's address when nothing fits.
+/// </summary>
+public sealed record ModelSetupDto(double? VideoMemoryGb, string? Gpu, bool UnifiedMemory, string Updated,
+    IReadOnlyList<RecommendedModelDto> Hosted, IReadOnlyList<RecommendedTierDto> Tiers, string? DemoUrl);
+
+public sealed record RecommendedTierDto(int MinVideoMemoryGb, IReadOnlyList<RecommendedModelDto> Models);
+
+/// <param name="Preset">Its model type ("claude-code", "openrouter", "ollama", "lmstudio"…).</param>
+/// <param name="Ollama">Its Ollama tag (<c>ollama pull</c>), when it has one.</param>
+/// <param name="LmStudio">What to search in LM Studio, when it is there.</param>
+/// <param name="Context">The context to load it with (tokens).</param>
+/// <param name="Score">The bench judge's average, out of 5.</param>
+/// <param name="NeedsKey">Set up with an API key.</param>
+public sealed record RecommendedModelDto(string Name, string Preset, string Model, string? Ollama, string? LmStudio, int? Context, double? Score,
+    string? Link, bool NeedsKey, string Note);
+
+/// <summary>Adds a model to local Soroto from the browser (same machine: the API key never leaves it).</summary>
+public sealed record LocalModelRequest(string Preset, string Model, string? ApiKey = null, int? ContextTokens = null, string? Name = null);
+
+/// <summary>The machine searched again: models found, and how many were not set up yet.</summary>
+public sealed record LocalDetectResultDto(int Found, int Added);

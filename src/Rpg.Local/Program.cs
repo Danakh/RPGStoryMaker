@@ -4,6 +4,9 @@ namespace Rpg.Local;
 
 internal static class Program
 {
+    /// <summary>The GitHub repository Soroto is published from (owner/name): online demo, releases.</summary>
+    public const string Repository = "Danakh/RPGStoryMaker";
+
     /// <summary>One Soroto per user session: a second launch opens the browser on the running one and stops.</summary>
     private const string InstanceName = "Soroto-local-single-instance";
 

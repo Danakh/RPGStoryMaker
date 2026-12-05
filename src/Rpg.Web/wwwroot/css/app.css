@@ -1400,3 +1400,9 @@ button.trace-toggle {
         margin-left: 0.4rem;
         font-weight: 600;
     }
+
+/* First-run assistant (local Soroto, Tools page): the panel's title inside its folding summary. */
+#setup summary { cursor: pointer; }
+#setup h2.inline { display: inline; }
+#setup h3 { margin-top: 1rem; }
+#setup code { padding: 0.1rem 0.3rem; border-radius: 4px; background: var(--surface-2, rgba(127, 127, 127, 0.15)); }
