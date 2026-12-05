@@ -67,6 +67,9 @@ Continuity is everyone's weakest criterion. Claude goes further in the cases (So
 | Teleportations between places, invented clues and items (a chalice in the brambles, scrolls) | Qwen3-14B (bench of 2026-11-21) | — |
 | French mistakes ("vous courrez", "Il faut que vous tiennent", "s'advance", "un grand cloche"); Chinese tokens despite the `foreignScript` safety net (138 send-backs in the pass, all in French) | Qwen3-14B | Limit of the model |
 | Narrations of decisive moments almost identical in a long fight | Not recorded | Give the GM its last decisive-moment narrations, ask it to vary |
+| Pays a planned reward itself (`give_money`) instead of naming it in `rewards` (`repeatedReward` safety net, 1 to 3 per game) | Claude Haiku (passes of levels 6 to 20) | Instruction: a planned reward goes in `rewards` only |
+| Starts again a planned fight already delivered (`repeatedFight` safety net: 5 in `mira16auto`, 3 in `vesper16auto`) | Claude Haiku (pass of levels 16 to 20) | Remind in the scene the planned fights already delivered |
+| Planned check not asked while the player attempts it (`skippedCheck`: the three stones of the plinth, Arcana DC 19, in `korga11auto`); NPC who follows without `npc_follow` (Sela Dree, Ilsabet Voss: `continuity`); foreign script in a French narration (`foreignScript`: a Cyrillic "д" in `korga11auto`, once in `korga16auto`) | Claude Haiku (passes of levels 6 to 20) | Caught by the safety nets, fixed when sent back |
 
 ### Rules and actions
 

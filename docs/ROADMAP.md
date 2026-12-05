@@ -23,7 +23,7 @@ The LLM computes nothing and never changes the state: it answers a JSON `{ narra
 5. **Fixed content, dynamic state**: world → campaign → adventure → scene, copied into the save when the game is created. The system's content is bilingual, players' content monolingual.
 6. **Useful to small models**: the engine selects the context and sets deterministic safety nets; tools (MCP) are only a bonus for the models that can use them.
 
-## State on 2026-11-28: rules of levels 1 to 20 and complete SRD bestiary; campaign of levels 1 to 5 played end to end by the automatic player
+## State on 2026-12-02: rules of levels 1 to 20 and complete SRD bestiary; the four campaigns (levels 1 to 20) played end to end by the automatic player
 
 | Area | Done |
 |---|---|
