@@ -1,6 +1,7 @@
 using Rpg.Core.Dice;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
@@ -13,6 +14,12 @@ namespace Rpg.Systems.Srd521.Combat;
 /// the monster) coming after turn counter <see cref="Since"/>: the ghast's Paralyzed "until the end of its next turn".
 /// </summary>
 public sealed record TimedCondition(Condition Condition, string TurnOf, bool AtEnd, int Since);
+
+/// <summary>
+/// A condition a monster inflicted on a party character that outlasts the fight (<see cref="ConditionLasting"/>: the
+/// cockatrice's Petrified for 24 hours), kept on the sheet's clock once the fight is over if the character still has it.
+/// </summary>
+public sealed record LastingCondition(Condition Condition, EffectEnd End, int? Minutes);
 
 /// <summary>
 /// Monster traits read by the combat engine besides attacks and actions: conditions that end by themselves, auras at the
@@ -38,6 +45,17 @@ public sealed partial class Fight
         bool atEnd = end is ConditionEnd.TargetTurnEnd or ConditionEnd.SourceTurnEnd;
         // During the target's own turn (a Stench at its start), "its next turn" is the following one.
         target.TimedConditions = [.. target.TimedConditions, new TimedCondition(condition, ofTarget ? target.Id : source.Id, atEnd, _turnCounter)];
+    }
+
+    /// <summary>
+    /// <paramref name="condition"/>, which a monster's action gave <paramref name="target"/> (or will give it on a failed
+    /// repeated save), outlasts the fight as <paramref name="lasting"/> says, if the party character still has it at the end.
+    /// </summary>
+    private static void Outlasts(Combatant target, Condition condition, ConditionLasting? lasting)
+    {
+        if (lasting is null || !target.IsPlayer)
+            return;
+        target.LastingConditions = [.. target.LastingConditions.Where(l => l.Condition != condition), new LastingCondition(condition, lasting.End, lasting.Minutes)];
     }
 
     /// <summary>At the start (or end) of <paramref name="c"/>'s turn, the conditions ending then end.</summary>
@@ -355,5 +373,7 @@ public sealed partial class Fight
             Hold(target, effect.Dc, effect.Condition, effect.Ability);
             target.HoldWorsens = effect.Worsens;
         }
+        if (target.Conditions.Has(effect.Condition))
+            Outlasts(target, effect.Worsens ?? effect.Condition, effect.Lasting);
     }
 }

@@ -247,6 +247,8 @@ public sealed partial class Fight
                     Hold(t, action.Dc, condition, action.Ability);
                     t.HoldWorsens = action.Worsens;
                 }
+                if (t.Conditions.Has(condition))
+                    Outlasts(t, action.Worsens ?? condition, action.Lasting);
                 if (action.ConditionDamage is not null && t.Conditions.Has(condition))
                     StartConditionDamage(monster, action, t);
                 if (concentration is not null && t.Conditions.Has(condition))

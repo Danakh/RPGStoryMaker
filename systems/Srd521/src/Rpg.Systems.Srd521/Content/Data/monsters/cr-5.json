@@ -142,7 +142,7 @@
       {"id": "gore", "name": {"en": "Gore", "fr": "Coup de corne"}, "kind": "melee", "bonus": 8, "damage": "2d12+5", "damageType": "piercing", "conditionOnHit": "prone", "conditionOnHitMaxSize": "gargantuan"}
     ],
     "saveAttacks": [
-      {"id": "petrifying-breath", "name": {"en": "Petrifying Breath", "fr": "Souffle pétrifiant"}, "ability": "constitution", "dc": 15, "area": "near", "condition": "restrained", "repeatSave": true, "worsens": "petrified", "recharge": 5},
+      {"id": "petrifying-breath", "name": {"en": "Petrifying Breath", "fr": "Souffle pétrifiant"}, "ability": "constitution", "dc": 15, "area": "near", "condition": "restrained", "repeatSave": true, "worsens": "petrified", "lasting": {"end": "cure"}, "recharge": 5},
       {"id": "trample", "name": {"en": "Trample", "fr": "Piétinement"}, "ability": "dexterity", "dc": 16, "bonusAction": true, "targetCondition": "prone", "damage": "2d10+5", "damageType": "bludgeoning", "halfOnSuccess": true}
     ]
   },

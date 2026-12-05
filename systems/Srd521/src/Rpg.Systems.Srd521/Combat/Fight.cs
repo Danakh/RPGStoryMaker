@@ -220,10 +220,12 @@ public sealed partial class Fight
     // Invisible comes only from the Invisibility spell, tracked in ActiveSpells (it ends with the fight), or from Dust of
     // Disappearance, an item effect on the sheet's clock.
     // Haste's lethargy lasts one turn of the fight.
-    // A monster's condition that ends by itself at the start or end of a turn lasts no longer than the fight.
+    // A monster's condition that ends by itself at the start or end of a turn lasts no longer than the fight; one that outlasts
+    // it (LastingConditions: the cockatrice's Petrified) goes on the sheet's clock while the character still has it.
     // A monster's spell (Hold Person, Sleep) lasts no longer than the fight either, nor an item's (Dust of Sneezing and Choking:
     // the character breathes again, the Exhaustion levels of choking are removed).
-    public CharacterSheet ResultingSheetOf(Combatant c) => Poisons.Settle(ResultingSheetCore(c));
+    public CharacterSheet ResultingSheetOf(Combatant c) => Poisons.Settle(c.LastingConditions.Where(l => c.Conditions.Has(l.Condition))
+        .Aggregate(ResultingSheetCore(c), (sheet, l) => sheet.WithLastingCondition(l.Condition, l.End, l.Minutes)));
 
     private CharacterSheet ResultingSheetCore(Combatant c) => c.Sheet.WithConditions(c.SpellConditions.Select(Enum.Parse<Condition>)
         .Concat(c.SleepStage > 0 ? [Condition.Incapacitated, Condition.Unconscious] : [])

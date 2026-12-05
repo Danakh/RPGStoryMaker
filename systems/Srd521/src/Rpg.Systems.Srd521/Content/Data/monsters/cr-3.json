@@ -123,7 +123,7 @@
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "piercing", "extraDamage": "2d6", "extraDamageType": "poison"}
     ],
     "saveAttacks": [
-      {"id": "petrifying-gaze", "name": {"en": "Petrifying Gaze", "fr": "Regard pétrifiant"}, "ability": "constitution", "dc": 12, "bonusAction": true, "recharge": 4, "area": "near", "condition": "restrained", "repeatSave": true, "worsens": "petrified"}
+      {"id": "petrifying-gaze", "name": {"en": "Petrifying Gaze", "fr": "Regard pétrifiant"}, "ability": "constitution", "dc": 12, "bonusAction": true, "recharge": 4, "area": "near", "condition": "restrained", "repeatSave": true, "worsens": "petrified", "lasting": {"end": "cure"}}
     ]
   },
   {

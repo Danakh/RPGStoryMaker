@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Rpg.Core.Dice;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Conditions;
 
 namespace Rpg.Systems.Srd521.Definitions;
@@ -130,6 +131,19 @@ public sealed record MonsterHitSave
     public bool RepeatSave { get; init; }
     /// <summary>With <see cref="RepeatSave"/>: the condition a failed repeated save turns it into (the cockatrice: Petrified).</summary>
     public Condition? Worsens { get; init; }
+    /// <summary>How long the final condition (<see cref="Worsens"/>, else <see cref="Condition"/>) outlasts the fight (the cockatrice: 24 hours); null: it ends with the fight.</summary>
+    public ConditionLasting? Lasting { get; init; }
+}
+
+/// <summary>
+/// A condition a monster inflicts that outlasts the fight: kept on the character's clock (<see cref="CharacterSheet.Effects"/>)
+/// for <see cref="Minutes"/> or until <see cref="End"/> (the basilisk's Petrified: only a cure, Greater Restoration).
+/// </summary>
+public sealed record ConditionLasting
+{
+    /// <summary>Game time it lasts; null: no time limit (then <see cref="End"/> is not <see cref="EffectEnd.Timer"/>).</summary>
+    public int? Minutes { get; init; }
+    public EffectEnd End { get; init; } = EffectEnd.Timer;
 }
 
 /// <summary>
@@ -572,6 +586,8 @@ public sealed record MonsterSaveAttackDefinition
     /// repeats (the basilisk's Petrifying Gaze: Restrained, then Petrified).
     /// </summary>
     public Condition? Worsens { get; init; }
+    /// <summary>How long the final condition (<see cref="Worsens"/>, else <see cref="Condition"/>) outlasts the fight; null: it ends with the fight.</summary>
+    public ConditionLasting? Lasting { get; init; }
     /// <summary>When <see cref="Condition"/> ends by itself; null: it lasts (or until a repeated save).</summary>
     public ConditionEnd? Until { get; init; }
     /// <summary>A Bonus Action instead of an action (Trample, Quick Grapple).</summary>

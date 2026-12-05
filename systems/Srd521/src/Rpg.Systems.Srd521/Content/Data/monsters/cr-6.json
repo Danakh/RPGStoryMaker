@@ -110,7 +110,7 @@
       {"id": "poison-ray", "name": {"en": "Poison Ray", "fr": "Rayon toxique"}, "kind": "ranged", "bonus": 5, "rangeNormal": 150, "rangeLong": 150, "damage": "2d8+2", "damageType": "poison"}
     ],
     "saveAttacks": [
-      {"id": "petrifying-gaze", "name": {"en": "Petrifying Gaze", "fr": "Regard pétrifiant"}, "ability": "constitution", "dc": 13, "bonusAction": true, "recharge": 5, "area": "near", "condition": "restrained", "repeatSave": true, "worsens": "petrified"}
+      {"id": "petrifying-gaze", "name": {"en": "Petrifying Gaze", "fr": "Regard pétrifiant"}, "ability": "constitution", "dc": 13, "bonusAction": true, "recharge": 5, "area": "near", "condition": "restrained", "repeatSave": true, "worsens": "petrified", "lasting": {"end": "cure"}}
     ]
   },
   {

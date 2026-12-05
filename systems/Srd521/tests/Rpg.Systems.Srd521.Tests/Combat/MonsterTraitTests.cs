@@ -112,6 +112,44 @@ public class MonsterTraitTests
     }
 
     [Fact]
+    public void ACockatricesPetrification_OutlastsTheFight_For24Hours()
+    {
+        // Same fight as above: the Petrified condition is the SRD's "for 24 hours", kept on the sheet's clock after the fight
+        // (and through a saved fight), while the Restrained of the first failure ends with it.
+        var fight = Start(FightTests.Thorin(), new EnemyGroup("cockatrice", 1, CombatRange.Melee), 1, 20, 19, 1, 1, 1);
+        fight.EndTurn();
+        var restored = Fight.Restore(Catalog, fight.Save(), new ScriptedRandomSource([]));
+
+        var after = Srd521.Game.Srd521PlayerCharacter.AfterFight(restored.ResultingSheet, dead: false, heldTheField: false);
+        Assert.True(after.Conditions.Has(Condition.Petrified));
+        Assert.False(after.Conditions.Has(Condition.Restrained));
+        Assert.Equal((EffectEnd.Timer, (int?)24 * 60), (after.Effect(TimedEffect.Of(Condition.Petrified))!.EndsWith, after.MinutesLeft(TimedEffect.Of(Condition.Petrified))));
+    }
+
+    [Fact]
+    public void APetrificationEndedInTheFight_DoesNotOutlastIt()
+    {
+        // Greater Restoration (here: the condition removed) before the end of the fight leaves nothing on the clock.
+        var fight = Start(FightTests.Thorin(), new EnemyGroup("cockatrice", 1, CombatRange.Melee), 1, 20, 19, 1, 1, 1);
+        fight.EndTurn();
+        fight.Player.Conditions = fight.Player.Conditions.Without(Condition.Petrified);
+
+        var after = Srd521.Game.Srd521PlayerCharacter.AfterFight(fight.ResultingSheet, dead: false, heldTheField: false);
+        Assert.False(after.Conditions.Has(Condition.Petrified));
+        Assert.DoesNotContain(after.Effects, e => e.Condition == Condition.Petrified);
+    }
+
+    [Theory]
+    [InlineData("basilisk", "petrifying-gaze")]
+    [InlineData("gorgon", "petrifying-breath")]
+    [InlineData("medusa", "petrifying-gaze")]
+    public void PetrifyingGazesAndBreaths_LastUntilCured(string monster, string action)
+    {
+        var save = Catalog.Monsters[monster].SaveAttacks.Single(a => a.Id == action);
+        Assert.Equal((Condition.Petrified, EffectEnd.Cure, (int?)null), (save.Worsens!.Value, save.Lasting!.End, save.Lasting.Minutes));
+    }
+
+    [Fact]
     public void LifeDrain_LowersTheHitPointMaximum_UntilALongRest()
     {
         var sheet = FightTests.Thorin() with { HitPointMaximumReduction = 5 };

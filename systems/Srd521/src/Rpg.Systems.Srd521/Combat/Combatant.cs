@@ -181,6 +181,8 @@ public sealed partial class Combatant
     internal Condition? HoldWorsens { get; set; }
     /// <summary>Conditions a monster inflicted that end by themselves at the start or end of a turn.</summary>
     internal IReadOnlyList<TimedCondition> TimedConditions { get; set; } = [];
+    /// <summary>Conditions a monster inflicted on this party character that outlast the fight, poured on its sheet's clock at the end (<see cref="Fight.ResultingSheetOf"/>) if it still has them.</summary>
+    internal IReadOnlyList<LastingCondition> LastingConditions { get; set; } = [];
     /// <summary>Monster effects this creature saved against and is immune to for 24 hours: "monster id:action id" ("aura" for an aura).</summary>
     internal IReadOnlyList<string> ImmuneTo { get; set; } = [];
     /// <summary>A monster with Regeneration took Acid or Fire damage: it doesn't regenerate on its next turn.</summary>

@@ -23,7 +23,7 @@
     "challengeRating": "1/2", "experience": 100, "darkvision": 60,
     "conditionImmunities": ["petrified"],
     "attacks": [
-      {"id": "petrifying-bite", "name": {"en": "Petrifying Bite", "fr": "Morsure pétrifiante"}, "kind": "melee", "bonus": 3, "damage": "1d4+1", "damageType": "piercing", "saveOnHit": {"ability": "constitution", "dc": 11, "condition": "restrained", "repeatSave": true, "worsens": "petrified"}}
+      {"id": "petrifying-bite", "name": {"en": "Petrifying Bite", "fr": "Morsure pétrifiante"}, "kind": "melee", "bonus": 3, "damage": "1d4+1", "damageType": "piercing", "saveOnHit": {"ability": "constitution", "dc": 11, "condition": "restrained", "repeatSave": true, "worsens": "petrified", "lasting": {"minutes": 1440}}}
     ]
   },
   {

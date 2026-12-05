@@ -29,7 +29,7 @@ Measures taken on the code on 2026-11-24 (lines).
 | T5 | **Class features written in `Fight`**: one file per class (`FightMonk`, `FightPaladin`…); the ability registry carries the activatable abilities (command, buttons and tactic derived), but only four have their rules outside `Fight` | `Fight*.cs` ≈ 12,000 lines, `FightState` ≈ 160 properties | Milestone 2 (15 more levels) |
 | T7 | **Four model roles** (`ModelRole`: GM, summarizer, author, judge); `rpg play` still wires its models by hand (`--summary-model`) | — | Milestone 3bis (model per turn, image, voice) |
 | T8 | **Scattered game options**: `GameEngineOptions` (application, including `GmQuality`), server configuration (`Game:SuggestActions`, `Game:Quality`), CLI flags; nothing is kept per game | — | Milestones 4 (tactical mode), 5 (session zero, campaign options, iron mode) |
-| T9 | **A fight's effects do not outlive it**: the SRD sheet has only one clock (`CharacterSheet.Effects`), but everything a fight models dies out with it | — | Milestone 2 (long effects of monsters and spells) |
+| T9 | **A fight's effects mostly do not outlive it**: a monster action's condition can now outlast the fight (`lasting`, poured on the sheet's clock), but a condition that needs more than a duration (wakes on damage, two conditions under one curse) still dies out with it | — | Milestone 2 (long effects of monsters and spells) |
 | T10 | **Four vocabularies of effects** that say the same thing (damage, save, condition, healing): `SpellEffect`, `ItemUse`, monster actions, `hazard` | — | Milestone 2 (monsters, spells and magic items of high levels) |
 | T11 | **Catalog in the GM's schema and prompt**: `start_combat` filtered by context (`GmContext`), but not `give_item` and the rest of the catalog | ≈ 250 monsters today, ≈ 330 eventually | Milestone 2, small models under grammar |
 | T13 | **`GameHost` remains a single class** (characters, content, games, views; four partial files) | ≈ 570 lines in 4 files | Milestone 3bis (journal, map, trade); already in `Rpg.Hosting` |
@@ -42,7 +42,7 @@ The partial files of `GameEngine` all share the class's fields. Each becomes a r
 
 ```
 M1  generated scenes
-M2  common effects (T10), clock after fights (T9), abilities out of Fight (T5), ICreatureStats (T4) ─▶ levels 6 to 20
+M2  common effects (T10), clock after fights (T9, monster conditions done), abilities out of Fight (T5), ICreatureStats (T4) ─▶ levels 6 to 20
 M3  version in the build ─▶ update notice; GmPrompts in sections ─▶ prompt budget; IndexedDB, providers out of Rpg.AI ─▶ demo follow-up
 M3b GmDialogue + IModelRouter ─▶ model per turn        (SQLite done) ─▶ M5 branches
     PlayerKnowledge ─▶ journal, map, world MCP ─▶ M5 correctable memory
@@ -66,7 +66,11 @@ Monster actions are already data (`MonsterSaveAttackDefinition`: area, range, re
 
 ### Effect clock: what outlives the fight (T9)
 
-`ActiveSpells`, `ItemEffects` and `ActiveConditions` stay the lists of what is active; `Effects` only carries the duration and the end. A fight puts out everything it models: when a monster or a spell inflicts a longer effect (a one-hour poison), `AfterFight` will have to **pour** it into `Effects` (`WithLastingCondition(condition, end, minutes, source)` exists for that) instead of putting it out. `EffectEnd.Dawn` is read by rests but nothing sets it yet.
+The pouring is in place for a monster action's condition (`lasting` on `MonsterHitSave` and `MonsterSaveAttackDefinition`, `Combatant.LastingConditions`, poured by `Fight.ResultingSheetOf`): the four petrifications and the pseudodragon's Sting use it. What remains, each when an adventure meets it:
+
+- **Conditions that end otherwise than by time**: the brass dragons' Sleep Breath (Unconscious 1 or 10 minutes, woken by damage or a shake), the pseudodragon's Unconscious while Poisoned, the giant spider's and shadow familiar's Paralyzed while Poisoned after 0 HP. They need what poisons already have (`Source` = the entry that holds them, ended by `Poisons.Settle`): a generic "while" link between two clock entries rather than poison-only code.
+- **Two conditions under one effect**: the lamia's Corrupting Touch (a one-hour curse that Charms and Poisons), the vampire's 24-hour Charm Person. A `lasting` per action is enough once save actions can inflict more than one condition.
+- `EffectEnd.Dawn` is read by rests but nothing sets it yet.
 
 ### Activatable abilities: continue the migration (T5)
 
@@ -96,10 +100,6 @@ Lasting spells on an ally go through `Spellcasting.AllyEffects` and `Receive`. W
 - Multiclassing: one pool of hit dice per die type (today those of the initial class); any new "per level" computation of a class feature goes through `ClassLevel`.
 - Catalog per context (T11): the place's terrain in `GmContext`; the rest is obtained through a search tool (world MCP) for models that can use it, or through a correction that offers close names. Same principle for items (`give_item`).
 - Mounts: an owned mount stays an item (galloping on journeys); make it a creature of the party (a follower, like the Find Steed mount) when an adventure needs it.
-
-### Tooling
-
-`Pregenerated.AtLevel(n)` (automatic choices through `AutoChoices`) to run scenarios and simulations at any level; an automatic player pass per tranche.
 
 ## 4. Milestone 3 — Testing from GitHub
 

@@ -239,7 +239,7 @@
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "1d4+2", "damageType": "piercing"}
     ],
     "saveAttacks": [
-      {"id": "sting", "name": {"en": "Sting", "fr": "Dard"}, "ability": "constitution", "dc": 12, "damage": "2d4", "damageType": "poison", "condition": "poisoned"}
+      {"id": "sting", "name": {"en": "Sting", "fr": "Dard"}, "ability": "constitution", "dc": 12, "damage": "2d4", "damageType": "poison", "condition": "poisoned", "lasting": {"minutes": 60}}
     ]
   },
   {

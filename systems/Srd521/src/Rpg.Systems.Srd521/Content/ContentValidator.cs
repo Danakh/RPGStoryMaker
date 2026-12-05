@@ -471,6 +471,8 @@ public static class ContentValidator
                 errors.Add($"{attackContext}: drainsMaximum needs extraDamage.");
             if (attack.Grapple is { } grapple && (grapple.EscapeDc is < 5 or > 30 || !attack.IsMelee))
                 errors.Add($"{attackContext}: a grapple needs a melee attack and an escape DC between 5 and 30.");
+            if (attack.SaveOnHit?.Lasting is { } hitLasting)
+                CheckLasting(hitLasting, attack.SaveOnHit.Until, attackContext, errors);
             if (attack.SaveOnHit is { Dc: < 5 or > 30 } || attack.CurseDc is < 5 or > 30)
                 errors.Add($"{attackContext}: DCs go from 5 to 30.");
             if ((attack.Curse == MonsterCurse.Lycanthropy) != (attack.CurseDc is not null))
@@ -496,6 +498,12 @@ public static class ContentValidator
             }
             if (save.Until is not null && save.Condition is null)
                 errors.Add($"{context} / {save.Id}: until needs a condition.");
+            if (save.Lasting is { } lasting)
+            {
+                if (save.Condition is null)
+                    errors.Add($"{context} / {save.Id}: lasting needs a condition.");
+                CheckLasting(lasting, save.Worsens is null ? save.Until : null, $"{context} / {save.Id}", errors);
+            }
             if ((save.DropsToZeroAt is not null || save.DrainsMaximum) && save.Damage is null)
                 errors.Add($"{context} / {save.Id}: dropsToZeroAt and drainsMaximum need damage.");
             if (save.Grapple is not null && save.Area != MonsterArea.Single && save.Grapple.Limit == 1)
@@ -559,6 +567,15 @@ public static class ContentValidator
                 }
             }
         }
+    }
+
+    /// <summary>A condition outlasting the fight: a positive time or an end other than the timer, and never one that already ends by itself at a turn.</summary>
+    private static void CheckLasting(ConditionLasting lasting, ConditionEnd? until, string context, List<string> errors)
+    {
+        if (lasting.Minutes is <= 0 || lasting.Minutes is null && lasting.End == EffectEnd.Timer)
+            errors.Add($"{context}: lasting needs positive minutes, or an end other than the timer.");
+        if (until is not null)
+            errors.Add($"{context}: a condition that ends at a turn (until) does not outlast the fight.");
     }
 
     private static DiceExpression? TryParseDice(string text, string context, List<string> errors)
