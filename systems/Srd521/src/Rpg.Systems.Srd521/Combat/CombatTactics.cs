@@ -245,7 +245,7 @@ public static class CombatTactics
                 if (fight.CanThrowItem(item.Id, target.Id) is not null)
                     continue;
                 // d20 + save bonus < DC.
-                double fails = Math.Clamp((dc - 1 - target.Monster!.SavingThrow(Abilities.Ability.Dexterity)) / 20.0, 0.05, 0.95);
+                double fails = Math.Clamp((dc - 1 - fight.CreatureOf(target).SavingThrowModifier(Abilities.Ability.Dexterity)) / 20.0, 0.05, 0.95);
                 double factor = fight.DefenseFactor(target, type);
                 double hurt = AttackOption.Average(Rpg.Core.Dice.DiceExpression.Parse(damage)) + (use.Burning && !target.Burning ? BurningTurn : 0);
                 double score = fails * factor * hurt;

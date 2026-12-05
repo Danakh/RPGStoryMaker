@@ -1,6 +1,10 @@
+using Rpg.Core.Dice;
+using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Combat;
 
@@ -38,6 +42,18 @@ public interface ICreatureStats
 
     /// <summary>Conditions the creature has Immunity to (before auras and Mindless Rage).</summary>
     IReadOnlyCollection<Condition> ConditionImmunities { get; }
+
+    /// <summary>The creature's saving throw bonus for <paramref name="ability"/>, conditions aside (the tactics' estimates).</summary>
+    int SavingThrowModifier(Ability ability);
+
+    /// <summary>
+    /// A d20 test of the creature's own (saving throw, ability check): its bonus and its conditions. What the fight adds
+    /// (Bless, Dodge, auras, Sunlight Sensitivity…) is added by <see cref="Fight"/>.
+    /// </summary>
+    D20TestSetup BuildTest(D20TestSpec spec);
+
+    /// <summary>The creature's Initiative roll (a Dexterity check with its Initiative bonus and what gives Advantage on it).</summary>
+    D20TestSetup Initiative();
 }
 
 /// <summary>
@@ -55,12 +71,31 @@ internal sealed class CharacterCreatureStats(CharacterStats stats, MonsterDefini
     public IReadOnlyCollection<DamageType> Immunities => [];
     public IReadOnlyCollection<DamageType> Vulnerabilities => [];
     public IReadOnlyCollection<Condition> ConditionImmunities => stats.ConditionImmunities;
+    public int SavingThrowModifier(Ability ability) => stats.SavingThrowModifier(ability);
+    public D20TestSetup BuildTest(D20TestSpec spec) => stats.BuildTest(spec);
+
+    public D20TestSetup Initiative()
+    {
+        var setup = stats.BuildTest(D20TestSpec.Check(Ability.Dexterity));
+        if (stats.RemarkableAthleteSource is { } athlete)
+            setup.AddAdvantage(athlete, RollMode.Advantage);
+        if (stats.InitiativeAdvantageSource is { } warned)
+            setup.AddAdvantage(warned, RollMode.Advantage);
+        foreach (var bonus in stats.InitiativeBonuses)
+            setup.AddModifier(bonus.Source, bonus.Value);
+        return setup;
+    }
 }
 
-/// <summary>A monster's (or ally's) figures: its stat block, in its current Shape-Shift form, made smaller by a split.</summary>
-internal sealed class MonsterCreatureStats(MonsterDefinition monster, MonsterForm? form, int shrink) : ICreatureStats
+/// <summary>
+/// A monster's (or ally's) figures: its stat block, in its current Shape-Shift form (<paramref name="form"/>), made smaller
+/// by a split, with the combatant's conditions and Initiative bonus (a lycanthrope born of a character keeps theirs).
+/// </summary>
+internal sealed class MonsterCreatureStats(Combatant combatant, MonsterForm? form) : ICreatureStats
 {
-    public Size Size => (Size)Math.Max(0, (int)(form?.Size ?? monster.Size) - shrink);
+    private readonly MonsterDefinition monster = combatant.Monster ?? throw new ArgumentException($"{combatant.Id} has no stat block.", nameof(combatant));
+
+    public Size Size => (Size)Math.Max(0, (int)(form?.Size ?? monster.Size) - combatant.Shrink);
     public int Speed => form?.Speed ?? monster.Speed;
     public int FlySpeed => monster.FlySpeed;
     public int SwimSpeed => monster.SwimSpeed;
@@ -69,4 +104,23 @@ internal sealed class MonsterCreatureStats(MonsterDefinition monster, MonsterFor
     public IReadOnlyCollection<DamageType> Immunities => monster.Immunities;
     public IReadOnlyCollection<DamageType> Vulnerabilities => monster.Vulnerabilities;
     public IReadOnlyCollection<Condition> ConditionImmunities => monster.ConditionImmunities;
+    public int SavingThrowModifier(Ability ability) => monster.SavingThrow(ability);
+
+    public D20TestSetup BuildTest(D20TestSpec spec)
+    {
+        var ability = spec.Skill is { } skill ? Skills.AbilityOf(skill) : spec.Ability;
+        int modifier = spec.Kind == D20TestKind.SavingThrow ? monster.SavingThrow(spec.Ability)
+            : spec.Skill is { } used ? monster.SkillModifier(used)
+            : monster.Abilities.Modifier(spec.Ability);
+        return Test(spec, RulesText.Abbreviation(ability), modifier);
+    }
+
+    public D20TestSetup Initiative() => Test(D20TestSpec.Check(Ability.Dexterity), new("Initiative", "Initiative"), combatant.InitiativeModifier);
+
+    private D20TestSetup Test(D20TestSpec spec, Localization.LocalizedText source, int modifier)
+    {
+        var setup = new D20TestSetup(spec).AddModifier(source, modifier);
+        ConditionRules.ApplyToOwnTest(setup, combatant.Conditions);
+        return setup;
+    }
 }

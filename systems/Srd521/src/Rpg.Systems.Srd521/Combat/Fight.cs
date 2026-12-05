@@ -489,9 +489,8 @@ public sealed partial class Fight
     /// <summary>Rolls the Initiative of <paramref name="combatant"/> and logs the dice ("Thorin, Initiative : [14] +2 DEX = 16").</summary>
     private int RollInitiative(Combatant combatant, bool surprised)
     {
-        var setup = combatant.IsPlayer
-            ? As(combatant, PlayerInitiative)
-            : MonsterTest(combatant, D20TestSpec.Check(Ability.Dexterity), new("Initiative", "Initiative"), combatant.InitiativeModifier);
+        var setup = CreatureOf(combatant).Initiative();
+        AddSunlightSensitivity(setup, combatant);
         if (surprised)
             setup.AddAdvantage(new("surpris", "surprised"), RollMode.Disadvantage);
         // Conditions: Incapacitated → Disadvantage, Invisible → Advantage on the Initiative roll.
@@ -502,18 +501,6 @@ public sealed partial class Fight
         var result = D20TestResolver.Resolve(setup, _random);
         Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, LocalizedText.Create(lang => $"{combatant.Name[lang]}, Initiative"))[l]));
         return result.Total;
-    }
-
-    private D20TestSetup PlayerInitiative()
-    {
-        var setup = Stats().BuildTest(D20TestSpec.Check(Ability.Dexterity));
-        if (Stats().RemarkableAthleteSource is { } athlete)
-            setup.AddAdvantage(athlete, RollMode.Advantage);
-        if (Stats().InitiativeAdvantageSource is { } warned)
-            setup.AddAdvantage(warned, RollMode.Advantage);
-        foreach (var bonus in Stats().InitiativeBonuses)
-            setup.AddModifier(bonus.Source, bonus.Value);
-        return setup;
     }
 
     // ───────────────────────────── Information ─────────────────────────────
@@ -2340,7 +2327,7 @@ public sealed partial class Fight
     /// </summary>
     public ICreatureStats CreatureOf(Combatant c) => c.IsPlayer
         ? new CharacterCreatureStats(StatsOf(c), WildShapeBeastOf(c))
-        : new MonsterCreatureStats(c.Monster!, FormOf(c), c.Shrink);
+        : new MonsterCreatureStats(c, FormOf(c));
 
     /// <summary>Whether <paramref name="c"/> has Immunity to <paramref name="condition"/> by its sheet or stat block (auras and Mindless Rage aside).</summary>
     internal bool ImmuneTo(Combatant c, Condition condition) => CreatureOf(c).ConditionImmunities.Contains(condition);
@@ -2710,9 +2697,7 @@ public sealed partial class Fight
     private D20TestResult RollSaveCore(Combatant c, Ability ability, int dc, Condition? against, RollMode mode, bool magical, LocalizedText? modeSource)
     {
         var spec = D20TestSpec.Save(ability, dc) with { Against = against };
-        var setup = c.IsPlayer
-            ? Stats().BuildTest(spec)
-            : MonsterTest(c, spec, RulesText.Abbreviation(ability), c.Monster!.SavingThrow(ability));
+        var setup = CreatureOf(c).BuildTest(spec);
         if (c.Dodging && ability == Ability.Dexterity && !c.Incapacitated)
             setup.AddAdvantage(new("Esquive", "Dodge"), RollMode.Advantage);
         if (mode != RollMode.Normal)
@@ -2754,10 +2739,13 @@ public sealed partial class Fight
         return LegendaryResistance(c, result);
     }
 
-    private D20TestSetup MonsterTest(Combatant c, D20TestSpec spec, LocalizedText source, int modifier)
+    /// <summary>
+    /// A d20 test of <paramref name="c"/>'s own, sheet or stat block (<see cref="ICreatureStats.BuildTest"/>), with Sunlight
+    /// Sensitivity on an ability check.
+    /// </summary>
+    private D20TestSetup CreatureTest(Combatant c, D20TestSpec spec)
     {
-        var setup = new D20TestSetup(spec).AddModifier(source, modifier);
-        ConditionRules.ApplyToOwnTest(setup, c.Conditions);
+        var setup = CreatureOf(c).BuildTest(spec);
         if (spec.Kind == D20TestKind.AbilityCheck)
             AddSunlightSensitivity(setup, c);
         return setup;

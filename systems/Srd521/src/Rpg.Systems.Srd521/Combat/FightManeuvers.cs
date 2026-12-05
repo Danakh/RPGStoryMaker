@@ -481,8 +481,7 @@ public sealed partial class Fight
         if (monster.GrappledBy is null || monster.Dead || (AttacksOf(monster).Any(o => o.Melee) && !monster.Fleeing))
             return false;
         var skill = monster.Monster!.SkillModifier(Skill.Acrobatics) > monster.Monster.SkillModifier(Skill.Athletics) ? Skill.Acrobatics : Skill.Athletics;
-        var ability = skill == Skill.Athletics ? Ability.Strength : Ability.Dexterity;
-        var setup = MonsterTest(monster, D20TestSpec.Check(skill, monster.GrappleDc), RulesText.Abbreviation(ability), monster.Monster.SkillModifier(skill));
+        var setup = CreatureTest(monster, D20TestSpec.Check(skill, monster.GrappleDc));
         AddEscapeDisadvantage(setup, monster);
         var result = D20TestResolver.Resolve(setup, _random);
         monster.ActionUsed = true;
@@ -496,8 +495,8 @@ public sealed partial class Fight
     /// <summary>A creature's better saving throw among two abilities (it chooses).</summary>
     private Ability BetterSave(Combatant c, Ability first, Ability second)
     {
-        int Modifier(Ability a) => c.IsPlayer ? StatsOf(c).SavingThrowModifier(a) : c.Monster!.SavingThrow(a);
-        return Modifier(second) > Modifier(first) ? second : first;
+        var creature = CreatureOf(c);
+        return creature.SavingThrowModifier(second) > creature.SavingThrowModifier(first) ? second : first;
     }
 
     /// <summary>
@@ -675,9 +674,8 @@ public sealed partial class Fight
     {
         monster.ActionUsed = true;
         monster.AttacksLeft = 0;
-        int wisdom = monster.Monster!.SkillModifier(Skill.Perception);
         var hidden = Party.Where(p => p.HideDc > 0 && !p.IsDown).ToList();
-        var setup = MonsterTest(monster, D20TestSpec.Check(Skill.Perception, hidden.Count == 0 ? null : hidden.Min(p => p.HideDc)), RulesText.Abbreviation(Ability.Wisdom), wisdom);
+        var setup = CreatureTest(monster, D20TestSpec.Check(Skill.Perception, hidden.Count == 0 ? null : hidden.Min(p => p.HideDc)));
         var result = D20TestResolver.Resolve(setup, _random);
         Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} entreprend l’action Observation : ", $"{monster.Name[l]} takes the Search action: ")
             + D20TestText.Describe(result, LocalizedText.Create(lang => $"{monster.Name[lang]}, {RulesText.Name(Skill.Perception)[lang]}"))[l]));

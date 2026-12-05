@@ -345,7 +345,7 @@ public sealed partial class Fight
     {
         monster.BonusActionUsed = true;
         var trait = monster.Monster!.Traits.OfType<NimbleEscapeTrait>().First().Name;
-        var setup = MonsterTest(monster, D20TestSpec.Check(Skill.Stealth, 15), RulesText.Abbreviation(Ability.Dexterity), monster.Monster.SkillModifier(Skill.Stealth));
+        var setup = CreatureTest(monster, D20TestSpec.Check(Skill.Stealth, 15));
         var result = D20TestResolver.Resolve(setup, _random);
         Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} entreprend l’action Furtivité ({trait[l]}) : ", $"{monster.Name[l]} takes the Hide action ({trait[l]}): ")
             + D20TestText.Describe(result, LocalizedText.Create(lang => $"{monster.Name[lang]}, {RulesText.Name(Skill.Stealth)[lang]}"))[l]));

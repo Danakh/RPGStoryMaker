@@ -1,4 +1,6 @@
 using Rpg.Core.Dice;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Conditions;
@@ -47,5 +49,24 @@ public class CreatureStatsTests
         var thorin = fight.CompanionOf("thorin")!;
         Assert.Equal(0.5, fight.DefenseFactor(thorin, DamageType.Poison));
         Assert.Equal(1, fight.DefenseFactor(fight.Player, DamageType.Poison));
+    }
+
+    [Fact]
+    public void SavesAndChecks_TakeTheSheetsOrTheStatBlocksBonus_AndTheCreaturesConditions()
+    {
+        var fight = Start(FightTests.Thorin(), "zombie");
+        var zombie = fight.Enemies.Single();
+        var block = Catalog.Monsters["zombie"];
+        var save = fight.CreatureOf(zombie).BuildTest(D20TestSpec.Save(Ability.Wisdom, 10));
+        Assert.Equal(block.SavingThrow(Ability.Wisdom), save.TotalModifier);
+        Assert.Equal(block.SkillModifier(Skill.Perception), fight.CreatureOf(zombie).BuildTest(D20TestSpec.Check(Skill.Perception)).TotalModifier);
+        Assert.Equal(zombie.InitiativeModifier, fight.CreatureOf(zombie).Initiative().TotalModifier);
+
+        // Poisoned: Disadvantage on ability checks, whoever makes them.
+        zombie.Conditions = zombie.Conditions.With(Condition.Poisoned);
+        fight.Player.Conditions = fight.Player.Conditions.With(Condition.Poisoned);
+        Assert.Equal(RollMode.Disadvantage, fight.CreatureOf(zombie).BuildTest(D20TestSpec.Check(Ability.Strength)).EffectiveMode);
+        Assert.Equal(RollMode.Disadvantage, fight.CreatureOf(fight.Player).BuildTest(D20TestSpec.Check(Ability.Strength)).EffectiveMode);
+        Assert.Equal(fight.StatsOf(fight.Player).SavingThrowModifier(Ability.Constitution), fight.CreatureOf(fight.Player).SavingThrowModifier(Ability.Constitution));
     }
 }
