@@ -1,0 +1,25 @@
+name: Translation / Traduction
+description: A wrong, missing or unofficial term, a text in the wrong language. / Un terme faux, manquant ou non officiel.
+labels: [translation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Rule terms follow the official documents of each system (SRD 5.2.1 in English, its official French translation).
+        Les termes de règles suivent les documents officiels de chaque système (le SRD 5.2.1 et sa traduction française officielle).
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language / Langue
+      options:
+        - English
+        - Français
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where, the text as it is, and what it should be / Où, le texte tel quel, et ce qu'il devrait être
+      placeholder: "Character sheet: \"Perspicacité\" → \"Intuition\" (SRD FR)"
+    validations:
+      required: true

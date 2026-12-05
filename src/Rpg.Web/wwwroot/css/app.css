@@ -1406,3 +1406,6 @@ button.trace-toggle {
 #setup h2.inline { display: inline; }
 #setup h3 { margin-top: 1rem; }
 #setup code { padding: 0.1rem 0.3rem; border-radius: 4px; background: var(--surface-2, rgba(127, 127, 127, 0.15)); }
+
+/* "Export a diagnostic" under the play page (server's own machine). */
+.diagnostic { font-size: 0.85rem; margin-top: 0.5rem; }

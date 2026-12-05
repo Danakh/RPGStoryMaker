@@ -162,6 +162,19 @@
         {
             <LlmTracePanel Turns="_trace" />
         }
+        @if (Admin.IsAvailable)
+        {
+            @* Testers' feedback (server's own machine only): a zip the player checks before attaching it to an issue. *@
+            <p class="diagnostic muted">
+                <a href="api/admin/systems/@SystemId/games/@GameId/diagnostic" download>@T("Exporter un diagnostic", "Export a diagnostic")</a>
+                — @T("un zip (versions, modèles, sauvegarde de la partie, trace des appels, journaux) à ouvrir et vérifier avant de le joindre à un ticket ; rien n’est envoyé.",
+                    "a zip (versions, models, game save, trace of the calls, logs) to open and check before attaching it to an issue; nothing is sent.")
+                @if (_issues is { } issues)
+                {
+                    <a href="@issues" target="_blank" rel="noopener">@T("Signaler un problème", "Report a problem")</a>
+                }
+            </p>
+        }
     </section>
 
     <aside class="sidebar">
@@ -218,6 +231,10 @@
 
 @code {
     [Parameter] public string SystemId { get; set; } = "";
+
+    /// <summary>Where to report a problem (local Soroto), for the diagnostic line.</summary>
+    private string? _issues;
+    private bool _issuesAsked;
     [Parameter] public string GameId { get; set; } = "";
 
     private GameStateDto? _state;
@@ -256,6 +273,16 @@
     private async Task LoadTraceAsync()
     {
         await Admin.EnsureLoadedAsync();
+        if (Admin.IsAvailable && !_issuesAsked)
+            try
+            {
+                _issuesAsked = true;
+                _issues = (await Api.GetAsync<UpdateDto>("api/local/update")).Issues;
+            }
+            catch (ApiException)
+            {
+                // Not local Soroto: no repository to report to.
+            }
         if (!Admin.ShowLlmTrace)
             return;
         try

@@ -92,10 +92,6 @@ Lasting spells on an ally go through `Spellcasting.AllyEffects` and `Receive`. W
 
 The two ways to try Soroto without building anything are in place: **at home** with `soroto` (the server's local mode), **in the browser** with the demo (`Rpg.Web.Demo`), which share `Rpg.Hosting`. What follows remains.
 
-### Feedback
-
-- **Diagnostic export**: an endpoint of the local mode only (same filter as `/api/admin`), which assembles a zip (server log, trace of the game's model calls if active, game save, versions, model used). It holds neither key nor module URL: the zip goes through the same filter as what the bridge never transmits. The player opens it before attaching it to an issue.
-
 ### Online demo (GitHub Pages): what remains
 
 The demo is done (`Rpg.Web.Demo`: the engine in the page, `DemoBackend` = `InProcessApi` + `WalkthroughGameMaster` + `MemoryDocumentStore` copied into localStorage; details in `src/Rpg.Server/CLAUDE.md`). **Deliberate departure from the plan**: "refactoring 2" (typed services `IGamesApi`… instead of URLs) was not done. The demo serves the same API in process: an `HttpMessageHandler` (`InProcessApi`) calls `GameHost` as the server's endpoints do. The pages did not change and still speak HTTP, and the route table exists twice (`Endpoints`, `InProcessApi`), which typed services would have required too (one HTTP implementation, one in memory). `ClientFeatures` replaces `IBackendFeatures` (no hubs, demo, suggested adventure, download link).

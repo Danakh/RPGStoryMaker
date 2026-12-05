@@ -1,0 +1,42 @@
+name: Game master mistake / Erreur du MJ
+description: The AI game master broke a rule, forgot something, contradicted the story, decided for you… / Le MJ s'est trompé.
+labels: [game master]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The game master's quality depends a lot on the model: say which one. **Export a diagnostic** on the play page (with the trace of the model calls on, Admin page) shows what the GM was told.
+        La qualité du MJ dépend beaucoup du modèle : dites lequel. **Exporter un diagnostic** sur la page de jeu (avec la trace des appels active, page Admin) montre ce que le MJ a reçu.
+  - type: input
+    id: model
+    attributes:
+      label: Model of the game master / Modèle du MJ
+      placeholder: "Claude Code — sonnet, LM Studio — gemma-4-12b (32k context), OpenRouter — …"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of mistake / Genre d'erreur
+      options:
+        - Forgot something (an item, an NPC, a fact, a reward) / Oubli
+        - Contradicted the story or the world / Contradiction
+        - Rule or roll missing or wrong / Règle ou jet manquant ou faux
+        - Decided or spoke for my character / A décidé à ma place
+        - Revealed a secret / A révélé un secret
+        - Stuck scene, nothing moves / Scène bloquée
+        - Answer in the wrong language or garbled / Mauvaise langue, texte cassé
+        - Other / Autre
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What the GM did, and what it should have done / Ce que le MJ a fait, et ce qu'il aurait dû faire
+      description: Copy the narration if you can; the adventure and the scene help. / Copiez la narration si possible.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: Diagnostic (zip) / Diagnostic (zip)

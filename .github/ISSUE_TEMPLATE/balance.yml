@@ -1,0 +1,23 @@
+name: Balance / Équilibre
+description: A fight, a check or a reward too hard or too easy, a class that falls behind… / Trop dur, trop facile.
+labels: [balance]
+body:
+  - type: input
+    id: setup
+    attributes:
+      label: Character, level, party / Personnage, niveau, groupe
+      placeholder: "Fighter 3 + Mira (Cleric 3), campaign willow-vale-chronicles, adventure 2"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What felt wrong / Ce qui ne va pas
+      description: The fight or the check, its outcome, what you expected. Fights are resolved by the engine (dice), not by the AI. / Les combats sont résolus par le moteur.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: Diagnostic (zip) / Diagnostic (zip)
+      description: The game save in the zip lets us replay the fight with the same dice. / La sauvegarde permet de rejouer le combat avec les mêmes dés.

@@ -1,0 +1,37 @@
+name: Bug
+description: Something does not work (crash, error message, a page that does not load…). / Quelque chose ne marche pas.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing Soroto! On the play page, **Export a diagnostic** (under the game, on the machine running Soroto) makes a zip with the versions, the models, the game and the logs: open it, check it, then attach it here. Nothing is sent automatically.
+        Merci de tester Soroto ! Sur la page de jeu, **Exporter un diagnostic** produit un zip (versions, modèles, partie, journaux) : ouvrez-le, vérifiez-le, puis joignez-le ici. Rien n'est envoyé automatiquement.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where / Où
+      options:
+        - Soroto on my computer (soroto)
+        - Online demo (browser)
+        - Soroto bridge (soroto-bridge) + a server
+        - Command line (rpg)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and system / Version et système
+      placeholder: "1.0.0, Windows 11 (about.json in the diagnostic / dans le diagnostic)"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened / Ce qui s'est passé
+      description: What you did, what you expected, what you got (error message as it is). / Ce que vous avez fait, attendu, obtenu.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: Diagnostic (zip) or screenshots / Diagnostic (zip) ou captures
+      description: Drag the zip here. / Glissez le zip ici.

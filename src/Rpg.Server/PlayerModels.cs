@@ -57,7 +57,7 @@ public static class PlayerModels
             .Where(p => p.file.Exists)
             .Select(p => new BridgeDownloadDto(p.platform, p.file.Name, p.file.Length))];
 
-    private static async Task<ModelsDto> DescribeAsync(int accountId, AccountModels models, AccountService accounts,
+    internal static async Task<ModelsDto> DescribeAsync(int accountId, AccountModels models, AccountService accounts,
         ServerSettingsService serverSettings, IHttpClientFactory httpClients, IConfiguration configuration, CancellationToken ct)
     {
         var host = models.Modules.Find(accountId);

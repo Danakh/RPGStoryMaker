@@ -101,6 +101,13 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         traces?.Clear(TraceScope(systemId), id);
     }
 
+    /// <summary>The whole game as one JSON text (<see cref="GameRepository.Serialize"/>): for a diagnostic.</summary>
+    public string ExportGame(string systemId, string id)
+    {
+        var games = Games(systemId);
+        return GameRepository.Serialize(games.Find(CheckId(id)));
+    }
+
     /// <summary>The model calls recorded for the game (administration), oldest turn first.</summary>
     public IReadOnlyList<LlmTraceTurnDto> LlmTrace(string systemId, string id, Language language) =>
         (traces?.Turns(TraceScope(systemId), CheckId(id)) ?? []).Select(t => t.ToDto(language)).ToList();

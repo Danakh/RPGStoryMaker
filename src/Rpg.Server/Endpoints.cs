@@ -124,8 +124,14 @@ public static class Endpoints
             store.Update(settings);
             return store.Current;
         });
-        admin.MapGet("/systems/{system}/games/{id}/llm-trace", (string system, string id, GameHost host, HttpContext context) =>
-            Run(context, () => Results.Ok(host.LlmTrace(system, id, LanguageOf(context)))));
+        // The game host is asked for inside the handler: it needs an account, which a remote client (404 by the filter) has not.
+        admin.MapGet("/systems/{system}/games/{id}/diagnostic", (string system, string id, HttpContext context, AccountModels models,
+                AccountService accounts, Rpg.Server.Data.ServerSettingsService serverSettings, IHttpClientFactory httpClients, IConfiguration configuration,
+                RecentErrors errors, CancellationToken ct) =>
+            Diagnostics.ExportAsync(system, id, context, context.RequestServices.GetRequiredService<GameHost>(), models, accounts, serverSettings,
+                httpClients, configuration, errors, ct));
+        admin.MapGet("/systems/{system}/games/{id}/llm-trace", (string system, string id, HttpContext context) =>
+            Run(context, () => Results.Ok(context.RequestServices.GetRequiredService<GameHost>().LlmTrace(system, id, LanguageOf(context)))));
 
         // Soroto Server: state of the running server (local, with the management key; elsewhere unknown).
         api.MapGet("/manager/status", (HttpContext context, BridgeRegistry bridges, PlayerConnections players, RecentErrors errors, AdminSettingsStore admin) =>

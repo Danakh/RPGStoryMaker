@@ -20,9 +20,9 @@ public static class LocalSetup
             return;
         var api = app.MapGroup("/api/local");
         api.MapGet("/setup", (HttpContext context, IConfiguration configuration) => Describe(Memory.Value, Endpoints.LanguageOf(context), DemoUrl(configuration)));
-        api.MapGet("/update", (IServiceProvider services) => services.GetService<UpdateCheck>() is { } updates
-            ? new UpdateDto(updates.CurrentVersion, updates.Available?.Version, updates.Available?.Url, updates.Enabled)
-            : new UpdateDto(SorotoVersion.Current, null, null, false));
+        api.MapGet("/update", (IServiceProvider services, IConfiguration configuration) => services.GetService<UpdateCheck>() is { } updates
+            ? new UpdateDto(updates.CurrentVersion, updates.Available?.Version, updates.Available?.Url, updates.Enabled, IssuesUrl(configuration))
+            : new UpdateDto(SorotoVersion.Current, null, null, false, IssuesUrl(configuration)));
         api.MapPost("/models/detect", async (LocalModules modules, CancellationToken ct) =>
         {
             var (found, added) = await modules.DetectAsync(ct);
@@ -68,6 +68,10 @@ public static class LocalSetup
             return null;
         }
     }
+
+    /// <summary>Where testers report a problem: a new issue of configuration "Repository" (owner/name).</summary>
+    public static string? IssuesUrl(IConfiguration configuration) =>
+        configuration["Repository"] is { Length: > 0 } repository && repository.Contains('/') ? $"https://github.com/{repository}/issues/new/choose" : null;
 
     /// <summary>The demo's address: configuration "DemoUrl", else the GitHub Pages of configuration "Repository" (owner/name).</summary>
     public static string? DemoUrl(IConfiguration configuration) =>
