@@ -16,13 +16,8 @@ var systems = new RuleSystemRegistry().Register(Srd521System.Instance);
 foreach (var system in systems.All)
     system.Initialize();
 var storage = new BrowserStorage();
-var backend = new DemoBackend([Srd521GameRules.Instance], systems, storage.Open,
-    (walkthrough, noAuthor) => new PageModels(walkthrough, noAuthor, storage.Models, storage.SaveModels));
-builder.AddSorotoInterface(backend.Api, ClientFeatures.BrowserDemo with
-{
-    SuggestedAdventure = "wisp-lantern",
-    Downloads = builder.Configuration["Downloads"],
-});
+var backend = new DemoBackend([Srd521GameRules.Instance], systems, storage.Open, new PageModels(storage.Models, storage.SaveModels));
+builder.AddSorotoInterface(backend.Api, ClientFeatures.BrowserDemo with { Downloads = builder.Configuration["Downloads"] });
 
 var host = builder.Build();
 await storage.LoadAsync(host.Services.GetRequiredService<IJSRuntime>(), systems.All.Select(s => s.Id));

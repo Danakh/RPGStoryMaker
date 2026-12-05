@@ -9,7 +9,7 @@
 @inject ClientFeatures Features
 
 <header class="app-header">
-    <h1><a href="about" title="Solo Roleplaying Toolkit">Soroto</a></h1>
+    <h1><a href="about" title="@L.T("Boîte à outils de jeu de rôle en solo (Solo Roleplaying Toolkit)", "Solo Roleplaying Toolkit")">Soroto</a></h1>
     <nav class="app-nav">
         <NavLink href="about">@L.T("Présentation", "About")</NavLink>
         @if (Session.SignedIn)
@@ -41,20 +41,20 @@
         }
     </span>
 </header>
-@if (Features.Demo && Models.Current is { } pageModels && pageModels.Effective.GetValueOrDefault("gm") == "walkthrough")
+@if (Features.Demo && Models.Missing)
 {
-    @* Soroto in the browser without a model yet: the game master follows the written adventure. *@
+    @* Soroto in the browser without a model yet: nothing plays until one is plugged in. *@
     <div class="demo-banner" role="note">
         <strong>@L.T("Branchez votre modèle d’IA", "Plug in your AI model")</strong>
-        @L.T("Soroto tourne entièrement dans ce navigateur et vos parties y restent. Donnez-lui un maître du jeu : une clé OpenRouter, Ollama ou LM Studio sur votre ordinateur, ou Claude Code et Codex par le pont Soroto. En attendant, le MJ suit l’aventure écrite pas à pas : jouez « La lanterne des feux follets » pour la voir racontée.",
-            "Soroto runs entirely in this browser and your games stay there. Give it a game master: an OpenRouter key, Ollama or LM Studio on your computer, or Claude Code and Codex through the Soroto bridge. Meanwhile, the GM follows the written adventure step by step: play \"The Wisp Lantern\" to see it told.")
+        @L.T("Soroto tourne entièrement dans ce navigateur et vos parties y restent. Donnez-lui un maître du jeu : une clé OpenRouter, Ollama ou LM Studio sur votre ordinateur, ou Claude Code et Codex par le pont Soroto.",
+            "Soroto runs entirely in this browser and your games stay there. Give it a game master: an OpenRouter key, Ollama or LM Studio on your computer, or Claude Code and Codex through the Soroto bridge.")
         @if (!OnToolsPage)
         {
             <a href="tools#page-models">@L.T("Brancher un modèle", "Plug in a model")</a>
         }
     </div>
 }
-@if (Session.SignedIn && Models.Missing)
+@if (Session.SignedIn && Models.Missing && !Features.Demo)
 {
     <div class="llm-banner" role="alert">
         <div class="llm-banner-text">

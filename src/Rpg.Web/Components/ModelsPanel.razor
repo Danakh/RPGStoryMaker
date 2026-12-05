@@ -16,8 +16,8 @@
         {
             <p>@(models.BridgeConnected
                 ? T($"Les modèles de cette page et ceux de votre pont Soroto ({models.BridgeMachine}) : choisissez celui de chaque rôle.", $"This page's models and those of your Soroto bridge ({models.BridgeMachine}): choose each role's.")
-                : T("Les modèles de cette page : choisissez celui de chaque rôle. Sans modèle, le MJ suit l’aventure écrite pas à pas (« La lanterne des feux follets » est racontée ainsi).",
-                    "This page's models: choose each role's. Without a model, the GM follows the written adventure step by step (\"The Wisp Lantern\" is told that way)."))</p>
+                : T("Les modèles de cette page : choisissez celui de chaque rôle. Sans modèle, aucune partie ne peut se jouer : branchez-en un ci-dessous.",
+                    "This page's models: choose each role's. Without a model, no game can be played: plug one in below."))</p>
         }
         else if (models.Local)
         {

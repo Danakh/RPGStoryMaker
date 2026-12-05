@@ -1,7 +1,7 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Rpg.AI;
 using Rpg.Contracts;
-using Rpg.Game.GameMaster;
 using Rpg.Localization;
 
 namespace Rpg.Hosting;
@@ -9,19 +9,14 @@ namespace Rpg.Hosting;
 /// <summary>
 /// The models of Soroto in the browser, set up in the page and kept in the visitor's browser (<paramref name="load"/> /
 /// <paramref name="save"/>: a JSON text): OpenAI-compatible servers the page calls itself (OpenRouter, Ollama, LM Studio…, their
-/// API key included), the Soroto bridge of the visitor's computer (<see cref="BridgePageClient"/>: its modules), and the
-/// walkthrough game master (no model), always there. Answers <c>/api/models</c> as the server does, with the choice per role;
-/// as an <see cref="IModelSet"/>, each call goes to the model its role uses at that moment.
+/// API key included) and the Soroto bridge of the visitor's computer (<see cref="BridgePageClient"/>: its modules). Without
+/// either, nothing plays: every call is refused with a message that sends the player to the Tools page. Answers
+/// <c>/api/models</c> as the server does, with the choice per role; as an <see cref="IModelSet"/>, each call goes to the model
+/// its role uses at that moment.
 /// </summary>
-/// <param name="walkthrough">The game master without model (and summarizer).</param>
-/// <param name="noAuthor">The author when no model is set up (refuses with a clear message).</param>
 /// <param name="http">The client for the models' servers (in the browser: fetch).</param>
-public sealed class PageModels(ILlmProvider walkthrough, ILlmProvider noAuthor, Func<string?>? load = null, Action<string>? save = null,
-    HttpClient? http = null) : IModelSet
+public sealed class PageModels(Func<string?>? load = null, Action<string>? save = null, HttpClient? http = null) : IModelSet
 {
-    /// <summary>The walkthrough game master's option.</summary>
-    public const string WalkthroughId = WalkthroughGameMaster.Name;
-
     private const string PagePrefix = "page-";
     private const string BridgePrefix = "bridge-";
 
@@ -97,17 +92,17 @@ public sealed class PageModels(ILlmProvider walkthrough, ILlmProvider noAuthor, 
         if (_bridge is not null)
             foreach (var module in _bridge.Modules)
                 yield return new(BridgePrefix + module.Id, module.Name, module.Kind, module.Model, module.Ready, module.Problem);
-        yield return new(WalkthroughId, language.Pick("Sans IA : le MJ suit l’aventure écrite", "No AI: the GM follows the written adventure"),
-            WalkthroughId, WalkthroughId, true, null);
     }
 
-    /// <summary>The model each role uses now: its choice, else the first ready model (a role other than the GM: the GM's).</summary>
+    /// <summary>
+    /// The model each role uses now: its choice, else the first ready model (a role other than the GM: the GM's); null when
+    /// no model is set up or none answers.
+    /// </summary>
     private Dictionary<string, string?> Effective(IReadOnlyList<ModelOptionDto> options)
     {
         string? Known(string? id) => id is not null && options.Any(o => o.Id == id) ? id : null;
         var gm = Known(_saved.Choices.GetValueOrDefault("gm"))
-            ?? options.FirstOrDefault(o => o.Ready && o.Id != WalkthroughId)?.Id
-            ?? WalkthroughId;
+            ?? options.FirstOrDefault(o => o.Ready)?.Id;
         return Roles.ToDictionary(r => r, string? (r) => r == "gm" ? gm : Known(_saved.Choices.GetValueOrDefault(r)) ?? gm);
     }
 
@@ -271,9 +266,11 @@ public sealed class PageModels(ILlmProvider walkthrough, ILlmProvider noAuthor, 
         ContextTokens = entry.ContextTokens,
     });
 
-    /// <summary>The provider of an option, as chosen now.</summary>
-    private ILlmProvider Provider(string id, ModelRole role)
+    /// <summary>The provider of an option, as chosen now (null: no model).</summary>
+    private ILlmProvider Provider(string? id, ModelRole role)
     {
+        if (id is null)
+            return new NoModel(role);
         if (id.StartsWith(PagePrefix, StringComparison.Ordinal) && _saved.Models.FirstOrDefault(m => PagePrefix + m.Id == id) is { } entry)
             return Provider(entry);
         if (id.StartsWith(BridgePrefix, StringComparison.Ordinal) && Bridge() is { } bridge)
@@ -281,11 +278,11 @@ public sealed class PageModels(ILlmProvider walkthrough, ILlmProvider noAuthor, 
             var module = id[BridgePrefix.Length..];
             return bridge.Provider(module, _bridge?.Modules.FirstOrDefault(m => m.Id == module)?.ContextTokens);
         }
-        return role == ModelRole.Author ? noAuthor : walkthrough;
+        return new NoModel(role);
     }
 
-    /// <summary>The model a role uses now (the walkthrough when nothing else is set up).</summary>
-    public string EffectiveModel(ModelRole role) => Effective(Options(Languages.Default).ToList())[RoleName(role)] ?? WalkthroughId;
+    /// <summary>The model a role uses now; null when no model is set up.</summary>
+    public string? EffectiveModel(ModelRole role) => Effective(Options(Languages.Default).ToList())[RoleName(role)];
 
     /// <summary>One provider per role, resolved at each call: a model chosen in the Tools page is used by the next call.</summary>
     public ILlmProvider For(ModelRole role) => new RoleProvider(this, role);
@@ -301,5 +298,30 @@ public sealed class PageModels(ILlmProvider walkthrough, ILlmProvider noAuthor, 
         public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Current.ListModelsAsync(cancellationToken);
 
         public Task<int?> ContextTokensAsync(CancellationToken cancellationToken = default) => Current.ContextTokensAsync(cancellationToken);
+    }
+
+    /// <summary>No model set up in the page: every call is refused, with what to do.</summary>
+    private sealed class NoModel(ModelRole role) : ILlmProvider
+    {
+        private LlmException Refused() => role == ModelRole.Author
+            ? new("Aucun modèle d’IA n’écrit le contenu : ajoutez-en un dans les Outils, ou copiez la consigne dans un chatbot puis importez sa réponse.",
+                "No AI model writes the content: add one in the Tools, or copy the prompt into a chatbot, then import its answer.",
+                failure: LlmFailure.NotFound)
+            : new("Aucun modèle d’IA n’est branché : ajoutez-en un dans les Outils (une clé OpenRouter, Ollama, LM Studio, ou Claude Code et Codex par le pont Soroto).",
+                "No AI model is plugged in: add one in the Tools (an OpenRouter key, Ollama, LM Studio, or Claude Code and Codex through the Soroto bridge).",
+                failure: LlmFailure.NotFound);
+
+        public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default) => throw Refused();
+
+        public async IAsyncEnumerable<string> StreamAsync(LlmRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.CompletedTask;
+            throw Refused();
+#pragma warning disable CS0162 // An iterator needs a yield.
+            yield break;
+#pragma warning restore CS0162
+        }
+
+        public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
     }
 }

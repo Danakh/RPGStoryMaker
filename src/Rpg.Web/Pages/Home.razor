@@ -2,7 +2,6 @@
 @inherits LocalizedComponent
 @inject ApiClient Api
 @inject NavigationManager Navigation
-@inject ClientFeatures Features
 @inject IJSRuntime JS
 
 <PageTitle>Soroto</PageTitle>
@@ -301,8 +300,6 @@
             _adventures = await Api.GetAsync<List<AdventureSummaryDto>>($"api/systems/{_systemId}/adventures");
             if (_adventures.All(a => a.Id != _adventureId))
                 _adventureId = "";
-            if (_adventureId.Length == 0 && _adventures.Any(a => a.Id == Features.SuggestedAdventure))
-                _adventureId = Features.SuggestedAdventure!;
             _worlds = await Api.GetAsync<List<WorldSummaryDto>>($"api/systems/{_systemId}/worlds");
             if (_worlds.All(w => w.Id != _worldId))
                 _worldId = "";

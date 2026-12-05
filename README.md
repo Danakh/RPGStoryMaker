@@ -8,7 +8,7 @@ In English, with a full French translation (FR/EN switch at the top right). *Le 
 
 | | |
 |---|---|
-| **▶ [Play in your browser](https://danakh.github.io/RPGStoryMaker/)** | Nothing to install: the whole game runs in the page and your games stay in your browser. Plug in your own model on the **Tools** page: an **OpenRouter** key (free models included), **Ollama** or **LM Studio** on your computer, or **Claude Code** and **Codex** through the small **Soroto bridge**. Without a model, a short adventure ("The Wisp Lantern") is told by a game master without AI that follows it. |
+| **▶ [Play in your browser](https://danakh.github.io/RPGStoryMaker/)** | Nothing to install: the whole game runs in the page and your games stay in your browser. Plug in your own model on the **Tools** page: an **OpenRouter** key (free models included), **Ollama** or **LM Studio** on your computer, or **Claude Code** and **Codex** through the small **Soroto bridge**. A model is needed to play: Soroto does not ship one. |
 | **⬇ [Download Soroto](https://github.com/Danakh/RPGStoryMaker/releases/latest)** | Rather an application? Soroto for your computer (Windows, Linux, macOS): games in a folder, models found on their own, an assistant that tells which model suits your machine. |
 
 **[Getting started](docs/GETTING_STARTED.md)**: which model for which machine, first launch (SmartScreen, Gatekeeper), first game. Found a problem? **Export a diagnostic** under the game and [open an issue](https://github.com/Danakh/RPGStoryMaker/issues/new/choose).

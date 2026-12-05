@@ -1,12 +1,21 @@
 @page "/about"
 @inherits LocalizedComponent
+@inject SessionService Session
+@inject ClientFeatures Features
 
 <PageTitle>Soroto — @T("Présentation", "About")</PageTitle>
 
 <div class="about">
     <section class="panel">
         <h1>Soroto</h1>
-        <p class="acronym"><b>O</b>pen <b>R</b>oleplaying <b>A</b>I, <b>C</b>ampaign &amp; <b>L</b>ore <b>E</b>ngine</p>
+        @if (Fr)
+        {
+            <p class="acronym">Boîte à outils de jeu de rôle en solo (<b>So</b>lo <b>Ro</b>leplaying <b>To</b>olkit)</p>
+        }
+        else
+        {
+            <p class="acronym"><b>So</b>lo <b>Ro</b>leplaying <b>To</b>olkit</p>
+        }
         @if (Fr)
         {
             <p class="lead">
@@ -40,7 +49,9 @@
             </ul>
             <p>
                 Système de règles disponible pour l’instant : le <strong>SRD 5.2.1</strong> (compatible 5E, licence CC-BY-4.0),
-                avec les 12 classes jusqu’au niveau 5. Le jeu est prévu pour accueillir d’autres systèmes plus tard.
+                du niveau 1 au niveau 20 : les 9 espèces, les 12 classes et leur sous-classe, les 339 sorts, les 330 monstres et les objets magiques.
+                Quatre campagnes mènent un personnage et ses compagnons du niveau 1 au niveau 20.
+                Le jeu est prévu pour accueillir d’autres systèmes plus tard.
             </p>
         }
         else
@@ -58,7 +69,9 @@
             </ul>
             <p>
                 Rule system available for now: the <strong>SRD 5.2.1</strong> (5E compatible, CC-BY-4.0 license),
-                with the 12 classes up to level 5. The game is designed to welcome other systems later.
+                from level 1 to level 20: the 9 species, the 12 classes and their subclass, the 339 spells, the 330 monsters and the magic items.
+                Four campaigns take a character and their companions from level 1 to level 20.
+                The game is designed to welcome other systems later.
             </p>
         }
     </section>
@@ -102,65 +115,58 @@
     </section>
 
     <section class="panel">
-        <h2>@T("Pour jouer : apportez votre modèle d’IA", "To play: bring your own AI model")</h2>
+        <h2>@T("Pour jouer : branchez votre modèle d’IA", "To play: plug in your AI model")</h2>
         @if (Fr)
         {
             <p>
-                Soroto ne fournit pas de modèle de langage : vous prêtez le vôtre à votre compte grâce au <strong>pont Soroto</strong>,
-                une petite application à lancer sur votre ordinateur (à télécharger dans les <a href="tools">Outils</a>). Vos clés d’API
-                et vos adresses locales restent chez vous ; le pont se connecte au serveur et répond à sa place.
+                Soroto ne fournit pas de modèle de langage : le maître du jeu est le modèle que vous branchez dans les
+                <a href="tools">Outils</a>. @HostFr
             </p>
-            <h3>Un modèle local, par exemple avec LM Studio</h3>
-            <p>Gratuit et privé : tout reste sur votre ordinateur, mais il faut une carte graphique correcte.</p>
-            <ol>
-                <li>Installez <a href="https://lmstudio.ai/download" target="_blank" rel="noopener">LM Studio</a> et téléchargez-y un modèle (par exemple <code>qwen3-14b</code>).</li>
-                <li>Démarrez son serveur local (onglet Développeur, ou <code>lms server start</code>) et chargez le modèle.</li>
-                <li>Dans le pont, cliquez « Détecter » (ou ajoutez un modèle <strong>LM Studio</strong>) puis « Tester ».</li>
-            </ol>
-            <p class="muted">Ollama, llama.cpp ou tout serveur compatible OpenAI fonctionnent de la même façon.</p>
-            <h3>Un modèle en ligne, par exemple Claude</h3>
-            <p>Aucun matériel particulier, et des modèles plus puissants : la qualité de la narration s’en ressent.</p>
             <ul>
-                <li><strong>Anthropic (API)</strong> : créez une clé sur la <a href="https://console.anthropic.com" target="_blank" rel="noopener">console Anthropic</a> (facturation à l’usage) et collez-la dans le pont.</li>
-                <li><strong>Claude Code</strong> : si vous avez un abonnement Claude, installez Claude Code et connectez-vous ; le pont l’utilise directement, sans clé.</li>
+                <li><strong>Un abonnement Claude ou ChatGPT</strong> : Claude Code ou Codex, prêtés par le <strong>pont Soroto</strong>, une petite application à lancer sur votre ordinateur. Claude donne la meilleure narration mesurée.</li>
+                <li><strong>Une carte graphique de 10 Go ou plus</strong> : un modèle local servi par <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a> ou <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a> (Gemma 4 12B, ou Muse Glimmer 30B et Gemma 4 26B à partir de 16 Go), avec un contexte de 32k. Gratuit et privé : tout reste sur votre ordinateur.</li>
+                <li><strong>Une clé d’API</strong> : l’API Anthropic, OpenRouter (qui a des modèles gratuits) ou tout service compatible OpenAI.</li>
             </ul>
-            <p class="muted">Les autres services compatibles OpenAI (OpenAI, OpenRouter…) s’utilisent avec leur adresse et leur clé. Le serveur peut aussi proposer un modèle à tous (« Server Test Model »).</p>
         }
         else
         {
             <p>
-                Soroto does not ship a language model: you lend yours to your account with the <strong>Soroto bridge</strong>, a small
-                application to run on your computer (download it in the <a href="tools">Tools</a>). Your API keys and local addresses
-                stay with you; the bridge connects to the server and answers for it.
+                Soroto does not ship a language model: the game master is the model you plug in on the
+                <a href="tools">Tools</a> page. @HostEn
             </p>
-            <h3>A local model, for example with LM Studio</h3>
-            <p>Free and private: everything stays on your computer, but it needs a decent graphics card.</p>
-            <ol>
-                <li>Install <a href="https://lmstudio.ai/download" target="_blank" rel="noopener">LM Studio</a> and download a model in it (for example <code>qwen3-14b</code>).</li>
-                <li>Start its local server (Developer tab, or <code>lms server start</code>) and load the model.</li>
-                <li>In the bridge, click "Detect" (or add an <strong>LM Studio</strong> model), then "Test".</li>
-            </ol>
-            <p class="muted">Ollama, llama.cpp or any OpenAI-compatible server work the same way.</p>
-            <h3>An online model, for example Claude</h3>
-            <p>No special hardware, and stronger models: the storytelling shows it.</p>
             <ul>
-                <li><strong>Anthropic (API)</strong>: create a key in the <a href="https://console.anthropic.com" target="_blank" rel="noopener">Anthropic console</a> (pay as you go) and paste it in the bridge.</li>
-                <li><strong>Claude Code</strong>: if you have a Claude subscription, install Claude Code and log in; the bridge uses it directly, no key needed.</li>
+                <li><strong>A Claude or ChatGPT subscription</strong>: Claude Code or Codex, lent by the <strong>Soroto bridge</strong>, a small application to run on your computer. Claude gives the best storytelling measured.</li>
+                <li><strong>A graphics card with 10 GB or more</strong>: a local model served by <a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a> or <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a> (Gemma 4 12B, or Muse Glimmer 30B and Gemma 4 26B from 16 GB), with a 32k context. Free and private: everything stays on your computer.</li>
+                <li><strong>An API key</strong>: the Anthropic API, OpenRouter (which has free models) or any OpenAI-compatible service.</li>
             </ul>
-            <p class="muted">Other OpenAI-compatible services (OpenAI, OpenRouter…) are used with their address and key. The server may also offer a model to everyone ("Server Test Model").</p>
         }
     </section>
 
     <section class="panel">
         <h2>@T("C’est parti", "Let’s go")</h2>
         <ol>
-            <li>@T("Installez le pont Soroto et choisissez votre modèle dans les ", "Install the Soroto bridge and choose your model in the ")<a href="tools">@T("Outils", "Tools")</a>.</li>
-            <li>@T("Créez un personnage, puis lancez une partie depuis la page ", "Create a character, then start a game from the ")<a href="games">@T("Parties", "Games")</a>@T(".", " page.")</li>
-            <li>@T("Choisissez une aventure écrite, une campagne, ou laissez le MJ improviser.", "Pick a written adventure, a campaign, or let the GM improvise.")</li>
+            <li>@T("Branchez votre modèle dans les ", "Plug in your model on the ")<a href="tools">@T("Outils", "Tools")</a>@T(".", " page.")</li>
+            <li>@T("Créez un personnage (ou prenez un prétiré), puis lancez une partie depuis la page ", "Create a character (or take a pregenerated one), then start a game from the ")<a href="games">@T("Parties", "Games")</a>@T(".", " page.")</li>
+            <li>@T("Choisissez une campagne, une aventure, un monde à explorer, ou laissez le MJ improviser. Pour commencer : la campagne de niveau 1, avec un compagnon.", "Pick a campaign, an adventure, a world to explore, or let the GM improvise. To begin: the level 1 campaign, with a companion.")</li>
         </ol>
     </section>
 </div>
 
 @code {
     private bool Fr => L.Current == Language.French;
+
+    private bool Local => Session.Current?.Local == true;
+
+    /// <summary>Where the model is called from depends on what hosts the interface: the web page, Soroto on the player's machine, or a server.</summary>
+    private string HostFr => Features.Demo
+        ? "La page appelle le modèle elle-même : vos réglages, vos clés et vos parties restent dans votre navigateur."
+        : Local
+            ? "L’assistant des Outils lit votre carte graphique et recommande un modèle ; vos parties et vos clés restent sur votre ordinateur."
+            : "Sur ce serveur, vous prêtez votre modèle à votre compte avec le pont Soroto : vos clés et vos adresses locales restent chez vous.";
+
+    private string HostEn => Features.Demo
+        ? "The page calls the model itself: your settings, keys and games stay in your browser."
+        : Local
+            ? "The Tools page's assistant reads your graphics card and recommends a model; your games and keys stay on your computer."
+            : "On this server, you lend your model to your account with the Soroto bridge: your keys and local addresses stay with you.";
 }

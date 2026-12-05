@@ -9,7 +9,7 @@ using Rpg.Localization;
 namespace Rpg.Game.GameMaster;
 
 /// <summary>
-/// A game master without a model, for tests, demos and the evaluation bench's own tests: it walks any written adventure
+/// A game master without a model, for tests, smoke runs and the evaluation bench's own tests: it walks any written adventure
 /// through from the game's state. Each player input makes one step of the current scene — the next planned check, then the
 /// next planned fight, then the planned rewards and the way out (the first exit not visited yet; the end in the final scene) —
 /// whatever the input says; every other call (roll results, the end of a fight, a new scene) gets a short narration, with
@@ -53,10 +53,9 @@ public sealed class WalkthroughGameMaster : ILlmProvider
         // Summaries and condensations: plain text.
         if (request.JsonSchema is not { } schema)
             return l.Pick($"Résumé (tour {session.Turn}) : l'histoire suit son cours.", $"Summary (turn {session.Turn}): the story goes on.");
-        // A narration only: a decisive moment of a fight, or the epilogue once the adventure is over (written for the final scene).
+        // A narration only: a decisive moment of a fight, or the epilogue once the adventure is over.
         if (schema.Name == GmResponse.NarrationSchema.Name)
-            return new JsonObject { ["narration"] = (session.Adventure is { Completed: true } progressDone && engine.Adventure?.FindScene(progressDone.SceneId)?.Script?.Epilogue is { } epilogue
-                ? epilogue[l] : l.Pick("L'instant est décisif.", "A decisive moment.")) }.ToJsonString(WriteOptions);
+            return new JsonObject { ["narration"] = l.Pick("L'instant est décisif.", "A decisive moment.") }.ToJsonString(WriteOptions);
 
         var answer = new JsonObject();
         var actions = new JsonArray();
@@ -83,10 +82,6 @@ public sealed class WalkthroughGameMaster : ILlmProvider
             var transcript = session.Story.CurrentScene.Transcript;
             int lastPlayer = transcript.FindLastIndex(e => e.Role == TranscriptRole.Player);
             bool answersPlayer = lastPlayer >= 0 && transcript.FindLastIndex(e => e.Role == TranscriptRole.GameMaster) < lastPlayer;
-            // Narrations written for this game master in the scene, when the adventure has them (the demo's).
-            var script = scene.Script;
-            int step = transcript.Count(e => e.Role == TranscriptRole.Player) - 1;
-            LocalizedText? scripted = answersPlayer && script is not null && step >= 0 && step < script.Steps.Count ? script.Steps[step] : null;
             if (answersPlayer && DecisionFor(engine, transcript[lastPlayer].Content) is var (field, value))
             {
                 // What the player asks is a decision of the rule system (a rest): this input does that and nothing else.
@@ -98,14 +93,12 @@ public sealed class WalkthroughGameMaster : ILlmProvider
                 check = checks[0];
                 checks.RemoveAt(0);
                 narration = l.Pick($"Vous tentez : {check}.", $"You attempt: {check}.");
-                narration = scripted?[l] ?? narration;
             }
             else if (answersPlayer && fights.Count > 0)
             {
                 fight = fights[0];
                 fights.RemoveAt(0);
                 narration = l.Pick($"Le combat éclate : {fight}.", $"The fight breaks out: {fight}.");
-                narration = scripted?[l] ?? narration;
             }
             else if (answersPlayer)
             {
@@ -117,12 +110,10 @@ public sealed class WalkthroughGameMaster : ILlmProvider
                 narration = exit is null
                     ? l.Pick($"« {scene.Title[l]} » : l'aventure touche à sa fin.", $"\"{scene.Title[l]}\": the adventure comes to its end.")
                     : l.Pick($"Vous quittez « {scene.Title[l]} ».", $"You leave \"{scene.Title[l]}\".");
-                narration = scripted?[l] ?? narration;
             }
             else
             {
                 narration = l.Pick($"« {scene.Title[l]} » : {scene.Goal[l]}", $"\"{scene.Title[l]}\": {scene.Goal[l]}");
-                narration = (lastPlayer < 0 ? script?.Opening : Outcome(session, adventure, progress, scene))?[l] ?? narration;
                 // Presenting a scene with a place of its own: the character is there.
                 if (lastPlayer < 0 && scene.Location is { } place && !World.WorldState.SameName(session.World.CurrentLocation?.Name ?? "", place.Name[l]))
                     actions.Add(new JsonObject { ["type"] = WorldActions.ChangeLocation, ["location"] = place.Name[l], ["description"] = place.Description[l] });
@@ -163,32 +154,6 @@ public sealed class WalkthroughGameMaster : ILlmProvider
             .FirstOrDefault();
         return best.Name is null ? null : (best.Name, best.Value);
     }
-
-    /// <summary>
-    /// The scripted narration of what the last player input led to (<see cref="SceneScript"/>): the outcome of the planned check just
-    /// rolled (the last one used, in the scene's order: this game master takes them in that order), or the planned fight just over.
-    /// </summary>
-    private static LocalizedText? Outcome(GameSession session, Adventure adventure, AdventureProgress progress, AdventureScene scene)
-    {
-        if (scene.Script is not { } script)
-            return null;
-        for (int i = session.Log.Count - 1; i >= 0 && session.Log[i] is not PlayerActed; i--)
-        {
-            switch (session.Log[i])
-            {
-                case RollResolved { Success: { } success }:
-                    int check = LastUsed(scene.Checks.Count, index => AdventureProgress.CheckKey(scene.Id, index), progress);
-                    return check >= 0 && check < script.Checks.Count ? (success ? script.Checks[check].Success : script.Checks[check].Failure) : null;
-                case EncounterEnded:
-                    int fight = LastUsed(scene.Encounters.Count, index => AdventureProgress.FightKey(scene.Id, index), progress);
-                    return fight >= 0 && fight < script.Fights.Count ? script.Fights[fight] : null;
-            }
-        }
-        return null;
-    }
-
-    private static int LastUsed(int count, Func<int, string> key, AdventureProgress progress) =>
-        Enumerable.Range(0, count).LastOrDefault(index => progress.Used.Contains(key(index)), -1);
 
     /// <summary>The first exit of the scene leading to a scene not visited yet, else its first exit; null in the final scene.</summary>
     private static AdventureScene? NextExit(Adventure adventure, AdventureProgress progress, AdventureScene scene)

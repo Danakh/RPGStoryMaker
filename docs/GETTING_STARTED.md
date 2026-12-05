@@ -15,7 +15,6 @@ Soroto is played **in your browser**: open **[the Soroto page](https://danakh.gi
 | A graphics card with **16 GB** or more | **Ollama** or **LM Studio**: **Muse Glimmer 30B** or **Gemma 4 26B**, 32k context | Fair (2.7–2.9 / 5), free, offline |
 | A graphics card with **10 to 16 GB** | **Ollama** or **LM Studio**: **Gemma 4 12B**, 32k context | Fair (2.6 / 5), more answers corrected |
 | No graphics card, no subscription | An **OpenRouter** API key (free models, a few calls a day) | Depends on the model |
-| Just curious | Nothing: a short adventure ("The Wisp Lantern") told by a GM without AI that follows it | Scripted |
 | Someone runs a **Soroto server** for you | The **Soroto bridge**, signed in to that server (section 8) | Depends on your model |
 
 Rather an application on your computer? **Soroto** also exists for Windows, Linux and macOS (section 3): games in a folder, models found on their own.
@@ -119,7 +118,6 @@ Soroto se joue **dans votre navigateur** : ouvrez **[la page de Soroto](https://
 | Une carte graphique de **16 Go** ou plus | **Ollama** ou **LM Studio** : **Muse Glimmer 30B** ou **Gemma 4 26B**, 32k de contexte | Correct (2,7–2,9 / 5), gratuit, hors ligne |
 | Une carte graphique de **10 à 16 Go** | **Ollama** ou **LM Studio** : **Gemma 4 12B**, 32k de contexte | Correct (2,6 / 5), plus de réponses corrigées |
 | Ni carte graphique ni abonnement | Une clé d'API **OpenRouter** (modèles gratuits, quelques appels par jour) | Selon le modèle |
-| Simple curiosité | Rien : une courte aventure (« La lanterne des feux follets ») racontée par un MJ sans IA qui la suit | Scénarisé |
 | Quelqu'un fait tourner un **serveur Soroto** pour vous | Le **pont Soroto**, connecté à ce serveur (section 8) | Selon votre modèle |
 
 Vous préférez une application sur votre ordinateur ? **Soroto** existe aussi pour Windows, Linux et macOS (section 3) : parties dans un dossier, modèles trouvés tout seuls.

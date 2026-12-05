@@ -61,8 +61,8 @@ public class PageModelsTests
         network ??= new FakeNetwork();
         var browser = saved;
         var systems = new RuleSystemRegistry().Register(Srd521System.Instance);
-        var backend = new DemoBackend([Srd521GameRules.Instance], systems, models: (walkthrough, noAuthor) =>
-            new PageModels(walkthrough, noAuthor, () => browser, json => browser = json, new HttpClient(network)));
+        var backend = new DemoBackend([Srd521GameRules.Instance], systems,
+            models: new PageModels(() => browser, json => browser = json, new HttpClient(network)));
         var client = new HttpClient(backend.Api) { BaseAddress = new Uri("https://example.github.io/soroto/") };
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
         return new Page(backend, client, network, () => browser);
@@ -77,13 +77,19 @@ public class PageModelsTests
     private static readonly PageModelRequest OpenRouter = new(null, "", "openrouter", "", "vendor/model:free", "sk-secret");
 
     [Fact]
-    public async Task WithoutAModel_TheWalkthroughIsTheGameMaster()
+    public async Task WithoutAModel_NothingPlays_AndThePlayerIsSentToTheTools()
     {
         var page = Open();
         var models = (await page.Client.GetFromJsonAsync<ModelsDto>("api/models"))!;
-        Assert.True(models.Available);
-        Assert.Equal(PageModels.WalkthroughId, models.Effective["gm"]);
-        Assert.Single(models.Options);
+        Assert.False(models.Available);
+        Assert.Null(models.Effective["gm"]);
+        Assert.Empty(models.Options);
+
+        var games = $"api/systems/{System}/games";
+        var state = await Read<GameStateDto>(await page.Client.PostAsJsonAsync(games, new NewGameRequest("pregen-thorin", Premise: "A stone bridge.")));
+        var start = await page.Client.PostAsync($"{games}/{state.Id}/start", null);
+        Assert.False(start.IsSuccessStatusCode);
+        Assert.Contains("Tools", (await start.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
     }
 
     [Fact]
@@ -115,11 +121,11 @@ public class PageModelsTests
         var reopened = Open(page.Saved());
         Assert.True(Assert.Single((await reopened.Client.GetFromJsonAsync<PageModelsDto>("api/page/models"))!.Models).HasKey);
 
-        // Changing it without a key keeps the key; removing it brings the walkthrough back.
+        // Changing it without a key keeps the key; removing it leaves no model.
         await Read<PageModelsDto>(await page.Client.PostAsJsonAsync("api/page/models", OpenRouter with { Id = "1", ApiKey = null, Name = "Free" }));
         Assert.Contains("sk-secret", page.Saved());
         await page.Client.DeleteAsync("api/page/models/1");
-        Assert.Equal(PageModels.WalkthroughId, (await page.Client.GetFromJsonAsync<ModelsDto>("api/models"))!.Effective["gm"]);
+        Assert.Null((await page.Client.GetFromJsonAsync<ModelsDto>("api/models"))!.Effective["gm"]);
     }
 
     [Fact]
@@ -151,7 +157,7 @@ public class PageModelsTests
         // Forgotten: its choices go back to the default.
         var forgotten = await page.Client.DeleteAsync("api/page/bridge");
         Assert.True(forgotten.IsSuccessStatusCode);
-        Assert.Equal(PageModels.WalkthroughId, (await page.Client.GetFromJsonAsync<ModelsDto>("api/models"))!.Effective["author"]);
+        Assert.Null((await page.Client.GetFromJsonAsync<ModelsDto>("api/models"))!.Effective["author"]);
     }
 
     [Fact]
