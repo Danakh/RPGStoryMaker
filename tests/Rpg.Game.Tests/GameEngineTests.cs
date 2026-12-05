@@ -317,6 +317,23 @@ public class GameEngineTests
     }
 
     [Fact]
+    public void Response_ANarrationEscapedTwice_IsReadBack()
+    {
+        // Claude Sonnet (bench of 2026-12-04): the quotes and paragraph breaks arrived as \" and \n in the text.
+        var json = new System.Text.Json.Nodes.JsonObject
+        {
+            ["narration"] = "\\\"Hobb?\\\" He rolls the name around.\\n\\nHe has not said yes.",
+            ["actions"] = new System.Text.Json.Nodes.JsonArray(),
+        }.ToJsonString();
+
+        Assert.True(GmResponse.TryParse(json, out var response, out _));
+        Assert.Equal("\"Hobb?\" He rolls the name around.\n\nHe has not said yes.", response.Narration);
+
+        Assert.True(GmResponse.TryParse("{\"narration\": \"Line one.\\nLine two.\", \"actions\": []}", out var plain, out _));
+        Assert.Equal("Line one.\nLine two.", plain.Narration);
+    }
+
+    [Fact]
     public void Response_AWholeAnswerWrittenAsTheNarration_IsUnwrapped()
     {
         // Claude Haiku, asked for a narration only during a fight, wrote its usual answer as the narration.

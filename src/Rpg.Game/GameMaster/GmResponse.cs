@@ -155,15 +155,42 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         var opening = OpeningConditions.Fields
             .Where(name => root.TryGetProperty(name, out var field) && field.ValueKind == JsonValueKind.String)
             .ToDictionary(name => name, name => root.GetProperty(name).GetString()!, StringComparer.Ordinal);
-        response = new GmResponse(narration.GetString()!.Trim(), actions, scene, check, fight, decisions.Count > 0 ? decisions : null,
+        var text = narration.GetString()!.Trim();
+        response = new GmResponse(text is ['{', .., '}'] ? text : Unescaped(text).Trim(), actions, scene, check, fight, decisions.Count > 0 ? decisions : null,
             Strings(root, "intents"), Strings(root, "remaining"), Strings(root, "suggestions"), roll, Strings(root, "rewards"),
             opening.Count > 0 ? opening : null);
         // Some models (Claude Haiku, asked for a narration only) write a whole answer of the usual format as the narration:
         // that inner answer is the real one (its actions, if any, else the outer ones).
-        if (response.Narration is ['{', .., '}'] && TryParse(response.Narration, out var inner, out _))
-            response = inner.Actions.Count > 0 || actions.Count == 0 ? inner : inner with { Actions = actions };
+        // (Checked before reading back a narration escaped twice: the inner answer's own escapes are JSON.)
+        if (response.Narration is ['{', .., '}'])
+            response = TryParse(response.Narration, out var inner, out _)
+                ? inner.Actions.Count > 0 || actions.Count == 0 ? inner : inner with { Actions = actions }
+                : response with { Narration = Unescaped(response.Narration).Trim() };
         error = "";
         return true;
+    }
+
+    /// <summary>
+    /// A narration escaped twice: Claude Sonnet (bench of 2026-12-04) wrote <c>\"Evening,\" he calls…</c> and <c>\n\n</c> as text,
+    /// shown as they are to the player. Prose never holds a backslash, so <c>\"</c>, <c>\n</c>, <c>\r</c>, <c>\t</c> and <c>\\</c> are read back.
+    /// </summary>
+    internal static string Unescaped(string narration)
+    {
+        if (!narration.Contains('\\'))
+            return narration;
+        var sb = new System.Text.StringBuilder(narration.Length);
+        for (int i = 0; i < narration.Length; i++)
+        {
+            char c = narration[i];
+            if (c == '\\' && i + 1 < narration.Length && narration[i + 1] is '"' or 'n' or 'r' or 't' or '\\')
+            {
+                i++;
+                sb.Append(narration[i] switch { 'n' => '\n', 'r' => '\r', 't' => ' ', var other => other });
+            }
+            else
+                sb.Append(c);
+        }
+        return sb.ToString().Replace("\r\n", "\n");
     }
 
     /// <summary>The non-blank strings of an array property (trimmed), or null when the property is missing or not an array.</summary>
