@@ -69,4 +69,20 @@ public class CreatureStatsTests
         Assert.Equal(RollMode.Disadvantage, fight.CreatureOf(fight.Player).BuildTest(D20TestSpec.Check(Ability.Strength)).EffectiveMode);
         Assert.Equal(fight.StatsOf(fight.Player).SavingThrowModifier(Ability.Constitution), fight.CreatureOf(fight.Player).SavingThrowModifier(Ability.Constitution));
     }
+
+    [Fact]
+    public void Attacks_AreTheStatBlocksOrTheSheets_AndTheirCountPerAction()
+    {
+        var fight = Start(FightTests.Thorin(), "brown-bear");
+        var bear = fight.Enemies.Single();
+        var creature = fight.CreatureOf(bear);
+        Assert.Equal(["bite", "claw"], creature.Attacks.Select(o => o.Id));
+        Assert.Equal(2, creature.AttacksPerAction(creature.Attacks[0]));
+
+        var hero = fight.CreatureOf(fight.Player);
+        var stats = fight.StatsOf(fight.Player);
+        Assert.Equal(AttackOptions.ForCharacter(() => stats, Catalog).Select(o => o.Id), hero.Attacks.Select(o => o.Id));
+        Assert.All(hero.Attacks, o => Assert.Equal(stats.AttacksWith(o.ItemId), hero.AttacksPerAction(o)));
+        Assert.Equal(hero.Attacks.Select(o => o.Id), fight.AttacksOf(fight.Player).Select(o => o.Id));
+    }
 }

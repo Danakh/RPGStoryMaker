@@ -46,10 +46,6 @@ public sealed partial class Fight
     public static int? HeadsOf(Combatant c) =>
         MultipleHeads(c) is { } trait ? c.SpellsCast.TryGetValue(HeadsKey, out int heads) ? heads : trait.Heads : null;
 
-    /// <summary>The number of attacks of a Multiattack: the Bite attacks of a hydra are one per living head.</summary>
-    private static int? MultiattackCount(Combatant c) =>
-        c.Monster?.Traits.OfType<MultiattackTrait>().FirstOrDefault() is { } multiattack ? HeadsOf(c) ?? multiattack.Count : null;
-
     /// <summary>Multiple Heads: the damage a hydra takes counts toward a head dying this turn; Fire damage stops its heads from growing back.</summary>
     private static void CountHeadDamage(Combatant target, string key, int amount)
     {

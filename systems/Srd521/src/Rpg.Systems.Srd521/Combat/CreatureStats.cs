@@ -54,44 +54,68 @@ public interface ICreatureStats
 
     /// <summary>The creature's Initiative roll (a Dexterity check with its Initiative bonus and what gives Advantage on it).</summary>
     D20TestSetup Initiative();
+
+    /// <summary>
+    /// The attacks the creature can make now: a character's weapons in hand, Unarmed Strike and the like (their Wild Shape
+    /// beast's attacks), a monster's attacks of its current Shape-Shift form.
+    /// </summary>
+    IReadOnlyList<AttackOption> Attacks { get; }
+
+    /// <summary>
+    /// The attacks of one Attack action made with <paramref name="option"/>: Extra Attack (Thirsting Blade with the pact
+    /// weapon), a Multiattack's count (one per living head of a hydra), else one.
+    /// </summary>
+    int AttacksPerAction(AttackOption option);
 }
 
 /// <summary>
-/// A party character's figures: the evaluated sheet, with a Wild Shape beast's size, speeds and Darkvision (the better
-/// of the two) while in that form. The game's rule, unchanged by this adapter: the beast's Resistances are not taken.
+/// A party character's figures: the evaluated sheet, with a Wild Shape beast's size, speeds, Darkvision (the better
+/// of the two) and attacks while in that form. The game's rule, unchanged by this adapter: the beast's Resistances and
+/// Multiattack are not taken. <paramref name="statsOf"/> evaluates the sheet as it is now: the attack options read it again
+/// when their roll is built, after the conditions of the fight have changed.
 /// </summary>
-internal sealed class CharacterCreatureStats(CharacterStats stats, MonsterDefinition? beast) : ICreatureStats
+internal sealed class CharacterCreatureStats(Func<CharacterStats> statsOf, Combatant combatant, MonsterDefinition? beast, RulesCatalog catalog) : ICreatureStats
 {
-    public Size Size => beast?.Size ?? stats.Size;
-    public int Speed => beast?.Speed ?? stats.Speed;
-    public int FlySpeed => beast?.FlySpeed ?? stats.FlySpeed;
-    public int SwimSpeed => beast?.SwimSpeed ?? stats.SwimSpeed;
-    public int Darkvision => Math.Max(stats.Darkvision, beast?.Darkvision ?? 0);
-    public IReadOnlyCollection<DamageType> Resistances => stats.Resistances;
+    private CharacterStats? evaluated;
+    private CharacterStats Stats => evaluated ??= statsOf();
+
+    public Size Size => beast?.Size ?? Stats.Size;
+    public int Speed => beast?.Speed ?? Stats.Speed;
+    public int FlySpeed => beast?.FlySpeed ?? Stats.FlySpeed;
+    public int SwimSpeed => beast?.SwimSpeed ?? Stats.SwimSpeed;
+    public int Darkvision => Math.Max(Stats.Darkvision, beast?.Darkvision ?? 0);
+    public IReadOnlyCollection<DamageType> Resistances => Stats.Resistances;
     public IReadOnlyCollection<DamageType> Immunities => [];
     public IReadOnlyCollection<DamageType> Vulnerabilities => [];
-    public IReadOnlyCollection<Condition> ConditionImmunities => stats.ConditionImmunities;
-    public int SavingThrowModifier(Ability ability) => stats.SavingThrowModifier(ability);
-    public D20TestSetup BuildTest(D20TestSpec spec) => stats.BuildTest(spec);
+    public IReadOnlyCollection<Condition> ConditionImmunities => Stats.ConditionImmunities;
+    public int SavingThrowModifier(Ability ability) => Stats.SavingThrowModifier(ability);
+    public D20TestSetup BuildTest(D20TestSpec spec) => Stats.BuildTest(spec);
 
     public D20TestSetup Initiative()
     {
-        var setup = stats.BuildTest(D20TestSpec.Check(Ability.Dexterity));
-        if (stats.RemarkableAthleteSource is { } athlete)
+        var setup = Stats.BuildTest(D20TestSpec.Check(Ability.Dexterity));
+        if (Stats.RemarkableAthleteSource is { } athlete)
             setup.AddAdvantage(athlete, RollMode.Advantage);
-        if (stats.InitiativeAdvantageSource is { } warned)
+        if (Stats.InitiativeAdvantageSource is { } warned)
             setup.AddAdvantage(warned, RollMode.Advantage);
-        foreach (var bonus in stats.InitiativeBonuses)
+        foreach (var bonus in Stats.InitiativeBonuses)
             setup.AddModifier(bonus.Source, bonus.Value);
         return setup;
     }
+
+    public IReadOnlyList<AttackOption> Attacks => beast is not null
+        ? AttackOptions.ForMonster(beast, () => combatant.Conditions)
+        : AttackOptions.ForCharacter(statsOf, catalog);
+
+    public int AttacksPerAction(AttackOption option) => Stats.AttacksWith(option.ItemId);
 }
 
 /// <summary>
 /// A monster's (or ally's) figures: its stat block, in its current Shape-Shift form (<paramref name="form"/>), made smaller
 /// by a split, with the combatant's conditions and Initiative bonus (a lycanthrope born of a character keeps theirs).
+/// <paramref name="options"/> gives the attack options built once for its stat block (every form's).
 /// </summary>
-internal sealed class MonsterCreatureStats(Combatant combatant, MonsterForm? form) : ICreatureStats
+internal sealed class MonsterCreatureStats(Combatant combatant, MonsterForm? form, Func<IReadOnlyList<AttackOption>> options) : ICreatureStats
 {
     private readonly MonsterDefinition monster = combatant.Monster ?? throw new ArgumentException($"{combatant.Id} has no stat block.", nameof(combatant));
 
@@ -116,6 +140,11 @@ internal sealed class MonsterCreatureStats(Combatant combatant, MonsterForm? for
     }
 
     public D20TestSetup Initiative() => Test(D20TestSpec.Check(Ability.Dexterity), new("Initiative", "Initiative"), combatant.InitiativeModifier);
+
+    public IReadOnlyList<AttackOption> Attacks => form is null ? options() : [.. options().Where(o => o.Forms.Count == 0 || o.Forms.Contains(form.Id))];
+
+    public int AttacksPerAction(AttackOption option) =>
+        monster.Traits.OfType<MultiattackTrait>().FirstOrDefault() is { } multiattack ? Fight.HeadsOf(combatant) ?? multiattack.Count : 1;
 
     private D20TestSetup Test(D20TestSpec spec, Localization.LocalizedText source, int modifier)
     {

@@ -520,11 +520,8 @@ public sealed partial class Fight
         return evaluation.Stats;
     }
 
-    public IReadOnlyList<AttackOption> AttacksOf(Combatant combatant) =>
-        !combatant.IsPlayer ? FormOf(combatant) is { } form ? [.. _monsterOptions[combatant.Id].Where(o => o.Forms.Count == 0 || o.Forms.Contains(form.Id))] : _monsterOptions[combatant.Id]
-        // Wild Shape: the Beast's attacks.
-        : WildShapeBeastOf(combatant) is { } beast ? AttackOptions.ForMonster(beast, () => combatant.Conditions)
-        : AttackOptions.ForCharacter(() => StatsOf(combatant), _catalog);
+    /// <summary>The attacks <paramref name="combatant"/> can make now (<see cref="ICreatureStats.Attacks"/>).</summary>
+    public IReadOnlyList<AttackOption> AttacksOf(Combatant combatant) => CreatureOf(combatant).Attacks;
 
     public Combatant Find(string id) =>
         _order.FirstOrDefault(c => c.Id == id)
@@ -973,7 +970,7 @@ public sealed partial class Fight
                 {
                     c.ActionUsed = true;
                     // Multiattack, Extra Attack (Thirsting Blade with the pact weapon).
-                    c.AttacksLeft = MultiattackCount(c) ?? (c.IsPlayer ? Stats().AttacksWith(option.ItemId) : 1);
+                    c.AttacksLeft = CreatureOf(c).AttacksPerAction(option);
                 }
             }
             // Thirsting Blade: the attacks beyond the first are the pact weapon's only.
@@ -2326,8 +2323,8 @@ public sealed partial class Fight
     /// and conditions, their Wild Shape beast's body), a monster's or an ally's stat block (its current form).
     /// </summary>
     public ICreatureStats CreatureOf(Combatant c) => c.IsPlayer
-        ? new CharacterCreatureStats(StatsOf(c), WildShapeBeastOf(c))
-        : new MonsterCreatureStats(c, FormOf(c));
+        ? new CharacterCreatureStats(() => StatsOf(c), c, WildShapeBeastOf(c), _catalog)
+        : new MonsterCreatureStats(c, FormOf(c), () => _monsterOptions[c.Id]);
 
     /// <summary>Whether <paramref name="c"/> has Immunity to <paramref name="condition"/> by its sheet or stat block (auras and Mindless Rage aside).</summary>
     internal bool ImmuneTo(Combatant c, Condition condition) => CreatureOf(c).ConditionImmunities.Contains(condition);
