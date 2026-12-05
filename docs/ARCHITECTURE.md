@@ -92,9 +92,8 @@ Lasting spells on an ally go through `Spellcasting.AllyEffects` and `Receive`. W
 
 The two ways to try Soroto without building anything are in place: **at home** with `soroto` (the server's local mode), **in the browser** with the demo (`Rpg.Web.Demo`), which share `Rpg.Hosting`. What follows remains.
 
-### Update notice, feedback
+### Feedback
 
-- **Update notice**: `UpdateCheck` (in `Rpg.AI.Configuration` or a small shared project) reads `api.github.com/repos/<repository>/releases/latest` without authentication, at most once a day (limit of 60 calls per hour per address), result cached, can be turned off. The repository is a setting of the application, never coded in the libraries.
 - **Diagnostic export**: an endpoint of the local mode only (same filter as `/api/admin`), which assembles a zip (server log, trace of the game's model calls if active, game save, versions, model used). It holds neither key nor module URL: the zip goes through the same filter as what the bridge never transmits. The player opens it before attaching it to an issue.
 
 ### Online demo (GitHub Pages): what remains

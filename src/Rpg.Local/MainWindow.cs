@@ -48,6 +48,8 @@ public sealed class MainWindow : Window
         {
             _server = await Task.Run(() => LocalServer.StartAsync(args));
             _server.Models.Changed += _ => Dispatcher.UIThread.Post(Render);
+            if (_server.Updates is { } updates)
+                updates.Changed += () => Dispatcher.UIThread.Post(Render);
             if (openBrowser)
                 LocalServer.OpenBrowser(_server.Address);
         }
@@ -174,6 +176,11 @@ public sealed class MainWindow : Window
             };
             autoStart.IsCheckedChanged += (_, _) => SessionStart.Set(autoStart.IsChecked == true);
             root.Children.Add(autoStart);
+        }
+        if (_server?.Updates is { } check)
+        {
+            root.Children.Add(Section(T("Mises à jour", "Updates")));
+            root.Children.Add(UpdateNotice.Build(check, _l));
         }
         root.Children.Add(Muted(T($"Données (parties, personnages, réglages) : {LocalServer.DataFolder}", $"Data (games, characters, settings): {LocalServer.DataFolder}")));
 

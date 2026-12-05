@@ -50,3 +50,6 @@ public sealed record LocalModelRequest(string Preset, string Model, string? ApiK
 
 /// <summary>The machine searched again: models found, and how many were not set up yet.</summary>
 public sealed record LocalDetectResultDto(int Found, int Added);
+
+/// <summary>Local Soroto's version and the newer release found by the daily check (null: none, or the check is off).</summary>
+public sealed record UpdateDto(string Current, string? Latest, string? Url, bool Enabled);

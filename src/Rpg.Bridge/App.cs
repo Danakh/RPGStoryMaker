@@ -1,3 +1,4 @@
+using Rpg.AI.Configuration;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -26,7 +27,9 @@ public sealed class App : Application
             var language = new DesktopLanguage(client.Settings.Language is { Length: > 0 } code ? code : null);
             client.Language = language.Current;
             var icon = new WindowIcon(AssetLoader.Open(new Uri("avares://soroto-bridge/Assets/soroto.png")));
-            var window = new MainWindow(client, language) { Icon = icon };
+            var updates = new UpdateCheck(new JsonFile<UpdateState>(Path.Combine(JsonFile<UpdateState>.ApplicationFolder("bridge"), "update.json")),
+                Program.Repository, BridgeClient.ApplicationVersion, () => new HttpClient());
+            var window = new MainWindow(client, language, updates) { Icon = icon };
             desktop.MainWindow = window;
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
@@ -54,6 +57,7 @@ public sealed class App : Application
                 desktop.Shutdown();
             };
             _ = window.StartAsync();
+            _ = updates.CheckAsync(DateTimeOffset.Now);
         }
         base.OnFrameworkInitializationCompleted();
     }

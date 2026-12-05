@@ -23,6 +23,11 @@
         }
         else if (models.Local)
         {
+            @if (_update is { Latest: { } latest, Url: { } url })
+            {
+                <p class="warning">@T($"Une nouvelle version de Soroto est disponible : {latest} (vous avez {_update.Current}).", $"A new version of Soroto is available: {latest} (you have {_update.Current}).")
+                    <a class="button" href="@url" target="_blank" rel="noopener">@T("Télécharger", "Download")</a></p>
+            }
             <p class="ok">@T("Les modèles de cet ordinateur", "This computer's models") (@models.BridgeMachine). @T("Ajoutez-les, modifiez-les et testez-les dans la fenêtre d’Soroto (icône de la zone de notification, « Modèles ») ; ce panneau se met à jour tout seul.", "Add, edit and test them in the Soroto window (notification area icon, \"Models\"); this panel updates on its own.")</p>
         }
         else if (models.BridgeConnected)
@@ -123,6 +128,8 @@
     private NavigationManager Navigation { get; set; } = null!;
 
     private List<BridgeDownloadDto> _downloads = [];
+    /// <summary>Local mode: the newer release found by the daily check.</summary>
+    private UpdateDto? _update;
     private string? _error;
     private string _address = "";
 
@@ -158,6 +165,15 @@
         Models.Changed += OnModelsChanged;
         _address = Navigation.BaseUri.TrimEnd('/');
         await Models.RefreshAsync();
+        if (Models.Current is { Local: true })
+            try
+            {
+                _update = await Api.GetAsync<UpdateDto>("api/local/update");
+            }
+            catch (ApiException)
+            {
+                _update = null;
+            }
         try
         {
             _downloads = await Api.GetAsync<List<BridgeDownloadDto>>("api/bridge/downloads");

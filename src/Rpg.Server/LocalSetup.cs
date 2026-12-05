@@ -20,6 +20,9 @@ public static class LocalSetup
             return;
         var api = app.MapGroup("/api/local");
         api.MapGet("/setup", (HttpContext context, IConfiguration configuration) => Describe(Memory.Value, Endpoints.LanguageOf(context), DemoUrl(configuration)));
+        api.MapGet("/update", (IServiceProvider services) => services.GetService<UpdateCheck>() is { } updates
+            ? new UpdateDto(updates.CurrentVersion, updates.Available?.Version, updates.Available?.Url, updates.Enabled)
+            : new UpdateDto(SorotoVersion.Current, null, null, false));
         api.MapPost("/models/detect", async (LocalModules modules, CancellationToken ct) =>
         {
             var (found, added) = await modules.DetectAsync(ct);

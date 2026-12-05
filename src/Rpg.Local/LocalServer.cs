@@ -23,6 +23,9 @@ public sealed class LocalServer : IAsyncDisposable
 
     public LocalModules Models => _app.Services.GetRequiredService<LocalModules>();
 
+    /// <summary>The daily look for a newer release.</summary>
+    public UpdateCheck? Updates => _app.Services.GetService<UpdateCheck>();
+
     /// <summary>The folder of the local mode's data.</summary>
     public static string DataFolder => JsonFile<object>.ApplicationFolder("local");
 

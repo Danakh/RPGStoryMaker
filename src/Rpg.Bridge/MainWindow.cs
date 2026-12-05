@@ -24,10 +24,14 @@ public sealed class MainWindow : Window
     private readonly CheckBox _remember = new();
     private readonly ListBox _modules = new() { MinHeight = 120 };
     private bool _busy;
+    private readonly UpdateCheck? _updates;
 
-    public MainWindow(BridgeClient client, DesktopLanguage language)
+    /// <param name="updates">The daily look for a newer release (none in tests).</param>
+    public MainWindow(BridgeClient client, DesktopLanguage language, UpdateCheck? updates = null)
     {
-        (_client, _l) = (client, language);
+        (_client, _l, _updates) = (client, language, updates);
+        if (updates is not null)
+            updates.Changed += () => Dispatcher.UIThread.Post(Render);
         Width = 560;
         Height = 680;
         MinWidth = 420;
@@ -128,6 +132,8 @@ public sealed class MainWindow : Window
         if (_client.Error is { } error)
             root.Children.Add(new TextBlock { Text = error[_l.Current], Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap });
 
+        if (_updates is not null)
+            root.Children.Add(UpdateNotice.Build(_updates, _l));
         root.Children.Add(Section(T("Modèles proposés au serveur", "Models offered to the server")));
         root.Children.Add(Muted(T("Sur la page web du serveur (Outils), choisissez lequel sert de MJ, pour les résumés et pour l’écriture.",
             "On the server's web page (Tools), choose which one is the GM, the summarizer and the author.")));

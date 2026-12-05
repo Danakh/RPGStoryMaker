@@ -64,6 +64,10 @@ public static class LocalMode
             new JsonFile<LocalModelSettings>(configuration["LocalModels"] is { Length: > 0 } file ? file : Path.Combine(folder, "models.json")),
             new SecretProtector(folder, SystemKeychain.ForThisSystem())));
         builder.Services.AddSingleton<IModelModules>(provider => provider.GetRequiredService<LocalModules>());
+        // The daily look for a newer release (configuration "Repository", set by soroto; none: no check).
+        if (configuration["Repository"] is { Length: > 0 } repository)
+            builder.Services.AddSingleton(_ => new UpdateCheck(new JsonFile<UpdateState>(Path.Combine(folder, "update.json")), repository,
+                SorotoVersion.Current, () => new HttpClient()));
         builder.Services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, LocalAccountHandler>(Scheme, null);
         builder.Services.Configure<AuthenticationOptions>(options =>
         {
@@ -82,6 +86,8 @@ public static class LocalMode
         var modules = app.Services.GetRequiredService<LocalModules>();
         modules.AccountId = account.Id;
         _ = modules.StartAsync(app.Services.GetRequiredService<IHttpClientFactory>());
+        if (app.Services.GetService<UpdateCheck>() is { } updates)
+            _ = updates.CheckAsync(DateTimeOffset.Now);
     }
 
     /// <summary>The single account of the local mode, created on the first start.</summary>
