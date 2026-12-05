@@ -59,7 +59,10 @@ No new architecture if the refactorings below are done: this is the test of the 
 
 ### Common effect vocabulary (T10)
 
-Monster actions are already data (`MonsterSaveAttackDefinition`: area, range, recharge, uses per day, half damage, condition and repeated save, `ConditionEnd`, `Worsens`, `MonsterHitSave`, traits in `Combat/FightMonsterTraits.cs`). What remains is the common family: a small family of SRD primitives — `Damage`, `Save` (success / failure → effects), `ApplyCondition` (duration, repeated save, end), `Heal`, `TemporaryHitPoints`, `Push`, `Recharge` — referenced by spell effects, item uses (potions and items whose effect is just a primitive), monster actions and `hazard`. New code uses the primitives, old code migrates when touched.
+Done: `DamageEffect`, `SaveEffect` and `ConditionEffect` (`Definitions/Effects.cs`); spell saves (`SpellSaveEffect.AsSave`), monster save actions and hit saves, save items and lingering areas expose theirs (`Save`) and fights resolve them in one place (`Combat/FightEffects.cs`: `SaveDamage`, `ApplyCondition`); the hazards outside fights share the arithmetic (`SaveEffect.Taken`). What remains, new code first, old code when touched:
+
+- `Heal` and `TemporaryHitPoints`: the dice differ per vocabulary (`HealItemUse`, `SpellHealEffect`, `HealLegendaryAction`, the GM's `heal`) though they already end in `Fight.Heal`; `Push` (Thunderwave's only) and `Recharge` (monster save actions' only) wait for a second user.
+- The data side: content written with the primitives themselves (an item use or a monster action whose effect is just a `SaveEffect`) instead of a new `ItemUse` kind or new fields on `MonsterSaveAttackDefinition`; the hazard's `HazardSpec` as a `SaveEffect`.
 
 ### Abilities and special spells: what remains
 

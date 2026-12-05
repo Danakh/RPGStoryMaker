@@ -126,7 +126,19 @@ public sealed record SpellAttackEffect(bool Melee, string Damage, DamageType Dam
 public sealed record SpellSaveEffect(Ability Ability, SpellArea Area = SpellArea.Single, string? Damage = null, DamageType? DamageType = null,
     bool HalfOnSuccess = false, bool Scaling = false, Condition? Condition = null, bool Push = false, string? CreatureType = null, bool RepeatSave = false,
     bool FightAdvantage = false, int? ReachFeet = null, bool Flee = false, bool Sap = false, bool Outline = false, bool Lingers = false, string? ExtraDamage = null, DamageType? ExtraDamageType = null,
-    bool ExtraOnFailOnly = false, bool RecurringDamage = false, string? RecurringDamageDice = null, bool Confuse = false) : SpellEffect;
+    bool ExtraOnFailOnly = false, bool RecurringDamage = false, string? RecurringDamageDice = null, bool Confuse = false) : SpellEffect
+{
+    /// <summary>The spell's save as the common primitive, at the caster's <paramref name="dc"/> with its damage dice as cast (upcast, scaled).</summary>
+    public SaveEffect AsSave(int dc, string? damage, string? extraDamage) => new(Ability, dc)
+    {
+        Damage = damage is not null && DamageType is { } type ? new(damage, type) : null,
+        HalfOnSuccess = HalfOnSuccess,
+        ExtraDamage = extraDamage is not null && ExtraDamageType is { } extraType ? new(extraDamage, extraType) : null,
+        ExtraOnFailOnly = ExtraOnFailOnly,
+        Condition = Condition is { } condition ? new(condition) { RepeatSave = RepeatSave } : null,
+        Magical = true,
+    };
+}
 
 /// <summary>Healing: dice plus the spellcasting ability modifier. <paramref name="Mass"/>: every wounded character of the party (Mass Healing Word, Mass Cure Wounds), one roll.</summary>
 public sealed record SpellHealEffect(string Dice, bool AddModifier = true, bool Mass = false) : SpellEffect;

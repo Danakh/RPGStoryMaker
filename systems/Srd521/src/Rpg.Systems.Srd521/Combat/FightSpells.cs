@@ -695,6 +695,8 @@ public sealed partial class Fight
             damage = (rolledDamage.Value + potentBonus, $"{rolledDamage.Text} + {potentBonus}");
         // A second damage of another type from the same spell (Ice Storm, Vitriolic Sphere).
         (int Value, string Text)? extra = save.ExtraDamage is { } extraDice ? RollDamage(ScaledDice(spell, extraDice), critical: false, greatWeapon: false) : null;
+        var effect = save.AsSave(dc, save.Damage is { } cast ? plan.Dice(cast) : null, save.ExtraDamage);
+        bool potent = spell.IsCantrip && Stats().PotentCantripSource is not null;
         foreach (var t in targets)
         {
             if (t.Dead)
@@ -711,29 +713,9 @@ public sealed partial class Fight
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(t, save.Ability))[l]));
             bool failed = result.Success != true;
             if (damage is { } rolled)
-            {
-                bool potent = spell.IsCantrip && Stats().PotentCantripSource is not null;
-                int amount = failed ? rolled.Value : save.HalfOnSuccess || potent ? rolled.Value / 2 : 0;
-                // Evasion: a Dexterity save for half damage deals none on a success and half on a failure.
-                if (save.Ability == Ability.Dexterity && save.HalfOnSuccess && Evasion(t) is { } evasion)
-                {
-                    amount = failed ? rolled.Value / 2 : 0;
-                    Say(LocalizedText.Create(l => $"  {t.Name[l]} — {evasion.Name[l]}"));
-                }
-                if (amount > 0)
-                {
-                    var text = rolled.Text + (failed ? "" : " / 2");
-                    Damage(pc, SpellSource(spell, damageType!.Value), t, amount, damageType!.Value, critical: false, LocalizedText.Invariant(text));
-                }
-            }
+                SaveDamage(pc, SpellSource(spell, damageType!.Value), t, effect, rolled, damageType.Value, failed, halfOnSuccess: potent);
             if (extra is { } more && save.ExtraDamageType is { } moreType && !t.Dead)
-            {
-                int extraAmount = failed ? more.Value : save.HalfOnSuccess && !save.ExtraOnFailOnly ? more.Value / 2 : 0;
-                if (save.Ability == Ability.Dexterity && save.HalfOnSuccess && !save.ExtraOnFailOnly && Evasion(t) is not null)
-                    extraAmount = failed ? more.Value / 2 : 0;
-                if (extraAmount > 0)
-                    Damage(pc, SpellSource(spell, moreType), t, extraAmount, moreType, critical: false, LocalizedText.Invariant(more.Text + (failed ? "" : " / 2")));
-            }
+                SaveDamage(pc, SpellSource(spell, moreType), t, effect, more, moreType, failed, extra: true);
             // Phantasmal Killer: a successful first save ends the spell (the damage was halved).
             if (!failed && save.RecurringDamage && spell.Concentration)
             {
@@ -760,15 +742,12 @@ public sealed partial class Fight
                 t.SappedBy = pc.Id;
                 Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} a le Désavantage à sa prochaine attaque.", $"  {t.Name[l]} has Disadvantage on its next attack.")));
             }
-            if (save.Condition is { } condition)
+            if (save.Condition is { } condition && ApplyCondition(t, effect, spell.Name, pc))
             {
-                Inflict(t, condition, spell.Name);
                 if (spell.Concentration)
                     t.SpellConditions = [.. t.SpellConditions, condition.ToString()];
                 if (save.Flee)
                     t.Fleeing = true;
-                if (save.RepeatSave)
-                    Hold(t, dc, condition, save.Ability);
                 if (save.RecurringDamage && save.Damage is not null)
                 {
                     // Weird: the recurring damage (5d10) is its own dice, lower than the first failed save's (10d10).

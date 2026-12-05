@@ -364,6 +364,10 @@ public sealed record SaveItemUse(Abilities.Ability Ability, int Dc, Conditions.C
     public int? ConeCharges { get; init; }
     /// <summary>The Cone's length in feet.</summary>
     public int ConeFeet { get; init; } = 30;
+
+    /// <summary>This use's save as the common primitive: the condition, ended by the save repeated at the end of each turn.</summary>
+    [JsonIgnore]
+    public SaveEffect Save => new(Ability, Dc) { Condition = new(Condition) { RepeatSave = true }, Magical = true };
 }
 
 /// <summary>

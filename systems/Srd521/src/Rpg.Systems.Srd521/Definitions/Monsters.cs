@@ -138,6 +138,13 @@ public sealed record MonsterHitSave
     public Condition? Worsens { get; init; }
     /// <summary>How long the final condition (<see cref="Worsens"/>, else <see cref="Condition"/>) outlasts the fight (the cockatrice: 24 hours); null: it ends with the fight.</summary>
     public ConditionLasting? Lasting { get; init; }
+
+    /// <summary>This save as the common primitive.</summary>
+    [JsonIgnore]
+    public SaveEffect Save => new(Ability, Dc)
+    {
+        Condition = new(Condition) { Until = Until, RepeatSave = RepeatSave, Worsens = Worsens, Lasting = Lasting },
+    };
 }
 
 /// <summary>
@@ -667,6 +674,21 @@ public sealed record MonsterSaveAttackDefinition
     public int? ConditionUpTo { get; init; }
     /// <summary>Which damage ends a Charmed <see cref="Condition"/>; null: damage does when the action is <see cref="Magical"/> (a charm spell), never otherwise.</summary>
     public CharmBreak? CharmBreak { get; init; }
+
+    /// <summary>
+    /// This action's save as the common primitive: its damage, extra damage and condition (what follows a failure besides —
+    /// grapple, charm, possession, hindrance… — stays the action's own).
+    /// </summary>
+    [JsonIgnore]
+    public SaveEffect Save => new(Ability, Dc)
+    {
+        Damage = Damage is { } damage && DamageType is { } type ? new(damage, type) : null,
+        HalfOnSuccess = HalfOnSuccess,
+        ExtraDamage = ExtraDamage is { } extra && ExtraDamageType is { } extraType ? new(extra, extraType) : null,
+        ExtraOnFailOnly = ExtraOnFailOnly,
+        Condition = Condition is { } condition ? new(condition) { Until = Until, RepeatSave = RepeatSave, Worsens = Worsens, Lasting = Lasting } : null,
+        Magical = Magical,
+    };
 }
 
 /// <summary>

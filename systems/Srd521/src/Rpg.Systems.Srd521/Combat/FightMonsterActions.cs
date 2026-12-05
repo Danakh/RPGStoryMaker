@@ -173,6 +173,7 @@ public sealed partial class Fight
         // The damage is rolled once, when first needed (after the first save: one target's save comes before its damage).
         (int Value, string Text)? damage = null, extra = null;
         var source = MonsterActionSource(action.Id, action.Name, action.DamageType ?? DamageType.Bludgeoning, action.Grapple);
+        var effect = action.Save;
         foreach (var t in targets)
         {
             if (t.Dead || IsOver)
@@ -201,20 +202,14 @@ public sealed partial class Fight
             if (action.Damage is { } dice && action.DamageType is { } type && (failed || action.HalfOnSuccess) && !overwhelmed)
             {
                 var rolled = damage ??= RollDamage(DiceExpression.Parse(dice), critical: false, greatWeapon: false);
-                int amount = failed ? rolled.Value : rolled.Value / 2;
-                if (amount > 0)
-                {
-                    int dealt = Damage(monster, source, t, amount, type, critical: false, LocalizedText.Invariant(rolled.Text + (failed ? "" : " / 2")));
-                    if (action.DrainsMaximum && t.IsPlayer)
-                        DrainMaximum(t, dealt, action.Name);
-                }
+                int dealt = SaveDamage(monster, source, t, effect, rolled, type, failed);
+                if (dealt > 0 && action.DrainsMaximum && t.IsPlayer)
+                    DrainMaximum(t, dealt, action.Name);
             }
             if (action.ExtraDamage is { } extraDice && action.ExtraDamageType is { } extraType && !t.Dead)
             {
                 var more = extra ??= RollDamage(DiceExpression.Parse(extraDice), critical: false, greatWeapon: false);
-                int extraAmount = failed ? more.Value : action.HalfOnSuccess && !action.ExtraOnFailOnly ? more.Value / 2 : 0;
-                if (extraAmount > 0)
-                    Damage(monster, MonsterActionSource(action.Id, action.Name, extraType, null), t, extraAmount, extraType, critical: false, LocalizedText.Invariant(more.Text + (failed ? "" : " / 2")));
+                SaveDamage(monster, MonsterActionSource(action.Id, action.Name, extraType, null), t, effect, more, extraType, failed, extra: true);
             }
             if (!failed || IsOver || t.Dead)
                 continue;
@@ -233,10 +228,9 @@ public sealed partial class Fight
             if (action.Condition is Condition.Paralyzed or Condition.Restrained && action.Magical && FreedomOfMovement(t) is { } free)
                 Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} ne subit pas l’état {RulesText.Name(action.Condition!.Value)[l]} ({free[l]}).",
                     $"  {t.Name[l]} doesn’t have the {RulesText.Name(action.Condition!.Value)[l]} condition ({free[l]}).")));
-            else if (action.Condition is { } condition && !t.IsDown && !t.Conditions.Has(condition) && (action.ConditionUpTo is null || overwhelmed))
+            else if (action.Condition is { } condition && !t.IsDown && (action.ConditionUpTo is null || overwhelmed) && ApplyCondition(t, effect, action.Name, monster))
             {
-                InflictUntil(t, condition, action.Name, action.Until, monster);
-                if (condition == Condition.Charmed && t.IsPlayer && t.Conditions.Has(condition))
+                if (condition == Condition.Charmed && t.IsPlayer)
                 {
                     t.CharmedBy = monster.Id;
                     t.Dominated = action.Dominates;
@@ -245,16 +239,7 @@ public sealed partial class Fight
                         ? l.Pick($"  {t.Name[l]} est dominé : il obéit à {monster.Name[l]} et ne fera rien à ses tours.", $"  {t.Name[l]} is dominated: it obeys {monster.Name[l]} and does nothing on its turns.")
                         : l.Pick($"  {t.Name[l]} ne peut pas attaquer {monster.Name[l]} ni le viser d’un sort nuisible.", $"  {t.Name[l]} can’t attack {monster.Name[l]} nor target it with a harmful spell.")));
                 }
-                if (action.RepeatSave && t.Conditions.Has(condition))
-                {
-                    Hold(t, action.Dc, condition, action.Ability);
-                    t.HoldWorsens = action.Worsens;
-                }
-                if (t.Conditions.Has(condition))
-                {
-                    Outlasts(t, action.Worsens ?? condition, action.Lasting);
-                    InflictAlso(t, action.Also, action.Dc - save.Total, action.Name);
-                }
+                InflictAlso(t, action.Also, action.Dc - save.Total, action.Name);
                 if (action.ConditionDamage is not null && t.Conditions.Has(condition))
                     StartConditionDamage(monster, action, t);
                 if (concentration is not null && t.Conditions.Has(condition))

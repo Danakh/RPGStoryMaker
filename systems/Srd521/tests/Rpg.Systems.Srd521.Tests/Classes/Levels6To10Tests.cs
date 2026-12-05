@@ -242,6 +242,31 @@ public class Levels6To10Tests
     }
 
     [Fact]
+    public void Evasion_PlaysInFights_AgainstAMonstersBreath()
+    {
+        // Fire Breath: Dexterity DC 13, 7d6, half on a success. Every die rolls 10 (a d6: 6): Pip's save succeeds → no damage.
+        var fight = Start(Pip(7), "red-dragon-wyrmling", CombatRange.Melee);
+        var dragon = fight.Enemies[0];
+        var breath = Catalog.Monsters["red-dragon-wyrmling"].SaveAttacks.Single(a => a.Id == "fire-breath");
+        int hp = fight.Player.HitPoints;
+        fight.MonsterSaveAttack(dragon, breath, fight.Player, partOfAttack: true);
+        Assert.Equal(hp, fight.Player.HitPoints);
+        Assert.Contains("Esquive totale", Text(fight));
+
+        // Every d20 rolls 1: the save fails → half of 42.
+        fight = Fight.Start(Catalog, Pip(7), [new EnemyGroup("red-dragon-wyrmling", 1, CombatRange.Melee)], new OnesOnD20());
+        hp = fight.Player.HitPoints;
+        fight.MonsterSaveAttack(fight.Enemies[0], breath, fight.Player, partOfAttack: true);
+        Assert.Equal(hp - 21, fight.Player.HitPoints);
+    }
+
+    /// <summary>Every d20 rolls 1, every other die its maximum.</summary>
+    private sealed class OnesOnD20 : Rpg.Core.Dice.IRandomSource
+    {
+        public int NextInt(int minInclusive, int maxInclusive) => maxInclusive == 20 ? 1 : maxInclusive;
+    }
+
+    [Fact]
     public void SelfRestoration_EndsFrightenedAtTheEndOfTheTurn()
     {
         var shen = Shen(10) with { ActiveConditions = [Condition.Frightened] };

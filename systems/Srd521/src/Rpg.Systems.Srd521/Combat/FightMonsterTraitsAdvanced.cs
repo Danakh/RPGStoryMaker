@@ -13,12 +13,6 @@ namespace Rpg.Systems.Srd521.Combat;
 /// </summary>
 public sealed partial class Fight
 {
-    // ───────────── Evasion ─────────────
-
-    /// <summary>The Evasion of <paramref name="c"/> when it applies now (it is not Incapacitated).</summary>
-    private static EvasionTrait? Evasion(Combatant c) =>
-        c.Monster?.Traits.OfType<EvasionTrait>().FirstOrDefault() is { } evasion && !c.Incapacitated ? evasion : null;
-
     // ───────────── Light Sensitivity ─────────────
 
     /// <summary>Light Sensitivity: Disadvantage on the monster's attack rolls while it stands in Bright Light.</summary>

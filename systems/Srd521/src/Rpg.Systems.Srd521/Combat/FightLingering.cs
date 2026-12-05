@@ -26,7 +26,18 @@ namespace Rpg.Systems.Srd521.Combat;
 /// </param>
 public sealed record LingeringArea(CombatRange Band, Ability Ability, int Dc, Condition? Condition, LocalizedText Source,
     string? Damage = null, DamageType? DamageType = null, bool HalfOnSuccess = false, string? SpellId = null, bool Concentration = false,
-    string? CasterId = null);
+    string? CasterId = null)
+{
+    /// <summary>The area's save as the common primitive.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public SaveEffect Save => new(Ability, Dc)
+    {
+        Damage = Damage is { } damage && DamageType is { } type ? new(damage, type) : null,
+        HalfOnSuccess = HalfOnSuccess,
+        Condition = Condition is { } condition ? new(condition) : null,
+        Magical = true,
+    };
+}
 
 public sealed partial class Fight
 {
@@ -94,19 +105,11 @@ public sealed partial class Fight
             var result = RollSave(c, area.Ability, area.Dc, area.Condition, magical: true);
             Say(LocalizedText.Create(l => $"  {area.Source[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(result, SaveLabel(c, area.Ability))[l]}"));
             bool failed = result.Success != true;
+            var caster = CasterOf(area) ?? Player;
             if (area.Damage is { } dice && area.DamageType is { } type && SpecialDamage(area.SpellId, type) is { } source)
-            {
-                var (value, text) = RollDamage(Rpg.Core.Dice.DiceExpression.Parse(dice), critical: false, greatWeapon: false);
-                int amount = failed ? value : area.HalfOnSuccess ? value / 2 : 0;
-                if (amount > 0)
-                    Damage(CasterOf(area) ?? Player, source, c, amount, type, critical: false, LocalizedText.Invariant(text + (failed ? "" : " / 2")));
-            }
-            if (failed && area.Condition is { } toInflict && !hasCondition && !c.Dead)
-            {
-                Inflict(c, toInflict, area.Source);
-                if (area.Concentration)
-                    c.SpellConditions = [.. c.SpellConditions, toInflict.ToString()];
-            }
+                SaveDamage(caster, source, c, area.Save, RollDamage(Rpg.Core.Dice.DiceExpression.Parse(dice), critical: false, greatWeapon: false), type, failed);
+            if (failed && area.Condition is { } toInflict && !hasCondition && ApplyCondition(c, area.Save, area.Source, caster) && area.Concentration)
+                c.SpellConditions = [.. c.SpellConditions, toInflict.ToString()];
         }
     }
 
@@ -128,7 +131,7 @@ public sealed partial class Fight
             var result = RollSave(enemy, area.Ability, area.Dc, areaCondition, magical: true);
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(enemy, area.Ability))[l]));
             if (result.Success != true)
-                Inflict(enemy, area.Condition!.Value, area.Source);
+                ApplyCondition(enemy, area.Save, area.Source, Actor);
         }
         AddLingering(area);
     }

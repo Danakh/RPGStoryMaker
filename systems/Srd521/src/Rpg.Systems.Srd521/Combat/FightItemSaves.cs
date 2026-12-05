@@ -103,11 +103,8 @@ public sealed partial class Fight
                     t.ImmuneTo = [.. t.ImmuneTo, ItemImmunity(gear)];
                 continue;
             }
-            bool had = t.Conditions.Has(use.Condition);
-            Inflict(t, use.Condition, gear.Name);
-            if (had || !t.Conditions.Has(use.Condition))
+            if (!ApplyCondition(t, use.Save, gear.Name, c))
                 continue;
-            Hold(t, use.Dc, use.Condition, use.Ability);
             // On the party's side the condition ends with the fight at the latest (ResultingSheetOf).
             if (t.IsPlayer)
                 t.SpellConditions = [.. t.SpellConditions, use.Condition.ToString()];

@@ -416,16 +416,8 @@ public sealed partial class Fight
             return;
         var save = RollSave(target, effect.Ability, effect.Dc, effect.Condition);
         Say(LocalizedText.Create(l => $"  {option.Name[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(save, SaveLabel(target, effect.Ability))[l]}"));
-        if (save.Success == true || target.Conditions.Has(effect.Condition))
-            return;
-        InflictUntil(target, effect.Condition, option.Name, effect.Until, attacker);
-        if (effect.RepeatSave && target.Conditions.Has(effect.Condition))
-        {
-            Hold(target, effect.Dc, effect.Condition, effect.Ability);
-            target.HoldWorsens = effect.Worsens;
-        }
-        if (target.Conditions.Has(effect.Condition))
-            Outlasts(target, effect.Worsens ?? effect.Condition, effect.Lasting);
+        if (save.Success != true)
+            ApplyCondition(target, effect.Save, option.Name, attacker);
     }
 
     /// <summary>
