@@ -25,7 +25,6 @@ Measures taken on the code on 2026-11-24 (lines).
 |---|---|---|---|
 | T1 | **`GameEngine` does everything**: dialogue with the GM and corrections, safety nets, applying actions, adventure (scenes, rewards, forced progress, campaign chaining), memory and summaries, time, encounters, party — split into partial files, but **a single class** and a single shared state | ≈ 2,900 lines in 10 files | Milestones 3bis (model per turn, trade), 5 (oracle, events, limits, going back): all plug into that same turn |
 | T3 | **Combat geometry inside `Fight`**: positions per creature (line of zones, `RangeBetween` between two combatants) read and written directly in `Fight` and `Combatant` | `Range` / `Advance` / `RangeBetween` in dozens of SRD files | Milestone 4 (grid) |
-| T5 | **Class features written in `Fight`**: one file per class (`FightMonk`, `FightPaladin`…); the ability registry carries the activatable abilities (command, buttons and tactic derived), but only four have their rules outside `Fight` | `Fight*.cs` ≈ 12,000 lines, `FightState` ≈ 160 properties | Milestone 2 (15 more levels) |
 | T7 | **Four model roles** (`ModelRole`: GM, summarizer, author, judge); `rpg play` still wires its models by hand (`--summary-model`) | — | Milestone 3bis (model per turn, image, voice) |
 | T8 | **Scattered game options**: `GameEngineOptions` (application, including `GmQuality`), server configuration (`Game:SuggestActions`, `Game:Quality`), CLI flags; nothing is kept per game | — | Milestones 4 (tactical mode), 5 (session zero, campaign options, iron mode) |
 | T10 | **Four vocabularies of effects** that say the same thing (damage, save, condition, healing): `SpellEffect`, `ItemUse`, monster actions, `hazard` | — | Milestone 2 (monsters, spells and magic items of high levels) |
@@ -40,7 +39,7 @@ The partial files of `GameEngine` all share the class's fields. Each becomes a r
 
 ```
 M1  generated scenes
-M2  common effects (T10), abilities out of Fight (T5) ─▶ levels 6 to 20
+M2  common effects (T10) ─▶ levels 6 to 20
 M3  version in the build ─▶ update notice; GmPrompts in sections ─▶ prompt budget; IndexedDB, providers out of Rpg.AI ─▶ demo follow-up
 M3b GmDialogue + IModelRouter ─▶ model per turn        (SQLite done) ─▶ M5 branches
     PlayerKnowledge ─▶ journal, map, world MCP ─▶ M5 correctable memory
@@ -62,12 +61,11 @@ No new architecture if the refactorings below are done: this is the test of the 
 
 Monster actions are already data (`MonsterSaveAttackDefinition`: area, range, recharge, uses per day, half damage, condition and repeated save, `ConditionEnd`, `Worsens`, `MonsterHitSave`, traits in `Combat/FightMonsterTraits.cs`). What remains is the common family: a small family of SRD primitives — `Damage`, `Save` (success / failure → effects), `ApplyCondition` (duration, repeated save, end), `Heal`, `TemporaryHitPoints`, `Push`, `Recharge` — referenced by spell effects, item uses (potions and items whose effect is just a primitive), monster actions and `hazard`. New code uses the primitives, old code migrates when touched.
 
-### Activatable abilities: continue the migration (T5)
+### Abilities and special spells: what remains
 
-The registry carries class abilities; the combat command, the buttons (`UsableAbilities`, `UsableAbilitiesOn`) and the automatic tactic (`Tactic`, `TacticPhase`, `Fight.UseTacticalAbilities`) derive from it. Four have their rules written against `IRulesContext` (Second Wind, Lay on Hands, Survival, Divine Spark); the others still name the `Fight` method that runs them (`FightCheck` / `FightRun`, `EnemyCheck` / `EnemyRun`).
+Every ability of the registry (`Features/ActivatedAbilities.cs`) has its rules written against `IRulesContext`; what only a fight has comes through `IRulesContext.Turn` (`IFightTurn`, implemented in `Combat/FightAbilities.cs`). Two leftovers:
 
-- **An ability leaves `Fight` when touched**: a real definition (`Feature`, `Cost`, `Run`) against `IRulesContext`, widened only by what it needs (set a condition, move, Concentration). Wild Shape and Rage have their outside-fight part against the context (`TimedEffect.OfAbility`), their in-fight part stays in `Fight` — merge them when combat reads these states from the sheet rather than from `Combatant`.
-- **`CompanionTactics`** still calls Second Wind and Lay on Hands through their methods; to be plugged into `Tactic` when its rules change.
+- **`CompanionTactics`** still calls Second Wind and Lay on Hands through their `Fight` wrappers; to be plugged into `Tactic` when its rules change.
 - **`special` spells**: the sheet's evaluator still reads a few ids of lasting effects (Mage Armor, Barkskin, Aid); to go through the handlers (`SpecialSpell`) when a new effect needs it.
 
 ### Targeting as data

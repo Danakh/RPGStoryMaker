@@ -247,34 +247,8 @@ public sealed partial class Fight
 
     // ───────────── Sacred Weapon ─────────────
 
-    /// <summary>Null when the player character can use Sacred Weapon now (Channel Divinity, as part of the Attack action).</summary>
-    public LocalizedText? CanSacredWeapon() => Try(() => PrepareSacredWeapon());
+    /// <summary>Sacred Weapon (Oath of Devotion, Channel Divinity): the Charisma modifier to attack rolls with melee weapons (<see cref="Features.FightAbilities"/>).</summary>
+    public LocalizedText? CanSacredWeapon() => CanUseAbility("sacred-weapon");
 
-    private LimitedUse PrepareSacredWeapon()
-    {
-        EnsureCanAct();
-        var pc = Current;
-        var stats = Stats();
-        if (!pc.IsPlayer || stats.ChannelDivinity is not { } feature || !stats.ChannelDivinityEffects.Contains("sacredWeapon"))
-            throw new LocalizedException("Aptitude Arme sacrée absente.", "No Sacred Weapon feature.");
-        if (pc.SacredWeapon)
-            throw new LocalizedException("Arme sacrée est déjà active.", "Sacred Weapon is already active.");
-        if (stats.RemainingUses(feature) == 0)
-            throw new LocalizedException("Plus d’utilisation de Conduit divin (repos nécessaire).", "No Channel Divinity use left (rest needed).");
-        if (pc.ActionUsed && pc.AttacksLeft == 0)
-            throw new LocalizedException("Arme sacrée accompagne l’action Attaque : l’action de ce tour est déjà utilisée.", "Sacred Weapon comes with the Attack action: this turn’s action is already used.");
-        return feature;
-    }
-
-    /// <summary>Sacred Weapon (Oath of Devotion, Channel Divinity): the Charisma modifier to attack rolls with melee weapons for the fight (10 minutes).</summary>
-    public void SacredWeapon()
-    {
-        var feature = PrepareSacredWeapon();
-        var pc = Current;
-        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
-        pc.SacredWeapon = true;
-        int bonus = Math.Max(1, Stats().AbilityModifier(Ability.Charisma));
-        Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} — {feature.Name[l]}, Arme sacrée : +{bonus} aux jets d’attaque avec ses armes de corps à corps, qui émettent une Lumière vive (10 minutes).",
-            $"{pc.Name[l]} — {feature.Name[l]}, Sacred Weapon: +{bonus} to attack rolls with their melee weapons, which shed Bright Light (10 minutes).")));
-    }
+    public void SacredWeapon() => UseAbility("sacred-weapon");
 }

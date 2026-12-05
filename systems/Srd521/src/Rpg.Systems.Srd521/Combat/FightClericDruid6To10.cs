@@ -52,20 +52,14 @@ public sealed partial class Fight
             $"  {source[l]}: {pc.Name[l]} regains {regained} HP ({pc.HitPoints}/{pc.MaxHitPoints}).")));
     }
 
-    /// <summary>Land's Aid: 2d6, one more d6 at Druid levels 10 and 14.</summary>
-    private string LandsAidDice()
-    {
-        int level = Stats().ClassLevel("druid");
-        return $"{2 + (level >= 10 ? 1 : 0) + (level >= 14 ? 1 : 0)}d6";
-    }
+    // ───────────── Casting without a slot (Divine Intervention) ─────────────
 
-    // ───────────── Divine Intervention ─────────────
-
+    /// <summary>The plan of a spell an ability casts at will (Divine Intervention): read by <see cref="CanCast"/> and <see cref="CastSpell"/> instead of the character's own.</summary>
     private CastPlan? _interventionPlan;
 
-    private T WithIntervention<T>(SpellDefinition spell, Func<T> run)
+    private T WithFreeCast<T>(CharacterSpell known, Func<T> run)
     {
-        _interventionPlan = InterventionPlan(spell);
+        _interventionPlan = new CastPlan(known, CastCost.AtWill, known.Spell.Level);
         try
         {
             return run();
@@ -74,81 +68,5 @@ public sealed partial class Fight
         {
             _interventionPlan = null;
         }
-    }
-
-    private CastPlan InterventionPlan(SpellDefinition spell) =>
-        new(new CharacterSpell(spell, Ability.Wisdom, new("Intervention divine", "Divine Intervention")), CastCost.AtWill, spell.Level);
-
-    /// <summary>The Cleric spells of level 1 to 5 Divine Intervention may cast in this fight (no Reaction).</summary>
-    public IEnumerable<SpellDefinition> InterventionSpells() =>
-        _catalog.Spells.Values.Where(s => s.Lists.Contains("cleric") && s.Level is >= 1 and <= 5 && s.Effect is not null
-            && s.CastingTime is SpellCastingTime.Action or SpellCastingTime.BonusAction && UsableInThisFight(s));
-
-    /// <summary>Null when Divine Intervention can cast <paramref name="spellId"/> now (at the enemy or party member given, if any).</summary>
-    public LocalizedText? CanDivineIntervention(string? spellId, string? targetId)
-    {
-        if (Stats().DivineIntervention is not { } feature)
-            return new("Aptitude Intervention divine absente.", "No Divine Intervention feature.");
-        if (Stats().RemainingUses(feature) == 0)
-            return new("Intervention divine déjà utilisée (Repos long nécessaire).", "Divine Intervention already used (Long Rest needed).");
-        if (spellId is null)
-            return InterventionChoice(targetId) is null ? new("Aucun sort utile pour l’Intervention divine.", "No useful spell for Divine Intervention.") : null;
-        var spell = Spellcasting.Find(_catalog, spellId);
-        if (spell is null || !InterventionSpells().Contains(spell))
-            return new("Sort invalide pour l’Intervention divine (sort de Clerc du niveau 1 à 5, sans Réaction).", "Invalid spell for Divine Intervention (a level 1 to 5 Cleric spell, no Reaction).");
-        return WithIntervention(spell, () => CanCast(spell.Id, targetId));
-    }
-
-    /// <summary>The spell cast and its target when none is named: the most damaging one at the enemy, else a healing one.</summary>
-    internal (SpellDefinition Spell, string? Target)? InterventionChoice(string? enemyId)
-    {
-        var targets = enemyId is not null ? [Find(enemyId)] : Enemies.Where(e => !e.Dead && !Absent(e)).OrderBy(e => RangeOf(e)).ToList();
-        (SpellDefinition Spell, string? Target, double Score)? best = null;
-        foreach (var spell in InterventionSpells())
-            foreach (var target in targets)
-            {
-                double score = WithIntervention(spell, () => ExpectedSpellDamage(_interventionPlan!.Spell, target));
-                if (score > 0 && (best is null || score > best.Value.Score))
-                    best = (spell, NeedsTarget(spell) ? target.Id : null, score);
-            }
-        if (best is { } found)
-            return (found.Spell, found.Target);
-        return null;
-    }
-
-    /// <summary>The cast of Divine Intervention: a Magic action, no spell slot, once per Long Rest.</summary>
-    public void DivineIntervention(string? spellId, string? targetId)
-    {
-        if (CanDivineIntervention(spellId, targetId) is { } error)
-            throw new LocalizedException(error);
-        var feature = Stats().DivineIntervention!;
-        SpellDefinition spell;
-        if (spellId is null)
-        {
-            var choice = InterventionChoice(targetId)!.Value;
-            (spell, targetId) = (choice.Spell, choice.Target);
-        }
-        else
-        {
-            spell = Spellcasting.Find(_catalog, spellId)!;
-        }
-        var pc = Current;
-        Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} — {feature.Name[l]} : {spell.Name[l]}.", $"{pc.Name[l]} — {feature.Name[l]}: {spell.Name[l]}.")));
-        WithIntervention<object?>(spell, () =>
-        {
-            CastSpell(spell.Id, targetId);
-            return null;
-        });
-        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
-    }
-
-    /// <summary>What the automatic turn does with Divine Intervention: a strong damaging spell at the enemies, or healing when Bloodied.</summary>
-    internal AbilityUse? InterventionTactic(Combatant pc)
-    {
-        if (InterventionChoice(null) is { } choice && WithIntervention(choice.Spell, () => ExpectedSpellDamage(_interventionPlan!.Spell, Find(choice.Target ?? Enemies.First(e => !e.Dead).Id))) >= 20)
-            return new AbilityUse(Option: choice.Spell.Id) { EnemyId = choice.Target };
-        if (pc.Bloodied && InterventionSpells().FirstOrDefault(s => s.Id == "mass-cure-wounds") is { } heal && CanDivineIntervention(heal.Id, null) is null)
-            return new AbilityUse(Option: heal.Id);
-        return null;
     }
 }

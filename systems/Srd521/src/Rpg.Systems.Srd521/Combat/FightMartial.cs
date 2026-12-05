@@ -22,47 +22,10 @@ public sealed partial class Fight
     public static IReadOnlyList<(string Id, LocalizedText Name)> BrutalStrikeEffects { get; } =
         [("forceful", new("Coup appuyé", "Forceful Blow")), ("hamstring", new("Coup au jarret", "Hamstring Blow"))];
 
-    /// <summary>Null when the player character can plan <paramref name="effect"/> for a Strength attack roll of this turn.</summary>
-    public LocalizedText? CanBrutalStrike(string effect) => Try(() => PrepareBrutalStrike(effect));
+    /// <summary>Brutal Strike: <paramref name="effect"/> will be added to the next Strength attack roll of this turn (<see cref="Features.ActivatedAbilities"/>).</summary>
+    public LocalizedText? CanBrutalStrike(string effect) => CanUseAbility("brutal-strike", new Features.AbilityUse(Option: effect));
 
-    private (string Id, LocalizedText Name) PrepareBrutalStrike(string effect)
-    {
-        EnsureCanAct();
-        var c = Current;
-        if (!c.IsPlayer || Stats().BrutalStrikeSource is null)
-            throw new LocalizedException("Aptitude Coup brutal absente.", "No Brutal Strike feature.");
-        IReadOnlyList<(string Id, LocalizedText Name)> options = Stats().ImprovedBrutalStrikeSource is null ? BrutalStrikeEffects : [.. BrutalStrikeEffects, .. ImprovedBrutalStrikeEffects];
-        var chosen = options.FirstOrDefault(e => e.Id == effect);
-        if (chosen.Id is null)
-            throw new LocalizedException($"Effet de Coup brutal inconnu : « {effect} » (appuyé, jarret, stupéfiant, déchirant).",
-                $"Unknown Brutal Strike effect: \"{effect}\" (forceful, hamstring, staggering, sundering).");
-        if (!c.Reckless)
-            throw new LocalizedException("Coup brutal exige d’avoir recouru à Témérité à ce tour.", "Brutal Strike requires Reckless Attack this turn.");
-        if (c.BrutalStrikeTurn == _turnCounter)
-            throw new LocalizedException("Coup brutal est déjà utilisé à ce tour.", "Brutal Strike is already used this turn.");
-        if (c.BrutalStrike == effect || c.BrutalStrike2 == effect)
-            throw new LocalizedException("Cet effet est déjà prévu.", "This effect is already planned.");
-        if (c.BrutalStrike is not null && (Stats().GreaterBrutalStrikeSource is null || c.BrutalStrike2 is not null))
-            throw new LocalizedException("Un seul Coup brutal peut être prévu (Coup brutal amélioré de niveau 17 requis pour un second).",
-                "Only one Brutal Strike effect can be planned (level 17's Improved Brutal Strike is needed for a second).");
-        return chosen;
-    }
-
-    /// <summary>Brutal Strike: <paramref name="effect"/> will be added to the next Strength attack roll of this turn, which forgoes its Advantage.</summary>
-    public void BrutalStrike(string effect)
-    {
-        var (id, name) = PrepareBrutalStrike(effect);
-        var c = Current;
-        if (c.BrutalStrike is null)
-            c.BrutalStrike = id;
-        else
-            c.BrutalStrike2 = id;
-        var source = Stats().BrutalStrikeSource!;
-        int dice = Stats().BrutalStrikeDice;
-        Say(LocalizedText.Create(l => l.Pick(
-            $"{c.Name[l]} — {source[l]} : {name[l]} sur la prochaine attaque de Force de ce tour, sans Avantage (+{dice}d10 dégâts si elle touche).",
-            $"{c.Name[l]} — {source[l]}: {name[l]} on this turn’s next Strength attack, forgoing Advantage (+{dice}d10 damage if it hits).")));
-    }
+    public void BrutalStrike(string effect) => UseAbility("brutal-strike", new Features.AbilityUse(Option: effect));
 
     /// <summary>
     /// The Brutal Strike effect(s) carried by this attack roll (one, or two with Improved Brutal Strike, greater): the planned
@@ -190,35 +153,10 @@ public sealed partial class Fight
     public static IReadOnlyList<(string Id, LocalizedText Name)> TacticalMasterOptions { get; } =
         [("push", RulesText.Name(WeaponMastery.Push)), ("sap", RulesText.Name(WeaponMastery.Sap)), ("slow", RulesText.Name(WeaponMastery.Slow))];
 
-    /// <summary>Null when the player character can plan <paramref name="mastery"/> for their next attack with a mastery weapon.</summary>
-    public LocalizedText? CanTacticalMaster(string mastery) => Try(() => PrepareTacticalMaster(mastery));
+    /// <summary>Tactical Master: <paramref name="mastery"/> replaces the mastery of the weapon for the next attack of this turn (<see cref="Features.ActivatedAbilities"/>).</summary>
+    public LocalizedText? CanTacticalMaster(string mastery) => CanUseAbility("tactical-master", new Features.AbilityUse(Option: mastery));
 
-    private (string Id, LocalizedText Name) PrepareTacticalMaster(string mastery)
-    {
-        EnsureCanAct();
-        var c = Current;
-        if (!c.IsPlayer || Stats().TacticalMasterSource is null)
-            throw new LocalizedException("Aptitude Botte tactique absente.", "No Tactical Master feature.");
-        var chosen = TacticalMasterOptions.FirstOrDefault(o => o.Id == mastery);
-        if (chosen.Id is null)
-            throw new LocalizedException($"Botte inconnue : « {mastery} » (poussée, sape, ralentissement).", $"Unknown mastery: \"{mastery}\" (push, sap, slow).");
-        if (c.TacticalMaster is not null)
-            throw new LocalizedException("Une botte tactique est déjà prévue.", "A Tactical Master mastery is already planned.");
-        if (!AttacksOf(c).Any(o => o.Mastery is not null))
-            throw new LocalizedException("Aucune arme dont vous pouvez exploiter la botte.", "No weapon whose mastery you can use.");
-        return chosen;
-    }
-
-    /// <summary>Tactical Master: <paramref name="mastery"/> replaces the mastery of the weapon for the next attack of this turn that has one.</summary>
-    public void TacticalMaster(string mastery)
-    {
-        var (id, name) = PrepareTacticalMaster(mastery);
-        var c = Current;
-        c.TacticalMaster = id;
-        var source = Stats().TacticalMasterSource!;
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {source[l]} : {name[l]} remplace la botte de l’arme à la prochaine attaque.",
-            $"{c.Name[l]} — {source[l]}: {name[l]} replaces the weapon’s mastery on the next attack.")));
-    }
+    public void TacticalMaster(string mastery) => UseAbility("tactical-master", new Features.AbilityUse(Option: mastery));
 
     /// <summary>The mastery the automatic turn swaps in, or null: only a weak mastery (Graze, Nick) of the best melee attack gives way, to Sap.</summary>
     internal string? TacticalMasterChoice(Combatant pc)

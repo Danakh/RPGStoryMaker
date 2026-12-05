@@ -44,34 +44,6 @@ public sealed partial class Fight
     private bool SmiteOfProtectionCovers(Combatant target) =>
         target.OnPartySide && AuraBearers(target).Any(p => p.SmiteOfProtectionActive);
 
-    // ───────────── Restoring Touch ─────────────
-
-    private static readonly Condition[] RestoringTouchConditions =
-        [Condition.Blinded, Condition.Charmed, Condition.Deafened, Condition.Frightened, Condition.Paralyzed, Condition.Stunned];
-
-    /// <summary>
-    /// Restoring Touch (Paladin level 14): after Lay On Hands heals <paramref name="targetId"/>, removes every removable
-    /// condition the Lay On Hands pool can still afford (5 Hit Points each, no extra healing from those points).
-    /// </summary>
-    internal void RestoringTouch(string targetId)
-    {
-        if (Stats().RestoringTouchSource is null || Stats().LayOnHands is not { } pool)
-            return;
-        var target = Find(targetId);
-        foreach (var condition in RestoringTouchConditions.Where(target.Conditions.Has))
-        {
-            if (Stats().RemainingUses(pool) < 5)
-                break;
-            ActorSheet = ActorSheet.WithExpendedUse(pool.Id, 5);
-            target.Conditions = target.Conditions.Without(condition);
-            if (condition == Condition.Charmed)
-                target.CharmedBy = null;
-            Say(LocalizedText.Create(l => l.Pick(
-                $"  {pool.Name[l]}, Toucher réparateur : l’état {RulesText.Name(condition)[l]} de {target.Name[l]} est supprimé (5 PV de la réserve).",
-                $"  {pool.Name[l]}, Restoring Touch: {target.Name[l]}’s {RulesText.Name(condition)[l]} condition is removed (5 HP of the pool).")));
-        }
-    }
-
     // ───────────── Superior Hunter's Prey ─────────────
 
     /// <summary>Superior Hunter's Prey (Hunter level 11): once per turn, Hunter's Mark's (or Hex's) extra damage also hits a second creature near the marked one.</summary>
@@ -96,36 +68,10 @@ public sealed partial class Fight
 
     // ───────────── Nature's Veil ─────────────
 
-    /// <summary>Null when the current Ranger can use Nature's Veil now (Bonus Action, not already Invisible).</summary>
-    public LocalizedText? CanNaturesVeil() => Try(() => PrepareNaturesVeil());
+    /// <summary>Nature's Veil (Ranger level 14, Bonus Action): Invisible until the end of the Ranger's next turn (<see cref="Features.ActivatedAbilities"/>).</summary>
+    public LocalizedText? CanNaturesVeil() => CanUseAbility("natures-veil");
 
-    private LimitedUse PrepareNaturesVeil()
-    {
-        EnsureCanAct();
-        var pc = Current;
-        if (!pc.IsPlayer || Stats().NaturesVeil is not { } feature)
-            throw new LocalizedException("Aptitude Voile de la nature absente.", "No Nature's Veil feature.");
-        if (Stats().RemainingUses(feature) == 0)
-            throw new LocalizedException("Plus d’utilisation de Voile de la nature (Repos long nécessaire).", "No Nature's Veil use left (Long Rest needed).");
-        if (pc.BonusActionUsed)
-            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-        if (pc.Conditions.Has(Condition.Invisible))
-            throw new LocalizedException("Déjà Invisible.", "Already Invisible.");
-        return feature;
-    }
-
-    /// <summary>Nature's Veil (Ranger level 14, Bonus Action): Invisible until the end of the Ranger's next turn.</summary>
-    public void NaturesVeil()
-    {
-        var feature = PrepareNaturesVeil();
-        var pc = Current;
-        pc.BonusActionUsed = true;
-        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
-        pc.Conditions = pc.Conditions.With(Condition.Invisible);
-        pc.NaturesVeilUntilRound = Round + 1;
-        Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} — {feature.Name[l]} : Invisible jusqu’à la fin de son tour suivant.",
-            $"{pc.Name[l]} — {feature.Name[l]}: Invisible until the end of their next turn.")));
-    }
+    public void NaturesVeil() => UseAbility("natures-veil");
 
     /// <summary>The automatic turn uses Nature's Veil before attacking, for the free Advantage.</summary>
     internal bool NaturesVeilWorthwhile(Combatant pc) => CanNaturesVeil() is null;

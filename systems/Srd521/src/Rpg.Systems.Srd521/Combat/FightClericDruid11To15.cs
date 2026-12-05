@@ -41,42 +41,10 @@ public sealed partial class Fight
 
     private static readonly DamageType[] NaturesWardTypes = [DamageType.Fire, DamageType.Cold, DamageType.Lightning, DamageType.Poison];
 
-    /// <summary>Null when the current Druid can use Nature's Sanctuary now (Magic action, a Wild Shape use).</summary>
-    public LocalizedText? CanNaturesSanctuary() => Try(() => PrepareNaturesSanctuary());
+    /// <summary>Nature's Sanctuary (Circle of the Land level 14, Magic action, a use of Wild Shape) (<see cref="Features.ClericDruid11To15Abilities"/>).</summary>
+    public LocalizedText? CanNaturesSanctuary() => CanUseAbility("natures-sanctuary");
 
-    private void PrepareNaturesSanctuary()
-    {
-        EnsureCanAct();
-        var pc = Current;
-        if (!pc.IsPlayer || Stats().NaturesSanctuarySource is null)
-            throw new LocalizedException("Aptitude Sanctuaire de dame Nature absente.", "No Nature's Sanctuary feature.");
-        if (pc.ActionUsed)
-            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
-        if (pc.SurgeUsed)
-            throw new LocalizedException("L’action donnée par Fougue ne peut pas être l’action Magie.", "The action given by Action Surge cannot be the Magic action.");
-        if (!CanSpendWildShape())
-            throw new LocalizedException("Plus d’utilisation de Forme sauvage (repos nécessaire).", "No Wild Shape use left (rest needed).");
-    }
-
-    /// <summary>
-    /// Nature's Sanctuary (Circle of the Land level 14, Magic action, a use of Wild Shape): for 1 minute (game's rule on bands,
-    /// as the Paladin's auras: the party's side standing in the Druid's own band), the Druid and their allies there have Half
-    /// Cover and the current Resistance of Nature's Ward, until the Druid is Incapacitated or dies. The Bonus Action moving the
-    /// area is not modeled (the band it covers already follows the Druid).
-    /// </summary>
-    public void NaturesSanctuary()
-    {
-        PrepareNaturesSanctuary();
-        var pc = Current;
-        pc.ActionUsed = true;
-        pc.AttacksLeft = 0;
-        SpendWildShape();
-        pc.NaturesSanctuaryUntilRound = Round + 10;
-        var source = Stats().NaturesSanctuarySource!;
-        Say(LocalizedText.Create(l => l.Pick(
-            $"{pc.Name[l]} — {source[l]} (une utilisation de Forme sauvage) : {pc.Name[l]} et ses alliés dans sa bande ont l’Abri partiel et la Résistance de Protégé de dame Nature pendant 1 minute.",
-            $"{pc.Name[l]} — {source[l]} (a use of Wild Shape): {pc.Name[l]} and their allies in their band have Half Cover and Nature's Ward's Resistance for 1 minute.")));
-    }
+    public void NaturesSanctuary() => UseAbility("natures-sanctuary");
 
     /// <summary>The Druids whose active Nature's Sanctuary covers <paramref name="c"/> (itself included): conscious, in the same band.</summary>
     private IEnumerable<Combatant> NaturesSanctuaryBearers(Combatant c) =>

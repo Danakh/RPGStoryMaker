@@ -100,35 +100,10 @@ public sealed partial class Fight
         return result;
     }
 
-    /// <summary>Null when the character can become Invisible as a Bonus Action (Boon of the Night Spirit, Merge with Shadows).</summary>
-    public LocalizedText? CanMergeWithShadows() => Try(() => PrepareMergeWithShadows());
+    /// <summary>Merge with Shadows (Boon of the Night Spirit, Bonus Action): Invisible until the start of the next turn (<see cref="Features.ActivatedAbilities"/>).</summary>
+    public LocalizedText? CanMergeWithShadows() => CanUseAbility("merge-with-shadows");
 
-    private void PrepareMergeWithShadows()
-    {
-        EnsureCanAct();
-        var c = Current;
-        if (!c.IsPlayer || !StatsOf(c).Feats.Contains(BoonOfTheNightSpirit))
-            throw new LocalizedException("Vous n’avez pas la Faveur de l’esprit nocturne.", "You don’t have the Boon of the Night Spirit.");
-        if (c.Conditions.Has(Condition.Invisible))
-            throw new LocalizedException("Déjà Invisible.", "Already Invisible.");
-        if (c.BonusActionUsed)
-            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-    }
-
-    /// <summary>
-    /// Merge with Shadows (the game's rule: Invisible until the start of the character's next turn, like Dodging; the SRD's
-    /// Dim Light or Darkness prerequisite and its "ends after an action, a Bonus Action or a Reaction" are not enforced).
-    /// </summary>
-    public void MergeWithShadows()
-    {
-        PrepareMergeWithShadows();
-        var c = Current;
-        c.BonusActionUsed = true;
-        c.NightSpiritHiding = true;
-        c.Conditions = c.Conditions.With(Condition.Invisible);
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — Fusion avec l’ombre : Invisible jusqu’au début de son prochain tour.",
-            $"{c.Name[l]} — Merge with Shadows: Invisible until the start of their next turn.")));
-    }
+    public void MergeWithShadows() => UseAbility("merge-with-shadows");
 }
 
 /// <summary>

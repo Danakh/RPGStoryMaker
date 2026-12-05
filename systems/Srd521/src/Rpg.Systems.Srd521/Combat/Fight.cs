@@ -1240,46 +1240,10 @@ public sealed partial class Fight
         EndTurn();
     }
 
-    /// <summary>Null when the player character can use Steady Aim now (Bonus Action, not moved this turn).</summary>
-    public LocalizedText? CanSteadyAim()
-    {
-        try
-        {
-            PrepareSteadyAim();
-            return null;
-        }
-        catch (LocalizedException ex)
-        {
-            return ex.Text;
-        }
-    }
+    /// <summary>Steady Aim (Bonus Action): Advantage on the next attack roll this turn; Speed 0 until the end of the turn (<see cref="Features.FightAbilities"/>).</summary>
+    public LocalizedText? CanSteadyAim() => CanUseAbility("steady-aim");
 
-    private void PrepareSteadyAim()
-    {
-        EnsureCanAct();
-        var c = Current;
-        if (!c.IsPlayer || Stats().SteadyAimSource is null)
-            throw new LocalizedException("Aptitude Visée appliquée absente.", "No Steady Aim feature.");
-        if (c.BonusActionUsed)
-            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-        if (c.MovementLeft < Speed(c))
-            throw new LocalizedException("Visée appliquée exige de ne pas s’être déplacé à ce tour.", "Steady Aim requires not having moved this turn.");
-        if (c.SteadyAimTurn == _turnCounter)
-            throw new LocalizedException("Visée appliquée est déjà utilisée à ce tour.", "Steady Aim is already used this turn.");
-    }
-
-    /// <summary>Steady Aim (Bonus Action): Advantage on the next attack roll this turn; Speed 0 until the end of the turn.</summary>
-    public void SteadyAim()
-    {
-        PrepareSteadyAim();
-        var c = Current;
-        c.BonusActionUsed = true;
-        c.SteadyAimTurn = _turnCounter;
-        c.SteadyAimSpeedZero = true;
-        c.MovementLeft = 0;
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — Visée appliquée : Avantage à sa prochaine attaque de ce tour, Vitesse 0.",
-            $"{c.Name[l]} — Steady Aim: Advantage on their next attack this turn, Speed 0.")));
-    }
+    public void SteadyAim() => UseAbility("steady-aim");
 
     /// <summary>Dash action (or a Bonus Action with Cunning Action): extra movement equal to the Speed.</summary>
     public void Dash(bool bonusAction = false)
@@ -1334,30 +1298,8 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} entreprend l’action Esquive.", $"{c.Name[l]} takes the Dodge action.")));
     }
 
-    /// <summary>
-    /// Fighter's Action Surge: once the turn's action is used, one additional action (not a Magic action). One use per Short
-    /// or Long Rest.
-    /// </summary>
-    public void ActionSurge()
-    {
-        EnsureCanAct();
-        var c = Current;
-        var stats = Stats();
-        if (!c.IsPlayer || stats.ActionSurge is not { } feature)
-            throw new LocalizedException("Aptitude Fougue absente.", "No Action Surge feature.");
-        if (stats.RemainingUses(feature) == 0)
-            throw new LocalizedException("Fougue déjà utilisée (repos nécessaire).", "Action Surge already used (rest needed).");
-        if (c.SurgeUsed)
-            throw new LocalizedException("Fougue déjà utilisée ce tour-ci.", "Action Surge already used this turn.");
-        if (!c.ActionUsed || c.AttacksLeft > 0)
-            throw new LocalizedException("Utilisez d’abord l’action du tour : Fougue en donne une de plus.", "Use the turn’s action first: Action Surge gives one more.");
-
-        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
-        c.SurgeUsed = true;
-        c.ActionUsed = false;
-        c.AttacksLeft = 0;
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {feature.Name[l]} : une action de plus ce tour-ci.", $"{c.Name[l]} — {feature.Name[l]}: one more action this turn.")));
-    }
+    /// <summary>Fighter's Action Surge: once the turn's action is used, one additional action (<see cref="Features.FightAbilities"/>).</summary>
+    public void ActionSurge() => UseAbility("action-surge");
 
     private static void UseBonusAction(Combatant c)
     {
@@ -1387,64 +1329,15 @@ public sealed partial class Fight
 
     public int RemainingRages => Stats().Rage is { } rage ? Stats().RemainingUses(rage) : 0;
 
-    /// <summary>Null when the player character can enter a Rage now (Bonus Action, not in Heavy armor).</summary>
-    public LocalizedText? CanRage() => Try(() => PrepareRage());
+    /// <summary>Rage (Bonus Action): Resistance to Bludgeoning, Piercing and Slashing damage, Rage Damage on Strength attacks (<see cref="Features.FightAbilities"/>).</summary>
+    public LocalizedText? CanRage() => CanUseAbility("rage");
 
-    private Characters.LimitedUse PrepareRage()
-    {
-        EnsureCanAct();
-        var c = Current;
-        var stats = Stats();
-        if (!c.IsPlayer || stats.Rage is not { } rage)
-            throw new LocalizedException("Aptitude Rage absente.", "No Rage feature.");
-        if (c.Raging)
-            throw new LocalizedException("La Rage est déjà active.", "The Rage is already active.");
-        if (stats.RemainingUses(rage) == 0)
-            throw new LocalizedException("Plus de Rage disponible (repos nécessaire).", "No Rage left (rest needed).");
-        if (c.BonusActionUsed)
-            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-        if (stats.EquippedArmor?.Category == ArmorCategory.Heavy)
-            throw new LocalizedException("Impossible d’entrer en Rage en armure lourde.", "Cannot rage in Heavy armor.");
-        return rage;
-    }
+    public void Rage() => UseAbility("rage");
 
-    /// <summary>Rage (Bonus Action): Resistance to Bludgeoning, Piercing and Slashing damage, Rage Damage on Strength attacks, Advantage on Strength saves, no spells nor Concentration.</summary>
-    public void Rage()
-    {
-        var rage = PrepareRage();
-        var c = Current;
-        c.BonusActionUsed = true;
-        ActorSheet = ActorSheet.WithExpendedUse(rage.Id);
-        if (ConcentrationSpell() is not null)
-            EndConcentration(rage.Name);
-        c.Raging = true;
-        c.RageKeptTurn = _turnCounter;
-        int bonus = Stats().RageDamage;
-        OnRageEntered(c);
-        Say(LocalizedText.Create(l => l.Pick(
-            $"{c.Name[l]} entre en Rage : Résistance aux dégâts contondants, perforants et tranchants, +{bonus} aux dégâts des attaques basées sur la Force, Avantage aux tests et JS de Force.",
-            $"{c.Name[l]} enters a Rage: Resistance to Bludgeoning, Piercing and Slashing damage, +{bonus} damage on Strength attacks, Advantage on Strength checks and saves.")));
-    }
+    /// <summary>Extends the Rage by a Bonus Action (no attack this turn yet) (<see cref="Features.FightAbilities"/>).</summary>
+    public LocalizedText? CanExtendRage() => CanUseAbility("extend-rage");
 
-    /// <summary>Null when the Rage can be extended by a Bonus Action (no attack this turn yet).</summary>
-    public LocalizedText? CanExtendRage() => Try(() =>
-    {
-        EnsureCanAct();
-        if (!Current.Raging || Current.RageKeptTurn == _turnCounter)
-            throw new LocalizedException("Aucune Rage à prolonger à ce tour.", "No Rage to extend this turn.");
-        if (Current.BonusActionUsed)
-            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-    });
-
-    public void ExtendRage()
-    {
-        if (CanExtendRage() is { } error)
-            throw new LocalizedException(error);
-        var c = Current;
-        c.BonusActionUsed = true;
-        c.RageKeptTurn = _turnCounter;
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} prolonge sa Rage (action Bonus).", $"{c.Name[l]} extends their Rage (Bonus Action).")));
-    }
+    public void ExtendRage() => UseAbility("extend-rage");
 
     private void EndRage(Combatant c, LocalizedText why)
     {
@@ -1452,30 +1345,10 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick($"  La Rage de {c.Name[l]} prend fin ({why[l]}).", $"  {c.Name[l]}’s Rage ends ({why[l]}).")));
     }
 
-    /// <summary>Null when the player character can attack recklessly (before the first attack roll of the turn).</summary>
-    public LocalizedText? CanRecklessAttack() => Try(() =>
-    {
-        EnsureCanAct();
-        var c = Current;
-        if (!c.IsPlayer || Stats().RecklessAttackSource is null)
-            throw new LocalizedException("Aptitude Témérité absente.", "No Reckless Attack feature.");
-        if (c.Reckless)
-            throw new LocalizedException("Témérité est déjà utilisée à ce tour.", "Reckless Attack is already used this turn.");
-        if (c.ActionUsed)
-            throw new LocalizedException("Témérité se décide avant le premier jet d’attaque du tour.", "Reckless Attack is decided before the turn’s first attack roll.");
-    });
+    /// <summary>Reckless Attack: Advantage on Strength attack rolls until the start of the next turn; attack rolls against the character have Advantage (<see cref="Features.FightAbilities"/>).</summary>
+    public LocalizedText? CanRecklessAttack() => CanUseAbility("reckless-attack");
 
-    /// <summary>Reckless Attack: Advantage on Strength attack rolls until the start of the next turn; attack rolls against the character have Advantage.</summary>
-    public void RecklessAttack()
-    {
-        if (CanRecklessAttack() is { } error)
-            throw new LocalizedException(error);
-        var c = Current;
-        c.Reckless = true;
-        var source = Stats().RecklessAttackSource!;
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {source[l]} : Avantage aux attaques basées sur la Force, mais les attaques contre lui ont l’Avantage jusqu’à son prochain tour.",
-            $"{c.Name[l]} — {source[l]}: Advantage on Strength attacks, but attacks against them have Advantage until their next turn.")));
-    }
+    public void RecklessAttack() => UseAbility("reckless-attack");
 
     private static LocalizedText? Try(Action action)
     {
@@ -1501,58 +1374,10 @@ public sealed partial class Fight
     public static IReadOnlyList<(string Id, LocalizedText Name, int Cost)> DeviousStrikeEffects { get; } =
         [("daze", new("Hébéter", "Daze"), 2), ("obscure", new("Aveugler", "Obscure"), 3), ("knockout", new("Assommer", "Knock Out"), 6)];
 
-    /// <summary>Null when the player character can add <paramref name="effect"/> to this turn's Sneak Attack.</summary>
-    public LocalizedText? CanCunningStrike(string effect)
-    {
-        try
-        {
-            PrepareCunningStrike(effect);
-            return null;
-        }
-        catch (LocalizedException ex)
-        {
-            return ex.Text;
-        }
-    }
+    /// <summary>Cunning Strike: <paramref name="effect"/> will be added to this turn's Sneak Attack (<see cref="Features.ActivatedAbilities"/>).</summary>
+    public LocalizedText? CanCunningStrike(string effect) => CanUseAbility("cunning-strike", new Features.AbilityUse(Option: effect));
 
-    private (string Id, LocalizedText Name, int Cost) PrepareCunningStrike(string effect)
-    {
-        EnsureCanAct();
-        var c = Current;
-        if (!c.IsPlayer || Stats().CunningStrikeSource is null || Stats().SneakAttack is not { } sneak)
-            throw new LocalizedException("Aptitude Frappe malicieuse absente.", "No Cunning Strike feature.");
-        IReadOnlyList<(string Id, LocalizedText Name, int Cost)> options = Stats().DeviousStrikesSource is null ? CunningStrikeEffects : [.. CunningStrikeEffects, .. DeviousStrikeEffects];
-        var chosen = options.FirstOrDefault(e => e.Id == effect);
-        if (chosen.Id is null)
-            throw new LocalizedException($"Effet de Frappe malicieuse inconnu : « {effect} » (croc-en-jambe, repli).", $"Unknown Cunning Strike effect: \"{effect}\" (trip, withdraw).");
-        if (c.SneakAttackTurn == _turnCounter)
-            throw new LocalizedException("L’Attaque sournoise de ce tour est déjà faite.", "This turn’s Sneak Attack is already dealt.");
-        if (c.CunningStrike == effect || c.CunningStrike2 == effect)
-            throw new LocalizedException("Cet effet est déjà prévu.", "This effect is already planned.");
-        if (c.CunningStrike is not null && (Stats().ImprovedCunningStrikeSource is null || c.CunningStrike2 is not null))
-            throw new LocalizedException("Un seul effet de Frappe malicieuse peut être prévu (Frappe malicieuse améliorée requise pour un second).",
-                "Only one Cunning Strike effect can be planned (Improved Cunning Strike is needed for a second).");
-        int planned = (c.CunningStrike is null ? 0 : options.First(e => e.Id == c.CunningStrike).Cost) + chosen.Cost;
-        if (planned > sneak.Count)
-            throw new LocalizedException($"Pas assez de dés d’Attaque sournoise ({sneak.Count}d6) pour ce coût.", $"Not enough Sneak Attack dice ({sneak.Count}d6) for this cost.");
-        if (effect == "withdraw" && (c.SteadyAimSpeedZero || Speed(c) == 0))
-            throw new LocalizedException("Repli impossible avec une Vitesse de 0.", "No Withdraw with a Speed of 0.");
-        return chosen;
-    }
-
-    /// <summary>Cunning Strike: <paramref name="effect"/> will be added to this turn's Sneak Attack (its die cost removed first).</summary>
-    public void CunningStrike(string effect)
-    {
-        var (id, name, cost) = PrepareCunningStrike(effect);
-        var c = Current;
-        if (c.CunningStrike is null)
-            c.CunningStrike = id;
-        else
-            c.CunningStrike2 = id;
-        var source = Stats().CunningStrikeSource!;
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {source[l]} : {name[l]} avec la prochaine Attaque sournoise de ce tour ({cost}d6 de moins).",
-            $"{c.Name[l]} — {source[l]}: {name[l]} with this turn’s next Sneak Attack ({cost}d6 less).")));
-    }
+    public void CunningStrike(string effect) => UseAbility("cunning-strike", new Features.AbilityUse(Option: effect));
 
     private int Heal(Combatant c, int amount)
     {

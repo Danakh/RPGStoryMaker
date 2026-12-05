@@ -95,63 +95,10 @@ public sealed partial class Fight
 
     public static readonly LocalizedText AbjureFoesName = new("Abjuration d’ennemis", "Abjure Foes");
 
-    private List<Combatant> AbjureTargets(Combatant pc)
-    {
-        int count = Math.Max(1, StatsOf(pc).AbilityModifier(Ability.Charisma));
-        return [.. Enemies.Where(e => !e.Dead && !e.Incapacitated && e.AbjuredUntilRound == 0 && !e.Conditions.Has(Condition.Frightened)
-            && !ImmuneTo(e, Condition.Frightened))
-            .OrderByDescending(ExperienceOf).Take(count)];
-    }
+    /// <summary>Abjure Foes (Channel Divinity, Magic action): enemies make a Wisdom save or are Frightened (<see cref="Features.ActivatedAbilities"/>).</summary>
+    public LocalizedText? CanAbjureFoes() => CanUseAbility("abjure-foes");
 
-    private (Characters.LimitedUse Feature, List<Combatant> Targets) PrepareAbjure()
-    {
-        EnsureCanAct();
-        var pc = Current;
-        if (!pc.IsPlayer || !Stats().ChannelDivinityEffects.Contains("abjureFoes") || Stats().ChannelDivinity is not { } feature)
-            throw new LocalizedException("Aptitude Abjuration d’ennemis absente.", "No Abjure Foes feature.");
-        if (Stats().RemainingUses(feature) == 0)
-            throw new LocalizedException("Plus d’utilisation de Conduit divin (repos nécessaire).", "No Channel Divinity use left (rest needed).");
-        if (pc.ActionUsed)
-            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
-        if (pc.SurgeUsed)
-            throw new LocalizedException("L’action donnée par Fougue ne peut pas être l’action Magie.", "The action given by Action Surge cannot be the Magic action.");
-        var targets = AbjureTargets(pc);
-        if (targets.Count == 0)
-            throw new LocalizedException("Aucun adversaire à effrayer.", "No enemy to frighten.");
-        return (feature, targets);
-    }
-
-    /// <summary>Null when Abjure Foes can be used now.</summary>
-    public LocalizedText? CanAbjureFoes() => Try(() => PrepareAbjure());
-
-    /// <summary>
-    /// Abjure Foes (Channel Divinity, Magic action): up to Charisma-modifier enemies (the most dangerous first) make a Wisdom
-    /// save (the spell save DC) or are Frightened for 1 minute or until they take damage.
-    /// </summary>
-    public void AbjureFoes()
-    {
-        var (feature, targets) = PrepareAbjure();
-        var pc = Current;
-        pc.ActionUsed = true;
-        pc.AttacksLeft = 0;
-        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
-        int dc = Stats().SpellSaveDc(Ability.Charisma);
-        Say(LocalizedText.Create(l => $"{pc.Name[l]} — {feature.Name[l]}, {AbjureFoesName[l]}."));
-        foreach (var target in targets)
-        {
-            var save = RollSave(target, Ability.Wisdom, dc, Condition.Frightened, magical: true);
-            Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(target, Ability.Wisdom))[l]));
-            if (save.Success == true)
-                continue;
-            Inflict(target, Condition.Frightened, AbjureFoesName);
-            if (target.Conditions.Has(Condition.Frightened))
-                target.AbjuredUntilRound = Round + 10;
-        }
-    }
-
-    /// <summary>The automatic turn abjures when at least two enemies could be frightened.</summary>
-    internal bool AbjureWorthwhile(Combatant pc) =>
-        !pc.ActionUsed && CanAbjureFoes() is null && AbjureTargets(pc).Count >= 2;
+    public void AbjureFoes() => UseAbility("abjure-foes");
 
     // ───────────── Hunter's Defensive Tactics ─────────────
 

@@ -25,121 +25,21 @@ public sealed partial class Fight
 
     private AttackOption UnarmedStrike() => AttacksOf(Actor).First(o => o.Id == AttackOptions.UnarmedStrikeId);
 
-    private (Combatant Pc, Combatant Target) PrepareBonusStrike(string? targetId, bool flurry)
-    {
-        EnsureCanAct();
-        var pc = Current;
-        var stats = Stats();
-        if (!pc.IsPlayer || !stats.MartialArtsActive)
-            throw new LocalizedException("Arts martiaux indisponibles (sans armure ni bouclier).", "Martial Arts unavailable (no armor nor Shield).");
-        if (pc.BonusActionUsed)
-            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-        if (flurry && RemainingFocus == 0)
-            throw new LocalizedException("Plus de point de Credo (repos nécessaire).", "No Focus Point left (rest needed).");
-        var target = targetId is null ? Enemies.Where(e => !e.Dead && RangeOf(e) == CombatRange.Melee).OrderBy(e => e.HitPoints).FirstOrDefault() : Find(targetId);
-        if (target is null || target.Dead || target.IsPlayer)
-            throw new LocalizedException("Aucun adversaire au contact.", "No enemy in melee.");
-        if (CheckAttack(pc, UnarmedStrike(), target) is { } error)
-            throw new LocalizedException(error);
-        return (pc, target);
-    }
+    /// <summary>Martial Arts: an Unarmed Strike as a Bonus Action, at <paramref name="targetId"/> or the weakest enemy in melee (<see cref="Features.FightAbilities"/>).</summary>
+    public LocalizedText? CanBonusUnarmedStrike(string? targetId = null) => CanUseAbility("martial-arts-strike", new Features.AbilityUse { EnemyId = targetId });
 
-    /// <summary>Null when the Bonus Action Unarmed Strike of Martial Arts can hit <paramref name="targetId"/> (or an enemy in melee) now.</summary>
-    public LocalizedText? CanBonusUnarmedStrike(string? targetId = null) => Try(() => PrepareBonusStrike(targetId, flurry: false));
+    public void BonusUnarmedStrike(string? targetId = null) => UseAbility("martial-arts-strike", new Features.AbilityUse { EnemyId = targetId });
 
-    /// <summary>Martial Arts: an Unarmed Strike as a Bonus Action.</summary>
-    public void BonusUnarmedStrike(string? targetId = null)
-    {
-        var (pc, target) = PrepareBonusStrike(targetId, flurry: false);
-        pc.BonusActionUsed = true;
-        ResolveAttack(pc, UnarmedStrike(), target, AttackKind.BonusUnarmed);
-        CheckOutcome();
-    }
+    /// <summary>Flurry of Blows (1 Focus Point, Bonus Action): two Unarmed Strikes; with the Open Hand Technique, <paramref name="effect"/> on each hit (<see cref="Features.FightAbilities"/>).</summary>
+    public LocalizedText? CanFlurryOfBlows(string? targetId = null) => CanUseAbility("flurry-of-blows", new Features.AbilityUse { EnemyId = targetId });
 
-    /// <summary>Null when Flurry of Blows can be used now (1 Focus Point, Bonus Action).</summary>
-    public LocalizedText? CanFlurryOfBlows(string? targetId = null) => Try(() => PrepareBonusStrike(targetId, flurry: true));
+    public void FlurryOfBlows(string? targetId = null, string? effect = null) => UseAbility("flurry-of-blows", new Features.AbilityUse(Option: effect) { EnemyId = targetId });
 
-    /// <summary>Flurry of Blows (1 Focus Point, Bonus Action): two Unarmed Strikes; with the Open Hand Technique, <paramref name="effect"/> on each hit.</summary>
-    public void FlurryOfBlows(string? targetId = null, string? effect = null)
-    {
-        var (pc, target) = PrepareBonusStrike(targetId, flurry: true);
-        if (effect is not null && OpenHandEffects.All(e => e.Id != effect))
-            throw new LocalizedException($"Effet inconnu : « {effect} » (renversement, bourrade, hésitation).", $"Unknown effect: \"{effect}\" (topple, push, addle).");
-        pc.BonusActionUsed = true;
-        ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.FocusId);
-        Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} — Déluge de coups (1 point de Credo).", $"{pc.Name[l]} — Flurry of Blows (1 Focus Point).")));
-        pc.OpenHandEffect = effect ?? "topple";
-        int strikes = Stats().HeightenedFocusSource is null ? 2 : 3;
-        for (int i = 0; i < strikes && !IsOver && !pc.IsDown; i++)
-        {
-            if (target.Dead && Enemies.Where(e => !e.Dead && RangeOf(e) == CombatRange.Melee).OrderBy(e => e.HitPoints).FirstOrDefault() is not { } next)
-                break;
-            else if (target.Dead)
-                target = Enemies.Where(e => !e.Dead && RangeOf(e) == CombatRange.Melee).OrderBy(e => e.HitPoints).First();
-            ResolveAttack(pc, UnarmedStrike(), target, AttackKind.Flurry);
-        }
-        pc.OpenHandEffect = null;
-        FleetStep(pc);
-        CheckOutcome();
-    }
+    /// <summary>Patient Defense: Disengage as a Bonus Action; with 1 Focus Point, Disengage and Dodge (<see cref="Features.FightAbilities"/>).</summary>
+    public void PatientDefense(bool focus) => UseAbility("patient-defense", new Features.AbilityUse(Option: focus ? "focus" : ""));
 
-    /// <summary>Null when Patient Defense (or Step of the Wind) can be used now; with <paramref name="focus"/>, 1 Focus Point is needed.</summary>
-    public LocalizedText? CanMonkMove(bool focus) => Try(() =>
-    {
-        EnsureCanAct();
-        if (!Current.IsPlayer || Stats().Focus is null)
-            throw new LocalizedException("Aptitude Credo du Moine absente.", "No Monk’s Focus feature.");
-        if (Current.BonusActionUsed)
-            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-        if (focus && RemainingFocus == 0)
-            throw new LocalizedException("Plus de point de Credo (repos nécessaire).", "No Focus Point left (rest needed).");
-    });
-
-    /// <summary>Patient Defense: Disengage as a Bonus Action; with 1 Focus Point, Disengage and Dodge.</summary>
-    public void PatientDefense(bool focus)
-    {
-        if (CanMonkMove(focus) is { } error)
-            throw new LocalizedException(error);
-        var c = Current;
-        c.BonusActionUsed = true;
-        c.Disengaged = true;
-        if (focus)
-        {
-            ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.FocusId);
-            c.Dodging = true;
-            // Heightened Focus: Temporary Hit Points equal to two rolls of the Martial Arts die.
-            if (Stats().HeightenedFocusSource is { } heightened)
-            {
-                var die = Stats().MartialArtsDie ?? "1d6";
-                var (temp, text) = RollDamage(Rpg.Core.Dice.DiceExpression.Parse($"{die}+{die}"), critical: false, greatWeapon: false);
-                if (temp > c.TemporaryHitPoints)
-                    c.TemporaryHitPoints = temp;
-                Say(LocalizedText.Create(l => l.Pick($"  {heightened[l]} : {temp} points de vie temporaires ({text}).", $"  {heightened[l]}: {temp} Temporary Hit Points ({text}).")));
-            }
-        }
-        Say(LocalizedText.Create(l => focus
-            ? l.Pick($"{c.Name[l]} — Patience défensive (1 point de Credo) : Désengagement et Esquive.", $"{c.Name[l]} — Patient Defense (1 Focus Point): Disengage and Dodge.")
-            : l.Pick($"{c.Name[l]} — Patience défensive : Désengagement.", $"{c.Name[l]} — Patient Defense: Disengage.")));
-        FleetStep(c);
-    }
-
-    /// <summary>Step of the Wind: Dash as a Bonus Action; with 1 Focus Point, Disengage and Dash.</summary>
-    public void StepOfTheWind(bool focus)
-    {
-        if (CanMonkMove(focus) is { } error)
-            throw new LocalizedException(error);
-        var c = Current;
-        c.BonusActionUsed = true;
-        c.MovementLeft += Speed(c);
-        if (focus)
-        {
-            ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.FocusId);
-            c.Disengaged = true;
-        }
-        Say(LocalizedText.Create(l => focus
-            ? l.Pick($"{c.Name[l]} — Porté par le vent (1 point de Credo) : Désengagement et Pointe.", $"{c.Name[l]} — Step of the Wind (1 Focus Point): Disengage and Dash.")
-            : l.Pick($"{c.Name[l]} — Porté par le vent : Pointe.", $"{c.Name[l]} — Step of the Wind: Dash.")));
-    }
+    /// <summary>Step of the Wind: Dash as a Bonus Action; with 1 Focus Point, Disengage and Dash (<see cref="Features.FightAbilities"/>).</summary>
+    public void StepOfTheWind(bool focus) => UseAbility("step-of-the-wind", new Features.AbilityUse(Option: focus ? "focus" : ""));
 
     /// <summary>Uncanny Metabolism: when the fight starts, if Focus Points are spent or Hit Points missing. Returns whether it fired (Perfect Focus only acts when it didn't).</summary>
     private bool UncannyMetabolism()
@@ -221,29 +121,10 @@ public sealed partial class Fight
             LocalizedText.Create(l => $"{text} {RulesText.Signed(dex)}"));
     }
 
-    /// <summary>Null when Stunning Strike can be readied for the next Monk hit of this turn.</summary>
-    public LocalizedText? CanStunningStrike() => Try(() =>
-    {
-        EnsureCanAct();
-        var c = Current;
-        if (!c.IsPlayer || Stats().StunningStrikeSource is null)
-            throw new LocalizedException("Aptitude Frappe étourdissante absente.", "No Stunning Strike feature.");
-        if (c.StunPending || c.StunTurn == _turnCounter)
-            throw new LocalizedException("Frappe étourdissante est déjà prête ou utilisée à ce tour.", "Stunning Strike is already readied or used this turn.");
-        if (RemainingFocus == 0)
-            throw new LocalizedException("Plus de point de Credo (repos nécessaire).", "No Focus Point left (rest needed).");
-    });
+    /// <summary>Stunning Strike: readied for the next hit with a Monk weapon or an Unarmed Strike this turn (<see cref="Features.FightAbilities"/>).</summary>
+    public LocalizedText? CanStunningStrike() => CanUseAbility("stunning-strike");
 
-    /// <summary>Stunning Strike: readied for the next hit with a Monk weapon or an Unarmed Strike this turn (1 Focus Point when it hits).</summary>
-    public void StunningStrike()
-    {
-        if (CanStunningStrike() is { } error)
-            throw new LocalizedException(error);
-        var c = Current;
-        c.StunPending = true;
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} prépare une Frappe étourdissante (au prochain coup qui touche, 1 point de Credo).",
-            $"{c.Name[l]} readies a Stunning Strike (on the next hit, 1 Focus Point).")));
-    }
+    public void StunningStrike() => UseAbility("stunning-strike");
 
     /// <summary>After a hit of the player character: Stunning Strike (Monk weapon or Unarmed Strike), Open Hand Technique (Flurry of Blows).</summary>
     private void MonkOnHit(Combatant pc, AttackOption option, Combatant target, AttackKind kind)

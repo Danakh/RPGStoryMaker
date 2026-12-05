@@ -92,7 +92,6 @@ public class ActivatedAbilityTests
         Assert.Equal(words.Count, words.Select(w => w.alias).Distinct().Count());
         foreach (var ability in all)
         {
-            Assert.True(ability.FightRun is not null || ability.Run is not null || ability.EnemyRun is not null, ability.Id);
             // "weapon" / "arme" is shared with the Sacred Weapon: the fight commands read it themselves.
             if (ability.Id == "spiritual-weapon")
                 continue;
@@ -135,8 +134,6 @@ public class ActivatedAbilityTests
         Assert.True(thorin.Sheet.CurrentHitPoints > 3);
         var definition = ActivatedAbilities.Get(ActivatedAbilities.DivineSpark);
         Assert.True(definition.TargetsEnemy && definition.TargetsAlly);
-        Assert.Null(definition.FightRun);
-        Assert.NotNull(definition.Run);
     }
 
     [Fact]

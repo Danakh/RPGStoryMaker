@@ -70,7 +70,7 @@ internal sealed record SpecialCast(Combatant Caster, CastPlan Plan, int Dc, Comb
 
 public sealed partial class Fight
 {
-    /// <summary>The special spells' handlers, by effect id (docs/ARCHITECTURE.md, T5).</summary>
+    /// <summary>The special spells' handlers, by effect id.</summary>
     internal static IReadOnlyDictionary<string, SpecialSpell> SpecialSpells { get; } = new SpecialSpell[]
     {
         new("stabilize")

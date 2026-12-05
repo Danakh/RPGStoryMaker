@@ -108,51 +108,8 @@ public sealed partial class Fight
 
     public static readonly LocalizedText IntimidatingPresenceName = new("Présence intimidante", "Intimidating Presence");
 
-    private List<Combatant> IntimidatingPresenceTargets(Combatant pc) =>
-        [.. Enemies.Where(e => !e.Dead && !e.Incapacitated && RangeBetween(pc, e) != CombatRange.Far
-            && !e.Conditions.Has(Condition.Frightened) && !ImmuneTo(e, Condition.Frightened))];
+    /// <summary>Intimidating Presence (Path of the Berserker level 14, Bonus Action): enemies within reach are Frightened on a failed Wisdom save (<see cref="Features.ActivatedAbilities"/>).</summary>
+    public LocalizedText? CanIntimidatingPresence() => CanUseAbility("intimidating-presence");
 
-    private (LimitedUse Feature, List<Combatant> Targets) PrepareIntimidatingPresence()
-    {
-        EnsureCanAct();
-        var pc = Current;
-        if (!pc.IsPlayer || Stats().IntimidatingPresence is not { } feature)
-            throw new LocalizedException("Aptitude Présence intimidante absente.", "No Intimidating Presence feature.");
-        if (Stats().RemainingUses(feature) == 0)
-            throw new LocalizedException("Plus d’utilisation de Présence intimidante (Repos long, ou dépenser une utilisation de Rage).", "No Intimidating Presence use left (Long Rest, or spend a use of Rage).");
-        if (pc.BonusActionUsed)
-            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-        var targets = IntimidatingPresenceTargets(pc);
-        if (targets.Count == 0)
-            throw new LocalizedException("Aucun adversaire à effrayer.", "No enemy to frighten.");
-        return (feature, targets);
-    }
-
-    /// <summary>Null when Intimidating Presence can be used now.</summary>
-    public LocalizedText? CanIntimidatingPresence() => Try(() => PrepareIntimidatingPresence());
-
-    /// <summary>
-    /// Intimidating Presence (Path of the Berserker level 14, Bonus Action): every enemy within reach makes a Wisdom save (DC
-    /// 8 + Strength modifier + Proficiency Bonus) or is Frightened for 1 minute, repeating the save at the end of its turns.
-    /// </summary>
-    public void IntimidatingPresence()
-    {
-        var (feature, targets) = PrepareIntimidatingPresence();
-        var pc = Current;
-        pc.BonusActionUsed = true;
-        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
-        int dc = 8 + Stats().AbilityModifier(Ability.Strength) + Stats().ProficiencyBonus;
-        Say(LocalizedText.Create(l => $"{pc.Name[l]} — {IntimidatingPresenceName[l]}."));
-        foreach (var target in targets)
-        {
-            var save = RollSave(target, Ability.Wisdom, dc, Condition.Frightened);
-            Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(target, Ability.Wisdom))[l]));
-            if (save.Success != true)
-                Inflict(target, Condition.Frightened, IntimidatingPresenceName);
-        }
-    }
-
-    /// <summary>The automatic turn uses Intimidating Presence when at least two enemies could be frightened.</summary>
-    internal bool IntimidatingPresenceWorthwhile(Combatant pc) =>
-        !pc.BonusActionUsed && CanIntimidatingPresence() is null && IntimidatingPresenceTargets(pc).Count >= 2;
+    public void IntimidatingPresence() => UseAbility("intimidating-presence");
 }

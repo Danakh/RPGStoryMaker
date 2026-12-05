@@ -144,35 +144,10 @@ public sealed partial class Fight
 
     public int RemainingInnateSorcery => Stats().InnateSorcery is { } feature ? Stats().RemainingUses(feature) : 0;
 
-    public LocalizedText? CanInnateSorcery() => Try(() =>
-    {
-        EnsureCanAct();
-        var c = Current;
-        if (!c.IsPlayer || Stats().InnateSorcery is null)
-            throw new LocalizedException("Aptitude Sorcellerie innée absente.", "No Innate Sorcery feature.");
-        if (c.InnateSorcery)
-            throw new LocalizedException("Sorcellerie innée est déjà active.", "Innate Sorcery is already active.");
-        if (RemainingInnateSorcery == 0 && !(Stats().SorceryIncarnateSource is not null && RemainingSorceryPoints >= 2))
-            throw new LocalizedException("Plus d’utilisation de Sorcellerie innée (Repos long nécessaire).", "No Innate Sorcery use left (Long Rest needed).");
-        if (c.BonusActionUsed)
-            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-    });
+    /// <summary>Innate Sorcery (Bonus Action, 1 minute): +1 to the save DC of Sorcerer spells, Advantage on their attack rolls (<see cref="Features.FightAbilities"/>).</summary>
+    public LocalizedText? CanInnateSorcery() => CanUseAbility("innate-sorcery");
 
-    /// <summary>Innate Sorcery (Bonus Action, 1 minute): +1 to the save DC of Sorcerer spells, Advantage on their attack rolls.</summary>
-    public void InnateSorcery()
-    {
-        if (CanInnateSorcery() is { } error)
-            throw new LocalizedException(error);
-        var c = Current;
-        c.BonusActionUsed = true;
-        c.InnateSorcery = true;
-        // Sorcery Incarnate: with no use left, 2 Sorcery Points pay for it.
-        ActorSheet = RemainingInnateSorcery == 0
-            ? ActorSheet.WithExpendedUse(CharacterStats.SorceryPointsId, 2)
-            : ActorSheet.WithExpendedUse(CharacterStats.InnateSorceryId);
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — Sorcellerie innée : DD des sorts d’Ensorceleur +1, Avantage à leurs jets d’attaque (1 minute).",
-            $"{c.Name[l]} — Innate Sorcery: Sorcerer spell save DC +1, Advantage on their attack rolls (1 minute).")));
-    }
+    public void InnateSorcery() => UseAbility("innate-sorcery");
 
     /// <summary>Whether Innate Sorcery strengthens <paramref name="known"/> (a Sorcerer spell).</summary>
     private bool InnateFor(CharacterSpell known) =>
@@ -225,47 +200,8 @@ public sealed partial class Fight
 
     // ───────────── Dragon's Breath ─────────────
 
-    public LocalizedText? CanDragonsBreath() => Try(() =>
-    {
-        EnsureCanAct();
-        var c = Current;
-        if (!c.IsPlayer || !HasEffect("dragons-breath"))
-            throw new LocalizedException("Aucun Souffle du dragon en cours.", "No Dragon’s Breath in effect.");
-        if (c.ActionUsed)
-            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
-        if (c.SurgeUsed)
-            throw new LocalizedException("L’action donnée par Fougue ne peut pas être l’action Magie.", "The action given by Action Surge cannot be the Magic action.");
-        if (!Enemies.Any(e => !e.Dead && RangeOf(e) == CombatRange.Melee))
-            throw new LocalizedException("Aucun adversaire dans le cône de 4,50 m.", "No enemy in the 15-foot Cone.");
-    });
+    /// <summary>Dragon's Breath (Magic action): a 15-foot Cone, Dexterity save, 3d6 of an elemental type (<see cref="Features.FightAbilities"/>).</summary>
+    public LocalizedText? CanDragonsBreath() => CanUseAbility("dragons-breath");
 
-    /// <summary>Dragon's Breath (Magic action): a 15-foot Cone (the melee band), Dexterity save, 3d6 of an elemental type, half on a success.</summary>
-    public void DragonsBreath()
-    {
-        if (CanDragonsBreath() is { } error)
-            throw new LocalizedException(error);
-        var pc = Current;
-        pc.ActionUsed = true;
-        pc.AttacksLeft = 0;
-        var known = Stats().Spells.First(s => s.Spell.Id == "dragons-breath");
-        var spell = known.Spell;
-        var targets = Enemies.Where(e => !e.Dead && RangeOf(e) == CombatRange.Melee).ToList();
-        var type = BestElement(targets[0], DamageType.Fire);
-        var dice = DiceExpression.Parse(SpellUpcast.AddDice("3d6", spell.Upcast?.Dice, Spellcasting.ExtraLevels(ActorSheet, spell)));
-        var (value, text) = RollDamage(dice, critical: false, greatWeapon: false);
-        int dc = Stats().SpellSaveDc(known.Ability) + (InnateFor(known) ? 1 : 0);
-        Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} exhale son Souffle du dragon ({RulesText.Name(type)[l]}).", $"{pc.Name[l]} exhales their Dragon’s Breath ({RulesText.Name(type)[l]}).")));
-        foreach (var t in targets)
-        {
-            if (t.Dead)
-                continue;
-            var save = RollSave(t, Ability.Dexterity, dc, null, magical: true);
-            Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(t, Ability.Dexterity))[l]));
-            bool failed = save.Success != true;
-            int amount = failed ? value : value / 2;
-            if (amount > 0)
-                Damage(pc, SpellSource(spell, type), t, amount, type, critical: false, LocalizedText.Invariant(text + (failed ? "" : " / 2")));
-        }
-        CheckOutcome();
-    }
+    public void DragonsBreath() => UseAbility("dragons-breath");
 }

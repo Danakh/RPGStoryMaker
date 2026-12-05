@@ -18,32 +18,10 @@ public sealed partial class Fight
 {
     private static readonly LocalizedText HurlThroughHellName = new("Traversée des enfers", "Hurl Through Hell");
 
-    /// <summary>Null when the player character can plan Hurl Through Hell for the next hit of this turn.</summary>
-    public LocalizedText? CanHurlThroughHell() => Try(PrepareHurl);
+    /// <summary>Hurl Through Hell, planned for the next hit of this turn (<see cref="Features.ActivatedAbilities"/>).</summary>
+    public LocalizedText? CanHurlThroughHell() => CanUseAbility("hurl-through-hell");
 
-    private void PrepareHurl()
-    {
-        EnsureCanAct();
-        var c = Current;
-        if (!c.IsPlayer || StatsOf(c).HurlThroughHell is not { } feature)
-            throw new LocalizedException("Aptitude Traversée des enfers absente.", "No Hurl Through Hell feature.");
-        if (StatsOf(c).RemainingUses(feature) == 0)
-            throw new LocalizedException("Plus d’utilisation de Traversée des enfers (Repos long nécessaire).", "No Hurl Through Hell use left (Long Rest needed).");
-        if (c.HurlTurn == _turnCounter)
-            throw new LocalizedException("Traversée des enfers est déjà utilisée à ce tour.", "Hurl Through Hell is already used this turn.");
-        if (c.PendingHurl)
-            throw new LocalizedException("Traversée des enfers est déjà prévue.", "Hurl Through Hell is already planned.");
-    }
-
-    /// <summary>Plans Hurl Through Hell for the next hit of this turn (no action, no cost until it connects).</summary>
-    public void HurlThroughHellPlan()
-    {
-        PrepareHurl();
-        var c = Current;
-        c.PendingHurl = true;
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {HurlThroughHellName[l]} : prévue pour la prochaine attaque touchée de ce tour.",
-            $"{c.Name[l]} — {HurlThroughHellName[l]}: planned for the next hit of this turn.")));
-    }
+    public void HurlThroughHellPlan() => UseAbility("hurl-through-hell");
 
     /// <summary>
     /// Consumes a planned Hurl Through Hell on a hit: a failed Charisma save deals 8d10 Psychic damage (unless the target is a

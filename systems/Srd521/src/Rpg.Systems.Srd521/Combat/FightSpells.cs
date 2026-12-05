@@ -552,7 +552,7 @@ public sealed partial class Fight
     }
 
     /// <summary>An option standing for a spell in damage logs (no attack roll).</summary>
-    private static AttackOption SpellSource(SpellDefinition spell, DamageType type) => new()
+    internal static AttackOption SpellSource(SpellDefinition spell, DamageType type) => new()
     {
         Id = "spell:" + spell.Id,
         Name = spell.Name,
@@ -1029,107 +1029,17 @@ public sealed partial class Fight
 
     // ───────────── Vampiric Touch ─────────────
 
-    private CharacterSpell? VampiricTouchSpell() =>
-        Stats().Spells.FirstOrDefault(s => s.Spell.Effect is SpellAttackEffect { Rider: "vampiricTouch" } && HasEffect(s.Spell.Id));
+    /// <summary>Vampiric Touch: the melee spell attack again (Magic action on a later turn, no spell slot) (<see cref="Features.FightAbilities"/>).</summary>
+    public LocalizedText? CanVampiricTouch(string? targetId = null) => CanUseAbility("vampiric-touch", new Features.AbilityUse { EnemyId = targetId });
 
-    /// <summary>Null when the player character can repeat the attack of Vampiric Touch against <paramref name="targetId"/> now (Magic action).</summary>
-    public LocalizedText? CanVampiricTouch(string? targetId)
-    {
-        try
-        {
-            PrepareVampiricTouch(targetId);
-            return null;
-        }
-        catch (LocalizedException ex)
-        {
-            return ex.Text;
-        }
-    }
-
-    private (CharacterSpell Known, Combatant Target) PrepareVampiricTouch(string? targetId)
-    {
-        EnsureCanAct();
-        var pc = Current;
-        if (!pc.IsPlayer || VampiricTouchSpell() is not { } known)
-            throw new LocalizedException("Aucune Caresse du vampire en cours.", "No Vampiric Touch in effect.");
-        if (pc.ActionUsed)
-            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
-        if (pc.SurgeUsed)
-            throw new LocalizedException("L’action donnée par Fougue ne peut pas être l’action Magie.", "The action given by Action Surge cannot be the Magic action.");
-        var target = targetId is null ? Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == CombatRange.Melee).OrderBy(e => e.HitPoints).FirstOrDefault() : Find(targetId);
-        if (target is null || target.Dead || target.IsPlayer)
-            throw new LocalizedException("Aucun adversaire au contact.", "No enemy in melee.");
-        if (RangeOf(target) != CombatRange.Melee)
-            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est hors d’allonge : approchez-vous d’abord.", $"{target.Name[l]} is out of reach: move closer first.")));
-        return (known, target);
-    }
-
-    /// <summary>Vampiric Touch: the melee spell attack again (Magic action on a later turn, no spell slot).</summary>
-    public void VampiricTouch(string? targetId = null)
-    {
-        var (known, target) = PrepareVampiricTouch(targetId);
-        var pc = Current;
-        pc.ActionUsed = true;
-        pc.AttacksLeft = 0;
-        EndSanctuary(pc);
-        int before = target.HitPoints;
-        if (ResolveAttack(pc, SpellAttackOption(known, Spellcasting.ExtraLevels(ActorSheet, known.Spell)), target, AttackKind.Normal))
-            DrainLife(pc, known.Spell, before - target.HitPoints);
-        CheckOutcome();
-    }
+    public void VampiricTouch(string? targetId = null) => UseAbility("vampiric-touch", new Features.AbilityUse { EnemyId = targetId });
 
     // ───────────── Spiritual Weapon ─────────────
 
-    private CharacterSpell? SpiritualWeaponSpell() =>
-        Stats().Spells.FirstOrDefault(s => s.Spell.Effect is SpellAttackEffect { Rider: "spiritualWeapon" } && HasEffect(s.Spell.Id)) ?? FromScroll();
+    /// <summary>The Spiritual Weapon moves and attacks again (Bonus Action on a later turn) (<see cref="Features.FightAbilities"/>).</summary>
+    public LocalizedText? CanSpiritualWeapon(string? targetId = null) => CanUseAbility("spiritual-weapon", new Features.AbilityUse { EnemyId = targetId });
 
-    /// <summary>The weapon of a Spiritual Weapon–like spell cast from a scroll (the caster does not know it): attacks with their ability for that list.</summary>
-    private CharacterSpell? FromScroll() =>
-        ActorSheet.ActiveSpells.Select(id => _catalog.Spells.GetValueOrDefault(id)).FirstOrDefault(sp => sp?.Effect is SpellAttackEffect { Rider: "spiritualWeapon" }) is { } spell
-            ? new CharacterSpell(spell, spell.Lists.Where(Stats().SpellcastingAbilities.ContainsKey).Select(l => (Ability?)Stats().SpellcastingAbilities[l]).FirstOrDefault() ?? Ability.Charisma,
-                new("Parchemin de sort", "Spell Scroll"))
-            : null;
-
-    /// <summary>Null when the Spiritual Weapon can attack <paramref name="targetId"/> (or any enemy) now, as a Bonus Action.</summary>
-    public LocalizedText? CanSpiritualWeapon(string? targetId)
-    {
-        try
-        {
-            PrepareSpiritualWeapon(targetId);
-            return null;
-        }
-        catch (LocalizedException ex)
-        {
-            return ex.Text;
-        }
-    }
-
-    private (CharacterSpell Known, Combatant Target) PrepareSpiritualWeapon(string? targetId)
-    {
-        EnsureCanAct();
-        var pc = Current;
-        if (!pc.IsPlayer || SpiritualWeaponSpell() is not { } known)
-            throw new LocalizedException("Aucune arme spirituelle en jeu.", "No Spiritual Weapon in play.");
-        if (pc.BonusActionUsed)
-            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-        var target = targetId is null ? Enemies.Where(e => !e.Dead).OrderBy(e => RangeOf(e)).ThenBy(e => e.HitPoints).FirstOrDefault() : Find(targetId);
-        if (target is null || target.Dead || target.IsPlayer)
-            throw new LocalizedException("Cible invalide.", "Invalid target.");
-        if (RangeOf(target).Feet() > (known.Spell.RangeFeet ?? 0))
-            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est trop loin de l’arme spirituelle.", $"{target.Name[l]} is too far from the Spiritual Weapon.")));
-        return (known, target);
-    }
-
-    /// <summary>The Spiritual Weapon moves and attacks again (Bonus Action on a later turn).</summary>
-    public void SpiritualWeapon(string? targetId = null)
-    {
-        var (known, target) = PrepareSpiritualWeapon(targetId);
-        var pc = Current;
-        pc.BonusActionUsed = true;
-        EndSanctuary(pc);
-        ResolveAttack(pc, SpellAttackOption(known, Spellcasting.ExtraLevels(ActorSheet, known.Spell)), target, AttackKind.Normal);
-        CheckOutcome();
-    }
+    public void SpiritualWeapon(string? targetId = null) => UseAbility("spiritual-weapon", new Features.AbilityUse { EnemyId = targetId });
 
     private void EndSanctuary(Combatant pc)
     {

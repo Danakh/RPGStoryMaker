@@ -41,108 +41,22 @@ public sealed partial class Fight
 
     // ───────────── Warrior of the Open Hand: Quivering Palm ─────────────
 
-    /// <summary>Null when Quivering Palm can be planned now (not already planned, no other target under its vibrations, 4 Focus Points available).</summary>
-    public LocalizedText? CanQuiveringPalm() => Try(() => PrepareQuiveringPalm());
+    /// <summary>Quivering Palm (Warrior of the Open Hand level 17): 4 Focus Points will be spent on the next Unarmed Strike hit (<see cref="Features.ActivatedAbilities"/>).</summary>
+    public LocalizedText? CanQuiveringPalm() => CanUseAbility("quivering-palm");
 
-    private void PrepareQuiveringPalm()
-    {
-        EnsureCanAct();
-        var c = Current;
-        if (!c.IsPlayer || Stats().QuiveringPalmSource is null)
-            throw new LocalizedException("Aptitude Paume vibratoire absente.", "No Quivering Palm feature.");
-        if (c.QuiveringPalmTargetId is not null)
-            throw new LocalizedException("Une créature subit déjà les vibrations de Paume vibratoire.", "A creature already carries Quivering Palm's vibrations.");
-        if (c.QuiveringPalmPending)
-            throw new LocalizedException("Paume vibratoire est déjà prévue.", "Quivering Palm is already planned.");
-        if (RemainingFocus < 4)
-            throw new LocalizedException("Paume vibratoire exige 4 points de Credo.", "Quivering Palm requires 4 Focus Points.");
-    }
+    public void QuiveringPalm() => UseAbility("quivering-palm");
 
-    /// <summary>Quivering Palm (Warrior of the Open Hand level 17): 4 Focus Points will be spent on the next Unarmed Strike hit (<c>FightMonk.cs</c>'s <c>MonkOnHit</c>).</summary>
-    public void QuiveringPalm()
-    {
-        PrepareQuiveringPalm();
-        var c = Current;
-        c.QuiveringPalmPending = true;
-        var source = Stats().QuiveringPalmSource!;
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {source[l]} : au prochain coup à mains nues qui touche (4 points de Credo).",
-            $"{c.Name[l]} — {source[l]}: on the next Unarmed Strike hit (4 Focus Points).")));
-    }
+    /// <summary>Quivering Palm, ending the vibrations (an action) (<see cref="Features.ActivatedAbilities"/>).</summary>
+    public LocalizedText? CanEndQuiveringPalm() => CanUseAbility("end-quivering-palm");
 
-    /// <summary>Null when the vibrations of Quivering Palm can be ended now (a creature carries them, the action of this turn is free).</summary>
-    public LocalizedText? CanEndQuiveringPalm() => Try(() => PrepareEndQuiveringPalm());
-
-    private Combatant PrepareEndQuiveringPalm()
-    {
-        EnsureCanAct();
-        var c = Current;
-        if (!c.IsPlayer || Stats().QuiveringPalmSource is null)
-            throw new LocalizedException("Aptitude Paume vibratoire absente.", "No Quivering Palm feature.");
-        if (c.QuiveringPalmTargetId is not { } id || _order.FirstOrDefault(o => o.Id == id) is not { Dead: false } target)
-            throw new LocalizedException("Aucune créature ne subit les vibrations de Paume vibratoire.", "No creature carries Quivering Palm's vibrations.");
-        if (c.ActionUsed)
-            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
-        return target;
-    }
-
-    /// <summary>Quivering Palm, ending the vibrations (an action): a Constitution save, 10d12 Force damage on a failure, half on a success.</summary>
-    public void EndQuiveringPalm()
-    {
-        var target = PrepareEndQuiveringPalm();
-        var c = Current;
-        c.ActionUsed = true;
-        c.AttacksLeft = 0;
-        c.QuiveringPalmTargetId = null;
-        var source = Stats().QuiveringPalmSource!;
-        int dc = MonkDc();
-        var save = RollSave(target, Ability.Constitution, dc, null);
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {source[l]} : les vibrations prennent fin. ", $"{c.Name[l]} — {source[l]}: the vibrations end. ")
-            + D20TestText.Describe(save, SaveLabel(target, Ability.Constitution))[l]));
-        bool failed = save.Success != true;
-        var (value, text) = RollDamage(DiceExpression.Parse("10d12"), critical: false, greatWeapon: false);
-        int amount = failed ? value : value / 2;
-        if (amount > 0)
-        {
-            var option = new AttackOption
-            {
-                Id = "quivering-palm",
-                Name = source,
-                Melee = false,
-                BuildTest = () => new D20TestSetup(new D20TestSpec(D20TestKind.AttackRoll, Ability.Wisdom)),
-                DamageBonus = 0,
-                DamageType = DamageType.Force,
-            };
-            Damage(c, option, target, amount, DamageType.Force, critical: false, LocalizedText.Invariant(text + (failed ? "" : " / 2")));
-        }
-        CheckOutcome();
-    }
+    public void EndQuiveringPalm() => UseAbility("end-quivering-palm");
 
     // ───────────── Monk: Superior Defense ─────────────
 
-    /// <summary>Null when Superior Defense can be used now (3 Focus Points available).</summary>
-    public LocalizedText? CanSuperiorDefense() => Try(() => PrepareSuperiorDefense());
+    /// <summary>Superior Defense (Monk level 18): 3 Focus Points for Resistance to all damage but Force (<see cref="Features.ActivatedAbilities"/>).</summary>
+    public LocalizedText? CanSuperiorDefense() => CanUseAbility("superior-defense");
 
-    private void PrepareSuperiorDefense()
-    {
-        EnsureCanAct();
-        var c = Current;
-        if (!c.IsPlayer || Stats().SuperiorDefenseSource is null)
-            throw new LocalizedException("Aptitude Défense supérieure absente.", "No Superior Defense feature.");
-        if (RemainingFocus < 3)
-            throw new LocalizedException("Défense supérieure exige 3 points de Credo.", "Superior Defense requires 3 Focus Points.");
-    }
-
-    /// <summary>Superior Defense (Monk level 18): 3 Focus Points for Resistance to all damage but Force, 1 minute or until Incapacitated (<c>Fight.PlayerResists</c>).</summary>
-    public void SuperiorDefense()
-    {
-        PrepareSuperiorDefense();
-        var c = Current;
-        ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.FocusId, 3);
-        c.MonkSuperiorDefenseUntilRound = Round + 10;
-        var source = Stats().SuperiorDefenseSource!;
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {source[l]} (3 points de Credo) : Résistance à tous les dégâts hormis ceux de force, 1 minute.",
-            $"{c.Name[l]} — {source[l]} (3 Focus Points): Resistance to all damage but Force, 1 minute.")));
-    }
+    public void SuperiorDefense() => UseAbility("superior-defense");
 
     // ───────────── Thief: Thief's Reflexes ─────────────
 

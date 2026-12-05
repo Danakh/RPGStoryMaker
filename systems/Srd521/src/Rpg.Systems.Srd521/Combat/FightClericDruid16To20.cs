@@ -52,39 +52,8 @@ public sealed partial class Fight
 
     // ───────────── Nature Magician (Archdruid, level 20) ─────────────
 
-    /// <summary>Null when Nature Magician can convert <paramref name="option"/> (a number of Wild Shape uses) into a spell slot now.</summary>
-    public LocalizedText? CanNatureMagician(string? option) => Try(() => PrepareNatureMagician(option));
+    /// <summary>Nature Magician (no action, once per Long Rest): Wild Shape uses into one spell slot (<see cref="Features.ActivatedAbilities"/>).</summary>
+    public LocalizedText? CanNatureMagician(string? option) => CanUseAbility("nature-magician", new Features.AbilityUse(Option: option));
 
-    private (LimitedUse Feature, int Uses, int Level) PrepareNatureMagician(string? option)
-    {
-        EnsureCanAct();
-        var pc = Current;
-        var stats = Stats();
-        if (!pc.IsPlayer || stats.NatureMagician is not { } feature)
-            throw new LocalizedException("Aptitude Mage de dame Nature absente.", "No Nature Magician feature.");
-        if (stats.RemainingUses(feature) == 0)
-            throw new LocalizedException("Mage de dame Nature déjà utilisé (Repos long nécessaire).", "Nature Magician already used (Long Rest needed).");
-        if (!int.TryParse(option, out int uses) || uses < 1)
-            throw new LocalizedException("Choisissez un nombre d’utilisations de Forme sauvage à convertir.", "Choose a number of Wild Shape uses to convert.");
-        if (stats.WildShape is not { } wildShape || stats.RemainingUses(wildShape) < uses)
-            throw new LocalizedException("Pas assez d’utilisations de Forme sauvage (aucune dépensée dans ce calcul).", "Not enough Wild Shape uses left.");
-        int level = uses * 2;
-        if (level > stats.SpellSlots.Count)
-            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Un emplacement du niveau {level} n’existe pas.", $"A level {level} spell slot does not exist.")));
-        return (feature, uses, level);
-    }
-
-    /// <summary>
-    /// Nature Magician (no action required, once per Long Rest): converts <paramref name="option"/> uses of Wild Shape
-    /// into one spell slot of twice that many levels (two uses → a level 4 slot, for example).
-    /// </summary>
-    public void NatureMagician(string? option)
-    {
-        var (feature, uses, level) = PrepareNatureMagician(option);
-        var pc = Current;
-        ActorSheet = ActorSheet.WithExpendedUse(Stats().WildShape!.Id, uses).WithExpendedUse(CharacterStats.SpellSlotId(level), -1).WithExpendedUse(feature.Id);
-        Say(LocalizedText.Create(l => l.Pick(
-            $"{pc.Name[l]} — {feature.Name[l]} : {uses} utilisation(s) de Forme sauvage → un emplacement de sort du niveau {level}.",
-            $"{pc.Name[l]} — {feature.Name[l]}: {uses} Wild Shape use(s) → one level {level} spell slot.")));
-    }
+    public void NatureMagician(string? option) => UseAbility("nature-magician", new Features.AbilityUse(Option: option));
 }

@@ -17,7 +17,6 @@ public sealed partial class Fight
     public int RemainingChannelDivinity => Stats().ChannelDivinity is { } feature ? Stats().RemainingUses(feature) : 0;
 
     private static readonly LocalizedText DivineSparkName = new("Étincelle divine", "Divine Spark");
-    private static readonly LocalizedText TurnUndeadName = new("Renvoi des morts-vivants", "Turn Undead");
 
     /// <summary>Null when Divine Spark can be used now: at the enemy <paramref name="targetId"/>, or to heal the character when null.</summary>
     public LocalizedText? CanDivineSpark(string? targetId) =>
@@ -35,45 +34,8 @@ public sealed partial class Fight
     public void PreserveLife() => UseAbility(Features.ActivatedAbilities.PreserveLife);
 
     /// <summary>Null when Turn Undead can be used now (an Undead enemy within 30 feet).</summary>
-    public LocalizedText? CanTurnUndead() => Try(() => PrepareChannel(null, spark: false, effect: "turnUndead"));
+    public LocalizedText? CanTurnUndead() => CanUseAbility("turn-undead");
 
-
-    /// <summary>Within 30 feet of the player character: in melee or near.</summary>
-    private bool Within30Feet(Combatant enemy) => RangeOf(enemy) is CombatRange.Melee or CombatRange.Near;
-
-    private static bool IsUndead(Combatant c) => c.Monster?.IsOfType("Undead") == true;
-
-    /// <param name="healing">Divine Spark without a target heals the character: it must be missing Hit Points.</param>
-    /// <param name="effect">The Channel Divinity effect the character must have ("divineSpark", "turnUndead"), if any.</param>
-    private (Characters.LimitedUse Feature, Combatant? Target) PrepareChannel(string? targetId, bool spark, bool healing = true, string? effect = null)
-    {
-        EnsureCanAct();
-        var pc = Current;
-        if (!pc.IsPlayer || Stats().ChannelDivinity is not { } feature || (effect is not null && !Stats().ChannelDivinityEffects.Contains(effect)))
-            throw new LocalizedException("Aptitude Conduit divin absente.", "No Channel Divinity feature.");
-        if (Stats().RemainingUses(feature) == 0)
-            throw new LocalizedException("Plus d’utilisation de Conduit divin (repos nécessaire).", "No Channel Divinity use left (rest needed).");
-        if (pc.ActionUsed)
-            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
-        if (pc.SurgeUsed)
-            throw new LocalizedException("L’action donnée par Fougue ne peut pas être l’action Magie.", "The action given by Action Surge cannot be the Magic action.");
-        if (!spark)
-        {
-            if (!Enemies.Any(e => !e.Dead && IsUndead(e) && Within30Feet(e) && e.TurnedUntilRound == 0))
-                throw new LocalizedException("Aucun Mort-vivant à 9 m ou moins (non encore renvoyé).", "No Undead within 30 feet (not turned yet).");
-            return (feature, null);
-        }
-        if (targetId is null)
-            return !healing || pc.HitPoints < pc.MaxHitPoints
-                ? (feature, null)
-                : throw new LocalizedException("Vous avez déjà tous vos points de vie.", "You already have all your Hit Points.");
-        var target = Find(targetId);
-        if (target.Dead || target.IsPlayer)
-            throw new LocalizedException("Cible invalide.", "Invalid target.");
-        if (!Within30Feet(target))
-            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est à plus de 9 m.", $"{target.Name[l]} is more than 30 feet away.")));
-        return (feature, target);
-    }
 
     /// <summary>
     /// Divine Spark: Radiant damage to the enemy <paramref name="targetId"/> (Constitution save for half), or healing for the
@@ -82,39 +44,8 @@ public sealed partial class Fight
     public void DivineSpark(string? targetId) =>
         UseAbility(Features.ActivatedAbilities.DivineSpark, new Features.AbilityUse(Option: "heal") { EnemyId = targetId });
 
-    /// <summary>Turn Undead: each Undead within 30 feet makes a Wisdom save or is turned (Frightened and Incapacitated, it flees) for 1 minute.</summary>
-    public void TurnUndead()
-    {
-        var (feature, _) = PrepareChannel(null, spark: false, effect: "turnUndead");
-        var pc = Current;
-        pc.ActionUsed = true;
-        pc.AttacksLeft = 0;
-        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
-        int dc = Stats().SpellSaveDc(Ability.Wisdom);
-        Say(LocalizedText.Create(l => $"{pc.Name[l]} — {feature.Name[l]}, {TurnUndeadName[l]}."));
-        // Sear Undead: one roll of (Wisdom modifier, minimum 1)d8, Radiant damage to each Undead that fails.
-        (int Value, string Text)? sear = null;
-        foreach (var undead in Enemies.Where(e => !e.Dead && IsUndead(e) && Within30Feet(e) && e.TurnedUntilRound == 0).ToList())
-        {
-            var save = RollSave(undead, Ability.Wisdom, dc, Condition.Frightened, magical: true);
-            Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(undead, Ability.Wisdom))[l]));
-            if (save.Success == true)
-                continue;
-            Inflict(undead, Condition.Frightened, TurnUndeadName);
-            Inflict(undead, Condition.Incapacitated, TurnUndeadName);
-            if (Stats().SearUndeadSource is { } searName)
-            {
-                sear ??= RollDamage(Rpg.Core.Dice.DiceExpression.Parse($"{Math.Max(1, Stats().AbilityModifier(Ability.Wisdom))}d8"), critical: false, greatWeapon: false);
-                // The turn effect is set afterwards: this damage doesn't end it.
-                var searText = sear.Value.Text;
-                Damage(pc, ChannelSource(searName), undead, sear.Value.Value, DamageType.Radiant, critical: false, LocalizedText.Create(l => $"{searName[l]} {searText}"));
-                if (undead.Dead || IsOver)
-                    continue;
-            }
-            // 1 minute = 10 rounds.
-            undead.TurnedUntilRound = Round + 10;
-        }
-    }
+    /// <summary>Turn Undead: each Undead within 30 feet makes a Wisdom save or is turned (<see cref="Features.FightAbilities"/>).</summary>
+    public void TurnUndead() => UseAbility("turn-undead");
 
     /// <summary>A turned Undead's turn: it moves as far as it can from the player character.</summary>
     private void Flee(Combatant c)

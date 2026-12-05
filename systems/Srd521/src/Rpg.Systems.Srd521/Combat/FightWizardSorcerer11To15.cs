@@ -81,30 +81,8 @@ public sealed partial class Fight
 
     // ───────────── Dragon Wings ─────────────
 
-    public LocalizedText? CanDragonWings() => Try(() =>
-    {
-        EnsureCanAct();
-        var c = Current;
-        if (!c.IsPlayer || Stats().DragonWings is null)
-            throw new LocalizedException("Aptitude Ailes de dragon absente.", "No Dragon Wings feature.");
-        if (c.DragonWingsActive)
-            throw new LocalizedException("Les Ailes de dragon sont déjà actives.", "Dragon Wings are already active.");
-        if (Stats().RemainingUses(Stats().DragonWings!) == 0)
-            throw new LocalizedException("Plus d’utilisation d’Ailes de dragon (Repos long nécessaire).", "No Dragon Wings use left (Long Rest needed).");
-        if (c.BonusActionUsed)
-            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-    });
+    /// <summary>Dragon Wings (Draconic Sorcery level 14, Bonus Action): a Fly Speed for the fight (<see cref="Features.ActivatedAbilities"/>).</summary>
+    public LocalizedText? CanDragonWings() => CanUseAbility("dragon-wings");
 
-    /// <summary>Dragon Wings (Draconic Sorcery level 14): Bonus Action, a Fly Speed of 60 feet for 1 hour (told beyond this fight).</summary>
-    public void DragonWings()
-    {
-        if (CanDragonWings() is { } error)
-            throw new LocalizedException(error);
-        var c = Current;
-        c.BonusActionUsed = true;
-        c.DragonWingsActive = true;
-        ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.DragonWingsId);
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — Ailes de dragon : Vitesse de vol de 18 m pendant 1 heure.",
-            $"{c.Name[l]} — Dragon Wings: a Fly Speed of 60 feet for 1 hour.")));
-    }
+    public void DragonWings() => UseAbility("dragon-wings");
 }

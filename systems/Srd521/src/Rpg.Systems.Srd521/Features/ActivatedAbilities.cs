@@ -4,6 +4,7 @@ using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Combat;
+using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Features;
@@ -47,7 +48,7 @@ public sealed record AbilityTarget(string Id, LocalizedText Name, int HitPoints,
 /// </summary>
 public sealed record AbilityUse(string? TargetId = null, int? Amount = null, string? Option = null)
 {
-    /// <summary>The enemy aimed at (<see cref="AbilityDefinition.TargetsEnemy"/>); null: none, or the automatic choice of an ability still written in <c>Fight</c>.</summary>
+    /// <summary>The enemy aimed at (<see cref="AbilityDefinition.TargetsEnemy"/>); null: none, or the ability's automatic choice.</summary>
     public string? EnemyId { get; init; }
 }
 
@@ -84,11 +85,8 @@ public interface IRulesContext
 {
     bool InFight { get; }
 
-    /// <summary>
-    /// The fight going on, for the abilities whose rules are still written in <see cref="Combat.Fight"/> (they only exist in
-    /// fights); null outside fights.
-    /// </summary>
-    Fight? Fight => null;
+    /// <summary>The actor's turn in the fight going on (its economy and the states abilities set on it); null outside fights.</summary>
+    IFightTurn? Turn => null;
 
     /// <summary>The character using the ability.</summary>
     LocalizedText ActorName { get; }
@@ -127,8 +125,14 @@ public interface IRulesContext
     /// <summary>Whether a party member already holds a Bardic Inspiration die.</summary>
     bool HasBardicDie(AbilityTarget target);
 
-    /// <summary>The enemy <paramref name="target"/>'s saving throw against <paramref name="dc"/>, told; whether it succeeds.</summary>
-    bool Save(AbilityTarget target, Ability ability, int dc) => throw new InvalidOperationException("No enemy outside fights.");
+    /// <summary>
+    /// The enemy <paramref name="target"/>'s saving throw against <paramref name="dc"/>, told; whether it succeeds. With
+    /// <paramref name="against"/>, the condition it resists (immunities, Advantage); <paramref name="magical"/> for Magic Resistance.
+    /// </summary>
+    bool Save(AbilityTarget target, Ability ability, int dc, Condition? against = null, bool magical = false) => throw new InvalidOperationException("No enemy outside fights.");
+
+    /// <summary>Gives the enemy <paramref name="target"/> a condition (its immunities apply), told with <paramref name="source"/>.</summary>
+    void Inflict(AbilityTarget target, Condition condition, LocalizedText source) => throw new InvalidOperationException("No enemy outside fights.");
 
     /// <summary>The actor deals <paramref name="amount"/> damage of <paramref name="type"/> to the enemy <paramref name="target"/> (its defenses apply), told with <paramref name="detail"/>.</summary>
     void Damage(AbilityTarget target, int amount, DamageType type, LocalizedText source, LocalizedText detail) => throw new InvalidOperationException("No enemy outside fights.");
@@ -140,6 +144,135 @@ public interface IRulesContext
     void Hostile()
     {
     }
+}
+
+/// <summary>
+/// The actor's turn in a fight, as activated abilities read and change it (<see cref="IRulesContext.Turn"/>): what the turn
+/// has spent, the basic actions an ability grants, and the combatant whose states the fight's rules read afterwards.
+/// </summary>
+public interface IFightTurn
+{
+    /// <summary>The fight's turn counter (states kept "for this turn" record it).</summary>
+    int Number { get; }
+
+    /// <summary>The turn's action is spent (its attacks may remain: <see cref="AttacksLeft"/>).</summary>
+    bool ActionUsed { get; }
+
+    /// <summary>Attacks left in the turn's Attack action.</summary>
+    int AttacksLeft { get; }
+
+    /// <summary>Action Surge was used this turn.</summary>
+    bool SurgeUsed { get; }
+
+    /// <summary>The combatant has moved this turn.</summary>
+    bool Moved { get; }
+
+    /// <summary>Action Surge: one more action (not the Magic action), once the turn's action is spent.</summary>
+    void GrantAction();
+
+    /// <summary>Movement equal to the Speed (Dash).</summary>
+    void Dash();
+
+    /// <summary>No Opportunity Attacks this turn (Disengage).</summary>
+    void Disengage();
+
+    /// <summary>Attacks against the combatant have Disadvantage until its next turn (Dodge).</summary>
+    void Dodge();
+
+    /// <summary>Speed 0 until the end of the turn (Steady Aim).</summary>
+    void HoldStill();
+
+    /// <summary>Rolls damage dice the fight's way (Great Weapon Fighting and the like aside); the total and its detail.</summary>
+    (int Total, string Text) Roll(string dice);
+
+    /// <summary>Ends the actor's Concentration (the reason is told).</summary>
+    void EndConcentration(LocalizedText why);
+
+    /// <summary>The combatant itself: the states abilities set on it (Rage, Reckless Attack, Sacred Weapon…) are its own, saved with it.</summary>
+    Combatant Actor { get; }
+
+    /// <summary>The fight's round (durations of 1 minute = 10 rounds).</summary>
+    int Round { get; }
+
+    /// <summary>The combatant's Speed now (0 when held still).</summary>
+    int Speed { get; }
+
+    /// <summary>The combatant's attacks (weapons, Unarmed Strike, a Wild Shape form's).</summary>
+    IReadOnlyList<AttackOption> Attacks { get; }
+
+    /// <summary>The combatant's Armor Class is read again (a Wild Shape form taken, a Shield raised).</summary>
+    void RefreshArmorClass();
+
+    /// <summary>The combatant's Wild Shape form ends (the reason is told).</summary>
+    void EndWildShape(LocalizedText why);
+
+    /// <summary>One attack of the Attack action is left to spend (or the action itself, or Haste's).</summary>
+    bool CanSpendAttack { get; }
+
+    /// <summary>Spends one attack of the Attack action (starting it when needed).</summary>
+    void SpendAttack();
+
+    /// <summary>The combatant stops hiding and loses an Invisibility that ends when it acts (a breath, a spell aimed at someone).</summary>
+    void Reveal(LocalizedText why);
+
+    /// <summary>Teleports one band farther from every enemy (Cloud's Jaunt).</summary>
+    void MoveAwayFromEnemies();
+
+    /// <summary>The actor deals <paramref name="amount"/> damage from <paramref name="source"/> (its damage type, a spell's own rules) to the enemy <paramref name="target"/>, told with <paramref name="detail"/>.</summary>
+    void Damage(AbilityTarget target, AttackOption source, int amount, LocalizedText detail);
+
+    /// <summary>The save DC of a spell the actor knows (Innate Sorcery's +1 included).</summary>
+    int SpellSaveDc(CharacterSpell known);
+
+    /// <summary>The elemental damage type (acid, cold, fire, lightning, thunder) <paramref name="target"/> resists least; <paramref name="current"/> on a tie.</summary>
+    DamageType BestElement(Combatant target, DamageType current);
+
+    /// <summary>Why the combatant cannot attack <paramref name="target"/> with <paramref name="option"/> now (reach, sight, a charm…); null when it can.</summary>
+    LocalizedText? CheckAttack(AttackOption option, AbilityTarget target);
+
+    /// <summary>The combatant attacks <paramref name="target"/> (the fight resolves the roll, its damage and what follows); whether it hits.</summary>
+    bool Attack(AbilityTarget target, AttackOption option, AbilityAttack kind = AbilityAttack.Normal);
+
+    /// <summary>The spell attack of a lasting spell the actor knows (its slot level kept), to attack with again.</summary>
+    AttackOption SpellAttack(CharacterSpell known);
+
+    /// <summary>Vampiric Touch: the actor regains half the Necrotic damage <paramref name="dealt"/>.</summary>
+    void DrainLife(SpellDefinition spell, int dealt);
+
+    /// <summary>Whether <paramref name="c"/> is out of reach of anything (a ghost inside the body it possesses).</summary>
+    bool Absent(Combatant c);
+
+    /// <summary>The fight's content (its spells, its monsters).</summary>
+    RulesCatalog Catalog { get; }
+
+    /// <summary>Whether <paramref name="spell"/> has a use in this fight (a special spell's handler may say it has none).</summary>
+    bool UsableHere(SpellDefinition spell);
+
+    /// <summary>Why the actor cannot cast <paramref name="spell"/> without a slot now, at <paramref name="targetId"/> (an enemy or a party member); null when they can.</summary>
+    LocalizedText? CanCastFree(CharacterSpell spell, string? targetId);
+
+    /// <summary>The actor casts <paramref name="spell"/> without a slot (its action, its target, its effects: the fight's spellcasting).</summary>
+    void CastFree(CharacterSpell spell, string? targetId);
+
+    /// <summary>The damage <paramref name="spell"/> cast without a slot is expected to deal to <paramref name="target"/>.</summary>
+    double ExpectedDamage(CharacterSpell spell, AbilityTarget target);
+
+    /// <summary>Whether <paramref name="c"/> is immune to <paramref name="condition"/>.</summary>
+    bool Immune(Combatant c, Condition condition);
+
+    /// <summary>The fight is over (the last enemy fell).</summary>
+    bool Over { get; }
+
+    /// <summary>The combatant behind a target of <see cref="IRulesContext.Party"/> or <see cref="IRulesContext.Enemies"/> (its creature type, its states).</summary>
+    Combatant Find(AbilityTarget target);
+}
+
+/// <summary>What an ability's attack counts as, for the rules that care (Martial Arts' Bonus Action strike, Flurry of Blows).</summary>
+public enum AbilityAttack
+{
+    Normal,
+    BonusUnarmed,
+    Flurry,
 }
 
 /// <summary>
@@ -168,8 +301,8 @@ public sealed record AbilityDefinition
 
     /// <summary>
     /// The limited use the character spends, when they have the ability; null when they do not have it. Missing for an
-    /// ability whose rules are still in <c>Fight</c> (<see cref="FightCheck"/> / <see cref="FightRun"/>): that code checks
-    /// the feature, its uses and its cost itself.
+    /// ability without a limited use, or whose cost is not one use of one pool (its <see cref="Check"/> and <see cref="Run"/>
+    /// see to it; <see cref="Owned"/> then says who has it).
     /// </summary>
     public Func<CharacterStats, LimitedUse?>? Feature { get; init; }
 
@@ -182,24 +315,10 @@ public sealed record AbilityDefinition
     public required LocalizedText Summary { get; init; }
 
     /// <summary>Why it cannot be used this way now, besides the feature, its uses and its cost; null when it can.</summary>
-    public Func<IRulesContext, AbilityUse, LimitedUse, LocalizedText?> Check { get; init; } = (_, _, _) => null;
+    public Func<IRulesContext, AbilityUse, LimitedUse?, LocalizedText?> Check { get; init; } = (_, _, _) => null;
 
-    public Action<IRulesContext, AbilityUse, LimitedUse>? Run { get; init; }
-
-    /// <summary>For an ability still written in <c>Fight</c>: why it cannot be used with this option now; null when it can.</summary>
-    public Func<Fight, string?, LocalizedText?>? FightCheck { get; init; }
-
-    /// <summary>For an ability still written in <c>Fight</c>: the method that runs it (and pays for it).</summary>
-    public Action<Fight, string?>? FightRun { get; init; }
-
-    /// <summary>
-    /// For an ability still written in <c>Fight</c> aimed at an enemy: why it cannot be used at the enemy (null: the
-    /// automatic choice) with this option now; null when it can.
-    /// </summary>
-    public Func<Fight, string?, string?, LocalizedText?>? EnemyCheck { get; init; }
-
-    /// <summary>For an ability still written in <c>Fight</c> aimed at an enemy: the method that runs it at the enemy (null: the automatic choice).</summary>
-    public Action<Fight, string?, string?>? EnemyRun { get; init; }
+    /// <summary>What it does once paid for: its rules, written against the context (a fight's turn through <see cref="IRulesContext.Turn"/>).</summary>
+    public required Action<IRulesContext, AbilityUse, LimitedUse?> Run { get; init; }
 
     /// <summary>The label of its button in an enemy's group; by default <see cref="Label"/>.</summary>
     public Func<Fight, LocalizedText>? EnemyLabel { get; init; }
@@ -216,11 +335,11 @@ public sealed record AbilityDefinition
     /// <summary>What the automatic turn does with it now (the use to make), or null when it would not use it.</summary>
     public Func<Fight, Combatant, AbilityUse?>? Tactic { get; init; }
 
-    /// <summary>Whether the character may use it on themselves or an ally (a button in their own group), not only at an enemy.</summary>
-    public bool SelfUse => FightCheck is not null || Run is not null;
+    /// <summary>Only aimed at an enemy (<see cref="TargetsEnemy"/>): no button in the character's own group.</summary>
+    public bool EnemyOnly { get; init; }
 
-    /// <summary>Its button or command in a fight goes to its <c>Fight</c> method (<see cref="FightRun"/>) when it has one, else to <see cref="Run"/>.</summary>
-    public bool FightRules => FightRun is not null;
+    /// <summary>Whether the character may use it on themselves or an ally (a button in their own group), not only at an enemy.</summary>
+    public bool SelfUse => !EnemyOnly;
 
     /// <summary>The fight command of its button ("rage", "lay on hands"); an option is added after it.</summary>
     public required string Command { get; init; }
@@ -244,8 +363,8 @@ public sealed record AbilityDefinition
 }
 
 /// <summary>
-/// The registry of activated abilities. New abilities are added here; the older ones still written as methods of <c>Fight</c>
-/// move here when they are touched (see docs/ARCHITECTURE.md, T5).
+/// The registry of activated abilities: each is written once against <see cref="IRulesContext"/>, in fights and outside. New
+/// abilities are added here, never as methods of <c>Fight</c> (which keeps only thin wrappers for its callers).
 /// </summary>
 public static class ActivatedAbilities
 {
@@ -278,7 +397,7 @@ public static class ActivatedAbilities
             Tactic = (fight, pc) => pc.Bloodied && !pc.BonusActionUsed ? new AbilityUse() : null,
             Run = (context, _, feature) =>
             {
-                context.Sheet = context.Sheet.WithExpendedUse(feature.Id);
+                context.Sheet = context.Sheet.WithExpendedUse(feature!.Id);
                 int level = context.Stats.ClassLevel("fighter");
                 int roll = context.Random.NextInt(1, 10);
                 var (now, healed) = context.Heal(context.Party[0], roll + level);
@@ -310,18 +429,17 @@ public static class ActivatedAbilities
             Run = (context, use, pool) =>
             {
                 var target = Target(context, use)!;
-                int spent = Math.Min(Math.Min(use.Amount ?? int.MaxValue, context.Stats.RemainingUses(pool)), target.MaxHitPoints - target.HitPoints);
+                int spent = Math.Min(Math.Min(use.Amount ?? int.MaxValue, context.Stats.RemainingUses(pool!)), target.MaxHitPoints - target.HitPoints);
                 if (spent <= 0)
                     throw new LocalizedException("Nombre de points de vie invalide.", "Invalid number of Hit Points.");
-                context.Sheet = context.Sheet.WithExpendedUse(pool.Id, spent);
+                context.Sheet = context.Sheet.WithExpendedUse(pool!.Id, spent);
                 var (now, healed) = context.Heal(target, spent);
                 int left = context.Stats.RemainingUses(pool);
                 var who = target.Self ? LocalizedText.Empty : LocalizedText.Create(l => " → " + target.Name[l]);
                 context.Say(LocalizedText.Create(l => l.Pick(
                     $"{context.ActorName[l]} — {pool.Name[l]}{who[l]} : +{healed} PV ({now.HitPoints}/{now.MaxHitPoints}), {left} PV restants dans la réserve.",
                     $"{context.ActorName[l]} — {pool.Name[l]}{who[l]}: +{healed} HP ({now.HitPoints}/{now.MaxHitPoints}), {left} HP left in the pool.")));
-                // Restoring Touch (Paladin level 14): also removes the conditions the pool can still afford.
-                context.Fight?.RestoringTouch(target.Id);
+                RestoringTouch(context, target);
             },
         },
         new()
@@ -345,7 +463,7 @@ public static class ActivatedAbilities
             {
                 var target = Target(context, use)!;
                 var die = context.Stats.BardicInspirationDie ?? "d6";
-                context.Sheet = context.Sheet.WithExpendedUse(feature.Id);
+                context.Sheet = context.Sheet.WithExpendedUse(feature!.Id);
                 context.GiveBardicDie(target, die);
                 context.Say(LocalizedText.Create(l => l.Pick($"{context.ActorName[l]} — {feature.Name[l]} → {target.Name[l]} : {die}.", $"{context.ActorName[l]} — {feature.Name[l]} → {target.Name[l]}: {die}.")));
             },
@@ -371,7 +489,7 @@ public static class ActivatedAbilities
                 : new("Survivance ne soigne qu’une créature En péril, jusqu’à la moitié de ses points de vie.", "Preserve Life only heals a Bloodied creature, up to half its Hit Points."),
             Run = (context, _, feature) =>
             {
-                context.Sheet = context.Sheet.WithExpendedUse(feature.Id);
+                context.Sheet = context.Sheet.WithExpendedUse(feature!.Id);
                 int pool = 5 * context.Stats.ClassLevel("cleric");
                 var healedOnes = new List<(AbilityTarget Now, int Healed)>();
                 // The actor first, then the most wounded.
@@ -423,7 +541,7 @@ public static class ActivatedAbilities
             },
             Run = (context, use, feature) =>
             {
-                context.Sheet = context.Sheet.WithExpendedUse(feature.Id);
+                context.Sheet = context.Sheet.WithExpendedUse(feature!.Id);
                 var name = new LocalizedText("Étincelle divine", "Divine Spark");
                 int wisdom = context.Stats.AbilityModifier(Ability.Wisdom);
                 // One more d8 at Cleric levels 7, 13 and 18.
@@ -472,7 +590,7 @@ public static class ActivatedAbilities
             Check = (context, _, _) => context.Stats.InLargeForm ? new LocalizedText("Déjà de taille G.", "Already Large.") : null,
             Run = (context, _, feature) =>
             {
-                context.Sheet = context.Sheet.WithExpendedUse(feature.Id)
+                context.Sheet = context.Sheet.WithExpendedUse(feature!.Id)
                     .WithEffect(new TimedEffect(TimedEffect.OfAbility(LargeForm), EffectEnd.Timer, 10));
                 context.Say(LocalizedText.Create(l => l.Pick($"{context.ActorName[l]} — Forme de géant : taille G pendant 10 minutes, Avantage aux tests de Force, Vitesse {RulesText.Distance(context.Stats.Speed, l)}.",
                     $"{context.ActorName[l]} — Large Form: Large for 10 minutes, Advantage on Strength checks, Speed {RulesText.Distance(context.Stats.Speed, l)}.")));
@@ -496,6 +614,35 @@ public static class ActivatedAbilities
     public const string LargeForm = CharacterStats.LargeFormId;
 
     private static readonly LocalizedText InvalidTarget = new("Cible invalide : un membre du groupe.", "Invalid target: a member of the party.");
+
+    private static readonly Conditions.Condition[] RestoringTouchConditions =
+    [
+        Conditions.Condition.Blinded, Conditions.Condition.Charmed, Conditions.Condition.Deafened,
+        Conditions.Condition.Frightened, Conditions.Condition.Paralyzed, Conditions.Condition.Stunned,
+    ];
+
+    /// <summary>
+    /// Restoring Touch (Paladin level 14), in a fight: after Lay On Hands heals <paramref name="target"/>, removes every
+    /// removable condition the pool can still afford (5 Hit Points each, no extra healing from those points).
+    /// </summary>
+    private static void RestoringTouch(IRulesContext context, AbilityTarget target)
+    {
+        if (context.Turn is not { } turn || context.Stats.RestoringTouchSource is null || context.Stats.LayOnHands is not { } pool)
+            return;
+        var c = turn.Find(target);
+        foreach (var condition in RestoringTouchConditions.Where(c.Conditions.Has))
+        {
+            if (context.Stats.RemainingUses(pool) < 5)
+                break;
+            context.Sheet = context.Sheet.WithExpendedUse(pool.Id, 5);
+            c.Conditions = c.Conditions.Without(condition);
+            if (condition == Conditions.Condition.Charmed)
+                c.CharmedBy = null;
+            context.Say(LocalizedText.Create(l => l.Pick(
+                $"  {pool.Name[l]}, Toucher réparateur : l’état {RulesText.Name(condition)[l]} de {c.Name[l]} est supprimé (5 PV de la réserve).",
+                $"  {pool.Name[l]}, Restoring Touch: {c.Name[l]}’s {RulesText.Name(condition)[l]} condition is removed (5 HP of the pool).")));
+        }
+    }
 
     private static bool NeedsPreserveLife(AbilityTarget target) => target.HitPoints < target.MaxHitPoints / 2;
 
@@ -532,13 +679,10 @@ public static class ActivatedAbilities
                 : l.Pick($"{ability.Name[l]} ne s’emploie qu’en combat.", $"{ability.Name[l]} is only used in a fight."));
         if (use.EnemyId is not null && !ability.TargetsEnemy)
             return LocalizedText.Create(l => l.Pick($"{ability.Name[l]} ne vise pas un adversaire.", $"{ability.Name[l]} is not aimed at an enemy."));
-        if (ability.EnemyCheck is { } enemyCheck && (use.EnemyId is not null || ability.FightCheck is null))
-            return context.Fight is { } aimed ? enemyCheck(aimed, use.EnemyId, use.Option) : LocalizedText.Create(l => l.Pick($"{ability.Name[l]} ne s’emploie qu’en combat.", $"{ability.Name[l]} is only used in a fight."));
-        if (ability.FightCheck is { } fightCheck && context.InFight)
-            return fightCheck(context.Fight!, use.Option);
-        if (ability.Feature?.Invoke(context.Stats) is not { } feature)
+        var feature = ability.Feature?.Invoke(context.Stats);
+        if (feature is null && (ability.Feature is not null || !ability.Has(context.Stats)))
             return LocalizedText.Create(l => l.Pick($"Aptitude {ability.Name[l]} absente.", $"No {ability.Name[l]} feature."));
-        if (context.Stats.RemainingUses(feature) == 0)
+        if (feature is not null && context.Stats.RemainingUses(feature) == 0)
             return ability.NoUseLeft;
         if (context.CannotPay(ability.Cost) is { } cannotPay)
             return cannotPay;
@@ -552,26 +696,11 @@ public static class ActivatedAbilities
     public static void Use(AbilityDefinition ability, IRulesContext context, AbilityUse? use = null)
     {
         use ??= new AbilityUse();
-        if (ability.EnemyRun is { } enemyRun && (use.EnemyId is not null || ability.FightRun is null))
-        {
-            if (context.Fight is not { } aimed)
-                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{ability.Name[l]} ne s’emploie qu’en combat.", $"{ability.Name[l]} is only used in a fight.")));
-            enemyRun(aimed, use.EnemyId, use.Option);
-            return;
-        }
-        if (ability.FightRun is { } fightRun && context.InFight)
-        {
-            // Still written in Fight: its method checks, pays and runs (and throws its own errors).
-            if (context.Fight is not { } fight)
-                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{ability.Name[l]} ne s’emploie qu’en combat.", $"{ability.Name[l]} is only used in a fight.")));
-            fightRun(fight, use.Option);
-            return;
-        }
         if (CannotUse(ability, context, use) is { } error)
             throw new LocalizedException(error);
-        var feature = ability.Feature!(context.Stats)!;
+        var feature = ability.Feature?.Invoke(context.Stats);
         context.Pay(ability.Cost);
-        ability.Run!(context, use, feature);
+        ability.Run(context, use, feature);
         context.After(ability);
     }
 }

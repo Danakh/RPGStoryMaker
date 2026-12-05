@@ -5,6 +5,7 @@ using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Features;
+using Rpg.Systems.Srd521.Magic;
 
 namespace Rpg.Systems.Srd521.Combat;
 
@@ -28,6 +29,9 @@ public sealed partial class Fight
             throw new LocalizedException("Cible invalide.", "Invalid target.");
         ActivatedAbilities.Use(ActivatedAbilities.Get(id), new AbilityContext(this), use);
     }
+
+    /// <summary>What the current character's abilities see of the fight (for tactics that weigh an ability's targets).</summary>
+    internal IRulesContext RulesContext => new AbilityContext(this);
 
     /// <summary>The registry's abilities the current character has and may use in a fight.</summary>
     public IEnumerable<AbilityDefinition> Abilities => Current.IsPlayer ? ActivatedAbilities.Of(Stats(), AbilityScope.Fight) : [];
@@ -97,8 +101,6 @@ public sealed partial class Fight
     {
         public bool InFight => true;
 
-        Fight? IRulesContext.Fight => fight;
-
         public LocalizedText ActorName => fight.Current.Name;
 
         public CharacterStats Stats => fight.Stats();
@@ -162,10 +164,10 @@ public sealed partial class Fight
         public IReadOnlyList<AbilityTarget> Enemies =>
             [.. fight.Enemies.Where(e => !e.Dead).Select(e => new AbilityTarget(e.Id, e.Name, e.HitPoints, e.MaxHitPoints, false) { Enemy = true, Feet = fight.RangeOf(e).Feet() })];
 
-        public bool Save(AbilityTarget target, Ability ability, int dc)
+        public bool Save(AbilityTarget target, Ability ability, int dc, Conditions.Condition? against = null, bool magical = false)
         {
             var enemy = fight.Find(target.Id);
-            var save = fight.RollSave(enemy, ability, dc, null);
+            var save = fight.RollSave(enemy, ability, dc, against, magical: magical);
             fight.Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(enemy, ability))[l]));
             return save.Success == true;
         }
@@ -176,15 +178,144 @@ public sealed partial class Fight
             fight.CheckOutcome();
         }
 
+        public void Inflict(AbilityTarget target, Conditions.Condition condition, LocalizedText source) => fight.Inflict(fight.Find(target.Id), condition, source);
+
         public void Hostile() => fight.EndSanctuary(fight.Current);
 
         public void GiveTemporaryHitPoints(int amount) => fight.GiveTemporaryHitPoints(fight.Current, amount);
+
+        public IFightTurn Turn => new FightTurn(fight, fight.Current);
 
         public void After(AbilityDefinition ability)
         {
             // Tactical Shift: Second Wind comes with a free move.
             if (ability.Id == ActivatedAbilities.SecondWind && fight.Stats().TacticalShiftSource is { } shift)
                 fight.FreeMove(fight.Current, shift);
+            // Instinctive Pounce, Mindless Rage.
+            if (ability.Id == "rage")
+                fight.OnRageEntered(fight.Current);
+            // Fleet Step: Step of the Wind comes with Patient Defense and Flurry of Blows.
+            if (ability.Id is "patient-defense" or "flurry-of-blows")
+                fight.FleetStep(fight.Current);
         }
+    }
+
+    /// <summary>The current combatant's turn as abilities see it (<see cref="IRulesContext.Turn"/>).</summary>
+    private sealed class FightTurn(Fight fight, Combatant c) : IFightTurn
+    {
+        public int Number => fight._turnCounter;
+
+        public bool ActionUsed => c.ActionUsed;
+
+        public int AttacksLeft => c.AttacksLeft;
+
+        public bool SurgeUsed => c.SurgeUsed;
+
+        public bool Moved => c.MovementLeft < fight.Speed(c);
+
+        public void GrantAction()
+        {
+            c.SurgeUsed = true;
+            c.ActionUsed = false;
+            c.AttacksLeft = 0;
+        }
+
+        public void Dash() => c.MovementLeft += fight.Speed(c);
+
+        public void Disengage() => c.Disengaged = true;
+
+        public void Dodge() => c.Dodging = true;
+
+        public void HoldStill()
+        {
+            c.SteadyAimSpeedZero = true;
+            c.MovementLeft = 0;
+        }
+
+        public (int Total, string Text) Roll(string dice) => fight.RollDamage(DiceExpression.Parse(dice), critical: false, greatWeapon: false);
+
+        public void EndConcentration(LocalizedText why)
+        {
+            if (fight.ConcentrationSpell() is not null)
+                fight.EndConcentration(why);
+        }
+
+        public Combatant Actor => c;
+
+        public int Round => fight.Round;
+
+        public Combatant Find(AbilityTarget target) => fight.Find(target.Id);
+
+        public bool Over => fight.IsOver;
+
+        public int Speed => c.SteadyAimSpeedZero ? 0 : fight.Speed(c);
+
+        public IReadOnlyList<AttackOption> Attacks => fight.AttacksOf(c);
+
+        public void RefreshArmorClass() => fight.As(c, fight.RefreshPlayerArmorClass);
+
+        public void EndWildShape(LocalizedText why) => fight.EndWildShape(c, why);
+
+        public bool CanSpendAttack => c.AttacksLeft > 0 || !c.ActionUsed || fight.CanUseHasteAction;
+
+        public void SpendAttack() => fight.SpendAttack(c);
+
+        public void Reveal(LocalizedText why)
+        {
+            fight.EndHiding(c, why);
+            fight.EndInvisibility();
+        }
+
+        public void MoveAwayFromEnemies()
+        {
+            foreach (var enemy in fight.Enemies.Where(e => !e.Dead))
+                PushAway(c, enemy);
+        }
+
+        public void Damage(AbilityTarget target, AttackOption source, int amount, LocalizedText detail)
+        {
+            fight.Damage(c, source, fight.Find(target.Id), amount, source.DamageType, critical: false, detail);
+            fight.CheckOutcome();
+        }
+
+        public int SpellSaveDc(CharacterSpell known) => fight.Stats().SpellSaveDc(known.Ability) + (fight.InnateFor(known) ? 1 : 0);
+
+        public DamageType BestElement(Combatant target, DamageType current) => fight.BestElement(target, current);
+
+        public LocalizedText? CheckAttack(AttackOption option, AbilityTarget target) => fight.CheckAttack(c, option, fight.Find(target.Id));
+
+        public bool Attack(AbilityTarget target, AttackOption option, AbilityAttack kind = AbilityAttack.Normal)
+        {
+            bool hit = fight.ResolveAttack(c, option, fight.Find(target.Id), kind switch
+            {
+                AbilityAttack.BonusUnarmed => AttackKind.BonusUnarmed,
+                AbilityAttack.Flurry => AttackKind.Flurry,
+                _ => AttackKind.Normal,
+            });
+            fight.CheckOutcome();
+            return hit;
+        }
+
+        public AttackOption SpellAttack(CharacterSpell known) => fight.SpellAttackOption(known, Spellcasting.ExtraLevels(fight.ActorSheet, known.Spell));
+
+        public void DrainLife(SpellDefinition spell, int dealt) => fight.DrainLife(c, spell, dealt);
+
+        public bool Absent(Combatant other) => Fight.Absent(other);
+
+        public RulesCatalog Catalog => fight._catalog;
+
+        public bool UsableHere(SpellDefinition spell) => fight.UsableInThisFight(spell);
+
+        public LocalizedText? CanCastFree(CharacterSpell spell, string? targetId) => fight.WithFreeCast(spell, () => fight.CanCast(spell.Spell.Id, targetId));
+
+        public void CastFree(CharacterSpell spell, string? targetId) => fight.WithFreeCast<object?>(spell, () =>
+        {
+            fight.CastSpell(spell.Spell.Id, targetId);
+            return null;
+        });
+
+        public double ExpectedDamage(CharacterSpell spell, AbilityTarget target) => fight.WithFreeCast(spell, () => fight.ExpectedSpellDamage(spell, fight.Find(target.Id)));
+
+        public bool Immune(Combatant target, Conditions.Condition condition) => fight.ImmuneTo(target, condition);
     }
 }
