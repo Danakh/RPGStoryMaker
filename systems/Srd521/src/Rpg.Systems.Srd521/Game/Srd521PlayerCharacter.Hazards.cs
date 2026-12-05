@@ -252,7 +252,7 @@ public sealed partial class Srd521PlayerCharacter
             else
             {
                 var testSpec = D20TestSpec.Save(ability, spec.Dc) with { Against = spec.Condition };
-                var setup = stats.BuildTest(testSpec);
+                var setup = stats.BuildTest(testSpec, WildShapeBeast);
                 AddSaveEffects(setup, testSpec, random);
                 // Extreme heat: Disadvantage in Medium or Heavy armor.
                 if (spec.Damage is null && spec.Type == DamageType.Fire && spec.Exhaustion

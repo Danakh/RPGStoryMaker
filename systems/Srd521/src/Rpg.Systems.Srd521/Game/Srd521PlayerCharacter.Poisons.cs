@@ -73,7 +73,7 @@ public sealed partial class Srd521PlayerCharacter
     private (D20TestResult Result, LocalizedText Text) PoisonSave(PoisonItemUse use, int dc, IRandomSource random)
     {
         var spec = D20TestSpec.Save(Ability.Constitution, dc) with { Against = use.Poisoned || use.Midnight ? Condition.Poisoned : null };
-        var setup = Stats().BuildTest(spec);
+        var setup = BuildTest(spec);
         AddSaveEffects(setup, spec, random);
         var result = D20TestResolver.Resolve(setup, random);
         var inspired = Inspire(ref result, random);

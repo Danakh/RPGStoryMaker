@@ -215,7 +215,7 @@ public sealed partial class Srd521PlayerCharacter
     /// <summary>This member's Wisdom (Survival) check (finding the way, foraging), with the roll for the GM, named in a party.</summary>
     internal (bool Success, LocalizedText Roll) SurvivalCheck(int dc, RollMode mode, IRandomSource random, bool named)
     {
-        var result = D20TestResolver.Resolve(Stats().BuildTest(D20TestSpec.Check(Skill.Survival, dc) with { Situational = mode }), random);
+        var result = D20TestResolver.Resolve(BuildTest(D20TestSpec.Check(Skill.Survival, dc) with { Situational = mode }), random);
         var described = D20TestText.Describe(result, RulesText.Name(Skill.Survival));
         return (result.Success == true, named ? LocalizedText.Create(l => $"{Sheet.Name} — {described[l]}") : described);
     }
@@ -230,7 +230,7 @@ public sealed partial class Srd521PlayerCharacter
     internal LocalizedText TravelFatigue(int dc, IRandomSource random)
     {
         var spec = D20TestSpec.Save(Ability.Constitution, dc);
-        var setup = Stats().BuildTest(spec);
+        var setup = BuildTest(spec);
         AddSaveEffects(setup, spec, random);
         var result = D20TestResolver.Resolve(setup, random);
         var inspired = Inspire(ref result, random);

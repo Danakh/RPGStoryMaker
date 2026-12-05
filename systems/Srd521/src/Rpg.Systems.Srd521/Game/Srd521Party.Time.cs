@@ -262,7 +262,7 @@ public sealed partial class Srd521Party
         int succeeded = 0;
         foreach (var member in members)
         {
-            var result = D20TestResolver.Resolve(member.Stats().BuildTest(D20TestSpec.Check(Skill.Stealth, dc) with { Situational = mode }), random);
+            var result = D20TestResolver.Resolve(member.BuildTest(D20TestSpec.Check(Skill.Stealth, dc) with { Situational = mode }), random);
             if (result.Success == true)
                 succeeded++;
             var described = D20TestText.Describe(result, RulesText.Name(Skill.Stealth));

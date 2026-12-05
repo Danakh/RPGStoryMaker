@@ -9,7 +9,7 @@ using Rpg.Systems.Srd521.Text;
 namespace Rpg.Systems.Srd521.Combat;
 
 /// <summary>
-/// Druid features in fights: Wild Shape (the Beast's Armor Class, Speed and attacks; the character keeps their Hit Points
+/// Druid features in fights: Wild Shape (the Beast's Armor Class and stat block, read through `CreatureOf`; the character keeps their Hit Points
 /// and gains Temporary Hit Points; no spells), Wild Resurgence and Land's Aid (Circle of the Land).
 /// </summary>
 public sealed partial class Fight

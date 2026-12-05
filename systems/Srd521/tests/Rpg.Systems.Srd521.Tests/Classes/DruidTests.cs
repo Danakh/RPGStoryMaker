@@ -1,8 +1,10 @@
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Game;
 
 namespace Rpg.Systems.Srd521.Tests.Classes;
 
@@ -90,6 +92,60 @@ public class DruidTests
         Assert.Equal(15, fight.Player.ArmorClass);
         Assert.Contains("Brin reprend sa forme", Text(fight));
         Assert.Equal(1, fight.RemainingWildShapes);
+    }
+
+    [Fact]
+    public void WildShape_TakesTheBeastsPhysicalScores_AndKeepsTheCharactersProficiencies()
+    {
+        var fight = Start(Brin(2), "goblin-warrior", 1, CombatRange.Far, 20, 1);
+        var own = Stats(Brin(2));
+        fight.WildShape("wolf");
+        var wolf = fight.CreatureOf(fight.Player);
+        // Wolf: Strength 14, Dexterity 15, Constitution 12; Stealth +4 and Perception +5 written in its stat block.
+        Assert.Equal(-1, own.SavingThrowModifier(Ability.Strength));
+        Assert.Equal(2, wolf.SavingThrowModifier(Ability.Strength));
+        Assert.Equal(1, wolf.SavingThrowModifier(Ability.Constitution));
+        Assert.Equal(2, wolf.BuildTest(D20TestSpec.Check(Skill.Athletics)).TotalModifier);
+        // Stealth: the wolf's Dexterity with Brin's proficiency (Criminal), as high as the stat block's +4.
+        Assert.Equal(4, wolf.BuildTest(D20TestSpec.Check(Skill.Stealth)).TotalModifier);
+        // Wisdom and its proficient save are Brin's own.
+        Assert.Equal(own.SavingThrowModifier(Ability.Wisdom), wolf.SavingThrowModifier(Ability.Wisdom));
+        Assert.Equal(own.SkillModifier(Skill.Nature), wolf.BuildTest(D20TestSpec.Check(Skill.Nature)).TotalModifier);
+    }
+
+    [Fact]
+    public void WildShape_UsesAModifierOfTheStatBlock_WhenItIsHigher()
+    {
+        var fight = Start(Brin(4), "goblin-warrior", 1, CombatRange.Far, 20, 1);
+        fight.WildShape("giant-rat");
+        // Giant Rat: Dexterity 16 (+3), Dexterity save +5 written in its stat block.
+        var save = fight.CreatureOf(fight.Player).BuildTest(D20TestSpec.Save(Ability.Dexterity));
+        Assert.Equal(5, save.TotalModifier);
+        Assert.Contains(save.Modifiers, m => m.Source.English == "Giant Rat" && m.Value == 2);
+        // Initiative: the rat's Dexterity (+3) with Alert (Criminal), which Brin keeps.
+        Assert.Equal(3 + 2, fight.CreatureOf(fight.Player).Initiative().TotalModifier);
+    }
+
+    [Fact]
+    public void WildShape_TakesTheBeastsResistances_AndMultiattack()
+    {
+        var badger = Fight.Start(Catalog, Brin(2) with { WildShapeForm = "giant-badger" }, [new EnemyGroup("goblin-warrior", 1, CombatRange.Far)], new ThenTen(20, 1));
+        var stats = badger.CreatureOf(badger.Player);
+        Assert.Contains(DamageType.Poison, stats.Resistances);
+        Assert.Equal(3, stats.SavingThrowModifier(Ability.Constitution));
+        Assert.Equal(1, stats.AttacksPerAction(badger.AttacksOf(badger.Player)[0]));
+
+        var bear = Fight.Start(Catalog, Brin(2) with { WildShapeForm = "brown-bear" }, [new EnemyGroup("goblin-warrior", 1, CombatRange.Far)], new ThenTen(20, 1));
+        Assert.Equal(2, bear.CreatureOf(bear.Player).AttacksPerAction(bear.AttacksOf(bear.Player)[0]));
+        Assert.DoesNotContain(DamageType.Poison, bear.CreatureOf(bear.Player).Resistances);
+    }
+
+    [Fact]
+    public void WildShape_OutsideAFight_RollsWithTheBeastsScores()
+    {
+        var wolf = new Srd521PlayerCharacter(Brin(2) with { WildShapeForm = "wolf" }, Catalog);
+        Assert.Equal(2, wolf.BuildTest(D20TestSpec.Check(Skill.Athletics)).TotalModifier);
+        Assert.Equal(-1, new Srd521PlayerCharacter(Brin(2), Catalog).BuildTest(D20TestSpec.Check(Skill.Athletics)).TotalModifier);
     }
 
     [Fact]

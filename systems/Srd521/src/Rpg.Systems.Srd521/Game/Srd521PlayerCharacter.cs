@@ -135,6 +135,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         return evaluation.Stats;
     }
 
+    /// <summary>The Beast whose form the character has taken (Wild Shape), or null.</summary>
+    internal MonsterDefinition? WildShapeBeast => Sheet.WildShapeForm is { } id ? catalog.Monsters.GetValueOrDefault(id) : null;
+
+    /// <summary>A save or check of the character, in their Wild Shape form if they have taken one.</summary>
+    internal D20TestSetup BuildTest(D20TestSpec spec) => Stats().BuildTest(spec, WildShapeBeast);
+
     public LocalizedText Describe()
     {
         var stats = Stats();
@@ -1363,7 +1369,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             first = new(held.DetailFr, held.DetailEn);
         }
         var (spec, label) = BuildSpec(action);
-        var setup = Stats().BuildTest(spec);
+        var setup = BuildTest(spec);
         AddSightPenalty(setup);
         // Guidance: +1d4 to the next ability check, then it ends. Bless: +1d4 to saving throws while it lasts.
         if (action.Type == RequestCheck && Sheet.ActiveSpells.Contains("guidance"))

@@ -433,7 +433,7 @@ public sealed partial class Fight
         var (cube, ooze) = CheckPullOut(target);
         UseAction();
         var c = Current;
-        var setup = StatsOf(c).BuildTest(D20TestSpec.Check(Skill.Athletics, ooze.PullDc));
+        var setup = CreatureOf(c).BuildTest(D20TestSpec.Check(Skill.Athletics, ooze.PullDc));
         AddWeakness(setup, c, Ability.Strength);
         var result = D20TestResolver.Resolve(setup, _random);
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} plonge les bras dans {cube.Name[l]} pour en extraire {target.Name[l]} : ", $"{c.Name[l]} reaches into {cube.Name[l]} to pull {target.Name[l]} out: ")

@@ -252,7 +252,7 @@ public sealed partial class Fight
             same.Studied = true;
         var skill = StudySkill(monster);
         int dc = StudyDc(monster);
-        var result = D20TestResolver.Resolve(StatsOf(c).BuildTest(D20TestSpec.Check(skill, dc)), _random);
+        var result = D20TestResolver.Resolve(CreatureOf(c).BuildTest(D20TestSpec.Check(skill, dc)), _random);
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} entreprend l’action Étude : que sait-on de {monster.Name[l]} ? ", $"{c.Name[l]} takes the Study action: what is known of {monster.Name[l]}? ")
             + D20TestText.Describe(result, LocalizedText.Create(lang => $"{c.Name[lang]}, {RulesText.Name(skill)[lang]}"))[l]));
         if (result.Success != true)
@@ -311,7 +311,7 @@ public sealed partial class Fight
         UseAction();
         var c = Current;
         var hidden = Enemies.Where(e => !e.Dead && e.HideDc > 0).ToList();
-        var result = D20TestResolver.Resolve(StatsOf(c).BuildTest(D20TestSpec.Check(Skill.Perception, hidden.Min(e => e.HideDc))), _random);
+        var result = D20TestResolver.Resolve(CreatureOf(c).BuildTest(D20TestSpec.Check(Skill.Perception, hidden.Min(e => e.HideDc))), _random);
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} entreprend l’action Observation : ", $"{c.Name[l]} takes the Search action: ")
             + D20TestText.Describe(result, LocalizedText.Create(lang => $"{c.Name[lang]}, {RulesText.Name(Skill.Perception)[lang]}"))[l]));
         foreach (var enemy in hidden.Where(e => result.Total >= e.HideDc))

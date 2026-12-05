@@ -78,10 +78,12 @@ public interface ICreatureStats
 }
 
 /// <summary>
-/// A party character's figures: the evaluated sheet, with a Wild Shape beast's size, speeds, Darkvision (the better
-/// of the two) and attacks while in that form. The game's rule, unchanged by this adapter: the beast's Resistances and
-/// Multiattack are not taken. <paramref name="statsOf"/> evaluates the sheet as it is now: the attack options read it again
-/// when their roll is built, after the conditions of the fight have changed.
+/// A party character's figures: the evaluated sheet, and while in a Wild Shape form the Beast's stat block ("Game
+/// Statistics"): its size, speeds, attacks and Multiattack, its Strength, Dexterity and Constitution for saves, checks and
+/// Initiative (<see cref="CharacterStats.BuildTest(D20TestSpec, MonsterDefinition?, bool)"/>), its damage and condition
+/// immunities, Resistances and Vulnerabilities. Darkvision is the better of the two; the game's rule: the character's own
+/// Resistances and condition immunities (class features, items, species) are kept too. <paramref name="statsOf"/> evaluates
+/// the sheet as it is now: the attack options read it again when their roll is built, after the conditions of the fight have changed.
 /// </summary>
 internal sealed class CharacterCreatureStats(Func<CharacterStats> statsOf, Combatant combatant, MonsterDefinition? beast, RulesCatalog catalog) : ICreatureStats
 {
@@ -93,16 +95,16 @@ internal sealed class CharacterCreatureStats(Func<CharacterStats> statsOf, Comba
     public int FlySpeed => beast?.FlySpeed ?? Stats.FlySpeed;
     public int SwimSpeed => beast?.SwimSpeed ?? Stats.SwimSpeed;
     public int Darkvision => Math.Max(Stats.Darkvision, beast?.Darkvision ?? 0);
-    public IReadOnlyCollection<DamageType> Resistances => Stats.Resistances;
-    public IReadOnlyCollection<DamageType> Immunities => [];
-    public IReadOnlyCollection<DamageType> Vulnerabilities => [];
-    public IReadOnlyCollection<Condition> ConditionImmunities => Stats.ConditionImmunities;
-    public int SavingThrowModifier(Ability ability) => Stats.SavingThrowModifier(ability);
-    public D20TestSetup BuildTest(D20TestSpec spec) => Stats.BuildTest(spec);
+    public IReadOnlyCollection<DamageType> Resistances => beast is null ? Stats.Resistances : [.. Stats.Resistances.Union(beast.Resistances)];
+    public IReadOnlyCollection<DamageType> Immunities => beast?.Immunities ?? [];
+    public IReadOnlyCollection<DamageType> Vulnerabilities => beast?.Vulnerabilities ?? [];
+    public IReadOnlyCollection<Condition> ConditionImmunities => beast is null ? Stats.ConditionImmunities : [.. Stats.ConditionImmunities.Union(beast.ConditionImmunities)];
+    public int SavingThrowModifier(Ability ability) => Stats.SavingThrowModifier(ability, beast);
+    public D20TestSetup BuildTest(D20TestSpec spec) => Stats.BuildTest(spec, beast);
 
     public D20TestSetup Initiative()
     {
-        var setup = Stats.BuildTest(D20TestSpec.Check(Ability.Dexterity));
+        var setup = BuildTest(D20TestSpec.Check(Ability.Dexterity));
         if (Stats.RemarkableAthleteSource is { } athlete)
             setup.AddAdvantage(athlete, RollMode.Advantage);
         if (Stats.InitiativeAdvantageSource is { } warned)
@@ -117,7 +119,10 @@ internal sealed class CharacterCreatureStats(Func<CharacterStats> statsOf, Comba
         ? [.. AttackOptions.ForMonster(beast, () => combatant.Conditions).Select(o => o with { BuildTest = () => statsOf().AddOwnEffects(o.BuildTest()) })]
         : AttackOptions.ForCharacter(statsOf, catalog);
 
-    public int AttacksPerAction(AttackOption option) => Stats.AttacksWith(option.ItemId);
+    /// <summary>A Beast's Multiattack, or the character's Extra Attack when it gives more.</summary>
+    public int AttacksPerAction(AttackOption option) =>
+        Math.Max(beast?.Traits.OfType<MultiattackTrait>().FirstOrDefault()?.Count ?? 1, Stats.AttacksWith(option.ItemId));
+
     public int SpellSaveDc(Ability ability) => Stats.SpellSaveDc(ability);
     public D20TestSetup SpellAttack(Ability ability) => Stats.BuildSpellAttack(ability);
 }

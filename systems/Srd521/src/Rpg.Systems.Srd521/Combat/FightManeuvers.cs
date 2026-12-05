@@ -393,8 +393,9 @@ public sealed partial class Fight
     /// <summary>The skill a party character escapes a grapple with: the better of Athletics and Acrobatics.</summary>
     public Skill EscapeSkill(Combatant c)
     {
-        var stats = StatsOf(c);
-        return stats.SkillModifier(Skill.Acrobatics) > stats.SkillModifier(Skill.Athletics) ? Skill.Acrobatics : Skill.Athletics;
+        var creature = CreatureOf(c);
+        int Modifier(Skill skill) => creature.BuildTest(D20TestSpec.Check(skill)).TotalModifier;
+        return Modifier(Skill.Acrobatics) > Modifier(Skill.Athletics) ? Skill.Acrobatics : Skill.Athletics;
     }
 
     /// <summary>
@@ -413,7 +414,7 @@ public sealed partial class Fight
         UseAction();
         var skill = EscapeSkill(c);
         // Against the Grappled condition: Powerful Build gives Advantage.
-        var setup = StatsOf(c).BuildTest(D20TestSpec.Check(skill, c.GrappleDc) with { Against = Condition.Grappled });
+        var setup = CreatureOf(c).BuildTest(D20TestSpec.Check(skill, c.GrappleDc) with { Against = Condition.Grappled });
         AddWeakness(setup, c, skill == Skill.Athletics ? Ability.Strength : Ability.Dexterity);
         AddEscapeDisadvantage(setup, c);
         var result = D20TestResolver.Resolve(setup, _random);
@@ -634,7 +635,7 @@ public sealed partial class Fight
             c.BonusActionUsed = true;
         else
             UseAction();
-        var result = D20TestResolver.Resolve(StatsOf(c).BuildTest(D20TestSpec.Check(Skill.Stealth, 15)), _random);
+        var result = D20TestResolver.Resolve(CreatureOf(c).BuildTest(D20TestSpec.Check(Skill.Stealth, 15)), _random);
         var label = LocalizedText.Create(l => l.Pick($"{c.Name[l]}, Furtivité", $"{c.Name[l]}, Hide")
             + (bonusAction ? $" ({StatsOf(c).CunningActionSource![l]})" : ""));
         Say(D20TestText.Describe(result, label));
@@ -750,7 +751,7 @@ public sealed partial class Fight
         UseAction();
         EndHiding(c, new("parle", "speaks"));
         int dc = InfluenceDc(target);
-        var result = D20TestResolver.Resolve(StatsOf(c).BuildTest(D20TestSpec.Check(used, dc)), _random);
+        var result = D20TestResolver.Resolve(CreatureOf(c).BuildTest(D20TestSpec.Check(used, dc)), _random);
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} entreprend l’action Influence : {target.Name[l]} doit cesser le combat. ",
                 $"{c.Name[l]} takes the Influence action: {target.Name[l]} must stop fighting. ")
             + D20TestText.Describe(result, LocalizedText.Create(lang => $"{c.Name[lang]}, {RulesText.Name(used)[lang]}"))[l]));

@@ -25,7 +25,6 @@ Measures taken on the code on 2026-11-24 (lines).
 |---|---|---|---|
 | T1 | **`GameEngine` does everything**: dialogue with the GM and corrections, safety nets, applying actions, adventure (scenes, rewards, forced progress, campaign chaining), memory and summaries, time, encounters, party — split into partial files, but **a single class** and a single shared state | ≈ 2,900 lines in 10 files | Milestones 3bis (model per turn, trade), 5 (oracle, events, limits, going back): all plug into that same turn |
 | T3 | **Combat geometry inside `Fight`**: positions per creature (line of zones, `RangeBetween` between two combatants) read and written directly in `Fight` and `Combatant` | `Range` / `Advance` / `RangeBetween` in dozens of SRD files | Milestone 4 (grid) |
-| T4 | **"Party side" and "has a sheet"** separated (`CombatSide.Ally`, `OnPartySide` / `IsEnemy`, `IsPlayer` = has a sheet), and `ICreatureStats` covers the body, defenses, saves, checks, Initiative, attacks and spellcasting figures; a Wild Shape beast's own figures are not taken yet | ≈ 200 uses of `IsPlayer` in the SRD | Summons in fights, complete Wild Shape |
 | T5 | **Class features written in `Fight`**: one file per class (`FightMonk`, `FightPaladin`…); the ability registry carries the activatable abilities (command, buttons and tactic derived), but only four have their rules outside `Fight` | `Fight*.cs` ≈ 12,000 lines, `FightState` ≈ 160 properties | Milestone 2 (15 more levels) |
 | T7 | **Four model roles** (`ModelRole`: GM, summarizer, author, judge); `rpg play` still wires its models by hand (`--summary-model`) | — | Milestone 3bis (model per turn, image, voice) |
 | T8 | **Scattered game options**: `GameEngineOptions` (application, including `GmQuality`), server configuration (`Game:SuggestActions`, `Game:Quality`), CLI flags; nothing is kept per game | — | Milestones 4 (tactical mode), 5 (session zero, campaign options, iron mode) |
@@ -41,7 +40,7 @@ The partial files of `GameEngine` all share the class's fields. Each becomes a r
 
 ```
 M1  generated scenes
-M2  common effects (T10), abilities out of Fight (T5), ICreatureStats (T4) ─▶ levels 6 to 20
+M2  common effects (T10), abilities out of Fight (T5) ─▶ levels 6 to 20
 M3  version in the build ─▶ update notice; GmPrompts in sections ─▶ prompt budget; IndexedDB, providers out of Rpg.AI ─▶ demo follow-up
 M3b GmDialogue + IModelRouter ─▶ model per turn        (SQLite done) ─▶ M5 branches
     PlayerKnowledge ─▶ journal, map, world MCP ─▶ M5 correctable memory
@@ -70,10 +69,6 @@ The registry carries class abilities; the combat command, the buttons (`UsableAb
 - **An ability leaves `Fight` when touched**: a real definition (`Feature`, `Cost`, `Run`) against `IRulesContext`, widened only by what it needs (set a condition, move, Concentration). Wild Shape and Rage have their outside-fight part against the context (`TimedEffect.OfAbility`), their in-fight part stays in `Fight` — merge them when combat reads these states from the sheet rather than from `Combatant`.
 - **`CompanionTactics`** still calls Second Wind and Lay on Hands through their methods; to be plugged into `Tactic` when its rules change.
 - **`special` spells**: the sheet's evaluator still reads a few ids of lasting effects (Mage Armor, Barkskin, Aid); to go through the handlers (`SpecialSpell`) when a new effect needs it.
-
-### Common creature stats (T4)
-
-`ICreatureStats` exists (`Combat/CreatureStats.cs`, `Fight.CreatureOf`, adapters `CharacterCreatureStats` — sheet + Wild Shape beast's body — and `MonsterCreatureStats` — stat block + Shape-Shift form + split): size, Speed, Fly and Swim Speeds, Darkvision, damage Resistances/Immunities/Vulnerabilities and condition immunities are read through it (`Fight.Size`, `Speed`, `SwimSpeed`, `DefenseFactor`, `AdjustForDefenses`, `ImmuneTo`, `OnTheGround`, `SaddleCost`), and so are the creature's own d20 tests: saving throws (`RollSaveCore`), Initiative (`RollInitiative`), monsters' checks (`Fight.CreatureTest`: hiding, escaping a grapple, searching) save bonuses for the tactics' estimates (`SavingThrowModifier`), attacks (`Attacks`: `Fight.AttacksOf`; `AttacksPerAction`: Extra Attack or the Multiattack's count, for the Attack action), and spellcasting figures (`SpellSaveDc`, `SpellAttack`: both spell attack options and the monsters' spell DCs read them). Class features that only a sheet has (Innate Sorcery's +1, Potent Spellcasting, an item's own DC or attack bonus) stay in `Fight` and read the sheet. What remains: Wild Shape's own figures (the beast's Resistances, Multiattack and its Strength, Dexterity and Constitution for saves and checks are not taken yet: the game's rule kept by the adapter). A prerequisite of high-level summons and of a complete Wild Shape. Spellcasting monsters were done without it: the monster path covers every generic effect shape (attack, rays, save, missiles, healing) and the special spells whose handler reads only the caster, the target and the DC (`SpecialSpell.ForMonsters`); a new special spell a monster needs gets that flag rather than code of its own.
 
 ### Targeting as data
 
