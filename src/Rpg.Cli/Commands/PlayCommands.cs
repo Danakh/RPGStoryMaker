@@ -214,7 +214,7 @@ public static class PlayCommands
         return new GameModels(provider, summarizer, modelLabel, worldTools, options.Kind);
     }
 
-    /// <summary>The engine options set by the command line (--no-highlights, --no-suggestions, --check-rewards, --generate-scenes, --quality).</summary>
+    /// <summary>The engine options set by the command line (--no-highlights, --no-suggestions, --check-rewards, --generate-scenes, --quality, --context).</summary>
     /// <param name="kind">The GM's provider kind, for the default quality (<see cref="GmQualities.Default"/>); null without a model: low.</param>
     internal static GameEngineOptions EngineOptions(CliArgs cli, ScenarioScript? script, IReadOnlyList<McpServerSpec> worldTools, LlmProviderKind? kind = null) => new()
     {
@@ -224,6 +224,7 @@ public static class PlayCommands
         CheckSceneRewards = script is null && cli.HasFlag("check-rewards"),
         GenerateScenes = cli.HasFlag("generate-scenes"),
         WorldTools = worldTools,
+        ContextTokens = cli.GetInt("context", 0) is > 0 and var context ? context : null,
     };
 
     /// <summary>--quality low|medium, else the default for the GM's provider (low without a model).</summary>

@@ -29,9 +29,15 @@ public static class GmPrompts
     /// <param name="party">What the rule system says of the party after the character's sheet (<see cref="IPartyRules.Describe"/>).</param>
     /// <param name="catalog">What the system's catalog is narrowed to (<see cref="IGameRules.Guidelines"/>); null: the whole catalog.</param>
     public static string System(GameSession session, IGameRules rules, IPlayerCharacter character, IReadOnlyList<GmActionDefinition> actions, Adventure? adventure = null,
+        bool suggestions = false, bool worldTools = false, IPartyRules? party = null, GmContext? catalog = null, bool opening = false) =>
+        SystemParts(session, rules, character, actions, adventure, suggestions, worldTools, party, catalog, opening).Text().TrimEnd();
+
+    /// <summary>The GM system prompt in parts: the sections of <see cref="PromptBudget"/> may be left out to fit the model's context.</summary>
+    public static PromptParts SystemParts(GameSession session, IGameRules rules, IPlayerCharacter character, IReadOnlyList<GmActionDefinition> actions, Adventure? adventure = null,
         bool suggestions = false, bool worldTools = false, IPartyRules? party = null, GmContext? catalog = null, bool opening = false)
     {
         var l = session.Language;
+        var parts = new PromptParts();
         var sb = new StringBuilder();
         AppendRules(sb, rules, character.Name, actions, suggestions, l, catalog);
 
@@ -58,23 +64,21 @@ public static class GmPrompts
                 "Ce qui suit est une sélection. Des outils de consultation (lecture seule) donnent le reste : list_known (tous les noms), lookup_npc, lookup_location, find_route, search_facts, et pour l'histoire passée (résumée ici en bref) search_story, read_chapter. Consulte-les avant de faire revenir un PNJ, un lieu, un fait ou un événement passé seulement nommé ou résumé ici ; les changements passent toujours par les actions de ta réponse.",
                 "What follows is a selection. Read-only lookup tools give the rest: list_known (every name), lookup_npc, lookup_location, find_route, search_facts, and for the past story (summarized briefly here) search_story, read_chapter. Use them before bringing back an NPC, a place, a fact or a past event only named or summarized here; changes always go through the actions of your answer."));
         IReadOnlyList<string> context = [.. session.Story.CurrentScene.Transcript.Select(e => e.Content)];
-        sb.Append(DescribeWorld(session.World, l, session.Story.CurrentChapter.Number, context));
+        parts.Add(sb.ToString());
+        sb.Clear();
+        parts.Add(WorldParts(session.World, l, session.Story.CurrentChapter.Number, context));
 
-        var story = DescribeStory(session, l, StoryMemory.ContextSubjects(session.World, context));
-        if (story.Length > 0)
+        var story = StoryParts(session, l, StoryMemory.ContextSubjects(session.World, context));
+        if (story.Length() > 0)
         {
-            sb.AppendLine();
-            sb.AppendLine(l.Pick("## L'histoire jusqu'ici", "## The story so far"));
-            sb.Append(story);
+            parts.Add(Environment.NewLine + l.Pick("## L'histoire jusqu'ici", "## The story so far") + Environment.NewLine);
+            parts.Add(story);
         }
 
         if (adventure is not null && session.Adventure is { } progress)
-        {
-            sb.AppendLine();
-            sb.Append(AdventureActions.Prompt(adventure, progress, rules, l, session.World));
-        }
+            parts.Add(Environment.NewLine + AdventureActions.Prompt(adventure, progress, rules, l, session.World));
 
-        return sb.ToString().TrimEnd();
+        return parts;
     }
 
     /// <summary>
@@ -224,9 +228,20 @@ public static class GmPrompts
     /// are described in detail wherever they are (<see cref="Mentioned"/>), and the known NPCs who are elsewhere and not
     /// named are listed in one line. Null: no selection by name, every known NPC in detail (the player's world view).
     /// </param>
-    public static string DescribeWorld(WorldState world, Language l, int chapter = 0, IReadOnlyList<string>? context = null)
+    public static string DescribeWorld(WorldState world, Language l, int chapter = 0, IReadOnlyList<string>? context = null) =>
+        WorldParts(world, l, chapter, context).Text();
+
+    /// <summary><see cref="DescribeWorld"/> in parts: the names listed without details are the <see cref="PromptBudget.Distant"/> section.</summary>
+    private static PromptParts WorldParts(WorldState world, Language l, int chapter, IReadOnlyList<string>? context)
     {
+        var parts = new PromptParts();
         var sb = new StringBuilder();
+        void Distant(string line)
+        {
+            parts.Add(sb.ToString());
+            sb.Clear();
+            parts.Add(line + Environment.NewLine, PromptBudget.Distant);
+        }
         var mentioned = context is null ? new HashSet<string>() : Mentioned(world, context);
         // The GM's prompt (with a context) is bounded for long games; the player's view shows everything.
         var bounded = context is not null;
@@ -304,10 +319,10 @@ public static class GmPrompts
 
         var others = world.Locations.Where(x => !near.Contains(x.Id) && x.Visited).Select(x => x.Name + Ruined(x, l)).ToList();
         if (others.Count > 0)
-            sb.AppendLine(l.Pick("Autres lieux connus : ", "Other known places: ") + Names([.. others.AsEnumerable().Reverse()]));
+            Distant(l.Pick("Autres lieux connus : ", "Other known places: ") + Names([.. others.AsEnumerable().Reverse()]));
         var elsewhere = world.Locations.Where(x => !near.Contains(x.Id) && !x.Visited).Select(x => x.Name + Ruined(x, l) + (x.Known ? HeardOf(l) : "")).ToList();
         if (elsewhere.Count > 0)
-            sb.AppendLine(l.Pick("Autres lieux du monde (pas encore visités) : ", "Other places of the world (not visited yet): ") + Names(elsewhere));
+            Distant(l.Pick("Autres lieux du monde (pas encore visités) : ", "Other places of the world (not visited yet): ") + Names(elsewhere));
 
         var party = world.Party.ToList();
         if (party.Count > 0)
@@ -326,7 +341,7 @@ public static class GmPrompts
             .Select(n => $"{n.Name} ({string.Join(", ", new[] { world.LocationById(n.LocationId)?.Name, n.Status == NpcStatus.Alive ? WorldActions.Label(n.Attitude)[l] : WorldActions.Label(n.Status)[l] }.OfType<string>())})")
             .ToList();
         if (away.Count > 0)
-            sb.AppendLine(l.Pick("Autres PNJ connus, ailleurs (détaillés quand on les nomme) : ", "Other known NPCs, elsewhere (detailed once named): ") + Names(away));
+            Distant(l.Pick("Autres PNJ connus, ailleurs (détaillés quand on les nomme) : ", "Other known NPCs, elsewhere (detailed once named): ") + Names(away));
 
         var unmet = world.Npcs.Where(n => !n.Met).ToList();
         var present = unmet.Where(n => (n.Status == NpcStatus.Alive && n.LocationId is { } at && near.Contains(at)) || mentioned.Contains(Fact.NpcSubject(n.Id))).ToList();
@@ -344,7 +359,7 @@ public static class GmPrompts
             .Select(n => n.Details.Count > 0 ? $"{n.Name} ({string.Join(", ", n.Details)})" : n.Name)
             .ToList();
         if (absent.Count > 0)
-            sb.AppendLine(l.Pick("Autres PNJ du monde : ", "Other NPCs of the world: ") + Names(absent));
+            Distant(l.Pick("Autres PNJ du monde : ", "Other NPCs of the world: ") + Names(absent));
 
         if (world.Factions.Count > 0)
         {
@@ -364,7 +379,7 @@ public static class GmPrompts
             sb.AppendLine($"- {quest.Title} [{WorldActions.Label(quest.Status)[l]}]{notes}");
         }
         if (closed.Count > 0)
-            sb.AppendLine(l.Pick("Quêtes closes : ", "Closed quests: ") + Names([.. closed.AsEnumerable().Reverse().Select(q => $"{q.Title} ({WorldActions.Label(q.Status)[l]})")]));
+            Distant(l.Pick("Quêtes closes : ", "Closed quests: ") + Names([.. closed.AsEnumerable().Reverse().Select(q => $"{q.Title} ({WorldActions.Label(q.Status)[l]})")]));
 
         // Facts: general ones, those about what is near or known (places nearby, NPCs described above, active quests) and those
         // of the current chapter in full; the others only by subject, they come back when their subject matters again.
@@ -390,11 +405,12 @@ public static class GmPrompts
         var distant = world.Facts.Except(shown).SelectMany(f => f.Subjects).Select(world.SubjectName).OfType<string>()
             .GroupBy(n => n).Select(g => $"{g.Key} ({g.Count()})").ToList();
         if (distant.Count > 0)
-            sb.AppendLine(l.Pick("Autres faits, sur des sujets éloignés (reviennent quand ils comptent à nouveau) : ", "Other facts, about distant subjects (shown again when they matter): ")
+            Distant(l.Pick("Autres faits, sur des sujets éloignés (reviennent quand ils comptent à nouveau) : ", "Other facts, about distant subjects (shown again when they matter): ")
                 + Names(distant));
         if (dropped.Count(f => f.Subjects.Count == 0) is > 0 and var general)
-            sb.AppendLine(l.Pick($"Et {general} faits généraux plus anciens (repris dans la chronique et les résumés).", $"And {general} older general facts (kept in the chronicle and the summaries)."));
-        return sb.ToString();
+            Distant(l.Pick($"Et {general} faits généraux plus anciens (repris dans la chronique et les résumés).", $"And {general} older general facts (kept in the chronicle and the summaries)."));
+        parts.Add(sb.ToString());
+        return parts;
     }
 
     /// <summary>Words too common to tell a name apart ("le", "the", "sœur"…): a name is recognized by its other words.</summary>
@@ -563,34 +579,38 @@ public static class GmPrompts
     /// summaries, the digest of the current chapter's oldest scenes, its latest scene summaries, then the past scenes
     /// about <paramref name="subjects"/> (what the current scene is about) whose summary is not shown otherwise.
     /// </summary>
-    public static string DescribeStory(GameSession session, Language l, IReadOnlySet<string>? subjects = null)
+    public static string DescribeStory(GameSession session, Language l, IReadOnlySet<string>? subjects = null) => StoryParts(session, l, subjects).Text();
+
+    /// <summary><see cref="DescribeStory"/> in parts: the sections <see cref="PromptBudget.Chronicle"/>, <see cref="PromptBudget.Scenes"/> and <see cref="PromptBudget.Memories"/>.</summary>
+    private static PromptParts StoryParts(GameSession session, Language l, IReadOnlySet<string>? subjects)
     {
-        var sb = new StringBuilder();
+        var parts = new PromptParts();
+        string Line(string text) => text + Environment.NewLine;
         var story = session.Story;
         if (session.Premise is { } premise)
-            sb.AppendLine(l.Pick("Point de départ voulu par le joueur : ", "Starting point chosen by the player: ") + premise);
+            parts.Add(Line(l.Pick("Point de départ voulu par le joueur : ", "Starting point chosen by the player: ") + premise));
 
         if (story.Chronicle is { } chronicle)
-            sb.AppendLine(l.Pick($"Chronique des chapitres 1 à {story.ChronicledChapters} : ", $"Chronicle of chapters 1 to {story.ChronicledChapters}: ") + chronicle);
+            parts.Add(Line(l.Pick($"Chronique des chapitres 1 à {story.ChronicledChapters} : ", $"Chronicle of chapters 1 to {story.ChronicledChapters}: ") + chronicle), PromptBudget.Chronicle);
         foreach (var chapter in StoryMemory.ShownChapters(story))
-            sb.AppendLine(l.Pick($"Chapitre {chapter.Number} « {chapter.Title} » : ", $"Chapter {chapter.Number} \"{chapter.Title}\": ") + chapter.Summary);
+            parts.Add(Line(l.Pick($"Chapitre {chapter.Number} « {chapter.Title} » : ", $"Chapter {chapter.Number} \"{chapter.Title}\": ") + chapter.Summary), PromptBudget.Chronicle);
 
         var current = story.CurrentChapter;
         if (current.Digest is { } digest)
-            sb.AppendLine(l.Pick("Début du chapitre en cours : ", "Start of the current chapter: ") + digest);
+            parts.Add(Line(l.Pick("Début du chapitre en cours : ", "Start of the current chapter: ") + digest), PromptBudget.Scenes);
         foreach (var scene in StoryMemory.ShownScenes(current))
-            sb.AppendLine(l.Pick($"Scène {scene.Number} « {scene.Title} » : ", $"Scene {scene.Number} \"{scene.Title}\": ") + scene.Summary);
+            parts.Add(Line(l.Pick($"Scène {scene.Number} « {scene.Title} » : ", $"Scene {scene.Number} \"{scene.Title}\": ") + scene.Summary), PromptBudget.Scenes);
 
         var recalled = subjects is null ? [] : StoryMemory.Recall(story, session.World, subjects);
         if (recalled.Count > 0)
         {
-            sb.AppendLine(l.Pick(
+            parts.Add(Line(l.Pick(
                 "Souvenirs (scènes passées liées au lieu ou aux personnages de la scène en cours ; ce qui s'y est passé reste vrai) :",
-                "Memories (past scenes about the place or the characters of the current scene; what happened there still holds):"));
+                "Memories (past scenes about the place or the characters of the current scene; what happened there still holds):")), PromptBudget.Memories);
             foreach (var (chapter, scene) in recalled)
-                sb.AppendLine(l.Pick($"- Scène {scene.Number} « {scene.Title} » (chapitre {chapter.Number}) : ", $"- Scene {scene.Number} \"{scene.Title}\" (chapter {chapter.Number}): ") + scene.Summary);
+                parts.Add(Line(l.Pick($"- Scène {scene.Number} « {scene.Title} » (chapitre {chapter.Number}) : ", $"- Scene {scene.Number} \"{scene.Title}\" (chapter {chapter.Number}): ") + scene.Summary), PromptBudget.Memories);
         }
-        return sb.ToString();
+        return parts;
     }
 
     public static string Opening(GameSession session)

@@ -91,6 +91,9 @@ public static class AutoPlayReportWriter
         Row(l.Pick("Latence médiane / max / totale", "Latency median / max / total"), $"{N(summary.MedianSeconds)} s / {N(summary.MaxSeconds)} s / {N(summary.TotalSeconds)} s");
         Row(l.Pick("Prompt le plus long", "Largest prompt"), l.Pick($"{summary.MaxPromptCharacters} caractères, {summary.MaxPromptMessages} messages",
             $"{summary.MaxPromptCharacters} characters, {summary.MaxPromptMessages} messages"));
+        if (summary.PromptsTrimmed > 0 || summary.PromptsTruncated > 0)
+            Row(l.Pick("Prompts raccourcis (sections) / coupés par le serveur", "Prompts shortened (sections) / cut by the server"),
+                $"{summary.PromptsTrimmed} ({string.Join(", ", summary.TrimmedSections.Select(s => $"{s.Key} {s.Value}"))}) / {summary.PromptsTruncated}");
         Row(l.Pick("Actions refusées", "Refused actions"), summary.RefusedActions.ToString(CultureInfo.InvariantCulture));
         Row(l.Pick("Filets de continuité", "Continuity nets"), summary.Nets.Count == 0 ? "0" : string.Join(", ", summary.Nets.Select(n => $"{n.Key} {n.Value}")));
         Row(l.Pick("Scènes d'aventure atteintes", "Adventure scenes reached"), summary.ScenesReached.ToString(CultureInfo.InvariantCulture));

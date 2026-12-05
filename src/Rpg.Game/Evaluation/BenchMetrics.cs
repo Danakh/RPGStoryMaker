@@ -9,10 +9,13 @@ namespace Rpg.Game.Evaluation;
 /// <param name="Nets">Rejections per net (<see cref="GmAnswerRejected.AllNets"/>, zeros included).</param>
 /// <param name="GeneratedScenes">Scenes written off the script (<see cref="SceneGenerated"/>).</param>
 /// <param name="BackOnScript">After the last scene written off the script, the game reached a scene of the adventure again.</param>
+/// <param name="PromptsTrimmed">GM prompts shortened to fit the model's context (<see cref="PromptTrimmed"/>).</param>
+/// <param name="PromptsTruncated">GM prompts the model's server cut itself (<see cref="PromptTruncated"/>).</param>
 public sealed record BenchMetrics(
     int Inputs, int Calls, int FailedCalls, int RejectedAnswers, int Corrections, int Fallbacks, double RejectionsPer10Inputs,
     IReadOnlyDictionary<string, int> Nets, int RefusedActions, int ScenesReached, int AdventuresCompleted, int RewardsForgone,
-    int Fights, bool Died, double MedianSeconds, double TotalSeconds, int MaxPromptCharacters, string Stop, int GeneratedScenes = 0, bool BackOnScript = false)
+    int Fights, bool Died, double MedianSeconds, double TotalSeconds, int MaxPromptCharacters, string Stop, int GeneratedScenes = 0, bool BackOnScript = false,
+    int PromptsTrimmed = 0, int PromptsTruncated = 0)
 {
     public static BenchMetrics Of(AutoPlayReport report, GameSession? session)
     {
@@ -30,6 +33,6 @@ public sealed record BenchMetrics(
             summary.Inputs, summary.Calls, summary.FailedCalls, summary.RejectedAnswers, summary.Corrections, summary.Fallbacks,
             summary.CorrectionsPer10Inputs, nets, summary.RefusedActions, summary.ScenesReached, summary.AdventuresCompleted, forgone,
             summary.Fights, summary.Died, summary.MedianSeconds, summary.TotalSeconds, summary.MaxPromptCharacters, report.Stop?.Reason ?? "",
-            log.Count(e => e is SceneGenerated), back);
+            log.Count(e => e is SceneGenerated), back, summary.PromptsTrimmed, summary.PromptsTruncated);
     }
 }

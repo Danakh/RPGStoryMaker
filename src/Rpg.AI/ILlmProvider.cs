@@ -32,6 +32,11 @@ public sealed record LlmRequest(IReadOnlyList<LlmMessage> Messages)
     public int? StableSystemPrefix { get; init; }
     /// <summary>MCP servers whose tools the model may call while answering; ignored by providers without tool support.</summary>
     public IReadOnlyList<McpServerSpec> McpServers { get; init; } = [];
+    /// <summary>
+    /// Told the usage the server reported for this call, streamed or not (prompt tokens: lets the engine see a prompt the server
+    /// cut to fit the model's context); providers that report nothing never call it.
+    /// </summary>
+    public Action<LlmUsage>? OnUsage { get; init; }
 }
 
 /// <summary>A local MCP server started over standard input and output.</summary>
@@ -55,6 +60,12 @@ public interface ILlmProvider
 
     /// <summary>Models exposed by the endpoint. Also used as a connectivity check.</summary>
     Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// How many tokens the model's context holds (prompt and answer together), as set in its options or found on its server
+    /// (LM Studio); null when unknown (hosted models with a large context, servers that do not say).
+    /// </summary>
+    Task<int?> ContextTokensAsync(CancellationToken cancellationToken = default) => Task.FromResult<int?>(null);
 }
 
 /// <summary>What kind of failure an <see cref="LlmException"/> is, so callers can tell the player how to fix it.</summary>

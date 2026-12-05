@@ -40,6 +40,7 @@ const string GenericUsageFr = """
           --no-highlights : en combat, le MJ ne raconte que l’issue (pas les coups décisifs ; moins d’appels au modèle)
           --no-suggestions : le MJ ne propose pas d’actions (réponses plus courtes) ; sinon « 1 », « 2 »… envoie une proposition
           --quality low|medium : ce que le moteur demande au MJ ; medium = rappels plus longs, filet des tests prévus sautés, moment de chaque nouvelle scène (défaut : low pour un serveur compatible OpenAI comme LM Studio, medium sinon)
+          --context <tokens> : contexte du modèle du MJ ; le prompt y est tenu en coupant d'abord le moins utile (défaut : celui que LM Studio indique, sinon inconnu)
           --no-world-tools : avec Claude Code, pas d’outils de consultation du monde (rpg mcp world <partie>)
           --summary-model <id> [--summary-url <url>] : modèle (plus léger) pour les résumés de scène ; par défaut celui du MJ
           --generate-scenes : hors du cadre de l'aventure, le modèle écrit une scène de détour (bornée : combats et récompenses modestes)
@@ -92,6 +93,7 @@ const string GenericUsageEn = """
           --no-highlights: in fights, the GM only narrates the outcome (no decisive blows; fewer model calls)
           --no-suggestions: the GM suggests no actions (shorter answers); otherwise "1", "2"… sends a proposal
           --quality low|medium: what the engine asks of the GM; medium = longer reminders, skipped planned checks net, moment of each new scene (default: low for an OpenAI-compatible server such as LM Studio, medium otherwise)
+          --context <tokens>: the GM model's context; the prompt is kept within it, least useful parts cut first (default: what LM Studio says, else unknown)
           --no-world-tools: with Claude Code, no world lookup tools (rpg mcp world <game>)
           --summary-model <id> [--summary-url <url>]: (lighter) model for scene summaries; the GM's by default
           --generate-scenes: out of the adventure's frame, the model writes a detour scene (bounded: modest fights and rewards)

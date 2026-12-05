@@ -37,7 +37,7 @@ public sealed partial class GameEngine
     {
         var messages = BuildMessages(narrationOnly
             ? GmPrompts.HighlightReminder(Language) + (_options.Quality >= GmQuality.Medium ? " " + GmPrompts.HighlightFaithful(Language) : "")
-            : null);
+            : null, await BudgetAsync(cancellationToken));
         // The first answer to a player input is checked once by the rule system for a part of the input it forgot.
         var playerInput = !narrationOnly && Scene.Transcript.Count > 0 && Scene.Transcript[^1].Role == TranscriptRole.Player
             ? Scene.Transcript[^1].Content
@@ -60,7 +60,7 @@ public sealed partial class GameEngine
                 McpServers = narrationOnly ? [] : _options.WorldTools,
                 StableSystemPrefix = GmPrompts.StablePrefixLength(messages[0].Content, Language),
             };
-            lastContent = await CompleteGmAsync(request, cancellationToken);
+            lastContent = await CompleteGmAsync(request, cancellationToken, warnings);
 
             List<string> errors;
             nets.Clear();
@@ -160,8 +160,57 @@ public sealed partial class GameEngine
         return new GmResponse(lastContent.Trim(), []);
     }
 
-    /// <summary>One GM call; streamed when an observer follows the turn, so that the narration shows up as it is generated.</summary>
-    private async Task<string> CompleteGmAsync(LlmRequest request, CancellationToken cancellationToken)
+    /// <summary>
+    /// One GM call; streamed when an observer follows the turn, so that the narration shows up as it is generated. The prompt
+    /// size the server reports is checked (<see cref="PromptBudget.Observe"/>): a prompt it cut is logged and, the first time,
+    /// told to the player in <paramref name="warnings"/>.
+    /// </summary>
+    private async Task<string> CompleteGmAsync(LlmRequest request, CancellationToken cancellationToken, List<GameOutput>? warnings = null)
+    {
+        LlmUsage? usage = null;
+        request = request with { OnUsage = u => usage = u };
+        var content = await CallGmAsync(request, cancellationToken);
+        if (usage is { } reported && _budget is { } budget)
+        {
+            var characters = request.Messages.Sum(m => m.Content.Length);
+            var sent = budget.Tokens(characters);
+            if (budget.Observe(characters, reported.PromptTokens))
+            {
+                Log(new PromptTruncated(sent, reported.PromptTokens));
+                if (!_truncationTold && warnings is not null)
+                {
+                    _truncationTold = true;
+                    warnings.Add(new GameOutput(GameOutputKind.Warning, new(
+                        $"Le serveur du modèle a coupé le prompt du MJ (envoyé ≈ {sent} tokens, lu {reported.PromptTokens}) : son contexte est trop petit, le MJ a perdu une partie de la partie. Le moteur raccourcit désormais le prompt ; mieux vaut charger le modèle avec un contexte plus grand (32k ou plus) et l'indiquer dans les réglages du modèle.",
+                        $"The model's server cut the GM's prompt (sent ≈ {sent} tokens, read {reported.PromptTokens}): its context is too small, the GM lost part of the game. The engine now shortens the prompt; better load the model with a larger context (32k or more) and set it in the model's settings.")));
+                }
+            }
+        }
+        return content;
+    }
+
+    /// <summary>The GM model's context, asked once (<see cref="GameEngineOptions.ContextTokens"/>, else the model).</summary>
+    private async Task<PromptBudget> BudgetAsync(CancellationToken cancellationToken)
+    {
+        if (_budget is not null)
+            return _budget;
+        int? context = _options.ContextTokens;
+        if (context is null)
+            try
+            {
+                context = await _models.For(ModelRole.GameMaster).ContextTokensAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Unknown: nothing is cut until the server shows it cut a prompt.
+            }
+        return _budget = new PromptBudget(context is > 0 ? context : null, _options.GmMaxTokens);
+    }
+
+    private PromptBudget? _budget;
+    private bool _truncationTold;
+
+    private async Task<string> CallGmAsync(LlmRequest request, CancellationToken cancellationToken)
     {
         if (Observer is not { } observer)
             return (await _models.For(ModelRole.GameMaster).CompleteAsync(request, cancellationToken)).Content;
@@ -364,14 +413,48 @@ public sealed partial class GameEngine
     /// <summary>The engine asks more of the GM model (<see cref="GmQuality.Medium"/>).</summary>
     private bool Medium => _options.Quality >= GmQuality.Medium;
 
-    /// <summary>System prompt, then the current scene as a conversation (consecutive messages of the same role merged).</summary>
+    /// <summary>
+    /// System prompt, then the current scene as a conversation (consecutive messages of the same role merged). With a known
+    /// context (<paramref name="budget"/>), the least useful sections are left out until the prompt fits
+    /// (<see cref="PromptBudget.CutOrder"/>), and logged (<see cref="PromptTrimmed"/>).
+    /// </summary>
     /// <param name="reminder">Replaces the usual reminder appended to the last message.</param>
-    private List<LlmMessage> BuildMessages(string? reminder = null)
+    private List<LlmMessage> BuildMessages(string? reminder, PromptBudget? budget)
     {
         Perceive();
         RefreshCatalog();
-        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, [.. _actions.Where(a => !PlannedOnly(a.Type))], Adventure, _options.SuggestActions, _options.WorldTools.Count > 0, PartyRules, catalog: _context, opening: _opening is Opening.NewGame or Opening.NextAdventure)) };
-        foreach (var entry in Scene.Transcript)
+        reminder ??= Reminder();
+        var parts = GmPrompts.SystemParts(Session, _rules, Character, [.. _actions.Where(a => !PlannedOnly(a.Type))], Adventure, _options.SuggestActions, _options.WorldTools.Count > 0, PartyRules, catalog: _context, opening: _opening is Opening.NewGame or Opening.NextAdventure);
+        var transcript = Scene.Transcript;
+        var cut = new List<string>();
+        int skipped = 0;
+        if (budget?.Characters is { } room)
+        {
+            // The separators between merged messages and the note on left-out exchanges are small enough to leave out of the count.
+            int Size() => parts.Length(cut) + transcript.Skip(skipped).Sum(e => e.Content.Length) + reminder.Length + 200;
+            foreach (var section in PromptBudget.CutOrder)
+            {
+                if (Size() <= room)
+                    break;
+                if (section == PromptBudget.Transcript)
+                {
+                    while (Size() > room && transcript.Count - skipped > PromptBudget.MinTranscriptEntries)
+                        skipped++;
+                    if (skipped > 0)
+                        cut.Add(section);
+                }
+                else if (parts.Sections.Contains(section))
+                    cut.Add(section);
+            }
+            if (cut.Count > 0)
+                Log(new PromptTrimmed([.. cut], skipped, budget.Tokens(Size()), budget.ContextTokens ?? 0));
+        }
+        var messages = new List<LlmMessage> { LlmMessage.System(parts.Text(cut).TrimEnd()) };
+        if (skipped > 0)
+            messages.Add(LlmMessage.User(Language.Pick(
+                $"{GmPrompts.EngineTag(Language)} Les {skipped} premiers messages de cette scène sont omis (trop longs pour le contexte du modèle) ; la scène continue ci-dessous.",
+                $"{GmPrompts.EngineTag(Language)} The first {skipped} messages of this scene are left out (too long for the model's context); the scene goes on below.")));
+        foreach (var entry in transcript.Skip(skipped))
         {
             var (role, content) = entry.Role == TranscriptRole.GameMaster
                 ? (LlmRole.Assistant, entry.Content)
@@ -388,46 +471,49 @@ public sealed partial class GameEngine
             messages.Insert(1, LlmMessage.User(continuation));
         if (messages[^1].Role != LlmRole.User)
             messages.Add(LlmMessage.User(continuation));
-        if (reminder is null)
-        {
-            reminder = GmPrompts.Reminder(Language, Character.Name, _options.SuggestActions);
-            if (Medium)
-                reminder += " " + GmPrompts.Freedom(Language, Character.Name);
-            if (_options.SuggestActions && _previousSuggestions.Count > 0)
-                reminder += " " + GmPrompts.PreviousSuggestions(Language, _previousSuggestions);
-            reminder += " " + (_opening switch
-            {
-                Opening.None => GmPrompts.TimeReminder(Language, Session.Story.Time),
-                Opening.Scene => OpeningConditions.SceneInstruction(Language, Session.Story.Time),
-                _ => OpeningConditions.Instruction(Language, Session.Story.Time),
-            });
-            if (_rules.GmReminder[Language] is { Length: > 0 } systemReminder)
-                reminder += " " + systemReminder;
-            foreach (var decision in _decisions)
-                reminder += " " + decision.Instruction;
-            if (Adventure is not null && AdventureActions.Reminder(Adventure, Session.Adventure!, Language, AdventureSceneInputs()) is { Length: > 0 } adventureReminder)
-                reminder += " " + adventureReminder;
-            if (Medium && Adventure is not null && AdventureActions.ToDiscover(Adventure, Session.Adventure!, Session.World, Language) is { Length: > 0 } discover)
-                reminder += " " + discover;
-            if (Medium && Adventure is not null && AdventureActions.Elsewhere(Adventure, Session.Adventure!, Session.World, Language) is { Length: > 0 } elsewhere)
-                reminder += " " + elsewhere;
-            if (Medium && Adventure is not null && AdventureActions.FoesComing(Adventure, Session.Adventure!, _rules, Language, Session.World) is { Length: > 0 } foes)
-                reminder += " " + foes;
-            if (Medium && _options.SuggestActions && Adventure is not null
-                && AdventureActions.OpenGoals(Adventure, Session.Adventure!, Language, AdventureSceneInputs()) is { Length: > 0 } goals)
-                reminder += " " + goals;
-            if (DepartureRewards() is { } departure)
-                reminder += " " + departure;
-            if (CanGenerateScene)
-                reminder += " " + AdventureActions.OffScriptReminder(Language);
-            if (PartyRules.Situation[Language] is { Length: > 0 } situation)
-                reminder += " " + situation;
-            if (GmPrompts.Party(Session.World, Language, PartyContext()) is { Length: > 0 } party)
-                reminder += " " + party;
-            if (Medium && GmPrompts.PartyStates(Session.World, Language) is { Length: > 0 } states)
-                reminder += " " + states;
-        }
         messages[^1] = messages[^1] with { Content = messages[^1].Content + "\n\n" + reminder };
         return messages;
+    }
+
+    /// <summary>The usual reminder appended to the last message: hour, system reminder, decisions, adventure state, party.</summary>
+    private string Reminder()
+    {
+        var reminder = GmPrompts.Reminder(Language, Character.Name, _options.SuggestActions);
+        if (Medium)
+            reminder += " " + GmPrompts.Freedom(Language, Character.Name);
+        if (_options.SuggestActions && _previousSuggestions.Count > 0)
+            reminder += " " + GmPrompts.PreviousSuggestions(Language, _previousSuggestions);
+        reminder += " " + (_opening switch
+        {
+            Opening.None => GmPrompts.TimeReminder(Language, Session.Story.Time),
+            Opening.Scene => OpeningConditions.SceneInstruction(Language, Session.Story.Time),
+            _ => OpeningConditions.Instruction(Language, Session.Story.Time),
+        });
+        if (_rules.GmReminder[Language] is { Length: > 0 } systemReminder)
+            reminder += " " + systemReminder;
+        foreach (var decision in _decisions)
+            reminder += " " + decision.Instruction;
+        if (Adventure is not null && AdventureActions.Reminder(Adventure, Session.Adventure!, Language, AdventureSceneInputs()) is { Length: > 0 } adventureReminder)
+            reminder += " " + adventureReminder;
+        if (Medium && Adventure is not null && AdventureActions.ToDiscover(Adventure, Session.Adventure!, Session.World, Language) is { Length: > 0 } discover)
+            reminder += " " + discover;
+        if (Medium && Adventure is not null && AdventureActions.Elsewhere(Adventure, Session.Adventure!, Session.World, Language) is { Length: > 0 } elsewhere)
+            reminder += " " + elsewhere;
+        if (Medium && Adventure is not null && AdventureActions.FoesComing(Adventure, Session.Adventure!, _rules, Language, Session.World) is { Length: > 0 } foes)
+            reminder += " " + foes;
+        if (Medium && _options.SuggestActions && Adventure is not null
+            && AdventureActions.OpenGoals(Adventure, Session.Adventure!, Language, AdventureSceneInputs()) is { Length: > 0 } goals)
+            reminder += " " + goals;
+        if (DepartureRewards() is { } departure)
+            reminder += " " + departure;
+        if (CanGenerateScene)
+            reminder += " " + AdventureActions.OffScriptReminder(Language);
+        if (PartyRules.Situation[Language] is { Length: > 0 } situation)
+            reminder += " " + situation;
+        if (GmPrompts.Party(Session.World, Language, PartyContext()) is { Length: > 0 } party)
+            reminder += " " + party;
+        if (Medium && GmPrompts.PartyStates(Session.World, Language) is { Length: > 0 } states)
+            reminder += " " + states;
+        return reminder;
     }
 }

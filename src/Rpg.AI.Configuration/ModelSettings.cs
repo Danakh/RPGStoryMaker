@@ -17,6 +17,11 @@ public sealed record ModelSettings
     /// <summary>The API key encrypted with <see cref="SecretProtector.Protect"/>; empty when none.</summary>
     public string ProtectedApiKey { get; init; } = "";
     public int TimeoutSeconds { get; init; } = 300;
+    /// <summary>
+    /// Tokens the model's context holds, as loaded on its server (Ollama: OLLAMA_CONTEXT_LENGTH); null: found on the server when it
+    /// says (LM Studio), else unknown. The engine keeps the game master's prompt within it.
+    /// </summary>
+    public int? ContextTokens { get; init; }
 
     public LlmPreset PresetOrDefault => LlmPresets.Find(Preset) ?? LlmPresets.LmStudio;
 
@@ -27,6 +32,7 @@ public sealed record ModelSettings
         Model = Model.Trim(),
         ApiKey = secrets.Unprotect(ProtectedApiKey),
         Timeout = TimeSpan.FromSeconds(Math.Clamp(TimeoutSeconds, 10, 3600)),
+        ContextTokens = ContextTokens is > 0 ? ContextTokens : null,
     });
 
     /// <summary>The name shown: the given one, else the preset and the model.</summary>

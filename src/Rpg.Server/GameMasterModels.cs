@@ -120,4 +120,6 @@ public sealed class DeferredProvider(Func<ILlmProvider> resolve) : ILlmProvider
     public IAsyncEnumerable<string> StreamAsync(LlmRequest request, CancellationToken cancellationToken = default) => Provider.StreamAsync(request, cancellationToken);
 
     public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Provider.ListModelsAsync(cancellationToken);
+
+    public Task<int?> ContextTokensAsync(CancellationToken cancellationToken = default) => Provider.ContextTokensAsync(cancellationToken);
 }

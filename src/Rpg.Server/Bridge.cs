@@ -150,7 +150,10 @@ public sealed class BridgeProvider(BridgeRegistry registry, IHubContext<BridgeHu
         var call = registry.Begin(bridge.ConnectionId);
         try
         {
-            return BridgeConversion.ToResponse(await InvokeAsync(bridge, call, request, stream: false, cancellationToken));
+            var response = BridgeConversion.ToResponse(await InvokeAsync(bridge, call, request, stream: false, cancellationToken));
+            if (response.Usage is { } usage)
+                request.OnUsage?.Invoke(usage);
+            return response;
         }
         finally
         {
@@ -174,6 +177,8 @@ public sealed class BridgeProvider(BridgeRegistry registry, IHubContext<BridgeHu
                 yield return chunk;
             }
             var response = BridgeConversion.ToResponse(await result);
+            if (response.Usage is { } usage)
+                request.OnUsage?.Invoke(usage);
             // A bridge whose model cannot stream sends the whole answer at the end.
             if (!streamed && response.Content.Length > 0)
                 yield return response.Content;
@@ -186,6 +191,9 @@ public sealed class BridgeProvider(BridgeRegistry registry, IHubContext<BridgeHu
 
     public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<string>>([Module(Bridge()).Model]);
+
+    /// <summary>The context the bridge declared for the module (set by the player or found on its server).</summary>
+    public Task<int?> ContextTokensAsync(CancellationToken cancellationToken = default) => Task.FromResult(Module(Bridge()).ContextTokens);
 
     private ConnectedBridge Bridge() => registry.Find(accountId) ?? throw new LlmException(
         "Le pont Soroto de votre compte n’est pas connecté : lancez-le sur votre ordinateur et connectez-le à ce serveur.",

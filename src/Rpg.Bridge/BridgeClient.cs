@@ -40,6 +40,8 @@ public sealed class BridgeClient : IAsyncDisposable
     private readonly HttpTransportType _transports;
     private readonly Func<LlmProviderOptions, HttpClient, ILlmProvider> _providers;
     private readonly Dictionary<string, (bool Ready, string? Problem)> _readiness = [];
+    /// <summary>The context each module's model is loaded with, found by the last test (null: unknown).</summary>
+    private readonly Dictionary<string, int?> _contexts = [];
     private HubConnection? _connection;
     private bool _stopping;
     private int _calls;
@@ -284,7 +286,8 @@ public sealed class BridgeClient : IAsyncDisposable
     private List<BridgeModuleDto> Modules() => [.. Settings.Modules.Select(m =>
     {
         var (ready, problem) = _readiness.GetValueOrDefault(m.Id, (true, null));
-        return new BridgeModuleDto(m.Id, m.DisplayName, m.Preset, m.Model, Ready: ready, Problem: problem);
+        return new BridgeModuleDto(m.Id, m.DisplayName, m.Preset, m.Model, Ready: ready, Problem: problem,
+            ContextTokens: m.ContextTokens ?? _contexts.GetValueOrDefault(m.Id));
     })];
 
     /// <summary>Saves the modules and tells the server (no reconnection needed).</summary>
@@ -305,10 +308,26 @@ public sealed class BridgeClient : IAsyncDisposable
         var checks = Settings.Modules.Select(async m =>
         {
             var diagnosis = await LlmDiagnostics.CheckAsync(m.ToOptions(_secrets), () => _handler is null ? new HttpClient() : new HttpClient(), factory: _providers);
-            return (m.Id, diagnosis.Ok, Problem: diagnosis.Error?[Language]);
+            int? context = null;
+            if (diagnosis.Ok && m.ContextTokens is null)
+            {
+                // The context the model is loaded with (LM Studio says it), for the engine's prompt size budget.
+                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+                try
+                {
+                    context = await _providers(m.ToOptions(_secrets), http).ContextTokensAsync();
+                }
+                catch (Exception ex) when (ex is LlmException or HttpRequestException or TaskCanceledException)
+                {
+                }
+            }
+            return (m.Id, diagnosis.Ok, Problem: diagnosis.Error?[Language], Context: context);
         }).ToList();
-        foreach (var (id, ok, problem) in await Task.WhenAll(checks))
+        foreach (var (id, ok, problem, context) in await Task.WhenAll(checks))
+        {
             _readiness[id] = (ok, problem);
+            _contexts[id] = context;
+        }
         if (_connection is { State: HubConnectionState.Connected } connection)
         {
             try
@@ -344,12 +363,13 @@ public sealed class BridgeClient : IAsyncDisposable
             if (!call.Stream)
                 return BridgeConversion.ToDto(await provider.CompleteAsync(request));
             var answer = new StringBuilder();
-            await foreach (var chunk in provider.StreamAsync(request))
+            LlmUsage? usage = null;
+            await foreach (var chunk in provider.StreamAsync(request with { OnUsage = u => usage = u }))
             {
                 answer.Append(chunk);
                 await connection.SendAsync("StreamChunk", call.CallId, chunk);
             }
-            return new BridgeResultDto(answer.ToString(), "stop");
+            return new BridgeResultDto(answer.ToString(), "stop", usage?.PromptTokens, usage?.CompletionTokens);
         }
         catch (LlmException ex)
         {

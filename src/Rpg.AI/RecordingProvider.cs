@@ -68,4 +68,6 @@ public sealed class RecordingProvider(ILlmProvider inner, string source, Action<
     }
 
     public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => inner.ListModelsAsync(cancellationToken);
+
+    public Task<int?> ContextTokensAsync(CancellationToken cancellationToken = default) => inner.ContextTokensAsync(cancellationToken);
 }

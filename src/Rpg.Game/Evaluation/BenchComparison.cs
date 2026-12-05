@@ -57,7 +57,10 @@ public static class BenchComparison
         foreach (var r in results.OrderBy(r => r.Case, StringComparer.Ordinal).ThenBy(r => r.Model, StringComparer.Ordinal).ThenBy(r => r.Date))
         {
             var m = r.Metrics;
-            var nets = string.Join(", ", m.Nets.Where(n => n.Value > 0).Select(n => $"{n.Key} {n.Value}"));
+            // Prompts shortened to fit the model's context, or cut by its server: shown with the nets (same column, rare).
+            var nets = string.Join(", ", m.Nets.Where(n => n.Value > 0).Select(n => $"{n.Key} {n.Value}")
+                .Concat(m.PromptsTrimmed > 0 ? [$"promptTrimmed {m.PromptsTrimmed}"] : [])
+                .Concat(m.PromptsTruncated > 0 ? [$"promptTruncated {m.PromptsTruncated}"] : []));
             md.AppendLine($"| {r.Case} | {Cell(r.Model)} | `{r.Fingerprint}` | {m.Stop} | {m.Inputs} | {m.RejectedAnswers} | {(nets.Length == 0 ? "—" : nets)} | {m.RefusedActions} | "
                 + $"{m.ScenesReached}{(m.GeneratedScenes > 0 ? l.Pick($" (+{m.GeneratedScenes} écrite{(m.GeneratedScenes > 1 ? "s" : "")}{(m.BackOnScript ? ", retour" : "")})", $" (+{m.GeneratedScenes} written{(m.BackOnScript ? ", back" : "")})") : "")} | {m.RewardsForgone} | {(m.Died ? l.Pick("oui", "yes") : l.Pick("non", "no"))} | "
                 + $"{(r.Verdict is { } v ? N(v.Average) : r.JudgeError is not null ? "!" : "—")} | {r.Date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} |");

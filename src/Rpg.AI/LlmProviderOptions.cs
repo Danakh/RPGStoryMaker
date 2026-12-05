@@ -26,6 +26,11 @@ public sealed record LlmProviderOptions
     public string Model { get; init; } = "";
     public string? ApiKey { get; init; }
     public TimeSpan Timeout { get; init; } = TimeSpan.FromMinutes(5);
+    /// <summary>
+    /// Tokens the model's context holds, as loaded on its server (<see cref="ILlmProvider.ContextTokensAsync"/>); null: unknown,
+    /// or found on the server when it says (LM Studio).
+    /// </summary>
+    public int? ContextTokens { get; init; }
 }
 
 /// <param name="BaseUrl">Server URL, or the command for <see cref="LlmProviderKind.ClaudeCode"/>.</param>

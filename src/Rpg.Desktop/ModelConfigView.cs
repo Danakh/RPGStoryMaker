@@ -22,11 +22,13 @@ public sealed class ModelConfigView : UserControl
     private readonly bool _showName;
     private ModelSettings _original = new();
 
-    private readonly TextBlock _nameLabel = Label(), _presetLabel = Label(), _urlLabel = Label(), _modelLabel = Label(), _keyLabel = Label(), _timeoutLabel = Label();
+    private readonly TextBlock _nameLabel = Label(), _presetLabel = Label(), _urlLabel = Label(), _modelLabel = Label(), _keyLabel = Label(), _timeoutLabel = Label(), _contextLabel = Label();
     private readonly TextBox _name = new(), _url = new(), _model = new(), _key = new() { PasswordChar = '•' };
     private readonly ComboBox _preset = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly ComboBox _models = new() { HorizontalAlignment = HorizontalAlignment.Stretch, IsVisible = false };
     private readonly NumericUpDown _timeout = new() { Minimum = 10, Maximum = 3600, Increment = 30, FormatString = "0" };
+    /// <summary>The model's context in tokens; 0 = found on the server when it says (LM Studio), else unknown.</summary>
+    private readonly NumericUpDown _context = new() { Minimum = 0, Maximum = 2_000_000, Increment = 4096, FormatString = "0" };
     private readonly Button _test = new();
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold };
     private readonly TextBlock _lmStudio = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, IsVisible = false };
@@ -70,6 +72,7 @@ public sealed class ModelConfigView : UserControl
         panel.Children.Add(Field(_modelLabel, new StackPanel { Spacing = 4, Children = { _lmStudio, _model, _models } }));
         panel.Children.Add(Field(_keyLabel, _key));
         panel.Children.Add(Field(_timeoutLabel, _timeout));
+        panel.Children.Add(Field(_contextLabel, _context));
         panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new(0, 6, 0, 0), Children = { _test } });
         panel.Children.Add(_status);
         panel.Children.Add(_steps);
@@ -103,6 +106,7 @@ public sealed class ModelConfigView : UserControl
             _model.Text = settings.Model;
             _key.Text = "";
             _timeout.Value = settings.TimeoutSeconds;
+            _context.Value = settings.ContextTokens ?? 0;
             _status.Text = "";
             _steps.Children.Clear();
             ShowChoices([]);
@@ -133,6 +137,7 @@ public sealed class ModelConfigView : UserControl
         Model = (_model.Text ?? "").Trim(),
         ProtectedApiKey = string.IsNullOrEmpty(_key.Text) ? _original.ProtectedApiKey : _secrets.Protect(_key.Text),
         TimeoutSeconds = (int)(_timeout.Value ?? 300),
+        ContextTokens = _context.Value is > 0 and var context ? (int)context : null,
     };
 
     private string AutoName()
@@ -287,6 +292,9 @@ public sealed class ModelConfigView : UserControl
             ? _l.T("Clé d’API (enregistrée, chiffrée ; laissez vide pour la garder)", "API key (saved, encrypted; leave empty to keep it)")
             : Preset.RequiresApiKey ? _l.T("Clé d’API (obligatoire)", "API key (required)") : _l.T("Clé d’API (facultative)", "API key (optional)");
         _timeoutLabel.Text = _l.T("Délai maximal d’une réponse (secondes)", "Longest wait for an answer (seconds)");
+        _contextLabel.Text = _l.T(
+            "Contexte du modèle en tokens (0 = détecté : LM Studio le dit ; Ollama : la valeur d’OLLAMA_CONTEXT_LENGTH)",
+            "Model context in tokens (0 = detected: LM Studio tells it; Ollama: the value of OLLAMA_CONTEXT_LENGTH)");
         _test.Content = _testing ? _l.T("Test en cours…", "Testing…") : _l.T("Tester", "Test");
         if (_lmStudioMessage is not null)
             _lmStudio.Text = _l.T(_lmStudioMessage);

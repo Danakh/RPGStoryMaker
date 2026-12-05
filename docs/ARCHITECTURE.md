@@ -109,10 +109,6 @@ The demo is done (`Rpg.Web.Demo`: the engine in the page, `DemoBackend` = `InPro
 - **Size**: ≈ 30 MB raw, ≈ 10 MB gzipped (GitHub Pages compresses on the fly). `Anthropic.dll` (10.8 MB) comes from `Rpg.AI` without serving the demo: move the providers into their own assemblies, or lazy loading. Trimming leaves our assemblies whole, `System.Text.Json` by reflection works.
 - **The visitor's model (step 2)**: `OpenAiCompatibleProvider` goes through `HttpClient`, which works in the browser; streaming requires `SetBrowserResponseStreamingEnabled` on the request, and the demo has no hub (`ClientFeatures.LiveUpdates`): an `IGameObserver` plugged into the page will be needed. Targets: OpenRouter (the visitor's key, kept in the browser, nowhere else) and Ollama / LM Studio on the visitor's machine, which must allow the page's origin (`OLLAMA_ORIGINS`, LM Studio's CORS setting). Claude Code and Codex are impossible in the browser (local processes).
 
-### Local models: prompt size budget
-
-Nothing is in place: the GM's prompt has no limit (up to ≈ 116,000 characters at the end of a campaign, beyond the 24k context of a local model, which LM Studio then silently truncates). The model's context must be known (setting of the preset or of the bridge module), the prompt built in named sections ordered by usefulness so the least useful are cut first, and `usage.prompt_tokens` compared with what was sent to detect a truncation. The bench and the automatic player's report count the sections cut.
-
 ## 5. Milestone 3bis — Complete application
 
 ### SQLite storage: what is left

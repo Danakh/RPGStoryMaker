@@ -94,6 +94,11 @@ public sealed record GameEngineOptions
     /// hosted ones (<see cref="GmQualities.Default"/>).
     /// </summary>
     public GmQuality Quality { get; init; } = GmQuality.Low;
+    /// <summary>
+    /// Tokens the GM model's context holds: its prompt is kept within it (<see cref="PromptBudget"/>). Null: asked of the model
+    /// (<see cref="ILlmProvider.ContextTokensAsync"/>: set in its options, or found on LM Studio), else unknown.
+    /// </summary>
+    public int? ContextTokens { get; init; }
 }
 
 /// <summary>

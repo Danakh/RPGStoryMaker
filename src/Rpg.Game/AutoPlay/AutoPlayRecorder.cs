@@ -209,6 +209,19 @@ public sealed class AutoPlayRecorder(AutoPlayReport report, int maxCorrections =
             case RewardsForgone forgone:
                 Event(AutoPlayEventKind.RewardsForgone, string.Join(" ; ", forgone.Labels.Select(label => label[l])));
                 break;
+            case PromptTrimmed trimmed:
+                lock (_lock)
+                {
+                    Report.PromptsTrimmed++;
+                    foreach (var section in trimmed.Sections)
+                        Report.TrimmedSections[section] = Report.TrimmedSections.GetValueOrDefault(section) + 1;
+                }
+                break;
+            case PromptTruncated truncated:
+                lock (_lock)
+                    Report.PromptsTruncated++;
+                Event(AutoPlayEventKind.PromptTruncated, l.Pick($"envoyé ≈ {truncated.Sent} tokens, lu {truncated.Read}", $"sent ≈ {truncated.Sent} tokens, read {truncated.Read}"));
+                break;
             case StoryCondensed condensed:
                 Event(AutoPlayEventKind.Condensed, condensed.Chapters
                     ? l.Pick($"chapitres {condensed.First}–{condensed.Last}", $"chapters {condensed.First}–{condensed.Last}")

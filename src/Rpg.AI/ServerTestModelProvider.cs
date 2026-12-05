@@ -31,6 +31,15 @@ public sealed class ServerTestModelProvider(HttpClient httpClient, LlmProviderOp
         return loaded.Count > 0 ? loaded : throw NoModelLoaded();
     }
 
+    /// <summary>The context LM Studio loaded the model with (the one chosen, else the first loaded).</summary>
+    public async Task<int?> ContextTokensAsync(CancellationToken cancellationToken = default)
+    {
+        if (options.ContextTokens is { } set)
+            return set;
+        var loaded = (await ChatModelsAsync(httpClient, options.BaseUrl, cancellationToken)).Where(m => m.Loaded).ToList();
+        return (loaded.FirstOrDefault(m => string.Equals(m.Id, options.Model.Trim(), StringComparison.OrdinalIgnoreCase)) ?? loaded.FirstOrDefault())?.ContextTokens;
+    }
+
     private async Task<ILlmProvider> ChatProviderAsync(CancellationToken cancellationToken)
     {
         var loaded = await ListModelsAsync(cancellationToken);
@@ -70,7 +79,7 @@ public sealed class ServerTestModelProvider(HttpClient httpClient, LlmProviderOp
             var body = await response.Content.ReadFromJsonAsync<ModelList>(cancellationToken);
             return body?.Data?
                 .Where(m => (m.Type is null or "llm" or "vlm") && !string.IsNullOrEmpty(m.Id))
-                .Select(m => new LmStudioModel(m.Id!, m.State == "loaded"))
+                .Select(m => new LmStudioModel(m.Id!, m.State == "loaded", m.State == "loaded" ? m.LoadedContext : null))
                 .OrderByDescending(m => m.Loaded)
                 .ToList() ?? [];
         }
@@ -93,8 +102,9 @@ public sealed class ServerTestModelProvider(HttpClient httpClient, LlmProviderOp
     private sealed record ModelEntry(
         [property: JsonPropertyName("id")] string? Id,
         [property: JsonPropertyName("type")] string? Type,
-        [property: JsonPropertyName("state")] string? State);
+        [property: JsonPropertyName("state")] string? State,
+        [property: JsonPropertyName("loaded_context_length")] int? LoadedContext = null);
 }
 
-/// <summary>A chat model known to LM Studio: its id and whether it is loaded in memory right now.</summary>
-public sealed record LmStudioModel(string Id, bool Loaded);
+/// <summary>A chat model known to LM Studio: its id, whether it is loaded in memory right now, and with which context (tokens).</summary>
+public sealed record LmStudioModel(string Id, bool Loaded, int? ContextTokens = null);

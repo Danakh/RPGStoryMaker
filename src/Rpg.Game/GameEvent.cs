@@ -33,6 +33,8 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(RewardsForgone), "rewardsForgone")]
 [JsonDerivedType(typeof(SceneGenerated), "sceneGenerated")]
 [JsonDerivedType(typeof(ProgressForced), "progressForced")]
+[JsonDerivedType(typeof(PromptTrimmed), "promptTrimmed")]
+[JsonDerivedType(typeof(PromptTruncated), "promptTruncated")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -51,6 +53,18 @@ public sealed record ProgressForced(string Option, LocalizedText Note) : GameEve
 public sealed record SceneGenerated(string AdventureId, string SceneId, string Title, string Intent) : GameEvent;
 
 public sealed record GmNarrated(string Narration) : GameEvent;
+
+/// <summary>
+/// The GM's prompt did not fit the model's context: <paramref name="Sections"/> (<see cref="GameMaster.PromptBudget"/>) were left out
+/// of it, <paramref name="Entries"/> of them being the oldest exchanges of the scene. <paramref name="Tokens"/> = estimated size sent.
+/// </summary>
+public sealed record PromptTrimmed(IReadOnlyList<string> Sections, int Entries, int Tokens, int ContextTokens) : GameEvent;
+
+/// <summary>
+/// The model's server read the GM's prompt much shorter than it was sent: it cut it to fit its context (LM Studio does so
+/// silently). <paramref name="Sent"/> = estimated tokens, <paramref name="Read"/> = tokens the server counted.
+/// </summary>
+public sealed record PromptTruncated(int Sent, int Read) : GameEvent;
 
 /// <summary>A GM answer that failed parsing or validation and was sent back for correction (or dropped).</summary>
 public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors, string Content) : GameEvent

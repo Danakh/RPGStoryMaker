@@ -27,8 +27,9 @@ public static class BridgeProtocol
 /// <param name="JsonSchema">The model can be constrained by a JSON schema.</param>
 /// <param name="Ready">Detected as usable (installed, server running, model loaded…).</param>
 /// <param name="Problem">Why it is not ready, in the bridge's language.</param>
+/// <param name="ContextTokens">Tokens the model's context holds (set by the player or found on its server); null: unknown.</param>
 public sealed record BridgeModuleDto(string Id, string Name, string Kind, string Model, bool Streaming = true, bool JsonSchema = true,
-    bool Ready = true, string? Problem = null);
+    bool Ready = true, string? Problem = null, int? ContextTokens = null);
 
 /// <summary>First message of the bridge after connecting (hub method Hello). <paramref name="Language"/>: of its interface ("fr", "en"), for the errors.</summary>
 public sealed record BridgeHelloDto(int ProtocolVersion, string BridgeVersion, string MachineName, IReadOnlyList<BridgeModuleDto> Modules,

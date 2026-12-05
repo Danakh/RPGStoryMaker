@@ -39,6 +39,8 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
         var choice = body.Choices?.FirstOrDefault()
             ?? throw new LlmException("La réponse du serveur LLM ne contient aucun choix.", "The LLM server response contains no choice.");
         var usage = body.Usage is { } u ? new LlmUsage(u.PromptTokens, u.CompletionTokens) : null;
+        if (usage is not null)
+            request.OnUsage?.Invoke(usage);
         return new LlmResponse(choice.Message?.Content ?? "", choice.FinishReason, usage);
     }
 
@@ -58,6 +60,9 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
                 yield break;
 
             var chunk = JsonSerializer.Deserialize<ChatCompletionResponse>(data, JsonOptions);
+            // Asked by "stream_options": the last chunk carries the usage (and no choice).
+            if (chunk?.Usage is { } u)
+                request.OnUsage?.Invoke(new LlmUsage(u.PromptTokens, u.CompletionTokens));
             var content = chunk?.Choices?.FirstOrDefault()?.Delta?.Content;
             if (!string.IsNullOrEmpty(content))
                 yield return content;
@@ -73,6 +78,35 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
         return body?.Data?.Select(m => m.Id).ToList() ?? [];
     }
 
+    /// <summary>
+    /// The context set in the options, else the one LM Studio loaded the model with (its own API, <c>/api/v0/models</c>), found
+    /// once; null for other servers (Ollama's OpenAI-compatible API does not say: its context is set by OLLAMA_CONTEXT_LENGTH).
+    /// </summary>
+    public async Task<int?> ContextTokensAsync(CancellationToken cancellationToken = default)
+    {
+        if (_options.ContextTokens is { } set)
+            return set;
+        if (!Uri.TryCreate(_baseUrl, UriKind.Absolute, out var uri) || uri.Port != LlmPresets.LmStudioPort)
+            return null;
+        return _lmStudioContext ??= await LmStudioContextAsync(_http, _baseUrl, _options.Model, cancellationToken);
+    }
+
+    private int? _lmStudioContext;
+
+    /// <summary>The context LM Studio loaded <paramref name="model"/> with; null when it does not answer or the model is not loaded.</summary>
+    internal static async Task<int?> LmStudioContextAsync(HttpClient http, string baseUrl, string model, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var models = await ServerTestModelProvider.ChatModelsAsync(http, baseUrl, cancellationToken);
+            return models.FirstOrDefault(m => m.Loaded && string.Equals(m.Id, model.Trim(), StringComparison.OrdinalIgnoreCase))?.ContextTokens;
+        }
+        catch (LlmException)
+        {
+            return null;
+        }
+    }
+
     private HttpRequestMessage BuildChatRequest(LlmRequest request, bool stream)
     {
         if (string.IsNullOrWhiteSpace(_options.Model))
@@ -84,6 +118,7 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
             request.Temperature,
             request.MaxTokens,
             stream,
+            stream ? new StreamOptionsDto(IncludeUsage: true) : null,
             request.JsonSchema is { } schema
                 ? new ResponseFormatDto("json_schema", new JsonSchemaFormatDto(schema.Name, schema.Schema, Strict: true))
                 : null);
@@ -146,7 +181,10 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
         double? Temperature,
         int? MaxTokens,
         bool Stream,
+        StreamOptionsDto? StreamOptions,
         ResponseFormatDto? ResponseFormat);
+
+    private sealed record StreamOptionsDto(bool IncludeUsage);
 
     private sealed record ChatMessageDto(string Role, string? Content);
 

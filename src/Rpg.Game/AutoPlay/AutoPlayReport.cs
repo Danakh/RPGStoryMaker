@@ -30,6 +30,11 @@ public sealed class AutoPlayReport
     public List<AutoPlayEvent> Events { get; set; } = [];
     /// <summary>The party as it stands (the character first, then the companions), updated after each step.</summary>
     public List<AutoPlayPartyMember> Party { get; set; } = [];
+    /// <summary>GM prompts shortened to fit the model's context (<see cref="PromptTrimmed"/>), and how often each section was left out.</summary>
+    public int PromptsTrimmed { get; set; }
+    public Dictionary<string, int> TrimmedSections { get; set; } = [];
+    /// <summary>GM prompts the model's server cut itself (<see cref="PromptTruncated"/>).</summary>
+    public int PromptsTruncated { get; set; }
     /// <summary>Why the last run stopped; null while it goes on.</summary>
     public AutoPlayStop? Stop { get; set; }
     /// <summary>Totals, computed when the report is written.</summary>
@@ -126,6 +131,8 @@ public static class AutoPlayEventKind
     public const string Party = "party";
     /// <summary>A scene written for the game out of the adventure's frame.</summary>
     public const string GeneratedScene = "generatedScene";
+    /// <summary>The model's server cut the GM's prompt to fit its context (<see cref="PromptTruncated"/>).</summary>
+    public const string PromptTruncated = "promptTruncated";
 }
 
 /// <summary>Something notable during the game, after input number <see cref="Input"/>, in the game's language.</summary>
@@ -168,6 +175,13 @@ public sealed record AutoPlaySummary(
     /// <summary>Scenes written for the game out of the adventure's frame.</summary>
     public int GeneratedScenes { get; init; }
 
+    /// <summary>GM prompts shortened to fit the model's context, sections left out (count per section), prompts cut by the server.</summary>
+    public int PromptsTrimmed { get; init; }
+
+    public IReadOnlyDictionary<string, int> TrimmedSections { get; init; } = new Dictionary<string, int>();
+
+    public int PromptsTruncated { get; init; }
+
     public static AutoPlaySummary Of(AutoPlayReport report)
     {
         var calls = report.Calls;
@@ -194,6 +208,9 @@ public sealed record AutoPlaySummary(
             Companions = report.Party.Count(p => p.Companion),
             CompanionsDead = report.Party.Count(p => p.Companion && p.Dead),
             GeneratedScenes = events.Count(e => e.Kind == AutoPlayEventKind.GeneratedScene),
+            PromptsTrimmed = report.PromptsTrimmed,
+            TrimmedSections = new SortedDictionary<string, int>(report.TrimmedSections, StringComparer.Ordinal),
+            PromptsTruncated = report.PromptsTruncated,
         };
     }
 

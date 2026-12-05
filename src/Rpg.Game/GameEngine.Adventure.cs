@@ -78,7 +78,7 @@ public sealed partial class GameEngine
         if (rewards.Count == 0)
             return;
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.RewardsCheck(scene, Language, GainedInScene())));
-        var messages = BuildMessages(reminder: "");
+        var messages = BuildMessages("", await BudgetAsync(cancellationToken));
         for (int attempt = 1; attempt <= _options.MaxCorrections + 1; attempt++)
         {
             var request = new LlmRequest(messages)

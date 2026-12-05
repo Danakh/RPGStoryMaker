@@ -138,6 +138,49 @@ public class OpenAiCompatibleProviderTests
     }
 
     [Fact]
+    public async Task Usage_IsReported_ForAStreamToo()
+    {
+        const string sse = """
+            data: {"choices":[{"delta":{"content":"Oui."}}]}
+
+            data: {"choices":[],"usage":{"prompt_tokens":321,"completion_tokens":2}}
+
+            data: [DONE]
+            """;
+        var handler = new FakeHandler(HttpStatusCode.OK, sse, "text/event-stream");
+        LlmUsage? usage = null;
+        await foreach (var _ in CreateProvider(handler).StreamAsync(new LlmRequest([LlmMessage.User("?")]) { OnUsage = u => usage = u }))
+        {
+        }
+
+        Assert.Equal(321, usage?.PromptTokens);
+        using var json = JsonDocument.Parse(handler.RequestBody!);
+        Assert.True(json.RootElement.GetProperty("stream_options").GetProperty("include_usage").GetBoolean());
+
+        LlmUsage? completed = null;
+        await CreateProvider(new FakeHandler(HttpStatusCode.OK, CompletionBody)).CompleteAsync(new LlmRequest([LlmMessage.User("?")]) { OnUsage = u => completed = u });
+        Assert.Equal(12, completed?.PromptTokens);
+    }
+
+    [Fact]
+    public async Task ContextTokens_FromTheOptions_ElseFromLmStudio()
+    {
+        var set = new OpenAiCompatibleProvider(new HttpClient(new ThrowingHandler()), new LlmProviderOptions { BaseUrl = "http://llm.local/v1", Model = "m", ContextTokens = 8192 });
+        Assert.Equal(8192, await set.ContextTokensAsync());
+
+        // Not LM Studio's port: unknown, nothing asked.
+        Assert.Null(await CreateProvider(new ThrowingHandler()).ContextTokensAsync());
+
+        var lmStudio = new FakeHandler(HttpStatusCode.OK, """
+            { "data": [ { "id": "qwen3-14b", "type": "llm", "state": "loaded", "loaded_context_length": 24576 },
+                        { "id": "other", "type": "llm", "state": "not-loaded" } ] }
+            """);
+        var provider = new OpenAiCompatibleProvider(new HttpClient(lmStudio), new LlmProviderOptions { BaseUrl = "http://127.0.0.1:1234/v1", Model = "qwen3-14b" });
+        Assert.Equal(24576, await provider.ContextTokensAsync());
+        Assert.EndsWith("/api/v0/models", lmStudio.Request!.RequestUri!.AbsolutePath);
+    }
+
+    [Fact]
     public async Task StreamAsync_ParsesServerSentEvents()
     {
         const string sse = """

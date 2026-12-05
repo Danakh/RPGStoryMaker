@@ -16,6 +16,14 @@ public sealed class ScriptedProvider(IEnumerable<string> responses) : ILlmProvid
 
     public int RemainingResponses => _responses.Count;
 
+    /// <summary>The context the provider says its model holds (<see cref="ILlmProvider.ContextTokensAsync"/>); null: unknown.</summary>
+    public int? ContextTokens { get; init; }
+
+    /// <summary>The prompt tokens reported for a request (<see cref="LlmRequest.OnUsage"/>); null: no usage reported.</summary>
+    public Func<LlmRequest, int>? PromptTokens { get; init; }
+
+    public Task<int?> ContextTokensAsync(CancellationToken cancellationToken = default) => Task.FromResult(ContextTokens);
+
     public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default) =>
         Task.FromResult(new LlmResponse(Next(request), "stop", null));
 
@@ -41,6 +49,8 @@ public sealed class ScriptedProvider(IEnumerable<string> responses) : ILlmProvid
     private string Next(LlmRequest request)
     {
         _requests.Add(request);
+        if (PromptTokens is { } count)
+            request.OnUsage?.Invoke(new LlmUsage(count(request), 10));
         if (!_responses.TryDequeue(out var response))
             throw new LlmException("ScriptedProvider : plus aucune réponse préenregistrée.", "ScriptedProvider: no more recorded responses.");
         return response;
