@@ -1,6 +1,6 @@
 {
   "_comment": "Models recommended by the first-run assistant (local Soroto, Tools page). Updated after each bench (docs/GM_ISSUES.md): score = the judge's average on the English bench. Check the Ollama tags and LM Studio searches when updating.",
-  "updated": "2026-12-05",
+  "updated": "2026-12-06",
   "hosted": [
     {
       "name": "Claude Code",
@@ -40,14 +40,25 @@
       "minVideoMemoryGb": 16,
       "models": [
         {
+          "name": "Qwen4 35B A3B",
+          "preset": "lmstudio",
+          "lmStudio": "qwen4-35b-a3b",
+          "context": 32768,
+          "score": 3.04,
+          "note": {
+            "fr": "Le meilleur modèle libre mesuré, et le plus rapide (≈ 20 s par réponse). Prenez la quantification UD-IQ3_XXS d’unsloth (29 Go, « unsloth/Qwen4-35B-A3B-GGUF ») : la Q4 du catalogue (36 Go) ne tient pas. Il faut 32 Go de mémoire vive et LM Studio à jour (moteur llama.cpp 2.86 ou plus). Au chargement : 32k de contexte, environ 12 des 41 couches d’experts sur le processeur, décodage spéculatif coupé, réflexion coupée si LM Studio le propose.",
+            "en": "The best open model measured, and the fastest (≈ 20 s per answer). Take unsloth's UD-IQ3_XXS quantization (29 GB, \"unsloth/Qwen4-35B-A3B-GGUF\"): the catalog's Q4 (36 GB) does not fit. Needs 32 GB of RAM and an up-to-date LM Studio (llama.cpp engine 2.86 or later). When loading: 32k context, about 12 of the 41 expert layers on the CPU, speculative decoding off, thinking off if LM Studio offers it."
+          }
+        },
+        {
           "name": "Muse Glimmer 30B",
           "preset": "lmstudio",
           "lmStudio": "muse-glimmer-30b",
           "context": 32768,
           "score": 2.89,
           "note": {
-            "fr": "Le meilleur modèle libre mesuré (quantification Q3, 32k de contexte ≈ 13,5 Go). Environ 40 s par réponse sur une carte de 16 Go.",
-            "en": "The best open model measured (Q3 quantization, 32k context ≈ 13.5 GB). About 40 s per answer on a 16 GB card."
+            "fr": "Le précédent meilleur modèle libre, entièrement sur la carte graphique (quantification Q3, 32k de contexte ≈ 13,5 Go). Environ 40 s par réponse sur une carte de 16 Go.",
+            "en": "The previous best open model, entirely on the graphics card (Q3 quantization, 32k context ≈ 13.5 GB). About 40 s per answer on a 16 GB card."
           }
         },
         {
@@ -58,8 +69,8 @@
           "context": 32768,
           "score": 2.73,
           "note": {
-            "fr": "Presque aussi bon (IQ4_XS, 32k de contexte), plus rapide : un modèle à experts dont une partie peut rester en mémoire vive.",
-            "en": "Almost as good (IQ4_XS, 32k context), faster: a mixture of experts, part of which can stay in RAM."
+            "fr": "Presque aussi bon que Muse (IQ4_XS, 32k de contexte), plus rapide : un modèle à experts dont une partie peut rester en mémoire vive.",
+            "en": "Almost as good as Muse (IQ4_XS, 32k context), faster: a mixture of experts, part of which can stay in RAM."
           }
         }
       ]

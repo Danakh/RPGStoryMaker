@@ -263,12 +263,12 @@ public static class LlmDiagnostics
         {
             Server.LmStudio =>
             [
-                S("Téléchargez un modèle si besoin : onglet « Discover » (loupe), par exemple qwen3-14b, puis chargez-le (Ctrl+L).",
-                    "Download a model if needed: \"Discover\" tab (magnifier), for example qwen3-14b, then load it (Ctrl+L)."),
+                S("Téléchargez un modèle si besoin : onglet « Discover » (loupe), par exemple qwen4-35b-a3b (16 Go de mémoire graphique) ou gemma-4-12b, puis chargez-le (Ctrl+L).",
+                    "Download a model if needed: \"Discover\" tab (magnifier), for example qwen4-35b-a3b (16 GB of graphics memory) or gemma-4-12b, then load it (Ctrl+L)."),
             ],
             Server.Ollama =>
             [
-                S("Téléchargez un modèle si besoin, dans un terminal : ollama pull qwen3:14b", "Download a model if needed, in a terminal: ollama pull qwen3:14b"),
+                S("Téléchargez un modèle si besoin, dans un terminal : ollama pull gemma4:12b", "Download a model if needed, in a terminal: ollama pull gemma4:12b"),
             ],
             _ => [],
         };

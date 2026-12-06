@@ -82,8 +82,8 @@ dotnet run --project src/Rpg.Cli -- check Thorin stealth --dc 15 --lang en
 dotnet run --project src/Rpg.Cli -- llm ping --preset lmstudio
 
 # Game with the GM (saved in ./saves/saves.db)
-dotnet run --project src/Rpg.Cli -- play new Thorin --adventure willowford-shrine --preset lmstudio --model qwen3-14b
-dotnet run --project src/Rpg.Cli -- play continue thorin --preset lmstudio [--summary-model qwen3-4b] [--no-highlights] [--no-suggestions]
+dotnet run --project src/Rpg.Cli -- play new Thorin --adventure willowford-shrine --preset lmstudio --model qwen4-35b-a3b
+dotnet run --project src/Rpg.Cli -- play continue thorin --preset lmstudio [--no-highlights] [--no-suggestions]
 dotnet run --project src/Rpg.Cli -- play new Mira --adventure willowford-shrine --preset claude-code --model sonnet --timeout 600
 dotnet run --project src/Rpg.Cli -- play new Pip --llm mock --script systems/Srd521/scenarios/sanctuaire-fr.json --seed 4   # no model
 dotnet run --project src/Rpg.Cli -- play adventures            # or: play worlds / play campaigns
@@ -96,9 +96,9 @@ dotnet run --project src/Rpg.Cli -- mcp config
 
 # Balance (no model), GM bench, automatic player
 dotnet run --project src/Rpg.Cli -- simulate all --seeds 200 [--companions auto] [--allies] [--scene-light] [--classes fighter,rogue] [--log]
-dotnet run --project src/Rpg.Cli -- bench run all --preset lmstudio --model qwen3-14b --judge-preset claude-code --judge-model sonnet --timeout 600
+dotnet run --project src/Rpg.Cli -- bench run all --preset lmstudio --model qwen4-35b-a3b --judge-preset claude-code --judge-model sonnet --timeout 600
 dotnet run --project src/Rpg.Cli -- bench run shrine-inn-en --llm walkthrough      # no model; also: bench list|judge|compare
-dotnet run --project src/Rpg.Cli -- play auto Thorin --campaign willow-vale-chronicles --preset lmstudio --model qwen3-14b --seed 1 [--max-inputs 400] [--force-progress 30] [--vary]
+dotnet run --project src/Rpg.Cli -- play auto Thorin --campaign willow-vale-chronicles --preset lmstudio --model qwen4-35b-a3b --seed 1 [--max-inputs 400] [--force-progress 30] [--vary]
 dotnet run --project src/Rpg.Cli -- play auto continue thorinauto
 
 # Fight against SRD monsters (turn by turn, or --auto; --save writes HP/uses/XP back)

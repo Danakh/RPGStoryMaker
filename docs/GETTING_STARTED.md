@@ -12,6 +12,7 @@ Soroto is played **in your browser**: open **[the Soroto page](https://danakh.gi
 |---|---|---|
 | A **Claude** subscription | **Claude Code**, through the **Soroto bridge** (section 2) | The best measured (bench 3.4–3.5 / 5) |
 | A **ChatGPT** subscription | **Codex**, through the **Soroto bridge** | Good |
+| A graphics card with **16 GB** or more and **32 GB of RAM** | **LM Studio**: **Qwen4 35B A3B** (unsloth's UD-IQ3_XXS quantization, see below), 32k context | The best open model measured (3.0 / 5), ≈ 20 s per answer, free, offline |
 | A graphics card with **16 GB** or more | **Ollama** or **LM Studio**: **Muse Glimmer 30B** or **Gemma 4 26B**, 32k context | Fair (2.7–2.9 / 5), free, offline |
 | A graphics card with **10 to 16 GB** | **Ollama** or **LM Studio**: **Gemma 4 12B**, 32k context | Fair (2.6 / 5), more answers corrected |
 | No graphics card, no subscription | An **OpenRouter** API key (free models, a few calls a day) | Depends on the model |
@@ -26,6 +27,7 @@ On the page, **Tools** → **"Plug in your model"**. The page calls the model it
 - **OpenRouter**: create a key at [openrouter.ai/keys](https://openrouter.ai/keys), choose "OpenRouter", paste the key, type a model id (ending with `:free` for free models), "Save and test".
 - **Ollama**: `ollama pull <tag>` (for example `gemma4:12b`), then start Ollama so that it accepts the page and keeps a 32k context: `OLLAMA_ORIGINS=*` and `OLLAMA_CONTEXT_LENGTH=32768` (on Windows, as user environment variables, then restart Ollama). Choose "Ollama", type the tag, "Save and test".
 - **LM Studio**: download the model, load it with a **32k context**, and in the "Developer" tab start the server and tick **"Enable CORS"**. Choose "LM Studio", type the model's id, "Save and test".
+  - **Qwen4 35B A3B**: search `unsloth/Qwen4-35B-A3B-GGUF` and take the **UD-IQ3_XXS** quantization (29 GB; the catalog's Q4, 36 GB, does not fit with 32 GB of RAM). It needs the llama.cpp engine 2.86 or later (LM Studio's "Runtime" settings). Load it with a 32k context, about 12 of the 41 layers' experts on the CPU ("Number of layers for which to force MoE weights onto CPU"), speculative decoding off and, if offered, thinking off; its id is then `qwen4-35b-a3b`.
 - **Claude Code, Codex, the Anthropic API** — a web page cannot run them, the **Soroto bridge** lends them to the page:
   1. Download `soroto-bridge-<version>-<platform>.zip` from the [latest release](https://github.com/Danakh/RPGStoryMaker/releases/latest), unzip it and run `soroto-bridge` (same SmartScreen and Gatekeeper steps as in section 3).
   2. Install and sign in to your model: Claude Code ([claude.com/claude-code](https://claude.com/claude-code), then `claude` once in a terminal), or Codex (`npm install -g @openai/codex`, then `codex login`).
@@ -115,6 +117,7 @@ Soroto se joue **dans votre navigateur** : ouvrez **[la page de Soroto](https://
 |---|---|---|
 | Un abonnement **Claude** | **Claude Code**, par le **pont Soroto** (section 2) | Le meilleur mesuré (banc 3,4–3,5 / 5) |
 | Un abonnement **ChatGPT** | **Codex**, par le **pont Soroto** | Bon |
+| Une carte graphique de **16 Go** ou plus et **32 Go de mémoire vive** | **LM Studio** : **Qwen4 35B A3B** (quantification UD-IQ3_XXS d'unsloth, voir plus bas), 32k de contexte | Le meilleur modèle libre mesuré (3,0 / 5), ≈ 20 s par réponse, gratuit, hors ligne |
 | Une carte graphique de **16 Go** ou plus | **Ollama** ou **LM Studio** : **Muse Glimmer 30B** ou **Gemma 4 26B**, 32k de contexte | Correct (2,7–2,9 / 5), gratuit, hors ligne |
 | Une carte graphique de **10 à 16 Go** | **Ollama** ou **LM Studio** : **Gemma 4 12B**, 32k de contexte | Correct (2,6 / 5), plus de réponses corrigées |
 | Ni carte graphique ni abonnement | Une clé d'API **OpenRouter** (modèles gratuits, quelques appels par jour) | Selon le modèle |
@@ -129,6 +132,7 @@ Dans la page, **Outils** → **« Brancher votre modèle »**. La page appelle l
 - **OpenRouter** : créez une clé sur [openrouter.ai/keys](https://openrouter.ai/keys), choisissez « OpenRouter », collez la clé, saisissez un identifiant de modèle (finissant par `:free` pour les modèles gratuits), « Enregistrer et tester ».
 - **Ollama** : `ollama pull <tag>` (par exemple `gemma4:12b`), puis lancez Ollama pour qu'il accepte la page et garde 32k de contexte : `OLLAMA_ORIGINS=*` et `OLLAMA_CONTEXT_LENGTH=32768` (sous Windows, en variables d'environnement utilisateur, puis relancez Ollama). Choisissez « Ollama », saisissez le tag, « Enregistrer et tester ».
 - **LM Studio** : téléchargez le modèle, chargez-le avec **32k de contexte**, et dans l'onglet « Developer » démarrez le serveur et cochez **« Enable CORS »**. Choisissez « LM Studio », saisissez l'identifiant du modèle, « Enregistrer et tester ».
+  - **Qwen4 35B A3B** : cherchez `unsloth/Qwen4-35B-A3B-GGUF` et prenez la quantification **UD-IQ3_XXS** (29 Go ; la Q4 du catalogue, 36 Go, ne tient pas avec 32 Go de mémoire vive). Il lui faut le moteur llama.cpp 2.86 ou plus (réglages « Runtime » de LM Studio). Chargez-le avec 32k de contexte, les experts d'environ 12 des 41 couches sur le processeur (« Number of layers for which to force MoE weights onto CPU »), le décodage spéculatif coupé et, si c'est proposé, la réflexion coupée ; son identifiant est alors `qwen4-35b-a3b`.
 - **Claude Code, Codex, l'API Anthropic** — une page web ne peut pas les lancer, le **pont Soroto** les prête à la page :
   1. Téléchargez `soroto-bridge-<version>-<plateforme>.zip` sur la [dernière version](https://github.com/Danakh/RPGStoryMaker/releases/latest), décompressez-le et lancez `soroto-bridge` (mêmes étapes SmartScreen et Gatekeeper qu'à la section 3).
   2. Installez votre modèle et connectez-vous : Claude Code ([claude.com/claude-code](https://claude.com/claude-code), puis `claude` une fois dans un terminal), ou Codex (`npm install -g @openai/codex`, puis `codex login`).
