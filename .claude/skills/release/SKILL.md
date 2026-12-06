@@ -57,8 +57,12 @@ PowerShell, from the repository root (needs `deploy/secret.ini`, ignored by git;
 ```
 
 It publishes `src/Rpg.Web.Demo` into `publish/ovh`, uploads it over SFTP to `www/soroto` and deletes stale remote files. Several
-minutes: run it in the background. If it fails after the build, `-SkipBuild` uploads again without publishing. `curl: (79) Error
-in the SSH layer` on every upload = the hosting refuses writes (disk space, see DEPLOYMENT.md).
+minutes: run it in the background. If it fails after the build, `-SkipBuild` uploads again without publishing.
+
+`curl: (79) Error in the SSH layer` can be transient (release 0.1.2: two failures in a row, then the same upload went through a few
+minutes later, while small and 6.5 MB test uploads worked). Retry with `-SkipBuild` after a few minutes before suspecting the
+hosting; the live site keeps working meanwhile (the files of the previous version are only deleted after a full upload). Only
+if it keeps failing: the hosting refuses writes (disk space or state, OVH Control Panel, see DEPLOYMENT.md).
 
 Then check that http://www.ratzngodz.fr/soroto/ answers and shows the version (e.g. `curl -s` on the page and on
 `_framework/` is not enough for the version, which is rendered by Blazor: at least check HTTP 200 on the page).
