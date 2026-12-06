@@ -363,6 +363,7 @@ public class TravelEncounterTests
             Gm("La clairière.", new { type = "change_location", location = "Clairière", description = "Une clairière.", light = "inchangée" }),
             Gm("Une heure passe.", new { type = "end_scene", title = "L'attente", duration = "1 heure" }), "Résumé.",
             Gm("Des kobolds !", new { type = "start_combat", monster = "Combattant kobold", count = 1, distance = "proche" }),
+            Gm("Le kobold cligne des yeux au soleil."),
         ]));
         await engine.StartAsync();
         session.World.CurrentLocation!.Terrain = "forest";

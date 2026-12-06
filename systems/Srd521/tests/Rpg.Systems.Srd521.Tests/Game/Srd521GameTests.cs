@@ -389,16 +389,24 @@ public class Srd521GameTests
         var (engine, gm, outputs) = await FightTwoGoblins(narrate: true, """{ "narration": "Ta lame fend l'air.", "actions": [] }""");
 
         var narrations = gm.Requests.Where(r => r.JsonSchema == GmResponse.NarrationSchema).ToList();
-        Assert.NotEmpty(narrations);
-        var last = narrations[0].Messages[^1].Content;
+        Assert.True(narrations.Count >= 2);
+        // The fight opens with the GM telling what happens up to the player's first turn, the Initiative order included.
+        var opening = narrations[0].Messages[^1].Content;
+        Assert.Contains("Le combat commence (résolu par le moteur). Jusqu'au premier tour du joueur :", opening);
+        Assert.Contains("Ordre d’Initiative", opening);
+        var last = narrations[1].Messages[^1].Content;
         Assert.Contains("Combat en cours (résolu par le moteur). Moment décisif :", last);
         Assert.Contains("« actions » vide", last);
         Assert.DoesNotContain("start_combat", last); // the usual reminder is replaced
         Assert.Contains(outputs, o => o.Kind == GameOutputKind.Narration && o.Text.French == "Ta lame fend l'air.");
         Assert.Contains("Ta lame fend l'air.", engine.Session.Story.CurrentScene.Transcript.Select(t => t.Content).Aggregate((a, b) => a + b));
 
-        // The decisive moments of the last exchange go with the final report.
-        Assert.Contains("Derniers moments décisifs :", gm.Requests[^1].Messages[^1].Content);
+        // The decisive moments of the last exchange go with the final report, after the course of the whole fight (who struck
+        // with what: the GM narrated an arrow for a wolf killed with a scimitar).
+        var over = gm.Requests[^1].Messages[^1].Content;
+        Assert.Contains("Derniers moments décisifs :", over);
+        Assert.Contains("Déroulé du combat", over);
+        Assert.Contains("Thorin → Combattant gobelin", over);
     }
 
     [Fact]

@@ -21,6 +21,10 @@
       ]
     },
     {
+      "narration": "Le gobelin fond sur vous avant que vous ayez pu réagir.",
+      "actions": []
+    },
+    {
       "narration": "Le combat s'achève dans le craquement des branches. Le silence retombe sur le sentier.",
       "actions": [
         { "type": "record_fact", "fact": "Un gobelin a tendu une embuscade sur le sentier de Valbrune." }

@@ -41,12 +41,13 @@ public class OpeningTests
     {
         var rules = new AutoRules();
         var engine = Engine(rules, JsonSerializer.SerializeToElement(new AutoCharacter.State("Ana")),
-            Gm("Un loup surgit !", new { type = "fight", turns = 2 }));
+            Gm("Un loup surgit !", new { type = "fight", turns = 2 }), Gm("Le loup vous prend de vitesse."));
 
         var outcome = await engine.StartAsync();
 
         Assert.True(outcome.InEncounter);
-        Assert.Empty(engine.Session.Log.OfType<GmNarrated>());
+        // The answer that starts the fight loses its narration; the GM then tells what happens up to the player's first turn.
+        Assert.Equal("Le loup vous prend de vitesse.", Assert.Single(engine.Session.Log.OfType<GmNarrated>()).Narration);
         await AssertStartedAfterReloadAsync(engine, rules);
     }
 

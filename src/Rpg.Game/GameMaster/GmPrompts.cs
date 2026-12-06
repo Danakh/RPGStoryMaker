@@ -113,6 +113,8 @@ public static class GmPrompts
             sb.AppendLine(TimeReminder(l, World.GameTime.StartMinutes));
             sb.AppendLine(OpeningConditions.Instruction(l, World.GameTime.StartMinutes));
             sb.AppendLine(string.Join("|", OpeningConditions.TimeChoices(l)));
+            sb.AppendLine(EncounterOpening(l, ["{lines}"]));
+            sb.AppendLine(EncounterOver(l, "{report}"));
             if (quality >= GmQuality.Medium)
             {
                 sb.AppendLine(Freedom(l, "{character}"));
@@ -751,18 +753,38 @@ public static class GmPrompts
         $"{EngineTag(l)} Rappel : seulement une courte narration à la deuxième personne (« vous »), « actions » vide ; réponse en JSON.",
         $"{EngineTag(l)} Reminder: only a short second-person narration (\"you\"), empty \"actions\"; answer in JSON.");
 
+    /// <summary>
+    /// The fight has just started: what happens between the player's last words and their first turn. Without it the fight
+    /// opened silently (the answer that starts it loses its narration), and a player who announced an arrow saw the wolf bite
+    /// first with no word of it.
+    /// </summary>
+    /// <param name="lines">The engine's lines up to the player's first turn (Initiative, the turns of those who act first).</param>
+    public static string EncounterOpening(Language l, IEnumerable<string> lines) => l.Pick(
+        $"{EngineTag(l)} Le combat commence (résolu par le moteur). Jusqu'au premier tour du joueur :\n{string.Join("\n", lines)}\nRaconte en une à trois phrases ce qui se passe entre ce que le joueur vient d'annoncer et le moment où il peut agir : qui réagit le plus vite (l'ordre d'Initiative) et ce que font ceux qui agissent avant lui, seulement ce que dit le moteur ; si un adversaire agit avant le personnage, celui-ci est pris de vitesse. Ne raconte ni l'action annoncée ni son résultat : le joueur la jouera à son tour. Le combat continue.",
+        $"{EngineTag(l)} The fight starts (resolved by the engine). Up to the player's first turn:\n{string.Join("\n", lines)}\nNarrate in one to three sentences what happens between what the player just announced and the moment they can act: who reacts fastest (the Initiative order) and what those acting before them do, only what the engine says; if a foe acts before the character, the character is caught off guard. Narrate neither the announced action nor its result: the player will play it on their turn. The fight goes on.");
+
     /// <param name="highlights">Decisive moments of the last exchange, not narrated yet.</param>
-    public static string EncounterOver(Language l, string report, IReadOnlyList<string> highlights)
+    /// <param name="course">The engine's lines of the whole fight (the last ones when it was long), <paramref name="omitted"/> left out before them.</param>
+    public static string EncounterOver(Language l, string report, IReadOnlyList<string> highlights, IReadOnlyList<string> course, int omitted = 0)
     {
+        var told = course.Count > 0
+            ? l.Pick("\nDéroulé du combat", "\nCourse of the fight")
+                + (omitted > 0 ? l.Pick($" ({omitted} lignes plus anciennes omises)", $" ({omitted} older lines left out)") : "")
+                + l.Pick(" :\n", ":\n") + string.Join("\n", course)
+            : "";
         var last = highlights.Count > 0
             ? l.Pick("\nDerniers moments décisifs :\n- ", "\nLast decisive moments:\n- ") + string.Join("\n- ", highlights)
             : "";
-        return EncounterOver(l, report + last);
+        return EncounterOver(l, report + told + last);
     }
 
+    /// <summary>
+    /// The weapons and spells are those the engine reports: a player who announced a bow shot, then killed the wolf with a
+    /// scimitar once it was in melee, was told of an arrow in its throat.
+    /// </summary>
     public static string EncounterOver(Language l, string report) => l.Pick(
-        $"{EngineTag(l)} Le combat est terminé (résolu par le moteur).\n{report}\nRaconte l'issue du combat et ses conséquences immédiates à partir de ce compte rendu, sans changer les résultats, puis laisse le joueur décider de la suite.",
-        $"{EngineTag(l)} The fight is over (resolved by the engine).\n{report}\nNarrate the outcome of the fight and its immediate consequences from this report, without changing the results, then let the player decide what to do next.");
+        $"{EngineTag(l)} Le combat est terminé (résolu par le moteur).\n{report}\nRaconte l'issue du combat et ses conséquences immédiates à partir de ce compte rendu, sans changer les résultats : les armes, sorts et coups sont ceux du moteur, pas ceux que le joueur avait annoncés avant le combat. Puis laisse le joueur décider de la suite.",
+        $"{EngineTag(l)} The fight is over (resolved by the engine).\n{report}\nNarrate the outcome of the fight and its immediate consequences from this report, without changing the results: the weapons, spells and blows are the engine's, not those the player announced before the fight. Then let the player decide what to do next.");
 
     /// <summary>The fight killed the player character: the GM narrates the end, the game is over.</summary>
     public static string CharacterDied(Language l, string report, string characterName) => l.Pick(

@@ -427,7 +427,7 @@ public sealed partial class GameEngine
             var lines = Encounter.TakeNewLines();
             outputs.AddRange(lines.Select(line => new GameOutput(GameOutputKind.Encounter, line.Text)));
             Log(new EncounterStarted(descriptions, [.. lines.Select(line => line.Text)]));
-            await AfterEncounterLinesAsync(outputs, lines, cancellationToken);
+            await EncounterStartedAsync(outputs, lines, cancellationToken);
             return;
         }
 
