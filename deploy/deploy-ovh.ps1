@@ -94,7 +94,8 @@ if ($Version) {
 if (-not $SkipBuild) {
     Write-Host "=== Publishing Rpg.Web.Demo into $outDir ===" -ForegroundColor Cyan
     if (Test-Path $outDir) { Remove-Item -Recurse -Force $outDir }
-    $versionArgs = if ($Version) { @("-p:Version=$Version") } else { @() }
+    $versionArgs = @()
+    if ($Version) { $versionArgs += "-p:Version=$Version" }
     dotnet publish (Join-Path $root 'src\Rpg.Web.Demo\Rpg.Web.Demo.csproj') -c Release -o $outDir --nologo -v minimal @versionArgs
     if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
 }
