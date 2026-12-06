@@ -72,6 +72,22 @@ public class PartyGameTests
     }
 
     [Fact]
+    public async Task AnItemGiven_ThenPickedUp_InOneAnswer_IsTakenOnce_WithoutAWarning()
+    {
+        // Seen with Qwen4: "I pick up Toby's sling" answered with give_item then pick_up_item for the same item.
+        var session = NewGame();
+        session.World.CurrentLocation!.Items.Add(new PlacedItem("Fronde de Tobie", 1, "dans les ronces"));
+        var gm = new QueueGm(
+            """{ "narration": "Vous décrochez la fronde.", "actions": [ { "type": "give_item", "by": "Thorin", "item": "Fronde de Tobie", "quantity": 1 }, { "type": "pick_up_item", "by": "Thorin", "item": "Fronde de Tobie", "quantity": 1 } ] }""");
+        var engine = new GameEngine(session, Rules, gm);
+
+        var outputs = (await engine.PlayAsync("Je ramasse la fronde de Tobie.")).Outputs;
+        Assert.DoesNotContain(outputs, o => o.Kind == GameOutputKind.Warning);
+        Assert.Equal(1, Assert.Single(Thorin(engine).Sheet.StoryItems, i => i.Name == "Fronde de Tobie").Quantity);
+        Assert.Empty(session.World.CurrentLocation!.Items);
+    }
+
+    [Fact]
     public async Task AMemberHandsAnItem_ToAnother()
     {
         var session = NewGame();

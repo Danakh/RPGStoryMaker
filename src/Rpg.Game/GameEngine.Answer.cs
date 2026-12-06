@@ -246,8 +246,14 @@ public sealed partial class GameEngine
         bool questClosed = Adventure?.Quest is { } adventureQuest && Session.Adventure is { Completed: false } current
             && Adventure.FindScene(current.SceneId)!.IsFinal && Scene.Transcript.Any(e => e.Role == TranscriptRole.Player)
             && answerActions.Any(a => WorldActions.ClosesQuest(a, adventureQuest.Title[Language]));
+        // Items the answer's actions gave the character (the rules' item action takes them from the place).
+        var gainedItems = new List<ItemCount>();
         foreach (var action in answerActions)
         {
+            // Taking an item the answer already gave (give_item then pick_up_item, both for "I pick up the sling"): already done.
+            if (action.Type == WorldActions.PickUpItem && action.GetText("item") is { } taken && Session.World.CurrentLocation?.FindItem(taken) is null
+                && gainedItems.Any(g => Languages.All.Any(l => World.WorldState.SameName(g.Name[l], taken))))
+                continue;
             if (action.Type is WorldActions.EndScene or WorldActions.EndChapter)
             {
                 // A chapter end wins over a scene end in the same answer.
@@ -284,7 +290,10 @@ public sealed partial class GameEngine
                 : action.Type == RecruitCompanionAction ? RecruitCompanion(action)
                 : Done(actor, actor.Character.Apply(action));
             if (result is GmActionApplied { ItemsGained.Count: > 0 } gained)
+            {
                 WorldActions.ItemsGained(Session.World, gained.ItemsGained, Language);
+                gainedItems.AddRange(gained.ItemsGained);
+            }
             if (result is GmActionApplied { Summons: { } summoned })
                 Summon(summoned);
             // An adventure NPC introduced by the GM gets the creature the adventure gives it (a guard who may fight with the party).

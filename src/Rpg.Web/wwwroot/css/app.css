@@ -645,6 +645,7 @@ button.small {
 .stat-value {
     font-size: 1.1rem;
     font-weight: bold;
+    text-align: center;
 }
 
 .stat-label {
@@ -1366,7 +1367,6 @@ button.trace-toggle {
 
 .glossary-facts .stat-value {
     font-size: 1rem;
-    text-align: center;
 }
 
 .glossary-hint {

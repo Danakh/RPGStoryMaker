@@ -26,6 +26,20 @@ public class AdventureContentTests
     }
 
     [Fact]
+    public void Campaigns_AreOfferedByLevel()
+    {
+        // A player's campaign of level 1 goes before the system's campaigns of higher levels.
+        var store = new Rpg.Game.Storage.MemoryDocumentStore();
+        var library = new Rpg.Game.Settings.SettingLibrary(Rules, store);
+        var first = Rules.Campaigns.First(c => c.Level == 1);
+        library.Save(first with { Id = "my-campaign", Language = Language.English, Title = new("Mine", "Mine"), Summary = new("Mine", "Mine") });
+
+        var levels = new Rpg.Game.Settings.SettingLibrary(Rules, store).Campaigns.Select(c => c.Level).ToList();
+        Assert.Equal(levels.Order(), levels);
+        Assert.Equal(["willow-vale-chronicles", "slate-reach-chronicles"], Rules.Campaigns.Take(2).Select(c => c.Id));
+    }
+
+    [Fact]
     public void AFightStartedByHand_AgainstAPlannedFightsCreature_IsThatPlannedFight()
     {
         var adventure = Rules.Adventures.First(a => a.Id == "willowford-shrine");

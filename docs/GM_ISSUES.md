@@ -91,6 +91,7 @@ Continuity is everyone's weakest criterion. Claude goes further in the cases (So
 
 | Problem observed | Model | Fix | Date |
 |---|---|---|---|
+| Item given then picked up in one answer ("I pick up Tobie's sling and set off along the path"): `give_item` gave the sling and took it from the path, then `pick_up_item` for the same sling was refused — "No item "Fronde de Tobie" in "Items here" (none)" — and shown as a warning, though the character had it | Qwen4 35B A3B (2026-12-06, willowford-shrine, browser page) | A `pick_up_item` of an item that an earlier action of the same answer gave the character, and that is no longer here, counts as done without a message (`GameEngine.GmStepAsync`, test `PartyGameTests.AnItemGiven_ThenPickedUp_InOneAnswer_IsTakenOnce_WithoutAWarning`). The reverse order (`pick_up_item` then `give_item`) would still give the item twice | 2026-12-06 |
 | Narration escaped twice: `\"` and `
 
 ` written as text, shown as they are to the player (also seen by the judge in a French game of 2026-11-20) | Claude Sonnet (bench `offscript-willowford-en`, 2026-12-04) | `GmResponse.TryParse` reads `\"`, `

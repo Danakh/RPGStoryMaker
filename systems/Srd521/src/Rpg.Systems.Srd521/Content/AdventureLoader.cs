@@ -19,10 +19,12 @@ public static class AdventureLoader
     public static IReadOnlyList<WorldDefinition> LoadWorlds(IGameRules rules) =>
         Load<WorldDefinition>("Worlds", w => w.Id, w => w.Language is null ? w.Validate(rules) : [$"{w.Id}: shipped content must be bilingual (no \"language\")."]);
 
+    /// <summary>The shipped campaigns, by level then id.</summary>
     public static IReadOnlyList<CampaignDefinition> LoadCampaigns(IGameRules rules) =>
-        Load<CampaignDefinition>("Campaigns", c => c.Id, c => c.Language is null
+        [.. Load<CampaignDefinition>("Campaigns", c => c.Id, c => c.Language is null
             ? c.Validate(rules.Worlds.FirstOrDefault(w => w.Id == c.World), id => rules.Adventures.FirstOrDefault(a => a.Id == id), rules)
-            : [$"{c.Id}: shipped content must be bilingual (no \"language\")."]);
+            : [$"{c.Id}: shipped content must be bilingual (no \"language\")."])
+            .OrderBy(c => c.Level).ThenBy(c => c.Id, StringComparer.Ordinal)];
 
     private static IReadOnlyList<T> Load<T>(string folder, Func<T, string> id, Func<T, IReadOnlyList<string>> validate)
     {

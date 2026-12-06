@@ -130,6 +130,7 @@ After milestone 4 (maps also serve outside fights).
 
 - [ ] **Room-by-room dungeon**: the place's map (milestone 4) walked outside fights — doors (closed, locked, stuck), searches and traps per room, light and sources running out, counted time (10-minute turns), wandering encounters; the GM describes the room, the engine keeps the map, what was seen and searched
 - [ ] **Exploring a region**: map of the region in squares or hexes (content or generated), terrain and pace, navigation and the risk of getting lost, foraging, encounters per terrain (with the existing travel), places discovered on the way added to the world
+- [ ] **Marching order**: the party's formation (who walks in front, in the middle, at the back; generic in the core, its meaning given by the system) kept in the save, shown to the player (play page sidebar, CLI) and changed by them at any time (web control, CLI command); given to the GM to describe scenes (who enters first, who sees or is seen first, who is hit by a trap or an ambush) and read by the engine when a fight starts (each member's starting position in zones, or starting squares on a grid after milestone 4; who is exposed to a surprise attack)
 
 ## Known simplifications (to keep in mind)
 

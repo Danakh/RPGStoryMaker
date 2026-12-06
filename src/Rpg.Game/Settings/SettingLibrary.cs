@@ -111,7 +111,8 @@ public sealed class SettingLibrary
     public string AdventuresLocation => _store.Describe(Collections.Adventures);
 
     public IReadOnlyList<WorldDefinition> Worlds => _worlds;
-    public IReadOnlyList<CampaignDefinition> Campaigns => _campaigns;
+    /// <summary>By starting level (stable: the system's before the player's at the same level).</summary>
+    public IReadOnlyList<CampaignDefinition> Campaigns => [.. _campaigns.OrderBy(c => c.Level)];
     public IReadOnlyList<Adventure> Adventures => _adventures;
 
     /// <summary>Player files that could not be loaded: "&lt;file&gt;: &lt;error&gt;" (developer-facing, in English).</summary>
