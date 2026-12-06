@@ -59,7 +59,8 @@ public sealed record BridgeServerInfoDto(int ProtocolVersion, int MinimumProtoco
 
 // ---- The bridge for Soroto in the browser: a small HTTP API on this computer only (http://localhost:<port>) ----
 // The web page (GitHub Pages) calls it with the key the bridge's window shows (header "Authorization: Bearer <key>"):
-// GET <Modules> → BridgePageInfoDto; POST <Complete> with a BridgeCallDto (Stream ignored) → BridgeResultDto.
+// GET <Modules> → BridgePageInfoDto; POST <Complete> with a BridgeCallDto (Stream ignored) → BridgeResultDto;
+// POST <Stream> with a BridgeCallDto → BridgePageStreamLineDto lines (chunks, then the result).
 
 public static class BridgePageProtocol
 {
@@ -70,9 +71,22 @@ public static class BridgePageProtocol
 
     public const string Complete = "/soroto/complete";
 
+    /// <summary>
+    /// The same call streamed (the bridge of v0.1 does not have it: it answers 404 and the page uses <see cref="Complete"/>): the answer
+    /// is newline-delimited JSON (<see cref="NdJson"/>), one <see cref="BridgePageStreamLineDto"/> per line, the text chunks as the
+    /// module writes them, then the result.
+    /// </summary>
+    public const string Stream = "/soroto/stream";
+
+    /// <summary>The content type of <see cref="Stream"/>'s answer.</summary>
+    public const string NdJson = "application/x-ndjson";
+
     /// <summary>The bridge's address for the page by default.</summary>
     public static string DefaultUrl => $"http://localhost:{DefaultPort}";
 }
+
+/// <summary>A line of a streamed call (<see cref="BridgePageProtocol.Stream"/>): a chunk of the answer's text, or the call's result (the last line).</summary>
+public sealed record BridgePageStreamLineDto(string? Chunk = null, BridgeResultDto? Result = null);
 
 /// <summary>What the bridge offers the page: its version, machine and modules.</summary>
 public sealed record BridgePageInfoDto(int ProtocolVersion, string BridgeVersion, string MachineName, IReadOnlyList<BridgeModuleDto> Modules);

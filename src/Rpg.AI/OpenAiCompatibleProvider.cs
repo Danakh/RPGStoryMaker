@@ -46,7 +46,7 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
 
     public async IAsyncEnumerable<string> StreamAsync(LlmRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        using var httpRequest = BuildChatRequest(request, stream: true);
+        using var httpRequest = BuildChatRequest(request, stream: true).WithStreamedResponse();
         using var response = await SendAsync(httpRequest, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(cancellationToken));
 

@@ -17,7 +17,8 @@ foreach (var system in systems.All)
     system.Initialize();
 var storage = new BrowserStorage();
 var backend = new DemoBackend([Srd521GameRules.Instance], systems, storage.Open, new PageModels(storage.Models, storage.SaveModels));
-builder.AddSorotoInterface(backend.Api, ClientFeatures.BrowserDemo with { Downloads = builder.Configuration["Downloads"] });
+// Turns are played by the engine in the page and streamed to the play page (no hub).
+builder.AddSorotoInterface(backend.Api, ClientFeatures.BrowserDemo with { Downloads = builder.Configuration["Downloads"] }, new DemoTurns(backend));
 
 var host = builder.Build();
 await storage.LoadAsync(host.Services.GetRequiredService<IJSRuntime>(), systems.All.Select(s => s.Id));

@@ -369,6 +369,10 @@ public sealed class BridgeClient : IAsyncDisposable
     /// <summary>Runs one model call of Soroto in the browser (<see cref="PageServer"/>), not streamed.</summary>
     public Task<BridgeResultDto> RunAsync(BridgeCallDto call) => RunAsync(call with { Stream = false }, null, fromServer: false);
 
+    /// <summary>Runs one model call of Soroto in the browser, streamed: each chunk goes to <paramref name="sendChunk"/> as it comes.</summary>
+    public Task<BridgeResultDto> RunStreamedAsync(BridgeCallDto call, Func<string, Task> sendChunk) =>
+        RunAsync(call with { Stream = true }, sendChunk, fromServer: false);
+
     private async Task<BridgeResultDto> RunAsync(BridgeCallDto call, Func<string, Task>? sendChunk, bool fromServer)
     {
         var module = Settings.Modules.FirstOrDefault(m => m.Id == call.Module);

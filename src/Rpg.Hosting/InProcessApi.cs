@@ -133,7 +133,10 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
     }
 
     /// <summary>The player's text, checked as the server does.</summary>
-    private static string Text(Request request, string? text) =>
+    private static string Text(Request request, string? text) => CheckInput(text);
+
+    /// <summary>The player's text, checked as the server does: not empty, not too long.</summary>
+    public static string CheckInput(string? text) =>
         string.IsNullOrWhiteSpace(text) ? throw new LocalizedException("Texte vide.", "Empty text.")
         : text.Length > MaxInputLength ? throw new LocalizedException(
             $"Texte trop long ({MaxInputLength} caractères au plus).", $"Text too long ({MaxInputLength} characters at most).")

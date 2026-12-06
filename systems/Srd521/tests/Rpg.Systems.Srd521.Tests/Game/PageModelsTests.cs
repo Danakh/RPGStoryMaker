@@ -2,8 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Rpg.AI;
 using Rpg.Contracts;
 using Rpg.Core.Systems;
+using Rpg.Localization;
 using Rpg.Hosting;
 using Rpg.Systems.Srd521.Game;
 
@@ -22,6 +24,12 @@ public class PageModelsTests
     {
         public List<(string Url, string? Authorization, string Body)> Requests { get; } = [];
 
+        /// <summary>The bridge has the streamed route (else it is an older one: 404).</summary>
+        public bool StreamingBridge { get; init; }
+
+        /// <summary>Streamed requests that asked the browser to hand the body over as it arrives.</summary>
+        public int StreamedResponsesAsked { get; private set; }
+
         public Queue<string> Answers { get; } = new();
 
         /// <summary>The next answer; once they are spent, an answer no schema accepts (a writer's corrections ask again).</summary>
@@ -32,6 +40,22 @@ public class PageModelsTests
             var url = request.RequestUri!.ToString();
             var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
             Requests.Add((url, request.Headers.Authorization?.ToString(), body));
+            if (request.AsksStreamedResponse())
+                StreamedResponsesAsked++;
+            if (url.EndsWith("/chat/completions", StringComparison.Ordinal) && body.Contains("\"stream\":true", StringComparison.Ordinal))
+                return Streamed("text/event-stream", Pieces(Next())
+                    .Select(piece => "data: " + JsonSerializer.Serialize(new { choices = new[] { new { delta = new { content = piece } } } }) + "\n\n")
+                    .Append("data: [DONE]\n\n"));
+            if (url.EndsWith(BridgePageProtocol.Stream, StringComparison.Ordinal))
+            {
+                if (!StreamingBridge)
+                    return new HttpResponseMessage(HttpStatusCode.NotFound);
+                var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+                var answerText = Next();
+                return Streamed(BridgePageProtocol.NdJson, Pieces(answerText)
+                    .Select(piece => JsonSerializer.Serialize(new BridgePageStreamLineDto(Chunk: piece), web) + "\n")
+                    .Append(JsonSerializer.Serialize(new BridgePageStreamLineDto(Result: new BridgeResultDto(answerText, "stop")), web) + "\n"));
+            }
             object answer = url switch
             {
                 _ when url.EndsWith("/models", StringComparison.Ordinal) => new { data = new[] { new { id = "vendor/model:free" } } },
@@ -52,6 +76,39 @@ public class PageModelsTests
                 Content = new StringContent(JsonSerializer.Serialize(answer, new JsonSerializerOptions(JsonSerializerDefaults.Web)), Encoding.UTF8, "application/json"),
             };
         }
+    }
+
+    /// <summary>An answer cut in pieces of 12 characters, as a model streams it.</summary>
+    private static IEnumerable<string> Pieces(string text) =>
+        Enumerable.Range(0, (text.Length + 11) / 12).Select(i => text.Substring(i * 12, Math.Min(12, text.Length - i * 12)));
+
+    private static HttpResponseMessage Streamed(string contentType, IEnumerable<string> lines) => new(HttpStatusCode.OK)
+    {
+        Content = new StringContent(string.Concat(lines), Encoding.UTF8, contentType),
+    };
+
+    /// <summary>What a turn played in the page sends the play page, in order.</summary>
+    private sealed class TurnEvents : IGameTurnEvents
+    {
+        public List<string> Events { get; } = [];
+
+        public string Streamed { get; private set; } = "";
+
+        public void NarrationDelta(string text)
+        {
+            Streamed += text;
+            Events.Add("delta");
+        }
+
+        public void NarrationDiscarded() => Events.Add("discarded");
+
+        public void NarrationRetried() => Events.Add("retried");
+
+        public void NarrationWithheld() => Events.Add("withheld");
+
+        public void EncounterUpdated(EncounterUpdateDto update) => Events.Add("encounter");
+
+        public void Output(GameOutputDto output) => Events.Add("output:" + output.Kind);
     }
 
     private sealed record Page(DemoBackend Backend, HttpClient Client, FakeNetwork Network, Func<string?> Saved);
@@ -183,6 +240,65 @@ public class PageModelsTests
         Assert.Contains("Invalid server address", bad.Problem);
         Assert.Equal(count, page.Network.Requests.Count);
         Assert.Single((await Read<PageModelsDto>(await page.Client.GetAsync("api/page/models"))).Models);
+    }
+
+    [Fact]
+    public async Task ATurnPlayedInThePage_StreamsTheNarration_AsTheModelWritesIt()
+    {
+        var page = Open();
+        await Read<PageModelsDto>(await page.Client.PostAsJsonAsync("api/page/models", OpenRouter));
+        var games = $"api/systems/{System}/games";
+        var state = await Read<GameStateDto>(await page.Client.PostAsJsonAsync(games, new NewGameRequest("pregen-thorin", Premise: "A stone bridge.")));
+
+        const string narration = "A stone bridge over a dark river, and a lantern swinging on the far side.";
+        page.Network.Answers.Enqueue($$"""{ "narration": "{{narration}}", "actions": [] }""");
+        var events = new TurnEvents();
+        var turn = await page.Backend.PlayAsync(GameTurnKind.Start, System, state.Id, null, Language.English, events);
+
+        // The narration came piece by piece, then as the turn's narration output; the result holds it too.
+        Assert.True(events.Events.Count(e => e == "delta") > 3, string.Join(", ", events.Events));
+        Assert.Equal(narration, events.Streamed);
+        Assert.True(events.Events.IndexOf("output:narration") > events.Events.LastIndexOf("delta"));
+        Assert.Contains(turn.Outputs, o => o.Kind == "narration" && o.Text.Contains(narration, StringComparison.Ordinal));
+        Assert.True(turn.State.IsStarted);
+        Assert.Contains("\"stream\":true", page.Network.Requests.Last(r => r.Url.EndsWith("/chat/completions", StringComparison.Ordinal)).Body);
+        Assert.True(page.Network.StreamedResponsesAsked > 0);
+
+        // The player's text is checked as by the API, and a model failure is explained (the game did not change).
+        var empty = await Assert.ThrowsAsync<LocalizedException>(() => page.Backend.PlayAsync(GameTurnKind.Input, System, state.Id, " ", Language.English, events));
+        Assert.Contains("Empty text", empty.Text.English);
+        await page.Client.DeleteAsync("api/page/models/1");
+        var failed = await Assert.ThrowsAsync<LocalizedException>(() => page.Backend.PlayAsync(GameTurnKind.Input, System, state.Id, "I cross.", Language.English, events));
+        Assert.Contains("No AI model is plugged in", failed.Text.English);
+        Assert.Contains("did not change", failed.Text.English);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheBridge_StreamsTheNarration_OrAnOlderOneAnswersWhole(bool streamingBridge)
+    {
+        var page = Open(network: new FakeNetwork { StreamingBridge = streamingBridge });
+        await Read<PageModelsDto>(await page.Client.PostAsJsonAsync("api/page/bridge", new PageBridgeRequest("", "the-key")));
+        var games = $"api/systems/{System}/games";
+        var state = await Read<GameStateDto>(await page.Client.PostAsJsonAsync(games, new NewGameRequest("pregen-thorin", Premise: "A stone bridge.")));
+
+        const string narration = "The bridge creaks under your boots while the river roars below.";
+        page.Network.Answers.Enqueue($$"""{ "narration": "{{narration}}", "actions": [] }""");
+        var events = new TurnEvents();
+        var turn = await page.Backend.PlayAsync(GameTurnKind.Start, System, state.Id, null, Language.English, events);
+
+        Assert.Contains(turn.Outputs, o => o.Kind == "narration" && o.Text.Contains(narration, StringComparison.Ordinal));
+        Assert.Equal(narration, events.Streamed);
+        var deltas = events.Events.Count(e => e == "delta");
+        if (streamingBridge)
+            Assert.True(deltas > 3, string.Join(", ", events.Events));
+        else
+        {
+            // An older bridge: the streamed route answers 404 once, then the calls go whole.
+            Assert.Equal(1, page.Network.Requests.Count(r => r.Url.EndsWith(BridgePageProtocol.Stream, StringComparison.Ordinal)));
+            Assert.Contains(page.Network.Requests, r => r.Url.EndsWith(BridgePageProtocol.Complete, StringComparison.Ordinal));
+        }
     }
 
     [Fact]

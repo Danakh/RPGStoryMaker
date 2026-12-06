@@ -63,6 +63,29 @@ public sealed class PageServerTests : IDisposable
     }
 
     [Fact]
+    public async Task ACallFromThePage_IsStreamed_ChunkByChunk()
+    {
+        Assert.True(_page.Start(_port, _client.PageKey()), _page.Error?.English);
+        var bridge = new BridgePageClient(_http, $"localhost:{_port}", _client.PageKey());
+
+        var chunks = new List<string>();
+        await foreach (var chunk in bridge.Provider("cc").StreamAsync(new LlmRequest([LlmMessage.User("Bonjour")])))
+            chunks.Add(chunk);
+        Assert.True(chunks.Count > 1, string.Join("|", chunks));
+        Assert.Contains("Réponse de sonnet.", string.Concat(chunks));
+        Assert.Equal(1, _page.Calls);
+
+        // A module error comes back as the model's error, after the stream started.
+        var unknown = await Assert.ThrowsAsync<LlmException>(async () =>
+        {
+            await foreach (var _ in bridge.StreamAsync("nope", new LlmRequest([LlmMessage.User("?")])))
+            {
+            }
+        });
+        Assert.Equal(LlmFailure.NotFound, unknown.Failure);
+    }
+
+    [Fact]
     public async Task WithoutTheKey_NothingIsDone()
     {
         Assert.True(_page.Start(_port, _client.PageKey()));

@@ -9,7 +9,7 @@ namespace Rpg.AI;
 /// <summary>
 /// The Soroto bridge of the player's computer, called by Soroto in the browser over its local HTTP API
 /// (<see cref="BridgePageProtocol"/>): the bridge runs the call with its own module (Claude Code, Codex, the Anthropic API…)
-/// and sends the answer back. No streaming: the page gets the whole answer.
+/// and sends the answer back, streamed (<see cref="BridgePageProtocol.Stream"/>) or whole.
 /// </summary>
 /// <param name="baseUrl">The bridge's address (<see cref="BridgePageProtocol.DefaultUrl"/>).</param>
 /// <param name="key">The key the bridge's window shows.</param>
@@ -34,12 +34,17 @@ public sealed class BridgePageClient(HttpClient http, string baseUrl, string key
         return request;
     }
 
-    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        (await SendAsync(request, HttpCompletionOption.ResponseContentRead, notFoundIsNull: false, cancellationToken))!;
+
+    /// <param name="notFoundIsNull">A 404 gives null instead of an error (a route older bridges do not have).</param>
+    private async Task<HttpResponseMessage?> SendAsync(HttpRequestMessage request, HttpCompletionOption completion, bool notFoundIsNull,
+        CancellationToken cancellationToken)
     {
         HttpResponseMessage response;
         try
         {
-            response = await http.SendAsync(request, cancellationToken);
+            response = await http.SendAsync(request, completion, cancellationToken);
         }
         catch (HttpRequestException ex)
         {
@@ -57,6 +62,8 @@ public sealed class BridgePageClient(HttpClient http, string baseUrl, string key
             return response;
         var status = (int)response.StatusCode;
         response.Dispose();
+        if (status == 404 && notFoundIsNull)
+            return null;
         throw status is 401 or 403
             ? new LlmException("Le pont a refusé la clé : copiez celle que montre sa fenêtre.", "The bridge refused the key: copy the one its window shows.",
                 failure: LlmFailure.Unauthorized)
@@ -84,6 +91,65 @@ public sealed class BridgePageClient(HttpClient http, string baseUrl, string key
         return answer;
     }
 
+    // Set once the bridge answered 404 to a streamed call: a bridge older than the route, called whole from then on.
+    private bool _noStreaming;
+
+    /// <summary>
+    /// A model call streamed by the bridge (<see cref="BridgePageProtocol.Stream"/>): the text chunks as its module writes them.
+    /// A bridge older than the route gets the call whole (<see cref="CompleteAsync"/>), its answer in one chunk.
+    /// </summary>
+    public async IAsyncEnumerable<string> StreamAsync(string module, LlmRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        HttpResponseMessage? response = null;
+        if (!_noStreaming)
+        {
+            var call = new BridgeCallDto(Guid.NewGuid().ToString("N"), module, BridgeConversion.ToDto(request), Stream: true);
+            response = await SendAsync(Request(HttpMethod.Post, BridgePageProtocol.Stream, call).WithStreamedResponse(),
+                HttpCompletionOption.ResponseHeadersRead, notFoundIsNull: true, cancellationToken);
+            _noStreaming = response is null;
+        }
+        if (response is null)
+        {
+            yield return (await CompleteAsync(module, request, cancellationToken)).Content;
+            yield break;
+        }
+        using (response)
+        {
+            using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(cancellationToken));
+            while (await ReadLineAsync(reader, cancellationToken) is { } line)
+            {
+                if (line.Length == 0)
+                    continue;
+                var item = JsonSerializer.Deserialize<BridgePageStreamLineDto>(line, Json);
+                if (item?.Result is { } result)
+                {
+                    var answer = BridgeConversion.ToResponse(result);
+                    if (answer.Usage is { } usage)
+                        request.OnUsage?.Invoke(usage);
+                    yield break;
+                }
+                if (!string.IsNullOrEmpty(item?.Chunk))
+                    yield return item.Chunk;
+            }
+        }
+        throw new LlmException("Le pont s’est arrêté au milieu de la réponse.", "The bridge stopped in the middle of the answer.",
+            failure: LlmFailure.Unreachable);
+    }
+
+    /// <summary>A line of the streamed answer; a connection cut by the bridge is a model failure.</summary>
+    private async Task<string?> ReadLineAsync(StreamReader reader, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await reader.ReadLineAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException)
+        {
+            throw new LlmException($"Le pont Soroto ({BaseUrl}) a coupé la réponse : {ex.Message}", $"The Soroto bridge ({BaseUrl}) cut the answer: {ex.Message}",
+                ex, LlmFailure.Unreachable);
+        }
+    }
+
     /// <summary>One module of the bridge as a provider.</summary>
     public ILlmProvider Provider(string module, int? contextTokens = null) => new ModuleProvider(this, module, contextTokens);
 
@@ -92,10 +158,8 @@ public sealed class BridgePageClient(HttpClient http, string baseUrl, string key
         public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default) =>
             bridge.CompleteAsync(module, request, cancellationToken);
 
-        public async IAsyncEnumerable<string> StreamAsync(LlmRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
-        {
-            yield return (await bridge.CompleteAsync(module, request, cancellationToken)).Content;
-        }
+        public IAsyncEnumerable<string> StreamAsync(LlmRequest request, CancellationToken cancellationToken = default) =>
+            bridge.StreamAsync(module, request, cancellationToken);
 
         public async Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default)
         {

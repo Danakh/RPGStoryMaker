@@ -3,7 +3,6 @@ using Rpg.AI;
 using Microsoft.AspNetCore.SignalR;
 using Rpg.Contracts;
 using Rpg.Game;
-using Rpg.Game.Rules;
 using Rpg.Localization;
 
 namespace Rpg.Server;
@@ -56,11 +55,11 @@ public sealed class GameHub(GameHostFactory hosts, PlayerConnections players, Hu
         if (!limiter.TryAcquire(Accounts.AccountIdOf(Context.User) ?? 0))
             throw new HubException(language.Pick("Trop de demandes en peu de temps : patientez un peu avant de réessayer.",
                 "Too many requests in a short time: wait a little before trying again."));
-        var observer = new Observer(Clients.Caller, language);
+        var events = new CallerEvents(Clients.Caller);
         try
         {
             // A closed tab cancels the model call: the save is left as it was.
-            return await turn(language, observer, Context.ConnectionAborted);
+            return await turn(language, new TurnEventsObserver(events, language), Context.ConnectionAborted);
         }
         catch (LlmException ex)
         {
@@ -72,14 +71,14 @@ public sealed class GameHub(GameHostFactory hosts, PlayerConnections players, Hu
         }
         finally
         {
-            await observer.FlushAsync();
+            await events.FlushAsync();
         }
     }
 
     private static Language Parse(string code) => Languages.TryParse(code, out var language) ? language : Languages.Default;
 
     /// <summary>Sends the turn's events to the caller, one after the other, in order.</summary>
-    private sealed class Observer(ISingleClientProxy caller, Language language) : IGameObserver
+    private sealed class CallerEvents(ISingleClientProxy caller) : IGameTurnEvents
     {
         private readonly Lock _lock = new();
         private Task _last = Task.CompletedTask;
@@ -92,11 +91,9 @@ public sealed class GameHub(GameHostFactory hosts, PlayerConnections players, Hu
 
         public void NarrationWithheld() => Send("NarrationWithheld", null);
 
-        public void EncounterUpdated(IEncounter encounter, IPlayerCharacter character) =>
-            Send("EncounterUpdated", new EncounterUpdateDto(GameHost.Encounter(encounter, language), GameHost.Sheet(character.View(), language)));
+        public void EncounterUpdated(EncounterUpdateDto update) => Send("EncounterUpdated", update);
 
-        public void Output(GameOutput output) =>
-            Send("Output", new GameOutputDto(output.Kind.ToString().ToLowerInvariant(), output.Text[language]));
+        public void Output(GameOutputDto output) => Send("Output", output);
 
         private void Send(string method, object? argument)
         {

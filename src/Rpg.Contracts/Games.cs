@@ -133,6 +133,40 @@ public sealed record UndoResponse(GameStateDto State, string? Input);
 /// </summary>
 public sealed record EncounterUpdateDto(EncounterDto Encounter, CharacterViewDto Sheet);
 
+/// <summary>The turns the web client plays (the game hub's methods of the same names, the REST routes in lower case).</summary>
+public enum GameTurnKind
+{
+    Start,
+    Input,
+    Roll,
+    Progress,
+}
+
+/// <summary>
+/// What a turn being played sends the web client before its result: the game hub's messages of the same names, or the engine
+/// running in the page (Soroto in the browser). The final <see cref="GameTurnResponse"/> still holds every output.
+/// </summary>
+public interface IGameTurnEvents
+{
+    /// <summary>A piece of the GM's narration, as the model generates it.</summary>
+    void NarrationDelta(string text);
+
+    /// <summary>The narration streamed since the last output is dropped (answer rejected).</summary>
+    void NarrationDiscarded();
+
+    /// <summary>The answer was rejected and the GM is asked again right away (its new narration often repeats the dropped one).</summary>
+    void NarrationRetried();
+
+    /// <summary>The answer announced a roll or a fight before its narration: that narration is not streamed.</summary>
+    void NarrationWithheld();
+
+    /// <summary>The encounter as it stands, before the GM narrates a fight's decisive moments or its end.</summary>
+    void EncounterUpdated(EncounterUpdateDto update);
+
+    /// <summary>An output of the turn, as soon as it is produced.</summary>
+    void Output(GameOutputDto output);
+}
+
 /// <summary>The player's text: an action or a line of their character, or a command during an encounter.</summary>
 public sealed record PlayerInputRequest(string Text);
 

@@ -124,7 +124,7 @@ public sealed class PageServer(BridgeClient client) : IDisposable
                     await WriteAsync(response, 200, new BridgePageInfoDto(BridgeProtocol.Version, BridgeClient.ApplicationVersion, Environment.MachineName,
                         client.ModuleDtos()));
                     return;
-                case ("POST", BridgePageProtocol.Complete):
+                case ("POST", BridgePageProtocol.Complete or BridgePageProtocol.Stream):
                     if (request.ContentLength64 > MaxRequestBytes)
                     {
                         await WriteAsync(response, 413, new ErrorResponse("Request too large."));
@@ -138,7 +138,10 @@ public sealed class PageServer(BridgeClient client) : IDisposable
                     }
                     Calls++;
                     Changed?.Invoke();
-                    await WriteAsync(response, 200, await client.RunAsync(call));
+                    if (request.Url?.AbsolutePath == BridgePageProtocol.Stream)
+                        await StreamAsync(response, call);
+                    else
+                        await WriteAsync(response, 200, await client.RunAsync(call));
                     return;
                 default:
                     await WriteAsync(response, 404, new ErrorResponse("Unknown route."));
@@ -171,6 +174,27 @@ public sealed class PageServer(BridgeClient client) : IDisposable
         if (_key.Length == 0 || header is null || !header.StartsWith(bearer, StringComparison.Ordinal))
             return false;
         return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(header[bearer.Length..].Trim()), Encoding.UTF8.GetBytes(_key));
+    }
+
+    /// <summary>A streamed call: one JSON line per chunk, sent as soon as the module writes it, then the result.</summary>
+    private async Task StreamAsync(HttpListenerResponse response, BridgeCallDto call)
+    {
+        response.StatusCode = 200;
+        response.ContentType = BridgePageProtocol.NdJson + "; charset=utf-8";
+        response.SendChunked = true;
+        response.Headers["Cache-Control"] = "no-store";
+        var result = await client.RunStreamedAsync(call, chunk => WriteLineAsync(response, new BridgePageStreamLineDto(Chunk: chunk)));
+        await WriteLineAsync(response, new BridgePageStreamLineDto(Result: result));
+    }
+
+    private static readonly byte[] NewLine = [(byte)'\n'];
+
+    private static async Task WriteLineAsync(HttpListenerResponse response, BridgePageStreamLineDto line)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(line, Json);
+        await response.OutputStream.WriteAsync(bytes);
+        await response.OutputStream.WriteAsync(NewLine);
+        await response.OutputStream.FlushAsync();
     }
 
     private static async Task WriteAsync(HttpListenerResponse response, int status, object value)

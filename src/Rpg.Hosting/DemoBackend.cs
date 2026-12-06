@@ -1,7 +1,9 @@
-﻿using Rpg.Contracts;
+﻿using Rpg.AI;
+using Rpg.Contracts;
 using Rpg.Core.Systems;
 using Rpg.Game.Rules;
 using Rpg.Game.Storage;
+using Rpg.Localization;
 
 namespace Rpg.Hosting;
 
@@ -34,6 +36,26 @@ public sealed class DemoBackend
 
     /// <summary>The handler to give the web interface's <c>HttpClient</c>.</summary>
     public InProcessApi Api { get; }
+
+    /// <summary>
+    /// A game turn played in the page while streaming it to <paramref name="events"/> (the narration as the model writes it),
+    /// instead of the whole turn through <see cref="Api"/>. Same checks and same errors as the API: a
+    /// <see cref="LocalizedException"/> whose text is what the API's error would say (a model failure explained).
+    /// </summary>
+    public async Task<GameTurnResponse> PlayAsync(GameTurnKind kind, string systemId, string id, string? argument, Language language,
+        IGameTurnEvents events, CancellationToken ct = default)
+    {
+        if (kind == GameTurnKind.Input)
+            argument = InProcessApi.CheckInput(argument);
+        try
+        {
+            return await Host.PlayAsync(kind, systemId, id, argument, language, ct, new TurnEventsObserver(events, language));
+        }
+        catch (LlmException ex)
+        {
+            throw new LocalizedException(LlmErrors.Explain(ex, viaBridge: false), ex);
+        }
+    }
 
     /// <summary>The documents of a rule system (created on first use).</summary>
     public MemoryDocumentStore Store(string systemId) => _stores.TryGetValue(systemId, out var store) ? store : _stores[systemId] = _newStore(systemId);

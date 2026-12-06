@@ -5,6 +5,7 @@
 @inject NavigationManager Navigation
 @inject AdminService Admin
 @inject ClientFeatures Features
+@inject IServiceProvider Services
 @using Microsoft.AspNetCore.SignalR
 @using Microsoft.AspNetCore.SignalR.Client
 
@@ -318,47 +319,28 @@
         _withheld = false;
     }
 
+    // Turns played in the page itself (Soroto in the browser), streamed without a hub; null on the server.
+    private IGameTurns? _inPage;
+    private TurnEvents? _events;
+
     protected override async Task OnInitializedAsync()
     {
-        // Without live updates (the browser demo), every turn goes through the API.
+        _events = new TurnEvents(this);
+        _inPage = (IGameTurns?)Services.GetService(typeof(IGameTurns));
+        // Without live updates (the browser demo), there is no hub: turns are played in the page, or through the API.
         if (!Features.LiveUpdates)
             return;
         _hub = new HubConnectionBuilder()
             .WithUrl(Navigation.ToAbsoluteUri("hubs/game"))
             .WithAutomaticReconnect()
             .Build();
-        _hub.On<string>("NarrationDelta", text => Update(() => _streaming += text));
-        _hub.On("NarrationDiscarded", () => Update(ClearStreaming));
-        _hub.On("NarrationWithheld", () => Update(() =>
-        {
-            ClearStreaming();
-            _withheld = true;
-        }));
-        _hub.On("NarrationRetried", () => Update(() =>
-        {
-            if (_streaming.Length > 0)
-                _retried = _streaming;
-            _streaming = "";
-        }));
-        // The fight as it stands before the GM narrates (an ended one in its last state: the last foe down),
-        // instead of the state before the command until the end of the turn.
-        _hub.On<EncounterUpdateDto>("EncounterUpdated", update => Update(() =>
-        {
-            if (_state is null)
-                return;
-            _state = _state with { Encounter = update.Encounter, Sheet = update.Sheet };
-            _encounterUpdated = true;
-        }));
-        _hub.On<GameOutputDto>("Output", output => Update(() =>
-        {
-            // Any output ends the streamed text: a narration replaces it, other outputs come after the answer.
-            if (output.Kind == "narration")
-                ClearStreaming();
-            else
-                _retried = "";
-            _withheld = false;
-            _live.Add(output);
-        }));
+        var events = _events;
+        _hub.On<string>(nameof(IGameTurnEvents.NarrationDelta), events.NarrationDelta);
+        _hub.On(nameof(IGameTurnEvents.NarrationDiscarded), events.NarrationDiscarded);
+        _hub.On(nameof(IGameTurnEvents.NarrationWithheld), events.NarrationWithheld);
+        _hub.On(nameof(IGameTurnEvents.NarrationRetried), events.NarrationRetried);
+        _hub.On<EncounterUpdateDto>(nameof(IGameTurnEvents.EncounterUpdated), events.EncounterUpdated);
+        _hub.On<GameOutputDto>(nameof(IGameTurnEvents.Output), events.Output);
         try
         {
             await _hub.StartAsync();
@@ -376,18 +358,66 @@
         StateHasChanged();
     });
 
+    /// <summary>What the turn being played sends before its result (the game hub's messages, or the engine in the page).</summary>
+    private sealed class TurnEvents(Play page) : IGameTurnEvents
+    {
+        public void NarrationDelta(string text) => _ = page.Update(() => page._streaming += text);
+
+        public void NarrationDiscarded() => _ = page.Update(page.ClearStreaming);
+
+        public void NarrationWithheld() => _ = page.Update(() =>
+        {
+            page.ClearStreaming();
+            page._withheld = true;
+        });
+
+        public void NarrationRetried() => _ = page.Update(() =>
+        {
+            if (page._streaming.Length > 0)
+                page._retried = page._streaming;
+            page._streaming = "";
+        });
+
+        // The fight as it stands before the GM narrates (an ended one in its last state: the last foe down),
+        // instead of the state before the command until the end of the turn.
+        public void EncounterUpdated(EncounterUpdateDto update) => _ = page.Update(() =>
+        {
+            if (page._state is null)
+                return;
+            page._state = page._state with { Encounter = update.Encounter, Sheet = update.Sheet };
+            page._encounterUpdated = true;
+        });
+
+        public void Output(GameOutputDto output) => _ = page.Update(() =>
+        {
+            // Any output ends the streamed text: a narration replaces it, other outputs come after the answer.
+            if (output.Kind == "narration")
+                page.ClearStreaming();
+            else
+                page._retried = "";
+            page._withheld = false;
+            page._live.Add(output);
+        });
+    }
+
     protected override void OnDispose()
     {
         if (_hub is not null)
             _ = _hub.DisposeAsync();
     }
 
-    /// <summary>A turn through the hub (streamed) when connected, else through the REST API.</summary>
-    private Task<GameTurnResponse> HubOrRest(string method, string restPath, object? body, params object[] hubArguments)
+    /// <summary>
+    /// A turn played in the page (Soroto in the browser) or through the hub when connected, both streamed; else through the
+    /// REST API. <paramref name="argument"/>: the input's text or the progress option, sent as <paramref name="body"/> to the API.
+    /// </summary>
+    private Task<GameTurnResponse> PlayTurn(GameTurnKind kind, object? body = null, string? argument = null)
     {
+        if (_inPage is not null && _events is not null)
+            return _inPage.PlayAsync(kind, SystemId, GameId, argument, L.Current, _events);
         if (_hub is { State: HubConnectionState.Connected } hub)
-            return hub.InvokeCoreAsync<GameTurnResponse>(method, [SystemId, GameId, .. hubArguments, L.Current.Code()]);
-        return Api.PostAsync<GameTurnResponse>($"{GameUrl}/{restPath}", body);
+            return hub.InvokeCoreAsync<GameTurnResponse>(kind.ToString(),
+                [SystemId, GameId, .. argument is null ? Array.Empty<object>() : [argument], L.Current.Code()]);
+        return Api.PostAsync<GameTurnResponse>($"{GameUrl}/{kind.ToString().ToLowerInvariant()}", body);
     }
 
     protected override async Task OnParametersSetAsync()
@@ -436,7 +466,7 @@
         }
     }
 
-    private Task StartAsync() => TurnAsync(() => HubOrRest("Start", "start", null));
+    private Task StartAsync() => TurnAsync(() => PlayTurn(GameTurnKind.Start));
 
     // Pending choices of the character (e.g. a new level): answered like a character creation, without the GM.
     private readonly List<IReadOnlyList<string>> _choiceAnswers = [];
@@ -491,14 +521,14 @@
         }
     }
 
-    private Task RollAsync() => TurnAsync(() => HubOrRest("Roll", "roll", null));
+    private Task RollAsync() => TurnAsync(() => PlayTurn(GameTurnKind.Roll));
 
     /// <summary>The engine moves a stalled scene on (a planned fight, an exit, the conclusion), as the player asked.</summary>
     private async Task ProgressAsync(string option)
     {
         if (_busy)
             return;
-        await TurnAsync(() => HubOrRest("Progress", "progress", new ProgressRequest(option), option));
+        await TurnAsync(() => PlayTurn(GameTurnKind.Progress, new ProgressRequest(option), option));
     }
 
     /// <summary>Undoes the last turn; the text the player had typed for it comes back in the input.</summary>
@@ -540,7 +570,7 @@
         _input = "";
         // Encounter commands are not echoed: the encounter's lines describe what was done.
         _pendingInput = _state?.Encounter is null ? text : null;
-        await TurnAsync(() => HubOrRest("Input", "input", new PlayerInputRequest(text), text));
+        await TurnAsync(() => PlayTurn(GameTurnKind.Input, new PlayerInputRequest(text), text));
         // On failure, give the text back to the player.
         if (_error is not null && _input.Length == 0)
             _input = text;
@@ -551,7 +581,7 @@
     {
         if (_busy)
             return;
-        await TurnAsync(() => HubOrRest("Input", "input", new PlayerInputRequest(command), command));
+        await TurnAsync(() => PlayTurn(GameTurnKind.Input, new PlayerInputRequest(command), command));
     }
 
     /// <summary>
@@ -590,6 +620,11 @@
         catch (ApiException ex)
         {
             _error = ex.Message;
+        }
+        catch (LocalizedException ex)
+        {
+            // A turn played in the page: the same message the API would give.
+            _error = ex.Text[L.Current];
         }
         catch (HubException ex)
         {

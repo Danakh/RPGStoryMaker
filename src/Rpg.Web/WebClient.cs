@@ -13,7 +13,7 @@ public static class WebClient
     /// (the session cookie goes with every request), or <paramref name="api"/> (the browser demo answers it in the page itself).
     /// </summary>
     public static WebAssemblyHostBuilder AddSorotoInterface(this WebAssemblyHostBuilder builder, HttpMessageHandler? api = null,
-        ClientFeatures? features = null)
+        ClientFeatures? features = null, IGameTurns? turns = null)
     {
         builder.RootComponents.Add<App>("#app");
         builder.RootComponents.Add<HeadOutlet>("head::after");
@@ -39,6 +39,8 @@ public static class WebClient
         builder.Services.AddSingleton<ApiClient>();
         builder.Services.AddSingleton<ModelsService>();
         builder.Services.AddSingleton<AdminService>();
+        if (turns is not null)
+            builder.Services.AddSingleton(turns);
         return builder;
     }
 }

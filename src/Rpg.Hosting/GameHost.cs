@@ -146,6 +146,17 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     public Task<GameTurnResponse> RollAsync(string systemId, string id, Language language, CancellationToken ct, IGameObserver? observer = null) =>
         TurnAsync(systemId, id, language, observer, "roll", null, engine => engine.RollAsync(ct));
 
+    /// <summary>One of the turns the web client plays (<paramref name="argument"/>: the input's text, the progress option).</summary>
+    public Task<GameTurnResponse> PlayAsync(GameTurnKind kind, string systemId, string id, string? argument, Language language, CancellationToken ct,
+        IGameObserver? observer = null) => kind switch
+    {
+        GameTurnKind.Start => StartAsync(systemId, id, language, ct, observer),
+        GameTurnKind.Input => InputAsync(systemId, id, argument ?? "", language, ct, observer),
+        GameTurnKind.Roll => RollAsync(systemId, id, language, ct, observer),
+        GameTurnKind.Progress => ProgressAsync(systemId, id, argument ?? "", language, ct, observer),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
+
     /// <summary>The next question of the character's pending choices (e.g. after gaining a level).</summary>
     public Task<CreationStepDto> ChoiceStepAsync(string systemId, string id, IReadOnlyList<IReadOnlyList<string>> answers, Language language) =>
         WithGameAsync(systemId, id, (engine, _) => Task.FromResult(StepDto(
