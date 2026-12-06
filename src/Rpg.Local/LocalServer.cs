@@ -44,7 +44,7 @@ public sealed class LocalServer : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Mode"] = "local",
-            // The GitHub repository (reporting a problem) and the site (the page in the browser, releases and update notice).
+            // The GitHub repository (releases and update notice, reporting a problem) and the site (the page in the browser).
             ["Repository"] = Program.Repository,
             ["Site"] = Program.Site,
             ["DataFolder"] = DataFolder,

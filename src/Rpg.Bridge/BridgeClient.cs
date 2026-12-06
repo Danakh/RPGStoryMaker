@@ -141,8 +141,8 @@ public sealed class BridgeClient : IAsyncDisposable
             var info = await http.GetFromJsonAsync<BridgeServerInfoDto>("api/bridge/version");
             if (info is null || BridgeProtocol.Version < info.MinimumProtocolVersion)
                 return new LocalizedText(
-                    $"Ce pont est trop ancien pour ce serveur : téléchargez la nouvelle version depuis la page web du serveur (Outils) ou sur {UpdateCheck.ReleasesUrl(Program.Site)}",
-                    $"This bridge is too old for this server: download the new version from the server's web page (Tools) or at {UpdateCheck.ReleasesUrl(Program.Site)}");
+                    $"Ce pont est trop ancien pour ce serveur : téléchargez la nouvelle version depuis la page web du serveur (Outils) ou sur {UpdateCheck.ReleasesUrl(Program.Repository)}",
+                    $"This bridge is too old for this server: download the new version from the server's web page (Tools) or at {UpdateCheck.ReleasesUrl(Program.Repository)}");
             using var response = await http.PostAsJsonAsync("api/auth/bridge-token", new BridgeTokenRequest(Settings.Email, password, Environment.MachineName));
             if (!response.IsSuccessStatusCode)
             {

@@ -19,26 +19,24 @@ public sealed class UpdateState
 public sealed record AvailableUpdate(string Version, string Url);
 
 /// <summary>
-/// Compares the application's version with the latest release published on Soroto's site (<c>&lt;site&gt;downloads/latest.json</c>:
-/// <c>{ "version": "1.2.0", "url": "…" }</c>, written by <c>deploy/deploy-ovh.ps1 -Version</c>), at most once a day, the result kept in a file;
-/// the player can turn it off. A development build (<c>-dev</c>) never asks. The site is a setting of the application (bridge, local Soroto),
-/// never of a library.
+/// Compares the application's version with the latest GitHub Release of its repository (<c>api.github.com/repos/&lt;repository&gt;/releases/latest</c>,
+/// no account: 60 calls per hour per address), at most once a day, the result kept in a file; the player can turn it off.
+/// A development build (<c>-dev</c>) never asks. The repository is a setting of the application (bridge, local Soroto), never of a library.
 /// </summary>
-public sealed class UpdateCheck(JsonFile<UpdateState> file, string site, string currentVersion, Func<HttpClient> http)
+public sealed class UpdateCheck(JsonFile<UpdateState> file, string repository, string currentVersion, Func<HttpClient> http)
 {
     public static readonly TimeSpan Interval = TimeSpan.FromDays(1);
 
     private UpdateState _state = file.Load();
 
-    /// <summary>Soroto's site (ends with a slash): the page, and its <c>downloads/</c> folder.</summary>
-    public string Site => site;
+    public string Repository => repository;
 
     public string CurrentVersion => currentVersion;
 
-    /// <summary>The page listing the packages of the latest release: where a too old application sends the player.</summary>
-    public static string ReleasesUrl(string site) => site.TrimEnd('/') + "/downloads/";
+    /// <summary>The page listing the releases: where a too old application sends the player.</summary>
+    public static string ReleasesUrl(string repository) => $"https://github.com/{repository}/releases/latest";
 
-    public string Releases => ReleasesUrl(site);
+    public string Releases => ReleasesUrl(repository);
 
     public bool Enabled
     {
@@ -58,7 +56,7 @@ public sealed class UpdateCheck(JsonFile<UpdateState> file, string site, string 
     /// <summary>Raised when <see cref="Available"/> or <see cref="Enabled"/> may have changed.</summary>
     public event Action? Changed;
 
-    /// <summary>Asks the site unless it was asked less than a day ago (or the check is off, or this is a development build); network errors are ignored.</summary>
+    /// <summary>Asks GitHub unless it was asked less than a day ago (or the check is off, or this is a development build); network errors are ignored.</summary>
     public async Task<AvailableUpdate?> CheckAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         if (!Enabled || currentVersion.EndsWith("-dev", StringComparison.Ordinal) || now - _state.LastCheck < Interval)
@@ -67,21 +65,22 @@ public sealed class UpdateCheck(JsonFile<UpdateState> file, string site, string 
         {
             using var client = http();
             client.Timeout = TimeSpan.FromSeconds(10);
-            using var request = new HttpRequestMessage(HttpMethod.Get, Releases + "latest.json");
-            // A generic User-Agent, nothing about the player.
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repository}/releases/latest");
+            // GitHub refuses requests without a User-Agent; a generic one, nothing about the player.
             request.Headers.UserAgent.ParseAdd("Soroto-update-check");
+            request.Headers.Accept.ParseAdd("application/vnd.github+json");
             using var response = await client.SendAsync(request, cancellationToken);
             _state.LastCheck = now;
-            if (response.IsSuccessStatusCode && await response.Content.ReadFromJsonAsync<Release>(cancellationToken) is { Version: { Length: > 0 } version } release)
+            if (response.IsSuccessStatusCode && await response.Content.ReadFromJsonAsync<Release>(cancellationToken) is { TagName: { Length: > 0 } tag } release)
             {
-                _state.Latest = version.TrimStart('v', 'V');
-                _state.Url = release.Url is { Length: > 0 } url ? url : Releases;
+                _state.Latest = tag.TrimStart('v', 'V');
+                _state.Url = release.HtmlUrl;
             }
             file.Save(_state);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or IOException)
         {
-            // Offline, site down: tried again on the next start.
+            // Offline, GitHub down: tried again on the next start.
         }
         Changed?.Invoke();
         return Available;
@@ -116,5 +115,5 @@ public sealed class UpdateCheck(JsonFile<UpdateState> file, string site, string 
         return string.CompareOrdinal(l.Suffix, c.Suffix) > 0;
     }
 
-    private sealed record Release([property: JsonPropertyName("version")] string? Version, [property: JsonPropertyName("url")] string? Url);
+    private sealed record Release([property: JsonPropertyName("tag_name")] string? TagName, [property: JsonPropertyName("html_url")] string? HtmlUrl);
 }

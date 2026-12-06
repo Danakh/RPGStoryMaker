@@ -1,0 +1,60 @@
+name: Page
+
+# Soroto in the browser on GitHub Pages (Rpg.Web.Demo, no server; the visitor plugs in their own model). Published with each release
+# (a tag "v1.2.3", like release.yml), so that it shows the same version as Soroto's site (deploy/deploy-ovh.ps1 -Version 1.2.3).
+# Started by hand, it publishes main with the version of the latest tag.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the tags, for the version
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Version
+        run: |
+          tag=$(git describe --tags --abbrev=0)
+          echo "VERSION=${tag#v}" >> "$GITHUB_ENV"
+      - name: Tests of the page
+        run: dotnet test systems/Srd521/tests/Rpg.Systems.Srd521.Tests -c Release --filter "FullyQualifiedName~DemoTests"
+      - name: Publish
+        run: dotnet publish src/Rpg.Web.Demo/Rpg.Web.Demo.csproj -c Release -p:Version=$VERSION -o out
+      - name: Prepare for GitHub Pages
+        # The site lives under /<repository>/: the base address of the page says so. 404.html = index.html, so that a deep link
+        # (play/srd-5.2.1/…) loads the application, which then routes it. .nojekyll keeps the _framework and _content folders.
+        run: |
+          site=out/wwwroot
+          base="/${GITHUB_REPOSITORY#*/}/"
+          sed -i "s|<base href=\"/\" />|<base href=\"$base\" />|" "$site/index.html"
+          rm -f "$site/index.html.br" "$site/index.html.gz"
+          cp "$site/index.html" "$site/404.html"
+          touch "$site/.nojekyll"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out/wwwroot
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

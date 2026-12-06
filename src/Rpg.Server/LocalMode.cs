@@ -64,9 +64,9 @@ public static class LocalMode
             new JsonFile<LocalModelSettings>(configuration["LocalModels"] is { Length: > 0 } file ? file : Path.Combine(folder, "models.json")),
             new SecretProtector(folder, SystemKeychain.ForThisSystem())));
         builder.Services.AddSingleton<IModelModules>(provider => provider.GetRequiredService<LocalModules>());
-        // The daily look for a newer release on Soroto's site (configuration "Site", set by soroto; none: no check).
-        if (configuration["Site"] is { Length: > 0 } site)
-            builder.Services.AddSingleton(_ => new UpdateCheck(new JsonFile<UpdateState>(Path.Combine(folder, "update.json")), site,
+        // The daily look for a newer GitHub Release (configuration "Repository", set by soroto; none: no check).
+        if (configuration["Repository"] is { Length: > 0 } repository)
+            builder.Services.AddSingleton(_ => new UpdateCheck(new JsonFile<UpdateState>(Path.Combine(folder, "update.json")), repository,
                 SorotoVersion.Current, () => new HttpClient()));
         builder.Services.AddAuthentication().AddScheme<AuthenticationSchemeOptions, LocalAccountHandler>(Scheme, null);
         builder.Services.Configure<AuthenticationOptions>(options =>

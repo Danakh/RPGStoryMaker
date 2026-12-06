@@ -4,8 +4,8 @@ namespace Rpg.Bridge;
 
 internal static class Program
 {
-    /// <summary>Soroto's site: the page, and the packages of each release (<c>downloads/</c>, update notice).</summary>
-    public const string Site = "http://www.ratzngodz.fr/soroto/";
+    /// <summary>The GitHub repository Soroto is published from (owner/name): releases, update notice.</summary>
+    public const string Repository = "Danakh/RPGStoryMaker";
 
     [STAThread]
     public static void Main(string[] args) => Rpg.Desktop.ErrorLog.Run("bridge", () => BuildAvaloniaApp().StartWithClassicDesktopLifetime(args));

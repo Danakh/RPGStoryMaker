@@ -118,19 +118,19 @@ dotnet run --project src/Rpg.Server
 
 The CLI (`rpg`) goes through neither accounts nor the bridge: it keeps every provider local.
 
-## Releasing Soroto on its site
+## Releasing Soroto
 
-Soroto is no longer released on GitHub (no GitHub Pages, no GitHub Releases). The page and the downloads are on the author's site, http://www.ratzngodz.fr/soroto/, an OVH web hosting, and `deploy/deploy-ovh.ps1` uploads them over SFTP:
+A release lives in two places:
 
-- `soroto/`: Soroto in the browser (`Rpg.Web.Demo`, static files: base address set to the folder, `.htaccess` for deep links and the precompressed files);
-- `soroto/downloads/`: the packages of the latest release, `soroto-<version>-<platform>.zip` and `soroto-bridge-<version>-<platform>.zip` (`win-x64`, `linux-x64`, `osx-x64`, `osx-arm64`; self-contained, unsigned), a page listing them (`index.html`) and `latest.json` (`{ "version": "1.2.3" }`), which the update notice of `soroto` and `soroto-bridge` reads once a day.
+- **GitHub**, from the tag `v1.2.3`: `.github/workflows/release.yml` runs the tests and builds `soroto` and `soroto-bridge` for `win-x64`, `linux-x64`, `osx-x64` and `osx-arm64` (self-contained, unsigned zips, `soroto-<version>-<platform>.zip`) into a **GitHub Release**, the only place the packages are; the update notice of `soroto` and `soroto-bridge` reads the latest one once a day. `.github/workflows/pages.yml` publishes the page on **GitHub Pages** (https://danakh.github.io/RPGStoryMaker/) with the same version. A tag with a dash (`v1.3.0-beta`) is a pre-release.
+- **Soroto's site**, http://www.ratzngodz.fr/soroto/, an OVH web hosting of 100 MB: the page alone (about 30 MB), uploaded over SFTP by `deploy/deploy-ovh.ps1` (base address set to the folder, `.htaccess` for deep links and the precompressed files). Its "Download" link (`appsettings.json` of `Rpg.Web.Demo`, `Downloads`) goes to the latest GitHub Release. After the upload, the script deletes the files of the folder that the upload does not have (older fingerprinted files): the hosting has no room for them.
 
-Setup, once: copy `deploy/secret.ini.example` to `deploy/secret.ini` (ignored by git) and fill in the FTP login from the OVH Control Panel (Hosting > FTP - SSH). The first upload pins the server's SSH key in `secret.ini`. It needs Git for Windows (its `curl` has SFTP).
+Both pages show their version at the top right.
 
 ```powershell
-.\deploy\deploy-ovh.ps1                  # the page only
-.\deploy\deploy-ovh.ps1 -Version 0.2.0   # a release: tests, the 8 packages (publish\packages\0.2.0), the page, downloads/
-.\deploy\deploy-ovh.ps1 -Version 0.2.0 -SkipBuild   # upload again what was built
+git tag v0.2.0; git push origin v0.2.0      # GitHub: tests, packages, GitHub Release, GitHub Pages
+.\deploy\deploy-ovh.ps1 -Version 0.2.0      # the site (without -Version: the latest git tag)
+.\deploy\deploy-ovh.ps1 -SkipBuild          # upload again what was built (publish\ovh)
 ```
 
-The version (`1.2.3`, or `1.3.0-beta` for a pre-release) is written into the applications (`-p:Version`). The packages are built on Windows for every platform: their zips carry Unix permissions, so `soroto` and `soroto-bridge` stay executable once unzipped on Linux and macOS. Files of older releases stay on the site, only the list and `latest.json` move on.
+Setup of the site, once: copy `deploy/secret.ini.example` to `deploy/secret.ini` (ignored by git) and fill in the FTP login from the OVH Control Panel (Hosting > FTP - SSH). The first upload pins the server's SSH key in `secret.ini`. It needs Git for Windows (its `curl` has SFTP). If every upload fails with `curl: (79) Error in the SSH layer` while listing works, the hosting refuses writes: check its disk space and state in the OVH Control Panel.
