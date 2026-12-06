@@ -6,7 +6,7 @@ Soroto is a solo roleplaying game: an AI model plays the game master (GM), a rul
 
 ## 1. My setup → what to choose
 
-Soroto is played **in your browser**: open **[the Soroto page](http://www.ratzngodz.fr/soroto/)**, nothing to install, your games stay in your browser. Its game master is the model you plug in on the **Tools** page:
+Soroto is played **in your browser**: open **[the Soroto page](https://www.ratzngodz.fr/soroto/)**, nothing to install, your games stay in your browser. Its game master is the model you plug in on the **Tools** page:
 
 | Your setup | The model to plug in | GM quality |
 |---|---|---|
@@ -112,7 +112,7 @@ Soroto est un jeu de rôle en solo : un modèle d'IA tient le rôle de maître d
 
 ### 1. Ma machine → quoi choisir
 
-Soroto se joue **dans votre navigateur** : ouvrez **[la page de Soroto](http://www.ratzngodz.fr/soroto/)**, rien à installer, vos parties restent dans votre navigateur. Son maître du jeu est le modèle que vous branchez dans la page **Outils** :
+Soroto se joue **dans votre navigateur** : ouvrez **[la page de Soroto](https://www.ratzngodz.fr/soroto/)**, rien à installer, vos parties restent dans votre navigateur. Son maître du jeu est le modèle que vous branchez dans la page **Outils** :
 
 | Votre situation | Le modèle à brancher | Qualité du MJ |
 |---|---|---|

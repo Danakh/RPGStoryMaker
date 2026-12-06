@@ -109,7 +109,7 @@ git tag v0.1.1; git push origin v0.1.1
 .\deploy\deploy-ovh.ps1 -Version 0.1.1 [-SkipBuild] [-KeepStale]
 ```
 
-A release lives in two places (details in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)): **GitHub** has the packages (GitHub Release, `release.yml`) and a copy of the page (GitHub Pages, `pages.yml`), both built from the tag `v*`; **Soroto's site**, http://www.ratzngodz.fr/soroto/ (an OVH hosting of 100 MB), has only the page, whose "Download" link goes to the GitHub Release. Both pages show the version at the top right. The update notice of `soroto` and `soroto-bridge` reads the latest GitHub Release (`Program.Repository`); `Program.Site` of `soroto` is the page it opens.
+A release lives in two places (details in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)): **GitHub** has the packages (GitHub Release, `release.yml`) and a copy of the page (GitHub Pages, `pages.yml`), both built from the tag `v*`; **Soroto's site**, https://www.ratzngodz.fr/soroto/ (an OVH hosting of 100 MB), has only the page, whose "Download" link goes to the GitHub Release. Both pages show the version at the top right. The update notice of `soroto` and `soroto-bridge` reads the latest GitHub Release (`Program.Repository`); `Program.Site` of `soroto` is the page it opens.
 
 When running the CLI with `--no-build`, rebuild first: the CLI bin holds its own copies of the library DLLs.
 The CLI character wizard reads answers line by line: it can be scripted by piping input (see `systems/Srd521/tests/Rpg.Systems.Srd521.Cli.Tests`).

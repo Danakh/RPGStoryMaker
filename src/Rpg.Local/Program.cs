@@ -8,7 +8,7 @@ internal static class Program
     public const string Repository = "Danakh/RPGStoryMaker";
 
     /// <summary>Soroto's site: the page in the browser (also on GitHub Pages; the packages are only on GitHub Releases).</summary>
-    public const string Site = "http://www.ratzngodz.fr/soroto/";
+    public const string Site = "https://www.ratzngodz.fr/soroto/";
 
     /// <summary>One Soroto per user session: a second launch opens the browser on the running one and stops.</summary>
     private const string InstanceName = "Soroto-local-single-instance";

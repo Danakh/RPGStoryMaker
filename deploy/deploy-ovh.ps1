@@ -7,7 +7,7 @@
     1. dotnet publish of src/Rpg.Web.Demo into publish/ovh (static files only, no server needed), with the version the page
        shows at the top right: -Version, else the latest git tag (v1.2.3 -> 1.2.3).
     2. Sets the page's base address (<base href>) to the folder it is served from, and writes an .htaccess
-       (deep links -> index.html, .wasm/.dat types, precompressed .br/.gz files served as such).
+       (HTTP -> HTTPS redirection, deep links -> index.html, .wasm/.dat types, precompressed .br/.gz files served as such).
     3. Uploads everything with curl (one connection, folders created as needed). OVH web hostings refuse FTPS
        (AUTH TLS: "500 This security scheme is not implemented"), hence SFTP (port 22) with Git for Windows' curl;
        the server's SSH key is read and pinned in secret.ini (hostkey) at the first upload.
@@ -126,6 +126,12 @@ AddEncoding gzip .gz
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteBase $base
+
+    # HTTP -> HTTPS. OVH's load balancer ends TLS and says so in X-Forwarded-Proto (%{HTTPS} alone is not reliable there).
+    # Games are kept in IndexedDB, per origin: one address only, else a player would see different games over http and https.
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
     # Serve the .br (else .gz) version published next to a file when the browser accepts it. Never for index.html: its
     # compressed copies from older uploads may still be on the server, with the wrong base address.

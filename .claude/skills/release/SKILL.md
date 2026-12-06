@@ -64,7 +64,7 @@ minutes later, while small and 6.5 MB test uploads worked). Retry with `-SkipBui
 hosting; the live site keeps working meanwhile (the files of the previous version are only deleted after a full upload). Only
 if it keeps failing: the hosting refuses writes (disk space or state, OVH Control Panel, see DEPLOYMENT.md).
 
-Then check that http://www.ratzngodz.fr/soroto/ answers and shows the version (e.g. `curl -s` on the page and on
+Then check that https://www.ratzngodz.fr/soroto/ answers and shows the version (e.g. `curl -s` on the page and on
 `_framework/` is not enough for the version, which is rendered by Blazor: at least check HTTP 200 on the page).
 
 ## 5. Wrap up
