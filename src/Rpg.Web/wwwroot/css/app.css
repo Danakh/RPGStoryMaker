@@ -193,6 +193,14 @@ body {
     justify-content: center;
 }
 
+.app-version {
+    color: white;
+    opacity: 0.6;
+    margin-right: 0.25rem;
+    font-size: 0.8rem;
+    align-self: center;
+}
+
 .account-link {
     color: white;
     opacity: 0.85;

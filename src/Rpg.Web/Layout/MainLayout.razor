@@ -7,6 +7,7 @@
 @inject NavigationManager Navigation
 @inject SessionService Session
 @inject ClientFeatures Features
+@using System.Reflection
 
 <header class="app-header">
     <h1><a href="about" title="@L.T("Boîte à outils de jeu de rôle en solo (Solo Roleplaying Toolkit)", "Solo Roleplaying Toolkit")">Soroto</a></h1>
@@ -35,6 +36,7 @@
         {
             <NavLink class="account-link" href="login">@L.T("Se connecter", "Sign in")</NavLink>
         }
+        <span class="app-version" title="@L.T("Version de Soroto", "Soroto version")">v@(AppVersion)</span>
         @foreach (var language in Languages.InMenuOrder)
         {
             <button class="@(language == L.Current ? "active" : "")" @onclick="() => L.Set(language)">@language.Code().ToUpperInvariant()</button>
@@ -85,6 +87,10 @@
 </footer>
 
 @code {
+    // Version of the build (Directory.Build.props, -p:Version=1.2.3 for a release; 0.0.0-dev otherwise).
+    private static readonly string AppVersion =
+        typeof(MainLayout).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?";
+
     private List<RuleSystemDto> _systems = [];
     private bool _wasSignedIn;
 
