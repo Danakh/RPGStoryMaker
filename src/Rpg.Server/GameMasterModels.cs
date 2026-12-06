@@ -57,7 +57,7 @@ public sealed class AccountModels(AccountService accounts, IModelModules modules
         if (module is null)
             throw modules.Local
                 ? new LlmException(
-                    "Aucun modèle d’IA n’est configuré : ajoutez-en un dans la fenêtre d’Soroto (icône de la zone de notification).",
+                    "Aucun modèle d’IA n’est configuré : ajoutez-en un dans la fenêtre de Soroto (icône de la zone de notification).",
                     "No AI model is set up: add one in the Soroto window (notification area icon).",
                     failure: LlmFailure.NotFound)
                 : new LlmException(

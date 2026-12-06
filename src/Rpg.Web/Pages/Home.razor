@@ -28,7 +28,7 @@
         else if (_games.Count == 0)
         {
             <p class="muted">@T("Aucune partie pour l’instant.", "No game yet.")</p>
-            <p>@T("Première visite ? Lisez la ", "First visit? Read the ")<a href="about">@T("présentation d’Soroto", "introduction to Soroto")</a>.</p>
+            <p>@T("Première visite ? Lisez la ", "First visit? Read the ")<a href="about">@T("présentation de Soroto", "introduction to Soroto")</a>.</p>
         }
         else
         {
@@ -68,7 +68,13 @@
     </section>
 
     <section class="panel">
-        <h2>@T("Nouvelle partie", "New game")</h2>
+        <div class="panel-heading">
+            <h2>@T("Nouvelle partie", "New game")</h2>
+            @if (_systemId.Length > 0)
+            {
+                <a href="@($"characters/new/{_systemId}")">@T("+ Créer un personnage", "+ Create a character")</a>
+            }
+        </div>
         @if (_characters is { Count: 0 })
         {
             <p class="muted">@T("Aucun personnage pour l’instant.", "No character yet.")</p>
@@ -193,10 +199,6 @@
                 </select>
             </div>
             <button @onclick="CreateAsync" disabled="@(_busy || string.IsNullOrEmpty(_characterId))">@T("Commencer", "Start")</button>
-        }
-        @if (_systemId.Length > 0)
-        {
-            <p><a href="@($"characters/new/{_systemId}")">@T("+ Créer un personnage", "+ Create a character")</a></p>
         }
         @if (_error is not null)
         {
