@@ -73,12 +73,11 @@ public static class LocalSetup
     public static string? IssuesUrl(IConfiguration configuration) =>
         configuration["Repository"] is { Length: > 0 } repository && repository.Contains('/') ? $"https://github.com/{repository}/issues/new/choose" : null;
 
-    /// <summary>The demo's address: configuration "DemoUrl", else the GitHub Pages of configuration "Repository" (owner/name).</summary>
+    /// <summary>The address of Soroto in the browser: configuration "DemoUrl", else Soroto's site (configuration "Site").</summary>
     public static string? DemoUrl(IConfiguration configuration) =>
         configuration["DemoUrl"] is { Length: > 0 } url ? url
-        : configuration["Repository"]?.Split('/') is [var owner, var name] && owner.Length > 0 && name.Length > 0
-            ? $"https://{owner.ToLowerInvariant()}.github.io/{name}/"
-            : null;
+        : configuration["Site"] is { Length: > 0 } site ? site
+        : null;
 
     public static ModelSetupDto Describe(VideoMemory? memory, Language language, string? demoUrl)
     {

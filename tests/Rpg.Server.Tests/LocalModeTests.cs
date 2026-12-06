@@ -132,8 +132,8 @@ public sealed class LocalModeTests : IDisposable
         Assert.Contains(setup.Hosted, m => m.NeedsKey);
         Assert.NotEmpty(setup.Tiers);
         Assert.All(setup.Tiers.SelectMany(t => t.Models), m => Assert.False(string.IsNullOrEmpty(m.Note)));
-        Assert.Equal("https://danakh.github.io/RPGStoryMaker/", LocalSetup.DemoUrl(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Repository"] = "Danakh/RPGStoryMaker" }).Build()));
+        Assert.Equal("https://soroto.example/", LocalSetup.DemoUrl(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Repository"] = "owner/repo", ["Site"] = "https://soroto.example/" }).Build()));
 
         // A key is required where the service needs one; an unknown type is refused.
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("api/local/models", new LocalModelRequest("openrouter", "x"))).StatusCode);

@@ -6,7 +6,7 @@ Soroto is a solo roleplaying game: an AI model plays the game master (GM), a rul
 
 ## 1. My setup → what to choose
 
-Soroto is played **in your browser**: open **[the Soroto page](https://danakh.github.io/RPGStoryMaker/)**, nothing to install, your games stay in your browser. Its game master is the model you plug in on the **Tools** page:
+Soroto is played **in your browser**: open **[the Soroto page](http://www.ratzngodz.fr/soroto/)**, nothing to install, your games stay in your browser. Its game master is the model you plug in on the **Tools** page:
 
 | Your setup | The model to plug in | GM quality |
 |---|---|---|
@@ -30,7 +30,7 @@ On the page, **Tools** → **"Plug in your model"**. The page calls the model it
   - **Qwen4 35B A3B**: search `unsloth/Qwen4-35B-A3B-GGUF` and take the **UD-IQ3_XXS** quantization (29 GB; the catalog's Q4, 36 GB, does not fit with 32 GB of RAM). It needs the llama.cpp engine 2.86 or later (LM Studio's "Runtime" settings). Load it with a 32k context, about 12 of the 41 layers' experts on the CPU ("Number of layers for which to force MoE weights onto CPU"), speculative decoding off and, if offered, thinking off; its id is then `qwen4-35b-a3b`.
   - *Optional, if you lack RAM*: during a long game LM Studio's engine keeps up to 8 GB of past prompts in RAM (with Qwen4: from about 7 GB at load to 15 GB). To cap that cache at 3 GB, with no measured loss of speed, set the environment variable `LLAMA_ARG_CACHE_RAM` to `3072` (Windows, PowerShell: `[Environment]::SetEnvironmentVariable('LLAMA_ARG_CACHE_RAM', '3072', 'User')`), then quit LM Studio completely (including its notification area icon) and start it again. It applies to every model LM Studio loads.
 - **Claude Code, Codex, the Anthropic API** — a web page cannot run them, the **Soroto bridge** lends them to the page:
-  1. Download `soroto-bridge-<version>-<platform>.zip` from the [latest release](https://github.com/Danakh/RPGStoryMaker/releases/latest), unzip it and run `soroto-bridge` (same SmartScreen and Gatekeeper steps as in section 3).
+  1. Download `soroto-bridge-<version>-<platform>.zip` from the [download page](http://www.ratzngodz.fr/soroto/downloads/), unzip it and run `soroto-bridge` (same SmartScreen and Gatekeeper steps as in section 3).
   2. Install and sign in to your model: Claude Code ([claude.com/claude-code](https://claude.com/claude-code), then `claude` once in a terminal), or Codex (`npm install -g @openai/codex`, then `codex login`).
   3. In the bridge, "Detect" then "Test". Its **"Soroto web page"** section shows a key: "Copy the key".
   4. On the page, **Tools** → "The Soroto bridge": paste the key, "Connect". If the browser asks for access to devices on your local network, accept: that is the bridge (`http://localhost:5056`, on this computer only). Keep the bridge open while you play.
@@ -39,7 +39,7 @@ Then choose the model of each role ("Game master", and if you wish a lighter one
 
 ## 3. Or: Soroto on your computer
 
-1. On the [latest release](https://github.com/Danakh/RPGStoryMaker/releases/latest), download `soroto-<version>-<platform>.zip`: `win-x64` (Windows), `linux-x64` (Linux), `osx-arm64` (Mac with Apple silicon), `osx-x64` (Intel Mac).
+1. On the [download page](http://www.ratzngodz.fr/soroto/downloads/), download `soroto-<version>-<platform>.zip`: `win-x64` (Windows), `linux-x64` (Linux), `osx-arm64` (Mac with Apple silicon), `osx-x64` (Intel Mac).
 2. Unzip it anywhere and run `soroto` (`soroto.exe` on Windows). Nothing to install: it is one folder.
    - **Windows**: the packages are not signed yet, SmartScreen may say "Windows protected your PC": **More info → Run anyway**.
    - **macOS**: Gatekeeper blocks unsigned downloads; once, in a terminal, in the unzipped folder: `xattr -dr com.apple.quarantine .` then `./soroto`.
@@ -112,7 +112,7 @@ Soroto est un jeu de rôle en solo : un modèle d'IA tient le rôle de maître d
 
 ### 1. Ma machine → quoi choisir
 
-Soroto se joue **dans votre navigateur** : ouvrez **[la page de Soroto](https://danakh.github.io/RPGStoryMaker/)**, rien à installer, vos parties restent dans votre navigateur. Son maître du jeu est le modèle que vous branchez dans la page **Outils** :
+Soroto se joue **dans votre navigateur** : ouvrez **[la page de Soroto](http://www.ratzngodz.fr/soroto/)**, rien à installer, vos parties restent dans votre navigateur. Son maître du jeu est le modèle que vous branchez dans la page **Outils** :
 
 | Votre situation | Le modèle à brancher | Qualité du MJ |
 |---|---|---|
@@ -136,7 +136,7 @@ Dans la page, **Outils** → **« Brancher votre modèle »**. La page appelle l
   - **Qwen4 35B A3B** : cherchez `unsloth/Qwen4-35B-A3B-GGUF` et prenez la quantification **UD-IQ3_XXS** (29 Go ; la Q4 du catalogue, 36 Go, ne tient pas avec 32 Go de mémoire vive). Il lui faut le moteur llama.cpp 2.86 ou plus (réglages « Runtime » de LM Studio). Chargez-le avec 32k de contexte, les experts d'environ 12 des 41 couches sur le processeur (« Number of layers for which to force MoE weights onto CPU »), le décodage spéculatif coupé et, si c'est proposé, la réflexion coupée ; son identifiant est alors `qwen4-35b-a3b`.
   - *Facultatif, si la mémoire vive manque* : au fil d'une longue partie, le moteur de LM Studio garde jusqu'à 8 Go de prompts passés en mémoire vive (avec Qwen4 : d'environ 7 Go au chargement à 15 Go). Pour plafonner ce cache à 3 Go, sans perte de vitesse mesurée, donnez la valeur `3072` à la variable d'environnement `LLAMA_ARG_CACHE_RAM` (Windows, PowerShell : `[Environment]::SetEnvironmentVariable('LLAMA_ARG_CACHE_RAM', '3072', 'User')`), puis quittez complètement LM Studio (icône de la zone de notification comprise) et relancez-le. Cela vaut pour tous les modèles que charge LM Studio.
 - **Claude Code, Codex, l'API Anthropic** — une page web ne peut pas les lancer, le **pont Soroto** les prête à la page :
-  1. Téléchargez `soroto-bridge-<version>-<plateforme>.zip` sur la [dernière version](https://github.com/Danakh/RPGStoryMaker/releases/latest), décompressez-le et lancez `soroto-bridge` (mêmes étapes SmartScreen et Gatekeeper qu'à la section 3).
+  1. Téléchargez `soroto-bridge-<version>-<plateforme>.zip` sur la [page de téléchargement](http://www.ratzngodz.fr/soroto/downloads/), décompressez-le et lancez `soroto-bridge` (mêmes étapes SmartScreen et Gatekeeper qu'à la section 3).
   2. Installez votre modèle et connectez-vous : Claude Code ([claude.com/claude-code](https://claude.com/claude-code), puis `claude` une fois dans un terminal), ou Codex (`npm install -g @openai/codex`, puis `codex login`).
   3. Dans le pont, « Détecter » puis « Tester ». Sa section **« Page web Soroto »** montre une clé : « Copier la clé ».
   4. Dans la page, **Outils** → « Le pont Soroto » : collez la clé, « Connecter ». Si le navigateur demande l'accès aux appareils de votre réseau local, acceptez : c'est le pont (`http://localhost:5056`, sur cet ordinateur seulement). Gardez le pont ouvert pendant la partie.
@@ -145,7 +145,7 @@ Choisissez ensuite le modèle de chaque rôle (« Maître du jeu », et si vous 
 
 ### 3. Ou : Soroto sur votre ordinateur
 
-1. Sur la [dernière version](https://github.com/Danakh/RPGStoryMaker/releases/latest), téléchargez `soroto-<version>-<plateforme>.zip` : `win-x64` (Windows), `linux-x64` (Linux), `osx-arm64` (Mac Apple silicon), `osx-x64` (Mac Intel).
+1. Sur la [page de téléchargement](http://www.ratzngodz.fr/soroto/downloads/), téléchargez `soroto-<version>-<plateforme>.zip` : `win-x64` (Windows), `linux-x64` (Linux), `osx-arm64` (Mac Apple silicon), `osx-x64` (Mac Intel).
 2. Décompressez-le où vous voulez et lancez `soroto` (`soroto.exe` sous Windows). Rien à installer : c'est un seul dossier.
    - **Windows** : les paquets ne sont pas encore signés, SmartScreen peut afficher « Windows a protégé votre ordinateur » : **Informations complémentaires → Exécuter quand même**.
    - **macOS** : Gatekeeper bloque les téléchargements non signés ; une fois, dans un terminal, dans le dossier décompressé : `xattr -dr com.apple.quarantine .` puis `./soroto`.

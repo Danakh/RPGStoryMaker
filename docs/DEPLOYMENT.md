@@ -117,3 +117,20 @@ dotnet run --project src/Rpg.Server
 ```
 
 The CLI (`rpg`) goes through neither accounts nor the bridge: it keeps every provider local.
+
+## Releasing Soroto on its site
+
+Soroto is no longer released on GitHub (no GitHub Pages, no GitHub Releases). The page and the downloads are on the author's site, http://www.ratzngodz.fr/soroto/, an OVH web hosting, and `deploy/deploy-ovh.ps1` uploads them over SFTP:
+
+- `soroto/`: Soroto in the browser (`Rpg.Web.Demo`, static files: base address set to the folder, `.htaccess` for deep links and the precompressed files);
+- `soroto/downloads/`: the packages of the latest release, `soroto-<version>-<platform>.zip` and `soroto-bridge-<version>-<platform>.zip` (`win-x64`, `linux-x64`, `osx-x64`, `osx-arm64`; self-contained, unsigned), a page listing them (`index.html`) and `latest.json` (`{ "version": "1.2.3" }`), which the update notice of `soroto` and `soroto-bridge` reads once a day.
+
+Setup, once: copy `deploy/secret.ini.example` to `deploy/secret.ini` (ignored by git) and fill in the FTP login from the OVH Control Panel (Hosting > FTP - SSH). The first upload pins the server's SSH key in `secret.ini`. It needs Git for Windows (its `curl` has SFTP).
+
+```powershell
+.\deploy\deploy-ovh.ps1                  # the page only
+.\deploy\deploy-ovh.ps1 -Version 0.2.0   # a release: tests, the 8 packages (publish\packages\0.2.0), the page, downloads/
+.\deploy\deploy-ovh.ps1 -Version 0.2.0 -SkipBuild   # upload again what was built
+```
+
+The version (`1.2.3`, or `1.3.0-beta` for a pre-release) is written into the applications (`-p:Version`). The packages are built on Windows for every platform: their zips carry Unix permissions, so `soroto` and `soroto-bridge` stay executable once unzipped on Linux and macOS. Files of older releases stay on the site, only the list and `latest.json` move on.

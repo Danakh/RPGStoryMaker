@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-    Publishes Soroto in the browser (Rpg.Web.Demo) and uploads it to an OVH web hosting over SFTP.
+    Publishes Soroto in the browser (Rpg.Web.Demo) and uploads it to an OVH web hosting over SFTP; with -Version, also
+    the packages of a release (soroto and soroto-bridge for each platform) into its downloads/ folder.
 
 .DESCRIPTION
     1. dotnet publish of src/Rpg.Web.Demo into publish/ovh (static files only, no server needed).
@@ -23,6 +24,19 @@
 
     Files left by an older version are not deleted (harmless: the page only loads the files it names).
 
+    A release (-Version 1.2.3): runs the tests, publishes soroto (local Soroto) and soroto-bridge for win-x64, linux-x64,
+    osx-x64 and osx-arm64 (self-contained, unsigned, built into publish/packages/<version>), zips each one with Unix
+    permissions (the executable stays executable on Linux and macOS once unzipped), then uploads them with the page under
+    downloads/: the zips, index.html (the list to download from) and latest.json ({ "version" }: what the
+    applications' update notice reads, UpdateCheck). A version with a dash (1.3.0-beta) is a pre-release: it is
+    uploaded and listed, but the update notice of a release never offers it before its release.
+
+.PARAMETER Version
+    Also builds and uploads the packages of this release (1.2.3, or 1.3.0-beta).
+
+.PARAMETER SkipTests
+    With -Version: does not run the tests first.
+
 .PARAMETER SkipBuild
     Uploads publish/ovh as it is, without publishing again.
 
@@ -30,8 +44,10 @@
     .\deploy\deploy-ovh.ps1
 .EXAMPLE
     .\deploy\deploy-ovh.ps1 -SkipBuild
+.EXAMPLE
+    .\deploy\deploy-ovh.ps1 -Version 0.1.0
 #>
-param([switch]$SkipBuild)
+param([switch]$SkipBuild, [string]$Version, [switch]$SkipTests)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot   # repository root (this script is in deploy/)
@@ -69,14 +85,132 @@ if (-not $base) {
 if (-not $base.StartsWith('/')) { $base = '/' + $base }
 if (-not $base.EndsWith('/')) { $base += '/' }
 
+if ($Version) {
+    $Version = $Version.TrimStart('v')
+    if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { throw "-Version: expected 1.2.3 or 1.3.0-beta (not '$Version')." }
+}
+
 # --- Publish ----------------------------------------------------------------------------------------------------------
 if (-not $SkipBuild) {
     Write-Host "=== Publishing Rpg.Web.Demo into $outDir ===" -ForegroundColor Cyan
     if (Test-Path $outDir) { Remove-Item -Recurse -Force $outDir }
-    dotnet publish (Join-Path $root 'src\Rpg.Web.Demo\Rpg.Web.Demo.csproj') -c Release -o $outDir --nologo -v minimal
+    $versionArgs = if ($Version) { @("-p:Version=$Version") } else { @() }
+    dotnet publish (Join-Path $root 'src\Rpg.Web.Demo\Rpg.Web.Demo.csproj') -c Release -o $outDir --nologo -v minimal @versionArgs
     if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
 }
 if (-not (Test-Path (Join-Path $site 'index.html'))) { throw "Nothing to upload: $site\index.html is missing (run without -SkipBuild)." }
+
+# --- Packages of a release -------------------------------------------------------------------------------------------
+# Writes a zip whose entries say "made on Unix" with their permissions: 755 for the executable, 644 for the rest. A zip made on
+# Windows carries none, and unzip / the macOS Archive Utility would then leave the executable without its x bit.
+function New-PackageZip([string]$folder, [string]$rootName, [string]$zipPath, [string]$executable, [bool]$unix) {
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
+    $zip = [IO.Compression.ZipFile]::Open($zipPath, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($file in Get-ChildItem -Path $folder -Recurse -File -Force) {
+            $relative = $file.FullName.Substring($folder.Length).TrimStart('\').Replace('\', '/')
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, "$rootName/$relative", [IO.Compression.CompressionLevel]::Optimal)
+        }
+    }
+    finally { $zip.Dispose() }
+    if (-not $unix) { return }
+    # Central directory: "version made by" host byte = 3 (Unix), external attributes = file mode << 16.
+    $bytes = [IO.File]::ReadAllBytes($zipPath)
+    $end = -1
+    for ($i = $bytes.Length - 22; $i -ge 0; $i--) {
+        if ([BitConverter]::ToUInt32($bytes, $i) -eq 0x06054b50) { $end = $i; break }
+    }
+    if ($end -lt 0) { throw "$zipPath`: end of central directory not found." }
+    $count = [BitConverter]::ToUInt16($bytes, $end + 10)
+    $offset = [int][BitConverter]::ToUInt32($bytes, $end + 16)
+    for ($n = 0; $n -lt $count; $n++) {
+        if ([BitConverter]::ToUInt32($bytes, $offset) -ne 0x02014b50) { throw "$zipPath`: bad central directory entry." }
+        $nameLength = [BitConverter]::ToUInt16($bytes, $offset + 28)
+        $extraLength = [BitConverter]::ToUInt16($bytes, $offset + 30)
+        $commentLength = [BitConverter]::ToUInt16($bytes, $offset + 32)
+        $name = [Text.Encoding]::UTF8.GetString($bytes, $offset + 46, $nameLength)
+        $mode = if ($name -eq "$rootName/$executable") { 0x81ED } else { 0x81A4 }   # 0100755 / 0100644
+        $bytes[$offset + 5] = 3
+        [Array]::Copy([BitConverter]::GetBytes([uint32]($mode * 0x10000)), 0, $bytes, $offset + 38, 4)
+        $offset += 46 + $nameLength + $extraLength + $commentLength
+    }
+    [IO.File]::WriteAllBytes($zipPath, $bytes)
+}
+
+$downloads = Join-Path $site 'downloads'
+if ($Version) {
+    $packages = Join-Path $root "publish\packages\$Version"
+    $apps = @(
+        @{ Project = 'src\Rpg.Local\Rpg.Local.csproj'; Name = 'soroto' },
+        @{ Project = 'src\Rpg.Bridge\Rpg.Bridge.csproj'; Name = 'soroto-bridge' })
+    $rids = 'win-x64', 'linux-x64', 'osx-x64', 'osx-arm64'
+    if (-not $SkipBuild) {
+        if (-not $SkipTests) {
+            Write-Host "=== Testing ===" -ForegroundColor Cyan
+            dotnet test (Join-Path $root 'Rpg.slnx') -c Release --nologo -v minimal
+            if ($LASTEXITCODE -ne 0) { throw 'Tests failed: no release.' }
+        }
+        if (Test-Path $packages) { Remove-Item -Recurse -Force $packages }
+        New-Item -ItemType Directory -Force $packages | Out-Null
+        foreach ($app in $apps) {
+            foreach ($rid in $rids) {
+                Write-Host "=== Publishing $($app.Name) $Version for $rid ===" -ForegroundColor Cyan
+                # Each application in its own folder: applications share the libraries' binaries and must never be published together.
+                $out = Join-Path $packages "build\$($app.Name)-$rid"
+                dotnet publish (Join-Path $root $app.Project) -c Release -r $rid -p:DebugType=None "-p:Version=$Version" -o $out --nologo -v minimal
+                if ($LASTEXITCODE -ne 0) { throw "dotnet publish of $($app.Name) for $rid failed." }
+                Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'NOTICE.md') $out
+                $executable = if ($rid -like 'win-*') { "$($app.Name).exe" } else { $app.Name }
+                New-PackageZip $out $app.Name (Join-Path $packages "$($app.Name)-$Version-$rid.zip") $executable ($rid -notlike 'win-*')
+            }
+        }
+        Remove-Item -Recurse -Force (Join-Path $packages 'build')
+    }
+    $zips = @(Get-ChildItem -Path $packages -Filter '*.zip' -File -ErrorAction SilentlyContinue)
+    if ($zips.Count -ne $apps.Count * $rids.Count) { throw "Packages of $Version missing in $packages (run without -SkipBuild)." }
+    if (Test-Path $downloads) { Remove-Item -Recurse -Force $downloads }
+    New-Item -ItemType Directory -Force $downloads | Out-Null
+    Copy-Item $zips.FullName $downloads
+
+    # The list to download from (both languages), and what the update notice reads.
+    $platforms = [ordered]@{ 'win-x64' = 'Windows'; 'linux-x64' = 'Linux'; 'osx-arm64' = 'macOS (Apple silicon)'; 'osx-x64' = 'macOS (Intel)' }
+    $rows = foreach ($app in $apps) {
+        $label = if ($app.Name -eq 'soroto') { 'Soroto' } else { 'Soroto bridge / pont Soroto' }
+        $links = foreach ($rid in $platforms.Keys) {
+            "<a href=`"$($app.Name)-$Version-$rid.zip`">$($platforms[$rid])</a>"
+        }
+        "<tr><th>$label</th><td>$($links -join ' &middot; ')</td></tr>"
+    }
+    $downloadsPage = @"
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soroto $Version - downloads</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #222; background: #fff; }
+table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #ddd; vertical-align: top; }
+@media (prefers-color-scheme: dark) { body { color: #ddd; background: #181818; } a { color: #8ab4f8; } th, td { border-color: #444; } }
+</style>
+</head>
+<body>
+<h1>Soroto $Version</h1>
+<p><a href="../">Play in your browser / Jouer dans le navigateur</a></p>
+<table>
+$($rows -join "`n")
+</table>
+<p>Unsigned: Windows SmartScreen and macOS Gatekeeper ask for a confirmation on the first launch (see the getting started guide).<br>
+Non signé : SmartScreen (Windows) et Gatekeeper (macOS) demandent une confirmation au premier lancement (voir le guide de démarrage).</p>
+</body>
+</html>
+"@
+    [IO.File]::WriteAllText((Join-Path $downloads 'index.html'), ($downloadsPage -replace "`r`n", "`n"), (New-Object System.Text.UTF8Encoding($false)))
+    # No "url": the applications then send the player to this downloads/ folder of the site they know.
+    $latest = '{ "version": "' + $Version + '" }'
+    [IO.File]::WriteAllText((Join-Path $downloads 'latest.json'), $latest + "`n", (New-Object System.Text.UTF8Encoding($false)))
+}
 
 # --- Base address and .htaccess ---------------------------------------------------------------------------------------
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -216,3 +350,4 @@ finally {
     if (Test-Path $configFile) { Remove-Item -Force $configFile }
 }
 Write-Host "Done: Soroto is in $remoteDir, served at <your site>$base" -ForegroundColor Green
+if ($Version) { Write-Host "Release ${Version}: packages at <your site>${base}downloads/" -ForegroundColor Green }

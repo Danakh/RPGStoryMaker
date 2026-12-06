@@ -28,7 +28,7 @@ public sealed class App : Application
             client.Language = language.Current;
             var icon = new WindowIcon(AssetLoader.Open(new Uri("avares://soroto-bridge/Assets/soroto.png")));
             var updates = new UpdateCheck(new JsonFile<UpdateState>(Path.Combine(JsonFile<UpdateState>.ApplicationFolder("bridge"), "update.json")),
-                Program.Repository, BridgeClient.ApplicationVersion, () => new HttpClient());
+                Program.Site, BridgeClient.ApplicationVersion, () => new HttpClient());
             var page = new PageServer(client);
             var window = new MainWindow(client, language, updates, page) { Icon = icon };
             desktop.MainWindow = window;

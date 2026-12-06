@@ -18,20 +18,20 @@ public sealed class UpdateCheckTests : IDisposable
             Directory.Delete(_folder, recursive: true);
     }
 
-    private sealed class FakeGitHub(string tag) : HttpMessageHandler
+    private sealed class FakeSite(string version, string? url = null) : HttpMessageHandler
     {
         public List<HttpRequestMessage> Requests { get; } = [];
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests.Add(request);
-            var json = $$"""{ "tag_name": "{{tag}}", "html_url": "https://github.com/owner/repo/releases/tag/{{tag}}" }""";
+            var json = url is null ? $$"""{ "version": "{{version}}" }""" : $$"""{ "version": "{{version}}", "url": "{{url}}" }""";
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") });
         }
     }
 
-    private UpdateCheck Check(FakeGitHub github, string version = "1.0.0") =>
-        new(new JsonFile<UpdateState>(Path.Combine(_folder, "update.json")), "owner/repo", version, () => new HttpClient(github));
+    private UpdateCheck Check(FakeSite site, string version = "1.0.0") =>
+        new(new JsonFile<UpdateState>(Path.Combine(_folder, "update.json")), "https://soroto.example/", version, () => new HttpClient(site));
 
     [Theory]
     [InlineData("1.1.0", "1.0.0", true)]
@@ -45,44 +45,44 @@ public sealed class UpdateCheckTests : IDisposable
     public void IsNewer_ComparesVersions(string latest, string current, bool newer) => Assert.Equal(newer, UpdateCheck.IsNewer(latest, current));
 
     [Fact]
-    public async Task Check_AsksGitHubOnceADay_AndCanBeTurnedOff()
+    public async Task Check_AsksTheSiteOnceADay_AndCanBeTurnedOff()
     {
-        var github = new FakeGitHub("v1.2.0");
+        var site = new FakeSite("1.2.0");
         var now = new DateTimeOffset(2026, 12, 5, 10, 0, 0, TimeSpan.Zero);
-        var check = Check(github);
+        var check = Check(site);
 
         var update = await check.CheckAsync(now);
         Assert.Equal("1.2.0", update?.Version);
-        Assert.Equal("https://github.com/owner/repo/releases/tag/v1.2.0", update?.Url);
-        var request = Assert.Single(github.Requests);
-        Assert.Equal("https://api.github.com/repos/owner/repo/releases/latest", request.RequestUri!.ToString());
+        Assert.Equal("https://soroto.example/downloads/", update?.Url);
+        var request = Assert.Single(site.Requests);
+        Assert.Equal("https://soroto.example/downloads/latest.json", request.RequestUri!.ToString());
         Assert.NotEmpty(request.Headers.UserAgent);
 
         // Within a day: the saved answer, no new call (another start reads the file).
-        Assert.Equal("1.2.0", (await Check(github).CheckAsync(now.AddHours(5)))?.Version);
-        Assert.Single(github.Requests);
-        await Check(github).CheckAsync(now.AddDays(1.5));
-        Assert.Equal(2, github.Requests.Count);
+        Assert.Equal("1.2.0", (await Check(site).CheckAsync(now.AddHours(5)))?.Version);
+        Assert.Single(site.Requests);
+        await Check(site).CheckAsync(now.AddDays(1.5));
+        Assert.Equal(2, site.Requests.Count);
 
-        check = Check(github);
+        check = Check(site);
         check.Enabled = false;
         Assert.Null(check.Available);
-        Assert.Null(await Check(github).CheckAsync(now.AddDays(5)));
-        Assert.Equal(2, github.Requests.Count);
+        Assert.Null(await Check(site).CheckAsync(now.AddDays(5)));
+        Assert.Equal(2, site.Requests.Count);
     }
 
     [Fact]
     public async Task ADevelopmentBuild_NeverAsks()
     {
-        var github = new FakeGitHub("v9.0.0");
-        Assert.Null(await Check(github, "0.0.0-dev").CheckAsync(DateTimeOffset.Now));
-        Assert.Empty(github.Requests);
+        var site = new FakeSite("9.0.0");
+        Assert.Null(await Check(site, "0.0.0-dev").CheckAsync(DateTimeOffset.Now));
+        Assert.Empty(site.Requests);
     }
 
     [AvaloniaFact]
     public async Task TheNotice_OffersTheDownload()
     {
-        var check = Check(new FakeGitHub("v1.2.0"));
+        var check = Check(new FakeSite("v1.2.0", "https://soroto.example/downloads/#v1.2.0"));
         Assert.DoesNotContain(UpdateNotice.Build(check, new DesktopLanguage("en")).GetLogicalDescendants().OfType<Button>(), b => b is not CheckBox);
         await check.CheckAsync(DateTimeOffset.Now);
         var notice = UpdateNotice.Build(check, new DesktopLanguage("en"));

@@ -51,7 +51,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `src/Rpg.Server` | ASP.NET Core minimal API + SignalR hubs, runs games (`GameHost`), hosts `Rpg.Web`; http://localhost:5000 |
 | `src/Rpg.Web` | The web interface: Razor class library (pages, components, services), no rule system |
 | `src/Rpg.Web.Client` | Blazor WebAssembly app of the server (same origin as the API) |
-| `src/Rpg.Web.Demo` | Blazor WebAssembly app of Soroto in the browser (GitHub Pages, the main way to play): engine in the page, `DemoBackend`, the visitor's own model (`PageModels`), no server |
+| `src/Rpg.Web.Demo` | Blazor WebAssembly app of Soroto in the browser (on Soroto's site through `deploy/deploy-ovh.ps1`, the main way to play): engine in the page, `DemoBackend`, the visitor's own model (`PageModels`), no server |
 | `src/Rpg.Desktop` | Shared Avalonia 11 components (UI in C#, no AXAML) |
 | `src/Rpg.Bridge` | `soroto-bridge`: lends a player's own models (Claude Code, Codex…) to the web page (local API with a key) and to a server |
 | `src/Rpg.Local` | `soroto`: Soroto on the player's machine (server in local mode in its own process, tray icon, the machine's models) |
@@ -103,7 +103,12 @@ dotnet run --project src/Rpg.Cli -- play auto continue thorinauto
 
 # Fight against SRD monsters (turn by turn, or --auto; --save writes HP/uses/XP back)
 dotnet run --project src/Rpg.Cli -- combat Thorin --monsters "2 goblin-warrior, wolf:far" --seed 1 [--auto] [--save] [--light ténèbres]
+
+# Release: Soroto in the browser, and with -Version the packages (soroto, soroto-bridge × 4 platforms) + downloads/latest.json, uploaded to Soroto's site over SFTP (deploy/secret.ini)
+.\deploy\deploy-ovh.ps1 [-Version 0.1.0] [-SkipBuild] [-SkipTests]
 ```
+
+Releases are no longer published on GitHub (no GitHub Pages, no GitHub Releases): everything goes to Soroto's site, http://www.ratzngodz.fr/soroto/ (the page at the root, the packages in `downloads/`, details in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). The applications know that address (`Program.Site` of `soroto` and `soroto-bridge`).
 
 When running the CLI with `--no-build`, rebuild first: the CLI bin holds its own copies of the library DLLs.
 The CLI character wizard reads answers line by line: it can be scripted by piping input (see `systems/Srd521/tests/Rpg.Systems.Srd521.Cli.Tests`).

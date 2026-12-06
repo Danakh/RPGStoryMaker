@@ -88,11 +88,11 @@ Lasting spells on an ally go through `Spellcasting.AllyEffects` and `Receive`. W
 - Catalog per context (T11): the place's terrain in `GmContext`; the rest is obtained through a search tool (world MCP) for models that can use it, or through a correction that offers close names. Same principle for items (`give_item`).
 - Mounts: an owned mount stays an item (galloping on journeys); make it a creature of the party (a follower, like the Find Steed mount) when an adventure needs it.
 
-## 4. Milestone 3 — Testing from GitHub
+## 4. Milestone 3 — Trying Soroto without building it
 
 The two ways to try Soroto without building anything are in place: **at home** with `soroto` (the server's local mode), **in the browser** with the demo (`Rpg.Web.Demo`), which share `Rpg.Hosting`. What follows remains.
 
-### Online demo (GitHub Pages): what remains
+### Soroto in the browser: what remains
 
 The demo is done (`Rpg.Web.Demo`: the engine in the page, `DemoBackend` = `InProcessApi` + `PageModels` + `MemoryDocumentStore` copied into IndexedDB; details in `src/Rpg.Server/CLAUDE.md`). **Deliberate departure from the plan**: "refactoring 2" (typed services `IGamesApi`… instead of URLs) was not done. The demo serves the same API in process: an `HttpMessageHandler` (`InProcessApi`) calls `GameHost` as the server's endpoints do. The pages did not change and still speak HTTP, and the route table exists twice (`Endpoints`, `InProcessApi`), which typed services would have required too (one HTTP implementation, one in memory). `ClientFeatures` replaces `IBackendFeatures` (no hubs, demo, suggested adventure, download link).
 
@@ -246,6 +246,7 @@ Reuses `Rpg.Tactics` (milestone 4) and the existing world rather than adding a t
 | D3 | Ability registry | Progressive migration, two contexts (in fights, outside fights) | Continue in `Fight` and migrate in one block before levels 6 to 20 |
 | D4 | SQLite (done 2026-12-04) | JSON documents + headers, entries appended to a document (a game's log), database separate from accounts (`<saves>/saves.db`), unpooled connections | Relational model of the world |
 | D5 | Local (milestone 3) | A mode of `Rpg.Server` + launcher | Complete desktop application (Blazor Hybrid) |
-| D6 | Online demo (milestone 3, 2026-12-01; GM without a model dropped 2026-12-05) | GitHub Pages: engine in the browser; no game without a model (the page's own or the bridge's) | Hosted demo server (cost, model to provide, abuse); video only; a GM without a model on a scripted adventure (tried, then dropped: it gave a false idea of the game) |
-| D7 | Packages (milestone 3, 2026-12-01) | Portable zips attached to GitHub Releases; installer and signing later | Bridge shipped with the local server (two processes, token to exchange: locally, the server runs the models itself) |
-| D8 | Soroto in the browser as the main way to play (2026-12-05) | The GitHub Pages page with the visitor's own model (called from the page; Claude Code / Codex through the bridge's local HTTP API with a key), the downloaded Soroto as the alternative | Hosted server with accounts (cost, abuse); local Soroto first (a download before the first game) |
+| D6 | Online demo (milestone 3, 2026-12-01; GM without a model dropped 2026-12-05) | Static page (GitHub Pages until 2026-12-06, then Soroto's site): engine in the browser; no game without a model (the page's own or the bridge's) | Hosted demo server (cost, model to provide, abuse); video only; a GM without a model on a scripted adventure (tried, then dropped: it gave a false idea of the game) |
+| D7 | Packages (milestone 3, 2026-12-01) | Portable zips, attached to GitHub Releases until 2026-12-06, then uploaded to Soroto's site (`downloads/`, see D9); installer and signing later | Bridge shipped with the local server (two processes, token to exchange: locally, the server runs the models itself) |
+| D8 | Soroto in the browser as the main way to play (2026-12-05) | The page (now on Soroto's site) with the visitor's own model (called from the page; Claude Code / Codex through the bridge's local HTTP API with a key), the downloaded Soroto as the alternative | Hosted server with accounts (cost, abuse); local Soroto first (a download before the first game) |
+| D9 | Releases on Soroto's site (2026-12-06) | The page and the packages uploaded over SFTP to http://www.ratzngodz.fr/soroto/ by `deploy/deploy-ovh.ps1` (packages built on the author's Windows machine, zipped with Unix permissions; `downloads/latest.json` for the update notice) | GitHub Pages and GitHub Releases (`pages.yml`, `release.yml`, removed): the repository stays private, the site is the author's |
