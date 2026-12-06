@@ -4,6 +4,8 @@ A Soroto server reachable remotely, where each player has an account and brings 
 
 The CLI is not concerned: it keeps every provider local (LM Studio, Ollama, Claude Code, Anthropic…), without an account.
 
+**Deferred**: since 2026-12-06, Soroto is played without an account (the page, the downloaded Soroto, the CLI). This server keeps working, but its development (accounts, Server Test Model, Soroto Server) waits for milestone 7 of the [roadmap](ROADMAP.md).
+
 Setup: [DEPLOYMENT.md](DEPLOYMENT.md). Done in phases S0 to S8 on 2026-11-08 (details in the git history of `docs/SERVER_ROADMAP.md`); what remains is in [ROADMAP.md](ROADMAP.md), milestone 3.
 
 ## Decisions (validated on 2026-11-08)

@@ -96,7 +96,7 @@ The two ways to try Soroto without building anything are in place: **at home** w
 
 The demo is done (`Rpg.Web.Demo`: the engine in the page, `DemoBackend` = `InProcessApi` + `PageModels` + `MemoryDocumentStore` copied into IndexedDB; details in `src/Rpg.Server/CLAUDE.md`). **Deliberate departure from the plan**: "refactoring 2" (typed services `IGamesApi`… instead of URLs) was not done. The demo serves the same API in process: an `HttpMessageHandler` (`InProcessApi`) calls `GameHost` as the server's endpoints do. The pages did not change and still speak HTTP, and the route table exists twice (`Endpoints`, `InProcessApi`), which typed services would have required too (one HTTP implementation, one in memory). `ClientFeatures` replaces `IBackendFeatures` (no hubs, demo, suggested adventure, download link).
 
-- **The visitor's model**: done (2026-12-05). `Rpg.Hosting.PageModels` = the page's `IModelSet` (OpenAI-compatible servers called from the page through `HttpClient`/fetch, the bridge through `Rpg.AI.BridgePageClient`; no model, no game), saved in IndexedDB. Claude Code and Codex cannot run in a browser: the bridge serves them on `http://localhost:5056` with a key (`Rpg.Bridge.PageServer`). What remains: streamed narration (an `IGameObserver` plugged into the page, `SetBrowserResponseStreamingEnabled` on the request; the page has no hub, `ClientFeatures.LiveUpdates`).
+- **The visitor's model**: done (2026-12-05). `Rpg.Hosting.PageModels` = the page's `IModelSet` (OpenAI-compatible servers called from the page through `HttpClient`/fetch, the bridge through `Rpg.AI.BridgePageClient`; no model, no game), saved in IndexedDB. Claude Code and Codex cannot run in a browser: the bridge serves them on `http://localhost:5056` with a key (`Rpg.Bridge.PageServer`). Streamed narration: done (2026-12-06), `IGameTurns` / `DemoBackend.PlayAsync` + `TurnEventsObserver`, bridge route `/soroto/stream` with a fallback to `/soroto/complete`. What remains of milestone 3 (HTTPS on the site, macOS `.app`) needs no architecture.
 
 ## 5. Milestone 3bis — Complete application
 
@@ -114,8 +114,7 @@ Done (2026-12-04): `Rpg.Storage` (`SavesDatabase`, `SqliteDocumentStore`; tables
 
 ### MCP
 
-- Creation MCP server over HTTP: the tools of `Rpg.Mcp` are already transport-independent; `MapMcp` in `Rpg.Server` under a token policy (same mechanism as bridge tokens, kind "mcp"), `ContentTools` built on the account's `IDocumentStore`. Route to add on purpose to the `NoRoute_IsAnonymous_ButThePublicOnes` test.
-- World tools through the bridge: the bridge runs `claude` at the player's, the save is on the server. The bridge therefore provides a **local MCP relay** (`soroto-bridge mcp-world`, stdio) that forwards requests to the server through the hub (`WorldQuery`); `BridgeCallDto` carries "world tools requested", the bridge substitutes its own command. Protocol version to increment.
+- World tools through the bridge, for a game played in the page or in the local Soroto: the bridge runs `claude` at the player's and needs the game's world; with no account, the page or the local server hands it over through the bridge's local API (to design: the page holds the save in IndexedDB). The server case (milestone 7): the save is on the server, the bridge provides a **local MCP relay** (`soroto-bridge mcp-world`, stdio) that forwards requests to the server through the hub (`WorldQuery`); `BridgeCallDto` carries "world tools requested", the bridge substitutes its own command. Protocol version to increment.
 
 ### Player views: journal and map
 
@@ -139,7 +138,7 @@ Prices belong to the system, the shop belongs to the world.
 ### Model per turn, budget (T7)
 
 - Refactoring (T1): `GameEngine.Dialogue` becomes `GmDialogue` (prompt, schema, correction loop, streaming).
-- `IModelRouter.Choose(TurnKind)` consulted by `GmDialogue`; `TurnKind` computed by the engine (opening, start of a scene, conclusion, narrated fight, simple turn). Setting per account: one module per level, falling back to the GM.
+- `IModelRouter.Choose(TurnKind)` consulted by `GmDialogue`; `TurnKind` computed by the engine (opening, start of a scene, conclusion, narrated fight, simple turn). Setting per player (page, local Soroto, CLI options): one model per level, falling back to the GM.
 - The CLI builds an `IModelSet` from its options (like the bench) instead of the `GameEngine(session, rules, gm, summarizer)` overload; the author of generated scenes becomes a role of its own there.
 - `LlmUsage` already exists in the answers: accumulate it in `usage`; budgets checked by `GameHost` with the existing quotas.
 
@@ -218,7 +217,7 @@ Reading through `PlayerKnowledge` (milestone 3bis) extended to what the GM knows
 
 - Refactoring (T1): `GameEngine.Adventure` (with `.Scenes` and `.Progress`) becomes `AdventureDirector`.
 - Isekai: pure prompt and creation content (GM instruction, opening, authors' instruction) — a `CampaignOption` of the core, without system code.
-- Adult content: the check happens **at one point** (`AdultGate`, server) when the game is created and at each turn: server setting, account flag (`Rpg.Server.Data`), bridge module declared compatible (`BridgeModuleDto`, protocol), never Server Test Model. Content marked `Adult` filtered by `SettingLibrary` and by export. The absolute prohibitions are in the engine's base prompt, outside any option, with their safety net.
+- Adult content: the check happens **at one point** (`AdultGate`, in `Rpg.Hosting`) when the game is created and at each turn: the player's attested majority, model declared compatible (page model settings, `BridgeModuleDto` in the protocol), never Server Test Model; on a public server (milestone 7), also the server setting and the account flag (`Rpg.Server.Data`). Content marked `Adult` filtered by `SettingLibrary` and by export. The absolute prohibitions are in the engine's base prompt, outside any option, with their safety net.
 
 ## 8. Milestone 6 — Structured exploration
 
@@ -228,7 +227,13 @@ Reuses `Rpg.Tactics` (milestone 4) and the existing world rather than adding a t
 - 10-minute exploration turn = `PassTime`; light sources through `TimedEffect`; wandering encounters through `RandomTable` and clocks (milestone 5).
 - Region: hexagonal `IGridTopology` (4.1), terrain per cell → pace (`TravelPace`) and encounter terrain; a discovered place is a `create_location` done by the engine.
 
-## 9. Invariants to keep in every milestone
+## 9. Milestone 7 — Public server with accounts
+
+Moved to the end on 2026-12-06: nothing in milestones 3bis to 6 may require an account or a model provided by the server; the server keeps working as it is.
+
+- Creation MCP server over HTTP: the tools of `Rpg.Mcp` are already transport-independent; `MapMcp` in `Rpg.Server` under a token policy (same mechanism as bridge tokens, kind "mcp"), `ContentTools` built on the account's `IDocumentStore`. Route to add on purpose to the `NoRoute_IsAnonymous_ButThePublicOnes` test.
+
+## 10. Invariants to keep in every milestone
 
 1. `src/` knows no system; every new generic project enters `IsolationTests`.
 2. The GM computes nothing: every novelty that changes the state is a validated action or a decision of the engine.
@@ -239,7 +244,7 @@ Reuses `Rpg.Tactics` (milestone 4) and the existing world rather than adding a t
 7. What the player sees goes through `PlayerKnowledge`; what the GM sees goes through `GmPrompts`: no secret takes another path.
 8. Refactorings are done under unchanged golden tests, separate from behavior changes (distinct commits).
 
-## 10. Validated decisions (2026-11-11) still to apply
+## 11. Validated decisions (2026-11-11) still to apply
 
 | # | Decision | Choice made | Alternative ruled out |
 |---|---|---|---|
