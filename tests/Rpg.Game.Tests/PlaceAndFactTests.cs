@@ -46,6 +46,43 @@ public class PlaceAndFactTests
     private static LocalizedText? Validate(WorldState world, string type, object arguments) =>
         WorldActions.Validate(GmAction.Create(type, arguments), world);
 
+    [Theory]
+    [InlineData("moulin")] // article left out
+    [InlineData("Le Moulin — Sa roue grince au bord de l'eau.")] // description glued after the name
+    [InlineData("Le moulin : au bord de l'eau")]
+    [InlineData("Le moulin (au nord)")]
+    [InlineData("L'moulin")]
+    public void AMoveWithoutDescription_ToAKnownPlacesNameDressedUp_ReachesThatPlace(string name)
+    {
+        // Qwen4 wrote "Harvest Temple" for "The Harvest Temple", "Crypt of Melissa — The sealed crypt…".
+        var world = NewWorld();
+
+        Assert.Null(Validate(world, WorldActions.ChangeLocation, new { location = name }));
+        Apply(world, WorldActions.ChangeLocation, new { location = name });
+
+        Assert.Equal("mill", world.CurrentLocationId);
+        Assert.Equal(3, world.Locations.Count);
+    }
+
+    [Fact]
+    public void AMoveWithADescription_ToAKnownPlacesNameWithAQualifier_CreatesANewPlace()
+    {
+        var world = NewWorld();
+
+        Apply(world, WorldActions.ChangeLocation, new { location = "Le moulin — le grenier", description = "Sous les combles du moulin." });
+
+        Assert.Equal("Le moulin — le grenier", world.CurrentLocation!.Name);
+        Assert.Equal(4, world.Locations.Count);
+    }
+
+    [Fact]
+    public void AMoveWithoutDescription_ToAnUnknownName_IsStillAskedForOne()
+    {
+        var world = NewWorld();
+
+        Assert.NotNull(Validate(world, WorldActions.ChangeLocation, new { location = "La forge (au nord)" }));
+    }
+
     [Fact]
     public void RecordFact_KeepsItsSubjects_AndAddsNewOnesToAKnownFact()
     {

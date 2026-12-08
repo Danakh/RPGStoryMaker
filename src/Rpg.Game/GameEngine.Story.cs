@@ -241,7 +241,7 @@ public sealed partial class GameEngine
         if (WorldActions.LeapTravel(action, world) is not { } travel || WorldActions.Validate(action, world, terrains: _rules.Terrains) is not null)
             return null;
         var name = action.GetText("location")!;
-        var target = world.FindLocation(name);
+        var target = WorldActions.Destination(action, world);
         var terrain = target is not null ? world.TerrainOf(target) : WorldActions.TerrainOf(action, _rules.Terrains, out _);
         var stage = target ?? new Location { Id = "", Name = name, Description = "" };
         return Journey.Plan([(stage, travel)], PaceOf(action), [terrain], _rules.Terrains, _paces) with { Departure = Session.Story.Time };

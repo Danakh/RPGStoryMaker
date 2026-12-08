@@ -127,8 +127,16 @@ public static class WorldActions
         if (action.Type != ChangeLocation || action.GetText(TravelParameter) is not { } travel || world.CurrentLocation is not { } here
             || action.GetText("location") is not { } name)
             return null;
-        return world.FindLocation(name) is { } target && (target == here || world.Route(here, target) is not null) ? null : travel;
+        return Destination(action, world) is { } target && (target == here || world.Route(here, target) is not null) ? null : travel;
     }
+
+    /// <summary>
+    /// The known place a change_location leads to, null for a new place. Without a description, a known place's name dressed
+    /// up counts (<see cref="WorldState.FindLocationLoosely"/>): Qwen4 35B A3B was asked about 20 times in its 12-class pass to
+    /// describe as a new place "Harvest Temple" (for "The Harvest Temple") or "Crypt of Melissa — The sealed crypt…".
+    /// </summary>
+    public static Location? Destination(GmAction action, WorldState world) => action.GetText("location") is not { } name ? null
+        : action.GetText("description") is null ? world.FindLocationLoosely(name) : world.FindLocation(name);
 
     /// <summary>
     /// The terrain a change_location or create_location names (<see cref="TerrainParameter"/>): its id; null when missing,
@@ -303,7 +311,7 @@ public static class WorldActions
             case ChangeLocation:
                 if (action.GetText("location") is not { } location)
                     return Missing("location");
-                if (world.FindLocation(location) is null && action.GetText("description") is null)
+                if (Destination(action, world) is null && action.GetText("description") is null)
                     return new($"« {location} » est un lieu nouveau : donne sa description.", $"\"{location}\" is a new place: give its description.");
                 return ValidateLight(action) ?? ValidateTerrain(action, terrains);
 
@@ -487,7 +495,7 @@ public static class WorldActions
             case ChangeLocation:
             {
                 var name = action.GetText("location")!;
-                var location = world.FindLocation(name);
+                var location = Destination(action, world);
                 var leap = LeapTravel(action, world);
                 if (location is not null)
                 {

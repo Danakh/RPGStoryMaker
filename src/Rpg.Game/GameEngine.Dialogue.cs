@@ -70,7 +70,9 @@ public sealed partial class GameEngine
             if (GmResponse.TryParse(lastContent, out var parsed, out var parseError))
             {
                 if (!narrationOnly && Adventure is not null)
-                    parsed = AdventureActions.AdoptPlannedFight(parsed, Adventure, Session.Adventure!, _rules, _actions, Language, Session.World);
+                    parsed = AdventureActions.SceneTitlesAsPlaces(
+                        AdventureActions.AdoptPlannedFight(parsed, Adventure, Session.Adventure!, _rules, _actions, Language, Session.World),
+                        Adventure, Session.World, Language);
                 if (narrationOnly && parsed.Actions.Count > 0)
                 {
                     // Not worth a correction: the narration is kept, the actions are ignored.

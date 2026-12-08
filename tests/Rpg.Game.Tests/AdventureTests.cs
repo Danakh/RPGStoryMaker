@@ -66,6 +66,25 @@ public class AdventureTests
     public void Sample_IsValid() => Assert.Empty(Sample.Validate(Rules));
 
     [Fact]
+    public void AMoveToASceneTitle_GoesToThatScenesPlace_OrIsDroppedWithoutOne()
+    {
+        // Qwen4 wrote change_location "The Altar of Sheaves" (a scene title) and was asked to describe a new place.
+        var world = NewSession().World;
+        var answer = new GmResponse("Vous avancez.", [
+            GmAction.Create(WorldActions.ChangeLocation, new { location = "La grotte" }),
+            GmAction.Create(WorldActions.ChangeLocation, new { location = "The woods" }),
+            GmAction.Create(WorldActions.ChangeLocation, new { location = "Le village", description = "Un hameau." }),
+        ]);
+
+        var actions = AdventureActions.SceneTitlesAsPlaces(answer, Sample, world, Language.French).Actions;
+
+        Assert.Equal(2, actions.Count);
+        Assert.Equal(("Grotte", "Humide."), (actions[0].GetText("location"), actions[0].GetText("description")));
+        Assert.Equal("Le village", actions[1].GetText("location")); // described: a place of its own
+        Assert.Null(WorldActions.Validate(actions[0], world));
+    }
+
+    [Fact]
     public void PartySize_IsAdviceBetweenOneAndFour()
     {
         Assert.Equal(1, Sample.PartySize);

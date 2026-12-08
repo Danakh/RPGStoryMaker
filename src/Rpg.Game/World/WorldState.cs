@@ -119,6 +119,34 @@ public sealed class WorldState
     public Location? FindLocation(string name) => Locations.FirstOrDefault(l => SameName(l.Name, name));
 
     /// <summary>
+    /// The place named <paramref name="name"/>; else the only place with the same core name (<see cref="PlaceCore"/>): models
+    /// dress a known place's name up ("Harvest Temple" for "The Harvest Temple", "Crypt of Melissa — The sealed crypt…",
+    /// "The Lake Road (west of Mistmere)"). Only for a move with no description (<see cref="GameMaster.WorldActions.Destination"/>):
+    /// with one, "Mistmere — the harbor" may well be a new place.
+    /// </summary>
+    public Location? FindLocationLoosely(string name)
+    {
+        if (FindLocation(name) is { } location)
+            return location;
+        var core = PlaceCore(name);
+        if (core.Length == 0)
+            return null;
+        var candidates = Locations.Where(l => PlaceCore(l.Name) == core).Take(2).ToList();
+        return candidates.Count == 1 ? candidates[0] : null;
+    }
+
+    /// <summary>
+    /// A place name without what models add to it: what follows a dash, a colon or an opening bracket, and a leading article
+    /// (English or French); normalized like <see cref="SameName"/>.
+    /// </summary>
+    internal static string PlaceCore(string name)
+    {
+        var cut = System.Text.RegularExpressions.Regex.Split(name, @"\s[—–-]\s|\s?:\s|\(")[0];
+        cut = System.Text.RegularExpressions.Regex.Replace(cut.Trim(), @"^(?i:the|an?|les?|la|une?|des)\s+|^(?i:l)['’]\s*", "");
+        return TextKeys.Normalize(cut);
+    }
+
+    /// <summary>
     /// The NPC named <paramref name="name"/>; else the only NPC whose name holds every word of it ("Pell" for "Pell le colporteur",
     /// "Roderic" for "Capitaine Roderic"): models shorten names, and a second NPC would split one person's memory.
     /// </summary>

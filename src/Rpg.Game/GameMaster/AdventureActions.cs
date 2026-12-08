@@ -364,6 +364,36 @@ public static class AdventureActions
         return response;
     }
 
+    /// <summary>
+    /// A change_location without description to the title of an adventure scene ("The Altar of Sheaves", "Back to Mistmere")
+    /// instead of a place: Qwen4 35B A3B did it about 25 times in its 12-class pass, then was asked to describe the scene as a
+    /// new place. The move goes to that scene's place (its name and description); it is dropped when the scene has no place of
+    /// its own (it happens where the character is, and the "scene" field moves the story).
+    /// </summary>
+    public static GmResponse SceneTitlesAsPlaces(GmResponse response, Adventure adventure, WorldState world, Language l)
+    {
+        var actions = new List<GmAction>();
+        bool changed = false;
+        foreach (var action in response.Actions)
+        {
+            if (action.Type != WorldActions.ChangeLocation || action.GetText("description") is not null
+                || action.GetText("location") is not { } name || WorldActions.Destination(action, world) is not null
+                || adventure.Scenes.FirstOrDefault(s => Languages.All.Any(lang => WorldState.PlaceCore(s.Title[lang]) == WorldState.PlaceCore(name))) is not { } scene)
+            {
+                actions.Add(action);
+                continue;
+            }
+            changed = true;
+            if (scene.Location is not { } place)
+                continue;
+            var arguments = System.Text.Json.Nodes.JsonNode.Parse(action.Arguments.GetRawText())!.AsObject();
+            arguments["location"] = place.Name[l];
+            arguments["description"] = place.Description[l];
+            actions.Add(new GmAction(action.Type, System.Text.Json.JsonSerializer.SerializeToElement(arguments)));
+        }
+        return changed ? response with { Actions = actions } : response;
+    }
+
     /// <summary>The action starts one of <paramref name="planned"/>'s opponents: same type, same first parameter (the creature).</summary>
     private static bool StartsFoe(GmAction action, IReadOnlyList<GmAction> planned, IReadOnlyList<GmActionDefinition> actions) =>
         planned.Any(p => p.Type == action.Type
