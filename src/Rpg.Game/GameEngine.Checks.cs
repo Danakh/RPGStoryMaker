@@ -224,8 +224,11 @@ public sealed partial class GameEngine
                 return Language.Pick(
                     $"{action.Type} répète la récompense prévue « {reward.Label[Language]} », déjà donnée par le moteur ({AdventureActions.DescribeGrants(reward)}) : retire cette action. S'il s'agit d'un autre gain, renvoie ta réponse telle quelle.",
                     $"{action.Type} repeats the planned reward \"{reward.Label[Language]}\", already granted by the engine ({AdventureActions.DescribeGrants(reward)}): remove this action. If it is another gain, send your answer back unchanged.");
-            // Paying in advance a reward still to come (a promise paid at once): the engine would give it again later.
-            if (upcoming.FirstOrDefault(r => Matches(r.Reward)) is ({ } coming, var scene))
+            // Paying in advance a reward still to come (a promise paid at once): the engine would give it again later. Not a
+            // payment the current scene's text plans with the same action and amounts ("Ysolde can advance 15 GP to buy the
+            // chalice back (give_money)", while the final reward also pays 15 GP): Qwen4 35B A3B removed that advance 9 times
+            // out of 14 when asked.
+            if (!PlannedHere(action.Type, amounts) && upcoming.FirstOrDefault(r => Matches(r.Reward)) is ({ } coming, var scene))
                 return scene.Id == progress.SceneId
                     ? Language.Pick(
                         $"{action.Type} paie toi-même la récompense prévue « {coming.Label[Language]} » ({AdventureActions.DescribeGrants(coming)}) : si son objectif est atteint, nomme-la dans « rewards » à la place (le moteur la donne) et retire cette action. S'il s'agit d'un autre gain, renvoie ta réponse telle quelle.",
@@ -238,6 +241,10 @@ public sealed partial class GameEngine
 
         static List<(string, decimal)> Amounts(JsonElement arguments) => arguments.ValueKind != JsonValueKind.Object ? []
             : [.. arguments.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.Number).Select(p => (p.Name, p.Value.GetDecimal()))];
+
+        bool PlannedHere(string type, List<(string, decimal)> amounts) =>
+            Adventure.FindScene(progress.SceneId)?.Rewards is { } text && Languages.All.Any(l => text[l].Contains(type, StringComparison.Ordinal)
+                && amounts.All(a => System.Text.RegularExpressions.Regex.IsMatch(text[l], $@"(?<![\d.,]){a.Item2.ToString(System.Globalization.CultureInfo.InvariantCulture)}(?![\d.,]\d|\d)")));
     }
 
     /// <summary>
@@ -259,10 +266,11 @@ public sealed partial class GameEngine
                 continue;
             bool unique = Adventure?.Scenes.SelectMany(s => s.Items).Any(i => i.Quantity == 1 && World.WorldState.SameName(i.Name[Language], item)) == true
                 || Session.Setting?.Resolve()?.Locations.SelectMany(l => l.Items).Any(i => i.Quantity == 1 && World.WorldState.SameName(i.Name[Language], item)) == true;
+            // Qwen4 35B A3B gave the chalice the player handed to Ysolde (5 of its 20 send-backs of this kind): the reverse action is named.
             if (unique)
                 return Language.Pick(
-                    $"{action.Type} : le personnage a déjà « {item} », un objet unique de l'histoire : retire cette action (il ne l'obtient pas une seconde fois). S'il en reçoit vraiment un autre, renvoie ta réponse telle quelle.",
-                    $"{action.Type}: the character already has \"{item}\", a unique item of the story: remove this action (they do not get it a second time). If they really receive another one, send your answer back unchanged.");
+                    $"{action.Type} : le personnage a déjà « {item} », un objet unique de l'histoire : retire cette action (il ne l'obtient pas une seconde fois). {action.Type} donne un objet au personnage : s'il le remet ou le donne à quelqu'un, c'est l'inverse, l'action des règles qui lui retire un objet. S'il en reçoit vraiment un autre, renvoie ta réponse telle quelle.",
+                    $"{action.Type}: the character already has \"{item}\", a unique item of the story: remove this action (they do not get it a second time). {action.Type} gives an item to the character: if they hand it over or give it to someone, it is the reverse, the rules' action that takes an item from them. If they really receive another one, send your answer back unchanged.");
         }
         return null;
     }

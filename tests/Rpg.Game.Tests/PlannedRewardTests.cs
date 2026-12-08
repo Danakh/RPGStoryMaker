@@ -331,6 +331,28 @@ public class PlannedRewardTests
     }
 
     [Fact]
+    public async Task AnAdvanceTheScenePlans_IsNotTakenForALaterReward()
+    {
+        // mistmere-relics: "Ysolde can advance 15 GP (give_money)", and the final reward also pays 15 GP.
+        var camp = Sample.Scenes[0] with { Rewards = new("Le maire peut avancer 30 po (gain_gold).", "The mayor can advance 30 GP (gain_gold).") };
+        var adventure = Sample with { Scenes = [camp, Sample.Scenes[1]] };
+        var rules = new FakeRules { Adventures = [adventure], WithXp = true };
+        var session = GameSession.Create("test", "Test", rules, rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))),
+            Language.French, seed: 7, adventure: adventure);
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("Le camp", "Le maire vous avance trente pièces.", null, new { type = "gain_gold", amount = 30 }),
+        ]);
+        var engine = new GameEngine(session, rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je demande au maire une avance.");
+
+        Assert.Equal(30, Ana(engine).Gold);
+        Assert.Empty(engine.Session.Log.OfType<GmAnswerRejected>());
+    }
+
+    [Fact]
     public async Task PayingInAdvanceALaterSceneReward_IsAskedOnce()
     {
         var provider = new ScriptedProvider([
@@ -379,6 +401,7 @@ public class PlannedRewardTests
         await engine.PlayAsync("J'achète l'idole.");
 
         Assert.Contains("le personnage a déjà « Idole de jade », un objet unique de l'histoire", provider.Requests[^1].Messages[^1].Content);
+        Assert.Contains("s'il le remet ou le donne à quelqu'un, c'est l'inverse", provider.Requests[^1].Messages[^1].Content);
         Assert.Equal(["Idole de jade"], Ana(engine).Items);
     }
 
