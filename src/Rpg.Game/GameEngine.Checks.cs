@@ -173,13 +173,17 @@ public sealed partial class GameEngine
     /// <summary>
     /// One-shot net: the answer leaves the current adventure scene for another while some of its planned rewards were neither
     /// given nor lost. The GM names those the character earned, or sends its answer back unchanged: they are then forgone.
-    /// Not when concluding the adventure (the engine asks for the final rewards then) nor with planned rolls or fights.
+    /// Not with planned rolls or fights. The answer that concludes the adventure (<see cref="_concluding"/>) is asked the same
+    /// about the final scene's rewards: although the engine lists them, Qwen4 35B A3B left "Quest completed, reward from the
+    /// watch and the townsfolk" out of 3 conclusions out of 10, twice paying a smaller sum itself instead.
     /// </summary>
     private string? MissedRewards(GmResponse response)
     {
-        if (Adventure is null || Session.Adventure is not { Completed: false } progress
-            || AdventureActions.Resolve(response.Scene, Adventure, progress).Next is not { } next
+        if (Adventure is null || Session.Adventure is not { } progress || progress.Completed && !_concluding
             || DerivedActions(response).Any(a => _plannedTypes.Contains(a.Type)))
+            return null;
+        var next = _concluding ? null : AdventureActions.Resolve(response.Scene, Adventure, progress).Next;
+        if (next is null && !_concluding)
             return null;
         var left = AdventureActions.AvailableRewards(Adventure, progress)
             .Where(r => response.Rewards?.Any(named => Adventures.Adventure.SameLabel(r.Reward.Label, named)) != true)
@@ -188,6 +192,10 @@ public sealed partial class GameEngine
             return null;
         var scene = Adventure.FindScene(progress.SceneId)!.Title[Language];
         var labels = string.Join(", ", left.Select(l => Language.Pick($"« {l} »", $"\"{l}\"")));
+        if (next is null)
+            return Language.Pick(
+                $"l'aventure se conclut sans ces récompenses prévues : {labels}. Si le personnage a atteint leur objectif, mets-les dans « rewards » (le moteur les paie : retire tout paiement de ta part pour la même chose) ; sinon renvoie ta réponse telle quelle : elles seront perdues.",
+                $"the adventure concludes without these planned rewards: {labels}. If the character reached their objective, put them in \"rewards\" (the engine pays them: remove any payment of yours for the same thing); otherwise send your answer back unchanged: they will be forgone.");
         return Language.Pick(
             $"ta réponse quitte la scène « {scene} » pour « {next.Title[Language]} » sans attribuer ces récompenses prévues : {labels}. Si le personnage a atteint leur objectif dans cette scène, mets-les dans « rewards » ; sinon renvoie ta réponse telle quelle : elles seront perdues.",
             $"your answer leaves the scene \"{scene}\" for \"{next.Title[Language]}\" without granting these planned rewards: {labels}. If the character reached their objective in this scene, put them in \"rewards\"; otherwise send your answer back unchanged: they will be forgone.");

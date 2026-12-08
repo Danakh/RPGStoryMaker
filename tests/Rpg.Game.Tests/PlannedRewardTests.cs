@@ -263,6 +263,54 @@ public class PlannedRewardTests
     }
 
     [Fact]
+    public async Task AConclusionLeavingOutTheFinalRewards_IsAskedOnce()
+    {
+        // Qwen4 paid a smaller sum itself instead of naming the final reward the engine listed.
+        var session = NewSession();
+        session.Adventure!.SceneId = "end";
+        var provider = new ScriptedProvider([
+            Gm("La fin", "Le village vous accueille."),
+            Gm(AdventureActions.EndLabel.French, "Vous saluez tout le monde."),
+            Gm(AdventureActions.EndLabel.French, "Le maire vous donne quelques pièces.", null, new { type = "gain_gold", amount = 15 }),
+            Gm(AdventureActions.EndLabel.French, "Le maire vous paie, puis la fête dure jusqu'à l'aube.", ["Retour au village"]),
+            "Résumé.",
+            "Résumé du chapitre.",
+        ]);
+        var engine = new GameEngine(session, Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je fais mes adieux.");
+
+        Assert.Contains("l'aventure se conclut sans ces récompenses prévues : « Retour au village »", provider.Requests[3].Messages[^1].Content);
+        Assert.Equal([GmAnswerRejected.MissedRewards], Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>()).Nets);
+        Assert.Equal((30, 40), (Ana(engine).Gold, Ana(engine).Xp));
+        Assert.Empty(engine.Session.Log.OfType<RewardsForgone>());
+    }
+
+    [Fact]
+    public async Task AConclusionSentBackUnchanged_ForgoesTheFinalRewards()
+    {
+        var session = NewSession();
+        session.Adventure!.SceneId = "end";
+        var unchanged = Gm(AdventureActions.EndLabel.French, "Le héros repart sans rien demander.");
+        var provider = new ScriptedProvider([
+            Gm("La fin", "Le village vous accueille."),
+            Gm(AdventureActions.EndLabel.French, "Vous saluez tout le monde."),
+            unchanged, unchanged,
+            "Résumé.",
+            "Résumé du chapitre.",
+        ]);
+        var engine = new GameEngine(session, Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je fais mes adieux.");
+
+        Assert.True(engine.Session.Adventure!.Completed);
+        Assert.Equal((0, 0), (Ana(engine).Gold, Ana(engine).Xp));
+        Assert.Single(engine.Session.Log.OfType<RewardsForgone>());
+    }
+
+    [Fact]
     public async Task PayingAPlannedRewardAgain_IsAskedOnce()
     {
         var provider = new ScriptedProvider([

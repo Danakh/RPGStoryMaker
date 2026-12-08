@@ -237,6 +237,8 @@ public class AdventureContentTests
         var provider = new ScriptedProvider([
             System.Text.Json.JsonSerializer.Serialize(new { narration = "Tobie retrouve sa mère.", actions = Array.Empty<object>(), scene = "(fin de l'aventure)" }),
             System.Text.Json.JsonSerializer.Serialize(new { narration = "Le hameau fête votre retour.", actions = Array.Empty<object>() }),
+            // The final rewards left out are asked once (missedRewards); sent back unchanged, they are forgone.
+            System.Text.Json.JsonSerializer.Serialize(new { narration = "Le hameau fête votre retour.", actions = Array.Empty<object>() }),
             "Résumé du retour.",
             "Résumé du chapitre.",
             System.Text.Json.JsonSerializer.Serialize(new { narration = "Quelques jours plus tard, à Brumelac, Sœur Ysolde vous attend.", actions = Array.Empty<object>(), scene = "Le temple des Moissons" }),
