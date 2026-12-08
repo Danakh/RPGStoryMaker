@@ -133,8 +133,8 @@ public static partial class ContinuityChecks
                 }
         }
 
-        // An NPC who joins or leaves the character, said by the player or narrated.
-        var follows = actions.Where(a => a.Type == WorldActions.NpcFollow).Select(a => a.GetText("name")).OfType<string>()
+        // An NPC who joins or leaves the character, said by the player or narrated (a recruited companion joins through its action).
+        var follows = actions.Where(a => a.Type is WorldActions.NpcFollow or GameEngine.RecruitCompanionAction).Select(a => a.GetText("name")).OfType<string>()
             .Select(world.FindNpc).OfType<Npc>().ToHashSet();
         // Each sentence with the NPCs it names (the prompt's rules: a word of the name, common words aside); what characters
         // say in the narration is no move ("Osric has told us where his trail goes", said by Mira).

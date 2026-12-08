@@ -48,6 +48,9 @@ public sealed partial class GameEngine
         var nets = new List<string>();
         // The planned rewards net asks once per player input, even when another net sent the first answer back.
         bool rewardsAsked = false;
+        // The nets look at the first answer free of errors, not only the first answer: one sent back for an empty
+        // narration would otherwise let its correction through unchecked.
+        bool netsRan = false;
         var departureTold = narrationOnly ? null : DepartureRewards();
 
         for (int attempt = 1; attempt <= _options.MaxCorrections + 1; attempt++)
@@ -106,9 +109,11 @@ public sealed partial class GameEngine
                 // A planned check or fight counts as an action: its narration would be dropped before the dice anyway.
                 if (parsed.Narration.Length == 0 && DerivedActions(parsed).Count == 0)
                     errors.Add(Language.Pick("la narration est vide", "the narration is empty"));
-                // The nets: an otherwise valid first answer is sent back once by the first check that finds something.
-                if (attempt == 1 && errors.Count == 0)
+                // The nets: the first otherwise valid answer is sent back once by the first check that finds something
+                // (never the last attempt, which would leave no chance to answer).
+                if (!netsRan && attempt <= _options.MaxCorrections && errors.Count == 0)
                 {
+                    netsRan = true;
                     var answer = new AnswerContext(parsed, playerInput, narrationOnly);
                     foreach (var check in FirstAnswerChecks)
                     {

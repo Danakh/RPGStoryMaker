@@ -46,6 +46,9 @@ public sealed partial class GameEngine
             return c.NarrationOnly || Adventure is null || lostHere ? null
                 : AdventureActions.RepeatedFight(c.Answer, Adventure, Session.Adventure!, _rules, _actions, Language)?[Language];
         }),
+        // The foes of an exit scene's planned fight, fought by hand before going there.
+        new(GmAnswerRejected.FightAhead, c => c.NarrationOnly || Adventure is null ? null
+            : AdventureActions.FightAhead(c.Answer, Adventure, Session.Adventure!, _rules, _actions, Language, Session.World)?[Language]),
         new(GmAnswerRejected.PeacefulNearFoe, c => c.NarrationOnly || c.PlayerInput is null ? null : PeacefulNearFoe(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.NarrationOnly ? null : ItemAlreadyHeld(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.PlayerInput is null ? null

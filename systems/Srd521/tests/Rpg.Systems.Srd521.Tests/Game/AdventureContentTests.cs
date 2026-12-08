@@ -1,4 +1,4 @@
-using Rpg.AI;
+﻿using Rpg.AI;
 using Rpg.Game;
 using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
@@ -391,6 +391,39 @@ public class AdventureContentTests
         Assert.Null(engine.Encounter);
         Assert.Contains("le combat prévu « Combat contre le loup » a déjà eu lieu dans cette scène", provider.Requests[^1].Messages[^1].Content);
         Assert.Equal([GmAnswerRejected.RepeatedFight], Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>()).Nets);
+    }
+
+    /// <summary>
+    /// The alarm bell scene plans no fight: the dead it announces are the siege's first wave. The GM fighting them by hand
+    /// there (Qwen4: 2 ogre zombies and 6 zombies, a lone ranger killed) is asked once to move to the siege instead.
+    /// </summary>
+    [Fact]
+    public async Task TheFoesOfAnExitScenesPlannedFight_FoughtBeforeGoingThere_AreSentToThatScene()
+    {
+        var adventure = Rules.Adventures.Single(a => a.Id == "harvest-requiem");
+        var session = GameSession.Create("tocsin", "Tocsin", Rules, Rules.CreateCharacter(Pip()), Language.French, seed: 5, adventure: adventure);
+        session.Adventure!.SceneId = "tocsin";
+        var tocsin = adventure.FindScene("tocsin")!;
+        var siege = adventure.FindScene("siege")!;
+        var zombie = Rules.FoeAction(siege.Encounters[0].Foes.First(f => f.Creature == "zombie"), Language.French)!.GetText("monster");
+        string Answer(string scene, string fight, params object[] actions) => System.Text.Json.JsonSerializer.Serialize(
+            new { scene, check = "aucun", fight, rewards = Array.Empty<string>(), narration = "Les premiers morts sortent de la brume.", actions });
+        var provider = new ScriptedProvider([
+            Answer(tocsin.Title.French, "aucun", new { type = "start_combat", monster = zombie, count = 1, distance = "proche", surprise = "aucune" }),
+            Answer(siege.Title.French, "aucun"),
+            Answer(siege.Title.French, "aucun"), // the alarm bell's reward forgone
+            Answer(siege.Title.French, siege.Encounters[0].Label.French), // the siege opens on its first wave
+        ]);
+        var engine = new GameEngine(session, Rules, provider, options: new GameEngineOptions { NarrateEncounterHighlights = false });
+
+        await engine.PlayAsync("Je guette la route du nord.");
+
+        Assert.Equal("siege", session.Adventure.SceneId);
+        Assert.NotNull(engine.Encounter);
+        Assert.Contains(AdventureProgress.FightKey("siege", 0), session.Adventure.Used);
+        var first = engine.Session.Log.OfType<GmAnswerRejected>().First();
+        Assert.Equal([GmAnswerRejected.FightAhead], first.Nets);
+        Assert.Contains($"mets « scene » à « {siege.Title.French} »", provider.Requests[1].Messages[^1].Content);
     }
 
     /// <summary>

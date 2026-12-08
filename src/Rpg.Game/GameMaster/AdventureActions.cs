@@ -394,6 +394,36 @@ public static class AdventureActions
     }
 
     /// <summary>
+    /// One-shot net: an answer that stays in a scene with no planned fight left and starts by hand the creatures of a planned
+    /// fight of an exit scene, not fought yet ("The first dead emerge…": Qwen4 played the siege's first wave in the scene before
+    /// it, with foes of its own, then the siege played its two waves — a lone ranger died there). The GM is asked to move to that
+    /// scene, where the planned fight starts as written. Null when there is none.
+    /// </summary>
+    public static LocalizedText? FightAhead(GmResponse response, Adventure adventure, AdventureProgress progress, IGameRules rules,
+        IReadOnlyList<GmActionDefinition> actions, Language l, WorldState? world = null)
+    {
+        if (progress.Completed || Resolve(response.Scene, adventure, progress) is not { Next: null, End: false }
+            || response.Fight is { } named && !WorldState.SameName(named, NoCheck[l])
+            || PlannedFights(adventure, progress, rules, l, world).Any())
+            return null;
+        foreach (var exit in adventure.FindScene(progress.SceneId)!.Exits)
+        {
+            var next = adventure.FindScene(exit.Scene)!;
+            foreach (var (encounter, index) in next.Encounters.Select((e, i) => (e, i)))
+            {
+                if (progress.Used.Contains(AdventureProgress.FightKey(next.Id, index)))
+                    continue;
+                var planned = encounter.Foes.Select(f => rules.FoeAction(f, l)).OfType<GmAction>().ToList();
+                if (response.Actions.Any(a => StartsFoe(a, planned, actions)))
+                    return LocalizedText.Create(lang => lang.Pick(
+                        $"ces adversaires sont ceux du combat prévu « {encounter.Label[lang]} » de la scène « {next.Title[lang]} » ({exit.When[lang].TrimEnd('.')}) : s'ils arrivent maintenant, mets « scene » à « {next.Title[lang]} » et retire les actions qui les font combattre ; ce combat s'y jouera tel qu'il est prévu. S'il s'agit vraiment d'autres adversaires, renvoie ta réponse telle quelle.",
+                        $"these foes are those of the planned fight \"{encounter.Label[lang]}\" of the scene \"{next.Title[lang]}\" ({exit.When[lang].TrimEnd('.')}): if they are arriving now, set \"scene\" to \"{next.Title[lang]}\" and remove the actions that make them fight; that fight will be played there as planned. If these really are other foes, send your answer back unchanged."));
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
     /// The foes of a planned fight, at the distance set by a planned check if any (<see cref="AdventureProgress.FightDistance"/>),
     /// without the NPCs who are dead or gone in <paramref name="world"/>.
     /// </summary>

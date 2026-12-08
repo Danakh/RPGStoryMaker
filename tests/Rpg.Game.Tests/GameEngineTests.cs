@@ -101,6 +101,22 @@ public class GameEngineTests
     }
 
     [Fact]
+    public async Task TheNets_CheckTheCorrection_OfAnAnswerSentBackForAnError()
+    {
+        // Qwen4 often answers with an empty narration first: its correction must not slip past the nets.
+        var (engine, provider) = Engine(Gm(""), Gm("Vous entrez dans la 酒馆 enfumée."), Gm("Vous entrez dans la taverne enfumée."));
+
+        await engine.StartAsync();
+
+        Assert.Equal(3, provider.Requests.Count);
+        var rejected = engine.Session.Log.OfType<GmAnswerRejected>().ToList();
+        Assert.Equal(2, rejected.Count);
+        Assert.Empty(rejected[0].Nets);
+        Assert.Equal([GmAnswerRejected.ForeignScript], rejected[1].Nets);
+        Assert.Equal("Vous entrez dans la taverne enfumée.", engine.Session.Log.OfType<GmNarrated>().Single().Narration);
+    }
+
+    [Fact]
     public async Task AfterTooManyCorrections_KeepsNarrationAndRejectsInvalidActions()
     {
         var invalid = Gm("Il pleut.", new { type = "gain_gold", amount = 5 }, new { type = "update_npc", name = "Personne", attitude = "hostile", note = "" }, new { type = "fly" });
