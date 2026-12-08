@@ -108,7 +108,7 @@ public sealed partial class GameEngine
                                 $"\"{decision.Name}\": \"{value}\" is not a possible value ({string.Join(", ", decision.Choices.Select(c => $"\"{c.Value}\""))})"));
                 // A planned check or fight counts as an action: its narration would be dropped before the dice anyway.
                 if (parsed.Narration.Length == 0 && DerivedActions(parsed).Count == 0)
-                    errors.Add(Language.Pick("la narration est vide", "the narration is empty"));
+                    errors.Add(EmptyNarration(parsed));
                 // The nets: the first otherwise valid answer is sent back once by the first check that finds something
                 // (never the last attempt, which would leave no chance to answer).
                 if (!netsRan && attempt <= _options.MaxCorrections && errors.Count == 0)
@@ -280,6 +280,25 @@ public sealed partial class GameEngine
                 errors.Add($"{action.Type} : {error[Language]}");
         }
         return errors;
+    }
+
+    /// <summary>
+    /// The error for an answer with neither narration nor action. Qwen4 35B A3B sent 116 of them in its 12-class pass, two in
+    /// three with "roll" announcing dice or a fight that nothing asks for (it read "the narration is dropped before the dice"
+    /// as "leave it empty"); told only that the narration was empty, it often sent the same answer again.
+    /// </summary>
+    private string EmptyNarration(GmResponse answer)
+    {
+        if (answer.Roll is not { } roll || !GmResponse.AnnouncesDice("roll", roll, Language))
+            return Language.Pick("la narration est vide : raconte ce qui suit le dernier message du joueur",
+                "the narration is empty: narrate what follows the player's last message");
+        bool fight = World.WorldState.SameName(roll, GmResponse.RollChoices(Language)[2]);
+        string planned = Adventure is null ? ""
+            : fight ? Language.Pick(" ou le combat prévu dans « fight »", " or the planned fight in \"fight\"")
+            : Language.Pick(" ou le test prévu dans « check »", " or the planned check in \"check\"");
+        return Language.Pick(
+            $"la narration est vide et « roll » vaut « {roll} » sans que rien ne {(fight ? "déclenche de combat" : "demande de jet")} : ajoute l'action qui {(fight ? "le déclenche" : "le demande")}{planned}, ou mets « roll » à « {AdventureActions.NoCheck[Language]} » ; dans les deux cas, écris la narration (avec un jet ou un combat, une ou deux phrases de mise en place)",
+            $"the narration is empty and \"roll\" is \"{roll}\" while nothing {(fight ? "starts a fight" : "asks for a roll")}: add the action that {(fight ? "starts it" : "asks for it")}{planned}, or set \"roll\" to \"{AdventureActions.NoCheck[Language]}\"; either way, write the narration (with a roll or a fight, one or two sentences of setup)");
     }
 
     /// <summary>The answer's actions plus those the engine derives from its planned check and fight fields.</summary>

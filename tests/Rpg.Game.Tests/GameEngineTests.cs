@@ -117,6 +117,19 @@ public class GameEngineTests
     }
 
     [Fact]
+    public async Task AnEmptyAnswer_AnnouncingARollThatNothingAsksFor_IsToldSo()
+    {
+        // Qwen4 announced dice in "roll" and left the narration empty, with no action asking for them.
+        var (engine, _) = Engine("""{ "roll": "jet de dés", "narration": "", "actions": [] }""", Gm("Vous entrez dans la taverne."));
+
+        await engine.StartAsync();
+
+        var error = engine.Session.Log.OfType<GmAnswerRejected>().Single().Errors.Single();
+        Assert.Contains("« roll » vaut « jet de dés » sans que rien ne demande de jet", error);
+        Assert.Contains("écris la narration", error);
+    }
+
+    [Fact]
     public async Task AfterTooManyCorrections_KeepsNarrationAndRejectsInvalidActions()
     {
         var invalid = Gm("Il pleut.", new { type = "gain_gold", amount = 5 }, new { type = "update_npc", name = "Personne", attitude = "hostile", note = "" }, new { type = "fly" });
