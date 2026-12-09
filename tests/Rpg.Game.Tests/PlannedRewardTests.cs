@@ -113,6 +113,23 @@ public class PlannedRewardTests
     }
 
     [Fact]
+    public void AFightAlreadyFought_IsNoLongerOffered_ButNamedAsDone()
+    {
+        var progress = AdventureProgress.Start(Sample);
+        Assert.Contains("Combats possibles", AdventureActions.Prompt(Sample, progress, Rules, Language.French, NewSession().World));
+        Assert.Contains("Champ « fight »", AdventureActions.Reminder(Sample, progress, Language.French));
+
+        progress.Used.Add(AdventureProgress.FightKey("camp", 0));
+
+        var prompt = AdventureActions.Prompt(Sample, progress, Rules, Language.French, NewSession().World);
+        Assert.DoesNotContain("Combats possibles", prompt);
+        Assert.Contains("Combats prévus déjà livrés dans cette scène (ne les relance pas) : « Le loup ».", prompt);
+        var reminder = AdventureActions.Reminder(Sample, progress, Language.English);
+        Assert.DoesNotContain("\"fight\" field", reminder);
+        Assert.Contains("Planned fights already fought in this scene (do not start them again): \"The wolf\".", reminder);
+    }
+
+    [Fact]
     public async Task AnItemReward_NeedsTheItemPutDownHere()
     {
         var provider = new ScriptedProvider([

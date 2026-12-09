@@ -394,6 +394,18 @@ public static class AdventureActions
         return changed ? response with { Actions = actions } : response;
     }
 
+    /// <summary>The planned fights of <paramref name="scene"/> already fought in this game.</summary>
+    private static IEnumerable<AdventureEncounter> FoughtHere(AdventureScene scene, AdventureProgress progress) =>
+        scene.Encounters.Where((e, i) => progress.Used.Contains(AdventureProgress.FightKey(scene.Id, i)));
+
+    /// <summary>The prompt's line naming the scene's planned fights already fought, so that the GM does not start them again.</summary>
+    private static string FoughtLine(Language l, IReadOnlyList<AdventureEncounter> fought)
+    {
+        var labels = string.Join(" ; ", fought.Select(e => $"« {e.Label[l]} »"));
+        return l.Pick($"Combats prévus déjà livrés dans cette scène (ne les relance pas) : {labels}.",
+            $"Planned fights already fought in this scene (do not start them again): {labels.Replace("« ", "\"").Replace(" »", "\"")}.");
+    }
+
     /// <summary>The action starts one of <paramref name="planned"/>'s opponents: same type, same first parameter (the creature).</summary>
     private static bool StartsFoe(GmAction action, IReadOnlyList<GmAction> planned, IReadOnlyList<GmActionDefinition> actions) =>
         planned.Any(p => p.Type == action.Type
@@ -928,18 +940,22 @@ public static class AdventureActions
                 sb.AppendLine($"- {clue[l]}");
         }
 
-        if (current.Encounters.Count > 0)
+        // A planned fight already fought is no longer offered: listed as possible, small models started it again.
+        var fought = FoughtHere(current, progress).ToList();
+        if (current.Encounters.Count > fought.Count)
         {
             sb.AppendLine(l.Pick(
                 "Combats possibles : dès que l'un d'eux éclate (le joueur attaque, y compris par un sort offensif, ou l'échec d'un test le déclenche), mets-le dans le champ « fight » : le moteur lance et joue le combat, ta narration n'est pas affichée. Une tentative risquée (se faufiler, voler, convaincre…) n'est pas un combat : c'est d'abord un test (« check »), le combat ne vient que s'il échoue. Sinon « fight » vaut « aucun ».",
                 "Possible fights: as soon as one breaks out (the player attacks, including with an offensive spell, or a failed check triggers it), put it in the \"fight\" field: the engine starts and plays the fight, your narration is not shown. A risky attempt (sneaking, stealing, convincing…) is not a fight: it is a check first (\"check\"), the fight only comes if it fails. Otherwise \"fight\" is \"none\"."));
-            foreach (var encounter in current.Encounters)
+            foreach (var encounter in current.Encounters.Except(fought))
             {
                 var foes = Foes(adventure, encounter, progress, world).ToList();
                 if (foes.Count > 0)
                     sb.AppendLine($"- « {encounter.Label[l]} » : {encounter.Description[l]} → {string.Join(" ; ", foes.Select(f => (NpcName(adventure, f, l) is { } name ? name + " — " : "") + rules.DescribeFoe(f)[l]))}");
             }
         }
+        if (fought.Count > 0)
+            sb.AppendLine(FoughtLine(l, fought));
 
         if (current.PlannedRewards.Count > 0)
         {
@@ -1034,10 +1050,13 @@ public static class AdventureActions
         var exits = string.Join(" ; ", current.Exits.Select(e => l.Pick(
             $"{e.When[l].TrimEnd('.')} → scene « {adventure.FindScene(e.Scene)!.Title[l]} »",
             $"{e.When[l].TrimEnd('.')} → scene \"{adventure.FindScene(e.Scene)!.Title[l]}\"")));
-        var fights = current.Encounters.Count == 0 ? ""
+        var fought = FoughtHere(current, progress).ToList();
+        var toFight = current.Encounters.Except(fought).ToList();
+        var fights = (toFight.Count == 0 ? ""
             : l.Pick(" Champ « fight » dès qu'un combat éclate (attaque du joueur, sort offensif, échec d'un test ; une tentative risquée est d'abord un test), sinon « aucun » : ",
                   " \"fight\" field as soon as a fight breaks out (player's attack, offensive spell, failed check; a risky attempt is a check first), otherwise \"none\": ")
-              + string.Join(" ; ", current.Encounters.Select(e => $"« {e.Label[l]} »")) + ".";
+              + string.Join(" ; ", toFight.Select(e => $"« {e.Label[l]} »")) + ".")
+            + (fought.Count == 0 ? "" : " " + FoughtLine(l, fought));
         // Only the checks still to roll: a check already made cannot be asked again.
         var open = current.Checks.Where((c, i) => c.Roll is null || !progress.Used.Contains(AdventureProgress.CheckKey(current.Id, i))).ToList();
         var checks = open.Count == 0 ? ""
