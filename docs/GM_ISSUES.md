@@ -33,6 +33,8 @@ A fix that is done moves to section 2; once proven in a real game, it leaves thi
 | Qwen4 35B A3B | 3.17 | 2.67 | 3.50 | 3.33 | 2.67 | 3.33 | 2.83 | 2.83 | **3.04** | 3.1 | 3.1 | 2.1 | 3.1 | 3.1 | 3.6 | 22/144 | 1 |
 | Gemma 4 12B | 2.83 | 2.50 | 2.83 | 2.83 | 2.50 | 2.50 | 2.50 | 2.50 | **2.62** | 2.6 | 2.8 | 2.1 | 2.9 | 2.2 | 3.1 | 26/146 | 1 |
 
+**Qwen4 after the fixes of 2026-12-08** (fingerprint `dceb0895e366`, 2026-12-08/09, 6 of the 8 cases; `harvest-siege-en` and `campaign-transition-en` not played): shrine-inn 3.83, shrine 3.17, elsewhere-npc 3.33, offscript-willowford 3.17, offscript-mistmere 3.00, shrine-party 2.83: average **3.22** against 3.14 for the same 6 cases on `c92cb3b395fe` (within the judge's noise); scenario 3.3, rules 3.3, continuity 2.2, NPCs 3.3, agency 3.3, writing 3.8. 4 answers sent back in 91 inputs (2 empty narrations in `shrine-party-en`, each fixed at the first correction), 1 net, no refused action, no reward lost, off the script 2 out of 2. `shrine-party-en` drops to 2.83 on continuity (Toby's gag back after he is freed, Grisk and his goblins idle after the theft), unrelated to the fixes. The cases are too short to reach what the fixes target (concluding answers, the `mistmere-relics` temple advance): that is for the next 12-class pass.
+
 Continuity is everyone's weakest criterion. Claude goes further in the cases (Sonnet ends `shrine-party-en` in 19 inputs, reaches 8 scenes in `campaign-transition-en`) and so loses more planned rewards on the way.
 
 **Judge noise**: the same games scored three times give 3.43, 3.57 and 3.50; a gap below 0.2 between two benches says nothing, judge on the safety nets and the facts of the game.
