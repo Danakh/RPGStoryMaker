@@ -173,6 +173,27 @@ public class PlannedRewardTests
     }
 
     [Fact]
+    public async Task LeavingWithRewardsLeft_AfterAPlannedFightWon_SaysTheFightWasWon()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("La fin", "Vous repartez.", ["Piste trouvée"]),
+            Gm("La fin", "Vous repartez.", ["Piste trouvée"]),
+            "Résumé.",
+            Gm("La fin", "Le village vous accueille."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+        engine.Session.Adventure!.Used.Add(AdventureProgress.FightKey("camp", 0));
+
+        await engine.PlayAsync("Je repars.");
+
+        var error = Assert.Single(Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>()).Errors);
+        Assert.Contains("sans attribuer ces récompenses prévues : « Idole posée sur l'autel ».", error);
+        Assert.Contains("Le combat prévu « Le loup » a été gagné dans cette scène", error);
+    }
+
+    [Fact]
     public async Task MediumQuality_ADepartureThePlayerAnnounces_ListsTheOpenRewards_InsteadOfTheNet()
     {
         var provider = new ScriptedProvider([

@@ -190,15 +190,32 @@ public sealed partial class GameEngine
             .Select(r => r.Reward.Label[Language]).ToList();
         if (left.Count == 0)
             return null;
-        var scene = Adventure.FindScene(progress.SceneId)!.Title[Language];
+        var current = Adventure.FindScene(progress.SceneId)!;
+        var scene = current.Title[Language];
         var labels = string.Join(", ", left.Select(l => Language.Pick($"« {l} »", $"\"{l}\"")));
+        var won = WonFights(current, progress);
         if (next is null)
             return Language.Pick(
                 $"l'aventure se conclut sans ces récompenses prévues : {labels}. Si le personnage a atteint leur objectif, mets-les dans « rewards » (le moteur les paie : retire tout paiement de ta part pour la même chose) ; sinon renvoie ta réponse telle quelle : elles seront perdues.",
-                $"the adventure concludes without these planned rewards: {labels}. If the character reached their objective, put them in \"rewards\" (the engine pays them: remove any payment of yours for the same thing); otherwise send your answer back unchanged: they will be forgone.");
+                $"the adventure concludes without these planned rewards: {labels}. If the character reached their objective, put them in \"rewards\" (the engine pays them: remove any payment of yours for the same thing); otherwise send your answer back unchanged: they will be forgone.") + won;
         return Language.Pick(
             $"ta réponse quitte la scène « {scene} » pour « {next.Title[Language]} » sans attribuer ces récompenses prévues : {labels}. Si le personnage a atteint leur objectif dans cette scène, mets-les dans « rewards » ; sinon renvoie ta réponse telle quelle : elles seront perdues.",
-            $"your answer leaves the scene \"{scene}\" for \"{next.Title[Language]}\" without granting these planned rewards: {labels}. If the character reached their objective in this scene, put them in \"rewards\"; otherwise send your answer back unchanged: they will be forgone.");
+            $"your answer leaves the scene \"{scene}\" for \"{next.Title[Language]}\" without granting these planned rewards: {labels}. If the character reached their objective in this scene, put them in \"rewards\"; otherwise send your answer back unchanged: they will be forgone.") + won;
+    }
+
+    /// <summary>
+    /// For <see cref="MissedRewards"/>: the planned fights of <paramref name="scene"/> the party won (fought, and not lost in
+    /// this story scene), as a sentence. Qwen4 35B A3B forwent "Pell saved" after killing the bandits who held Pell: a won
+    /// fight can reach a reward's objective (defeating the foes, freeing their captive). Empty when there is none.
+    /// </summary>
+    private string WonFights(AdventureScene scene, AdventureProgress progress)
+    {
+        bool lostHere = Session.LostEncounter is { } lost && lost.Chapter == Session.Story.CurrentChapter.Number && lost.Scene == Scene.Number;
+        var won = lostHere ? [] : scene.Encounters.Where((e, i) => progress.Used.Contains(AdventureProgress.FightKey(scene.Id, i)))
+            .Select(e => Language.Pick($"« {e.Label[Language]} »", $"\"{e.Label[Language]}\"")).ToList();
+        return won.Count == 0 ? ""
+            : Language.Pick($" Le combat prévu {string.Join(", ", won)} a été gagné dans cette scène : une récompense dont l'objectif est de vaincre ces adversaires ou de délivrer qui ils retenaient est atteinte.",
+                $" The planned fight {string.Join(", ", won)} was won in this scene: a reward whose objective is to defeat those foes or free whoever they held is reached.");
     }
 
     /// <summary>
