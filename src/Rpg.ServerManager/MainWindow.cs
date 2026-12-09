@@ -292,7 +292,10 @@ public sealed class MainWindow : Window
                 Content = T("Lancer Soroto Server à l’ouverture de la session (dans la zone de notification ; il démarre le serveur)",
                     "Start Soroto Server when the session opens (in the notification area; it starts the server)"),
                 IsChecked = ManagerAutoStart.IsEnabled,
+                IsEnabled = AutoStart.CanEnable || ManagerAutoStart.IsEnabled,
             };
+            if (!AutoStart.CanEnable)
+                autoStart.Content += T(" (pas dans une version de développement)", " (not in a development build)");
             autoStart.IsCheckedChanged += (_, _) => ManagerAutoStart.Set(autoStart.IsChecked == true);
             panel.Children.Add(autoStart);
         }

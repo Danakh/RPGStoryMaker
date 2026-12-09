@@ -173,7 +173,10 @@ public sealed class MainWindow : Window
                 Content = T("Lancer Soroto à l’ouverture de la session (dans la zone de notification, sans ouvrir le navigateur)",
                     "Start Soroto when the session opens (in the notification area, without opening the browser)"),
                 IsChecked = SessionStart.IsEnabled,
+                IsEnabled = AutoStart.CanEnable || SessionStart.IsEnabled,
             };
+            if (!AutoStart.CanEnable)
+                autoStart.Content += T(" (pas dans une version de développement)", " (not in a development build)");
             autoStart.IsCheckedChanged += (_, _) => SessionStart.Set(autoStart.IsChecked == true);
             root.Children.Add(autoStart);
         }

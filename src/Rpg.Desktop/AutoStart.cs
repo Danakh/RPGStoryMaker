@@ -23,6 +23,12 @@ public sealed class AutoStart(string name, string id, string? executable = null,
 
     public static bool IsSupported => OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS();
 
+    /// <summary>
+    /// Only a published release may start with the session: a development build started at login would run from its bin folder
+    /// (hidden in the notification area) and lock its DLLs for the next build. It can still be turned off.
+    /// </summary>
+    public static bool CanEnable => !Rpg.Contracts.SorotoVersion.IsDevelopment;
+
     /// <summary>The Linux autostart entry.</summary>
     public string DesktopEntryPath => Path.Combine(Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } config && home is null
         ? config : Path.Combine(Home, ".config"), "autostart", $"{id}.desktop");
