@@ -536,6 +536,8 @@ public sealed partial class GameEngine
             reminder += " " + AdventureActions.OffScriptReminder(Language);
         if (PartyRules.Situation[Language] is { Length: > 0 } situation)
             reminder += " " + situation;
+        if (RecruitReminder() is { } recruits)
+            reminder += " " + recruits[Language];
         if (GmPrompts.Party(Session.World, Language, PartyContext()) is { Length: > 0 } party)
             reminder += " " + party;
         if (Medium && GmPrompts.PartyStates(Session.World, Language) is { Length: > 0 } states)

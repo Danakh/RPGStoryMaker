@@ -144,7 +144,7 @@ public sealed partial class GameEngine
             return LocalizedText.Create(l => l.Pick($"PNJ inconnu : « {name} ».", $"Unknown NPC: \"{name}\"."));
         if (npc.Companion)
             return LocalizedText.Create(l => l.Pick($"{npc.Name} est déjà un compagnon.", $"{npc.Name} is already a companion."));
-        if (npc.Status != World.NpcStatus.Alive || !npc.Met || npc.SourceId?.StartsWith("summon:", StringComparison.Ordinal) == true)
+        if (npc.Status != World.NpcStatus.Alive || (!npc.Met && npc.RecruitClass is null) || npc.SourceId?.StartsWith("summon:", StringComparison.Ordinal) == true)
             return LocalizedText.Create(l => l.Pick($"{npc.Name} ne peut pas devenir compagnon.", $"{npc.Name} cannot become a companion."));
         if (!npc.Following && npc.LocationId != (world ?? Session.World).CurrentLocationId)
             return LocalizedText.Create(l => l.Pick($"{npc.Name} n'est pas avec le personnage.", $"{npc.Name} is not with the character."));
@@ -154,14 +154,19 @@ public sealed partial class GameEngine
             return LocalizedText.Create(l => l.Pick($"Le groupe a déjà {GameSession.MaxCompanions} compagnons.", $"The party already has {GameSession.MaxCompanions} companions."));
         if (Party.Find(npc.Name) is not null)
             return LocalizedText.Create(l => l.Pick($"Un membre du groupe s'appelle déjà {npc.Name}.", $"A member of the party is already called {npc.Name}."));
+        if (npc.RecruitClass is not null)
+            return _rules.ValidateRecruit(RecruitOf(action, npc));
         var wanted = action.GetText("class");
         if (wanted is null || !_rules.RecruitClasses(Language).Any(c => World.WorldState.SameName(c, wanted)))
             return LocalizedText.Create(l => l.Pick($"classe inconnue « {wanted} » : ", $"unknown class \"{wanted}\": ") + string.Join(", ", _rules.RecruitClasses(Language)));
         return _rules.ValidateRecruit(RecruitOf(action, npc));
     }
 
-    /// <summary>The recruit an action describes: the NPC, the class, the hero's level and the system's own parameters.</summary>
-    private Recruit RecruitOf(GmAction action, World.Npc npc) => new(npc.Name, action.GetText("class") ?? "", Character.Level ?? 1, npc.Description,
+    /// <summary>
+    /// The recruit an action describes: the NPC, the class (the one the content gives a recruit waiting at an inn, whatever the
+    /// GM wrote), the hero's level and the system's own parameters.
+    /// </summary>
+    private Recruit RecruitOf(GmAction action, World.Npc npc) => new(npc.Name, npc.RecruitClass ?? action.GetText("class") ?? "", Character.Level ?? 1, npc.Description,
         _rules.RecruitParameters(Language).Where(p => action.GetText(p.Name) is not null).ToDictionary(p => p.Name, p => action.GetText(p.Name)!));
 
     /// <summary>
@@ -180,6 +185,7 @@ public sealed partial class GameEngine
         Session.Party.Add(new MemberState { Id = id, NpcId = npc.Id, Character = character.Save() });
         _companions.Add(new PartyMember(id, character, npc.Id));
         npc.Companion = true;
+        npc.Met = true;
         npc.Following = true;
         npc.Attitude = World.NpcAttitude.Friendly;
         npc.Creature = null;
@@ -219,5 +225,35 @@ public sealed partial class GameEngine
         var received = to.Character.Receive(name, quantity)[Language];
         var label = quantity > 1 ? $"{received} ×{quantity}" : received;
         return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{from.Name} donne à {to.Name} : {label}", $"{from.Name} gives {to.Name}: {label}")));
+    }
+
+    /// <summary>
+    /// When the living members are fewer than the party the adventure (or the campaign) is written for and the world has
+    /// NPCs who would join (<see cref="World.Npc.RecruitClass"/>): who would join here, or where such NPCs wait; null otherwise.
+    /// A companion lost on the way is replaced there instead of leaving the hero alone for the rest of the campaign.
+    /// </summary>
+    private LocalizedText? RecruitReminder()
+    {
+        int advised = Math.Max(Adventure?.PartySize ?? 1, Session.Setting?.Campaign?.PartySize ?? 1);
+        int living = Party.Living.Count();
+        if (living >= advised || Session.Companions.Count >= GameSession.MaxCompanions || _rules.RecruitClasses(Language).Count == 0)
+            return null;
+        var world = Session.World;
+        var recruits = world.Npcs.Where(n => n.RecruitClass is not null && !n.Companion && n.Status == World.NpcStatus.Alive
+            && n.Attitude != World.NpcAttitude.Hostile).ToList();
+        if (recruits.Count == 0)
+            return null;
+        var here = recruits.Where(n => n.Following || n.LocationId == world.CurrentLocationId).ToList();
+        static string Named(World.Npc n, Language l) => $"{n.Name} ({n.RecruitClass}{(n.RecruitTerms is { } terms ? l.Pick(" ; ", "; ") + terms : "")})";
+        if (here.Count > 0)
+            return LocalizedText.Create(l => l.Pick(
+                $"Le groupe compte {living} membre(s) sur les {advised} prévus par l'aventure. Ici, {string.Join(", ", here.Select(n => Named(n, l)))} se joindrait au groupe comme compagnon si le joueur le demande (recruit_companion, après qu'il a accepté) : proposez-le parmi les suggestions.",
+                $"The party has {living} member(s) of the {advised} the adventure is written for. Here, {string.Join(", ", here.Select(n => Named(n, l)))} would join the party as a companion if the player asks (recruit_companion, once they accept): offer it among the suggestions."));
+        var places = recruits.Select(n => (Npc: n, Place: world.LocationById(n.LocationId))).Where(p => p.Place is { InGlossary: true }).ToList();
+        if (places.Count == 0)
+            return null;
+        return LocalizedText.Create(l => l.Pick(
+            $"Le groupe compte {living} membre(s) sur les {advised} prévus par l'aventure. Des compagnons attendent un groupe à rejoindre : {string.Join(", ", places.Select(p => $"{Named(p.Npc, l)} à {p.Place!.Name}"))} ; quand l'histoire le permet (entre deux scènes, de retour en ville), une suggestion peut proposer d'y aller.",
+            $"The party has {living} member(s) of the {advised} the adventure is written for. Companions are waiting for a party to join: {string.Join(", ", places.Select(p => $"{Named(p.Npc, l)} at {p.Place!.Name}"))}; when the story allows (between scenes, back in town), a suggestion may offer to go there."));
     }
 }

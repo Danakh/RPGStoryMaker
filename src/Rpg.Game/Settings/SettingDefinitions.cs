@@ -116,7 +116,16 @@ public sealed record SettingNpc
     public string? Creature { get; init; }
     /// <summary>How the NPC relates to other NPCs of the world or the campaign.</summary>
     public IReadOnlyList<SettingRelation> Relations { get; init; } = [];
+    /// <summary>
+    /// The NPC would join the hero as a companion if asked (an adventurer at an inn, a villager ready to leave): the GM is
+    /// told so, and the engine creates their sheet with that class (<c>recruit_companion</c>). Null: not looking for a party.
+    /// </summary>
+    public SettingRecruit? Recruit { get; init; }
 }
+
+/// <param name="Class">The class they get, named as the rule system names it in each language (one of <see cref="Rules.IGameRules.RecruitClasses"/>).</param>
+/// <param name="Terms">What they ask or why they would come along (a share of the loot, a cause); null: nothing in particular.</param>
+public sealed record SettingRecruit(LocalizedText Class, LocalizedText? Terms = null);
 
 /// <param name="Npc">Id of the other NPC.</param>
 /// <param name="Relation">What links them, from this NPC's side ("her old friend", "suspects him of fencing").</param>
@@ -354,6 +363,10 @@ public sealed class ResolvedSetting
                 errors.Add($"{where}: unknown faction \"{faction}\".");
             if (npc.Creature is { } creature && rules?.ValidateFoe(new AdventureFoe(creature)) is { } error)
                 errors.Add($"{where}: {error.English}");
+            if (npc.Recruit is { } recruit && rules is not null)
+                foreach (var language in new[] { Language.French, Language.English }.Where(l => (Campaign?.Language ?? World.Language) is not { } written || written == l))
+                    if (!rules.RecruitClasses(language).Any(c => WorldState.SameName(c, recruit.Class[language])))
+                        errors.Add($"{where}: unknown recruit class \"{recruit.Class[language]}\" ({language}): {string.Join(", ", rules.RecruitClasses(language))}.");
             foreach (var relation in npc.Relations)
             {
                 if (relation.Npc == npc.Id)

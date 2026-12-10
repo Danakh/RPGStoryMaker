@@ -233,6 +233,8 @@ public sealed class WorldState
                 Factions = [.. n.Factions],
                 Secret = n.Secret?[language],
                 Creature = n.Creature,
+                RecruitClass = n.Recruit?.Class[language],
+                RecruitTerms = n.Recruit?.Terms?[language],
                 Met = false,
                 Relations = [.. n.Relations.Select(r => new NpcRelation(r.Npc, r.Relation[language]))],
             })],
@@ -464,6 +466,13 @@ public sealed class Npc
     /// in the game's language (<see cref="Rules.IGameRules.LightSources"/>); null when none.
     /// </summary>
     public string? Light { get; set; }
+    /// <summary>
+    /// The class the NPC gets if they join the party (<see cref="Settings.SettingNpc.Recruit"/>), in the game's language:
+    /// they would come along if asked. Null: not looking for a party.
+    /// </summary>
+    public string? RecruitClass { get; set; }
+    /// <summary>What a recruit asks or why they would come along (<see cref="Settings.SettingRecruit.Terms"/>).</summary>
+    public string? RecruitTerms { get; set; }
     /// <summary>What the NPC knows (learned during the game), for the GM: they can only say what they know.</summary>
     public List<string> Knows { get; init; } = [];
     /// <summary>What the NPC told the player character, with when: they remember it and do not contradict it.</summary>

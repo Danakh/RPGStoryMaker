@@ -527,7 +527,11 @@ public static class GmPrompts
         var factions = npc.Factions.Select(f => world.Factions.FirstOrDefault(x => x.Id == f)?.Name).OfType<string>().ToList();
         var member = factions.Count > 0 ? l.Pick($" Membre de : {string.Join(", ", factions)}.", $" Member of: {string.Join(", ", factions)}.") : "";
         var secret = npc.Secret is { } hidden ? l.Pick($" Secret (MJ) : {hidden}", $" Secret (GM): {hidden}") : "";
-        var sb = new StringBuilder($"- {npc.Name} [{status}{WorldActions.Label(npc.Attitude)[l]}{position}] : {npc.Description}{notes}{member}{secret}");
+        var recruit = npc.RecruitClass is { } recruitClass && !npc.Companion && npc.Status == NpcStatus.Alive
+            ? l.Pick($" Se joindrait au groupe comme compagnon si on le lui demande (recruit_companion, {recruitClass}){(npc.RecruitTerms is { } terms ? " : " + terms : "")}.",
+                $" Would join the party as a companion if asked (recruit_companion, {recruitClass}){(npc.RecruitTerms is { } asks ? ": " + asks : "")}.")
+            : "";
+        var sb = new StringBuilder($"- {npc.Name} [{status}{WorldActions.Label(npc.Attitude)[l]}{position}] : {npc.Description}{recruit}{notes}{member}{secret}");
         var relations = npc.Relations.Select(r => world.Npcs.FirstOrDefault(n => n.Id == r.Npc) is { } other ? $"{other.Name} ({r.Relation})" : null).OfType<string>().ToList();
         if (relations.Count > 0)
             sb.Append(l.Pick(" Liens : ", " Ties: ") + string.Join(", ", relations) + ".");
