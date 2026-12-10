@@ -834,6 +834,9 @@ public static class WorldActions
 
     private static readonly LocalizedText NoPlace = new("Le lieu actuel n'est pas défini : utilise change_location.", "The current place is not set: use change_location.");
 
+    /// <summary>Whether <paramref name="action"/> is an <c>npc_follow</c> by which the NPC joins the character.</summary>
+    public static bool Joins(GmAction action) => action.Type == NpcFollow && Parse(PartyMoves, action.GetString("party")) == true;
+
     private static NpcAttitude? ParseAttitude(string? text) => Parse(Attitudes, text);
 
     private static QuestStatus? ParseStatus(string? text) => Parse(Statuses, text);

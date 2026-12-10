@@ -68,6 +68,32 @@ public class RecruitTests
         Assert.DoesNotContain("The party has", gm.Requests[^1].Messages[^1].Content);
     }
 
+    /// <summary>
+    /// A recruit made to follow with npc_follow is sent back once (net <c>recruitFollow</c>): corrected with recruit_companion
+    /// he joins as a companion; resent unchanged, he only follows.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARecruitMadeToFollow_IsSentBackOnce(bool corrected)
+    {
+        var session = CampaignGame(Language.English);
+        const string follow = """{ "narration": "Garran picks up his sword and follows you.", "actions": [ { "type": "npc_follow", "name": "Garran Fell", "party": "joins the character" } ] }""";
+        const string recruit = """{ "narration": "Garran picks up his sword and follows you.", "actions": [ { "type": "recruit_companion", "name": "Garran Fell", "class": "Fighter" } ] }""";
+        var gm = new QueueGm(follow, corrected ? recruit : follow);
+        var engine = new GameEngine(session, Rules, gm);
+
+        await engine.PlayAsync("Garran, will you come with me?");
+
+        var rejected = Assert.Single(session.Log.OfType<GmAnswerRejected>());
+        Assert.Equal([GmAnswerRejected.RecruitFollow], rejected.Nets);
+        Assert.Contains("npc_follow only makes Garran Fell (Fighter) follow, without a sheet", gm.Requests[1].Messages[^1].Content);
+        var garran = session.World.FindNpc("Garran Fell")!;
+        Assert.True(garran.Following);
+        Assert.Equal(corrected, garran.Companion);
+        Assert.Equal(corrected ? 1 : 0, engine.Companions.Count);
+    }
+
     /// <summary>Away from the inn, the GM is told where the waiting recruits are (known places only).</summary>
     [Fact]
     public async Task AwayFromTheInn_TheReminderSaysWhereRecruitsWait()
