@@ -220,7 +220,8 @@ public sealed class GameSession
                 if (world.FindNpc(name) is { } same)
                     same.Known = true;
                 else
-                    world.Npcs.Add(new Npc
+                {
+                    var npc = new Npc
                     {
                         Id = WorldState.NewId(name, world.Npcs.Select(n => n.Id)),
                         SourceId = written.Id,
@@ -231,7 +232,10 @@ public sealed class GameSession
                         Secret = written.Secret?[language],
                         Met = false,
                         Known = true,
-                    });
+                    };
+                    npc.TakeRecruit(written.Recruit, language);
+                    world.Npcs.Add(npc);
+                }
             }
             else if (adventure.FindScene(id) is { Place: null, Location: { } place })
             {

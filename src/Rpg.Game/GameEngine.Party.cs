@@ -44,8 +44,8 @@ public sealed partial class GameEngine
                 ]);
         if (_rules.RecruitClasses(Language) is { Count: > 0 } classes && _rules.CompanionTactics.Count > 0)
             yield return new GmActionDefinition(RecruitCompanionAction,
-                new($"Un PNJ rencontré et présent, allié du personnage, rejoint durablement le groupe comme compagnon (le joueur le lui a proposé et il accepte) : le moteur lui crée une fiche au niveau du personnage ({GameSession.MaxCompanions} compagnons au plus). Pas pour un PNJ qui suit seulement un moment (npc_follow).",
-                    $"An NPC met and present, friendly to the character, joins the party for good as a companion (the player offered and they accept): the engine creates their sheet at the character's level ({GameSession.MaxCompanions} companions at most). Not for an NPC who only follows for a while (npc_follow)."),
+                new($"Un PNJ rencontré et présent, allié du personnage, rejoint durablement le groupe comme compagnon (le joueur le lui a proposé et il accepte) : le moteur lui crée une fiche au niveau du personnage ({GameSession.MaxCompanions} compagnons vivants au plus) et prend lui-même le prix d'une recrue qui en a un (n'ajoute aucune action pour le payer). Pas pour un PNJ qui suit seulement un moment (npc_follow).",
+                    $"An NPC met and present, friendly to the character, joins the party for good as a companion (the player offered and they accept): the engine creates their sheet at the character's level ({GameSession.MaxCompanions} living companions at most) and takes itself the price of a recruit who has one (add no action to pay it). Not for an NPC who only follows for a while (npc_follow)."),
                 [
                     new("name", GmSchema.String(), new("nom exact du PNJ", "exact NPC name")),
                     new("class", GmSchema.Enum(classes), new("sa classe, selon ce qu'il sait faire", "their class, after what they can do")),
@@ -146,13 +146,13 @@ public sealed partial class GameEngine
     {
         if (action.GetText("name") is not { } name)
             return new("« name » manque", "\"name\" is missing");
-        if ((world ?? Session.World).FindNpc(name) is not { } npc)
+        if (RecruitNamed(name, world ?? Session.World, add: false) is not { } npc)
             return LocalizedText.Create(l => l.Pick($"PNJ inconnu : « {name} ».", $"Unknown NPC: \"{name}\"."));
         if (npc.Companion)
             return LocalizedText.Create(l => l.Pick($"{npc.Name} est déjà un compagnon.", $"{npc.Name} is already a companion."));
         if (npc.Status != World.NpcStatus.Alive || (!npc.Met && npc.RecruitClass is null) || npc.SourceId?.StartsWith("summon:", StringComparison.Ordinal) == true)
             return LocalizedText.Create(l => l.Pick($"{npc.Name} ne peut pas devenir compagnon.", $"{npc.Name} cannot become a companion."));
-        if (!npc.Following && npc.LocationId != (world ?? Session.World).CurrentLocationId)
+        if (!npc.Following && npc.LocationId != (world ?? Session.World).CurrentLocationId && !InCurrentScene(npc))
             return LocalizedText.Create(l => l.Pick($"{npc.Name} n'est pas avec le personnage.", $"{npc.Name} is not with the character."));
         if (npc.Attitude == World.NpcAttitude.Hostile)
             return LocalizedText.Create(l => l.Pick($"{npc.Name} est hostile.", $"{npc.Name} is hostile."));
@@ -160,6 +160,10 @@ public sealed partial class GameEngine
             return LocalizedText.Create(l => l.Pick($"Le groupe a déjà {GameSession.MaxCompanions} compagnons.", $"The party already has {GameSession.MaxCompanions} companions."));
         if (Party.Find(npc.Name) is not null)
             return LocalizedText.Create(l => l.Pick($"Un membre du groupe s'appelle déjà {npc.Name}.", $"A member of the party is already called {npc.Name}."));
+        if (npc.RecruitCost is { } price && !HirePaidBefore(price) && Character.Validate(price) is { } unpaid)
+            return LocalizedText.Create(l => l.Pick(
+                $"{npc.Name} demande {HirePrice(price, l)} pour rejoindre le groupe, et le personnage ne peut pas payer ({unpaid[l]}) : sans cela, {npc.Name} ne se joint pas au groupe.",
+                $"{npc.Name} asks {HirePrice(price, l)} to join the party, and the character cannot pay ({unpaid[l]}): without it, {npc.Name} does not join the party."));
         if (npc.RecruitClass is not null)
             return _rules.ValidateRecruit(RecruitOf(action, npc));
         var wanted = action.GetText("class");
@@ -183,10 +187,21 @@ public sealed partial class GameEngine
     {
         if (ValidateRecruit(action) is { } error)
             return new GmActionRejected(error);
-        var npc = Session.World.FindNpc(action.GetText("name")!)!;
+        var npc = RecruitNamed(action.GetText("name")!, Session.World, add: true)!;
         var character = _rules.CreateCompanion(RecruitOf(action, npc));
         if (character is null)
             return new GmActionRejected(LocalizedText.Create(l => l.Pick($"Le système ne sait pas créer la fiche de {npc.Name}.", $"The system cannot create {npc.Name}'s sheet.")));
+        // The hire's price, taken from the hero by the engine (validated above), unless paid earlier in the scene.
+        var payment = LocalizedText.Empty;
+        if (npc.RecruitCost is { } price)
+        {
+            if (HirePaidBefore(price))
+                payment = LocalizedText.Create(l => l.Pick($" Embauche déjà payée ({HirePrice(price, l)}).", $" Hire already paid ({HirePrice(price, l)})."));
+            else if (Character.Apply(price) is GmActionApplied paid)
+                payment = LocalizedText.Create(l => l.Pick($" Prix de l'embauche : {paid.Note[l]}.", $" Price of the hire: {paid.Note[l]}."));
+            else
+                return new GmActionRejected(LocalizedText.Create(l => l.Pick($"Le personnage ne peut pas payer {HirePrice(price, l)} à {npc.Name}.", $"The character cannot pay {npc.Name} {HirePrice(price, l)}.")));
+        }
         var id = World.WorldState.NewId(npc.Name, [Party.HeroId, .. Session.Companions.Select(c => c.Id)]);
         Session.Party.Add(new MemberState { Id = id, NpcId = npc.Id, Character = character.Save() });
         _companions.Add(new PartyMember(id, character, npc.Id));
@@ -200,7 +215,64 @@ public sealed partial class GameEngine
         _actions = BuildActions();
         _schema = GmResponse.Schema(_actions, decisions: _decisions, suggestions: _options.SuggestActions, rolls: GmResponse.RollChoices(Language));
         return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{npc.Name} rejoint le groupe comme compagnon : {character.Summary[l]}.",
-            $"{npc.Name} joins the party as a companion: {character.Summary[l]}.")));
+            $"{npc.Name} joins the party as a companion: {character.Summary[l]}.") + payment[l]));
+    }
+
+    /// <summary>A recruit's price in words (<see cref="IGameRules.DescribeAction"/>, else the action's values).</summary>
+    private string HirePrice(GmAction price, Language l) => _rules.DescribeAction(price)?[l] ?? GmPrompts.ActionValues(price);
+
+    /// <summary>The same payment: the same action type with the same amounts (as the repeatedReward net compares them).</summary>
+    private static bool SamePayment(GmAction action, GmAction price) => action.Type == price.Type
+        && NumericArguments(action.Arguments) is { Count: > 0 } paid && NumericArguments(price.Arguments) is var asked
+        && paid.Count == asked.Count && asked.All(paid.Contains);
+
+    /// <summary>
+    /// Whether the hero already paid <paramref name="price"/> by a GM action in the current scene, since the last hire at that
+    /// price (the player paid first, the GM recruited in a later answer): the engine does not take it a second time.
+    /// </summary>
+    private bool HirePaidBefore(GmAction price)
+    {
+        for (int i = Session.Log.Count - 1; i >= 0; i--)
+        {
+            switch (Session.Log[i])
+            {
+                case SceneEnded or ChapterEnded or AdventureSceneStarted:
+                    return false;
+                case ActionApplied { Type: RecruitCompanionAction, Action: { } hire }
+                    when hire.GetText("name") is { } name && Session.World.FindNpc(name) is { RecruitCost: { } other } && SamePayment(other, price):
+                    return false;
+                case ActionApplied { Action: { } paid } when SamePayment(paid, price):
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>The NPCs who joined the party in the current scene at a price (<see cref="World.Npc.RecruitCost"/>).</summary>
+    private IEnumerable<World.Npc> HiredThisScene()
+    {
+        for (int i = Session.Log.Count - 1; i >= 0; i--)
+        {
+            if (Session.Log[i] is SceneEnded or ChapterEnded or AdventureSceneStarted)
+                yield break;
+            if (Session.Log[i] is ActionApplied { Type: RecruitCompanionAction, Action: { } hire }
+                && hire.GetText("name") is { } name && Session.World.FindNpc(name) is { RecruitCost: not null } npc)
+                yield return npc;
+        }
+    }
+
+    /// <summary>
+    /// The actions of an answer that pay the price of a recruit the same answer hires (recruit_companion, then or before
+    /// take_money for the same sum): the engine takes the price itself, so they are dropped — paid once.
+    /// </summary>
+    private List<GmAction> HirePayments(IReadOnlyList<GmAction> actions)
+    {
+        var payments = new List<GmAction>();
+        foreach (var hire in actions.Where(a => a.Type == RecruitCompanionAction))
+            if (hire.GetText("name") is { } name && RecruitNamed(name, Session.World, add: false) is { RecruitCost: { } price, Companion: false } && !HirePaidBefore(price)
+                && actions.FirstOrDefault(a => a.Type != RecruitCompanionAction && !payments.Any(p => ReferenceEquals(p, a)) && SamePayment(a, price)) is { } payment)
+                payments.Add(payment);
+        return payments;
     }
 
     private LocalizedText? ValidatePassItem(GmAction action)
@@ -247,10 +319,12 @@ public sealed partial class GameEngine
         var world = Session.World;
         var recruits = world.Npcs.Where(n => n.RecruitClass is not null && !n.Companion && n.Status == World.NpcStatus.Alive
             && n.Attitude != World.NpcAttitude.Hostile).ToList();
-        if (recruits.Count == 0)
+        if (recruits.Count == 0 && !WrittenRecruitsHere(world).Any())
             return null;
-        var here = recruits.Where(n => n.Following || n.LocationId == world.CurrentLocationId).ToList();
-        static string Named(World.Npc n, Language l) => $"{n.Name} ({n.RecruitClass}{(n.RecruitTerms is { } terms ? l.Pick(" ; ", "; ") + terms : "")})";
+        var here = recruits.Where(n => n.Following || n.LocationId == world.CurrentLocationId || InCurrentScene(n))
+            .Concat(WrittenRecruitsHere(world).Where(n => n.Attitude != World.NpcAttitude.Hostile)).ToList();
+        string Named(World.Npc n, Language l) => $"{n.Name} ({n.RecruitClass}{(n.RecruitTerms is { } terms ? l.Pick(" ; ", "; ") + terms : "")}"
+            + (n.RecruitCost is { } price ? l.Pick($" ; prix : {HirePrice(price, l)}, pris par le moteur", $"; price: {HirePrice(price, l)}, taken by the engine") : "") + ")";
         if (here.Count > 0)
             return LocalizedText.Create(l => l.Pick(
                 $"Le groupe compte {living} membre(s) sur les {advised} prévus par l'aventure. Ici, {string.Join(", ", here.Select(n => Named(n, l)))} se joindrait au groupe comme compagnon si le joueur le demande (recruit_companion, après qu'il a accepté) : proposez-le parmi les suggestions.",
@@ -262,4 +336,55 @@ public sealed partial class GameEngine
             $"Le groupe compte {living} membre(s) sur les {advised} prévus par l'aventure. Des compagnons attendent un groupe à rejoindre : {string.Join(", ", places.Select(p => $"{Named(p.Npc, l)} à {p.Place!.Name}"))} ; quand l'histoire le permet (entre deux scènes, de retour en ville), une suggestion peut proposer d'y aller.",
             $"The party has {living} member(s) of the {advised} the adventure is written for. Companions are waiting for a party to join: {string.Join(", ", places.Select(p => $"{Named(p.Npc, l)} at {p.Place!.Name}"))}; when the story allows (between scenes, back in town), a suggestion may offer to go there."));
     }
+
+    /// <summary>The NPCs the current adventure scene lists (<see cref="Adventures.AdventureScene.Npcs"/>); empty outside adventures.</summary>
+    private IReadOnlyList<Adventures.AdventureNpc> CurrentSceneNpcs() =>
+        Adventure is { } adventure && Session.Adventure is { } progress && adventure.FindScene(progress.SceneId) is { } scene
+            ? [.. scene.Npcs.Select(adventure.FindNpc).OfType<Adventures.AdventureNpc>()]
+            : [];
+
+    /// <summary>A world NPC that is an NPC of the current adventure scene: the scene places them with the character.</summary>
+    private bool InCurrentScene(World.Npc npc) => npc.SourceId is { } source && CurrentSceneNpcs().Any(n => n.Id == source);
+
+    /// <summary>
+    /// The NPC <paramref name="name"/> for recruit_companion: the world's, else a recruit written by the current adventure scene
+    /// (<see cref="Adventures.AdventureNpc.Recruit"/>) the GM has not introduced yet — met here, added to the world when
+    /// <paramref name="add"/> (the recruitment itself), only described otherwise (validation).
+    /// </summary>
+    private World.Npc? RecruitNamed(string name, World.WorldState world, bool add)
+    {
+        if (world.FindNpc(name) is { } known)
+            return known;
+        var written = CurrentSceneNpcs().FirstOrDefault(n => !n.FromWorld && n.Recruit is not null && World.WorldState.SameName(n.Name[Language], name));
+        if (written is null)
+            return null;
+        var npc = WorldNpc(written, world);
+        if (add)
+            world.Npcs.Add(npc);
+        return npc;
+    }
+
+    /// <summary>A recruit written by an adventure, as a world NPC met at the character's place.</summary>
+    private World.Npc WorldNpc(Adventures.AdventureNpc written, World.WorldState world)
+    {
+        var npc = new World.Npc
+        {
+            Id = World.WorldState.NewId(written.Name[Language], world.Npcs.Select(n => n.Id)),
+            SourceId = written.Id,
+            Name = written.Name[Language],
+            Description = written.Description[Language],
+            Attitude = written.Attitude,
+            Creature = written.Creature,
+            Secret = written.Secret?[Language],
+            LocationId = world.CurrentLocationId,
+            Met = true,
+        };
+        npc.TakeRecruit(written.Recruit, Language);
+        return npc;
+    }
+
+    /// <summary>The recruits written by the current adventure scene that are not in the world yet (not introduced), as world NPCs.</summary>
+    private IEnumerable<World.Npc> WrittenRecruitsHere(World.WorldState world) => CurrentSceneNpcs()
+        .Where(n => !n.FromWorld && n.Recruit is not null && world.Npcs.All(w => w.SourceId != n.Id && !World.WorldState.SameName(w.Name, n.Name[Language])))
+        .Select(n => WorldNpc(n, world));
 }

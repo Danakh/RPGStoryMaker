@@ -235,6 +235,7 @@ public sealed class WorldState
                 Creature = n.Creature,
                 RecruitClass = n.Recruit?.Class[language],
                 RecruitTerms = n.Recruit?.Terms?[language],
+                RecruitCost = n.Recruit?.Price(),
                 Met = false,
                 Relations = [.. n.Relations.Select(r => new NpcRelation(r.Npc, r.Relation[language]))],
             })],
@@ -473,6 +474,21 @@ public sealed class Npc
     public string? RecruitClass { get; set; }
     /// <summary>What a recruit asks or why they would come along (<see cref="Settings.SettingRecruit.Terms"/>).</summary>
     public string? RecruitTerms { get; set; }
+    /// <summary>
+    /// The price of the hire (<see cref="Settings.SettingRecruit.Cost"/>): the rule system's action the engine applies to the hero
+    /// when the recruit joins. Null: no price.
+    /// </summary>
+    public Rules.GmAction? RecruitCost { get; set; }
+
+    /// <summary>Takes a recruit written in content (an adventure's NPC entering the world), in <paramref name="language"/>.</summary>
+    public void TakeRecruit(Settings.SettingRecruit? recruit, Language language)
+    {
+        if (recruit is null || RecruitClass is not null)
+            return;
+        RecruitClass = recruit.Class[language];
+        RecruitTerms = recruit.Terms?[language];
+        RecruitCost = recruit.Price();
+    }
     /// <summary>What the NPC knows (learned during the game), for the GM: they can only say what they know.</summary>
     public List<string> Knows { get; init; } = [];
     /// <summary>What the NPC told the player character, with when: they remember it and do not contradict it.</summary>

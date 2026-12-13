@@ -57,8 +57,24 @@ public sealed class Srd521GameRules : IGameRules
 
     public LocalizedText? ValidateReward(GmAction grant) => Srd521PlayerCharacter.ValidatePlannedReward(grant);
 
-    /// <summary>What a failed planned check inflicts: a hazard (its saving throw, if any, is rolled at once).</summary>
-    public LocalizedText? DescribeAction(GmAction action) => action.Type == Hazard ? Srd521PlayerCharacter.DescribeHazard(action) : null;
+    /// <summary>
+    /// What a failed planned check inflicts: a hazard (its saving throw, if any, is rolled at once); a recruit's price
+    /// (take_money): the sum, "10 po" / "10 GP".
+    /// </summary>
+    public LocalizedText? DescribeAction(GmAction action) => action.Type switch
+    {
+        Hazard => Srd521PlayerCharacter.DescribeHazard(action),
+        TakeMoney when Srd521PlayerCharacter.ParseMoney(action) is { } price => LocalizedText.Create(price.Format),
+        _ => null,
+    };
+
+    /// <summary>A recruit's price is money the hero pays: take_money with an amount and a currency.</summary>
+    public LocalizedText? ValidateHire(GmAction price) => price.Type != TakeMoney
+        ? new($"Le prix d'une recrue est take_money, pas {price.Type}.", $"A recruit's price is take_money, not {price.Type}.")
+        : Srd521PlayerCharacter.ParseMoney(price) is null
+            ? new($"Prix invalide : {price.GetInt("amount")} {price.GetString("currency")} (montant et monnaie : po, pa, pc…).",
+                $"Invalid price: {price.GetInt("amount")} {price.GetString("currency")} (amount and currency: gp, sp, cp…).")
+            : null;
 
     public LocalizedText? ValidateConsequence(GmAction consequence) => consequence.Type == Hazard
         ? Srd521PlayerCharacter.ValidateHazardParameters(consequence)

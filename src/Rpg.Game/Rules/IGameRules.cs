@@ -157,6 +157,13 @@ public interface IGameRules
     LocalizedText? ValidateReward(GmAction grant) => null;
 
     /// <summary>
+    /// Error in a recruit's price (<see cref="Settings.SettingRecruit.Cost"/>: the system's action by which the hero pays the
+    /// hire, e.g. the SRD's take_money), checked without a character. Null when valid; by default no price is accepted.
+    /// </summary>
+    LocalizedText? ValidateHire(GmAction price) =>
+        new($"Ce système ne prévoit pas de prix d'embauche ({price.Type}).", $"This system has no hire price ({price.Type}).");
+
+    /// <summary>
     /// A system action written in the content, in words for the library (SRD: a hazard, "Danger : 1d6 contondants"); null when
     /// the system does not describe it.
     /// </summary>

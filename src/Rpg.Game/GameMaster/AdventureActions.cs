@@ -909,7 +909,9 @@ public static class AdventureActions
                 var secret = npc.Secret is { } s ? l.Pick(" Secret : ", " Secret: ") + s[l] : "";
                 var status = state is { Status: not NpcStatus.Alive } ? $", {WorldActions.Label(state.Status)[l]}" : "";
                 var known = npc.FromWorld ? l.Pick(" (PNJ du monde)", " (NPC of the world)") : "";
-                sb.AppendLine($"- {npc.Name[l]}{known} [{WorldActions.Label(state?.Attitude ?? npc.Attitude)[l]}{status}] : {npc.Description[l]}{secret}");
+                var recruit = npc.Recruit is { } offer && state is not ({ Companion: true } or { Status: not NpcStatus.Alive })
+                    ? GmPrompts.RecruitOffer(offer.Class[l], offer.Terms?[l], offer.Price(), l) : "";
+                sb.AppendLine($"- {npc.Name[l]}{known} [{WorldActions.Label(state?.Attitude ?? npc.Attitude)[l]}{status}] : {npc.Description[l]}{recruit}{secret}");
             }
         }
 

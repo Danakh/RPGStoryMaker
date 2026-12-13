@@ -241,6 +241,16 @@ public sealed partial class GameEngine
             Session.Adventure.Rewarded.Add(reward.Key);
         }
         IReadOnlyList<GmAction> answerActions = [.. response.Actions.Except(deferred).Except(forbidden), .. decided, .. rewards.SelectMany(r => r.Grants), .. planned];
+        // A recruit's price paid by the GM in the answer that hires them: the engine takes it with recruit_companion.
+        if (HirePayments(answerActions) is { Count: > 0 } hirePayments)
+        {
+            answerActions = [.. answerActions.Where(a => !hirePayments.Any(p => ReferenceEquals(p, a)))];
+            var types = string.Join(", ", hirePayments.Select(a => a.Type).Distinct());
+            reports.Add(Language.Pick(
+                $"{types} non appliqué : le moteur prend lui-même le prix de l'embauche avec recruit_companion.",
+                $"{types} not applied: the engine takes the hire's price itself with recruit_companion."));
+            Log(new ActionRejected(types, new("Prix de l'embauche, pris par le moteur avec recruit_companion : ignoré.", "The hire's price, taken by the engine with recruit_companion: ignored.")));
+        }
         // Closing the adventure's quest in its final scene, once the player has acted there (not when presenting it), concludes
         // the adventure, even when the "scene" field forgot it.
         bool questClosed = Adventure?.Quest is { } adventureQuest && Session.Adventure is { Completed: false } current
@@ -296,11 +306,15 @@ public sealed partial class GameEngine
             }
             if (result is GmActionApplied { Summons: { } summoned })
                 Summon(summoned);
-            // An adventure NPC introduced by the GM gets the creature the adventure gives it (a guard who may fight with the party).
+            // An adventure NPC introduced by the GM gets the creature the adventure gives it (a guard who may fight with the party)
+            // and its offer to join the party.
             if (action.Type == WorldActions.CreateNpc && result is GmActionApplied && Adventure is not null && action.GetText("name") is { } introduced
-                && Adventure.Npcs.FirstOrDefault(n => n.Creature is not null && Languages.All.Any(l => World.WorldState.SameName(n.Name[l], introduced))) is { } written
-                && Session.World.FindNpc(introduced) is { Creature: null } met)
-                met.Creature = written.Creature;
+                && Adventure.Npcs.FirstOrDefault(n => (n.Creature is not null || n.Recruit is not null) && Languages.All.Any(l => World.WorldState.SameName(n.Name[l], introduced))) is { } written
+                && Session.World.FindNpc(introduced) is { } met)
+            {
+                met.Creature ??= written.Creature;
+                met.TakeRecruit(written.Recruit, Language);
+            }
             if (action.Type is WorldActions.ChangeLocation or WorldActions.Travel && result is GmActionApplied)
             {
                 LightScenePlace();

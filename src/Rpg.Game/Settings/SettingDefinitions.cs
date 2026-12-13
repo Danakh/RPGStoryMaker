@@ -125,7 +125,33 @@ public sealed record SettingNpc
 
 /// <param name="Class">The class they get, named as the rule system names it in each language (one of <see cref="Rules.IGameRules.RecruitClasses"/>).</param>
 /// <param name="Terms">What they ask or why they would come along (a share of the loot, a cause); null: nothing in particular.</param>
-public sealed record SettingRecruit(LocalizedText Class, LocalizedText? Terms = null);
+/// <param name="Cost">
+/// The price of the hire, when they ask one: the rule system's action by which the hero pays it (SRD:
+/// <c>{ "type": "take_money", "amount": 10, "currency": "gp" }</c>, checked by <see cref="Rules.IGameRules.ValidateHire"/>).
+/// The engine takes it when they join (recruit_companion) and refuses the recruit when the hero cannot pay. Null: no price.
+/// </param>
+public sealed record SettingRecruit(LocalizedText Class, LocalizedText? Terms = null, JsonElement? Cost = null)
+{
+    /// <summary>The price as the system's action (<see cref="Cost"/>), or null.</summary>
+    public GmAction? Price() => Cost is { ValueKind: JsonValueKind.Object } cost && cost.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String
+        ? new GmAction(type.GetString()!, cost)
+        : null;
+
+    /// <summary>
+    /// Errors of a recruit written in content (a world's NPC, an adventure's NPC) at <paramref name="where"/>: its class in
+    /// each of <paramref name="languages"/>, its price.
+    /// </summary>
+    public IEnumerable<string> Errors(IGameRules rules, string where, IEnumerable<Language> languages)
+    {
+        foreach (var language in languages)
+            if (!rules.RecruitClasses(language).Any(c => WorldState.SameName(c, Class[language])))
+                yield return $"{where}: unknown recruit class \"{Class[language]}\" ({language}): {string.Join(", ", rules.RecruitClasses(language))}.";
+        if (Cost is not null && Price() is null)
+            yield return $"{where}: a recruit's \"cost\" must be an object with a \"type\".";
+        else if (Price() is { } price && rules.ValidateHire(price) is { } error)
+            yield return $"{where}: {error.English}";
+    }
+}
 
 /// <param name="Npc">Id of the other NPC.</param>
 /// <param name="Relation">What links them, from this NPC's side ("her old friend", "suspects him of fencing").</param>
@@ -364,9 +390,8 @@ public sealed class ResolvedSetting
             if (npc.Creature is { } creature && rules?.ValidateFoe(new AdventureFoe(creature)) is { } error)
                 errors.Add($"{where}: {error.English}");
             if (npc.Recruit is { } recruit && rules is not null)
-                foreach (var language in new[] { Language.French, Language.English }.Where(l => (Campaign?.Language ?? World.Language) is not { } written || written == l))
-                    if (!rules.RecruitClasses(language).Any(c => WorldState.SameName(c, recruit.Class[language])))
-                        errors.Add($"{where}: unknown recruit class \"{recruit.Class[language]}\" ({language}): {string.Join(", ", rules.RecruitClasses(language))}.");
+                errors.AddRange(recruit.Errors(rules, where,
+                    new[] { Language.French, Language.English }.Where(l => (Campaign?.Language ?? World.Language) is not { } written || written == l)));
             foreach (var relation in npc.Relations)
             {
                 if (relation.Npc == npc.Id)

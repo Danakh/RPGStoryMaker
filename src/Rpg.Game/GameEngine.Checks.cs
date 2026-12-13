@@ -39,6 +39,7 @@ public sealed partial class GameEngine
         new(GmAnswerRejected.MissedIntent, c => c.PlayerInput is null ? null
             : PartyRules.MissedIntent(c.PlayerInput, DecidedActions(c.Answer), c.Answer.Remaining ?? [])?[Language]),
         new(GmAnswerRejected.RepeatedReward, c => c.NarrationOnly ? null : RepeatsPlannedReward(c.Answer)),
+        new(GmAnswerRejected.RepeatedReward, c => c.NarrationOnly ? null : RepeatsHirePrice(c.Answer)),
         new(GmAnswerRejected.RepeatedFight, c =>
         {
             // A fight lost here resumes against its survivors: not a repetition.
@@ -279,8 +280,7 @@ public sealed partial class GameEngine
         }
         return null;
 
-        static List<(string, decimal)> Amounts(JsonElement arguments) => arguments.ValueKind != JsonValueKind.Object ? []
-            : [.. arguments.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.Number).Select(p => (p.Name, p.Value.GetDecimal()))];
+        static List<(string, decimal)> Amounts(JsonElement arguments) => NumericArguments(arguments);
 
         bool PlannedHere(string type, List<(string, decimal)> amounts) =>
             Adventure.FindScene(progress.SceneId)?.Rewards is { } text && Languages.All.Any(l => text[l].Contains(type, StringComparison.Ordinal)
@@ -312,6 +312,29 @@ public sealed partial class GameEngine
                     $"{action.Type} : le personnage a déjà « {item} », un objet unique de l'histoire : retire cette action (il ne l'obtient pas une seconde fois). {action.Type} donne un objet au personnage : s'il le remet ou le donne à quelqu'un, c'est l'inverse, l'action des règles qui lui retire un objet. S'il en reçoit vraiment un autre, renvoie ta réponse telle quelle.",
                     $"{action.Type}: the character already has \"{item}\", a unique item of the story: remove this action (they do not get it a second time). {action.Type} gives an item to the character: if they hand it over or give it to someone, it is the reverse, the rules' action that takes an item from them. If they really receive another one, send your answer back unchanged.");
         }
+        return null;
+    }
+
+    /// <summary>An action's numeric arguments (amounts), by name: what the payment nets compare.</summary>
+    private static List<(string, decimal)> NumericArguments(JsonElement arguments) => arguments.ValueKind != JsonValueKind.Object ? []
+        : [.. arguments.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.Number).Select(p => (p.Name, p.Value.GetDecimal()))];
+
+    /// <summary>
+    /// One-shot net (reported as <see cref="GmAnswerRejected.RepeatedReward"/>): a rule-system action paying again the price of a
+    /// recruit who joined in this scene — the engine took it with recruit_companion (<see cref="World.Npc.RecruitCost"/>), and
+    /// models narrate the coins handed over afterwards. Within the hire's own answer the payment is dropped instead
+    /// (<see cref="HirePayments"/>).
+    /// </summary>
+    private string? RepeatsHirePrice(GmResponse response)
+    {
+        if (response.Actions.Any(a => a.Type == RecruitCompanionAction))
+            return null;
+        var hired = HiredThisScene().ToList();
+        foreach (var action in response.Actions.Where(a => !WorldActions.Types.Contains(a.Type)))
+            if (hired.FirstOrDefault(n => SamePayment(action, n.RecruitCost!)) is { } npc)
+                return Language.Pick(
+                    $"{action.Type} paie de nouveau l'embauche de {npc.Name} : le moteur a déjà pris son prix ({HirePrice(npc.RecruitCost!, Language)}) quand il a rejoint le groupe. Retire cette action. S'il s'agit d'un autre paiement, renvoie ta réponse telle quelle.",
+                    $"{action.Type} pays {npc.Name}'s hire again: the engine already took their price ({HirePrice(npc.RecruitCost!, Language)}) when they joined the party. Remove this action. If it is another payment, send your answer back unchanged.");
         return null;
     }
 

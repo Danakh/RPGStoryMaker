@@ -169,6 +169,9 @@ public sealed record Adventure
         foreach (var npc in Npcs.Where(n => n.Creature is not null))
             if (rules?.ValidateFoe(new AdventureFoe(npc.Creature!)) is { } creatureError)
                 errors.Add($"{Id}: NPC \"{npc.Id}\": {creatureError.English}");
+        if (rules is not null)
+            foreach (var npc in Npcs.Where(n => n.Recruit is not null))
+                errors.AddRange(npc.Recruit!.Errors(rules, $"{Id}: NPC \"{npc.Id}\"", Languages.All.Where(Supports)));
         var items = new HashSet<string>(StringComparer.Ordinal);
         foreach (var scene in Scenes)
         {
@@ -381,6 +384,12 @@ public sealed record AdventureNpc
     /// their side, a foe met before the fight): given to the world's NPC when the GM introduces it. Null: none.
     /// </summary>
     public string? Creature { get; init; }
+    /// <summary>
+    /// The NPC would join the hero as a companion if asked, as a world NPC's <see cref="SettingNpc.Recruit"/> (class, terms,
+    /// price): the GM is told so in the scenes where they are, and recruit_companion gives them the content's class. Null: not
+    /// looking for a party.
+    /// </summary>
+    public SettingRecruit? Recruit { get; init; }
     /// <summary>An NPC of the world added by <see cref="Adventure.Bind"/> (never written in adventure files).</summary>
     [JsonIgnore]
     public bool FromWorld { get; init; }

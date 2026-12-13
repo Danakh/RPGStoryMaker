@@ -508,6 +508,27 @@ public static class GmPrompts
     private static string Names(IReadOnlyList<string> names) =>
         names.Count <= MaxListedNames ? string.Join(", ", names) : string.Join(", ", names.Take(MaxListedNames)) + ", …";
 
+    /// <summary>
+    /// What the GM is told of an NPC who would join the party (<see cref="Npc.RecruitClass"/>, a world's or an adventure's):
+    /// recruit_companion with their class, their terms, their price.
+    /// </summary>
+    public static string RecruitOffer(string recruitClass, string? terms, GmAction? price, Language l) =>
+        l.Pick($" Se joindrait au groupe comme compagnon si on le lui demande (recruit_companion, {recruitClass}){(terms is null ? "" : " : " + terms)}.",
+            $" Would join the party as a companion if asked (recruit_companion, {recruitClass}){(terms is null ? "" : ": " + terms)}.")
+        + HirePrice(price, l);
+
+    /// <summary>
+    /// A recruit's price (<see cref="Npc.RecruitCost"/>) for the GM: what the engine takes when they join; empty without a price.
+    /// </summary>
+    private static string HirePrice(GmAction? cost, Language l) => cost is not { } price ? "" : l.Pick(
+        $" Prix de l'embauche : {ActionValues(price)}, pris par le moteur avec recruit_companion (n'ajoute aucune action pour le payer ; refusé si le personnage ne peut pas payer).",
+        $" Price of the hire: {ActionValues(price)}, taken by the engine with recruit_companion (add no action to pay it; refused if the character cannot pay).");
+
+    /// <summary>An action's values without its type ("10 gp"), when the rule system does not describe it.</summary>
+    public static string ActionValues(GmAction action) => action.Arguments.ValueKind != global::System.Text.Json.JsonValueKind.Object ? ""
+        : string.Join(" ", action.Arguments.EnumerateObject().Where(p => p.Name != "type")
+            .Select(p => p.Value.ValueKind == global::System.Text.Json.JsonValueKind.String ? p.Value.GetString() : p.Value.GetRawText()));
+
     /// <summary>One NPC in detail: state, attitude, where seen, description, notes, factions, secret, ties, what they know and told.</summary>
     /// <param name="bounded">Only the latest <see cref="MaxNpcLines"/> notes and things known (the GM prompt of a long game).</param>
     public static string DescribeNpc(WorldState world, Npc npc, Language l, bool bounded = false)
@@ -528,8 +549,7 @@ public static class GmPrompts
         var member = factions.Count > 0 ? l.Pick($" Membre de : {string.Join(", ", factions)}.", $" Member of: {string.Join(", ", factions)}.") : "";
         var secret = npc.Secret is { } hidden ? l.Pick($" Secret (MJ) : {hidden}", $" Secret (GM): {hidden}") : "";
         var recruit = npc.RecruitClass is { } recruitClass && !npc.Companion && npc.Status == NpcStatus.Alive
-            ? l.Pick($" Se joindrait au groupe comme compagnon si on le lui demande (recruit_companion, {recruitClass}){(npc.RecruitTerms is { } terms ? " : " + terms : "")}.",
-                $" Would join the party as a companion if asked (recruit_companion, {recruitClass}){(npc.RecruitTerms is { } asks ? ": " + asks : "")}.")
+            ? RecruitOffer(recruitClass, npc.RecruitTerms, npc.RecruitCost, l)
             : "";
         var sb = new StringBuilder($"- {npc.Name} [{status}{WorldActions.Label(npc.Attitude)[l]}{position}] : {npc.Description}{recruit}{notes}{member}{secret}");
         var relations = npc.Relations.Select(r => world.Npcs.FirstOrDefault(n => n.Id == r.Npc) is { } other ? $"{other.Name} ({r.Relation})" : null).OfType<string>().ToList();
