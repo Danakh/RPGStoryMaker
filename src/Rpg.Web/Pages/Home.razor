@@ -179,6 +179,16 @@
                     }
                 </div>
             }
+            @if (SuggestedCompanion is { } suggested)
+            {
+                <div class="field">
+                    <p class="muted">
+                        @T($"Votre groupe compte {PartyCount} membre(s) sur les {AdvisedParty} conseillés : ", $"Your party has {PartyCount} member(s) of the {AdvisedParty} advised: ")
+                        <button class="secondary small" @onclick="() => ToggleCompanion(suggested.Id, true)">@T($"Emmener {suggested.Name}", $"Take {suggested.Name} along")</button>
+                        @T(" (ou recrutez un compagnon en route, là où le monde en propose).", " (or recruit a companion on the way, where the world offers some).")
+                    </p>
+                </div>
+            }
             <div class="field">
                 <label for="title">@T("Titre (facultatif)", "Title (optional)")</label>
                 <input id="title" @bind="_title" />
@@ -237,6 +247,23 @@
     private string _campaignId = "";
 
     private CampaignSummaryDto? SelectedCampaign => _campaigns?.FirstOrDefault(c => c.Id == _campaignId);
+
+    /// <summary>The party the chosen campaign or adventure is balanced for (hero included); 1 for free play.</summary>
+    private int AdvisedParty => SelectedCampaign?.PartySize ?? _adventures?.FirstOrDefault(a => a.Id == _adventureId)?.PartySize ?? 1;
+
+    /// <summary>The hero and the companions chosen.</summary>
+    private int PartyCount => 1 + _companions.Keys.Count(id => id != _characterId);
+
+    /// <summary>
+    /// The character the rule system suggests as the hero's companion (CharacterSummaryDto.SuggestedCompanions), offered while the
+    /// party is smaller than the advised one; null otherwise.
+    /// </summary>
+    private CharacterSummaryDto? SuggestedCompanion =>
+        _tactics is { Count: > 0 } && _characters is { } characters && PartyCount < AdvisedParty && PartyCount - 1 < MaxCompanions
+            ? (characters.FirstOrDefault(c => c.Id == _characterId)?.SuggestedCompanions ?? [])
+                .Select(id => characters.FirstOrDefault(c => c.Id == id))
+                .FirstOrDefault(c => c is not null && c.Id != _characterId && !_companions.ContainsKey(c.Id))
+            : null;
 
     /// <summary>A campaign or an adventure says where the story starts: no starting point to ask for.</summary>
     private bool HasWrittenStart => SelectedCampaign is not null || _adventureId.Length > 0;

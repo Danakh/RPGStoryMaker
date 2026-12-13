@@ -177,6 +177,8 @@ public sealed class GameApiTests : IDisposable
         var characters = await _client.GetFromJsonAsync<List<CharacterSummaryDto>>("api/systems/srd-5.2.1/characters");
         Assert.Equal("Nain, Guerrier niveau 1", Assert.Single(characters!, c => !c.Pregenerated).Summary);
         Assert.True(characters!.Last().Pregenerated); // the system's pregenerated characters come last
+        // The companion the new game form offers when the party is short: the Barbarian for a Fighter.
+        Assert.Equal(["pregen-korga"], characters!.Single(c => !c.Pregenerated).SuggestedCompanions);
 
         var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", Premise: "Un pont.")));
         Assert.False(created.IsStarted);

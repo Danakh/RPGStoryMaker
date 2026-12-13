@@ -14,10 +14,13 @@ namespace Rpg.Hosting;
 // The account's characters: list and creation.
 public sealed partial class GameHost
 {
-    public IReadOnlyList<CharacterSummaryDto> Characters(string systemId, Language language) =>
-        Rules(systemId).Characters(Store(systemId)).List()
-            .Select(c => new CharacterSummaryDto(c.Id, c.Name, c.Summary[language], c.Pregenerated))
+    public IReadOnlyList<CharacterSummaryDto> Characters(string systemId, Language language)
+    {
+        var store = Rules(systemId).Characters(Store(systemId));
+        return store.List()
+            .Select(c => new CharacterSummaryDto(c.Id, c.Name, c.Summary[language], c.Pregenerated, store.SuggestedCompanions(c.Id)))
             .ToList();
+    }
 
     private ICharacterCreator Creator(string systemId) =>
         Rules(systemId).Characters(Store(systemId)).Creator

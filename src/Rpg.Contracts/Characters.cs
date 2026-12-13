@@ -2,7 +2,11 @@ namespace Rpg.Contracts;
 
 /// <param name="Summary">One line, e.g. "Dwarf, level 1 Fighter".</param>
 /// <param name="Pregenerated">Shipped with the rule system (after the player's own characters), cannot be changed nor deleted.</param>
-public sealed record CharacterSummaryDto(string Id, string Name, string Summary, bool Pregenerated = false);
+/// <param name="SuggestedCompanions">
+/// Ids of the characters the rule system suggests as this one's companions (Rpg.Game.Rules.ICharacterStore.SuggestedCompanions),
+/// offered by the new game form when the party is smaller than the advised one; null or empty: none.
+/// </param>
+public sealed record CharacterSummaryDto(string Id, string Name, string Summary, bool Pregenerated = false, IReadOnlyList<string>? SuggestedCompanions = null);
 
 // ───────────── Character creation ─────────────
 
