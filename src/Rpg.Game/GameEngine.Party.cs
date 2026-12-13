@@ -19,6 +19,12 @@ public sealed partial class GameEngine
     /// <summary>The items every living member carries (<see cref="IPlayerCharacter.CarriedItems"/>), for the continuity nets.</summary>
     private IReadOnlyList<LocalizedText> PartyCarriedItems => [.. Party.Living.SelectMany(m => m.Character.CarriedItems)];
 
+    /// <summary>
+    /// The companions who take a place in the party (<see cref="GameSession.MaxCompanions"/>): the living ones. A dead companion
+    /// stays in the save and the history, but frees their place for a recruit (one brought back later still comes back).
+    /// </summary>
+    private int LivingCompanions => _companions.Count(c => !c.Character.IsDead);
+
     /// <summary>The value of npc_light's "light" parameter that puts the light out.</summary>
     private static string NoLight(Language l) => l.Pick("aucune", "none");
 
@@ -150,7 +156,7 @@ public sealed partial class GameEngine
             return LocalizedText.Create(l => l.Pick($"{npc.Name} n'est pas avec le personnage.", $"{npc.Name} is not with the character."));
         if (npc.Attitude == World.NpcAttitude.Hostile)
             return LocalizedText.Create(l => l.Pick($"{npc.Name} est hostile.", $"{npc.Name} is hostile."));
-        if (Session.Companions.Count >= GameSession.MaxCompanions)
+        if (LivingCompanions >= GameSession.MaxCompanions)
             return LocalizedText.Create(l => l.Pick($"Le groupe a déjà {GameSession.MaxCompanions} compagnons.", $"The party already has {GameSession.MaxCompanions} companions."));
         if (Party.Find(npc.Name) is not null)
             return LocalizedText.Create(l => l.Pick($"Un membre du groupe s'appelle déjà {npc.Name}.", $"A member of the party is already called {npc.Name}."));
@@ -236,7 +242,7 @@ public sealed partial class GameEngine
     {
         int advised = Math.Max(Adventure?.PartySize ?? 1, Session.Setting?.Campaign?.PartySize ?? 1);
         int living = Party.Living.Count();
-        if (living >= advised || Session.Companions.Count >= GameSession.MaxCompanions || _rules.RecruitClasses(Language).Count == 0)
+        if (living >= advised || LivingCompanions >= GameSession.MaxCompanions || _rules.RecruitClasses(Language).Count == 0)
             return null;
         var world = Session.World;
         var recruits = world.Npcs.Where(n => n.RecruitClass is not null && !n.Companion && n.Status == World.NpcStatus.Alive

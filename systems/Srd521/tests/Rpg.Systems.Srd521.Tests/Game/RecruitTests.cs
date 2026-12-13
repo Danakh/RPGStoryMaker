@@ -127,4 +127,29 @@ public class RecruitTests
         Assert.Contains(errors, e => e.Contains("garran-fell: unknown recruit class \"Necromancer\" (English)", StringComparison.Ordinal));
         Assert.Empty(setting.Resolve()!.Validate(Rules));
     }
+
+    /// <summary>
+    /// Three companions, one of them dead: the dead one no longer takes a place, Garran Fell joins (a fourth member saved), and
+    /// the dead companion stays in the party's save.
+    /// </summary>
+    [Fact]
+    public async Task ADeadCompanion_FreesTheirPlace()
+    {
+        var library = new SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
+        var (setting, adventure) = library.Setup(null, "willow-vale-chronicles", null);
+        var others = Pregenerated.All.Where(p => p.ClassId != "rogue").Take(3).ToList();
+        var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(Pregenerated.OfClass("rogue")!), Language.English, 1,
+            adventure: adventure, setting: setting,
+            companions: [.. others.Select((sheet, i) => new NewCompanion(Rules.CreateCharacter(i == 0 ? sheet with { Dead = true, CurrentHitPoints = 0 } : sheet)))]);
+        var gm = new QueueGm(
+            """{ "narration": "Garran nods.", "actions": [ { "type": "recruit_companion", "name": "Garran Fell", "class": "Fighter" } ] }""",
+            """{ "narration": "The inn is quiet.", "actions": [] }""");
+        var engine = new GameEngine(session, Rules, gm);
+
+        var outputs = (await engine.PlayAsync("Garran, will you come with me?")).Outputs.Select(o => o.Text.English).ToList();
+
+        Assert.Contains(outputs, o => o.StartsWith("Garran Fell joins the party as a companion: ", StringComparison.Ordinal));
+        Assert.Equal(4, session.Companions.Count);
+        Assert.True(engine.Companions[0].Character.IsDead);
+    }
 }
