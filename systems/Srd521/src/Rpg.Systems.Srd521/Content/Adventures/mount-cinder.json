@@ -338,8 +338,8 @@
       },
       "place": "ember-halls",
       "notes": {
-        "fr": "Des galeries de roche vitrifiée, éclairées par des veines de lave. Un élémentaire du feu, invoqué par la Cour, garde un pont de basalte au-dessus d'une rivière de lave. On peut le bannir, le faire dévier, ou le combattre. Au fond, la dernière galerie débouche sur la caverne du dragon.",
-        "en": "Galleries of vitrified rock, lit by veins of lava. A fire elemental, summoned by the Court, guards a basalt bridge over a lava river. It can be banished, diverted, or fought. At the back, the last gallery opens on the dragon's cavern."
+        "fr": "Des galeries de roche vitrifiée, éclairées par des veines de lave. Un élémentaire du feu, invoqué par la Cour, garde un pont de basalte au-dessus d'une rivière de lave. On peut le bannir, le faire dévier, ou le combattre. Au fond, la dernière galerie débouche sur la caverne du dragon ; le pont est le seul passage vers elle, et l'élémentaire se dresse dès que le groupe en approche : qui ne le bannit ni ne le détourne doit le combattre ou traverser sous son feu.",
+        "en": "Galleries of vitrified rock, lit by veins of lava. A fire elemental, summoned by the Court, guards a basalt bridge over a lava river. It can be banished, diverted, or fought. At the back, the last gallery opens on the dragon's cavern; the bridge is the only way there, and the elemental rises as soon as the party comes near it: whoever neither banishes nor diverts it must fight it or cross under its fire."
       },
       "checks": [
         {
@@ -486,8 +486,8 @@
       },
       "place": "crown-chamber",
       "notes": {
-        "fr": "Une vaste caverne d'or fondu et de métal, où dort Ormeval, enchaîné par des anneaux de bronze. Dame Ysmerelde se tient près de lui, la Couronne de braise à la main, ses gants gris tachés de cendre. Elle explique, avec calme, ce qu'elle fait et pourquoi. Elle peut être convaincue, ou combattue : elle se bat en mage, et son amulette de santé est la dernière chose qu'elle perdra.",
-        "en": "A vast cavern of molten gold and metal, where Ormeval sleeps, chained by bronze rings. Dame Ysmerelde stands near him, the Crown of Embers in her hand, her gray gloves stained with ash. She explains, calmly, what she is doing and why. She can be convinced, or fought: she fights as a mage, and her amulet of health is the last thing she will lose."
+        "fr": "Une vaste caverne d'or fondu et de métal, où dort Ormeval, enchaîné par des anneaux de bronze. Dame Ysmerelde se tient près de lui, la Couronne de braise à la main, ses gants gris tachés de cendre. Elle explique, avec calme, ce qu'elle fait et pourquoi. Elle peut être convaincue, ou combattue : elle se bat en mage, et son amulette de santé est la dernière chose qu'elle perdra. La récompense de la Couronne est atteinte dès qu'Ysmerelde ne la tient plus : convaincue, dépossédée ou vaincue.",
+        "en": "A vast cavern of molten gold and metal, where Ormeval sleeps, chained by bronze rings. Dame Ysmerelde stands near him, the Crown of Embers in her hand, her gray gloves stained with ash. She explains, calmly, what she is doing and why. She can be convinced, or fought: she fights as a mage, and her amulet of health is the last thing she will lose. The Crown's reward is reached as soon as Ysmerelde no longer holds it: convinced, dispossessed or defeated."
       },
       "checks": [
         {
@@ -500,8 +500,8 @@
             "en": "Persuasion, DC 19"
           },
           "success": {
-            "fr": "Ysmerelde hésite, abaisse la Couronne et accepte de la rendre au dragon pour qu'il la brise",
-            "en": "Ysmerelde hesitates, lowers the Crown and agrees to hand it to the dragon so he breaks it"
+            "fr": "Ysmerelde hésite, abaisse la Couronne et accepte de la rendre au dragon pour qu'il la brise : la Couronne échappe à la Cour (récompense de la Couronne atteinte)",
+            "en": "Ysmerelde hesitates, lowers the Crown and agrees to hand it to the dragon so he breaks it: the Crown is out of the Court's reach (the Crown's reward is reached)"
           },
           "failure": {
             "fr": "elle sourit et lève la Couronne : le combat commence (start_combat)",
@@ -525,8 +525,8 @@
             "en": "Sleight of Hand, DC 18"
           },
           "success": {
-            "fr": "le personnage saisit la Couronne avant qu'elle ne réagisse",
-            "en": "the character seizes the Crown before she reacts"
+            "fr": "le personnage saisit la Couronne avant qu'elle ne réagisse : la Couronne échappe à la Cour (récompense de la Couronne atteinte)",
+            "en": "the character seizes the Crown before she reacts: the Crown is out of the Court's reach (the Crown's reward is reached)"
           },
           "failure": {
             "fr": "elle lance un sort et le combat commence (start_combat)",

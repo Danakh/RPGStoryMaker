@@ -709,8 +709,8 @@
       },
       "place": "giants-pass",
       "notes": {
-        "fr": "Sur la route de cendre, au pied du col, un gladiateur de la Cour de Cendre barre le chemin, avec ses armes de fosse. Il veut la clef. Il parle de moyens plus doux, mais son sourire est un couteau : la parole ne le fait pas reculer. Si le groupe ne le trompe pas et ne lui échappe pas, il attaque (start_combat). Dame Ysmerelde, qui a suivi de loin, n'est nulle part.",
-        "en": "On the ash road at the foot of the pass, a gladiator of the Ash Court bars the way, with his pit weapons. He wants the key. He speaks of gentler means, but his smile is a knife: talk does not make him step back. If the party neither fools him nor slips past him, he attacks (start_combat). Dame Ysmerelde, who followed from afar, is nowhere to be seen."
+        "fr": "Sur la route de cendre, au pied du col, un gladiateur de la Cour de Cendre barre le chemin, avec ses armes de fosse. Il veut la clef. Il parle de moyens plus doux, mais son sourire est un couteau : la parole ne le fait pas reculer. Il répond à une ou deux questions au plus, puis exige la clef : si le groupe ne le trompe pas et ne lui échappe pas, il attaque aussitôt (start_combat). Dame Ysmerelde, qui a suivi de loin, n'est nulle part.",
+        "en": "On the ash road at the foot of the pass, a gladiator of the Ash Court bars the way, with his pit weapons. He wants the key. He speaks of gentler means, but his smile is a knife: talk does not make him step back. He answers one or two questions at most, then demands the key: if the party neither fools him nor slips past him, he attacks at once (start_combat). Dame Ysmerelde, who followed from afar, is nowhere to be seen."
       },
       "checks": [
         {
@@ -760,6 +760,31 @@
             "type": "request_check",
             "test": "Deception",
             "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lui échapper par les éboulis, hors de la route",
+            "en": "Slipping past him through the scree, off the road"
+          },
+          "check": {
+            "fr": "Discrétion, DD 16",
+            "en": "Stealth, DC 16"
+          },
+          "success": {
+            "fr": "le groupe le contourne et descend vers la route de cendre sans être vu",
+            "en": "the party gets around him and goes down to the ash road unseen"
+          },
+          "failure": {
+            "fr": "une pierre roule : il se retourne et attaque (start_combat)",
+            "en": "a stone rolls: he turns and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 16,
             "mode": "normal"
           },
           "distance": "near"

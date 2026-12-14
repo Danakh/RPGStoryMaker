@@ -673,8 +673,8 @@
       },
       "place": "drowned-abbey",
       "notes": {
-        "fr": "La marée remonte plus vite que prévu, des vagues claquent contre la nef. La chaussée ne sera plus passable qu'une heure. Mère Odile, si on l'a apaisée, montre un passage plus court par la sacristie. Une fois la chaussée franchie, la route de la côte ramène à Port-Ardoise : Dame Ysmerelde y attend un compte rendu et se montre très curieuse des registres. Termine sur un court épilogue puis end_chapter.",
-        "en": "The tide returns faster than expected, waves slam against the nave. The causeway will be passable for only an hour. Mother Odile, if soothed, shows a shorter way through the sacristy. Once the causeway is crossed, the coast road leads back to Slateport: Dame Ysmerelde awaits a report and is very curious about the registers. End with a short epilogue then end_chapter."
+        "fr": "La marée remonte plus vite que prévu, des vagues claquent contre la nef. La chaussée ne sera plus passable qu'une heure. Mère Odile, si on l'a apaisée, montre un passage plus court par la sacristie. Une course manquée ne coûte que des points de vie : le groupe passe quand même, et la récompense de la sortie est atteinte dès qu'il est sur la route de la côte avec les registres. Une fois la chaussée franchie, la route de la côte ramène à Port-Ardoise : Dame Ysmerelde y attend un compte rendu et se montre très curieuse des registres. Termine sur un court épilogue puis end_chapter.",
+        "en": "The tide returns faster than expected, waves slam against the nave. The causeway will be passable for only an hour. Mother Odile, if soothed, shows a shorter way through the sacristy. A failed race only costs Hit Points: the party gets across all the same, and the way out's reward is reached as soon as it is on the coast road with the registers. Once the causeway is crossed, the coast road leads back to Slateport: Dame Ysmerelde awaits a report and is very curious about the registers. End with a short epilogue then end_chapter."
       },
       "checks": [
         {
@@ -691,8 +691,8 @@
             "en": "the party gets across, soaked but unharmed"
           },
           "failure": {
-            "fr": "une vague emporte un membre, qui est repêché de justesse (hazard)",
-            "en": "a wave sweeps a member away, barely fished out (hazard)"
+            "fr": "une vague emporte un membre, qui est repêché de justesse (hazard) ; le groupe passe quand même, trempé et meurtri",
+            "en": "a wave sweeps a member away, barely fished out (hazard); the party gets across all the same, soaked and bruised"
           },
           "roll": {
             "type": "request_check",
