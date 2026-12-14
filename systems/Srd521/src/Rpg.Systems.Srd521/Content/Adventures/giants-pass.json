@@ -387,8 +387,8 @@
       },
       "place": "stone-hold",
       "notes": {
-        "fr": "Une salle à l'échelle de géants, un feu de tronc, des tables hautes. Jarl Hrafna siège entre un ogre de garde et un ettin. L'envoyé masqué de la Cour est à sa droite, poli et pressant. La Jarl écoute chacun. Le groupe peut démasquer l'envoyé, plaider l'honneur des anciens, ou chercher la clef en secret. Si l'envoyé est démasqué, il se bat.",
-        "en": "A hall at giant scale, a trunk fire, tall tables. Jarl Hrafna sits between a guard ogre and an ettin. The Court's masked envoy is at her right, polite and pressing. The Jarl listens to each. The party can unmask the envoy, plead the ancients' honor, or look for the key in secret. If the envoy is unmasked, he fights."
+        "fr": "Une salle à l'échelle de géants, un feu de tronc, des tables hautes. Jarl Hrafna siège entre un ogre de garde et un ettin. L'envoyé masqué de la Cour est à sa droite, poli et pressant. La Jarl écoute chacun. Le groupe peut démasquer l'envoyé, plaider l'honneur des anciens, ou chercher la clef en secret. Si l'envoyé est démasqué, il se bat. Si toutes les tentatives échouent, l'envoyé perd patience : il jette son masque et attaque (le même combat). Dans tous les cas la scène finit avec la clef : démasqué, convaincue ou vengée, la Jarl la confie au groupe et l'envoie à la forge.",
+        "en": "A hall at giant scale, a trunk fire, tall tables. Jarl Hrafna sits between a guard ogre and an ettin. The Court's masked envoy is at her right, polite and pressing. The Jarl listens to each. The party can unmask the envoy, plead the ancients' honor, or look for the key in secret. If the envoy is unmasked, he fights. If every attempt fails, the envoy loses patience: he throws off his mask and attacks (the same fight). Either way the scene ends with the key: the envoy unmasked, the Jarl convinced or avenged, she entrusts it to the party and sends them to the forge."
       },
       "checks": [
         {
@@ -405,8 +405,8 @@
             "en": "the character proves the envoy is a gladiator of the Court, who wears his seal under his glove"
           },
           "failure": {
-            "fr": "la Jarl ne voit qu'un accusateur sans preuve",
-            "en": "the Jarl sees only an accuser with no proof"
+            "fr": "la Jarl ne voit qu'un accusateur sans preuve ; l'envoyé, piqué, presse la Jarl de le laisser régler l'affaire",
+            "en": "the Jarl sees only an accuser with no proof; stung, the envoy presses her to let him settle the matter"
           },
           "roll": {
             "type": "request_check",
@@ -474,8 +474,8 @@
           "en": "The masked envoy is a gladiator of the Ash Court: his seal is under his glove."
         },
         {
-          "fr": "Hrafna ne remettra la clef qu'à qui prouvera l'imposture de l'envoyé.",
-          "en": "Hrafna will give the key only to whoever proves the envoy's imposture."
+          "fr": "Hrafna remettra la clef à qui prouvera l'imposture de l'envoyé, plaidera l'honneur des anciens ou vaincra l'envoyé.",
+          "en": "Hrafna will give the key to whoever proves the envoy's imposture, pleads the ancients' honor or defeats the envoy."
         }
       ],
       "encounters": [
@@ -505,8 +505,8 @@
       "plannedRewards": [
         {
           "label": {
-            "fr": "Envoyé démasqué et clef confiée par la Jarl",
-            "en": "Envoy unmasked and key entrusted by the Jarl"
+            "fr": "Clef confiée par la Jarl : envoyé démasqué, honneur plaidé ou envoyé vaincu",
+            "en": "Key entrusted by the Jarl: envoy unmasked, honor pleaded or envoy defeated"
           },
           "grants": [
             {
@@ -538,8 +538,8 @@
       },
       "place": "giants-forge",
       "notes": {
-        "fr": "Pour sceller son serment, la Jarl envoie le groupe à la forge : on y fond l'ancien sceau des géants pour l'ouvrir au Mont Cendré. Une salamandre garde la veine de feu. On peut la dompter par le froid ou la ruse, ou l'affronter. Sur l'enclume, des gantelets de géant, que Hrafna offre à qui a fait honneur au col.",
-        "en": "To seal her oath, the Jarl sends the party to the forge: the giants' old seal is melted there to open the way to Mount Cinder. A salamander guards the vein of fire. It can be tamed by cold or trickery, or fought. On the anvil, giant gauntlets, which Hrafna offers to whoever has honored the pass."
+        "fr": "Pour sceller son serment, la Jarl envoie le groupe à la forge : on y fond l'ancien sceau des géants pour l'ouvrir au Mont Cendré. Une salamandre garde la veine de feu. Elle se dresse dès que le groupe approche du creuset : on peut la dompter par le froid ou la ruse, ou l'affronter, mais rien ne se fond tant qu'elle garde la veine. La clef se fond quel que soit le jet d'Arcanes (un échec la laisse fragile mais utilisable) : la récompense de la clef est atteinte dès qu'elle sort du creuset. Sur l'enclume, des gantelets de géant, que Hrafna offre à qui a fait honneur au col.",
+        "en": "To seal her oath, the Jarl sends the party to the forge: the giants' old seal is melted there to open the way to Mount Cinder. A salamander guards the vein of fire. It rises as soon as the party comes near the crucible: it can be tamed by cold or trickery, or fought, but nothing is smelted while it guards the vein. The key is smelted whatever the Arcana roll (a failure leaves it fragile but usable): the key's reward is reached as soon as it comes out of the crucible. On the anvil, giant gauntlets, which Hrafna offers to whoever has honored the pass."
       },
       "checks": [
         {
@@ -676,8 +676,8 @@
         },
         {
           "label": {
-            "fr": "Clef de braise fondue",
-            "en": "Ember key smelted"
+            "fr": "Clef de braise fondue, solide ou fragile",
+            "en": "Ember key smelted, sound or fragile"
           },
           "grants": [
             {
@@ -709,8 +709,8 @@
       },
       "place": "giants-pass",
       "notes": {
-        "fr": "Sur la route de cendre, au pied du col, un gladiateur de la Cour de Cendre barre le chemin, avec ses armes de fosse. Il veut la clef. Il parle de moyens plus doux, mais son sourire est un couteau. Dame Ysmerelde, qui a suivi de loin, n'est nulle part.",
-        "en": "On the ash road at the foot of the pass, a gladiator of the Ash Court bars the way, with his pit weapons. He wants the key. He speaks of gentler means, but his smile is a knife. Dame Ysmerelde, who followed from afar, is nowhere to be seen."
+        "fr": "Sur la route de cendre, au pied du col, un gladiateur de la Cour de Cendre barre le chemin, avec ses armes de fosse. Il veut la clef. Il parle de moyens plus doux, mais son sourire est un couteau : la parole ne le fait pas reculer. Si le groupe ne le trompe pas et ne lui échappe pas, il attaque (start_combat). Dame Ysmerelde, qui a suivi de loin, n'est nulle part.",
+        "en": "On the ash road at the foot of the pass, a gladiator of the Ash Court bars the way, with his pit weapons. He wants the key. He speaks of gentler means, but his smile is a knife: talk does not make him step back. If the party neither fools him nor slips past him, he attacks (start_combat). Dame Ysmerelde, who followed from afar, is nowhere to be seen."
       },
       "checks": [
         {

@@ -342,8 +342,8 @@
       },
       "place": "abbey-vaults",
       "notes": {
-        "fr": "Un scriptorium voûté, noyé de ténèbres, des pupitres moisis et des étagères éventrées. Mère Odile, fantôme de l'abbesse, y veille et parle à qui la respecte. Un registre intact est encore sur un pupitre ; un autre a été arraché il y a un mois. Un mécanisme de garde (une gorge de pierre) frappe qui prend le livre sans respect.",
-        "en": "A vaulted scriptorium drowned in darkness, moldy desks and ransacked shelves. Mother Odile, the abbess's ghost, watches there and speaks to those who show respect. One register remains intact on a desk; another was torn out a month ago. A guard mechanism (a stone jaw) strikes whoever takes the book without respect."
+        "fr": "Un scriptorium voûté, noyé de ténèbres, des pupitres moisis et des étagères éventrées. Mère Odile, fantôme de l'abbesse, y veille et parle à qui la respecte. Un registre intact est encore sur un pupitre ; un autre a été arraché il y a un mois. Un mécanisme de garde (une gorge de pierre) frappe qui prend le livre sans respect. Le rôle de la Couronne se comprend par le registre ou par le récit de Mère Odile : l'un ou l'autre atteint la récompense.",
+        "en": "A vaulted scriptorium drowned in darkness, moldy desks and ransacked shelves. Mother Odile, the abbess's ghost, watches there and speaks to those who show respect. One register remains intact on a desk; another was torn out a month ago. A guard mechanism (a stone jaw) strikes whoever takes the book without respect. The Crown's role is understood from the register or from Mother Odile's account: either one reaches the reward."
       },
       "checks": [
         {
@@ -461,8 +461,8 @@
       "plannedRewards": [
         {
           "label": {
-            "fr": "Registres lus : le rôle de la Couronne est compris",
-            "en": "Registers read: the Crown's role understood"
+            "fr": "Registre lu ou Mère Odile écoutée : le rôle de la Couronne est compris",
+            "en": "Register read or Mother Odile heard: the Crown's role understood"
           },
           "grants": [
             {
@@ -494,8 +494,8 @@
       },
       "place": "abbey-vaults",
       "notes": {
-        "fr": "Une crypte basse aux murs de coquilles, des sarcophages ouverts, un reliquaire. L'abbé Corvin se dresse devant le sceau brisé, avec un autre nécronte, un de ses moines. La foi peut l'apaiser (il redevient l'abbé qu'il fut) ; un récit de ce que la Cour lui a fait peut le troubler. Dans le reliquaire, une amulette de cicatrisation oubliée.",
-        "en": "A low crypt with shell-lined walls, open sarcophagi, a reliquary. Abbot Corvin stands before the broken seal, with another wight, one of his monks. Faith can soothe him (he becomes the abbot he was again); telling what the Court did to him can trouble him. In the reliquary, a forgotten periapt of wound closure."
+        "fr": "Une crypte basse aux murs de coquilles, des sarcophages ouverts, un reliquaire. L'abbé Corvin se dresse devant le sceau brisé, avec un autre nécronte, un de ses moines. La foi peut l'apaiser (il redevient l'abbé qu'il fut) ; un récit de ce que la Cour lui a fait peut le troubler. Apaisé, troublé ou détruit, Corvin cesse de garder la clef : les morts de l'abbaye trouvent la paix, et la récompense de leur paix est atteinte dès que la clef est prise. Dans le reliquaire, une amulette de cicatrisation oubliée.",
+        "en": "A low crypt with shell-lined walls, open sarcophagi, a reliquary. Abbot Corvin stands before the broken seal, with another wight, one of his monks. Faith can soothe him (he becomes the abbot he was again); telling what the Court did to him can trouble him. Soothed, troubled or destroyed, Corvin stops guarding the key: the abbey's dead find peace, and the reward for their peace is reached as soon as the key is taken. In the reliquary, a forgotten periapt of wound closure."
       },
       "checks": [
         {
@@ -627,8 +627,8 @@
       "plannedRewards": [
         {
           "label": {
-            "fr": "Corvin apaisé ou vaincu, sceau de la crypte refermé",
-            "en": "Corvin soothed or defeated, crypt seal closed"
+            "fr": "Corvin apaisé sans combat, sceau de la crypte refermé",
+            "en": "Corvin soothed without a fight, crypt seal closed"
           },
           "grants": [
             {
@@ -640,8 +640,8 @@
         },
         {
           "label": {
-            "fr": "Morts de l'abbaye mis en paix",
-            "en": "The abbey's dead laid to rest"
+            "fr": "Clef du sceau prise, morts de l'abbaye mis en paix (Corvin apaisé ou vaincu)",
+            "en": "Seal key taken, the abbey's dead laid to rest (Corvin soothed or defeated)"
           },
           "grants": [
             {
