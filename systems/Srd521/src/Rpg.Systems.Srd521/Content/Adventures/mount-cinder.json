@@ -669,8 +669,8 @@
       },
       "place": "crown-chamber",
       "notes": {
-        "fr": "Ormeval s'éveille, libéré de ses anneaux par le bruit. Il regarde la Couronne et ceux qui la tiennent. Il a faim, il est vieux, il est en colère, mais il aime les énigmes et les récits. Le groupe peut lui parler, lui offrir de briser lui-même la Couronne, ou le combattre si l'on l'a insulté. Tuer Ormeval n'est pas nécessaire : c'est le dernier recours.",
-        "en": "Ormeval wakes, freed from his rings by the noise. He looks at the Crown and at those who hold it. He is hungry, old, angry, but loves riddles and tales. The party can talk to him, offer for him to break the Crown himself, or fight him if he has been insulted. Killing Ormeval is not needed: it is the last resort."
+        "fr": "Ormeval s'éveille, libéré de ses anneaux par le bruit. Il regarde la Couronne et ceux qui la tiennent. Il a faim, il est vieux, il est en colère, mais il aime les énigmes et les récits. Le groupe peut lui parler, lui offrir de briser lui-même la Couronne, ou le combattre si l'on l'a insulté. Tuer Ormeval n'est pas nécessaire : c'est le dernier recours. Les deux récompenses sont atteintes dès qu'Ormeval renonce à se battre : Couronne brisée, récit de la trahison entendu ou dragon apaisé.",
+        "en": "Ormeval wakes, freed from his rings by the noise. He looks at the Crown and at those who hold it. He is hungry, old, angry, but loves riddles and tales. The party can talk to him, offer for him to break the Crown himself, or fight him if he has been insulted. Killing Ormeval is not needed: it is the last resort. Both rewards are reached as soon as Ormeval gives up fighting: the Crown broken, the tale of the betrayal heard or the dragon calmed."
       },
       "checks": [
         {
@@ -683,8 +683,8 @@
             "en": "Persuasion, DC 17"
           },
           "success": {
-            "fr": "Ormeval mord la Couronne, qui éclate ; il remercie le groupe et promet de quitter la côte en paix",
-            "en": "Ormeval bites the Crown, which bursts; he thanks the party and promises to leave the coast in peace"
+            "fr": "Ormeval mord la Couronne, qui éclate ; il remercie le groupe et promet de quitter la côte en paix (récompenses du dragon atteintes)",
+            "en": "Ormeval bites the Crown, which bursts; he thanks the party and promises to leave the coast in peace (the dragon's rewards are reached)"
           },
           "failure": {
             "fr": "il hésite, méfiant : le combat devient possible (start_combat)",
@@ -708,8 +708,8 @@
             "en": "History, DC 16"
           },
           "success": {
-            "fr": "il comprend que le groupe sait la vérité et baisse sa garde",
-            "en": "he understands the party knows the truth and lowers his guard"
+            "fr": "il comprend que le groupe sait la vérité et baisse sa garde : il ne se battra pas (récompenses du dragon atteintes)",
+            "en": "he understands the party knows the truth and lowers his guard: he will not fight (the dragon's rewards are reached)"
           },
           "failure": {
             "fr": "il y voit une accusation : il montre les dents",
@@ -732,8 +732,8 @@
             "en": "Animal Handling, DC 18"
           },
           "success": {
-            "fr": "Ormeval grogne mais se couche",
-            "en": "Ormeval growls but lies down"
+            "fr": "Ormeval grogne mais se couche : il ne se battra pas (récompenses du dragon atteintes)",
+            "en": "Ormeval growls but lies down: he will not fight (the dragon's rewards are reached)"
           },
           "failure": {
             "fr": "il bondit (start_combat)",

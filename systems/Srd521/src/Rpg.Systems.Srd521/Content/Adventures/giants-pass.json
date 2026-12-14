@@ -387,8 +387,8 @@
       },
       "place": "stone-hold",
       "notes": {
-        "fr": "Une salle à l'échelle de géants, un feu de tronc, des tables hautes. Jarl Hrafna siège entre un ogre de garde et un ettin. L'envoyé masqué de la Cour est à sa droite, poli et pressant. La Jarl écoute chacun. Le groupe peut démasquer l'envoyé, plaider l'honneur des anciens, ou chercher la clef en secret. Si l'envoyé est démasqué, il se bat. Si toutes les tentatives échouent, l'envoyé perd patience : il jette son masque et attaque (le même combat). Dans tous les cas la scène finit avec la clef : démasqué, convaincue ou vengée, la Jarl la confie au groupe et l'envoie à la forge.",
-        "en": "A hall at giant scale, a trunk fire, tall tables. Jarl Hrafna sits between a guard ogre and an ettin. The Court's masked envoy is at her right, polite and pressing. The Jarl listens to each. The party can unmask the envoy, plead the ancients' honor, or look for the key in secret. If the envoy is unmasked, he fights. If every attempt fails, the envoy loses patience: he throws off his mask and attacks (the same fight). Either way the scene ends with the key: the envoy unmasked, the Jarl convinced or avenged, she entrusts it to the party and sends them to the forge."
+        "fr": "Une salle à l'échelle de géants, un feu de tronc, des tables hautes. Jarl Hrafna siège entre un ogre de garde et un ettin. L'envoyé masqué de la Cour est à sa droite, poli et pressant. La Jarl écoute chacun. Le groupe peut démasquer l'envoyé, plaider l'honneur des anciens, ou chercher la clef en secret. Si l'envoyé est démasqué, il se bat. Si le démasquage ou le plaidoyer échoue, l'envoyé perd patience : il jette son masque et attaque (le même combat). Dans tous les cas la scène finit avec la clef : démasqué, convaincue ou vengée, la Jarl la confie au groupe et l'envoie à la forge.",
+        "en": "A hall at giant scale, a trunk fire, tall tables. Jarl Hrafna sits between a guard ogre and an ettin. The Court's masked envoy is at her right, polite and pressing. The Jarl listens to each. The party can unmask the envoy, plead the ancients' honor, or look for the key in secret. If the envoy is unmasked, he fights. If the unmasking or the plea fails, the envoy loses patience: he throws off his mask and attacks (the same fight). Either way the scene ends with the key: the envoy unmasked, the Jarl convinced or avenged, she entrusts it to the party and sends them to the forge."
       },
       "checks": [
         {
@@ -405,8 +405,8 @@
             "en": "the character proves the envoy is a gladiator of the Court, who wears his seal under his glove"
           },
           "failure": {
-            "fr": "la Jarl ne voit qu'un accusateur sans preuve ; l'envoyé, piqué, presse la Jarl de le laisser régler l'affaire",
-            "en": "the Jarl sees only an accuser with no proof; stung, the envoy presses her to let him settle the matter"
+            "fr": "la Jarl ne voit qu'un accusateur sans preuve ; l'envoyé, piqué, jette son masque et attaque (start_combat) : vaincu, la Jarl confie la clef au groupe",
+            "en": "the Jarl sees only an accuser with no proof; stung, the envoy throws off his mask and attacks (start_combat): once he is defeated, the Jarl entrusts the key to the party"
           },
           "roll": {
             "type": "request_check",
@@ -425,12 +425,12 @@
             "en": "Persuasion, DC 17"
           },
           "success": {
-            "fr": "Hrafna écoute et se tourne vers l'envoyé",
-            "en": "Hrafna listens and turns to the envoy"
+            "fr": "Hrafna est convaincue : elle détache la clef de braise de son cou et la confie au groupe (récompense de la clef atteinte)",
+            "en": "Hrafna is won over: she takes the ember key from her neck and entrusts it to the party (the key's reward is reached)"
           },
           "failure": {
-            "fr": "elle répond que les serments sont des serments",
-            "en": "she answers that oaths are oaths"
+            "fr": "elle répond que les serments sont des serments ; l'envoyé, sûr de lui, réclame la clef, jette son masque et attaque quand le groupe s'interpose (start_combat) : vaincu, la Jarl confie la clef au groupe",
+            "en": "she answers that oaths are oaths; sure of himself, the envoy claims the key, throws off his mask and attacks when the party stands in his way (start_combat): once he is defeated, the Jarl entrusts the key to the party"
           },
           "roll": {
             "type": "request_check",
@@ -533,8 +533,8 @@
         "en": "The Giants' Forge"
       },
       "goal": {
-        "fr": "Trouver la porte de la forge et en tirer la gantelet de Hrafna.",
-        "en": "Find the forge's door and draw out Hrafna's gauntlet."
+        "fr": "Écarter la salamandre de la veine et fondre la clef de braise dans le creuset.",
+        "en": "Get past the vein's salamander and smelt the ember key in the crucible."
       },
       "place": "giants-forge",
       "notes": {
@@ -552,8 +552,8 @@
             "en": "Nature, DC 17"
           },
           "success": {
-            "fr": "la salamandre se replie dans la veine et laisse la forge",
-            "en": "the salamander retreats into the vein and leaves the forge"
+            "fr": "la salamandre se replie dans la veine et laisse la forge : le creuset est libre, on peut y fondre la clef",
+            "en": "the salamander retreats into the vein and leaves the forge: the crucible is free, the key can be smelted in it"
           },
           "failure": {
             "fr": "elle se vexe et attaque (start_combat)",
@@ -577,8 +577,8 @@
             "en": "Persuasion, DC 17"
           },
           "success": {
-            "fr": "elle prend l'offrande et s'enfonce dans le feu",
-            "en": "it takes the offering and sinks into the fire"
+            "fr": "elle prend l'offrande et s'enfonce dans le feu : le creuset est libre, on peut y fondre la clef",
+            "en": "it takes the offering and sinks into the fire: the crucible is free, the key can be smelted in it"
           },
           "failure": {
             "fr": "elle attaque (start_combat)",
@@ -691,8 +691,8 @@
         {
           "scene": "descent",
           "when": {
-            "fr": "Le personnage redescend vers la route de cendre.",
-            "en": "The character goes back down toward the ash road."
+            "fr": "Le personnage redescend vers la route de cendre, la clef de braise fondue (ou en y renonçant).",
+            "en": "The character goes back down toward the ash road, the ember key smelted (or giving it up)."
           }
         }
       ]
