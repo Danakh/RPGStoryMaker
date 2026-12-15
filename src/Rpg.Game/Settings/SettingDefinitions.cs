@@ -96,6 +96,18 @@ public sealed record SettingFaction
     public required LocalizedText Name { get; init; }
     public required LocalizedText Description { get; init; }
     public LocalizedText? Secret { get; init; }
+    /// <summary>What the faction pursues, in steps (option threats: a clock that advances with time and the character's failures).</summary>
+    public SettingThreat? Threat { get; init; }
+}
+
+/// <summary>A faction's goal in steps: each step reached changes the world (<see cref="global::Rpg.Game.World.Threat"/>).</summary>
+public sealed record SettingThreat
+{
+    public required LocalizedText Name { get; init; }
+    /// <summary>The steps in order, the last one the goal reached.</summary>
+    public required IReadOnlyList<LocalizedText> Steps { get; init; }
+    /// <summary>Days of game time per step, failures of the character aside.</summary>
+    public int Days { get; init; } = 7;
 }
 
 /// <summary>A nonplayer character of a world or a campaign.</summary>
@@ -387,6 +399,8 @@ public sealed class ResolvedSetting
         foreach (var location in Locations)
             SettingItem.Validate(location.Items, $"{owner}/{location.Id}", items, errors, npcs);
         var factions = Factions.Select(f => f.Id).ToHashSet();
+        foreach (var faction in Factions.Where(f => f.Threat is { } t && (t.Steps.Count == 0 || t.Days is < 1 or > global::Rpg.Game.World.Threat.MaxDays)))
+            errors.Add($"{owner}/{faction.Id}: a threat needs steps and 1 to {(global::Rpg.Game.World.Threat.MaxDays)} days per step.");
         foreach (var npc in Npcs)
         {
             var where = $"{owner}/{npc.Id}";

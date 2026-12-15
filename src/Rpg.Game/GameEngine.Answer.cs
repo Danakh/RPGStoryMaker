@@ -299,6 +299,7 @@ public sealed partial class GameEngine
                 : action.Type == PassItem ? ApplyPassItem(action)
                 : action.Type == NpcLight ? ApplyNpcLight(action)
                 : action.Type == RecruitCompanionAction ? RecruitCompanion(action)
+                : IsThreatAction(action.Type) ? ApplyThreatAction(action)
                 : Done(actor, actor.Character.Apply(action));
             if (result is GmActionApplied { ItemsGained.Count: > 0 } gained)
             {

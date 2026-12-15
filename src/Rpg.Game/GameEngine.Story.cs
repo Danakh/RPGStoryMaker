@@ -196,6 +196,7 @@ public sealed partial class GameEngine
         if (inScene)
             Scene.Elapsed += minutes;
         var ended = PartyRules.TimePasses(minutes, uncertain, _random);
+        AdvanceThreats(minutes);
         // Dawn: what comes back "at dawn", once however many dawns went by.
         if (World.GameTime.DawnsBetween(before, Session.Story.Time) > 0 && PartyRules.Dawn(_random) is var dawn && dawn != LocalizedText.Empty)
             ended = ended == LocalizedText.Empty ? dawn : LocalizedText.Create(l => ended[l] + "\n" + dawn[l]);

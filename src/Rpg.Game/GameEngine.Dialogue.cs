@@ -279,6 +279,8 @@ public sealed partial class GameEngine
                 error = ValidateNpcLight(action, world);
             else if (action.Type == RecruitCompanionAction)
                 error = ValidateRecruit(action, world);
+            else if (IsThreatAction(action.Type) && _actions.Any(a => a.Type == action.Type))
+                error = ValidateThreatAction(action, world);
             else if (_actions.Any(a => a.Type == action.Type))
             {
                 var (actor, actorError) = Party.ActorOf(action);

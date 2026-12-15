@@ -15,6 +15,9 @@ public sealed class WorldState
     public List<Npc> Npcs { get; init; } = [];
     public List<Quest> Quests { get; init; } = [];
     public List<Faction> Factions { get; init; } = [];
+
+    /// <summary>The game's threats option, mirrored by the engine: the GM sees the factions' threats and reputation only while it is on.</summary>
+    public bool ThreatsShown { get; set; }
     /// <summary>Established facts the GM must stay consistent with.</summary>
     public List<Fact> Facts { get; init; } = [];
 
@@ -220,6 +223,12 @@ public sealed class WorldState
                 Name = f.Name[language],
                 Description = f.Description[language],
                 Secret = f.Secret?[language],
+                Threat = f.Threat is { } threat ? new Threat
+                {
+                    Name = threat.Name[language],
+                    Steps = [.. threat.Steps.Select(s => s[language])],
+                    MinutesPerStep = threat.Days * GameTime.MinutesPerDay,
+                } : null,
             })],
             Npcs = [.. setting.Npcs.Select(n => new Npc
             {
@@ -409,6 +418,29 @@ public sealed class Faction
     public required string Description { get; set; }
     public string? SourceId { get; init; }
     public string? Secret { get; set; }
+
+    /// <summary>What the faction pursues (option threats); null: nothing that moves on its own.</summary>
+    public Threat? Threat { get; set; }
+
+    /// <summary>The character's reputation with the faction (option threats), <see cref="Threat.MinReputation"/> to <see cref="Threat.MaxReputation"/>.</summary>
+    public int Reputation { get; set; }
+}
+
+/// <summary>
+/// A faction's goal in steps with its clock (option threats, <see cref="GameEngine"/>): <see cref="Progress"/> counts game minutes
+/// toward the next step — time passing, and a share of a step per failed roll of the character —; each step reached is told to the GM.
+/// </summary>
+public sealed class Threat
+{
+    public const int MaxDays = 60, MinReputation = -3, MaxReputation = 3;
+
+    public required string Name { get; init; }
+    public required List<string> Steps { get; init; }
+    public int MinutesPerStep { get; init; } = 7 * GameTime.MinutesPerDay;
+    /// <summary>How many steps are reached.</summary>
+    public int Reached { get; set; }
+    public long Progress { get; set; }
+    public bool Done => Reached >= Steps.Count;
 }
 
 /// <summary>Whether a nonplayer character is still part of the story.</summary>

@@ -41,6 +41,9 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(OptionChanged), "optionChanged")]
 [JsonDerivedType(typeof(HeroSpared), "heroSpared")]
 [JsonDerivedType(typeof(NarrationReplaced), "narrationReplaced")]
+[JsonDerivedType(typeof(ThreatCreated), "threatCreated")]
+[JsonDerivedType(typeof(ThreatAdvanced), "threatAdvanced")]
+[JsonDerivedType(typeof(ReputationChanged), "reputationChanged")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -197,3 +200,12 @@ public sealed record HeroSpared(GameLethality Lethality, LocalizedText Note) : G
 /// place in what the player sees. <see cref="XCard"/>: the player struck it with the X card (its subject never comes back).
 /// </summary>
 public sealed record NarrationReplaced(string Narration, bool XCard) : GameEvent;
+
+/// <summary>The GM gave a faction a threat (option threats); not shown to the player.</summary>
+public sealed record ThreatCreated(string Faction, string Name, IReadOnlyList<string> Steps) : GameEvent;
+
+/// <summary>A faction's threat reached a step (option threats); told to the GM only.</summary>
+public sealed record ThreatAdvanced(string Faction, string Threat, int Reached, string Step) : GameEvent;
+
+/// <summary>The character's reputation with a faction changed (option threats).</summary>
+public sealed record ReputationChanged(string Faction, int Reputation, int Chapter, int Scene, LocalizedText Note) : GameEvent;

@@ -375,7 +375,7 @@ public static class GmPrompts
             foreach (var faction in world.Factions)
             {
                 var secret = faction.Secret is { } hidden ? l.Pick($" Secret (MJ) : {hidden}", $" Secret (GM): {hidden}") : "";
-                sb.AppendLine($"- {faction.Name} : {faction.Description}{secret}");
+                sb.AppendLine($"- {faction.Name} : {faction.Description}{secret}{(world.ThreatsShown ? ThreatState(faction, l) : "")}");
             }
         }
 
@@ -535,6 +535,19 @@ public static class GmPrompts
         : string.Join(" ", action.Arguments.EnumerateObject().Where(p => p.Name != "type")
             .Select(p => p.Value.ValueKind == global::System.Text.Json.JsonValueKind.String ? p.Value.GetString() : p.Value.GetRawText()));
 
+    /// <summary>A faction's threat and the character's reputation with it, for the GM (option threats).</summary>
+    private static string ThreatState(Faction faction, Language l)
+    {
+        var reputation = l.Pick($" Réputation du personnage : {GameEngine.ReputationLabel(faction.Reputation)[l]}.", $" The character's reputation: {GameEngine.ReputationLabel(faction.Reputation)[l]}.");
+        if (faction.Threat is not { } threat)
+            return reputation;
+        var state = threat.Done
+            ? l.Pick($" Menace (MJ) : {threat.Name}, but atteint.", $" Threat (GM): {threat.Name}, goal reached.")
+            : l.Pick($" Menace (MJ) : {threat.Name}, étape {threat.Reached}/{threat.Steps.Count} atteinte{(threat.Reached > 0 ? $" ({threat.Steps[threat.Reached - 1]})" : "")}, prochaine : {threat.Steps[threat.Reached]}.",
+                $" Threat (GM): {threat.Name}, step {threat.Reached}/{threat.Steps.Count} reached{(threat.Reached > 0 ? $" ({threat.Steps[threat.Reached - 1]})" : "")}, next: {threat.Steps[threat.Reached]}.");
+        return state + reputation;
+    }
+
     /// <summary>One NPC in detail: state, attitude, where seen, description, notes, factions, secret, ties, what they know and told.</summary>
     /// <param name="bounded">Only the latest <see cref="MaxNpcLines"/> notes and things known (the GM prompt of a long game).</param>
     public static string DescribeNpc(WorldState world, Npc npc, Language l, bool bounded = false)
@@ -551,7 +564,9 @@ public static class GmPrompts
         if (!npc.Met && npc.Known)
             position += ", " + HeardOf(l).Trim(' ', '(', ')');
         var status = npc.Status == NpcStatus.Alive ? "" : $"{WorldActions.Label(npc.Status)[l]}, ";
-        var factions = npc.Factions.Select(f => world.Factions.FirstOrDefault(x => x.Id == f)?.Name).OfType<string>().ToList();
+        // With the threats option, the character's reputation with the NPC's factions colours how they receive them.
+        var factions = npc.Factions.Select(f => world.Factions.FirstOrDefault(x => x.Id == f)).OfType<Faction>()
+            .Select(f => world.ThreatsShown && f.Reputation != 0 ? $"{f.Name} ({l.Pick("réputation", "reputation")} : {GameEngine.ReputationLabel(f.Reputation)[l]})" : f.Name).ToList();
         var member = factions.Count > 0 ? l.Pick($" Membre de : {string.Join(", ", factions)}.", $" Member of: {string.Join(", ", factions)}.") : "";
         var secret = npc.Secret is { } hidden ? l.Pick($" Secret (MJ) : {hidden}", $" Secret (GM): {hidden}") : "";
         var recruit = npc.RecruitClass is { } recruitClass && !npc.Companion && npc.Status == NpcStatus.Alive

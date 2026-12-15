@@ -1065,6 +1065,16 @@
       "secret": {
         "fr": "Elle vit encore : ses fidèles naufragent des navires pour payer l'éveil de ce qui dort sous le Mont Cendré.",
         "en": "It lives on: its followers wreck ships to pay for the waking of what sleeps under Mount Cinder."
+      },
+      "threat": {
+        "name": { "fr": "Payer l'éveil de ce qui dort sous le Mont Cendré", "en": "Pay for the waking of what sleeps under Mount Cinder" },
+        "steps": [
+          { "fr": "Un navire marchand s'échoue sur les faux feux de la côte ; la cargaison disparaît.", "en": "A merchant ship runs aground on false lights along the coast; its cargo vanishes." },
+          { "fr": "L'or des naufrages achète le silence de gens du port ; des témoins se taisent ou disparaissent.", "en": "The wrecks' gold buys the silence of harbor folk; witnesses fall silent or vanish." },
+          { "fr": "Le Mont Cendré gronde : des secousses, de la cendre sur les vignes, des bêtes qui fuient.", "en": "Mount Cinder rumbles: tremors, ash on the vines, beasts fleeing." },
+          { "fr": "La Cour de Cendre accomplit le rite : ce qui dormait sous le Mont Cendré s'éveille.", "en": "The Ash Court completes the rite: what slept under Mount Cinder awakens." }
+        ],
+        "days": 10
       }
     },
     {
@@ -1091,6 +1101,15 @@
       "secret": {
         "fr": "Elle vit encore, cachée parmi les Gardes-Fen eux-mêmes : ses fidèles réunissent les pierres de garde qui scellent le pacte d'Hadwin, pour parachever l'éveil de ce qui dort sous le Palais Noyé.",
         "en": "It lives on, hidden within the Fen Wardens themselves: its followers gather the ward-stones that seal Hadwin's pact, to complete the waking of what sleeps beneath the Drowned Palace."
+      },
+      "threat": {
+        "name": { "fr": "Réunir les pierres de garde du pacte d'Hadwin", "en": "Gather the ward-stones of Hadwin's pact" },
+        "steps": [
+          { "fr": "Une pierre de garde est volée dans un sanctuaire du marais ; un garde-fen est accusé.", "en": "A ward-stone is stolen from a fen shrine; a Fen Warden is blamed." },
+          { "fr": "Les eaux du bourbier montent et des morts sans repos rôdent à la lisière.", "en": "The mire's waters rise and restless dead prowl its edge." },
+          { "fr": "Le Chœur Noyé tient toutes les pierres : le chant monte sous le Palais Noyé.", "en": "The Drowned Choir holds every stone: the song rises beneath the Drowned Palace." }
+        ],
+        "days": 14
       }
     },
     {

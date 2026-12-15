@@ -166,6 +166,7 @@ public sealed partial class GameEngine
                 throw new InvalidDataException($"Game {session.Id}: unknown scene \"{progress.SceneId}\" in adventure {progress.AdventureId}.");
         }
         _paces = [.. rules.TravelPaces.Count > 0 ? rules.TravelPaces : [TravelPace.Normal], .. PartyRules.TravelPaces];
+        SyncThreats();
         _context = CatalogContext();
         _actions = BuildActions();
         var types = _actions.Select(a => a.Type).ToList();
@@ -187,7 +188,7 @@ public sealed partial class GameEngine
     /// </summary>
     private IReadOnlyList<GmActionDefinition> BuildActions() =>
         [.. WorldActions.Definitions(Session.Language, _paces, _rules.Terrains).Select(WithActor), .. _rules.Actions(Session.Language, _context).Select(WithActor),
-            .. PartyActions()];
+            .. PartyActions(), .. ThreatActions()];
 
     /// <summary>What the system's catalog is narrowed to now (<see cref="GmContext"/>): the party's levels, the creatures the content in play names.</summary>
     private GmContext _context;
@@ -434,6 +435,8 @@ public sealed partial class GameEngine
                 outputs.Add(new GameOutput(GameOutputKind.Note, FoundNote(revealed)));
             }
             Log(new RollResolved(pending.Action.Type, resolution.Detail, resolution.Success));
+            if (resolution.Success == false)
+                AdvanceThreats(0, failure: true);
         }
         Session.PendingRolls.Clear();
         Sync();

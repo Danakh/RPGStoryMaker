@@ -71,6 +71,9 @@ public static class GameHistory
                 case RandomEventDrawn drawnEvent:
                     outputs.Add(new(GameOutputKind.Note, drawnEvent.Note));
                     break;
+                case ReputationChanged reputation:
+                    outputs.Add(new(GameOutputKind.Note, reputation.Note));
+                    break;
                 case HeroSpared spared:
                     outputs.Add(new(GameOutputKind.Note, spared.Note));
                     break;

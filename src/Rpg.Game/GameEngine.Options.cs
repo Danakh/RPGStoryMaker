@@ -35,6 +35,9 @@ public sealed partial class GameEngine
                 $"L'option « {option.Name.French} » ne peut plus être désactivée.", $"The option \"{option.Name.English}\" cannot be turned off.");
         option.Set(Session.Options, value);
         PartyRules.Configure(Session.Options);
+        SyncThreats();
+        _actions = BuildActions();
+        _schema = GmResponse.Schema(_actions, decisions: _decisions, suggestions: _options.SuggestActions, rolls: GmResponse.RollChoices(Language));
         bool on = option.IsOn(Session.Options);
         var note = option.Kind == GameOptionKind.Toggle
             ? LocalizedText.Create(l => l.Pick($"Option « {option.Name[l]} » {(on ? "activée" : "désactivée")}.", $"Option \"{option.Name[l]}\" {(on ? "on" : "off")}."))
