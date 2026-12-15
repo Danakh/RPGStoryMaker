@@ -60,6 +60,7 @@ Soroto keeps the GM's prompt within the model's context (it reads LM Studio's; g
 **Games** page → "New game":
 
 - The **campaign** "Willow Vale Chronicles": five adventures from level 1 to level 5. The recommended way to start.
+  Or the **open world** "The Highcairn Guild" (levels 1 to 5): between two adventures you live in the town of Highcairn (shops, inn, rumors), then pick a quest on the Adventurers' Guild board or go down one more level of the Undercairn dungeon — tell the GM, or use the "In town, set off for" buttons. Four companions wait in town (at the guild, the market and the inn): up to three may join you. The board follows your party's strength: alone, you are offered easier quests.
 - **A companion** is recommended: the campaign's fights are written for a character and one companion (alone, they get very hard from level 2). Tick another of your characters (a pregenerated one will do: Thorin, or Korga with a fighter).
 - Or a single adventure, a world to explore freely, or nothing: the GM improvises.
 
@@ -166,6 +167,7 @@ Page **Parties** → « Créer un personnage » : espèce, classe, historique, c
 Page **Parties** → « Nouvelle partie » :
 
 - **Campagne** « Chroniques du Val des Saules » : cinq aventures du niveau 1 au niveau 5. C'est la partie conseillée pour commencer.
+  Ou le **monde ouvert** « La Guilde de Hautcairn » (niveaux 1 à 5) : entre deux aventures, vous vivez à Hautcairn (boutiques, auberge, rumeurs), puis vous choisissez une quête au tableau de la Guilde des aventuriers ou descendez un niveau de plus dans le donjon du Sous-Cairn — dites-le au MJ, ou utilisez les boutons « En ville, partir pour ». Quatre compagnons attendent en ville (à la guilde, au marché et à l'auberge) : jusqu'à trois peuvent vous rejoindre. Le tableau suit la force de votre groupe : seul, on vous propose des quêtes plus faciles.
 - **Un compagnon** est conseillé : les combats de la campagne sont écrits pour un personnage et un compagnon (seul, ils deviennent très durs dès le niveau 2). Cochez un autre de vos personnages (un prétiré convient : Thorin, ou Korga avec un guerrier).
 - Ou une aventure seule, un monde à explorer librement, ou rien : le MJ improvise.
 

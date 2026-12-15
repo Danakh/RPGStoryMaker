@@ -114,7 +114,7 @@
     ],
     "attacks": [
       {"id": "battleaxe", "name": {"en": "Battleaxe", "fr": "Hache d’armes"}, "kind": "melee", "bonus": 7, "damage": "2d8+5", "damageType": "slashing", "conditionOnHit": "prone", "conditionOnHitMaxSize": "large"},
-      {"id": "morningstar", "name": {"en": "Morningstar", "fr": "Hache d’armes"}, "kind": "melee", "bonus": 7, "damage": "2d8+5", "damageType": "piercing"}
+      {"id": "morningstar", "name": {"en": "Morningstar", "fr": "Morgenstern"}, "kind": "melee", "bonus": 7, "damage": "2d8+5", "damageType": "piercing"}
     ]
   },
   {

@@ -1,0 +1,203 @@
+// Quête de la Guilde de Hautcairn (campagne « highcairn-guild ») : un personnage de niveau 3, 4 scènes.
+// Rencontres (budget SRD au niveau 3 : Faible 150, Modérée 225, Élevée 400 PX) : les pillards de la ferme (2 Combattants gnolls) 200,
+// la meute de Krakka (3 Combattants gnolls) 300 ; toutes deux évitables.
+// PX : environ 650 en tout avec les objectifs (award_xp), avec ou sans combats (500 par les combats ou les récompenses « évité », 150 d'objectifs).
+// Lieux : la Guilde des aventuriers (« adventurers-guild ») au départ et au retour ; la ferme de Rougecombe et le ravin des Os rongés sont propres à l'aventure.
+// Orla Brisefer est une PNJ du monde. Krakka est nommé par le combat (« npc »).
+// Trésor : le butin des gnolls (30 po), une Potion de guérison donnée par les Glèbe ; prime de 100 po.
+{
+  "id": "the-gnoll-raids",
+  "title": { "fr": "Les raids gnolls", "en": "The Gnoll Raids" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Depuis la dernière lune, des gnolls pillent les fermes à l'est de Hautcairn : bêtes égorgées, granges brûlées, un valet de ferme emmené. Un contrat de la Guilde pour un personnage de niveau 3 : défendre une ferme, remonter la piste de la meute et ramener ce qu'elle a pris.",
+    "en": "Since the last moon, gnolls have been raiding the farms east of Highcairn: livestock slaughtered, barns burned, a farmhand carried off. A Guild contract for a level 3 character: defend a farm, follow the pack's trail and bring back what it took."
+  },
+  "level": 3,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au tableau de la Guilde des aventuriers, un contrat griffonné d'une main tremblante : « Gnolls aux fermes de l'Est. Trois granges brûlées, un valet enlevé. Les arrêter. 100 po. » Le fermier qui l'a déposé attend au comptoir, auprès d'Orla Brisefer.",
+    "en": "On the Adventurers' Guild's board, a contract scrawled by a shaking hand: \"Gnolls at the eastern farms. Three barns burned, a farmhand taken. Stop them. 100 GP.\" The farmer who posted it waits at the counter, beside Orla Ironbreak."
+  },
+  "background": {
+    "fr": "Une petite meute de gnolls menée par Krakka est descendue des collines de l'est, poussée par une faim que rien ne calme. Elle campe dans un ravin, les Os rongés, à une demi-journée de Hautcairn, et frappe une ferme chaque nuit sans lune. Elle a enlevé Tam, un valet de ferme, pour le manger plus tard, et garde le bétail volé dans un enclos de ronces. La prochaine cible est la ferme de Rougecombe, celle des Glèbe. Les gnolls craignent le feu en masse et une bête qui charge ; s'ils perdent leur chef ou leur bétail, ils fuient vers les collines et ne reviennent pas.",
+    "en": "A small gnoll pack led by Krakka came down from the eastern hills, driven by a hunger nothing can ease. It camps in a ravine, the Gnawed Bones, half a day from Highcairn, and strikes a farm every moonless night. It carried off Tam, a farmhand, to eat him later, and keeps the stolen cattle in a bramble pen. The next target is Redcombe farm, the Glebes'. The gnolls fear massed fire and a charging beast; if they lose their leader or their cattle, they flee to the hills and do not come back."
+  },
+  "quest": {
+    "title": { "fr": "Les raids gnolls", "en": "The Gnoll Raids" },
+    "goal": { "fr": "Mettre fin aux raids des gnolls sur les fermes de l'Est, ramener le valet enlevé si possible, puis toucher la prime à la Guilde.", "en": "Put an end to the gnoll raids on the eastern farms, bring back the abducted farmhand if possible, then collect the bounty at the Guild." }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild"],
+  "npcs": [
+    {
+      "id": "wilmot-glebe",
+      "name": { "fr": "Wilmot Glèbe", "en": "Wilmot Glebe" },
+      "description": { "fr": "Un fermier trapu de Rougecombe, la barbe roussie par l'incendie d'une grange voisine, qui serre son chapeau à deux mains.", "en": "A stocky farmer from Redcombe, his beard singed by a neighbor's barn fire, who clutches his hat in both hands." },
+      "attitude": "friendly",
+      "secret": { "fr": "Les raids suivent les nuits sans lune et vont d'ouest en est : sa ferme sera la prochaine. Il a vu les pillards repartir vers le ravin des Os rongés avec le bétail. Il donne une Potion de guérison, sa seule richesse, à qui défend sa famille.", "en": "The raids follow moonless nights and move from west to east: his farm will be next. He saw the raiders leave toward the Gnawed Bones ravine with the cattle. He gives a Potion of Healing, his only treasure, to whoever defends his family." }
+    },
+    {
+      "id": "tam",
+      "name": { "fr": "Tam", "en": "Tam" },
+      "description": { "fr": "Un jeune valet de ferme ligoté dans l'enclos des gnolls, couvert de bleus, qui n'a pas dormi depuis trois jours.", "en": "A young farmhand tied up in the gnolls' pen, covered in bruises, who has not slept for three days." },
+      "attitude": "friendly",
+      "secret": { "fr": "Il a compris que les gnolls obéissent à Krakka, celui au collier de crânes, et qu'ils ont peur du bétail quand il panique. Il sait où ils cachent leur butin : sous le tas d'os.", "en": "He understood that the gnolls obey Krakka, the one with the skull necklace, and that they fear the cattle when it panics. He knows where they hide their loot: under the bone pile." }
+    },
+    {
+      "id": "krakka",
+      "name": { "fr": "Krakka", "en": "Krakka" },
+      "description": { "fr": "Le chef de la meute, un gnoll efflanqué au pelage tacheté, un collier de crânes de chiens au cou, qui ricane sans cesse.", "en": "The pack's leader, a gaunt spotted gnoll with a necklace of dog skulls, who cackles constantly." },
+      "attitude": "hostile",
+      "secret": { "fr": "Il ne négocie pas, mais il fuit si son bétail lui échappe ou si son camp brûle.", "en": "He does not bargain, but he flees if his cattle escape him or if his camp burns." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "briefing",
+      "title": { "fr": "Le contrat des fermes de l'Est", "en": "The Eastern Farms Contract" },
+      "goal": { "fr": "Apprendre où et quand les gnolls frapperont.", "en": "Learn where and when the gnolls will strike." },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "wilmot-glebe"],
+      "notes": {
+        "fr": "Orla présente Wilmot Glèbe et confirme la prime de 100 po, payée par les fermiers à travers la guilde au retour. Wilmot raconte les raids : trois granges en un mois, des bêtes égorgées, Tam enlevé il y a trois nuits. Orla conseille de défendre la prochaine ferme plutôt que de courir les collines. La nouvelle lune tombe ce soir. Pas de combat ici.",
+        "en": "Orla introduces Wilmot Glebe and confirms the 100 GP bounty, paid by the farmers through the guild on return. Wilmot tells of the raids: three barns in a month, slaughtered beasts, Tam taken three nights ago. Orla advises defending the next farm rather than chasing through the hills. The new moon falls tonight. No fight here."
+      },
+      "checks": [
+        { "action": { "fr": "Deviner la prochaine ferme visée", "en": "Working out the next farm targeted" }, "check": { "fr": "Investigation, DD 12", "en": "Investigation, DC 12" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 12, "mode": "normal" },
+          "success": { "fr": "les raids vont d'ouest en est, une ferme par nuit sans lune : la prochaine est Rougecombe, ce soir", "en": "the raids move from west to east, one farm per moonless night: the next is Redcombe, tonight" },
+          "failure": { "fr": "Wilmot finit par dire qu'il a peur pour sa propre ferme, la dernière avant les collines", "en": "Wilmot ends up saying he fears for his own farm, the last before the hills" } },
+        { "action": { "fr": "Se rappeler ce qu'on sait des gnolls", "en": "Recalling what is known about gnolls" }, "check": { "fr": "Nature, DD 13", "en": "Nature, DC 13" },
+          "roll": { "type": "request_check", "test": "Nature", "dc": 13, "mode": "normal" },
+          "success": { "fr": "une meute de gnolls suit son chef et tient à son butin : privée de l'un ou de l'autre, elle se disperse", "en": "a gnoll pack follows its leader and clings to its loot: deprived of either, it scatters" },
+          "failure": { "fr": "seulement des histoires de chiens-démons", "en": "only stories of demon-dogs" } }
+      ],
+      "clues": [
+        { "fr": "Les raids suivent les nuits sans lune, d'ouest en est : Rougecombe est la prochaine.", "en": "The raids follow moonless nights, west to east: Redcombe is next." },
+        { "fr": "Les pillards repartent toujours vers le ravin des Os rongés, à l'est.", "en": "The raiders always head back toward the Gnawed Bones ravine, to the east." }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Contrat accepté, cible des gnolls devinée", "en": "Contract taken, the gnolls' target guessed" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "La prime de 100 po est la récompense prévue « Prime de la Guilde » de la dernière scène, ne la paie pas toi-même.", "en": "The 100 GP bounty is the planned reward \"Guild bounty\" of the last scene, do not pay it yourself." },
+      "exits": [
+        { "scene": "redcombe-farm", "when": { "fr": "Le personnage part défendre la ferme de Rougecombe.", "en": "The character sets out to defend Redcombe farm." } }
+      ]
+    },
+    {
+      "id": "redcombe-farm",
+      "title": { "fr": "La nuit à Rougecombe", "en": "The Night at Redcombe" },
+      "goal": { "fr": "Protéger la famille Glèbe des pillards et trouver la piste de la meute.", "en": "Protect the Glebe family from the raiders and find the pack's trail." },
+      "location": {
+        "name": { "fr": "La ferme de Rougecombe", "en": "Redcombe Farm" },
+        "description": { "fr": "Une ferme de pierre rousse au bout du chemin de l'Est : une maison basse, une grange pleine de foin, un enclos de moutons, puis les collines nues.", "en": "A russet stone farm at the end of the eastern lane: a low house, a barn full of hay, a sheep pen, then the bare hills." }
+      },
+      "light": "darkness",
+      "npcs": ["wilmot-glebe"],
+      "notes": {
+        "fr": "La nuit tombe sans lune. Vers minuit, deux gnolls pillards sortent des collines pour la grange et l'enclos. On peut les attendre en embuscade, les repousser par le feu et le vacarme (torches, casseroles, chiens), les tromper (un faux troupeau, un leurre de mouton loin de la maison) ou cacher la famille et les bêtes et laisser les pillards repartir bredouilles. Dans tous les cas, ils repartent (vaincus, effrayés ou bredouilles) en laissant une piste nette vers le ravin des Os rongés. Wilmot donne sa Potion de guérison si sa famille est sauve.",
+        "en": "Night falls moonless. Around midnight, two gnoll raiders come out of the hills for the barn and the pen. One can lie in ambush for them, drive them back with fire and din (torches, pots, dogs), fool them (a false herd, a decoy sheep far from the house) or hide the family and the beasts and let the raiders leave empty-handed. Either way, they leave (beaten, frightened or empty-handed) a clear trail toward the Gnawed Bones ravine. Wilmot gives his Potion of Healing if his family is safe."
+      },
+      "checks": [
+        { "action": { "fr": "Repousser les pillards par le feu et le vacarme", "en": "Driving the raiders back with fire and din" }, "check": { "fr": "Intimidation, DD 14", "en": "Intimidation, DC 14" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 14, "mode": "normal" },
+          "success": { "fr": "les gnolls reculent devant les torches et filent vers les collines : la ferme est sauve", "en": "the gnolls back away from the torches and slink off to the hills: the farm is safe" },
+          "failure": { "fr": "les gnolls ricanent et chargent (start_combat)", "en": "the gnolls cackle and charge (start_combat)" } },
+        { "action": { "fr": "Attirer les pillards loin de la maison avec un leurre", "en": "Luring the raiders away from the house with a decoy" }, "check": { "fr": "Survie, DD 13", "en": "Survival, DC 13" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 13, "mode": "normal" },
+          "success": { "fr": "les gnolls emportent le leurre et repartent sans approcher de la maison : la ferme est sauve", "en": "the gnolls carry off the decoy and leave without nearing the house: the farm is safe" },
+          "failure": { "fr": "les gnolls flairent les humains derrière le leurre (start_combat)", "en": "the gnolls scent the humans behind the decoy (start_combat)" } },
+        { "action": { "fr": "Guetter les pillards en embuscade", "en": "Lying in wait for the raiders" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" }, "distance": "melee", "surprise": "foes",
+          "success": { "fr": "les gnolls passent tout près sans voir le personnage, qui peut les laisser repartir et les suivre, ou les prendre par surprise (le combat commence au corps à corps)", "en": "the gnolls pass close by without seeing the character, who can let them go and follow, or catch them unawares (the fight starts in melee)" },
+          "failure": { "fr": "un gnoll flaire l'odeur et donne l'alerte (start_combat)", "en": "a gnoll catches the scent and raises the alarm (start_combat)" } },
+        { "action": { "fr": "Suivre la piste des pillards", "en": "Following the raiders' trail" }, "check": { "fr": "Survie, DD 12", "en": "Survival, DC 12" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 12, "mode": "normal" },
+          "success": { "fr": "la piste mène sans détour au ravin des Os rongés, et l'on y arrive avant l'aube", "en": "the trail leads straight to the Gnawed Bones ravine, and one gets there before dawn" },
+          "failure": { "fr": "la piste se perd sur la rocaille ; on arrive au ravin au grand jour, mais on arrive", "en": "the trail is lost on the scree; one reaches the ravine in broad daylight, but one gets there" } }
+      ],
+      "clues": [
+        { "fr": "Une piste de pattes et de sabots mêlés file vers le ravin des Os rongés.", "en": "A trail of mingled paws and hooves runs toward the Gnawed Bones ravine." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre les pillards gnolls", "en": "Fight against the gnoll raiders" },
+          "description": { "fr": "Les deux combattants gnolls venus piller Rougecombe, s'ils ne sont pas repoussés, trompés ou laissés repartir.", "en": "The two gnoll warriors come to raid Redcombe, unless driven back, fooled or allowed to leave." },
+          "foes": [ { "creature": "gnoll-warrior", "count": 2, "distance": "near" } ]
+        }
+      ],
+      "items": [
+        { "id": "glebe-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "dans le coffre de Wilmot", "en": "in Wilmot's chest" }, "holder": "wilmot-glebe" }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Famille Glèbe sauve", "en": "Glebe family safe" }, "grants": [{ "type": "award_xp", "amount": 25 }] },
+        { "label": { "fr": "Pillards repoussés sans combat", "en": "Raiders driven off without a fight" }, "grants": [{ "type": "award_xp", "amount": 200 }], "avoids": "Combat contre les pillards gnolls" }
+      ],
+      "rewards": { "fr": "Wilmot donne sa Potion de guérison si sa famille est sauve.", "en": "Wilmot gives his Potion of Healing if his family is safe." },
+      "exits": [
+        { "scene": "gnawed-bones", "when": { "fr": "Le personnage suit la piste des gnolls jusqu'à leur camp.", "en": "The character follows the gnolls' trail to their camp." } }
+      ]
+    },
+    {
+      "id": "gnawed-bones",
+      "title": { "fr": "Le ravin des Os rongés", "en": "The Gnawed Bones Ravine" },
+      "goal": { "fr": "Délivrer Tam, reprendre le bétail et disperser la meute de Krakka.", "en": "Free Tam, take back the cattle and scatter Krakka's pack." },
+      "location": {
+        "name": { "fr": "Le ravin des Os rongés", "en": "The Gnawed Bones Ravine" },
+        "description": { "fr": "Un ravin de pierre rouge dans les collines de l'est, jonché d'os blanchis ; un enclos de ronces y parque le bétail volé, près d'un tas d'os et de peaux.", "en": "A red stone ravine in the eastern hills, strewn with bleached bones; a bramble pen holds the stolen cattle there, near a pile of bones and hides." }
+      },
+      "npcs": ["tam", "krakka"],
+      "notes": {
+        "fr": "Krakka et deux combattants gnolls dorment ou rongent des os autour d'un feu ; Tam est ligoté au piquet de l'enclos, au milieu d'une dizaine de vaches et de moutons nerveux. Les gnolls ne parlementent pas. Pour s'en défaire sans combat : affoler le bétail et le lancer à travers le camp (les gnolls fuient devant la charge), mettre le feu aux ronces et aux peaux du camp, ou se glisser jusqu'à Tam et repartir avec lui et le bétail pendant que la meute dort. Sans chef ou sans bétail, la meute fuit vers les collines et ne revient pas. Tam libéré dit où est caché le butin (sous le tas d'os : 30 po en pièces de fermes).",
+        "en": "Krakka and two gnoll warriors sleep or gnaw bones around a fire; Tam is tied to the pen's stake, amid a dozen nervous cows and sheep. The gnolls do not parley. To be rid of them without a fight: panic the cattle and send them through the camp (the gnolls flee before the stampede), set fire to the camp's brambles and hides, or slip up to Tam and leave with him and the cattle while the pack sleeps. Without its leader or its cattle, the pack flees to the hills and does not come back. Once freed, Tam tells where the loot is hidden (under the bone pile: 30 GP in farm coins)."
+      },
+      "checks": [
+        { "action": { "fr": "Lancer le bétail affolé à travers le camp", "en": "Sending the panicked cattle through the camp" }, "check": { "fr": "Dressage, DD 14", "en": "Animal Handling, DC 14" },
+          "roll": { "type": "request_check", "test": "Animal Handling", "dc": 14, "mode": "normal" },
+          "success": { "fr": "le troupeau charge, renverse le camp et les gnolls s'enfuient en glapissant vers les collines : la meute est dispersée", "en": "the herd charges, tramples the camp and the gnolls flee yelping toward the hills: the pack is scattered" },
+          "failure": { "fr": "les bêtes tournent en rond et réveillent Krakka (start_combat)", "en": "the beasts mill about and wake Krakka (start_combat)" } },
+        { "action": { "fr": "Se glisser jusqu'à Tam pendant que la meute dort", "en": "Slipping up to Tam while the pack sleeps" }, "check": { "fr": "Discrétion, DD 14", "en": "Stealth, DC 14" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 14, "mode": "normal" }, "distance": "melee", "surprise": "foes",
+          "success": { "fr": "Tam est délié sans bruit ; à l'aube les gnolls trouvent l'enclos vide et fuient vers les collines : la meute est dispersée", "en": "Tam is untied without a sound; at dawn the gnolls find the pen empty and flee toward the hills: the pack is scattered" },
+          "failure": { "fr": "un os craque sous le pied : Krakka se dresse en ricanant (start_combat)", "en": "a bone cracks underfoot: Krakka rises cackling (start_combat)" } },
+        { "action": { "fr": "Mettre le feu aux ronces et aux peaux du camp", "en": "Setting fire to the camp's brambles and hides" }, "check": { "fr": "Survie, DD 13", "en": "Survival, DC 13" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 13, "mode": "normal" },
+          "success": { "fr": "le camp s'embrase, les gnolls fuient la fumée vers les collines et le bétail s'échappe vers le personnage : la meute est dispersée", "en": "the camp goes up in flames, the gnolls flee the smoke toward the hills and the cattle escape toward the character: the pack is scattered" },
+          "failure": { "fr": "le bois humide fume sans prendre ; les gnolls sentent la fumée (start_combat)", "en": "the damp wood smokes without catching; the gnolls smell the smoke (start_combat)" } }
+      ],
+      "clues": [
+        { "fr": "Krakka porte un collier de crânes de chiens : c'est lui que la meute suit.", "en": "Krakka wears a necklace of dog skulls: he is the one the pack follows." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre la meute de Krakka", "en": "Fight against Krakka's pack" },
+          "description": { "fr": "Krakka (l'un des combattants gnolls du combat) et ses deux combattants gnolls, si le personnage attaque ou est découvert. Si Krakka tombe, les autres fuient.", "en": "Krakka (one of the fight's gnoll warriors) and his two gnoll warriors, if the character attacks or is discovered. If Krakka falls, the others flee." },
+          "foes": [ { "creature": "gnoll-warrior", "count": 1, "distance": "near", "npc": "krakka" }, { "creature": "gnoll-warrior", "count": 2, "distance": "near" } ]
+        }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Tam délivré et bétail repris", "en": "Tam freed and the cattle taken back" }, "grants": [{ "type": "award_xp", "amount": 25 }, { "type": "give_money", "amount": 30, "currency": "gp" }] },
+        { "label": { "fr": "Meute dispersée sans combat", "en": "Pack scattered without a fight" }, "grants": [{ "type": "award_xp", "amount": 300 }], "avoids": "Combat contre la meute de Krakka" }
+      ],
+      "rewards": { "fr": "Les 30 po de « Tam délivré » sont le butin caché sous le tas d'os. Tam suit le personnage jusqu'à Hautcairn (npc_follow).", "en": "The 30 GP of \"Tam freed\" are the loot hidden under the bone pile. Tam follows the character back to Highcairn (npc_follow)." },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "La meute dispersée ou vaincue, le personnage ramène Tam et le bétail et rentre à Hautcairn.", "en": "With the pack scattered or defeated, the character brings Tam and the cattle back and returns to Highcairn." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime de la Guilde", "en": "The Guild's Bounty" },
+      "goal": { "fr": "Toucher la prime du contrat auprès d'Orla Brisefer.", "en": "Collect the contract's bounty from Orla Ironbreak." },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "wilmot-glebe"],
+      "notes": {
+        "fr": "Wilmot et les fermiers de l'Est sont venus en ville ; s'il est là, Tam est accueilli comme un revenant. Orla paie la prime et raye le contrat du tableau ; elle note que les gnolls descendent rarement si bas, « quelque chose les pousse ». Termine sur un court épilogue puis end_chapter.",
+        "en": "Wilmot and the eastern farmers have come to town; if he is there, Tam is welcomed like a ghost come home. Orla pays the bounty and strikes the contract from the board; she notes that gnolls rarely come down this low, \"something is pushing them\". End with a short epilogue then end_chapter."
+      },
+      "plannedRewards": [
+        { "label": { "fr": "Prime de la Guilde", "en": "Guild bounty" }, "grants": [{ "type": "award_xp", "amount": 75 }, { "type": "give_money", "amount": 100, "currency": "gp" }] }
+      ],
+      "rewards": { "fr": "Quête « Les raids gnolls » accomplie (update_quest).", "en": "Quest \"The Gnoll Raids\" completed (update_quest)." }
+    }
+  ]
+}

@@ -1,13 +1,13 @@
 // Le monde livré : les Terres de Sunreach, quatre régions d'un même monde, une par campagne (de la moins à la plus dangereuse) :
 // le Val des Saules (« willow-vale-chronicles », niveaux 1 à 5), les Landes d'Ardoise (« slate-reach-chronicles », 6 à 10),
 // les Marches Noyées (« drowned-marches-chronicles », 11 à 15) et le Voile Rompu (« riven-veil-chronicles », 16 à 20).
-// Brumelac est le carrefour qui relie les quatre régions. Quelques PNJ secondaires reparaissent d'une campagne à l'autre
+// Brumelac est le carrefour qui relie les quatre régions. Hautcairn, à l'est du val, est la ville du monde ouvert « highcairn-guild » (sa Guilde des aventuriers, le donjon du Sous-Cairn). Quelques PNJ secondaires reparaissent d'une campagne à l'autre
 // (Pell à Port-Ardoise, Brokk au Plateau des Géants, Tam Soller à Aerindor) : chaque aventure les décrit sans supposer que le joueur
 // a joué la précédente. Les PNJ récurrents d'une campagne sont dans le monde ; ceux de chaque aventure restent dans l'aventure.
 // Les scènes des aventures renvoient à ses lieux par leur id (« place ») et à ses PNJ par leur id (« npcs »).
 {
   "id": "sunreach-lands",
-  "version": "2.0",
+  "version": "2.1",
   "title": { "fr": "Les Terres de Sunreach", "en": "The Sunreach Lands" },
   "summary": {
     "fr": "Quatre régions nées des ruines de l'empire de Sunreach : un val paisible de moissons, une côte d'ardoise battue par les vents, des marches englouties par la tourbière et, tout au nord, la cité des mages où le Voile du monde s'amincit.",
@@ -53,7 +53,8 @@
       "description": { "fr": "Une bourgade fortifiée au bord d'un lac souvent noyé de brume : marché, port de pêche, garde.", "en": "A walled town on a lake often drowned in mist: market, fishing harbor, watch." },
       "links": [
         { "to": "slateport", "terrain": "road", "travel": { "fr": "quatre jours vers l'ouest par la route du fleuve, qui suit la Lente jusqu'à la mer", "en": "four days west along the river road, which follows the Slowwater down to the sea" } },
-        { "to": "fenwatch", "terrain": "swamp", "travel": { "fr": "cinq jours vers l'est par la route des tourbières, au-delà de la Vasière", "en": "five days east along the peat road, beyond the Mudflats" } }
+        { "to": "fenwatch", "terrain": "swamp", "travel": { "fr": "cinq jours vers l'est par la route des tourbières, au-delà de la Vasière", "en": "five days east along the peat road, beyond the Mudflats" } },
+        { "to": "highcairn", "terrain": "road", "travel": { "fr": "une journée de marche vers l'est par la route des collines", "en": "a day's walk east along the hill road" } }
       ] },
     { "id": "harvest-temple", "kind": "building", "parent": "mistmere", "name": { "fr": "Le temple des Moissons", "en": "The Harvest Temple" },
       "description": { "fr": "Le dernier temple de Mélisse du val : une petite chapelle de pierre blonde près du marché.", "en": "Melissa's last temple in the vale: a small chapel of pale stone by the market." } },
@@ -81,6 +82,20 @@
       "description": { "fr": "Une salle voûtée aux fenêtres murées, un feu au centre.", "en": "A vaulted hall with walled-up windows, a fire in the middle." } },
     { "id": "watchtower-cellar", "kind": "building", "terrain": "underground", "light": "darkness", "parent": "hill-watchtower", "name": { "fr": "La cave de la tour", "en": "The tower's cellar" },
       "description": { "fr": "Une pièce basse et humide, des jarres de grain et un couloir de pierre vers une citerne asséchée.", "en": "A low, damp room, jars of grain and a stone corridor toward a dried-up cistern." } },
+    { "id": "highcairn", "kind": "settlement", "terrain": "urban", "parent": "willow-vale", "name": { "fr": "Hautcairn", "en": "Highcairn" },
+      "description": { "fr": "Une bourgade de marché à l'est du val, bâtie au pied d'une colline couronnée des ruines d'un fort de Sunreach ; ses rues pentues mènent toutes à la place du Cairn, où se tiennent le marché et la Guilde des aventuriers.", "en": "A market town east of the vale, built at the foot of a hill crowned with the ruins of a Sunreach fort; its steep streets all lead to Cairn Square, where the market and the Adventurers' Guild stand." },
+      "links": [
+        { "to": "mistmere", "terrain": "road", "travel": { "fr": "une journée de marche vers l'ouest par la route des collines", "en": "a day's walk west along the hill road" } },
+        { "to": "undercairn", "terrain": "hill", "travel": { "fr": "un quart d'heure de montée jusqu'à la vieille porte du fort", "en": "a quarter of an hour's climb up to the fort's old gate" } }
+      ] },
+    { "id": "adventurers-guild", "kind": "building", "parent": "highcairn", "name": { "fr": "La Guilde des aventuriers", "en": "The Adventurers' Guild" },
+      "description": { "fr": "Une ancienne halle aux grains sur la place du Cairn : un long comptoir, des bancs, des trophées cloués aux poutres et, près de la porte, le tableau des contrats où l'on punaise les quêtes.", "en": "A former grain hall on Cairn Square: a long counter, benches, trophies nailed to the beams and, by the door, the contract board where quests are pinned." } },
+    { "id": "cairn-market", "kind": "district", "parent": "highcairn", "name": { "fr": "Le marché du Cairn", "en": "The Cairn Market" },
+      "description": { "fr": "Les étals de la place et les échoppes qui la bordent : armurier, quincaillier, herboriste, cordonnier ; on y trouve tout l'équipement d'aventurier aux prix ordinaires.", "en": "The square's stalls and the shops around it: armorer, general store, herbalist, cobbler; all the usual adventuring gear is found there at the ordinary prices." } },
+    { "id": "stone-kettle-inn", "kind": "building", "parent": "highcairn", "name": { "fr": "Auberge de la Bouilloire de pierre", "en": "Stone Kettle Inn" },
+      "description": { "fr": "L'auberge des aventuriers de passage : une salle chaude, un ragoût toujours sur le feu, des chambres propres à l'étage et des conversations qui roulent sur l'or et les monstres.", "en": "The inn of passing adventurers: a warm common room, a stew always on the fire, clean rooms upstairs and talk that runs to gold and monsters." } },
+    { "id": "undercairn", "kind": "site", "terrain": "underground", "light": "darkness", "parent": "willow-vale", "name": { "fr": "Le Sous-Cairn", "en": "The Undercairn" },
+      "description": { "fr": "Sous les ruines du fort de la colline, les caves et les salles de l'ancienne forteresse de Sunreach s'enfoncent sur plusieurs niveaux ; on y descend par la vieille porte, où la Guilde a posé un treuil et une lanterne.", "en": "Beneath the ruins of the hill fort, the cellars and halls of the old Sunreach fortress go down several levels; one goes down through the old gate, where the Guild has set a winch and a lantern." } },
     {
       "id": "slate-reach",
       "kind": "region", "parent": "sunreach-lands",
@@ -1018,6 +1033,9 @@
     }
   ],
   "factions": [
+    { "id": "highcairn-guild", "name": { "fr": "La Guilde des aventuriers de Hautcairn", "en": "The Highcairn Adventurers' Guild" },
+      "description": { "fr": "Une guilde ouverte à quiconque paie sa cotisation d'un repas : elle affiche les contrats des villages, des marchands et du conseil, garde la porte du Sous-Cairn et rachète ce qu'on en remonte.", "en": "A guild open to anyone who pays a meal's worth of dues: it posts the contracts of villages, merchants and the council, keeps the gate of the Undercairn and buys back what comes up from it." },
+      "secret": { "fr": "Personne n'est jamais descendu plus bas que le cinquième niveau du Sous-Cairn ; la guilde soupçonne que quelque chose, tout au fond, fait remonter les monstres.", "en": "Nobody has ever gone deeper than the fifth level of the Undercairn; the guild suspects that something at the very bottom is driving the monsters up." } },
     { "id": "harvest-faithful", "name": { "fr": "Les fidèles des Moissons", "en": "The Harvest Faithful" },
       "description": { "fr": "Les derniers dévots de Mélisse, quelques vieilles familles du val et la prêtresse de Brumelac.", "en": "Melissa's last devotees, a few old families of the vale and the priestess of Mistmere." } },
     { "id": "mistmere-watch", "name": { "fr": "La garde de Brumelac", "en": "The Mistmere Watch" },
@@ -1103,6 +1121,27 @@
     }
   ],
   "npcs": [
+    { "id": "orla-ironbreak", "name": { "fr": "Orla Brisefer", "en": "Orla Ironbreak" }, "location": "adventurers-guild", "factions": ["highcairn-guild"], "attitude": "friendly",
+      "description": { "fr": "La maîtresse de la guilde, une naine aux tresses grises et à la jambe de bois, ancienne aventurière, bourrue et juste ; c'est elle qui confie les contrats et paie les primes.", "en": "The guildmistress, a gray-braided dwarf with a wooden leg, a former adventurer, gruff and fair; she hands out the contracts and pays the bounties." },
+      "secret": { "fr": "Elle a perdu sa jambe au quatrième niveau du Sous-Cairn et n'ouvre le niveau suivant qu'à ceux qui ont fait leurs preuves.", "en": "She lost her leg on the fourth level of the Undercairn and only sends on to the next level those who have proven themselves." } },
+    { "id": "master-hobb", "name": { "fr": "Maître Hobb", "en": "Master Hobb" }, "location": "cairn-market", "attitude": "friendly",
+      "description": { "fr": "L'armurier et quincaillier de la place, un halfelin rond au tablier de cuir, qui vend armes, armures et matériel aux prix ordinaires et marchande pour le plaisir.", "en": "The square's armorer and general dealer, a round halfling in a leather apron, who sells weapons, armor and gear at the ordinary prices and haggles for the fun of it." } },
+    { "id": "lune-herbalist", "name": { "fr": "Lune l'herboriste", "en": "Lune the Herbalist" }, "location": "cairn-market", "attitude": "friendly",
+      "description": { "fr": "Une jeune elfe aux doigts tachés de vert qui tient l'herboristerie : antidotes, trousses de soins et Potions de guérison (50 po).", "en": "A young elf with green-stained fingers who runs the herbalist's shop: antitoxins, Healer's Kits and Potions of Healing (50 GP)." } },
+    { "id": "bram-larron", "name": { "fr": "Bram Larron", "en": "Bram Larron" }, "location": "stone-kettle-inn", "attitude": "friendly",
+      "description": { "fr": "L'aubergiste de la Bouilloire de pierre, un colosse placide qui connaît toutes les rumeurs du val et ne fait jamais crédit.", "en": "The keeper of the Stone Kettle, a placid giant of a man who knows every rumor of the vale and never gives credit." } },
+    { "id": "sella-quickbow", "name": { "fr": "Sella Vifarc", "en": "Sella Quickbow" }, "location": "stone-kettle-inn", "attitude": "friendly",
+      "description": { "fr": "Une jeune chasseuse des collines, l'arc toujours à l'épaule, qui attend à l'auberge qu'un groupe veuille d'elle.", "en": "A young huntress from the hills, her bow always on her shoulder, who waits at the inn for a party to take her on." },
+      "recruit": { "class": { "fr": "Rôdeur", "en": "Ranger" }, "terms": { "fr": "une part égale de chaque prime", "en": "an equal share of every bounty" } } },
+    { "id": "dagran-stoneshield", "name": { "fr": "Dagran Pierrécu", "en": "Dagran Stoneshield" }, "location": "adventurers-guild", "factions": ["highcairn-guild"], "attitude": "friendly",
+      "description": { "fr": "Un vieux soldat nain au bouclier cabossé, qui traîne à la guilde en quête de compagnons pour retourner au Sous-Cairn.", "en": "An old dwarf soldier with a battered shield, who hangs about the guild looking for companions to go back down the Undercairn." },
+      "recruit": { "class": { "fr": "Guerrier", "en": "Fighter" }, "terms": { "fr": "sa part du butin, et l'honneur de descendre plus bas que quiconque", "en": "his share of the loot, and the honor of going deeper than anyone" } } },
+    { "id": "maelle-cairnward", "name": { "fr": "Maëlle Gardecairn", "en": "Maelle Cairnward" }, "location": "cairn-market", "attitude": "friendly",
+      "description": { "fr": "Une jeune prêtresse de Mélisse qui soigne gratis les éclopés du marché ; elle veut voir de ses yeux les morts du Sous-Cairn mis en repos.", "en": "A young priestess of Melissa who tends the market's walking wounded for free; she wants to see the dead of the Undercairn laid to rest with her own eyes." },
+      "recruit": { "class": { "fr": "Clerc", "en": "Cleric" }, "terms": { "fr": "une part égale de chaque prime, et que les morts reçoivent une prière", "en": "an equal share of every bounty, and a prayer for the dead" } } },
+    { "id": "tobin-ashquill", "name": { "fr": "Tobin Plumecendre", "en": "Tobin Ashquill" }, "location": "stone-kettle-inn", "attitude": "friendly",
+      "description": { "fr": "Un apprenti mage renvoyé de son école pour une expérience qui a mal tourné, qui recopie des lettres à l'auberge pour payer sa chambre.", "en": "An apprentice mage sent down from his school after an experiment went wrong, who copies letters at the inn to pay for his room." },
+      "recruit": { "class": { "fr": "Magicien", "en": "Wizard" }, "terms": { "fr": "sa part de la prime, et les livres et parchemins trouvés", "en": "his share of the bounty, and the books and scrolls found" } } },
     { "id": "sister-ysolde", "name": { "fr": "Sœur Ysolde", "en": "Sister Ysolde" }, "location": "harvest-temple", "factions": ["harvest-faithful"], "attitude": "friendly",
       "description": { "fr": "La prêtresse de Mélisse à Brumelac, petite femme âgée aux mains calleuses, douce mais têtue.", "en": "Melissa's priestess in Mistmere, a small elderly woman with calloused hands, gentle but stubborn." },
       "secret": { "fr": "Elle garde le registre des sanctuaires scellés : chaque crypte a un calice d'argent qui garde les morts en repos.", "en": "She keeps the register of the sealed shrines: each crypt has a silver chalice that keeps the dead at rest." },
@@ -1300,6 +1339,7 @@
     }
   ],
   "facts": [
+    { "fr": "La Guilde des aventuriers de Hautcairn paie les contrats affichés à son tableau à leur retour, et rien d'autre.", "en": "The Highcairn Adventurers' Guild pays the contracts posted on its board when they are done, and nothing else." },
     { "fr": "Le culte de Mélisse, déesse des moissons, est presque oublié : seul le temple de Brumelac l'honore encore.", "en": "The cult of Melissa, the harvest goddess, is almost forgotten: only the temple of Mistmere still honors her." },
     { "fr": "La route du lac entre le Gué-aux-Saules et Brumelac est sûre de jour.", "en": "The lake road between Willowford and Mistmere is safe by day." },
     { "fr": "Les pierres de garde du pacte d'Hadwin, dans les Marches Noyées, n'ont rien à voir avec les quatre Pierres de Garde du Conclave, malgré le nom.", "en": "The ward-stones of Hadwin's pact, in the Drowned Marches, have nothing to do with the Conclave's four Wardstones, despite the name." },

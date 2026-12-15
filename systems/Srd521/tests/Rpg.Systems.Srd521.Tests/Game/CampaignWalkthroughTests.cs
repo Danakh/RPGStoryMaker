@@ -296,4 +296,88 @@ public class CampaignWalkthroughTests
             Assert.All(walk.Session.Log.OfType<GmAnswerRejected>(), r => Assert.NotEmpty(r.Nets));
         }
     }
+    /// <summary>
+    /// The open world of Highcairn, without its fights, walked through by every class: in town the walkthrough takes the dungeon's
+    /// floor of the hero's level, else a quest of the board, until the last floor is delved.
+    /// </summary>
+    [Theory]
+    [InlineData("fighter")]
+    [InlineData("wizard")]
+    [InlineData("rogue")]
+    [InlineData("cleric")]
+    [InlineData("barbarian")]
+    [InlineData("bard")]
+    [InlineData("druid")]
+    [InlineData("monk")]
+    [InlineData("paladin")]
+    [InlineData("ranger")]
+    [InlineData("sorcerer")]
+    [InlineData("warlock")]
+    public async Task TheHighcairnOpenWorld_IsWalkedThrough_ByEveryClass(string classId)
+    {
+        var walk = await Play(classId, seed: 1, "highcairn-guild", null, companion: true, fights: false, maxInputs: 1000);
+
+        if (walk.Stop.Reason == AutoPlayStopReason.Died)
+            return;
+        Assert.True(walk.Stop.Reason == AutoPlayStopReason.Completed, walk.Describe());
+        Assert.True(walk.Engine.InTown, walk.Describe());
+        var floors = walk.Session.Setting!.Campaign!.OpenWorld!.Floors;
+        Assert.All(floors, f => Assert.Contains(f, walk.Session.CompletedAdventures));
+        // The floors are taken at the hero's level: quests fill the gaps.
+        Assert.True(walk.Session.CompletedAdventures.Count > floors.Count, walk.Describe());
+        Assert.True(walk.Engine.Character.Level >= 5, walk.Describe());
+        Assert.All(walk.Session.Log.OfType<GmAnswerRejected>(), r => Assert.NotEmpty(r.Nets));
+    }
+
+    /// <summary>Each adventure of the Highcairn open world alone, from its level, with every planned fight.</summary>
+    [Theory]
+    [InlineData("undercairn-1")]
+    [InlineData("rats-in-the-granary")]
+    [InlineData("the-missing-shepherdess")]
+    [InlineData("the-bridge-toll")]
+    [InlineData("stirges-in-the-belfry")]
+    [InlineData("the-mushroom-cave")]
+    [InlineData("undercairn-2")]
+    [InlineData("the-hollow-pack")]
+    [InlineData("escort-to-mistmere")]
+    [InlineData("the-drowned-well")]
+    [InlineData("the-standing-stones")]
+    [InlineData("undercairn-3")]
+    [InlineData("the-ogre-of-the-mill")]
+    [InlineData("the-gnoll-raids")]
+    [InlineData("the-false-coin")]
+    [InlineData("the-spider-wood")]
+    [InlineData("undercairn-4")]
+    [InlineData("the-harpy-cliffs")]
+    [InlineData("the-rat-king")]
+    [InlineData("ravens-band")]
+    [InlineData("the-cursed-orchard")]
+    [InlineData("undercairn-5")]
+    [InlineData("the-quarry-ettin")]
+    [InlineData("the-haunted-manor")]
+    [InlineData("the-wolf-moon")]
+    [InlineData("the-abbey-gargoyles")]
+    public async Task EachAdventure_IsPlayedAlone_Highcairn(string adventure)
+    {
+        foreach (var classId in new[] { "paladin", "sorcerer" })
+        {
+            var walk = await Play(classId, seed: 2, null, adventure, companion: true);
+
+            Assert.True(walk.Stop.Reason is AutoPlayStopReason.Completed or AutoPlayStopReason.Died, walk.Describe());
+            Assert.All(walk.Session.Log.OfType<GmAnswerRejected>(), r => Assert.NotEmpty(r.Nets));
+        }
+    }
+    /// <summary>A hero alone in Highcairn is offered easier quests, and still delves every floor.</summary>
+    [Theory]
+    [InlineData("fighter")]
+    [InlineData("wizard")]
+    [InlineData("cleric")]
+    public async Task TheHighcairnOpenWorld_IsWalkedThrough_Alone(string classId)
+    {
+        var walk = await Play(classId, seed: 1, "highcairn-guild", null, companion: false, fights: false, maxInputs: 1000);
+
+        Assert.True(walk.Stop.Reason == AutoPlayStopReason.Completed, walk.Describe());
+        Assert.All(walk.Session.Setting!.Campaign!.OpenWorld!.Floors, f => Assert.Contains(f, walk.Session.CompletedAdventures));
+        Assert.True(walk.Engine.Character.Level >= 5, walk.Describe());
+    }
 }

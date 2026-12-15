@@ -1,0 +1,200 @@
+// Quête de la Guilde de Hautcairn (campagne « highcairn-guild ») : un personnage de niveau 3, 4 scènes, surtout d'enquête.
+// Rencontre (budget SRD au niveau 3 : Faible 150, Modérée 225, Élevée 400 PX) : les faussaires de l'atelier (1 Espion, 1 Gros-bras, 1 Bandit) 325, évitable ;
+// c'est le seul combat prévu.
+// PX : environ 650 en tout avec les objectifs (award_xp), avec ou sans combat (325 par le combat ou la récompense « évité », 325 d'objectifs).
+// Lieux : la Guilde des aventuriers (« adventurers-guild ») au départ et au retour, le marché du Cairn (« cairn-market ») ; l'atelier sous la teinturerie est propre à l'aventure.
+// Orla Brisefer, Maître Hobb, Lune l'herboriste et Bram Larron sont des PNJ du monde. Silas Crane est nommé par le combat (« npc »).
+// Trésor : la bourse de vraies pièces de Silas (40 po) ; prime de 120 po.
+{
+  "id": "the-false-coin",
+  "title": { "fr": "La fausse monnaie", "en": "The False Coin" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "De fausses couronnes d'or circulent sur le marché de Hautcairn et les marchands commencent à refuser l'or. Un contrat de la Guilde pour un personnage de niveau 3 : une enquête en ville, du marché à l'auberge, jusqu'à l'atelier caché des faussaires.",
+    "en": "False gold crowns are circulating on Highcairn's market and the merchants are starting to refuse gold. A Guild contract for a level 3 character: an investigation in town, from the market to the inn, down to the counterfeiters' hidden workshop."
+  },
+  "level": 3,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au tableau de la Guilde des aventuriers, un contrat scellé à la cire du conseil de la ville : « Fausse monnaie au marché. Trouver l'atelier et les matrices. 120 po. Discrétion exigée. » Orla Brisefer fait signe au personnage de passer dans l'arrière-salle, où l'attend l'essayeur du conseil.",
+    "en": "On the Adventurers' Guild's board, a contract sealed with the town council's wax: \"False coin at the market. Find the workshop and the dies. 120 GP. Discretion required.\" Orla Ironbreak waves the character into the back room, where the council's assayer is waiting."
+  },
+  "background": {
+    "fr": "Silas Crane, un ancien graveur de Brumelac chassé pour dettes, frappe de fausses couronnes d'or (du plomb doré, plus légères d'un cheveu) dans la cave d'une teinturerie abandonnée de la ruelle des Cuves, à Hautcairn. Il ne les dépense pas lui-même : Jory, un joueur de dés criblé de dettes, les écoule aux tables de la Bouilloire de pierre, et une gamine des rues, Wren, les passe aux étals du marché contre quelques sous. Les fausses pièces portent un défaut : le faucon de Sunreach y a l'aile gauche plus courte. Silas a engagé un gros-bras, Bosk, et un guetteur ; il garde ses matrices dans un coffret de fer et fuirait ou se rendrait plutôt que de mourir. Le conseil veut les matrices et les coupables, sans scandale qui ruinerait la confiance dans le marché.",
+    "en": "Silas Crane, a former engraver from Mistmere driven out for debts, strikes false gold crowns (gilded lead, a hair lighter) in the cellar of an abandoned dye works on Vat Lane, in Highcairn. He does not spend them himself: Jory, a dice player buried in debt, passes them at the Stone Kettle's tables, and a street girl, Wren, passes them at the market stalls for a few coppers. The false coins bear a flaw: Sunreach's falcon has a shorter left wing on them. Silas hired a tough, Bosk, and a lookout; he keeps his dies in an iron casket and would flee or surrender rather than die. The council wants the dies and the culprits, without a scandal that would ruin trust in the market."
+  },
+  "quest": {
+    "title": { "fr": "La fausse monnaie", "en": "The False Coin" },
+    "goal": { "fr": "Trouver d'où viennent les fausses couronnes, saisir les matrices et livrer les faussaires, puis toucher la prime à la Guilde.", "en": "Find where the false crowns come from, seize the dies and hand over the counterfeiters, then collect the bounty at the Guild." }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild", "cairn-market", "stone-kettle-inn"],
+  "npcs": [
+    {
+      "id": "corwin-tallis",
+      "name": { "fr": "Corwin Tallis", "en": "Corwin Tallis" },
+      "description": { "fr": "L'essayeur du conseil de Hautcairn, un homme maigre aux lunettes cerclées de cuivre, qui pèse chaque pièce comme on prend un pouls.", "en": "The Highcairn council's assayer, a thin man with copper-rimmed spectacles, who weighs every coin the way one takes a pulse." },
+      "attitude": "friendly",
+      "secret": { "fr": "Il a remarqué que les fausses pièces apparaissent surtout les jours de marché et les soirs de dés à la Bouilloire de pierre. Il craint qu'un conseiller soit mêlé à l'affaire (à tort).", "en": "He noticed the false coins turn up mostly on market days and on dice nights at the Stone Kettle. He fears a councillor is involved (wrongly)." }
+    },
+    {
+      "id": "wren",
+      "name": { "fr": "Wren", "en": "Wren" },
+      "description": { "fr": "Une gamine des rues de dix ans, pieds nus et vive comme un moineau, qui fait les courses des marchands contre des sous.", "en": "A ten-year-old street girl, barefoot and quick as a sparrow, who runs errands for the merchants for coppers." },
+      "attitude": "indifferent",
+      "secret": { "fr": "Jory lui donne des couronnes à dépenser aux étals et lui laisse la monnaie. Elle ne sait pas qu'elles sont fausses ; elle a peur d'être pendue. Elle a vu Jory entrer dans la ruelle des Cuves.", "en": "Jory gives her crowns to spend at the stalls and lets her keep the change. She doesn't know they are false; she is afraid of being hanged. She saw Jory go into Vat Lane." }
+    },
+    {
+      "id": "jory",
+      "name": { "fr": "Jory", "en": "Jory" },
+      "description": { "fr": "Un joueur de dés aux manches trop belles et aux ongles rongés, qui rit trop fort à la Bouilloire de pierre.", "en": "A dice player with sleeves too fine and bitten nails, who laughs too loudly at the Stone Kettle." },
+      "attitude": "indifferent",
+      "secret": { "fr": "Il doit cent couronnes à Silas Crane et paie sa dette en écoulant les fausses pièces. Il livre l'atelier de la ruelle des Cuves et le mot de passe du guetteur (« Bleu de guède ») à qui le menace de la prison ou lui promet l'indulgence du conseil.", "en": "He owes Silas Crane a hundred crowns and pays his debt by passing the false coins. He gives away the Vat Lane workshop and the lookout's password (\"Woad blue\") to whoever threatens him with prison or promises him the council's leniency." }
+    },
+    {
+      "id": "silas-crane",
+      "name": { "fr": "Silas Crane", "en": "Silas Crane" },
+      "description": { "fr": "Un graveur aux mains fines tachées d'encre, poli et nerveux, qui porte une loupe de joaillier en sautoir.", "en": "An engraver with fine ink-stained hands, polite and nervous, who wears a jeweler's loupe on a chain." },
+      "attitude": "hostile",
+      "secret": { "fr": "Il préfère se rendre que mourir, et livrerait son commanditaire s'il en avait un (il n'en a pas). Il garde une bourse de 40 po en vraies pièces pour fuir.", "en": "He would rather surrender than die, and would give up a backer if he had one (he has none). He keeps a purse of 40 GP in real coins to flee with." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "briefing",
+      "title": { "fr": "L'essayeur du conseil", "en": "The Council's Assayer" },
+      "goal": { "fr": "Comprendre comment reconnaître les fausses couronnes et où elles circulent.", "en": "Understand how to recognize the false crowns and where they circulate." },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "corwin-tallis"],
+      "notes": {
+        "fr": "Dans l'arrière-salle de la guilde, Corwin Tallis aligne une dizaine de couronnes sur un drap noir : la moitié sont fausses. Il les fait peser et passer de main en main. Orla confirme la prime de 120 po, versée par le conseil à travers la guilde au retour, et insiste sur la discrétion : « Si le marché perd confiance dans l'or, c'est toute la ville qui coule. » Pas de combat ici.",
+        "en": "In the guild's back room, Corwin Tallis lines up a dozen crowns on a black cloth: half are false. He has them weighed and passed around. Orla confirms the 120 GP bounty, paid by the council through the guild on return, and insists on discretion: \"If the market loses faith in gold, the whole town sinks.\" No fight here."
+      },
+      "checks": [
+        { "action": { "fr": "Examiner les fausses couronnes", "en": "Examining the false crowns" }, "check": { "fr": "Investigation, DD 12", "en": "Investigation, DC 12" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 12, "mode": "normal" },
+          "success": { "fr": "du plomb doré, un rien plus léger, et un défaut de gravure : le faucon de Sunreach a l'aile gauche plus courte ; un travail de graveur habile", "en": "gilded lead, a touch lighter, and an engraving flaw: Sunreach's falcon has a shorter left wing; the work of a skilled engraver" },
+          "failure": { "fr": "on voit qu'elles sonnent faux, sans plus", "en": "one can tell they ring false, nothing more" } },
+        { "action": { "fr": "Faire dire à Corwin ce qu'il soupçonne", "en": "Getting Corwin to say what he suspects" }, "check": { "fr": "Intuition, DD 12", "en": "Insight, DC 12" },
+          "roll": { "type": "request_check", "test": "Insight", "dc": 12, "mode": "normal" },
+          "success": { "fr": "il avoue que les fausses pièces apparaissent les jours de marché et les soirs de dés à la Bouilloire de pierre", "en": "he admits the false coins turn up on market days and on dice nights at the Stone Kettle" },
+          "failure": { "fr": "il parle de ses craintes pour le conseil, sans rien de précis", "en": "he talks of his fears for the council, nothing specific" } }
+      ],
+      "clues": [
+        { "fr": "Sur les fausses couronnes, le faucon de Sunreach a l'aile gauche plus courte.", "en": "On the false crowns, Sunreach's falcon has a shorter left wing." },
+        { "fr": "Les fausses pièces apparaissent les jours de marché et les soirs de dés à la Bouilloire de pierre.", "en": "The false coins turn up on market days and on dice nights at the Stone Kettle." }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Contrat accepté, fausses couronnes étudiées", "en": "Contract taken, false crowns studied" }, "grants": [{ "type": "award_xp", "amount": 50 }] }
+      ],
+      "rewards": { "fr": "La prime de 120 po est la récompense prévue « Prime de la Guilde » de la dernière scène, ne la paie pas toi-même.", "en": "The 120 GP bounty is the planned reward \"Guild bounty\" of the last scene, do not pay it yourself." },
+      "exits": [
+        { "scene": "market-trail", "when": { "fr": "Le personnage commence son enquête au marché et en ville.", "en": "The character starts the investigation at the market and around town." } }
+      ]
+    },
+    {
+      "id": "market-trail",
+      "title": { "fr": "La piste des couronnes", "en": "The Trail of the Crowns" },
+      "goal": { "fr": "Remonter la fausse monnaie jusqu'à ceux qui l'écoulent, puis jusqu'à l'atelier.", "en": "Trace the false coin back to those who pass it, then to the workshop." },
+      "place": "cairn-market",
+      "npcs": ["master-hobb", "lune-herbalist", "wren", "jory"],
+      "notes": {
+        "fr": "Jour de marché. Maître Hobb et Lune l'herboriste ont chacun reçu des fausses couronnes, toujours d'une gamine pieds nus, Wren, qui achète des broutilles pour « un monsieur ». Wren fuit si on l'aborde brutalement ; rassurée (ou rattrapée), elle avoue que Jory lui donne les pièces et qu'il loge à la Bouilloire de pierre, où Bram Larron l'a vu payer en or des dettes de dés (le personnage peut y passer pendant la scène). Jory, pressé de questions ou suivi, mène à la ruelle des Cuves et à la teinturerie abandonnée ; menacé de la prison ou promis à l'indulgence du conseil, il livre l'atelier et le mot de passe du guetteur (« Bleu de guède »). Toute piste finit à la teinturerie : si Jory s'enfuit, il court prévenir Silas, et le personnage n'a qu'à le suivre. Pas de combat prévu ici.",
+        "en": "Market day. Master Hobb and Lune the Herbalist have each received false crowns, always from a barefoot girl, Wren, who buys trifles for \"a gentleman\". Wren runs off if approached roughly; reassured (or caught), she admits that Jory gives her the coins and that he lodges at the Stone Kettle, where Bram Larron has seen him pay dice debts in gold (the character can go there during the scene). Jory, pressed with questions or followed, leads to Vat Lane and the abandoned dye works; threatened with prison or promised the council's leniency, he gives away the workshop and the lookout's password (\"Woad blue\"). Every trail ends at the dye works: if Jory runs, he runs to warn Silas, and the character only has to follow him. No planned fight here."
+      },
+      "checks": [
+        { "action": { "fr": "Gagner la confiance de Wren", "en": "Winning Wren's trust" }, "check": { "fr": "Persuasion, DD 12", "en": "Persuasion, DC 12" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal" },
+          "success": { "fr": "Wren avoue que Jory lui donne les couronnes et qu'il joue aux dés à la Bouilloire de pierre", "en": "Wren admits Jory gives her the crowns and that he plays dice at the Stone Kettle" },
+          "failure": { "fr": "Wren file entre les étals ; on la retrouve plus tard, apeurée, et elle finit par donner le nom de Jory", "en": "Wren darts off between the stalls; she is found later, frightened, and ends up giving Jory's name" } },
+        { "action": { "fr": "Repérer qui paie en fausses couronnes aux étals", "en": "Spotting who pays in false crowns at the stalls" }, "check": { "fr": "Perception, DD 13", "en": "Perception, DC 13" },
+          "roll": { "type": "request_check", "test": "Perception", "dc": 13, "mode": "normal" },
+          "success": { "fr": "une gamine pieds nus tend une couronne au faucon à l'aile courte : Wren", "en": "a barefoot girl hands over a crown with the short-winged falcon: Wren" },
+          "failure": { "fr": "trop de monde ; Maître Hobb finit par désigner « la petite Wren »", "en": "too many people; Master Hobb ends up pointing out \"little Wren\"" } },
+        { "action": { "fr": "Faire avouer Jory en le menaçant de la prison", "en": "Getting Jory to confess by threatening him with prison" }, "check": { "fr": "Intimidation, DD 13", "en": "Intimidation, DC 13" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 13, "mode": "normal" },
+          "success": { "fr": "Jory craque : il livre Silas Crane, l'atelier de la ruelle des Cuves et le mot de passe « Bleu de guède »", "en": "Jory breaks: he gives up Silas Crane, the Vat Lane workshop and the password \"Woad blue\"" },
+          "failure": { "fr": "Jory renverse une table et s'enfuit vers la ruelle des Cuves : il n'y a qu'à le suivre", "en": "Jory overturns a table and runs toward Vat Lane: one only has to follow him" } },
+        { "action": { "fr": "Filer Jory sans se faire voir", "en": "Tailing Jory without being seen" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" },
+          "success": { "fr": "Jory mène le personnage jusqu'à la teinturerie de la ruelle des Cuves, où il frappe en disant « Bleu de guède »", "en": "Jory leads the character to the dye works on Vat Lane, where he knocks saying \"Woad blue\"" },
+          "failure": { "fr": "Jory se retourne et file prévenir Silas ; on le voit entrer à la teinturerie, mais l'atelier est en alerte", "en": "Jory turns round and runs to warn Silas; he is seen entering the dye works, but the workshop is on alert" } }
+      ],
+      "clues": [
+        { "fr": "Wren passe les fausses couronnes aux étals pour le compte de Jory.", "en": "Wren passes the false crowns at the stalls on Jory's behalf." },
+        { "fr": "Jory paie ses dettes de dés en or à la Bouilloire de pierre, au su de Bram Larron.", "en": "Jory pays his dice debts in gold at the Stone Kettle, as Bram Larron knows." },
+        { "fr": "L'atelier est dans la cave de la teinturerie abandonnée, ruelle des Cuves ; le mot de passe est « Bleu de guède ».", "en": "The workshop is in the cellar of the abandoned dye works, Vat Lane; the password is \"Woad blue\"." }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Passeurs démasqués, atelier localisé", "en": "Passers unmasked, workshop located" }, "grants": [{ "type": "award_xp", "amount": 100 }] }
+      ],
+      "exits": [
+        { "scene": "dye-works", "when": { "fr": "Le personnage se rend à la teinturerie de la ruelle des Cuves.", "en": "The character goes to the dye works on Vat Lane." } }
+      ]
+    },
+    {
+      "id": "dye-works",
+      "title": { "fr": "L'atelier sous la teinturerie", "en": "The Workshop under the Dye Works" },
+      "goal": { "fr": "Saisir les matrices et livrer les faussaires.", "en": "Seize the dies and hand over the counterfeiters." },
+      "location": {
+        "name": { "fr": "La cave de la teinturerie de la ruelle des Cuves", "en": "The Vat Lane Dye Works Cellar" },
+        "description": { "fr": "Sous une teinturerie abandonnée aux cuves bleuies, une cave voûtée où rougeoie un petit fourneau ; un établi couvert de flans de plomb, une presse à balancier et, au mur, un coffret de fer.", "en": "Beneath an abandoned dye works with blue-stained vats, a vaulted cellar where a small furnace glows; a workbench covered with lead blanks, a screw press and, on the wall, an iron casket." }
+      },
+      "light": "dim",
+      "npcs": ["silas-crane"],
+      "notes": {
+        "fr": "Un guetteur (le Bandit du combat) garde la trappe de la cave ; en bas, Silas Crane frappe des pièces, Bosk le gros-bras actionne la presse. Le mot de passe « Bleu de guède » ouvre la trappe sans question. Silas n'est pas un tueur : acculé, il marchande, se rend si on lui fait croire que la garde cerne la maison, ou tente de fuir par la cuve vide avec son coffret. Bosk se bat si Silas le lui ordonne. On peut aussi entrer sans bruit, saisir le coffret de fer pendant qu'ils travaillent et laisser la garde du conseil faire le reste. Les matrices (dans le coffret) sont la preuve que veut le conseil. Silas porte une bourse de 40 po en vraies pièces.",
+        "en": "A lookout (the fight's Bandit) guards the cellar trapdoor; below, Silas Crane strikes coins, Bosk the tough works the press. The password \"Woad blue\" opens the trapdoor with no questions. Silas is no killer: cornered, he bargains, surrenders if made to believe the watch surrounds the house, or tries to flee through the empty vat with his casket. Bosk fights if Silas orders him to. One can also slip in silently, take the iron casket while they work and let the council's watch do the rest. The dies (in the casket) are the proof the council wants. Silas carries a purse of 40 GP in real coins."
+      },
+      "checks": [
+        { "action": { "fr": "Faire croire à Silas que la garde cerne la maison", "en": "Making Silas believe the watch surrounds the house" }, "check": { "fr": "Tromperie, DD 14", "en": "Deception, DC 14" },
+          "roll": { "type": "request_check", "test": "Deception", "dc": 14, "mode": "normal" },
+          "success": { "fr": "Silas pâlit, ordonne à Bosk de poser son marteau et se rend avec le coffret : les faussaires sont pris", "en": "Silas goes pale, orders Bosk to put down his hammer and surrenders with the casket: the counterfeiters are caught" },
+          "failure": { "fr": "Silas entend le silence dans la rue : « Bosk ! » (start_combat)", "en": "Silas hears the silence in the street: \"Bosk!\" (start_combat)" } },
+        { "action": { "fr": "Convaincre Silas de se rendre contre l'indulgence du conseil", "en": "Persuading Silas to surrender for the council's leniency" }, "check": { "fr": "Persuasion, DD 14", "en": "Persuasion, DC 14" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 14, "mode": "normal" },
+          "success": { "fr": "Silas soupire, tend le coffret de fer et ses poignets : les faussaires sont pris", "en": "Silas sighs and holds out the iron casket and his wrists: the counterfeiters are caught" },
+          "failure": { "fr": "Silas recule vers la cuve et lance Bosk sur le personnage (start_combat)", "en": "Silas backs toward the vat and sets Bosk on the character (start_combat)" } },
+        { "action": { "fr": "Se glisser dans la cave et emporter le coffret de fer", "en": "Slipping into the cellar and taking the iron casket" }, "check": { "fr": "Discrétion, DD 14", "en": "Stealth, DC 14" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 14, "mode": "normal" }, "distance": "melee", "surprise": "foes",
+          "success": { "fr": "le coffret et ses matrices quittent la cave sans un bruit ; la garde du conseil, prévenue, cueille les faussaires : les faussaires sont pris", "en": "the casket and its dies leave the cellar without a sound; the council's watch, alerted, picks up the counterfeiters: the counterfeiters are caught" },
+          "failure": { "fr": "une marche grince : Bosk se retourne, marteau levé (start_combat)", "en": "a step creaks: Bosk turns, hammer raised (start_combat)" } }
+      ],
+      "clues": [
+        { "fr": "Les matrices du coffret de fer portent le faucon à l'aile courte.", "en": "The dies in the iron casket bear the short-winged falcon." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre les faussaires", "en": "Fight against the counterfeiters" },
+          "description": { "fr": "Silas Crane (l'Espion du combat), Bosk le gros-bras et le guetteur (le Bandit), si la ruse et la parole échouent. Silas se rend dès qu'il est En péril.", "en": "Silas Crane (the fight's Spy), Bosk the tough and the lookout (the Bandit), if cunning and words fail. Silas surrenders as soon as he is Bloodied." },
+          "foes": [ { "creature": "spy", "count": 1, "distance": "near", "npc": "silas-crane" }, { "creature": "tough", "count": 1, "distance": "melee" }, { "creature": "bandit", "count": 1, "distance": "near" } ]
+        }
+      ],
+      "items": [
+        { "id": "counterfeit-dies", "name": { "fr": "Coffret de matrices de faussaire", "en": "Counterfeiter's Die Casket" }, "spot": { "fr": "au mur de la cave, puis entre les mains de Silas", "en": "on the cellar wall, then in Silas's hands" }, "holder": "silas-crane" }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Matrices saisies et faussaires pris", "en": "Dies seized and counterfeiters caught" }, "grants": [{ "type": "award_xp", "amount": 75 }, { "type": "give_money", "amount": 40, "currency": "gp" }] },
+        { "label": { "fr": "Faussaires pris sans combat", "en": "Counterfeiters caught without a fight" }, "grants": [{ "type": "award_xp", "amount": 325 }], "avoids": "Combat contre les faussaires" }
+      ],
+      "rewards": { "fr": "Les 40 po de « Matrices saisies » sont la bourse de vraies pièces de Silas. Le coffret de matrices passe au personnage si Silas le remet, est pris ou vaincu.", "en": "The 40 GP of \"Dies seized\" are Silas's purse of real coins. The die casket goes to the character if Silas hands it over, is caught or defeated." },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "Les faussaires pris ou en fuite, le personnage rapporte les matrices à la Guilde.", "en": "With the counterfeiters caught or fled, the character brings the dies back to the Guild." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime de la Guilde", "en": "The Guild's Bounty" },
+      "goal": { "fr": "Remettre les matrices et toucher la prime auprès d'Orla Brisefer.", "en": "Hand over the dies and collect the bounty from Orla Ironbreak." },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "corwin-tallis"],
+      "notes": {
+        "fr": "Corwin Tallis examine les matrices à la loupe et soupire de soulagement : le conseil n'y est pour rien. Orla paie la prime et raye le contrat. Si Wren et Jory ont été ménagés, Corwin promet l'indulgence du conseil ; Silas sera jugé. Termine sur un court épilogue puis end_chapter.",
+        "en": "Corwin Tallis examines the dies through his lens and sighs with relief: the council had nothing to do with it. Orla pays the bounty and strikes the contract. If Wren and Jory were spared, Corwin promises the council's leniency; Silas will stand trial. End with a short epilogue then end_chapter."
+      },
+      "plannedRewards": [
+        { "label": { "fr": "Prime de la Guilde", "en": "Guild bounty" }, "grants": [{ "type": "award_xp", "amount": 100 }, { "type": "give_money", "amount": 120, "currency": "gp" }] }
+      ],
+      "rewards": { "fr": "Quête « La fausse monnaie » accomplie (update_quest).", "en": "Quest \"The False Coin\" completed (update_quest)." }
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+using System.Text.Json;
+using Rpg.AI;
+using Rpg.Core.Dice;
+using Rpg.Game.Adventures;
+using Rpg.Game.GameMaster;
+using Rpg.Game.Rules;
+using Rpg.Game.Settings;
+using Rpg.Localization;
+
+namespace Rpg.Game.Tests;
+
+/// <summary>
+/// An open-world campaign: the game starts in town, the player takes a quest of the board or the dungeon's next floor, and comes
+/// back to town once it is completed.
+/// </summary>
+public class OpenWorldTests
+{
+    private const string WorldJson = """
+        {
+          "id": "vale",
+          "title": { "fr": "Le Val", "en": "The Vale" },
+          "summary": { "fr": "Une vallée.", "en": "A valley." },
+          "description": { "fr": "Un val paisible.", "en": "A quiet vale." },
+          "locations": [
+            { "id": "town", "kind": "settlement", "name": { "fr": "Moulinet", "en": "Millton" }, "description": { "fr": "Un bourg.", "en": "A town." } },
+            { "id": "guild", "kind": "building", "parent": "town", "name": { "fr": "La Guilde", "en": "The Guild" }, "description": { "fr": "Une halle.", "en": "A hall." } },
+            { "id": "pit", "kind": "site", "name": { "fr": "Le Puits", "en": "The Pit" }, "description": { "fr": "Un gouffre.", "en": "A chasm." } }
+          ]
+        }
+        """;
+
+    private const string CampaignJson = """
+        {
+          "id": "vale-guild",
+          "world": "vale",
+          "title": { "fr": "La guilde du Val", "en": "The Vale Guild" },
+          "summary": { "fr": "Un monde ouvert.", "en": "An open world." },
+          "start": "guild",
+          "adventures": ["deep-1", "rat", "wolf", "bear", "deep-2"],
+          "openWorld": {
+            "hub": "town", "guild": "guild", "dungeonPlace": "pit", "dungeon": ["deep-1", "deep-2"], "board": 2,
+            "life": { "fr": "Le marché est ouvert.", "en": "The market is open." }
+          }
+        }
+        """;
+
+    private static Adventure OneScene(string id, string fr, string en, string scene, int level = 1) => Adventure.Parse($$"""
+        {
+          "id": "{{id}}",
+          "level": {{level}},
+          "title": { "fr": "{{fr}}", "en": "{{en}}" },
+          "summary": { "fr": "Résumé de {{fr}}.", "en": "Summary of {{en}}." },
+          "hook": { "fr": "Accroche de {{fr}}.", "en": "Hook of {{en}}." },
+          "background": { "fr": "Fond.", "en": "Background." },
+          "quest": { "title": { "fr": "Quête {{fr}}", "en": "Quest {{en}}" }, "goal": { "fr": "Réussir.", "en": "Succeed." } },
+          "scenes": [ { "id": "only", "title": { "fr": "{{scene}}", "en": "{{scene}}" }, "goal": { "fr": "But.", "en": "Goal." }, "notes": { "fr": "Notes.", "en": "Notes." } } ]
+        }
+        """);
+
+    private static readonly Adventure Deep1 = OneScene("deep-1", "Les caves", "The cellars", "La cave");
+    private static readonly Adventure Rat = OneScene("rat", "Le rat", "The rat", "Le moulin");
+    private static readonly Adventure Wolf = OneScene("wolf", "Le loup", "The wolf", "La forêt");
+    private static readonly Adventure Bear = OneScene("bear", "L'ours", "The bear", "La montagne", level: 2);
+    private static readonly Adventure Deep2 = OneScene("deep-2", "Le gouffre", "The chasm", "Le fond", level: 2);
+    private static readonly FakeRules Rules = new() { Adventures = [Deep1, Rat, Wolf, Bear, Deep2] };
+
+    private static GameSetting Setting() => new()
+    {
+        World = JsonSerializer.Deserialize<WorldDefinition>(WorldJson, Adventure.JsonOptions),
+        Campaign = JsonSerializer.Deserialize<CampaignDefinition>(CampaignJson, Adventure.JsonOptions),
+        Adventures = [Deep1, Rat, Wolf, Bear, Deep2],
+    };
+
+    private static GameSession NewGame() =>
+        GameSession.Create("open", "Open", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))),
+            Language.French, seed: 5, setting: Setting());
+
+    private static string Gm(string narration, params object[] actions) => JsonSerializer.Serialize(new { narration, actions });
+
+    private static string GmIn(string scene, string narration, params object[] actions) => JsonSerializer.Serialize(new { narration, actions, scene });
+
+    [Fact]
+    public void TheOpenWorld_IsValidated()
+    {
+        var setting = Setting();
+        Assert.Empty(setting.Campaign!.Validate(setting.World, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules));
+
+        var wrong = setting.Campaign with { OpenWorld = new OpenWorldDefinition("nowhere", Dungeon: ["deep-1", "lost"], Board: 0) };
+        var errors = wrong.Validate(setting.World, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules);
+        Assert.Contains(errors, e => e.Contains("unknown hub place \"nowhere\""));
+        Assert.Contains(errors, e => e.Contains("dungeon floor \"lost\" is not one of the campaign's adventures"));
+        Assert.Contains(errors, e => e.Contains("board 0 must be between 1 and 8"));
+        Assert.Contains(errors, e => e.Contains("starting place \"guild\" must be the hub or a place inside it"));
+        // No order: an open world never chains its adventures by itself.
+        Assert.Null(setting.NextAdventure("deep-1", []));
+        Assert.Null(setting.CampaignPosition("rat"));
+    }
+
+    [Fact]
+    public void TheBoard_PostsQuestsOfTheHerosLevelFirst_AndNeverTheDungeon()
+    {
+        var setting = Setting();
+        var open = setting.Campaign!.OpenWorld!;
+
+        var level1 = open.DrawBoard(setting, 1, [], new SeededRandomSource(1)).Select(a => a.Id).ToList();
+        Assert.Equal(2, level1.Count);
+        Assert.Subset(new HashSet<string> { "rat", "wolf" }, level1.ToHashSet());
+        // The quests of the hero's level go first, those below after; one level above only fills the room left.
+        Assert.Equal(["bear", "rat"], open.DrawBoard(setting, 2, ["wolf"], new SeededRandomSource(1)).Select(a => a.Id));
+        Assert.Equal(["bear"], open.DrawBoard(setting, 1, ["rat", "wolf"], new SeededRandomSource(1)).Select(a => a.Id));
+        Assert.Empty(open.DrawBoard(setting, 5, ["rat", "wolf", "bear"], new SeededRandomSource(1)));
+        Assert.Equal("deep-2", open.NextFloor(setting, ["deep-1"])!.Id);
+        Assert.Equal(2, open.FloorNumber("deep-2"));
+        Assert.Null(open.FloorNumber("rat"));
+        // The same game draws the same board.
+        Assert.Equal(open.DrawBoard(setting, 1, [], OpenWorldDefinition.BoardRandom(9, 0)), open.DrawBoard(setting, 1, [], OpenWorldDefinition.BoardRandom(9, 0)));
+    }
+
+    [Fact]
+    public void TheBoard_OffersTheQuestsThatSuitTheParty_First()
+    {
+        var setting = Setting();
+        var open = setting.Campaign!.OpenWorld!;
+
+
+        // A weak party: the wolf is hard for it, the rat moderate, the bear (one level up) deadly.
+        Challenge? Weak(Adventure a) => a.Id switch { "rat" => Challenge.Moderate, "wolf" => Challenge.High, _ => Challenge.Deadly };
+        Assert.Equal(["rat", "wolf"], open.DrawBoard(setting, 1, [], new SeededRandomSource(1), Weak).Select(a => a.Id));
+        // A strong party: the next level's quest is easy for it and comes first.
+        Challenge? Strong(Adventure a) => Challenge.Low;
+        Assert.Equal("bear", open.DrawBoard(setting, 1, [], new SeededRandomSource(1), Strong)[0].Id);
+        // A quest one level up that is not easy only fills the room left.
+        Challenge? Even(Adventure a) => Challenge.Moderate;
+        Assert.DoesNotContain("bear", open.DrawBoard(setting, 1, [], new SeededRandomSource(1), Even).Select(a => a.Id));
+    }
+
+    [Fact]
+    public async Task TheBoard_IsDrawnForTheParty_AndAgainWhenItChangesInTown()
+    {
+        // The wolf is hard for this party: the rat comes first, and the choices tell how hard each quest is.
+        var rules = new FakeRules { Adventures = Rules.Adventures, Challenge = (_, a) => a.Id switch { "wolf" => Challenge.High, "bear" => Challenge.Deadly, _ => Challenge.Low } };
+        var session = GameSession.Create("open", "Open", rules, rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))),
+            Language.French, seed: 5, setting: Setting());
+        var engine = new GameEngine(session, rules, new ScriptedProvider([Gm("Moulinet s'éveille."), Gm("Le marché bruisse.")]));
+
+        await engine.StartAsync();
+
+        Assert.Equal(["rat", "wolf"], session.Board);
+        Assert.NotNull(session.BoardParty);
+        Assert.Contains("Difficulté pour le groupe : difficile.", engine.ProgressOptions.Single(o => o.Id == "town:wolf").Hint!.French);
+        Assert.Contains("Difficulté pour le groupe : facile.", engine.ProgressOptions.Single(o => o.Id == "town:rat").Hint!.French);
+
+        // The party changed in town (a recruit, a fallen companion, a level): the board is drawn again for it.
+        session.BoardParty = "someone else";
+        var outcome = await engine.PlayAsync("Je flâne au marché.");
+
+        Assert.Contains(outcome.Outputs, o => o.Text.French.StartsWith("Le groupe a changé : le tableau de la guilde est refait"));
+        Assert.Equal(2, session.Log.OfType<TownStarted>().Count());
+    }
+
+    [Fact]
+    public async Task AnOpenWorldGame_StartsInTown_WithTheBoardAndTheDungeon()
+    {
+        var session = NewGame();
+        Assert.Null(session.Adventure);
+        Assert.Equal("guild", session.World.CurrentLocationId);
+        Assert.Equal(2, session.Board.Count);
+        var provider = new ScriptedProvider([JsonSerializer.Serialize(new { narration = "Moulinet s'éveille.", actions = Array.Empty<object>(), scene = "(rester en ville)" })]);
+        var engine = new GameEngine(session, Rules, provider);
+
+        var outcome = await engine.StartAsync();
+
+        Assert.True(engine.InTown);
+        Assert.Equal(["deep-1", .. session.Board], engine.TownChoices.Select(c => c.Adventure.Id));
+        Assert.Equal(1, engine.TownChoices[0].Floor);
+        Assert.Contains(outcome.Outputs, o => o.Text.French.StartsWith("En ville — à faire ensuite : donjon, niveau 1 : « Les caves »"));
+        var request = provider.Requests[0];
+        Assert.Contains("La partie commence à Moulinet.", request.Messages[^1].Content);
+        Assert.Contains("Le marché est ouvert.", request.Messages[^1].Content);
+        Assert.Contains("« Les caves » (le donjon, niveau 1 ; niveau conseillé 1 : Résumé de Les caves.)", request.Messages[^1].Content);
+        Assert.Contains("Entre deux aventures, à Moulinet", request.Messages[^1].Content);
+        var schema = request.JsonSchema!.Schema.GetRawText();
+        Assert.Contains("(rester en ville)", schema);
+        Assert.Contains("Les caves", schema);
+        Assert.Single(session.Log.OfType<TownStarted>());
+
+        // The engine offers the same choices to the player, the dungeon of the hero's level first.
+        var options = engine.ProgressOptions;
+        Assert.Equal("town:deep-1", options[0].Id);
+        Assert.Equal("Donjon, niveau 1 : Les caves", options[0].Label.French);
+        Assert.StartsWith("La Guilde : ", options[1].Label.French);
+        Assert.Contains("Niveau conseillé : 1.", options[1].Hint!.French);
+    }
+
+    [Fact]
+    public async Task TheGmTakingAQuest_StartsItInANewChapter()
+    {
+        var session = NewGame();
+        var quest = session.Setting!.FindAdventure(session.Board[0])!;
+        var provider = new ScriptedProvider([
+            GmIn("(rester en ville)", "Moulinet s'éveille."),
+            GmIn(quest.Title.French, "Vous acceptez le contrat."),
+            "Résumé de la ville.",
+            "Résumé du chapitre en ville.",
+            GmIn(quest.Scenes[0].Title.French, "Vous voici en route."),
+        ]);
+        var engine = new GameEngine(session, Rules, provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je prends le contrat du tableau.");
+
+        Assert.False(engine.InTown);
+        Assert.Equal(quest.Id, session.Adventure!.AdventureId);
+        Assert.Empty(session.Board);
+        Assert.Contains(outcome.Outputs, o => o.Text.French == $"Nouvelle aventure : « {quest.Title.French} »");
+        Assert.Contains($"le joueur a pris la quête « {quest.Title.French} »", provider.Requests[^1].Messages[^1].Content);
+        Assert.Equal(2, session.Story.Chapters.Count);
+        Assert.Empty(engine.ProgressOptions);
+    }
+
+    [Fact]
+    public async Task ACompletedAdventure_SendsTheHeroBackToTown_WithANewBoard()
+    {
+        var session = NewGame();
+        var provider = new ScriptedProvider([
+            GmIn("(rester en ville)", "Moulinet s'éveille."),
+            "Résumé de la ville.",
+            "Résumé du chapitre en ville.",
+            GmIn("La cave", "La cave est sombre."),
+            GmIn("(fin de l'aventure)", "Les caves sont nettoyées."),
+            Gm("La guilde vous paie."),
+            "Résumé des caves.",
+            "Résumé du chapitre des caves.",
+            GmIn("(rester en ville)", "Retour au marché de Moulinet."),
+        ]);
+        var engine = new GameEngine(session, Rules, provider);
+        await engine.StartAsync();
+        // The player takes the dungeon through the engine: no GM call for the choice itself.
+        await engine.ForceProgressAsync("town:deep-1");
+        Assert.Equal("deep-1", session.Adventure!.AdventureId);
+
+        var outcome = await engine.PlayAsync("Je nettoie les caves.");
+
+        Assert.True(engine.InTown);
+        Assert.Null(engine.Adventure);
+        Assert.Equal(["deep-1"], session.CompletedAdventures);
+        Assert.Equal("town", session.World.CurrentLocationId);
+        Assert.Equal(2, session.Log.OfType<TownStarted>().Count());
+        Assert.Equal("deep-2", engine.TownChoices[^1].Adventure.Id); // above the hero's level: after the quests
+        Assert.Contains(outcome.Outputs, o => o.Text.French.StartsWith("En ville — à faire ensuite : "));
+        Assert.Contains("L'aventure précédente est terminée : le personnage est revenu à Moulinet", provider.Requests[^1].Messages[^1].Content);
+        Assert.Equal("Retour au marché de Moulinet.", outcome.Outputs.Last(o => o.Kind == GameOutputKind.Narration).Text.French);
+        Assert.False(engine.OpenWorldDone);
+    }
+
+    [Fact]
+    public async Task AChoiceNoLongerOffered_IsRefused()
+    {
+        var engine = new GameEngine(NewGame(), Rules, new ScriptedProvider([GmIn("(rester en ville)", "Moulinet s'éveille.")]));
+        await engine.StartAsync();
+        await Assert.ThrowsAsync<LocalizedException>(() => engine.ForceProgressAsync("town:deep-2"));
+    }
+}

@@ -1,0 +1,297 @@
+// Quête de niveau 5 de la campagne « highcairn-guild » (tableau de la Guilde de Hautcairn) : un groupe de deux, 4 scènes.
+// Rencontres (budget SRD au niveau 5 pour un personnage seul : Faible 500, Modérée 750, Élevée 1100 PX) : gargouilles du cloître (2 gargouilles) 900, gardien du clocher (1 gargouille, 2 mantes obscures) 650.
+// PX : environ 2 500 en tout (objectifs 950 + combats ou contournements 1 550) ; chaque combat peut être évité (discrétion, hymne des vigiles, cloche).
+// Orla Brisefer est un PNJ du monde ; Frère Anselme est propre à l'aventure.
+// Trésor : une Amulette de bonne santé (peu courant, harmonisation) dans le reliquaire de la crypte ; prime de 400 po payée par la Guilde.
+{
+  "id": "the-abbey-gargoyles",
+  "title": { "fr": "Les gargouilles de l'abbaye", "en": "The Abbey Gargoyles" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Sur la route des pèlerins, les statues de l'abbaye en ruine de Pierrefeuille se sont réveillées : trois voyageurs sont morts sous leurs griffes. Le dernier moine de l'abbaye demande de l'aide à la Guilde. Quête de niveau 5 : légende, ruines, clocher.",
+    "en": "On the pilgrims' road, the statues of the ruined abbey of Stoneleaf have woken: three travelers have died under their claws. The abbey's last monk asks the Guild for help. Level 5 quest: legend, ruins, bell tower."
+  },
+  "level": 5,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au tableau de la Guilde, un contrat d'une écriture tremblée : « Gargouilles éveillées à l'abbaye de Pierrefeuille. 400 po. Frère Anselme, à l'hôtellerie des pèlerins. » Le vieux moine attend sur un banc, son chapelet entre les doigts.",
+    "en": "On the Guild's board, a contract in a shaky hand: \"Gargoyles awake at Stoneleaf Abbey. 400 GP. Brother Anselm, at the pilgrims' hostel.\" The old monk waits on a bench, his prayer beads between his fingers."
+  },
+  "background": {
+    "fr": "La fondatrice de l'abbaye de Pierrefeuille, Mère Aveline, lia jadis trois gargouilles à la garde des lieux : tant que la cloche de vigile sonne chaque soir, elles dorment dans la pierre. Les moines sont partis il y a quarante ans ; seul Frère Anselme, qui tient l'hôtellerie des pèlerins au pied de la colline, montait encore sonner la vigile. Il y a trois semaines, Merrick Vasse, un voleur hébergé à l'hôtellerie, a dérobé le battant de la cloche, incrusté d'argent, pour le vendre. La cloche s'est tue, les gargouilles se sont éveillées. Merrick, poursuivi, s'est réfugié dans la crypte et y est mort de ses blessures, le battant serré contre lui. Deux gargouilles chassent sur la route depuis le toit du cloître ; la troisième, la plus vieille, garde le clocher, où deux mantes obscures se sont installées sous les cloches. Remettre le battant et sonner la vigile comme les moines rendort les trois gargouilles. Elles sont insensibles aux armes ordinaires : sans armes magiques, mieux vaut ruser.",
+    "en": "The founder of Stoneleaf Abbey, Mother Aveline, long ago bound three gargoyles to guard the place: as long as the vigil bell rings every evening, they sleep in the stone. The monks left forty years ago; only Brother Anselm, who keeps the pilgrims' hostel at the foot of the hill, still climbed up to ring the vigil. Three weeks ago, Merrick Vasse, a thief lodged at the hostel, stole the bell's silver-inlaid clapper to sell it. The bell fell silent, the gargoyles woke. Merrick, pursued, took refuge in the crypt and died of his wounds there, the clapper clutched to him. Two gargoyles hunt on the road from the cloister roof; the third, the oldest, guards the bell tower, where two darkmantles have settled under the bells. Putting the clapper back and ringing the vigil as the monks did puts the three gargoyles back to sleep. They shrug off ordinary weapons: without magic weapons, cunning is better."
+  },
+  "quest": {
+    "title": { "fr": "Les gargouilles de l'abbaye", "en": "The Abbey Gargoyles" },
+    "goal": {
+      "fr": "Rendormir ou détruire les gargouilles de l'abbaye de Pierrefeuille, puis toucher la prime à la Guilde.",
+      "en": "Put the gargoyles of Stoneleaf Abbey back to sleep or destroy them, then collect the bounty at the Guild."
+    }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild", "brother-anselm"],
+  "npcs": [
+    {
+      "id": "brother-anselm",
+      "name": { "fr": "Frère Anselme", "en": "Brother Anselm" },
+      "description": {
+        "fr": "Un vieux moine voûté à la bure rapiécée, la tonsure blanche, qui tient l'hôtellerie des pèlerins au pied de l'abbaye et chante faux mais avec ferveur.",
+        "en": "An old, stooped monk in a patched habit, his tonsure white, who keeps the pilgrims' hostel at the foot of the abbey and sings off-key but with fervor."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Il se reproche d'avoir hébergé Merrick Vasse et de l'avoir laissé monter au clocher « pour la vue ». Il connaît l'hymne de la vigile et la légende de Mère Aveline, mais ses jambes ne le portent plus jusqu'au clocher.",
+        "en": "He blames himself for lodging Merrick Vasse and letting him climb the bell tower \"for the view\". He knows the vigil hymn and the legend of Mother Aveline, but his legs no longer carry him up to the bell tower."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "contract",
+      "title": { "fr": "Le dernier moine", "en": "The last monk" },
+      "goal": {
+        "fr": "Accepter le contrat et apprendre la légende de la cloche de vigile.",
+        "en": "Accept the contract and learn the legend of the vigil bell."
+      },
+      "notes": {
+        "fr": "Orla Brisefer présente Frère Anselme et garantit la prime de 400 po, payée par la Guilde au retour (ne pas la verser maintenant : c'est la récompense prévue de la dernière scène). Anselme raconte que les statues de l'abbaye ont quitté leurs socles il y a trois semaines, le soir même où la cloche n'a pas sonné : il l'a trouvée muette, son battant disparu, et le voyageur qu'il hébergeait, un certain Merrick, envolé. Trois pèlerins sont morts depuis. Il fredonne l'hymne de la vigile à qui veut l'apprendre. Orla prévient que les gargouilles se moquent des lames ordinaires. L'abbaye est à deux heures de marche à l'ouest, sur une crête. Pas de combat ici.",
+        "en": "Orla Ironbreak introduces Brother Anselm and guarantees the 400 GP bounty, paid by the Guild on return (do not pay it now: it is the planned reward of the last scene). Anselm tells that the abbey's statues left their pedestals three weeks ago, the very evening the bell did not ring: he found it mute, its clapper gone, and the traveler he was lodging, one Merrick, vanished. Three pilgrims have died since. He hums the vigil hymn to whoever wants to learn it. Orla warns that gargoyles laugh at ordinary blades. The abbey is two hours' walk west, on a ridge. No fight here."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "brother-anselm"],
+      "checks": [
+        {
+          "action": { "fr": "Se rappeler la légende de Mère Aveline", "en": "Recall the legend of Mother Aveline" },
+          "check": { "fr": "Histoire, DD 14", "en": "History, DC 14" },
+          "success": { "fr": "la fondatrice lia trois gargouilles à la garde de l'abbaye ; la cloche de vigile les endort chaque soir", "en": "the founder bound three gargoyles to guard the abbey; the vigil bell puts them to sleep every evening" },
+          "failure": { "fr": "une vieille histoire de sainte et de statues, sans plus", "en": "an old tale of a saint and statues, nothing more" },
+          "roll": { "type": "request_check", "test": "History", "dc": 14, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Apprendre l'hymne de la vigile avec Anselme", "en": "Learn the vigil hymn from Anselm" },
+          "check": { "fr": "Représentation, DD 13", "en": "Performance, DC 13" },
+          "success": { "fr": "le personnage retient l'air et les paroles : les gargouilles le connaissent depuis des siècles", "en": "the character remembers the tune and the words: the gargoyles have known it for centuries" },
+          "failure": { "fr": "l'air est plus difficile qu'il n'y paraît ; le personnage n'en retient que le début", "en": "the tune is harder than it seems; the character only remembers the beginning" },
+          "roll": { "type": "request_check", "test": "Performance", "dc": 13, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Faire dire à Anselme ce qu'il sait du voyageur disparu", "en": "Get Anselm to tell what he knows of the vanished traveler" },
+          "check": { "fr": "Intuition, DD 13", "en": "Insight, DC 13" },
+          "success": { "fr": "Anselme avoue avoir laissé Merrick monter au clocher : c'est lui qui a pris le battant", "en": "Anselm admits letting Merrick climb the bell tower: he is the one who took the clapper" },
+          "failure": { "fr": "Anselme se perd en prières", "en": "Anselm loses himself in prayers" },
+          "roll": { "type": "request_check", "test": "Insight", "dc": 13, "mode": "normal" }
+        }
+      ],
+      "clues": [
+        { "fr": "La cloche de vigile endort les gargouilles chaque soir ; son battant a disparu.", "en": "The vigil bell puts the gargoyles to sleep every evening; its clapper is gone." },
+        { "fr": "Merrick, le voyageur hébergé par Anselme, est monté au clocher la veille du réveil.", "en": "Merrick, the traveler Anselm lodged, climbed the bell tower the day before the awakening." },
+        { "fr": "Les gargouilles se moquent des armes ordinaires.", "en": "Gargoyles laugh at ordinary weapons." }
+      ],
+      "encounters": [],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Contrat accepté et la légende apprise", "en": "Contract accepted and the legend learned" }, "grants": [{ "type": "award_xp", "amount": 150 }] }
+      ],
+      "rewards": {
+        "fr": "La prime est la récompense prévue du retour à la Guilde.",
+        "en": "The bounty is the planned reward of the return to the Guild."
+      },
+      "exits": [
+        { "scene": "cloister", "when": { "fr": "Le personnage part pour l'abbaye de Pierrefeuille.", "en": "The character sets out for Stoneleaf Abbey." } }
+      ]
+    },
+    {
+      "id": "cloister",
+      "title": { "fr": "Le cloître aux statues", "en": "The cloister of statues" },
+      "goal": {
+        "fr": "Traverser le cloître sous les gargouilles et trouver la trace du battant.",
+        "en": "Cross the cloister under the gargoyles and find the clapper's trail."
+      },
+      "notes": {
+        "fr": "Une abbaye de pierre grise sur une crête battue des vents : église sans toit, cloître aux arcades à demi effondrées, clocher encore debout. Sur le toit du cloître, une douzaine de statues ; deux d'entre elles, sans mousse, sont les gargouilles éveillées, immobiles comme la pierre tant qu'elles guettent. Elles fondent sur quiconque traverse le préau à découvert. Sous les arcades, on peut passer à l'abri ; chanter l'hymne de la vigile les fait hésiter. Dans le préau gisent des sacs de pèlerins et des traces de sang qui mènent à l'escalier de la crypte : Merrick y a fui. La galerie nord menace de s'effondrer.",
+        "en": "A gray stone abbey on a windswept ridge: a roofless church, a cloister with half-collapsed arcades, a bell tower still standing. On the cloister roof, a dozen statues; two of them, without moss, are the awakened gargoyles, as still as stone while they watch. They swoop down on anyone crossing the open garth. Under the arcades, one can pass under cover; singing the vigil hymn makes them hesitate. In the garth lie pilgrims' bags and bloodstains leading to the crypt stair: Merrick fled that way. The north gallery is about to collapse."
+      },
+      "location": {
+        "name": { "fr": "L'abbaye de Pierrefeuille", "en": "Stoneleaf Abbey" },
+        "description": {
+          "fr": "Une abbaye en ruine sur une crête à l'ouest de Hautcairn : une église sans toit, un cloître aux arcades à demi effondrées, des statues sur les toits et un clocher encore debout.",
+          "en": "A ruined abbey on a ridge west of Highcairn: a roofless church, a cloister with half-collapsed arcades, statues on the roofs and a bell tower still standing."
+        }
+      },
+      "npcs": [],
+      "checks": [
+        {
+          "action": { "fr": "Repérer lesquelles des statues sont éveillées", "en": "Spot which statues are awake" },
+          "check": { "fr": "Perception, DD 14", "en": "Perception, DC 14" },
+          "success": { "fr": "deux statues sans mousse, aux griffes propres : les gargouilles ; le personnage voit où elles guettent", "en": "two statues without moss, with clean claws: the gargoyles; the character sees where they keep watch" },
+          "failure": { "fr": "toutes les statues se ressemblent", "en": "all the statues look alike" },
+          "roll": { "type": "request_check", "test": "Perception", "dc": 14, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Longer les arcades à l'abri des gargouilles", "en": "Keep to the arcades, out of the gargoyles' sight" },
+          "check": { "fr": "Discrétion, DD 15", "en": "Stealth, DC 15" },
+          "success": { "fr": "le personnage atteint l'escalier de la crypte sans que les statues bougent", "en": "the character reaches the crypt stair without the statues moving" },
+          "failure": { "fr": "un gravier roule : deux statues tournent la tête et déploient leurs ailes", "en": "a pebble rolls: two statues turn their heads and spread their wings" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 15, "mode": "normal" },
+          "distance": "far"
+        },
+        {
+          "action": { "fr": "Chanter l'hymne de la vigile sous les arcades", "en": "Sing the vigil hymn under the arcades" },
+          "check": { "fr": "Représentation, DD 15 (Avantage si l'hymne a été appris d'Anselme)", "en": "Performance, DC 15 (Advantage if the hymn was learned from Anselm)" },
+          "success": { "fr": "les gargouilles replient leurs ailes et restent sur le toit, comme assoupies", "en": "the gargoyles fold their wings and stay on the roof, as if drowsy" },
+          "failure": { "fr": "une fausse note : les gargouilles poussent un cri de pierre et plongent", "en": "a wrong note: the gargoyles let out a stony shriek and dive" },
+          "roll": { "type": "request_check", "test": "Performance", "dc": 15, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Suivre les traces de sang dans le préau", "en": "Follow the bloodstains across the garth" },
+          "check": { "fr": "Survie, DD 13", "en": "Survival, DC 13" },
+          "success": { "fr": "les traces, vieilles de trois semaines, mènent à l'escalier de la crypte : le voleur y a fui", "en": "the three-week-old trail leads to the crypt stair: the thief fled down there" },
+          "failure": { "fr": "la pluie a presque tout effacé", "en": "the rain has washed almost everything away" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 13, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Passer sous la galerie nord fissurée", "en": "Pass under the cracked north gallery" },
+          "check": { "fr": "Perception, DD 13", "en": "Perception, DC 13" },
+          "success": { "fr": "le personnage voit la voûte fissurée et passe au large", "en": "the character sees the cracked vault and gives it a wide berth" },
+          "failure": { "fr": "un pan de voûte s'écroule sur lui", "en": "a section of the vault collapses on them" },
+          "roll": { "type": "request_check", "test": "Perception", "dc": 13, "mode": "normal" },
+          "onFailure": [{ "type": "hazard", "damage": "3d10", "damage_type": "Bludgeoning", "save": "Dexterity", "dc": 14, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character" }]
+        }
+      ],
+      "clues": [
+        { "fr": "Deux statues sans mousse guettent le préau depuis le toit du cloître.", "en": "Two statues without moss watch the garth from the cloister roof." },
+        { "fr": "Des traces de sang mènent à l'escalier de la crypte.", "en": "Bloodstains lead to the crypt stair." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Les gargouilles du cloître", "en": "The cloister gargoyles" },
+          "description": {
+            "fr": "Deux gargouilles plongent du toit du cloître sur l'intrus qui traverse le préau.",
+            "en": "Two gargoyles dive from the cloister roof onto the intruder crossing the garth."
+          },
+          "foes": [
+            { "creature": "gargoyle", "count": 2, "distance": "far" }
+          ]
+        }
+      ],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "La piste du battant trouvée", "en": "The clapper's trail found" }, "grants": [{ "type": "award_xp", "amount": 200 }] },
+        { "label": { "fr": "Cloître traversé sans combat", "en": "Cloister crossed without a fight" }, "grants": [{ "type": "award_xp", "amount": 900 }], "avoids": "Les gargouilles du cloître" }
+      ],
+      "exits": [
+        { "scene": "bell-tower", "when": { "fr": "Le personnage descend à la crypte puis monte au clocher.", "en": "The character goes down to the crypt, then up to the bell tower." } }
+      ]
+    },
+    {
+      "id": "bell-tower",
+      "title": { "fr": "La crypte et le clocher", "en": "The crypt and the bell tower" },
+      "goal": {
+        "fr": "Retrouver le battant de la cloche, monter au clocher et sonner la vigile.",
+        "en": "Find the bell's clapper, climb the bell tower and ring the vigil."
+      },
+      "notes": {
+        "fr": "La crypte, sous l'église : des tombes de moines, un reliquaire de pierre et, contre le tombeau de Mère Aveline, le corps de Merrick Vasse, déchiré de griffes, le battant incrusté d'argent serré contre lui. Le reliquaire garde une amulette que les moines prêtaient aux malades. Du transept, un escalier à vis aux marches brisées monte au clocher. Là-haut, sous la grande cloche muette, deux mantes obscures pendent comme des chiffons noirs ; la plus vieille gargouille, ailes repliées, est perchée sur la balustrade. Elle attaque quiconque touche à la cloche, avec les mantes. Raccrocher le battant et sonner la vigile comme les moines, l'hymne aux lèvres, fige les trois gargouilles en pierre jusqu'au prochain soir ; les mantes, effrayées par le bronze, s'enfuient. Sans le battant, la cloche reste muette.",
+        "en": "The crypt, under the church: monks' tombs, a stone reliquary and, against Mother Aveline's tomb, Merrick Vasse's body, torn by claws, the silver-inlaid clapper clutched to him. The reliquary holds an amulet the monks lent to the sick. From the transept, a spiral stair with broken steps climbs to the bell tower. Up there, under the great silent bell, two darkmantles hang like black rags; the oldest gargoyle, wings folded, perches on the balustrade. It attacks anyone who touches the bell, along with the darkmantles. Hanging the clapper back and ringing the vigil as the monks did, the hymn on one's lips, freezes the three gargoyles in stone until the next evening; the darkmantles, frightened by the bronze, flee. Without the clapper, the bell stays mute."
+      },
+      "location": {
+        "name": { "fr": "La crypte et le clocher de Pierrefeuille", "en": "The crypt and bell tower of Stoneleaf" },
+        "description": {
+          "fr": "Une crypte basse aux tombes de moines et au reliquaire de pierre, puis un escalier à vis aux marches brisées jusqu'à la chambre des cloches, ouverte aux vents.",
+          "en": "A low crypt with monks' tombs and a stone reliquary, then a spiral stair with broken steps up to the bell chamber, open to the winds."
+        }
+      },
+      "light": "dim",
+      "npcs": [],
+      "checks": [
+        {
+          "action": { "fr": "Fouiller la crypte et le corps du voleur", "en": "Search the crypt and the thief's body" },
+          "check": { "fr": "Investigation, DD 13", "en": "Investigation, DC 13" },
+          "success": { "fr": "le battant incrusté d'argent, serré dans les bras de Merrick, et une amulette dans le reliquaire", "en": "the silver-inlaid clapper, clutched in Merrick's arms, and an amulet in the reliquary" },
+          "failure": { "fr": "le corps de Merrick, et sous lui l'éclat d'argent du battant ; le reliquaire semble vide", "en": "Merrick's body, and under it the silver gleam of the clapper; the reliquary seems empty" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal" },
+          "reveals": ["reliquary-periapt"]
+        },
+        {
+          "action": { "fr": "Gravir l'escalier aux marches brisées", "en": "Climb the stair with broken steps" },
+          "check": { "fr": "Athlétisme, DD 14", "en": "Athletics, DC 14" },
+          "success": { "fr": "le personnage atteint la chambre des cloches sans bruit", "en": "the character reaches the bell chamber silently" },
+          "failure": { "fr": "une marche cède : chute sur le palier du dessous, et la gargouille du clocher tourne la tête", "en": "a step gives way: a fall to the landing below, and the bell tower gargoyle turns its head" },
+          "roll": { "type": "request_check", "test": "Athletics", "dc": 14, "mode": "normal" },
+          "onFailure": [{ "type": "hazard", "damage": "2d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character" }]
+        },
+        {
+          "action": { "fr": "Raccrocher le battant sous la grande cloche", "en": "Hang the clapper back under the great bell" },
+          "check": { "fr": "Escamotage, DD 15", "en": "Sleight of Hand, DC 15" },
+          "success": { "fr": "le battant reprend sa place sans un bruit, sous le nez de la gargouille", "en": "the clapper goes back into place without a sound, right under the gargoyle's nose" },
+          "failure": { "fr": "le bronze tinte : la gargouille déploie ses ailes et les mantes se décrochent", "en": "the bronze rings: the gargoyle spreads its wings and the darkmantles drop" },
+          "roll": { "type": "request_check", "test": "Sleight of Hand", "dc": 15, "mode": "normal" },
+          "distance": "melee"
+        },
+        {
+          "action": { "fr": "Sonner la vigile comme les moines", "en": "Ring the vigil as the monks did" },
+          "check": { "fr": "Religion, DD 14 (Avantage si l'hymne a été appris d'Anselme)", "en": "Religion, DC 14 (Advantage if the hymn was learned from Anselm)" },
+          "success": { "fr": "la cloche chante sur la crête ; les trois gargouilles se figent en pierre et les mantes s'enfuient", "en": "the bell sings over the ridge; the three gargoyles freeze into stone and the darkmantles flee" },
+          "failure": { "fr": "la volée sonne faux : la gargouille du clocher hurle et fond sur le sonneur", "en": "the peal rings false: the bell tower gargoyle screams and swoops on the ringer" },
+          "roll": { "type": "request_check", "test": "Religion", "dc": 14, "mode": "normal" }
+        }
+      ],
+      "clues": [
+        { "fr": "Merrick est mort dans la crypte, le battant serré contre lui.", "en": "Merrick died in the crypt, the clapper clutched to him." },
+        { "fr": "Une inscription sur le tombeau de Mère Aveline : « Tant que sonne la vigile, la pierre veille et dort. »", "en": "An inscription on Mother Aveline's tomb: \"While the vigil rings, the stone keeps watch and sleeps.\"" }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Le gardien du clocher", "en": "The bell tower warden" },
+          "description": {
+            "fr": "La plus vieille gargouille de l'abbaye et deux mantes obscures défendent la chambre des cloches.",
+            "en": "The abbey's oldest gargoyle and two darkmantles defend the bell chamber."
+          },
+          "foes": [
+            { "creature": "gargoyle", "count": 1, "distance": "near" },
+            { "creature": "darkmantle", "count": 2, "distance": "near" }
+          ]
+        }
+      ],
+      "items": [
+        { "id": "vigil-clapper", "name": { "fr": "Battant de la cloche de vigile", "en": "Clapper of the vigil bell" }, "spot": { "fr": "dans les bras du corps de Merrick, contre le tombeau de Mère Aveline", "en": "in the arms of Merrick's body, against Mother Aveline's tomb" } },
+        { "id": "reliquary-periapt", "name": { "fr": "Amulette de bonne santé", "en": "Periapt of Health" }, "spot": { "fr": "dans le reliquaire de pierre de la crypte", "en": "in the crypt's stone reliquary" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "La vigile sonne de nouveau", "en": "The vigil rings again" }, "grants": [{ "type": "award_xp", "amount": 300 }] },
+        { "label": { "fr": "Clocher repris sans combat", "en": "Bell tower taken back without a fight" }, "grants": [{ "type": "award_xp", "amount": 650 }], "avoids": "Le gardien du clocher" }
+      ],
+      "rewards": {
+        "fr": "L'Amulette de bonne santé du reliquaire (objet magique, harmonisation), si le personnage fouille la crypte : Anselme dira que les moines l'auraient voulue entre ses mains.",
+        "en": "The Periapt of Health from the reliquary (magic item, attunement), if the character searches the crypt: Anselm will say the monks would have wanted it in their hands."
+      },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "Les gargouilles dorment ou sont détruites, et le personnage rentre à Hautcairn.", "en": "The gargoyles sleep or are destroyed, and the character returns to Highcairn." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime de l'abbaye", "en": "The abbey bounty" },
+      "goal": {
+        "fr": "Rendre compte à la Guilde et toucher la prime.",
+        "en": "Report to the Guild and collect the bounty."
+      },
+      "notes": {
+        "fr": "À la Guilde, Orla Brisefer raye le contrat et paie la prime de 400 po. Frère Anselme, s'il est là, pleure de joie si la vigile sonne de nouveau ; il demande qu'on l'aide à trouver un jeune novice pour monter au clocher chaque soir. Si les gargouilles ont été détruites, il bénit le personnage, mais regrette l'œuvre de Mère Aveline. Si le corps de Merrick a été rapporté, Anselme l'enterre lui-même. Conclure la quête (update_quest) et terminer le chapitre.",
+        "en": "At the Guild, Orla Ironbreak strikes the contract and pays the 400 GP bounty. Brother Anselm, if present, weeps with joy if the vigil rings again; he asks for help finding a young novice to climb the bell tower every evening. If the gargoyles were destroyed, he blesses the character, but mourns Mother Aveline's work. If Merrick's body was brought back, Anselm buries him himself. Conclude the quest (update_quest) and end the chapter."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "brother-anselm"],
+      "checks": [],
+      "clues": [],
+      "encounters": [],
+      "plannedRewards": [
+        { "label": { "fr": "Prime de l'abbaye payée", "en": "Abbey bounty paid" }, "grants": [{ "type": "give_money", "amount": 400, "currency": "gp" }, { "type": "award_xp", "amount": 300 }] }
+      ],
+      "rewards": {
+        "fr": "Quête « Les gargouilles de l'abbaye » accomplie (update_quest).",
+        "en": "Quest \"The Abbey Gargoyles\" completed (update_quest)."
+      },
+      "exits": []
+    }
+  ]
+}

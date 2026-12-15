@@ -1,0 +1,161 @@
+// Quête de la Guilde de Hautcairn (campagne « highcairn-guild », monde ouvert) : un personnage de niveau 1, 4 scènes.
+// Rencontres (budget SRD au niveau 1 : Faible 50, Modérée 75, Élevée 100 PX) : Corwin Mainlourde et deux bandits 75.
+// PX : 75 (combat gagné ou évité) + 25 (marchandises de Jory retrouvées) + 25 (prime) = 125 PX.
+// Le combat peut être évité (persuasion : ce sont des paysans ruinés, intimidation, ruse) ; on peut aussi payer le péage pour observer.
+// Trésor : 20 po de prime (Orla, de la part des charretiers).
+{
+  "id": "the-bridge-toll",
+  "title": { "fr": "Le péage du pont", "en": "The Bridge Toll" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Un contrat de la Guilde de Hautcairn : une bande lève un péage illégal au vieux pont de la route des collines. Une courte quête pour un personnage de niveau 1 : négociation, ruse ou bagarre au bord de la rivière.",
+    "en": "A contract of the Highcairn Guild: a band is levying an unlawful toll at the old bridge on the hill road. A short quest for a level 1 character: negotiation, cunning or a brawl by the river."
+  },
+  "level": 1,
+  "partySize": 2,
+  "hook": {
+    "fr": "À la guilde, Jory Maillet, un charretier furieux, montre à Orla Brisefer une bosse sur son front : au vieux pont de la Brisante, sur la route des collines, des bandits exigent un péage et lui ont pris deux tonnelets de cidre quand il a refusé de payer. Les charretiers de Hautcairn ont réuni 20 po pour qui rouvrira la route.",
+    "en": "At the guild, Jory Mallet, a furious carter, shows Orla Ironbreak a lump on his forehead: at the old Breakwater bridge, on the hill road, bandits are demanding a toll and took two casks of cider from him when he refused to pay. Highcairn's carters have pooled 20 GP for whoever reopens the road."
+  },
+  "background": {
+    "fr": "Le vieux pont de la Brisante enjambe une rivière vive à une demi-journée de Hautcairn. Corwin Mainlourde et deux de ses voisins, Wilm et Aldo, sont des paysans d'une ferme brûlée l'hiver dernier : sans toit ni récolte, ils ont barré le pont d'une charrette et réclament « deux pièces d'argent le passage ». Ils ne sont pas cruels, seulement aux abois ; Corwin a frappé Jory dans un moment de colère et s'en veut. Ils campent sous l'arche du pont avec ce qu'ils ont pris. Une offre de travail honnête, la menace de la garde ou une bonne frayeur suffit à les faire partir ; poussés à bout, ils se battent.",
+    "en": "The old Breakwater bridge spans a swift river half a day from Highcairn. Corwin Heavyhand and two of his neighbors, Wilm and Aldo, are farmers from a farm burned last winter: with no roof and no harvest, they have barred the bridge with a cart and demand \"two silver pieces a crossing\". They are not cruel, only desperate; Corwin struck Jory in a moment of anger and regrets it. They camp under the bridge's arch with what they have taken. An offer of honest work, the threat of the watch or a good scare is enough to send them off; pushed to the edge, they fight."
+  },
+  "quest": {
+    "title": { "fr": "Le péage du pont", "en": "The Bridge Toll" },
+    "goal": { "fr": "Faire lever le péage illégal du vieux pont de la Brisante, puis toucher la prime auprès d'Orla Brisefer.", "en": "Get the unlawful toll at the old Breakwater bridge lifted, then collect the bounty from Orla Ironbreak." }
+  },
+  "known": ["adventurers-guild", "orla-ironbreak"],
+  "npcs": [
+    {
+      "id": "jory",
+      "name": { "fr": "Jory Maillet", "en": "Jory Mallet" },
+      "description": { "fr": "Un charretier trapu au visage rougeaud, une bosse violette au front, qui jure à chaque phrase.", "en": "A stocky, red-faced carter with a purple lump on his forehead, who swears with every sentence." },
+      "attitude": "friendly",
+      "secret": { "fr": "Les « bandits » ne portaient que des fourches et un vieux gourdin ; l'un d'eux lui a paru être un fermier des Chaumes, dont la ferme a brûlé l'hiver dernier. Il veut surtout ravoir ses deux tonnelets de cidre.", "en": "The \"bandits\" only carried pitchforks and an old club; one of them looked to him like a farmer from the Stubbles, whose farm burned last winter. Above all he wants his two casks of cider back." }
+    },
+    {
+      "id": "corwin",
+      "name": { "fr": "Corwin Mainlourde", "en": "Corwin Heavyhand" },
+      "description": { "fr": "Un grand paysan aux épaules larges et à la barbe roussie, un gourdin à la main, plus honteux que menaçant quand on le regarde dans les yeux.", "en": "A tall, broad-shouldered farmer with a singed beard, a club in hand, more ashamed than threatening when looked in the eye." },
+      "attitude": "hostile",
+      "secret": { "fr": "Sa ferme des Chaumes a brûlé l'hiver dernier ; il lève ce péage pour nourrir sa famille cachée dans un bois voisin. Une offre de travail (la guilde, le marché, les champs du conseil) ou la promesse d'un repas le fait renoncer. Il regrette d'avoir frappé Jory.", "en": "His farm at the Stubbles burned last winter; he levies this toll to feed his family, hidden in a nearby wood. An offer of work (the guild, the market, the council's fields) or the promise of a meal makes him give up. He regrets striking Jory." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "briefing",
+      "title": { "fr": "La plainte du charretier", "en": "The Carter's Complaint" },
+      "goal": { "fr": "Accepter le contrat et apprendre ce qui s'est passé au pont.", "en": "Take the contract and learn what happened at the bridge." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "Jory Maillet raconte en jurant : une charrette en travers du vieux pont de la Brisante, trois hommes avec des fourches et un gourdin, « deux pièces d'argent le passage ». Orla Brisefer remarque sèchement que des bandits de métier auraient pris toute la charrette. Bien écouté, Jory se souvient qu'un des hommes ressemblait à un fermier des Chaumes. Pas de combat ici.",
+        "en": "Jory Mallet tells the story, swearing: a cart across the old Breakwater bridge, three men with pitchforks and a club, \"two silver pieces a crossing\". Orla Ironbreak dryly points out that professional bandits would have taken the whole cart. Listened to carefully, Jory remembers that one of the men looked like a farmer from the Stubbles. No fight here."
+      },
+      "checks": [
+        { "action": { "fr": "Faire préciser son récit au charretier", "en": "Getting the carter to tell his story in detail" }, "check": { "fr": "Intuition, DD 10", "en": "Insight, DC 10" },
+          "roll": { "type": "request_check", "test": "Insight", "dc": 10, "mode": "normal" },
+          "success": { "fr": "Jory se calme et se souvient : l'un d'eux ressemblait à un fermier des Chaumes, dont la ferme a brûlé l'hiver dernier", "en": "Jory calms down and remembers: one of them looked like a farmer from the Stubbles, whose farm burned last winter" },
+          "failure": { "fr": "Jory ne parle que de sa bosse et de son cidre", "en": "Jory only talks about his lump and his cider" } }
+      ],
+      "npcs": ["orla-ironbreak", "jory"],
+      "clues": [
+        { "fr": "Les « bandits » du pont n'ont que des fourches et un gourdin ; l'un d'eux serait un fermier des Chaumes, ruiné par un incendie.", "en": "The bridge \"bandits\" only have pitchforks and a club; one of them may be a farmer from the Stubbles, ruined by a fire." }
+      ],
+      "rewards": { "fr": "Les 20 po des charretiers sont la récompense prévue « Route du pont rouverte » de la dernière scène, ne les paie pas toi-même.", "en": "The carters' 20 GP are the planned reward \"Bridge road reopened\" of the last scene, do not pay them yourself." },
+      "exits": [
+        { "scene": "old-bridge", "when": { "fr": "Le personnage prend la route des collines jusqu'au vieux pont.", "en": "The character takes the hill road to the old bridge." } }
+      ]
+    },
+    {
+      "id": "old-bridge",
+      "title": { "fr": "Le vieux pont de la Brisante", "en": "The Old Breakwater Bridge" },
+      "goal": { "fr": "Faire lever le péage, par la parole, la ruse ou la force.", "en": "Get the toll lifted, by words, cunning or force." },
+      "location": {
+        "name": { "fr": "Le vieux pont de la Brisante", "en": "The old Breakwater bridge" },
+        "description": { "fr": "Un pont de pierre moussue à une arche, au-dessus d'une rivière vive qui gronde entre les rochers, sur la route des collines ; une charrette renversée en barre le passage.", "en": "A single-arched bridge of mossy stone over a swift river roaring between the rocks, on the hill road; an overturned cart bars the way." }
+      },
+      "notes": {
+        "fr": "Corwin Mainlourde se tient derrière la charrette, gourdin à la main ; Wilm et Aldo, fourches dressées, l'encadrent. Il réclame « deux pièces d'argent » d'une voix mal assurée. Payer le péage (take_money 2 pa) permet de passer et d'observer leur camp sous l'arche, sans régler l'affaire. Une offre de travail honnête ou de nourriture, la menace de la garde de Hautcairn, ou une ruse (prétendre que la patrouille arrive) les fait partir. S'ils sont attaqués ou humiliés, ils se battent ; vaincus, ils se rendent plutôt que de mourir.",
+        "en": "Corwin Heavyhand stands behind the cart, club in hand; Wilm and Aldo, pitchforks raised, flank him. He demands \"two silver pieces\" in an unsteady voice. Paying the toll (take_money 2 SP) lets one cross and observe their camp under the arch, without settling the matter. An offer of honest work or food, the threat of Highcairn's watch, or a trick (claiming the patrol is coming) sends them away. If attacked or humiliated, they fight; beaten, they surrender rather than die."
+      },
+      "checks": [
+        { "action": { "fr": "Convaincre Corwin de renoncer au péage", "en": "Convincing Corwin to give up the toll" }, "check": { "fr": "Persuasion, DD 12", "en": "Persuasion, DC 12" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal" },
+          "success": { "fr": "Corwin baisse son gourdin, avoue tout et promet de lever le péage : péage levé sans combat", "en": "Corwin lowers his club, confesses everything and promises to lift the toll: toll lifted without a fight" },
+          "failure": { "fr": "Corwin se raidit : « Facile à dire, pour qui a un toit ! » ; une provocation de plus et ils chargent", "en": "Corwin stiffens: \"Easy to say, for someone with a roof!\"; one more provocation and they charge" } },
+        { "action": { "fr": "Menacer la bande de la garde de Hautcairn", "en": "Threatening the band with Highcairn's watch" }, "check": { "fr": "Intimidation, DD 13", "en": "Intimidation, DC 13" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 13, "mode": "normal" },
+          "success": { "fr": "Wilm et Aldo lâchent leurs fourches, Corwin cède : péage levé sans combat", "en": "Wilm and Aldo drop their pitchforks, Corwin gives in: toll lifted without a fight" },
+          "failure": { "fr": "piqué au vif, Corwin lève son gourdin (start_combat)", "en": "stung, Corwin raises his club (start_combat)" } },
+        { "action": { "fr": "Faire croire qu'une patrouille arrive", "en": "Making them believe a patrol is coming" }, "check": { "fr": "Tromperie, DD 12", "en": "Deception, DC 12" },
+          "roll": { "type": "request_check", "test": "Deception", "dc": 12, "mode": "normal" },
+          "success": { "fr": "la bande s'enfuit dans les bois en abandonnant la charrette et le butin : péage levé sans combat", "en": "the band flees into the woods, leaving the cart and the loot behind: toll lifted without a fight" },
+          "failure": { "fr": "Corwin voit clair dans le jeu et s'avance, furieux (start_combat)", "en": "Corwin sees through the trick and steps forward, furious (start_combat)" } }
+      ],
+      "npcs": ["corwin"],
+      "clues": [
+        { "fr": "Corwin et ses voisins sont des paysans ruinés par l'incendie de leur ferme : ils lèvent le péage pour nourrir leurs familles.", "en": "Corwin and his neighbors are farmers ruined by the fire on their farm: they levy the toll to feed their families." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre la bande du pont", "en": "Fight against the bridge band" },
+          "description": { "fr": "Corwin Mainlourde (le premier Bandit) et ses voisins Wilm et Aldo, s'ils sont attaqués, humiliés ou démasqués. Ils se rendent dès que Corwin tombe.", "en": "Corwin Heavyhand (the first Bandit) and his neighbors Wilm and Aldo, if attacked, humiliated or found out. They surrender as soon as Corwin falls." },
+          "foes": [ { "creature": "bandit", "count": 1, "distance": "near", "npc": "corwin" }, { "creature": "bandit", "count": 2, "distance": "near" } ]
+        }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Péage levé sans combat", "en": "Toll lifted without a fight" }, "grants": [{ "type": "award_xp", "amount": 75 }], "avoids": "Combat contre la bande du pont" }
+      ],
+      "exits": [
+        { "scene": "bridge-camp", "when": { "fr": "Le péage levé (ou la bande vaincue), le personnage descend fouiller le camp sous l'arche.", "en": "Once the toll is lifted (or the band beaten), the character goes down to search the camp under the arch." } },
+        { "scene": "bounty", "when": { "fr": "Le personnage rentre directement à Hautcairn.", "en": "The character goes straight back to Highcairn." } }
+      ]
+    },
+    {
+      "id": "bridge-camp",
+      "title": { "fr": "Le camp sous l'arche", "en": "The Camp under the Arch" },
+      "goal": { "fr": "Retrouver ce que la bande a pris aux charretiers.", "en": "Recover what the band took from the carters." },
+      "location": {
+        "name": { "fr": "Le camp sous l'arche de la Brisante", "en": "The camp under the Breakwater arch" },
+        "description": { "fr": "Sous l'arche du pont, sur une berge de galets, un feu éteint, trois couvertures et un tas de marchandises sous une bâche.", "en": "Under the bridge's arch, on a pebble bank, a dead fire, three blankets and a heap of goods under a tarpaulin." }
+      },
+      "notes": {
+        "fr": "Sous la bâche, les tonnelets de cidre de Jory, un sac de farine, une paire de bottes neuves. Si Corwin a renoncé de bon gré, il aide à tout remonter sur la route et demande où trouver du travail à Hautcairn. La berge est glissante : un faux pas envoie le personnage dans l'eau froide (quelques contusions), sans plus.",
+        "en": "Under the tarpaulin, Jory's casks of cider, a sack of flour, a pair of new boots. If Corwin gave up willingly, he helps carry everything back up to the road and asks where to find work in Highcairn. The bank is slippery: a misstep sends the character into the cold water (a few bruises), nothing more."
+      },
+      "checks": [
+        { "action": { "fr": "Remonter les tonnelets par la berge glissante", "en": "Carrying the casks up the slippery bank" }, "check": { "fr": "Athlétisme, DD 10", "en": "Athletics, DC 10" },
+          "roll": { "type": "request_check", "test": "Athletics", "dc": 10, "mode": "normal" },
+          "success": { "fr": "les tonnelets de Jory sont remontés sur la route sans casse : marchandises de Jory retrouvées", "en": "Jory's casks are brought up to the road unbroken: Jory's goods recovered" },
+          "failure": { "fr": "le personnage glisse dans la rivière glacée mais sauve les tonnelets : marchandises de Jory retrouvées", "en": "the character slips into the icy river but saves the casks: Jory's goods recovered" },
+          "onFailure": [ { "type": "hazard", "damage": "1d4", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character" } ] }
+      ],
+      "items": [
+        { "id": "jory-cider", "name": { "fr": "Tonnelet de cidre de Jory", "en": "Jory's Cider Cask" }, "spot": { "fr": "sous la bâche", "en": "under the tarpaulin" }, "quantity": 2 }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Marchandises de Jory retrouvées", "en": "Jory's goods recovered" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "Les tonnelets reviennent à Jory au retour. Corwin, s'il a renoncé de bon gré, suit le personnage jusqu'à Hautcairn pour y chercher du travail.", "en": "The casks go back to Jory on return. Corwin, if he gave up willingly, follows the character to Highcairn to look for work." },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "Le personnage rentre à Hautcairn.", "en": "The character goes back to Highcairn." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime des charretiers", "en": "The Carters' Bounty" },
+      "goal": { "fr": "Toucher la prime auprès d'Orla Brisefer.", "en": "Collect the bounty from Orla Ironbreak." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "À la guilde, Orla Brisefer paie les 20 po des charretiers pour la route rouverte. Jory, s'il retrouve ses tonnelets, en ouvre un pour toute la salle. Si Corwin a suivi le personnage, Orla grogne puis lui trouve une place de porteur au treuil du Sous-Cairn. Termine sur un court épilogue puis end_chapter.",
+        "en": "At the guild, Orla Ironbreak pays the carters' 20 GP for the reopened road. Jory, if he gets his casks back, opens one for the whole hall. If Corwin followed the character, Orla grumbles, then finds him a job as a porter at the Undercairn's winch. End with a short epilogue then end_chapter."
+      },
+      "npcs": ["orla-ironbreak", "jory"],
+      "plannedRewards": [
+        { "label": { "fr": "Route du pont rouverte", "en": "Bridge road reopened" }, "grants": [{ "type": "give_money", "amount": 20, "currency": "gp" }, { "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "Quête « Le péage du pont » accomplie (update_quest).", "en": "Quest \"The Bridge Toll\" completed (update_quest)." }
+    }
+  ]
+}

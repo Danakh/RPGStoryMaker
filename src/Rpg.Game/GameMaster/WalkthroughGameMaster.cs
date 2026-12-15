@@ -68,7 +68,21 @@ public sealed class WalkthroughGameMaster : ILlmProvider
             return new JsonObject { ["narration"] = "", ["actions"] = actions }.ToJsonString(WriteOptions);
         }
 
-        if (engine.Adventure is not { } adventure || session.Adventure is not { Completed: false } progress)
+        if (engine.InTown)
+        {
+            // In the town of an open world: the player's first input takes the first choice (the dungeon of their level, else a quest).
+            var transcript = session.Story.CurrentScene.Transcript;
+            int lastPlayer = transcript.FindLastIndex(e => e.Role == TranscriptRole.Player);
+            bool answersPlayer = lastPlayer >= 0 && transcript.FindLastIndex(e => e.Role == TranscriptRole.GameMaster) < lastPlayer;
+            var choices = engine.TownSceneChoices;
+            answer["scene"] = answersPlayer && choices.Count > 1 ? choices[1] : choices[0];
+            narration = answersPlayer && choices.Count > 1
+                ? l.Pick($"Vous partez : {choices[1]}.", $"You set off: {choices[1]}.")
+                : l.Pick("La ville vit sa vie.", "The town goes about its day.");
+            if (choices.Count > 1)
+                suggestions.Add(l.Pick($"Je pars : {choices[1]}.", $"I set off: {choices[1]}."));
+        }
+        else if (engine.Adventure is not { } adventure || session.Adventure is not { Completed: false } progress)
         {
             narration = l.Pick("La vie reprend son cours.", "Life goes on.");
         }

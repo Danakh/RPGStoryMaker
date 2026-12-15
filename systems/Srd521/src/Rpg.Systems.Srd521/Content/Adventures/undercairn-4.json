@@ -1,0 +1,385 @@
+// Quatrième niveau du Sous-Cairn (campagne « highcairn-guild ») : un personnage de niveau 4, 5 scènes (le lac noir sous Haute-Garde).
+// La descente depuis la vieille porte, le quai de la citerne, la traversée du lac, la porte du Serment vers le cinquième niveau, puis le retour à la Guilde.
+// Orla Brisefer est une PNJ du monde ; la porte du Sous-Cairn et la Guilde sont des lieux du monde, les salles du lac sont propres à l'aventure.
+// Rencontres (budget SRD au niveau 4 : Faible 250, Modérée 375, Élevée 500 PX) : garde du palier 300 (une goule, deux zombis), le blême du quai 450,
+// la pieuvre du lac 200, la dernière garde 400 (une goule, un spectre).
+// PX : environ 1 850 en tout avec les objectifs (award_xp), par la parole ou par les armes (chaque combat évité rapporte autant que s'il était gagné).
+// Trésor : la Cape de protection (peu courant) du corps de garde de la porte ; 200 po de prime versés par Orla.
+{
+  "id": "undercairn-4",
+  "title": { "fr": "Le Sous-Cairn, niveau 4 : le lac noir", "en": "The Undercairn, Level 4: The Black Lake" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Sous les caves et les casernes déjà explorées de Haute-Garde, l'ancienne citerne de la forteresse a noyé tout un niveau : un lac noir sous la roche, des quais où veillent encore les morts de la garnison et, sur l'autre rive, la porte scellée du dernier niveau. Pour un personnage de niveau 4 : descente, traversée d'un lac souterrain par barque ou par corniche, et une porte qui ne s'ouvre qu'avec sa clé ou le mot de garde.",
+    "en": "Below Highward's cellars and barracks already explored, the fortress's old cistern has flooded a whole level: a black lake under the rock, quays where the garrison's dead still keep watch and, on the far shore, the sealed gate of the last level. For a level 4 character: a descent, the crossing of an underground lake by boat or along a ledge, and a gate that opens only with its key or the watchword."
+  },
+  "level": 4,
+  "partySize": 2,
+  "hook": {
+    "fr": "Orla Brisefer a inscrit le troisième niveau au registre de la Guilde. Elle frappe sa jambe de bois du plat de la main : « C'est en bas, au lac, que j'ai laissé ça. Ramène-moi la preuve que tu as atteint la porte du fond, et la Guilde t'ouvre le dernier niveau. » Au treuil de la vieille porte, la lanterne de la Guilde brûle comme toujours.",
+    "en": "Orla Ironbreak has entered the third level in the Guild's register. She slaps her wooden leg with her palm: \"Down at the lake is where I left this. Bring me proof that you reached the gate at the bottom, and the Guild opens the last level to you.\" At the old gate's winch, the Guild's lantern burns as always."
+  },
+  "background": {
+    "fr": "Le fort de la colline était Haute-Garde, une forteresse de Sunreach. À la chute de l'empire, le castellan Aldric Vorne refusa de rendre la place, fit sceller ses soldats dans les niveaux profonds et jura que la garnison tiendrait « jusqu'au retour de l'empereur ». Le quatrième niveau était la grande citerne de la forteresse, qui donnait de l'eau pendant les sièges : ses vannes se sont rompues il y a des siècles et le lac a noyé les quais, les magasins et la moitié du corps de garde. Les soldats morts là n'ont jamais quitté leur poste : la volonté de Vorne, devenu Nécronte au cœur du Cairn, les tient debout. Les plus affamés sont devenus des goules ; l'ancien intendant des quais, Rufin Varlet, est un blême qui se nourrit encore des rations de la garnison… et des aventuriers. Dans l'eau vit une pieuvre géante montée des cavernes, que la volonté de Vorne pousse vers la surface. Sur l'autre rive, la porte du Serment, en bronze, ferme l'accès au cinquième niveau : elle s'ouvre avec la clé du sergent de garde (dans le corps de garde) ou en prononçant le mot de garde gravé dans les ordres : « Jusqu'au retour de l'empereur ». Les morts obéissent encore aux formes de l'ancienne garnison : qui parle comme un officier de Sunreach (relève de la garde, mot de passe) peut les faire s'écarter. Orla Brisefer a perdu sa jambe sur ce quai, il y a vingt ans, sous les griffes du blême.",
+    "en": "The hill fort was Highward, a fortress of Sunreach. When the empire fell, Castellan Aldric Vorne refused to give it up, had his soldiers sealed in the deep levels and swore the garrison would hold \"until the emperor returns\". The fourth level was the fortress's great cistern, which gave water during sieges: its sluices broke centuries ago and the lake flooded the quays, the storerooms and half of the guardhouse. The soldiers who died there never left their post: the will of Vorne, now a Wight at the heart of the Cairn, keeps them standing. The hungriest became ghouls; the old quartermaster of the quays, Rufin Varlet, is a ghast who still feeds on the garrison's rations… and on adventurers. In the water lives a giant octopus come up from the caverns, driven toward the surface by Vorne's will. On the far shore, the Oath Gate, of bronze, closes the way to the fifth level: it opens with the key of the sergeant of the watch (in the guardhouse) or by speaking the watchword carved in the orders: \"Until the emperor returns\". The dead still obey the forms of the old garrison: whoever speaks like a Sunreach officer (relief of the watch, password) can make them stand aside. Orla Ironbreak lost her leg on this quay, twenty years ago, to the ghast's claws."
+  },
+  "quest": {
+    "title": { "fr": "Le lac noir", "en": "The Black Lake" },
+    "goal": {
+      "fr": "Traverser le lac noir du quatrième niveau du Sous-Cairn, atteindre la porte scellée du cinquième niveau et en rapporter la preuve à Orla Brisefer.",
+      "en": "Cross the black lake of the Undercairn's fourth level, reach the sealed gate of the fifth level and bring the proof back to Orla Ironbreak."
+    }
+  },
+  "known": ["orla-ironbreak", "undercairn", "adventurers-guild"],
+  "npcs": [
+    {
+      "id": "rufin-varlet",
+      "name": { "fr": "Rufin Varlet", "en": "Rufin Varlet" },
+      "description": {
+        "fr": "Un mort à la peau grise tendue sur les os, en tabard pourri au faucon de Sunreach, un trousseau rouillé à la ceinture ; une puanteur de charnier le précède. Il compte encore à voix haute les rations d'une garnison disparue.",
+        "en": "A dead man with gray skin stretched over his bones, in a rotten tabard bearing Sunreach's falcon, a rusty key ring at his belt; a charnel stench goes before him. He still counts aloud the rations of a vanished garrison."
+      },
+      "attitude": "hostile",
+      "creature": "ghast",
+      "secret": {
+        "fr": "Il croit toujours servir le castellan. Il laisse passer qui se présente comme la relève de la garde ou lui donne de la viande « pour les rations » ; il méprise les lâches et se jette sur qui fuit. Il sait que la clé de la porte du Serment est restée au corps de garde, sur l'autre rive.",
+        "en": "He still believes he serves the castellan. He lets through anyone who presents themselves as the relief of the watch or gives him meat \"for the rations\"; he despises cowards and leaps on whoever runs. He knows the Oath Gate's key stayed in the guardhouse, on the far shore."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "descente",
+      "title": { "fr": "L'escalier des Noyés", "en": "The Drowned Stair" },
+      "goal": {
+        "fr": "Descendre sous le troisième niveau jusqu'au palier du lac.",
+        "en": "Go down below the third level to the lake landing."
+      },
+      "notes": {
+        "fr": "Le treuil de la Guilde, puis les salles déjà nettoyées des trois premiers niveaux (rien n'y bouge plus). Au fond du troisième, un escalier en colimaçon plonge vers un bruit d'eau ; les marches suintent, l'air devient froid et humide. Sur les murs, des ordres gravés au nom du castellan Vorne (« Nul ne quitte son poste »). Au palier, trois soldats morts montent la garde devant l'arche du lac : une goule accroupie et deux zombis en cotte rouillée, insignes au faucon sur la poitrine. Ils ne bougent pas tant qu'on reste sur les marches ; ils attaquent qui franchit le palier sans le mot. On peut se glisser derrière eux dans l'ombre, les écarter en parlant comme un officier de Sunreach (Histoire), ou les repousser par la foi. Pas d'autre danger ici.",
+        "en": "The Guild's winch, then the halls of the first three levels already cleared (nothing moves there anymore). At the bottom of the third, a spiral stair plunges toward the sound of water; the steps ooze, the air turns cold and damp. On the walls, orders carved in Castellan Vorne's name (\"No one leaves their post\"). At the landing, three dead soldiers stand guard before the lake's arch: a crouching ghoul and two zombies in rusty mail, falcon badges on their chests. They do not move as long as one stays on the steps; they attack whoever crosses the landing without the word. One can slip behind them in the shadows, make them stand aside by speaking like a Sunreach officer (History), or drive them back through faith. No other danger here."
+      },
+      "place": "undercairn",
+      "npcs": [],
+      "checks": [
+        {
+          "action": { "fr": "Se glisser derrière les sentinelles mortes", "en": "Slip behind the dead sentries" },
+          "check": { "fr": "Discrétion, DD 14", "en": "Stealth, DC 14" },
+          "success": { "fr": "le personnage passe l'arche sans que les morts tournent la tête : le palier est franchi sans heurt", "en": "the character passes the arch without the dead turning their heads: the landing is crossed without trouble" },
+          "failure": { "fr": "une marche glisse, la goule se redresse et les morts se jettent sur lui", "en": "a step slips, the ghoul rises and the dead lunge at them" },
+          "roll": {"type": "request_check", "test": "Stealth", "dc": 14, "mode": "normal"},
+          "distance": "melee"
+        },
+        {
+          "action": { "fr": "Annoncer la relève de la garde à la manière de Sunreach", "en": "Announce the relief of the watch the Sunreach way" },
+          "check": { "fr": "Histoire, DD 14", "en": "History, DC 14" },
+          "success": { "fr": "les formules anciennes reviennent ; les morts se mettent au garde-à-vous et s'écartent de l'arche : le palier est franchi sans heurt", "en": "the old formulas come back; the dead stand to attention and step aside from the arch: the landing is crossed without trouble" },
+          "failure": { "fr": "la formule sonne faux ; la goule grogne et les morts avancent", "en": "the formula rings false; the ghoul growls and the dead advance" },
+          "roll": {"type": "request_check", "test": "History", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Repousser les morts au nom des dieux", "en": "Drive the dead back in the gods' name" },
+          "check": { "fr": "Religion, DD 15", "en": "Religion, DC 15" },
+          "success": { "fr": "les morts reculent dans les niches du mur et y restent figés : le palier est franchi sans heurt", "en": "the dead back into the wall niches and stay frozen there: the landing is crossed without trouble" },
+          "failure": { "fr": "la volonté du castellan est plus forte ; ils avancent", "en": "the castellan's will is stronger; they advance" },
+          "roll": {"type": "request_check", "test": "Religion", "dc": 15, "mode": "normal"},
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        { "fr": "Les ordres gravés : « Nul ne quitte son poste. La garnison tient jusqu'au retour de l'empereur. — A. Vorne, castellan ».", "en": "The carved orders: \"No one leaves their post. The garrison holds until the emperor returns. — A. Vorne, castellan\"." },
+        { "fr": "Les morts de Haute-Garde obéissent encore aux formes de la garnison.", "en": "Highward's dead still obey the garrison's forms." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "La garde du palier", "en": "The landing watch" },
+          "description": {
+            "fr": "Une goule et deux zombis de l'ancienne garnison barrent l'arche du lac.",
+            "en": "A ghoul and two zombies of the old garrison bar the lake's arch."
+          },
+          "foes": [
+            {"creature": "ghoul", "count": 1, "distance": "near"},
+            {"creature": "zombie", "count": 2, "distance": "near"}
+          ]
+        }
+      ],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Palier franchi sans combat", "en": "Landing crossed without a fight" }, "grants": [{ "type": "award_xp", "amount": 300 }], "avoids": "La garde du palier" },
+        { "label": { "fr": "Le palier du lac atteint", "en": "The lake landing reached" }, "grants": [{ "type": "award_xp", "amount": 50 }] }
+      ],
+      "exits": [
+        { "scene": "quai-noir", "when": { "fr": "Le personnage passe l'arche du palier.", "en": "The character goes through the landing's arch." } }
+      ]
+    },
+    {
+      "id": "quai-noir",
+      "title": { "fr": "Le quai de l'intendant", "en": "The Quartermaster's Quay" },
+      "goal": {
+        "fr": "Trouver un moyen de traverser le lac sans finir dans le garde-manger de l'intendant.",
+        "en": "Find a way to cross the lake without ending up in the quartermaster's larder."
+      },
+      "notes": {
+        "fr": "Un long quai de pierre au bord d'une eau noire et immobile ; la voûte se perd dans l'obscurité. Des magasins éventrés, des tonneaux crevés, deux vieilles barques de la garnison tirées sur la pierre (une seule tient encore l'eau). À gauche, une corniche étroite longe la paroi vers l'autre rive. Rufin Varlet, l'intendant mort devenu blême, trie des os dans un magasin et compte les rations à voix haute. Il garde le quai : il laisse passer la relève de la garde, se laisse distraire par de la viande (une ration jetée suffit), et se jette sur qui le provoque ou fuit. Sur un pilier, des encoches et une tache sombre : là où Orla a perdu sa jambe. Le personnage peut chercher la bonne barque ou repérer la corniche avant de choisir.",
+        "en": "A long stone quay on the edge of black, still water; the vault is lost in darkness. Gutted storerooms, burst barrels, two old garrison boats pulled up on the stone (only one still holds water). To the left, a narrow ledge runs along the rock wall toward the far shore. Rufin Varlet, the dead quartermaster turned ghast, sorts bones in a storeroom and counts the rations aloud. He guards the quay: he lets the relief of the watch through, can be distracted with meat (a ration thrown is enough), and leaps on whoever provokes him or runs. On a pillar, notches and a dark stain: where Orla lost her leg. The character can look for the sound boat or spot the ledge before choosing."
+      },
+      "location": {
+        "name": { "fr": "Le quai de la citerne noire", "en": "The Black Cistern Quay" },
+        "description": {
+          "fr": "Un quai de pierre au bord du lac souterrain de Haute-Garde, bordé de magasins éventrés et de barques pourrissantes.",
+          "en": "A stone quay on the edge of Highward's underground lake, lined with gutted storerooms and rotting boats."
+        }
+      },
+      "light": "darkness",
+      "npcs": ["rufin-varlet"],
+      "checks": [
+        {
+          "action": { "fr": "Chercher une barque qui tienne l'eau", "en": "Look for a boat that still floats" },
+          "check": { "fr": "Investigation, DD 13", "en": "Investigation, DC 13" },
+          "success": { "fr": "une barque de la garnison est saine, ses rames rangées dessous : de quoi traverser", "en": "one garrison boat is sound, its oars stowed beneath: enough to cross" },
+          "failure": { "fr": "le bois craque sous la main ; il faudra prendre la corniche ou écoper sans fin", "en": "the wood cracks under the hand; it will take the ledge or endless bailing" },
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": { "fr": "Se présenter à l'intendant comme la relève de la garde", "en": "Present oneself to the quartermaster as the relief of the watch" },
+          "check": { "fr": "Tromperie, DD 15", "en": "Deception, DC 15" },
+          "success": { "fr": "Rufin salue, grogne qu'il était temps et retourne compter ses rations : le quai est à vous", "en": "Rufin salutes, growls that it was about time and goes back to counting his rations: the quay is yours" },
+          "failure": { "fr": "« Tu n'es pas de la garnison. » Il bondit", "en": "\"You're not of the garrison.\" He leaps" },
+          "roll": {"type": "request_check", "test": "Deception", "dc": 15, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Longer les magasins sans être vu de l'intendant", "en": "Skirt the storerooms unseen by the quartermaster" },
+          "check": { "fr": "Discrétion, DD 14", "en": "Stealth, DC 14" },
+          "success": { "fr": "le personnage atteint la barque ou la corniche dans le dos du blême, qui continue de compter", "en": "the character reaches the boat or the ledge behind the ghast's back, who keeps counting" },
+          "failure": { "fr": "une planche gémit ; Rufin renifle l'air et surgit", "en": "a plank groans; Rufin sniffs the air and bursts out" },
+          "roll": {"type": "request_check", "test": "Stealth", "dc": 14, "mode": "normal"},
+          "distance": "near",
+          "surprise": "foes"
+        },
+        {
+          "action": { "fr": "Détourner l'intendant avec de la viande pour ses rations", "en": "Divert the quartermaster with meat for his rations" },
+          "check": { "fr": "Intuition, DD 13", "en": "Insight, DC 13" },
+          "success": { "fr": "le personnage comprend ce que veut le mort : la ration jetée au fond du magasin l'occupe le temps de passer", "en": "the character grasps what the dead man wants: the ration thrown to the back of the storeroom keeps him busy long enough to pass" },
+          "failure": { "fr": "la viande tombe trop près ; Rufin la dévore puis se tourne vers le personnage", "en": "the meat lands too close; Rufin devours it and turns on the character" },
+          "roll": {"type": "request_check", "test": "Insight", "dc": 13, "mode": "normal"},
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        { "fr": "Rufin marmonne que « la clé du sergent est restée au corps de garde, de l'autre côté ».", "en": "Rufin mutters that \"the sergeant's key stayed in the guardhouse, on the other side\"." },
+        { "fr": "Une corniche longe la paroi jusqu'à l'autre rive ; « ce qui vit dans l'eau » n'aime pas le bruit des rames.", "en": "A ledge runs along the wall to the far shore; \"what lives in the water\" dislikes the sound of oars." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Le blême du quai", "en": "The ghast of the quay" },
+          "description": {
+            "fr": "Rufin Varlet, l'intendant devenu blême, se jette sur l'intrus dans un nuage de puanteur.",
+            "en": "Rufin Varlet, the quartermaster turned ghast, leaps on the intruder in a cloud of stench."
+          },
+          "foes": [
+            {"creature": "ghast", "count": 1, "distance": "near", "npc": "rufin-varlet"}
+          ]
+        }
+      ],
+      "items": [
+        { "id": "quay-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "dans un tonneau scellé du dernier magasin", "en": "in a sealed barrel of the last storeroom" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "L'intendant évité ou trompé sans combat", "en": "The quartermaster avoided or fooled without a fight" }, "grants": [{ "type": "award_xp", "amount": 450 }], "avoids": "Le blême du quai" },
+        { "label": { "fr": "Un passage trouvé : barque ou corniche", "en": "A way found: boat or ledge" }, "grants": [{ "type": "award_xp", "amount": 50 }] }
+      ],
+      "exits": [
+        { "scene": "traversee", "when": { "fr": "Le personnage embarque ou s'engage sur la corniche.", "en": "The character boards the boat or sets out along the ledge." } }
+      ]
+    },
+    {
+      "id": "traversee",
+      "title": { "fr": "Le lac noir", "en": "The Black Lake" },
+      "goal": {
+        "fr": "Atteindre l'autre rive du lac.",
+        "en": "Reach the far shore of the lake."
+      },
+      "notes": {
+        "fr": "Deux cents pas d'eau noire et glacée, ou la corniche glissante le long de la paroi. Des piliers de la citerne sortent de l'eau comme des troncs ; à mi-chemin, un casque de la garnison flotte encore. Une pieuvre géante, montée des cavernes, chasse dans le lac : elle sent les remous des rames et les éclaboussures, et surgit pour arracher sa proie de la barque ou de la corniche. Ramer sans bruit, lire les remous pour l'éviter ou lui jeter de la viande loin de la barque permet de passer. La corniche est plus sûre face à la bête mais une chute dans l'eau glacée fait mal (conséquence du test d'Athlétisme). Le personnage peut échanger la barque contre la corniche à tout moment.",
+        "en": "Two hundred paces of black, icy water, or the slippery ledge along the wall. The cistern's pillars rise from the water like tree trunks; halfway, a garrison helmet still floats. A giant octopus, come up from the caverns, hunts in the lake: it feels the eddies of the oars and the splashes, and bursts out to snatch its prey from the boat or the ledge. Rowing silently, reading the eddies to avoid it or throwing it meat far from the boat gets one across. The ledge is safer against the beast, but a fall into the icy water hurts (consequence of the Athletics check). The character can switch from the boat to the ledge at any time."
+      },
+      "location": {
+        "name": { "fr": "Les eaux de la grande citerne", "en": "The Waters of the Great Cistern" },
+        "description": {
+          "fr": "Un lac souterrain d'eau noire et glacée, hérissé de piliers, avec une corniche glissante le long de la paroi.",
+          "en": "An underground lake of black, icy water bristling with pillars, with a slippery ledge along the rock wall."
+        }
+      },
+      "light": "darkness",
+      "npcs": [],
+      "checks": [
+        {
+          "action": { "fr": "Ramer sans un bruit entre les piliers", "en": "Row without a sound between the pillars" },
+          "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
+          "success": { "fr": "la barque glisse sans une ride ; la bête ne remonte pas : l'autre rive est atteinte", "en": "the boat glides without a ripple; the beast does not come up: the far shore is reached" },
+          "failure": { "fr": "une rame claque ; des tentacules jaillissent autour de la barque", "en": "an oar slaps; tentacles burst out around the boat" },
+          "roll": {"type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Lire les remous pour éviter la bête", "en": "Read the eddies to keep away from the beast" },
+          "check": { "fr": "Nature, DD 14", "en": "Nature, DC 14" },
+          "success": { "fr": "le personnage devine le terrier de la bête sous un pilier effondré et l'évite largement : l'autre rive est atteinte", "en": "the character makes out the beast's lair under a fallen pillar and gives it a wide berth: the far shore is reached" },
+          "failure": { "fr": "il passe droit au-dessus de son repaire", "en": "they pass right over its lair" },
+          "roll": {"type": "request_check", "test": "Nature", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Longer la corniche glissante", "en": "Edge along the slippery ledge" },
+          "check": { "fr": "Athlétisme, DD 14", "en": "Athletics, DC 14" },
+          "success": { "fr": "pas à pas, le personnage gagne l'autre rive au-dessus de l'eau : la bête ne le voit pas", "en": "step by step, the character reaches the far shore above the water: the beast never notices them" },
+          "failure": { "fr": "la pierre cède : chute dans l'eau glacée, et des remous approchent", "en": "the stone gives way: a fall into the icy water, and eddies draw near" },
+          "roll": {"type": "request_check", "test": "Athletics", "dc": 14, "mode": "normal"},
+          "distance": "near",
+          "onFailure": [{"type": "hazard", "damage": "1d6", "damage_type": "Cold", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character"}]
+        }
+      ],
+      "clues": [
+        { "fr": "Le casque flottant porte le faucon de Sunreach et un nom gravé : « Sergent Odran, porte du Serment ».", "en": "The floating helmet bears Sunreach's falcon and an engraved name: \"Sergeant Odran, Oath Gate\"." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Ce qui vit dans l'eau", "en": "What lives in the water" },
+          "description": {
+            "fr": "Une pieuvre géante jaillit des eaux noires et cherche à entraîner sa proie.",
+            "en": "A giant octopus bursts from the black water and tries to drag its prey down."
+          },
+          "foes": [
+            {"creature": "giant-octopus", "count": 1, "distance": "near"}
+          ]
+        }
+      ],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "La bête du lac évitée", "en": "The lake beast avoided" }, "grants": [{ "type": "award_xp", "amount": 200 }], "avoids": "Ce qui vit dans l'eau" },
+        { "label": { "fr": "Le lac traversé", "en": "The lake crossed" }, "grants": [{ "type": "award_xp", "amount": 100 }] }
+      ],
+      "exits": [
+        { "scene": "porte-du-serment", "when": { "fr": "Le personnage prend pied sur l'autre rive.", "en": "The character sets foot on the far shore." } }
+      ]
+    },
+    {
+      "id": "porte-du-serment",
+      "title": { "fr": "La porte du Serment", "en": "The Oath Gate" },
+      "goal": {
+        "fr": "Ouvrir la porte scellée du cinquième niveau, avec sa clé ou le mot de garde.",
+        "en": "Open the sealed gate of the fifth level, with its key or the watchword."
+      },
+      "notes": {
+        "fr": "Sur l'autre rive, un corps de garde à demi noyé et, au fond, une grande porte de bronze frappée du faucon de Sunreach, scellée de plomb ; au-dessus, gravés : les ordres du castellan et, en petites lettres, le mot de garde. Une goule et un spectre, la dernière garde de la porte, veillent dans le corps de garde ; le spectre était le sergent Odran. Ils laissent approcher qui donne le mot de garde (« Jusqu'au retour de l'empereur ») ; sinon ils attaquent dès qu'on touche la porte. La clé de bronze est accrochée dans le corps de garde, à côté d'une Cape de protection brodée du faucon pendue au râtelier (la cape du sergent) et de son insigne. On peut lire les ordres pour trouver le mot, chercher la clé, apaiser le sergent mort par une prière, ou crocheter le sceau. Ouvrir la porte révèle un escalier qui descend vers une lueur froide : le dernier niveau ; il n'est pas pour aujourd'hui. Un repos court est possible une fois la garde passée.",
+        "en": "On the far shore, a half-flooded guardhouse and, at the back, a great bronze gate struck with Sunreach's falcon, sealed with lead; above it, carved: the castellan's orders and, in small letters, the watchword. A ghoul and a specter, the gate's last watch, keep vigil in the guardhouse; the specter was Sergeant Odran. They let whoever gives the watchword (\"Until the emperor returns\") come near; otherwise they attack as soon as the gate is touched. The bronze key hangs in the guardhouse, next to a falcon-embroidered Cloak of Protection hung on the rack (the sergeant's cloak) and his badge. One can read the orders to find the word, look for the key, appease the dead sergeant with a prayer, or pick the seal. Opening the gate reveals a stair going down toward a cold glow: the last level; it is not for today. A Short Rest is possible once past the watch."
+      },
+      "location": {
+        "name": { "fr": "Le corps de garde du Serment", "en": "The Oath Guardhouse" },
+        "description": {
+          "fr": "Un corps de garde à demi noyé devant une grande porte de bronze au faucon de Sunreach, scellée de plomb.",
+          "en": "A half-flooded guardhouse before a great bronze gate bearing Sunreach's falcon, sealed with lead."
+        }
+      },
+      "light": "darkness",
+      "npcs": [],
+      "checks": [
+        {
+          "action": { "fr": "Déchiffrer les ordres gravés au-dessus de la porte", "en": "Decipher the orders carved above the gate" },
+          "check": { "fr": "Histoire, DD 14", "en": "History, DC 14" },
+          "success": { "fr": "le mot de garde se lit en petites lettres : « Jusqu'au retour de l'empereur » ; prononcé, il fait s'écarter la garde et ouvre la porte", "en": "the watchword reads in small letters: \"Until the emperor returns\"; spoken, it makes the watch stand aside and opens the gate" },
+          "failure": { "fr": "les lettres usées restent muettes ; la garde s'agite", "en": "the worn letters stay silent; the watch stirs" },
+          "roll": {"type": "request_check", "test": "History", "dc": 14, "mode": "normal"}
+        },
+        {
+          "action": { "fr": "Fouiller le corps de garde en silence", "en": "Search the guardhouse quietly" },
+          "check": { "fr": "Investigation, DD 13", "en": "Investigation, DC 13" },
+          "success": { "fr": "la clé de bronze est sous la table du sergent ; elle tourne dans le sceau sans réveiller la garde", "en": "the bronze key is under the sergeant's table; it turns in the seal without waking the watch" },
+          "failure": { "fr": "une chaîne tombe dans un fracas ; la garde se lève", "en": "a chain falls with a crash; the watch rises" },
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal"},
+          "reveals": ["oath-gate-key"],
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Prier pour le repos du sergent Odran", "en": "Pray for Sergeant Odran's rest" },
+          "check": { "fr": "Religion, DD 15", "en": "Religion, DC 15" },
+          "success": { "fr": "le spectre s'incline, relevé de sa garde, et se dissipe ; la goule le suit dans l'ombre : la porte est libre", "en": "the specter bows, relieved of its watch, and fades; the ghoul follows it into the shadows: the gate is free" },
+          "failure": { "fr": "le serment du castellan retient le mort ; il hurle", "en": "the castellan's oath holds the dead man; he howls" },
+          "roll": {"type": "request_check", "test": "Religion", "dc": 15, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Crocheter le sceau de plomb de la porte", "en": "Pick the gate's lead seal" },
+          "check": { "fr": "Escamotage, DD 15", "en": "Sleight of Hand, DC 15" },
+          "success": { "fr": "le mécanisme cède sans un bruit et la porte s'entrouvre", "en": "the mechanism gives way without a sound and the gate creaks ajar" },
+          "failure": { "fr": "le bronze résonne comme un gong ; la garde accourt", "en": "the bronze rings like a gong; the watch comes running" },
+          "roll": {"type": "request_check", "test": "Sleight of Hand", "dc": 15, "mode": "normal"},
+          "distance": "melee"
+        }
+      ],
+      "clues": [
+        { "fr": "Le mot de garde du Sous-Cairn est « Jusqu'au retour de l'empereur ».", "en": "The Undercairn's watchword is \"Until the emperor returns\"." },
+        { "fr": "Derrière la porte, un escalier descend vers une lueur froide : le cœur du Cairn, où veille le castellan.", "en": "Beyond the gate, a stair goes down toward a cold glow: the heart of the Cairn, where the castellan keeps watch." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "La dernière garde", "en": "The last watch" },
+          "description": {
+            "fr": "Le spectre du sergent Odran et une goule de la garnison défendent la porte du Serment.",
+            "en": "The specter of Sergeant Odran and a ghoul of the garrison defend the Oath Gate."
+          },
+          "foes": [
+            {"creature": "specter", "count": 1, "distance": "near"},
+            {"creature": "ghoul", "count": 1, "distance": "near"}
+          ]
+        }
+      ],
+      "items": [
+        { "id": "oath-gate-key", "name": { "fr": "Clé de bronze du Serment", "en": "Bronze Oath Key" }, "spot": { "fr": "sous la table du sergent, dans le corps de garde", "en": "under the sergeant's table, in the guardhouse" }, "hidden": true },
+        { "id": "odran-cloak", "name": { "fr": "Cape de protection", "en": "Cloak of Protection" }, "spot": { "fr": "pendue au râtelier du corps de garde, brodée du faucon", "en": "hanging on the guardhouse rack, embroidered with the falcon" } },
+        { "id": "odran-badge", "name": { "fr": "Insigne au faucon du sergent Odran", "en": "Sergeant Odran's Falcon Badge" }, "spot": { "fr": "sur le râtelier, à côté de la cape", "en": "on the rack, next to the shield" } }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "La dernière garde passée sans combat", "en": "The last watch passed without a fight" }, "grants": [{ "type": "award_xp", "amount": 400 }], "avoids": "La dernière garde" },
+        { "label": { "fr": "La porte du Serment ouverte", "en": "The Oath Gate opened" }, "grants": [{ "type": "award_xp", "amount": 150 }] }
+      ],
+      "rewards": {
+        "fr": "La Cape de protection du sergent (objet magique, harmonisation : +1 à la CA et aux jets de sauvegarde) et son insigne, preuve pour Orla, se prennent au râtelier.",
+        "en": "The sergeant's Cloak of Protection (magic item, attunement: +1 to AC and saving throws) and his badge, proof for Orla, are taken from the rack."
+      },
+      "exits": [
+        { "scene": "retour-guilde", "when": { "fr": "La porte ouverte (ou son secret trouvé), le personnage remonte à la surface.", "en": "With the gate opened (or its secret found), the character climbs back to the surface." } }
+      ]
+    },
+    {
+      "id": "retour-guilde",
+      "title": { "fr": "La prime d'Orla", "en": "Orla's Bounty" },
+      "goal": {
+        "fr": "Rapporter à Orla Brisefer la preuve que le lac a été traversé.",
+        "en": "Bring Orla Ironbreak the proof that the lake was crossed."
+      },
+      "notes": {
+        "fr": "Retour par le lac (le chemin est connu, sans nouveau danger) puis le treuil et la place du Cairn. À la Guilde, Orla écoute le récit sans un mot ; l'insigne du sergent, la clé de bronze ou le mot de garde lui suffisent comme preuve. Si Rufin Varlet est tombé, elle demande à voir son trousseau et reste un moment silencieuse. Elle paie la prime, inscrit le quatrième niveau au registre et prévient : « En bas, c'est lui. Le castellan. Ne descends pas sans être prêt. » Le cinquième niveau est désormais ouvert. Termine sur un court épilogue.",
+        "en": "Back across the lake (the way is known, with no new danger), then the winch and Cairn Square. At the Guild, Orla listens to the tale without a word; the sergeant's badge, the bronze key or the watchword is proof enough for her. If Rufin Varlet fell, she asks to see his key ring and stays silent for a while. She pays the bounty, enters the fourth level in the register and warns: \"Down there, it's him. The castellan. Don't go down until you're ready.\" The fifth level is now open. End with a short epilogue."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak"],
+      "checks": [],
+      "clues": [
+        { "fr": "Le cinquième niveau est le cœur du Cairn, où le castellan Vorne tient encore son serment.", "en": "The fifth level is the heart of the Cairn, where Castellan Vorne still keeps his oath." }
+      ],
+      "encounters": [],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Quatrième niveau du Sous-Cairn franchi", "en": "Fourth level of the Undercairn cleared" }, "grants": [{ "type": "award_xp", "amount": 150 }, { "type": "give_money", "amount": 200, "currency": "gp" }] }
+      ],
+      "rewards": {
+        "fr": "Quête « Le lac noir » accomplie : Orla paie la prime et ouvre le cinquième niveau du Sous-Cairn.",
+        "en": "Quest \"The Black Lake\" completed: Orla pays the bounty and opens the fifth level of the Undercairn."
+      },
+      "exits": []
+    }
+  ]
+}

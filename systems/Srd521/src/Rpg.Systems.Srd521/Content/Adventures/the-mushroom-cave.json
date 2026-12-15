@@ -1,0 +1,162 @@
+// Quête de la Guilde de Hautcairn (campagne « highcairn-guild », monde ouvert) : un personnage de niveau 1, 4 scènes.
+// Lune l'herboriste est un PNJ du monde (« lune-herbalist ») : les scènes y renvoient par son id sans la redéfinir.
+// Rencontres (budget SRD au niveau 1 : Faible 50, Modérée 75, Élevée 100 PX) : araignée-loup géante 50, thallophyte violette et criard 50.
+// PX : 100 (combats gagnés ou évités) + 25 (prime) = 125 PX.
+// Chaque combat peut être évité (discrétion, nourriture, savoir de Lune) ; la cueillette elle-même n'est qu'un test de plus, sans PX.
+// Trésor : 15 po de prime (Orla, de la part de Lune), une Potion de guérison offerte par Lune si la cueillette est bonne.
+{
+  "id": "the-mushroom-cave",
+  "title": { "fr": "La grotte aux champignons", "en": "The Mushroom Cave" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Un contrat de la Guilde de Hautcairn : escorter Lune l'herboriste dans une grotte des collines où poussent de rares bolets de lune. Une courte quête souterraine pour un personnage de niveau 1.",
+    "en": "A contract of the Highcairn Guild: escort Lune the Herbalist into a hill cave where rare moon boletes grow. A short underground quest for a level 1 character."
+  },
+  "level": 1,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au marché du Cairn, Lune l'herboriste a fait afficher un contrat à la guilde : elle cherche une escorte pour aller cueillir des bolets de lune dans la grotte de la Roche-qui-pleure, à une heure de Hautcairn. Ses réserves de remèdes s'épuisent, et les bêtes de la grotte l'ont fait fuir la dernière fois.",
+    "en": "At the Cairn Market, Lune the Herbalist has had a contract posted at the guild: she is looking for an escort to go and pick moon boletes in Weeping Rock Cave, an hour from Highcairn. Her stock of remedies is running out, and the cave's beasts made her flee last time."
+  },
+  "background": {
+    "fr": "La grotte de la Roche-qui-pleure s'ouvre au flanc d'une colline, à une heure au sud de Hautcairn ; l'eau suinte de sa voûte et nourrit, dans une salle du fond, des bolets de lune, des champignons pâles qui luisent faiblement et entrent dans les remèdes de Lune. Depuis peu, des créatures chassées des profondeurs du Cairn s'y sont installées : une araignée-loup géante chasse dans la galerie d'entrée, et une thallophyte violette a poussé au milieu des bolets, avec un criard qui hurle dès qu'une lumière approche. Lune connaît bien les champignons et sait que la thallophyte ne bouge presque pas : on peut cueillir hors de sa portée.",
+    "en": "Weeping Rock Cave opens in the side of a hill, an hour south of Highcairn; water seeps from its vault and feeds, in a back chamber, moon boletes, pale mushrooms that glow faintly and go into Lune's remedies. Recently, creatures driven up from the depths of the Cairn have settled there: a giant wolf spider hunts in the entrance gallery, and a violet fungus has grown among the boletes, with a shrieker that howls as soon as a light comes near. Lune knows mushrooms well and knows the violet fungus barely moves: one can pick out of its reach."
+  },
+  "quest": {
+    "title": { "fr": "La grotte aux champignons", "en": "The Mushroom Cave" },
+    "goal": { "fr": "Escorter Lune l'herboriste jusqu'aux bolets de lune de la grotte de la Roche-qui-pleure et la ramener saine et sauve, puis toucher la prime auprès d'Orla Brisefer.", "en": "Escort Lune the Herbalist to the moon boletes of Weeping Rock Cave and bring her back safe and sound, then collect the bounty from Orla Ironbreak." }
+  },
+  "known": ["cairn-market", "lune-herbalist", "adventurers-guild", "orla-ironbreak"],
+  "scenes": [
+    {
+      "id": "herbalist-shop",
+      "title": { "fr": "L'échoppe de Lune", "en": "Lune's Shop" },
+      "goal": { "fr": "Accepter le contrat et préparer l'expédition avec Lune.", "en": "Take the contract and prepare the outing with Lune." },
+      "place": "cairn-market",
+      "notes": {
+        "fr": "Dans son échoppe qui sent la menthe et la terre humide, Lune l'herboriste explique ce qu'elle cherche : des bolets de lune, pâles et luisants, qui ne poussent qu'au fond de la grotte de la Roche-qui-pleure. La dernière fois, une grosse araignée velue l'a poursuivie dans la galerie d'entrée, et un champignon « hurleur » a crié quand elle a levé sa lanterne. Elle paiera 15 po par la guilde, et une potion si la cueillette est bonne. Elle accompagne le personnage (npc_follow, « rejoint le personnage ») mais ne se bat pas. Pas de combat ici.",
+        "en": "In her shop smelling of mint and damp earth, Lune the Herbalist explains what she is after: moon boletes, pale and glowing, which only grow at the back of Weeping Rock Cave. Last time, a big hairy spider chased her in the entrance gallery, and a \"howling\" mushroom screamed when she raised her lantern. She will pay 15 GP through the guild, and a potion if the picking goes well. She goes along with the character (npc_follow, \"joins the character\") but does not fight. No fight here."
+      },
+      "checks": [
+        { "action": { "fr": "Reconnaître le champignon hurleur décrit par Lune", "en": "Identifying the howling mushroom Lune describes" }, "check": { "fr": "Nature, DD 12", "en": "Nature, DC 12" },
+          "roll": { "type": "request_check", "test": "Nature", "dc": 12, "mode": "normal" },
+          "success": { "fr": "c'est un criard, inoffensif mais bruyant ; il pousse souvent près d'une thallophyte violette, dont les filaments brûlent la chair : il faut la contourner de loin", "en": "it is a shrieker, harmless but loud; it often grows near a violet fungus, whose filaments burn flesh: it must be skirted from afar" },
+          "failure": { "fr": "un champignon qui crie ? Lune hausse les épaules : « On verra bien. »", "en": "a mushroom that screams? Lune shrugs: \"We'll see.\"" } }
+      ],
+      "npcs": ["lune-herbalist"],
+      "clues": [
+        { "fr": "Les bolets de lune poussent au fond de la grotte de la Roche-qui-pleure, à une heure au sud de Hautcairn.", "en": "Moon boletes grow at the back of Weeping Rock Cave, an hour south of Highcairn." },
+        { "fr": "Une grosse araignée chasse dans la galerie d'entrée de la grotte, et un champignon crie quand une lumière approche.", "en": "A big spider hunts in the cave's entrance gallery, and a mushroom screams when a light comes near." }
+      ],
+      "rewards": { "fr": "Lune paie par la guilde : c'est la récompense prévue « Lune ramenée avec ses bolets » de la dernière scène, ne la paie pas toi-même.", "en": "Lune pays through the guild: it is the planned reward \"Lune brought back with her boletes\" of the last scene, do not pay it yourself." },
+      "exits": [
+        { "scene": "entrance-gallery", "when": { "fr": "Le personnage part avec Lune vers la grotte.", "en": "The character sets off with Lune for the cave." } }
+      ]
+    },
+    {
+      "id": "entrance-gallery",
+      "title": { "fr": "La galerie de l'araignée", "en": "The Spider's Gallery" },
+      "goal": { "fr": "Passer la galerie d'entrée, où chasse une araignée-loup géante.", "en": "Get through the entrance gallery, where a giant wolf spider hunts." },
+      "location": {
+        "name": { "fr": "La grotte de la Roche-qui-pleure", "en": "Weeping Rock Cave" },
+        "description": { "fr": "Une bouche de roche grise au flanc d'une colline, d'où l'eau suinte en longues traînées ; une galerie basse et humide s'enfonce dans le noir, jonchée d'os de lapins.", "en": "A mouth of gray rock in the side of a hill, with water seeping down in long streaks; a low, damp gallery goes down into the dark, strewn with rabbit bones." }
+      },
+      "light": "darkness",
+      "notes": {
+        "fr": "La galerie descend sur une trentaine de mètres. Une araignée-loup géante y chasse, embusquée dans une niche au plafond ; elle bondit sur la première proie qui passe sous elle. On peut la repérer avant (Perception), passer sous la niche en silence, ou la détourner en jetant un lapin mort ou une ration au fond d'une galerie latérale. Lune reste derrière le personnage et retient son souffle.",
+        "en": "The gallery slopes down for about a hundred feet. A giant wolf spider hunts there, lurking in a niche in the ceiling; it leaps on the first prey passing beneath. One can spot it beforehand (Perception), slip under the niche in silence, or divert it by throwing a dead rabbit or a ration down a side passage. Lune stays behind the character and holds her breath."
+      },
+      "checks": [
+        { "action": { "fr": "Scruter le plafond de la galerie", "en": "Scanning the gallery's ceiling" }, "check": { "fr": "Perception, DD 12", "en": "Perception, DC 12" },
+          "roll": { "type": "request_check", "test": "Perception", "dc": 12, "mode": "normal" }, "surprise": "character",
+          "success": { "fr": "le personnage repère l'araignée dans sa niche avant de passer dessous", "en": "the character spots the spider in its niche before walking under it" },
+          "failure": { "fr": "rien ne bouge… jusqu'à ce que l'araignée se laisse tomber (start_combat, le personnage est surpris)", "en": "nothing moves… until the spider drops down (start_combat, the character is surprised)" } },
+        { "action": { "fr": "Passer sous la niche sans un bruit", "en": "Slipping under the niche without a sound" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" }, "distance": "melee",
+          "success": { "fr": "le personnage et Lune passent sans que l'araignée bouge : araignée évitée sans combat", "en": "the character and Lune get past without the spider stirring: spider avoided without a fight" },
+          "failure": { "fr": "une pierre roule, l'araignée se laisse tomber (start_combat)", "en": "a stone rolls, the spider drops down (start_combat)" } },
+        { "action": { "fr": "Détourner l'araignée avec un appât", "en": "Diverting the spider with a bait" }, "check": { "fr": "Survie, DD 12", "en": "Survival, DC 12" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 12, "mode": "normal" },
+          "success": { "fr": "l'araignée file vers l'appât au fond d'une galerie latérale : araignée évitée sans combat (take_item d'une ration)", "en": "the spider scuttles toward the bait down a side passage: spider avoided without a fight (take_item one ration)" },
+          "failure": { "fr": "l'araignée dédaigne l'appât et fond sur la proie vivante (start_combat)", "en": "the spider ignores the bait and pounces on the living prey (start_combat)" } }
+      ],
+      "npcs": ["lune-herbalist"],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre l'araignée-loup", "en": "Fight against the wolf spider" },
+          "description": { "fr": "L'araignée-loup géante de la galerie, si elle n'est pas évitée ou détournée.", "en": "The gallery's giant wolf spider, unless avoided or diverted." },
+          "foes": [ { "creature": "giant-wolf-spider", "count": 1, "distance": "near" } ]
+        }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Araignée évitée sans combat", "en": "Spider avoided without a fight" }, "grants": [{ "type": "award_xp", "amount": 50 }], "avoids": "Combat contre l'araignée-loup" }
+      ],
+      "exits": [
+        { "scene": "bolete-grotto", "when": { "fr": "L'araignée passée (évitée, détournée ou vaincue), le personnage et Lune gagnent la salle du fond.", "en": "Once past the spider (avoided, diverted or defeated), the character and Lune reach the back chamber." } }
+      ]
+    },
+    {
+      "id": "bolete-grotto",
+      "title": { "fr": "La salle aux bolets", "en": "The Bolete Grotto" },
+      "goal": { "fr": "Cueillir les bolets de lune sans réveiller ce qui pousse au milieu.", "en": "Pick the moon boletes without stirring what grows among them." },
+      "location": {
+        "name": { "fr": "La salle aux bolets", "en": "The Bolete Grotto" },
+        "description": { "fr": "Une salle ronde où l'eau goutte de la voûte dans des vasques de calcaire ; sur le sol moussu, des centaines de bolets pâles luisent d'une faible lueur bleue.", "en": "A round chamber where water drips from the vault into limestone basins; on the mossy floor, hundreds of pale boletes glow with a faint blue light." }
+      },
+      "light": "dim",
+      "notes": {
+        "fr": "La lueur des bolets suffit à peine à y voir. Au milieu de la salle, une thallophyte violette, haute comme un homme, agite ses filaments ; à côté, un criard hurle dès qu'une lumière vive approche à moins de 9 m ou qu'on le touche, ce qui réveille la thallophyte. En restant hors de leur portée, sans lumière, on peut cueillir les bolets du bord de la salle. Lune sait où cueillir : bien guidée, elle remplit son panier en silence. Si le personnage se bat, le criard ne fait que hurler. Repos court possible ici une fois la salle calme.",
+        "en": "The boletes' glow barely suffices to see. In the middle of the chamber, a violet fungus as tall as a man waves its filaments; next to it, a shrieker screams as soon as a bright light comes within 30 feet or someone touches it, which wakes the violet fungus. By staying out of their reach, without light, one can pick the boletes from the edge of the chamber. Lune knows where to pick: well guided, she fills her basket in silence. If the character fights, the shrieker only screams. Short Rest possible here once the chamber is quiet."
+      },
+      "checks": [
+        { "action": { "fr": "Cueillir les bolets du bord de la salle, sans lumière", "en": "Picking the boletes from the edge of the chamber, without light" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" }, "distance": "near",
+          "success": { "fr": "Lune et le personnage remplissent le panier sans que le criard ne s'éveille : thallophyte évitée sans combat", "en": "Lune and the character fill the basket without the shrieker waking: violet fungus avoided without a fight" },
+          "failure": { "fr": "un pied glisse dans une vasque, le criard hurle et la thallophyte se tourne vers eux (start_combat)", "en": "a foot slips into a basin, the shrieker screams and the violet fungus turns toward them (start_combat)" } },
+        { "action": { "fr": "Guider Lune vers les meilleurs bolets hors de portée de la thallophyte", "en": "Guiding Lune to the best boletes out of the violet fungus's reach" }, "check": { "fr": "Nature, DD 12", "en": "Nature, DC 12" },
+          "roll": { "type": "request_check", "test": "Nature", "dc": 12, "mode": "normal" },
+          "success": { "fr": "les plus beaux bolets poussent près des vasques, loin du criard : thallophyte évitée sans combat, et Lune, ravie, offre une Potion de guérison au retour", "en": "the finest boletes grow by the basins, far from the shrieker: violet fungus avoided without a fight, and Lune, delighted, offers a Potion of Healing on the way back" },
+          "failure": { "fr": "Lune s'avance trop près, le criard hurle et la thallophyte s'éveille (start_combat)", "en": "Lune steps too close, the shrieker screams and the violet fungus wakes (start_combat)" } }
+      ],
+      "npcs": ["lune-herbalist"],
+      "clues": [
+        { "fr": "La thallophyte violette et le criard ne sont pas d'ici : leurs spores sont venues des profondeurs, par une fissure qui descend vers la colline du fort.", "en": "The violet fungus and the shrieker do not belong here: their spores came up from the depths, through a crack running down toward the fort's hill." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre la thallophyte violette", "en": "Fight against the violet fungus" },
+          "description": { "fr": "La thallophyte violette et le criard du milieu de la salle, si le criard donne l'alerte ou si on s'en approche.", "en": "The violet fungus and the shrieker in the middle of the chamber, if the shrieker raises the alarm or someone comes near." },
+          "foes": [ { "creature": "violet-fungus", "count": 1, "distance": "near" }, { "creature": "shrieker-fungus", "count": 1, "distance": "near" } ]
+        }
+      ],
+      "items": [
+        { "id": "moon-boletes", "name": { "fr": "Panier de bolets de lune", "en": "Basket of Moon Boletes" }, "spot": { "fr": "au bord de la salle, près des vasques", "en": "at the edge of the chamber, by the basins" } }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Thallophyte évitée sans combat", "en": "Violet fungus avoided without a fight" }, "grants": [{ "type": "award_xp", "amount": 50 }], "avoids": "Combat contre la thallophyte violette" }
+      ],
+      "rewards": { "fr": "Lune emporte le panier de bolets. Si la cueillette a été bonne (le test de Nature réussi), elle offrira au personnage, à la guilde, la Potion de guérison qu'elle porte.", "en": "Lune carries the basket of boletes. If the picking went well (the Nature check succeeded), she will give the character, at the guild, the Potion of Healing she carries." },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "Le panier rempli (ou la salle abandonnée), le personnage ramène Lune à Hautcairn.", "en": "Once the basket is full (or the chamber given up), the character brings Lune back to Highcairn." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime de l'herboriste", "en": "The Herbalist's Bounty" },
+      "goal": { "fr": "Ramener Lune saine et sauve et toucher la prime auprès d'Orla Brisefer.", "en": "Bring Lune back safe and sound and collect the bounty from Orla Ironbreak." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "À la guilde, Lune pose son panier sur le comptoir, les yeux brillants. Orla Brisefer paie les 15 po déposées par l'herboriste. Lune promet au personnage que ses remèdes seront prêts dans trois jours et qu'elle se souviendra de lui. Si elle a parlé de la fissure, Orla fronce les sourcils : encore une chose qui remonte du Cairn. Si la cueillette a été bonne, Lune donne au personnage la Potion de guérison de sa sacoche. Termine sur un court épilogue puis end_chapter.",
+        "en": "At the guild, Lune sets her basket on the counter, eyes shining. Orla Ironbreak pays the 15 GP the herbalist left. Lune promises the character her remedies will be ready in three days and that she will remember them. If she mentioned the crack, Orla frowns: one more thing coming up from the Cairn. If the picking went well, Lune gives the character the Potion of Healing from her satchel. End with a short epilogue then end_chapter."
+      },
+      "npcs": ["orla-ironbreak", "lune-herbalist"],
+      "items": [
+        { "id": "lune-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "dans la sacoche de Lune", "en": "in Lune's satchel" }, "holder": "lune-herbalist" }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Lune ramenée avec ses bolets", "en": "Lune brought back with her boletes" }, "grants": [{ "type": "give_money", "amount": 15, "currency": "gp" }, { "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "Quête « La grotte aux champignons » accomplie (update_quest).", "en": "Quest \"The Mushroom Cave\" completed (update_quest)." }
+    }
+  ]
+}

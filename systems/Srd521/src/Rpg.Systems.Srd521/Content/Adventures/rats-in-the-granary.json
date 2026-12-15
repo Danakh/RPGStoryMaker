@@ -1,0 +1,182 @@
+// Quête de la Guilde de Hautcairn (campagne « highcairn-guild », monde ouvert) : un personnage de niveau 1, 4 scènes.
+// Rencontres (budget SRD au niveau 1 : Faible 50, Modérée 75, Élevée 100 PX) : 2 rats géants 50, 2 bandits (les contrebandiers) 50.
+// PX : 100 (combats gagnés ou évités) + 25 (prime à la guilde) = 125 PX.
+// Chaque combat peut être évité (fumée, nourriture, discrétion, marchandage, menace).
+// Le boyau sous le grenier mène à une cave de contrebandiers qui volent le grain du conseil : les rats ne sont pas les seuls voleurs.
+// Trésor : 15 po de prime (Orla), 5 po du registre des contrebandiers rendu au conseil.
+{
+  "id": "rats-in-the-granary",
+  "title": { "fr": "Les rats du grenier", "en": "Rats in the Granary" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Un contrat de la Guilde de Hautcairn : des rats géants ravagent la cave du grenier du conseil. Une courte quête en ville pour un personnage de niveau 1, sous les pavés de la place du Cairn.",
+    "en": "A contract of the Highcairn Guild: giant rats are ravaging the cellar of the council's granary. A short town quest for a level 1 character, under the cobbles of Cairn Square."
+  },
+  "level": 1,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au tableau des contrats de la guilde, un avis au sceau du conseil : « Rats géants dans la cave du grenier communal. Prime : 15 po. S'adresser au gardien Godric. » Orla Brisefer le décroche et le tend au personnage : « Du travail propre pour commencer. Enfin, propre… »",
+    "en": "On the guild's contract board, a notice with the council's seal: \"Giant rats in the cellar of the town granary. Bounty: 15 GP. Ask for Warden Godric.\" Orla Ironbreak unpins it and hands it to the character: \"Clean work to start with. Well, clean…\""
+  },
+  "background": {
+    "fr": "Le grenier du conseil, une grange de pierre au bas de la place du Cairn, garde le grain d'hiver de Hautcairn. Depuis un mois, des sacs disparaissent et des rats géants ont envahi la cave. Les rats sont montés par un vieux boyau de drainage qu'une bande de contrebandiers a rouvert : Nell Furet et son comparse Daggs s'en servent pour gagner la cave du grenier depuis une cave murée sous une tannerie abandonnée, volent le grain la nuit et le revendent dans les villages. Ce sont des voleurs, pas des tueurs : pris la main dans le sac, ils préfèrent marchander ou fuir. Le gardien Godric croit que tout est la faute des rats.",
+    "en": "The council granary, a stone barn at the bottom of Cairn Square, holds Highcairn's winter grain. For a month, sacks have been vanishing and giant rats have overrun the cellar. The rats came up through an old drainage crawl that a band of smugglers reopened: Nell Ferret and her crony Daggs use it to reach the granary cellar from a walled-up cellar under an abandoned tannery, steal the grain at night and sell it in the villages. They are thieves, not killers: caught red-handed, they would rather bargain or flee. Warden Godric believes it is all the rats' fault."
+  },
+  "quest": {
+    "title": { "fr": "Les rats du grenier", "en": "Rats in the Granary" },
+    "goal": { "fr": "Débarrasser la cave du grenier du conseil de ses rats géants, puis toucher la prime auprès d'Orla Brisefer.", "en": "Rid the council granary's cellar of its giant rats, then collect the bounty from Orla Ironbreak." }
+  },
+  "known": ["adventurers-guild", "orla-ironbreak"],
+  "npcs": [
+    {
+      "id": "godric",
+      "name": { "fr": "Godric Vannier", "en": "Godric Winnower" },
+      "description": { "fr": "Le gardien du grenier du conseil, sec et pointilleux, un trousseau de clés à la ceinture, qui compte les sacs deux fois par jour.", "en": "The warden of the council granary, dry and fussy, a ring of keys at his belt, who counts the sacks twice a day." },
+      "attitude": "friendly",
+      "secret": { "fr": "Il manque bien plus de grain que des rats ne peuvent en manger : il le sait, mais craint d'être accusé par le conseil et n'en dit rien tant qu'on ne le met pas en confiance.", "en": "Far more grain is missing than rats could eat: he knows it, but fears the council will blame him and says nothing until put at ease." }
+    },
+    {
+      "id": "nell",
+      "name": { "fr": "Nell Furet", "en": "Nell Ferret" },
+      "description": { "fr": "Une contrebandière maigre au sourire de renard, un foulard sur le nez, rapide de la langue comme des mains.", "en": "A wiry smuggler with a fox's smile, a scarf over her nose, quick with her tongue and her hands." },
+      "attitude": "hostile",
+      "secret": { "fr": "Elle tient un registre de ses ventes de grain (des noms de receleurs dans trois villages). Elle le donne, avec sa part, contre la promesse de la laisser filer ; acculée, elle se bat avec Daggs.", "en": "She keeps a ledger of her grain sales (the names of fences in three villages). She hands it over, with her share, in exchange for a promise to let her slip away; cornered, she fights alongside Daggs." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "briefing",
+      "title": { "fr": "Le contrat du grenier", "en": "The Granary Contract" },
+      "goal": { "fr": "Accepter le contrat et apprendre ce qu'on sait des rats du grenier.", "en": "Take the contract and learn what is known about the granary rats." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "Orla Brisefer confie le contrat ; le gardien Godric Vannier attend au comptoir, son trousseau à la main, et conduit le personnage au grenier, de l'autre côté de la place. Il parle des rats « gros comme des chiens » et des sacs rongés. Bien interrogé, il avoue qu'il manque bien trop de grain pour des rats. Pas de combat ici.",
+        "en": "Orla Ironbreak hands over the contract; Warden Godric Winnower waits at the counter, his keys in hand, and leads the character to the granary across the square. He talks about rats \"as big as dogs\" and gnawed sacks. Questioned well, he admits far too much grain is missing for rats. No fight here."
+      },
+      "checks": [
+        { "action": { "fr": "Deviner ce que le gardien Godric ne dit pas", "en": "Reading what Warden Godric leaves unsaid" }, "check": { "fr": "Intuition, DD 12", "en": "Insight, DC 12" },
+          "roll": { "type": "request_check", "test": "Insight", "dc": 12, "mode": "normal" },
+          "success": { "fr": "il cache quelque chose : mis en confiance, il avoue qu'il manque des dizaines de sacs, bien plus que des rats n'en mangent", "en": "he is hiding something: put at ease, he admits dozens of sacks are missing, far more than rats eat" },
+          "failure": { "fr": "il semble seulement agacé par les rats", "en": "he only seems annoyed by the rats" } }
+      ],
+      "npcs": ["orla-ironbreak", "godric"],
+      "clues": [
+        { "fr": "Il manque des dizaines de sacs de grain, bien plus que des rats ne peuvent en manger.", "en": "Dozens of sacks of grain are missing, far more than rats can eat." }
+      ],
+      "rewards": { "fr": "Orla promet 15 po au retour : c'est la récompense prévue « Grenier débarrassé de ses rats » de la dernière scène, ne la paie pas toi-même.", "en": "Orla promises 15 GP on return: it is the planned reward \"Granary rid of its rats\" of the last scene, do not pay it yourself." },
+      "exits": [
+        { "scene": "granary-cellar", "when": { "fr": "Le personnage descend dans la cave du grenier.", "en": "The character goes down into the granary's cellar." } }
+      ]
+    },
+    {
+      "id": "granary-cellar",
+      "title": { "fr": "La cave du grenier", "en": "The Granary Cellar" },
+      "goal": { "fr": "Chasser ou détruire les rats géants de la cave.", "en": "Drive out or destroy the giant rats of the cellar." },
+      "location": {
+        "name": { "fr": "La cave du grenier du conseil", "en": "The council granary cellar" },
+        "description": { "fr": "Une cave basse sous le grenier de pierre de la place du Cairn, des sacs de grain empilés jusqu'aux voûtes, l'odeur âcre des rats.", "en": "A low cellar under the stone granary of Cairn Square, grain sacks stacked up to the vaults, the sharp smell of rats." }
+      },
+      "light": "darkness",
+      "notes": {
+        "fr": "Godric reste en haut de l'escalier avec sa lanterne. Dans la cave, deux rats géants festoient dans un sac éventré et se jettent sur qui les dérange. On peut les enfumer avec de la paille mouillée (ils fuient par le boyau du fond et ne reviennent pas), les attirer dans un tonneau avec de la nourriture, ou se battre. Au fond, derrière des sacs, un vieux boyau de drainage s'ouvre dans le mur : des traces de semelles et de grain répandu y mènent — des rats ne portent pas de bottes.",
+        "en": "Godric stays at the top of the stair with his lantern. In the cellar, two giant rats are feasting on a split sack and leap at whoever disturbs them. They can be smoked out with damp straw (they flee down the back crawl and do not come back), lured into a barrel with food, or fought. At the back, behind sacks, an old drainage crawl opens in the wall: boot prints and spilled grain lead into it — rats do not wear boots."
+      },
+      "checks": [
+        { "action": { "fr": "Enfumer les rats avec de la paille mouillée", "en": "Smoking the rats out with damp straw" }, "check": { "fr": "Survie, DD 12", "en": "Survival, DC 12" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 12, "mode": "normal" },
+          "success": { "fr": "les rats fuient par le boyau du fond et ne reviennent pas : rats chassés sans combat", "en": "the rats flee down the back crawl and do not come back: rats driven out without a fight" },
+          "failure": { "fr": "la fumée les rend fous : ils se jettent sur le personnage (start_combat)", "en": "the smoke drives them mad: they rush the character (start_combat)" } },
+        { "action": { "fr": "Attirer les rats dans un tonneau avec de la nourriture", "en": "Luring the rats into a barrel with food" }, "check": { "fr": "Dressage, DD 12", "en": "Animal Handling, DC 12" },
+          "roll": { "type": "request_check", "test": "Animal Handling", "dc": 12, "mode": "normal" },
+          "success": { "fr": "les rats s'engouffrent dans le tonneau, que le personnage referme : rats chassés sans combat, Godric les noiera plus tard (take_item d'une ration)", "en": "the rats squeeze into the barrel and the character shuts it: rats driven out without a fight, Godric will drown them later (take_item one ration)" },
+          "failure": { "fr": "un rat sent le piège et mord (start_combat)", "en": "a rat smells the trap and bites (start_combat)" } },
+        { "action": { "fr": "Examiner le fond de la cave", "en": "Examining the back of the cellar" }, "check": { "fr": "Investigation, DD 10", "en": "Investigation, DC 10" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 10, "mode": "normal" },
+          "success": { "fr": "des traces de bottes et du grain répandu mènent dans un vieux boyau de drainage : quelqu'un vole le grain par là", "en": "boot prints and spilled grain lead into an old drainage crawl: someone steals the grain that way" },
+          "failure": { "fr": "on remarque seulement un trou dans le mur, d'où viennent les rats", "en": "one only notices a hole in the wall, where the rats come from" } }
+      ],
+      "npcs": ["godric"],
+      "clues": [
+        { "fr": "Des traces de bottes et du grain répandu mènent dans un vieux boyau de drainage, au fond de la cave.", "en": "Boot prints and spilled grain lead into an old drainage crawl, at the back of the cellar." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre les rats du grenier", "en": "Fight against the granary rats" },
+          "description": { "fr": "Les deux rats géants de la cave, s'ils ne sont pas enfumés ou piégés.", "en": "The two giant rats of the cellar, unless smoked out or trapped." },
+          "foes": [ { "creature": "giant-rat", "count": 2, "distance": "near" } ]
+        }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Rats chassés sans combat", "en": "Rats driven out without a fight" }, "grants": [{ "type": "award_xp", "amount": 50 }], "avoids": "Combat contre les rats du grenier" }
+      ],
+      "exits": [
+        { "scene": "smugglers-crawl", "when": { "fr": "Les rats partis ou vaincus, le personnage suit le boyau de drainage.", "en": "Once the rats are gone or defeated, the character follows the drainage crawl." } },
+        { "scene": "bounty", "when": { "fr": "Le personnage rentre à la guilde sans suivre le boyau.", "en": "The character goes back to the guild without following the crawl." } }
+      ]
+    },
+    {
+      "id": "smugglers-crawl",
+      "title": { "fr": "Le boyau des contrebandiers", "en": "The Smugglers' Crawl" },
+      "goal": { "fr": "Découvrir où mène le boyau et qui vole le grain du conseil.", "en": "Find out where the crawl leads and who steals the council's grain." },
+      "location": {
+        "name": { "fr": "La cave murée de la tannerie", "en": "The walled-up tannery cellar" },
+        "description": { "fr": "Au bout d'un boyau de drainage où l'on avance à quatre pattes, une cave murée sous une tannerie abandonnée : des sacs du conseil, une charrette à bras, une lanterne sourde.", "en": "At the end of a drainage crawl one moves along on all fours, a walled-up cellar under an abandoned tannery: council sacks, a handcart, a hooded lantern." }
+      },
+      "light": "dim",
+      "notes": {
+        "fr": "Le boyau, étroit et boueux, mène en cinquante pas à la cave murée de la tannerie. Nell Furet et Daggs y chargent des sacs du conseil sur une charrette à bras, à la lueur d'une lanterne sourde. Surpris, ils tirent leurs lames mais préfèrent marchander : Nell offre son registre des ventes et la promesse de quitter Hautcairn contre la liberté. Menacés de la garde, ils peuvent aussi détaler par l'escalier de la tannerie. Ils ne se battent que s'ils sont attaqués ou acculés. Le registre de Nell, rendu au conseil, prouve le vol.",
+        "en": "The crawl, narrow and muddy, leads in fifty paces to the walled-up tannery cellar. Nell Ferret and Daggs are loading council sacks onto a handcart there, by the light of a hooded lantern. Surprised, they draw their blades but would rather bargain: Nell offers her sales ledger and a promise to leave Highcairn in exchange for their freedom. Threatened with the watch, they may also bolt up the tannery stair. They only fight if attacked or cornered. Nell's ledger, returned to the council, proves the theft."
+      },
+      "checks": [
+        { "action": { "fr": "Négocier avec Nell Furet", "en": "Bargaining with Nell Ferret" }, "check": { "fr": "Persuasion, DD 12", "en": "Persuasion, DC 12" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal" },
+          "success": { "fr": "Nell remet son registre et jure de quitter Hautcairn : contrebandiers chassés sans combat", "en": "Nell hands over her ledger and swears to leave Highcairn: smugglers driven off without a fight" },
+          "failure": { "fr": "Nell ricane, Daggs s'avance, lame au clair (start_combat)", "en": "Nell sneers, Daggs steps forward, blade drawn (start_combat)" } },
+        { "action": { "fr": "Menacer les contrebandiers de la garde", "en": "Threatening the smugglers with the watch" }, "check": { "fr": "Intimidation, DD 13", "en": "Intimidation, DC 13" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 13, "mode": "normal" },
+          "success": { "fr": "ils détalent par l'escalier de la tannerie en laissant le grain et le registre : contrebandiers chassés sans combat", "en": "they bolt up the tannery stair, leaving the grain and the ledger: smugglers driven off without a fight" },
+          "failure": { "fr": "acculés, ils se défendent (start_combat)", "en": "cornered, they defend themselves (start_combat)" } },
+        { "action": { "fr": "Se glisser jusqu'au registre posé sur la charrette", "en": "Sneaking up to the ledger on the handcart" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" }, "distance": "melee",
+          "success": { "fr": "le personnage subtilise le registre et ressort par le boyau sans être vu : contrebandiers évités sans combat (give_item « Registre de Nell Furet »)", "en": "the character slips the ledger away and leaves through the crawl unseen: smugglers avoided without a fight (give_item \"Nell Ferret's Ledger\")" },
+          "failure": { "fr": "Daggs l'aperçoit et donne l'alerte (start_combat)", "en": "Daggs spots them and raises the alarm (start_combat)" } }
+      ],
+      "npcs": ["nell"],
+      "clues": [
+        { "fr": "Nell Furet et Daggs volent le grain du conseil par le boyau et le revendent dans les villages.", "en": "Nell Ferret and Daggs steal the council's grain through the crawl and sell it in the villages." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre les contrebandiers", "en": "Fight against the smugglers" },
+          "description": { "fr": "Nell Furet (le premier Bandit) et Daggs, s'ils sont attaqués ou acculés. Vaincue, Nell laisse son registre.", "en": "Nell Ferret (the first Bandit) and Daggs, if attacked or cornered. Defeated, Nell leaves her ledger." },
+          "foes": [ { "creature": "bandit", "count": 1, "distance": "near", "npc": "nell" }, { "creature": "bandit", "count": 1, "distance": "near" } ]
+        }
+      ],
+      "items": [
+        { "id": "smugglers-ledger", "name": { "fr": "Registre de Nell Furet", "en": "Nell Ferret's Ledger" }, "spot": { "fr": "sur la charrette à bras", "en": "on the handcart" }, "holder": "nell" }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Contrebandiers chassés ou évités sans combat", "en": "Smugglers driven off or avoided without a fight" }, "grants": [{ "type": "award_xp", "amount": 50 }], "avoids": "Combat contre les contrebandiers" }
+      ],
+      "rewards": { "fr": "Le registre de Nell revient au personnage si elle le donne, fuit ou est vaincue. Le grain retrouvé peut être rendu à Godric.", "en": "Nell's ledger goes to the character if she hands it over, flees or is defeated. The recovered grain can be given back to Godric." },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "Le personnage rentre à la guilde.", "en": "The character goes back to the guild." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime du grenier", "en": "The Granary Bounty" },
+      "goal": { "fr": "Toucher la prime auprès d'Orla Brisefer.", "en": "Collect the bounty from Orla Ironbreak." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "Retour à la guilde. Orla Brisefer paie les 15 po du conseil pour la cave débarrassée de ses rats. Si le personnage rapporte le registre de Nell ou révèle les contrebandiers, Godric, soulagé d'être lavé de tout soupçon, ajoute 5 po de sa poche (give_money) et le conseil fera murer le boyau. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at the guild. Orla Ironbreak pays the council's 15 GP for the cellar rid of its rats. If the character brings back Nell's ledger or exposes the smugglers, Godric, relieved to be cleared of any suspicion, adds 5 GP from his own pocket (give_money) and the council will have the crawl walled up. End with a short epilogue then end_chapter."
+      },
+      "npcs": ["orla-ironbreak", "godric"],
+      "plannedRewards": [
+        { "label": { "fr": "Grenier débarrassé de ses rats", "en": "Granary rid of its rats" }, "grants": [{ "type": "give_money", "amount": 15, "currency": "gp" }, { "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "Quête « Les rats du grenier » accomplie (update_quest).", "en": "Quest \"Rats in the Granary\" completed (update_quest)." }
+    }
+  ]
+}

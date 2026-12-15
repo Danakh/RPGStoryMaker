@@ -1,0 +1,164 @@
+// Quête de la Guilde de Hautcairn (campagne « highcairn-guild », monde ouvert) : un personnage de niveau 1, 4 scènes.
+// Rencontres (budget SRD au niveau 1 : Faible 50, Modérée 75, Élevée 100 PX) : le vieux loup Oreille-Fendue 50.
+// PX : 25 (piste retrouvée) + 50 (loup vaincu ou écarté) + 25 (Maïa descendue de la corniche) + 25 (prime) = 125 PX.
+// Le combat peut être évité (intimidation, nourriture, feu) ; une chute de la corniche coûte quelques Points de vie mais ne bloque pas la quête.
+// Trésor : 12 po de prime (Orla, de la part du père de Maïa).
+{
+  "id": "the-missing-shepherdess",
+  "title": { "fr": "La bergère disparue", "en": "The Missing Shepherdess" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Un contrat de la Guilde de Hautcairn : une jeune bergère des collines n'est pas rentrée avec son troupeau. Une courte quête dans les collines pour un personnage de niveau 1 : pistage, loup et escalade.",
+    "en": "A contract of the Highcairn Guild: a young shepherdess of the hills has not come home with her flock. A short quest in the hills for a level 1 character: tracking, a wolf and a climb."
+  },
+  "level": 1,
+  "partySize": 2,
+  "hook": {
+    "fr": "À la guilde, un berger aux mains noueuses supplie Orla Brisefer : sa fille Maïa est montée avant-hier aux pâturages de la Combe avec le troupeau, et seules quelques brebis sont redescendues. Orla punaise le contrat au tableau et regarde le personnage : « Ça presse. »",
+    "en": "At the guild, a shepherd with gnarled hands is begging Orla Ironbreak: his daughter Maia went up to the Coombe pastures with the flock the day before yesterday, and only a few ewes have come back down. Orla pins the contract to the board and looks at the character: \"It's urgent.\""
+  },
+  "background": {
+    "fr": "Maïa, seize ans, menait le troupeau de son père aux pâturages de la Combe, dans les collines au nord de Hautcairn. Un vieux loup solitaire, Oreille-Fendue, chassé de sa meute et affamé, a dispersé les brebis à la tombée du soir. En courant après un agneau, Maïa est tombée sur une corniche du ravin des Corbeaux et s'est tordu la cheville ; elle ne peut ni remonter ni descendre. Le loup rôde au bord du ravin, attiré par l'agneau blessé qu'elle serre contre elle. Son chien, Brindille, blessé, garde le reste du troupeau dans une bergerie en ruine.",
+    "en": "Maia, sixteen, was leading her father's flock to the Coombe pastures, in the hills north of Highcairn. An old lone wolf, Split-Ear, driven out of his pack and starving, scattered the ewes at nightfall. Running after a lamb, Maia fell onto a ledge in Raven Ravine and twisted her ankle; she can neither climb up nor down. The wolf prowls along the edge of the ravine, drawn by the wounded lamb she holds close. Her dog, Twig, wounded, guards the rest of the flock in a ruined sheepfold."
+  },
+  "quest": {
+    "title": { "fr": "La bergère disparue", "en": "The Missing Shepherdess" },
+    "goal": { "fr": "Retrouver Maïa, la fille du berger, dans les collines et la ramener à Hautcairn.", "en": "Find Maia, the shepherd's daughter, in the hills and bring her back to Highcairn." }
+  },
+  "known": ["adventurers-guild", "orla-ironbreak"],
+  "npcs": [
+    {
+      "id": "hugon",
+      "name": { "fr": "Hugon Brebier", "en": "Hugh Fleece" },
+      "description": { "fr": "Un vieux berger des collines, voûté, une houlette à la main, qui se ronge d'inquiétude pour sa fille.", "en": "An old hill shepherd, stooped, a crook in his hand, eaten up with worry for his daughter." },
+      "attitude": "friendly",
+      "secret": { "fr": "Il a vu les traces d'un grand loup près de la bergerie le mois dernier. Maïa connaît la Combe par cœur : si elle n'est pas rentrée, c'est qu'elle est blessée. Il a confié 12 po à la guilde pour qui la ramène.", "en": "He saw the tracks of a big wolf near the sheepfold last month. Maia knows the Coombe by heart: if she has not come back, she must be hurt. He has left 12 GP with the guild for whoever brings her home." }
+    },
+    {
+      "id": "maia",
+      "name": { "fr": "Maïa", "en": "Maia" },
+      "description": { "fr": "La fille du berger, seize ans, têtue et courageuse, la cheville enflée, un agneau blessé dans les bras.", "en": "The shepherd's daughter, sixteen, stubborn and brave, her ankle swollen, a wounded lamb in her arms." },
+      "attitude": "friendly",
+      "secret": { "fr": "Le loup qui rôde a une oreille fendue : c'est un vieux solitaire, pas une meute. Elle refuse de partir sans l'agneau.", "en": "The wolf prowling about has a split ear: an old loner, not a pack. She refuses to leave without the lamb." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "briefing",
+      "title": { "fr": "Le père inquiet", "en": "The Worried Father" },
+      "goal": { "fr": "Accepter le contrat et apprendre où Maïa menait le troupeau.", "en": "Take the contract and learn where Maia was leading the flock." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "Orla Brisefer présente Hugon Brebier, qui explique où se trouvent les pâturages de la Combe (deux heures de marche au nord, par le chemin des bergers) et parle du grand loup aperçu le mois dernier. Orla ajoute que la prime de 12 po est déposée à la guilde. Pas de combat ici.",
+        "en": "Orla Ironbreak introduces Hugh Fleece, who explains where the Coombe pastures lie (two hours' walk north, along the shepherds' track) and mentions the big wolf seen last month. Orla adds that the 12 GP bounty is held at the guild. No fight here."
+      },
+      "npcs": ["orla-ironbreak", "hugon"],
+      "clues": [
+        { "fr": "Les pâturages de la Combe sont à deux heures de marche au nord de Hautcairn, par le chemin des bergers.", "en": "The Coombe pastures lie two hours' walk north of Highcairn, along the shepherds' track." },
+        { "fr": "Un grand loup a laissé ses traces près de la bergerie le mois dernier.", "en": "A big wolf left its tracks near the sheepfold last month." }
+      ],
+      "rewards": { "fr": "La prime de 12 po est la récompense prévue « Maïa ramenée à Hautcairn » de la dernière scène, ne la paie pas toi-même.", "en": "The 12 GP bounty is the planned reward \"Maia brought back to Highcairn\" of the last scene, do not pay it yourself." },
+      "exits": [
+        { "scene": "pastures", "when": { "fr": "Le personnage part vers les pâturages de la Combe.", "en": "The character sets off for the Coombe pastures." } }
+      ]
+    },
+    {
+      "id": "pastures",
+      "title": { "fr": "Les pâturages de la Combe", "en": "The Coombe Pastures" },
+      "goal": { "fr": "Retrouver la piste de Maïa parmi les brebis dispersées.", "en": "Find Maia's trail among the scattered ewes." },
+      "location": {
+        "name": { "fr": "Les pâturages de la Combe", "en": "The Coombe pastures" },
+        "description": { "fr": "Des collines d'herbe rase et de bruyère au nord de Hautcairn, une bergerie de pierre sèche à moitié écroulée, le vent qui siffle dans les murets.", "en": "Hills of short grass and heather north of Highcairn, a half-collapsed dry-stone sheepfold, the wind whistling through the low walls." }
+      },
+      "notes": {
+        "fr": "Des brebis errent dans la bruyère. Dans la bergerie en ruine, Brindille, le chien de Maïa, blessé à l'épaule, garde une douzaine de bêtes et grogne puis remue la queue. On peut soigner le chien (il conduit alors au ravin), suivre les traces de Maïa et du loup, ou simplement chercher en criant son nom (on finit par entendre une voix au loin, en une heure de plus). Pas de combat ici : le loup s'est retiré vers le ravin.",
+        "en": "Ewes wander in the heather. In the ruined sheepfold, Twig, Maia's dog, wounded in the shoulder, guards a dozen animals, growls, then wags his tail. One can tend the dog (it then leads to the ravine), follow Maia's and the wolf's tracks, or simply search calling her name (a faint voice is heard in the distance, after one more hour). No fight here: the wolf has withdrawn toward the ravine."
+      },
+      "checks": [
+        { "action": { "fr": "Suivre les traces de Maïa", "en": "Following Maia's tracks" }, "check": { "fr": "Survie, DD 12", "en": "Survival, DC 12" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 12, "mode": "normal" },
+          "success": { "fr": "les pas de Maïa, puis ceux d'un grand loup, mènent droit au ravin des Corbeaux : piste retrouvée", "en": "Maia's footsteps, then those of a big wolf, lead straight to Raven Ravine: trail found" },
+          "failure": { "fr": "la bruyère brouille les traces ; une heure plus tard, une faible voix appelle depuis le ravin des Corbeaux : piste retrouvée, mais la nuit tombe", "en": "the heather blurs the tracks; an hour later, a faint voice calls from Raven Ravine: trail found, but night is falling" } },
+        { "action": { "fr": "Soigner l'épaule du chien Brindille", "en": "Tending the dog Twig's shoulder" }, "check": { "fr": "Médecine, DD 10", "en": "Medicine, DC 10" },
+          "roll": { "type": "request_check", "test": "Medicine", "dc": 10, "mode": "normal" },
+          "success": { "fr": "pansé, Brindille se lève et conduit le personnage jusqu'au ravin : piste retrouvée", "en": "bandaged, Twig gets up and leads the character to the ravine: trail found" },
+          "failure": { "fr": "le chien gémit et ne peut pas suivre ; il faut chercher seul", "en": "the dog whimpers and cannot follow; the search goes on alone" } }
+      ],
+      "clues": [
+        { "fr": "Des empreintes de loup d'une taille inhabituelle, une seule bête, mêlées aux pas de Maïa vers le ravin des Corbeaux.", "en": "Unusually large wolf prints, a single animal, mixed with Maia's footsteps toward Raven Ravine." }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Piste de Maïa retrouvée", "en": "Maia's trail found" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "exits": [
+        { "scene": "ravine", "when": { "fr": "Le personnage suit la piste jusqu'au ravin des Corbeaux.", "en": "The character follows the trail to Raven Ravine." } }
+      ]
+    },
+    {
+      "id": "ravine",
+      "title": { "fr": "Le ravin des Corbeaux", "en": "Raven Ravine" },
+      "goal": { "fr": "Écarter le loup et ramener Maïa de sa corniche.", "en": "Drive off the wolf and bring Maia up from her ledge." },
+      "location": {
+        "name": { "fr": "Le ravin des Corbeaux", "en": "Raven Ravine" },
+        "description": { "fr": "Une entaille rocheuse dans les collines, des parois de schiste couvertes de nids de corbeaux, un torrent maigre 12 m plus bas.", "en": "A rocky gash in the hills, slate walls covered with ravens' nests, a thin torrent 40 feet below." }
+      },
+      "notes": {
+        "fr": "Maïa est coincée sur une corniche à 4,50 m sous le bord, l'agneau dans les bras. Au bord du ravin, Oreille-Fendue, un vieux loup maigre à l'oreille fendue, tourne en rond et gronde : il attaque qui s'approche de la corniche, sauf s'il est effrayé, nourri ou tenu à distance par le feu. Une fois le loup parti ou vaincu, il faut descendre jusqu'à Maïa et la remonter (corde ou escalade) ; elle ne part pas sans l'agneau. Une chute fait mal mais ne bloque rien : on recommence.",
+        "en": "Maia is stuck on a ledge 15 feet below the edge, the lamb in her arms. At the edge of the ravine, Split-Ear, an old lean wolf with a split ear, circles and growls: he attacks whoever approaches the ledge, unless scared off, fed or kept at bay with fire. Once the wolf is gone or defeated, one must climb down to Maia and bring her up (rope or climbing); she will not leave without the lamb. A fall hurts but blocks nothing: one tries again."
+      },
+      "checks": [
+        { "action": { "fr": "Effrayer le loup", "en": "Scaring the wolf off" }, "check": { "fr": "Intimidation, DD 12", "en": "Intimidation, DC 12" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 12, "mode": "normal" },
+          "success": { "fr": "Oreille-Fendue s'enfuit dans la bruyère et ne revient pas : loup écarté sans combat", "en": "Split-Ear flees into the heather and does not come back: wolf driven off without a fight" },
+          "failure": { "fr": "le vieux loup affamé bondit (start_combat)", "en": "the starving old wolf leaps (start_combat)" } },
+        { "action": { "fr": "Apaiser le loup avec de la nourriture", "en": "Appeasing the wolf with food" }, "check": { "fr": "Dressage, DD 10", "en": "Animal Handling, DC 10" },
+          "roll": { "type": "request_check", "test": "Animal Handling", "dc": 10, "mode": "normal" },
+          "success": { "fr": "le loup emporte la nourriture et disparaît : loup écarté sans combat (take_item d'une ration)", "en": "the wolf carries off the food and vanishes: wolf driven off without a fight (take_item one ration)" },
+          "failure": { "fr": "le loup veut l'agneau, pas la ration (start_combat)", "en": "the wolf wants the lamb, not the ration (start_combat)" } },
+        { "action": { "fr": "Tenir le loup à distance avec un feu de bruyère", "en": "Keeping the wolf at bay with a heather fire" }, "check": { "fr": "Survie, DD 12", "en": "Survival, DC 12" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 12, "mode": "normal" },
+          "success": { "fr": "les flammes tiennent le loup à distance, il finit par renoncer : loup écarté sans combat", "en": "the flames keep the wolf at bay and he finally gives up: wolf driven off without a fight" },
+          "failure": { "fr": "la bruyère humide fume sans flamber ; le loup charge (start_combat)", "en": "the damp heather smokes without catching; the wolf charges (start_combat)" } },
+        { "action": { "fr": "Descendre jusqu'à la corniche et remonter Maïa", "en": "Climbing down to the ledge and bringing Maia up" }, "check": { "fr": "Athlétisme, DD 12", "en": "Athletics, DC 12" },
+          "roll": { "type": "request_check", "test": "Athletics", "dc": 12, "mode": "normal" },
+          "success": { "fr": "Maïa et son agneau sont remontés sains et saufs : Maïa sauvée", "en": "Maia and her lamb are brought up safe and sound: Maia rescued" },
+          "failure": { "fr": "une prise cède et le personnage glisse contre la paroi, mais rattrape la corniche ; au second essai, prudemment, Maïa est remontée : Maïa sauvée", "en": "a hold gives way and the character slides down the rock face but catches the ledge; on the second, careful try, Maia is brought up: Maia rescued" },
+          "onFailure": [ { "type": "hazard", "damage": "1d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character" } ] }
+      ],
+      "npcs": ["maia"],
+      "clues": [
+        { "fr": "Le loup est un vieux solitaire chassé de sa meute, pas une meute entière : les collines redeviendront sûres sans lui.", "en": "The wolf is an old loner driven out of his pack, not a whole pack: the hills will be safe again without him." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre Oreille-Fendue", "en": "Fight against Split-Ear" },
+          "description": { "fr": "Le vieux loup affamé qui rôde au bord du ravin, s'il n'est pas effrayé, nourri ou tenu à distance.", "en": "The starving old wolf prowling at the edge of the ravine, unless scared off, fed or kept at bay." },
+          "foes": [ { "creature": "wolf", "count": 1, "distance": "near" } ]
+        }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Loup écarté sans combat", "en": "Wolf driven off without a fight" }, "grants": [{ "type": "award_xp", "amount": 50 }], "avoids": "Combat contre Oreille-Fendue" },
+        { "label": { "fr": "Maïa sauvée", "en": "Maia rescued" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "Maïa, sauvée, suit le personnage jusqu'à Hautcairn (npc_follow, « rejoint le personnage »), en boitant, son agneau dans les bras.", "en": "Once rescued, Maia follows the character back to Highcairn (npc_follow, \"joins the character\"), limping, her lamb in her arms." },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "Maïa remontée, le personnage la ramène à Hautcairn.", "en": "Once Maia is brought up, the character takes her back to Highcairn." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "Le retour de Maïa", "en": "Maia's Return" },
+      "goal": { "fr": "Ramener Maïa à son père et toucher la prime auprès d'Orla Brisefer.", "en": "Bring Maia back to her father and collect the bounty from Orla Ironbreak." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "À la guilde, Hugon Brebier serre sa fille dans ses bras. Orla Brisefer paie les 12 po déposées par le berger et note le contrat comme rempli ; Hugon promet un fromage de brebis à chaque passage du personnage. Si le loup a été épargné, Maïa raconte qu'il n'était qu'un vieux solitaire et qu'il ne reviendra plus. Termine sur un court épilogue puis end_chapter.",
+        "en": "At the guild, Hugh Fleece hugs his daughter. Orla Ironbreak pays the 12 GP the shepherd left and marks the contract as fulfilled; Hugh promises a sheep's cheese every time the character passes by. If the wolf was spared, Maia says he was just an old loner and will not come back. End with a short epilogue then end_chapter."
+      },
+      "npcs": ["orla-ironbreak", "hugon", "maia"],
+      "plannedRewards": [
+        { "label": { "fr": "Maïa ramenée à Hautcairn", "en": "Maia brought back to Highcairn" }, "grants": [{ "type": "give_money", "amount": 12, "currency": "gp" }, { "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "Quête « La bergère disparue » accomplie (update_quest).", "en": "Quest \"The Missing Shepherdess\" completed (update_quest)." }
+    }
+  ]
+}

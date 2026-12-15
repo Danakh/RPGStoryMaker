@@ -1,0 +1,211 @@
+// Deuxième niveau du Sous-Cairn (campagne en monde ouvert « highcairn-guild ») : un personnage de niveau 2 (groupe conseillé : deux), 5 scènes.
+// Rencontres (budget SRD au niveau 2 pour un personnage seul : Faible 100, Modérée 150, Élevée 200 PX) :
+// le sergent Harl (squelette) et un squelette de garde 100, deux zombis des chambrées 100.
+// PX : environ 325 en tout avec les objectifs (award_xp) : porte atteinte 25, corps de garde 100, chambrées 100, journal 25, armurerie 25, retour 50.
+// Chaque combat peut être évité (mot de passe, ruse, discrétion, derniers sacrements).
+// Orla Brisefer est une PNJ du monde (« npcs ») ; le Sous-Cairn et la Guilde sont des lieux du monde (« place »).
+// Trésor : 6 po dans la bourse du sergent, deux Potions de guérison et une Potion d'escalade (objet magique courant) dans l'armurerie ; prime de la Guilde 40 po.
+{
+  "id": "undercairn-2",
+  "title": { "fr": "La garnison oubliée", "en": "The Forgotten Garrison" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Deuxième niveau du Sous-Cairn, sous le fort de la colline de Hautcairn : le corps de garde, les chambrées et l'armurerie de l'ancienne garnison, où quelque chose monte encore la garde. Pour un personnage de niveau 2.",
+    "en": "Second level of the Undercairn, beneath Highcairn's hill fort: the guardroom, barracks and armory of the old garrison, where something still stands guard. For a level 2 character."
+  },
+  "level": 2,
+  "partySize": 2,
+  "hook": {
+    "fr": "Orla Brisefer a ouvert au personnage le deuxième niveau du Sous-Cairn : « Les casernes de la vieille garnison. Rapporte-moi de quoi prouver que tu en es revenu, et je te paie. » Le personnage arrive en début de matinée à la vieille porte du fort, où la Guilde a posé son treuil.",
+    "en": "Orla Ironbreak has opened the Undercairn's second level to the character: \"The old garrison's barracks. Bring me back proof you came out of there, and I'll pay you.\" The character reaches the fort's old gate early in the morning, where the Guild has set its winch."
+  },
+  "background": {
+    "fr": "Le fort de la colline était Haute-Garde, une forteresse de Sunreach. À la chute de l'empire, le castellan Aldric Vorne refusa de rendre la place, fit sceller ses soldats dans les niveaux profonds et jura que la garnison tiendrait « jusqu'au retour de l'empereur ». Le deuxième niveau abritait le corps de garde, les chambrées et l'armurerie. Le serment de Vorne, devenu un Nécronte au cœur du Cairn, y tient encore : le sergent Harl et un de ses hommes, réduits à l'état de squelettes, gardent le corps de garde et demandent le mot du castellan (« Jusqu'au retour de l'empereur ») ; deux soldats morts, devenus des zombis, dorment dans les chambrées et se lèvent au moindre bruit. Le journal du siège, tenu par le sergent, raconte le refus de Vorne et son serment. L'armurerie, au fond, mène à l'escalier scellé du troisième niveau.",
+    "en": "The hill fort was Highward, a Sunreach fortress. When the empire fell, Castellan Aldric Vorne refused to surrender, had his soldiers sealed in the deep levels and swore the garrison would hold \"until the emperor returns\". The second level housed the guardroom, the barracks and the armory. Vorne's oath, now that he has become a Wight at the heart of the Cairn, still holds there: Sergeant Harl and one of his men, reduced to skeletons, keep the guardroom and ask for the castellan's watchword (\"Until the emperor returns\"); two dead soldiers, now zombies, sleep in the barracks and rise at the slightest noise. The siege log, kept by the sergeant, tells of Vorne's refusal and his oath. The armory, at the back, leads to the sealed stair of the third level."
+  },
+  "quest": {
+    "title": { "fr": "La garnison oubliée", "en": "The Forgotten Garrison" },
+    "goal": { "fr": "Explorer le deuxième niveau du Sous-Cairn, en finir avec ses gardes morts et rapporter à Orla Brisefer la preuve du niveau exploré.", "en": "Explore the Undercairn's second level, deal with its dead guards and bring Orla Ironbreak proof that the level was explored." }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild", "undercairn"],
+  "npcs": [
+    {
+      "id": "sergeant-harl",
+      "name": { "fr": "Sergent Harl", "en": "Sergeant Harl" },
+      "description": { "fr": "Un squelette en cotte de mailles rouillée, un insigne au faucon de Sunreach encore épinglé à l'épaule, qui garde le corps de garde depuis la chute de l'empire.", "en": "A skeleton in rusted chain mail, a badge with Sunreach's falcon still pinned at its shoulder, keeping the guardroom since the fall of the empire." },
+      "attitude": "hostile",
+      "secret": { "fr": "Il n'obéit qu'aux ordres du castellan Vorne : quiconque donne le mot (« Jusqu'au retour de l'empereur ») passe pour la relève, et il le laisse aller. Il ne parle plus, mais pointe du doigt les ordres gravés au mur.", "en": "He obeys only Castellan Vorne's orders: whoever gives the watchword (\"Until the emperor returns\") passes for the relief, and he lets them go. He no longer speaks, but points at the orders carved in the wall." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "winch",
+      "title": { "fr": "Le treuil de la vieille porte", "en": "The Winch at the Old Gate" },
+      "goal": { "fr": "Descendre jusqu'à la porte du deuxième niveau.", "en": "Go down to the door of the second level." },
+      "place": "undercairn",
+      "notes": {
+        "fr": "Sous les ruines du fort, la vieille porte et le treuil de la Guilde, une lanterne pendue à la poutre. La nacelle descend au premier niveau, déjà parcouru par les membres de la Guilde (caves vides, ossements balayés) ; de là, un escalier à vis à demi effondré plonge de 9 m vers le deuxième niveau. En bas, une porte de bronze ornée du faucon de Sunreach, entrouverte, et au-dessus, gravé dans la pierre, un ordre : « Haute-Garde ne se rend pas. Nul ne passe sans le mot du castellan. » Sous l'ordre, quelqu'un a gratté la réponse de la garnison, à moitié effacée. Il fait noir passé la nacelle. Pas de combat ici. Arrivé devant la porte, le personnage a atteint le deuxième niveau, quoi qu'aient donné les jets.",
+        "en": "Beneath the fort's ruins, the old gate and the Guild's winch, a lantern hanging from the beam. The cage goes down to the first level, already explored by Guild members (empty cellars, bones swept away); from there, a half-collapsed spiral stair plunges 30 feet toward the second level. At the bottom, a bronze door adorned with Sunreach's falcon, ajar, and above it, carved in stone, an order: \"Highward does not surrender. None shall pass without the castellan's watchword.\" Under the order, someone scratched the garrison's answer, half worn away. It is dark past the cage. No fight here. Once before the door, the character has reached the second level, whatever the rolls gave."
+      },
+      "light": "darkness",
+      "checks": [
+        { "action": { "fr": "Descendre l'escalier effondré", "en": "Climbing down the collapsed stair" }, "check": { "fr": "Athlétisme, DD 12", "en": "Athletics, DC 12" },
+          "roll": { "type": "request_check", "test": "Athletics", "dc": 12, "mode": "normal" },
+          "success": { "fr": "le personnage descend sans encombre jusqu'à la porte de bronze : le deuxième niveau est atteint (récompense « Porte du deuxième niveau atteinte »)", "en": "the character climbs down safely to the bronze door: the second level is reached (reward \"Second level's door reached\")" },
+          "failure": { "fr": "une marche cède : il dégringole les derniers mètres, meurtri, mais arrive devant la porte (le deuxième niveau est atteint)", "en": "a step gives way: they tumble down the last few feet, bruised, but end up before the door (the second level is reached)" },
+          "onFailure": [
+            { "type": "hazard", "damage": "1d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character" }
+          ] },
+        { "action": { "fr": "Déchiffrer la réponse grattée sous l'ordre", "en": "Deciphering the answer scratched under the order" }, "check": { "fr": "Histoire, DD 12", "en": "History, DC 12" },
+          "roll": { "type": "request_check", "test": "History", "dc": 12, "mode": "normal" },
+          "success": { "fr": "c'est le mot de passe de la garnison : « Jusqu'au retour de l'empereur »", "en": "it is the garrison's watchword: \"Until the emperor returns\"" },
+          "failure": { "fr": "on ne lit que « … de l'empereur »", "en": "only \"… the emperor…\" can be read" } }
+      ],
+      "clues": [
+        { "fr": "Le mot du castellan, gratté sous l'ordre gravé : « Jusqu'au retour de l'empereur ».", "en": "The castellan's watchword, scratched under the carved order: \"Until the emperor returns\"." }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Porte du deuxième niveau atteinte", "en": "Second level's door reached" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "exits": [
+        { "scene": "guardroom", "when": { "fr": "Le personnage passe la porte de bronze.", "en": "The character goes through the bronze door." } }
+      ]
+    },
+    {
+      "id": "guardroom",
+      "title": { "fr": "Le corps de garde", "en": "The Guardroom" },
+      "goal": { "fr": "Passer le corps de garde tenu par le sergent Harl.", "en": "Get past the guardroom held by Sergeant Harl." },
+      "light": "darkness",
+      "notes": {
+        "fr": "Une salle voûtée, une table couverte de dés rouillés et de gobelets renversés, des râteliers vides, et sur le mur du fond la liste des tours de garde, gravée au burin, signée « A. Vorne, castellan ». Le sergent Harl, un squelette en cotte de mailles, se tient debout derrière la table ; un autre squelette garde la porte des chambrées, à 9 m. Quand le personnage entre, le sergent lève la main : il attend le mot. Le mot du castellan (« Jusqu'au retour de l'empereur ») fait du personnage la relève : les deux squelettes s'écartent et reprennent leur faction. Sans le mot, ou si le personnage se trahit, ils l'attaquent. Le sergent porte une bourse de 6 po et la clé de son coffre (dans les chambrées). Après cette salle, un Repos court est possible si les morts ne sont plus là ou laissent passer.",
+        "en": "A vaulted room, a table covered with rusted dice and overturned cups, empty racks, and on the back wall the watch roster, chiseled into the stone, signed \"A. Vorne, castellan\". Sergeant Harl, a skeleton in chain mail, stands behind the table; another skeleton guards the door to the barracks, 30 feet away. When the character comes in, the sergeant raises a hand: he is waiting for the watchword. The castellan's watchword (\"Until the emperor returns\") makes the character the relief: both skeletons step aside and go back to their watch. Without the watchword, or if the character gives themselves away, they attack. The sergeant carries a purse of 6 GP and the key to his chest (in the barracks). After this room, a Short Rest is possible if the dead are gone or let the character through."
+      },
+      "npcs": ["sergeant-harl"],
+      "checks": [
+        { "action": { "fr": "Se faire passer pour la relève de la garde", "en": "Passing for the relief of the watch" }, "check": { "fr": "Tromperie, DD 12", "en": "Deception, DC 12" },
+          "roll": { "type": "request_check", "test": "Deception", "dc": 12, "mode": "normal" },
+          "success": { "fr": "le personnage salue, donne le mot ou fait illusion : le sergent s'écarte et les squelettes laissent passer (récompense « Corps de garde passé sans combat » atteinte)", "en": "the character salutes, gives the watchword or bluffs well enough: the sergeant steps aside and the skeletons let them through (reward \"Guardroom passed without a fight\" reached)" },
+          "failure": { "fr": "le sergent tire son épée : les morts attaquent (start_combat)", "en": "the sergeant draws his sword: the dead attack (start_combat)" } },
+        { "action": { "fr": "Se glisser le long du mur jusqu'aux chambrées", "en": "Slipping along the wall to the barracks" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" }, "distance": "melee", "surprise": "foes",
+          "success": { "fr": "le personnage passe dans l'ombre des râteliers sans être vu (récompense « Corps de garde passé sans combat » atteinte) ; s'il préfère se battre, il prend les morts par surprise, au corps à corps", "en": "the character slips past in the shadow of the racks unseen (reward \"Guardroom passed without a fight\" reached); should they rather fight, they catch the dead by surprise, in melee" },
+          "failure": { "fr": "un râtelier tombe avec fracas : les squelettes se tournent vers lui (start_combat)", "en": "a rack crashes down: the skeletons turn toward them (start_combat)" } }
+      ],
+      "clues": [
+        { "fr": "La liste des tours de garde est signée « A. Vorne, castellan » : la garnison tient encore ses postes, comme si le siège n'avait jamais fini.", "en": "The watch roster is signed \"A. Vorne, castellan\": the garrison still holds its posts, as if the siege had never ended." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre la garde du sergent Harl", "en": "Fight against Sergeant Harl's watch" },
+          "description": { "fr": "Le sergent Harl (squelette) et le squelette de faction, sans le mot du castellan.", "en": "Sergeant Harl (a skeleton) and the skeleton on duty, without the castellan's watchword." },
+          "foes": [ { "creature": "skeleton", "count": 1, "distance": "near", "npc": "sergeant-harl" }, { "creature": "skeleton", "count": 1, "distance": "far" } ]
+        }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Corps de garde passé sans combat", "en": "Guardroom passed without a fight" }, "grants": [{ "type": "award_xp", "amount": 100 }], "avoids": "Combat contre la garde du sergent Harl" }
+      ],
+      "rewards": { "fr": "Si le sergent est vaincu, sa bourse : 6 po (give_money).", "en": "If the sergeant is defeated, his purse: 6 GP (give_money)." },
+      "exits": [
+        { "scene": "barracks", "when": { "fr": "Le personnage passe dans les chambrées.", "en": "The character goes on into the barracks." } }
+      ]
+    },
+    {
+      "id": "barracks",
+      "title": { "fr": "Les chambrées", "en": "The Barracks" },
+      "goal": { "fr": "Traverser les chambrées et trouver le journal du siège.", "en": "Cross the barracks and find the siege log." },
+      "light": "darkness",
+      "notes": {
+        "fr": "Une longue salle aux rangées de châlits pourris, des couvertures moisies, des coffres de soldats éventrés. Sur deux châlits, au milieu de la salle, deux soldats morts en tabard au faucon, devenus des zombis, reposent, l'épée sur la poitrine : ils se lèvent au moindre bruit et attaquent. Au fond, l'alcôve du sergent : un coffre fermé (la clé est sur le sergent ; sinon on le force), où dort le journal du siège. On peut traverser en silence, ou rendre aux deux soldats le repos par une prière et les derniers sacrements : ils se recouchent pour de bon. Le journal raconte les derniers jours : l'empire tombé, la reddition refusée, le castellan Vorne faisant murer les niveaux profonds avec ses hommes dedans, et sa dernière entrée : « Le castellan a juré : nous tiendrons jusqu'au retour de l'empereur. Que les dieux nous gardent. » Le journal se trouve quoi qu'il arrive dans le coffre une fois la salle passée.",
+        "en": "A long room with rows of rotten bunks, moldy blankets, soldiers' footlockers burst open. On two bunks, in the middle of the room, two dead soldiers in falcon tabards, now zombies, lie with their swords on their chests: they rise at the slightest noise and attack. At the back, the sergeant's alcove: a locked chest (the key is on the sergeant; otherwise it can be forced), where the siege log lies. One can cross in silence, or give the two soldiers their rest with a prayer and the last rites: they lie down for good. The log tells of the last days: the empire fallen, the surrender refused, Castellan Vorne walling up the deep levels with his men inside, and its last entry: \"The castellan has sworn: we shall hold until the emperor returns. May the gods keep us.\" The log is found in the chest in any case once the room is crossed."
+      },
+      "checks": [
+        { "action": { "fr": "Traverser la salle sans réveiller les morts", "en": "Crossing the room without waking the dead" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" }, "distance": "melee", "surprise": "foes",
+          "success": { "fr": "le personnage passe entre les châlits sans un bruit jusqu'à l'alcôve (récompense « Chambrées traversées sans combat » atteinte)", "en": "the character slips between the bunks without a sound to the alcove (reward \"Barracks crossed without a fight\" reached)" },
+          "failure": { "fr": "une planche grince : les deux zombis se dressent (start_combat)", "en": "a plank creaks: the two zombies sit up (start_combat)" } },
+        { "action": { "fr": "Dire les derniers sacrements aux soldats morts", "en": "Saying the last rites over the dead soldiers" }, "check": { "fr": "Religion, DD 13", "en": "Religion, DC 13" },
+          "roll": { "type": "request_check", "test": "Religion", "dc": 13, "mode": "normal" },
+          "success": { "fr": "les morts soupirent et se recouchent pour toujours (récompense « Chambrées traversées sans combat » atteinte)", "en": "the dead sigh and lie down forever (reward \"Barracks crossed without a fight\" reached)" },
+          "failure": { "fr": "les zombis se lèvent en grognant (start_combat)", "en": "the zombies rise, groaning (start_combat)" } },
+        { "action": { "fr": "Forcer le coffre du sergent", "en": "Forcing the sergeant's chest" }, "check": { "fr": "Athlétisme, DD 12", "en": "Athletics, DC 12" },
+          "roll": { "type": "request_check", "test": "Athletics", "dc": 12, "mode": "normal" },
+          "success": { "fr": "le couvercle cède : le journal du siège est là (récompense « Journal du siège trouvé » atteinte)", "en": "the lid gives way: the siege log is inside (reward \"Siege log found\" reached)" },
+          "failure": { "fr": "il faut s'y reprendre longtemps, à grand bruit ; le journal est trouvé quand même (récompense atteinte), mais si les zombis dorment encore, ils se lèvent (start_combat)", "en": "it takes a long, noisy while; the log is found all the same (reward reached), but if the zombies are still asleep, they rise (start_combat)" } }
+      ],
+      "clues": [
+        { "fr": "Le journal du siège : le castellan Aldric Vorne a refusé de rendre Haute-Garde, fait murer ses soldats dans les niveaux profonds et juré de tenir « jusqu'au retour de l'empereur ».", "en": "The siege log: Castellan Aldric Vorne refused to surrender Highward, had his soldiers walled up in the deep levels and swore to hold \"until the emperor returns\"." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre les dormeurs des chambrées", "en": "Fight against the barracks sleepers" },
+          "description": { "fr": "Les deux soldats morts devenus zombis, s'ils sont réveillés.", "en": "The two dead soldiers turned zombies, if woken." },
+          "foes": [ { "creature": "zombie", "count": 2, "distance": "near" } ]
+        }
+      ],
+      "items": [
+        { "id": "siege-log", "name": { "fr": "Journal du siège de Haute-Garde", "en": "Highward Siege Log" }, "spot": { "fr": "dans le coffre de l'alcôve du sergent", "en": "in the chest in the sergeant's alcove" } }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Chambrées traversées sans combat", "en": "Barracks crossed without a fight" }, "grants": [{ "type": "award_xp", "amount": 100 }], "avoids": "Combat contre les dormeurs des chambrées" },
+        { "label": { "fr": "Journal du siège trouvé", "en": "Siege log found" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "exits": [
+        { "scene": "armory", "when": { "fr": "Le personnage pousse la porte de l'armurerie, au fond des chambrées.", "en": "The character pushes open the armory door, at the back of the barracks." } }
+      ]
+    },
+    {
+      "id": "armory",
+      "title": { "fr": "L'armurerie de la garnison", "en": "The Garrison's Armory" },
+      "goal": { "fr": "Fouiller l'armurerie et trouver l'accès au troisième niveau.", "en": "Search the armory and find the way to the third level." },
+      "light": "darkness",
+      "notes": {
+        "fr": "Une salle carrée aux râteliers chargés de lances rouillées et de boucliers au faucon rongés de vert-de-gris. Une étagère vermoulue ploie sous des caisses : on peut la faire tomber sur soi en fouillant sans prudence. Dans un coffret de fer, sous l'étagère, la réserve du chirurgien de la garnison : deux Potions de guérison et une Potion d'escalade aux nappes brunes et grises. Au fond, une herse rouillée ferme l'escalier qui descend au troisième niveau ; derrière, sur la porte murée, un ordre frais, comme gravé d'hier : « Troisième niveau. Tenez. — A. V. » Un courant d'air froid monte d'en bas. Pas de combat ici. L'armurerie est fouillée et l'escalier repéré dès que le personnage a vu la herse, quoi qu'aient donné les jets.",
+        "en": "A square room with racks loaded with rusted spears and falcon shields eaten by verdigris. A worm-eaten shelf sags under crates: careless searching can bring it down on oneself. In an iron casket under the shelf, the garrison surgeon's stores: two Potions of Healing and a Potion of Climbing with brown and gray layers. At the back, a rusted portcullis closes the stair going down to the third level; behind it, on the walled-up door, a fresh order, as if carved yesterday: \"Third level. Hold. — A. V.\" A cold draft rises from below. No fight here. The armory is searched and the stair located as soon as the character has seen the portcullis, whatever the rolls gave."
+      },
+      "checks": [
+        { "action": { "fr": "Fouiller les caisses sans faire tomber l'étagère", "en": "Searching the crates without bringing down the shelf" }, "check": { "fr": "Investigation, DD 12", "en": "Investigation, DC 12" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 12, "mode": "normal" }, "reveals": ["surgeon-potions", "surgeon-climbing"],
+          "success": { "fr": "sous l'étagère, le coffret de fer du chirurgien : deux Potions de guérison et une Potion d'escalade (récompense « Armurerie fouillée » atteinte)", "en": "under the shelf, the surgeon's iron casket: two Potions of Healing and a Potion of Climbing (reward \"Armory searched\" reached)" },
+          "failure": { "fr": "l'étagère s'effondre sur le personnage ; dans les débris, il aperçoit quand même un coffret de fer (récompense « Armurerie fouillée » atteinte)", "en": "the shelf collapses on the character; in the debris, they still notice an iron casket (reward \"Armory searched\" reached)" },
+          "onFailure": [
+            { "type": "hazard", "damage": "1d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character" }
+          ] },
+        { "action": { "fr": "Lever la herse de l'escalier", "en": "Lifting the stair's portcullis" }, "check": { "fr": "Athlétisme, DD 14", "en": "Athletics, DC 14" },
+          "roll": { "type": "request_check", "test": "Athletics", "dc": 14, "mode": "normal" },
+          "success": { "fr": "la herse grince et monte d'une coudée : l'escalier du troisième niveau est dégagé, jusqu'à la porte murée", "en": "the portcullis grinds up a foot and a half: the stair to the third level is clear, down to the walled-up door" },
+          "failure": { "fr": "la herse ne bouge pas : il faudra l'outillage de la Guilde, ce qu'Orla saura dire", "en": "the portcullis does not budge: it will take the Guild's tools, which Orla will know about" } }
+      ],
+      "clues": [
+        { "fr": "Un ordre gravé sur la porte murée du troisième niveau, signé A. V. : « Troisième niveau. Tenez. » Le castellan semble donner encore ses ordres.", "en": "An order carved on the walled-up door of the third level, signed A. V.: \"Third level. Hold.\" The castellan seems to be giving orders still." }
+      ],
+      "items": [
+        { "id": "surgeon-potions", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "dans un coffret de fer sous l'étagère", "en": "in an iron casket under the shelf" }, "hidden": true },
+        { "id": "surgeon-potions-2", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "dans un coffret de fer sous l'étagère", "en": "in an iron casket under the shelf" }, "hidden": true },
+        { "id": "surgeon-climbing", "name": { "fr": "Potion d’escalade", "en": "Potion of Climbing" }, "spot": { "fr": "dans un coffret de fer sous l'étagère", "en": "in an iron casket under the shelf" }, "hidden": true },
+        { "id": "falcon-badges", "name": { "fr": "Insignes au faucon de Sunreach", "en": "Sunreach Falcon Badges" }, "spot": { "fr": "cloués aux boucliers d'un râtelier", "en": "nailed to the shields of a rack" } }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Armurerie fouillée", "en": "Armory searched" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "Le contenu du coffret (les objets de la scène) ; les insignes au faucon peuvent servir de preuve à Orla.", "en": "The casket's contents (the scene's items); the falcon badges can serve as proof for Orla." },
+      "exits": [
+        { "scene": "return", "when": { "fr": "Le personnage remonte vers la surface et la Guilde.", "en": "The character climbs back to the surface and the Guild." } }
+      ]
+    },
+    {
+      "id": "return",
+      "title": { "fr": "Le rapport à la Guilde", "en": "Report to the Guild" },
+      "goal": { "fr": "Rendre compte à Orla Brisefer et toucher la prime du niveau.", "en": "Report to Orla Ironbreak and collect the level's bounty." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "Retour à la Guilde des aventuriers de Hautcairn (change_location). Orla Brisefer écoute le récit en tirant sur sa pipe. Le journal du siège ou les insignes au faucon de la garnison lui suffisent comme preuve ; sans preuve, elle se contente du récit, en grognant. Elle paie la prime du deuxième niveau, inscrit le nom du personnage au registre et lit le journal en silence : « Vorne… Alors c'est lui qui les tient encore. » Elle ouvre au personnage le troisième niveau, et promet d'envoyer des ouvriers avec des leviers pour la herse. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at Highcairn's Adventurers' Guild (change_location). Orla Ironbreak listens to the story, pulling on her pipe. The siege log or the garrison's falcon badges are proof enough for her; without proof, she settles for the story, grumbling. She pays the second level's bounty, writes the character's name in the register and reads the log in silence: \"Vorne… So he is the one still holding them.\" She opens the third level to the character, and promises to send workers with crowbars for the portcullis. End with a short epilogue then end_chapter."
+      },
+      "npcs": ["orla-ironbreak"],
+      "plannedRewards": [
+        { "label": { "fr": "Deuxième niveau du Sous-Cairn exploré", "en": "Undercairn's second level explored" }, "grants": [{ "type": "award_xp", "amount": 50 }, { "type": "give_money", "amount": 40, "currency": "gp" }] }
+      ],
+      "rewards": { "fr": "Quête « La garnison oubliée » accomplie (update_quest) ; le troisième niveau est ouvert.", "en": "Quest \"The Forgotten Garrison\" completed (update_quest); the third level is open." }
+    }
+  ]
+}

@@ -135,6 +135,7 @@ public sealed partial class GameEngine
         var warnings = new List<GameOutput>();
         var response = forced ?? await AskGmAsync(warnings, narrationOnly: false, cancellationToken);
         ApplyOpening(response, outputs);
+        TakeTownPick(response);
         // "Out of the frame": a scene written for where the player goes (or none, and the character stays).
         response = await GenerateSceneIfAskedAsync(response, warnings, cancellationToken);
         Session.Remaining.Clear();

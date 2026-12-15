@@ -1,0 +1,175 @@
+// Quête de la Guilde de Hautcairn (campagne en monde ouvert « highcairn-guild ») : un personnage de niveau 2 (groupe conseillé : deux), 4 scènes.
+// Rencontres (budget SRD au niveau 2 pour un personnage seul : Faible 100, Modérée 150, Élevée 200 PX) : deux loups au parc 100, Croc-Gris (worg) 100.
+// PX : environ 225 en tout avec les objectifs (award_xp) : parc 100, tanière 100, prime 25.
+// Chaque combat peut être évité (feu et intimidation, discrétion, ruse) ; un Repos court est possible au hameau entre le parc et la tanière.
+// Orla Brisefer est une PNJ du monde (« npcs ») ; la Guilde est un lieu du monde (« place »), le hameau et la tanière n'en sont pas.
+// Trésor : un fromage de brebis et 5 po de Wenna, la prime de la Guilde (40 po).
+{
+  "id": "the-hollow-pack",
+  "title": { "fr": "La meute de la combe", "en": "The Hollow Pack" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Une meute de loups ravage les troupeaux de Combe-Fougère, un hameau de bergers dans les collines au-dessus de Hautcairn. Un contrat de la Guilde pour un personnage de niveau 2 : veille au parc à moutons, piste dans les collines, tanière.",
+    "en": "A wolf pack is ravaging the flocks of Fernhollow, a shepherds' hamlet in the hills above Highcairn. A Guild contract for a level 2 character: a night watch at the sheepfold, a trail through the hills, a den."
+  },
+  "level": 2,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au tableau de la Guilde des aventuriers, un contrat punaisé de travers : « Loups. Combe-Fougère. 40 po. » Orla Brisefer appelle le personnage au comptoir, où attend une bergère aux joues rouges venue des collines. C'est le milieu de l'après-midi.",
+    "en": "On the Adventurers' Guild's board, a contract pinned askew: \"Wolves. Fernhollow. 40 GP.\" Orla Ironbreak calls the character to the counter, where a red-cheeked shepherdess from the hills is waiting. It is the middle of the afternoon."
+  },
+  "background": {
+    "fr": "Depuis un mois, des loups attaquent les brebis de Combe-Fougère, un hameau de quatre fermes dans une combe des collines, à deux heures de marche de Hautcairn. Des loups ordinaires n'oseraient pas entrer dans les parcs : ceux-ci sont menés par Croc-Gris, un worg, un loup démesuré et rusé qui parle le gobelin et comprend un peu le commun. Croc-Gris vivait dans les galeries sous la colline du fort ; quelque chose l'en a chassé (les morts qui se lèvent dans le Sous-Cairn), et il s'est taillé un territoire dans la combe. Il a pris pour tanière une grotte du ravin des Ronces. Ses deux derniers loups font le guet aux parcs la nuit. Sans leur chef, les loups ne reviendraient pas ; Croc-Gris lui-même partirait si on lui montrait que la combe est gardée.",
+    "en": "For a month, wolves have been attacking the ewes of Fernhollow, a hamlet of four farms in a combe of the hills, two hours' walk from Highcairn. Ordinary wolves would not dare enter the folds: these are led by Greyfang, a worg, an oversized, cunning wolf that speaks Goblin and understands a little Common. Greyfang used to live in the tunnels under the fort's hill; something drove it out (the dead rising in the Undercairn), and it carved out a territory in the combe. It has taken a cave in the Bramble Ravine for its den. Its last two wolves keep watch on the folds at night. Without their leader, the wolves would not come back; Greyfang itself would leave if shown that the combe is guarded."
+  },
+  "quest": {
+    "title": { "fr": "La meute de la combe", "en": "The Hollow Pack" },
+    "goal": { "fr": "Débarrasser Combe-Fougère de la meute qui ravage ses troupeaux, puis toucher la prime à la Guilde.", "en": "Rid Fernhollow of the pack ravaging its flocks, then collect the bounty at the Guild." }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild"],
+  "npcs": [
+    {
+      "id": "wenna",
+      "name": { "fr": "Wenna Lainebrune", "en": "Wenna Brownfleece" },
+      "description": { "fr": "Une bergère trapue et franche de Combe-Fougère, un bâton noueux à la main, qui parle de ses brebis comme de ses enfants.", "en": "A stocky, outspoken shepherdess from Fernhollow, a gnarled staff in hand, who talks of her ewes as of her children." },
+      "attitude": "friendly",
+      "secret": { "fr": "Son fils a vu « un loup grand comme un poney » sur la crête, les yeux brillants, qui grognait des mots. Personne ne l'a cru.", "en": "Her son saw \"a wolf as big as a pony\" on the ridge, its eyes shining, growling words. Nobody believed him." }
+    },
+    {
+      "id": "greyfang",
+      "name": { "fr": "Croc-Gris", "en": "Greyfang" },
+      "description": { "fr": "Un worg au pelage gris de cendre, grand comme un poney, aux yeux jaunes trop intelligents, qui grogne des mots en gobelin.", "en": "An ash-gray worg as big as a pony, with yellow eyes far too clever, growling words in Goblin." },
+      "attitude": "hostile",
+      "creature": "worg",
+      "secret": { "fr": "Il a fui les galeries sous la colline du fort, où « les morts marchent et sentent le froid ». Il ne se bat pas à mort : blessé ou face au feu et à la force, il emmène ses loups plus loin dans les collines et ne revient pas.", "en": "It fled the tunnels under the fort's hill, where \"the dead walk and smell of cold\". It does not fight to the death: wounded, or faced with fire and strength, it leads its wolves farther into the hills and does not come back." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "briefing",
+      "title": { "fr": "Le contrat des loups", "en": "The Wolf Contract" },
+      "goal": { "fr": "Accepter le contrat et apprendre de Wenna ce qui ravage ses troupeaux.", "en": "Take the contract and learn from Wenna what is ravaging her flocks." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "À la Guilde des aventuriers, Orla Brisefer présente Wenna Lainebrune, de Combe-Fougère. Wenna a perdu neuf brebis en un mois ; les loups entrent dans les parcs malgré les chiens, comme s'ils savaient où frapper. Le hameau a réuni 40 po, déposées à la Guilde : Orla les paiera au retour, sur la parole de Wenna. Wenna repart avec le personnage, deux heures de marche par les collines. Pas de combat ici.",
+        "en": "At the Adventurers' Guild, Orla Ironbreak introduces Wenna Brownfleece, from Fernhollow. Wenna has lost nine ewes in a month; the wolves get into the folds despite the dogs, as if they knew where to strike. The hamlet has pooled 40 GP, left at the Guild: Orla will pay them on the character's return, on Wenna's word. Wenna sets off with the character, two hours' walk through the hills. No fight here."
+      },
+      "npcs": ["orla-ironbreak", "wenna"],
+      "checks": [
+        { "action": { "fr": "Se rappeler les mœurs des loups", "en": "Recalling the ways of wolves" }, "check": { "fr": "Nature, DD 10", "en": "Nature, DC 10" },
+          "roll": { "type": "request_check", "test": "Nature", "dc": 10, "mode": "normal" },
+          "success": { "fr": "des loups ne sont pas si hardis seuls : quelque chose les mène, plus grand et plus malin qu'eux", "en": "wolves are not this bold on their own: something leads them, bigger and cleverer than they are" },
+          "failure": { "fr": "des loups affamés, sans doute, après un hiver rude", "en": "hungry wolves, no doubt, after a hard winter" } },
+        { "action": { "fr": "Faire parler Wenna de ce qu'elle tait", "en": "Getting Wenna to say what she keeps quiet" }, "check": { "fr": "Intuition, DD 12", "en": "Insight, DC 12" },
+          "roll": { "type": "request_check", "test": "Insight", "dc": 12, "mode": "normal" },
+          "success": { "fr": "Wenna avoue que son fils a vu sur la crête « un loup grand comme un poney » qui grognait des mots", "en": "Wenna admits her son saw on the ridge \"a wolf as big as a pony\" growling words" },
+          "failure": { "fr": "Wenna ne parle que de ses brebis", "en": "Wenna only talks about her ewes" } }
+      ],
+      "clues": [
+        { "fr": "Les loups entrent dans les parcs de Combe-Fougère comme s'ils savaient où frapper : quelque chose les mène.", "en": "The wolves get into Fernhollow's folds as if they knew where to strike: something leads them." }
+      ],
+      "exits": [
+        { "scene": "fold", "when": { "fr": "Le personnage part avec Wenna pour Combe-Fougère.", "en": "The character sets off with Wenna for Fernhollow." } }
+      ]
+    },
+    {
+      "id": "fold",
+      "title": { "fr": "La veille au parc", "en": "The Watch at the Fold" },
+      "goal": { "fr": "Protéger le parc à moutons la nuit et trouver la piste de la meute.", "en": "Guard the sheepfold at night and find the pack's trail." },
+      "notes": {
+        "fr": "Combe-Fougère : quatre fermes de pierre sèche au fond d'une combe herbeuse, un ruisseau, des murets, et le grand parc commun où l'on rentre les brebis le soir. Les gens du hameau offrent la soupe et un coin de grange (un Repos court est possible avant la nuit). Vers minuit, sans lune, deux loups se glissent par la brèche du muret nord, à 18 m du personnage s'il veille au parc. Ils fuient devant le feu et une voix forte, attaquent sinon. Mis en fuite, blessés ou morts, ils laissent une piste qui monte vers le ravin des Ronces, et des empreintes énormes, bien plus grandes que les leurs, attendent au bout du muret. Au matin, la piste se suit quoi qu'il arrive : Wenna connaît le ravin.",
+        "en": "Fernhollow: four dry-stone farms at the bottom of a grassy combe, a brook, low walls, and the large common fold where the ewes are brought in at night. The hamlet's folk offer soup and a corner of a barn (a Short Rest is possible before nightfall). Around midnight, moonless, two wolves slip in through the gap in the north wall, 60 feet from the character if they watch over the fold. They flee before fire and a loud voice, otherwise they attack. Driven off, wounded or dead, they leave a trail climbing toward the Bramble Ravine, and huge pawprints, far bigger than theirs, wait at the end of the wall. In the morning, the trail can be followed whatever happened: Wenna knows the ravine."
+      },
+      "npcs": ["wenna"],
+      "checks": [
+        { "action": { "fr": "Chasser les loups avec des torches et des cris", "en": "Driving the wolves off with torches and shouts" }, "check": { "fr": "Intimidation, DD 12", "en": "Intimidation, DC 12" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 12, "mode": "normal" },
+          "success": { "fr": "les loups reculent devant le feu et filent vers les crêtes (récompense « Loups chassés du parc » atteinte)", "en": "the wolves back away from the fire and run off toward the ridges (reward \"Wolves driven from the fold\" reached)" },
+          "failure": { "fr": "affamés, les loups se jettent sur le personnage (start_combat)", "en": "starving, the wolves rush at the character (start_combat)" } },
+        { "action": { "fr": "Guetter les loups à l'affût derrière le muret", "en": "Lying in wait for the wolves behind the wall" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" }, "distance": "melee", "surprise": "foes",
+          "success": { "fr": "les loups passent à portée de main sans le sentir : le personnage les surprend au corps à corps, ou les laisse filer pour les suivre", "en": "the wolves pass within arm's reach without scenting the character: they catch them by surprise in melee, or let them run to follow them" },
+          "failure": { "fr": "le vent tourne, les loups le sentent et chargent (start_combat)", "en": "the wind turns, the wolves scent the character and charge (start_combat)" } },
+        { "action": { "fr": "Suivre la piste de la meute", "en": "Following the pack's trail" }, "check": { "fr": "Survie, DD 12", "en": "Survival, DC 12" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 12, "mode": "normal" },
+          "success": { "fr": "la piste mène à une grotte du ravin des Ronces ; le personnage arrive sous le vent, sans être senti", "en": "the trail leads to a cave in the Bramble Ravine; the character arrives downwind, unscented" },
+          "failure": { "fr": "la piste se perd dans les cailloux ; Wenna mène le personnage au ravin, mais par le haut, face au vent", "en": "the trail gets lost among the stones; Wenna leads the character to the ravine, but from above, upwind" } }
+      ],
+      "clues": [
+        { "fr": "Au bout du muret, des empreintes de loup énormes, grandes comme une main ouverte : le chef de la meute n'est pas un loup ordinaire.", "en": "At the end of the wall, huge wolf pawprints, as large as an open hand: the pack's leader is no ordinary wolf." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre les loups du parc", "en": "Fight against the fold wolves" },
+          "description": { "fr": "Les deux loups qui entrent par la brèche, s'ils ne sont pas chassés.", "en": "The two wolves coming through the gap, unless driven off." },
+          "foes": [ { "creature": "wolf", "count": 2, "distance": "far" } ]
+        }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Loups chassés du parc", "en": "Wolves driven from the fold" }, "grants": [{ "type": "award_xp", "amount": 100 }], "avoids": "Combat contre les loups du parc" }
+      ],
+      "exits": [
+        { "scene": "den", "when": { "fr": "Le personnage suit la piste jusqu'au ravin des Ronces.", "en": "The character follows the trail up to the Bramble Ravine." } }
+      ]
+    },
+    {
+      "id": "den",
+      "title": { "fr": "La tanière du ravin", "en": "The Ravine Den" },
+      "goal": { "fr": "Trouver le chef de la meute et l'éloigner de la combe pour de bon.", "en": "Find the pack's leader and send it away from the combe for good." },
+      "notes": {
+        "fr": "Le ravin des Ronces : une entaille dans la colline, des ronces jusqu'à l'épaule, un filet d'eau, et au fond une grotte basse jonchée d'os de brebis. Croc-Gris, le worg, couché devant l'entrée, se lève à l'approche du personnage et gronde en gobelin, puis en mauvais commun : « Ma combe. Mes moutons. » Il se bat si on le menace sans le convaincre, mais il n'est pas fou : devant le feu et la force, ou s'il apprend que la combe sera gardée et chassée, il part avec ce qui reste de sa meute vers les collines de l'est et ne revient plus. Blessé à plus de moitié, il fuit. Il dit, si on lui parle, pourquoi il est là : « Sous la colline, les morts marchent. Ils sentent le froid. » Dans la grotte, des os, le collier de cuivre d'un chien de berger, et une sacoche de colporteur déchirée contenant 5 po. La meute éloignée, de quelque manière que ce soit, la combe est délivrée.",
+        "en": "The Bramble Ravine: a gash in the hill, brambles up to the shoulder, a trickle of water, and at the back a low cave strewn with ewes' bones. Greyfang the worg, lying before the entrance, rises as the character comes near and growls in Goblin, then in bad Common: \"My combe. My sheep.\" It fights if threatened without being convinced, but it is no fool: before fire and strength, or if it learns the combe will be guarded and hunted, it leaves with what remains of its pack for the eastern hills and never comes back. Wounded by more than half, it flees. If spoken to, it says why it is here: \"Under the hill, the dead walk. They smell of cold.\" In the cave, bones, a shepherd dog's copper collar, and a torn peddler's satchel holding 5 GP. Once the pack is gone, whatever the way, the combe is delivered."
+      },
+      "npcs": ["greyfang"],
+      "checks": [
+        { "action": { "fr": "Faire comprendre au worg que la combe sera gardée", "en": "Making the worg understand the combe will be guarded" }, "check": { "fr": "Intimidation, DD 13", "en": "Intimidation, DC 13" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 13, "mode": "normal" },
+          "success": { "fr": "Croc-Gris recule, les oreilles basses, puis s'en va vers l'est sans se retourner (récompense « Meute éloignée sans combat » atteinte)", "en": "Greyfang backs away, ears flat, then heads east without looking back (reward \"Pack sent away without a fight\" reached)" },
+          "failure": { "fr": "Croc-Gris retrousse les babines et bondit (start_combat)", "en": "Greyfang bares its fangs and leaps (start_combat)" } },
+        { "action": { "fr": "Marchander avec le worg : la paix contre la route de l'est", "en": "Bargaining with the worg: peace for the eastern road" }, "check": { "fr": "Persuasion, DD 14", "en": "Persuasion, DC 14" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 14, "mode": "normal" },
+          "success": { "fr": "le worg grogne un accord : il emmène sa meute vers les cerfs des collines de l'est (récompense « Meute éloignée sans combat » atteinte)", "en": "the worg growls agreement: it takes its pack toward the deer of the eastern hills (reward \"Pack sent away without a fight\" reached)" },
+          "failure": { "fr": "le worg n'y voit qu'une faiblesse et charge (start_combat)", "en": "the worg sees only weakness in it and charges (start_combat)" } },
+        { "action": { "fr": "Approcher de la tanière sous le vent", "en": "Approaching the den downwind" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" }, "distance": "melee", "surprise": "foes",
+          "success": { "fr": "le personnage arrive au bord de la grotte sans que le worg le sente : il a l'avantage de la surprise s'il veut en découdre, ou peut lui parler en position de force", "en": "the character reaches the cave's edge without the worg scenting them: they have the edge of surprise should they want a fight, or can speak to it from a position of strength" },
+          "failure": { "fr": "le worg l'entend venir dans les ronces et charge (start_combat)", "en": "the worg hears them coming through the brambles and charges (start_combat)" } }
+      ],
+      "clues": [
+        { "fr": "Croc-Gris a fui les galeries sous la colline du fort : « Sous la colline, les morts marchent. Ils sentent le froid. »", "en": "Greyfang fled the tunnels under the fort's hill: \"Under the hill, the dead walk. They smell of cold.\"" }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre Croc-Gris", "en": "Fight against Greyfang" },
+          "description": { "fr": "Croc-Gris, le worg chef de meute, s'il n'est ni intimidé ni convaincu. Blessé à plus de moitié, il fuit.", "en": "Greyfang, the worg leading the pack, unless frightened or convinced. Wounded by more than half, it flees." },
+          "foes": [ { "creature": "worg", "count": 1, "distance": "near", "npc": "greyfang" } ]
+        }
+      ],
+      "items": [
+        { "id": "dog-collar", "name": { "fr": "Collier de cuivre de chien de berger", "en": "Shepherd Dog's Copper Collar" }, "spot": { "fr": "parmi les os de la grotte", "en": "among the bones of the cave" } }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Meute éloignée sans combat", "en": "Pack sent away without a fight" }, "grants": [{ "type": "award_xp", "amount": 100 }], "avoids": "Combat contre Croc-Gris" }
+      ],
+      "rewards": { "fr": "Dans la sacoche déchirée de la grotte : 5 po (give_money). Le collier de cuivre, rapporté à Wenna, était celui de son vieux chien.", "en": "In the torn satchel of the cave: 5 GP (give_money). The copper collar, brought back to Wenna, belonged to her old dog." },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "La meute partie ou vaincue, le personnage redescend à Combe-Fougère puis rentre à Hautcairn.", "en": "With the pack gone or defeated, the character goes back down to Fernhollow, then home to Highcairn." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime des loups", "en": "The Wolf Bounty" },
+      "goal": { "fr": "Rendre compte à Orla Brisefer et toucher la prime.", "en": "Report to Orla Ironbreak and collect the bounty." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "Retour à la Guilde des aventuriers de Hautcairn (change_location), avec, si le personnage est passé par le hameau, un fromage de brebis offert par Wenna. Orla Brisefer écoute, raye le contrat au tableau et paie les 40 po du hameau. Si le personnage parle des mots de Croc-Gris sur les morts sous la colline, elle fronce les sourcils : « Ça bouge en bas, oui. Plus que d'habitude. » Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at Highcairn's Adventurers' Guild (change_location), with, if the character went through the hamlet, a ewe's-milk cheese from Wenna. Orla Ironbreak listens, crosses the contract off the board and pays the hamlet's 40 GP. If the character mentions Greyfang's words about the dead under the hill, she frowns: \"Things are stirring down there, yes. More than usual.\" End with a short epilogue then end_chapter."
+      },
+      "npcs": ["orla-ironbreak"],
+      "plannedRewards": [
+        { "label": { "fr": "Combe-Fougère délivrée de la meute", "en": "Fernhollow rid of the pack" }, "grants": [{ "type": "award_xp", "amount": 25 }, { "type": "give_money", "amount": 40, "currency": "gp" }] }
+      ],
+      "rewards": { "fr": "Quête « La meute de la combe » accomplie (update_quest).", "en": "Quest \"The Hollow Pack\" completed (update_quest)." }
+    }
+  ]
+}

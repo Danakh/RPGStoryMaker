@@ -1,0 +1,306 @@
+// Quête de la Guilde de Hautcairn (campagne « highcairn-guild ») : un personnage de niveau 4, 4 scènes (la route de la Gorge-Grise).
+// Le contrat à la Guilde, la route des corniches où chantent les harpies, leur nid sur le piton, puis la prime d'Orla.
+// Orla Brisefer est une PNJ du monde ; la Guilde est un lieu du monde, la route et le nid sont propres à l'aventure.
+// Rencontres (budget SRD au niveau 4 : Faible 250, Modérée 375, Élevée 500 PX) : les chanteuses de la corniche 400 (deux harpies), le nid 400 (deux harpies).
+// PX : environ 1 300 en tout avec les objectifs (award_xp), par la parole, la ruse ou les armes (chaque combat évité rapporte autant que s'il était gagné).
+// Trésor : 250 po de prime versés par Orla ; une Potion de guérison dans le nid.
+{
+  "id": "the-harpy-cliffs",
+  "title": { "fr": "Les falaises des harpies", "en": "The Harpy Cliffs" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Sur la route de la Gorge-Grise, au nord de Hautcairn, des voyageurs quittent le chemin en pleine journée et disparaissent au pied des falaises. La Guilde offre une prime à qui rendra la route sûre. Pour un personnage de niveau 4 : une route à flanc de gorge, un chant qui attire vers le vide et un nid perché sur un piton.",
+    "en": "On the Greygorge road, north of Highcairn, travelers leave the path in broad daylight and vanish at the foot of the cliffs. The Guild offers a bounty to whoever makes the road safe. For a level 4 character: a road along a gorge, a song that draws people toward the drop, and a nest perched on a crag."
+  },
+  "level": 4,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au tableau de la Guilde, un contrat cloué d'un couteau : « Route de la Gorge-Grise. Trois voyageurs disparus en un mois, un chariot retrouvé vide au bord du ravin. Prime : 250 po. » Orla Brisefer tapote l'affiche : les charretiers ne passent plus, et le sel n'arrive plus à Hautcairn.",
+    "en": "On the Guild's board, a contract pinned with a knife: \"Greygorge road. Three travelers missing in a month, a cart found empty at the edge of the ravine. Bounty: 250 GP.\" Orla Ironbreak taps the notice: the carters no longer go that way, and salt no longer reaches Highcairn."
+  },
+  "background": {
+    "fr": "Un clan de quatre harpies s'est installé au printemps sur le Piton-aux-Plumes, une aiguille rocheuse qui domine la route de la Gorge-Grise. Leur chant attire les voyageurs hors du chemin, vers le bord de la gorge ; ceux qui tombent finissent au pied des falaises, et les harpies descendent se repaître et emporter ce qui brille dans leur nid. Deux d'entre elles chassent sur la route ; les deux autres, la vieille Grise-Aile et sa sœur, gardent le nid. Un jeune berger, Joss Lainefort, a survécu : attiré il y a deux jours, il est tombé sur une vire à mi-falaise et n'ose plus bouger. Les harpies sont cruelles mais lâches : le feu, le vacarme et la perte de leur nid les font fuir vers d'autres montagnes. La cire ou un tissu dans les oreilles émousse leur chant. Le nid contient la bourse et les affaires des disparus, et une Potion de guérison qu'un des voyageurs portait.",
+    "en": "A clan of four harpies settled in spring on Featherspire, a rock needle overlooking the Greygorge road. Their song draws travelers off the path, toward the edge of the gorge; those who fall end up at the foot of the cliffs, and the harpies come down to feed and carry whatever glitters to their nest. Two of them hunt on the road; the other two, old Greywing and her sister, guard the nest. A young shepherd, Joss Woolhardy, survived: lured two days ago, he fell onto a ledge halfway down the cliff and no longer dares to move. The harpies are cruel but cowardly: fire, din and the loss of their nest make them flee to other mountains. Wax or cloth in the ears dulls their song. The nest holds the purses and belongings of the missing, and a Potion of Healing one of the travelers carried."
+  },
+  "quest": {
+    "title": { "fr": "La route de la Gorge-Grise", "en": "The Greygorge Road" },
+    "goal": {
+      "fr": "Découvrir ce qui fait disparaître les voyageurs sur la route de la Gorge-Grise, rendre la route sûre et revenir chercher la prime à la Guilde.",
+      "en": "Find out what makes travelers vanish on the Greygorge road, make the road safe and come back to the Guild for the bounty."
+    }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild"],
+  "npcs": [
+    {
+      "id": "joss-lainefort",
+      "name": { "fr": "Joss Lainefort", "en": "Joss Woolhardy" },
+      "description": {
+        "fr": "Un berger de seize ans, maigre et brûlé de soleil, accroché depuis deux jours à une vire au milieu de la falaise.",
+        "en": "A sixteen-year-old shepherd, thin and sunburned, clinging for two days to a ledge halfway down the cliff."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Il a vu d'où viennent les harpies : le piton aux fientes blanches, au-dessus du deuxième coude de la route. Il sait qu'elles se taisent et s'envolent quand le tonnerre gronde ou qu'on fait du feu.",
+        "en": "He saw where the harpies come from: the crag streaked with white droppings, above the road's second bend. He knows they fall silent and fly off when thunder rolls or a fire is lit."
+      }
+    },
+    {
+      "id": "grise-aile",
+      "name": { "fr": "Grise-Aile", "en": "Greywing" },
+      "description": {
+        "fr": "La plus vieille des harpies, plumes grises et voix de vieille femme, couverte de colliers volés.",
+        "en": "The oldest of the harpies, with gray feathers and an old woman's voice, covered in stolen necklaces."
+      },
+      "attitude": "hostile",
+      "creature": "harpy",
+      "secret": {
+        "fr": "Elle tient à son nid plus qu'à sa vie, mais pas plus qu'à celle de sa sœur : menacée par le feu, elle prend ce qu'elle peut et fuit vers les montagnes du nord.",
+        "en": "She cares for her nest more than for her life, but not more than for her sister's: threatened by fire, she grabs what she can and flees toward the northern mountains."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "contrat",
+      "title": { "fr": "Le contrat de la Gorge-Grise", "en": "The Greygorge Contract" },
+      "goal": {
+        "fr": "Accepter le contrat et apprendre ce qui guette sur la route.",
+        "en": "Accept the contract and learn what lurks on the road."
+      },
+      "notes": {
+        "fr": "La grande salle de la Guilde, le matin. Orla Brisefer donne le contrat : trois voyageurs disparus, un chariot vide au bord du ravin, des plumes grasses trouvées près des roues. Les aventuriers présents parlent d'un chant entendu dans la gorge, « comme une femme qui appelle ». Bien interrogés, les souvenirs des uns et des autres désignent des harpies ; un vieil habitué conseille de la cire dans les oreilles. Pas de combat ici.",
+        "en": "The Guild's great hall, in the morning. Orla Ironbreak hands over the contract: three travelers missing, an empty cart at the edge of the ravine, greasy feathers found near the wheels. The adventurers present talk of a song heard in the gorge, \"like a woman calling\". Questioned well, everyone's memories point to harpies; an old regular advises wax in the ears. No fight here."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak"],
+      "checks": [
+        {
+          "action": { "fr": "Examiner les plumes trouvées près du chariot", "en": "Examine the feathers found near the cart" },
+          "check": { "fr": "Nature, DD 12", "en": "Nature, DC 12" },
+          "success": { "fr": "des plumes de harpie : leur chant attire les proies vers le vide, et un bouchon de cire en émousse le charme", "en": "harpy feathers: their song draws prey toward the drop, and a plug of wax dulls its charm" },
+          "failure": { "fr": "de grosses plumes d'oiseau, sans plus", "en": "big bird feathers, nothing more" },
+          "roll": {"type": "request_check", "test": "Nature", "dc": 12, "mode": "normal"}
+        },
+        {
+          "action": { "fr": "Interroger les habitués de la Guilde sur le chant de la gorge", "en": "Question the Guild's regulars about the song in the gorge" },
+          "check": { "fr": "Persuasion, DD 12", "en": "Persuasion, DC 12" },
+          "success": { "fr": "un vieux chasseur raconte des « femmes-oiseaux » qui fuient le feu et le vacarme", "en": "an old hunter tells of \"bird-women\" who flee fire and din" },
+          "failure": { "fr": "on parle d'esprits du ravin et de mauvais vin", "en": "they talk of ravine spirits and bad wine" },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal"}
+        }
+      ],
+      "clues": [
+        { "fr": "Les disparus ont quitté la route d'eux-mêmes, vers le bord du ravin.", "en": "The missing left the road of their own accord, toward the edge of the ravine." },
+        { "fr": "Des plumes grasses près du chariot : des harpies, que la cire dans les oreilles et le feu tiennent en respect.", "en": "Greasy feathers near the cart: harpies, kept at bay by wax in the ears and fire." }
+      ],
+      "encounters": [],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Contrat accepté", "en": "Contract accepted" }, "grants": [{ "type": "award_xp", "amount": 50 }] }
+      ],
+      "rewards": {
+        "fr": "La prime de 250 po est la récompense prévue de la dernière scène, au retour à la Guilde : ne la paie pas ici.",
+        "en": "The 250 GP bounty is the planned reward of the last scene, back at the Guild: do not pay it here."
+      },
+      "exits": [
+        { "scene": "route-des-corniches", "when": { "fr": "Le personnage prend la route de la Gorge-Grise.", "en": "The character sets out on the Greygorge road." } }
+      ]
+    },
+    {
+      "id": "route-des-corniches",
+      "title": { "fr": "Le chant de la gorge", "en": "The Song of the Gorge" },
+      "goal": {
+        "fr": "Passer la route des corniches sans tomber dans le ravin, et sauver le berger s'il est trouvé.",
+        "en": "Get along the cliff road without falling into the ravine, and save the shepherd if he is found."
+      },
+      "notes": {
+        "fr": "Une demi-journée de marche au nord de Hautcairn. La route taillée dans la falaise surplombe une gorge de trente mètres ; le vent siffle. Au deuxième coude, un chant doux s'élève de sous le bord : deux harpies, posées sur une vire, appellent les passants. Un peu plus bas, Joss Lainefort crie à l'aide, coincé sur un replat. Les harpies attaquent qui s'approche du bord charmé, ou qui les menace de près ; elles fuient le feu et le vacarme. On peut résister au chant (Sagesse), couvrir leur voix d'un chant plus fort, passer à couvert sous les rochers, ou remonter Joss à la corde. Une chute sur les éboulis fait mal (conséquences des tests). Joss, sauvé, indique le piton du nid.",
+        "en": "Half a day's walk north of Highcairn. The road cut into the cliff overlooks a hundred-foot gorge; the wind whistles. At the second bend, a soft song rises from below the edge: two harpies, perched on a ledge, call to passersby. A little lower, Joss Woolhardy cries for help, stuck on a shelf. The harpies attack whoever comes near the edge charmed, or threatens them up close; they flee fire and din. One can resist the song (Wisdom), cover their voices with a louder song, pass under cover of the rocks, or haul Joss up with a rope. A fall onto the scree hurts (consequences of the checks). Joss, once saved, points out the nest's crag."
+      },
+      "location": {
+        "name": { "fr": "La route de la Gorge-Grise", "en": "The Greygorge Road" },
+        "description": {
+          "fr": "Une route taillée dans la falaise au-dessus d'une gorge profonde, battue par le vent, au nord de Hautcairn.",
+          "en": "A road cut into the cliff above a deep gorge, swept by the wind, north of Highcairn."
+        }
+      },
+      "npcs": ["joss-lainefort"],
+      "checks": [
+        {
+          "action": { "fr": "Résister au chant qui appelle vers le bord", "en": "Resist the song calling toward the edge" },
+          "check": { "fr": "Sagesse (sans compétence), DD 13", "en": "Wisdom (no skill), DC 13" },
+          "success": { "fr": "le personnage serre les dents et reste sur la route ; le chant perd son emprise", "en": "the character grits their teeth and stays on the road; the song loses its hold" },
+          "failure": { "fr": "ses pas le mènent au bord ; il glisse sur les éboulis avant de se rattraper, sous les yeux des harpies", "en": "their steps lead them to the edge; they slide down the scree before catching themselves, under the harpies' eyes" },
+          "roll": {"type": "request_check", "test": "Wisdom", "dc": 13, "mode": "normal"},
+          "distance": "near",
+          "onFailure": [{"type": "hazard", "damage": "1d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character"}]
+        },
+        {
+          "action": { "fr": "Couvrir le chant des harpies d'un chant plus fort", "en": "Drown out the harpies' song with a louder one" },
+          "check": { "fr": "Représentation, DD 14", "en": "Performance, DC 14" },
+          "success": { "fr": "la gorge résonne d'un chant de marche ; les harpies, furieuses, s'envolent vers leur piton sans combattre", "en": "the gorge rings with a marching song; the harpies, furious, fly off to their crag without a fight" },
+          "failure": { "fr": "la voix se brise ; les harpies rient et piquent sur le personnage", "en": "the voice cracks; the harpies laugh and dive at the character" },
+          "roll": {"type": "request_check", "test": "Performance", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Passer le coude à couvert des rochers", "en": "Pass the bend under cover of the rocks" },
+          "check": { "fr": "Discrétion, DD 14", "en": "Stealth, DC 14" },
+          "success": { "fr": "le personnage passe sous les surplombs sans être vu ni entendu", "en": "the character passes under the overhangs unseen and unheard" },
+          "failure": { "fr": "un caillou roule ; deux silhouettes ailées s'élèvent", "en": "a pebble rolls; two winged shapes rise" },
+          "roll": {"type": "request_check", "test": "Stealth", "dc": 14, "mode": "normal"},
+          "distance": "far"
+        },
+        {
+          "action": { "fr": "Remonter Joss de sa vire à la corde", "en": "Haul Joss up from his ledge with a rope" },
+          "check": { "fr": "Athlétisme, DD 13", "en": "Athletics, DC 13" },
+          "success": { "fr": "Joss est hissé sur la route, tremblant mais sauf : le berger est sauvé", "en": "Joss is hoisted onto the road, shaking but safe: the shepherd is saved" },
+          "failure": { "fr": "la corde ripe sur la roche et le personnage se râpe contre la falaise ; Joss reste en bas un moment de plus", "en": "the rope slips on the rock and the character scrapes against the cliff; Joss stays below a while longer" },
+          "roll": {"type": "request_check", "test": "Athletics", "dc": 13, "mode": "normal"},
+          "onFailure": [{"type": "hazard", "damage": "1d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character"}]
+        }
+      ],
+      "clues": [
+        { "fr": "Joss a vu les harpies regagner un piton strié de fientes blanches, au-dessus du deuxième coude.", "en": "Joss saw the harpies return to a crag streaked with white droppings, above the second bend." },
+        { "fr": "Les harpies se taisent et s'envolent quand on fait du feu ou du vacarme.", "en": "The harpies fall silent and fly off when someone lights a fire or makes a din." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Les chanteuses de la corniche", "en": "The singers of the ledge" },
+          "description": {
+            "fr": "Deux harpies jaillissent de sous le bord, griffes en avant, et tentent de pousser leur proie dans le vide.",
+            "en": "Two harpies burst from below the edge, claws first, and try to push their prey into the void."
+          },
+          "foes": [
+            {"creature": "harpy", "count": 2, "distance": "near"}
+          ]
+        }
+      ],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Les chanteuses évitées ou chassées sans combat", "en": "The singers avoided or driven off without a fight" }, "grants": [{ "type": "award_xp", "amount": 400 }], "avoids": "Les chanteuses de la corniche" },
+        { "label": { "fr": "La route passée, la piste du nid trouvée", "en": "The road passed, the way to the nest found" }, "grants": [{ "type": "award_xp", "amount": 100 }] }
+      ],
+      "rewards": {
+        "fr": "Joss, sauvé, suit le personnage jusqu'à Hautcairn s'il le veut, ou rentre seul à sa bergerie après avoir montré le piton.",
+        "en": "Joss, once saved, follows the character to Highcairn if they wish, or goes home alone to his sheepfold after pointing out the crag."
+      },
+      "exits": [
+        { "scene": "nid-des-harpies", "when": { "fr": "Le personnage monte vers le piton du nid.", "en": "The character climbs toward the nest's crag." } }
+      ]
+    },
+    {
+      "id": "nid-des-harpies",
+      "title": { "fr": "Le Piton-aux-Plumes", "en": "Featherspire" },
+      "goal": {
+        "fr": "Chasser les harpies de leur nid pour de bon, et reprendre les affaires des disparus.",
+        "en": "Drive the harpies from their nest for good, and recover the belongings of the missing."
+      },
+      "notes": {
+        "fr": "Une aiguille de roche au-dessus de la gorge, accessible par une sente de chèvres puis une courte escalade. Au sommet, un nid de branches, d'os et d'étoffes volées, puant et jonché d'objets brillants. Grise-Aile et sa sœur y veillent ; si les chanteuses de la corniche ont fui, elles sont là aussi mais restent en retrait. Le nid brûle bien : y mettre le feu ou menacer de le faire décide le clan à partir vers les montagnes du nord. On peut s'approcher par la face cachée, faire fuir les harpies par la menace du feu, ou attirer la garde loin du nid avec un appât (une chèvre, un chant d'appel). Les harpies combattent si on les surprend dans le nid sans les avoir fait fuir. Dans le nid : les bourses des disparus et une Potion de guérison.",
+        "en": "A needle of rock above the gorge, reached by a goat track and then a short climb. At the top, a nest of branches, bones and stolen cloth, stinking and strewn with shiny objects. Greywing and her sister keep watch there; if the singers of the ledge fled, they are here too but stay back. The nest burns well: setting it on fire or threatening to decides the clan to leave for the northern mountains. One can approach from the hidden face, scare the harpies off with the threat of fire, or lure the watch away from the nest with bait (a goat, a calling song). The harpies fight if caught in the nest without having been scared off. In the nest: the purses of the missing and a Potion of Healing."
+      },
+      "location": {
+        "name": { "fr": "Le Piton-aux-Plumes", "en": "Featherspire" },
+        "description": {
+          "fr": "Une aiguille de roche striée de fientes au-dessus de la Gorge-Grise, couronnée d'un nid de branches, d'os et d'étoffes volées.",
+          "en": "A needle of rock streaked with droppings above the Greygorge, crowned with a nest of branches, bones and stolen cloth."
+        }
+      },
+      "npcs": ["grise-aile"],
+      "checks": [
+        {
+          "action": { "fr": "Escalader le piton par la face cachée", "en": "Climb the crag by the hidden face" },
+          "check": { "fr": "Athlétisme, DD 14", "en": "Athletics, DC 14" },
+          "success": { "fr": "le personnage atteint le bord du nid sans être vu, à portée de torche", "en": "the character reaches the edge of the nest unseen, within a torch's reach" },
+          "failure": { "fr": "une prise cède : il glisse de quelques mètres et les harpies l'entendent", "en": "a hold breaks: they slide a few yards and the harpies hear them" },
+          "roll": {"type": "request_check", "test": "Athletics", "dc": 14, "mode": "normal"},
+          "distance": "near",
+          "surprise": "foes",
+          "onFailure": [{"type": "hazard", "damage": "2d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character"}]
+        },
+        {
+          "action": { "fr": "Menacer de mettre le feu au nid", "en": "Threaten to set the nest on fire" },
+          "check": { "fr": "Intimidation, DD 15", "en": "Intimidation, DC 15" },
+          "success": { "fr": "Grise-Aile hurle, saisit un collier et s'envole avec son clan vers le nord : le nid est abandonné", "en": "Greywing shrieks, snatches a necklace and flies off north with her clan: the nest is abandoned" },
+          "failure": { "fr": "les harpies se jettent sur le personnage pour protéger leur nid", "en": "the harpies throw themselves at the character to protect their nest" },
+          "roll": {"type": "request_check", "test": "Intimidation", "dc": 15, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Attirer les gardiennes loin du nid avec un appât", "en": "Lure the guardians away from the nest with bait" },
+          "check": { "fr": "Tromperie, DD 14", "en": "Deception, DC 14" },
+          "success": { "fr": "les deux harpies plongent vers l'appât, au fond de la gorge ; le personnage a le temps de vider le nid et d'y mettre le feu, et le clan ne revient pas", "en": "both harpies dive toward the bait, at the bottom of the gorge; the character has time to empty the nest and set it on fire, and the clan does not come back" },
+          "failure": { "fr": "Grise-Aile flaire la ruse et reste ; elle appelle sa sœur", "en": "Greywing smells the trick and stays; she calls her sister" },
+          "roll": {"type": "request_check", "test": "Deception", "dc": 14, "mode": "normal"},
+          "distance": "far"
+        },
+        {
+          "action": { "fr": "Fouiller le nid", "en": "Search the nest" },
+          "check": { "fr": "Investigation, DD 12", "en": "Investigation, DC 12" },
+          "success": { "fr": "sous les os, les bourses des disparus (60 po) et une fiole intacte", "en": "under the bones, the purses of the missing (60 GP) and an intact vial" },
+          "failure": { "fr": "rien que des os et des chiffons souillés", "en": "nothing but bones and soiled rags" },
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 12, "mode": "normal"},
+          "reveals": ["nest-potion"]
+        }
+      ],
+      "clues": [
+        { "fr": "Dans le nid, l'alliance gravée d'un des disparus, le charretier Aubry, à rendre à sa veuve.", "en": "In the nest, the engraved wedding ring of one of the missing, the carter Aubry, to be returned to his widow." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Le nid de Grise-Aile", "en": "Greywing's nest" },
+          "description": {
+            "fr": "Grise-Aile et sa sœur défendent leur nid, toutes griffes dehors.",
+            "en": "Greywing and her sister defend their nest, claws bared."
+          },
+          "foes": [
+            {"creature": "harpy", "count": 1, "distance": "near", "npc": "grise-aile"},
+            {"creature": "harpy", "count": 1, "distance": "near"}
+          ]
+        }
+      ],
+      "items": [
+        { "id": "nest-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "sous les os, au fond du nid", "en": "under the bones, at the bottom of the nest" }, "hidden": true },
+        { "id": "aubry-ring", "name": { "fr": "Alliance du charretier Aubry", "en": "Carter Aubry's Wedding Ring" }, "spot": { "fr": "parmi les colliers volés du nid", "en": "among the nest's stolen necklaces" } }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Le nid abandonné sans combat", "en": "The nest abandoned without a fight" }, "grants": [{ "type": "award_xp", "amount": 400 }], "avoids": "Le nid de Grise-Aile" },
+        { "label": { "fr": "Les harpies chassées : la route est sûre", "en": "The harpies driven off: the road is safe" }, "grants": [{ "type": "award_xp", "amount": 100 }] }
+      ],
+      "rewards": {
+        "fr": "Les bourses des disparus : 60 po (give_money) si le nid est fouillé.",
+        "en": "The purses of the missing: 60 GP (give_money) if the nest is searched."
+      },
+      "exits": [
+        { "scene": "prime-des-harpies", "when": { "fr": "Les harpies chassées ou vaincues, le personnage rentre à Hautcairn.", "en": "With the harpies driven off or defeated, the character returns to Highcairn." } }
+      ]
+    },
+    {
+      "id": "prime-des-harpies",
+      "title": { "fr": "La prime de la Gorge-Grise", "en": "The Greygorge Bounty" },
+      "goal": {
+        "fr": "Rendre compte à Orla Brisefer et toucher la prime.",
+        "en": "Report to Orla Ironbreak and collect the bounty."
+      },
+      "notes": {
+        "fr": "Retour à Hautcairn le soir. À la Guilde, Orla écoute le récit ; une plume de harpie, le récit de Joss ou l'alliance d'Aubry lui suffisent. Elle paie la prime et raye le contrat du tableau. Si Joss a suivi le personnage, ses parents montent de la vallée le remercier. Les charretiers reprendront la route dès demain. Termine sur un court épilogue.",
+        "en": "Back in Highcairn in the evening. At the Guild, Orla listens to the tale; a harpy feather, Joss's account or Aubry's ring is enough for her. She pays the bounty and strikes the contract off the board. If Joss followed the character, his parents come up from the valley to thank them. The carters will take the road again tomorrow. End with a short epilogue."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak"],
+      "checks": [],
+      "clues": [],
+      "encounters": [],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Route de la Gorge-Grise rendue sûre", "en": "Greygorge road made safe" }, "grants": [{ "type": "award_xp", "amount": 250 }, { "type": "give_money", "amount": 250, "currency": "gp" }] }
+      ],
+      "rewards": {
+        "fr": "Quête « La route de la Gorge-Grise » accomplie : Orla paie la prime de 250 po.",
+        "en": "Quest \"The Greygorge Road\" completed: Orla pays the 250 GP bounty."
+      },
+      "exits": []
+    }
+  ]
+}

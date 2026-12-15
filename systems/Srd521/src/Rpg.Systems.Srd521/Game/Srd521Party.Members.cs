@@ -122,6 +122,27 @@ public sealed partial class Srd521Party
         return bonus == 0 ? budget : budget with { Low = budget.Low + bonus, Moderate = budget.Moderate + bonus, High = budget.High + bonus };
     }
 
+    /// <summary>
+    /// How hard <paramref name="adventure"/> is for the living party: its planned fight of the most XP against the party's
+    /// budget (<see cref="Budget"/>: Low, Moderate, High, beyond). An adventure without planned fights is easy.
+    /// </summary>
+    public Challenge? ChallengeOf(Rpg.Game.Adventures.Adventure adventure)
+    {
+        if (Budget() is not { } budget)
+            return null;
+        var catalog = Hero.Catalog;
+        int hardest = adventure.Scenes.SelectMany(s => s.Encounters)
+            .Select(e => e.Foes.Sum(f => (catalog.Monsters.GetValueOrDefault(f.Creature) ?? Encounters.FindMonster(catalog, f.Creature))?.Experience * f.Count ?? 0))
+            .DefaultIfEmpty(0).Max();
+        return (budget with { TotalExperience = hardest }).Level switch
+        {
+            EncounterDifficultyLevel.Low => Challenge.Low,
+            EncounterDifficultyLevel.Moderate => Challenge.Moderate,
+            EncounterDifficultyLevel.High => Challenge.High,
+            _ => Challenge.Deadly,
+        };
+    }
+
     /// <summary>"Thorin, niveau 3" alone, "le groupe (Thorin niveau 3, Mira niveau 2)" with companions.</summary>
     internal string Label(Language l)
     {

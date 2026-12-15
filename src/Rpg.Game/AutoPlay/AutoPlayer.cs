@@ -20,6 +20,13 @@ public sealed record AutoPlayerOptions
     /// below the endless scenes of Qwen3-14B (up to ~600).
     /// </summary>
     public int ForceProgressAfter { get; init; } = 30;
+
+    /// <summary>
+    /// In the town of an open-world campaign (<see cref="GameEngine.InTown"/>): inputs of slice of life past which the player takes
+    /// the first of the town's choices through the engine (the dungeon's floor of their level, else a quest of the board), if the
+    /// GM has not started one on its own.
+    /// </summary>
+    public int TownInputs { get; init; } = 3;
 }
 
 /// <summary>What one step of an automatic game was, for a display following the game.</summary>
@@ -139,8 +146,11 @@ public sealed class AutoPlayer(Func<GameEngine> load, Action<GameSession> save, 
                 if (inputs >= _options.MaxInputs)
                     return Stop(AutoPlayStopReason.MaxInputs, inputs.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
-                // A scene that never ends: the engine moves the story on, as the play page offers it to a player.
-                if (_options.ForceProgressAfter > 0 && engine.SceneInputs >= _options.ForceProgressAfter && engine.ProgressOptions is [var option, ..])
+                // A scene that never ends: the engine moves the story on, as the play page offers it to a player; in town, after a
+                // little slice of life, the player sets off.
+                if ((engine.InTown ? engine.TownInputs >= _options.TownInputs
+                        : _options.ForceProgressAfter > 0 && engine.SceneInputs >= _options.ForceProgressAfter)
+                    && engine.ProgressOptions is [var option, ..])
                 {
                     inputs++;
                     Report.Inputs.Add(new AutoPlayInputRecord(Report.Inputs.Count + 1, option.Label[l], AutoPlayInputSource.Progress, DateTimeOffset.Now));
@@ -166,9 +176,13 @@ public sealed class AutoPlayer(Func<GameEngine> load, Action<GameSession> save, 
         }
     }
 
-    /// <summary>The adventure is completed and the campaign has no other adventure to play.</summary>
+    /// <summary>
+    /// The adventure is completed and the campaign has no other adventure to play; in an open world, the character is back in town
+    /// with the last floor of the dungeon delved (or nothing left to take).
+    /// </summary>
     private bool Completed(GameSession session) =>
-        session.Adventure is { Completed: true } progress && Engine!.AwaitsPlayer
+        Engine!.OpenWorldDone && Engine.AwaitsPlayer
+        || session.Setting?.Campaign?.OpenWorld is null && session.Adventure is { Completed: true } progress && Engine!.AwaitsPlayer
         && session.Setting?.NextAdventure(progress.AdventureId, session.CompletedAdventures) is null;
 
     /// <summary>Runs an engine call, records it and saves the game; after a model failure, the game is reloaded from its save.</summary>

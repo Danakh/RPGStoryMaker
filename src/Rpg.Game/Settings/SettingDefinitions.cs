@@ -246,6 +246,11 @@ public sealed record CampaignDefinition : SettingLayer
     public string? Start { get; init; }
     /// <summary>Ids of the adventures of the campaign, in the order they are played (none: free play in the world).</summary>
     public IReadOnlyList<string> Adventures { get; init; } = [];
+    /// <summary>
+    /// Set for an open-world campaign: the adventures are not played in order, the character chooses them in a town between two
+    /// slice-of-life scenes (see <see cref="OpenWorldDefinition"/>). Null: the adventures follow one another in order.
+    /// </summary>
+    public OpenWorldDefinition? OpenWorld { get; init; }
 
     /// <param name="world">The campaign's world (<see cref="World"/>).</param>
     /// <param name="adventures">Finds an adventure by id (system's and player's), null when unknown.</param>
@@ -272,6 +277,8 @@ public sealed record CampaignDefinition : SettingLayer
         errors.AddRange(setting.Validate(rules));
         if (Start is not null && setting.FindLocation(Start) is null)
             errors.Add($"{Id}: unknown starting place \"{Start}\".");
+        if (OpenWorld is { } open)
+            errors.AddRange(open.Errors(this, setting));
         foreach (var id in Adventures.GroupBy(a => a).Where(g => g.Count() > 1).Select(g => g.Key))
             errors.Add($"{Id}: adventure \"{id}\" listed twice.");
         foreach (var id in Adventures.Distinct())
@@ -448,7 +455,8 @@ public sealed class GameSetting
     /// </summary>
     public Adventure? NextAdventure(string currentId, IEnumerable<string> completed)
     {
-        if (Campaign is null)
+        // An open world has no order: the player chooses the next adventure in town.
+        if (Campaign is null || Campaign.OpenWorld is not null)
             return null;
         var order = Campaign.Adventures.ToList();
         int index = order.IndexOf(currentId);
@@ -460,7 +468,7 @@ public sealed class GameSetting
 
     /// <summary>Position (from 1) of an adventure in the campaign and the campaign's number of adventures; null outside a campaign.</summary>
     public (int Number, int Count)? CampaignPosition(string adventureId) =>
-        Campaign is { } campaign && campaign.Adventures.ToList().IndexOf(adventureId) is >= 0 and var index ? (index + 1, campaign.Adventures.Count) : null;
+        Campaign is { OpenWorld: null } campaign && campaign.Adventures.ToList().IndexOf(adventureId) is >= 0 and var index ? (index + 1, campaign.Adventures.Count) : null;
 
     public ResolvedSetting? Resolve() => World is null ? null : new ResolvedSetting(World, Campaign);
 }

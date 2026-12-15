@@ -314,8 +314,16 @@ public sealed partial class GameEngine
         if (Session.IsStarted)
             throw new InvalidOperationException("The game has already started.");
         var outputs = new TurnOutputs(Observer);
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine,
-            Adventure is not null ? AdventureActions.Opening(Adventure, Language) : GmPrompts.Opening(Session)));
+        if (InTown)
+        {
+            // An open world starts in town: the board drawn again for the party as it starts (companions included).
+            DrawBoard();
+            AnnounceBoard(outputs);
+            Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, TownOpening(first: true)));
+        }
+        else
+            Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine,
+                Adventure is not null ? AdventureActions.Opening(Adventure, Language) : GmPrompts.Opening(Session)));
         await OpeningStepAsync(outputs, Opening.NewGame, cancellationToken);
         return Finish(outputs);
     }

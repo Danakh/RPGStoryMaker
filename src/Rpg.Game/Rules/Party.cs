@@ -189,6 +189,14 @@ public interface IPartyRules
     LocalizedText? Downtime() => null;
 
     /// <summary>
+    /// How hard <paramref name="adventure"/> is for the living party as it stands (members, levels, fighting followers): its
+    /// hardest planned fight measured against the party's strength. The open world's board offers the quests that suit the
+    /// party first (<see cref="Settings.OpenWorldDefinition.DrawBoard"/>), so that a hero alone is offered easier ones. Null
+    /// when the system cannot tell (default): the board then goes by the adventure's level only.
+    /// </summary>
+    Challenge? ChallengeOf(Adventures.Adventure adventure) => null;
+
+    /// <summary>
     /// The party made <paramref name="journey"/> (the travel action): the system applies what it costs — SRD: a Long Rest each
     /// night on the way, Constitution saves for the hours of a forced march past 8 a day — and returns it for the player and the
     /// GM; empty when nothing (default). The engine then moves the clock (<see cref="TimePasses"/>).

@@ -1,0 +1,184 @@
+// Quête de la Guilde de Hautcairn (campagne « highcairn-guild », monde ouvert) : un personnage de niveau 1, 4 scènes.
+// Rencontres (budget SRD au niveau 1 : Faible 50, Modérée 75, Élevée 100 PX) : 2 striges de la nef 50, 2 striges du clocher 50.
+// PX : 100 (combats gagnés ou évités) + 25 (prime) = 125 PX.
+// Chaque combat peut être évité (discrétion, fumée, cloche) ; l'échelle pourrie du clocher coûte quelques Points de vie en cas d'échec, sans bloquer.
+// Strige : le terme du SRD français (« Stirge » en anglais).
+// Trésor : 15 po de prime (Orla, de la part de Mère Ailis), une Potion de guérison dans le tronc des offrandes ; la relique (objet d'histoire) est rendue à la chapelle.
+{
+  "id": "stirges-in-the-belfry",
+  "title": { "fr": "Les striges du clocher", "en": "Stirges in the Belfry" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Un contrat de la Guilde de Hautcairn : des striges ont fait leur nid dans le clocher d'une vieille chapelle, et la relique de la chapelle a disparu là-haut. Une courte quête pour un personnage de niveau 1.",
+    "en": "A contract of the Highcairn Guild: stirges have nested in the belfry of an old chapel, and the chapel's relic has vanished up there. A short quest for a level 1 character."
+  },
+  "level": 1,
+  "partySize": 2,
+  "hook": {
+    "fr": "À la guilde, une vieille femme en robe de bure attend Orla Brisefer, les mains serrées sur sa canne : Mère Ailis, gardienne de la chapelle du Vieux-Clocher, au bout de la rue des Tanneurs. Des bêtes ailées « qui boivent le sang » nichent dans son clocher, et la relique de la chapelle, l'Épi d'or de Mélisse, a disparu.",
+    "en": "At the guild, an old woman in a homespun robe is waiting for Orla Ironbreak, her hands clenched on her cane: Mother Ailis, warden of the Old Belfry chapel, at the end of Tanners' Row. Winged beasts \"that drink blood\" are nesting in her belfry, and the chapel's relic, Melissa's Golden Sheaf, has disappeared."
+  },
+  "background": {
+    "fr": "La chapelle du Vieux-Clocher est un petit sanctuaire de Mélisse, déesse des moissons, au bord de Hautcairn. Il y a un mois, des striges chassées des cavernes sous la colline ont trouvé le clocher et y ont fait leur nid. Le sonneur, le jeune Bastien, a voulu mettre la relique à l'abri en la montant au clocher, pensant que les bêtes n'oseraient pas s'en approcher ; elles l'ont attaqué et il a dégringolé l'échelle en lâchant l'Épi d'or dans la chambre des cloches. Il n'ose pas l'avouer. Faire sonner la grosse cloche affole les striges, qui s'enfuient vers les collines.",
+    "en": "The Old Belfry chapel is a small shrine of Melissa, goddess of harvests, on the edge of Highcairn. A month ago, stirges driven out of the caverns under the hill found the belfry and nested there. The bell-ringer, young Bastien, wanted to keep the relic safe by carrying it up to the belfry, thinking the beasts would not dare come near it; they set upon him and he tumbled down the ladder, dropping the Golden Sheaf in the bell chamber. He does not dare admit it. Ringing the great bell panics the stirges, who flee toward the hills."
+  },
+  "quest": {
+    "title": { "fr": "Les striges du clocher", "en": "Stirges in the Belfry" },
+    "goal": { "fr": "Chasser les striges du clocher de la chapelle du Vieux-Clocher, retrouver l'Épi d'or de Mélisse, puis toucher la prime auprès d'Orla Brisefer.", "en": "Drive the stirges out of the Old Belfry chapel's belfry, find Melissa's Golden Sheaf, then collect the bounty from Orla Ironbreak." }
+  },
+  "known": ["adventurers-guild", "orla-ironbreak"],
+  "npcs": [
+    {
+      "id": "ailis",
+      "name": { "fr": "Mère Ailis", "en": "Mother Ailis" },
+      "description": { "fr": "La vieille gardienne de la chapelle du Vieux-Clocher, menue, voûtée sur sa canne, d'une douceur têtue.", "en": "The old warden of the Old Belfry chapel, slight, stooped over her cane, gently stubborn." },
+      "attitude": "friendly",
+      "secret": { "fr": "Elle soupçonne que Bastien sait quelque chose sur la disparition de la relique : il l'évite depuis un mois. Elle a confié 15 po à la guilde.", "en": "She suspects Bastien knows something about the relic's disappearance: he has been avoiding her for a month. She has left 15 GP with the guild." }
+    },
+    {
+      "id": "bastien",
+      "name": { "fr": "Bastien", "en": "Bastien" },
+      "description": { "fr": "Le jeune sonneur de la chapelle, treize ans, le bras en écharpe, qui rougit dès qu'on parle de la relique.", "en": "The chapel's young bell-ringer, thirteen, his arm in a sling, who blushes as soon as the relic is mentioned." },
+      "attitude": "friendly",
+      "secret": { "fr": "Il a monté l'Épi d'or au clocher pour le cacher et l'a lâché dans la chambre des cloches en tombant de l'échelle, les striges sur le dos. Il sait que la grosse cloche les affole : elles se sont toutes envolées la dernière fois qu'il a sonné.", "en": "He carried the Golden Sheaf up the belfry to hide it and dropped it in the bell chamber when he fell off the ladder, the stirges on his back. He knows the great bell panics them: they all flew off the last time he rang it." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "briefing",
+      "title": { "fr": "La gardienne de la chapelle", "en": "The Chapel's Warden" },
+      "goal": { "fr": "Accepter le contrat et apprendre ce qui se passe à la chapelle.", "en": "Take the contract and learn what is happening at the chapel." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "Mère Ailis explique : des bêtes ailées au long bec pointu nichent dans le clocher depuis un mois, on ne peut plus sonner les offices, et l'Épi d'or de Mélisse a disparu de l'autel. Orla Brisefer reconnaît des striges (« des moustiques gros comme le poing, qui boivent un homme jusqu'à le vider ») et conseille de se couvrir. La prime est de 15 po. Pas de combat ici.",
+        "en": "Mother Ailis explains: winged beasts with long, sharp beaks have nested in the belfry for a month, the services can no longer be rung, and Melissa's Golden Sheaf has vanished from the altar. Orla Ironbreak recognizes stirges (\"mosquitoes the size of a fist, that drink a man dry\") and advises covering up. The bounty is 15 GP. No fight here."
+      },
+      "npcs": ["orla-ironbreak", "ailis"],
+      "clues": [
+        { "fr": "Les bêtes ailées du clocher sont des striges ; l'Épi d'or de Mélisse a disparu de l'autel le jour où elles sont arrivées.", "en": "The winged beasts of the belfry are stirges; Melissa's Golden Sheaf vanished from the altar the day they arrived." }
+      ],
+      "rewards": { "fr": "Les 15 po de Mère Ailis sont la récompense prévue « Clocher délivré des striges » de la dernière scène, ne les paie pas toi-même.", "en": "Mother Ailis's 15 GP are the planned reward \"Belfry freed of its stirges\" of the last scene, do not pay them yourself." },
+      "exits": [
+        { "scene": "nave", "when": { "fr": "Le personnage se rend à la chapelle du Vieux-Clocher.", "en": "The character goes to the Old Belfry chapel." } }
+      ]
+    },
+    {
+      "id": "nave",
+      "title": { "fr": "La nef de la chapelle", "en": "The Chapel's Nave" },
+      "goal": { "fr": "Traverser la nef jusqu'à l'échelle du clocher et apprendre où est la relique.", "en": "Cross the nave to the belfry ladder and learn where the relic is." },
+      "location": {
+        "name": { "fr": "La chapelle du Vieux-Clocher", "en": "The Old Belfry chapel" },
+        "description": { "fr": "Une petite chapelle de pierre blonde au bout de la rue des Tanneurs, des bancs couverts de fientes, des épis de blé sculptés sur les piliers, un autel nu ; au fond, une échelle monte au clocher.", "en": "A small chapel of pale stone at the end of Tanners' Row, benches covered in droppings, ears of wheat carved on the pillars, a bare altar; at the back, a ladder climbs to the belfry." }
+      },
+      "light": "dim",
+      "notes": {
+        "fr": "Bastien attend sur le parvis, le bras en écharpe ; il évite le regard du personnage. Dans la pénombre de la nef, deux striges sont accrochées aux poutres au-dessus de l'allée et fondent sur qui fait du bruit ou porte une flamme vive. On peut traverser sans bruit en longeant les bas-côtés, ou les déloger avec de la fumée d'encens. Bastien, mis en confiance, avoue avoir lâché l'Épi d'or dans la chambre des cloches et révèle que la grosse cloche affole les striges. Dans le tronc des offrandes, sous l'autel, une Potion de guérison déposée par un pèlerin.",
+        "en": "Bastien waits on the porch, his arm in a sling; he avoids the character's eyes. In the gloom of the nave, two stirges cling to the beams above the aisle and swoop on whoever makes noise or carries a bright flame. One can cross silently along the side aisles, or flush them out with incense smoke. Bastien, put at ease, admits he dropped the Golden Sheaf in the bell chamber and reveals that the great bell panics the stirges. In the offering box, under the altar, a Potion of Healing left by a pilgrim."
+      },
+      "checks": [
+        { "action": { "fr": "Faire avouer Bastien en le mettant en confiance", "en": "Getting Bastien to own up by putting him at ease" }, "check": { "fr": "Persuasion, DD 10", "en": "Persuasion, DC 10" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 10, "mode": "normal" },
+          "success": { "fr": "Bastien avoue avoir lâché l'Épi d'or dans la chambre des cloches et dit que la grosse cloche affole les striges", "en": "Bastien admits he dropped the Golden Sheaf in the bell chamber and says the great bell panics the stirges" },
+          "failure": { "fr": "Bastien bafouille qu'il ne sait rien et s'enfuit", "en": "Bastien stammers that he knows nothing and runs off" } },
+        { "action": { "fr": "Traverser la nef sans bruit par les bas-côtés", "en": "Crossing the nave silently along the side aisles" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" }, "distance": "near",
+          "success": { "fr": "le personnage atteint l'échelle sans réveiller les striges : striges de la nef évitées sans combat", "en": "the character reaches the ladder without waking the stirges: nave stirges avoided without a fight" },
+          "failure": { "fr": "un banc grince, les striges se laissent tomber des poutres (start_combat)", "en": "a bench creaks, the stirges drop from the beams (start_combat)" } },
+        { "action": { "fr": "Déloger les striges de la nef avec de la fumée d'encens", "en": "Flushing the nave stirges out with incense smoke" }, "check": { "fr": "Religion, DD 12", "en": "Religion, DC 12" },
+          "roll": { "type": "request_check", "test": "Religion", "dc": 12, "mode": "normal" },
+          "success": { "fr": "la fumée sacrée chasse les striges par les vitraux brisés : striges de la nef évitées sans combat", "en": "the holy smoke drives the stirges out through the broken windows: nave stirges avoided without a fight" },
+          "failure": { "fr": "la fumée les rend furieuses (start_combat)", "en": "the smoke makes them furious (start_combat)" } },
+        { "action": { "fr": "Fouiller sous l'autel", "en": "Searching under the altar" }, "check": { "fr": "Investigation, DD 10", "en": "Investigation, DC 10" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 10, "mode": "normal" },
+          "success": { "fr": "dans le tronc des offrandes, une Potion de guérison que le moteur révèle", "en": "in the offering box, a Potion of Healing the engine reveals" },
+          "failure": { "fr": "le tronc est vide, à part quelques pièces de cuivre", "en": "the box is empty, apart from a few copper pieces" },
+          "reveals": ["offering-potion"] }
+      ],
+      "npcs": ["bastien"],
+      "clues": [
+        { "fr": "Bastien a lâché l'Épi d'or dans la chambre des cloches en fuyant les striges.", "en": "Bastien dropped the Golden Sheaf in the bell chamber while fleeing the stirges." },
+        { "fr": "Le son de la grosse cloche affole les striges : elles s'envolent toutes quand elle sonne.", "en": "The sound of the great bell panics the stirges: they all fly off when it rings." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre les striges de la nef", "en": "Fight against the nave stirges" },
+          "description": { "fr": "Les deux striges accrochées aux poutres de la nef, si elles sont réveillées.", "en": "The two stirges clinging to the nave's beams, if woken." },
+          "foes": [ { "creature": "stirge", "count": 2, "distance": "near" } ]
+        }
+      ],
+      "items": [
+        { "id": "offering-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "dans le tronc des offrandes, sous l'autel", "en": "in the offering box, under the altar" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Striges de la nef évitées sans combat", "en": "Nave stirges avoided without a fight" }, "grants": [{ "type": "award_xp", "amount": 50 }], "avoids": "Combat contre les striges de la nef" }
+      ],
+      "exits": [
+        { "scene": "belfry", "when": { "fr": "Le personnage monte à l'échelle du clocher.", "en": "The character climbs the belfry ladder." } }
+      ]
+    },
+    {
+      "id": "belfry",
+      "title": { "fr": "La chambre des cloches", "en": "The Bell Chamber" },
+      "goal": { "fr": "Chasser les striges du nid et retrouver l'Épi d'or de Mélisse.", "en": "Drive the stirges from their nest and find Melissa's Golden Sheaf." },
+      "location": {
+        "name": { "fr": "La chambre des cloches du Vieux-Clocher", "en": "The Old Belfry's bell chamber" },
+        "description": { "fr": "En haut d'une longue échelle aux barreaux pourris, une chambre de bois ouverte aux quatre vents, une grosse cloche de bronze verdi, un plancher couvert de plumes, d'os de pigeons et de fientes.", "en": "At the top of a long ladder with rotten rungs, a wooden chamber open to the four winds, a great bell of greened bronze, a floor covered with feathers, pigeon bones and droppings." }
+      },
+      "light": "dim",
+      "notes": {
+        "fr": "L'échelle de 9 m a des barreaux pourris : une chute coûte quelques contusions, puis on remonte. Là-haut, deux striges nichent sous la cloche, dans un amas de plumes. Faire sonner la grosse cloche (tirer de tout son poids sur la corde) les affole et elles s'enfuient vers les collines pour ne plus revenir ; on peut aussi les surprendre au nid ou se battre. L'Épi d'or de Mélisse, une gerbe de blé en or ciselé de la taille d'une main, est coincé entre deux planches, sous les plumes.",
+        "en": "The 30-foot ladder has rotten rungs: a fall costs a few bruises, then one climbs again. Up top, two stirges nest under the bell, in a heap of feathers. Ringing the great bell (hauling on the rope with all one's weight) panics them and they flee toward the hills, never to return; one can also surprise them in the nest or fight. Melissa's Golden Sheaf, a hand-sized sheaf of wheat in chased gold, is wedged between two planks, under the feathers."
+      },
+      "checks": [
+        { "action": { "fr": "Grimper l'échelle aux barreaux pourris", "en": "Climbing the ladder with the rotten rungs" }, "check": { "fr": "Athlétisme, DD 12", "en": "Athletics, DC 12" },
+          "roll": { "type": "request_check", "test": "Athletics", "dc": 12, "mode": "normal" },
+          "success": { "fr": "le personnage atteint la chambre des cloches sans bruit", "en": "the character reaches the bell chamber without a sound" },
+          "failure": { "fr": "un barreau cède : le personnage glisse de quelques mètres et se rattrape, meurtri, puis atteint la chambre des cloches", "en": "a rung gives way: the character slides down a few feet and catches hold, bruised, then reaches the bell chamber" },
+          "onFailure": [ { "type": "hazard", "damage": "1d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character" } ] },
+        { "action": { "fr": "Faire sonner la grosse cloche", "en": "Ringing the great bell" }, "check": { "fr": "Force, DD 12", "en": "Strength, DC 12" },
+          "roll": { "type": "request_check", "test": "Strength", "dc": 12, "mode": "normal" },
+          "success": { "fr": "la cloche tonne, les striges s'enfuient vers les collines pour ne plus revenir : striges du clocher chassées sans combat", "en": "the bell booms, the stirges flee toward the hills never to return: belfry stirges driven out without a fight" },
+          "failure": { "fr": "la corde, raidie par la rouille, ne fait qu'un tintement : les striges fondent sur l'intrus (start_combat)", "en": "the rope, stiff with rust, only makes a tinkle: the stirges swoop on the intruder (start_combat)" } },
+        { "action": { "fr": "Récupérer la relique sous le nid sans réveiller les striges", "en": "Retrieving the relic under the nest without waking the stirges" }, "check": { "fr": "Escamotage, DD 13", "en": "Sleight of Hand, DC 13" },
+          "roll": { "type": "request_check", "test": "Sleight of Hand", "dc": 13, "mode": "normal" }, "distance": "melee",
+          "success": { "fr": "le personnage dégage l'Épi d'or des plumes et redescend sans réveiller les striges : striges du clocher évitées sans combat (pick_up_item)", "en": "the character frees the Golden Sheaf from the feathers and climbs down without waking the stirges: belfry stirges avoided without a fight (pick_up_item)" },
+          "failure": { "fr": "une planche craque, les striges s'éveillent (start_combat)", "en": "a plank creaks, the stirges wake (start_combat)" } }
+      ],
+      "clues": [
+        { "fr": "Les striges ont remonté le vent depuis la colline du fort : elles viennent des cavernes du Sous-Cairn.", "en": "The stirges came up the wind from the fort's hill: they come from the caverns of the Undercairn." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre les striges du clocher", "en": "Fight against the belfry stirges" },
+          "description": { "fr": "Les deux striges du nid sous la cloche, si elles ne sont pas chassées par la cloche ou évitées.", "en": "The two stirges of the nest under the bell, unless driven out by the bell or avoided." },
+          "foes": [ { "creature": "stirge", "count": 2, "distance": "near" } ]
+        }
+      ],
+      "items": [
+        { "id": "golden-sheaf", "name": { "fr": "Épi d'or de Mélisse", "en": "Melissa's Golden Sheaf" }, "spot": { "fr": "coincé entre deux planches, sous les plumes du nid", "en": "wedged between two planks, under the nest's feathers" } }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Striges du clocher chassées ou évitées sans combat", "en": "Belfry stirges driven out or avoided without a fight" }, "grants": [{ "type": "award_xp", "amount": 50 }], "avoids": "Combat contre les striges du clocher" }
+      ],
+      "rewards": { "fr": "L'Épi d'or (pick_up_item) revient à la chapelle : le personnage le rapporte à Mère Ailis à la guilde.", "en": "The Golden Sheaf (pick_up_item) belongs to the chapel: the character brings it back to Mother Ailis at the guild." },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "Le clocher délivré (ou le personnage renonçant), il redescend et rentre à la guilde.", "en": "Once the belfry is freed (or the character gives up), they climb down and go back to the guild." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime de Mère Ailis", "en": "Mother Ailis's Bounty" },
+      "goal": { "fr": "Rendre la relique à Mère Ailis et toucher la prime auprès d'Orla Brisefer.", "en": "Return the relic to Mother Ailis and collect the bounty from Orla Ironbreak." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "À la guilde, Orla Brisefer paie les 15 po déposées par Mère Ailis pour le clocher délivré. Si l'Épi d'or est rendu, la vieille femme le serre contre elle en pleurant et promet que la chapelle priera pour le personnage à chaque office ; elle pardonne à Bastien. Sans la relique, elle remercie quand même, le cœur lourd. Termine sur un court épilogue puis end_chapter.",
+        "en": "At the guild, Orla Ironbreak pays the 15 GP Mother Ailis left for the freed belfry. If the Golden Sheaf is returned, the old woman clutches it, weeping, and promises the chapel will pray for the character at every service; she forgives Bastien. Without the relic, she thanks them all the same, heavy-hearted. End with a short epilogue then end_chapter."
+      },
+      "npcs": ["orla-ironbreak", "ailis"],
+      "plannedRewards": [
+        { "label": { "fr": "Clocher délivré des striges", "en": "Belfry freed of its stirges" }, "grants": [{ "type": "give_money", "amount": 15, "currency": "gp" }, { "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "Quête « Les striges du clocher » accomplie (update_quest).", "en": "Quest \"Stirges in the Belfry\" completed (update_quest)." }
+    }
+  ]
+}

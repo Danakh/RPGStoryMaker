@@ -1,0 +1,230 @@
+// Premier niveau du Sous-Cairn (campagne « highcairn-guild », monde ouvert) : un personnage de niveau 1, 5 scènes.
+// Les caves inondées et les celliers sous la porte de Haute-Garde ; la vermine et les petites créatures des cavernes, chassées vers la surface par la volonté du castellan Vorne.
+// Rencontres (budget SRD au niveau 1 : Faible 50, Modérée 75, Élevée 100 PX) : 2 rats géants 50, 2 combattants kobolds 50, mille-pattes géant 50.
+// PX : 150 (combats gagnés ou évités) + 25 (rapport à la guilde) = 175 PX.
+// Chaque combat peut être évité (nourriture, discrétion, négociation, ruse) ; un Repos court est possible dans le cellier une fois les kobolds partis.
+// Premières traces de la garnison : l'ordre gravé sous la porte, un insigne au faucon de Sunreach, l'escalier scellé du serment.
+// Trésor : 15 po de prime (Orla), 5 po de vieilles pièces impériales, une Potion de guérison cachée dans le cellier.
+{
+  "id": "undercairn-1",
+  "title": { "fr": "Les caves du fort", "en": "The Fort Cellars" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Premier niveau du Sous-Cairn : sous la vieille porte du fort de la colline, des caves inondées et des celliers où grouille une vermine chassée des profondeurs. Une courte expédition pour un personnage de niveau 1.",
+    "en": "First level of the Undercairn: beneath the old gate of the hill fort, flooded cellars and storerooms swarming with vermin driven up from the depths. A short expedition for a level 1 character."
+  },
+  "level": 1,
+  "partySize": 2,
+  "hook": {
+    "fr": "Orla Brisefer a inscrit le personnage au registre du Sous-Cairn : le premier niveau, les caves du vieux fort, est ouvert à tout membre de la guilde. Elle paie 15 po à qui en remonte la preuve qu'il l'a traversé jusqu'à l'escalier du deuxième niveau. Le personnage monte à la vieille porte, où l'attendent le treuil et la lanterne de la guilde.",
+    "en": "Orla Ironbreak has entered the character in the Undercairn's register: the first level, the old fort's cellars, is open to any guild member. She pays 15 GP to whoever brings back proof of having crossed it to the stair of the second level. The character climbs to the old gate, where the guild's winch and lantern wait."
+  },
+  "background": {
+    "fr": "Le fort était Haute-Garde, une forteresse de Sunreach. Ses caves et ses celliers, juste sous la porte, servaient à la garnison ; à la chute de l'empire, le castellan Aldric Vorne fit sceller ses soldats dans les niveaux profonds et jura qu'ils tiendraient « jusqu'au retour de l'empereur ». Le serment tient encore : la volonté de Vorne, devenu un Nécronte, chasse les créatures des cavernes vers la surface. Ici, au premier niveau, on ne la sent qu'à peine : des rats géants dans les caves inondées, deux kobolds affamés qui ont fui « le froid d'en bas », un mille-pattes géant sur l'escalier scellé. Un ordre gravé sous la porte et un insigne au faucon rappellent la garnison.",
+    "en": "The fort was Highward, a fortress of Sunreach. Its cellars and storerooms, just under the gate, served the garrison; when the empire fell, Castellan Aldric Vorne had his soldiers sealed in the deep levels and swore they would hold \"until the emperor returns\". The oath still holds: the will of Vorne, now a Wight, drives the cavern creatures up toward the surface. Here, on the first level, it is barely felt: giant rats in the flooded cellars, two starving kobolds who fled \"the cold below\", a giant centipede on the sealed stair. An order carved under the gate and a falcon badge recall the garrison."
+  },
+  "quest": {
+    "title": { "fr": "Le premier niveau du Sous-Cairn", "en": "The Undercairn's First Level" },
+    "goal": { "fr": "Traverser les caves du fort jusqu'à l'escalier du deuxième niveau et en rapporter la preuve à Orla Brisefer.", "en": "Cross the fort's cellars to the stair of the second level and bring the proof back to Orla Ironbreak." }
+  },
+  "known": ["undercairn", "orla-ironbreak", "adventurers-guild"],
+  "npcs": [
+    {
+      "id": "tibbe",
+      "name": { "fr": "Tibbe le treuilliste", "en": "Tibbe the Winchman" },
+      "description": { "fr": "Le vieux portier de la guilde à la porte du fort, édenté et bavard, qui tourne le treuil et tient le registre des descentes.", "en": "The guild's old doorkeeper at the fort's gate, toothless and chatty, who turns the winch and keeps the register of descents." },
+      "attitude": "friendly",
+      "secret": { "fr": "Depuis un mois, les rats remontent jusqu'au treuil et il a entendu « des petits qui jappent » dans les celliers. Il conseille d'emporter de la nourriture : « les bêtes d'en bas ont faim ».", "en": "For a month the rats have been coming up to the winch, and he has heard \"little ones yapping\" in the storerooms. He advises taking food along: \"the beasts below are hungry\"." }
+    },
+    {
+      "id": "yip",
+      "name": { "fr": "Yip", "en": "Yip" },
+      "description": { "fr": "Un kobold maigre aux écailles rouille, qui parle quelques mots de commun et serre une lance trop grande pour lui.", "en": "A skinny rust-scaled kobold who speaks a few words of Common and clutches a spear too big for him." },
+      "attitude": "hostile",
+      "secret": { "fr": "Lui et sa sœur ont fui « le froid d'en bas » : des soldats morts qui marchent, plus bas encore. Ils ne veulent que manger et repartir vers les collines ; ils montrent l'escalier du deuxième niveau à qui les nourrit ou les laisse passer.", "en": "He and his sister fled \"the cold below\": dead soldiers who walk, deeper down. They only want to eat and head off to the hills; they show the stair of the second level to whoever feeds them or lets them go." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "gate",
+      "title": { "fr": "La vieille porte", "en": "The Old Gate" },
+      "goal": { "fr": "Descendre dans les caves du fort par le treuil de la guilde.", "en": "Go down into the fort's cellars by the guild's winch." },
+      "place": "undercairn",
+      "notes": {
+        "fr": "Une arche de pierre noircie au sommet de la colline, la herse rouillée relevée pour toujours ; dans la salle de garde, le treuil de la guilde descend un panier dans un puits de 9 m jusqu'aux caves. Tibbe note le nom du personnage au registre et tourne la manivelle. Sous l'arche, un ordre est gravé dans la pierre en vieux sunreach (History ou lecture lente) : « Nul ne rend Haute-Garde. La garnison tient jusqu'au retour de l'empereur. — A. Vorne, castellan ». Pas de combat ici.",
+        "en": "A blackened stone arch on the hilltop, its rusted portcullis raised forever; in the guardroom, the guild's winch lowers a basket down a 30-foot shaft to the cellars. Tibbe writes the character's name in the register and turns the crank. Under the arch, an order is carved in the stone in old Sunreach script: \"None shall yield Highward. The garrison holds until the emperor returns. — A. Vorne, castellan\". No fight here."
+      },
+      "checks": [
+        { "action": { "fr": "Déchiffrer l'ordre gravé sous l'arche", "en": "Deciphering the order carved under the arch" }, "check": { "fr": "Histoire, DD 12", "en": "History, DC 12" },
+          "roll": { "type": "request_check", "test": "History", "dc": 12, "mode": "normal" },
+          "success": { "fr": "c'est l'ordre du castellan Aldric Vorne, le dernier maître de Haute-Garde, qui refusa de rendre le fort à la chute de l'empire", "en": "it is the order of Castellan Aldric Vorne, Highward's last master, who refused to give up the fort when the empire fell" },
+          "failure": { "fr": "les lettres anciennes sont trop usées : on ne lit que « … jusqu'au retour de l'empereur »", "en": "the old letters are too worn: only \"… until the emperor returns\" can be read" } },
+        { "action": { "fr": "Descendre le puits à la corde plutôt qu'en panier", "en": "Climbing down the shaft on the rope instead of the basket" }, "check": { "fr": "Athlétisme, DD 10", "en": "Athletics, DC 10" },
+          "roll": { "type": "request_check", "test": "Athletics", "dc": 10, "mode": "normal" },
+          "success": { "fr": "le personnage touche le fond des caves sans bruit", "en": "the character reaches the bottom of the cellars without a sound" },
+          "failure": { "fr": "la corde glisse : il tombe les derniers mètres dans l'eau froide", "en": "the rope slips: they fall the last few feet into the cold water" },
+          "onFailure": [ { "type": "hazard", "damage": "1d4", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character" } ] }
+      ],
+      "npcs": ["tibbe"],
+      "clues": [
+        { "fr": "L'ordre gravé du castellan Aldric Vorne : « Nul ne rend Haute-Garde. La garnison tient jusqu'au retour de l'empereur. »", "en": "Castellan Aldric Vorne's carved order: \"None shall yield Highward. The garrison holds until the emperor returns.\"" },
+        { "fr": "Tibbe a entendu des jappements dans les celliers et conseille d'emporter de la nourriture.", "en": "Tibbe has heard yapping in the storerooms and advises taking food along." }
+      ],
+      "exits": [
+        { "scene": "flooded-cellars", "when": { "fr": "Le personnage descend au fond du puits.", "en": "The character goes down to the bottom of the shaft." } }
+      ]
+    },
+    {
+      "id": "flooded-cellars",
+      "title": { "fr": "Les caves inondées", "en": "The Flooded Cellars" },
+      "goal": { "fr": "Traverser les caves inondées jusqu'aux celliers.", "en": "Cross the flooded cellars to the storerooms." },
+      "place": "undercairn",
+      "notes": {
+        "fr": "Trois caves voûtées en enfilade, l'eau noire jusqu'aux genoux, des tonneaux éventrés flottant entre les piliers. Deux rats géants nichent sur une pile de tonneaux au milieu de la deuxième cave et attaquent qui passe à leur portée. On peut les éviter en longeant le mur sur une corniche glissante, les attirer ailleurs avec de la nourriture, ou les effrayer avec une torche. Au fond, une porte basse mène aux celliers.",
+        "en": "Three vaulted cellars in a row, black water up to the knees, burst barrels floating between the pillars. Two giant rats nest on a pile of barrels in the middle of the second cellar and attack whoever comes within reach. They can be avoided by edging along the wall on a slippery ledge, lured elsewhere with food, or scared off with a torch. At the far end, a low door leads to the storerooms."
+      },
+      "checks": [
+        { "action": { "fr": "Longer le mur sur la corniche sans attirer les rats", "en": "Edging along the wall on the ledge without drawing the rats" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" }, "distance": "near",
+          "success": { "fr": "le personnage passe sans être remarqué : rats évités sans combat", "en": "the character gets past unnoticed: rats avoided without a fight" },
+          "failure": { "fr": "un clapotis réveille les rats, qui se jettent à l'eau (start_combat)", "en": "a splash wakes the rats, who plunge into the water (start_combat)" } },
+        { "action": { "fr": "Attirer les rats ailleurs avec de la nourriture", "en": "Luring the rats elsewhere with food" }, "check": { "fr": "Dressage, DD 10", "en": "Animal Handling, DC 10" },
+          "roll": { "type": "request_check", "test": "Animal Handling", "dc": 10, "mode": "normal" },
+          "success": { "fr": "les rats se disputent la nourriture dans la première cave pendant que le personnage passe : rats évités sans combat (take_item d'une ration)", "en": "the rats squabble over the food in the first cellar while the character goes by: rats avoided without a fight (take_item one ration)" },
+          "failure": { "fr": "les rats dédaignent l'appât et chargent (start_combat)", "en": "the rats ignore the bait and charge (start_combat)" } },
+        { "action": { "fr": "Effrayer les rats en agitant une torche", "en": "Scaring the rats off by waving a torch" }, "check": { "fr": "Intimidation, DD 12", "en": "Intimidation, DC 12" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 12, "mode": "normal" },
+          "success": { "fr": "les rats plongent et disparaissent par une bouche d'égout : rats évités sans combat", "en": "the rats dive and vanish through a drain: rats avoided without a fight" },
+          "failure": { "fr": "acculés, les rats se défendent (start_combat)", "en": "cornered, the rats fight back (start_combat)" } }
+      ],
+      "clues": [
+        { "fr": "Les rats ont creusé leurs galeries vers le haut, comme s'ils fuyaient quelque chose plus bas.", "en": "The rats have dug their tunnels upward, as if fleeing something deeper down." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre les rats des caves", "en": "Fight against the cellar rats" },
+          "description": { "fr": "Les deux rats géants de la pile de tonneaux, s'ils ne sont pas évités, attirés ailleurs ou effrayés.", "en": "The two giant rats of the barrel pile, unless avoided, lured away or scared off." },
+          "foes": [ { "creature": "giant-rat", "count": 2, "distance": "near" } ]
+        }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Rats des caves évités sans combat", "en": "Cellar rats avoided without a fight" }, "grants": [{ "type": "award_xp", "amount": 50 }], "avoids": "Combat contre les rats des caves" }
+      ],
+      "exits": [
+        { "scene": "storerooms", "when": { "fr": "Une fois les rats passés (évités, chassés ou vaincus), le personnage pousse la porte basse des celliers.", "en": "Once past the rats (avoided, driven off or defeated), the character pushes open the low door of the storerooms." } }
+      ]
+    },
+    {
+      "id": "storerooms",
+      "title": { "fr": "Les celliers de la garnison", "en": "The Garrison Storerooms" },
+      "goal": { "fr": "Passer les celliers, où se terrent deux kobolds affamés.", "en": "Get through the storerooms, where two starving kobolds are hiding." },
+      "place": "undercairn",
+      "notes": {
+        "fr": "Des celliers secs aux étagères effondrées, des jarres brisées, un râtelier vide. Yip et sa sœur, deux kobolds affamés, s'y sont barricadés derrière des caisses et pointent leurs lances en jappant. Ils ont peur, pas envie de se battre : nourris, rassurés ou impressionnés, ils laissent passer, montrent le chemin de l'escalier et parlent du « froid d'en bas » (des soldats morts qui marchent). Attaqués ou menacés de près, ils se défendent. Dans un coffre pourri, un insigne de bronze au faucon de Sunreach ; derrière une jarre, une Potion de guérison oubliée et quelques vieilles pièces impériales. Repos court possible ici une fois les kobolds partis.",
+        "en": "Dry storerooms with collapsed shelves, broken jars, an empty weapon rack. Yip and his sister, two starving kobolds, have barricaded themselves behind crates and point their spears, yapping. They are afraid and do not want a fight: fed, reassured or overawed, they let the character pass, show the way to the stair and speak of \"the cold below\" (dead soldiers who walk). Attacked or threatened up close, they defend themselves. In a rotten chest, a bronze badge with Sunreach's falcon; behind a jar, a forgotten Potion of Healing and a few old imperial coins. Short Rest possible here once the kobolds are gone."
+      },
+      "checks": [
+        { "action": { "fr": "Amadouer les kobolds avec de la nourriture", "en": "Winning the kobolds over with food" }, "check": { "fr": "Persuasion, DD 10", "en": "Persuasion, DC 10" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 10, "mode": "normal" },
+          "success": { "fr": "les kobolds dévorent la nourriture, montrent l'escalier et s'en vont vers la surface : kobolds apaisés sans combat (take_item d'une ration)", "en": "the kobolds wolf down the food, point out the stair and head for the surface: kobolds appeased without a fight (take_item one ration)" },
+          "failure": { "fr": "Yip croit à un piège et pique de sa lance (start_combat)", "en": "Yip thinks it is a trap and jabs with his spear (start_combat)" } },
+        { "action": { "fr": "Impressionner les kobolds pour qu'ils déguerpissent", "en": "Overawing the kobolds into scampering off" }, "check": { "fr": "Intimidation, DD 12", "en": "Intimidation, DC 12" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 12, "mode": "normal" },
+          "success": { "fr": "les kobolds lâchent leurs lances et filent vers le puits : kobolds apaisés sans combat", "en": "the kobolds drop their spears and dash for the shaft: kobolds appeased without a fight" },
+          "failure": { "fr": "acculés, les kobolds se défendent (start_combat)", "en": "cornered, the kobolds defend themselves (start_combat)" } },
+        { "action": { "fr": "Se faufiler derrière les étagères sans être vu", "en": "Slipping behind the shelves unseen" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" }, "distance": "near",
+          "success": { "fr": "le personnage atteint le fond des celliers sans être remarqué : kobolds évités sans combat", "en": "the character reaches the back of the storerooms unnoticed: kobolds avoided without a fight" },
+          "failure": { "fr": "une étagère grince, les kobolds jappent l'alerte (start_combat)", "en": "a shelf creaks, the kobolds yap the alarm (start_combat)" } },
+        { "action": { "fr": "Fouiller les celliers", "en": "Searching the storerooms" }, "check": { "fr": "Investigation, DD 12", "en": "Investigation, DC 12" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 12, "mode": "normal" },
+          "success": { "fr": "derrière une jarre, une Potion de guérison que le moteur révèle et une bourse de vieilles pièces impériales (give_money 5 po)", "en": "behind a jar, a Potion of Healing the engine reveals and a purse of old imperial coins (give_money 5 GP)" },
+          "failure": { "fr": "rien que des tessons et de la poussière", "en": "nothing but shards and dust" },
+          "reveals": ["storeroom-potion"] }
+      ],
+      "npcs": ["yip"],
+      "clues": [
+        { "fr": "Un insigne de bronze au faucon de Sunreach, l'emblème de la garnison de Haute-Garde.", "en": "A bronze badge with Sunreach's falcon, the emblem of Highward's garrison." },
+        { "fr": "Les kobolds ont fui « le froid d'en bas » : des soldats morts qui marchent, plus bas encore.", "en": "The kobolds fled \"the cold below\": dead soldiers who walk, deeper down." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre les kobolds", "en": "Fight against the kobolds" },
+          "description": { "fr": "Yip (le premier Combattant kobold) et sa sœur, s'ils sont attaqués ou se croient piégés.", "en": "Yip (the first Kobold Warrior) and his sister, if attacked or if they think they are trapped." },
+          "foes": [ { "creature": "kobold-warrior", "count": 1, "distance": "near", "npc": "yip" }, { "creature": "kobold-warrior", "count": 1, "distance": "near" } ]
+        }
+      ],
+      "items": [
+        { "id": "falcon-badge", "name": { "fr": "Insigne au faucon de Haute-Garde", "en": "Highward Falcon Badge" }, "spot": { "fr": "dans un coffre pourri sous le râtelier", "en": "in a rotten chest under the weapon rack" } },
+        { "id": "storeroom-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "derrière une jarre brisée, au fond du dernier cellier", "en": "behind a broken jar, at the back of the last storeroom" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Kobolds apaisés ou évités sans combat", "en": "Kobolds appeased or avoided without a fight" }, "grants": [{ "type": "award_xp", "amount": 50 }], "avoids": "Combat contre les kobolds" }
+      ],
+      "rewards": { "fr": "L'insigne au faucon (pick_up_item) est une bonne preuve pour Orla. Les kobolds épargnés quittent le Sous-Cairn.", "en": "The falcon badge (pick_up_item) is good proof for Orla. Spared kobolds leave the Undercairn." },
+      "exits": [
+        { "scene": "sealed-stair", "when": { "fr": "Le personnage gagne le fond des celliers, où un couloir descend vers l'escalier du deuxième niveau.", "en": "The character reaches the back of the storerooms, where a corridor slopes down to the stair of the second level." } }
+      ]
+    },
+    {
+      "id": "sealed-stair",
+      "title": { "fr": "L'escalier du serment", "en": "The Stair of the Oath" },
+      "goal": { "fr": "Atteindre l'escalier du deuxième niveau, gardé par un mille-pattes géant.", "en": "Reach the stair of the second level, guarded by a giant centipede." },
+      "place": "undercairn",
+      "notes": {
+        "fr": "Un couloir en pente mène à un palier où s'ouvre un large escalier descendant dans le noir ; un mur de briques qui le scellait a été éventré de l'intérieur. Au-dessus, sur le linteau, le serment de la garnison est gravé : « Nous tiendrons jusqu'au retour de l'empereur ». Un froid sec monte des marches. Un mille-pattes géant, chassé d'en bas, s'est lové dans les briques effondrées et mord qui s'approche. On peut le contourner en silence, le déloger de loin en jetant des briques dans l'escalier, ou l'écarter avec une torche. Atteindre le palier suffit : le deuxième niveau est pour une autre fois. Le personnage peut décalquer le serment ou prendre une brique gravée comme preuve.",
+        "en": "A sloping corridor leads to a landing where a wide stair goes down into the dark; a brick wall that sealed it has been burst open from the inside. Above it, on the lintel, the garrison's oath is carved: \"We shall hold until the emperor returns\". A dry cold rises from the steps. A giant centipede, driven up from below, has coiled in the fallen bricks and bites whoever comes near. It can be skirted in silence, flushed out from afar by throwing bricks down the stair, or kept away with a torch. Reaching the landing is enough: the second level is for another time. The character can take a rubbing of the oath or a carved brick as proof."
+      },
+      "checks": [
+        { "action": { "fr": "Contourner le mille-pattes en silence", "en": "Skirting the centipede in silence" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" }, "distance": "melee",
+          "success": { "fr": "le personnage atteint le palier sans le réveiller : mille-pattes évité sans combat", "en": "the character reaches the landing without waking it: centipede avoided without a fight" },
+          "failure": { "fr": "une brique roule, le mille-pattes se dresse (start_combat)", "en": "a brick rolls, the centipede rears up (start_combat)" } },
+        { "action": { "fr": "Déloger le mille-pattes en jetant des briques dans l'escalier", "en": "Flushing the centipede out by throwing bricks down the stair" }, "check": { "fr": "Nature, DD 12", "en": "Nature, DC 12" },
+          "roll": { "type": "request_check", "test": "Nature", "dc": 12, "mode": "normal" },
+          "success": { "fr": "le bruit et les vibrations le font fuir dans les profondeurs : mille-pattes évité sans combat", "en": "the noise and the shaking send it fleeing into the depths: centipede avoided without a fight" },
+          "failure": { "fr": "furieux, le mille-pattes remonte droit sur le personnage (start_combat)", "en": "furious, the centipede comes straight up at the character (start_combat)" } },
+        { "action": { "fr": "Écarter le mille-pattes avec une torche", "en": "Keeping the centipede away with a torch" }, "check": { "fr": "Survie, DD 12", "en": "Survival, DC 12" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 12, "mode": "normal" },
+          "success": { "fr": "la bête recule dans une fissure et n'en sort plus : mille-pattes évité sans combat", "en": "the creature backs into a crack and stays there: centipede avoided without a fight" },
+          "failure": { "fr": "la flamme ne l'arrête pas (start_combat)", "en": "the flame does not stop it (start_combat)" } }
+      ],
+      "clues": [
+        { "fr": "Le serment gravé sur le linteau : « Nous tiendrons jusqu'au retour de l'empereur ». Le mur qui scellait l'escalier a été éventré de l'intérieur.", "en": "The oath carved on the lintel: \"We shall hold until the emperor returns\". The wall that sealed the stair was burst open from the inside." },
+        { "fr": "Un froid sec, sans courant d'air, monte de l'escalier du deuxième niveau.", "en": "A dry cold, without any draft, rises from the stair of the second level." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre le mille-pattes géant", "en": "Fight against the giant centipede" },
+          "description": { "fr": "Le mille-pattes géant lové dans les briques du palier, s'il n'est pas évité ou délogé.", "en": "The giant centipede coiled in the bricks of the landing, unless avoided or flushed out." },
+          "foes": [ { "creature": "giant-centipede", "count": 1, "distance": "near" } ]
+        }
+      ],
+      "items": [
+        { "id": "oath-brick", "name": { "fr": "Brique gravée du serment", "en": "Carved Oath Brick" }, "spot": { "fr": "parmi les briques effondrées du palier", "en": "among the fallen bricks of the landing" } }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Mille-pattes évité sans combat", "en": "Centipede avoided without a fight" }, "grants": [{ "type": "award_xp", "amount": 50 }], "avoids": "Combat contre le mille-pattes géant" }
+      ],
+      "rewards": { "fr": "La brique gravée (pick_up_item) prouve que le personnage a atteint l'escalier du deuxième niveau.", "en": "The carved brick (pick_up_item) proves the character reached the stair of the second level." },
+      "exits": [
+        { "scene": "guild-report", "when": { "fr": "Le palier atteint, le personnage remonte par les caves et le treuil, puis redescend en ville.", "en": "Once the landing is reached, the character goes back up through the cellars and the winch, then down into town." } }
+      ]
+    },
+    {
+      "id": "guild-report",
+      "title": { "fr": "Le rapport à la guilde", "en": "Reporting to the Guild" },
+      "goal": { "fr": "Rapporter la preuve du premier niveau traversé à Orla Brisefer et toucher la prime.", "en": "Bring the proof of the first level crossed to Orla Ironbreak and collect the bounty." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "Retour à la Guilde des aventuriers, sur la place du Cairn. Orla Brisefer examine la preuve (insigne au faucon, brique gravée, ou simple récit détaillé de l'escalier et du serment) en tirant sur sa pipe, paie les 15 po promises et inscrit au registre que le personnage a atteint le deuxième niveau : celui-ci lui est désormais ouvert. Le nom d'Aldric Vorne la rend songeuse : « Le vieux castellan… On dit qu'il garde encore sa porte, tout au fond. » Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at the Adventurers' Guild, on Cairn Square. Orla Ironbreak examines the proof (falcon badge, carved brick, or simply a detailed account of the stair and the oath) while puffing on her pipe, pays the promised 15 GP and writes in the register that the character has reached the second level: it is now open to them. Aldric Vorne's name makes her thoughtful: \"The old castellan… They say he still keeps his gate, at the very bottom.\" End with a short epilogue then end_chapter."
+      },
+      "npcs": ["orla-ironbreak"],
+      "plannedRewards": [
+        { "label": { "fr": "Premier niveau du Sous-Cairn traversé", "en": "The Undercairn's first level crossed" }, "grants": [{ "type": "give_money", "amount": 15, "currency": "gp" }, { "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "Quête « Le premier niveau du Sous-Cairn » accomplie (update_quest) ; le deuxième niveau est ouvert au personnage.", "en": "Quest \"The Undercairn's First Level\" completed (update_quest); the second level is open to the character." }
+    }
+  ]
+}

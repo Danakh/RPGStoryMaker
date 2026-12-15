@@ -36,7 +36,7 @@ public class AdventureContentTests
 
         var levels = new Rpg.Game.Settings.SettingLibrary(Rules, store).Campaigns.Select(c => c.Level).ToList();
         Assert.Equal(levels.Order(), levels);
-        Assert.Equal(["willow-vale-chronicles", "slate-reach-chronicles"], Rules.Campaigns.Take(2).Select(c => c.Id));
+        Assert.Equal(["willow-vale-chronicles", "highcairn-guild", "slate-reach-chronicles"], Rules.Campaigns.Take(3).Select(c => c.Id));
     }
 
     [Fact]
@@ -196,7 +196,11 @@ public class AdventureContentTests
             foreach (var adventure in campaign.Adventures.Select(id => Rules.Adventures.Single(a => a.Id == id)))
             {
                 Assert.Equal(world.Id, adventure.World);
-                Assert.All(adventure.Scenes, s => Assert.Null(s.Location));
+                // An open world's quests go to side places of their own; its first and last scenes are in the world (the guild, the dungeon).
+                if (campaign.OpenWorld is null)
+                    Assert.All(adventure.Scenes, s => Assert.Null(s.Location));
+                else
+                    Assert.All(adventure.Scenes.Where(s => s.IsFinal).Prepend(adventure.Scenes[0]), s => Assert.NotNull(s.Place));
                 foreach (var language in new[] { Language.French, Language.English })
                 {
                     // The adventure's NPCs are not duplicated in the world.
@@ -946,5 +950,47 @@ public class RivenVeilCampaignContentTests
         Assert.DoesNotContain(monsters, m => m.Id == "balor");
         Assert.All(monsters, m => Assert.True(m.Experience <= 22000, $"{m.Id}: {m.Experience} XP"));
         Assert.Contains(world.Locations, l => l.Id == campaign.Start);
+    }
+    /// <summary>The open world of Highcairn: one floor of the Undercairn and four or five quests for each level from 1 to 5.</summary>
+    [Fact]
+    public void TheHighcairnOpenWorld_HasAFloorAndQuestsForEachLevel()
+    {
+        var campaign = Rules.Campaigns.Single(c => c.Id == "highcairn-guild");
+        var open = campaign.OpenWorld!;
+        var adventures = campaign.Adventures.Select(id => Rules.Adventures.Single(a => a.Id == id)).ToList();
+        Assert.Equal([1, 2, 3, 4, 5], open.Floors.Select(id => adventures.Single(a => a.Id == id).Level));
+        foreach (var level in Enumerable.Range(1, 5))
+            Assert.InRange(open.Quests(campaign).Count(id => adventures.Single(a => a.Id == id).Level == level), 4, 5);
+        Assert.All(adventures, a => Assert.Equal(2, a.PartySize));
+        // A new game starts in town, the board drawn for a level 1 hero.
+        var library = new Rpg.Game.Settings.SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
+        var (setting, start) = library.Setup(null, "highcairn-guild", null);
+        var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(Rpg.Systems.Srd521.Characters.Pregenerated.OfClass("rogue")!), Language.English, 1, adventure: start, setting: setting);
+        Assert.Null(session.Adventure);
+        Assert.Equal("The Adventurers' Guild", session.World.CurrentLocation!.Name);
+        Assert.Equal(open.Board, session.Board.Count);
+        Assert.All(session.Board, id => Assert.Equal(1, setting!.FindAdventure(id)!.Level));
+    }
+    /// <summary>
+    /// The guild's board follows the party's strength: at level 3 a hero alone is offered the easier quests of the levels below,
+    /// a party of two the quests of its level, a full party of four the next level's.
+    /// </summary>
+    [Fact]
+    public void TheHighcairnBoard_FollowsThePartysStrength()
+    {
+        var library = new Rpg.Game.Settings.SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
+        var (setting, _) = library.Setup(null, "highcairn-guild", null);
+        var open = setting!.Campaign!.OpenWorld!;
+        Rpg.Game.Rules.IPlayerCharacter At3(string classId) => Rules.CreateCharacter(Builds.AtLevel(Pregenerated.OfClass(classId)!, 3, Rules.Catalog));
+        List<int> Board(params string[] classes)
+        {
+            var party = new Rpg.Game.Rules.Party(At3(classes[0]), classes.Skip(1).Select((c, i) => new Rpg.Game.Rules.PartyMember($"m{i}", At3(c))));
+            var rules = Rules.Party(party);
+            return [.. open.DrawBoard(setting, 3, [], Rpg.Game.Settings.OpenWorldDefinition.BoardRandom(1, 0), rules.ChallengeOf).Select(a => a.Level)];
+        }
+
+        Assert.All(Board("rogue"), level => Assert.True(level < 3));
+        Assert.All(Board("rogue", "fighter"), level => Assert.Equal(3, level));
+        Assert.All(Board("rogue", "fighter", "cleric", "wizard"), level => Assert.Equal(4, level));
     }
 }

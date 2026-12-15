@@ -1,0 +1,196 @@
+// Quête de la Guilde de Hautcairn (campagne « highcairn-guild ») : un personnage de niveau 3, 4 scènes.
+// Rencontres (budget SRD au niveau 3 : Faible 150, Modérée 225, Élevée 400 PX) : les chasseuses du camp (3 Araignées-loups géantes) 150,
+// la reine du creux (1 Araignée géante, 2 Araignées-loups géantes) 300 ; toutes deux évitables.
+// PX : environ 650 en tout avec les objectifs (award_xp), avec ou sans combats (450 par les combats ou les récompenses « évité », 200 d'objectifs).
+// Lieux : la Guilde des aventuriers (« adventurers-guild ») au départ et au retour ; le camp des bûcherons et le creux aux toiles du Bois-Moussu sont propres à l'aventure.
+// Orla Brisefer est une PNJ du monde.
+// Trésor : sur le colporteur mort dans les toiles, une Potion de guérison, un Antidote et 20 po ; prime de 100 po.
+{
+  "id": "the-spider-wood",
+  "title": { "fr": "Le bois des araignées", "en": "The Spider Wood" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Trois bûcherons ont disparu au Bois-Moussu, au nord de Hautcairn, et des toiles grandes comme des voiles pendent entre les chênes. Un contrat de la Guilde pour un personnage de niveau 3 : retrouver les disparus, peut-être vivants, dans un bois tissé d'araignées géantes.",
+    "en": "Three woodcutters have vanished in Mosswood, north of Highcairn, and webs as big as sails hang between the oaks. A Guild contract for a level 3 character: find the missing, perhaps alive, in a wood woven with giant spiders."
+  },
+  "level": 3,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au tableau de la Guilde des aventuriers, un contrat cloué d'un coup de hache : « Trois bûcherons disparus au Bois-Moussu. Les retrouver, morts ou vifs. 100 po. » Le contremaître qui l'a posé attend, le bonnet tordu entre les mains, auprès d'Orla Brisefer.",
+    "en": "On the Adventurers' Guild's board, a contract nailed with an axe blow: \"Three woodcutters missing in Mosswood. Find them, dead or alive. 100 GP.\" The foreman who posted it waits, cap twisted in his hands, beside Orla Ironbreak."
+  },
+  "background": {
+    "fr": "Une araignée géante, chassée des grottes sous la colline par ce qui remue au fond du Sous-Cairn, s'est installée dans un creux du Bois-Moussu avec une couvée d'araignées-loups géantes qui chassent pour elle. Elles ont surpris trois bûcherons à leur camp il y a deux jours et les ont traînés jusqu'au creux. Deux, Aubry et Ned, sont encore vivants dans leurs cocons, engourdis par le venin ; le troisième, le vieux Garrick, est mort. Un colporteur pris la semaine d'avant pend aussi dans les toiles, avec son sac. Les araignées craignent le feu et la fumée ; l'araignée géante quitte le creux pour chasser au crépuscule, et un appât qui se débat dans ses toiles l'attire au loin.",
+    "en": "A giant spider, driven out of the caves under the hill by whatever stirs at the bottom of the Undercairn, has settled into a hollow of Mosswood with a brood of giant wolf spiders that hunt for it. They surprised three woodcutters at their camp two days ago and dragged them to the hollow. Two, Aubry and Ned, are still alive in their cocoons, numbed by venom; the third, old Garrick, is dead. A peddler caught the week before also hangs in the webs, with his pack. The spiders fear fire and smoke; the giant spider leaves the hollow to hunt at dusk, and bait struggling in its webs draws it far away."
+  },
+  "quest": {
+    "title": { "fr": "Le bois des araignées", "en": "The Spider Wood" },
+    "goal": { "fr": "Retrouver les trois bûcherons disparus au Bois-Moussu, ramener les vivants, puis toucher la prime à la Guilde.", "en": "Find the three woodcutters missing in Mosswood, bring back the living, then collect the bounty at the Guild." }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild"],
+  "npcs": [
+    {
+      "id": "hadrik",
+      "name": { "fr": "Hadrik Copeau", "en": "Hadrik Chipwood" },
+      "description": { "fr": "Le contremaître des bûcherons de Hautcairn, un colosse grisonnant aux mains couturées, qui se reproche d'avoir envoyé ses hommes au Bois-Moussu.", "en": "The foreman of Highcairn's woodcutters, a graying giant with scarred hands, who blames himself for sending his men to Mosswood." },
+      "attitude": "friendly",
+      "secret": { "fr": "Il connaît le chemin du camp et a vu, de loin, des toiles tendues sur le sentier du creux au nord du camp. Il a ramassé une jambe d'araignée grosse comme un bras, laissée par une chasseuse blessée d'un coup de hache.", "en": "He knows the way to the camp and saw, from afar, webs stretched across the path to the hollow north of the camp. He picked up a spider leg as thick as an arm, left by a hunter wounded by an axe blow." }
+    },
+    {
+      "id": "aubry",
+      "name": { "fr": "Aubry", "en": "Aubry" },
+      "description": { "fr": "Un jeune bûcheron roux, à demi engourdi dans son cocon de soie, qui ne sent plus ses jambes.", "en": "A young red-haired woodcutter, half numb in his silk cocoon, who can no longer feel his legs." },
+      "attitude": "friendly",
+      "secret": { "fr": "Il a vu la grande araignée partir chasser au crépuscule et revenir à l'aube ; Ned est dans le cocon voisin, encore vivant.", "en": "He saw the big spider leave to hunt at dusk and come back at dawn; Ned is in the next cocoon, still alive." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "briefing",
+      "title": { "fr": "Le contrat du contremaître", "en": "The Foreman's Contract" },
+      "goal": { "fr": "Apprendre où et comment les bûcherons ont disparu.", "en": "Learn where and how the woodcutters vanished." },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "hadrik"],
+      "notes": {
+        "fr": "Orla présente Hadrik Copeau et confirme la prime de 100 po, payée par les bûcherons à travers la guilde au retour. Hadrik raconte : trois hommes partis abattre des chênes au Bois-Moussu, à trois heures au nord, pas rentrés depuis deux jours ; il est allé jusqu'au camp et a fui devant les toiles. Il pose sur le comptoir une jambe d'araignée grosse comme un bras. Orla conseille des torches. Pas de combat ici.",
+        "en": "Orla introduces Hadrik Chipwood and confirms the 100 GP bounty, paid by the woodcutters through the guild on return. Hadrik tells the story: three men went to fell oaks in Mosswood, three hours to the north, not back for two days; he went as far as the camp and fled before the webs. He lays on the counter a spider leg as thick as an arm. Orla advises torches. No fight here."
+      },
+      "checks": [
+        { "action": { "fr": "Examiner la jambe d'araignée", "en": "Examining the spider leg" }, "check": { "fr": "Nature, DD 12", "en": "Nature, DC 12" },
+          "roll": { "type": "request_check", "test": "Nature", "dc": 12, "mode": "normal" },
+          "success": { "fr": "une araignée-loup géante, une chasseuse ; elles servent souvent une araignée plus grosse qui tisse et garde ses proies vivantes, engourdies par le venin : les bûcherons sont peut-être en vie", "en": "a giant wolf spider, a hunter; they often serve a bigger spider that weaves and keeps its prey alive, numbed by venom: the woodcutters may be alive" },
+          "failure": { "fr": "une grosse araignée, c'est tout ce qu'on en sait", "en": "a big spider, that's all one can tell" } },
+        { "action": { "fr": "Faire décrire à Hadrik le chemin et les toiles", "en": "Getting Hadrik to describe the way and the webs" }, "check": { "fr": "Persuasion, DD 12", "en": "Persuasion, DC 12" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal" },
+          "success": { "fr": "il dessine le chemin du camp et le sentier du creux au nord, où pendent les plus grandes toiles", "en": "he draws the way to the camp and the path to the hollow in the north, where the biggest webs hang" },
+          "failure": { "fr": "il ne parle que du camp, la gorge serrée", "en": "he only talks about the camp, choking up" } }
+      ],
+      "clues": [
+        { "fr": "Une jambe d'araignée-loup géante, tranchée d'un coup de hache.", "en": "A giant wolf spider's leg, severed by an axe blow." },
+        { "fr": "Les plus grandes toiles pendent sur le sentier du creux, au nord du camp.", "en": "The biggest webs hang on the path to the hollow, north of the camp." }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Contrat accepté, araignées reconnues", "en": "Contract taken, spiders identified" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "La prime de 100 po est la récompense prévue « Prime de la Guilde » de la dernière scène, ne la paie pas toi-même.", "en": "The 100 GP bounty is the planned reward \"Guild bounty\" of the last scene, do not pay it yourself." },
+      "exits": [
+        { "scene": "woodcutters-camp", "when": { "fr": "Le personnage part pour le Bois-Moussu.", "en": "The character sets out for Mosswood." } }
+      ]
+    },
+    {
+      "id": "woodcutters-camp",
+      "title": { "fr": "Le camp des bûcherons", "en": "The Woodcutters' Camp" },
+      "goal": { "fr": "Trouver la piste des disparus sans tomber dans les crocs des chasseuses.", "en": "Find the trail of the missing without falling to the hunters' fangs." },
+      "location": {
+        "name": { "fr": "Le camp des bûcherons du Bois-Moussu", "en": "The Mosswood Woodcutters' Camp" },
+        "description": { "fr": "Une clairière sous de vieux chênes moussus : une cabane de rondins, des haches plantées dans les souches, un feu mort, et des fils de soie qui luisent entre les fûts.", "en": "A clearing under old mossy oaks: a log hut, axes stuck in the stumps, a dead fire, and silk threads glinting between the trunks." }
+      },
+      "light": "dim",
+      "notes": {
+        "fr": "Le camp est intact mais désert ; des traînées dans la mousse partent vers le nord. Trois araignées-loups géantes rôdent sous les fougères et attaquent ce qui s'attarde. On peut les tenir à distance par le feu (un feu de camp ranimé, des torches), contourner leur terrain de chasse en suivant les traînées, ou les éviter en restant immobile et silencieux. Dans tous les cas, les traînées mènent au creux aux toiles.",
+        "en": "The camp is intact but deserted; drag marks in the moss lead north. Three giant wolf spiders prowl under the ferns and attack whatever lingers. They can be kept at bay with fire (a rekindled campfire, torches), their hunting ground skirted by following the drag marks, or avoided by staying still and silent. Either way, the drag marks lead to the web hollow."
+      },
+      "checks": [
+        { "action": { "fr": "Suivre les traînées dans la mousse", "en": "Following the drag marks in the moss" }, "check": { "fr": "Survie, DD 13", "en": "Survival, DC 13" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 13, "mode": "normal" },
+          "success": { "fr": "trois corps traînés, deux qui se débattaient encore : la piste file vers le creux au nord, en contournant les fougères où chassent les araignées", "en": "three bodies dragged, two still struggling: the trail runs to the hollow in the north, skirting the ferns where the spiders hunt" },
+          "failure": { "fr": "la piste passe en plein sous les fougères : les chasseuses surgissent (start_combat)", "en": "the trail runs right under the ferns: the hunters burst out (start_combat)" } },
+        { "action": { "fr": "Tenir les araignées à distance par le feu", "en": "Keeping the spiders at bay with fire" }, "check": { "fr": "Intimidation, DD 13", "en": "Intimidation, DC 13" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 13, "mode": "normal" },
+          "success": { "fr": "les araignées-loups reculent devant les flammes et disparaissent sous les fougères", "en": "the wolf spiders shrink back from the flames and vanish under the ferns" },
+          "failure": { "fr": "une torche tombe dans la mousse humide et s'éteint : les araignées bondissent (start_combat)", "en": "a torch falls into the damp moss and goes out: the spiders pounce (start_combat)" } },
+        { "action": { "fr": "Traverser la clairière sans un bruit", "en": "Crossing the clearing without a sound" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" }, "distance": "melee", "surprise": "foes",
+          "success": { "fr": "les chasseuses ne sentent rien vibrer : le personnage passe", "en": "the hunters feel nothing tremble: the character gets past" },
+          "failure": { "fr": "un fil de soie vibre sous le pied : les araignées surgissent (start_combat)", "en": "a silk thread trembles underfoot: the spiders burst out (start_combat)" } }
+      ],
+      "clues": [
+        { "fr": "Trois corps traînés vers le nord, dont deux qui se débattaient encore.", "en": "Three bodies dragged north, two of them still struggling." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre les chasseuses", "en": "Fight against the hunters" },
+          "description": { "fr": "Les trois araignées-loups géantes du camp, si elles ne sont pas tenues à distance ou évitées.", "en": "The camp's three giant wolf spiders, unless kept at bay or avoided." },
+          "foes": [ { "creature": "giant-wolf-spider", "count": 3, "distance": "near" } ]
+        }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Piste des disparus trouvée", "en": "Trail of the missing found" }, "grants": [{ "type": "award_xp", "amount": 25 }] },
+        { "label": { "fr": "Chasseuses évitées sans combat", "en": "Hunters avoided without a fight" }, "grants": [{ "type": "award_xp", "amount": 150 }], "avoids": "Combat contre les chasseuses" }
+      ],
+      "exits": [
+        { "scene": "web-hollow", "when": { "fr": "Le personnage suit les traînées jusqu'au creux aux toiles.", "en": "The character follows the drag marks to the web hollow." } }
+      ]
+    },
+    {
+      "id": "web-hollow",
+      "title": { "fr": "Le creux aux toiles", "en": "The Web Hollow" },
+      "goal": { "fr": "Délivrer les bûcherons vivants de leurs cocons.", "en": "Free the living woodcutters from their cocoons." },
+      "location": {
+        "name": { "fr": "Le creux aux toiles du Bois-Moussu", "en": "The Mosswood Web Hollow" },
+        "description": { "fr": "Un creux de terrain sous des chênes morts, voûté de toiles épaisses comme des voiles ; des cocons pendent aux branches basses, et des os blanchissent dans la mousse.", "en": "A dip in the ground under dead oaks, vaulted with webs as thick as sails; cocoons hang from the low branches, and bones whiten in the moss." }
+      },
+      "light": "dim",
+      "npcs": ["aubry"],
+      "notes": {
+        "fr": "L'araignée géante se tient au plafond de toiles, deux araignées-loups géantes à l'affût au sol. Quatre cocons pendent : Aubry et Ned, vivants et engourdis ; le vieux Garrick, mort ; et un colporteur mort depuis une semaine, avec son sac (une Potion de guérison, un Antidote, 20 po). Pour délivrer les vivants sans combat : enfumer le creux (les araignées fuient la fumée), attirer l'araignée géante au loin avec un appât qui se débat dans une toile éloignée, ou attendre qu'elle parte chasser au crépuscule et couper les cocons en silence. Délivrés, Aubry et Ned peuvent marcher au bout d'une heure ; une Potion de guérison ou des soins les remettent sur pied tout de suite. Ils suivent le personnage jusqu'à Hautcairn.",
+        "en": "The giant spider clings to the web ceiling, two giant wolf spiders lurking on the ground. Four cocoons hang: Aubry and Ned, alive and numb; old Garrick, dead; and a peddler dead for a week, with his pack (a Potion of Healing, an Antitoxin, 20 GP). To free the living without a fight: smoke out the hollow (the spiders flee the smoke), lure the giant spider far away with bait struggling in a distant web, or wait for it to leave to hunt at dusk and cut the cocoons silently. Once freed, Aubry and Ned can walk after an hour; a Potion of Healing or care gets them up at once. They follow the character back to Highcairn."
+      },
+      "checks": [
+        { "action": { "fr": "Enfumer le creux pour en chasser les araignées", "en": "Smoking out the hollow to drive the spiders away" }, "check": { "fr": "Nature, DD 13", "en": "Nature, DC 13" },
+          "roll": { "type": "request_check", "test": "Nature", "dc": 13, "mode": "normal" },
+          "success": { "fr": "une fumée de feuilles vertes emplit le creux et les araignées fuient vers les hauts chênes : les bûcherons peuvent être délivrés", "en": "smoke from green leaves fills the hollow and the spiders flee to the tall oaks: the woodcutters can be freed" },
+          "failure": { "fr": "la fumée tourne et s'élève ; l'araignée géante descend vers le feu (start_combat)", "en": "the smoke swirls and rises; the giant spider comes down toward the fire (start_combat)" } },
+        { "action": { "fr": "Attirer l'araignée géante au loin avec un appât", "en": "Luring the giant spider away with bait" }, "check": { "fr": "Survie, DD 14", "en": "Survival, DC 14" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 14, "mode": "normal" },
+          "success": { "fr": "un lapin ligoté se débat dans une toile éloignée : l'araignée géante et ses chasseuses s'y ruent, et les bûcherons peuvent être délivrés", "en": "a bound rabbit struggles in a distant web: the giant spider and its hunters rush to it, and the woodcutters can be freed" },
+          "failure": { "fr": "l'araignée ne bouge pas ; ses yeux se tournent vers le personnage (start_combat)", "en": "the spider does not move; its eyes turn to the character (start_combat)" } },
+        { "action": { "fr": "Couper les cocons en silence quand l'araignée part chasser", "en": "Cutting the cocoons silently when the spider leaves to hunt" }, "check": { "fr": "Discrétion, DD 14", "en": "Stealth, DC 14" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 14, "mode": "normal" },
+          "success": { "fr": "au crépuscule, l'araignée géante s'éloigne ; les cocons tombent sans un bruit et les bûcherons sont délivrés", "en": "at dusk, the giant spider moves off; the cocoons drop without a sound and the woodcutters are freed" },
+          "failure": { "fr": "la toile vibre : l'araignée géante revient au galop, ses chasseuses avec elle (start_combat)", "en": "the web trembles: the giant spider races back, its hunters with it (start_combat)" } },
+        { "action": { "fr": "Soigner les bûcherons engourdis", "en": "Tending the numbed woodcutters" }, "check": { "fr": "Médecine, DD 12", "en": "Medicine, DC 12" },
+          "roll": { "type": "request_check", "test": "Medicine", "dc": 12, "mode": "normal" },
+          "success": { "fr": "frictions et eau froide : Aubry et Ned tiennent debout tout de suite", "en": "rubbing and cold water: Aubry and Ned stand at once" },
+          "failure": { "fr": "il faut une heure avant qu'ils ne marchent", "en": "it takes an hour before they can walk" } }
+      ],
+      "clues": [
+        { "fr": "Deux cocons bougent encore : Aubry et Ned sont vivants.", "en": "Two cocoons still move: Aubry and Ned are alive." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre l'araignée géante", "en": "Fight against the giant spider" },
+          "description": { "fr": "L'araignée géante du creux et ses deux araignées-loups géantes, si le personnage attaque ou est surpris.", "en": "The hollow's giant spider and its two giant wolf spiders, if the character attacks or is caught." },
+          "foes": [ { "creature": "giant-spider", "count": 1, "distance": "near" }, { "creature": "giant-wolf-spider", "count": 2, "distance": "near" } ]
+        }
+      ],
+      "items": [
+        { "id": "peddler-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "dans le sac du colporteur mort, au cocon le plus haut", "en": "in the dead peddler's pack, in the highest cocoon" } },
+        { "id": "peddler-antitoxin", "name": { "fr": "Antidote", "en": "Antitoxin" }, "spot": { "fr": "dans le sac du colporteur mort, au cocon le plus haut", "en": "in the dead peddler's pack, in the highest cocoon" } }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Bûcherons délivrés", "en": "Woodcutters freed" }, "grants": [{ "type": "award_xp", "amount": 75 }, { "type": "give_money", "amount": 20, "currency": "gp" }] },
+        { "label": { "fr": "Bûcherons délivrés sans combat", "en": "Woodcutters freed without a fight" }, "grants": [{ "type": "award_xp", "amount": 300 }], "avoids": "Combat contre l'araignée géante" }
+      ],
+      "rewards": { "fr": "Les 20 po de « Bûcherons délivrés » sont la bourse du colporteur mort. Aubry et Ned suivent le personnage jusqu'à Hautcairn (npc_follow) ; le corps de Garrick peut être ramené.", "en": "The 20 GP of \"Woodcutters freed\" are the dead peddler's purse. Aubry and Ned follow the character back to Highcairn (npc_follow); Garrick's body can be brought back." },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "Les bûcherons délivrés, le personnage rentre à Hautcairn.", "en": "With the woodcutters freed, the character returns to Highcairn." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime de la Guilde", "en": "The Guild's Bounty" },
+      "goal": { "fr": "Ramener les bûcherons et toucher la prime auprès d'Orla Brisefer.", "en": "Bring the woodcutters back and collect the bounty from Orla Ironbreak." },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "hadrik"],
+      "notes": {
+        "fr": "Hadrik serre Aubry et Ned dans ses bras et pleure le vieux Garrick. Orla paie la prime et raye le contrat ; elle remarque, sombre, que les bêtes des grottes remontent de plus en plus souvent vers la surface. Termine sur un court épilogue puis end_chapter.",
+        "en": "Hadrik hugs Aubry and Ned and mourns old Garrick. Orla pays the bounty and strikes the contract; she remarks, darkly, that the cave beasts are coming up to the surface more and more often. End with a short epilogue then end_chapter."
+      },
+      "plannedRewards": [
+        { "label": { "fr": "Prime de la Guilde", "en": "Guild bounty" }, "grants": [{ "type": "award_xp", "amount": 75 }, { "type": "give_money", "amount": 100, "currency": "gp" }] }
+      ],
+      "rewards": { "fr": "Quête « Le bois des araignées » accomplie (update_quest).", "en": "Quest \"The Spider Wood\" completed (update_quest)." }
+    }
+  ]
+}

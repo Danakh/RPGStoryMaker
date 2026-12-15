@@ -1157,7 +1157,7 @@ public static class AdventureActions
     }
 
     /// <summary>"change_location « Auberge du Saule Penché », create_npc pour les PNJ présents".</summary>
-    private static string Setup(AdventureScene scene, Language l)
+    internal static string Setup(AdventureScene scene, Language l)
     {
         var place = scene.Location is { } location
             ? l.Pick($"change_location « {location.Name[l]} »", $"change_location \"{location.Name[l]}\"")

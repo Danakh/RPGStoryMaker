@@ -144,7 +144,15 @@
                 <span class="engine-label">⚙ @T("Moteur", "Engine")</span>
                 @if (_state.ProgressOptions is { Count: > 0 } options)
                 {
-                    <span class="muted">@T("La scène s'éternise, faire avancer l'histoire :", "The scene drags on, move the story on:")</span>
+                    @if (options.Any(o => o.Id.StartsWith("town:", StringComparison.Ordinal)))
+                    {
+                        @* The town of an open world: the board's quests and the dungeon, whenever the player wants. *@
+                        <span class="muted">@T("En ville, partir pour :", "In town, set off for:")</span>
+                    }
+                    else
+                    {
+                        <span class="muted">@T("La scène s'éternise, faire avancer l'histoire :", "The scene drags on, move the story on:")</span>
+                    }
                     @foreach (var option in options)
                     {
                         <button class="engine" title="@option.Hint" disabled="@_busy" @onclick="() => ProgressAsync(option.Id)">⏭ @option.Label</button>

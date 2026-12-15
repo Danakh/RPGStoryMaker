@@ -1,0 +1,299 @@
+// Quête de la Guilde de Hautcairn (campagne « highcairn-guild ») : un personnage de niveau 4, 4 scènes (les caves sous le marché du Cairn).
+// Le contrat à la Guilde, la nuit de guet au marché, les caves de la Vieille Brasserie où règne le roi des rats, puis la prime d'Orla.
+// Orla Brisefer et Maître Hobb sont des PNJ du monde ; la Guilde et le marché du Cairn sont des lieux du monde, les caves sont propres à l'aventure.
+// Rencontres (budget SRD au niveau 4 : Faible 250, Modérée 375, Élevée 500 PX) : la voleuse du marché 500 (une rate-garou, une nuée de rats),
+// la cour du roi des rats 500 (un rat-garou, deux rats géants).
+// PX : environ 1 350 en tout avec les objectifs (award_xp), par la parole, la ruse ou les armes (chaque combat évité rapporte autant que s'il était gagné).
+// Trésor : 200 po de prime versés par Orla ; une Potion de guérison dans le trésor du roi des rats.
+{
+  "id": "the-rat-king",
+  "title": { "fr": "Le roi des rats", "en": "The Rat King" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Depuis un mois, les étals du marché du Cairn se vident la nuit malgré les serrures et les chiens. Maître Hobb a porté plainte à la Guilde. Pour un personnage de niveau 4 : une nuit de guet sur la place, une poursuite dans les caves oubliées sous Hautcairn et une bande qui n'est pas tout à fait humaine.",
+    "en": "For a month, the stalls of the Cairn Market have been emptied at night despite locks and dogs. Master Hobb has lodged a complaint with the Guild. For a level 4 character: a night watch on the square, a chase through the forgotten cellars beneath Highcairn and a gang that is not quite human."
+  },
+  "level": 4,
+  "partySize": 2,
+  "hook": {
+    "fr": "Maître Hobb attend au comptoir de la Guilde, rouge de colère : cette nuit encore, on lui a pris une caisse de lames et trois rouleaux de cuir, sans forcer la porte. Orla Brisefer cloue un contrat au tableau : « Voleurs du marché. 200 po à qui y met fin. »",
+    "en": "Master Hobb waits at the Guild's counter, red with anger: again last night, someone took a crate of blades and three rolls of leather from him, without forcing the door. Orla Ironbreak pins a contract to the board: \"Market thieves. 200 GP to whoever puts an end to it.\""
+  },
+  "background": {
+    "fr": "Sous la place du Cairn s'étendent les caves de la Vieille Brasserie, fermées depuis un incendie il y a cinquante ans et reliées aux égouts et aux celliers des échoppes par des conduits trop étroits pour un homme… mais pas pour un rat. Ancel Mordrat, un rat-garou venu de Brumelac, s'y est installé avec sa bande : Pia la Grise, sa lieutenante, rate-garou elle aussi, et une meute de rats qu'il commande. Sous forme de rat, ils se glissent par les conduits dans les celliers, puis reprennent forme humaine pour emporter le butin. Ancel se fait appeler « le roi des rats » et revend les marchandises à des receleurs de la route des collines. Il est avide mais pas fou : il préfère quitter la ville avec son butin plutôt que mourir, et sait qu'un aventurier de la Guilde vaut une garde entière. Pia, jeune et loyale, peut être retournée si on lui promet la vie sauve. Leur morsure transmet la malédiction de la lycanthropie : seul un sort de Délivrance des malédictions la lève (au temple des Moissons de Brumelac).",
+    "en": "Beneath Cairn Square lie the vaults of the Old Brewery, shut since a fire fifty years ago and linked to the sewers and to the shops' cellars by ducts too narrow for a man… but not for a rat. Ancel Mordrat, a wererat come from Mistmere, settled there with his gang: Pia the Grey, his lieutenant, a wererat too, and a pack of rats he commands. In rat form, they slip through the ducts into the cellars, then take back human form to carry off the loot. Ancel calls himself \"the Rat King\" and sells the goods to fences on the hill road. He is greedy but not mad: he would rather leave town with his loot than die, and knows a Guild adventurer is worth a whole watch. Pia, young and loyal, can be turned if promised her life. Their bite carries the curse of lycanthropy: only a Remove Curse spell lifts it (at Mistmere's Harvest Temple)."
+  },
+  "quest": {
+    "title": { "fr": "Les voleurs du marché", "en": "The Market Thieves" },
+    "goal": {
+      "fr": "Trouver qui vide les étals du marché du Cairn, mettre fin aux vols et revenir chercher la prime à la Guilde.",
+      "en": "Find who empties the stalls of the Cairn Market, put an end to the thefts and come back to the Guild for the bounty."
+    }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild", "master-hobb", "cairn-market"],
+  "npcs": [
+    {
+      "id": "pia-la-grise",
+      "name": { "fr": "Pia la Grise", "en": "Pia the Grey" },
+      "description": {
+        "fr": "Une jeune femme maigre aux cheveux couleur de cendre, aux yeux trop noirs et aux gestes vifs ; la nuit, une grosse rate grise aux dents jaunes.",
+        "en": "A thin young woman with ash-colored hair, eyes too dark and quick movements; at night, a big gray rat with yellow teeth."
+      },
+      "attitude": "hostile",
+      "creature": "wererat",
+      "secret": {
+        "fr": "Elle a peur d'Ancel et rêve de quitter la bande. Prise ou menacée, elle échange sa liberté contre le chemin du repaire et le mot qui calme les rats du roi : « Couronne ».",
+        "en": "She is afraid of Ancel and dreams of leaving the gang. Caught or threatened, she trades her freedom for the way to the lair and the word that calms the king's rats: \"Crown\"."
+      }
+    },
+    {
+      "id": "ancel-mordrat",
+      "name": { "fr": "Ancel Mordrat, le roi des rats", "en": "Ancel Mordrat, the Rat King" },
+      "description": {
+        "fr": "Un homme sec en manteau de velours rapiécé, une couronne de fer-blanc sur ses cheveux gras, des bagues volées à chaque doigt ; il parle avec une politesse moqueuse et des rats lui courent sur les épaules.",
+        "en": "A wiry man in a patched velvet coat, a tin crown on his greasy hair, stolen rings on every finger; he speaks with mocking politeness and rats run across his shoulders."
+      },
+      "attitude": "hostile",
+      "creature": "wererat",
+      "secret": {
+        "fr": "Il préfère partir que mourir : contre la vie sauve et une partie de son butin, il quitte Hautcairn avec sa bande avant l'aube. Il cache sous son trône de tonneaux les marchandises de Hobb et sa caisse.",
+        "en": "He would rather leave than die: for his life and part of his loot, he leaves Highcairn with his gang before dawn. He hides Hobb's goods and his strongbox under his throne of barrels."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "plainte-de-hobb",
+      "title": { "fr": "La plainte de Maître Hobb", "en": "Master Hobb's Complaint" },
+      "goal": {
+        "fr": "Accepter le contrat et comprendre comment les voleurs entrent dans les échoppes.",
+        "en": "Accept the contract and understand how the thieves get into the shops."
+      },
+      "notes": {
+        "fr": "Au comptoir de la Guilde, Maître Hobb raconte : portes intactes, serrures neuves, chiens muets, et chaque matin des étagères vides et des crottes de rat partout. Orla donne le contrat. Dans le cellier de Hobb (à deux pas, sur la place), un conduit de briques mène sous la place ; des poils gris et des traces de pattes, puis de pieds nus, se mêlent dans la poussière. On peut aussi faire parler les autres marchands volés. Pas de combat ici.",
+        "en": "At the Guild's counter, Master Hobb tells it: doors intact, new locks, silent dogs, and every morning empty shelves and rat droppings everywhere. Orla hands over the contract. In Hobb's cellar (a step away, on the square), a brick duct leads under the square; gray hairs and paw prints, then bare footprints, mingle in the dust. One can also get the other robbed merchants to talk. No fight here."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "master-hobb"],
+      "checks": [
+        {
+          "action": { "fr": "Examiner le cellier de Maître Hobb", "en": "Examine Master Hobb's cellar" },
+          "check": { "fr": "Investigation, DD 13", "en": "Investigation, DC 13" },
+          "success": { "fr": "dans le conduit, des traces de rat qui deviennent des traces de pieds nus : les voleurs changent de forme", "en": "in the duct, rat tracks that turn into bare footprints: the thieves change shape" },
+          "failure": { "fr": "des crottes de rat et beaucoup de poussière", "en": "rat droppings and a lot of dust" },
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": { "fr": "Interroger les marchands volés", "en": "Question the robbed merchants" },
+          "check": { "fr": "Persuasion, DD 12", "en": "Persuasion, DC 12" },
+          "success": { "fr": "une fromagère a vu une jeune femme aux cheveux gris sortir d'une bouche d'égout à l'aube", "en": "a cheesemonger saw a young woman with gray hair come out of a drain at dawn" },
+          "failure": { "fr": "chacun accuse son voisin", "en": "everyone blames their neighbor" },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal"}
+        }
+      ],
+      "clues": [
+        { "fr": "Les voleurs passent par les conduits sous la place, en rats, et en ressortent en humains.", "en": "The thieves go through the ducts under the square as rats, and come out as humans." },
+        { "fr": "Une jeune femme aux cheveux gris sort des égouts à l'aube.", "en": "A young woman with gray hair comes out of the sewers at dawn." }
+      ],
+      "encounters": [],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Contrat accepté, la piste des conduits trouvée", "en": "Contract accepted, the trail of the ducts found" }, "grants": [{ "type": "award_xp", "amount": 50 }] }
+      ],
+      "rewards": {
+        "fr": "La prime de 200 po est la récompense prévue de la dernière scène, au retour à la Guilde : ne la paie pas ici.",
+        "en": "The 200 GP bounty is the planned reward of the last scene, back at the Guild: do not pay it here."
+      },
+      "exits": [
+        { "scene": "marche-de-nuit", "when": { "fr": "Le personnage monte la garde au marché à la nuit tombée.", "en": "The character keeps watch at the market at nightfall." } }
+      ]
+    },
+    {
+      "id": "marche-de-nuit",
+      "title": { "fr": "Une nuit au marché", "en": "A Night at the Market" },
+      "goal": {
+        "fr": "Surprendre la voleuse et trouver le chemin de son repaire.",
+        "en": "Catch the thief and find the way to her lair."
+      },
+      "notes": {
+        "fr": "Minuit sur la place du Cairn déserte, étals bâchés, une lanterne au coin de la Guilde. Vers la deuxième heure, une grosse rate grise se glisse hors d'une bouche d'égout, suivie d'une nuée de rats ; dans le cellier de l'échoppe visée, elle reprend forme humaine : c'est Pia la Grise. Prise sur le fait, elle lance ses rats et se bat pour fuir ; acculée, elle négocie. On peut la suivre jusqu'au repaire sans être vu, la menacer ou la convaincre de trahir son roi (elle donne alors le chemin et le mot « Couronne »). Si elle s'enfuit, ses traces mènent tout de même aux caves.",
+        "en": "Midnight on the deserted Cairn Square, stalls under tarps, a lantern at the Guild's corner. Around the second hour, a big gray rat slips out of a drain, followed by a swarm of rats; in the cellar of the targeted shop, she takes back human form: it is Pia the Grey. Caught in the act, she sends her rats and fights to flee; cornered, she bargains. One can follow her to the lair unseen, threaten her or convince her to betray her king (she then gives the way and the word \"Crown\"). If she escapes, her tracks still lead to the vaults."
+      },
+      "place": "cairn-market",
+      "light": "dim",
+      "npcs": ["pia-la-grise"],
+      "checks": [
+        {
+          "action": { "fr": "Guetter sans se faire voir", "en": "Keep watch without being seen" },
+          "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
+          "success": { "fr": "le personnage voit la rate sortir de l'égout et changer de forme dans le cellier, sans qu'elle se doute de rien", "en": "the character sees the rat come out of the drain and change shape in the cellar, without her suspecting a thing" },
+          "failure": { "fr": "la rate flaire l'intrus et lance ses rats", "en": "the rat smells the intruder and sends her rats" },
+          "roll": {"type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal"},
+          "distance": "near",
+          "surprise": "foes"
+        },
+        {
+          "action": { "fr": "Suivre la voleuse dans les égouts jusqu'à son repaire", "en": "Follow the thief through the sewers to her lair" },
+          "check": { "fr": "Survie, DD 14", "en": "Survival, DC 14" },
+          "success": { "fr": "le personnage la suit de loin jusqu'à une porte de chêne sous la place : le repaire est trouvé", "en": "the character follows her from afar to an oak door under the square: the lair is found" },
+          "failure": { "fr": "elle se retourne dans le noir et siffle ses rats", "en": "she turns in the dark and whistles for her rats" },
+          "roll": {"type": "request_check", "test": "Survival", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Convaincre Pia de trahir son roi", "en": "Convince Pia to betray her king" },
+          "check": { "fr": "Persuasion, DD 14", "en": "Persuasion, DC 14" },
+          "success": { "fr": "contre sa liberté, Pia donne le chemin du repaire et le mot qui calme les rats : « Couronne »", "en": "for her freedom, Pia gives the way to the lair and the word that calms the rats: \"Crown\"" },
+          "failure": { "fr": "elle crache et lance ses rats pour s'enfuir", "en": "she spits and sends her rats so she can flee" },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Intimider Pia en lui parlant de la potence", "en": "Intimidate Pia by talking of the gallows" },
+          "check": { "fr": "Intimidation, DD 14", "en": "Intimidation, DC 14" },
+          "success": { "fr": "Pia blêmit, livre le chemin du repaire et file vers la route de Brumelac sans demander son reste", "en": "Pia goes pale, gives away the way to the lair and runs off toward the Mistmere road without another word" },
+          "failure": { "fr": "acculée, elle mord", "en": "cornered, she bites" },
+          "roll": {"type": "request_check", "test": "Intimidation", "dc": 14, "mode": "normal"},
+          "distance": "melee"
+        }
+      ],
+      "clues": [
+        { "fr": "Le repaire est sous la place, dans les caves de la Vieille Brasserie ; le mot « Couronne » calme les rats du roi.", "en": "The lair is under the square, in the Old Brewery vaults; the word \"Crown\" calms the king's rats." },
+        { "fr": "Pia est une rate-garou : sa morsure transmet la malédiction.", "en": "Pia is a wererat: her bite carries the curse." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "La voleuse du marché", "en": "The market thief" },
+          "description": {
+            "fr": "Pia la Grise et une nuée de rats se jettent sur le personnage pour couvrir sa fuite.",
+            "en": "Pia the Grey and a swarm of rats throw themselves at the character to cover her escape."
+          },
+          "foes": [
+            {"creature": "wererat", "count": 1, "distance": "near", "npc": "pia-la-grise"},
+            {"creature": "swarm-of-rats", "count": 1, "distance": "near"}
+          ]
+        }
+      ],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "La voleuse suivie ou retournée sans combat", "en": "The thief followed or turned without a fight" }, "grants": [{ "type": "award_xp", "amount": 500 }], "avoids": "La voleuse du marché" },
+        { "label": { "fr": "Le chemin du repaire trouvé", "en": "The way to the lair found" }, "grants": [{ "type": "award_xp", "amount": 50 }] }
+      ],
+      "exits": [
+        { "scene": "caves-du-roi", "when": { "fr": "Le personnage descend dans les caves sous la place.", "en": "The character goes down into the vaults beneath the square." } }
+      ]
+    },
+    {
+      "id": "caves-du-roi",
+      "title": { "fr": "La cour du roi des rats", "en": "The Rat King's Court" },
+      "goal": {
+        "fr": "Mettre fin aux vols : chasser, vaincre ou faire partir le roi des rats, et reprendre les marchandises volées.",
+        "en": "End the thefts: drive off, defeat or send away the Rat King, and take back the stolen goods."
+      },
+      "notes": {
+        "fr": "Derrière une porte de chêne noircie, les caves voûtées de la Vieille Brasserie : cuves éventrées, tonneaux empilés, odeur de moisi et de musc. Au fond, sur un trône de tonneaux, Ancel Mordrat trône parmi le butin, deux rats géants à ses pieds et des dizaines de rats dans l'ombre. Il reçoit l'intrus avec une politesse moqueuse et propose un marché : il garde une part et quitte la ville avant l'aube. Il cède à qui le menace avec assez d'aplomb (la Guilde, la garde, l'argent) ou le convainc ; il combat si on le menace de près sans lui laisser d'issue, ou si on touche à son trésor. Le mot « Couronne » calme les rats ordinaires mais pas les rats géants. Sous le trône : les marchandises de Hobb, la caisse d'Ancel et une Potion de guérison.",
+        "en": "Behind a blackened oak door, the vaulted cellars of the Old Brewery: gutted vats, stacked barrels, a smell of mold and musk. At the back, on a throne of barrels, Ancel Mordrat sits among the loot, two giant rats at his feet and dozens of rats in the shadows. He greets the intruder with mocking politeness and offers a deal: he keeps a share and leaves town before dawn. He yields to whoever threatens him with enough nerve (the Guild, the watch, money) or convinces him; he fights if threatened up close with no way out, or if someone touches his treasure. The word \"Crown\" calms the ordinary rats but not the giant ones. Under the throne: Hobb's goods, Ancel's strongbox and a Potion of Healing."
+      },
+      "location": {
+        "name": { "fr": "Les caves de la Vieille Brasserie", "en": "The Old Brewery Vaults" },
+        "description": {
+          "fr": "Des caves voûtées sous la place du Cairn, cuves éventrées et tonneaux empilés, fermées depuis un incendie et grouillantes de rats.",
+          "en": "Vaulted cellars beneath Cairn Square, gutted vats and stacked barrels, shut since a fire and swarming with rats."
+        }
+      },
+      "light": "darkness",
+      "npcs": ["ancel-mordrat"],
+      "checks": [
+        {
+          "action": { "fr": "Négocier le départ du roi des rats", "en": "Negotiate the Rat King's departure" },
+          "check": { "fr": "Persuasion, DD 15", "en": "Persuasion, DC 15" },
+          "success": { "fr": "Ancel rend les marchandises de Hobb et part avec sa bande avant l'aube : les vols sont finis", "en": "Ancel gives back Hobb's goods and leaves with his gang before dawn: the thefts are over" },
+          "failure": { "fr": "il rit, claque des doigts, et les rats géants s'avancent", "en": "he laughs, snaps his fingers, and the giant rats come forward" },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 15, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Menacer Ancel de la Guilde et de la garde", "en": "Threaten Ancel with the Guild and the watch" },
+          "check": { "fr": "Intimidation, DD 15", "en": "Intimidation, DC 15" },
+          "success": { "fr": "le roi des rats pâlit sous sa couronne, abandonne le butin et file par les égouts : les vols sont finis", "en": "the Rat King pales under his crown, abandons the loot and slips away through the sewers: the thefts are over" },
+          "failure": { "fr": "« Personne ne menace un roi chez lui. » Les rats se ruent", "en": "\"No one threatens a king in his own house.\" The rats rush in" },
+          "roll": {"type": "request_check", "test": "Intimidation", "dc": 15, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Lire ce que veut vraiment Ancel", "en": "Read what Ancel really wants" },
+          "check": { "fr": "Intuition, DD 13", "en": "Insight, DC 13" },
+          "success": { "fr": "il bluffe : il a peur de la Guilde et cherche une sortie honorable", "en": "he is bluffing: he fears the Guild and is looking for an honorable way out" },
+          "failure": { "fr": "son sourire ne dit rien", "en": "his smile says nothing" },
+          "roll": {"type": "request_check", "test": "Insight", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": { "fr": "Se glisser jusqu'au trésor sous le trône", "en": "Slip over to the treasure under the throne" },
+          "check": { "fr": "Discrétion, DD 15", "en": "Stealth, DC 15" },
+          "success": { "fr": "le personnage tire la caisse et les marchandises hors des caves ; sans son trésor, Ancel n'a plus de raison de rester et part avant l'aube", "en": "the character drags the strongbox and the goods out of the vaults; without his treasure, Ancel has no reason to stay and leaves before dawn" },
+          "failure": { "fr": "un rat couine ; le roi se dresse sur son trône", "en": "a rat squeaks; the king rises on his throne" },
+          "roll": {"type": "request_check", "test": "Stealth", "dc": 15, "mode": "normal"},
+          "distance": "melee",
+          "reveals": ["rat-king-potion"]
+        }
+      ],
+      "clues": [
+        { "fr": "Les comptes d'Ancel nomment un receleur de la route des collines, « le Borgne du relais ».", "en": "Ancel's accounts name a fence on the hill road, \"the One-Eyed Man at the waystation\"." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "La cour du roi des rats", "en": "The Rat King's court" },
+          "description": {
+            "fr": "Ancel Mordrat se change en homme-rat et lance ses deux rats géants.",
+            "en": "Ancel Mordrat turns into a rat-man and sends in his two giant rats."
+          },
+          "foes": [
+            {"creature": "wererat", "count": 1, "distance": "near", "npc": "ancel-mordrat"},
+            {"creature": "giant-rat", "count": 2, "distance": "near"}
+          ]
+        }
+      ],
+      "items": [
+        { "id": "hobb-goods", "name": { "fr": "Caisse de lames de Maître Hobb", "en": "Master Hobb's Crate of Blades" }, "spot": { "fr": "sous le trône de tonneaux", "en": "under the throne of barrels" } },
+        { "id": "rat-king-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "dans la caisse d'Ancel, sous le trône", "en": "in Ancel's strongbox, under the throne" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Le roi des rats parti sans combat", "en": "The Rat King gone without a fight" }, "grants": [{ "type": "award_xp", "amount": 500 }], "avoids": "La cour du roi des rats" },
+        { "label": { "fr": "Les vols finis, les marchandises reprises", "en": "The thefts ended, the goods taken back" }, "grants": [{ "type": "award_xp", "amount": 50 }] }
+      ],
+      "rewards": {
+        "fr": "La caisse d'Ancel contient 80 po (give_money) en plus de la potion.",
+        "en": "Ancel's strongbox holds 80 GP (give_money) besides the potion."
+      },
+      "exits": [
+        { "scene": "prime-du-marche", "when": { "fr": "Les vols finis, le personnage remonte sur la place.", "en": "With the thefts ended, the character climbs back up to the square." } }
+      ]
+    },
+    {
+      "id": "prime-du-marche",
+      "title": { "fr": "La prime du marché", "en": "The Market Bounty" },
+      "goal": {
+        "fr": "Rendre compte à Orla Brisefer et toucher la prime.",
+        "en": "Report to Orla Ironbreak and collect the bounty."
+      },
+      "notes": {
+        "fr": "Au matin, à la Guilde. Maître Hobb retrouve sa caisse de lames et serre la main du personnage à la briser. Orla paie la prime, fait murer le conduit de la Vieille Brasserie et raye le contrat. Si le personnage a été mordu, Orla, grave, lui conseille d'aller au temple des Moissons de Brumelac avant la pleine lune. Termine sur un court épilogue.",
+        "en": "In the morning, at the Guild. Master Hobb gets his crate of blades back and shakes the character's hand hard enough to break it. Orla pays the bounty, has the Old Brewery duct walled up and strikes the contract off. If the character was bitten, Orla gravely advises them to go to Mistmere's Harvest Temple before the full moon. End with a short epilogue."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "master-hobb"],
+      "checks": [],
+      "clues": [],
+      "encounters": [],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Vols du marché du Cairn arrêtés", "en": "Cairn Market thefts stopped" }, "grants": [{ "type": "award_xp", "amount": 200 }, { "type": "give_money", "amount": 200, "currency": "gp" }] }
+      ],
+      "rewards": {
+        "fr": "Quête « Les voleurs du marché » accomplie : Orla paie la prime de 200 po ; Maître Hobb offre une remise sur sa boutique.",
+        "en": "Quest \"The Market Thieves\" completed: Orla pays the 200 GP bounty; Master Hobb offers a discount at his shop."
+      },
+      "exits": []
+    }
+  ]
+}

@@ -40,12 +40,17 @@ public sealed class FakeRules : IGameRules
 
     public IPlayerCharacter LoadCharacter(JsonElement state) => new FakeCharacter(state.Deserialize<FakeCharacter.State>()!);
 
-    public IPartyRules Party(Party party) => new FakeParty(party);
+    public IPartyRules Party(Party party) => new FakeParty(party, Challenge);
+
+    /// <summary>How hard an adventure is for the party (<see cref="IPartyRules.ChallengeOf"/>); null: unknown.</summary>
+    public Func<Party, Rpg.Game.Adventures.Adventure, Challenge?>? Challenge { get; init; }
 
     /// <summary>The party of a <see cref="FakeCharacter"/>: everything is asked of the hero.</summary>
-    private sealed class FakeParty(Party party) : IPartyRules
+    private sealed class FakeParty(Party party, Func<Party, Rpg.Game.Adventures.Adventure, Challenge?>? challenge) : IPartyRules
     {
         public Party Party => party;
+
+        public Challenge? ChallengeOf(Rpg.Game.Adventures.Adventure adventure) => challenge?.Invoke(party, adventure);
 
         private FakeCharacter Hero => (FakeCharacter)party.Hero.Character;
 

@@ -404,6 +404,10 @@ public sealed partial class GameEngine
     {
         var opening = _opening == Opening.None ? null
             : new Dictionary<string, IReadOnlyList<string>> { [OpeningConditions.TimeField] = OpeningConditions.TimeChoices(Language) };
+        // In the town of an open world: "scene" takes the quest or the dungeon floor the player goes to, or stays in town.
+        if (InTown)
+            return GmResponse.Schema(_actions.Where(a => !PlannedOnly(a.Type)), TownSceneChoices, decisions: _decisions, suggestions: _options.SuggestActions,
+                rolls: GmResponse.RollChoices(Language), opening: opening);
         if (Adventure is null)
             return opening is null ? _schema
                 : GmResponse.Schema(_actions, decisions: _decisions, suggestions: _options.SuggestActions, rolls: GmResponse.RollChoices(Language), opening: opening);
@@ -519,6 +523,8 @@ public sealed partial class GameEngine
             reminder += " " + systemReminder;
         foreach (var decision in _decisions)
             reminder += " " + decision.Instruction;
+        if (TownReminder() is { } town)
+            reminder += " " + town;
         if (Adventure is not null && AdventureActions.Reminder(Adventure, Session.Adventure!, Language, AdventureSceneInputs()) is { Length: > 0 } adventureReminder)
             reminder += " " + adventureReminder;
         if (Medium && Adventure is not null && AdventureActions.ToDiscover(Adventure, Session.Adventure!, Session.World, Language) is { Length: > 0 } discover)

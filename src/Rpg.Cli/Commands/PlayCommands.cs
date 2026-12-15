@@ -548,8 +548,10 @@ public static class PlayCommands
     {
         if (engine.ProgressOptions is not { Count: > 0 } options)
             return;
-        Console.WriteLine(l.Pick("⚙ Moteur — la scène s'éternise ; « /avancer <n> » pour faire avancer l'histoire :",
-            "⚙ Engine — the scene drags on; \"/advance <n>\" to move the story on:"));
+        Console.WriteLine(engine.InTown
+            ? l.Pick("⚙ Moteur — en ville ; « /avancer <n> » pour partir (ou dites-le au MJ) :", "⚙ Engine — in town; \"/advance <n>\" to set off (or tell the GM):")
+            : l.Pick("⚙ Moteur — la scène s'éternise ; « /avancer <n> » pour faire avancer l'histoire :",
+                "⚙ Engine — the scene drags on; \"/advance <n>\" to move the story on:"));
         for (int i = 0; i < options.Count; i++)
             Console.WriteLine($"  /{l.Pick("avancer", "advance")} {i + 1} : {options[i].Label[l]}" + (options[i].Hint is { } hint ? $" ({hint[l]})" : ""));
         Console.WriteLine();

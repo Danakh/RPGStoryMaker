@@ -1071,6 +1071,19 @@ public sealed partial class Fight
             return;
         }
         var enemy = Find(targetId ?? throw new LocalizedException("Cible manquante.", "Missing target."));
+        if (enemy.PossessedBy is not null && enemy.OnPartySide && !enemy.Dead && enemy != c)
+        {
+            // A body possessed by a ghost stands with the party: the hero goes over to it (the line is seen from the hero).
+            var range = RangeBetween(c, enemy);
+            if (range == CombatRange.Melee)
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{enemy.Name[l]} est déjà au contact.", $"{enemy.Name[l]} is already in melee.")));
+            Spend(c, StepCostFor(c, range, range - 1));
+            enemy.Advance = Math.Max(0, enemy.Advance - 1);
+            var body = enemy;
+            Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} s’approche de {body.Name[l]} ({RangeBetween(c, body).Name()[l]}).",
+                $"{c.Name[l]} moves toward {body.Name[l]} ({RangeBetween(c, body).Name()[l]}).")));
+            return;
+        }
         if (enemy.OnPartySide || enemy.Dead)
             throw new LocalizedException("Cible invalide.", "Invalid target.");
         if (enemy.Range == CombatRange.Melee)

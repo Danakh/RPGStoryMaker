@@ -1,0 +1,170 @@
+// Quête de la Guilde de Hautcairn (campagne en monde ouvert « highcairn-guild ») : un personnage de niveau 2 (groupe conseillé : deux), 4 scènes.
+// Rencontres (budget SRD au niveau 2 pour un personnage seul : Faible 100, Modérée 150, Élevée 200 PX) : trois grenouilles géantes dans la citerne 150.
+// PX : environ 225 en tout avec les objectifs (award_xp) : meunier disculpé 25, citerne 150, puits assaini 25, prime 25.
+// Le combat peut être évité (ouvrir la vanne pour chasser les bêtes au ruisseau, discrétion) ; la querelle du village se règle par la parole ou par l'examen de l'eau.
+// Orla Brisefer est une PNJ du monde (« npcs ») ; la Guilde est un lieu du monde (« place »), le village et la citerne n'en sont pas.
+// Trésor : 8 po dans la bourse d'un puisatier noyé, une Potion de guérison offerte par la doyenne, la prime de la Guilde (30 po).
+{
+  "id": "the-drowned-well",
+  "title": { "fr": "Le puits noyé", "en": "The Drowned Well" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "L'eau du puits de Clairru, un village au pied des collines, est devenue noire et puante, et les villageois accusent le meunier de l'avoir empoisonnée. Un contrat de la Guilde pour un personnage de niveau 2 : une querelle de village, une descente dans le puits, une vieille citerne sous les champs.",
+    "en": "The water of Clearbrook's well, a village at the foot of the hills, has turned black and foul, and the villagers accuse the miller of poisoning it. A Guild contract for a level 2 character: a village quarrel, a climb down the well, an old cistern beneath the fields."
+  },
+  "level": 2,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au tableau de la Guilde des aventuriers, un contrat d'une écriture appliquée : « Puits gâté à Clairru. Quelque chose dedans. 30 po. » Orla Brisefer désigne au personnage la vieille femme assise sur le banc, qui serre un seau sur ses genoux. C'est la fin de la matinée.",
+    "en": "On the Adventurers' Guild's board, a contract in careful handwriting: \"Spoiled well at Clearbrook. Something in it. 30 GP.\" Orla Ironbreak points the character to the old woman sitting on the bench, clutching a bucket on her knees. It is late morning."
+  },
+  "background": {
+    "fr": "Le puits de Clairru, à une heure de marche de Hautcairn, puise dans une citerne voûtée bâtie par Sunreach, du temps où un aqueduc menait l'eau de la colline au fort. Le mois dernier, un éboulement dans les galeries sous la colline a ouvert un passage entre une caverne inondée et la vieille conduite : trois grenouilles géantes, chassées de leur caverne par ce qui remue sous le fort, sont remontées par l'eau jusqu'à la citerne. Elles y ont traîné et laissé pourrir une brebis tombée dans le puits, et c'est sa charogne qui gâte l'eau. Les villageois, eux, accusent Hamon le meunier, qui s'est disputé avec la doyenne au sujet du ruisseau. Une vieille vanne de bronze, au fond de la citerne, ouvre sur le ruisseau : levée, elle vide la citerne et emporte les bêtes vers le ruisseau.",
+    "en": "Clearbrook's well, an hour's walk from Highcairn, draws from a vaulted cistern built by Sunreach, back when an aqueduct carried water from the hill to the fort. Last month, a rockfall in the tunnels under the hill opened a passage between a flooded cavern and the old conduit: three giant frogs, driven from their cavern by what stirs under the fort, came up through the water to the cistern. They dragged a ewe that had fallen down the well there and left it to rot, and its carcass is what spoils the water. The villagers, for their part, blame Hamon the miller, who quarreled with the reeve over the brook. An old bronze sluice gate, at the back of the cistern, opens onto the brook: raised, it empties the cistern and sweeps the beasts down into the brook."
+  },
+  "quest": {
+    "title": { "fr": "Le puits noyé", "en": "The Drowned Well" },
+    "goal": { "fr": "Découvrir ce qui gâte le puits de Clairru, l'en débarrasser, puis toucher la prime à la Guilde.", "en": "Find out what spoils Clearbrook's well, get rid of it, then collect the bounty at the Guild." }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild"],
+  "npcs": [
+    {
+      "id": "reeve-maud",
+      "name": { "fr": "Doyenne Maud", "en": "Reeve Maud" },
+      "description": { "fr": "La doyenne de Clairru, une vieille femme sèche au fichu bleu, qui commande le village d'une voix qu'on n'ose pas contredire.", "en": "Clearbrook's reeve, a wiry old woman in a blue headscarf, who runs the village in a voice no one dares contradict." },
+      "attitude": "friendly",
+      "secret": { "fr": "Elle a elle-même lancé l'accusation contre Hamon, après leur dispute sur le ruisseau, et commence à en avoir honte. Elle garde une Potion de guérison achetée à Lune l'herboriste « pour les malheurs ».", "en": "She is the one who first accused Hamon, after their quarrel over the brook, and is beginning to feel ashamed of it. She keeps a Potion of Healing bought from Lune the Herbalist \"for misfortunes\"." }
+    },
+    {
+      "id": "hamon",
+      "name": { "fr": "Hamon le meunier", "en": "Hamon the Miller" },
+      "description": { "fr": "Le meunier de Clairru, un grand gaillard enfariné, buté et furieux qu'on le traite d'empoisonneur.", "en": "Clearbrook's miller, a tall, flour-dusted fellow, stubborn and furious at being called a poisoner." },
+      "attitude": "indifferent",
+      "secret": { "fr": "Il est innocent. La nuit, de son moulin, il a entendu des coassements énormes monter du puits, mais n'a rien dit, de peur qu'on se moque de lui.", "en": "He is innocent. At night, from his mill, he heard huge croaks rising from the well, but said nothing, for fear of being laughed at." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "briefing",
+      "title": { "fr": "Le contrat du puits", "en": "The Well Contract" },
+      "goal": { "fr": "Accepter le contrat et apprendre de la doyenne ce qui arrive au puits.", "en": "Take the contract and learn from the reeve what is happening to the well." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "À la Guilde des aventuriers, Orla Brisefer présente la doyenne Maud, de Clairru. Le seau sur ses genoux est plein d'une eau noire qui sent la charogne. Depuis trois semaines, le puits du village est gâté ; deux enfants ont été malades, les poules disparaissent près de la margelle, et la nuit « ça coasse comme un taureau ». Le village a réuni 30 po, déposées à la Guilde. Maud dit aussi, d'une voix pincée, que « certains » soupçonnent le meunier. Pas de combat ici.",
+        "en": "At the Adventurers' Guild, Orla Ironbreak introduces Reeve Maud, from Clearbrook. The bucket on her knees is full of black water smelling of carrion. For three weeks the village well has been spoiled; two children have been sick, hens vanish near the well's edge, and at night \"it croaks like a bull\". The village has pooled 30 GP, left at the Guild. Maud also says, tight-lipped, that \"some\" suspect the miller. No fight here."
+      },
+      "npcs": ["orla-ironbreak", "reeve-maud"],
+      "checks": [
+        { "action": { "fr": "Sentir et examiner l'eau du seau", "en": "Smelling and examining the water in the bucket" }, "check": { "fr": "Médecine, DD 10", "en": "Medicine, DC 10" },
+          "roll": { "type": "request_check", "test": "Medicine", "dc": 10, "mode": "normal" },
+          "success": { "fr": "pas de poison : c'est une odeur de charogne, une bête morte pourrit dans l'eau", "en": "no poison: it is the smell of carrion, a dead animal is rotting in the water" },
+          "failure": { "fr": "une eau gâtée, sans plus", "en": "spoiled water, nothing more" } }
+      ],
+      "clues": [
+        { "fr": "La nuit, au puits de Clairru, « ça coasse comme un taureau », et les poules disparaissent près de la margelle.", "en": "At night, at Clearbrook's well, \"it croaks like a bull\", and hens vanish near the well's edge." }
+      ],
+      "exits": [
+        { "scene": "village", "when": { "fr": "Le personnage part avec la doyenne pour Clairru.", "en": "The character sets off with the reeve for Clearbrook." } }
+      ]
+    },
+    {
+      "id": "village",
+      "title": { "fr": "La place de Clairru", "en": "Clearbrook Green" },
+      "goal": { "fr": "Apaiser la querelle autour du meunier et savoir ce qui se cache dans le puits.", "en": "Calm the quarrel over the miller and learn what hides in the well." },
+      "notes": {
+        "fr": "Clairru : une vingtaine de maisons autour d'un pré communal, le puits au milieu sous son petit toit de tuiles, le moulin au bord du ruisseau. Quand le personnage arrive, une demi-douzaine de villageois entourent Hamon le meunier devant le puits, des fourches à la main, et l'accusent d'avoir empoisonné l'eau ; Hamon serre les poings. Personne ne veut vraiment de violence. Calmer la foule, prouver que l'eau n'est pas empoisonnée ou faire avouer à Hamon ce qu'il a entendu disculpe le meunier ; Hamon, disculpé, raconte les coassements et prête une corde et un treuil pour descendre (15 m jusqu'à l'eau). La doyenne, honteuse, offre au personnage sa Potion de guérison pour la descente. Si la querelle n'est pas apaisée, elle se calme d'elle-même quand le personnage remonte avec la vérité. Pas de combat ici.",
+        "en": "Clearbrook: some twenty houses around a common green, the well in the middle under its little tiled roof, the mill on the bank of the brook. When the character arrives, half a dozen villagers surround Hamon the miller before the well, pitchforks in hand, accusing him of poisoning the water; Hamon clenches his fists. Nobody truly wants violence. Calming the crowd, proving the water is not poisoned or getting Hamon to admit what he heard clears the miller; cleared, Hamon tells of the croaks and lends a rope and a winch to go down (50 feet to the water). The reeve, ashamed, offers the character her Potion of Healing for the descent. If the quarrel is not calmed, it settles on its own when the character comes back up with the truth. No fight here."
+      },
+      "npcs": ["reeve-maud", "hamon"],
+      "checks": [
+        { "action": { "fr": "Calmer les villageois en colère", "en": "Calming the angry villagers" }, "check": { "fr": "Persuasion, DD 12", "en": "Persuasion, DC 12" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal" },
+          "success": { "fr": "les fourches s'abaissent ; on accepte d'attendre ce que le personnage trouvera dans le puits (récompense « Meunier disculpé » atteinte)", "en": "the pitchforks lower; they agree to wait for what the character finds in the well (reward \"Miller cleared\" reached)" },
+          "failure": { "fr": "les villageois grondent mais laissent faire : la vérité du puits seule les calmera", "en": "the villagers grumble but let it be: only the truth of the well will calm them" } },
+        { "action": { "fr": "Faire dire à Hamon ce qu'il sait", "en": "Getting Hamon to say what he knows" }, "check": { "fr": "Intuition, DD 12", "en": "Insight, DC 12" },
+          "roll": { "type": "request_check", "test": "Insight", "dc": 12, "mode": "normal" },
+          "success": { "fr": "Hamon avoue les coassements énormes qui montent du puits la nuit : les villageois se regardent, gênés (récompense « Meunier disculpé » atteinte)", "en": "Hamon admits the huge croaks rising from the well at night: the villagers look at each other, embarrassed (reward \"Miller cleared\" reached)" },
+          "failure": { "fr": "Hamon se ferme : « Je n'ai rien à vous dire. »", "en": "Hamon shuts down: \"I've nothing to tell you.\"" } },
+        { "action": { "fr": "Montrer que l'eau n'est pas empoisonnée", "en": "Showing the water is not poisoned" }, "check": { "fr": "Nature, DD 13", "en": "Nature, DC 13" },
+          "roll": { "type": "request_check", "test": "Nature", "dc": 13, "mode": "normal" },
+          "success": { "fr": "des débris de laine et une odeur de charogne : une bête pourrit en bas, aucun poison du moulin (récompense « Meunier disculpé » atteinte)", "en": "bits of wool and a smell of carrion: an animal is rotting down there, no poison from the mill (reward \"Miller cleared\" reached)" },
+          "failure": { "fr": "l'eau est trop trouble pour en juger", "en": "the water is too murky to tell" } }
+      ],
+      "clues": [
+        { "fr": "Hamon a entendu la nuit des coassements énormes monter du puits.", "en": "At night, Hamon heard huge croaks rising from the well." }
+      ],
+      "items": [
+        { "id": "maud-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "holder": "reeve-maud" },
+        { "id": "well-rope", "name": { "fr": "Corde", "en": "Rope" }, "holder": "hamon" }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Meunier disculpé", "en": "Miller cleared" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "La doyenne donne sa Potion de guérison, Hamon prête sa corde. Si la querelle n'a pas été apaisée ici, la récompense « Meunier disculpé » est atteinte quand le personnage remonte du puits avec la vérité : nomme-la alors.", "en": "The reeve gives her Potion of Healing, Hamon lends his rope. If the quarrel was not calmed here, the reward \"Miller cleared\" is reached when the character comes back up the well with the truth: name it then." },
+      "exits": [
+        { "scene": "cistern", "when": { "fr": "Le personnage descend dans le puits.", "en": "The character goes down the well." } }
+      ]
+    },
+    {
+      "id": "cistern",
+      "title": { "fr": "La citerne sous le puits", "en": "The Cistern Below the Well" },
+      "goal": { "fr": "Débarrasser la citerne de ce qui la gâte.", "en": "Rid the cistern of what spoils it." },
+      "light": "darkness",
+      "notes": {
+        "fr": "Au fond du puits, une voûte de pierre taillée par Sunreach, un faucon sculpté à la clé, et une eau noire jusqu'à la taille sur une banquette le long des murs. Au fond, la conduite de l'aqueduc, à demi éboulée, d'où vient un courant froid ; à côté, une vieille vanne de bronze verdie, au-dessus d'une grille qui donne sur le ruisseau. Trois grenouilles géantes, grosses comme des chiens, se tiennent sur la banquette autour de la charogne d'une brebis, à 9 m du bas de la corde. Elles se jettent sur quiconque descend, sauf s'il arrive sans bruit ou si la vanne est levée : l'eau se vide d'un coup vers le ruisseau et emporte les bêtes avec elle. Une fois les bêtes parties ou mortes, il faut sortir la charogne (on l'attache à la corde) : le puits sera assaini en quelques jours. Près de la conduite, le squelette d'un puisatier tombé il y a des années, sa bourse encore à la ceinture.",
+        "en": "At the bottom of the well, a stone vault cut by Sunreach, a falcon carved on the keystone, and black water waist-deep over a ledge along the walls. At the back, the aqueduct's conduit, half collapsed, from which a cold current flows; next to it, an old green bronze sluice gate, above a grate giving onto the brook. Three giant frogs, as big as dogs, sit on the ledge around a ewe's carcass, 30 feet from the bottom of the rope. They lunge at whoever comes down, unless they arrive without a sound or the sluice gate is raised: the water empties at once toward the brook and sweeps the beasts away with it. Once the beasts are gone or dead, the carcass must be hauled out (tied to the rope): the well will be clean within a few days. Near the conduit, the skeleton of a well-digger who fell years ago, his purse still at his belt."
+      },
+      "checks": [
+        { "action": { "fr": "Descendre la corde sans bruit", "en": "Climbing down the rope without a sound" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" }, "distance": "near", "surprise": "foes",
+          "success": { "fr": "le personnage touche l'eau sans que les bêtes le remarquent : il peut gagner la vanne, ou les surprendre", "en": "the character reaches the water without the beasts noticing: they can make for the sluice gate, or catch them by surprise" },
+          "failure": { "fr": "la corde grince sur la margelle : les grenouilles se tournent vers lui (start_combat)", "en": "the rope creaks on the well's edge: the frogs turn toward them (start_combat)" } },
+        { "action": { "fr": "Lever la vieille vanne de bronze", "en": "Raising the old bronze sluice gate" }, "check": { "fr": "Athlétisme, DD 13", "en": "Athletics, DC 13" },
+          "roll": { "type": "request_check", "test": "Athletics", "dc": 13, "mode": "normal" },
+          "success": { "fr": "la vanne cède dans un grondement : l'eau se rue vers le ruisseau et emporte les trois bêtes (récompense « Bêtes chassées de la citerne » atteinte)", "en": "the gate gives way with a roar: the water rushes toward the brook and sweeps away the three beasts (reward \"Beasts flushed from the cistern\" reached)" },
+          "failure": { "fr": "la vanne tient bon, et le bruit attire les grenouilles (start_combat)", "en": "the gate holds fast, and the noise draws the frogs (start_combat)" } },
+        { "action": { "fr": "Fouiller le squelette du puisatier", "en": "Searching the well-digger's skeleton" }, "check": { "fr": "Investigation, DD 10", "en": "Investigation, DC 10" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 10, "mode": "normal" },
+          "success": { "fr": "dans sa bourse moisie, 8 po (give_money)", "en": "in his moldy purse, 8 GP (give_money)" },
+          "failure": { "fr": "la bourse se déchire et les pièces roulent dans l'eau noire", "en": "the purse tears and the coins roll into the black water" } },
+        { "action": { "fr": "Examiner la conduite éboulée", "en": "Examining the collapsed conduit" }, "check": { "fr": "Histoire, DD 12", "en": "History, DC 12" },
+          "roll": { "type": "request_check", "test": "History", "dc": 12, "mode": "normal" },
+          "success": { "fr": "c'est l'aqueduc de Haute-Garde, l'ancien fort de Sunreach : il mène sous la colline, et l'éboulement est récent", "en": "it is the aqueduct of Highward, the old Sunreach fort: it leads under the hill, and the rockfall is recent" },
+          "failure": { "fr": "une vieille conduite, sans plus", "en": "an old conduit, nothing more" } }
+      ],
+      "clues": [
+        { "fr": "La conduite de la citerne est l'aqueduc de Haute-Garde, l'ancien fort de Sunreach : un éboulement récent l'a ouverte sur une caverne inondée sous la colline.", "en": "The cistern's conduit is the aqueduct of Highward, the old Sunreach fort: a recent rockfall opened it onto a flooded cavern under the hill." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre les bêtes de la citerne", "en": "Fight against the cistern beasts" },
+          "description": { "fr": "Les trois grenouilles géantes, si elles ne sont pas chassées par la vanne.", "en": "The three giant frogs, unless flushed out by the sluice gate." },
+          "foes": [ { "creature": "giant-frog", "count": 3, "distance": "near" } ]
+        }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Bêtes chassées de la citerne", "en": "Beasts flushed from the cistern" }, "grants": [{ "type": "award_xp", "amount": 150 }], "avoids": "Combat contre les bêtes de la citerne" },
+        { "label": { "fr": "Puits assaini", "en": "Well cleansed" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "« Puits assaini » est atteinte dès que les bêtes sont parties ou mortes et la charogne remontée.", "en": "\"Well cleansed\" is reached as soon as the beasts are gone or dead and the carcass hauled up." },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "Le puits assaini, le personnage remonte, rassure le village et rentre à Hautcairn.", "en": "With the well cleansed, the character climbs up, reassures the village and returns to Highcairn." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime du puits", "en": "The Well Bounty" },
+      "goal": { "fr": "Rendre compte à Orla Brisefer et toucher la prime.", "en": "Report to Orla Ironbreak and collect the bounty." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "Retour à la Guilde des aventuriers de Hautcairn (change_location). Orla Brisefer a déjà reçu un mot de la doyenne Maud, porté par un gamin du village ; elle paie les 30 po. Si le personnage parle de la conduite de Haute-Garde et de la caverne inondée sous la colline, elle hoche la tête, soucieuse : les bêtes remontent du Sous-Cairn, et ce n'est pas bon signe. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at Highcairn's Adventurers' Guild (change_location). Orla Ironbreak has already received a note from Reeve Maud, carried by a village boy; she pays the 30 GP. If the character mentions Highward's conduit and the flooded cavern under the hill, she nods, worried: beasts are coming up from the Undercairn, and that is no good sign. End with a short epilogue then end_chapter."
+      },
+      "npcs": ["orla-ironbreak"],
+      "plannedRewards": [
+        { "label": { "fr": "Puits de Clairru rendu au village", "en": "Clearbrook's well restored to the village" }, "grants": [{ "type": "award_xp", "amount": 25 }, { "type": "give_money", "amount": 30, "currency": "gp" }] }
+      ],
+      "rewards": { "fr": "Quête « Le puits noyé » accomplie (update_quest).", "en": "Quest \"The Drowned Well\" completed (update_quest)." }
+    }
+  ]
+}

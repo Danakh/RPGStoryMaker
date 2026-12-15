@@ -1,0 +1,290 @@
+// Quête de la Guilde de Hautcairn (campagne « highcairn-guild ») : un personnage de niveau 4, 4 scènes (le verger du manoir Verrine).
+// Le contrat de Dame Clémence à la Guilde, le verger qui s'éveille la nuit, la souche de la Mère-Pommière et son gardien, puis la prime d'Orla.
+// Orla Brisefer est une PNJ du monde ; la Guilde est un lieu du monde, le verger et la souche sont propres à l'aventure.
+// Rencontres (budget SRD au niveau 4 : Faible 250, Modérée 375, Élevée 500 PX) : le verger éveillé 250 (cinq arbustes éveillés, deux nuées d'insectes),
+// le Vieux-Noueux 450 (un arbre éveillé).
+// PX : environ 1 300 en tout avec les objectifs (award_xp), par la parole, la ruse ou les armes (chaque combat évité rapporte autant que s'il était gagné).
+// Trésor : 200 po de prime versés par Orla ; une Potion de guérison au pressoir.
+{
+  "id": "the-cursed-orchard",
+  "title": { "fr": "Le verger maudit", "en": "The Cursed Orchard" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Au manoir Verrine, à une heure de Hautcairn, les pommiers marchent la nuit : un valet a été retrouvé roué de coups de branches et les ronces enserrent la maison. Dame Clémence Verrine vient demander l'aide de la Guilde. Pour un personnage de niveau 4 : un verger qui s'éveille au crépuscule, un vieux tort à réparer et un arbre qui n'a rien oublié.",
+    "en": "At Verrine Manor, an hour from Highcairn, the apple trees walk at night: a footman was found beaten by branches and brambles grip the house. Lady Clemence Verrine comes to ask for the Guild's help. For a level 4 character: an orchard that wakes at dusk, an old wrong to set right and a tree that has forgotten nothing."
+  },
+  "level": 4,
+  "partySize": 2,
+  "hook": {
+    "fr": "Une dame en deuil attend à la Guilde, gants noirs serrés sur un mouchoir : Dame Clémence Verrine. Orla Brisefer cloue son contrat au tableau : « Manoir Verrine. Verger ensorcelé. Prime : 200 po. » La dame ajoute, plus bas, que son jardinier refuse désormais de sortir après le coucher du soleil.",
+    "en": "A lady in mourning waits at the Guild, black gloves clenched on a handkerchief: Lady Clemence Verrine. Orla Ironbreak pins her contract to the board: \"Verrine Manor. Bewitched orchard. Bounty: 200 GP.\" The lady adds, more quietly, that her gardener now refuses to go out after sunset."
+  },
+  "background": {
+    "fr": "Au cœur du verger du manoir Verrine se dressait la Mère-Pommière, un pommier immense planté, dit-on, sur la tombe de Mère Aubépine, une vieille druidesse qui veillait sur les vergers du val bien avant les seigneurs. À l'automne, feu le seigneur Verrine, criblé de dettes, l'a fait abattre pour en tirer un pressoir de prix et a vendu le bois. Depuis, la magie de la tombe s'est éveillée dans la colère : les arbustes et les ronces du verger s'animent au crépuscule, des nuées d'insectes sortent des fruits pourris, et le Vieux-Noueux, le plus vieux poirier du verger, éveillé lui aussi, monte la garde sur la souche. Le seigneur est mort cet hiver d'une chute de cheval ; sa veuve, Clémence, sait pour l'abattage mais en a honte et le tait. Le verger se calme si l'on répare le tort : planter sur la souche un greffon de la Mère-Pommière (une branche greffée survit encore contre le mur du pressoir), rendre à la tombe un peu de ce qu'on lui a pris, et que la maison des Verrine demande pardon. Le Vieux-Noueux parle le commun, lentement ; il écoute qui vient en paix et frappe qui porte une hache.",
+    "en": "At the heart of Verrine Manor's orchard stood the Mother-Apple, a huge apple tree planted, it is said, on the grave of Mother Hawthorn, an old druid who watched over the vale's orchards long before the lords. In autumn, the late Lord Verrine, riddled with debts, had it cut down to make a precious cider press and sold the wood. Since then, the grave's magic has woken in anger: the orchard's shrubs and brambles come alive at dusk, swarms of insects pour out of rotten fruit, and Old Gnarl, the orchard's oldest pear tree, awakened too, stands guard over the stump. The lord died this winter from a fall from his horse; his widow, Clemence, knows about the felling but is ashamed of it and keeps quiet. The orchard calms down if the wrong is set right: plant on the stump a graft of the Mother-Apple (a grafted branch still survives against the press-house wall), give back to the grave a little of what was taken, and have the Verrine house ask forgiveness. Old Gnarl speaks Common, slowly; he listens to whoever comes in peace and strikes whoever carries an axe."
+  },
+  "quest": {
+    "title": { "fr": "Le verger du manoir Verrine", "en": "The Verrine Manor Orchard" },
+    "goal": {
+      "fr": "Délivrer le manoir Verrine de son verger ensorcelé, puis revenir chercher la prime à la Guilde.",
+      "en": "Free Verrine Manor from its bewitched orchard, then come back to the Guild for the bounty."
+    }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild", "clemence-verrine"],
+  "npcs": [
+    {
+      "id": "clemence-verrine",
+      "name": { "fr": "Dame Clémence Verrine", "en": "Lady Clemence Verrine" },
+      "description": {
+        "fr": "Une femme de cinquante ans en robe de deuil, droite et fière, aux mains abîmées par le jardinage qu'elle prétend ne pas faire.",
+        "en": "A fifty-year-old woman in a mourning gown, upright and proud, her hands worn by the gardening she claims not to do."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Elle sait que son mari a fait abattre la Mère-Pommière pour payer ses dettes et en a honte. Si on la met face à la vérité avec tact, elle accepte de venir demander pardon à la souche et donne le greffon qu'elle soigne en secret contre le mur du pressoir.",
+        "en": "She knows her husband had the Mother-Apple cut down to pay his debts and is ashamed of it. If faced with the truth tactfully, she agrees to come and ask forgiveness at the stump, and gives the graft she secretly tends against the press-house wall."
+      }
+    },
+    {
+      "id": "vieux-noueux",
+      "name": { "fr": "Le Vieux-Noueux", "en": "Old Gnarl" },
+      "description": {
+        "fr": "Un poirier immense et tordu, à l'écorce fendue comme un visage, qui arrache ses racines du sol pour marcher.",
+        "en": "A huge, twisted pear tree, its bark split like a face, which tears its roots from the soil to walk."
+      },
+      "attitude": "hostile",
+      "creature": "awakened-tree",
+      "secret": {
+        "fr": "Il garde la tombe de Mère Aubépine. Il laisse en paix qui plante le greffon sur la souche ou qui amène la dame demander pardon ; il frappe qui porte une hache ou du feu près de la souche.",
+        "en": "He guards Mother Hawthorn's grave. He leaves in peace whoever plants the graft on the stump or brings the lady to ask forgiveness; he strikes whoever carries an axe or fire near the stump."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "contrat-verrine",
+      "title": { "fr": "La dame en deuil", "en": "The Lady in Mourning" },
+      "goal": {
+        "fr": "Accepter le contrat et apprendre ce que la dame ne dit pas.",
+        "en": "Accept the contract and learn what the lady does not say."
+      },
+      "notes": {
+        "fr": "Dans la Guilde, Dame Clémence explique : depuis l'hiver, le verger « s'agite » au crépuscule ; son valet Gaspard a été battu par des branches, les ronces montent aux fenêtres, des nuées d'insectes sortent des pommes. Orla donne le contrat. La dame se trouble quand on parle du cœur du verger ; bien interrogée, elle avoue que son mari a fait abattre le vieux pommier du centre l'automne dernier. Pas de combat ici.",
+        "en": "At the Guild, Lady Clemence explains: since winter, the orchard \"stirs\" at dusk; her footman Gaspard was beaten by branches, the brambles climb to the windows, swarms of insects come out of the apples. Orla hands over the contract. The lady grows flustered when the heart of the orchard is mentioned; questioned well, she admits her husband had the old apple tree in the middle cut down last autumn. No fight here."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "clemence-verrine"],
+      "checks": [
+        {
+          "action": { "fr": "Lire le trouble de la dame", "en": "Read the lady's unease" },
+          "check": { "fr": "Intuition, DD 13", "en": "Insight, DC 13" },
+          "success": { "fr": "elle cache quelque chose sur le cœur du verger, et elle en a honte", "en": "she is hiding something about the heart of the orchard, and she is ashamed of it" },
+          "failure": { "fr": "une veuve éprouvée, rien de plus", "en": "a grieving widow, nothing more" },
+          "roll": {"type": "request_check", "test": "Insight", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": { "fr": "Amener la dame à dire la vérité", "en": "Get the lady to tell the truth" },
+          "check": { "fr": "Persuasion, DD 13", "en": "Persuasion, DC 13" },
+          "success": { "fr": "elle avoue l'abattage de la Mère-Pommière et parle de la tombe de la vieille druidesse dessous", "en": "she admits the felling of the Mother-Apple and speaks of the old druid's grave beneath it" },
+          "failure": { "fr": "elle se raidit : « Ce sont des arbres. Brûlez-les s'il le faut. »", "en": "she stiffens: \"They are trees. Burn them if you must.\"" },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 13, "mode": "normal"}
+        }
+      ],
+      "clues": [
+        { "fr": "Feu le seigneur Verrine a fait abattre la Mère-Pommière, au cœur du verger, l'automne dernier.", "en": "The late Lord Verrine had the Mother-Apple, at the heart of the orchard, cut down last autumn." },
+        { "fr": "La Mère-Pommière poussait sur la tombe d'une vieille druidesse, Mère Aubépine.", "en": "The Mother-Apple grew on the grave of an old druid, Mother Hawthorn." }
+      ],
+      "encounters": [],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Contrat accepté", "en": "Contract accepted" }, "grants": [{ "type": "award_xp", "amount": 50 }] }
+      ],
+      "rewards": {
+        "fr": "La prime de 200 po est la récompense prévue de la dernière scène, au retour à la Guilde : ne la paie pas ici.",
+        "en": "The 200 GP bounty is the planned reward of the last scene, back at the Guild: do not pay it here."
+      },
+      "exits": [
+        { "scene": "verger-eveille", "when": { "fr": "Le personnage se rend au manoir Verrine.", "en": "The character goes to Verrine Manor." } }
+      ]
+    },
+    {
+      "id": "verger-eveille",
+      "title": { "fr": "Le verger au crépuscule", "en": "The Orchard at Dusk" },
+      "goal": {
+        "fr": "Traverser le verger éveillé jusqu'à son cœur, et trouver de quoi réparer le tort.",
+        "en": "Cross the awakened orchard to its heart, and find the means to set the wrong right."
+      },
+      "notes": {
+        "fr": "Un manoir de pierre blonde au bout d'une allée de tilleuls, un pressoir neuf en bois sombre dans la cour, et derrière, le verger : des rangées de pommiers noueux, des arbustes et des ronces. Au crépuscule, les arbustes arrachent leurs racines et rôdent entre les rangs ; des nuées d'insectes montent des fruits pourris. Ils s'en prennent à qui coupe, brûle ou force le passage, et laissent passer qui marche doucement, sans lame à la main. Contre le mur du pressoir, une branche greffée de la Mère-Pommière survit dans un pot : le greffon qui peut réparer le tort (la dame le donne si elle a avoué, sinon on peut le trouver). Le pressoir lui-même est taillé dans le bois de la Mère-Pommière ; une Potion de guérison oubliée par le valet traîne sur l'établi.",
+        "en": "A manor of pale stone at the end of a lime-tree avenue, a new press of dark wood in the yard, and behind it, the orchard: rows of gnarled apple trees, shrubs and brambles. At dusk, the shrubs tear out their roots and prowl between the rows; swarms of insects rise from the rotten fruit. They go after whoever cuts, burns or forces the way, and let through whoever walks softly, with no blade in hand. Against the press-house wall, a grafted branch of the Mother-Apple survives in a pot: the graft that can set the wrong right (the lady gives it if she confessed, otherwise one can find it). The press itself is carved from the Mother-Apple's wood; a Potion of Healing forgotten by the footman lies on the workbench."
+      },
+      "location": {
+        "name": { "fr": "Le verger du manoir Verrine", "en": "The Verrine Manor Orchard" },
+        "description": {
+          "fr": "Un vieux verger derrière un manoir de pierre blonde, à une heure de Hautcairn : rangées de pommiers noueux, arbustes, ronces et un pressoir neuf.",
+          "en": "An old orchard behind a manor of pale stone, an hour from Highcairn: rows of gnarled apple trees, shrubs, brambles and a new cider press."
+        }
+      },
+      "light": "dim",
+      "npcs": ["clemence-verrine"],
+      "checks": [
+        {
+          "action": { "fr": "Chercher l'origine du mal près du pressoir", "en": "Look for the source of the trouble near the press" },
+          "check": { "fr": "Investigation, DD 13", "en": "Investigation, DC 13" },
+          "success": { "fr": "le pressoir est taillé dans le bois de la Mère-Pommière ; contre le mur, un greffon de l'arbre vit encore dans un pot", "en": "the press is carved from the Mother-Apple's wood; against the wall, a graft of the tree still lives in a pot" },
+          "failure": { "fr": "un pressoir neuf et des outils, rien d'autre", "en": "a new press and tools, nothing else" },
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal"},
+          "reveals": ["mother-apple-graft"]
+        },
+        {
+          "action": { "fr": "Traverser les rangs sans éveiller les arbustes", "en": "Cross the rows without waking the shrubs" },
+          "check": { "fr": "Discrétion, DD 14", "en": "Stealth, DC 14" },
+          "success": { "fr": "le personnage passe entre les arbustes immobiles jusqu'à la clairière du cœur", "en": "the character passes between the motionless shrubs to the clearing at the heart" },
+          "failure": { "fr": "une branche craque sous le pied ; les arbustes se tournent et les insectes montent", "en": "a branch snaps underfoot; the shrubs turn and the insects rise" },
+          "roll": {"type": "request_check", "test": "Stealth", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Comprendre ce que veut le verger", "en": "Understand what the orchard wants" },
+          "check": { "fr": "Nature, DD 14", "en": "Nature, DC 14" },
+          "success": { "fr": "le verger défend sa tombe : qui rengaine sa lame et marche doucement passe sans être inquiété jusqu'au cœur", "en": "the orchard defends its grave: whoever sheathes their blade and walks softly passes unhindered to the heart" },
+          "failure": { "fr": "le personnage s'avance la lame au clair ; les ronces se referment", "en": "the character steps forward with a drawn blade; the brambles close in" },
+          "roll": {"type": "request_check", "test": "Nature", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        { "fr": "Le pressoir neuf est taillé dans le bois de la Mère-Pommière.", "en": "The new press is carved from the Mother-Apple's wood." },
+        { "fr": "Le verger laisse passer qui marche sans lame à la main.", "en": "The orchard lets through whoever walks with no blade in hand." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Le verger éveillé", "en": "The awakened orchard" },
+          "description": {
+            "fr": "Cinq arbustes éveillés se referment sur l'intrus tandis que deux nuées d'insectes montent des fruits pourris.",
+            "en": "Five awakened shrubs close in on the intruder while two swarms of insects rise from the rotten fruit."
+          },
+          "foes": [
+            {"creature": "awakened-shrub", "count": 5, "distance": "near"},
+            {"creature": "swarm-of-insects", "count": 2, "distance": "near"}
+          ]
+        }
+      ],
+      "items": [
+        { "id": "mother-apple-graft", "name": { "fr": "Greffon de la Mère-Pommière", "en": "Mother-Apple Graft" }, "spot": { "fr": "dans un pot contre le mur du pressoir", "en": "in a pot against the press-house wall" }, "hidden": true },
+        { "id": "press-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "sur l'établi du pressoir", "en": "on the press-house workbench" } }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Le verger traversé sans combat", "en": "The orchard crossed without a fight" }, "grants": [{ "type": "award_xp", "amount": 250 }], "avoids": "Le verger éveillé" },
+        { "label": { "fr": "Le cœur du verger atteint", "en": "The heart of the orchard reached" }, "grants": [{ "type": "award_xp", "amount": 100 }] }
+      ],
+      "rewards": {
+        "fr": "Si elle a avoué, Dame Clémence donne elle-même le greffon et accepte de venir à la souche.",
+        "en": "If she confessed, Lady Clemence gives the graft herself and agrees to come to the stump."
+      },
+      "exits": [
+        { "scene": "souche-mere", "when": { "fr": "Le personnage atteint la clairière au cœur du verger.", "en": "The character reaches the clearing at the heart of the orchard." } }
+      ]
+    },
+    {
+      "id": "souche-mere",
+      "title": { "fr": "La souche de la Mère-Pommière", "en": "The Mother-Apple Stump" },
+      "goal": {
+        "fr": "Apaiser le verger en réparant le tort, ou abattre son gardien.",
+        "en": "Calm the orchard by setting the wrong right, or fell its guardian."
+      },
+      "notes": {
+        "fr": "Une clairière ronde ; au centre, une souche large comme une table, entourée de pierres moussues où l'on devine une tombe. Le Vieux-Noueux se dresse devant, ses branches comme des bras, et parle d'une voix de bois qui craque : « Ils ont pris la mère. Qu'ont-ils rendu ? » Il écoute qui vient en paix. Planter le greffon sur la souche avec soin, accomplir un rite de pardon sur la tombe, ou amener Dame Clémence demander pardon le calme pour de bon : il retourne à sa place et le verger se rendort. Il frappe qui porte une hache ou du feu près de la souche, ou qui le menace. S'il tombe, la colère du verger s'éteint avec lui, mais la tombe reste triste (épilogue plus sombre).",
+        "en": "A round clearing; in the middle, a stump as wide as a table, ringed with mossy stones where a grave can be made out. Old Gnarl stands before it, his branches like arms, and speaks in a voice of creaking wood: \"They took the mother. What did they give back?\" He listens to whoever comes in peace. Planting the graft on the stump with care, performing a rite of forgiveness at the grave, or bringing Lady Clemence to ask forgiveness calms him for good: he returns to his place and the orchard falls back asleep. He strikes whoever carries an axe or fire near the stump, or threatens him. If he falls, the orchard's anger dies with him, but the grave stays sad (a darker epilogue)."
+      },
+      "location": {
+        "name": { "fr": "La clairière de la Mère-Pommière", "en": "The Mother-Apple Clearing" },
+        "description": {
+          "fr": "Une clairière ronde au cœur du verger Verrine, autour d'une large souche et de pierres moussues qui marquent une tombe.",
+          "en": "A round clearing at the heart of the Verrine orchard, around a wide stump and mossy stones marking a grave."
+        }
+      },
+      "light": "dim",
+      "npcs": ["vieux-noueux", "clemence-verrine"],
+      "checks": [
+        {
+          "action": { "fr": "Greffer la Mère-Pommière sur sa souche", "en": "Graft the Mother-Apple onto its stump" },
+          "check": { "fr": "Nature, DD 14", "en": "Nature, DC 14" },
+          "success": { "fr": "le greffon prend dans l'écorce ; un frisson parcourt le verger et le Vieux-Noueux recule à sa place : le verger est apaisé", "en": "the graft takes in the bark; a shiver runs through the orchard and Old Gnarl steps back to his place: the orchard is calmed" },
+          "failure": { "fr": "l'entaille est maladroite ; le Vieux-Noueux y voit une nouvelle blessure et lève ses branches", "en": "the cut is clumsy; Old Gnarl sees in it a new wound and raises his branches" },
+          "roll": {"type": "request_check", "test": "Nature", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Accomplir un rite de pardon sur la tombe de Mère Aubépine", "en": "Perform a rite of forgiveness at Mother Hawthorn's grave" },
+          "check": { "fr": "Religion, DD 15", "en": "Religion, DC 15" },
+          "success": { "fr": "les mots justes montent ; le vent tombe et le Vieux-Noueux s'incline : le verger est apaisé", "en": "the right words come; the wind drops and Old Gnarl bows: the orchard is calmed" },
+          "failure": { "fr": "les mots sonnent creux ; le gardien gronde", "en": "the words ring hollow; the guardian rumbles" },
+          "roll": {"type": "request_check", "test": "Religion", "dc": 15, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Plaider auprès du Vieux-Noueux pour la maison Verrine", "en": "Plead with Old Gnarl for the Verrine house" },
+          "check": { "fr": "Persuasion, DD 15", "en": "Persuasion, DC 15" },
+          "success": { "fr": "le vieil arbre écoute, puis accepte le pardon de la dame et la promesse de laisser repousser la Mère-Pommière : le verger est apaisé", "en": "the old tree listens, then accepts the lady's apology and the promise to let the Mother-Apple grow again: the orchard is calmed" },
+          "failure": { "fr": "« Des mots d'homme. » Ses racines sortent du sol", "en": "\"Words of men.\" His roots tear out of the ground" },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 15, "mode": "normal"},
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        { "fr": "Sous la mousse, une pierre gravée d'une branche d'aubépine : la tombe de Mère Aubépine.", "en": "Under the moss, a stone carved with a hawthorn branch: Mother Hawthorn's grave." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Le Vieux-Noueux", "en": "Old Gnarl" },
+          "description": {
+            "fr": "Le vieux poirier éveillé arrache ses racines du sol et frappe pour défendre la tombe.",
+            "en": "The old awakened pear tree tears its roots from the soil and lashes out to defend the grave."
+          },
+          "foes": [
+            {"creature": "awakened-tree", "count": 1, "distance": "near", "npc": "vieux-noueux"}
+          ]
+        }
+      ],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Le gardien apaisé sans combat", "en": "The guardian calmed without a fight" }, "grants": [{ "type": "award_xp", "amount": 450 }], "avoids": "Le Vieux-Noueux" },
+        { "label": { "fr": "Le verger rendu au calme", "en": "The orchard brought back to calm" }, "grants": [{ "type": "award_xp", "amount": 150 }] }
+      ],
+      "rewards": {
+        "fr": "Dame Clémence, soulagée, promet de laisser repousser la Mère-Pommière et de ne plus jamais faire couper un arbre du cœur du verger.",
+        "en": "Lady Clemence, relieved, promises to let the Mother-Apple grow back and never again to have a tree at the heart of the orchard cut down."
+      },
+      "exits": [
+        { "scene": "prime-du-verger", "when": { "fr": "Le verger apaisé, le personnage rentre à Hautcairn.", "en": "With the orchard calmed, the character returns to Highcairn." } }
+      ]
+    },
+    {
+      "id": "prime-du-verger",
+      "title": { "fr": "La prime du verger", "en": "The Orchard Bounty" },
+      "goal": {
+        "fr": "Rendre compte à Orla Brisefer et toucher la prime.",
+        "en": "Report to Orla Ironbreak and collect the bounty."
+      },
+      "notes": {
+        "fr": "Retour à Hautcairn au matin. À la Guilde, Orla paie la prime que Dame Clémence a déposée ; un mot de la dame ou une pomme du verger, cueillie sans qu'un arbre bouge, lui suffit. Si le Vieux-Noueux a été abattu, Orla note simplement « affaire close ». Si le verger a été apaisé, elle sourit : « Les gens du val te le revaudront. » Termine sur un court épilogue.",
+        "en": "Back in Highcairn in the morning. At the Guild, Orla pays the bounty Lady Clemence left with her; a note from the lady or an apple from the orchard, picked without a tree moving, is enough for her. If Old Gnarl was felled, Orla simply writes \"case closed\". If the orchard was calmed, she smiles: \"The folk of the vale will repay you for that.\" End with a short epilogue."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak"],
+      "checks": [],
+      "clues": [],
+      "encounters": [],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Le verger Verrine délivré", "en": "The Verrine orchard freed" }, "grants": [{ "type": "award_xp", "amount": 300 }, { "type": "give_money", "amount": 200, "currency": "gp" }] }
+      ],
+      "rewards": {
+        "fr": "Quête « Le verger du manoir Verrine » accomplie : Orla paie la prime de 200 po.",
+        "en": "Quest \"The Verrine Manor Orchard\" completed: Orla pays the 200 GP bounty."
+      },
+      "exits": []
+    }
+  ]
+}

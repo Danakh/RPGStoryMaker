@@ -1,0 +1,183 @@
+// Quête de la Guilde de Hautcairn (campagne en monde ouvert « highcairn-guild ») : un personnage de niveau 2 (groupe conseillé : deux), 4 scènes.
+// Rencontres (budget SRD au niveau 2 pour un personnage seul : Faible 100, Modérée 150, Élevée 200 PX) : deux sectateurs de guet 50, Morvenne (acolyte) et trois sectateurs 125.
+// PX : environ 225 en tout avec les objectifs (award_xp) : sentier 50, cercle 125, Nell ramenée 25, prime 25.
+// Chaque combat peut être évité (discrétion, ruse, briser le rite, parole) ; un Repos court est possible sur la crête avant la nuit.
+// Orla Brisefer est une PNJ du monde (« npcs ») ; la Guilde est un lieu du monde (« place »), le sentier et le cercle n'en sont pas.
+// Trésor : 12 po et une Potion de guérison dans la besace de Morvenne, la prime de la Guilde (40 po).
+{
+  "id": "the-standing-stones",
+  "title": { "fr": "Les pierres levées", "en": "The Standing Stones" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Des chants et des feux s'élèvent la nuit au cercle de pierres levées des collines, et une jeune bergère a disparu. Un contrat de la Guilde pour un personnage de niveau 2 : un sentier de crête gardé, un rite au clair de lune, une secte à disperser.",
+    "en": "Chants and fires rise at night from the stone circle in the hills, and a young shepherdess has vanished. A Guild contract for a level 2 character: a guarded ridge path, a moonlit rite, a cult to scatter."
+  },
+  "level": 2,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au tableau de la Guilde des aventuriers, un contrat tracé d'une main tremblante : « Sorciers aux Pierres-Veilleuses. Ma petite-fille avec eux. 40 po. » Orla Brisefer appelle le personnage au comptoir, où attend un vieux berger à la barbe grise. C'est le milieu de l'après-midi ; le rite aura lieu cette nuit, à la pleine lune.",
+    "en": "On the Adventurers' Guild's board, a contract written in a shaky hand: \"Sorcerers at the Watchstones. My granddaughter with them. 40 GP.\" Orla Ironbreak calls the character to the counter, where an old gray-bearded shepherd is waiting. It is the middle of the afternoon; the rite will take place tonight, at the full moon."
+  },
+  "background": {
+    "fr": "Les Pierres-Veilleuses sont un cercle de neuf pierres levées sur une crête des collines, à trois heures de marche de Hautcairn, plus vieux que Sunreach. Morvenne, une ancienne servante du temple chassée pour avoir pillé des tombes, a trouvé dans les ruines du fort de la colline une tablette de Sunreach parlant d'un serment « jusqu'au retour de l'empereur ». Elle s'est persuadée que les pierres, à la pleine lune, peuvent rappeler l'empereur d'entre les morts, et que la garnison qui dort sous la colline se lèverait alors pour le servir, et elle avec. Elle a rassemblé une poignée de sectateurs, des gens du val sans le sou à qui elle promet l'or de l'empire, et séduit Nell, la petite-fille du berger Jory, qui doit « offrir son sang à la pierre » (une coupure à la main, pas une mise à mort, mais Nell l'ignore). Le rite ne peut rien rappeler du tout ; mais il ne faut pas que Nell en reste marquée. Briser la pierre-autel ou disperser le rite fait fuir les sectateurs, qui ne tiennent qu'aux promesses de Morvenne.",
+    "en": "The Watchstones are a circle of nine standing stones on a ridge of the hills, three hours' walk from Highcairn, older than Sunreach. Morvenne, a former temple servant cast out for robbing graves, found in the ruins of the hill fort a Sunreach tablet speaking of an oath \"until the emperor returns\". She has convinced herself that at the full moon the stones can call the emperor back from the dead, and that the garrison sleeping under the hill would then rise to serve him, and her with him. She gathered a handful of cultists, penniless folk of the vale to whom she promises the empire's gold, and won over Nell, the granddaughter of Jory the shepherd, who is to \"offer her blood to the stone\" (a cut on the hand, not a killing, but Nell does not know that). The rite cannot call anything back at all; but Nell must not come out of it scarred. Breaking the altar stone or scattering the rite makes the cultists flee, as they only hold to Morvenne's promises."
+  },
+  "quest": {
+    "title": { "fr": "Les pierres levées", "en": "The Standing Stones" },
+    "goal": { "fr": "Disperser le rite des Pierres-Veilleuses, ramener Nell à son grand-père, puis toucher la prime à la Guilde.", "en": "Scatter the rite at the Watchstones, bring Nell back to her grandfather, then collect the bounty at the Guild." }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild"],
+  "npcs": [
+    {
+      "id": "jory",
+      "name": { "fr": "Jory Grisebarbe", "en": "Jory Greybeard" },
+      "description": { "fr": "Un vieux berger des collines, voûté, à la barbe grise en broussaille, qui tord son chapeau entre ses mains.", "en": "An old hill shepherd, stooped, with a bushy gray beard, wringing his hat in his hands." },
+      "attitude": "friendly",
+      "secret": { "fr": "Il connaît le sentier des crêtes et le raccourci par le pierrier, qui évite le guet des sectateurs. Il est trop vieux pour monter avec le personnage.", "en": "He knows the ridge path and the shortcut through the scree, which avoids the cultists' lookouts. He is too old to climb with the character." }
+    },
+    {
+      "id": "morvenne",
+      "name": { "fr": "Morvenne", "en": "Morvenne" },
+      "description": { "fr": "Une femme maigre au crâne rasé, vêtue d'une robe de temple rapiécée, une tablette de bronze pendue au cou, la voix douce et les yeux fiévreux.", "en": "A gaunt woman with a shaved head, in a patched temple robe, a bronze tablet hanging from her neck, with a soft voice and feverish eyes." },
+      "attitude": "hostile",
+      "creature": "priest-acolyte",
+      "secret": { "fr": "Elle croit vraiment au retour de l'empereur. Sa tablette, trouvée dans les ruines du fort, porte le serment de Haute-Garde et le nom du castellan Aldric Vorne. Elle fuit si ses sectateurs l'abandonnent ; acculée, elle se rend en pleurant.", "en": "She truly believes in the emperor's return. Her tablet, found in the fort's ruins, bears Highward's oath and Castellan Aldric Vorne's name. She flees if her cultists abandon her; cornered, she surrenders in tears." }
+    },
+    {
+      "id": "nell",
+      "name": { "fr": "Nell", "en": "Nell" },
+      "description": { "fr": "Une bergère de seize ans aux cheveux roux tressés de fleurs, en robe blanche, fascinée par Morvenne.", "en": "A sixteen-year-old shepherdess with red hair braided with flowers, in a white dress, fascinated by Morvenne." },
+      "attitude": "indifferent",
+      "secret": { "fr": "Elle croit que le rite fera d'elle une dame de l'empire ; elle a peur du couteau, mais n'ose pas le dire. Il suffit de lui montrer la vérité, ou que Morvenne la laisse tomber, pour qu'elle veuille rentrer.", "en": "She believes the rite will make her a lady of the empire; she is afraid of the knife, but dares not say so. Showing her the truth, or seeing Morvenne drop her, is enough for her to want to go home." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "briefing",
+      "title": { "fr": "Le contrat du berger", "en": "The Shepherd's Contract" },
+      "goal": { "fr": "Accepter le contrat et apprendre de Jory ce qui se passe aux Pierres-Veilleuses.", "en": "Take the contract and learn from Jory what is happening at the Watchstones." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "À la Guilde des aventuriers, Orla Brisefer présente Jory Grisebarbe. Depuis un mois, des feux et des chants montent la nuit des Pierres-Veilleuses ; il y a trois jours, sa petite-fille Nell est partie les rejoindre, « séduite par une femme au crâne rasé ». Ce soir, c'est la pleine lune : Nell a dit qu'elle « offrirait son sang à la pierre ». Jory a vendu deux brebis pour réunir les 40 po déposées à la Guilde. Il indique le sentier des crêtes et, si on le lui demande, le raccourci par le pierrier. Pas de combat ici.",
+        "en": "At the Adventurers' Guild, Orla Ironbreak introduces Jory Greybeard. For a month, fires and chants have risen at night from the Watchstones; three days ago, his granddaughter Nell left to join them, \"bewitched by a woman with a shaved head\". Tonight is the full moon: Nell said she would \"offer her blood to the stone\". Jory sold two ewes to pool the 40 GP left at the Guild. He points out the ridge path and, if asked, the shortcut through the scree. No fight here."
+      },
+      "npcs": ["orla-ironbreak", "jory"],
+      "checks": [
+        { "action": { "fr": "Se rappeler ce qu'on dit des Pierres-Veilleuses", "en": "Recalling what is said of the Watchstones" }, "check": { "fr": "Histoire, DD 12", "en": "History, DC 12" },
+          "roll": { "type": "request_check", "test": "History", "dc": 12, "mode": "normal" },
+          "success": { "fr": "un cercle plus vieux que Sunreach ; les légendes disent qu'à la pleine lune les morts y parlent, mais aucune ne dit qu'ils en reviennent", "en": "a circle older than Sunreach; legends say the dead speak there at the full moon, but none says they come back" },
+          "failure": { "fr": "de vieilles pierres, des contes de bergers", "en": "old stones, shepherds' tales" } }
+      ],
+      "clues": [
+        { "fr": "Ce soir, à la pleine lune, Nell doit « offrir son sang à la pierre » aux Pierres-Veilleuses.", "en": "Tonight, at the full moon, Nell is to \"offer her blood to the stone\" at the Watchstones." }
+      ],
+      "exits": [
+        { "scene": "ridge-path", "when": { "fr": "Le personnage part pour les Pierres-Veilleuses.", "en": "The character sets off for the Watchstones." } }
+      ]
+    },
+    {
+      "id": "ridge-path",
+      "title": { "fr": "Le sentier des crêtes", "en": "The Ridge Path" },
+      "goal": { "fr": "Atteindre le cercle de pierres malgré le guet des sectateurs.", "en": "Reach the stone circle despite the cultists' lookouts." },
+      "notes": {
+        "fr": "Le sentier grimpe entre la bruyère et les rochers jusqu'à une crête nue. Au crépuscule, deux sectateurs en robe grise montent la garde à un col, une lanterne et une corne à leurs pieds, à 18 m ; s'ils sonnent la corne, le cercle est prévenu. Ce sont de pauvres gens qui ont peur : on peut les tromper (se faire passer pour un fidèle en retard), les éviter par le pierrier que connaît Jory, ou passer dans l'ombre. Ils se battent si on les menace sans les convaincre. Avant la nuit, un Repos court est possible sur la crête, à l'abri d'un rocher. Le col passé, d'une manière ou d'une autre, le cercle est en vue.",
+        "en": "The path climbs between heather and rocks to a bare ridge. At dusk, two cultists in gray robes keep watch at a pass, a lantern and a horn at their feet, 60 feet away; if they blow the horn, the circle is warned. They are poor, frightened folk: they can be fooled (passing for a latecomer of the faithful), avoided through the scree Jory knows, or slipped past in the shadows. They fight if threatened without being convinced. Before nightfall, a Short Rest is possible on the ridge, sheltered by a rock. Once past the pass, one way or another, the circle is in sight."
+      },
+      "checks": [
+        { "action": { "fr": "Se faire passer pour un fidèle en retard", "en": "Passing for a latecomer of the faithful" }, "check": { "fr": "Tromperie, DD 12", "en": "Deception, DC 12" },
+          "roll": { "type": "request_check", "test": "Deception", "dc": 12, "mode": "normal" },
+          "success": { "fr": "les guetteurs s'inclinent et laissent passer (récompense « Col passé sans combat » atteinte)", "en": "the lookouts bow and let the character through (reward \"Pass crossed without a fight\" reached)" },
+          "failure": { "fr": "un guetteur saisit la corne, l'autre sa serpe rituelle (start_combat)", "en": "one lookout grabs the horn, the other his ritual sickle (start_combat)" } },
+        { "action": { "fr": "Contourner le col par le pierrier", "en": "Going around the pass through the scree" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" }, "distance": "melee", "surprise": "foes",
+          "success": { "fr": "le personnage passe au-dessus du col sans être vu (récompense « Col passé sans combat » atteinte) ; s'il le veut, il tombe sur les guetteurs par surprise, au corps à corps", "en": "the character gets past above the pass unseen (reward \"Pass crossed without a fight\" reached); if they wish, they drop on the lookouts by surprise, in melee" },
+          "failure": { "fr": "une pierre roule : les guetteurs lèvent leur lanterne (start_combat)", "en": "a stone rolls: the lookouts raise their lantern (start_combat)" } },
+        { "action": { "fr": "Convaincre les guetteurs de rentrer chez eux", "en": "Convincing the lookouts to go home" }, "check": { "fr": "Persuasion, DD 13", "en": "Persuasion, DC 13" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 13, "mode": "normal" },
+          "success": { "fr": "les deux guetteurs, qui n'y croyaient plus guère, laissent la corne et redescendent vers le val (récompense « Col passé sans combat » atteinte)", "en": "the two lookouts, who hardly believed anymore, leave the horn and go back down to the vale (reward \"Pass crossed without a fight\" reached)" },
+          "failure": { "fr": "« Elle a promis de l'or ! » : ils lèvent leurs serpes rituelles (start_combat)", "en": "\"She promised gold!\": they raise their ritual sickles (start_combat)" } }
+      ],
+      "clues": [
+        { "fr": "Morvenne a promis à ses sectateurs l'or de l'empire de Sunreach, quand « l'empereur reviendra ».", "en": "Morvenne promised her cultists the gold of the Sunreach empire, when \"the emperor returns\"." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre les guetteurs du col", "en": "Fight against the pass lookouts" },
+          "description": { "fr": "Les deux sectateurs de guet, s'ils ne sont ni trompés, ni évités, ni convaincus.", "en": "The two cultist lookouts, unless fooled, avoided or convinced." },
+          "foes": [ { "creature": "cultist", "count": 2, "distance": "far" } ]
+        }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Col passé sans combat", "en": "Pass crossed without a fight" }, "grants": [{ "type": "award_xp", "amount": 50 }], "avoids": "Combat contre les guetteurs du col" }
+      ],
+      "exits": [
+        { "scene": "circle", "when": { "fr": "Le personnage arrive au cercle des Pierres-Veilleuses.", "en": "The character reaches the circle of the Watchstones." } }
+      ]
+    },
+    {
+      "id": "circle",
+      "title": { "fr": "Le cercle des Pierres-Veilleuses", "en": "The Watchstone Circle" },
+      "goal": { "fr": "Interrompre le rite et ramener Nell.", "en": "Stop the rite and bring Nell back." },
+      "notes": {
+        "fr": "Neuf pierres grises plus hautes qu'un homme sous la pleine lune, un feu de bruyère au centre, une pierre-autel couchée où l'on a gravé à la craie le faucon de Sunreach. Morvenne, la tablette de bronze levée, psalmodie ; trois sectateurs en robe grise chantent autour du feu ; Nell, en robe blanche, attend près de l'autel, la main tendue, pâle. Le cercle est à 18 m du bord de la crête. Morvenne se bat si on l'interrompt sans briser le rite ; ses sectateurs la suivent tant qu'elle tient. Briser le rite (la craie effacée, le feu renversé, la tablette arrachée), démontrer aux sectateurs que rien ne viendra, ou ramener Nell à la raison fait s'effondrer la secte : les sectateurs fuient, Morvenne aussi, ou se rend. La tablette de Morvenne porte, en vieux sunreach, le serment de Haute-Garde et le nom du castellan Aldric Vorne. Une fois les sectateurs dispersés, vaincus ou enfuis, Nell veut rentrer : il suffit de la ramener à son grand-père.",
+        "en": "Nine gray stones taller than a man under the full moon, a heather fire in the middle, a fallen altar stone with Sunreach's falcon drawn in chalk. Morvenne, the bronze tablet raised, chants; three cultists in gray robes sing around the fire; Nell, in a white dress, waits by the altar, hand held out, pale. The circle is 60 feet from the edge of the ridge. Morvenne fights if interrupted without the rite being broken; her cultists follow her as long as she holds firm. Breaking the rite (the chalk wiped out, the fire overturned, the tablet snatched), showing the cultists that nothing will come, or bringing Nell to her senses makes the cult collapse: the cultists flee, Morvenne too, or she surrenders. Morvenne's tablet bears, in old Sunreach script, Highward's oath and the name of Castellan Aldric Vorne. Once the cultists are scattered, defeated or fled, Nell wants to go home: she only has to be brought back to her grandfather."
+      },
+      "npcs": ["morvenne", "nell"],
+      "checks": [
+        { "action": { "fr": "Briser le rite en effaçant le faucon de l'autel", "en": "Breaking the rite by wiping the falcon off the altar" }, "check": { "fr": "Arcanes, DD 13", "en": "Arcana, DC 13" },
+          "roll": { "type": "request_check", "test": "Arcana", "dc": 13, "mode": "normal" },
+          "success": { "fr": "le personnage comprend que le rite ne tient qu'au dessin : il l'efface, le feu tombe, et les sectateurs, terrifiés, s'enfuient avec Morvenne (récompense « Rite brisé sans combat » atteinte)", "en": "the character understands the rite hangs on the drawing alone: they wipe it away, the fire dies, and the terrified cultists flee with Morvenne (reward \"Rite broken without a fight\" reached)" },
+          "failure": { "fr": "Morvenne hurle au sacrilège, et ses sectateurs se jettent sur le personnage (start_combat)", "en": "Morvenne screams sacrilege, and her cultists rush at the character (start_combat)" } },
+        { "action": { "fr": "Montrer aux sectateurs que l'empereur ne reviendra pas", "en": "Showing the cultists the emperor will not return" }, "check": { "fr": "Persuasion, DD 14", "en": "Persuasion, DC 14" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 14, "mode": "normal" },
+          "success": { "fr": "les sectateurs se regardent, laissent tomber leurs serpes rituelles et s'en vont ; Morvenne, seule, se rend en pleurant (récompense « Rite brisé sans combat » atteinte)", "en": "the cultists look at each other, drop their ritual sickles and leave; Morvenne, alone, surrenders in tears (reward \"Rite broken without a fight\" reached)" },
+          "failure": { "fr": "Morvenne crie que l'incrédule doit saigner à la place de Nell (start_combat)", "en": "Morvenne cries that the unbeliever must bleed in Nell's place (start_combat)" } },
+        { "action": { "fr": "Ramener Nell à la raison", "en": "Bringing Nell to her senses" }, "check": { "fr": "Persuasion, DD 12", "en": "Persuasion, DC 12" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal" },
+          "success": { "fr": "Nell retire sa main, recule de l'autel et se réfugie près du personnage : elle veut rentrer chez son grand-père", "en": "Nell pulls back her hand, steps away from the altar and takes refuge by the character: she wants to go home to her grandfather" },
+          "failure": { "fr": "Nell ne bouge pas, les yeux fixés sur Morvenne", "en": "Nell does not move, her eyes fixed on Morvenne" } },
+        { "action": { "fr": "Se glisser derrière les pierres jusqu'à l'autel", "en": "Slipping behind the stones to the altar" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" }, "distance": "melee", "surprise": "foes",
+          "success": { "fr": "le personnage arrive près de l'autel sans être vu : il peut briser le rite, emmener Nell, ou prendre la secte par surprise au corps à corps", "en": "the character reaches the altar unseen: they can break the rite, lead Nell away, or catch the cult by surprise in melee" },
+          "failure": { "fr": "Morvenne le voit dans la lueur du feu et désigne l'intrus (start_combat)", "en": "Morvenne sees them in the firelight and points out the intruder (start_combat)" } }
+      ],
+      "clues": [
+        { "fr": "La tablette de Morvenne, trouvée dans les ruines du fort, porte le serment de Haute-Garde : tenir « jusqu'au retour de l'empereur », sous le nom du castellan Aldric Vorne.", "en": "Morvenne's tablet, found in the fort's ruins, bears Highward's oath: to hold \"until the emperor returns\", under the name of Castellan Aldric Vorne." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre la secte des Pierres-Veilleuses", "en": "Fight against the Watchstone cult" },
+          "description": { "fr": "Morvenne (l'Acolyte du combat) et ses trois sectateurs, si le rite n'est pas brisé. Seule ou blessée, Morvenne se rend ou fuit.", "en": "Morvenne (the fight's Acolyte) and her three cultists, unless the rite is broken. Alone or wounded, Morvenne surrenders or flees." },
+          "foes": [ { "creature": "priest-acolyte", "count": 1, "distance": "far", "npc": "morvenne" }, { "creature": "cultist", "count": 3, "distance": "near" } ]
+        }
+      ],
+      "items": [
+        { "id": "oath-tablet", "name": { "fr": "Tablette du serment de Haute-Garde", "en": "Highward Oath Tablet" }, "holder": "morvenne" },
+        { "id": "morvenne-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "dans la besace de Morvenne, au pied de l'autel", "en": "in Morvenne's satchel, at the foot of the altar" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Rite brisé sans combat", "en": "Rite broken without a fight" }, "grants": [{ "type": "award_xp", "amount": 125 }], "avoids": "Combat contre la secte des Pierres-Veilleuses" },
+        { "label": { "fr": "Nell tirée du cercle", "en": "Nell taken from the circle" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "Dans la besace de Morvenne, au pied de l'autel : 12 po (give_money) et une Potion de guérison. « Nell tirée du cercle » est atteinte dès que Nell suit le personnage, quel que soit le moyen.", "en": "In Morvenne's satchel, at the foot of the altar: 12 GP (give_money) and a Potion of Healing. \"Nell taken from the circle\" is reached as soon as Nell follows the character, whatever the way." },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "Le rite dispersé, le personnage ramène Nell à Jory puis rentre à Hautcairn.", "en": "With the rite scattered, the character brings Nell back to Jory, then returns to Highcairn." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime des Pierres-Veilleuses", "en": "The Watchstone Bounty" },
+      "goal": { "fr": "Rendre compte à Orla Brisefer et toucher la prime.", "en": "Report to Orla Ironbreak and collect the bounty." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "Retour à la Guilde des aventuriers de Hautcairn (change_location), au matin. Jory, s'il a retrouvé Nell, serre le personnage dans ses bras. Orla Brisefer paie les 40 po. Si on lui montre la tablette de Morvenne, elle la tourne longuement entre ses doigts : « Vorne. Le castellan de Haute-Garde. Ce nom-là revient trop souvent ces temps-ci. » Si Morvenne a été ramenée, Orla la fait conduire au temple, qui en jugera. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at Highcairn's Adventurers' Guild (change_location), in the morning. Jory, if he has Nell back, hugs the character. Orla Ironbreak pays the 40 GP. If shown Morvenne's tablet, she turns it over and over in her fingers: \"Vorne. Highward's castellan. That name has been coming up too often lately.\" If Morvenne was brought back, Orla has her taken to the temple, which will judge her. End with a short epilogue then end_chapter."
+      },
+      "npcs": ["orla-ironbreak", "jory"],
+      "plannedRewards": [
+        { "label": { "fr": "Pierres-Veilleuses rendues au silence", "en": "Watchstones returned to silence" }, "grants": [{ "type": "award_xp", "amount": 25 }, { "type": "give_money", "amount": 40, "currency": "gp" }] }
+      ],
+      "rewards": { "fr": "Quête « Les pierres levées » accomplie (update_quest).", "en": "Quest \"The Standing Stones\" completed (update_quest)." }
+    }
+  ]
+}

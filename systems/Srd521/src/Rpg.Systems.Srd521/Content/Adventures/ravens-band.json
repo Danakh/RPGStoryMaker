@@ -1,0 +1,315 @@
+// Quête de la Guilde de Hautcairn (campagne « highcairn-guild ») : un personnage de niveau 4, 4 scènes (le relais de la Borne-Haute, sur la route des collines).
+// Le contrat à la Guilde, les guetteurs du col, le relais tenu par Corbeau et sa bande, puis la prime d'Orla.
+// Orla Brisefer est une PNJ du monde ; la Guilde est un lieu du monde, le col et le relais sont propres à l'aventure.
+// Rencontres (budget SRD au niveau 4 : Faible 250, Modérée 375, Élevée 500 PX) : les guetteurs du col 250 (deux éclaireurs, deux bandits),
+// Corbeau au relais 475 (un chef de bande, un bandit).
+// PX : environ 1 275 en tout avec les objectifs (award_xp), par la parole, la ruse ou les armes (chaque combat évité rapporte autant que s'il était gagné).
+// Trésor : 250 po de prime versés par Orla ; deux Potions de guérison dans le coffre du relais.
+{
+  "id": "ravens-band",
+  "title": { "fr": "La bande à Corbeau", "en": "Raven's Band" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Le relais de la Borne-Haute, sur la route des collines entre Hautcairn et Brumelac, ne répond plus : une bande de brigands menée par un certain Corbeau l'a pris et rançonne les voyageurs. Pour un personnage de niveau 4 : un col surveillé, un relais occupé et un chef de bande qui n'est pas forcément prêt à mourir pour son butin.",
+    "en": "The Highstone waystation, on the hill road between Highcairn and Mistmere, has gone silent: a band of brigands led by a man called Raven has taken it and holds travelers to ransom. For a level 4 character: a watched pass, an occupied waystation and a bandit captain who is not necessarily ready to die for his loot."
+  },
+  "level": 4,
+  "partySize": 2,
+  "hook": {
+    "fr": "Un garçon d'écurie hors d'haleine, Colin, est arrivé à la Guilde à l'aube : des brigands tiennent le relais de la Borne-Haute depuis trois jours, et ses maîtres y sont enfermés. Orla Brisefer cloue l'affiche au tableau : « Relais de la Borne-Haute. La bande à Corbeau. Prime : 250 po. »",
+    "en": "A breathless stable boy, Colin, reached the Guild at dawn: brigands have held the Highstone waystation for three days, and his masters are locked inside. Orla Ironbreak pins the notice to the board: \"Highstone waystation. Raven's band. Bounty: 250 GP.\""
+  },
+  "background": {
+    "fr": "Mathis Corbeau était sergent dans la garde de Brumelac jusqu'à ce qu'une affaire de solde volée le fasse chasser. Il a réuni une poignée de déserteurs et de coupe-jarrets et, il y a trois jours, a pris le relais de la Borne-Haute, une auberge de poste fortifiée au sommet du col, sur la route des collines. Il y enferme l'aubergiste Berthe Lambrun et sa fille, rançonne les voyageurs et guette les convois de sel. Deux éclaireurs et deux bandits tiennent le col en contrebas, avec un cor pour prévenir le relais. Corbeau n'est pas un fou sanguinaire : il veut l'argent et une sortie. Il sait que la Guilde enverra quelqu'un ; si on lui laisse filer vers le sud avec ses hommes, ou si on lui prouve qu'il n'a aucune chance, il part. Ses hommes ne l'aiment pas : un bon argument peut les retourner. Colin, le garçon d'écurie, s'est enfui par le grenier à foin : il connaît le passage par l'écurie.",
+    "en": "Mathis Raven was a sergeant in the Mistmere Watch until a matter of stolen pay got him thrown out. He gathered a handful of deserters and cutthroats and, three days ago, took the Highstone waystation, a fortified coaching inn at the top of the pass, on the hill road. He keeps the innkeeper Bertrade Lambrun and her daughter locked up there, holds travelers to ransom and watches for the salt convoys. Two scouts and two bandits hold the pass below, with a horn to warn the waystation. Raven is no bloodthirsty madman: he wants the money and a way out. He knows the Guild will send someone; if allowed to slip away south with his men, or shown he has no chance, he leaves. His men do not like him: a good argument can turn them. Colin, the stable boy, escaped through the hayloft: he knows the way in through the stable."
+  },
+  "quest": {
+    "title": { "fr": "Le relais de la Borne-Haute", "en": "The Highstone Waystation" },
+    "goal": {
+      "fr": "Libérer le relais de la Borne-Haute et ses occupants de la bande à Corbeau, puis revenir chercher la prime à la Guilde.",
+      "en": "Free the Highstone waystation and its people from Raven's band, then come back to the Guild for the bounty."
+    }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild"],
+  "npcs": [
+    {
+      "id": "colin",
+      "name": { "fr": "Colin le garçon d'écurie", "en": "Colin the Stable Boy" },
+      "description": {
+        "fr": "Un garçon de treize ans, couvert de foin et de boue, qui a couru toute la nuit depuis le col.",
+        "en": "A thirteen-year-old boy covered in hay and mud, who ran all night from the pass."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Il connaît le passage par le grenier à foin de l'écurie, qui donne sur la cour du relais, et sait que les hommes de Corbeau boivent beaucoup le soir. Il a entendu Corbeau dire qu'il « filerait au sud avant que la Guilde arrive ».",
+        "en": "He knows the way through the stable's hayloft, which opens onto the waystation's yard, and that Raven's men drink a lot in the evening. He heard Raven say he would \"slip off south before the Guild arrives\"."
+      }
+    },
+    {
+      "id": "mathis-corbeau",
+      "name": { "fr": "Mathis Corbeau", "en": "Mathis Raven" },
+      "description": {
+        "fr": "Un homme de quarante ans au visage maigre, une plume noire à son chapeau, la cotte de mailles de la garde de Brumelac dont il a arraché l'insigne ; voix calme, regard qui compte les issues.",
+        "en": "A forty-year-old man with a lean face, a black feather in his hat, the Mistmere Watch mail shirt with its badge torn off; a calm voice, eyes that count the exits."
+      },
+      "attitude": "hostile",
+      "creature": "bandit-captain",
+      "secret": {
+        "fr": "Il veut l'argent et une sortie, pas une guerre avec la Guilde. Il libère les otages et part vers le sud si on lui laisse la route, si on lui prouve que ses hommes le lâcheront, ou contre une part du coffre. Il se bat si on le coince sans issue.",
+        "en": "He wants the money and a way out, not a war with the Guild. He frees the hostages and leaves south if given the road, if shown his men will abandon him, or for a share of the strongbox. He fights if cornered with no way out."
+      }
+    },
+    {
+      "id": "berthe-lambrun",
+      "name": { "fr": "Berthe Lambrun", "en": "Bertrade Lambrun" },
+      "description": {
+        "fr": "L'aubergiste du relais, une femme carrée aux avant-bras de lavandière, enfermée avec sa fille dans le cellier.",
+        "en": "The waystation's innkeeper, a square woman with a washerwoman's forearms, locked in the cellar with her daughter."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Elle sait où est la clé du cellier (à la ceinture de Corbeau) et que le coffre du relais est caché sous l'âtre ; elle le cède volontiers à qui la libère.",
+        "en": "She knows where the cellar key is (on Raven's belt) and that the waystation's strongbox is hidden under the hearth; she gladly gives it up to whoever frees her."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "recit-de-colin",
+      "title": { "fr": "Le récit de Colin", "en": "Colin's Tale" },
+      "goal": {
+        "fr": "Accepter le contrat et apprendre ce que sait Colin.",
+        "en": "Accept the contract and learn what Colin knows."
+      },
+      "notes": {
+        "fr": "La Guilde au petit matin. Colin, réchauffé d'un bol de bouillon, raconte : six ou sept brigands, un chef à plume noire qu'ils appellent Corbeau, des guetteurs au col avec un cor, Berthe et sa fille enfermées. Orla donne le contrat ; elle a entendu parler d'un sergent chassé de la garde de Brumelac. Colin, bien mis en confiance, dessine le relais et le passage du grenier. Pas de combat ici.",
+        "en": "The Guild at early morning. Colin, warmed by a bowl of broth, tells it: six or seven brigands, a chief with a black feather they call Raven, lookouts at the pass with a horn, Bertrade and her daughter locked up. Orla hands over the contract; she has heard of a sergeant thrown out of the Mistmere Watch. Colin, once put at ease, draws the waystation and the hayloft passage. No fight here."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "colin"],
+      "checks": [
+        {
+          "action": { "fr": "Mettre Colin en confiance", "en": "Put Colin at ease" },
+          "check": { "fr": "Persuasion, DD 12", "en": "Persuasion, DC 12" },
+          "success": { "fr": "Colin dessine le relais, le passage du grenier et l'endroit où les guetteurs se postent", "en": "Colin draws the waystation, the hayloft passage and the spot where the lookouts post themselves" },
+          "failure": { "fr": "trop secoué, il ne se rappelle que la plume noire du chef", "en": "too shaken, he remembers only the chief's black feather" },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal"}
+        },
+        {
+          "action": { "fr": "Se rappeler ce qu'on dit de ce Corbeau", "en": "Recall what is said of this Raven" },
+          "check": { "fr": "Histoire, DD 13", "en": "History, DC 13" },
+          "success": { "fr": "un ancien sergent de Brumelac chassé pour une solde volée : un soldat méthodique, pas un boucher", "en": "a former Mistmere sergeant thrown out over stolen pay: a methodical soldier, not a butcher" },
+          "failure": { "fr": "un nom de brigand comme un autre", "en": "a brigand's name like any other" },
+          "roll": {"type": "request_check", "test": "History", "dc": 13, "mode": "normal"}
+        }
+      ],
+      "clues": [
+        { "fr": "Un passage par le grenier à foin de l'écurie mène dans la cour du relais.", "en": "A passage through the stable's hayloft leads into the waystation's yard." },
+        { "fr": "Corbeau est un ancien sergent qui cherche à filer vers le sud.", "en": "Raven is a former sergeant looking to slip off south." }
+      ],
+      "encounters": [],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Contrat accepté", "en": "Contract accepted" }, "grants": [{ "type": "award_xp", "amount": 50 }] }
+      ],
+      "rewards": {
+        "fr": "La prime de 250 po est la récompense prévue de la dernière scène, au retour à la Guilde : ne la paie pas ici.",
+        "en": "The 250 GP bounty is the planned reward of the last scene, back at the Guild: do not pay it here."
+      },
+      "exits": [
+        { "scene": "col-de-la-borne", "when": { "fr": "Le personnage part vers le col par la route des collines.", "en": "The character heads for the pass along the hill road." } }
+      ]
+    },
+    {
+      "id": "col-de-la-borne",
+      "title": { "fr": "Les guetteurs du col", "en": "The Lookouts of the Pass" },
+      "goal": {
+        "fr": "Passer les guetteurs du col sans qu'ils sonnent l'alerte.",
+        "en": "Get past the lookouts of the pass before they sound the alarm."
+      },
+      "notes": {
+        "fr": "Une demi-journée de marche vers l'ouest. La route grimpe entre des rochers jusqu'à une borne de pierre ; au-dessus, dans un abri de branches, deux éclaireurs et deux bandits surveillent la montée, un cor à portée de main. Ils arrêtent les voyageurs et réclament un « péage ». On peut les contourner par un sentier de chèvres, se faire passer pour un voyageur qui paie (et les faire parler), ou les surprendre et leur prendre le cor. Si le cor sonne, le relais est sur ses gardes (Corbeau attend dans la cour) mais rien d'autre ne change. Les guetteurs vaincus ou trompés, le relais est en vue au sommet du col.",
+        "en": "Half a day's walk west. The road climbs between rocks up to a stone marker; above, in a shelter of branches, two scouts and two bandits watch the climb, a horn within reach. They stop travelers and demand a \"toll\". One can go around them by a goat track, pass for a traveler who pays (and get them talking), or catch them unawares and take their horn. If the horn sounds, the waystation is on its guard (Raven waits in the yard) but nothing else changes. With the lookouts defeated or fooled, the waystation is in sight at the top of the pass."
+      },
+      "location": {
+        "name": { "fr": "Le col de la Borne-Haute", "en": "Highstone Pass" },
+        "description": {
+          "fr": "Une montée rocheuse sur la route des collines, à l'ouest de Hautcairn, marquée d'une vieille borne de pierre.",
+          "en": "A rocky climb on the hill road, west of Highcairn, marked by an old stone milestone."
+        }
+      },
+      "npcs": [],
+      "checks": [
+        {
+          "action": { "fr": "Contourner le poste par le sentier des chèvres", "en": "Go around the post by the goat track" },
+          "check": { "fr": "Survie, DD 13", "en": "Survival, DC 13" },
+          "success": { "fr": "le sentier mène au-dessus du poste et jusqu'au sommet du col : les guetteurs n'ont rien vu", "en": "the track leads above the post and up to the top of the pass: the lookouts saw nothing" },
+          "failure": { "fr": "le sentier finit en cul-de-sac sous les yeux des guetteurs", "en": "the track ends in a dead end in plain view of the lookouts" },
+          "roll": {"type": "request_check", "test": "Survival", "dc": 13, "mode": "normal"},
+          "distance": "far"
+        },
+        {
+          "action": { "fr": "Se faire passer pour un voyageur qui paie le péage", "en": "Pass for a traveler who pays the toll" },
+          "check": { "fr": "Tromperie, DD 14", "en": "Deception, DC 14" },
+          "success": { "fr": "les brigands empochent quelques pièces, bavardent et laissent passer : le relais est en vue", "en": "the brigands pocket a few coins, chat and let them through: the waystation is in sight" },
+          "failure": { "fr": "un éclaireur reconnaît l'insigne de la Guilde ; ils sortent les armes", "en": "a scout recognizes the Guild's badge; they draw their weapons" },
+          "roll": {"type": "request_check", "test": "Deception", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Se glisser jusqu'au cor sans être vu", "en": "Creep up to the horn unseen" },
+          "check": { "fr": "Discrétion, DD 14", "en": "Stealth, DC 14" },
+          "success": { "fr": "le personnage subtilise le cor et file : sans alerte possible, les guetteurs ne sont plus un danger", "en": "the character makes off with the horn: with no way to raise the alarm, the lookouts are no longer a danger" },
+          "failure": { "fr": "une branche craque ; « Qui va là ? »", "en": "a branch snaps; \"Who goes there?\"" },
+          "roll": {"type": "request_check", "test": "Stealth", "dc": 14, "mode": "normal"},
+          "distance": "melee",
+          "surprise": "foes"
+        }
+      ],
+      "clues": [
+        { "fr": "Les guetteurs se plaignent de Corbeau : il garde le coffre et ne partage rien.", "en": "The lookouts complain about Raven: he keeps the strongbox and shares nothing." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Les guetteurs du col", "en": "The lookouts of the pass" },
+          "description": {
+            "fr": "Deux éclaireurs tirent depuis les rochers tandis que deux bandits descendent sur la route.",
+            "en": "Two scouts shoot from the rocks while two bandits come down onto the road."
+          },
+          "foes": [
+            {"creature": "scout", "count": 2, "distance": "far"},
+            {"creature": "bandit", "count": 2, "distance": "near"}
+          ]
+        }
+      ],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Les guetteurs passés sans combat", "en": "The lookouts passed without a fight" }, "grants": [{ "type": "award_xp", "amount": 250 }], "avoids": "Les guetteurs du col" },
+        { "label": { "fr": "Le relais en vue", "en": "The waystation in sight" }, "grants": [{ "type": "award_xp", "amount": 100 }] }
+      ],
+      "exits": [
+        { "scene": "relais-occupe", "when": { "fr": "Le personnage approche du relais au sommet du col.", "en": "The character approaches the waystation at the top of the pass." } }
+      ]
+    },
+    {
+      "id": "relais-occupe",
+      "title": { "fr": "Le relais de Corbeau", "en": "Raven's Waystation" },
+      "goal": {
+        "fr": "Libérer le relais et ses otages, par la parole, la ruse ou la force.",
+        "en": "Free the waystation and its hostages, by talk, cunning or force."
+      },
+      "notes": {
+        "fr": "Une auberge de poste aux murs épais, une cour fermée par un portail, une écurie avec un grenier à foin. Corbeau tient la grande salle avec un bandit ; ses autres hommes sont partis vers le sud avec une partie du butin la veille. Berthe Lambrun et sa fille sont enfermées dans le cellier ; la clé pend à la ceinture de Corbeau. Corbeau parlemente volontiers depuis le seuil : il veut la route libre vers le sud et une part du coffre. Il part si on la lui laisse, si on lui montre qu'il n'a aucune chance, ou si on retourne son dernier homme contre lui ; il se bat si on le coince sans issue. Le grenier à foin (connu de Colin) permet d'entrer sans passer le portail et de délivrer les otages par la trappe du cellier. Le coffre du relais est sous l'âtre.",
+        "en": "A coaching inn with thick walls, a yard closed by a gate, a stable with a hayloft. Raven holds the common room with one bandit; his other men left south with part of the loot yesterday. Bertrade Lambrun and her daughter are locked in the cellar; the key hangs from Raven's belt. Raven gladly parleys from the doorstep: he wants the road south clear and a share of the strongbox. He leaves if given it, if shown he has no chance, or if his last man is turned against him; he fights if cornered with no way out. The hayloft (known to Colin) lets one in without passing the gate and to free the hostages through the cellar hatch. The waystation's strongbox is under the hearth."
+      },
+      "location": {
+        "name": { "fr": "Le relais de la Borne-Haute", "en": "The Highstone Waystation" },
+        "description": {
+          "fr": "Une auberge de poste fortifiée au sommet du col, avec sa cour, son portail et son écurie à grenier.",
+          "en": "A fortified coaching inn at the top of the pass, with its yard, its gate and its stable with a hayloft."
+        }
+      },
+      "npcs": ["mathis-corbeau", "berthe-lambrun"],
+      "checks": [
+        {
+          "action": { "fr": "Parlementer avec Corbeau pour qu'il parte", "en": "Parley with Raven so that he leaves" },
+          "check": { "fr": "Persuasion, DD 15", "en": "Persuasion, DC 15" },
+          "success": { "fr": "Corbeau jette la clé du cellier, salue de son chapeau et part vers le sud avec son homme : le relais est libre", "en": "Raven throws down the cellar key, tips his hat and leaves south with his man: the waystation is free" },
+          "failure": { "fr": "« Alors il faudra me prendre la clé. » Il tire l'épée", "en": "\"Then you'll have to take the key from me.\" He draws his sword" },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 15, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Convaincre Corbeau qu'il n'a aucune chance", "en": "Convince Raven he has no chance" },
+          "check": { "fr": "Intimidation, DD 15", "en": "Intimidation, DC 15" },
+          "success": { "fr": "Corbeau compte ses hommes, soupire et rend le relais contre la vie sauve : le relais est libre", "en": "Raven counts his men, sighs and gives up the waystation for his life: the waystation is free" },
+          "failure": { "fr": "il sourit : « Un sergent ne se rend pas à des mots. »", "en": "he smiles: \"A sergeant doesn't surrender to words.\"" },
+          "roll": {"type": "request_check", "test": "Intimidation", "dc": 15, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Entrer par le grenier à foin et délivrer les otages", "en": "Get in through the hayloft and free the hostages" },
+          "check": { "fr": "Discrétion, DD 14", "en": "Stealth, DC 14" },
+          "success": { "fr": "Berthe et sa fille sortent par la trappe ; sans otages, Corbeau n'a plus rien à négocier et file vers le sud : le relais est libre", "en": "Bertrade and her daughter get out through the hatch; with no hostages, Raven has nothing left to bargain with and slips off south: the waystation is free" },
+          "failure": { "fr": "une poutre craque sous le pas ; Corbeau et son homme accourent", "en": "a beam creaks underfoot; Raven and his man come running" },
+          "roll": {"type": "request_check", "test": "Stealth", "dc": 14, "mode": "normal"},
+          "distance": "near",
+          "surprise": "foes"
+        },
+        {
+          "action": { "fr": "Retourner le dernier homme de Corbeau", "en": "Turn Raven's last man" },
+          "check": { "fr": "Tromperie, DD 14", "en": "Deception, DC 14" },
+          "success": { "fr": "le bandit, persuadé que la Guilde encercle le relais, ouvre le cellier et s'enfuit ; Corbeau, seul, rend la place", "en": "the bandit, convinced the Guild surrounds the waystation, opens the cellar and runs off; Raven, alone, gives up the place" },
+          "failure": { "fr": "le bandit rit et appelle son chef", "en": "the bandit laughs and calls his chief" },
+          "roll": {"type": "request_check", "test": "Deception", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Chercher le coffre du relais", "en": "Look for the waystation's strongbox" },
+          "check": { "fr": "Investigation, DD 13", "en": "Investigation, DC 13" },
+          "success": { "fr": "sous une pierre descellée de l'âtre, le coffre de Berthe, intact", "en": "under a loose hearthstone, Bertrade's strongbox, intact" },
+          "failure": { "fr": "rien que de la cendre", "en": "nothing but ash" },
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal"},
+          "reveals": ["waystation-potions"]
+        }
+      ],
+      "clues": [
+        { "fr": "Les autres hommes de Corbeau sont partis vers le sud avec une partie du butin.", "en": "Raven's other men left south with part of the loot." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Corbeau au relais", "en": "Raven at the waystation" },
+          "description": {
+            "fr": "Mathis Corbeau et son dernier bandit défendent la grande salle.",
+            "en": "Mathis Raven and his last bandit defend the common room."
+          },
+          "foes": [
+            {"creature": "bandit-captain", "count": 1, "distance": "near", "npc": "mathis-corbeau"},
+            {"creature": "bandit", "count": 1, "distance": "near"}
+          ]
+        }
+      ],
+      "items": [
+        { "id": "waystation-potions", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "dans le coffre caché sous l'âtre", "en": "in the strongbox hidden under the hearth" }, "quantity": 2, "hidden": true },
+        { "id": "raven-feather", "name": { "fr": "Chapeau à plume noire de Corbeau", "en": "Raven's Black-Feathered Hat" }, "holder": "mathis-corbeau" }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Corbeau parti sans combat", "en": "Raven gone without a fight" }, "grants": [{ "type": "award_xp", "amount": 475 }], "avoids": "Corbeau au relais" },
+        { "label": { "fr": "Le relais et ses otages libérés", "en": "The waystation and its hostages freed" }, "grants": [{ "type": "award_xp", "amount": 150 }] }
+      ],
+      "rewards": {
+        "fr": "Berthe, libérée, offre au personnage les deux Potions de guérison de son coffre et le gîte gratuit à vie au relais.",
+        "en": "Bertrade, once freed, offers the character the two Potions of Healing from her strongbox and free lodging at the waystation for life."
+      },
+      "exits": [
+        { "scene": "prime-du-relais", "when": { "fr": "Le relais libéré, le personnage rentre à Hautcairn.", "en": "With the waystation freed, the character returns to Highcairn." } }
+      ]
+    },
+    {
+      "id": "prime-du-relais",
+      "title": { "fr": "La prime de la Borne-Haute", "en": "The Highstone Bounty" },
+      "goal": {
+        "fr": "Rendre compte à Orla Brisefer et toucher la prime.",
+        "en": "Report to Orla Ironbreak and collect the bounty."
+      },
+      "notes": {
+        "fr": "Retour à Hautcairn le lendemain. À la Guilde, Colin saute au cou du personnage s'il apprend que Berthe est libre. Orla paie la prime ; le chapeau de Corbeau, la parole de Berthe ou de Colin lui suffisent comme preuve. Si Corbeau est parti vivant, elle hausse les épaules : « On le reverra. » Termine sur un court épilogue.",
+        "en": "Back in Highcairn the next day. At the Guild, Colin throws his arms around the character on learning Bertrade is free. Orla pays the bounty; Raven's hat, Bertrade's or Colin's word is proof enough for her. If Raven left alive, she shrugs: \"We'll see him again.\" End with a short epilogue."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "colin"],
+      "checks": [],
+      "clues": [],
+      "encounters": [],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Relais de la Borne-Haute libéré", "en": "Highstone waystation freed" }, "grants": [{ "type": "award_xp", "amount": 250 }, { "type": "give_money", "amount": 250, "currency": "gp" }] }
+      ],
+      "rewards": {
+        "fr": "Quête « Le relais de la Borne-Haute » accomplie : Orla paie la prime de 250 po.",
+        "en": "Quest \"The Highstone Waystation\" completed: Orla pays the 250 GP bounty."
+      },
+      "exits": []
+    }
+  ]
+}

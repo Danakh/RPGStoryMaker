@@ -1,0 +1,319 @@
+// Quête de niveau 5 de la campagne « highcairn-guild » (tableau de la Guilde de Hautcairn) : un groupe de deux, 4 scènes.
+// Rencontres (budget SRD au niveau 5 pour un personnage seul : Faible 500, Modérée 750, Élevée 1100 PX) : Muldo (ogre) et deux worgs 650, Brak-et-Drub (ettin) 1100.
+// PX : environ 2 500 en tout (objectifs 750 + combats ou contournements 1 750) ; chaque combat peut être évité (discrétion, ruse, marchandage) et l'évitement rapporte autant que la victoire.
+// Orla Brisefer est un PNJ du monde ; Odran Kell, Muldo et l'ettin sont propres à l'aventure (Muldo et Brak-et-Drub sont nommés par leurs combats, « npc »).
+// Trésor : une Potion de force de géant (collines) cachée dans le sac de l'ettin ; prime de 400 po payée par la Guilde.
+{
+  "id": "the-quarry-ettin",
+  "title": { "fr": "L'ettin des carrières", "en": "The Quarry Ettin" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Un ettin s'est installé dans la carrière de Hautcairn : plus une pierre ne descend en ville et deux carriers manquent à l'appel. La Guilde paie bien qui débarrassera la carrière de la brute à deux têtes, par la force ou par la ruse. Quête de niveau 5 : contrat, carrière, géant.",
+    "en": "An ettin has settled in Highcairn's quarry: not a single stone comes down to town anymore and two quarrymen are missing. The Guild pays well whoever rids the quarry of the two-headed brute, by force or by cunning. Level 5 quest: contract, quarry, giant."
+  },
+  "level": 5,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au tableau de la Guilde, un contrat cloué d'un coup de marteau rageur : « Ettin dans la carrière. Prime de 400 po. Voir Odran Kell. » Le maître carrier attend au comptoir, la casquette entre les mains.",
+    "en": "On the Guild's board, a contract nailed up with an angry hammer blow: \"Ettin in the quarry. Bounty 400 GP. See Odran Kell.\" The quarry master waits at the counter, cap in hand."
+  },
+  "background": {
+    "fr": "Il y a dix jours, les carriers d'Odran Kell ont fait sauter à la poudre un pan de la grande fosse et ouvert une caverne où dormait un ettin, Brak-et-Drub. Dans la caverne brillait une grosse géode d'améthyste : Odran l'a emportée pour la vendre et n'en a rien dit. L'ettin, furieux, a chassé les carriers, pris deux d'entre eux, Jory et Tamsin, pour lui servir de valets, et s'est installé dans la fosse. Il a soumis un ogre errant, Muldo, qui garde les prisonniers dans la cabane à outils avec les deux worgs de chasse de l'ettin. Les deux têtes de l'ettin se disputent sans cesse : Brak, la tête gauche, ne pense qu'à manger (moutons, porcs) ; Drub, la tête droite, ne veut que sa « pierre qui brille ». Rendre la géode et offrir un troupeau suffit à faire repartir l'ettin vers les collines ; jouer une tête contre l'autre le paralyse de querelle. Muldo, lui, a faim et peur de son maître : un bon repas ou une ruse l'écartent.",
+    "en": "Ten days ago, Odran Kell's quarrymen blasted away a section of the great pit with powder and opened a cave where an ettin, Brak-and-Drub, was sleeping. A large amethyst geode glittered in the cave: Odran took it to sell and said nothing about it. The furious ettin drove the quarrymen off, seized two of them, Jory and Tamsin, to serve as its valets, and settled in the pit. It cowed a wandering ogre, Muldo, who guards the prisoners in the tool shed with the ettin's two hunting worgs. The ettin's two heads bicker endlessly: Brak, the left head, thinks only of eating (sheep, pigs); Drub, the right head, only wants its \"shiny stone\". Returning the geode and offering a flock is enough to send the ettin back to the hills; setting one head against the other paralyzes it with quarreling. Muldo is hungry and afraid of his master: a good meal or a trick gets him out of the way."
+  },
+  "quest": {
+    "title": { "fr": "L'ettin des carrières", "en": "The Quarry Ettin" },
+    "goal": {
+      "fr": "Débarrasser la carrière de Hautcairn de l'ettin, libérer les carriers prisonniers et toucher la prime à la Guilde.",
+      "en": "Rid Highcairn's quarry of the ettin, free the captured quarrymen and collect the bounty at the Guild."
+    }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild", "odran-kell"],
+  "npcs": [
+    {
+      "id": "odran-kell",
+      "name": { "fr": "Odran Kell", "en": "Odran Kell" },
+      "description": {
+        "fr": "Le maître carrier de Hautcairn, trapu, la barbe poudrée de poussière de pierre, des mains comme des pelles et un regard qui fuit.",
+        "en": "Highcairn's quarry master, stocky, his beard powdered with stone dust, hands like shovels and a shifty gaze."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Il a pris dans la caverne de l'ettin une grosse géode d'améthyste qu'il comptait vendre à Brumelac ; il la garde dans sa sacoche. Il a honte et craint qu'on le juge responsable de la mort de ses hommes. Il rend la géode si on le persuade ou si on le perce à jour.",
+        "en": "He took a large amethyst geode from the ettin's cave, meaning to sell it in Mistmere; he keeps it in his satchel. He is ashamed and fears being blamed for his men's deaths. He gives the geode back if persuaded or seen through."
+      }
+    },
+    {
+      "id": "muldo",
+      "name": { "fr": "Muldo", "en": "Muldo" },
+      "description": {
+        "fr": "Un ogre efflanqué au gourdin noueux, vêtu d'une bâche de carrier, qui garde la cabane à outils en reniflant l'air.",
+        "en": "A gaunt ogre with a knotted club, wearing a quarryman's tarpaulin, who guards the tool shed, sniffing the air."
+      },
+      "attitude": "hostile",
+      "creature": "ogre",
+      "secret": {
+        "fr": "Il a faim, l'ettin ne lui laisse que les os, et il craint ses coups. Il lâche les prisonniers contre un vrai repas ou s'il croit que l'ettin l'ordonne.",
+        "en": "He is hungry, the ettin leaves him only the bones, and he fears its blows. He lets the prisoners go for a real meal or if he believes the ettin orders it."
+      }
+    },
+    {
+      "id": "brak-drub",
+      "name": { "fr": "Brak-et-Drub", "en": "Brak-and-Drub" },
+      "description": {
+        "fr": "Un ettin de trois mètres et demi aux deux têtes hirsutes qui se chamaillent : Brak, à gauche, bave en pensant aux moutons ; Drub, à droite, fouille sans cesse les éboulis du regard.",
+        "en": "A twelve-foot ettin with two shaggy heads that squabble: Brak, on the left, drools at the thought of sheep; Drub, on the right, keeps searching the rubble with his eyes."
+      },
+      "attitude": "hostile",
+      "creature": "ettin",
+      "secret": {
+        "fr": "Drub veut sa « pierre qui brille » (la géode d'Odran), Brak veut manger. Rendre la géode et promettre un troupeau les fait repartir vers les collines ; flatter une tête aux dépens de l'autre déclenche une querelle où l'ettin oublie les intrus.",
+        "en": "Drub wants his \"shiny stone\" (Odran's geode), Brak wants to eat. Returning the geode and promising a flock sends them back to the hills; flattering one head at the other's expense starts a quarrel in which the ettin forgets the intruders."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "contract",
+      "title": { "fr": "Le contrat de la carrière", "en": "The quarry contract" },
+      "goal": {
+        "fr": "Accepter le contrat et apprendre ce qui a réveillé l'ettin.",
+        "en": "Accept the contract and learn what woke the ettin."
+      },
+      "notes": {
+        "fr": "Orla Brisefer présente Odran Kell et confirme la prime de 400 po, payée par la Guilde au retour (ne pas la verser maintenant : c'est la récompense prévue de la dernière scène). Odran raconte la version qui l'arrange : « On a ouvert une caverne, la bête en est sortie. » Il ne parle pas de la géode et évite les questions sur ce qu'il y avait dans la caverne. Il signale que Jory et Tamsin, deux carriers, ont été emportés vivants. Orla, qui a affronté un ettin dans sa jeunesse, conseille de ne jamais laisser ses deux têtes d'accord. La carrière est à une heure de marche au nord de la ville. Pas de combat ici.",
+        "en": "Orla Ironbreak introduces Odran Kell and confirms the 400 GP bounty, paid by the Guild on return (do not pay it now: it is the planned reward of the last scene). Odran tells the version that suits him: \"We opened a cave, the beast came out.\" He does not mention the geode and dodges questions about what was in the cave. He reports that Jory and Tamsin, two quarrymen, were carried off alive. Orla, who faced an ettin in her youth, advises never to let its two heads agree. The quarry is an hour's walk north of town. No fight here."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "odran-kell"],
+      "checks": [
+        {
+          "action": { "fr": "Percer à jour ce qu'Odran cache sur la caverne", "en": "See through what Odran hides about the cave" },
+          "check": { "fr": "Intuition, DD 14", "en": "Insight, DC 14" },
+          "success": { "fr": "Odran rougit et avoue la géode d'améthyste prise dans la caverne : la bête la cherche peut-être", "en": "Odran flushes and confesses the amethyst geode taken from the cave: the beast may be looking for it" },
+          "failure": { "fr": "Odran s'en tient à sa version", "en": "Odran sticks to his story" },
+          "roll": { "type": "request_check", "test": "Insight", "dc": 14, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Convaincre Odran de confier la géode", "en": "Convince Odran to hand over the geode" },
+          "check": { "fr": "Persuasion, DD 14", "en": "Persuasion, DC 14" },
+          "success": { "fr": "Odran sort la géode de sa sacoche et la donne : « Rendez-lui, si ça sauve mes gars »", "en": "Odran takes the geode out of his satchel and hands it over: \"Give it back, if it saves my lads\"" },
+          "failure": { "fr": "Odran serre sa sacoche : la géode vaut une année de salaire", "en": "Odran clutches his satchel: the geode is worth a year's wages" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 14, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Se rappeler les mœurs des ettins", "en": "Recall what is known of ettins" },
+          "check": { "fr": "Nature, DD 13", "en": "Nature, DC 13" },
+          "success": { "fr": "chaque tête a ses envies et ses rancunes ; une tête veille toujours, mais on peut les monter l'une contre l'autre", "en": "each head has its own cravings and grudges; one head is always awake, but they can be set against each other" },
+          "failure": { "fr": "rien de plus que les contes : un géant à deux têtes, très fort", "en": "nothing more than the tales: a two-headed giant, very strong" },
+          "roll": { "type": "request_check", "test": "Nature", "dc": 13, "mode": "normal" }
+        }
+      ],
+      "clues": [
+        { "fr": "Les carriers ont ouvert une caverne à la poudre : l'ettin y dormait.", "en": "The quarrymen blasted open a cave: the ettin was sleeping there." },
+        { "fr": "Odran a pris une géode d'améthyste dans la caverne et l'a cachée.", "en": "Odran took an amethyst geode from the cave and hid it." },
+        { "fr": "Les deux têtes d'un ettin se disputent : on peut les monter l'une contre l'autre.", "en": "An ettin's two heads quarrel: they can be set against each other." },
+        { "fr": "Jory et Tamsin ont été emportés vivants dans la carrière.", "en": "Jory and Tamsin were carried off alive into the quarry." }
+      ],
+      "encounters": [],
+      "items": [
+        { "id": "amethyst-geode", "name": { "fr": "Géode d'améthyste de la caverne", "en": "Amethyst geode from the cave" }, "holder": "odran-kell" }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Contrat accepté et l'affaire comprise", "en": "Contract accepted and the matter understood" }, "grants": [{ "type": "award_xp", "amount": 150 }] }
+      ],
+      "rewards": {
+        "fr": "Odran confie la géode d'améthyste s'il avoue ou s'il est persuadé. La prime est la récompense prévue du retour à la Guilde.",
+        "en": "Odran hands over the amethyst geode if he confesses or is persuaded. The bounty is the planned reward of the return to the Guild."
+      },
+      "exits": [
+        { "scene": "lower-quarry", "when": { "fr": "Le personnage part pour la carrière.", "en": "The character sets out for the quarry." } }
+      ]
+    },
+    {
+      "id": "lower-quarry",
+      "title": { "fr": "L'enclos de Muldo", "en": "Muldo's pen" },
+      "goal": {
+        "fr": "Libérer les carriers prisonniers gardés par l'ogre et les worgs.",
+        "en": "Free the captured quarrymen guarded by the ogre and the worgs."
+      },
+      "notes": {
+        "fr": "Le bas de la carrière : des terrasses de pierre taillée, des chariots renversés, des grues de bois et la cabane à outils où Jory et Tamsin sont attachés. Muldo, l'ogre, monte la garde devant la cabane en rongeant un os ; les deux worgs de l'ettin dorment au soleil sur la terrasse voisine. On entend plus haut, dans la grande fosse, les deux têtes de l'ettin qui se disputent. Le personnage peut se glisser jusqu'à la cabane par les terrasses, tromper Muldo (se dire envoyé par Brak-et-Drub, lui offrir à manger : il se jette sur un vrai repas), ou calmer les worgs avec de la viande. Si Muldo voit des intrus armés ou si les worgs les flairent, le combat éclate. Libérés, Jory et Tamsin racontent que la tête droite réclame sans cesse « sa pierre » et que la gauche ne parle que de moutons ; ils redescendent en ville par le chemin des charrettes.",
+        "en": "The bottom of the quarry: terraces of cut stone, overturned carts, wooden cranes and the tool shed where Jory and Tamsin are tied up. Muldo, the ogre, stands guard in front of the shed gnawing a bone; the ettin's two worgs sleep in the sun on the next terrace. Higher up, in the great pit, the ettin's two heads can be heard arguing. The character can slip up to the shed along the terraces, trick Muldo (claim to be sent by Brak-and-Drub, offer him food: he pounces on a real meal), or calm the worgs with meat. If Muldo sees armed intruders or the worgs scent them, the fight breaks out. Once freed, Jory and Tamsin tell that the right head keeps demanding \"its stone\" and the left one talks only of sheep; they go back down to town by the cart track."
+      },
+      "location": {
+        "name": { "fr": "Le bas de la carrière de Hautcairn", "en": "The lower quarry of Highcairn" },
+        "description": {
+          "fr": "Des terrasses de pierre grise taillées dans la colline, des grues de bois, des chariots renversés et une cabane à outils au toit de lauzes.",
+          "en": "Terraces of gray stone cut into the hill, wooden cranes, overturned carts and a tool shed with a slate roof."
+        }
+      },
+      "npcs": ["muldo"],
+      "checks": [
+        {
+          "action": { "fr": "Se glisser par les terrasses jusqu'à la cabane", "en": "Slip along the terraces to the shed" },
+          "check": { "fr": "Discrétion, DD 15", "en": "Stealth, DC 15" },
+          "success": { "fr": "le personnage atteint la cabane et délie les carriers sans être vu", "en": "the character reaches the shed and unties the quarrymen unseen" },
+          "failure": { "fr": "un worg relève la tête et grogne : Muldo se retourne", "en": "a worg raises its head and growls: Muldo turns around" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 15, "mode": "normal" },
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Faire croire à Muldo que l'ettin réclame les prisonniers", "en": "Make Muldo believe the ettin wants the prisoners" },
+          "check": { "fr": "Tromperie, DD 14", "en": "Deception, DC 14" },
+          "success": { "fr": "Muldo ouvre la cabane en grommelant et laisse emmener Jory et Tamsin", "en": "Muldo opens the shed, grumbling, and lets Jory and Tamsin be taken away" },
+          "failure": { "fr": "Muldo fronce les sourcils : « Maître dit rien » ; il siffle les worgs", "en": "Muldo frowns: \"Master said nothing\"; he whistles for the worgs" },
+          "roll": { "type": "request_check", "test": "Deception", "dc": 14, "mode": "normal" },
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Apaiser les worgs avec de la viande", "en": "Soothe the worgs with meat" },
+          "check": { "fr": "Dressage, DD 15", "en": "Animal Handling, DC 15" },
+          "success": { "fr": "les worgs se disputent la viande et ne bougent plus ; Muldo, seul, se laisse acheter un repas", "en": "the worgs fight over the meat and do not move anymore; Muldo, alone, lets himself be bought with a meal" },
+          "failure": { "fr": "les worgs flairent le personnage et donnent l'alerte", "en": "the worgs scent the character and raise the alarm" },
+          "roll": { "type": "request_check", "test": "Animal Handling", "dc": 15, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Escalader la terrasse effondrée pour couper au plus court", "en": "Climb the collapsed terrace to take a shortcut" },
+          "check": { "fr": "Athlétisme, DD 13", "en": "Athletics, DC 13" },
+          "success": { "fr": "le personnage passe au-dessus de l'enclos, hors de vue", "en": "the character passes above the pen, out of sight" },
+          "failure": { "fr": "un bloc cède sous ses pieds et il dégringole dans les éboulis", "en": "a block gives way under their feet and they tumble into the rubble" },
+          "roll": { "type": "request_check", "test": "Athletics", "dc": 13, "mode": "normal" },
+          "onFailure": [{ "type": "hazard", "damage": "2d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character" }]
+        }
+      ],
+      "clues": [
+        { "fr": "La tête droite de l'ettin réclame sa « pierre » ; la gauche ne parle que de moutons.", "en": "The ettin's right head demands its \"stone\"; the left one talks only of sheep." },
+        { "fr": "Muldo craint l'ettin et meurt de faim.", "en": "Muldo fears the ettin and is starving." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Le gardien de l'enclos", "en": "The pen's keeper" },
+          "description": {
+            "fr": "Muldo l'ogre et les deux worgs de l'ettin défendent la cabane des prisonniers.",
+            "en": "Muldo the ogre and the ettin's two worgs defend the prisoners' shed."
+          },
+          "foes": [
+            { "creature": "ogre", "count": 1, "distance": "near", "npc": "muldo" },
+            { "creature": "worg", "count": 2, "distance": "far" }
+          ]
+        }
+      ],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Jory et Tamsin libérés", "en": "Jory and Tamsin freed" }, "grants": [{ "type": "award_xp", "amount": 150 }] },
+        { "label": { "fr": "Enclos passé sans combat", "en": "Pen passed without a fight" }, "grants": [{ "type": "award_xp", "amount": 650 }], "avoids": "Le gardien de l'enclos" }
+      ],
+      "exits": [
+        { "scene": "great-pit", "when": { "fr": "Le personnage monte vers la grande fosse où gîte l'ettin.", "en": "The character climbs toward the great pit where the ettin lairs." } }
+      ]
+    },
+    {
+      "id": "great-pit",
+      "title": { "fr": "La grande fosse", "en": "The great pit" },
+      "goal": {
+        "fr": "Chasser l'ettin de la carrière : le renvoyer dans les collines, le paralyser de querelle ou le vaincre.",
+        "en": "Drive the ettin out of the quarry: send it back to the hills, paralyze it with quarreling or defeat it."
+      },
+      "notes": {
+        "fr": "Une fosse profonde aux parois à pic, au fond de laquelle s'ouvre la caverne éventrée. L'ettin y a fait son nid de bâches et d'os de moutons ; son grand sac de cuir, plein de cailloux brillants et de choses volées aux carriers, pend à une grue. Brak-et-Drub n'attaque pas d'emblée : les deux têtes interpellent l'intrus, chacune pour son compte. Rendre la géode à Drub et promettre à Brak les moutons du val (ou en mener quelques-uns) les fait repartir par le sentier des chèvres vers les collines ; flatter une tête aux dépens de l'autre déclenche une dispute où l'ettin oublie le personnage, qui peut alors le renvoyer. L'ettin attaque si on le menace, si on touche à son sac ou si les deux têtes tombent d'accord contre l'intrus. Vaincu ou parti, il laisse son sac.",
+        "en": "A deep pit with sheer walls, at the bottom of which the gutted cave opens. The ettin has made its nest there of tarpaulins and sheep bones; its large leather sack, full of shiny pebbles and things stolen from the quarrymen, hangs from a crane. Brak-and-Drub does not attack at once: the two heads hail the intruder, each on its own account. Giving the geode back to Drub and promising Brak the vale's sheep (or bringing a few) sends them back along the goat path toward the hills; flattering one head at the other's expense starts a squabble in which the ettin forgets the character, who can then send it away. The ettin attacks if threatened, if its sack is touched or if both heads agree against the intruder. Defeated or gone, it leaves its sack behind."
+      },
+      "location": {
+        "name": { "fr": "La grande fosse de la carrière", "en": "The quarry's great pit" },
+        "description": {
+          "fr": "Une fosse de pierre aux parois à pic, une caverne éventrée par la poudre, un nid de bâches et d'os sous une grue de bois.",
+          "en": "A stone pit with sheer walls, a cave gutted by powder, a nest of tarpaulins and bones under a wooden crane."
+        }
+      },
+      "npcs": ["brak-drub"],
+      "checks": [
+        {
+          "action": { "fr": "Monter une tête de l'ettin contre l'autre", "en": "Set one of the ettin's heads against the other" },
+          "check": { "fr": "Tromperie, DD 15", "en": "Deception, DC 15" },
+          "success": { "fr": "Brak et Drub s'injurient, se cognent le front et oublient l'intrus : l'ettin s'éloigne en se disputant vers les collines", "en": "Brak and Drub insult each other, butt foreheads and forget the intruder: the ettin wanders off toward the hills, still arguing" },
+          "failure": { "fr": "les deux têtes se tournent ensemble vers le personnage : « Menteur ! »", "en": "both heads turn toward the character together: \"Liar!\"" },
+          "roll": { "type": "request_check", "test": "Deception", "dc": 15, "mode": "normal" },
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Marchander le départ de l'ettin contre la géode et un troupeau", "en": "Bargain for the ettin's departure with the geode and a flock" },
+          "check": { "fr": "Persuasion, DD 16 (Avantage si le personnage tend la géode)", "en": "Persuasion, DC 16 (Advantage if the character holds out the geode)" },
+          "success": { "fr": "Drub serre la géode contre lui, Brak bave aux moutons promis : l'ettin reprend son sac et part par le sentier des chèvres", "en": "Drub clutches the geode, Brak drools at the promised sheep: the ettin takes its sack and leaves by the goat path" },
+          "failure": { "fr": "les têtes ne s'entendent pas sur le prix et s'énervent contre l'intrus", "en": "the heads cannot agree on the price and grow angry with the intruder" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 16, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Impressionner l'ettin pour qu'il quitte la carrière", "en": "Cow the ettin into leaving the quarry" },
+          "check": { "fr": "Intimidation, DD 17", "en": "Intimidation, DC 17" },
+          "success": { "fr": "Brak a peur, Drub boude : l'ettin recule et s'en va vers les collines", "en": "Brak is afraid, Drub sulks: the ettin backs away and leaves for the hills" },
+          "failure": { "fr": "l'ettin éclate d'un double rire et lève sa hache d’armes et son morgenstern", "en": "the ettin bursts into a double laugh and raises its battleaxe and morningstar" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 17, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Fouiller le sac de l'ettin", "en": "Search the ettin's sack" },
+          "check": { "fr": "Investigation, DD 13", "en": "Investigation, DC 13" },
+          "success": { "fr": "parmi les cailloux brillants, une fiole scellée et la bourse des carriers", "en": "among the shiny pebbles, a sealed vial and the quarrymen's purse" },
+          "failure": { "fr": "rien que des cailloux et des os", "en": "nothing but pebbles and bones" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal" },
+          "reveals": ["giant-strength-potion"]
+        }
+      ],
+      "clues": [
+        { "fr": "La caverne éventrée garde l'empreinte de la géode dans la roche.", "en": "The gutted cave still bears the geode's imprint in the rock." },
+        { "fr": "Un sentier de chèvres monte de la fosse vers les collines désertes.", "en": "A goat path climbs from the pit toward the empty hills." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "L'ettin des carrières", "en": "The quarry ettin" },
+          "description": {
+            "fr": "Brak-et-Drub, les deux têtes enfin d'accord, s'abat sur l'intrus avec sa hache d’armes et son morgenstern.",
+            "en": "Brak-and-Drub, both heads agreeing at last, falls on the intruder with its battleaxe and morningstar."
+          },
+          "foes": [
+            { "creature": "ettin", "count": 1, "distance": "near", "npc": "brak-drub" }
+          ]
+        }
+      ],
+      "items": [
+        { "id": "giant-strength-potion", "name": { "fr": "Potion de force de géant (collines)", "en": "Potion of Giant Strength (Hill)" }, "spot": { "fr": "au fond du sac de cuir de l'ettin, parmi les cailloux brillants", "en": "at the bottom of the ettin's leather sack, among the shiny pebbles" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Carrière libérée de l'ettin", "en": "Quarry freed from the ettin" }, "grants": [{ "type": "award_xp", "amount": 150 }] },
+        { "label": { "fr": "Ettin renvoyé sans combat", "en": "Ettin sent away without a fight" }, "grants": [{ "type": "award_xp", "amount": 1100 }], "avoids": "L'ettin des carrières" }
+      ],
+      "rewards": {
+        "fr": "La Potion de force de géant (collines) cachée dans le sac de l'ettin, si le personnage le fouille.",
+        "en": "The Potion of Giant Strength (Hill) hidden in the ettin's sack, if the character searches it."
+      },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "L'ettin est parti ou vaincu et le personnage redescend à Hautcairn.", "en": "The ettin is gone or defeated and the character goes back down to Highcairn." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime de la carrière", "en": "The quarry bounty" },
+      "goal": {
+        "fr": "Rendre compte à la Guilde et toucher la prime.",
+        "en": "Report to the Guild and collect the bounty."
+      },
+      "notes": {
+        "fr": "À la Guilde, Orla Brisefer écoute le récit en hochant la tête, raye le contrat au tableau et paie la prime de 400 po. Odran Kell, s'il est là, serre la main du personnage ; si Jory et Tamsin sont rentrés, les carriers offrent une tournée à la Bouilloire de pierre. Si l'ettin a été renvoyé vivant, Orla grogne qu'il vaut mieux un ettin dans les collines qu'un ettin mort qui en attire un autre. Si la géode a été gardée, Odran la réclame ; c'est au personnage de voir. Conclure la quête (update_quest) et terminer le chapitre.",
+        "en": "At the Guild, Orla Ironbreak listens to the account, nodding, strikes the contract from the board and pays the 400 GP bounty. Odran Kell, if present, shakes the character's hand; if Jory and Tamsin came home, the quarrymen stand a round at the Stone Kettle. If the ettin was sent away alive, Orla grunts that an ettin in the hills is better than a dead ettin that draws another. If the geode was kept, Odran claims it; it is up to the character. Conclude the quest (update_quest) and end the chapter."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "odran-kell"],
+      "checks": [],
+      "clues": [],
+      "encounters": [],
+      "plannedRewards": [
+        { "label": { "fr": "Prime de la carrière payée", "en": "Quarry bounty paid" }, "grants": [{ "type": "give_money", "amount": 400, "currency": "gp" }, { "type": "award_xp", "amount": 300 }] }
+      ],
+      "rewards": {
+        "fr": "Quête « L'ettin des carrières » accomplie (update_quest).",
+        "en": "Quest \"The Quarry Ettin\" completed (update_quest)."
+      },
+      "exits": []
+    }
+  ]
+}

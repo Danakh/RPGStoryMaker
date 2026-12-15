@@ -107,6 +107,18 @@ public sealed class GameSession
     public List<string> CompletedAdventures { get; init; } = [];
 
     /// <summary>
+    /// In an open-world campaign (<see cref="OpenWorldDefinition"/>): the ids of the quests posted on the guild's board while the
+    /// character is in town between two adventures, drawn when the town scene starts. Empty otherwise.
+    /// </summary>
+    public List<string> Board { get; init; } = [];
+
+    /// <summary>
+    /// The living party the <see cref="Board"/> was drawn for (members and levels, <c>GameEngine.PartyKey</c>): a recruit joining
+    /// in town, a companion lost or a level gained there draws the board again for the party as it now stands. Null: not drawn yet.
+    /// </summary>
+    public string? BoardParty { get; set; }
+
+    /// <summary>
     /// Frozen copy of the world, campaign and adventures the game was created with; null for free play without a world
     /// (and for games saved before worlds existed, whose adventure is found in the rule system).
     /// </summary>
@@ -149,7 +161,8 @@ public sealed class GameSession
             throw new LocalizedException("Le personnage et ses compagnons doivent avoir des noms différents.", "The character and their companions must have different names.");
         if (companions.Select(c => c.Tactics is { } tactics ? rules.ValidateTactics(tactics) : null).FirstOrDefault(e => e is not null) is { } invalid)
             throw new LocalizedException(invalid);
-        if (setting is not null)
+        // An open world starts in town, where the player chooses their first adventure.
+        if (setting is not null && setting.Campaign?.OpenWorld is null)
             adventure ??= setting.Adventures.FirstOrDefault();
         if (adventure is not null && setting?.FindAdventure(adventure.Id) is null)
             setting = new GameSetting { World = setting?.World, Campaign = setting?.Campaign, Adventures = [.. setting?.Adventures ?? [], adventure] };
@@ -189,8 +202,12 @@ public sealed class GameSession
                 Tactics = companion.Tactics,
             });
         }
+        List<string> board = setting?.Campaign?.OpenWorld is { } open && adventure is null
+            ? [.. open.DrawBoard(setting, character.Level ?? 1, [], OpenWorldDefinition.BoardRandom(seed, 0)).Select(a => a.Id)]
+            : [];
         return new GameSession
         {
+            Board = board,
             Party = [new MemberState { Id = Rules.Party.HeroId, Character = character.Save() }, .. companionStates],
             Id = id,
             SystemId = rules.SystemId,

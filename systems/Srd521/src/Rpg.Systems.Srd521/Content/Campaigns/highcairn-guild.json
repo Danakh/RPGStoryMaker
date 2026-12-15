@@ -1,0 +1,51 @@
+// Campagne en monde ouvert : la Guilde des aventuriers de Hautcairn, du niveau 1 au niveau 5 (« openWorld »).
+// Entre deux aventures, le personnage vit à Hautcairn (scène de vie : marché, auberge, rumeurs) et choisit la suite :
+// une quête affichée au tableau de la Guilde (trois à la fois, tirées parmi celles de son niveau et des niveaux inférieurs),
+// ou le niveau suivant du Sous-Cairn, le donjon sous le fort de la colline (cinq niveaux, un par niveau de personnage).
+// Quêtes par niveau : 1 — rats-in-the-granary, the-missing-shepherdess, the-bridge-toll, stirges-in-the-belfry, the-mushroom-cave ;
+// 2 — the-hollow-pack, escort-to-mistmere, the-drowned-well, the-standing-stones ; 3 — the-ogre-of-the-mill, the-gnoll-raids,
+// the-false-coin, the-spider-wood ; 4 — the-harpy-cliffs, the-rat-king, ravens-band, the-cursed-orchard ;
+// 5 — the-quarry-ettin, the-haunted-manor, the-wolf-moon, the-abbey-gargoyles.
+// PX : deux quêtes et le niveau du donjon de chaque niveau suffisent pour passer au suivant ; le dernier niveau du Sous-Cairn
+// conclut la campagne (le jeu continue ensuite en ville avec les quêtes restantes).
+{
+  "id": "highcairn-guild",
+  "version": "1.0",
+  "world": "sunreach-lands",
+  "worldVersion": "2.1",
+  "title": { "fr": "La Guilde de Hautcairn", "en": "The Highcairn Guild" },
+  "summary": {
+    "fr": "Un monde ouvert pour un personnage qui commence au niveau 1 à Hautcairn : entre deux virées, flânez en ville, puis choisissez une quête au tableau de la Guilde des aventuriers ou descendez un niveau plus bas dans le Sous-Cairn, jusqu'au niveau 5.",
+    "en": "An open world for a character who starts at level 1 in Highcairn: between two outings, stroll around town, then pick a quest from the Adventurers' Guild's board or go one level deeper into the Undercairn, all the way to level 5."
+  },
+  "level": 1,
+  "partySize": 2,
+  "start": "adventurers-guild",
+  "known": ["highcairn", "adventurers-guild", "cairn-market", "stone-kettle-inn", "undercairn", "orla-ironbreak"],
+  "hook": {
+    "fr": "Le personnage arrive à Hautcairn pour faire carrière dans la Guilde des aventuriers. Orla Brisefer, la maîtresse de la guilde, l'inscrit au registre contre la cotisation d'usage et lui montre le tableau des contrats ; elle lui conseille de trouver un compagnon à l'auberge de la Bouilloire de pierre ou ici même avant de partir. Le Sous-Cairn, sous le fort de la colline, est ouvert à tous les membres, un niveau après l'autre.",
+    "en": "The character comes to Highcairn to make a career in the Adventurers' Guild. Orla Ironbreak, the guildmistress, enters them in the register for the usual dues and shows them the contract board; she advises them to find a companion at the Stone Kettle Inn or right here before setting out. The Undercairn, beneath the hill fort, is open to every member, one level after the other."
+  },
+  "background": {
+    "fr": "Le fort de la colline était Haute-Garde, une forteresse de Sunreach. À la chute de l'empire, le castellan Aldric Vorne refusa de rendre la place ; il fit sceller ses soldats dans les niveaux profonds et jura que la garnison tiendrait « jusqu'au retour de l'empereur ». Ce serment tient encore : au cœur du Cairn, Vorne est devenu un Nécronte qui ne connaît plus que son devoir, et sa volonté réveille les morts et chasse vers la surface les créatures des cavernes. Plus on descend, plus son emprise se sent (vieux ordres gravés, soldats morts qui montent la garde, insignes au faucon de Sunreach). Le vaincre, ou le délivrer de son serment, rend le Sous-Cairn au calme.",
+    "en": "The hill fort was Highward, a fortress of Sunreach. When the empire fell, Castellan Aldric Vorne refused to give it up; he had his soldiers sealed in the deep levels and swore the garrison would hold \"until the emperor returns\". That oath still holds: at the heart of the Cairn, Vorne has become a Wight who knows only his duty, and his will wakes the dead and drives the cavern creatures up toward the surface. The deeper one goes, the more his hold is felt (old orders carved in stone, dead soldiers standing guard, badges with Sunreach's falcon). Defeating him, or releasing him from his oath, brings the Undercairn back to quiet."
+  },
+  "adventures": [
+    "undercairn-1", "rats-in-the-granary", "the-missing-shepherdess", "the-bridge-toll", "stirges-in-the-belfry", "the-mushroom-cave",
+    "undercairn-2", "the-hollow-pack", "escort-to-mistmere", "the-drowned-well", "the-standing-stones",
+    "undercairn-3", "the-ogre-of-the-mill", "the-gnoll-raids", "the-false-coin", "the-spider-wood",
+    "undercairn-4", "the-harpy-cliffs", "the-rat-king", "ravens-band", "the-cursed-orchard",
+    "undercairn-5", "the-quarry-ettin", "the-haunted-manor", "the-wolf-moon", "the-abbey-gargoyles"
+  ],
+  "openWorld": {
+    "hub": "highcairn",
+    "guild": "adventurers-guild",
+    "dungeonPlace": "undercairn",
+    "dungeon": ["undercairn-1", "undercairn-2", "undercairn-3", "undercairn-4", "undercairn-5"],
+    "board": 3,
+    "life": {
+      "fr": "Hautcairn vit de son marché et de ses aventuriers. Au marché du Cairn, Maître Hobb vend armes, armures et matériel, Lune l'herboriste des antidotes, des trousses de soins et des Potions de guérison (50 po), tout aux prix des règles ; à la Bouilloire de pierre, Bram Larron sert le ragoût, loue des chambres et colporte les rumeurs du val ; Sella Vifarc (Rôdeuse) et Dagran Pierrécu (Guerrier) cherchent un groupe. Un long repos à l'auberge est toujours possible. Les jours de marché, les fêtes, les querelles de voisins et les nouvelles du Sous-Cairn donnent de quoi faire sans quitter la ville.",
+      "en": "Highcairn lives off its market and its adventurers. At the Cairn Market, Master Hobb sells weapons, armor and gear, Lune the Herbalist antitoxins, Healer's Kits and Potions of Healing (50 GP), all at the rules' prices; at the Stone Kettle, Bram Larron serves stew, rents rooms and spreads the vale's rumors; Sella Quickbow (Ranger) and Dagran Stoneshield (Fighter) are looking for a party. A Long Rest at the inn is always possible. Market days, feasts, neighbors' quarrels and news from the Undercairn give plenty to do without leaving town."
+    }
+  }
+}

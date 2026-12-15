@@ -1,0 +1,203 @@
+// Quête de la Guilde de Hautcairn (campagne « highcairn-guild ») : un personnage de niveau 3, 4 scènes.
+// Rencontres (budget SRD au niveau 3 : Faible 150, Modérée 225, Élevée 400 PX) : les guetteurs de la digue (2 Combattants gobelins, 1 Loup) 150,
+// la bande de Snikk (1 Chef gobelin, 2 Combattants gobelins) 300 ; toutes deux évitables. L'ogre Gorm n'est pas un combat prévu :
+// un Ogre (450 PX) dépasse le budget Élevé d'un personnage seul de niveau 3 ; il ne se bat que si on l'attaque, et la quête se règle par la parole.
+// PX : environ 650 en tout avec les objectifs (award_xp), avec ou sans combats (450 par les combats ou les récompenses « évité », 200 d'objectifs).
+// Lieux : la Guilde des aventuriers (« adventurers-guild ») au départ et au retour ; la digue et le moulin de la Combe sont propres à l'aventure.
+// Orla Brisefer est une PNJ du monde. Snikk est nommé par le combat (« npc »).
+// Trésor : la cachette de Snikk (une Potion de guérison, 25 po) ; prime de 120 po.
+{
+  "id": "the-ogre-of-the-mill",
+  "title": { "fr": "L'ogre du moulin", "en": "The Ogre at the Mill" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Un ogre s'est installé dans le vieux moulin de la Combe, au sud de Hautcairn, et la meunière ne peut plus moudre. Un contrat de la Guilde pour un personnage de niveau 3 : un ogre qui se laisse peut-être convaincre, et ce qui se cache derrière lui.",
+    "en": "An ogre has settled into the old Coombe mill, south of Highcairn, and the miller can no longer grind. A Guild contract for a level 3 character: an ogre who might be talked round, and what hides behind him."
+  },
+  "level": 3,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au tableau de la Guilde des aventuriers, un contrat porte le sceau d'Orla Brisefer : « Ogre au moulin de la Combe. Le faire partir, d'une façon ou d'une autre. 120 po. » La cliente attend au comptoir.",
+    "en": "On the Adventurers' Guild's board, a contract bears Orla Ironbreak's seal: \"Ogre at Coombe Mill. Make it leave, one way or another. 120 GP.\" The client waits at the counter."
+  },
+  "background": {
+    "fr": "Gorm est un jeune ogre descendu des collines après un hiver de famine ; il est simple, affamé, plus curieux que méchant. Un chef gobelin rusé, Snikk, l'a trouvé errant et l'a convaincu qu'il était « roi du moulin » : Gorm mange la farine et les oies, et Snikk, à l'abri derrière lui, rançonne les charrettes qui passent sur la route de Hautcairn. Gorm n'a fait de mal à personne ; il a peur du feu et rêve de retourner dans sa caverne des collines, « là où il y a des chèvres ». Si on lui montre que Snikk se sert de lui, ou qu'on lui offre un meilleur repas ailleurs, il s'en va. Snikk, lui, se bat s'il est coincé, et fuit si sa bande tombe.",
+    "en": "Gorm is a young ogre who came down from the hills after a winter of famine; he is simple, hungry, more curious than cruel. A cunning goblin boss, Snikk, found him wandering and convinced him he was \"king of the mill\": Gorm eats the flour and the geese, and Snikk, safe behind him, shakes down the carts that pass on the Highcairn road. Gorm has hurt no one; he fears fire and dreams of going back to his cave in the hills, \"where there are goats\". If shown that Snikk is using him, or offered a better meal elsewhere, he leaves. Snikk fights if cornered, and flees if his band falls."
+  },
+  "quest": {
+    "title": { "fr": "L'ogre du moulin", "en": "The Ogre at the Mill" },
+    "goal": { "fr": "Faire partir l'ogre du moulin de la Combe pour que la meunière puisse moudre à nouveau, puis toucher la prime à la Guilde.", "en": "Make the ogre leave Coombe Mill so the miller can grind again, then collect the bounty at the Guild." }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild"],
+  "npcs": [
+    {
+      "id": "maude-hopper",
+      "name": { "fr": "Maude Trémie", "en": "Maude Hopper" },
+      "description": { "fr": "La meunière de la Combe, une femme sèche et têtue aux avant-bras blancs de farine, qui a passé deux nuits dans la haie à regarder l'ogre manger ses oies.", "en": "The miller of Coombe, a wiry, stubborn woman with flour-white forearms, who spent two nights in the hedge watching the ogre eat her geese." },
+      "attitude": "friendly",
+      "secret": { "fr": "Elle a entendu des voix aiguës dans le grenier du moulin et vu des charretiers payer « une taxe » à de petites silhouettes sur la digue. Elle ne veut pas qu'on tue l'ogre s'il part : « Il a pleuré en mangeant ma dernière oie. »", "en": "She heard shrill voices in the mill's loft and saw carters paying \"a tax\" to small figures on the dam. She doesn't want the ogre killed if he leaves: \"He cried while eating my last goose.\"" }
+    },
+    {
+      "id": "gorm",
+      "name": { "fr": "Gorm", "en": "Gorm" },
+      "description": { "fr": "Un jeune ogre énorme et maigre, la peau grise couverte de farine, qui parle le géant et quelques mots de commun. Il est assis sur les sacs du moulin et mâchonne une roue de fromage.", "en": "A huge, gaunt young ogre, his gray skin covered in flour, who speaks Giant and a few words of Common. He sits on the mill's sacks chewing a wheel of cheese." },
+      "attitude": "indifferent",
+      "creature": "ogre",
+      "secret": { "fr": "Snikk lui a dit qu'il était « roi du moulin » et que les humains le tueraient s'il partait. Il a peur du feu, il s'ennuie de sa caverne des collines et des chèvres. Il part si on lui prouve que Snikk le trompe, si on lui promet un meilleur repas ailleurs ou si on lui fait assez peur.", "en": "Snikk told him he was \"king of the mill\" and that the humans would kill him if he left. He fears fire, he misses his cave in the hills and the goats. He leaves if shown that Snikk is lying to him, if promised a better meal elsewhere or if frightened enough." }
+    },
+    {
+      "id": "snikk",
+      "name": { "fr": "Snikk", "en": "Snikk" },
+      "description": { "fr": "Un chef gobelin maigre au sourire pointu, coiffé d'un chapeau de charretier trop grand, qui parle vite et toujours depuis le grenier.", "en": "A lean goblin boss with a pointed grin, wearing a carter's hat too big for him, who talks fast and always from the loft." },
+      "attitude": "hostile",
+      "secret": { "fr": "Il se sert de Gorm comme d'un rempart pour rançonner la route. Il cache son butin sous une planche du grenier. Coincé sans Gorm, il marchande sa fuite.", "en": "He uses Gorm as a shield to shake down the road. He hides his loot under a board in the loft. Cornered without Gorm, he bargains for his escape." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "briefing",
+      "title": { "fr": "Le contrat de la meunière", "en": "The Miller's Contract" },
+      "goal": { "fr": "Apprendre ce qui se passe au moulin de la Combe.", "en": "Learn what is happening at Coombe Mill." },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "maude-hopper"],
+      "notes": {
+        "fr": "Orla présente Maude Trémie, la cliente, et confirme la prime de 120 po (la guilde la paie au retour, sur la parole de Maude). Maude raconte : un ogre est entré au moulin il y a dix jours, mange tout, mais n'a frappé personne. Elle a entendu d'autres voix là-bas. Orla bougonne qu'un ogre « ça se nourrit ou ça se fâche ». Le moulin est à une heure au sud, au bout de la digue de l'étang. Pas de combat ici.",
+        "en": "Orla introduces Maude Hopper, the client, and confirms the 120 GP bounty (the guild pays it on return, on Maude's word). Maude tells the story: an ogre walked into the mill ten days ago, eats everything, but has struck no one. She heard other voices there. Orla grumbles that an ogre \"is either fed or angered\". The mill is an hour to the south, at the end of the millpond dam. No fight here."
+      },
+      "checks": [
+        { "action": { "fr": "Faire raconter à Maude tout ce qu'elle a vu", "en": "Getting Maude to tell everything she saw" }, "check": { "fr": "Intuition, DD 12", "en": "Insight, DC 12" },
+          "roll": { "type": "request_check", "test": "Insight", "dc": 12, "mode": "normal" },
+          "success": { "fr": "elle se souvient des voix aiguës au grenier et des charretiers qui paient « une taxe » sur la digue : des gobelins accompagnent l'ogre", "en": "she remembers the shrill voices in the loft and the carters paying \"a tax\" on the dam: goblins are with the ogre" },
+          "failure": { "fr": "elle ne parle que de ses oies", "en": "she only talks about her geese" } },
+        { "action": { "fr": "Se rappeler ce qu'on sait des ogres", "en": "Recalling what is known about ogres" }, "check": { "fr": "Nature, DD 12", "en": "Nature, DC 12" },
+          "roll": { "type": "request_check", "test": "Nature", "dc": 12, "mode": "normal" },
+          "success": { "fr": "les ogres sont lents d'esprit, gloutons, craignent le feu et suivent volontiers qui les nourrit : on peut en marchander un", "en": "ogres are slow-witted, gluttonous, fear fire and readily follow whoever feeds them: one can be bargained with" },
+          "failure": { "fr": "seulement des contes de nourrice où l'ogre mange les enfants", "en": "only nursery tales in which the ogre eats children" } }
+      ],
+      "clues": [
+        { "fr": "L'ogre n'a frappé personne : il mange, il dort, il pleure parfois.", "en": "The ogre has struck no one: he eats, he sleeps, he sometimes cries." },
+        { "fr": "Des voix aiguës au grenier et une « taxe » sur la digue : l'ogre n'est pas seul.", "en": "Shrill voices in the loft and a \"tax\" on the dam: the ogre is not alone." }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Contrat accepté et renseignements pris", "en": "Contract taken and information gathered" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "La prime de 120 po est la récompense prévue « Prime de la Guilde » de la dernière scène, ne la paie pas toi-même.", "en": "The 120 GP bounty is the planned reward \"Guild bounty\" of the last scene, do not pay it yourself." },
+      "exits": [
+        { "scene": "millpond-dam", "when": { "fr": "Le personnage part vers le moulin de la Combe.", "en": "The character sets out for Coombe Mill." } }
+      ]
+    },
+    {
+      "id": "millpond-dam",
+      "title": { "fr": "La digue de l'étang", "en": "The Millpond Dam" },
+      "goal": { "fr": "Passer les guetteurs de Snikk sur la digue.", "en": "Get past Snikk's lookouts on the dam." },
+      "location": {
+        "name": { "fr": "La digue de l'étang de la Combe", "en": "The Coombe Millpond Dam" },
+        "description": { "fr": "Une digue de terre plantée de saules qui longe l'étang jusqu'au moulin ; une charrette renversée y sert de barricade.", "en": "An earthen dam planted with willows that runs along the pond to the mill; an overturned cart serves as a barricade on it." }
+      },
+      "notes": {
+        "fr": "Deux combattants gobelins et un loup maigre gardent la barricade de la charrette et « taxent » les passants pour le compte de « Snikk et du roi Gorm ». Ils parlent fort pour se donner du courage. On peut payer la taxe (take_money 5 po), les tromper (se dire collecteurs de Snikk ou envoyés du « roi »), les effrayer, ou passer par les roseaux de l'étang. S'ils fuient, ils courent prévenir Snikk.",
+        "en": "Two goblin warriors and a lean wolf guard the cart barricade and \"tax\" passers-by on behalf of \"Snikk and King Gorm\". They talk loudly to give themselves courage. One can pay the tax (take_money 5 GP), fool them (claiming to be Snikk's collectors or envoys to the \"king\"), frighten them, or go through the pond's reeds. If they flee, they run to warn Snikk."
+      },
+      "checks": [
+        { "action": { "fr": "Passer par les roseaux de l'étang sans être vu", "en": "Going through the pond's reeds unseen" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" }, "distance": "melee", "surprise": "foes",
+          "success": { "fr": "le personnage dépasse la barricade sans être vu : les guetteurs sont passés", "en": "the character gets past the barricade unseen: the lookouts are passed" },
+          "failure": { "fr": "le loup flaire l'intrus et les gobelins attaquent (start_combat)", "en": "the wolf scents the intruder and the goblins attack (start_combat)" } },
+        { "action": { "fr": "Se faire passer pour des collecteurs de Snikk", "en": "Posing as Snikk's collectors" }, "check": { "fr": "Tromperie, DD 13", "en": "Deception, DC 13" },
+          "roll": { "type": "request_check", "test": "Deception", "dc": 13, "mode": "normal" },
+          "success": { "fr": "les gobelins s'écartent en grommelant : les guetteurs sont passés", "en": "the goblins step aside grumbling: the lookouts are passed" },
+          "failure": { "fr": "« Snikk a pas d'amis ! » : les gobelins lâchent le loup (start_combat)", "en": "\"Snikk's got no friends!\": the goblins loose the wolf (start_combat)" } },
+        { "action": { "fr": "Effrayer les guetteurs", "en": "Scaring the lookouts away" }, "check": { "fr": "Intimidation, DD 13", "en": "Intimidation, DC 13" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 13, "mode": "normal" },
+          "success": { "fr": "les gobelins et leur loup s'enfuient vers le moulin : les guetteurs sont passés", "en": "the goblins and their wolf flee toward the mill: the lookouts are passed" },
+          "failure": { "fr": "les gobelins ricanent derrière la charrette et attaquent (start_combat)", "en": "the goblins snigger behind the cart and attack (start_combat)" } }
+      ],
+      "clues": [
+        { "fr": "Les gobelins « taxent » la route pour « Snikk et le roi Gorm ».", "en": "The goblins \"tax\" the road for \"Snikk and King Gorm\"." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre les guetteurs de la digue", "en": "Fight against the dam lookouts" },
+          "description": { "fr": "Les deux combattants gobelins et leur loup, s'ils ne sont pas évités, trompés, payés ou effrayés.", "en": "The two goblin warriors and their wolf, unless avoided, fooled, paid or frightened." },
+          "foes": [ { "creature": "goblin-warrior", "count": 2, "distance": "near" }, { "creature": "wolf", "count": 1, "distance": "near" } ]
+        }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Guetteurs passés sans combat", "en": "Lookouts passed without a fight" }, "grants": [{ "type": "award_xp", "amount": 150 }], "avoids": "Combat contre les guetteurs de la digue" }
+      ],
+      "exits": [
+        { "scene": "coombe-mill", "when": { "fr": "Une fois la barricade passée, le personnage arrive au moulin.", "en": "Once past the barricade, the character reaches the mill." } }
+      ]
+    },
+    {
+      "id": "coombe-mill",
+      "title": { "fr": "Le moulin de la Combe", "en": "Coombe Mill" },
+      "goal": { "fr": "Faire partir Gorm du moulin, et se débarrasser de Snikk.", "en": "Make Gorm leave the mill, and get rid of Snikk." },
+      "location": {
+        "name": { "fr": "Le moulin de la Combe", "en": "Coombe Mill" },
+        "description": { "fr": "Un moulin à eau de pierre et de bois au bout de la digue, la grande roue arrêtée ; dedans, des sacs éventrés, une meule muette et une échelle vers le grenier.", "en": "A stone and timber watermill at the end of the dam, its great wheel stopped; inside, torn sacks, a silent millstone and a ladder up to the loft." }
+      },
+      "light": "dim",
+      "npcs": ["gorm", "snikk"],
+      "notes": {
+        "fr": "Gorm est assis sur les sacs, entouré d'os d'oies. Snikk et deux combattants gobelins tiennent le grenier, arcs prêts, et soufflent à Gorm d'écraser les intrus. Gorm hésite : il n'aime pas se battre. Ce qui le fait partir : la preuve que Snikk le trompe (Snikk garde la meilleure part du butin sous une planche du grenier), la promesse d'un meilleur repas (un mouton, des fromages, une chèvre), ou la peur (le feu). S'il part, Snikk perd son rempart et se bat, ou marchande sa fuite s'il est seul. Si la parole échoue, Snikk ordonne l'attaque : sa bande se bat, mais Gorm reste à l'écart en geignant, et s'en va dès que Snikk tombe. Gorm ne se bat que si on l'attaque lui-même (c'est alors un combat non prévu, très dangereux à ce niveau). Une fois Gorm parti et Snikk vaincu ou enfui, la cachette du grenier se trouve facilement.",
+        "en": "Gorm sits on the sacks, surrounded by goose bones. Snikk and two goblin warriors hold the loft, bows ready, and urge Gorm to crush the intruders. Gorm hesitates: he does not like fighting. What makes him leave: proof that Snikk cheats him (Snikk keeps the best of the loot under a board in the loft), the promise of a better meal (a sheep, cheeses, a goat), or fear (fire). If he leaves, Snikk loses his shield and fights, or bargains for his escape if alone. If talking fails, Snikk orders the attack: his band fights, but Gorm stays aside whining, and leaves as soon as Snikk falls. Gorm only fights if attacked himself (an unplanned fight then, very dangerous at this level). Once Gorm is gone and Snikk defeated or fled, the loft's cache is easily found."
+      },
+      "checks": [
+        { "action": { "fr": "Convaincre Gorm que Snikk le trompe", "en": "Convincing Gorm that Snikk is cheating him" }, "check": { "fr": "Persuasion, DD 13", "en": "Persuasion, DC 13" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 13, "mode": "normal" },
+          "success": { "fr": "Gorm rugit, arrache l'échelle du grenier et s'en va vers les collines ; Snikk et ses gobelins, sans rempart, s'enfuient par la lucarne : l'ogre est parti et la bande avec lui", "en": "Gorm roars, rips the loft ladder away and leaves for the hills; Snikk and his goblins, without their shield, flee through the skylight: the ogre is gone and the band with him" },
+          "failure": { "fr": "Gorm se gratte la tête ; Snikk crie « Écrase-les ! » et sa bande attaque (start_combat), Gorm restant à l'écart", "en": "Gorm scratches his head; Snikk shouts \"Crush them!\" and his band attacks (start_combat), Gorm staying aside" } },
+        { "action": { "fr": "Promettre à Gorm un meilleur repas ailleurs", "en": "Promising Gorm a better meal elsewhere" }, "check": { "fr": "Tromperie, DD 13", "en": "Deception, DC 13" },
+          "roll": { "type": "request_check", "test": "Deception", "dc": 13, "mode": "normal" },
+          "success": { "fr": "Gorm se lève, affamé, et suit la promesse hors du moulin ; Snikk, seul, marchande sa fuite et décampe : l'ogre est parti et la bande avec lui", "en": "Gorm gets up, hungry, and follows the promise out of the mill; Snikk, alone, bargains for his escape and runs off: the ogre is gone and the band with him" },
+          "failure": { "fr": "Gorm flaire le mensonge et boude ; Snikk en profite et sa bande attaque (start_combat)", "en": "Gorm smells the lie and sulks; Snikk seizes the moment and his band attacks (start_combat)" } },
+        { "action": { "fr": "Effrayer Gorm avec une torche", "en": "Frightening Gorm with a torch" }, "check": { "fr": "Intimidation, DD 14", "en": "Intimidation, DC 14" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 14, "mode": "normal" },
+          "success": { "fr": "Gorm hurle de peur et s'enfuit par la porte du bief ; Snikk et ses gobelins détalent derrière lui : l'ogre est parti et la bande avec lui", "en": "Gorm howls in fear and flees through the millrace door; Snikk and his goblins scurry after him: the ogre is gone and the band with him" },
+          "failure": { "fr": "Gorm se recroqueville sans bouger ; Snikk ricane et sa bande attaque (start_combat)", "en": "Gorm cowers without moving; Snikk sneers and his band attacks (start_combat)" } },
+        { "action": { "fr": "Repérer la cachette de Snikk au grenier", "en": "Spotting Snikk's cache in the loft" }, "check": { "fr": "Perception, DD 12", "en": "Perception, DC 12" },
+          "roll": { "type": "request_check", "test": "Perception", "dc": 12, "mode": "normal" },
+          "success": { "fr": "une planche mal clouée, bourrée de butin : de quoi prouver à Gorm qu'on le vole, et que le moteur révèle", "en": "a badly nailed board, stuffed with loot: enough to prove to Gorm he is being robbed, and which the engine reveals" },
+          "failure": { "fr": "rien que de la farine et des fientes de pigeon", "en": "nothing but flour and pigeon droppings" },
+          "reveals": [ "snikk-potion" ] }
+      ],
+      "clues": [
+        { "fr": "Le butin de Snikk caché sous une planche du grenier : il garde la meilleure part pour lui.", "en": "Snikk's loot hidden under a board in the loft: he keeps the best share for himself." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre la bande de Snikk", "en": "Fight against Snikk's band" },
+          "description": { "fr": "Snikk (le Chef gobelin du combat) et ses deux combattants gobelins, depuis le grenier, si la parole échoue ou si le personnage attaque. Gorm reste à l'écart et s'en va quand Snikk tombe.", "en": "Snikk (the fight's Goblin Boss) and his two goblin warriors, from the loft, if talking fails or the character attacks. Gorm stays aside and leaves when Snikk falls." },
+          "foes": [ { "creature": "goblin-boss", "count": 1, "distance": "near", "npc": "snikk" }, { "creature": "goblin-warrior", "count": 2, "distance": "far" } ]
+        }
+      ],
+      "items": [
+        { "id": "snikk-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "sous une planche mal clouée du grenier", "en": "under a badly nailed board in the loft" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "L'ogre a quitté le moulin", "en": "The ogre has left the mill" }, "grants": [{ "type": "award_xp", "amount": 75 }, { "type": "give_money", "amount": 25, "currency": "gp" }] },
+        { "label": { "fr": "Bande de Snikk chassée sans combat", "en": "Snikk's band driven off without a fight" }, "grants": [{ "type": "award_xp", "amount": 300 }], "avoids": "Combat contre la bande de Snikk" }
+      ],
+      "rewards": { "fr": "Les 25 po de « L'ogre a quitté le moulin » sont le butin de Snikk sous la planche du grenier (à côté de la Potion de guérison).", "en": "The 25 GP of \"The ogre has left the mill\" are Snikk's loot under the loft board (next to the Potion of Healing)." },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "Le moulin libéré, le personnage retourne à Hautcairn.", "en": "With the mill freed, the character returns to Highcairn." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime de la Guilde", "en": "The Guild's Bounty" },
+      "goal": { "fr": "Toucher la prime du contrat auprès d'Orla Brisefer.", "en": "Collect the contract's bounty from Orla Ironbreak." },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "maude-hopper"],
+      "notes": {
+        "fr": "Maude est venue confirmer que sa roue tourne de nouveau. Orla paie la prime et raye le contrat du tableau. Si Gorm a été épargné, Maude s'en réjouit et Orla grogne qu'un ogre qui se souvient d'une bonté vaut mieux qu'un ogre mort. Si Snikk court encore, Orla note son nom pour un prochain contrat. Termine sur un court épilogue puis end_chapter.",
+        "en": "Maude has come to confirm her wheel is turning again. Orla pays the bounty and strikes the contract from the board. If Gorm was spared, Maude is glad and Orla grumbles that an ogre who remembers a kindness is worth more than a dead one. If Snikk is still at large, Orla notes his name for a future contract. End with a short epilogue then end_chapter."
+      },
+      "plannedRewards": [
+        { "label": { "fr": "Prime de la Guilde", "en": "Guild bounty" }, "grants": [{ "type": "award_xp", "amount": 100 }, { "type": "give_money", "amount": 120, "currency": "gp" }] }
+      ],
+      "rewards": { "fr": "Quête « L'ogre du moulin » accomplie (update_quest).", "en": "Quest \"The Ogre at the Mill\" completed (update_quest)." }
+    }
+  ]
+}

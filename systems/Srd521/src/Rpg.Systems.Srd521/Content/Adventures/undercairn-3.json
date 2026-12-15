@@ -1,0 +1,257 @@
+// Troisième niveau du Sous-Cairn (campagne « highcairn-guild ») : un personnage de niveau 3, 5 scènes.
+// Rencontres (budget SRD au niveau 3 : Faible 150, Modérée 225, Élevée 400 PX) : l'avant-poste gobelin (3 Combattants gobelins, 1 Sbire gobelin) 175,
+// Hrask et sa bande (1 Combattant gobelours, 3 Sbires gobelins) 275, la garde morte (3 Squelettes, 2 Zombis) 250 ; toutes évitables.
+// PX : environ 900 en tout avec les objectifs (award_xp), avec ou sans combats (700 par les combats ou les récompenses « évité », 200 d'objectifs).
+// Lieux : la porte du Sous-Cairn (lieu du monde « undercairn »), puis des salles propres à l'aventure ; retour à la Guilde (« adventurers-guild »).
+// Orla Brisefer est une PNJ du monde. Hrask est nommé par le combat (« npc »).
+// Trésor : les Bottes elfiques (peu courant) dans l'armurerie de la garde morte ; une Potion de guérison et 30 po dans le butin de Hrask ; prime de 80 po d'Orla.
+{
+  "id": "undercairn-3",
+  "title": { "fr": "Les galeries des gobelours", "en": "The Bugbear Warrens" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Le troisième niveau du Sous-Cairn, où les grottes naturelles crèvent les salles basses de l'ancienne forteresse : une bande de gobelours et de gobelins y campe et barre la route. Pour un personnage de niveau 3 : exploration, négociation et deux combats évitables, puis une garde qui ne dort pas.",
+    "en": "The third level of the Undercairn, where natural caves break into the old fortress's lower halls: a band of bugbears and goblins camps there and bars the way. For a level 3 character: exploration, negotiation and two avoidable fights, then a guard that never sleeps."
+  },
+  "level": 3,
+  "partySize": 2,
+  "hook": {
+    "fr": "Orla Brisefer a ouvert le troisième niveau du Sous-Cairn au personnage : « Des gobelours sont remontés des grottes et campent dans les vieilles salles de garde. Ramène-moi la preuve que le niveau est sûr, et je t'ouvre le suivant. » Le treuil de la guilde attend à la vieille porte du fort.",
+    "en": "Orla Ironbreak has opened the third level of the Undercairn to the character: \"Bugbears came up from the caves and camp in the old guardrooms. Bring me proof the level is safe, and I'll open the next one for you.\" The guild's winch waits at the fort's old gate."
+  },
+  "background": {
+    "fr": "Le troisième niveau de Haute-Garde était celui des salles de garde et des casernes basses ; des grottes naturelles l'ont rongé et crevé par endroits. Une bande de gobelinoïdes menée par le gobelours Hrask vivait plus bas, dans les cavernes ; il y a un mois, les « soldats morts » sont sortis des casernes murées et les ont chassés vers le haut. Hrask campe désormais dans l'ancienne salle des gardes et rançonne tout ce qui passe ; il a peur, et il le cache mal. Les morts sont la garnison du castellan Aldric Vorne, scellée ici à la chute de l'empire : ils montent encore la garde devant l'armurerie, obéissant aux ordres gravés dans la pierre (« Tenez jusqu'au retour de l'empereur »). Ils laissent passer qui répond au vieux mot de passe de Sunreach (« Le faucon veille ») ou montre l'insigne au faucon. Hrask ferait volontiers la paix avec qui fait taire les morts ou lui promet de lui rouvrir les cavernes ; sa bande quitterait alors le fort par les grottes.",
+    "en": "Highward's third level held the guardrooms and the lower barracks; natural caves have eaten into it and broken through in places. A band of goblinoids led by the bugbear Hrask used to live lower down, in the caverns; a month ago, the \"dead soldiers\" came out of the walled barracks and drove them upward. Hrask now camps in the old guardroom and shakes down anything that passes; he is afraid, and hides it badly. The dead are the garrison of Castellan Aldric Vorne, sealed in here when the empire fell: they still stand guard before the armory, obeying the orders carved in the stone (\"Hold until the emperor returns\"). They let pass whoever answers with Sunreach's old password (\"The falcon watches\") or shows the falcon badge. Hrask would gladly make peace with whoever silences the dead or promises to reopen the caverns to him; his band would then leave the fort through the caves."
+  },
+  "quest": {
+    "title": { "fr": "Le troisième niveau du Sous-Cairn", "en": "The Third Level of the Undercairn" },
+    "goal": { "fr": "Rendre sûr le troisième niveau du Sous-Cairn (chasser ou gagner la bande de gobelours, passer la garde morte) et en rapporter la preuve à Orla Brisefer.", "en": "Make the third level of the Undercairn safe (drive off or win over the bugbear band, get past the dead guard) and bring proof of it back to Orla Ironbreak." }
+  },
+  "known": ["orla-ironbreak", "undercairn"],
+  "npcs": [
+    {
+      "id": "hrask",
+      "name": { "fr": "Hrask", "en": "Hrask" },
+      "description": { "fr": "Le chef de la bande, un gobelours massif au pelage roux, couvert de colliers de dents, qui parle le commun d'une voix lente et douce. Il porte en trophée une plaque de cuivre au faucon.", "en": "The band's chief, a massive red-furred bugbear covered in tooth necklaces, who speaks Common in a slow, soft voice. He wears a copper plaque with a falcon as a trophy." },
+      "attitude": "hostile",
+      "creature": "bugbear-warrior",
+      "secret": { "fr": "Il a fui les morts des casernes et ne veut plus y retourner. Il laisse passer contre un péage (10 po ou une arme) et fait la paix avec qui promet de faire taire les morts ; il rend alors l'insigne au faucon, « qui fait reculer les morts », croit-il. Sa bande quitte le fort par les grottes si les morts sont apaisés ou si on lui laisse la vie sauve.", "en": "He fled the dead of the barracks and does not want to go back. He lets people through for a toll (10 GP or a weapon) and makes peace with whoever promises to silence the dead; he then hands over the falcon badge, \"which makes the dead back away\", he believes. His band leaves the fort through the caves if the dead are laid to rest or if his life is spared." }
+    },
+    {
+      "id": "nib",
+      "name": { "fr": "Nib", "en": "Nib" },
+      "description": { "fr": "Un gobelin maigre et bavard, guetteur de l'avant-poste, plus effrayé par Hrask que par les intrus.", "en": "A skinny, chatty goblin, the outpost's lookout, more scared of Hrask than of intruders." },
+      "attitude": "indifferent",
+      "secret": { "fr": "Il sait que Hrask a fui « les soldats morts qui ne dorment pas » et que les morts laissent passer « ceux qui disent les mots du faucon ». Il vend ce qu'il sait pour de la nourriture.", "en": "He knows Hrask fled \"the dead soldiers who never sleep\" and that the dead let pass \"those who say the falcon words\". He sells what he knows for food." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "gate",
+      "title": { "fr": "La descente au troisième niveau", "en": "The Way Down to the Third Level" },
+      "goal": { "fr": "Descendre jusqu'au troisième niveau et trouver le passage vers les grottes.", "en": "Go down to the third level and find the way into the caves." },
+      "place": "undercairn",
+      "notes": {
+        "fr": "À la vieille porte, le garde de la guilde fait tourner le treuil ; les deux premiers niveaux, déjà nettoyés, se traversent sans encombre. Au bas de l'escalier du deuxième niveau, le mur de la cage d'escalier s'est effondré : une faille descend dans une grotte humide. Des marques de griffes et des empreintes de grands pieds nus montent et descendent ; un signe gobelin peint à la suie (un crâne casqué barré) avertit : « Les morts gardent en bas ». Sur un linteau, des lettres gravées de Sunreach : « Troisième niveau — salles de garde. Nul ne passe sans le mot. » Pas de combat ici.",
+        "en": "At the old gate, the guild's guard turns the winch; the first two levels, already cleared, are crossed without trouble. At the bottom of the second level's stair, the stairwell wall has collapsed: a fissure goes down into a damp cave. Claw marks and the prints of large bare feet go up and down; a goblin sign painted in soot (a helmeted skull, crossed out) warns: \"The dead guard below\". On a lintel, carved Sunreach letters: \"Third level — guardrooms. None passes without the word.\" No fight here."
+      },
+      "checks": [
+        { "action": { "fr": "Descendre la faille sans glisser", "en": "Climbing down the fissure without slipping" }, "check": { "fr": "Athlétisme, DD 12", "en": "Athletics, DC 12" },
+          "roll": { "type": "request_check", "test": "Athletics", "dc": 12, "mode": "normal" },
+          "success": { "fr": "le personnage atteint le fond de la grotte sans encombre : le passage vers le troisième niveau est trouvé", "en": "the character reaches the cave floor safely: the way into the third level is found" },
+          "failure": { "fr": "il glisse sur la roche humide et se meurtrit en bas (hazard), mais il est descendu : le passage est trouvé", "en": "they slip on the wet rock and get bruised at the bottom (hazard), but they are down: the way is found" },
+          "onFailure": [ { "type": "hazard", "damage": "1d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character" } ] },
+        { "action": { "fr": "Lire les traces de la faille", "en": "Reading the tracks in the fissure" }, "check": { "fr": "Survie, DD 12", "en": "Survival, DC 12" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 12, "mode": "normal" },
+          "success": { "fr": "des gobelins et au moins un gobelours vont et viennent ; leurs traces les plus fraîches remontent en courant, comme s'ils fuyaient quelque chose d'en bas", "en": "goblins and at least one bugbear come and go; their freshest tracks run upward, as if fleeing something below" },
+          "failure": { "fr": "trop de traces mêlées pour en tirer autre chose que « beaucoup de monde »", "en": "too many mingled tracks to learn more than \"a lot of traffic\"" } },
+        { "action": { "fr": "Déchiffrer l'inscription du linteau", "en": "Deciphering the lintel's inscription" }, "check": { "fr": "Histoire, DD 12", "en": "History, DC 12" },
+          "roll": { "type": "request_check", "test": "History", "dc": 12, "mode": "normal" },
+          "success": { "fr": "le personnage se souvient que les forts de Sunreach exigeaient un mot de passe à chaque niveau, et que le plus courant était « Le faucon veille »", "en": "the character recalls that Sunreach forts required a password at each level, and that the most common one was \"The falcon watches\"" },
+          "failure": { "fr": "une formule militaire, sans plus", "en": "a military formula, nothing more" } }
+      ],
+      "clues": [
+        { "fr": "Le signe gobelin peint à la suie : « Les morts gardent en bas ».", "en": "The goblin sign painted in soot: \"The dead guard below\"." },
+        { "fr": "L'inscription de Sunreach : « Nul ne passe sans le mot. »", "en": "The Sunreach inscription: \"None passes without the word.\"" }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Passage vers le troisième niveau trouvé", "en": "Way into the third level found" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "exits": [
+        { "scene": "fungus-grotto", "when": { "fr": "Le personnage descend dans la grotte au bas de la faille.", "en": "The character goes down into the cave at the bottom of the fissure." } }
+      ]
+    },
+    {
+      "id": "fungus-grotto",
+      "title": { "fr": "La grotte aux champignons", "en": "The Fungus Grotto" },
+      "goal": { "fr": "Passer l'avant-poste gobelin qui garde la grotte.", "en": "Get past the goblin outpost guarding the grotto." },
+      "location": {
+        "name": { "fr": "La grotte aux champignons", "en": "The Fungus Grotto" },
+        "description": { "fr": "Une caverne basse où poussent des champignons pâles grands comme des enfants ; un ruisseau la traverse, et au fond une brèche ouvre sur un couloir dallé de l'ancien fort.", "en": "A low cavern where pale mushrooms grow as tall as children; a stream runs through it, and at the far end a breach opens onto a flagstoned corridor of the old fort." }
+      },
+      "light": "darkness",
+      "npcs": ["nib"],
+      "notes": {
+        "fr": "Trois combattants gobelins et un sbire, l'avant-poste de Hrask, cuisent des champignons autour d'un feu couvert près de la brèche ; Nib fait le guet perché sur un champignon géant. Ils ont ordre de rançonner les passants et de prévenir Hrask. Ils sont nerveux et regardent souvent vers la brèche. Nib parle volontiers contre de la nourriture (une ration suffit) et répète ce qu'il sait des morts. On peut les contourner le long du ruisseau, les tromper (se faire passer pour des envoyés de Hrask ou de la guilde venue traiter), les effrayer ou payer le péage (take_money 10 po). S'ils sont battus ou trompés, le chemin vers la salle des gardes est libre.",
+        "en": "Three goblin warriors and a minion, Hrask's outpost, are cooking mushrooms around a covered fire near the breach; Nib keeps watch perched on a giant mushroom. They are ordered to shake down passers-by and warn Hrask. They are jittery and often glance toward the breach. Nib talks willingly for food (one ration is enough) and repeats what he knows about the dead. They can be bypassed along the stream, fooled (posing as Hrask's envoys or as the guild come to parley), frightened, or paid the toll (take_money 10 GP). If they are beaten or fooled, the way to the guardroom is open."
+      },
+      "checks": [
+        { "action": { "fr": "Longer le ruisseau sans être vu", "en": "Following the stream unseen" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" }, "distance": "melee", "surprise": "foes",
+          "success": { "fr": "le personnage atteint la brèche sans alerter l'avant-poste : l'avant-poste est passé", "en": "the character reaches the breach without alerting the outpost: the outpost is passed" },
+          "failure": { "fr": "Nib pousse un cri : les gobelins attaquent (start_combat)", "en": "Nib shrieks: the goblins attack (start_combat)" } },
+        { "action": { "fr": "Se faire passer pour des envoyés venus traiter avec Hrask", "en": "Posing as envoys come to parley with Hrask" }, "check": { "fr": "Tromperie, DD 13", "en": "Deception, DC 13" },
+          "roll": { "type": "request_check", "test": "Deception", "dc": 13, "mode": "normal" },
+          "success": { "fr": "les gobelins s'écartent et Nib les conduit jusqu'à la salle des gardes : l'avant-poste est passé", "en": "the goblins step aside and Nib leads them to the guardroom: the outpost is passed" },
+          "failure": { "fr": "« Hrask attend personne ! » : les gobelins attaquent (start_combat)", "en": "\"Hrask expects nobody!\": the goblins attack (start_combat)" } },
+        { "action": { "fr": "Effrayer l'avant-poste", "en": "Frightening the outpost off" }, "check": { "fr": "Intimidation, DD 14", "en": "Intimidation, DC 14" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 14, "mode": "normal" },
+          "success": { "fr": "les gobelins détalent vers la salle des gardes en abandonnant leur feu : l'avant-poste est passé", "en": "the goblins scurry off toward the guardroom, leaving their fire: the outpost is passed" },
+          "failure": { "fr": "les gobelins ricanent et attaquent (start_combat)", "en": "the goblins snigger and attack (start_combat)" } },
+        { "action": { "fr": "Faire parler Nib", "en": "Getting Nib to talk" }, "check": { "fr": "Persuasion, DD 12", "en": "Persuasion, DC 12" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal" },
+          "success": { "fr": "Nib raconte la fuite devant les soldats morts et les « mots du faucon » qui les font s'écarter", "en": "Nib tells of the flight from the dead soldiers and the \"falcon words\" that make them step aside" },
+          "failure": { "fr": "Nib exige d'abord à manger, et ne dit rien de plus", "en": "Nib demands food first, and says nothing more" } }
+      ],
+      "clues": [
+        { "fr": "Les gobelins ont fui « les soldats morts qui ne dorment pas », plus bas dans le fort.", "en": "The goblins fled \"the dead soldiers who never sleep\", deeper in the fort." },
+        { "fr": "Les morts s'écartent devant « ceux qui disent les mots du faucon ».", "en": "The dead step aside for \"those who say the falcon words\"." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre l'avant-poste", "en": "Fight against the outpost" },
+          "description": { "fr": "Les trois combattants gobelins et le sbire de l'avant-poste, s'ils ne sont pas évités, trompés ou payés. Nib s'enfuit vers Hrask dès le premier coup.", "en": "The outpost's three goblin warriors and the minion, unless avoided, fooled or paid. Nib runs off to Hrask at the first blow." },
+          "foes": [ { "creature": "goblin-warrior", "count": 3, "distance": "near" }, { "creature": "goblin-minion", "count": 1, "distance": "near" } ]
+        }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Avant-poste passé sans combat", "en": "Outpost passed without a fight" }, "grants": [{ "type": "award_xp", "amount": 175 }], "avoids": "Combat contre l'avant-poste" }
+      ],
+      "exits": [
+        { "scene": "guardroom", "when": { "fr": "Une fois l'avant-poste passé (évité, trompé, payé ou vaincu), le personnage franchit la brèche vers les salles du fort.", "en": "Once past the outpost (avoided, fooled, paid or defeated), the character goes through the breach toward the fort's halls." } }
+      ]
+    },
+    {
+      "id": "guardroom",
+      "title": { "fr": "La salle des gardes", "en": "The Guardroom" },
+      "goal": { "fr": "Chasser la bande de Hrask ou faire la paix avec elle.", "en": "Drive Hrask's band off or make peace with it." },
+      "location": {
+        "name": { "fr": "La salle des gardes de Haute-Garde", "en": "Highward's Guardroom" },
+        "description": { "fr": "Une longue salle voûtée aux râteliers vides, dont le mur nord s'est effondré dans la grotte ; des peaux, des os rongés et un feu de bouse sous la vieille bannière au faucon, déchirée.", "en": "A long vaulted hall with empty weapon racks, whose north wall has collapsed into the cave; hides, gnawed bones and a dung fire under the old falcon banner, torn." }
+      },
+      "light": "dim",
+      "npcs": ["hrask"],
+      "notes": {
+        "fr": "Hrask trône sur un coffre de la garnison, trois sbires gobelins à ses pieds. Il ne frappe pas d'emblée : il demande « qui paie le passage ». Il parle lentement, sourit beaucoup, et se tourne sans cesse vers la porte murée du fond, d'où vient un courant d'air froid. Négocier est possible : il exige un péage (10 po ou une arme) pour laisser passer, et fait la paix avec qui promet de faire taire les morts des casernes ; il donne alors la plaque au faucon. Le menacer marche s'il est convaincu que le personnage est plus dangereux que les morts. Vaincu, Hrask laisse sa plaque, son butin et ses sbires s'enfuient. Si la paix est faite ou Hrask vaincu, la bande ne gêne plus personne à ce niveau.",
+        "en": "Hrask sits on a garrison chest, three goblin minions at his feet. He does not strike at once: he asks \"who pays for passage\". He speaks slowly, smiles a lot, and keeps turning toward the walled-up door at the back, from which a cold draft comes. Negotiating is possible: he demands a toll (10 GP or a weapon) to let people through, and makes peace with whoever promises to silence the dead of the barracks; he then gives the falcon plaque. Threatening him works if he is convinced the character is more dangerous than the dead. Defeated, Hrask leaves his plaque and his loot, and his minions flee. If peace is made or Hrask defeated, the band troubles no one on this level any more."
+      },
+      "checks": [
+        { "action": { "fr": "Proposer à Hrask de faire taire les morts en échange de la paix", "en": "Offering Hrask to silence the dead in exchange for peace" }, "check": { "fr": "Persuasion, DD 14", "en": "Persuasion, DC 14" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 14, "mode": "normal" },
+          "success": { "fr": "Hrask accepte, donne la plaque au faucon et promet que sa bande quittera le fort : la paix est faite", "en": "Hrask agrees, hands over the falcon plaque and promises his band will leave the fort: peace is made" },
+          "failure": { "fr": "Hrask juge le marché trop maigre et attaque (start_combat)", "en": "Hrask finds the bargain too thin and attacks (start_combat)" } },
+        { "action": { "fr": "Convaincre Hrask d'être plus terrible que les morts", "en": "Convincing Hrask you are more terrible than the dead" }, "check": { "fr": "Intimidation, DD 15", "en": "Intimidation, DC 15" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 15, "mode": "normal" },
+          "success": { "fr": "Hrask baisse les yeux, jette la plaque au faucon et emmène sa bande par les grottes : la bande est chassée", "en": "Hrask lowers his eyes, throws down the falcon plaque and leads his band away through the caves: the band is driven off" },
+          "failure": { "fr": "Hrask éclate d'un rire doux et attaque (start_combat)", "en": "Hrask bursts into a soft laugh and attacks (start_combat)" } },
+        { "action": { "fr": "Deviner ce que craint Hrask", "en": "Working out what Hrask fears" }, "check": { "fr": "Intuition, DD 12", "en": "Insight, DC 12" },
+          "roll": { "type": "request_check", "test": "Insight", "dc": 12, "mode": "normal" },
+          "success": { "fr": "c'est la porte murée qui le terrifie, pas le personnage : le marché des morts le tentera (Avantage au test de Persuasion pour la paix, au jugement du MJ)", "en": "it is the walled-up door that terrifies him, not the character: the deal about the dead will tempt him (Advantage on the Persuasion for peace, at the GM's judgment)" },
+          "failure": { "fr": "son sourire ne laisse rien voir", "en": "his smile gives nothing away" } }
+      ],
+      "clues": [
+        { "fr": "La plaque de cuivre au faucon de Hrask : l'insigne d'un sergent de Haute-Garde.", "en": "Hrask's copper falcon plaque: the badge of a Highward sergeant." },
+        { "fr": "Un courant d'air froid passe sous la porte murée du fond, qui donne sur les casernes.", "en": "A cold draft passes under the walled-up door at the back, which leads to the barracks." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre Hrask et sa bande", "en": "Fight against Hrask and his band" },
+          "description": { "fr": "Hrask (le Combattant gobelours du combat) et ses trois sbires gobelins, si la négociation échoue ou si le personnage attaque.", "en": "Hrask (the fight's Bugbear Warrior) and his three goblin minions, if the negotiation fails or the character attacks." },
+          "foes": [ { "creature": "bugbear-warrior", "count": 1, "distance": "near", "npc": "hrask" }, { "creature": "goblin-minion", "count": 3, "distance": "near" } ]
+        }
+      ],
+      "items": [
+        { "id": "falcon-plaque", "name": { "fr": "Plaque au faucon de Haute-Garde", "en": "Highward Falcon Plaque" }, "spot": { "fr": "au cou de Hrask", "en": "around Hrask's neck" }, "holder": "hrask" },
+        { "id": "hrask-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "dans le coffre de la garnison sous Hrask", "en": "in the garrison chest under Hrask" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Bande de Hrask chassée, vaincue ou en paix", "en": "Hrask's band driven off, defeated or at peace" }, "grants": [{ "type": "award_xp", "amount": 50 }, { "type": "give_money", "amount": 30, "currency": "gp" }] },
+        { "label": { "fr": "Paix faite avec Hrask sans combat", "en": "Peace made with Hrask without a fight" }, "grants": [{ "type": "award_xp", "amount": 275 }], "avoids": "Combat contre Hrask et sa bande" }
+      ],
+      "rewards": { "fr": "Les 30 po de la récompense « Bande de Hrask chassée » sont le butin du coffre de la garnison (ou son cadeau de paix). La plaque au faucon passe au personnage si Hrask la donne ou est vaincu.", "en": "The 30 GP of the reward \"Hrask's band driven off\" are the loot of the garrison chest (or his gift of peace). The falcon plaque goes to the character if Hrask hands it over or is defeated." },
+      "exits": [
+        { "scene": "barracks", "when": { "fr": "Le personnage ouvre la porte murée du fond et descend vers les casernes.", "en": "The character opens the walled-up door at the back and goes down toward the barracks." } }
+      ]
+    },
+    {
+      "id": "barracks",
+      "title": { "fr": "Les casernes murées", "en": "The Walled Barracks" },
+      "goal": { "fr": "Passer la garde morte et atteindre l'armurerie de Haute-Garde.", "en": "Get past the dead guard and reach Highward's armory." },
+      "location": {
+        "name": { "fr": "Les casernes murées de Haute-Garde", "en": "Highward's Walled Barracks" },
+        "description": { "fr": "Des dortoirs de pierre aux lits pourris, un couloir où des ordres sont gravés à hauteur d'homme, et au bout la porte bardée de fer de l'armurerie, sous un faucon sculpté.", "en": "Stone dormitories with rotten bunks, a corridor with orders carved at eye level, and at its end the iron-banded armory door, under a carved falcon." }
+      },
+      "light": "darkness",
+      "notes": {
+        "fr": "Le froid mord dès la porte murée. Sur les murs, les ordres du castellan Aldric Vorne : « Tenez jusqu'au retour de l'empereur. Nul ne passe sans le mot. » Trois squelettes en lambeaux de livrée au faucon montent la garde devant l'armurerie, deux zombis traînent dans les dortoirs. Ils lancent « Qui vive ? » d'une voix de poussière : qui répond « Le faucon veille » (mot appris au linteau, de Nib ou deviné) ou montre la plaque au faucon d'un ton d'officier est salué et laissé passer. Un symbole sacré brandi avec foi les fait reculer. Sinon, ils attaquent. Dans l'armurerie, sous des râteliers de lances rouillées, une paire de bottes souples marquées du faucon est restée intacte : les Bottes elfiques d'un éclaireur de Vorne. Des escaliers murés descendent plus bas : le quatrième niveau, encore fermé.",
+        "en": "The cold bites from the walled door on. On the walls, Castellan Aldric Vorne's orders: \"Hold until the emperor returns. None passes without the word.\" Three skeletons in tatters of falcon livery stand guard before the armory, two zombies shuffle through the dormitories. They call \"Who goes there?\" in a voice of dust: whoever answers \"The falcon watches\" (the word learned at the lintel, from Nib, or guessed) or shows the falcon plaque in an officer's tone is saluted and let through. A holy symbol brandished with faith makes them back away. Otherwise, they attack. In the armory, under racks of rusted spears, a pair of soft boots marked with the falcon has stayed whole: the Boots of Elvenkind of one of Vorne's scouts. Walled stairs go further down: the fourth level, still closed."
+      },
+      "checks": [
+        { "action": { "fr": "Répondre au « Qui vive ? » en officier de Sunreach", "en": "Answering \"Who goes there?\" as a Sunreach officer" }, "check": { "fr": "Tromperie, DD 13", "en": "Deception, DC 13" },
+          "roll": { "type": "request_check", "test": "Deception", "dc": 13, "mode": "normal" },
+          "success": { "fr": "les morts saluent et s'écartent : la garde morte est franchie", "en": "the dead salute and step aside: the dead guard is passed" },
+          "failure": { "fr": "« Le mot ! » : la garde morte attaque (start_combat)", "en": "\"The word!\": the dead guard attacks (start_combat)" } },
+        { "action": { "fr": "Faire reculer les morts par la foi", "en": "Driving the dead back through faith" }, "check": { "fr": "Religion, DD 14", "en": "Religion, DC 14" },
+          "roll": { "type": "request_check", "test": "Religion", "dc": 14, "mode": "normal" },
+          "success": { "fr": "les morts reculent contre les murs et laissent passer : la garde morte est franchie", "en": "the dead back against the walls and let them pass: the dead guard is passed" },
+          "failure": { "fr": "les morts avancent malgré la prière (start_combat)", "en": "the dead advance despite the prayer (start_combat)" } },
+        { "action": { "fr": "Se glisser par les dortoirs jusqu'à l'armurerie", "en": "Slipping through the dormitories to the armory" }, "check": { "fr": "Discrétion, DD 14", "en": "Stealth, DC 14" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 14, "mode": "normal" },
+          "success": { "fr": "le personnage atteint l'armurerie sans éveiller la garde : la garde morte est franchie", "en": "the character reaches the armory without waking the guard: the dead guard is passed" },
+          "failure": { "fr": "un zombi heurte un lit, les squelettes se retournent (start_combat)", "en": "a zombie bumps a bunk, the skeletons turn (start_combat)" } },
+        { "action": { "fr": "Fouiller les râteliers de l'armurerie", "en": "Searching the armory's racks" }, "check": { "fr": "Investigation, DD 12", "en": "Investigation, DC 12" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 12, "mode": "normal" },
+          "success": { "fr": "sous les lances rouillées, des bottes au faucon intactes, que le moteur révèle", "en": "under the rusted spears, intact falcon boots, which the engine reveals" },
+          "failure": { "fr": "rien que de la rouille et des hampes pourries", "en": "nothing but rust and rotten shafts" },
+          "reveals": [ "scout-boots" ] }
+      ],
+      "clues": [
+        { "fr": "Les ordres gravés du castellan Aldric Vorne : « Tenez jusqu'au retour de l'empereur. »", "en": "Castellan Aldric Vorne's carved orders: \"Hold until the emperor returns.\"" },
+        { "fr": "Les escaliers murés qui descendent vers le quatrième niveau ; un froid plus profond monte d'en dessous.", "en": "The walled stairs going down toward the fourth level; a deeper cold rises from below." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre la garde morte", "en": "Fight against the dead guard" },
+          "description": { "fr": "Les trois squelettes de l'armurerie et les deux zombis des dortoirs, si le mot n'est pas dit ni les morts repoussés.", "en": "The three skeletons of the armory and the two zombies of the dormitories, unless the word is given or the dead driven back." },
+          "foes": [ { "creature": "skeleton", "count": 3, "distance": "near" }, { "creature": "zombie", "count": 2, "distance": "far" } ]
+        }
+      ],
+      "items": [
+        { "id": "scout-boots", "name": { "fr": "Bottes elfiques", "en": "Boots of Elvenkind" }, "spot": { "fr": "sous les lances rouillées de l'armurerie", "en": "under the rusted spears of the armory" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Armurerie de Haute-Garde atteinte", "en": "Highward's armory reached" }, "grants": [{ "type": "award_xp", "amount": 25 }] },
+        { "label": { "fr": "Garde morte franchie sans combat", "en": "Dead guard passed without a fight" }, "grants": [{ "type": "award_xp", "amount": 250 }], "avoids": "Combat contre la garde morte" }
+      ],
+      "rewards": { "fr": "Un insigne au faucon arraché à la livrée d'un squelette, ou une copie des ordres gravés, sert de preuve pour Orla.", "en": "A falcon badge torn from a skeleton's livery, or a rubbing of the carved orders, serves as proof for Orla." },
+      "exits": [
+        { "scene": "return", "when": { "fr": "Le personnage remonte à la surface pour rendre compte à la guilde.", "en": "The character climbs back to the surface to report to the guild." } }
+      ]
+    },
+    {
+      "id": "return",
+      "title": { "fr": "Le rapport à la Guilde", "en": "Reporting to the Guild" },
+      "goal": { "fr": "Rapporter à Orla Brisefer la preuve que le troisième niveau est sûr.", "en": "Bring Orla Ironbreak proof that the third level is safe." },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak"],
+      "notes": {
+        "fr": "De retour à la guilde, Orla écoute le récit en tirant sur sa pipe. La plaque ou l'insigne au faucon, la copie des ordres ou la parole de Hrask la convainquent ; elle note le niveau comme « sûr » au registre et paie la prime. Les ordres de Vorne la rendent grave : « Il tient encore, là-dessous. » Elle annonce que le quatrième niveau sera ouvert au personnage quand il sera prêt. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at the guild, Orla listens to the tale while drawing on her pipe. The falcon plaque or badge, the rubbing of the orders or Hrask's word convince her; she marks the level \"safe\" in the register and pays the bounty. Vorne's orders make her grave: \"He's still holding, down there.\" She announces that the fourth level will be open to the character when they are ready. End with a short epilogue then end_chapter."
+      },
+      "plannedRewards": [
+        { "label": { "fr": "Troisième niveau déclaré sûr, prime de la guilde", "en": "Third level declared safe, guild bounty" }, "grants": [{ "type": "award_xp", "amount": 100 }, { "type": "give_money", "amount": 80, "currency": "gp" }] }
+      ],
+      "rewards": { "fr": "Quête « Le troisième niveau du Sous-Cairn » accomplie (update_quest). Le quatrième niveau est ouvert.", "en": "Quest \"The Third Level of the Undercairn\" completed (update_quest). The fourth level is open." }
+    }
+  ]
+}

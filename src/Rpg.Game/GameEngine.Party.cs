@@ -312,7 +312,8 @@ public sealed partial class GameEngine
     /// </summary>
     private LocalizedText? RecruitReminder()
     {
-        int advised = Math.Max(Adventure?.PartySize ?? 1, Session.Setting?.Campaign?.PartySize ?? 1);
+        // In the town of an open world the party may grow to its full size: the guild's board follows its strength.
+        int advised = InTown ? 1 + GameSession.MaxCompanions : Math.Max(Adventure?.PartySize ?? 1, Session.Setting?.Campaign?.PartySize ?? 1);
         int living = Party.Living.Count();
         if (living >= advised || LivingCompanions >= GameSession.MaxCompanions || _rules.RecruitClasses(Language).Count == 0)
             return null;
@@ -325,6 +326,15 @@ public sealed partial class GameEngine
             .Concat(WrittenRecruitsHere(world).Where(n => n.Attitude != World.NpcAttitude.Hostile)).ToList();
         string Named(World.Npc n, Language l) => $"{n.Name} ({n.RecruitClass}{(n.RecruitTerms is { } terms ? l.Pick(" ; ", "; ") + terms : "")}"
             + (n.RecruitCost is { } price ? l.Pick($" ; prix : {HirePrice(price, l)}, pris par le moteur", $"; price: {HirePrice(price, l)}, taken by the engine") : "") + ")";
+        if (InTown)
+        {
+            var inTown = recruits.Where(n => n.Following || n.LocationId == world.CurrentLocationId || Within(world, n.LocationId, OpenWorld!.Hub)).ToList();
+            if (inTown.Count == 0)
+                return null;
+            return LocalizedText.Create(l => l.Pick(
+                $"Le groupe compte {living} membre(s) ; il peut en compter jusqu'à {advised} (le héros et {GameSession.MaxCompanions} compagnons), et les quêtes du tableau suivent sa force (seul, des quêtes plus faciles). En ville, prêts à rejoindre le groupe si le joueur le demande (recruit_companion, après qu'il a accepté) : {string.Join(", ", inTown.Select(n => $"{Named(n, l)} à {world.LocationById(n.LocationId)?.Name ?? TownName}"))}. Ne le proposez qu'en passant, parmi les suggestions.",
+                $"The party has {living} member(s); it may have up to {advised} (the hero and {GameSession.MaxCompanions} companions), and the board's quests follow its strength (alone, easier quests). In town, ready to join the party if the player asks (recruit_companion, once they accept): {string.Join(", ", inTown.Select(n => $"{Named(n, l)} at {world.LocationById(n.LocationId)?.Name ?? TownName}"))}. Only offer it in passing, among the suggestions."));
+        }
         if (here.Count > 0)
             return LocalizedText.Create(l => l.Pick(
                 $"Le groupe compte {living} membre(s) sur les {advised} prévus par l'aventure. Ici, {string.Join(", ", here.Select(n => Named(n, l)))} se joindrait au groupe comme compagnon si le joueur le demande (recruit_companion, après qu'il a accepté) : proposez-le parmi les suggestions.",
@@ -335,6 +345,16 @@ public sealed partial class GameEngine
         return LocalizedText.Create(l => l.Pick(
             $"Le groupe compte {living} membre(s) sur les {advised} prévus par l'aventure. Des compagnons attendent un groupe à rejoindre : {string.Join(", ", places.Select(p => $"{Named(p.Npc, l)} à {p.Place!.Name}"))} ; quand l'histoire le permet (entre deux scènes, de retour en ville), une suggestion peut proposer d'y aller.",
             $"The party has {living} member(s) of the {advised} the adventure is written for. Companions are waiting for a party to join: {string.Join(", ", places.Select(p => $"{Named(p.Npc, l)} at {p.Place!.Name}"))}; when the story allows (between scenes, back in town), a suggestion may offer to go there."));
+    }
+
+    /// <summary>Whether the place <paramref name="id"/> is <paramref name="ancestor"/> or inside it (through its parents).</summary>
+    private static bool Within(World.WorldState world, string? id, string ancestor)
+    {
+        var seen = new HashSet<string>();
+        for (var current = id; current is not null && seen.Add(current); current = world.LocationById(current)?.ParentId)
+            if (current == ancestor)
+                return true;
+        return false;
     }
 
     /// <summary>The NPCs the current adventure scene lists (<see cref="Adventures.AdventureScene.Npcs"/>); empty outside adventures.</summary>

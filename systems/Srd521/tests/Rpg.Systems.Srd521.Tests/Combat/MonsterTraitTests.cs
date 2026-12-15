@@ -451,6 +451,30 @@ public class MonsterTraitTests
         Assert.Fail("the ghost never struck through a body");
     }
 
+    /// <summary>A companion possessed away from the hero: the hero goes over to the body (it stands with the party) to strike it.</summary>
+    [Fact]
+    public void AHero_GoesOverToAPossessedCompanion_StandingApart()
+    {
+        for (ulong seed = 1; seed <= 80; seed++)
+        {
+            var companions = new List<FightCompanion> { new("pip", FightTests.Pip(), CompanionTactics.Parse("fighter")) };
+            var fight = Fight.Start(Catalog, FightTests.Thorin() with { HeroicInspiration = false }, [new EnemyGroup("ghost", 1, CombatRange.Melee)],
+                new SeededRandomSource(seed), companions: companions);
+            var ghost = fight.Enemies[0];
+            for (int turn = 0; turn < 3 && !fight.IsOver && ghost.Possessing is null; turn++)
+                fight.EndTurn();
+            if (ghost.Possessing is not { } bodyId || fight.IsOver || fight.Current != fight.Player || bodyId == fight.Player.Id)
+                continue;
+            var body = fight.Find(bodyId);
+            typeof(Combatant).GetProperty(nameof(Combatant.Advance))!.SetValue(body, (int)CombatRange.Near);
+            fight.Approach(body.Id);
+            Assert.Equal(CombatRange.Melee, Fight.RangeBetween(fight.Player, body));
+            Assert.Contains("Thorin s’approche de Pip", Text(fight));
+            return;
+        }
+        Assert.Fail("the ghost never possessed the companion on the hero's turn");
+    }
+
     [Fact]
     public void AnUnderwaterFight_ImpedesWeapons_ResistsFire_AndLetsTheSahuaginCharge()
     {

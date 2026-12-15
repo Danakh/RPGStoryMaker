@@ -1,0 +1,160 @@
+// Quête de la Guilde de Hautcairn (campagne en monde ouvert « highcairn-guild ») : un personnage de niveau 2 (groupe conseillé : deux), 4 scènes.
+// Rencontres (budget SRD au niveau 2 pour un personnage seul : Faible 100, Modérée 150, Élevée 200 PX) : Rask le Borgne (gros-bras) et deux bandits 150.
+// PX : environ 225 en tout avec les objectifs (award_xp) : embuscade 150, chariot livré 25, prime 50.
+// Le combat peut être évité (vigilance, parole, intimidation) ; le choix : déclarer à la garde de Brumelac la caisse de reliques que cache Gilles, ou la passer en douce.
+// Orla Brisefer et le capitaine Roderic sont des PNJ du monde (« npcs ») ; la Guilde et Brumelac sont des lieux du monde (« place »).
+// Trésor : 10 po selon le choix (Gilles ou la garde), la prime de la Guilde (35 po).
+{
+  "id": "escort-to-mistmere",
+  "title": { "fr": "Escorte jusqu'à Brumelac", "en": "Escort to Mistmere" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Un marchand de Hautcairn veut une escorte pour mener son chariot jusqu'à Brumelac, une journée de route par les collines. Un contrat de la Guilde pour un personnage de niveau 2 : la route des collines, une embuscade, et un choix aux portes de Brumelac.",
+    "en": "A Highcairn merchant wants an escort to take his cart to Mistmere, a day's road through the hills. A Guild contract for a level 2 character: the hill road, an ambush, and a choice at the gates of Mistmere."
+  },
+  "level": 2,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au tableau de la Guilde des aventuriers, un contrat d'escorte : « Un chariot pour Brumelac, départ à l'aube. 35 po. » Orla Brisefer présente au personnage le marchand qui l'a posé, un petit homme nerveux qui consulte sans cesse la position du soleil. C'est le petit matin.",
+    "en": "On the Adventurers' Guild's board, an escort contract: \"A cart for Mistmere, leaving at dawn. 35 GP.\" Orla Ironbreak introduces the character to the merchant who posted it, a nervous little man who keeps checking the sun's position. It is early morning."
+  },
+  "background": {
+    "fr": "Gilles Tonnelier, marchand de vin et de drap de Hautcairn, mène un chariot à Brumelac. Sous ses balles de drap, il cache une caisse de reliques de Sunreach (insignes au faucon, une coupe d'argent, des pièces de l'empire) achetées à des fouilleurs sans licence qui creusent en secret les flancs du fort, hors du Sous-Cairn de la Guilde. Il compte les revendre à Brumelac. Rask le Borgne, le chef de ces fouilleurs, estime que Gilles l'a volé en ne payant que la moitié du prix ; avec deux de ses hommes, il attend le chariot au gué des Cailloux, sur la route des collines, pour reprendre la caisse. Rask ne veut pas tuer pour elle : si on lui donne la caisse, ou si on le convainc de laisser filer, il s'en va. À la porte de Brumelac, la garde du capitaine Roderic fouille les chariots : les reliques de Sunreach sans licence de la Guilde sont saisies et leur porteur paie l'amende.",
+    "en": "Giles Cooper, a Highcairn wine and cloth merchant, is driving a cart to Mistmere. Under his bales of cloth he hides a crate of Sunreach relics (falcon badges, a silver cup, imperial coins) bought from unlicensed diggers who secretly dig into the fort's slopes, outside the Guild's Undercairn. He means to sell them in Mistmere. One-Eyed Rask, the leader of those diggers, reckons Giles robbed him by paying only half the price; with two of his men, he waits for the cart at Pebble Ford, on the hill road, to take the crate back. Rask does not want to kill for it: handed the crate, or convinced to let the cart go, he leaves. At Mistmere's gate, Captain Roderic's watch searches the carts: Sunreach relics without a Guild license are seized and their bearer pays the fine."
+  },
+  "quest": {
+    "title": { "fr": "Escorte jusqu'à Brumelac", "en": "Escort to Mistmere" },
+    "goal": { "fr": "Mener sain et sauf le chariot de Gilles Tonnelier jusqu'à Brumelac, puis toucher la prime à la Guilde.", "en": "Bring Giles Cooper's cart safely to Mistmere, then collect the bounty at the Guild." }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild", "mistmere"],
+  "npcs": [
+    {
+      "id": "giles-cooper",
+      "name": { "fr": "Gilles Tonnelier", "en": "Giles Cooper" },
+      "description": { "fr": "Un marchand de vin et de drap de Hautcairn, petit, rond et nerveux, un chapeau de feutre trop grand sur la tête.", "en": "A Highcairn wine and cloth merchant, small, round and nervous, a felt hat too big for his head." },
+      "attitude": "friendly",
+      "secret": { "fr": "Sous ses balles de drap, une caisse de reliques de Sunreach achetées moitié prix à Rask le Borgne, un fouilleur sans licence. Il nie tout tant qu'on ne la trouve pas, puis supplie qu'on la lui laisse passer à Brumelac : il offre 10 po de plus pour le silence.", "en": "Under his cloth bales, a crate of Sunreach relics bought at half price from One-Eyed Rask, an unlicensed digger. He denies everything until it is found, then begs to be helped to get it into Mistmere: he offers 10 GP more for silence." }
+    },
+    {
+      "id": "rask",
+      "name": { "fr": "Rask le Borgne", "en": "One-Eyed Rask" },
+      "description": { "fr": "Un colosse au visage couturé, un bandeau de cuir sur l'œil gauche, les ongles noirs de terre, une masse d'armes à la ceinture.", "en": "A hulking man with a seamed face, a leather patch over his left eye, his nails black with earth, a mace at his belt." },
+      "attitude": "hostile",
+      "creature": "tough",
+      "secret": { "fr": "Il ne veut que la caisse, ou l'argent qu'on lui doit. Il laisse passer le chariot si on lui rend la caisse, si on lui promet que Gilles paiera, ou si on lui fait peur. Il sait que ses compagnons creusent sous le fort « là où les morts gardent encore la porte ».", "en": "He only wants the crate, or the money he is owed. He lets the cart pass if given the crate, if promised Giles will pay, or if frightened. He knows his companions dig under the fort \"where the dead still guard the door\"." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "briefing",
+      "title": { "fr": "Le contrat d'escorte", "en": "The Escort Contract" },
+      "goal": { "fr": "Accepter l'escorte et partir avec le chariot de Gilles.", "en": "Take the escort job and set off with Giles's cart." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "À la Guilde des aventuriers, Orla Brisefer présente Gilles Tonnelier. Il a payé la prime d'avance à la Guilde : 35 po, versées au retour sur sa lettre de livraison. Son chariot attend sur la place du Cairn, une mule, des tonneaux de vin et des balles de drap. Gilles est pressé et nerveux, plus que ne le justifie une route de collines. Pas de combat ici.",
+        "en": "At the Adventurers' Guild, Orla Ironbreak introduces Giles Cooper. He paid the bounty in advance to the Guild: 35 GP, paid on the character's return against his delivery letter. His cart waits on Cairn Square, a mule, wine barrels and bales of cloth. Giles is hurried and nervous, more than a hill road warrants. No fight here."
+      },
+      "npcs": ["orla-ironbreak", "giles-cooper"],
+      "checks": [
+        { "action": { "fr": "Deviner pourquoi Gilles est si nerveux", "en": "Guessing why Giles is so nervous" }, "check": { "fr": "Intuition, DD 12", "en": "Insight, DC 12" },
+          "roll": { "type": "request_check", "test": "Insight", "dc": 12, "mode": "normal" },
+          "success": { "fr": "Gilles ne cesse de jeter des regards vers le fond du chariot, sous les balles de drap : il y cache quelque chose", "en": "Giles keeps glancing at the back of the cart, under the cloth bales: he is hiding something there" },
+          "failure": { "fr": "un marchand inquiet pour son vin, voilà tout", "en": "a merchant worried for his wine, that is all" } }
+      ],
+      "clues": [
+        { "fr": "Gilles Tonnelier jette sans cesse des regards vers le fond de son chariot.", "en": "Giles Cooper keeps glancing at the back of his cart." }
+      ],
+      "exits": [
+        { "scene": "hill-road", "when": { "fr": "Le chariot quitte Hautcairn par la route des collines.", "en": "The cart leaves Highcairn by the hill road." } }
+      ]
+    },
+    {
+      "id": "hill-road",
+      "title": { "fr": "Le gué des Cailloux", "en": "Pebble Ford" },
+      "goal": { "fr": "Passer le gué des Cailloux malgré l'embuscade.", "en": "Get past Pebble Ford despite the ambush." },
+      "notes": {
+        "fr": "Vers midi, la route des collines descend vers un gué peu profond entre deux talus d'aulnes. Un arbre abattu barre le passage de l'autre côté. Rask le Borgne et deux bandits attendent dans les aulnes, à 18 m ; Rask se montre et crie : « La caisse, Tonnelier ! Le reste, garde-le. » Gilles blêmit et nie ; Rask, si on l'écoute, raconte : les reliques viennent de ses fouilles sous le fort, Gilles ne les a payées que la moitié. Rendre la caisse, promettre que Gilles paiera, l'effrayer ou le convaincre font passer le chariot sans combat ; Rask n'attaque que si on le provoque ou si on refuse tout. Blessé et seul, il se rend ou fuit. La caisse se trouve sous les balles de drap (une fouille suffit) : la donner est un choix, pas un échec. Une fois l'embuscade passée, d'une manière ou d'une autre, la route est libre jusqu'à Brumelac.",
+        "en": "Around noon, the hill road goes down to a shallow ford between two alder-covered banks. A felled tree blocks the way on the far side. One-Eyed Rask and two bandits wait in the alders, 60 feet away; Rask shows himself and shouts: \"The crate, Cooper! Keep the rest.\" Giles turns pale and denies it; Rask, if listened to, tells the story: the relics come from his digs under the fort, Giles paid only half for them. Giving back the crate, promising Giles will pay, frightening or convincing him gets the cart through without a fight; Rask only attacks if provoked or if everything is refused. Wounded and alone, he surrenders or flees. The crate is under the cloth bales (a search is enough): handing it over is a choice, not a failure. Once the ambush is behind, one way or another, the road is clear to Mistmere."
+      },
+      "npcs": ["giles-cooper", "rask"],
+      "checks": [
+        { "action": { "fr": "Repérer les guetteurs dans les aulnes", "en": "Spotting the lookouts in the alders" }, "check": { "fr": "Perception, DD 12", "en": "Perception, DC 12" },
+          "roll": { "type": "request_check", "test": "Perception", "dc": 12, "mode": "normal" }, "surprise": "character",
+          "success": { "fr": "le personnage voit les bandits avant d'arriver au gué : Rask, découvert, préfère parler", "en": "the character sees the bandits before reaching the ford: Rask, spotted, would rather talk" },
+          "failure": { "fr": "le personnage ne voit rien venir ; si l'on se bat, il est pris au dépourvu", "en": "the character sees nothing coming; should it come to blows, they are caught off guard" } },
+        { "action": { "fr": "Convaincre Rask de laisser passer le chariot", "en": "Convincing Rask to let the cart through" }, "check": { "fr": "Persuasion, DD 13", "en": "Persuasion, DC 13" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 13, "mode": "normal" },
+          "success": { "fr": "Rask crache par terre et rappelle ses hommes : Gilles paiera, ou il viendra le voir à Hautcairn (récompense « Gué passé sans combat » atteinte)", "en": "Rask spits and calls his men back: Giles will pay, or he will come and see him in Highcairn (reward \"Ford crossed without a fight\" reached)" },
+          "failure": { "fr": "Rask tire sa masse : « Assez parlé ! » (start_combat)", "en": "Rask draws his mace: \"Enough talk!\" (start_combat)" } },
+        { "action": { "fr": "Faire reculer Rask et ses hommes", "en": "Making Rask and his men back down" }, "check": { "fr": "Intimidation, DD 14", "en": "Intimidation, DC 14" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 14, "mode": "normal" },
+          "success": { "fr": "les deux bandits reculent ; Rask, seul, jure et s'en va (récompense « Gué passé sans combat » atteinte)", "en": "the two bandits back away; Rask, alone, curses and leaves (reward \"Ford crossed without a fight\" reached)" },
+          "failure": { "fr": "Rask éclate de rire et donne l'ordre à ses hommes (start_combat)", "en": "Rask bursts out laughing and gives his men the order (start_combat)" } }
+      ],
+      "clues": [
+        { "fr": "Sous les balles de drap de Gilles, une caisse de reliques de Sunreach : insignes au faucon, une coupe d'argent, des pièces de l'empire, déterrées sans licence sous le fort.", "en": "Under Giles's cloth bales, a crate of Sunreach relics: falcon badges, a silver cup, imperial coins, dug up without a license under the fort." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Combat contre Rask le Borgne", "en": "Fight against One-Eyed Rask" },
+          "description": { "fr": "Rask le Borgne (le Gros-bras du combat) et ses deux bandits, si on refuse tout ou si on les provoque.", "en": "One-Eyed Rask (the fight's Tough) and his two bandits, if everything is refused or they are provoked." },
+          "foes": [ { "creature": "tough", "count": 1, "distance": "far", "npc": "rask" }, { "creature": "bandit", "count": 2, "distance": "far" } ]
+        }
+      ],
+      "items": [
+        { "id": "relic-crate", "name": { "fr": "Caisse de reliques de Sunreach", "en": "Crate of Sunreach Relics" }, "spot": { "fr": "sous les balles de drap du chariot", "en": "under the cart's cloth bales" }, "hidden": true, "holder": "giles-cooper" }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Gué passé sans combat", "en": "Ford crossed without a fight" }, "grants": [{ "type": "award_xp", "amount": 150 }], "avoids": "Combat contre Rask le Borgne" }
+      ],
+      "exits": [
+        { "scene": "mistmere-gate", "when": { "fr": "Le chariot a passé le gué et reprend la route de Brumelac.", "en": "The cart has crossed the ford and goes on toward Mistmere." } }
+      ]
+    },
+    {
+      "id": "mistmere-gate",
+      "title": { "fr": "La porte de Brumelac", "en": "The Gate of Mistmere" },
+      "goal": { "fr": "Livrer le chariot à Brumelac et décider du sort de la caisse.", "en": "Deliver the cart to Mistmere and decide the crate's fate." },
+      "place": "mistmere",
+      "notes": {
+        "fr": "Au soir, la brume du lac et les murs de Brumelac. À la porte, le capitaine Roderic et deux gardes fouillent les chariots : des reliques de Sunreach sans licence circulent, dit-il, et il en a assez. Si la caisse est encore dans le chariot, Gilles blêmit et souffle au personnage : « Aidez-moi, je vous donne 10 po. » Le choix est au personnage : déclarer la caisse (Roderic la saisit, Gilles paie l'amende et boude, mais Roderic remet au personnage 10 po de récompense pour la prise), ou la faire passer en douce (Gilles paie les 10 po promis). Si Rask a eu la caisse, la fouille ne trouve rien. Dans tous les cas, Gilles mène son chariot à l'entrepôt du port et signe sa lettre de livraison : le chariot est livré.",
+        "en": "In the evening, the lake mist and the walls of Mistmere. At the gate, Captain Roderic and two guards search the carts: unlicensed Sunreach relics are going around, he says, and he has had enough. If the crate is still in the cart, Giles turns pale and whispers to the character: \"Help me, I'll give you 10 GP.\" The choice is the character's: declare the crate (Roderic seizes it, Giles pays the fine and sulks, but Roderic hands the character 10 GP as a reward for the find), or slip it through (Giles pays the promised 10 GP). If Rask got the crate, the search finds nothing. In every case, Giles drives his cart to the harbor warehouse and signs his delivery letter: the cart is delivered."
+      },
+      "npcs": ["captain-roderic", "giles-cooper"],
+      "checks": [
+        { "action": { "fr": "Détourner l'attention des gardes pendant la fouille", "en": "Distracting the guards during the search" }, "check": { "fr": "Tromperie, DD 13", "en": "Deception, DC 13" },
+          "roll": { "type": "request_check", "test": "Deception", "dc": 13, "mode": "normal" },
+          "success": { "fr": "les gardes ne fouillent que les tonneaux : la caisse passe (récompense « Caisse passée en douce »)", "en": "the guards only search the barrels: the crate gets through (reward \"Crate slipped through\")" },
+          "failure": { "fr": "Roderic soulève lui-même les balles de drap et trouve la caisse ; il la saisit, Gilles paie l'amende, et le personnage s'en tire avec un avertissement", "en": "Roderic lifts the cloth bales himself and finds the crate; he seizes it, Giles pays the fine, and the character gets off with a warning" } },
+        { "action": { "fr": "Dire au capitaine d'où viennent les reliques", "en": "Telling the captain where the relics come from" }, "check": { "fr": "Persuasion, DD 10", "en": "Persuasion, DC 10" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 10, "mode": "normal" },
+          "success": { "fr": "Roderic saisit la caisse, note le nom de Rask et des fouilles sous le fort pour la Guilde, et remet 10 po au personnage (récompense « Reliques remises à la garde »)", "en": "Roderic seizes the crate, notes Rask's name and the digs under the fort for the Guild, and hands the character 10 GP (reward \"Relics handed to the watch\")" },
+          "failure": { "fr": "Roderic saisit la caisse mais soupçonne le personnage d'en avoir su plus long : pas de récompense", "en": "Roderic seizes the crate but suspects the character knew more all along: no reward" } }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Chariot livré à Brumelac", "en": "Cart delivered to Mistmere" }, "grants": [{ "type": "award_xp", "amount": 25 }] },
+        { "label": { "fr": "Caisse passée en douce", "en": "Crate slipped through" }, "grants": [{ "type": "give_money", "amount": 10, "currency": "gp" }] },
+        { "label": { "fr": "Reliques remises à la garde", "en": "Relics handed to the watch" }, "grants": [{ "type": "give_money", "amount": 10, "currency": "gp" }] }
+      ],
+      "rewards": { "fr": "Un seul des deux paiements de 10 po selon le choix (Gilles ou Roderic), aucun si Rask a eu la caisse. La lettre de livraison signée de Gilles sert de preuve à la Guilde.", "en": "Only one of the two 10 GP payments depending on the choice (Giles or Roderic), none if Rask got the crate. Giles's signed delivery letter serves as proof for the Guild." },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "Le chariot livré, le personnage rentre à Hautcairn (une journée de route).", "en": "With the cart delivered, the character returns to Highcairn (a day's road)." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime de l'escorte", "en": "The Escort Bounty" },
+      "goal": { "fr": "Rendre compte à Orla Brisefer et toucher la prime.", "en": "Report to Orla Ironbreak and collect the bounty." },
+      "place": "adventurers-guild",
+      "notes": {
+        "fr": "Retour à la Guilde des aventuriers de Hautcairn (change_location). Orla Brisefer lit la lettre de livraison et paie les 35 po. Si on lui parle de la caisse et des fouilles sans licence de Rask sous le fort, elle tape du poing sur le comptoir : « Des fouilleurs sur mon Cairn ! » et remercie le personnage d'un hochement de tête ; si le personnage a aidé Gilles à passer la caisse et qu'elle l'apprend, elle grogne qu'elle n'aime pas ça, sans rien retenir de la prime. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at Highcairn's Adventurers' Guild (change_location). Orla Ironbreak reads the delivery letter and pays the 35 GP. If told about the crate and Rask's unlicensed digs under the fort, she bangs her fist on the counter: \"Diggers on my Cairn!\" and thanks the character with a nod; if the character helped Giles get the crate through and she learns it, she grumbles that she does not like it, without holding back any of the bounty. End with a short epilogue then end_chapter."
+      },
+      "npcs": ["orla-ironbreak"],
+      "plannedRewards": [
+        { "label": { "fr": "Escorte jusqu'à Brumelac accomplie", "en": "Escort to Mistmere accomplished" }, "grants": [{ "type": "award_xp", "amount": 50 }, { "type": "give_money", "amount": 35, "currency": "gp" }] }
+      ],
+      "rewards": { "fr": "Quête « Escorte jusqu'à Brumelac » accomplie (update_quest).", "en": "Quest \"Escort to Mistmere\" completed (update_quest)." }
+    }
+  ]
+}

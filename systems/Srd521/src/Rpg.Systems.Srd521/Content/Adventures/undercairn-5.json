@@ -1,0 +1,457 @@
+// Cinquième et dernier niveau du Sous-Cairn, dénouement de la campagne « highcairn-guild » : un groupe de deux de niveau 5, 6 scènes.
+// La porte scellée, les casernes de la garnison morte, la chancellerie, la salle d'honneur et la salle du trône du castellan Aldric Vorne (Nécronte), puis le retour à la Guilde.
+// Rencontres (budget SRD au niveau 5 pour un personnage seul : Faible 500, Modérée 750, Élevée 1100 PX) : garnison morte (4 squelettes, 1 blême) 650,
+// messagers sans repos (2 spectres, 1 ombre) 500, garde d'honneur (3 armures animées) 600, Vorne (Nécronte) et sa garde (4 squelettes) 900.
+// PX : environ 3 500 en tout (objectifs 850 + combats ou contournements 2 650) ; chaque combat peut être évité (mot de passe, rites, salut, preuves) et l'évitement rapporte autant que la victoire.
+// Deux dénouements atteignent les mêmes récompenses : vaincre Vorne, ou le délivrer de son serment en lui prouvant que l'empire n'est plus (la dernière dépêche et le sceau impérial trouvés à la chancellerie).
+// Orla Brisefer est un PNJ du monde ; Aldric Vorne est nommé par le combat de la salle du trône (« npc »).
+// Trésor : une Potion de guérison (importante) dans l'intendance des casernes, le Bouclier sentinelle de Vorne (peu courant) ; prime de 600 po payée par la Guilde.
+{
+  "id": "undercairn-5",
+  "title": { "fr": "Le cœur du Cairn", "en": "The Heart of the Cairn" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Le cinquième niveau du Sous-Cairn, que nul n'a jamais franchi : derrière une porte scellée depuis la chute de l'empire, la garnison de Haute-Garde monte encore la garde, et quelque chose, tout au fond, fait remonter les morts et les monstres. Dénouement de la campagne, pour un personnage de niveau 5 : porte scellée, casernes, chancellerie, salle d'honneur, salle du trône.",
+    "en": "The fifth level of the Undercairn, which nobody has ever passed: behind a gate sealed since the fall of the empire, the garrison of Highward still stands guard, and something at the very bottom drives the dead and the monsters up. The campaign's finale, for a level 5 character: sealed gate, barracks, chancery, hall of honor, throne room."
+  },
+  "level": 5,
+  "partySize": 2,
+  "hook": {
+    "fr": "Orla Brisefer a fait ouvrir le dernier treuil : « Personne n'est jamais descendu plus bas. Ce qui fait remonter les monstres est derrière la porte scellée. Ramène-moi la paix, ou au moins ta peau. » La Guilde paiera 600 po à qui rendra le Sous-Cairn au calme.",
+    "en": "Orla Ironbreak has had the last winch opened: \"Nobody has ever gone deeper. Whatever drives the monsters up is behind the sealed gate. Bring me back peace, or at least your hide.\" The Guild will pay 600 GP to whoever brings the Undercairn back to quiet."
+  },
+  "background": {
+    "fr": "Le fort de la colline était Haute-Garde, une forteresse de Sunreach. Il y a un peu plus de deux siècles, la capitale tomba et le dernier empereur abdiqua avant de mourir en exil ; son ultime dépêche ordonnait à toutes les places fortes de se rendre pour épargner leurs hommes. Le castellan Aldric Vorne refusa de croire la nouvelle : il fit exécuter les messagers pour mensonge, scella la dépêche dans sa chancellerie sans la lire jusqu'au bout, fit sceller ses soldats dans les niveaux profonds et jura que la garnison tiendrait « jusqu'au retour de l'empereur ». Ce serment tient encore. Vorne est devenu un Nécronte qui ne connaît plus que son devoir ; sa volonté relève les morts et chasse vers la surface les créatures des cavernes. Ses soldats morts montent la garde dans les casernes ; les messagers exécutés errent, sans repos, dans la chancellerie où dort la dépêche, scellée du sceau impérial ; les armures de sa garde d'honneur veillent devant la salle du trône. Vorne est fier, loyal, las ; il ne se bat que pour son serment. Lui prouver que l'empire n'est plus (la dépêche, le sceau, la date) peut le délivrer : il rend alors son épée, et la garnison entière s'effondre en poussière. Sinon, il faut le vaincre. Dans les deux cas, le Sous-Cairn retrouve le calme.",
+    "en": "The hill fort was Highward, a fortress of Sunreach. A little over two centuries ago, the capital fell and the last emperor abdicated before dying in exile; his last dispatch ordered every stronghold to surrender to spare its men. Castellan Aldric Vorne refused to believe the news: he had the messengers executed for lying, sealed the dispatch in his chancery without reading it to the end, had his soldiers sealed in the deep levels and swore the garrison would hold \"until the emperor returns\". That oath still holds. Vorne has become a Wight who knows only his duty; his will raises the dead and drives the cavern creatures up toward the surface. His dead soldiers stand guard in the barracks; the executed messengers roam, restless, in the chancery where the dispatch sleeps, sealed with the imperial seal; the armor of his honor guard keeps watch before the throne room. Vorne is proud, loyal, weary; he fights only for his oath. Proving to him that the empire is gone (the dispatch, the seal, the date) can release him: he then surrenders his sword, and the whole garrison crumbles to dust. Otherwise, he must be defeated. Either way, the Undercairn grows quiet again."
+  },
+  "quest": {
+    "title": { "fr": "Le cœur du Cairn", "en": "The Heart of the Cairn" },
+    "goal": {
+      "fr": "Franchir la porte scellée du cinquième niveau, trouver ce qui réveille les morts du Sous-Cairn, y mettre fin et revenir à la Guilde.",
+      "en": "Pass the sealed gate of the fifth level, find what wakes the Undercairn's dead, put an end to it and return to the Guild."
+    }
+  },
+  "known": ["undercairn", "orla-ironbreak", "adventurers-guild"],
+  "npcs": [
+    {
+      "id": "aldric-vorne",
+      "name": { "fr": "Le castellan Aldric Vorne", "en": "Castellan Aldric Vorne" },
+      "description": {
+        "fr": "Un guerrier mort-vivant de haute taille, la peau tendue et grise sur les os, les yeux comme deux braises froides, vêtu d'une cotte de mailles ternie au faucon de Sunreach ; il porte une épée longue et un bouclier peint d'un faucon aux ailes ouvertes.",
+        "en": "A tall undead warrior, his skin stretched gray over his bones, his eyes like two cold embers, clad in tarnished mail bearing Sunreach's falcon; he carries a longsword and a shield painted with a falcon with spread wings."
+      },
+      "attitude": "hostile",
+      "creature": "wight",
+      "secret": {
+        "fr": "Il a fait exécuter les messagers de l'empereur et n'a jamais lu la dernière dépêche jusqu'au bout : au fond de lui, il sait. Il demande d'abord à l'intrus le mot de passe et des nouvelles de l'empereur. Il écoute qui parle en soldat, qui lui montre le sceau impérial ou la dépêche ; s'il est convaincu, il s'agenouille, rend son épée, remet son bouclier « au nouveau gardien » et s'effondre en poussière avec toute la garnison. Il se bat pour son serment si on le traite de traître, si on touche au trône ou si la parole échoue.",
+        "en": "He had the emperor's messengers executed and never read the last dispatch to the end: deep down, he knows. He first asks the intruder for the watchword and for news of the emperor. He listens to whoever speaks like a soldier, shows him the imperial seal or the dispatch; if convinced, he kneels, surrenders his sword, hands his shield \"to the new warden\" and crumbles to dust with the whole garrison. He fights for his oath if called a traitor, if the throne is touched or if words fail."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "sealed-gate",
+      "title": { "fr": "La porte scellée", "en": "The sealed gate" },
+      "goal": {
+        "fr": "Descendre au fond du Sous-Cairn et franchir la porte scellée du cinquième niveau.",
+        "en": "Go down to the bottom of the Undercairn and pass the sealed gate of the fifth level."
+      },
+      "notes": {
+        "fr": "Orla Brisefer accompagne le personnage jusqu'au treuil, à la vieille porte du fort, puis le laisse descendre : les quatre premiers niveaux sont calmes, déjà parcourus. Au fond, un escalier taillé s'arrête devant une double porte de fer couverte d'ordres gravés au nom du castellan Aldric Vorne : « La garnison de Haute-Garde tient jusqu'au retour de l'empereur. Nul ne passe sans le mot. » Des insignes au faucon de Sunreach sont cloués autour comme des ex-voto. Les ordres gravés, lus avec soin, donnent une date (l'an de la chute de l'empire, il y a plus de deux siècles) et cachent le mot de passe de la garnison (« Le faucon veille », écrit en tête des lignes). Une herse piégée surmonte l'entrée. La porte s'ouvre par un contrepoids caché, ou se force. Pas de combat ici ; un Repos court est possible au pied de l'escalier.",
+        "en": "Orla Ironbreak goes with the character to the winch, at the fort's old gate, then lets them go down: the first four levels are quiet, already explored. At the bottom, a carved stair stops before an iron double gate covered with orders carved in the name of Castellan Aldric Vorne: \"The garrison of Highward holds until the emperor returns. None pass without the word.\" Badges with Sunreach's falcon are nailed around it like votive offerings. Read carefully, the carved orders give a date (the year the empire fell, more than two centuries ago) and hide the garrison's watchword (\"The falcon watches\", spelled by the first letters of the lines). A trapped portcullis hangs over the entrance. The gate opens with a hidden counterweight, or can be forced. No fight here; a Short Rest is possible at the foot of the stair."
+      },
+      "place": "undercairn",
+      "npcs": ["orla-ironbreak"],
+      "checks": [
+        {
+          "action": { "fr": "Lire les ordres gravés de Haute-Garde", "en": "Read the carved orders of Highward" },
+          "check": { "fr": "Histoire, DD 14", "en": "History, DC 14" },
+          "success": { "fr": "les ordres datent de la chute de l'empire, il y a plus de deux siècles, et leurs premières lettres donnent le mot de passe : « Le faucon veille »", "en": "the orders date from the fall of the empire, more than two centuries ago, and their first letters give the watchword: \"The falcon watches\"" },
+          "failure": { "fr": "le personnage déchiffre des ordres de garde, sans plus", "en": "the character makes out guard orders, nothing more" },
+          "roll": { "type": "request_check", "test": "History", "dc": 14, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Repérer le piège de la herse", "en": "Spot the portcullis trap" },
+          "check": { "fr": "Perception, DD 14", "en": "Perception, DC 14" },
+          "success": { "fr": "une dalle branlante commande la herse : le personnage l'évite", "en": "a loose flagstone works the portcullis: the character avoids it" },
+          "failure": { "fr": "la dalle s'enfonce et la herse s'abat", "en": "the flagstone sinks and the portcullis crashes down" },
+          "roll": { "type": "request_check", "test": "Perception", "dc": 14, "mode": "normal" },
+          "onFailure": [{ "type": "hazard", "damage": "3d10", "damage_type": "Piercing", "save": "Dexterity", "dc": 14, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character" }]
+        },
+        {
+          "action": { "fr": "Trouver le contrepoids qui ouvre la porte", "en": "Find the counterweight that opens the gate" },
+          "check": { "fr": "Investigation, DD 15", "en": "Investigation, DC 15" },
+          "success": { "fr": "derrière un insigne au faucon, une chaîne de contrepoids : la porte pivote sans bruit", "en": "behind a falcon badge, a counterweight chain: the gate swings open silently" },
+          "failure": { "fr": "rien ne bouge ; il faudra forcer", "en": "nothing moves; it will have to be forced" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 15, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Forcer la porte de fer", "en": "Force the iron gate" },
+          "check": { "fr": "Athlétisme, DD 16", "en": "Athletics, DC 16" },
+          "success": { "fr": "les gonds rouillés cèdent ; la porte s'ouvre dans un long gémissement", "en": "the rusty hinges give; the gate opens with a long groan" },
+          "failure": { "fr": "la porte ne cède qu'au prix d'un effort qui épuise et résonne loin dans les profondeurs", "en": "the gate gives way only after an effort that exhausts and echoes far into the depths" },
+          "roll": { "type": "request_check", "test": "Athletics", "dc": 16, "mode": "normal" },
+          "onFailure": [{ "type": "hazard", "damage": "none", "damage_type": "Bludgeoning", "save": "Constitution", "dc": 13, "on_success": "no effect", "condition": "Exhaustion", "until": "long rest", "targets": "one character" }]
+        }
+      ],
+      "clues": [
+        { "fr": "Les ordres de la porte datent de la chute de l'empire, il y a plus de deux siècles.", "en": "The orders on the gate date from the fall of the empire, more than two centuries ago." },
+        { "fr": "Le mot de passe de la garnison est « Le faucon veille ».", "en": "The garrison's watchword is \"The falcon watches\"." },
+        { "fr": "Le castellan Aldric Vorne a juré que la garnison tiendrait jusqu'au retour de l'empereur.", "en": "Castellan Aldric Vorne swore the garrison would hold until the emperor returns." }
+      ],
+      "encounters": [],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Porte scellée franchie", "en": "Sealed gate passed" }, "grants": [{ "type": "award_xp", "amount": 150 }] }
+      ],
+      "rewards": {
+        "fr": "La prime de la Guilde est la récompense prévue du retour à la surface.",
+        "en": "The Guild's bounty is the planned reward of the return to the surface."
+      },
+      "exits": [
+        { "scene": "sealed-barracks", "when": { "fr": "Le personnage franchit la porte scellée.", "en": "The character passes the sealed gate." } }
+      ]
+    },
+    {
+      "id": "sealed-barracks",
+      "title": { "fr": "La garnison morte", "en": "The dead garrison" },
+      "goal": {
+        "fr": "Traverser les casernes où les soldats morts de Vorne montent encore la garde.",
+        "en": "Cross the barracks where Vorne's dead soldiers still stand guard."
+      },
+      "notes": {
+        "fr": "De longues salles voûtées, des lits de camp alignés, des râteliers d'armes rouillées, des gamelles posées comme si la soupe allait être servie. Quatre soldats squelettes en tabard au faucon montent la garde, menés par leur sergent, un blême qui renifle l'air. Ils demandent le mot de passe d'une voix de poussière : « Le faucon veille » les fait s'écarter et saluer. Un personnage qui se fait passer pour la relève, ou qui se glisse entre les lits de camp, passe aussi. S'ils n'ont pas le mot ou si on leur manque de respect, ils attaquent. L'intendance, au bout des casernes, garde un coffre de l'intendant. Un Repos court est possible dans l'intendance, porte fermée.",
+        "en": "Long vaulted halls, rows of camp beds, racks of rusty weapons, mess tins set out as if the soup were about to be served. Four skeleton soldiers in falcon tabards stand guard, led by their sergeant, a ghast sniffing the air. They ask for the watchword in a voice of dust: \"The falcon watches\" makes them step aside and salute. A character who poses as the relief, or slips between the camp beds, gets through too. Without the word or if disrespected, they attack. The quartermaster's store, at the end of the barracks, holds the quartermaster's chest. A Short Rest is possible in the store, door closed."
+      },
+      "location": {
+        "name": { "fr": "Les casernes scellées de Haute-Garde", "en": "The sealed barracks of Highward" },
+        "description": {
+          "fr": "De longues salles voûtées aux lits de camp alignés, des râteliers d'armes rouillées, des tabards au faucon de Sunreach et, au bout, l'intendance de la garnison.",
+          "en": "Long vaulted halls with rows of camp beds, racks of rusty weapons, tabards with Sunreach's falcon and, at the end, the garrison's quartermaster's store."
+        }
+      },
+      "light": "darkness",
+      "npcs": [],
+      "checks": [
+        {
+          "action": { "fr": "Donner le mot de passe de Haute-Garde aux sentinelles", "en": "Give Highward's watchword to the sentries" },
+          "check": { "fr": "Histoire, DD 15 (réussite automatique si le mot a été lu sur la porte)", "en": "History, DC 15 (automatic success if the word was read on the gate)" },
+          "success": { "fr": "« Le faucon veille. » Les morts s'écartent et saluent", "en": "\"The falcon watches.\" The dead step aside and salute" },
+          "failure": { "fr": "le sergent blême découvre ses dents : « Faux mot. »", "en": "the ghast sergeant bares his teeth: \"Wrong word.\"" },
+          "roll": { "type": "request_check", "test": "History", "dc": 15, "mode": "normal" },
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Se faire passer pour la relève de la garnison", "en": "Pose as the garrison's relief" },
+          "check": { "fr": "Tromperie, DD 15", "en": "Deception, DC 15" },
+          "success": { "fr": "le sergent grogne « Enfin » et laisse passer la relève", "en": "the sergeant growls \"At last\" and lets the relief through" },
+          "failure": { "fr": "« La relève n'est jamais venue. Jamais. » Les morts lèvent leurs armes", "en": "\"The relief never came. Never.\" The dead raise their weapons" },
+          "roll": { "type": "request_check", "test": "Deception", "dc": 15, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Se glisser entre les lits de camp", "en": "Slip between the camp beds" },
+          "check": { "fr": "Discrétion, DD 15", "en": "Stealth, DC 15" },
+          "success": { "fr": "le personnage atteint l'intendance sans éveiller les sentinelles", "en": "the character reaches the store without alerting the sentries" },
+          "failure": { "fr": "une gamelle roule sur la pierre : le sergent blême tourne la tête", "en": "a mess tin rolls on the stone: the ghast sergeant turns his head" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 15, "mode": "normal" },
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Fouiller le coffre de l'intendant", "en": "Search the quartermaster's chest" },
+          "check": { "fr": "Investigation, DD 14", "en": "Investigation, DC 14" },
+          "success": { "fr": "sous des tabards moisis, une fiole de potion intacte et le rôle de la garnison", "en": "under moldy tabards, an intact potion vial and the garrison's roll" },
+          "failure": { "fr": "des tabards moisis et des clous", "en": "moldy tabards and nails" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 14, "mode": "normal" },
+          "reveals": ["barracks-potion"]
+        }
+      ],
+      "clues": [
+        { "fr": "Le rôle de la garnison s'arrête le jour du serment : la relève n'est jamais venue.", "en": "The garrison's roll stops on the day of the oath: the relief never came." },
+        { "fr": "Les morts obéissent au mot de passe et aux usages de la garnison.", "en": "The dead obey the watchword and the garrison's customs." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "La garnison morte", "en": "The dead garrison" },
+          "description": {
+            "fr": "Quatre soldats squelettes et leur sergent, un blême, défendent les casernes contre qui n'a pas le mot.",
+            "en": "Four skeleton soldiers and their sergeant, a ghast, defend the barracks against whoever lacks the word."
+          },
+          "foes": [
+            { "creature": "skeleton", "count": 4, "distance": "near" },
+            { "creature": "ghast", "count": 1, "distance": "near" }
+          ]
+        }
+      ],
+      "items": [
+        { "id": "barracks-potion", "name": { "fr": "Potion de guérison (importante)", "en": "Potion of Healing (Greater)" }, "spot": { "fr": "dans le coffre de l'intendant, sous des tabards moisis", "en": "in the quartermaster's chest, under moldy tabards" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Casernes traversées sans combat", "en": "Barracks crossed without a fight" }, "grants": [{ "type": "award_xp", "amount": 650 }], "avoids": "La garnison morte" }
+      ],
+      "rewards": {
+        "fr": "La Potion de guérison (importante) du coffre de l'intendant, si le personnage le fouille.",
+        "en": "The Potion of Healing (Greater) from the quartermaster's chest, if the character searches it."
+      },
+      "exits": [
+        { "scene": "chancery", "when": { "fr": "Le personnage passe les casernes et entre dans la chancellerie.", "en": "The character gets past the barracks and enters the chancery." } }
+      ]
+    },
+    {
+      "id": "chancery",
+      "title": { "fr": "La chancellerie des messagers", "en": "The messengers' chancery" },
+      "goal": {
+        "fr": "Trouver dans la chancellerie la preuve que l'empire est tombé.",
+        "en": "Find in the chancery the proof that the empire has fallen."
+      },
+      "notes": {
+        "fr": "Une salle d'archives aux étagères effondrées, des rouleaux par milliers, un grand pupitre de chancelier. Trois messagers impériaux, exécutés sur ordre de Vorne, errent ici sans repos : deux spectres et une ombre, qui murmurent sans fin « Nous disions vrai ». Ils fondent sur les vivants, mais des rites funèbres ou la promesse de porter leur message au castellan les apaisent. Dans le pupitre, sous un sceau de plomb jamais brisé, dort la dernière dépêche de l'empereur : il annonce son abdication et ordonne à toutes les places de se rendre pour épargner leurs hommes. À côté, dans un étui de cuir, le sceau impérial de Sunreach que portait le chef des messagers. Ces deux preuves pèsent lourd devant Vorne.",
+        "en": "An archive hall with collapsed shelves, thousands of scrolls, a great chancellor's lectern. Three imperial messengers, executed on Vorne's orders, roam here restless: two specters and a shadow, endlessly whispering \"We spoke the truth\". They swoop on the living, but funeral rites or the promise to carry their message to the castellan calm them. In the lectern, under a lead seal never broken, sleeps the emperor's last dispatch: he announces his abdication and orders every stronghold to surrender to spare its men. Beside it, in a leather case, the imperial seal of Sunreach that the head messenger carried. These two proofs weigh heavily before Vorne."
+      },
+      "location": {
+        "name": { "fr": "La chancellerie de Haute-Garde", "en": "The chancery of Highward" },
+        "description": {
+          "fr": "Une salle d'archives aux étagères effondrées, des milliers de rouleaux jaunis et un grand pupitre de chancelier sous une lampe de bronze éteinte.",
+          "en": "An archive hall with collapsed shelves, thousands of yellowed scrolls and a great chancellor's lectern under an unlit bronze lamp."
+        }
+      },
+      "light": "darkness",
+      "npcs": [],
+      "checks": [
+        {
+          "action": { "fr": "Apaiser les messagers par les rites funèbres", "en": "Calm the messengers with funeral rites" },
+          "check": { "fr": "Religion, DD 15", "en": "Religion, DC 15" },
+          "success": { "fr": "les trois messagers s'inclinent et s'effacent dans un soupir : « Dites-lui. »", "en": "the three messengers bow and fade with a sigh: \"Tell him.\"" },
+          "failure": { "fr": "les messagers hurlent leur innocence et fondent sur les vivants", "en": "the messengers scream their innocence and swoop on the living" },
+          "roll": { "type": "request_check", "test": "Religion", "dc": 15, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Promettre aux messagers de porter leur message au castellan", "en": "Promise the messengers to carry their message to the castellan" },
+          "check": { "fr": "Persuasion, DD 15", "en": "Persuasion, DC 15" },
+          "success": { "fr": "les messagers s'écartent et montrent du doigt le pupitre du chancelier", "en": "the messengers draw back and point to the chancellor's lectern" },
+          "failure": { "fr": "« On nous a déjà promis. » Le froid se referme sur le personnage", "en": "\"We were promised before.\" The cold closes in on the character" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 15, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Fouiller le pupitre du chancelier", "en": "Search the chancellor's lectern" },
+          "check": { "fr": "Investigation, DD 14", "en": "Investigation, DC 14" },
+          "success": { "fr": "sous un sceau de plomb intact, la dernière dépêche de l'empereur, et dans un étui de cuir le sceau impérial", "en": "under an intact lead seal, the emperor's last dispatch, and in a leather case the imperial seal" },
+          "failure": { "fr": "des rouleaux de comptes ; la dépêche reste à trouver parmi des milliers", "en": "account scrolls; the dispatch is still to be found among thousands" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 14, "mode": "normal" },
+          "reveals": ["last-dispatch", "imperial-seal"]
+        },
+        {
+          "action": { "fr": "Dater et authentifier la dépêche", "en": "Date and authenticate the dispatch" },
+          "check": { "fr": "Histoire, DD 14", "en": "History, DC 14" },
+          "success": { "fr": "l'écriture de la chancellerie impériale, la date de la chute, la signature du dernier empereur : la preuve est indiscutable", "en": "the imperial chancery's hand, the date of the fall, the last emperor's signature: the proof is beyond dispute" },
+          "failure": { "fr": "la dépêche semble authentique, sans plus", "en": "the dispatch seems genuine, nothing more" },
+          "roll": { "type": "request_check", "test": "History", "dc": 14, "mode": "normal" }
+        }
+      ],
+      "clues": [
+        { "fr": "La dernière dépêche de l'empereur ordonne la reddition de toutes les places ; Vorne ne l'a jamais lue jusqu'au bout.", "en": "The emperor's last dispatch orders every stronghold to surrender; Vorne never read it to the end." },
+        { "fr": "Les messagers ont été exécutés pour avoir dit vrai.", "en": "The messengers were executed for telling the truth." },
+        { "fr": "Le sceau impérial de Sunreach portait l'autorité de l'empereur.", "en": "The imperial seal of Sunreach carried the emperor's authority." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Les messagers sans repos", "en": "The restless messengers" },
+          "description": {
+            "fr": "Deux spectres et une ombre, les messagers exécutés par Vorne, fondent sur les vivants qui troublent la chancellerie.",
+            "en": "Two specters and a shadow, the messengers executed by Vorne, swoop on the living who disturb the chancery."
+          },
+          "foes": [
+            { "creature": "specter", "count": 2, "distance": "near" },
+            { "creature": "shadow", "count": 1, "distance": "far" }
+          ]
+        }
+      ],
+      "items": [
+        { "id": "last-dispatch", "name": { "fr": "Dernière dépêche de l'empereur", "en": "The emperor's last dispatch" }, "spot": { "fr": "dans le pupitre du chancelier, sous un sceau de plomb", "en": "in the chancellor's lectern, under a lead seal" }, "hidden": true },
+        { "id": "imperial-seal", "name": { "fr": "Sceau impérial de Sunreach", "en": "Imperial seal of Sunreach" }, "spot": { "fr": "dans un étui de cuir, à côté de la dépêche", "en": "in a leather case, next to the dispatch" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Preuves de la chute de l'empire trouvées", "en": "Proof of the empire's fall found" }, "grants": [{ "type": "award_xp", "amount": 100 }] },
+        { "label": { "fr": "Messagers apaisés sans combat", "en": "Messengers calmed without a fight" }, "grants": [{ "type": "award_xp", "amount": 500 }], "avoids": "Les messagers sans repos" }
+      ],
+      "exits": [
+        { "scene": "hall-of-honor", "when": { "fr": "Le personnage quitte la chancellerie vers la salle d'honneur.", "en": "The character leaves the chancery for the hall of honor." } }
+      ]
+    },
+    {
+      "id": "hall-of-honor",
+      "title": { "fr": "La salle d'honneur", "en": "The hall of honor" },
+      "goal": {
+        "fr": "Passer la garde d'honneur qui veille devant la salle du trône.",
+        "en": "Get past the honor guard watching before the throne room."
+      },
+      "notes": {
+        "fr": "Une longue salle aux bannières en lambeaux, aux piliers sculptés de faucons, et au bout une porte de bronze. Trois armures de la garde d'honneur, vides mais mues par la volonté de Vorne, se tiennent au garde-à-vous de chaque côté de la porte. Elles ne bougent que si un intrus approche de la porte sans leur rendre les honneurs. Le salut de Haute-Garde (poing sur le cœur, nom de l'empereur) les fait présenter les armes ; le sceau impérial les fait mettre genou à terre. Faute de quoi, elles barrent la porte. Un Repos court est possible ici avant la salle du trône, si la garde est apaisée.",
+        "en": "A long hall with tattered banners, pillars carved with falcons, and at the end a bronze door. Three suits of armor of the honor guard, empty but moved by Vorne's will, stand at attention on either side of the door. They only move if an intruder approaches the door without paying them honors. Highward's salute (fist over the heart, the emperor's name) makes them present arms; the imperial seal makes them kneel. Otherwise, they bar the door. A Short Rest is possible here before the throne room, if the guard is calmed."
+      },
+      "location": {
+        "name": { "fr": "La salle d'honneur de Haute-Garde", "en": "The hall of honor of Highward" },
+        "description": {
+          "fr": "Une longue salle aux bannières en lambeaux, aux piliers sculptés de faucons, fermée au bout par une porte de bronze gardée par trois armures.",
+          "en": "A long hall with tattered banners and pillars carved with falcons, closed at the end by a bronze door guarded by three suits of armor."
+        }
+      },
+      "light": "darkness",
+      "npcs": [],
+      "checks": [
+        {
+          "action": { "fr": "Rendre le salut de Haute-Garde à la garde d'honneur", "en": "Give Highward's salute to the honor guard" },
+          "check": { "fr": "Histoire, DD 15", "en": "History, DC 15" },
+          "success": { "fr": "les trois armures présentent les armes et s'écartent de la porte", "en": "the three suits of armor present arms and step away from the door" },
+          "failure": { "fr": "le salut est faux : les armures croisent leurs lames devant la porte", "en": "the salute is wrong: the armor crosses blades before the door" },
+          "roll": { "type": "request_check", "test": "History", "dc": 15, "mode": "normal" },
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Présenter le sceau impérial à la garde d'honneur", "en": "Present the imperial seal to the honor guard" },
+          "check": { "fr": "Persuasion, DD 14 (Avantage si le sceau impérial a été trouvé)", "en": "Persuasion, DC 14 (Advantage if the imperial seal was found)" },
+          "success": { "fr": "les armures mettent genou à terre devant le sceau et ouvrent la porte de bronze", "en": "the armor kneels before the seal and opens the bronze door" },
+          "failure": { "fr": "les armures restent de marbre, la main sur la garde", "en": "the armor stays unmoved, hand on hilt" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 14, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Se glisser entre les piliers jusqu'à la porte", "en": "Slip between the pillars to the door" },
+          "check": { "fr": "Discrétion, DD 16", "en": "Stealth, DC 16" },
+          "success": { "fr": "le personnage pousse la porte de bronze sans que les armures tournent la tête", "en": "the character pushes the bronze door open without the armor turning its heads" },
+          "failure": { "fr": "un éperon tinte contre un pilier : les heaumes se tournent vers le bruit", "en": "a spur rings against a pillar: the helms turn toward the noise" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 16, "mode": "normal" },
+          "distance": "melee"
+        }
+      ],
+      "clues": [
+        { "fr": "La garde d'honneur obéit aux usages de Haute-Garde et à l'autorité de l'empereur.", "en": "The honor guard obeys Highward's customs and the emperor's authority." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "La garde d'honneur", "en": "The honor guard" },
+          "description": {
+            "fr": "Les trois armures animées de la garde d'honneur barrent la porte de la salle du trône.",
+            "en": "The three animated suits of armor of the honor guard bar the throne room door."
+          },
+          "foes": [
+            { "creature": "animated-armor", "count": 3, "distance": "near" }
+          ]
+        }
+      ],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Garde d'honneur passée sans combat", "en": "Honor guard passed without a fight" }, "grants": [{ "type": "award_xp", "amount": 600 }], "avoids": "La garde d'honneur" }
+      ],
+      "exits": [
+        { "scene": "throne-room", "when": { "fr": "Le personnage ouvre la porte de bronze de la salle du trône.", "en": "The character opens the bronze door of the throne room." } }
+      ]
+    },
+    {
+      "id": "throne-room",
+      "title": { "fr": "Le serment du castellan", "en": "The castellan's oath" },
+      "goal": {
+        "fr": "Mettre fin au serment d'Aldric Vorne : le délivrer en lui prouvant que l'empire n'est plus, ou le vaincre.",
+        "en": "End Aldric Vorne's oath: release him by proving the empire is gone, or defeat him."
+      },
+      "notes": {
+        "fr": "Une haute salle ronde au cœur de la colline, un trône de pierre sous un grand faucon de bronze aux ailes ouvertes, et au pied du trône quatre soldats squelettes au garde-à-vous. Aldric Vorne, debout devant le trône, l'épée plantée devant lui, attend. Il parle d'abord : « Le mot. Et des nouvelles de l'empereur. » Il écoute qui répond en soldat. Lui montrer la dernière dépêche, le sceau impérial, lui dire la date et le sort des messagers l'ébranle : convaincu, il lit enfin la dépêche jusqu'au bout, s'agenouille, rend son épée et tend son bouclier « au nouveau gardien de Haute-Garde », puis s'effondre en poussière avec ses quatre soldats ; partout dans le Sous-Cairn, les morts retombent. Le traiter de traître, toucher au trône ou échouer à le convaincre déclenche le combat : il se bat pour son serment, appuyé par sa garde. Vaincu, il murmure « Enfin la relève » et tombe en poussière, laissant son bouclier. Une volonté terrible pèse sur la salle tant qu'il se tient debout.",
+        "en": "A tall round hall at the heart of the hill, a stone throne beneath a great bronze falcon with spread wings, and at the foot of the throne four skeleton soldiers at attention. Aldric Vorne, standing before the throne, his sword planted before him, waits. He speaks first: \"The word. And news of the emperor.\" He listens to whoever answers like a soldier. Showing him the last dispatch, the imperial seal, telling him the date and the messengers' fate shakes him: convinced, he finally reads the dispatch to the end, kneels, surrenders his sword and holds out his shield \"to the new warden of Highward\", then crumbles to dust with his four soldiers; throughout the Undercairn, the dead fall down. Calling him a traitor, touching the throne or failing to convince him starts the fight: he fights for his oath, backed by his guard. Defeated, he whispers \"At last, the relief\" and falls to dust, leaving his shield. A terrible will weighs on the hall as long as he stands."
+      },
+      "location": {
+        "name": { "fr": "La salle du trône de Haute-Garde", "en": "The throne room of Highward" },
+        "description": {
+          "fr": "Une haute salle ronde au cœur de la colline : un trône de pierre sous un grand faucon de bronze aux ailes ouvertes, des bannières pourries, un silence de tombeau.",
+          "en": "A tall round hall at the heart of the hill: a stone throne beneath a great bronze falcon with spread wings, rotten banners, a tomb's silence."
+        }
+      },
+      "light": "dim",
+      "npcs": ["aldric-vorne"],
+      "checks": [
+        {
+          "action": { "fr": "Résister à la volonté du castellan", "en": "Resist the castellan's will" },
+          "check": { "fr": "Sauvegarde de Sagesse, DD 14", "en": "Wisdom saving throw, DC 14" },
+          "success": { "fr": "le personnage soutient le regard de braise de Vorne", "en": "the character holds Vorne's ember gaze" },
+          "failure": { "fr": "la volonté du mort lui broie l'esprit comme un étau glacé", "en": "the dead man's will grinds their mind like an icy vise" },
+          "roll": { "type": "hazard", "damage": "2d6", "damage_type": "Psychic", "save": "Wisdom", "dc": 14, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character" }
+        },
+        {
+          "action": { "fr": "Montrer à Vorne la dernière dépêche et le sceau impérial", "en": "Show Vorne the last dispatch and the imperial seal" },
+          "check": { "fr": "Histoire, DD 15", "en": "History, DC 15" },
+          "success": { "fr": "Vorne reconnaît la main de l'empereur et le sceau ; sa lame tremble : la Persuasion suivante est en Avantage", "en": "Vorne recognizes the emperor's hand and the seal; his blade trembles: the next Persuasion check has Advantage" },
+          "failure": { "fr": "« Des faux, comme ceux des messagers. » Vorne serre son épée", "en": "\"Forgeries, like the messengers'.\" Vorne grips his sword" },
+          "roll": { "type": "request_check", "test": "History", "dc": 15, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Convaincre Vorne que l'empire n'est plus et que son serment est accompli", "en": "Convince Vorne that the empire is gone and his oath fulfilled" },
+          "check": { "fr": "Persuasion, DD 17", "en": "Persuasion, DC 17" },
+          "success": { "fr": "Vorne lit la dépêche jusqu'au bout, s'agenouille et rend son épée : « La garnison peut se reposer. »", "en": "Vorne reads the dispatch to the end, kneels and surrenders his sword: \"The garrison may rest.\"" },
+          "failure": { "fr": "« Haute-Garde tient ! » Vorne lève son épée et sa garde s'avance", "en": "\"Highward holds!\" Vorne raises his sword and his guard steps forward" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 17, "mode": "normal" },
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Délier Vorne de son serment par les rites", "en": "Unbind Vorne from his oath with the rites" },
+          "check": { "fr": "Religion, DD 15", "en": "Religion, DC 15" },
+          "success": { "fr": "les mots du rite libèrent le serment : Vorne et sa garde s'effondrent en poussière, apaisés", "en": "the words of the rite release the oath: Vorne and his guard crumble to dust, at peace" },
+          "failure": { "fr": "le serment résiste : Vorne reste lié, immobile et douloureux", "en": "the oath resists: Vorne stays bound, motionless and in pain" },
+          "roll": { "type": "request_check", "test": "Religion", "dc": 15, "mode": "normal" }
+        }
+      ],
+      "clues": [
+        { "fr": "Vorne n'a jamais lu la dernière dépêche jusqu'au bout.", "en": "Vorne never read the last dispatch to the end." },
+        { "fr": "Le serment de Vorne retient toute la garnison morte : qu'il tombe ou soit délivré, et tous les morts du Sous-Cairn reposent.", "en": "Vorne's oath holds the whole dead garrison: whether he falls or is released, all the dead of the Undercairn rest." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Le castellan Aldric Vorne", "en": "Castellan Aldric Vorne" },
+          "description": {
+            "fr": "Aldric Vorne, Nécronte fidèle à son serment, et les quatre soldats squelettes de sa garde défendent le trône de Haute-Garde.",
+            "en": "Aldric Vorne, a Wight faithful to his oath, and the four skeleton soldiers of his guard defend the throne of Highward."
+          },
+          "foes": [
+            { "creature": "wight", "count": 1, "distance": "near", "npc": "aldric-vorne" },
+            { "creature": "skeleton", "count": 4, "distance": "near" }
+          ]
+        }
+      ],
+      "items": [
+        { "id": "vorne-shield", "name": { "fr": "Bouclier sentinelle", "en": "Sentinel Shield" }, "spot": { "fr": "au bras du castellan, peint d'un faucon aux ailes ouvertes", "en": "on the castellan's arm, painted with a falcon with spread wings" }, "holder": "aldric-vorne" }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Serment de Vorne levé, par la parole ou par l'épée", "en": "Vorne's oath ended, by word or by sword" }, "grants": [{ "type": "award_xp", "amount": 350 }] },
+        { "label": { "fr": "Vorne délivré sans combat", "en": "Vorne released without a fight" }, "grants": [{ "type": "award_xp", "amount": 900 }], "avoids": "Le castellan Aldric Vorne" }
+      ],
+      "rewards": {
+        "fr": "Le Bouclier sentinelle de Vorne (objet magique : Avantage à l'Initiative et aux tests de Sagesse (Perception)) : Vorne le remet de lui-même s'il est délivré, ou il reste dans sa poussière s'il est vaincu.",
+        "en": "Vorne's Sentinel Shield (magic item: Advantage on Initiative rolls and Wisdom (Perception) checks): Vorne hands it over himself if released, or it lies in his dust if he is defeated."
+      },
+      "exits": [
+        { "scene": "surface", "when": { "fr": "Le serment est levé et le personnage remonte vers la surface.", "en": "The oath is ended and the character climbs back toward the surface." } }
+      ]
+    },
+    {
+      "id": "surface",
+      "title": { "fr": "Hautcairn en fête", "en": "Highcairn celebrates" },
+      "goal": {
+        "fr": "Revenir à la Guilde, toucher la prime et conclure la campagne.",
+        "en": "Return to the Guild, collect the bounty and conclude the campaign."
+      },
+      "notes": {
+        "fr": "Le treuil remonte le personnage au jour. Orla Brisefer l'attend à la vieille porte, appuyée sur sa jambe de bois ; elle comprend à son visage. À la Guilde, elle paie la prime de 600 po, inscrit le nom du personnage tout en haut du registre et accroche un insigne au faucon de Sunreach au-dessus du comptoir. Le soir, toute la ville fête la fin des remontées du Sous-Cairn à la Bouilloire de pierre : Bram Larron offre la tournée, Maître Hobb fait un discours trop long, Lune l'herboriste danse. Si Vorne a été délivré, Orla lève son verre « au vieux soldat qui a enfin eu sa relève ». Évoquer les quêtes accomplies et ce que le personnage est devenu pour Hautcairn ; la vie en ville continue, avec les contrats qui restent au tableau. Conclure la quête (update_quest) et terminer le chapitre.",
+        "en": "The winch hauls the character back up to daylight. Orla Ironbreak waits at the old gate, leaning on her wooden leg; she understands from their face. At the Guild, she pays the 600 GP bounty, writes the character's name at the very top of the register and hangs a Sunreach falcon badge above the counter. In the evening, the whole town celebrates the end of the Undercairn's troubles at the Stone Kettle: Bram Larron stands the round, Master Hobb gives a speech that is too long, Lune the Herbalist dances. If Vorne was released, Orla raises her glass \"to the old soldier who finally got his relief\". Recall the quests completed and what the character has become for Highcairn; life in town goes on, with the contracts left on the board. Conclude the quest (update_quest) and end the chapter."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "bram-larron", "master-hobb", "lune-herbalist"],
+      "checks": [],
+      "clues": [],
+      "encounters": [],
+      "plannedRewards": [
+        { "label": { "fr": "Le Sous-Cairn rendu au calme, prime de la Guilde payée", "en": "The Undercairn brought back to quiet, Guild bounty paid" }, "grants": [{ "type": "give_money", "amount": 600, "currency": "gp" }, { "type": "award_xp", "amount": 250 }] }
+      ],
+      "rewards": {
+        "fr": "Quête « Le cœur du Cairn » accomplie (update_quest) : la campagne est conclue.",
+        "en": "Quest \"The Heart of the Cairn\" completed (update_quest): the campaign is concluded."
+      },
+      "exits": []
+    }
+  ]
+}

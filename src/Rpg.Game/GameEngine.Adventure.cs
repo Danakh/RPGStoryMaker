@@ -215,22 +215,18 @@ public sealed partial class GameEngine
     /// </summary>
     private async Task ContinueCampaignAsync(TurnOutputs outputs, CancellationToken cancellationToken)
     {
+        if (OpenWorld is not null)
+        {
+            await ContinueOpenWorldAsync(outputs, cancellationToken);
+            return;
+        }
         if (Session.Adventure is not { Completed: true } progress || !AwaitsPlayer
             || Session.Setting?.NextAdventure(progress.AdventureId, Session.CompletedAdventures) is not { } next)
             return;
 
         await EndChapterAsync(outputs, Adventure?.Title[Language], cancellationToken);
         LeaveAdventureCompanions(outputs);
-        Session.Adventure = AdventureProgress.Start(next);
-        Adventure = next.Bind(Session.Setting.Resolve());
-        _plannedTypes = PlannedTypes(next);
-        GameSession.AddQuest(Session.World, next, Language);
-        GameSession.AddKnown(Session.World, Adventure, Language);
-        FurnishScene(atCurrentPlace: false);
-        Session.Remaining.Clear();
-        Session.Suggestions.Clear();
-        Log(new AdventureStarted(next.Id, next.Title));
-        outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Nouvelle aventure : « {next.Title[l]} »", $"New adventure: \"{next.Title[l]}\""))));
+        BeginAdventure(outputs, next);
         var opening = AdventureActions.NextOpening(next, Language);
         // Days pass between two adventures: the character recovers as the rules allow.
         PassTime(GameTime.MinutesPerDay, inScene: false);
@@ -243,6 +239,24 @@ public sealed partial class GameEngine
         }
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, opening));
         await OpeningStepAsync(outputs, Opening.NextAdventure, cancellationToken);
+    }
+
+    /// <summary>
+    /// <paramref name="next"/> becomes the adventure the game follows, from its first scene: its quest is added, what the character
+    /// knows of it enters the glossary, its first scene is furnished. The GM presents it afterwards.
+    /// </summary>
+    private void BeginAdventure(TurnOutputs outputs, Adventure next)
+    {
+        Session.Adventure = AdventureProgress.Start(next);
+        Adventure = next.Bind(Session.Setting?.Resolve());
+        _plannedTypes = PlannedTypes(next);
+        GameSession.AddQuest(Session.World, next, Language);
+        GameSession.AddKnown(Session.World, Adventure, Language);
+        FurnishScene(atCurrentPlace: false);
+        Session.Remaining.Clear();
+        Session.Suggestions.Clear();
+        Log(new AdventureStarted(next.Id, next.Title));
+        outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Nouvelle aventure : « {next.Title[l]} »", $"New adventure: \"{next.Title[l]}\""))));
     }
 
     /// <summary>

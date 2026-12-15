@@ -1,0 +1,294 @@
+// Quête de niveau 5 de la campagne « highcairn-guild » (tableau de la Guilde de Hautcairn) : un groupe de deux, 4 scènes.
+// Rencontres (budget SRD au niveau 5 pour un personnage seul : Faible 500, Modérée 750, Élevée 1100 PX) : meute de la bergerie (2 loups sanguinaires, 2 loups) 500, Corvin (loup-garou) et deux loups 800.
+// PX : environ 2 500 en tout (objectifs 1 200 + combats ou contournements 1 300) ; chaque combat peut être évité (feux, intimidation, parole, fosse à loups).
+// Orla Brisefer est un PNJ du monde ; Hilde Brannock et Corvin Hale sont propres à l'aventure (Corvin est nommé par son combat, « npc »).
+// Trésor : une Potion de guérison (importante) remise par Hilde ; prime de 350 po payée par la Guilde.
+{
+  "id": "the-wolf-moon",
+  "title": { "fr": "La lune des loups", "en": "The Wolf Moon" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Aux Hautes-Bruyères, un hameau de bergers dans les collines, les moutons meurent égorgés à chaque pleine lune et un berger a été retrouvé déchiqueté. La doyenne du hameau est venue chercher de l'aide à la Guilde : la pleine lune revient ce soir. Quête de niveau 5 : enquête, hameau, nuit de pleine lune.",
+    "en": "At Highheath, a shepherds' hamlet in the hills, sheep die with their throats torn out at every full moon and a shepherd was found mauled. The hamlet's reeve has come to the Guild for help: the full moon rises again tonight. Level 5 quest: investigation, hamlet, full-moon night."
+  },
+  "level": 5,
+  "partySize": 2,
+  "hook": {
+    "fr": "Hilde Brannock, la doyenne des Hautes-Bruyères, a traversé les collines à pied pour clouer elle-même un contrat au tableau de la Guilde : « Bête dans les bergeries. 350 po. Avant la pleine lune. » La pleine lune, c'est ce soir.",
+    "en": "Hilde Brannock, reeve of Highheath, crossed the hills on foot to nail a contract to the Guild's board herself: \"Beast in the sheepfolds. 350 GP. Before the full moon.\" The full moon is tonight."
+  },
+  "background": {
+    "fr": "L'automne dernier, Corvin Hale, le jeune berger le plus aimé des Hautes-Bruyères et le fils de Hilde, a été mordu dans les collines par un loup énorme qu'il a cru tuer. Depuis, à chaque pleine lune, il devient un loup-garou : il ne se souvient de rien, mais se réveille couvert de sang, les vêtements en lambeaux. Il a compris et le cache, de honte et de peur pour sa mère ; il a acheté une lourde chaîne à Brumelac pour s'attacher, mais la bête l'a brisée la dernière fois. La bête rassemble une meute de loups des collines qui descend vers la bergerie du hameau. Le mois dernier, le vieux berger Aubry l'a surpris et en est mort. Hilde ne soupçonne pas son fils. Corvin n'est pas mauvais : on peut atteindre l'homme sous la bête en l'appelant par son nom, le piéger dans la vieille fosse à loups du rocher du Hurleur jusqu'à l'aube, ou le combattre. Une fois rendu à lui-même, il accepte d'aller à Brumelac chercher la Délivrance des malédictions auprès des prêtres. Le loup-garou transmet sa malédiction par la morsure : le personnage doit s'en méfier.",
+    "en": "Last autumn, Corvin Hale, Highheath's best-loved young shepherd and Hilde's son, was bitten in the hills by a huge wolf he thought he had killed. Since then, at every full moon, he becomes a werewolf: he remembers nothing, but wakes covered in blood, his clothes in shreds. He has understood and hides it, out of shame and fear for his mother; he bought a heavy chain in Mistmere to bind himself, but the beast broke it last time. The beast gathers a pack of hill wolves that comes down to the hamlet's sheepfold. Last month, old Aubry the shepherd surprised it and died of it. Hilde does not suspect her son. Corvin is not evil: the man under the beast can be reached by calling him by his name, trapped in the old wolf pit at Howler's Rock until dawn, or fought. Once himself again, he agrees to go to Mistmere to seek Remove Curse from the priests. The werewolf passes on its curse through its bite: the character should beware of it."
+  },
+  "quest": {
+    "title": { "fr": "La lune des loups", "en": "The Wolf Moon" },
+    "goal": {
+      "fr": "Protéger les Hautes-Bruyères pendant la nuit de pleine lune, démasquer la bête et y mettre fin, puis toucher la prime à la Guilde.",
+      "en": "Protect Highheath through the full-moon night, unmask the beast and put an end to it, then collect the bounty at the Guild."
+    }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild", "hilde-brannock"],
+  "npcs": [
+    {
+      "id": "hilde-brannock",
+      "name": { "fr": "Hilde Brannock", "en": "Hilde Brannock" },
+      "description": {
+        "fr": "La doyenne des Hautes-Bruyères, une femme sèche aux cheveux gris tressés, la houlette à la main et la voix habituée à porter dans le vent.",
+        "en": "Highheath's reeve, a wiry woman with braided gray hair, a crook in her hand and a voice used to carrying in the wind."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Elle a trouvé une chemise de son fils Corvin en lambeaux et l'a brûlée sans y penser davantage ; elle refuse d'imaginer le pire. Elle garde une Potion de guérison (importante) achetée pour les hivers durs et la donne volontiers à qui défend le hameau.",
+        "en": "She found one of her son Corvin's shirts in shreds and burned it without thinking further; she refuses to imagine the worst. She keeps a Potion of Healing (Greater) bought for hard winters and gladly gives it to whoever defends the hamlet."
+      }
+    },
+    {
+      "id": "corvin-hale",
+      "name": { "fr": "Corvin Hale", "en": "Corvin Hale" },
+      "description": {
+        "fr": "Un jeune berger aux boucles brunes et au sourire facile, un bras toujours bandé, qui évite les regards à mesure que le soir tombe.",
+        "en": "A young shepherd with brown curls and an easy smile, one arm always bandaged, who avoids people's eyes as evening falls."
+      },
+      "attitude": "indifferent",
+      "creature": "werewolf",
+      "secret": {
+        "fr": "Loup-garou depuis sa morsure de l'automne dernier. Il sait ce qu'il devient et a caché une chaîne brisée et des chemises déchirées sous le plancher de sa cabane. De jour, il avoue tout si on le confronte avec douceur, et supplie qu'on l'enferme ; transformé, il ne reconnaît que son nom et la voix de sa mère.",
+        "en": "A werewolf since his bite last autumn. He knows what he becomes and hid a broken chain and torn shirts under the floor of his hut. By day, he confesses everything if confronted gently, and begs to be locked up; transformed, he recognizes only his name and his mother's voice."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "contract",
+      "title": { "fr": "Avant la pleine lune", "en": "Before the full moon" },
+      "goal": {
+        "fr": "Accepter le contrat et préparer la nuit de pleine lune.",
+        "en": "Accept the contract and prepare for the full-moon night."
+      },
+      "notes": {
+        "fr": "Orla Brisefer présente Hilde Brannock et garantit la prime de 350 po, payée par la Guilde au retour (ne pas la verser maintenant : c'est la récompense prévue de la dernière scène). Hilde raconte : des moutons égorgés à chaque pleine lune, des traces de loup énormes, et le vieil Aubry retrouvé déchiqueté le mois dernier. Elle parle de son fils Corvin avec fierté : c'est lui qui veille sur la bergerie. Orla fronce les sourcils au mot « pleine lune » et conseille de ne pas se laisser mordre. Le hameau est à trois heures de marche dans les collines : le personnage y arrive avant le soir. Pas de combat ici.",
+        "en": "Orla Ironbreak introduces Hilde Brannock and guarantees the 350 GP bounty, paid by the Guild on return (do not pay it now: it is the planned reward of the last scene). Hilde tells: sheep with their throats torn out at every full moon, huge wolf tracks, and old Aubry found mauled last month. She speaks of her son Corvin with pride: he is the one who watches over the sheepfold. Orla frowns at the words \"full moon\" and advises not to get bitten. The hamlet is three hours' walk into the hills: the character arrives before evening. No fight here."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "hilde-brannock"],
+      "checks": [
+        {
+          "action": { "fr": "Se rappeler ce que l'on sait des loups-garous", "en": "Recall what is known of werewolves" },
+          "check": { "fr": "Histoire, DD 13", "en": "History, DC 13" },
+          "success": { "fr": "la malédiction passe par la morsure ; sous la bête vit un homme qui peut entendre son nom ; la Délivrance des malédictions en vient à bout", "en": "the curse passes through the bite; under the beast lives a man who can hear his name; Remove Curse ends it" },
+          "failure": { "fr": "rien que des contes de veillée", "en": "nothing but fireside tales" },
+          "roll": { "type": "request_check", "test": "History", "dc": 13, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Lire l'inquiétude de Hilde", "en": "Read Hilde's worry" },
+          "check": { "fr": "Intuition, DD 14", "en": "Insight, DC 14" },
+          "success": { "fr": "Hilde hésite chaque fois qu'elle parle de Corvin : elle a trouvé une de ses chemises en lambeaux et l'a brûlée", "en": "Hilde hesitates each time she speaks of Corvin: she found one of his shirts in shreds and burned it" },
+          "failure": { "fr": "Hilde semble seulement fatiguée", "en": "Hilde only seems tired" },
+          "roll": { "type": "request_check", "test": "Insight", "dc": 14, "mode": "normal" }
+        }
+      ],
+      "clues": [
+        { "fr": "Le loup-garou transmet sa malédiction par la morsure ; la Délivrance des malédictions la lève.", "en": "The werewolf passes on its curse through its bite; Remove Curse lifts it." },
+        { "fr": "Hilde a brûlé une chemise de Corvin en lambeaux.", "en": "Hilde burned a shredded shirt of Corvin's." }
+      ],
+      "encounters": [],
+      "items": [
+        { "id": "greater-healing-potion", "name": { "fr": "Potion de guérison (importante)", "en": "Potion of Healing (Greater)" }, "holder": "hilde-brannock" }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Contrat accepté avant la pleine lune", "en": "Contract accepted before the full moon" }, "grants": [{ "type": "award_xp", "amount": 150 }] }
+      ],
+      "rewards": {
+        "fr": "Hilde remet sa Potion de guérison (importante) à qui accepte de défendre le hameau. La prime est la récompense prévue du retour à la Guilde.",
+        "en": "Hilde hands her Potion of Healing (Greater) to whoever agrees to defend the hamlet. The bounty is the planned reward of the return to the Guild."
+      },
+      "exits": [
+        { "scene": "highheath", "when": { "fr": "Le personnage part pour les Hautes-Bruyères avec Hilde.", "en": "The character sets out for Highheath with Hilde." } }
+      ]
+    },
+    {
+      "id": "highheath",
+      "title": { "fr": "Le soir aux Hautes-Bruyères", "en": "Evening at Highheath" },
+      "goal": {
+        "fr": "Trouver qui est la bête avant la nuit et protéger la bergerie quand la meute descend.",
+        "en": "Find out who the beast is before nightfall and protect the sheepfold when the pack comes down."
+      },
+      "notes": {
+        "fr": "Une douzaine de maisons de pierre sèche, une grande bergerie de bois, des chiens nerveux, de la bruyère à perte de vue. Les bergers soupçonnent tour à tour un vagabond, la vieille Mère Gaude ou les loups du Hurleur. Corvin accueille le personnage avec chaleur, puis s'éclipse vers sa cabane au coucher du soleil en prétextant les brebis. Indices : les traces de loup se changent en empreintes de pieds nus au bord du ruisseau ; les moutons morts portent une morsure trop large pour un loup ; sous le plancher de la cabane de Corvin, une chaîne brisée et des chemises déchirées. À la nuit tombée, la lune se lève et une meute de loups des collines, deux loups sanguinaires en tête, descend sur la bergerie ; Corvin a disparu, et un hurlement monte du rocher du Hurleur. De grands feux autour de la bergerie ou une démonstration de force éloignent la meute. Si Corvin est confronté avant le soir avec douceur, il avoue et supplie qu'on l'enferme : la bête brisera tout de même ses liens et fuira vers le rocher, mais l'homme saura qu'on vient pour le sauver.",
+        "en": "A dozen dry-stone houses, a large wooden sheepfold, nervous dogs, heather as far as the eye can see. The shepherds suspect in turn a vagrant, old Mother Gaude or the wolves of the Howler. Corvin welcomes the character warmly, then slips away to his hut at sunset on the pretext of the ewes. Clues: the wolf tracks turn into barefoot prints at the edge of the brook; the dead sheep bear a bite too wide for a wolf; under the floor of Corvin's hut, a broken chain and torn shirts. At nightfall, the moon rises and a pack of hill wolves, two dire wolves in the lead, comes down on the sheepfold; Corvin has vanished, and a howl rises from Howler's Rock. Big fires around the sheepfold or a show of strength keep the pack away. If Corvin is confronted gently before evening, he confesses and begs to be locked up: the beast will still break its bonds and flee toward the rock, but the man will know someone is coming to save him."
+      },
+      "location": {
+        "name": { "fr": "Les Hautes-Bruyères", "en": "Highheath" },
+        "description": {
+          "fr": "Un hameau de bergers dans les collines à l'est de Hautcairn : une douzaine de maisons de pierre sèche, une grande bergerie de bois, de la bruyère à perte de vue et, au nord, la silhouette du rocher du Hurleur.",
+          "en": "A shepherds' hamlet in the hills east of Highcairn: a dozen dry-stone houses, a large wooden sheepfold, heather as far as the eye can see and, to the north, the outline of Howler's Rock."
+        }
+      },
+      "light": "dim",
+      "npcs": ["hilde-brannock", "corvin-hale"],
+      "checks": [
+        {
+          "action": { "fr": "Suivre les traces de la bête jusqu'au ruisseau", "en": "Follow the beast's tracks to the brook" },
+          "check": { "fr": "Survie, DD 14", "en": "Survival, DC 14" },
+          "success": { "fr": "au bord de l'eau, les empreintes de loup deviennent des pieds nus d'homme qui montent vers les cabanes", "en": "at the water's edge, the wolf prints become a man's bare feet climbing toward the huts" },
+          "failure": { "fr": "les traces se perdent dans la bruyère", "en": "the tracks are lost in the heather" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 14, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Examiner les moutons égorgés", "en": "Examine the slaughtered sheep" },
+          "check": { "fr": "Médecine, DD 13", "en": "Medicine, DC 13" },
+          "success": { "fr": "la morsure est trop large pour un loup, et les bêtes ont été tuées sans être mangées", "en": "the bite is too wide for a wolf, and the animals were killed without being eaten" },
+          "failure": { "fr": "des loups, sans doute, et affamés", "en": "wolves, no doubt, and hungry ones" },
+          "roll": { "type": "request_check", "test": "Medicine", "dc": 13, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Fouiller la cabane de Corvin", "en": "Search Corvin's hut" },
+          "check": { "fr": "Investigation, DD 14", "en": "Investigation, DC 14" },
+          "success": { "fr": "sous une latte du plancher, une chaîne brisée et des chemises déchirées, raides de sang séché", "en": "under a floorboard, a broken chain and torn shirts, stiff with dried blood" },
+          "failure": { "fr": "une cabane de berger bien rangée, rien d'étrange", "en": "a tidy shepherd's hut, nothing strange" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 14, "mode": "normal" },
+          "reveals": ["corvin-shirts"]
+        },
+        {
+          "action": { "fr": "Allumer de grands feux autour de la bergerie", "en": "Light big fires around the sheepfold" },
+          "check": { "fr": "Survie, DD 15", "en": "Survival, DC 15" },
+          "success": { "fr": "les flammes tiennent la meute à distance : les loups tournent, hurlent et remontent vers le rocher", "en": "the flames hold the pack at bay: the wolves circle, howl and go back up toward the rock" },
+          "failure": { "fr": "le vent rabat les feux : la meute passe entre eux", "en": "the wind beats the fires down: the pack slips between them" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 15, "mode": "normal" },
+          "distance": "far"
+        },
+        {
+          "action": { "fr": "Chasser la meute par une démonstration de force", "en": "Drive the pack off with a show of strength" },
+          "check": { "fr": "Intimidation, DD 15", "en": "Intimidation, DC 15" },
+          "success": { "fr": "les loups sanguinaires reculent et entraînent la meute dans la nuit", "en": "the dire wolves back away and lead the pack off into the night" },
+          "failure": { "fr": "les loups sanguinaires découvrent leurs crocs et chargent", "en": "the dire wolves bare their fangs and charge" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 15, "mode": "normal" }
+        }
+      ],
+      "clues": [
+        { "fr": "Les traces de loup deviennent des pieds nus d'homme au bord du ruisseau.", "en": "The wolf tracks become a man's bare feet at the edge of the brook." },
+        { "fr": "Sous la cabane de Corvin : une chaîne brisée et des chemises déchirées.", "en": "Under Corvin's hut: a broken chain and torn shirts." },
+        { "fr": "Corvin s'éclipse au coucher du soleil ; un hurlement monte ensuite du rocher du Hurleur.", "en": "Corvin slips away at sunset; a howl then rises from Howler's Rock." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "La meute de la bergerie", "en": "The sheepfold pack" },
+          "description": {
+            "fr": "Deux loups sanguinaires et deux loups des collines descendent sur la bergerie sous la pleine lune.",
+            "en": "Two dire wolves and two hill wolves come down on the sheepfold under the full moon."
+          },
+          "foes": [
+            { "creature": "dire-wolf", "count": 2, "distance": "far" },
+            { "creature": "wolf", "count": 2, "distance": "near" }
+          ]
+        }
+      ],
+      "items": [
+        { "id": "corvin-shirts", "name": { "fr": "Chemises déchirées de Corvin", "en": "Corvin's torn shirts" }, "spot": { "fr": "sous une latte du plancher de la cabane de Corvin", "en": "under a floorboard of Corvin's hut" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "La bête démasquée", "en": "The beast unmasked" }, "grants": [{ "type": "award_xp", "amount": 300 }] },
+        { "label": { "fr": "Bergerie protégée sans combat", "en": "Sheepfold protected without a fight" }, "grants": [{ "type": "award_xp", "amount": 500 }], "avoids": "La meute de la bergerie" }
+      ],
+      "exits": [
+        { "scene": "howlers-rock", "when": { "fr": "Le personnage monte au rocher du Hurleur, d'où vient le hurlement.", "en": "The character climbs to Howler's Rock, where the howl comes from." } }
+      ]
+    },
+    {
+      "id": "howlers-rock",
+      "title": { "fr": "Le rocher du Hurleur", "en": "Howler's Rock" },
+      "goal": {
+        "fr": "Mettre fin aux nuits de la bête : rendre Corvin à lui-même, le retenir jusqu'à l'aube ou le vaincre.",
+        "en": "Put an end to the beast's nights: bring Corvin back to himself, hold him until dawn or defeat him."
+      },
+      "notes": {
+        "fr": "Un éperon de granit au-dessus de la bruyère, baigné de lune. Le loup-garou, grand hybride au pelage brun, s'y dresse avec deux loups des collines. Au pied du rocher s'ouvre la vieille fosse à loups des bergers, couverte de branchages. Le loup-garou ne charge pas tout de suite : il tourne, gronde, flaire. Appeler Corvin par son nom, surtout si Hilde est là, fait vaciller la bête : réussir à atteindre l'homme le fait se coucher jusqu'à l'aube ; l'attirer dans la fosse le retient jusqu'au matin. Si la parole échoue ou si on le blesse, il attaque avec ses loups ; il peut transmettre sa malédiction par sa morsure. Vaincu, il redevient Corvin en mourant (ou, s'il survit, à l'aube). Rendu à lui-même, Corvin pleure, avoue tout et accepte d'aller à Brumelac chercher la Délivrance des malédictions.",
+        "en": "A granite spur above the heather, bathed in moonlight. The werewolf, a tall hybrid with brown fur, stands there with two hill wolves. At the foot of the rock lies the shepherds' old wolf pit, covered with branches. The werewolf does not charge at once: it circles, growls, sniffs. Calling Corvin by his name, especially if Hilde is there, makes the beast falter: reaching the man makes it lie down until dawn; luring it into the pit holds it until morning. If words fail or if it is wounded, it attacks with its wolves; it can pass on its curse through its bite. Defeated, it turns back into Corvin as it dies (or, if it survives, at dawn). Himself again, Corvin weeps, confesses everything and agrees to go to Mistmere to seek Remove Curse."
+      },
+      "location": {
+        "name": { "fr": "Le rocher du Hurleur", "en": "Howler's Rock" },
+        "description": {
+          "fr": "Un éperon de granit au-dessus de la bruyère, au nord des Hautes-Bruyères, et à son pied la vieille fosse à loups des bergers.",
+          "en": "A granite spur above the heather, north of Highheath, and at its foot the shepherds' old wolf pit."
+        }
+      },
+      "light": "dim",
+      "npcs": ["corvin-hale", "hilde-brannock"],
+      "checks": [
+        {
+          "action": { "fr": "Appeler Corvin par son nom pour atteindre l'homme sous la bête", "en": "Call Corvin by his name to reach the man under the beast" },
+          "check": { "fr": "Persuasion, DD 16 (Avantage si Hilde est là ou si Corvin a avoué avant le soir)", "en": "Persuasion, DC 16 (Advantage if Hilde is there or if Corvin confessed before evening)" },
+          "success": { "fr": "la bête gémit, se couche dans la bruyère et attend l'aube ; les loups s'en vont", "en": "the beast whimpers, lies down in the heather and waits for dawn; the wolves leave" },
+          "failure": { "fr": "la bête hurle à la lune et bondit, ses loups sur les talons", "en": "the beast howls at the moon and leaps, its wolves at its heels" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 16, "mode": "normal" },
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Attirer la bête dans la vieille fosse à loups", "en": "Lure the beast into the old wolf pit" },
+          "check": { "fr": "Survie, DD 15", "en": "Survival, DC 15" },
+          "success": { "fr": "les branchages cèdent sous la bête : elle tourne au fond de la fosse jusqu'à l'aube et redevient Corvin", "en": "the branches give way under the beast: it paces the bottom of the pit until dawn and becomes Corvin again" },
+          "failure": { "fr": "la bête flaire le piège, le contourne et se retourne contre le personnage", "en": "the beast scents the trap, goes around it and turns on the character" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 15, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Tenir les loups des collines à distance", "en": "Keep the hill wolves at bay" },
+          "check": { "fr": "Dressage, DD 14", "en": "Animal Handling, DC 14" },
+          "success": { "fr": "les deux loups baissent la queue et s'enfuient dans la bruyère", "en": "the two wolves drop their tails and flee into the heather" },
+          "failure": { "fr": "les loups montrent les crocs et restent aux côtés de la bête", "en": "the wolves bare their fangs and stay by the beast's side" },
+          "roll": { "type": "request_check", "test": "Animal Handling", "dc": 14, "mode": "normal" }
+        }
+      ],
+      "clues": [
+        { "fr": "La bête vacille quand on prononce le nom de Corvin.", "en": "The beast falters when Corvin's name is spoken." },
+        { "fr": "La vieille fosse à loups, couverte de branchages, s'ouvre au pied du rocher.", "en": "The old wolf pit, covered with branches, opens at the foot of the rock." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Le loup-garou des Hautes-Bruyères", "en": "The Highheath werewolf" },
+          "description": {
+            "fr": "Corvin, devenu loup-garou, et deux loups des collines se jettent sur le personnage sous la pleine lune.",
+            "en": "Corvin, turned werewolf, and two hill wolves throw themselves at the character under the full moon."
+          },
+          "foes": [
+            { "creature": "werewolf", "count": 1, "distance": "near", "npc": "corvin-hale" },
+            { "creature": "wolf", "count": 2, "distance": "near" }
+          ]
+        }
+      ],
+      "items": [],
+      "plannedRewards": [
+        { "label": { "fr": "Les nuits de la bête terminées", "en": "The beast's nights ended" }, "grants": [{ "type": "award_xp", "amount": 300 }] },
+        { "label": { "fr": "Corvin retenu ou ramené sans combat", "en": "Corvin held or brought back without a fight" }, "grants": [{ "type": "award_xp", "amount": 800 }], "avoids": "Le loup-garou des Hautes-Bruyères" }
+      ],
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "L'aube se lève sur les Hautes-Bruyères et le personnage rentre à Hautcairn.", "en": "Dawn rises over Highheath and the character returns to Highcairn." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime des Hautes-Bruyères", "en": "The Highheath bounty" },
+      "goal": {
+        "fr": "Rendre compte à la Guilde et toucher la prime.",
+        "en": "Report to the Guild and collect the bounty."
+      },
+      "notes": {
+        "fr": "À la Guilde, Orla Brisefer écoute le récit et paie la prime de 350 po, que Hilde a déposée chez elle. Si Corvin est vivant, Orla donne au personnage une lettre pour les prêtres de Brumelac et conseille d'y conduire le garçon avant la prochaine lune ; si le personnage a été mordu, elle le regarde longuement et lui donne le même conseil. Si Corvin est mort, Hilde ne vient pas : elle fait dire merci, simplement. Conclure la quête (update_quest) et terminer le chapitre.",
+        "en": "At the Guild, Orla Ironbreak listens to the account and pays the 350 GP bounty, which Hilde left with her. If Corvin is alive, Orla gives the character a letter for the priests of Mistmere and advises taking the boy there before the next moon; if the character was bitten, she gives them a long look and the same advice. If Corvin is dead, Hilde does not come: she simply sends her thanks. Conclude the quest (update_quest) and end the chapter."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak"],
+      "checks": [],
+      "clues": [],
+      "encounters": [],
+      "plannedRewards": [
+        { "label": { "fr": "Prime des Hautes-Bruyères payée", "en": "Highheath bounty paid" }, "grants": [{ "type": "give_money", "amount": 350, "currency": "gp" }, { "type": "award_xp", "amount": 450 }] }
+      ],
+      "rewards": {
+        "fr": "Quête « La lune des loups » accomplie (update_quest).",
+        "en": "Quest \"The Wolf Moon\" completed (update_quest)."
+      },
+      "exits": []
+    }
+  ]
+}

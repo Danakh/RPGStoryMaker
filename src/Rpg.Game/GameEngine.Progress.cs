@@ -31,6 +31,9 @@ public sealed partial class GameEngine
     {
         get
         {
+            // In the town of an open world: the quests of the board and the dungeon, whenever the player wants.
+            if (InTown)
+                return AwaitsPlayer && Session.IsStarted && !IsOver ? TownOptions() : [];
             if (!AwaitsPlayer || !Session.IsStarted || Adventure is null || Session.Adventure is not { Completed: false } progress)
                 return [];
             var scene = Adventure.FindScene(progress.SceneId)!;
@@ -74,6 +77,9 @@ public sealed partial class GameEngine
     public async Task<TurnOutcome> ForceProgressAsync(string optionId, CancellationToken cancellationToken = default)
     {
         ThrowIfOver();
+        if (InTown)
+            return await TakeTownOptionAsync(ProgressOptions.FirstOrDefault(o => o.Id == optionId)?.Id
+                ?? throw new LocalizedException("Ce choix n'est plus proposé.", "This choice is not offered any more."), cancellationToken);
         var option = ProgressOptions.FirstOrDefault(o => o.Id == optionId)
             ?? throw new LocalizedException("Cette façon d'avancer n'est plus proposée.", "This way to move on is not offered any more.");
         var scene = Adventure!.FindScene(Session.Adventure!.SceneId)!;

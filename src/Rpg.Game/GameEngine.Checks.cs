@@ -191,6 +191,8 @@ public sealed partial class GameEngine
     /// rewards is being played: it only comes from those rewards and from the engine.
     /// </summary>
     private bool PlannedOnly(string type) =>
+        // In the town of an open world nothing is earned: XP come from the adventures.
+        InTown && _actions.Any(a => a.Type == type && a.PlannedOnly) ||
         Adventure is not null && Session.Adventure is { } progress && (!progress.Completed || _concluding)
         && _actions.Any(a => a.Type == type && a.PlannedOnly) && Adventure.Scenes.Any(s => s.PlannedRewards.Count > 0);
 

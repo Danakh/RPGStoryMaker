@@ -1,0 +1,321 @@
+// Quête de niveau 5 de la campagne « highcairn-guild » (tableau de la Guilde de Hautcairn) : un groupe de deux, 4 scènes.
+// Rencontres (budget SRD au niveau 5 pour un personnage seul : Faible 500, Modérée 750, Élevée 1100 PX) : armures et épées de la galerie (2 armures animées, 2 épées volantes) 500, Elinor (Spectre) et deux Feux follets 1100 (le Fantôme du SRD, avec sa Possession, ne gagnait que la moitié des combats du Magicien et de son compagnon).
+// PX : environ 2 500 en tout (objectifs 900 + combats ou contournements 1 600) ; chaque combat peut être évité, et apaiser le fantôme vaut mieux que le combattre.
+// Orla Brisefer est un PNJ du monde ; Mathis Ashcourt et Elinor sont propres à l'aventure (Elinor est nommée par son combat, « npc »).
+// Trésor : une Potion de résistance (nécrotique) cachée avec le journal d'Elinor ; prime de 450 po payée par la Guilde.
+{
+  "id": "the-haunted-manor",
+  "title": { "fr": "Le manoir hanté", "en": "The Haunted Manor" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Le jeune héritier du manoir Ashcourt voudrait vendre la maison de ses ancêtres, mais personne n'y passe une nuit : une dame en gris erre dans les couloirs et chasse les vivants. La Guilde cherche quelqu'un pour régler l'affaire. Quête de niveau 5 : enquête, manoir, fantôme.",
+    "en": "The young heir of Ashcourt Manor would like to sell his ancestors' house, but nobody spends a night there: a lady in gray roams the halls and drives out the living. The Guild is looking for someone to settle the matter. Level 5 quest: investigation, manor, ghost."
+  },
+  "level": 5,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au tableau de la Guilde, un contrat sur papier fin, d'une écriture soignée : « Manoir Ashcourt, hantise. 450 po. S'adresser à Mathis Ashcourt. » Le jeune homme attend près du comptoir, pâle et nerveux.",
+    "en": "On the Guild's board, a contract on fine paper, in a careful hand: \"Ashcourt Manor, haunting. 450 GP. Apply to Mathis Ashcourt.\" The young man waits by the counter, pale and nervous."
+  },
+  "background": {
+    "fr": "Il y a quatre-vingts ans, Dame Elinor Ashcourt, maîtresse du manoir, a rédigé un testament léguant les terres du domaine à l'hospice de Hautcairn. Son mari, Corentin Ashcourt, l'a empoisonnée avant qu'elle ne le dépose chez le notaire, a muré son corps et son testament derrière une fausse cloison de la chapelle du manoir, puis a raconté qu'elle s'était enfuie. Il s'est remarié dans le mois. Elinor est devenue un fantôme lié au manoir : elle chasse tout vivant qui s'y installe, persuadée que chacun est un Ashcourt venu la voler encore. Sa volonté anime les vieilles armures et les épées de la galerie. Elle repose en paix si l'on retrouve son corps, qu'on lui donne une sépulture et qu'on fasse connaître la vérité (lire son testament, promettre de le porter à l'hospice). Mathis, l'arrière-petit-fils de Corentin, ignore tout, sinon une rumeur de famille : « Grand-mère disait qu'Elinor n'était jamais partie. » Il a besoin de vendre pour payer ses dettes.",
+    "en": "Eighty years ago, Lady Elinor Ashcourt, mistress of the manor, wrote a will leaving the estate's lands to Highcairn's almshouse. Her husband, Corentin Ashcourt, poisoned her before she could lodge it with the notary, walled up her body and her will behind a false partition in the manor's chapel, then claimed she had run away. He remarried within the month. Elinor became a ghost bound to the manor: she drives out every living person who settles there, convinced each one is an Ashcourt come to rob her again. Her will animates the old armor and swords of the gallery. She rests in peace if her body is found, given a burial and the truth made known (her will read out, a promise to take it to the almshouse). Mathis, Corentin's great-grandson, knows nothing of this beyond a family rumor: \"Grandmother used to say Elinor never left.\" He needs to sell to pay his debts."
+  },
+  "quest": {
+    "title": { "fr": "Le manoir hanté", "en": "The Haunted Manor" },
+    "goal": {
+      "fr": "Délivrer le manoir Ashcourt de son fantôme, de préférence en lui rendant le repos, et toucher la prime à la Guilde.",
+      "en": "Free Ashcourt Manor from its ghost, preferably by laying it to rest, and collect the bounty at the Guild."
+    }
+  },
+  "known": ["orla-ironbreak", "adventurers-guild", "mathis-ashcourt"],
+  "npcs": [
+    {
+      "id": "mathis-ashcourt",
+      "name": { "fr": "Mathis Ashcourt", "en": "Mathis Ashcourt" },
+      "description": {
+        "fr": "Un jeune homme d'une vingtaine d'années au pourpoint usé mais bien coupé, qui tortille ses gants et parle trop vite.",
+        "en": "A young man of about twenty in a worn but well-cut doublet, who twists his gloves and talks too fast."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Il est couvert de dettes et doit vendre le manoir avant l'hiver. Sa grand-mère disait qu'Elinor « n'était jamais partie » et que Corentin avait fait murer la chapelle ; il a honte de cette histoire et la tait tant qu'on ne le presse pas. Il a les clés du manoir et le registre de famille.",
+        "en": "He is deep in debt and must sell the manor before winter. His grandmother used to say Elinor \"never left\" and that Corentin had the chapel walled up; he is ashamed of the story and keeps quiet about it unless pressed. He has the manor's keys and the family register."
+      }
+    },
+    {
+      "id": "elinor-ashcourt",
+      "name": { "fr": "Dame Elinor Ashcourt", "en": "Lady Elinor Ashcourt" },
+      "description": {
+        "fr": "Une dame translucide en robe grise à l'ancienne mode, un collier de perles au cou, les lèvres bleuies ; quand la colère la prend, son visage se creuse jusqu'à l'os.",
+        "en": "A translucent lady in an old-fashioned gray gown, a pearl necklace at her throat, her lips tinged blue; when anger seizes her, her face hollows down to the bone."
+      },
+      "attitude": "hostile",
+      "creature": "specter",
+      "secret": {
+        "fr": "Empoisonnée par son mari Corentin, murée avec son testament derrière la fausse cloison de la chapelle. Elle prend tout vivant pour un Ashcourt voleur, mais elle écoute qui lui parle d'elle par son nom, montre son journal ou son testament. Elle repose quand son corps reçoit une sépulture et que la vérité est promise à la ville ; sinon elle combat, et les deux feux follets nés de sa colère avec elle.",
+        "en": "Poisoned by her husband Corentin, walled up with her will behind the chapel's false partition. She takes every living person for a thieving Ashcourt, but she listens to whoever speaks to her by her name, shows her diary or her will. She rests when her body is given a burial and the truth is promised to the town; otherwise she fights, and the two wisps born of her anger with her."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "contract",
+      "title": { "fr": "L'héritier inquiet", "en": "The anxious heir" },
+      "goal": {
+        "fr": "Accepter le contrat et apprendre ce que l'on sait de la hantise.",
+        "en": "Accept the contract and learn what is known of the haunting."
+      },
+      "notes": {
+        "fr": "Orla Brisefer présente Mathis Ashcourt et garantit la prime de 450 po, payée par la Guilde au retour (ne pas la verser maintenant : c'est la récompense prévue de la dernière scène). Mathis raconte que trois acheteurs ont fui le manoir en pleine nuit, l'un les cheveux devenus blancs ; un mendiant qui y dormait a été retrouvé dehors, hagard, sans souvenir de la nuit. Le manoir est à une heure au sud de la ville, au bout d'une allée de frênes. Orla conseille, d'expérience, de chercher ce que veut le mort avant de tirer l'épée. Pas de combat ici.",
+        "en": "Orla Ironbreak introduces Mathis Ashcourt and guarantees the 450 GP bounty, paid by the Guild on return (do not pay it now: it is the planned reward of the last scene). Mathis tells that three buyers fled the manor in the middle of the night, one with his hair turned white; a beggar who slept there was found outside, haggard, with no memory of the night. The manor is an hour south of town, at the end of an avenue of ash trees. Orla advises, from experience, to find out what the dead want before drawing steel. No fight here."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "mathis-ashcourt"],
+      "checks": [
+        {
+          "action": { "fr": "Pousser Mathis à dire ce que raconte sa famille", "en": "Press Mathis to tell what his family says" },
+          "check": { "fr": "Intuition, DD 13", "en": "Insight, DC 13" },
+          "success": { "fr": "Mathis avoue la rumeur : Elinor ne serait jamais partie, et Corentin aurait fait murer la chapelle", "en": "Mathis admits the rumor: Elinor supposedly never left, and Corentin had the chapel walled up" },
+          "failure": { "fr": "Mathis jure qu'il ne sait rien de plus", "en": "Mathis swears he knows nothing more" },
+          "roll": { "type": "request_check", "test": "Insight", "dc": 13, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Éplucher le registre de la famille Ashcourt", "en": "Go through the Ashcourt family register" },
+          "check": { "fr": "Histoire, DD 14", "en": "History, DC 14" },
+          "success": { "fr": "Elinor « s'enfuit » un soir d'automne ; Corentin se remarie trois semaines plus tard et fait refaire la chapelle", "en": "Elinor \"ran away\" one autumn evening; Corentin remarried three weeks later and had the chapel redone" },
+          "failure": { "fr": "des dates, des dots, des récoltes : rien d'utile", "en": "dates, dowries, harvests: nothing useful" },
+          "roll": { "type": "request_check", "test": "History", "dc": 14, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Se rappeler ce qui lie un fantôme aux vivants", "en": "Recall what binds a ghost to the living" },
+          "check": { "fr": "Religion, DD 13", "en": "Religion, DC 13" },
+          "success": { "fr": "un fantôme reste lié par une affaire inachevée : la régler lui rend le repos, mieux que les armes", "en": "a ghost stays bound by unfinished business: settling it lays it to rest, better than weapons" },
+          "failure": { "fr": "les contes ne s'accordent pas", "en": "the tales do not agree" },
+          "roll": { "type": "request_check", "test": "Religion", "dc": 13, "mode": "normal" }
+        }
+      ],
+      "clues": [
+        { "fr": "Elinor Ashcourt aurait disparu il y a quatre-vingts ans ; son mari s'est remarié aussitôt.", "en": "Elinor Ashcourt supposedly vanished eighty years ago; her husband remarried at once." },
+        { "fr": "Corentin Ashcourt a fait refaire la chapelle du manoir juste après la disparition.", "en": "Corentin Ashcourt had the manor's chapel redone right after the disappearance." },
+        { "fr": "Un fantôme reste lié par une affaire inachevée.", "en": "A ghost stays bound by unfinished business." }
+      ],
+      "encounters": [],
+      "items": [
+        { "id": "manor-keys", "name": { "fr": "Clés du manoir Ashcourt", "en": "Keys to Ashcourt Manor" }, "holder": "mathis-ashcourt" }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Contrat accepté et la hantise comprise", "en": "Contract accepted and the haunting understood" }, "grants": [{ "type": "award_xp", "amount": 150 }] }
+      ],
+      "rewards": {
+        "fr": "Mathis remet les clés du manoir. La prime est la récompense prévue du retour à la Guilde.",
+        "en": "Mathis hands over the manor's keys. The bounty is the planned reward of the return to the Guild."
+      },
+      "exits": [
+        { "scene": "manor-halls", "when": { "fr": "Le personnage se rend au manoir Ashcourt.", "en": "The character goes to Ashcourt Manor." } }
+      ]
+    },
+    {
+      "id": "manor-halls",
+      "title": { "fr": "Les couloirs du manoir", "en": "The manor's halls" },
+      "goal": {
+        "fr": "Traverser le manoir hanté et découvrir ce qui est arrivé à Elinor.",
+        "en": "Cross the haunted manor and find out what happened to Elinor."
+      },
+      "notes": {
+        "fr": "Crépuscule. Un manoir de pierre aux volets clos, des draps sur les meubles, la poussière partout sauf dans le boudoir d'Elinor, resté intact. Le froid suit le personnage ; des pas résonnent à l'étage, une porte claque, une voix de femme murmure « voleur ». Dans la grande galerie, deux armures et deux épées de duel accrochées au mur s'animent dès qu'un intrus y passe : la volonté d'Elinor les mène. On peut les éviter par l'escalier de service, ou les apaiser par la foi. Dans le boudoir, un tiroir secret de l'écritoire cache le journal d'Elinor (elle y note ses soupçons : son vin a un goût amer, Corentin s'impatiente, elle a écrit son testament pour l'hospice) et une fiole qu'elle gardait. Le froid descend vers la chapelle, au rez-de-chaussée. Un palier vermoulu menace de céder.",
+        "en": "Dusk. A stone manor with closed shutters, sheets over the furniture, dust everywhere except in Elinor's boudoir, left untouched. Cold follows the character; footsteps echo upstairs, a door slams, a woman's voice whispers \"thief\". In the great gallery, two suits of armor and two dueling swords hanging on the wall come to life as soon as an intruder passes: Elinor's will drives them. They can be avoided by the servants' stair, or calmed through faith. In the boudoir, a secret drawer of the writing desk hides Elinor's diary (she notes her suspicions there: her wine tastes bitter, Corentin grows impatient, she has written her will for the almshouse) and a vial she kept. The cold goes down toward the chapel, on the ground floor. A rotten landing threatens to give way."
+      },
+      "location": {
+        "name": { "fr": "Le manoir Ashcourt", "en": "Ashcourt Manor" },
+        "description": {
+          "fr": "Un manoir de pierre grise au bout d'une allée de frênes, volets clos, meubles sous des draps, une grande galerie ornée d'armures et un boudoir resté intact.",
+          "en": "A gray stone manor at the end of an avenue of ash trees, shutters closed, furniture under sheets, a great gallery adorned with armor and a boudoir left untouched."
+        }
+      },
+      "light": "dim",
+      "npcs": [],
+      "checks": [
+        {
+          "action": { "fr": "Passer par l'escalier de service sans éveiller la galerie", "en": "Take the servants' stair without waking the gallery" },
+          "check": { "fr": "Discrétion, DD 15", "en": "Stealth, DC 15" },
+          "success": { "fr": "le personnage contourne la galerie ; les armures restent immobiles", "en": "the character goes around the gallery; the armor stays still" },
+          "failure": { "fr": "une marche grince : dans la galerie, les armures tournent la tête", "en": "a step creaks: in the gallery, the armor turns its heads" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 15, "mode": "normal" },
+          "distance": "near"
+        },
+        {
+          "action": { "fr": "Apaiser la galerie par une prière pour Elinor", "en": "Calm the gallery with a prayer for Elinor" },
+          "check": { "fr": "Religion, DD 14", "en": "Religion, DC 14" },
+          "success": { "fr": "les épées retombent sur leurs crochets, les armures baissent la tête", "en": "the swords drop back onto their hooks, the armor bows its heads" },
+          "failure": { "fr": "une voix siffle « menteur » et l'acier se met en mouvement", "en": "a voice hisses \"liar\" and the steel starts to move" },
+          "roll": { "type": "request_check", "test": "Religion", "dc": 14, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Fouiller le boudoir d'Elinor", "en": "Search Elinor's boudoir" },
+          "check": { "fr": "Investigation, DD 14", "en": "Investigation, DC 14" },
+          "success": { "fr": "un tiroir secret de l'écritoire : le journal d'Elinor et une fiole bien bouchée", "en": "a secret drawer in the writing desk: Elinor's diary and a well-stoppered vial" },
+          "failure": { "fr": "des rubans, des lettres d'amies, rien de plus", "en": "ribbons, letters from friends, nothing more" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 14, "mode": "normal" },
+          "reveals": ["elinor-diary", "necrotic-potion"]
+        },
+        {
+          "action": { "fr": "Suivre le froid jusqu'à sa source", "en": "Follow the cold to its source" },
+          "check": { "fr": "Perception, DD 13", "en": "Perception, DC 13" },
+          "success": { "fr": "le froid descend vers la chapelle et s'arrête contre un mur de plâtre plus récent que les autres", "en": "the cold goes down toward the chapel and stops against a wall of plaster newer than the others" },
+          "failure": { "fr": "le froid semble venir de partout", "en": "the cold seems to come from everywhere" },
+          "roll": { "type": "request_check", "test": "Perception", "dc": 13, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Traverser le palier vermoulu", "en": "Cross the rotten landing" },
+          "check": { "fr": "Acrobaties, DD 13", "en": "Acrobatics, DC 13" },
+          "success": { "fr": "le personnage passe sur les poutres", "en": "the character crosses on the beams" },
+          "failure": { "fr": "le plancher cède : chute à l'étage du dessous", "en": "the floor gives way: a fall to the story below" },
+          "roll": { "type": "request_check", "test": "Acrobatics", "dc": 13, "mode": "normal" },
+          "onFailure": [{ "type": "hazard", "damage": "2d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character" }]
+        }
+      ],
+      "clues": [
+        { "fr": "Le journal d'Elinor : son vin avait un goût amer, et elle avait écrit un testament au profit de l'hospice de Hautcairn.", "en": "Elinor's diary: her wine tasted bitter, and she had written a will in favor of Highcairn's almshouse." },
+        { "fr": "Le froid mène à un mur de plâtre récent dans la chapelle.", "en": "The cold leads to a recent plaster wall in the chapel." },
+        { "fr": "La voix murmure « voleur » : le fantôme prend les vivants pour des voleurs.", "en": "The voice whispers \"thief\": the ghost takes the living for thieves." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "La galerie des armures", "en": "The armor gallery" },
+          "description": {
+            "fr": "Deux armures animées descendent de leurs socles et deux épées de duel s'arrachent du mur, menées par la volonté d'Elinor.",
+            "en": "Two suits of animated armor step down from their stands and two dueling swords tear themselves from the wall, driven by Elinor's will."
+          },
+          "foes": [
+            { "creature": "animated-armor", "count": 2, "distance": "near" },
+            { "creature": "animated-flying-sword", "count": 2, "distance": "near" }
+          ]
+        }
+      ],
+      "items": [
+        { "id": "elinor-diary", "name": { "fr": "Journal d'Elinor Ashcourt", "en": "Elinor Ashcourt's diary" }, "spot": { "fr": "dans le tiroir secret de l'écritoire du boudoir", "en": "in the secret drawer of the boudoir's writing desk" }, "hidden": true },
+        { "id": "necrotic-potion", "name": { "fr": "Potion de résistance (nécrotique)", "en": "Potion of Resistance (Necrotic)" }, "spot": { "fr": "dans le tiroir secret de l'écritoire, à côté du journal", "en": "in the writing desk's secret drawer, next to the diary" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Le sort d'Elinor découvert", "en": "Elinor's fate uncovered" }, "grants": [{ "type": "award_xp", "amount": 200 }] },
+        { "label": { "fr": "Galerie passée sans combat", "en": "Gallery passed without a fight" }, "grants": [{ "type": "award_xp", "amount": 500 }], "avoids": "La galerie des armures" }
+      ],
+      "rewards": {
+        "fr": "Le journal d'Elinor et la Potion de résistance (nécrotique), si le personnage fouille le boudoir.",
+        "en": "Elinor's diary and the Potion of Resistance (Necrotic), if the character searches the boudoir."
+      },
+      "exits": [
+        { "scene": "chapel", "when": { "fr": "Le personnage descend à la chapelle du manoir.", "en": "The character goes down to the manor's chapel." } }
+      ]
+    },
+    {
+      "id": "chapel",
+      "title": { "fr": "La chapelle murée", "en": "The walled chapel" },
+      "goal": {
+        "fr": "Trouver le corps d'Elinor et lui rendre le repos, ou détruire le fantôme.",
+        "en": "Find Elinor's body and lay her to rest, or destroy the ghost."
+      },
+      "notes": {
+        "fr": "Une petite chapelle aux vitraux noircis, un autel nu, un banc renversé. Le mur du fond est d'un plâtre plus clair : derrière, une niche où gît le squelette d'Elinor en robe grise, un rouleau scellé serré dans ses doigts (son testament). Dès qu'on touche au mur, Elinor apparaît, le visage creusé de colère : « Encore un Ashcourt ! » Elle n'attaque pas tout de suite si on lui parle par son nom ou si on lui montre son journal ou son testament ; elle écoute qui lui promet la vérité et une sépulture. Si on la menace, si on la nie ou si la parole échoue, elle combat, et les deux feux follets nés de sa colère avec elle. Une sépulture dans le petit cimetière du manoir, une prière et la promesse de porter le testament à l'hospice la libèrent : elle sourit, ses perles tintent, elle s'efface. Détruite sans repos, elle reviendra peut-être un jour : Orla le dira.",
+        "en": "A small chapel with blackened stained glass, a bare altar, an overturned pew. The back wall is of a paler plaster: behind it, a niche where Elinor's skeleton lies in a gray gown, a sealed scroll clutched in her fingers (her will). As soon as the wall is touched, Elinor appears, her face hollowed with anger: \"Another Ashcourt!\" She does not strike at once if spoken to by name or shown her diary or her will; she listens to whoever promises her the truth and a burial. If threatened, denied, or if words fail, she fights, and the two wisps born of her anger with her. A burial in the manor's little graveyard, a prayer and the promise to take the will to the almshouse free her: she smiles, her pearls tinkle, she fades. Destroyed without rest, she may come back one day: Orla will say so."
+      },
+      "location": {
+        "name": { "fr": "La chapelle du manoir Ashcourt", "en": "The chapel of Ashcourt Manor" },
+        "description": {
+          "fr": "Une petite chapelle aux vitraux noircis, un autel nu, un banc renversé et, au fond, un pan de mur au plâtre plus clair que le reste.",
+          "en": "A small chapel with blackened stained glass, a bare altar, an overturned pew and, at the back, a stretch of wall whose plaster is paler than the rest."
+        }
+      },
+      "light": "darkness",
+      "npcs": ["elinor-ashcourt"],
+      "checks": [
+        {
+          "action": { "fr": "Abattre la fausse cloison de la chapelle", "en": "Break down the chapel's false partition" },
+          "check": { "fr": "Athlétisme, DD 13", "en": "Athletics, DC 13" },
+          "success": { "fr": "le plâtre s'effondre : le squelette d'Elinor apparaît, un rouleau scellé dans la main", "en": "the plaster crumbles: Elinor's skeleton appears, a sealed scroll in her hand" },
+          "failure": { "fr": "le mur résiste et la chapelle se glace : Elinor surgit, furieuse", "en": "the wall holds and the chapel turns icy: Elinor appears, furious" },
+          "roll": { "type": "request_check", "test": "Athletics", "dc": 13, "mode": "normal" },
+          "reveals": ["elinor-will"]
+        },
+        {
+          "action": { "fr": "Lire à voix haute le testament d'Elinor", "en": "Read Elinor's will aloud" },
+          "check": { "fr": "Représentation, DD 14", "en": "Performance, DC 14" },
+          "success": { "fr": "Elinor s'immobilise pour écouter ses propres mots : la Persuasion suivante est en Avantage", "en": "Elinor stops still to listen to her own words: the next Persuasion check has Advantage" },
+          "failure": { "fr": "la voix tremble et les mots se perdent dans le froid : Elinor n'entend que des Ashcourt", "en": "the voice trembles and the words are lost in the cold: Elinor hears only Ashcourts" },
+          "roll": { "type": "request_check", "test": "Performance", "dc": 14, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Parler à Elinor et lui promettre la vérité", "en": "Speak to Elinor and promise her the truth" },
+          "check": { "fr": "Persuasion, DD 16 (Avantage si le personnage montre le journal ou le testament)", "en": "Persuasion, DC 16 (Advantage if the character shows the diary or the will)" },
+          "success": { "fr": "Elinor baisse les mains : « Alors dites-le-leur. Tous. » Elle attend sa sépulture", "en": "Elinor lowers her hands: \"Then tell them. All of them.\" She waits for her burial" },
+          "failure": { "fr": "« Les Ashcourt mentent toujours ! » Elle fond sur le personnage", "en": "\"The Ashcourts always lie!\" She swoops down on the character" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 16, "mode": "normal" }
+        },
+        {
+          "action": { "fr": "Donner une sépulture à Elinor avec les rites", "en": "Give Elinor a burial with the rites" },
+          "check": { "fr": "Religion, DD 15", "en": "Religion, DC 15" },
+          "success": { "fr": "la terre du petit cimetière se referme, Elinor sourit et s'efface en paix", "en": "the earth of the little graveyard closes, Elinor smiles and fades in peace" },
+          "failure": { "fr": "les mots manquent : Elinor reste, hésitante, et se tourne vers le personnage", "en": "the words fail: Elinor stays, hesitant, and turns to the character" },
+          "roll": { "type": "request_check", "test": "Religion", "dc": 15, "mode": "normal" }
+        }
+      ],
+      "clues": [
+        { "fr": "Le squelette d'Elinor serre son testament : les terres du domaine reviennent à l'hospice de Hautcairn.", "en": "Elinor's skeleton clutches her will: the estate's lands go to Highcairn's almshouse." },
+        { "fr": "Une coupe d'étain tachée de lie amère gît dans la niche : le poison de Corentin.", "en": "A pewter cup stained with bitter dregs lies in the niche: Corentin's poison." }
+      ],
+      "encounters": [
+        {
+          "name": { "fr": "Le fantôme d'Elinor", "en": "Elinor's ghost" },
+          "description": {
+            "fr": "Elinor Ashcourt, folle de colère, défend sa niche contre ceux qu'elle prend pour des voleurs ; deux feux follets, lueurs de sa rage, tournoient autour d'elle.",
+            "en": "Elinor Ashcourt, mad with anger, defends her niche against those she takes for thieves."
+          },
+          "foes": [
+            { "creature": "specter", "count": 1, "distance": "near", "npc": "elinor-ashcourt" },
+            { "creature": "will-o-wisp", "count": 2, "distance": "near" }
+          ]
+        }
+      ],
+      "items": [
+        { "id": "elinor-will", "name": { "fr": "Testament d'Elinor Ashcourt", "en": "Elinor Ashcourt's will" }, "spot": { "fr": "serré dans les doigts du squelette, derrière la fausse cloison", "en": "clutched in the skeleton's fingers, behind the false partition" }, "hidden": true }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Le manoir délivré d'Elinor", "en": "The manor freed from Elinor" }, "grants": [{ "type": "award_xp", "amount": 250 }] },
+        { "label": { "fr": "Elinor apaisée sans combat", "en": "Elinor laid to rest without a fight" }, "grants": [{ "type": "award_xp", "amount": 1100 }], "avoids": "Le fantôme d'Elinor" }
+      ],
+      "rewards": {
+        "fr": "Le testament d'Elinor, à porter à l'hospice ou à garder : le choix revient au personnage.",
+        "en": "Elinor's will, to take to the almshouse or to keep: the choice is the character's."
+      },
+      "exits": [
+        { "scene": "bounty", "when": { "fr": "Elinor repose ou n'est plus, et le personnage rentre à Hautcairn.", "en": "Elinor rests or is no more, and the character returns to Highcairn." } }
+      ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La vérité sur les Ashcourt", "en": "The truth about the Ashcourts" },
+      "goal": {
+        "fr": "Rendre compte à la Guilde, toucher la prime et décider du sort du testament.",
+        "en": "Report to the Guild, collect the bounty and decide the fate of the will."
+      },
+      "notes": {
+        "fr": "À la Guilde, Orla Brisefer raye le contrat et paie la prime de 450 po. Mathis Ashcourt, s'il est là, apprend la vérité sur son arrière-grand-père. Si le testament lui est montré, il blêmit : le respecter, c'est perdre les terres et sa vente ; le personnage peut le convaincre (Mathis garde la maison, l'hospice reçoit les champs), le porter lui-même à l'hospice, ou le garder. Si Elinor a reçu une sépulture, la ville l'apprend vite par Bram Larron, et les vieilles gens de Hautcairn saluent le personnage dans la rue. Conclure la quête (update_quest) et terminer le chapitre.",
+        "en": "At the Guild, Orla Ironbreak strikes the contract and pays the 450 GP bounty. Mathis Ashcourt, if present, learns the truth about his great-grandfather. If shown the will, he turns pale: honoring it means losing the lands and his sale; the character can convince him (Mathis keeps the house, the almshouse gets the fields), take it to the almshouse themselves, or keep it. If Elinor was given a burial, the town soon hears of it through Bram Larron, and Highcairn's old folk greet the character in the street. Conclude the quest (update_quest) and end the chapter."
+      },
+      "place": "adventurers-guild",
+      "npcs": ["orla-ironbreak", "mathis-ashcourt"],
+      "checks": [],
+      "clues": [],
+      "encounters": [],
+      "plannedRewards": [
+        { "label": { "fr": "Prime du manoir payée", "en": "Manor bounty paid" }, "grants": [{ "type": "give_money", "amount": 450, "currency": "gp" }, { "type": "award_xp", "amount": 300 }] }
+      ],
+      "rewards": {
+        "fr": "Quête « Le manoir hanté » accomplie (update_quest).",
+        "en": "Quest \"The Haunted Manor\" completed (update_quest)."
+      },
+      "exits": []
+    }
+  ]
+}
