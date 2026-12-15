@@ -107,10 +107,14 @@
         <input id="page-context" type="number" min="0" step="1024" @bind="_context" />
         <span class="muted">@T("La taille du contexte chargé (Ollama, llama.cpp) : le MJ raccourcit ses consignes pour y tenir.", "The context the model is loaded with (Ollama, llama.cpp): the GM shortens its prompt to fit.")</span>
     </div>
+    @* Hidden with the adult content option until milestone 7 (AdultContentOffered). *@
+    @if (AdultContentOffered)
+    {
     <div class="field">
         <label><input type="checkbox" @bind="_adult" /> @T("Ses conditions d'utilisation permettent le contenu adulte", "Its terms of use allow adult content")</label>
         <span class="muted">@T("À cocher seulement si c'est vrai (modèle local, ou fournisseur qui l'autorise) : l'option de partie « contenu adulte » ne marche qu'avec un tel modèle.", "Tick only if true (a local model, or a provider that allows it): the game option \"adult content\" only works with such a model.")</span>
     </div>
+    }
     <div class="field">
         <label for="page-name">@T("Nom (facultatif)", "Name (optional)")</label>
         <input id="page-name" @bind="_name" />
@@ -207,6 +211,8 @@
     private string _preset = "openrouter", _url = "https://openrouter.ai/api/v1", _model = "", _key = "", _name = "";
     private int? _context;
     private bool _adult;
+    /// <summary>The adult content option is hidden until milestone 7: so is the box declaring a model fit for it.</summary>
+    private static bool AdultContentOffered => false;
     private string _bridgeUrl = "http://localhost:5056", _bridgeKey = "";
 
     /// <summary>The list's last choice: back to typing the model's id.</summary>

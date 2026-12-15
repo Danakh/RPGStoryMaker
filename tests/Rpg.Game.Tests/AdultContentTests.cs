@@ -23,7 +23,7 @@ public class AdultContentTests
     public async Task AFitModel_IsToldAdultContentIsAllowed_AndTheJudgeChecksTheProhibitions()
     {
         var provider = new ScriptedProvider([Gm("A tavern."), Verdict(true)]) { AllowsAdultContent = true };
-        var engine = new GameEngine(NewSession(GameOptions.With([GameOptions.AdultId], attested: true)), Rules, provider);
+        var engine = new GameEngine(NewSession(new GameOptions { Adult = true }), Rules, provider);
 
         var outcome = await engine.StartAsync();
 
@@ -39,7 +39,7 @@ public class AdultContentTests
     public async Task AModelNotDeclaredFit_KeepsTheGameForAllAudiences_AndSaysSo()
     {
         var provider = new ScriptedProvider([Gm("A tavern.")]);
-        var engine = new GameEngine(NewSession(GameOptions.With([GameOptions.AdultId], attested: true)), Rules, provider);
+        var engine = new GameEngine(NewSession(new GameOptions { Adult = true }), Rules, provider);
 
         var outcome = await engine.StartAsync();
 
@@ -62,7 +62,7 @@ public class AdultContentTests
         };
 
         Assert.Throws<LocalizedException>(() => NewSession(new GameOptions(), setting));
-        Assert.True(NewSession(GameOptions.With([GameOptions.AdultId], attested: true), setting).Options.Adult);
+        Assert.True(NewSession(new GameOptions { Adult = true }, setting).Options.Adult);
         Assert.Contains("no non-consensual sexual content", SessionZero.AbsoluteProhibitions(Language.English));
     }
 }

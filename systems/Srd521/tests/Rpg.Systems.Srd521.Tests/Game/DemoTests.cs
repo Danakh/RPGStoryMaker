@@ -75,7 +75,7 @@ public class DemoTests
         Assert.Equal(["unset", "dark", "heroic", "light"], tone.Choices!.Select(c => c.Id));
         Assert.Equal("text", offered.Single(o => o.Id == "lines").Kind);
         Assert.True(offered.Single(o => o.Id == "iron-mode").OneWay);
-        Assert.True(offered.Single(o => o.Id == "adult").RequiresAttestation);
+        Assert.DoesNotContain(offered, o => o.Id == "adult");
 
         var plain = await Read<GameStateDto>(await client.PostAsJsonAsync(games, new NewGameRequest("pregen-pip", AdventureId: "willowford-shrine")));
         Assert.All(plain.Options!, o => Assert.False(o.Enabled));
@@ -91,8 +91,8 @@ public class DemoTests
         Assert.Equal("spiders", lines.Options!.Single(o => o.Id == "lines").Value);
         var unknown = await client.PostAsJsonAsync($"{games}/{chosen.Id}/options", new GameOptionRequest("no-such-option", true));
         Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
-        var unattested = await client.PostAsJsonAsync($"{games}/{chosen.Id}/options", new GameOptionRequest("adult", true));
-        Assert.Equal(HttpStatusCode.BadRequest, unattested.StatusCode);
+        var hidden = await client.PostAsJsonAsync($"{games}/{chosen.Id}/options", new GameOptionRequest("adult", true, Attested: true));
+        Assert.Equal(HttpStatusCode.BadRequest, hidden.StatusCode);
         Assert.Equal(["oracle", "random-events", "tone", "lines"],
             (await client.GetFromJsonAsync<GameStateDto>($"{games}/{chosen.Id}"))!.Options!.Where(o => o.Enabled).Select(o => o.Id));
     }

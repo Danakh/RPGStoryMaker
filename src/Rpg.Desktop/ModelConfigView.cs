@@ -75,6 +75,8 @@ public sealed class ModelConfigView : UserControl
         panel.Children.Add(Field(_keyLabel, _key));
         panel.Children.Add(Field(_timeoutLabel, _timeout));
         panel.Children.Add(Field(_contextLabel, _context));
+        // Hidden with the adult content option until milestone 7.
+        _adult.IsVisible = false;
         panel.Children.Add(_adult);
         panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new(0, 6, 0, 0), Children = { _test } });
         panel.Children.Add(_status);

@@ -99,8 +99,16 @@ public sealed class GameOptions
     private static readonly LocalizedText Control = new("Contrôle de la partie", "Control of the game");
     private static readonly LocalizedText Campaign = new("Options de campagne", "Campaign options");
 
-    /// <summary>Every option, in the order shown to the player.</summary>
-    public static IReadOnlyList<GameOptionDefinition> Definitions { get; } =
+    /// <summary>
+    /// The options offered to players, in order: every option but the hidden ones (<see cref="GameOptionDefinition.Hidden"/>), which are
+    /// unknown to <see cref="Find"/>, the API, the web and the CLI. Adult content is hidden until milestone 7.
+    /// </summary>
+    public static IReadOnlyList<GameOptionDefinition> Definitions => _offered ??= [.. All.Where(d => !d.Hidden)];
+
+    private static IReadOnlyList<GameOptionDefinition>? _offered;
+
+    /// <summary>Every option, hidden ones included, in the order shown to the player.</summary>
+    private static IReadOnlyList<GameOptionDefinition> All { get; } =
     [
         Toggle(OracleId, Oracles, new("Oracle", "Oracle"),
             new("Une saisie qui commence par « ? » (?+ probable, ?- improbable…) pose une question fermée : le moteur répond oui ou non aux dés, et le MJ raconte avec cette réponse.",
@@ -171,7 +179,7 @@ public sealed class GameOptions
         Toggle(AdultId, Campaign, new("Contenu adulte", "Adult content"),
             new("Réservé aux joueurs majeurs, avec un modèle déclaré compatible dans ses réglages. Les lignes et voiles restent appliqués, et les interdits absolus aussi (aucun mineur, rien de non consenti).",
                 "For adult players only, with a model declared compatible in its settings. Lines and veils still apply, and so do the absolute prohibitions (no minor, nothing non-consensual)."),
-            o => o.Adult, (o, on) => o.Adult = on) with { RequiresAttestation = true },
+            o => o.Adult, (o, on) => o.Adult = on) with { RequiresAttestation = true, Hidden = true },
     ];
 
     /// <summary>The option <paramref name="id"/> (case and dashes ignored: "random-events", "randomEvents").</summary>
@@ -283,6 +291,9 @@ public sealed record GameOptionDefinition(string Id, LocalizedText Group, Locali
 
     /// <summary>Turning it on needs the player's attestation (adult content: of their majority).</summary>
     public bool RequiresAttestation { get; init; }
+
+    /// <summary>Not offered for now (adult content, until milestone 7): the engine keeps its code, players cannot turn it on.</summary>
+    public bool Hidden { get; init; }
 
     /// <summary>Whether the option is not off.</summary>
     public bool IsOn(GameOptions options) => Get(options) != Default;

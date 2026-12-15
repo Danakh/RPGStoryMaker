@@ -42,7 +42,7 @@ public class CampaignOptionTests
         Assert.Null(GameOptions.ContentError("pace=dialogue"));
         Assert.NotNull(GameOptions.ContentError("no-such-option"));
         Assert.NotNull(GameOptions.ContentError("tone=grim"));
-        Assert.Contains("player's alone", GameOptions.ContentError("adult"));
+        Assert.NotNull(GameOptions.ContentError("adult"));
         Assert.Contains("player's alone", GameOptions.ContentError("iron-mode"));
 
         var campaign = new CampaignDefinition { Id = "c", Title = new("C", "C"), Summary = new("C.", "C."), World = "w", Options = ["adult"] };

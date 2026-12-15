@@ -38,13 +38,14 @@ public class GameOptionValueTests
     }
 
     [Fact]
-    public void AWrongValue_OrAMissingAttestation_IsRefused()
+    public void AWrongValue_OrAHiddenOption_IsRefused()
     {
         Assert.Throws<LocalizedException>(() => GameOptions.With(["tone=grim"]));
         Assert.Throws<LocalizedException>(() => GameOptions.With(["oracle=maybe"]));
         Assert.Throws<LocalizedException>(() => GameOptions.With(["lines=" + new string('x', GameOptionDefinition.MaxText + 1)]));
-        Assert.Throws<LocalizedException>(() => GameOptions.With(["adult"]));
-        Assert.True(GameOptions.With(["adult"], attested: true).Adult);
+        // Adult content is hidden until milestone 7: unknown to players, even attested.
+        Assert.Throws<LocalizedException>(() => GameOptions.With(["adult"], attested: true));
+        Assert.DoesNotContain(GameOptions.Definitions, d => d.Id == GameOptions.AdultId);
     }
 
     [Fact]
@@ -88,8 +89,7 @@ public class GameOptionValueTests
         engine.SetOption("iron-mode", true);
         Assert.Throws<LocalizedException>(() => engine.SetOption("iron-mode", false));
         Assert.True(engine.Session.Options.IronMode);
-        Assert.Throws<LocalizedException>(() => engine.SetOption("adult", true));
-        Assert.Equal("Option « Contenu adulte » activée. " + GameEngine.AdultModelMissing.French, engine.SetOption("adult", true, attested: true).French);
+        Assert.Throws<LocalizedException>(() => engine.SetOption("adult", true, attested: true));
     }
 
     [Fact]
