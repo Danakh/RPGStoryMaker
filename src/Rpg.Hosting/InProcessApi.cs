@@ -114,6 +114,12 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Get(S + "games/{id}/export", (m, _) => File(host.ExportGameFile(Sys(m), Id(m))));
         Map(HttpMethod.Get, S + "games/{id}", async (m, r) => await host.GetAsync(Sys(m), Id(m), r.Language));
         Map(HttpMethod.Get, S + "games/{id}/glossary", async (m, r) => await host.CampaignGlossaryAsync(Sys(m), Id(m), r.Language));
+        Get(S + "games/{id}/points", (m, _) => host.SavePoints(Sys(m), Id(m)));
+        PostAsync(S + "games/{id}/points", async (m, r) => await host.MakeSavePointAsync(Sys(m), Id(m), r.Read<SavePointRequest>()));
+        Map(HttpMethod.Delete, S + "games/{id}/points/{number}", (m, _) => Task.FromResult<object?>(host.DeleteSavePoint(Sys(m), Id(m), int.TryParse(Id(m, "number"), out var number) ? number : 0)));
+        PostAsync(S + "games/{id}/branch", async (m, r) => await host.BranchAsync(Sys(m), Id(m), r.Read<BranchRequest>()));
+        Map(HttpMethod.Get, S + "games/{id}/memory", async (m, r) => await host.MemoryAsync(Sys(m), Id(m)));
+        PostAsync(S + "games/{id}/memory", async (m, r) => await host.CorrectMemoryAsync(Sys(m), Id(m), r.Read<MemoryCorrectionRequest>()));
         Map(HttpMethod.Delete, S + "games/{id}", (m, _) =>
         {
             host.Delete(Sys(m), Id(m));

@@ -1,0 +1,125 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+@* What the GM remembers of a game (option memory-editing): facts, notes, summaries; each can be rewritten, a fact or a note forgotten. Loaded when opened, reloaded after each turn while open. *@
+
+<section class="panel memory-panel">
+    <details @ontoggle="ToggledAsync">
+        <summary>
+            <strong>@T("Mémoire du MJ", "GM's memory")</strong>
+            @if (_memory is not null)
+            {
+                <span class="muted"> (@_memory.Count)</span>
+            }
+        </summary>
+        @if (_error is not null)
+        {
+            <p class="error">@_error</p>
+        }
+        @if (_memory is null)
+        {
+            <p class="muted">@T("Chargement…", "Loading…")</p>
+        }
+        else if (_memory.Count == 0)
+        {
+            <p class="muted">@T("Le MJ ne retient encore rien de cette partie.", "The GM remembers nothing of this game yet.")</p>
+        }
+        else
+        {
+            <p class="muted">@T("Corrigez ce qui est faux : le MJ tiendra votre correction pour vraie.", "Correct what is wrong: the GM will take your correction as the truth.")</p>
+            <ul class="memory-entries">
+                @foreach (var entry in _memory)
+                {
+                    <li>
+                        <strong>@entry.Label</strong>
+                        @if (_editing == entry.Id)
+                        {
+                            <textarea rows="4" maxlength="4000" @bind="_draft" disabled="@(Disabled || _busy)"></textarea>
+                            <button class="small" disabled="@(Disabled || _busy || string.IsNullOrWhiteSpace(_draft))" @onclick="() => CorrectAsync(entry.Id, _draft)">@T("Enregistrer", "Save")</button>
+                            <button class="small" disabled="@_busy" @onclick="() => _editing = null">@T("Annuler", "Cancel")</button>
+                        }
+                        else
+                        {
+                            <p>@entry.Text</p>
+                            <button class="small" disabled="@(Disabled || _busy)" @onclick="() => Edit(entry)">@T("Corriger", "Correct")</button>
+                            @if (entry.Removable)
+                            {
+                                <button class="small" disabled="@(Disabled || _busy)" @onclick="() => CorrectAsync(entry.Id, null)">@T("Oublier", "Forget")</button>
+                            }
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </details>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string SystemId { get; set; } = "";
+    [Parameter, EditorRequired] public string GameId { get; set; } = "";
+    /// <summary>Changes after each turn (and undo): the memory is reloaded then, while open.</summary>
+    [Parameter] public int Revision { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>Called after a correction (the play page reloads the game: the correction is shown in the history).</summary>
+    [Parameter] public EventCallback OnCorrected { get; set; }
+
+    private IReadOnlyList<MemoryEntryDto>? _memory;
+    private string? _error;
+    private bool _open;
+    private bool _busy;
+    private string? _editing;
+    private string _draft = "";
+    private int _loadedRevision = -1;
+
+    private async Task ToggledAsync()
+    {
+        _open = !_open;
+        if (_open)
+            await LoadAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_open && Revision != _loadedRevision)
+            await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _memory = await Api.GetAsync<IReadOnlyList<MemoryEntryDto>>($"api/systems/{SystemId}/games/{GameId}/memory");
+            _loadedRevision = Revision;
+            _error = null;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void Edit(MemoryEntryDto entry)
+    {
+        _editing = entry.Id;
+        _draft = entry.Text;
+    }
+
+    private async Task CorrectAsync(string id, string? text)
+    {
+        _busy = true;
+        try
+        {
+            _memory = await Api.PostAsync<IReadOnlyList<MemoryEntryDto>>($"api/systems/{SystemId}/games/{GameId}/memory", new MemoryCorrectionRequest(id, text));
+            _editing = null;
+            _error = null;
+            await OnCorrected.InvokeAsync();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

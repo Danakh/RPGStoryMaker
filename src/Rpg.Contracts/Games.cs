@@ -227,3 +227,18 @@ public sealed record GlossaryNpcDto(string Id, string Name, string Description, 
 
 /// <summary>A game file (exported by <c>GET games/{id}/export</c>) to add as a new game.</summary>
 public sealed record GameImportRequest(string Json);
+
+/// <summary>One thing the GM remembers (option memory-editing): <see cref="Kind"/> = fact, npcNote, questNote, scene, chapter, digest, chronicle.</summary>
+public sealed record MemoryEntryDto(string Id, string Kind, string Label, string Text, bool Removable);
+
+/// <summary>Corrects what the GM remembers: <see cref="Text"/> replaces the entry; empty forgets a fact or a note.</summary>
+public sealed record MemoryCorrectionRequest(string Id, string? Text);
+
+/// <summary>A named save point of a game (option branches).</summary>
+public sealed record SavePointDto(int Number, string Name, int Turn, string? Location, DateTime Created);
+
+/// <summary>Makes a save point of the game as it is now.</summary>
+public sealed record SavePointRequest(string Name);
+
+/// <summary>A new game going on from this one (<see cref="Point"/> null = as it is now) under <see cref="Title"/>.</summary>
+public sealed record BranchRequest(string Title, int? Point = null);

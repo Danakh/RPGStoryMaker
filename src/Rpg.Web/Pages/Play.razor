@@ -275,6 +275,14 @@
                     </details>
                 </section>
             }
+            @if (MemoryEditingOn)
+            {
+                <MemoryPanel SystemId="@SystemId" GameId="@GameId" Revision="@(_state.EarlierOutputs + _state.History.Count)" Disabled="@_busy" OnCorrected="ReloadStateAsync" />
+            }
+            @if (BranchesOn)
+            {
+                <SavePointsPanel SystemId="@SystemId" GameId="@GameId" Title="@_state.Title" Disabled="@_busy" />
+            }
             <CampaignGlossaryPanel SystemId="@SystemId" GameId="@GameId" Revision="@(_state.EarlierOutputs + _state.History.Count)" />
             <DiceLogPanel Rolls="Rolls" SystemId="@SystemId" />
         }
@@ -305,6 +313,21 @@
     private bool OracleOn => _state?.Options?.Any(o => o.Id == "oracle" && o.Enabled) == true;
 
     private bool GmLikelihoodOn => _state?.Options?.Any(o => o.Id == "gm-likelihood" && o.Enabled) == true;
+    private bool MemoryEditingOn => _state?.Options?.Any(o => o.Id == "memory-editing" && o.Enabled) == true;
+    private bool BranchesOn => _state?.Options?.Any(o => o.Id == "branches" && o.Enabled) == true && _state.Options.All(o => o.Id != "iron-mode" || !o.Enabled);
+
+    /// <summary>After a memory correction: the game again, its history showing the correction.</summary>
+    private async Task ReloadStateAsync()
+    {
+        try
+        {
+            _state = await Api.GetAsync<GameStateDto>(GameUrl);
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
 
     /// <summary>Turns an option of the game on or off (no GM call).</summary>
     private async Task SetOptionAsync((string Id, string Value, bool Attested) change)

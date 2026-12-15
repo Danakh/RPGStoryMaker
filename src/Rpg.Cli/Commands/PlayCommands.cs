@@ -249,8 +249,8 @@ public static class PlayCommands
             $"{engine.Character.Name} — partie « {session.Id} », graine {session.Seed}, modèle {modelLabel}, qualité {GmQualities.Name(engineOptions.Quality)}",
             $"{engine.Character.Name} — game \"{session.Id}\", seed {session.Seed}, model {modelLabel}, quality {GmQualities.Name(engineOptions.Quality)}"));
         Console.WriteLine(l.Pick(
-            "Commandes : /fiche, /monde, /glossaire, /annuler, /aide, /quitter ; /options : outils de jeu solo (oracle…). La partie est sauvegardée après chaque tour.",
-            "Commands: /sheet, /world, /glossary, /undo, /help, /quit; /options: solo play tools (oracle…). The game is saved after every turn."));
+            "Commandes : /fiche, /monde, /glossaire, /annuler, /aide, /quitter ; /options : outils de jeu solo (oracle…) ; /memoire : la mémoire du MJ, à corriger ; /points, /point <nom>, /branche [n] <titre> : points de sauvegarde et branches (options). La partie est sauvegardée après chaque tour.",
+            "Commands: /sheet, /world, /glossary, /undo, /help, /quit; /options: solo play tools (oracle…); /memory: the GM's memory, to correct; /points, /point <name>, /branch [n] <title>: save points and branches (options). The game is saved after every turn."));
         Console.WriteLine();
 
         if (!session.IsStarted)
@@ -469,6 +469,13 @@ public static class PlayCommands
                 showStatus = false;
                 continue;
             }
+            if (input.StartsWith('/') && TextKeys.Normalize(input.TrimStart('/').Split(' ')[0]) is "point" or "points" or "branche" or "branch")
+            {
+                SavePoints(input.TrimStart('/').Split(' ', StringSplitOptions.RemoveEmptyEntries), session, repository, l);
+                Console.WriteLine();
+                showStatus = false;
+                continue;
+            }
             if (input.StartsWith('/'))
             {
                 Command(input, engine, l);
@@ -600,7 +607,7 @@ public static class PlayCommands
 
     private static bool IsKnownCommand(string input) =>
         TextKeys.Normalize(input) is "fiche" or "sheet" or "monde" or "world" or "aide" or "help" or "groupe" or "party" or "annuler" or "undo"
-        || TextKeys.Normalize(input).Split(' ')[0] is "tactique" or "tactics" or "options" or "option";
+        || TextKeys.Normalize(input).Split(' ')[0] is "tactique" or "tactics" or "options" or "option" or "memoire" or "memory" or "point" or "points" or "branche" or "branch";
 
     private static void Command(string input, GameEngine engine, Language l)
     {
@@ -608,6 +615,12 @@ public static class PlayCommands
         if (words.Length > 0 && TextKeys.Normalize(words[0]) is "tactique" or "tactics")
         {
             Tactics(words[1..], engine, l);
+            Console.WriteLine();
+            return;
+        }
+        if (words.Length > 0 && TextKeys.Normalize(words[0]) is "memoire" or "memory")
+        {
+            Memory(words[1..], engine, l);
             Console.WriteLine();
             return;
         }
@@ -692,6 +705,75 @@ public static class PlayCommands
                 sb.AppendLine($"    • {fact}");
         }
         return sb.ToString();
+    }
+
+    /// <summary>"/points", "/point <name>", "/branche [n] <title>" (option branches): save points and branches.</summary>
+    private static void SavePoints(string[] words, GameSession session, GameRepository repository, Language l)
+    {
+        try
+        {
+            var command = TextKeys.Normalize(words[0]);
+            var rest = words[1..];
+            if (command is "point" && rest.Length > 0)
+            {
+                var point = repository.MakeSavePoint(session, string.Join(' ', rest));
+                Console.WriteLine(l.Pick($"Point de sauvegarde {point.Number} : « {point.Name} ».", $"Save point {point.Number}: \"{point.Name}\"."));
+            }
+            else if (command is "branche" or "branch" && rest.Length > 0)
+            {
+                // "/branche 3 Le pont" goes on from point 3; "/branche Le pont" from now.
+                int? number = rest.Length > 1 && int.TryParse(rest[0], out int n) ? n : null;
+                var branch = repository.Branch(session, string.Join(' ', number is null ? rest : rest[1..]), number);
+                Console.WriteLine(l.Pick($"Nouvelle partie « {branch.Title} » : rpg play continue {branch.Id}", $"New game \"{branch.Title}\": rpg play continue {branch.Id}"));
+            }
+            else
+            {
+                var points = repository.SavePoints(session.Id);
+                if (points.Count == 0)
+                    Console.WriteLine(l.Pick("Aucun point de sauvegarde.", "No save point."));
+                foreach (var point in points)
+                    Console.WriteLine($"{point.Number}. {point.Name} — " + l.Pick($"tour {point.Turn}", $"turn {point.Turn}") + (point.Location is { } place ? $", {place}" : ""));
+                Console.WriteLine(l.Pick("/point <nom> : nouveau point ; /branche [n] <titre> : nouvelle partie depuis maintenant ou le point n.",
+                    "/point <name>: new point; /branch [n] <title>: new game from now or from point n."));
+            }
+        }
+        catch (LocalizedException ex)
+        {
+            Console.WriteLine(ex.Text[l]);
+        }
+    }
+
+    /// <summary>
+    /// "/memoire": what the GM remembers, numbered (option memory-editing); "/memoire <n> <text>" rewrites entry n, "/memoire <n> -"
+    /// forgets a fact or a note.
+    /// </summary>
+    private static void Memory(string[] words, GameEngine engine, Language l)
+    {
+        try
+        {
+            var memory = engine.Memory();
+            if (words.Length == 0)
+            {
+                if (memory.Count == 0)
+                    Console.WriteLine(l.Pick("Le MJ ne retient encore rien de cette partie.", "The GM remembers nothing of this game yet."));
+                for (int i = 0; i < memory.Count; i++)
+                    Console.WriteLine($"{i + 1}. [{memory[i].Label}] {memory[i].Text}");
+                Console.WriteLine(l.Pick("/memoire <n> <texte> corrige, /memoire <n> - oublie un fait ou une note.", "/memory <n> <text> corrects, /memory <n> - forgets a fact or a note."));
+                return;
+            }
+            if (!int.TryParse(words[0], out int number) || number < 1 || number > memory.Count || words.Length < 2)
+            {
+                Console.WriteLine(l.Pick($"Usage : /memoire <1 à {memory.Count}> <texte | ->", $"Usage: /memory <1 to {memory.Count}> <text | ->"));
+                return;
+            }
+            var text = string.Join(' ', words[1..]);
+            var note = engine.CorrectMemory(memory[number - 1].Id, text == "-" ? null : text);
+            Console.WriteLine(note == LocalizedText.Empty ? l.Pick("Rien n'a changé.", "Nothing changed.") : note[l]);
+        }
+        catch (LocalizedException ex)
+        {
+            Console.WriteLine(ex.Text[l]);
+        }
     }
 
     /// <summary>

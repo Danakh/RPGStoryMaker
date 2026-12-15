@@ -205,13 +205,11 @@ The oracle, random events, threat steps, the "X card" and remaining intents have
 
 ### Going back and branches
 
-- Undo exists (`GameRepository.Undo`: the state without the log before each turn, 10 at most; undoing cuts the log back).
-- Regenerating a narration = replaying the last call in "narration only" (`GmResponse.NarrationSchema` exists) with the same actions applied; branch = a new game created from a snapshot (`ParentGame`, `ParentTurn`).
-- Iron mode: no snapshot written.
+Done: undo (`GameRepository.Undo`), another telling (`RewriteNarrationAsync`), iron mode, save points and branches (`GameRepository.MakeSavePoint`/`Branch`, `GameSession.ParentGame`/`ParentTurn`).
 
 ### Correctable memory
 
-Reading through `PlayerKnowledge` (milestone 3bis) extended to what the GM knows of the game (summaries, chronicle); writing through engine commands (`CorrectFact`, `RemoveNote`, `RewriteSummary`) that are logged (`MemoryCorrected`); a correction is shown to the GM as truth (mark in `Fact`).
+Done without `PlayerKnowledge` (`GameEngine.Memory.cs`: `Memory()` lists, `CorrectMemory(id, text)` writes, `MemoryCorrected` logged, corrections in the session zero section). Once `PlayerKnowledge` exists, the journal may offer the same corrections on what the player sees.
 
 ### Campaign options
 

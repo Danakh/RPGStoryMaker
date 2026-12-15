@@ -128,6 +128,36 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         return List(systemId).First(g => g.Id == session.Id);
     }
 
+    /// <summary>The save points of a game (option branches), oldest first.</summary>
+    public IReadOnlyList<SavePointDto> SavePoints(string systemId, string id) =>
+        [.. Games(systemId).SavePoints(CheckId(id)).Select(p => new SavePointDto(p.Number, p.Name, p.Turn, p.Location, p.Created))];
+
+    /// <summary>Keeps the game as it is now under a name (option branches): the points after.</summary>
+    public Task<IReadOnlyList<SavePointDto>> MakeSavePointAsync(string systemId, string id, SavePointRequest request) =>
+        WithGameAsync(systemId, id, (engine, games) =>
+        {
+            games.MakeSavePoint(engine.Session, request.Name);
+            return Task.FromResult(SavePoints(systemId, id));
+        });
+
+    /// <summary>Forgets a save point: the points after.</summary>
+    public IReadOnlyList<SavePointDto> DeleteSavePoint(string systemId, string id, int number)
+    {
+        if (!Games(systemId).DeleteSavePoint(CheckId(id), number))
+            throw new LocalizedException($"Point de sauvegarde inconnu : {number}.", $"Unknown save point: {number}.");
+        return SavePoints(systemId, id);
+    }
+
+    /// <summary>A new game going on from this one, now or from a save point (option branches), under the quota.</summary>
+    public Task<GameSummaryDto> BranchAsync(string systemId, string id, BranchRequest request) =>
+        WithGameAsync(systemId, id, (engine, games) =>
+        {
+            if (List(systemId).Count >= Quotas.Games)
+                throw QuotaReached(Quotas.Games, "parties", "games");
+            var branch = games.Branch(engine.Session, request.Title, request.Point);
+            return Task.FromResult(List(systemId).First(g => g.Id == branch.Id));
+        });
+
     /// <summary>A game file at most (characters): a long campaign weighs a few megabytes.</summary>
     public const int MaxGameFileLength = 30_000_000;
 
@@ -183,6 +213,22 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
             games.Save(engine.Session);
             return Task.FromResult(State(engine, language, games));
         });
+
+    /// <summary>What the GM remembers of the game (option memory-editing).</summary>
+    public Task<IReadOnlyList<MemoryEntryDto>> MemoryAsync(string systemId, string id) =>
+        WithGameAsync(systemId, id, (engine, _) => Task.FromResult(MemoryViews(engine)));
+
+    /// <summary>Corrects what the GM remembers (no GM call, no undo point): the memory as it is after.</summary>
+    public Task<IReadOnlyList<MemoryEntryDto>> CorrectMemoryAsync(string systemId, string id, MemoryCorrectionRequest request) =>
+        WithGameAsync(systemId, id, (engine, games) =>
+        {
+            engine.CorrectMemory(request.Id, request.Text);
+            games.Save(engine.Session);
+            return Task.FromResult(MemoryViews(engine));
+        });
+
+    private static IReadOnlyList<MemoryEntryDto> MemoryViews(GameEngine engine) =>
+        [.. engine.Memory().Select(e => new MemoryEntryDto(e.Id, char.ToLowerInvariant(e.Kind.ToString()[0]) + e.Kind.ToString()[1..], e.Label, e.Text, e.Removable))];
 
     /// <summary>Changes how a companion of the game fights (no GM call).</summary>
     public Task<GameStateDto> SetCompanionTacticsAsync(string systemId, string id, string companion, string tactics, Language language) =>

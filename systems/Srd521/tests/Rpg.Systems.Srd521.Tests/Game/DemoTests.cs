@@ -98,6 +98,27 @@ public class DemoTests
     }
 
     [Fact]
+    public async Task MemoryAndBranches_GoThroughTheApi()
+    {
+        var (_, client) = Demo("en");
+        var games = $"api/systems/{System}/games";
+        var game = await Read<GameStateDto>(await client.PostAsJsonAsync(games, new NewGameRequest("pregen-pip", AdventureId: "willowford-shrine", Options: ["memory-editing", "branches"])));
+        var url = $"{games}/{game.Id}";
+
+        var memory = await client.GetFromJsonAsync<List<MemoryEntryDto>>($"{url}/memory") ?? [];
+        Assert.All(memory, e => Assert.False(string.IsNullOrEmpty(e.Id)));
+        var unknown = await client.PostAsJsonAsync($"{url}/memory", new MemoryCorrectionRequest("fact:999", "x"));
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+
+        var points = await Read<List<SavePointDto>>(await client.PostAsJsonAsync($"{url}/points", new SavePointRequest("Start")));
+        Assert.Equal("Start", Assert.Single(points).Name);
+        var branch = await Read<GameSummaryDto>(await client.PostAsJsonAsync($"{url}/branch", new BranchRequest("Pip again", points[0].Number)));
+        Assert.Equal("Pip again", branch.Title);
+        Assert.Empty((await client.DeleteFromJsonAsync<List<SavePointDto>>($"{url}/points/{points[0].Number}"))!);
+        Assert.Equal(2, (await client.GetFromJsonAsync<List<GameSummaryDto>>(games))!.Count);
+    }
+
+    [Fact]
     public void TheDocuments_ComeBackFromTheirExport()
     {
         var store = new MemoryDocumentStore();

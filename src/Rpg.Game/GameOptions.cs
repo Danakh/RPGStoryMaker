@@ -73,6 +73,9 @@ public sealed class GameOptions
     /// <summary>The player may see and correct what the GM remembers (facts, notes, summaries).</summary>
     public bool MemoryEditing { get; set; }
 
+    /// <summary>Named save points the game can be branched from (a new game going on from there; the original stays).</summary>
+    public bool Branches { get; set; }
+
     /// <summary>Iron mode: no going back (undo, regenerated narration, save points). Once on, it stays on.</summary>
     public bool IronMode { get; set; }
 
@@ -84,7 +87,7 @@ public sealed class GameOptions
 
     public const string OracleId = "oracle", GmLikelihoodId = "gm-likelihood", RandomEventsId = "random-events", ThreatsId = "threats",
         ToneId = "tone", PaceId = "pace", LinesId = "lines", VeilsId = "veils", LethalityId = "lethality", DifficultyId = "difficulty",
-        XCardId = "x-card", JudgeChecksId = "judge-checks", MemoryEditingId = "memory-editing", IronModeId = "iron-mode",
+        XCardId = "x-card", JudgeChecksId = "judge-checks", MemoryEditingId = "memory-editing", BranchesId = "branches", IronModeId = "iron-mode",
         IsekaiId = "isekai", AdultId = "adult";
 
     /// <summary>The values of a toggle.</summary>
@@ -153,6 +156,10 @@ public sealed class GameOptions
             new("Voir ce que le MJ retient de la partie (faits, notes sur les PNJ, résumés) et le corriger : chaque correction est tenue pour vraie.",
                 "See what the GM remembers of the game (facts, notes on NPCs, summaries) and correct it: each correction is taken as true."),
             o => o.MemoryEditing, (o, on) => o.MemoryEditing = on),
+        Toggle(BranchesId, Control, new("Points de sauvegarde et branches", "Save points and branches"),
+            new("Nommer des points de sauvegarde et en repartir dans une nouvelle partie (une branche), l'originale restant intacte. Sans effet en mode fer.",
+                "Name save points and go on from one in a new game (a branch), the original staying intact. No effect in iron mode."),
+            o => o.Branches, (o, on) => o.Branches = on),
         Toggle(IronModeId, Control, new("Mode fer", "Iron mode"),
             new("Aucun retour en arrière : ni annulation, ni narration régénérée, ni point de sauvegarde. Une fois activé, il ne peut plus être désactivé.",
                 "No going back: no undo, no regenerated narration, no save point. Once on, it cannot be turned off."),

@@ -20,6 +20,9 @@ public sealed record SavedGame(string Id, GameHeader Header, DateTime Updated);
 /// <summary>A game's state before a turn (without its log) and the length of its log then, to undo the turn (<see cref="GameRepository.Save(GameSession, GameCheckpoint)"/>).</summary>
 public sealed record GameCheckpoint(string State, int Events);
 
+/// <summary>A named save point of a game (option branches): the game whole as it was, to branch from.</summary>
+public sealed record SavePoint(int Number, string Name, int Turn, string? Location, DateTime Created);
+
 /// <summary>
 /// Stores games in the "games" collection of a <see cref="IDocumentStore"/>: the state of a game is one document (without its
 /// log), its log the document's entries, one per event, appended as the game goes on — saving a turn writes the state and the
@@ -184,7 +187,100 @@ public sealed class GameRepository(IDocumentStore store)
         store.Delete(Collections.Games, session.Id);
         foreach (var point in UndoPoints(session.Id))
             store.Delete(Collections.Undo, point.DocumentId);
+        foreach (var point in SavePointIds(session.Id))
+            store.Delete(Collections.Points, point.DocumentId);
     }
+
+    /// <summary>Most save points kept per game: the oldest goes when another is made.</summary>
+    public const int MaxSavePoints = 20;
+
+    /// <summary>Longest name of a save point.</summary>
+    public const int MaxSavePointName = 80;
+
+    /// <summary>
+    /// Keeps the game whole as it is now under <paramref name="name"/> (option branches; never in iron mode), in the "points"
+    /// collection as <c>&lt;game&gt;.&lt;number&gt;</c>, its header holding what a list shows.
+    /// </summary>
+    /// <exception cref="LocalizedException">Option off, iron mode, or no name.</exception>
+    public SavePoint MakeSavePoint(GameSession session, string name)
+    {
+        CheckBranches(session);
+        name = name.Trim();
+        if (name.Length is 0 or > MaxSavePointName)
+            throw new LocalizedException($"Donnez un nom de 1 à {MaxSavePointName} caractères.", $"Give a name of 1 to {MaxSavePointName} characters.");
+        var points = SavePointIds(session.Id);
+        int number = points.Count == 0 ? 1 : points[^1].Number + 1;
+        var point = new SavePoint(number, name, session.Turn, session.World.CurrentLocation?.Name, DateTime.UtcNow);
+        store.Write(Collections.Points, $"{session.Id}.{number:D4}", Serialize(session), JsonSerializer.Serialize(point, JsonOptions));
+        foreach (var old in points.Take(Math.Max(0, points.Count + 1 - MaxSavePoints)))
+            store.Delete(Collections.Points, old.DocumentId);
+        return point;
+    }
+
+    /// <summary>The save points of a game, oldest first.</summary>
+    public IReadOnlyList<SavePoint> SavePoints(string id)
+    {
+        var headers = store.List(Collections.Points).ToDictionary(d => d.Id, d => d.Header);
+        return [.. SavePointIds(id)
+            .Select(p => headers.GetValueOrDefault(p.DocumentId) is { } header ? JsonSerializer.Deserialize<SavePoint>(header, JsonOptions) : null)
+            .OfType<SavePoint>()];
+    }
+
+    /// <summary>Forgets a save point; false when there is none with that number.</summary>
+    public bool DeleteSavePoint(string id, int number)
+    {
+        var point = SavePointIds(id).FirstOrDefault(p => p.Number == number);
+        if (point.DocumentId is null)
+            return false;
+        store.Delete(Collections.Points, point.DocumentId);
+        return true;
+    }
+
+    /// <summary>
+    /// A new game going on from <paramref name="source"/> as it is now, or from its save point <paramref name="point"/>: a copy
+    /// under a new id taken from <paramref name="title"/>, with its parent and the parent's turn then
+    /// (<see cref="GameSession.ParentGame"/>); the source and its points stay as they are. The branch keeps no undo point.
+    /// </summary>
+    /// <exception cref="LocalizedException">Option off, iron mode, unknown point or no title.</exception>
+    public GameSession Branch(GameSession source, string title, int? point = null)
+    {
+        CheckBranches(source);
+        title = title.Trim();
+        if (title.Length == 0)
+            throw new LocalizedException("Donnez un titre à la nouvelle partie.", "Give the new game a title.");
+        string json = Serialize(source);
+        if (point is { } number)
+        {
+            var found = SavePointIds(source.Id).FirstOrDefault(p => p.Number == number);
+            json = (found.DocumentId is null ? null : store.Read(Collections.Points, found.DocumentId))
+                ?? throw new LocalizedException($"Point de sauvegarde inconnu : {number}.", $"Unknown save point: {number}.");
+        }
+        var save = JsonNode.Parse(json)!.AsObject();
+        SaveMigrations.Upgrade(save);
+        save["parentTurn"] = save["turn"]?.GetValue<int>() ?? 0;
+        save["parentGame"] = source.Id;
+        save["id"] = NewId(title);
+        save["title"] = title;
+        var branch = FromNode(save);
+        Save(branch);
+        return branch;
+    }
+
+    private static void CheckBranches(GameSession session)
+    {
+        if (!session.Options.Branches)
+            throw new LocalizedException("Les points de sauvegarde et branches ne sont pas activés dans les options de la partie.", "Save points and branches are not on in the game's options.");
+        if (session.Options.IronMode)
+            throw new LocalizedException("Mode fer : aucun point de sauvegarde ni branche.", "Iron mode: no save point nor branch.");
+    }
+
+    private List<(string DocumentId, int Number)> SavePointIds(string id) =>
+        store.List(Collections.Points)
+            .Select(d => d.Id.Split('.'))
+            .Where(p => p.Length == 2 && p[0] == id && int.TryParse(p[1], out _))
+            .Select(p => (string.Join('.', p), int.Parse(p[1])))
+            .OrderBy(p => p.Item2)
+            .ToList();
 
     /// <summary>Slug of the title, suffixed if already taken.</summary>
     public string NewId(string title)

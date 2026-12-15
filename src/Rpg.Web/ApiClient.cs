@@ -16,6 +16,8 @@ public sealed class ApiClient(HttpClient http, UiLanguage language)
 
     public async Task DeleteAsync(string url) => await SendAsync<object?>(() => http.DeleteAsync(url));
 
+    public Task<T> DeleteAsync<T>(string url) => SendAsync<T>(() => http.DeleteAsync(url));
+
     /// <summary>A file of the API as text (an export), errors as for the JSON calls.</summary>
     public Task<string> GetTextAsync(string url) => SendAsync<string>(() => http.GetAsync(url), text: true);
 

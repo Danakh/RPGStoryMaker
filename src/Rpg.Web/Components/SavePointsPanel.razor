@@ -1,0 +1,106 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject NavigationManager Navigation
+@* Named save points of a game and the branches made from them (option branches): a branch is a new game; the original stays. *@
+
+<section class="panel save-points">
+    <details @ontoggle="ToggledAsync">
+        <summary>
+            <strong>@T("Points de sauvegarde", "Save points")</strong>
+            @if (_points is not null)
+            {
+                <span class="muted"> (@_points.Count)</span>
+            }
+        </summary>
+        @if (_error is not null)
+        {
+            <p class="error">@_error</p>
+        }
+        <div class="save-point-new">
+            <input type="text" maxlength="80" placeholder="@T("Nom du point (avant le pont…)", "Point name (before the bridge…)")" @bind="_name" disabled="@(Disabled || _busy)" />
+            <button class="small" disabled="@(Disabled || _busy || string.IsNullOrWhiteSpace(_name))" @onclick="MakeAsync">@T("Créer", "Make")</button>
+        </div>
+        <label class="save-point-title">
+            @T("Titre d'une branche", "Title of a branch")
+            <input type="text" maxlength="80" @bind="_branchTitle" disabled="@(Disabled || _busy)" />
+        </label>
+        <button class="small" disabled="@(Disabled || _busy || string.IsNullOrWhiteSpace(_branchTitle))" @onclick="() => BranchAsync(null)"
+                title="@T("Une nouvelle partie qui part de maintenant ; celle-ci reste telle quelle.", "A new game going on from now; this one stays as it is.")">⑂ @T("Brancher maintenant", "Branch now")</button>
+        @if (_points is { Count: > 0 })
+        {
+            <ul class="save-point-list">
+                @foreach (var point in _points.AsEnumerable().Reverse())
+                {
+                    <li>
+                        <strong>@point.Name</strong>
+                        <span class="muted"> — @T($"tour {point.Turn}", $"turn {point.Turn}")@(point.Location is { } place ? $", {place}" : "")</span>
+                        <button class="small" disabled="@(Disabled || _busy || string.IsNullOrWhiteSpace(_branchTitle))" @onclick="() => BranchAsync(point.Number)"
+                                title="@T("Une nouvelle partie qui repart de ce point.", "A new game going on from this point.")">⑂ @T("Repartir d'ici", "Go on from here")</button>
+                        <button class="small" disabled="@(Disabled || _busy)" @onclick="() => DeleteAsync(point.Number)">@T("Supprimer", "Delete")</button>
+                    </li>
+                }
+            </ul>
+        }
+    </details>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string SystemId { get; set; } = "";
+    [Parameter, EditorRequired] public string GameId { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public bool Disabled { get; set; }
+
+    private IReadOnlyList<SavePointDto>? _points;
+    private string? _error;
+    private bool _open;
+    private bool _busy;
+    private string _name = "";
+    private string _branchTitle = "";
+
+    private string Url => $"api/systems/{SystemId}/games/{GameId}";
+
+    protected override void OnParametersSet()
+    {
+        if (_branchTitle.Length == 0)
+            _branchTitle = T($"{Title} (branche)", $"{Title} (branch)");
+    }
+
+    private async Task ToggledAsync()
+    {
+        _open = !_open;
+        if (_open)
+            await RunAsync(async () => _points = await Api.GetAsync<IReadOnlyList<SavePointDto>>($"{Url}/points"));
+    }
+
+    private Task MakeAsync() => RunAsync(async () =>
+    {
+        _points = await Api.PostAsync<IReadOnlyList<SavePointDto>>($"{Url}/points", new SavePointRequest(_name));
+        _name = "";
+    });
+
+    private Task DeleteAsync(int number) => RunAsync(async () => _points = await Api.DeleteAsync<IReadOnlyList<SavePointDto>>($"{Url}/points/{number}"));
+
+    private Task BranchAsync(int? point) => RunAsync(async () =>
+    {
+        var branch = await Api.PostAsync<GameSummaryDto>($"{Url}/branch", new BranchRequest(_branchTitle, point));
+        Navigation.NavigateTo($"play/{SystemId}/{branch.Id}", forceLoad: false);
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        try
+        {
+            await action();
+            _error = null;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

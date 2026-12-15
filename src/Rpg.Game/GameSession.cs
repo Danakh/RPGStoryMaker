@@ -43,6 +43,9 @@ public sealed class GameSession
     public required string Title { get; init; }
     /// <summary>Language of the story: the GM writes in it and its prompts are in it.</summary>
     public required Language Language { get; init; }
+    /// <summary>A branch (option branches): the game it was branched from, and that game's turn then; null otherwise.</summary>
+    public string? ParentGame { get; init; }
+    public int? ParentTurn { get; init; }
     /// <summary>Optional starting situation given by the player.</summary>
     public string? Premise { get; init; }
     public required ulong Seed { get; init; }

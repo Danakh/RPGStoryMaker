@@ -44,6 +44,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(ThreatCreated), "threatCreated")]
 [JsonDerivedType(typeof(ThreatAdvanced), "threatAdvanced")]
 [JsonDerivedType(typeof(ReputationChanged), "reputationChanged")]
+[JsonDerivedType(typeof(MemoryCorrected), "memoryCorrected")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -209,3 +210,9 @@ public sealed record ThreatAdvanced(string Faction, string Threat, int Reached, 
 
 /// <summary>The character's reputation with a faction changed (option threats).</summary>
 public sealed record ReputationChanged(string Faction, int Reputation, int Chapter, int Scene, LocalizedText Note) : GameEvent;
+
+/// <summary>
+/// The player corrected what the GM remembers (option memory-editing, <see cref="GameEngine.CorrectMemory"/>): <see cref="Text"/>
+/// null = forgotten. The latest are given to the GM as the truth.
+/// </summary>
+public sealed record MemoryCorrected(string Entry, string Label, string Before, string? Text, LocalizedText Note) : GameEvent;

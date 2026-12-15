@@ -5,7 +5,7 @@ namespace Rpg.Game.GameMaster;
 
 /// <summary>
 /// What the GM is told of the session zero options (<see cref="GameOptions"/>: tone, pace, lines, veils, lethality, X card,
-/// Isekai): a section of the system prompt, empty while every one of them is off, so that a game without options keeps its prompt.
+/// Isekai, the X card's passages, the player's corrections of the memory): a section of the system prompt, empty while every one of them is off, so that a game without options keeps its prompt.
 /// </summary>
 public static class SessionZero
 {
@@ -49,6 +49,12 @@ public static class SessionZero
         if (session.Story.XCards.Count > 0)
             lines.Add(l.Pick("Passages écartés par le joueur avec la carte X (leur sujet ne revient jamais) : ", "Passages the player set aside with the X card (their subject never comes back): ")
                 + string.Join(" ; ", session.Story.XCards.Select(x => l.Pick($"« {x} »", $"\"{x}\""))) + ".");
+        var corrections = session.Log.OfType<MemoryCorrected>().TakeLast(GameEngine.MaxCorrectionsShown).ToList();
+        if (corrections.Count > 0)
+            lines.Add(l.Pick("Corrections du joueur sur ta mémoire (vraies : elles l'emportent sur tout souvenir contraire) : ", "The player's corrections to your memory (true: they prevail over any contrary memory): ")
+                + string.Join(" ; ", corrections.Select(c => c.Text is null
+                    ? l.Pick($"oublié ({c.Label}) : « {c.Before} » n'est pas vrai", $"forgotten ({c.Label}): \"{c.Before}\" is not true")
+                    : l.Pick($"{c.Label} : « {c.Text} »", $"{c.Label}: \"{c.Text}\""))) + ".");
         if (lines.Count == 0)
             return "";
         var sb = new StringBuilder();
