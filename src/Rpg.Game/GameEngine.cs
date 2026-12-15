@@ -328,6 +328,8 @@ public sealed partial class GameEngine
                 Adventure is not null ? AdventureActions.Opening(Adventure, Language) : GmPrompts.Opening(Session)));
         if (Session.Options.Isekai)
             Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, SessionZero.IsekaiOpening(Language, Character.Name)));
+        if (Session.Options.Adult && !AdultContentActive)
+            outputs.Add(new GameOutput(GameOutputKind.Warning, AdultModelMissing));
         await OpeningStepAsync(outputs, Opening.NewGame, cancellationToken);
         return Finish(outputs);
     }

@@ -180,6 +180,10 @@ public sealed class GameSession
                     $"Ce contenu n'est pas écrit en {language.Pick("français", "anglais")} : choisissez la langue dans laquelle il a été écrit.",
                     $"This content is not written in {language.Pick("French", "English")}: choose the language it was written in.");
         }
+        if (!(options?.Adult ?? false) && (setting?.World?.Adult == true || setting?.Campaign?.Adult == true || adventure?.Adult == true || setting?.Adventures.Any(a => a.Adult) == true))
+            throw new LocalizedException(
+                "Ce contenu est réservé aux adultes : activez l'option « contenu adulte » (en attestant votre majorité) pour le jouer.",
+                "This content is for adults: turn the \"adult content\" option on (attesting your majority) to play it.");
 
         var world = setting?.Resolve() is { } resolved ? WorldState.From(resolved, language) : new WorldState();
         if (adventure is not null)

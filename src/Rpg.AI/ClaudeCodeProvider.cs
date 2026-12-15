@@ -38,6 +38,8 @@ public sealed class ClaudeCodeProvider : ILlmProvider
     public static readonly TimeSpan DefaultStartRetryDelay = TimeSpan.FromSeconds(5);
 
     private readonly LlmProviderOptions _options;
+
+    public bool AllowsAdultContent => _options.AdultContent;
     private readonly IProcessRunner _runner;
     private readonly Func<string, string> _resolveExecutable;
     private readonly TimeSpan _startRetryDelay;

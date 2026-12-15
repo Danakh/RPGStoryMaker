@@ -29,6 +29,8 @@ public sealed class ModelConfigView : UserControl
     private readonly NumericUpDown _timeout = new() { Minimum = 10, Maximum = 3600, Increment = 30, FormatString = "0" };
     /// <summary>The model's context in tokens; 0 = found on the server when it says (LM Studio), else unknown.</summary>
     private readonly NumericUpDown _context = new() { Minimum = 0, Maximum = 2_000_000, Increment = 4096, FormatString = "0" };
+    /// <summary>Declared by the player: the model's terms of use allow adult content.</summary>
+    private readonly CheckBox _adult = new();
     private readonly Button _test = new();
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold };
     private readonly TextBlock _lmStudio = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, IsVisible = false };
@@ -73,6 +75,7 @@ public sealed class ModelConfigView : UserControl
         panel.Children.Add(Field(_keyLabel, _key));
         panel.Children.Add(Field(_timeoutLabel, _timeout));
         panel.Children.Add(Field(_contextLabel, _context));
+        panel.Children.Add(_adult);
         panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new(0, 6, 0, 0), Children = { _test } });
         panel.Children.Add(_status);
         panel.Children.Add(_steps);
@@ -107,6 +110,7 @@ public sealed class ModelConfigView : UserControl
             _key.Text = "";
             _timeout.Value = settings.TimeoutSeconds;
             _context.Value = settings.ContextTokens ?? 0;
+            _adult.IsChecked = settings.AdultContent;
             _status.Text = "";
             _steps.Children.Clear();
             ShowChoices([]);
@@ -138,6 +142,7 @@ public sealed class ModelConfigView : UserControl
         ProtectedApiKey = string.IsNullOrEmpty(_key.Text) ? _original.ProtectedApiKey : _secrets.Protect(_key.Text),
         TimeoutSeconds = (int)(_timeout.Value ?? 300),
         ContextTokens = _context.Value is > 0 and var context ? (int)context : null,
+        AdultContent = _adult.IsChecked == true,
     };
 
     private string AutoName()
@@ -295,6 +300,7 @@ public sealed class ModelConfigView : UserControl
         _contextLabel.Text = _l.T(
             "Contexte du modèle en tokens (0 = détecté : LM Studio le dit ; Ollama : la valeur d’OLLAMA_CONTEXT_LENGTH)",
             "Model context in tokens (0 = detected: LM Studio tells it; Ollama: the value of OLLAMA_CONTEXT_LENGTH)");
+        _adult.Content = _l.T("Ses conditions d’utilisation permettent le contenu adulte (modèle local, ou fournisseur qui l’autorise)", "Its terms of use allow adult content (a local model, or a provider that allows it)");
         _test.Content = _testing ? _l.T("Test en cours…", "Testing…") : _l.T("Tester", "Test");
         if (_lmStudioMessage is not null)
             _lmStudio.Text = _l.T(_lmStudioMessage);

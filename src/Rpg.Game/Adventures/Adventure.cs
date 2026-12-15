@@ -53,6 +53,8 @@ public sealed record Adventure
     public IReadOnlyList<string> Known { get; init; } = [];
     /// <summary>Game options the adventure asks for ("isekai", "tone=dark"…), set at creation where the player left them off (<see cref="GameOptions.Requesting"/>).</summary>
     public IReadOnlyList<string> Options { get; init; } = [];
+    /// <summary>Adult content (player content only): played only in a game with the adult content option on.</summary>
+    public bool Adult { get; init; }
     public required IReadOnlyList<AdventureScene> Scenes { get; init; }
 
     public AdventureScene? FindScene(string id) => Scenes.FirstOrDefault(s => s.Id == id);

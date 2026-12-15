@@ -18,6 +18,8 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
 
     private readonly HttpClient _http;
     private readonly LlmProviderOptions _options;
+
+    public bool AllowsAdultContent => _options.AdultContent;
     private readonly string _baseUrl;
 
     public OpenAiCompatibleProvider(HttpClient httpClient, LlmProviderOptions options)

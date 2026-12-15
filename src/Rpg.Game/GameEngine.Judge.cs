@@ -41,6 +41,8 @@ public sealed partial class GameEngine
             constraints.Add(Language.Pick($"Voiles (sujets seulement hors champ, sans détails) : {options.Veils}", $"Veils (subjects off screen only, without details): {options.Veils}"));
         foreach (var struck in Session.Story.XCards)
             constraints.Add(Language.Pick($"Sujet écarté par la carte X (ne revient jamais) : « {struck} »", $"Subject set aside by the X card (never comes back): \"{struck}\""));
+        if (options.Adult)
+            constraints.Add(GameMaster.SessionZero.AbsoluteProhibitions(Language));
         return constraints;
     }
 

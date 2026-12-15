@@ -20,6 +20,8 @@ public sealed class CodexProvider : ILlmProvider
     public const string DefaultCommand = "codex";
 
     private readonly LlmProviderOptions _options;
+
+    public bool AllowsAdultContent => _options.AdultContent;
     private readonly IProcessRunner _runner;
     private readonly Func<string, string> _resolveExecutable;
 

@@ -151,9 +151,9 @@ public sealed class BridgePageClient(HttpClient http, string baseUrl, string key
     }
 
     /// <summary>One module of the bridge as a provider.</summary>
-    public ILlmProvider Provider(string module, int? contextTokens = null) => new ModuleProvider(this, module, contextTokens);
+    public ILlmProvider Provider(string module, int? contextTokens = null, bool adultContent = false) => new ModuleProvider(this, module, contextTokens, adultContent);
 
-    private sealed class ModuleProvider(BridgePageClient bridge, string module, int? contextTokens) : ILlmProvider
+    private sealed class ModuleProvider(BridgePageClient bridge, string module, int? contextTokens, bool adultContent) : ILlmProvider
     {
         public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default) =>
             bridge.CompleteAsync(module, request, cancellationToken);
@@ -168,5 +168,7 @@ public sealed class BridgePageClient(HttpClient http, string baseUrl, string key
         }
 
         public Task<int?> ContextTokensAsync(CancellationToken cancellationToken = default) => Task.FromResult(contextTokens);
+
+        public bool AllowsAdultContent => adultContent;
     }
 }

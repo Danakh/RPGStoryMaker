@@ -44,6 +44,11 @@ public sealed partial class GameEngine
             : LocalizedText.Create(l => l.Pick(
                 $"Option « {option.Name[l]} » : {(on ? option.ValueName(Session.Options, l) : "aucune")}.",
                 $"Option \"{option.Name[l]}\": {(on ? option.ValueName(Session.Options, l) : "none")}."));
+        if (option.Id == GameOptions.AdultId && on && !AdultContentActive)
+        {
+            var plain = note;
+            note = LocalizedText.Create(l => plain[l] + " " + AdultModelMissing[l]);
+        }
         Log(new OptionChanged(option.Id, on, note) { Value = value });
         // The GM learns it at once: its prompt says the options in force (session zero), and a change in play is news.
         if (Session.IsStarted && SessionZeroChange(option) is { } told)
@@ -89,6 +94,18 @@ public sealed partial class GameEngine
 {
     /// <summary>Longest beginning of a struck narration kept (<see cref="Story.StoryState.XCards"/>).</summary>
     public const int XCardExcerpt = 240;
+
+    /// <summary>
+    /// Adult content is on (<see cref="GameOptions.Adult"/>, the player attested their majority) and the game master's model is declared
+    /// fit for it (<see cref="Rpg.AI.ILlmProvider.AllowsAdultContent"/>): only then is the GM told it may; the absolute prohibitions
+    /// always hold, and the judge checks them in such games.
+    /// </summary>
+    public bool AdultContentActive => Session.Options.Adult && _models.For(Rpg.AI.ModelRole.GameMaster).AllowsAdultContent;
+
+    /// <summary>Why adult content stays off although the option is on.</summary>
+    public static readonly LocalizedText AdultModelMissing = new(
+        "Le modèle du MJ n'est pas déclaré compatible avec le contenu adulte (case à cocher dans ses réglages, jamais Server Test Model) : la partie reste tout public.",
+        "The GM's model is not declared fit for adult content (a box in its settings, never Server Test Model): the game stays suitable for all audiences.");
 
     /// <summary>Whether the last narration may be told again now: a narration in the current scene, the player's turn, not in iron mode.</summary>
     public bool CanRewriteNarration => !Session.Options.IronMode && AwaitsPlayer && LastNarration() is not null;

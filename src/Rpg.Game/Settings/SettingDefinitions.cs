@@ -194,6 +194,8 @@ public abstract record SettingLayer
     /// knowledge, what a campaign's hero already knows. The others enter the glossary through play.
     /// </summary>
     public IReadOnlyList<string> Known { get; init; } = [];
+    /// <summary>Adult content (player content only): played only in a game with the adult content option on.</summary>
+    public bool Adult { get; init; }
 
     /// <summary>The content can be played in <paramref name="language"/> (bilingual, or written in it).</summary>
     public bool Supports(Language language) => Language is null || Language == language;

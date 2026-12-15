@@ -29,21 +29,24 @@ public sealed partial class GameHost
     /// <summary>The system's worlds, campaigns and adventures, then the player's own (in the system's saves directory).</summary>
     public SettingLibrary Library(string systemId) => new(Rules(systemId), Store(systemId));
 
+    /// <summary>A title in a list, marked when the content is for adults (played only with the adult content option).</summary>
+    private static string AdultMark(string title, bool adult) => adult ? $"{title} (18+)" : title;
+
     public IReadOnlyList<AdventureSummaryDto> Adventures(string systemId, Language l) =>
         Library(systemId).Adventures
-            .Select(a => new AdventureSummaryDto(a.Id, a.Title[l], a.Summary[l], a.Level, a.Scenes.Count, a.Language?.Code(), a.PartySize))
+            .Select(a => new AdventureSummaryDto(a.Id, AdultMark(a.Title[l], a.Adult), a.Summary[l], a.Level, a.Scenes.Count, a.Language?.Code(), a.PartySize))
             .ToList();
 
     public IReadOnlyList<WorldSummaryDto> Worlds(string systemId, Language l) =>
         Library(systemId).Worlds
-            .Select(w => new WorldSummaryDto(w.Id, w.Title[l], w.Summary[l], w.Language?.Code(), w.Locations.Count, w.Npcs.Count, w.Version))
+            .Select(w => new WorldSummaryDto(w.Id, AdultMark(w.Title[l], w.Adult), w.Summary[l], w.Language?.Code(), w.Locations.Count, w.Npcs.Count, w.Version))
             .ToList();
 
     public IReadOnlyList<CampaignSummaryDto> Campaigns(string systemId, Language l)
     {
         var library = Library(systemId);
         return library.Campaigns
-            .Select(c => new CampaignSummaryDto(c.Id, c.Title[l], c.Summary[l], c.World, library.FindWorld(c.World).Title[l], c.Level, c.Language?.Code(),
+            .Select(c => new CampaignSummaryDto(c.Id, AdultMark(c.Title[l], c.Adult), c.Summary[l], c.World, library.FindWorld(c.World).Title[l], c.Level, c.Language?.Code(),
                 [.. c.Adventures.Select(a => library.FindAdventure(a).Title[l])], c.Version, c.WorldVersion, c.PartySize))
             .ToList();
     }

@@ -64,7 +64,7 @@ public sealed record UpdateDto(string Current, string? Latest, string? Url, bool
 
 /// <summary>A model set up in the page. <paramref name="HasKey"/>: an API key is kept (never sent back to the interface).</summary>
 /// <param name="Preset">Its type: "openrouter", "ollama", "lmstudio", "openai", "llamacpp", "openai-compatible".</param>
-public sealed record PageModelDto(string Id, string Name, string Preset, string BaseUrl, string Model, bool HasKey, int? ContextTokens);
+public sealed record PageModelDto(string Id, string Name, string Preset, string BaseUrl, string Model, bool HasKey, int? ContextTokens, bool AdultContent = false);
 
 /// <summary>The bridge the page uses: its local address, whether it answered, its machine, and why not.</summary>
 public sealed record PageBridgeDto(string Url, bool Connected, string? Machine, string? Problem);
@@ -72,7 +72,7 @@ public sealed record PageBridgeDto(string Url, bool Connected, string? Machine, 
 public sealed record PageModelsDto(IReadOnlyList<PageModelDto> Models, PageBridgeDto? Bridge);
 
 /// <summary>Adds (<paramref name="Id"/> null) or changes a model of the page; <paramref name="ApiKey"/> null keeps the saved key.</summary>
-public sealed record PageModelRequest(string? Id, string Name, string Preset, string BaseUrl, string Model, string? ApiKey = null, int? ContextTokens = null);
+public sealed record PageModelRequest(string? Id, string Name, string Preset, string BaseUrl, string Model, string? ApiKey = null, int? ContextTokens = null, bool AdultContent = false);
 
 /// <summary>
 /// Asks a server for its models before saving one (the Tools page fills its list from it): <paramref name="Id"/> = the model

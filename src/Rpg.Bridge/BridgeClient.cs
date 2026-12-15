@@ -304,7 +304,7 @@ public sealed class BridgeClient : IAsyncDisposable
     {
         var (ready, problem) = _readiness.GetValueOrDefault(m.Id, (true, null));
         return new BridgeModuleDto(m.Id, m.DisplayName, m.Preset, m.Model, Ready: ready, Problem: problem,
-            ContextTokens: m.ContextTokens ?? _contexts.GetValueOrDefault(m.Id));
+            ContextTokens: m.ContextTokens ?? _contexts.GetValueOrDefault(m.Id), AdultContent: m.AdultContent);
     })];
 
     /// <summary>Saves the modules and tells the server (no reconnection needed).</summary>

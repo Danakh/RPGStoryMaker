@@ -11,6 +11,9 @@ public sealed class ScriptedProvider(IEnumerable<string> responses) : ILlmProvid
     private readonly Queue<string> _responses = new(responses);
     private readonly List<LlmRequest> _requests = [];
 
+    /// <summary>For tests: whether the scripted model counts as declared fit for adult content.</summary>
+    public bool AllowsAdultContent { get; init; }
+
     /// <summary>Every request received, in order, for assertions.</summary>
     public IReadOnlyList<LlmRequest> Requests => _requests;
 

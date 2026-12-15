@@ -14,6 +14,8 @@ public sealed record LlmCallRecord(string Source, LlmRequest Request, string Res
 /// <summary>Passes every call on to another provider and reports it (request, raw answer, failure) once it is over.</summary>
 public sealed class RecordingProvider(ILlmProvider inner, string source, Action<LlmCallRecord> record) : ILlmProvider
 {
+    public bool AllowsAdultContent => inner.AllowsAdultContent;
+
     public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
     {
         var started = DateTimeOffset.Now;

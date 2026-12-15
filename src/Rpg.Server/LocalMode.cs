@@ -219,7 +219,7 @@ public sealed class LocalModules(JsonFile<LocalModelSettings> file, SecretProtec
     public ModuleHost? Find(int accountId) => new(Environment.MachineName, [.. Settings.Select(m =>
     {
         var (ready, problem) = _readiness.GetValueOrDefault(m.Id, (true, null));
-        return new BridgeModuleDto(m.Id, m.DisplayName, m.Preset, m.Model, Ready: ready, Problem: problem, ContextTokens: m.ContextTokens);
+        return new BridgeModuleDto(m.Id, m.DisplayName, m.Preset, m.Model, Ready: ready, Problem: problem, ContextTokens: m.ContextTokens, AdultContent: m.AdultContent);
     })]);
 
     public ILlmProvider Provider(int accountId, string module)

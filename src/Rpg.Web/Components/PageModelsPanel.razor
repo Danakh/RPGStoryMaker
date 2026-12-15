@@ -108,6 +108,10 @@
         <span class="muted">@T("La taille du contexte chargé (Ollama, llama.cpp) : le MJ raccourcit ses consignes pour y tenir.", "The context the model is loaded with (Ollama, llama.cpp): the GM shortens its prompt to fit.")</span>
     </div>
     <div class="field">
+        <label><input type="checkbox" @bind="_adult" /> @T("Ses conditions d'utilisation permettent le contenu adulte", "Its terms of use allow adult content")</label>
+        <span class="muted">@T("À cocher seulement si c'est vrai (modèle local, ou fournisseur qui l'autorise) : l'option de partie « contenu adulte » ne marche qu'avec un tel modèle.", "Tick only if true (a local model, or a provider that allows it): the game option \"adult content\" only works with such a model.")</span>
+    </div>
+    <div class="field">
         <label for="page-name">@T("Nom (facultatif)", "Name (optional)")</label>
         <input id="page-name" @bind="_name" />
     </div>
@@ -202,6 +206,7 @@
     private bool _editingHasKey;
     private string _preset = "openrouter", _url = "https://openrouter.ai/api/v1", _model = "", _key = "", _name = "";
     private int? _context;
+    private bool _adult;
     private string _bridgeUrl = "http://localhost:5056", _bridgeKey = "";
 
     /// <summary>The list's last choice: back to typing the model's id.</summary>
@@ -291,14 +296,14 @@
     private Task Edit(PageModelDto model)
     {
         (_editing, _editingHasKey, _typed) = (model.Id, model.HasKey, false);
-        (_preset, _url, _model, _key, _name, _context) = (model.Preset, model.BaseUrl, model.Model, "", model.Name, model.ContextTokens);
+        (_preset, _url, _model, _key, _name, _context, _adult) = (model.Preset, model.BaseUrl, model.Model, "", model.Name, model.ContextTokens, model.AdultContent);
         return ScanAsync();
     }
 
     private Task Reset()
     {
         (_editing, _editingHasKey) = (null, false);
-        (_model, _key, _name, _context) = ("", "", "", null);
+        (_model, _key, _name, _context, _adult) = ("", "", "", null, false);
         return ChoosePreset(_preset);
     }
 
@@ -327,7 +332,7 @@
     private Task SaveAsync() => RunAsync(async () =>
     {
         _settings = await Api.PostAsync<PageModelsDto>("api/page/models", new PageModelRequest(_editing, _name, _preset, _url, _model,
-            string.IsNullOrEmpty(_key) && _editing is not null ? null : _key, _context));
+            string.IsNullOrEmpty(_key) && _editing is not null ? null : _key, _context, _adult));
         await Reset();
     });
 

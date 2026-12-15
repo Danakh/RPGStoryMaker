@@ -38,6 +38,8 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
         public string Model { get; set; } = "";
         public string? ApiKey { get; set; }
         public int? ContextTokens { get; set; }
+        /// <summary>Declared by the player: the model's terms allow adult content.</summary>
+        public bool AdultContent { get; set; }
     }
 
     private sealed class Saved
@@ -114,7 +116,7 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
     }
 
     public PageModelsDto Settings(Language language) => new(
-        [.. _saved.Models.Select(m => new PageModelDto(m.Id, m.Name, m.Preset, m.BaseUrl, m.Model, !string.IsNullOrEmpty(m.ApiKey), m.ContextTokens))],
+        [.. _saved.Models.Select(m => new PageModelDto(m.Id, m.Name, m.Preset, m.BaseUrl, m.Model, !string.IsNullOrEmpty(m.ApiKey), m.ContextTokens, m.AdultContent))],
         _saved.BridgeUrl is { } url ? new PageBridgeDto(url, _bridge is not null, _bridge?.MachineName, _bridgeProblem?[language]) : null);
 
     // ---- Changes ----
@@ -149,6 +151,7 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
         entry.Model = request.Model.Trim();
         entry.Name = string.IsNullOrWhiteSpace(request.Name) ? $"{preset?.DisplayName ?? uri.Host} — {entry.Model}" : request.Name.Trim();
         entry.ContextTokens = request.ContextTokens is > 0 ? request.ContextTokens : null;
+        entry.AdultContent = request.AdultContent;
         if (request.ApiKey is not null)
             entry.ApiKey = string.IsNullOrWhiteSpace(request.ApiKey) ? null : request.ApiKey.Trim();
         if (preset is { RequiresApiKey: true } && entry.ApiKey is null)
@@ -294,6 +297,7 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
         Model = entry.Model,
         ApiKey = entry.ApiKey,
         ContextTokens = entry.ContextTokens,
+        AdultContent = entry.AdultContent,
     });
 
     /// <summary>The provider of an option, as chosen now (null: no model).</summary>
@@ -306,7 +310,8 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
         if (id.StartsWith(BridgePrefix, StringComparison.Ordinal) && Bridge() is { } bridge)
         {
             var module = id[BridgePrefix.Length..];
-            return bridge.Provider(module, _bridge?.Modules.FirstOrDefault(m => m.Id == module)?.ContextTokens);
+            var info = _bridge?.Modules.FirstOrDefault(m => m.Id == module);
+            return bridge.Provider(module, info?.ContextTokens, info?.AdultContent == true);
         }
         return new NoModel(role);
     }
@@ -328,6 +333,8 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
         public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Current.ListModelsAsync(cancellationToken);
 
         public Task<int?> ContextTokensAsync(CancellationToken cancellationToken = default) => Current.ContextTokensAsync(cancellationToken);
+
+        public bool AllowsAdultContent => owner.EffectiveModel(role) is not null && Current.AllowsAdultContent;
     }
 
     /// <summary>No model set up in the page: every call is refused, with what to do.</summary>

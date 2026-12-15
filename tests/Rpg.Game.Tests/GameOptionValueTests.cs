@@ -89,7 +89,7 @@ public class GameOptionValueTests
         Assert.Throws<LocalizedException>(() => engine.SetOption("iron-mode", false));
         Assert.True(engine.Session.Options.IronMode);
         Assert.Throws<LocalizedException>(() => engine.SetOption("adult", true));
-        Assert.Equal("Option « Contenu adulte » activée.", engine.SetOption("adult", true, attested: true).French);
+        Assert.Equal("Option « Contenu adulte » activée. " + GameEngine.AdultModelMissing.French, engine.SetOption("adult", true, attested: true).French);
     }
 
     [Fact]

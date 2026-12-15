@@ -31,6 +31,8 @@ public sealed record LlmProviderOptions
     /// or found on the server when it says (LM Studio).
     /// </summary>
     public int? ContextTokens { get; init; }
+    /// <summary>Declared by the player: the model's terms of use allow adult content (<see cref="ILlmProvider.AllowsAdultContent"/>).</summary>
+    public bool AdultContent { get; init; }
 }
 
 /// <param name="BaseUrl">Server URL, or the command for <see cref="LlmProviderKind.ClaudeCode"/>.</param>

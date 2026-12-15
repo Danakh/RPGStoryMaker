@@ -30,6 +30,8 @@ public sealed class AnthropicProvider : ILlmProvider
     private readonly AnthropicClient _client;
     private readonly LlmProviderOptions _options;
 
+    public bool AllowsAdultContent => _options.AdultContent;
+
     /// <param name="httpClient">The HTTP client the SDK sends through (tests); its own by default.</param>
     public AnthropicProvider(LlmProviderOptions options, HttpClient? httpClient = null)
     {

@@ -66,6 +66,12 @@ public interface ILlmProvider
     /// (LM Studio); null when unknown (hosted models with a large context, servers that do not say).
     /// </summary>
     Task<int?> ContextTokensAsync(CancellationToken cancellationToken = default) => Task.FromResult<int?>(null);
+
+    /// <summary>
+    /// The player declared that this model's terms of use allow adult content (<see cref="LlmProviderOptions.AdultContent"/>): the
+    /// game option adult content works only with such a game master. Never Server Test Model.
+    /// </summary>
+    bool AllowsAdultContent => false;
 }
 
 /// <summary>What kind of failure an <see cref="LlmException"/> is, so callers can tell the player how to fix it.</summary>

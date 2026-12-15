@@ -128,7 +128,7 @@ public sealed partial class GameEngine
                         break;
                     }
                 }
-                if (!judged && attempt <= _options.MaxCorrections && errors.Count == 0 && Session.Options.JudgeChecks && parsed.Narration.Length > 0)
+                if (!judged && attempt <= _options.MaxCorrections && errors.Count == 0 && (Session.Options.JudgeChecks || AdultContentActive) && parsed.Narration.Length > 0)
                 {
                     judged = true;
                     if (await JudgeNarrationAsync(parsed.Narration, cancellationToken) is { } problem)
@@ -467,7 +467,7 @@ public sealed partial class GameEngine
         Perceive();
         RefreshCatalog();
         reminder ??= Reminder();
-        var parts = GmPrompts.SystemParts(Session, _rules, Character, [.. _actions.Where(a => !PlannedOnly(a.Type))], Adventure, _options.SuggestActions, _options.WorldTools.Count > 0, PartyRules, catalog: _context, opening: _opening is Opening.NewGame or Opening.NextAdventure);
+        var parts = GmPrompts.SystemParts(Session, _rules, Character, [.. _actions.Where(a => !PlannedOnly(a.Type))], Adventure, _options.SuggestActions, _options.WorldTools.Count > 0, PartyRules, catalog: _context, opening: _opening is Opening.NewGame or Opening.NextAdventure, adult: AdultContentActive);
         var transcript = Scene.Transcript;
         var cut = new List<string>();
         int skipped = 0;

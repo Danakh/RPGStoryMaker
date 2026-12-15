@@ -22,6 +22,8 @@ public sealed record ModelSettings
     /// says (LM Studio), else unknown. The engine keeps the game master's prompt within it.
     /// </summary>
     public int? ContextTokens { get; init; }
+    /// <summary>Declared by the player: the model's terms of use allow adult content (never Server Test Model).</summary>
+    public bool AdultContent { get; init; }
 
     public LlmPreset PresetOrDefault => LlmPresets.Find(Preset) ?? LlmPresets.LmStudio;
 
@@ -33,6 +35,7 @@ public sealed record ModelSettings
         ApiKey = secrets.Unprotect(ProtectedApiKey),
         Timeout = TimeSpan.FromSeconds(Math.Clamp(TimeoutSeconds, 10, 3600)),
         ContextTokens = ContextTokens is > 0 ? ContextTokens : null,
+        AdultContent = AdultContent && PresetOrDefault.Kind != LlmProviderKind.ServerTestModel,
     });
 
     /// <summary>The name shown: the given one, else the preset and the model.</summary>

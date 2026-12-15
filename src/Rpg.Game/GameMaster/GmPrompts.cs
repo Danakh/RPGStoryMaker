@@ -34,7 +34,7 @@ public static class GmPrompts
 
     /// <summary>The GM system prompt in parts: the sections of <see cref="PromptBudget"/> may be left out to fit the model's context.</summary>
     public static PromptParts SystemParts(GameSession session, IGameRules rules, IPlayerCharacter character, IReadOnlyList<GmActionDefinition> actions, Adventure? adventure = null,
-        bool suggestions = false, bool worldTools = false, IPartyRules? party = null, GmContext? catalog = null, bool opening = false)
+        bool suggestions = false, bool worldTools = false, IPartyRules? party = null, GmContext? catalog = null, bool opening = false, bool adult = false)
     {
         var l = session.Language;
         var parts = new PromptParts();
@@ -53,7 +53,7 @@ public static class GmPrompts
             sb.Append(setting);
         }
 
-        if (SessionZero.Section(session, l, character.Name) is { Length: > 0 } sessionZero)
+        if (SessionZero.Section(session, l, character.Name, adult) is { Length: > 0 } sessionZero)
         {
             sb.AppendLine();
             sb.Append(sessionZero);

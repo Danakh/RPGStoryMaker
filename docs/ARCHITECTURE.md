@@ -214,8 +214,8 @@ Done without `PlayerKnowledge` (`GameEngine.Memory.cs`: `Memory()` lists, `Corre
 ### Campaign options
 
 - Refactoring (T1): `GameEngine.Adventure` (with `.Scenes` and `.Progress`) becomes `AdventureDirector`.
-- Isekai: pure prompt and creation content (GM instruction, opening, authors' instruction) — a `CampaignOption` of the core, without system code.
-- Adult content: the check happens **at one point** (`AdultGate`, in `Rpg.Hosting`) when the game is created and at each turn: the player's attested majority, model declared compatible (page model settings, `BridgeModuleDto` in the protocol), never Server Test Model; on a public server (milestone 7), also the server setting and the account flag (`Rpg.Server.Data`). Content marked `Adult` filtered by `SettingLibrary` and by export. The absolute prohibitions are in the engine's base prompt, outside any option, with their safety net.
+- Isekai: done (session zero instruction, opening, `CampaignDefinition.Options`/`Adventure.Options`).
+- Adult content: done without an `AdultGate` class — the engine's `AdultContentActive` (option + `ILlmProvider.AllowsAdultContent`), `GameSession.Create` refusing adult content without the option. Still to place with milestone 7: the public server's setting and account flag, and filtering adult content out of lists and exports.
 
 ## 8. Milestone 6 — Structured exploration
 

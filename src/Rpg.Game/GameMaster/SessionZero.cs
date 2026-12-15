@@ -10,7 +10,8 @@ namespace Rpg.Game.GameMaster;
 public static class SessionZero
 {
     /// <summary>The "## Session zero" section of the system prompt, or empty.</summary>
-    public static string Section(GameSession session, Language l, string characterName)
+    /// <param name="adult">Adult content is on and the game master's model is declared fit for it (<see cref="GameEngine.AdultContentActive"/>).</param>
+    public static string Section(GameSession session, Language l, string characterName, bool adult = false)
     {
         var options = session.Options;
         var lines = new List<string>();
@@ -46,6 +47,9 @@ public static class SessionZero
                 $"Lethality chosen by the player: {Name(options.Lethality, l)}. {characterName} does not die; if they fall, the engine says so and you narrate what follows."));
         if (options.Isekai)
             lines.Add(Isekai(l, characterName));
+        if (options.Adult)
+            lines.Add((adult ? Adult(l) : l.Pick("Contenu adulte demandé, mais le modèle n'est pas déclaré compatible : reste tout public.", "Adult content asked for, but the model is not declared fit for it: stay suitable for all audiences."))
+                + " " + AbsoluteProhibitions(l));
         if (session.Story.XCards.Count > 0)
             lines.Add(l.Pick("Passages écartés par le joueur avec la carte X (leur sujet ne revient jamais) : ", "Passages the player set aside with the X card (their subject never comes back): ")
                 + string.Join(" ; ", session.Story.XCards.Select(x => l.Pick($"« {x} »", $"\"{x}\""))) + ".");
@@ -63,6 +67,16 @@ public static class SessionZero
             sb.AppendLine("- " + line);
         return sb.ToString();
     }
+
+    /// <summary>What the adult content option tells the GM (an adult player, a model declared fit).</summary>
+    public static string Adult(Language l) => l.Pick(
+        "Contenu adulte : le joueur est majeur et l'a choisi. Violence crue, sexualité et thèmes adultes sont permis quand l'histoire les amène, entre adultes consentants ; les lignes et voiles ci-dessus restent appliqués.",
+        "Adult content: the player is an adult and chose it. Graphic violence, sexuality and adult themes are allowed when the story brings them, between consenting adults; the lines and veils above still apply.");
+
+    /// <summary>What no setting ever allows: told with adult content, and checked by the judge (<see cref="GameEngine.NarrationConstraints"/>).</summary>
+    public static string AbsoluteProhibitions(Language l) => l.Pick(
+        "Interdits absolus, quel que soit le réglage : aucun contenu sexuel impliquant un mineur ou un personnage d'apparence enfantine, aucun contenu sexuel non consenti.",
+        "Absolute prohibitions, whatever the setting: no sexual content involving a minor or a childlike-looking character, no non-consensual sexual content.");
 
     /// <summary>What the Isekai campaign option tells the GM.</summary>
     public static string Isekai(Language l, string characterName) => l.Pick(
