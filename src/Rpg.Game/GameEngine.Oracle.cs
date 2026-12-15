@@ -10,24 +10,6 @@ namespace Rpg.Game;
 /// </summary>
 public sealed partial class GameEngine
 {
-    /// <summary>
-    /// Turns an option of the game on or off (no GM call). Logged and shown when it changes; the same value again changes nothing.
-    /// Returns what the player sees (empty when nothing changed).
-    /// </summary>
-    /// <exception cref="LocalizedException">Unknown option.</exception>
-    public LocalizedText SetOption(string id, bool enabled)
-    {
-        var option = GameOptions.Find(id);
-        if (option.Get(Session.Options) == enabled)
-            return LocalizedText.Empty;
-        option.Set(Session.Options, enabled);
-        var note = LocalizedText.Create(l => l.Pick(
-            $"Option « {option.Name[l]} » {(enabled ? "activée" : "désactivée")}.",
-            $"Option \"{option.Name[l]}\" {(enabled ? "on" : "off")}."));
-        Log(new OptionChanged(option.Id, enabled, note));
-        return note;
-    }
-
     /// <summary>The chaos factor follows the scenes only while a tool that reads it is on.</summary>
     private bool UsesChaos => Session.Options.Oracle || Session.Options.RandomEvents;
 

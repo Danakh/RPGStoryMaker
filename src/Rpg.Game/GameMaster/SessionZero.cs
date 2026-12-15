@@ -1,0 +1,93 @@
+using System.Text;
+using Rpg.Localization;
+
+namespace Rpg.Game.GameMaster;
+
+/// <summary>
+/// What the GM is told of the session zero options (<see cref="GameOptions"/>: tone, pace, lines, veils, lethality, X card,
+/// Isekai): a section of the system prompt, empty while every one of them is off, so that a game without options keeps its prompt.
+/// </summary>
+public static class SessionZero
+{
+    /// <summary>The "## Session zero" section of the system prompt, or empty.</summary>
+    public static string Section(GameSession session, Language l, string characterName)
+    {
+        var options = session.Options;
+        var lines = new List<string>();
+        if (options.Tone != GameTone.Unset)
+            lines.Add(options.Tone switch
+            {
+                GameTone.Dark => l.Pick("Ton : sombre. Le monde est dur, les victoires coûtent, les choix laissent des traces ; pas de gratuité dans l'horreur.",
+                    "Tone: dark. The world is harsh, victories cost, choices leave marks; no gratuitous horror."),
+                GameTone.Heroic => l.Pick("Ton : héroïque. Le personnage peut accomplir de grandes choses ; les enjeux sont nobles, les exploits mis en valeur.",
+                    "Tone: heroic. The character can achieve great things; the stakes are noble, deeds are highlighted."),
+                _ => l.Pick("Ton : léger. Humour, situations cocasses, personnages hauts en couleur ; le danger existe mais sans noirceur.",
+                    "Tone: light. Humour, comic situations, colourful characters; danger exists but without darkness."),
+            });
+        if (options.Pace != GamePace.Unset)
+            lines.Add(options.Pace switch
+            {
+                GamePace.Fights => l.Pick("Rythme : le joueur aime les combats ; fais naître des affrontements, sans en imposer quand il cherche une autre voie.",
+                    "Pace: the player likes fights; bring about confrontations, without forcing one when they seek another way."),
+                GamePace.Exploration => l.Pick("Rythme : le joueur aime explorer ; décris les lieux, cache des choses à trouver, récompense la curiosité.",
+                    "Pace: the player likes to explore; describe places, hide things to find, reward curiosity."),
+                _ => l.Pick("Rythme : le joueur aime les dialogues ; donne aux PNJ des voix, des intérêts et des secrets à négocier.",
+                    "Pace: the player likes dialogue; give NPCs voices, interests and secrets to bargain over."),
+            });
+        if (options.Lines.Length > 0)
+            lines.Add(l.Pick($"Lignes (le joueur ne veut jamais les voir) : {options.Lines}. Ces sujets n'existent pas dans cette histoire : ni montrés, ni évoqués, ni sous-entendus.",
+                $"Lines (the player never wants to see them): {options.Lines}. These subjects do not exist in this story: not shown, not mentioned, not hinted at."));
+        if (options.Veils.Length > 0)
+            lines.Add(l.Pick($"Voiles (hors champ seulement) : {options.Veils}. Ces sujets peuvent arriver, mais la narration coupe avant : une phrase, sans détails.",
+                $"Veils (off screen only): {options.Veils}. These subjects may happen, but the narration cuts away first: one sentence, no details."));
+        if (options.Lethality != GameLethality.Standard)
+            lines.Add(l.Pick(
+                $"Létalité choisie par le joueur : {Name(options.Lethality, l)}. {characterName} ne meurt pas ; s'il tombe, le moteur le dit et tu racontes la suite.",
+                $"Lethality chosen by the player: {Name(options.Lethality, l)}. {characterName} does not die; if they fall, the engine says so and you narrate what follows."));
+        if (options.Isekai)
+            lines.Add(Isekai(l, characterName));
+        if (session.Story.XCards.Count > 0)
+            lines.Add(l.Pick("Passages écartés par le joueur avec la carte X (leur sujet ne revient jamais) : ", "Passages the player set aside with the X card (their subject never comes back): ")
+                + string.Join(" ; ", session.Story.XCards.Select(x => l.Pick($"« {x} »", $"\"{x}\""))) + ".");
+        if (lines.Count == 0)
+            return "";
+        var sb = new StringBuilder();
+        sb.AppendLine(l.Pick("## Session zéro (choix du joueur, à respecter toujours)", "## Session zero (the player's choices, always to respect)"));
+        foreach (var line in lines)
+            sb.AppendLine("- " + line);
+        return sb.ToString();
+    }
+
+    /// <summary>What the Isekai campaign option tells the GM.</summary>
+    public static string Isekai(Language l, string characterName) => l.Pick(
+        $"Isekai : {characterName} vient de notre monde moderne, arrivé ici sans le vouloir. Il en garde les connaissances (sciences, techniques, histoire, culture) mais aucun objet ; ce monde-ci lui est étranger, et ses habitants trouvent ses idées et ses mots étranges. Ses talents de personnage lui sont venus avec l'arrivée.",
+        $"Isekai: {characterName} comes from our modern world, brought here against their will. They keep its knowledge (sciences, techniques, history, culture) but none of its objects; this world is strange to them, and its people find their ideas and words odd. Their character's skills came with the arrival.");
+
+    /// <summary>The engine's instruction for the opening of an Isekai game: the arrival.</summary>
+    public static string IsekaiOpening(Language l, string characterName) => l.Pick(
+        $"{GmPrompts.EngineTag(l)} Option Isekai : l'ouverture raconte l'arrivée de {characterName} depuis notre monde (le dernier souvenir de là-bas, le réveil ici).",
+        $"{GmPrompts.EngineTag(l)} Isekai option: the opening tells {characterName}'s arrival from our world (the last memory from there, the awakening here).");
+
+    /// <summary>The name of a lethality, in a sentence.</summary>
+    public static string Name(GameLethality lethality, Language l) => lethality switch
+    {
+        GameLethality.Captured => l.Pick("capturé au lieu de mourir", "captured instead of dying"),
+        GameLethality.LeftForDead => l.Pick("laissé pour mort au lieu de mourir", "left for dead instead of dying"),
+        GameLethality.Story => l.Pick("mode histoire, jamais de mort", "story mode, never death"),
+        _ => l.Pick("règle du système", "the system's rule"),
+    };
+
+    /// <summary>What the GM is told when the lethality spared the hero.</summary>
+    public static string Spared(Language l, string characterName, GameLethality lethality) => GmPrompts.EngineTag(l) + " " + lethality switch
+    {
+        GameLethality.Captured => l.Pick(
+            $"{characterName} aurait dû mourir, mais la partie le veut vivant : ses adversaires le capturent. Raconte son réveil prisonnier (où, gardé par qui, ce qu'on lui a pris), sans le libérer : c'est au joueur d'agir.",
+            $"{characterName} should have died, but the game wants them alive: their foes capture them. Narrate their awakening as a prisoner (where, guarded by whom, what was taken), without freeing them: the player acts next."),
+        GameLethality.LeftForDead => l.Pick(
+            $"{characterName} aurait dû mourir, mais la partie le veut vivant : ses adversaires le laissent pour mort. Raconte son réveil, plus tard, seul et meurtri, là où il est tombé.",
+            $"{characterName} should have died, but the game wants them alive: their foes leave them for dead. Narrate their awakening, later, alone and battered, where they fell."),
+        _ => l.Pick(
+            $"{characterName} aurait dû mourir, mais en mode histoire le héros ne meurt pas : raconte comment il en réchappe (un secours, un coup de chance, la fuite de l'adversaire), avec un prix à payer qui fait avancer l'histoire.",
+            $"{characterName} should have died, but in story mode the hero never dies: narrate how they survive (a rescue, a stroke of luck, the foe fleeing), with a price that moves the story on."),
+    };
+}

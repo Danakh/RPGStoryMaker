@@ -236,10 +236,21 @@
     /// <summary>The options the new game may turn on (all off at first).</summary>
     private List<GameOptionDto>? _options;
 
-    private List<string> EnabledOptions => [.. (_options ?? []).Where(o => o.Enabled).Select(o => o.Id)];
+    /// <summary>The options not off, as the new game request takes them: "id" for a toggle, "id=value" otherwise.</summary>
+    private List<string> EnabledOptions => [.. (_options ?? []).Where(o => o.Enabled).Select(o => o.Kind == "toggle" ? o.Id : $"{o.Id}={o.Value}")];
 
-    private void ToggleOption((string Id, bool Enabled) change) =>
-        _options = _options?.Select(o => o.Id == change.Id ? o with { Enabled = change.Enabled } : o).ToList();
+    /// <summary>The player attested what an option asks (adult content).</summary>
+    private bool _optionsAttested;
+
+    private void ToggleOption((string Id, string Value, bool Attested) change)
+    {
+        _optionsAttested |= change.Attested;
+        _options = _options?.Select(o => o.Id != change.Id ? o : o with
+        {
+            Value = change.Value,
+            Enabled = o.Kind switch { "toggle" => change.Value == "on", "text" => change.Value.Trim().Length > 0, _ => change.Value != o.Choices?.FirstOrDefault()?.Id },
+        }).ToList();
+    }
     /// <summary>How many companions may go along with the character (Rpg.Game.GameSession.MaxCompanions).</summary>
     private const int MaxCompanions = 3;
 
@@ -367,8 +378,8 @@
             var companions = _companions.Where(c => c.Key != _characterId).Select(c => new NewCompanionDto(c.Key, c.Value)).ToList();
             var game = await Api.PostAsync<GameStateDto>($"api/systems/{_systemId}/games",
                 SelectedCampaign is { } campaign
-                    ? new NewGameRequest(_characterId, _title, premise, _language, CampaignId: campaign.Id, Companions: companions, Options: EnabledOptions)
-                    : new NewGameRequest(_characterId, _title, premise, _language, AdventureId: NullIfEmpty(_adventureId), WorldId: NullIfEmpty(_worldId), Companions: companions, Options: EnabledOptions));
+                    ? new NewGameRequest(_characterId, _title, premise, _language, CampaignId: campaign.Id, Companions: companions, Options: EnabledOptions, OptionsAttested: _optionsAttested)
+                    : new NewGameRequest(_characterId, _title, premise, _language, AdventureId: NullIfEmpty(_adventureId), WorldId: NullIfEmpty(_worldId), Companions: companions, Options: EnabledOptions, OptionsAttested: _optionsAttested));
             Navigation.NavigateTo($"play/{_systemId}/{game.Id}");
         }
         catch (ApiException ex)

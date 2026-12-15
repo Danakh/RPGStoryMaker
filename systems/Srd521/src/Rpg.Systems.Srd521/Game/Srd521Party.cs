@@ -152,4 +152,28 @@ public sealed partial class Srd521Party : IPartyRules
         Hero.StartEncounter(actions, random, survivors);
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) => Hero.LoadEncounter(state, random);
+
+    /// <summary>The difficulty of fights: the hero's encounters adjust the number of foes (<see cref="Srd521PlayerCharacter.Difficulty"/>).</summary>
+    public void Configure(global::Rpg.Game.GameOptions options) => Hero.Difficulty = options.Difficulty;
+
+    /// <summary>
+    /// The lethality option spares the hero: back to life with 1 Hit Point, conscious, death saving throws and the time dead
+    /// forgotten, one Exhaustion level below the sixth when that is what killed them. Not a hero turned into a monster.
+    /// </summary>
+    public LocalizedText? SpareHero()
+    {
+        if (!Hero.Sheet.Dead || Hero.Sheet.BecameMonster is not null)
+            return null;
+        Hero.Sheet = Hero.Sheet with
+        {
+            Dead = false,
+            MinutesDead = null,
+            PreservedMinutes = 0,
+            CurrentHitPoints = 1,
+            TemporaryHitPoints = 0,
+            ExhaustionLevel = Math.Min(Hero.Sheet.ExhaustionLevel, 5),
+            ActiveConditions = Hero.Sheet.ActiveConditions.Where(c => c is not Conditions.Condition.Unconscious).ToList(),
+        };
+        return LocalizedText.Create(l => l.Pick($"{Hero.Name} aurait dû mourir, mais survit avec 1 PV.", $"{Hero.Name} should have died, but survives with 1 HP."));
+    }
 }

@@ -1498,11 +1498,29 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         new Srd521Encounter(this, Fight.Restore(catalog, Srd521Encounter.Load(state), random));
 
     /// <summary>The group of a start_combat action; "name" (an NPC, given by the engine for a planned fight) names a single foe.</summary>
-    private EnemyGroup EnemyGroup(GmAction action) => new(
-        Encounters.FindMonster(catalog, action.GetText("monster")!)!.Id,
-        action.GetInt("count")!.Value,
-        ParseDistance(action.GetString("distance"))!.Value,
-        action.GetText("name") is { Length: > 0 } name ? name : null);
+    private EnemyGroup EnemyGroup(GmAction action)
+    {
+        var name = action.GetText("name") is { Length: > 0 } named ? named : null;
+        return new(
+            Encounters.FindMonster(catalog, action.GetText("monster")!)!.Id,
+            name is null ? Adjusted(action.GetInt("count")!.Value, Difficulty) : action.GetInt("count")!.Value,
+            ParseDistance(action.GetString("distance"))!.Value,
+            name);
+    }
+
+    /// <summary>The difficulty of fights the game's options ask (<see cref="global::Rpg.Game.GameOptions.Difficulty"/>), set by the party.</summary>
+    public global::Rpg.Game.GameDifficulty Difficulty { get; set; }
+
+    /// <summary>
+    /// The game's rule for the difficulty option: a group of unnamed foes has a third fewer creatures when easier (at least one;
+    /// a lone foe stays), half again as many when harder (at least one more). A named foe stays alone.
+    /// </summary>
+    public static int Adjusted(int count, global::Rpg.Game.GameDifficulty difficulty) => difficulty switch
+    {
+        global::Rpg.Game.GameDifficulty.Easier => Math.Max(1, count - count / 3),
+        global::Rpg.Game.GameDifficulty.Harder => count + Math.Max(1, count / 2),
+        _ => count,
+    };
 
     /// <summary>The cover of a fight: the best one its start_combat actions name; missing (planned fights, older scripts) = none.</summary>
     private static FightCover CoverOf(IReadOnlyList<GmAction> actions) =>

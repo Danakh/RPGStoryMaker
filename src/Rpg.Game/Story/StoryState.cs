@@ -71,6 +71,9 @@ public sealed class StoryState
     /// </summary>
     public int Chaos { get; set; } = Oracle.DefaultChaos;
 
+    /// <summary>The beginnings of the narrations the player struck with the X card: their subjects never come back (told to the GM).</summary>
+    public List<string> XCards { get; init; } = [];
+
     public Chapter CurrentChapter => Chapters[^1];
 
     public Scene CurrentScene => CurrentChapter.Scenes[^1];

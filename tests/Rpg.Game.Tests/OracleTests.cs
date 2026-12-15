@@ -214,7 +214,7 @@ public class OracleTests
         Assert.Equal(LocalizedText.Empty, engine.SetOption("Oracle", true));
         engine.SetOption("randomEvents", true);
         Assert.Equal("Option \"Random events\" off.", engine.SetOption("random-events", false).English);
-        Assert.Throws<LocalizedException>(() => engine.SetOption("iron-mode", true));
+        Assert.Throws<LocalizedException>(() => engine.SetOption("unknown-option", true));
         await engine.PlayAsync("?+ Le garde est-il corrompu ?");
 
         Assert.Single(engine.Session.Log.OfType<OracleAnswered>());

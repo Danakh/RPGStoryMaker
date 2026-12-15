@@ -11,15 +11,27 @@ public sealed record GameSummaryDto(string Id, string Title, string Language, in
 /// <param name="WorldId">World to play in (see <see cref="WorldSummaryDto"/>); implied by a campaign.</param>
 /// <param name="CampaignId">Campaign to play (see <see cref="CampaignSummaryDto"/>): its world and adventures.</param>
 /// <param name="Companions">Other characters of the player going along with the character (copies), fighting at their side.</param>
-/// <param name="Options">Ids of the game options turned on (<see cref="GameOptionDto"/>); none: every option off.</param>
+/// <param name="Options">The game options not off: "id" (a toggle on) or "id=value" (<see cref="GameOptionDto"/>); none: every option off.</param>
+/// <param name="OptionsAttested">The player attested what an option asks (adult content: their majority).</param>
 public sealed record NewGameRequest(string CharacterId, string? Title = null, string? Premise = null, string? Language = null, ulong? Seed = null, string? AdventureId = null,
-    string? WorldId = null, string? CampaignId = null, IReadOnlyList<NewCompanionDto>? Companions = null, IReadOnlyList<string>? Options = null);
+    string? WorldId = null, string? CampaignId = null, IReadOnlyList<NewCompanionDto>? Companions = null, IReadOnlyList<string>? Options = null,
+    bool OptionsAttested = false);
 
-/// <summary>An option of a game (a solo play tool: oracle, random events…; see Rpg.Game.GameOptions), off unless chosen.</summary>
-public sealed record GameOptionDto(string Id, string Name, string Description, bool Enabled);
+/// <summary>An option of a game (a solo play tool: oracle, session zero…; see Rpg.Game.GameOptions), off unless chosen.</summary>
+/// <param name="Enabled">Not off (a toggle on, a choice other than the first, a text not empty).</param>
+/// <param name="Kind">"toggle", "choice" or "text".</param>
+/// <param name="Value">"on"/"off", a choice's id, or the text.</param>
+/// <param name="Group">The group it is shown in (session zero…).</param>
+/// <param name="OneWay">Once on, it cannot be turned off (iron mode).</param>
+/// <param name="RequiresAttestation">Turning it on needs the player's attestation (adult content).</param>
+public sealed record GameOptionDto(string Id, string Name, string Description, bool Enabled, string Kind = "toggle", string Value = "",
+    IReadOnlyList<GameOptionChoiceDto>? Choices = null, string? Group = null, bool OneWay = false, bool RequiresAttestation = false);
 
-/// <summary>Turns an option of a game on or off (<see cref="GameOptionDto.Id"/>).</summary>
-public sealed record GameOptionRequest(string Option, bool Enabled);
+/// <summary>A value a "choice" option may take.</summary>
+public sealed record GameOptionChoiceDto(string Id, string Name);
+
+/// <summary>Sets an option of a game (<see cref="GameOptionDto.Id"/>): <paramref name="Value"/> when given, else on or off.</summary>
+public sealed record GameOptionRequest(string Option, bool Enabled, string? Value = null, bool Attested = false);
 
 /// <summary>A companion for a new game: one of the player's characters, and its tactics (a preset id; null: the system's default).</summary>
 public sealed record NewCompanionDto(string CharacterId, string? Tactics = null);
@@ -123,7 +135,12 @@ public sealed record GameStateDto(
     int EarlierOutputs = 0,
     IReadOnlyList<ProgressOptionDto>? ProgressOptions = null,
     bool CanUndo = false,
-    IReadOnlyList<GameOptionDto>? Options = null);
+    IReadOnlyList<GameOptionDto>? Options = null,
+    bool CanRewrite = false,
+    bool CanXCard = false);
+
+/// <summary>Tells the GM's last narration again: <paramref name="XCard"/> = struck with the X card (its subject never comes back), else another telling.</summary>
+public sealed record RewriteRequest(bool XCard);
 
 /// <summary>A way the engine offers to move a stalled adventure scene on (a planned fight, an exit, the conclusion), apart from the GM's suggestions.</summary>
 /// <param name="Hint">What it means for the story, shown on demand.</param>

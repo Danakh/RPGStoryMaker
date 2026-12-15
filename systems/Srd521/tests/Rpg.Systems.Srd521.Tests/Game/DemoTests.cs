@@ -67,22 +67,34 @@ public class DemoTests
         var (_, client) = Demo("en");
         var games = $"api/systems/{System}/games";
         var offered = await client.GetFromJsonAsync<List<GameOptionDto>>($"api/systems/{System}/game-options") ?? [];
-        Assert.Equal(["oracle", "random-events"], offered.Select(o => o.Id));
+        Assert.Equal(global::Rpg.Game.GameOptions.Definitions.Select(d => d.Id), offered.Select(o => o.Id));
         Assert.All(offered, o => Assert.False(o.Enabled));
-        Assert.Equal("Random events", offered[1].Name);
+        Assert.Equal("Random events", offered.Single(o => o.Id == "random-events").Name);
+        var tone = offered.Single(o => o.Id == "tone");
+        Assert.Equal("choice", tone.Kind);
+        Assert.Equal(["unset", "dark", "heroic", "light"], tone.Choices!.Select(c => c.Id));
+        Assert.Equal("text", offered.Single(o => o.Id == "lines").Kind);
+        Assert.True(offered.Single(o => o.Id == "iron-mode").OneWay);
+        Assert.True(offered.Single(o => o.Id == "adult").RequiresAttestation);
 
         var plain = await Read<GameStateDto>(await client.PostAsJsonAsync(games, new NewGameRequest("pregen-pip", AdventureId: "willowford-shrine")));
         Assert.All(plain.Options!, o => Assert.False(o.Enabled));
 
-        var chosen = await Read<GameStateDto>(await client.PostAsJsonAsync(games, new NewGameRequest("pregen-pip", AdventureId: "willowford-shrine", Options: ["oracle"])));
-        Assert.Equal([true, false], chosen.Options!.Select(o => o.Enabled));
+        var chosen = await Read<GameStateDto>(await client.PostAsJsonAsync(games, new NewGameRequest("pregen-pip", AdventureId: "willowford-shrine", Options: ["oracle", "tone=dark"])));
+        Assert.Equal(["oracle", "tone"], chosen.Options!.Where(o => o.Enabled).Select(o => o.Id));
+        Assert.Equal("dark", chosen.Options!.Single(o => o.Id == "tone").Value);
 
         var changed = await Read<GameStateDto>(await client.PostAsJsonAsync($"{games}/{chosen.Id}/options", new GameOptionRequest("random-events", true)));
-        Assert.All(changed.Options!, o => Assert.True(o.Enabled));
+        Assert.Contains(changed.Options!, o => o.Id == "random-events" && o.Enabled);
         Assert.Contains(changed.History, o => o.Text == "Option \"Random events\" on.");
-        var unknown = await client.PostAsJsonAsync($"{games}/{chosen.Id}/options", new GameOptionRequest("iron-mode", true));
+        var lines = await Read<GameStateDto>(await client.PostAsJsonAsync($"{games}/{chosen.Id}/options", new GameOptionRequest("lines", true, "spiders")));
+        Assert.Equal("spiders", lines.Options!.Single(o => o.Id == "lines").Value);
+        var unknown = await client.PostAsJsonAsync($"{games}/{chosen.Id}/options", new GameOptionRequest("no-such-option", true));
         Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
-        Assert.True((await client.GetFromJsonAsync<GameStateDto>($"{games}/{chosen.Id}"))!.Options!.All(o => o.Enabled));
+        var unattested = await client.PostAsJsonAsync($"{games}/{chosen.Id}/options", new GameOptionRequest("adult", true));
+        Assert.Equal(HttpStatusCode.BadRequest, unattested.StatusCode);
+        Assert.Equal(["oracle", "random-events", "tone", "lines"],
+            (await client.GetFromJsonAsync<GameStateDto>($"{games}/{chosen.Id}"))!.Options!.Where(o => o.Enabled).Select(o => o.Id));
     }
 
     [Fact]

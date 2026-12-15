@@ -137,7 +137,7 @@ public sealed class GameRepository(IDocumentStore store)
     /// Whether the game's last turn can be undone: an undo point was kept after it (a game played elsewhere since, by the CLI,
     /// leaves none).
     /// </summary>
-    public bool CanUndo(GameSession session) => UndoPoints(session.Id) is { Count: > 0 } points && points[^1].EventsAfter == session.Log.Count;
+    public bool CanUndo(GameSession session) => !session.Options.IronMode && UndoPoints(session.Id) is { Count: > 0 } points && points[^1].EventsAfter == session.Log.Count;
 
     /// <summary>
     /// Puts the game back as it was before its last turn (state, dice, memory, log) and saves it; null when there is nothing to
@@ -146,6 +146,8 @@ public sealed class GameRepository(IDocumentStore store)
     public (GameSession Game, string? Input)? Undo(string id)
     {
         var current = Load(id);
+        if (current.Options.IronMode)
+            throw new LocalizedException("Mode fer : pas de retour en arrière.", "Iron mode: no going back.");
         var points = UndoPoints(id);
         if (points.Count == 0)
             return null;

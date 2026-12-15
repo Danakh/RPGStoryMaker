@@ -188,7 +188,7 @@ public interface IBattlefield
 
 ### Game options (T8)
 
-`GameSession.Options` exists (`GameOptions`: booleans, each with a `GameOptionDefinition` — id, name, description — that the web, the API and the CLI list generically; all off by default; chosen at creation, changed by `GameEngine.SetOption`, logged as `OptionChanged`). Options to add there: tone, lines and veils, lethality, difficulty, pace, iron mode, tactical combat, delegation of companions, campaign options, GM quality — a choice among values will need a definition with values, not only on/off. `GameEngineOptions` only keeps what belongs to the application (tokens, temperatures, tools). The system's own settings (lethality → death rule, difficulty → encounter budget) are read by `IGameRules` / `IPartyRules`, which receive the options.
+`GameSession.Options` exists (`GameOptions`: toggles, choices and texts, each with a `GameOptionDefinition` — id, group, name, description, kind, choices, one-way, attestation — that the web, the API and the CLI list generically; all off by default; chosen at creation, changed by `GameEngine.SetOption`, logged as `OptionChanged`; session zero, X card, iron mode and the campaign options are there). Options still to add: tactical combat, delegation of companions, GM quality. `GameEngineOptions` only keeps what belongs to the application (tokens, temperatures, tools). The system reads its own settings through `IPartyRules.Configure(options)` (difficulty) and `IPartyRules.SpareHero` (lethality).
 
 ### Instructions imposed on the GM
 

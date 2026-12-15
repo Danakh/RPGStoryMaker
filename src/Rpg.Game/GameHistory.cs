@@ -22,6 +22,12 @@ public static class GameHistory
                 case GmNarrated narrated:
                     outputs.Add(new(GameOutputKind.Narration, LocalizedText.Invariant(narrated.Narration)));
                     break;
+                case NarrationReplaced replaced:
+                    // The narration it rewrites leaves what the player sees.
+                    if (all.FindLastIndex(o => o.Item2.Kind == GameOutputKind.Narration) is var last and >= 0)
+                        all.RemoveAt(last);
+                    outputs.Add(new(GameOutputKind.Narration, LocalizedText.Invariant(replaced.Narration)));
+                    break;
                 case ActionApplied applied:
                     outputs.Add(new(GameOutputKind.Note, applied.Note));
                     break;
@@ -64,6 +70,9 @@ public static class GameHistory
                     break;
                 case RandomEventDrawn drawnEvent:
                     outputs.Add(new(GameOutputKind.Note, drawnEvent.Note));
+                    break;
+                case HeroSpared spared:
+                    outputs.Add(new(GameOutputKind.Note, spared.Note));
                     break;
                 case OptionChanged changed:
                     outputs.Add(new(GameOutputKind.Note, changed.Note));

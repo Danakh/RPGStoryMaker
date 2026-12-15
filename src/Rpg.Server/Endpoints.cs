@@ -110,11 +110,13 @@ public static class Endpoints
         games.MapGet("/game-options", (string system, HttpContext context) =>
             Run(context, () => Results.Ok(GameHost.NewGameOptions(LanguageOf(context)))));
         games.MapPost("/games/{id}/options", (string system, string id, GameOptionRequest request, GameHost host, HttpContext context) =>
-            RunAsync(context, async () => Results.Ok(await host.SetOptionAsync(system, id, request.Option, request.Enabled, LanguageOf(context)))));
+            RunAsync(context, async () => Results.Ok(await host.SetOptionAsync(system, id, request, LanguageOf(context)))));
         games.MapPost("/games/{id}/companions/{companion}/tactics", (string system, string id, string companion, CompanionTacticsRequest request, GameHost host, HttpContext context) =>
             RunAsync(context, async () => Results.Ok(await host.SetCompanionTacticsAsync(system, id, companion, request.Tactics, LanguageOf(context)))));
         games.MapPost("/games/{id}/progress", (string system, string id, ProgressRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
             RunAsync(context, async () => Results.Ok(await host.ProgressAsync(system, id, request.Option ?? "", LanguageOf(context), ct)))).RequireRateLimiting(Security.TurnPolicy);
+        games.MapPost("/games/{id}/rewrite", (string system, string id, RewriteRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+            RunAsync(context, async () => Results.Ok(await host.RewriteAsync(system, id, request.XCard, LanguageOf(context), ct)))).RequireRateLimiting(Security.TurnPolicy);
         games.MapPost("/games/{id}/undo", (string system, string id, GameHost host, HttpContext context) =>
             RunAsync(context, async () => Results.Ok(await host.UndoAsync(system, id, LanguageOf(context))))).RequireRateLimiting(Security.TurnPolicy);
         // A game as a file: to keep, to move to another Soroto (local, server, demo), to attach to an issue.

@@ -83,7 +83,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         var games = Games(systemId);
         var session = GameSession.Create(games.NewId(title), title, gameRules, character, language,
             request.Seed ?? (ulong)Random.Shared.NextInt64(), string.IsNullOrWhiteSpace(request.Premise) ? null : request.Premise.Trim(), adventure, setting, companions,
-            GameOptions.With(request.Options ?? []));
+            GameOptions.With(request.Options ?? [], request.OptionsAttested));
         games.Save(session);
         return State(Engine(session, gameRules), requestLanguage, games);
     }
@@ -176,10 +176,10 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     public static IReadOnlyList<GameOptionDto> NewGameOptions(Language language) => OptionViews(new GameOptions(), language);
 
     /// <summary>Turns an option of the game on or off (no GM call, no undo point: it is logged and can be changed back).</summary>
-    public Task<GameStateDto> SetOptionAsync(string systemId, string id, string option, bool enabled, Language language) =>
+    public Task<GameStateDto> SetOptionAsync(string systemId, string id, GameOptionRequest request, Language language) =>
         WithGameAsync(systemId, id, (engine, games) =>
         {
-            engine.SetOption(option, enabled);
+            engine.SetOption(request.Option, request.Value ?? (request.Enabled ? GameOptions.On : GameOptions.Off), request.Attested);
             games.Save(engine.Session);
             return Task.FromResult(State(engine, language, games));
         });
@@ -200,6 +200,10 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     /// <summary>The engine moves a stalled adventure scene on (<see cref="GameEngine.ProgressOptions"/>), as the player asked.</summary>
     public Task<GameTurnResponse> ProgressAsync(string systemId, string id, string option, Language language, CancellationToken ct, IGameObserver? observer = null) =>
         TurnAsync(systemId, id, language, observer, "progress", option, engine => engine.ForceProgressAsync(option, ct));
+
+    /// <summary>Tells the GM's last narration again (<see cref="GameEngine.RewriteNarrationAsync"/>): the X card, or another telling.</summary>
+    public Task<GameTurnResponse> RewriteAsync(string systemId, string id, bool xCard, Language language, CancellationToken ct) =>
+        TurnAsync(systemId, id, language, null, xCard ? "x-card" : "rewrite", null, engine => engine.RewriteNarrationAsync(xCard, ct));
 
     /// <summary>
     /// Undoes the game's last turn (the GM's last answer, a roll, a fight command…): state, dice and memory as they were

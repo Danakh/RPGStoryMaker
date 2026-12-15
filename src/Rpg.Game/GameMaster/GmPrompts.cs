@@ -53,6 +53,12 @@ public static class GmPrompts
             sb.Append(setting);
         }
 
+        if (SessionZero.Section(session, l, character.Name) is { Length: > 0 } sessionZero)
+        {
+            sb.AppendLine();
+            sb.Append(sessionZero);
+        }
+
         sb.AppendLine();
         sb.AppendLine(l.Pick("## Monde", "## World"));
         sb.AppendLine(opening

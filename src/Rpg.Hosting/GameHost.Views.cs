@@ -52,12 +52,16 @@ public sealed partial class GameHost
             earlier,
             engine.ProgressOptions.Select(o => new ProgressOptionDto(o.Id, o.Label[language], o.Hint?[language])).ToList(),
             games.CanUndo(session),
-            OptionViews(session.Options, language));
+            OptionViews(session.Options, language),
+            engine.CanRewriteNarration,
+            engine.CanStrikeNarration);
     }
 
     /// <summary>Every option of a game, on or off, in the language asked.</summary>
     public static IReadOnlyList<GameOptionDto> OptionViews(GameOptions options, Language language) =>
-        [.. GameOptions.Definitions.Select(d => new GameOptionDto(d.Id, d.Name[language], d.Description[language], d.Get(options)))];
+        [.. GameOptions.Definitions.Select(d => new GameOptionDto(d.Id, d.Name[language], d.Description[language], d.IsOn(options),
+            d.Kind.ToString().ToLowerInvariant(), d.Get(options), d.Kind == GameOptionKind.Choice ? [.. d.Choices.Select(c => new GameOptionChoiceDto(c.Id, c.Name[language]))] : null,
+            d.Group[language], d.OneWay, d.RequiresAttestation))];
 
     public static CampaignGlossaryDto CampaignGlossary(Rpg.Game.World.CampaignGlossary glossary, Language l) => new(
         [.. glossary.Places.Select(p => new GlossaryPlaceDto(p.Id, p.Name, p.Description, ContentViews.KindLabel(p.Kind)[l], p.Visited, p.Here, p.Destroyed, p.Within,

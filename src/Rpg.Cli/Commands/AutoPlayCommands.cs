@@ -63,7 +63,7 @@ internal static class AutoPlayCommands
                 var (setting, adventure) = library.Setup(cli.Get("world"), cli.Get("campaign"), cli.Get("adventure") ?? script?.Adventure);
                 var title = !batch && cli.Get("title") is { } given ? given : l.Pick($"{character.Name} auto", $"{character.Name} auto");
                 var session = GameSession.Create(repository.NewId(title), title, rules, character, l, seed, cli.Get("premise") ?? script?.Premise, adventure, setting,
-                    PlayCommands.Companions(context, module, cli, name), GameOptions.With((cli.Get("options") ?? "").Split(',')));
+                    PlayCommands.Companions(context, module, cli, name), PlayCommands.NewGameOptions(cli));
                 // Saved before the first GM call: the automatic player starts from the save (and the world tools read it).
                 repository.Save(session);
                 var reportPath = batch ? cli.Get("report") is { } directory ? Path.Combine(directory, session.Id) : null : cli.Get("report");

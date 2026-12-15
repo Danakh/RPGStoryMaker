@@ -39,6 +39,8 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(OracleAnswered), "oracleAnswered")]
 [JsonDerivedType(typeof(RandomEventDrawn), "randomEventDrawn")]
 [JsonDerivedType(typeof(OptionChanged), "optionChanged")]
+[JsonDerivedType(typeof(HeroSpared), "heroSpared")]
+[JsonDerivedType(typeof(NarrationReplaced), "narrationReplaced")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -179,4 +181,17 @@ public sealed record OracleAnswered(string Question, Story.OracleLikelihood Like
 public sealed record RandomEventDrawn(LocalizedText Note) : GameEvent;
 
 /// <summary>The player turned an option of the game on or off (<see cref="GameOptions"/>).</summary>
-public sealed record OptionChanged(string Option, bool Enabled, LocalizedText Note) : GameEvent;
+public sealed record OptionChanged(string Option, bool Enabled, LocalizedText Note) : GameEvent
+{
+    /// <summary>The option's new value ("on"/"off", a choice's id, a text); null in events written before options had values.</summary>
+    public string? Value { get; init; }
+}
+
+/// <summary>The hero died and the game's lethality spared them (<see cref="GameOptions.Lethality"/>).</summary>
+public sealed record HeroSpared(GameLethality Lethality, LocalizedText Note) : GameEvent;
+
+/// <summary>
+/// The GM's last narration was told again (<see cref="GameEngine.RewriteNarrationAsync"/>): <see cref="Narration"/> takes its
+/// place in what the player sees. <see cref="XCard"/>: the player struck it with the X card (its subject never comes back).
+/// </summary>
+public sealed record NarrationReplaced(string Narration, bool XCard) : GameEvent;

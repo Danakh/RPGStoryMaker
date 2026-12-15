@@ -263,6 +263,7 @@ public sealed partial class GameEngine
         var followers = Session.World.Party.Where(n => !n.Companion).Select(n => new Follower(n));
         Party = new Party(Character, _companions, followers);
         PartyRules = _rules.Party(Party);
+        PartyRules.Configure(Session.Options);
     }
 
     /// <summary>
@@ -324,6 +325,8 @@ public sealed partial class GameEngine
         else
             Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine,
                 Adventure is not null ? AdventureActions.Opening(Adventure, Language) : GmPrompts.Opening(Session)));
+        if (Session.Options.Isekai)
+            Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, SessionZero.IsekaiOpening(Language, Character.Name)));
         await OpeningStepAsync(outputs, Opening.NewGame, cancellationToken);
         return Finish(outputs);
     }
@@ -435,6 +438,7 @@ public sealed partial class GameEngine
         Session.PendingRolls.Clear();
         Sync();
         // A danger outside a fight (a trap, a fall) killed the character: the GM narrates the epilogue.
+        SpareHero(outputs);
         if (IsOver)
         {
             await NarrateDeathAsync(outputs, string.Join("\n", reports), cancellationToken);
@@ -529,6 +533,7 @@ public sealed partial class GameEngine
     /// </summary>
     private async Task<bool> DiedByActionAsync(TurnOutputs outputs, CancellationToken cancellationToken)
     {
+        SpareHero(outputs);
         if (!IsOver)
             return false;
         if (!Session.Log.OfType<CharacterDied>().Any())

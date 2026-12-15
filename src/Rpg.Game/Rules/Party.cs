@@ -149,6 +149,19 @@ public interface IPartyRules
     bool IsOver => Party.Hero.Character.IsDead;
 
     /// <summary>
+    /// The game's options that concern the rules (<see cref="GameOptions.Difficulty"/>: how many foes), told whenever these rules
+    /// are built and when an option changes. Nothing by default.
+    /// </summary>
+    void Configure(GameOptions options) { }
+
+    /// <summary>
+    /// The hero died but the game's lethality spares them (<see cref="GameOptions.Lethality"/>: captured, left for dead, story
+    /// mode): the system brings them back to the edge of life (e.g. 1 hit point, conscious) and says so. Null: it cannot (the
+    /// default, and a hero lost for good) — the system's own rule then applies.
+    /// </summary>
+    LocalizedText? SpareHero() => null;
+
+    /// <summary>
     /// Where the party is and how lit it is, told by the engine whenever it may have changed (loading, after the GM's actions,
     /// before prompts, rolls, commands and encounters). The system decides what each member sees (light sources of the whole
     /// party, special senses) and what that changes. Returns a notice for the player and the GM when the change matters (e.g.

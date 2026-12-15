@@ -1,26 +1,81 @@
 @inherits LocalizedComponent
-@* The options of a game (solo play tools: oracle, random events…), each a checkbox with what it does. Off unless chosen.
-   Used by the new game form (chosen before the game) and the play page (changed during the game). *@
+@* The options of a game (solo play tools: oracle, session zero…) by group: a checkbox, a list of choices or a text each, with
+   what it does. Off unless chosen. An option asking for an attestation (adult content) is turned on only once the player
+   ticks it; a one-way option (iron mode) cannot be unticked. Used by the new game form and the play page. *@
 
-<ul class="game-options">
-    @foreach (var option in Options)
+@foreach (var group in Options.GroupBy(o => o.Group ?? ""))
+{
+    @if (group.Key.Length > 0)
     {
-        <li>
-            <label>
-                <input type="checkbox" checked="@option.Enabled" disabled="@Disabled"
-                       @onchange="e => OnChanged.InvokeAsync((option.Id, e.Value is true))" />
-                <strong>@option.Name</strong>
-            </label>
-            <span class="muted">@option.Description</span>
-        </li>
+        <h4 class="game-options-group">@group.Key</h4>
     }
-</ul>
+    <ul class="game-options">
+        @foreach (var option in group)
+        {
+            <li>
+                @switch (option.Kind)
+                {
+                    case "choice":
+                        <label>
+                            <strong>@option.Name</strong>
+                            <select value="@option.Value" disabled="@Disabled"
+                                    @onchange="e => SetAsync(option.Id, e.Value)">
+                                @foreach (var choice in option.Choices ?? [])
+                                {
+                                    <option value="@choice.Id">@choice.Name</option>
+                                }
+                            </select>
+                        </label>
+                        break;
+                    case "text":
+                        <label class="game-option-text">
+                            <strong>@option.Name</strong>
+                            <input value="@option.Value" disabled="@Disabled" maxlength="500"
+                                   @onchange="e => SetAsync(option.Id, e.Value)" />
+                        </label>
+                        break;
+                    default:
+                        bool locked = option.OneWay && option.Enabled;
+                        bool waiting = option.RequiresAttestation && !option.Enabled && !_attested.Contains(option.Id);
+                        <label>
+                            <input type="checkbox" checked="@option.Enabled" disabled="@(Disabled || locked || waiting)"
+                                   @onchange="e => ToggleAsync(option.Id, e.Value)" />
+                            <strong>@option.Name</strong>
+                        </label>
+                        @if (option.RequiresAttestation && !option.Enabled)
+                        {
+                            <label class="game-option-attest">
+                                <input type="checkbox" checked="@_attested.Contains(option.Id)" disabled="@Disabled" @onchange="e => Attest(option.Id, e.Value is true)" />
+                                @T("J'atteste être majeur selon la loi de mon pays.", "I attest that I am an adult under the law of my country.")
+                            </label>
+                        }
+                        break;
+                }
+                <span class="muted">@option.Description</span>
+            </li>
+        }
+    </ul>
+}
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<GameOptionDto> Options { get; set; } = [];
 
     [Parameter] public bool Disabled { get; set; }
 
-    /// <summary>An option was turned on or off: its id and new value.</summary>
-    [Parameter] public EventCallback<(string Id, bool Enabled)> OnChanged { get; set; }
+    /// <summary>An option was set: its id, its new value ("on"/"off", a choice's id, a text) and whether the player attested what it asks.</summary>
+    [Parameter] public EventCallback<(string Id, string Value, bool Attested)> OnChanged { get; set; }
+
+    private readonly HashSet<string> _attested = [];
+
+    private Task SetAsync(string id, object? value) => OnChanged.InvokeAsync((id, value?.ToString() ?? "", false));
+
+    private Task ToggleAsync(string id, object? value) => OnChanged.InvokeAsync((id, value is true ? "on" : "off", _attested.Contains(id)));
+
+    private void Attest(string id, bool attested)
+    {
+        if (attested)
+            _attested.Add(id);
+        else
+            _attested.Remove(id);
+    }
 }

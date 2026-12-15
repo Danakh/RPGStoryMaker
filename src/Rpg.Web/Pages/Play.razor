@@ -152,7 +152,7 @@
             <button @onclick="StartAsync">@T("Commencer la partie", "Start the game")</button>
         }
 
-        @if (_state is not null && (_state.CanUndo || _state.ProgressOptions is { Count: > 0 }))
+        @if (_state is not null && (_state.CanUndo || _state.CanRewrite || _state.CanXCard || _state.ProgressOptions is { Count: > 0 }))
         {
             @* Engine commands: not the GM's ideas, set apart on purpose. *@
             <div class="engine-commands" title="@T("Commandes du moteur de jeu, en dehors du récit du MJ", "Commands of the game engine, outside the GM's story")">
@@ -178,6 +178,18 @@
                     <button class="engine undo" disabled="@_busy" @onclick="UndoAsync"
                             title="@T("Remet la partie comme avant le dernier tour (état, dés, mémoire) ; votre dernier texte revient dans la saisie.",
                                 "Puts the game back as before the last turn (state, dice, memory); your last text comes back in the input.")">↶ @T("Annuler la dernière réponse du MJ", "Undo the GM's last answer")</button>
+                }
+                @if (_state.CanRewrite)
+                {
+                    <button class="engine" disabled="@_busy" @onclick="() => RewriteAsync(false)"
+                            title="@T("Le MJ raconte de nouveau sa dernière narration, autrement, sans rien changer aux faits.",
+                                "The GM tells its last narration again, differently, without changing any fact.")">🔁 @T("Autre narration", "Another telling")</button>
+                }
+                @if (_state.CanXCard)
+                {
+                    <button class="engine x-card" disabled="@_busy" @onclick="() => RewriteAsync(true)"
+                            title="@T("Carte X : le MJ réécrit sa dernière narration sans ce qui vous a mis mal à l'aise, et ce sujet ne revient plus.",
+                                "X card: the GM rewrites its last narration without what made you uncomfortable, and that subject does not come back.")">✖ @T("Carte X", "X card")</button>
                 }
             </div>
         }
@@ -289,13 +301,13 @@
     private bool OracleOn => _state?.Options?.Any(o => o.Id == "oracle" && o.Enabled) == true;
 
     /// <summary>Turns an option of the game on or off (no GM call).</summary>
-    private async Task SetOptionAsync((string Id, bool Enabled) change)
+    private async Task SetOptionAsync((string Id, string Value, bool Attested) change)
     {
         _busy = true;
         _error = null;
         try
         {
-            _state = await Api.PostAsync<GameStateDto>($"{GameUrl}/options", new GameOptionRequest(change.Id, change.Enabled));
+            _state = await Api.PostAsync<GameStateDto>($"{GameUrl}/options", new GameOptionRequest(change.Id, change.Value == "on", change.Value, change.Attested));
         }
         catch (ApiException ex)
         {
@@ -586,6 +598,14 @@
         if (_busy)
             return;
         await TurnAsync(() => PlayTurn(GameTurnKind.Progress, new ProgressRequest(option), option));
+    }
+
+    /// <summary>Has the GM tell its last narration again: the X card, or another telling (not streamed).</summary>
+    private async Task RewriteAsync(bool xCard)
+    {
+        if (_busy)
+            return;
+        await TurnAsync(() => Api.PostAsync<GameTurnResponse>($"{GameUrl}/rewrite", new RewriteRequest(xCard)));
     }
 
     /// <summary>Undoes the last turn; the text the player had typed for it comes back in the input.</summary>
