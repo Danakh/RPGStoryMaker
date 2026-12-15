@@ -72,6 +72,7 @@ Soroto keeps the GM's prompt within the model's context (it reads LM Studio's; g
 - **Fights** are played turn by turn with the encounter's buttons (attack, spells, movement…); the GM narrates the decisive moments.
 - **The sheet** (one tab per party member): equip, drink a potion, light a torch; level choices show up when the character gains one.
 - **Engine** box: undo the GM's last answer, or move on a scene that drags.
+- **The oracle** (🔮 button beside the input, or an input starting with `?`): a yes-or-no question about the world ("Is the guard corrupt?") answered by the dice, with the likelihood you choose (`?+` likely, `?-` unlikely…), sometimes with a twist ("yes, but…") or a random event; the GM must tell the story with that answer, which becomes a fact of the world.
 - **Resuming a game**: open it again from the Games page; "Previously…" sums up what happened.
 - If the model fails (server stopped, timeout), **the game does not change**: the message says what to do, then send your action again.
 
@@ -179,6 +180,7 @@ Page **Parties** → « Nouvelle partie » :
 - **Les combats** se jouent au tour par tour avec les boutons de la rencontre (attaque, sorts, déplacement…) ; le MJ raconte les moments décisifs.
 - **La fiche** (onglet par membre du groupe) : équiper, utiliser une potion, allumer une torche ; les choix de niveau apparaissent quand le personnage en gagne un.
 - Encadré **Moteur** : annuler la dernière réponse du MJ, ou faire avancer une scène qui s'éternise.
+- **L'oracle** (bouton 🔮 à côté de la saisie, ou une saisie qui commence par `?`) : une question fermée sur le monde (« Le garde est-il corrompu ? ») tranchée aux dés, avec la probabilité que vous choisissez (`?+` probable, `?-` improbable…), parfois nuancée (« oui, mais… ») ou accompagnée d'un événement aléatoire ; le MJ doit raconter avec cette réponse, qui devient un fait du monde.
 - **Reprendre une partie** : rouvrez-la depuis la page Parties ; « Précédemment… » résume ce qui s'est passé.
 - Si le modèle échoue (serveur arrêté, délai dépassé), **la partie ne change pas** : le message dit quoi faire, puis renvoyez votre action.
 

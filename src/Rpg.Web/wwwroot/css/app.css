@@ -557,6 +557,13 @@ button.small {
         border-radius: 0.3rem;
     }
 
+    .player-input .oracle-likelihood {
+        font: inherit;
+        padding: 0.3rem;
+        border: 1px solid var(--border);
+        border-radius: 0.3rem;
+    }
+
 .sidebar {
     display: flex;
     flex-direction: column;

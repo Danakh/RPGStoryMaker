@@ -57,6 +57,11 @@ public static class GameHistory
                 case ItemsFound found:
                     outputs.Add(new(GameOutputKind.Note, found.Note));
                     break;
+                case OracleAnswered oracle:
+                    outputs.Add(new(GameOutputKind.Roll, oracle.Note));
+                    if (oracle.RandomEvent is { } drawn)
+                        outputs.Add(new(GameOutputKind.Note, drawn));
+                    break;
                 case InputDeferred deferred:
                     outputs.Add(new(GameOutputKind.Note, GameMaster.GmPrompts.Deferred(deferred.Remaining)));
                     break;

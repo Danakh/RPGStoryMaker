@@ -36,6 +36,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(ProgressForced), "progressForced")]
 [JsonDerivedType(typeof(PromptTrimmed), "promptTrimmed")]
 [JsonDerivedType(typeof(PromptTruncated), "promptTruncated")]
+[JsonDerivedType(typeof(OracleAnswered), "oracleAnswered")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -162,3 +163,12 @@ public sealed record ItemsFound(LocalizedText Note) : GameEvent;
 
 /// <summary>Something happened on a journey, on the way to <paramref name="Stage"/> (<see cref="Rules.TravelEvent"/>); <paramref name="Encounter"/>: a fight followed.</summary>
 public sealed record TravelEventHappened(string Stage, LocalizedText Description, bool Encounter) : GameEvent;
+
+/// <summary>
+/// The player asked the solo oracle a closed question (<see cref="Story.Oracle"/>): the d100 <paramref name="Roll"/> gave
+/// <paramref name="Answer"/>, which the GM narrates; <see cref="RandomEvent"/>: a random event drawn with it.
+/// </summary>
+public sealed record OracleAnswered(string Question, Story.OracleLikelihood Likelihood, int Roll, Story.OracleAnswer Answer, LocalizedText Note) : GameEvent
+{
+    public LocalizedText? RandomEvent { get; init; }
+}

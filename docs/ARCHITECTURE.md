@@ -199,8 +199,8 @@ The oracle, random events, threat steps, the "X card" and remaining intents have
 
 ### Oracle, events, threats
 
-- Oracle: engine entry `AskOracleAsync(question, likelihood)`; draw through `IRandomSource`; answer = instruction + fact of the world; `OracleAnswered` event.
-- Random events and chaos factor: `RandomTable` (`Rpg.Core/Tables`), state in `StoryState` (`Tension`), draw at fixed points of the turn (start of a scene, oracle double).
+- Oracle (done: `Story/Oracle.cs`, `GameEngine.Oracle.cs`): its instruction is an engine entry of the transcript for now; it moves to `Directives` with the GM's likelihood field and the Judge net.
+- Random events at the start of a scene: a draw at that fixed point of the turn, behind a game option (it shifts the dice of every game otherwise).
 - Threats: `GameEngine.Story` becomes `StoryKeeper` (T1; `PassTime` stays the single passage point of time). `WorldState.Threats` (`Threat`: faction, steps, progress, speed), advanced by `StoryKeeper.PassTime` and by failures; a step reached = fact + instruction. Reputation: `Faction.Reputation`, a bounded generic action `faction_reputation`, read for the starting attitude of the faction's NPCs. Content: `SettingFaction.Goals`.
 
 ### Going back and branches

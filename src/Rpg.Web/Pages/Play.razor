@@ -130,6 +130,21 @@
                              ? T("Commande de combat (« aide » pour la liste)", "Fight command (\"help\" for the list)")
                              : T("Que faites-vous ? (Entrée pour envoyer)", "What do you do? (Enter to send)"))" />
                 <button @onclick="SendAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_input))">@T("Envoyer", "Send")</button>
+                @if (_state.Encounter is null)
+                {
+                    @* The solo oracle: the input becomes a closed question the engine answers with the dice ("?+ question"). *@
+                    <select class="oracle-likelihood" @bind="_oracleLikelihood" disabled="@_busy"
+                            title="@T("Probabilité d'un « oui » pour l'oracle", "Likelihood of a \"yes\" for the oracle")">
+                        <option value="?++">@T("très probable", "very likely")</option>
+                        <option value="?+">@T("probable", "likely")</option>
+                        <option value="?">@T("incertain", "uncertain")</option>
+                        <option value="?-">@T("improbable", "unlikely")</option>
+                        <option value="?--">@T("très improbable", "very unlikely")</option>
+                    </select>
+                    <button class="secondary" @onclick="AskOracleAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_input))"
+                            title="@T("Poser la saisie comme une question fermée : le moteur répond oui ou non aux dés, et le MJ raconte avec cette réponse (aussi : commencer la saisie par « ? », « ?+ », « ?- »…)",
+                                      "Ask the input as a closed question: the engine answers yes or no with the dice, and the GM narrates with that answer (also: start the input with \"?\", \"?+\", \"?-\"…)")">🔮 @T("Oracle", "Oracle")</button>
+                }
             </div>
         }
         else if (_state is not null && !_busy)
@@ -568,6 +583,12 @@
     }
 
     private Task SendAsync() => SendTextAsync(_input);
+
+    /// <summary>Prefix of the oracle's likelihood (<c>Rpg.Game.Story.Oracle.TryParse</c>): "?" uncertain, "?+" likely…</summary>
+    private string _oracleLikelihood = "?";
+
+    /// <summary>Sends the input as a question to the solo oracle (an input starting with "?": the engine reads it).</summary>
+    private Task AskOracleAsync() => SendTextAsync($"{_oracleLikelihood} {_input.Trim().TrimStart('?', '+', '-').Trim()}");
 
     /// <summary>Sends the player's text (typed, or a suggested action).</summary>
     private async Task SendTextAsync(string input)

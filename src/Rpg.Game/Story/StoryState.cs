@@ -65,6 +65,12 @@ public sealed class StoryState
     /// </summary>
     public long Time { get; set; } = World.GameTime.StartMinutes;
 
+    /// <summary>
+    /// Chaos factor of the solo oracle (<see cref="Oracle"/>), <see cref="Oracle.MinChaos"/> to <see cref="Oracle.MaxChaos"/>: the
+    /// higher, the likelier a random event when the oracle is asked. Moved at the end of each scene (<see cref="Oracle.AdjustChaos"/>).
+    /// </summary>
+    public int Chaos { get; set; } = Oracle.DefaultChaos;
+
     public Chapter CurrentChapter => Chapters[^1];
 
     public Scene CurrentScene => CurrentChapter.Scenes[^1];

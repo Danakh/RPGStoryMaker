@@ -106,6 +106,7 @@ public sealed partial class GameEngine
             title = Adventure.FindScene(progress.SceneId)?.Title[Language];
         scene.Title = string.IsNullOrWhiteSpace(title) ? Language.Pick($"Scène {scene.Number}", $"Scene {scene.Number}") : title.Trim();
         scene.Summary = await SummarizeAsync(GmPrompts.SceneToSummarize(Language, scene, Character.Name), cancellationToken);
+        AdjustChaos();
         Log(new SceneEnded(scene.Number, scene.Title, scene.Summary));
         outputs.Add(new GameOutput(GameOutputKind.Note, new($"Fin de la scène « {scene.Title} ».", $"End of scene \"{scene.Title}\".")));
 

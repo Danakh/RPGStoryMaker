@@ -348,13 +348,16 @@ public sealed partial class GameEngine
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Player, text));
         // The player acts in the scene: its items are where the character is, if no move put them elsewhere already.
         FurnishScene(atCurrentPlace: true);
-        var found = Session.World.CurrentLocation is { } here ? ContinuityChecks.Searched(text, here) : [];
+        var outputs = new TurnOutputs(Observer);
+        bool asked = Oracle.TryParse(text, out var question);
+        if (asked)
+            AnswerOracle(question, outputs);
+        var found = !asked && Session.World.CurrentLocation is { } here ? ContinuityChecks.Searched(text, here) : [];
         if (found.Count > 0)
             Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, Reveal(found, Language.Pick(
                 "En fouillant, le personnage découvre : {0}. Décris cette trouvaille ; il ne l'a pas encore en main (pick_up_item quand le joueur la prend).",
                 "Searching, the character finds: {0}. Describe this find; they do not hold it yet (pick_up_item when the player takes it)."))));
 
-        var outputs = new TurnOutputs(Observer);
         await GmStepAsync(outputs, 0, cancellationToken);
         if (found.Count > 0)
             outputs.Add(new GameOutput(GameOutputKind.Note, FoundNote(found)));
