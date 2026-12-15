@@ -203,6 +203,12 @@ public interface IGameRules
     LocalizedText DescribeCreature(string creature) => LocalizedText.Invariant(creature);
 
     /// <summary>
+    /// The ids of the creatures content may name (a foe, an NPC's statistics), weakest first: the content editor offers them
+    /// in a list (labels from <see cref="DescribeCreature"/>). Empty: the editor leaves a free text.
+    /// </summary>
+    IReadOnlyList<string> Creatures => [];
+
+    /// <summary>
     /// The system's GM action starting a fight against an adventure's foe (e.g. start_combat), with parameters in
     /// <paramref name="language"/>; null when the system cannot start one (the GM then handles the fight itself).
     /// </summary>

@@ -12,7 +12,7 @@ public sealed record AdminSettingsDto(bool ShowLlmTrace);
 public sealed record LlmTraceTurnDto(long Id, string Kind, string? Input, DateTimeOffset Time, IReadOnlyList<LlmTraceCallDto> Calls, string? Error);
 
 /// <summary>One model call: the prompt, the raw answer (before the engine reads it) and its failure.</summary>
-/// <param name="Source">"gm" or "summarizer".</param>
+/// <param name="Source">"gm", "summarizer" or "key-moments".</param>
 /// <param name="Correction">The call sends the previous answer back with the engine's errors: <see cref="Messages"/> only holds what was added.</param>
 /// <param name="Schema">Name of the JSON schema constraining the answer, null for free text.</param>
 public sealed record LlmTraceCallDto(string Source, bool Correction, string? Schema, IReadOnlyList<LlmTraceMessageDto> Messages,

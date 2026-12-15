@@ -101,6 +101,7 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Get(S + "content/export/{kind}/{id}", (m, r) => File(host.ExportContent(Sys(m), Id(m, "kind"), Id(m), r.Flag("world"))));
         Post(S + "content/package/import", (m, r) => host.ImportPackage(Sys(m), r.Read<ContentPackageRequest>(), r.Language, save: false));
         Post(S + "content/package", (m, r) => host.ImportPackage(Sys(m), r.Read<ContentPackageRequest>(), r.Language, save: true));
+        Get(S + "content/references", (m, r) => host.ContentReferences(Sys(m), r.Query.GetValueOrDefault("world"), r.Language));
         Get(S + "content/schema/{kind}", (m, _) => new RawJson(host.ContentSchema(Sys(m), Id(m, "kind"))));
         Get(S + "content/{kind}/{id}", (m, _) => host.ContentFile(Sys(m), Id(m, "kind"), Id(m)));
         Map(HttpMethod.Delete, S + "content/{kind}/{id}", (m, _) =>

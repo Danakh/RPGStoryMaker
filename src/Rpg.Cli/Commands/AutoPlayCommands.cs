@@ -114,6 +114,7 @@ internal static class AutoPlayCommands
         var recorder = new AutoPlayRecorder(report, engineOptions.MaxCorrections);
         var gm = recorder.Record(models.Provider, "gm");
         var summarizer = models.Summarizer is null ? null : recorder.Record(models.Summarizer, "summarizer");
+        var keyMoments = models.KeyMoments is null ? null : recorder.Record(models.KeyMoments, "key-moments");
         var options = new AutoPlayerOptions
         {
             MaxInputs = cli.GetInt("max-inputs", new AutoPlayerOptions().MaxInputs),
@@ -122,7 +123,7 @@ internal static class AutoPlayCommands
         };
         var player = new AutoPlayer(() =>
             {
-                var engine = new GameEngine(repository.Find(session.Id), rules, gm, summarizer, engineOptions);
+                var engine = new GameEngine(repository.Find(session.Id), rules, new Rpg.AI.ModelSet(gm, summarizer, keyMoments: keyMoments), engineOptions);
                 // The game master without a model reads the engine it answers.
                 if (models.Provider is Rpg.Game.GameMaster.WalkthroughGameMaster walkthrough)
                     walkthrough.Engine = engine;

@@ -358,11 +358,13 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     {
         if (trace is null)
             return new(session, gameRules, models, _engineOptions);
-        // A summarizer sharing the game master's model is the same provider: its calls are traced with the game master's.
+        // A role sharing the game master's model is the same provider: its calls are traced with the game master's.
         var gm = models.For(ModelRole.GameMaster);
         var summarizer = models.For(ModelRole.Summarizer);
+        var keyMoments = models.For(ModelRole.KeyMoments);
         return new(session, gameRules,
-            new ModelSet(trace.Record(gm, "gm"), ReferenceEquals(summarizer, gm) ? null : trace.Record(summarizer, "summarizer")), _engineOptions);
+            new ModelSet(trace.Record(gm, "gm"), ReferenceEquals(summarizer, gm) ? null : trace.Record(summarizer, "summarizer"),
+                keyMoments: ReferenceEquals(keyMoments, gm) ? null : trace.Record(keyMoments, "key-moments")), _engineOptions);
     }
 
     /// <summary>Game ids are slugs: anything else could reach files outside the saves directory.</summary>

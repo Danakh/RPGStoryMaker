@@ -11,6 +11,11 @@ public enum ModelRole
     Author,
     /// <summary>Grades a game master's transcript (the evaluation bench).</summary>
     Judge,
+    /// <summary>
+    /// Plays the game master at the moments that matter (the start of a scene, a fight told, the end of an adventure or of
+    /// the hero): a stronger model than the everyday game master, if the player gives one.
+    /// </summary>
+    KeyMoments,
 }
 
 /// <summary>
@@ -23,13 +28,15 @@ public interface IModelSet
 }
 
 /// <summary>Fixed models: the game master's, and those of the roles that have their own.</summary>
-public sealed class ModelSet(ILlmProvider gameMaster, ILlmProvider? summarizer = null, ILlmProvider? author = null, ILlmProvider? judge = null) : IModelSet
+public sealed class ModelSet(ILlmProvider gameMaster, ILlmProvider? summarizer = null, ILlmProvider? author = null, ILlmProvider? judge = null,
+    ILlmProvider? keyMoments = null) : IModelSet
 {
     public ILlmProvider For(ModelRole role) => role switch
     {
         ModelRole.Summarizer => summarizer ?? gameMaster,
         ModelRole.Author => author ?? gameMaster,
         ModelRole.Judge => judge ?? gameMaster,
+        ModelRole.KeyMoments => keyMoments ?? gameMaster,
         _ => gameMaster,
     };
 }

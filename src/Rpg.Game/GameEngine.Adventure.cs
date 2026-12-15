@@ -149,7 +149,7 @@ public sealed partial class GameEngine
         // The final scene's planned rewards still to give are offered in this last step only (the adventure is completed).
         var planned = AdventureActions.RewardChoices(Adventure, Session.Adventure, Language, concluding: true) ?? [];
         if (rewardsGiven && planned.Count == 0)
-            await NarrateOnlyAsync(outputs, AdventureActions.Epilogue(Language), cancellationToken);
+            await NarrateOnlyAsync(outputs, AdventureActions.Epilogue(Language), GmTurnKind.Ending, cancellationToken);
         else
         {
             scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.Ending(final, Language, GainedInScene(), planned)));
@@ -157,7 +157,10 @@ public sealed partial class GameEngine
             try
             {
                 if (followUp < _options.MaxFollowUps)
+                {
+                    _nextKind = GmTurnKind.Ending;
                     await GmStepAsync(outputs, followUp + 1, cancellationToken);
+                }
             }
             finally
             {

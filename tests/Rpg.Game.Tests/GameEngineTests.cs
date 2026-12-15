@@ -217,6 +217,27 @@ public class GameEngineTests
         Assert.Contains("J'attends.", messages[^1].Content);
     }
 
+    /// <summary>
+    /// With a model of its own for key moments, it answers the first answer of each scene (the opening included); the
+    /// everyday GM answers the other turns, the summarizer the summaries.
+    /// </summary>
+    [Fact]
+    public async Task KeyMoments_AreAnsweredByTheirOwnModel()
+    {
+        var gm = new ScriptedProvider([Gm("Vous quittez la ville.", new { type = "end_scene", title = "Départ" })]);
+        var key = new ScriptedProvider([Gm("Début."), Gm("La route.")]);
+        var summarizer = new ScriptedProvider(["Ana quitta la ville."]);
+        var engine = new GameEngine(NewSession(), Rules, new ModelSet(gm, summarizer, keyMoments: key));
+
+        await engine.StartAsync();
+        await engine.PlayAsync("Je pars.");
+        await engine.PlayAsync("Je marche.");
+
+        Assert.Equal(2, key.Requests.Count);
+        Assert.Single(gm.Requests);
+        Assert.Single(summarizer.Requests);
+    }
+
     [Fact]
     public async Task EndScene_SummarizesAndStartsANewScene()
     {

@@ -73,12 +73,13 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
 
     private void Save() => save?.Invoke(JsonSerializer.Serialize(_saved, Json));
 
-    private static readonly string[] Roles = ["gm", "summarizer", "author"];
+    private static readonly string[] Roles = ["gm", "summarizer", "author", "key-moments"];
 
     private static string RoleName(ModelRole role) => role switch
     {
         ModelRole.Summarizer => "summarizer",
         ModelRole.Author => "author",
+        ModelRole.KeyMoments => "key-moments",
         _ => "gm",
     };
 

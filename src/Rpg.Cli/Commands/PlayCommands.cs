@@ -193,8 +193,9 @@ public static class PlayCommands
 
     /// <summary>The models of a game and how to describe them.</summary>
     /// <param name="Kind">The GM's provider kind; null without a model (scripted, walkthrough).</param>
+    /// <param name="KeyMoments">The model of the key moments (--key-model); null: the GM's.</param>
     internal sealed record GameModels(ILlmProvider Provider, ILlmProvider? Summarizer, string Label, IReadOnlyList<McpServerSpec> WorldTools,
-        LlmProviderKind? Kind = null);
+        LlmProviderKind? Kind = null, ILlmProvider? KeyMoments = null);
 
     /// <summary>
     /// The GM's model from the LLM options (or the scripted one with --llm mock), the summary model, and the world tools offered
@@ -214,6 +215,7 @@ public static class PlayCommands
         var (provider, options) = await LlmCommands.CreateChatProviderAsync(cli);
         var modelLabel = $"{options.Model} @ {options.BaseUrl}";
         var summarizer = LlmCommands.CreateSummaryProvider(cli, options);
+        var keyMoments = LlmCommands.CreateKeyMomentsProvider(cli, options);
         IReadOnlyList<McpServerSpec> worldTools = [];
         // A GM that can call tools (Claude Code) gets the read-only lookups over this game's world.
         if (options.Kind == LlmProviderKind.ClaudeCode && !cli.HasFlag("no-world-tools"))
@@ -223,7 +225,9 @@ public static class PlayCommands
         }
         if (summarizer is not null)
             modelLabel += l.Pick($", résumés : {cli.Get("summary-model")}", $", summaries: {cli.Get("summary-model")}");
-        return new GameModels(provider, summarizer, modelLabel, worldTools, options.Kind);
+        if (keyMoments is not null)
+            modelLabel += l.Pick($", moments clés : {cli.Get("key-model")}", $", key moments: {cli.Get("key-model")}");
+        return new GameModels(provider, summarizer, modelLabel, worldTools, options.Kind, keyMoments);
     }
 
     /// <summary>The engine options set by the command line (--no-highlights, --no-suggestions, --check-rewards, --no-generate-scenes, --quality, --context).</summary>
@@ -249,9 +253,10 @@ public static class PlayCommands
 
     private static async Task<int> PlayAsync(GameSession session, IGameRules rules, GameRepository repository, CliArgs cli, Language l, ScenarioScript? script)
     {
-        var (provider, summarizer, modelLabel, worldTools, kind) = await CreateModelsAsync(session, rules, cli, l, script);
+        var (provider, summarizer, modelLabel, worldTools, kind, keyMoments) = await CreateModelsAsync(session, rules, cli, l, script);
+        var models = new ModelSet(provider, summarizer, keyMoments: keyMoments);
         var engineOptions = EngineOptions(cli, script, worldTools, kind);
-        var engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
+        var engine = new GameEngine(session, rules, models, engineOptions);
         if (provider is WalkthroughGameMaster walkthrough)
             walkthrough.Engine = engine;
         var playerInputs = script is null ? null : new Queue<string>(script.Player);
@@ -377,7 +382,7 @@ public static class PlayCommands
                     continue;
                 }
                 session = restored;
-                engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
+                engine = new GameEngine(session, rules, models, engineOptions);
                 if (provider is WalkthroughGameMaster undoneWalkthrough)
                     undoneWalkthrough.Engine = engine;
                 Console.WriteLine(l.Pick("Dernier tour annulé.", "Last turn undone.") + (undoneInput is null ? ""
@@ -411,7 +416,7 @@ public static class PlayCommands
                     if (playerInputs is not null)
                         return 1;
                     session = repository.Find(session.Id);
-                    engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
+                    engine = new GameEngine(session, rules, models, engineOptions);
                     continue;
                 }
                 repository.Save(session, before);
@@ -436,7 +441,7 @@ public static class PlayCommands
                     if (playerInputs is not null)
                         return 1;
                     session = repository.Find(session.Id);
-                    engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
+                    engine = new GameEngine(session, rules, models, engineOptions);
                     continue;
                 }
                 repository.Save(session, before);
@@ -504,7 +509,7 @@ public static class PlayCommands
                     if (playerInputs is not null)
                         return 1;
                     session = repository.Find(session.Id);
-                    engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
+                    engine = new GameEngine(session, rules, models, engineOptions);
                     continue;
                 }
                 // Invalid commands and help change nothing: no need to show the status again.
@@ -519,7 +524,7 @@ public static class PlayCommands
                     return 1;
                 // Model error (server down, timeout…): reload the last save and let the player try again.
                 session = repository.Find(session.Id);
-                engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
+                engine = new GameEngine(session, rules, models, engineOptions);
                 continue;
             }
             repository.Save(session, before);

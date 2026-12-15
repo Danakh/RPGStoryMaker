@@ -53,6 +53,19 @@ public sealed partial class GameHost
 
     public WorldDetailDto World(string systemId, string id, Language l, bool spoilers) => ContentViews.World(Library(systemId), Rules(systemId), id, l, spoilers);
 
+    /// <summary>What a content may refer to, for the editor's lists: worlds, the places and NPCs of <paramref name="worldId"/>, creatures.</summary>
+    public ContentReferencesDto ContentReferences(string systemId, string? worldId, Language l)
+    {
+        var library = Library(systemId);
+        var rules = Rules(systemId);
+        var world = worldId is { Length: > 0 } ? library.Worlds.FirstOrDefault(w => w.Id == worldId) : null;
+        return new ContentReferencesDto(
+            [.. library.Worlds.Select(w => new ContentReferenceDto(w.Id, w.Title[l]))],
+            [.. (world?.Locations ?? []).Select(p => new ContentReferenceDto(p.Id, p.Name[l]))],
+            [.. (world?.Npcs ?? []).Select(n => new ContentReferenceDto(n.Id, n.Name[l]))],
+            [.. rules.Creatures.Select(c => new ContentReferenceDto(c, rules.DescribeCreature(c)[l]))]);
+    }
+
     public CampaignDetailDto Campaign(string systemId, string id, Language l, bool spoilers) => ContentViews.Campaign(Library(systemId), Rules(systemId), id, l, spoilers);
 
     public AdventureDetailDto Adventure(string systemId, string id, Language l, bool spoilers) => ContentViews.Adventure(Library(systemId), Rules(systemId), id, l, spoilers);

@@ -96,6 +96,18 @@ public static class LlmCommands
     }
 
     /// <summary>
+    /// Model for the key moments of a game (start of a scene, a fight told, the end of an adventure): --key-model (and
+    /// optionally --key-url, else the GM's server and key); null to use the game master's model throughout.
+    /// </summary>
+    public static ILlmProvider? CreateKeyMomentsProvider(CliArgs cli, LlmProviderOptions gameMaster)
+    {
+        if (cli.Get("key-model") is not { } model)
+            return null;
+        var options = gameMaster with { Model = model, BaseUrl = cli.Get("key-url") ?? gameMaster.BaseUrl };
+        return LlmProviderFactory.Create(options, new HttpClient());
+    }
+
+    /// <summary>
     /// The judge's model of the evaluation bench: --judge-preset, --judge-model, --judge-url, --judge-key, --judge-timeout
     /// (each missing one taken from the GM's options); null when neither --judge-preset nor --judge-model is given.
     /// </summary>

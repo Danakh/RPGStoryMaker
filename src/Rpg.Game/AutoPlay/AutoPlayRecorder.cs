@@ -22,7 +22,7 @@ public sealed class AutoPlayRecorder(AutoPlayReport report, int maxCorrections =
     public int Input { get; set; } = report.Inputs.Count;
 
     /// <summary>The provider, measured: give the engine this one.</summary>
-    /// <param name="source">"gm" or "summarizer" (the role of each call is read from its request).</param>
+    /// <param name="source">"gm", "summarizer" or "key-moments" (the role of each call is read from its request).</param>
     public ILlmProvider Record(ILlmProvider inner, string source) => new RecordingProvider(inner, source, OnCall);
 
     private void OnCall(LlmCallRecord record)

@@ -33,7 +33,7 @@
             }
             else
             {
-                <input value="@(Value?.ToString() ?? "")" @onchange="e => SetText(e.Value?.ToString())" />
+                <input value="@(Value?.ToString() ?? "")" list="@References?.ListFor(Key)" @onchange="e => SetText(e.Value?.ToString())" />
             }
         </div>
         break;
@@ -124,6 +124,8 @@
     /// <summary>Label of a list item (its number); the headline of an object item comes from its name or title.</summary>
     [Parameter] public string? ItemTitle { get; set; }
     [Parameter] public EventCallback Changed { get; set; }
+    /// <summary>The lists offered to fields naming something by id (the editor page's); null: free texts only.</summary>
+    [CascadingParameter] public ContentReferenceLists? References { get; set; }
 
     private string? _rawText;
     private string? _rawError;

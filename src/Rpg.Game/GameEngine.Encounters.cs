@@ -71,7 +71,7 @@ public sealed partial class GameEngine
         }
         Sync();
         Observer?.EncounterUpdated(Encounter, Character);
-        await NarrateOnlyAsync(outputs, GmPrompts.EncounterOpening(Language, lines.Select(line => line.Text[Language])), cancellationToken);
+        await NarrateOnlyAsync(outputs, GmPrompts.EncounterOpening(Language, lines.Select(line => line.Text[Language])), GmTurnKind.Fight, cancellationToken);
     }
 
     /// <summary>The engine's lines of the encounter in progress (from its start), the last <see cref="MaxCourseLines"/> of them.</summary>
@@ -109,7 +109,7 @@ public sealed partial class GameEngine
 
     /// <summary>A short narration of decisive moments, without actions: the encounter goes on.</summary>
     private Task NarrateHighlightsAsync(TurnOutputs outputs, IReadOnlyList<string> highlights, CancellationToken cancellationToken) =>
-        NarrateOnlyAsync(outputs, GmPrompts.EncounterHighlights(Language, highlights), cancellationToken);
+        NarrateOnlyAsync(outputs, GmPrompts.EncounterHighlights(Language, highlights), GmTurnKind.Fight, cancellationToken);
 
     private async Task EndEncounterAsync(TurnOutputs outputs, IReadOnlyList<string> highlights, CancellationToken cancellationToken)
     {
@@ -146,6 +146,7 @@ public sealed partial class GameEngine
             && AdventureActions.FightChoices(Adventure, progress, _rules, Language, Session.World) is null)
             over += AdventureActions.ExitsAfterFights(Adventure, progress, Language);
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, over));
+        _nextKind = GmTurnKind.Fight;
         await GmStepAsync(outputs, 0, cancellationToken);
     }
 

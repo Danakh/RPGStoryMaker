@@ -15,9 +15,34 @@ namespace Rpg.Game;
 // Talking to the game master: the prompt and the schema of a call, the correction loop, who acts for an action.
 public sealed partial class GameEngine
 {
-    /// <summary>Sends an engine message and has the GM answer with a narration only (actions are ignored).</summary>
-    private async Task NarrateOnlyAsync(TurnOutputs outputs, string engineMessage, CancellationToken cancellationToken)
+    /// <summary>The kind of the GM call being made (<see cref="AskGmAsync"/>): which model answers it.</summary>
+    private GmTurnKind _callKind;
+
+    /// <summary>The kind the next call is, set by the engine where it knows (a fight's report, a conclusion, a death).</summary>
+    private GmTurnKind? _nextKind;
+
+    /// <summary>
+    /// What the next GM call is: what the engine said it is, else the first answer of a scene (an opening included), the
+    /// final scene of an adventure, or an ordinary turn.
+    /// </summary>
+    private GmTurnKind NextCallKind()
     {
+        if (_nextKind is { } kind)
+            return kind;
+        if (!Scene.Transcript.Any(e => e.Role == TranscriptRole.GameMaster))
+            return GmTurnKind.SceneStart;
+        if (Adventure is not null && Session.Adventure is { Completed: false } progress && Adventure.FindScene(progress.SceneId) is { IsFinal: true })
+            return GmTurnKind.Ending;
+        return GmTurnKind.Ordinary;
+    }
+
+    /// <summary>The GM's model for this call: the key moments' one (the GM's when the player gave none) but for ordinary turns.</summary>
+    private ILlmProvider GmModel => _models.For(_callKind == GmTurnKind.Ordinary ? ModelRole.GameMaster : ModelRole.KeyMoments);
+
+    /// <summary>Sends an engine message and has the GM answer with a narration only (actions are ignored).</summary>
+    private async Task NarrateOnlyAsync(TurnOutputs outputs, string engineMessage, GmTurnKind kind, CancellationToken cancellationToken)
+    {
+        _nextKind = kind;
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, engineMessage));
         var warnings = new List<GameOutput>();
         var response = await AskGmAsync(warnings, narrationOnly: true, cancellationToken);
@@ -35,6 +60,8 @@ public sealed partial class GameEngine
     /// <param name="narrationOnly">The answer must be a narration without actions (decisive moments of an encounter).</param>
     private async Task<GmResponse> AskGmAsync(List<GameOutput> warnings, bool narrationOnly, CancellationToken cancellationToken)
     {
+        _callKind = NextCallKind();
+        _nextKind = null;
         var messages = BuildMessages(narrationOnly
             ? GmPrompts.HighlightReminder(Language) + (_options.Quality >= GmQuality.Medium ? " " + GmPrompts.HighlightFaithful(Language) : "")
             : null, await BudgetAsync(cancellationToken));
@@ -216,7 +243,12 @@ public sealed partial class GameEngine
         if (context is null)
             try
             {
-                context = await _models.For(ModelRole.GameMaster).ContextTokensAsync(cancellationToken);
+                // With a model of its own for key moments, the prompt must fit the smaller of the two contexts.
+                var gm = _models.For(ModelRole.GameMaster);
+                context = await gm.ContextTokensAsync(cancellationToken);
+                if (_models.For(ModelRole.KeyMoments) is var key && !ReferenceEquals(key, gm)
+                    && await key.ContextTokensAsync(cancellationToken) is > 0 and var keyContext)
+                    context = context is > 0 ? Math.Min(context.Value, keyContext) : keyContext;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -231,14 +263,14 @@ public sealed partial class GameEngine
     private async Task<string> CallGmAsync(LlmRequest request, CancellationToken cancellationToken)
     {
         if (Observer is not { } observer)
-            return (await _models.For(ModelRole.GameMaster).CompleteAsync(request, cancellationToken)).Content;
+            return (await GmModel.CompleteAsync(request, cancellationToken)).Content;
 
         var content = new StringBuilder();
         // A roll or fight announced before the narration (planned check or fight, "roll" field): that narration is dropped
         // before the dice, so the player does not see it appear then vanish.
         var narration = new NarrationExtractor((name, value) => GmResponse.AnnouncesDice(name, value, Language));
         bool withheld = false;
-        await foreach (var chunk in _models.For(ModelRole.GameMaster).StreamAsync(request, cancellationToken))
+        await foreach (var chunk in GmModel.StreamAsync(request, cancellationToken))
         {
             content.Append(chunk);
             if (narration.Feed(chunk) is { Length: > 0 } text)
@@ -565,4 +597,20 @@ public sealed partial class GameEngine
             reminder += " " + states;
         return reminder;
     }
+}
+
+/// <summary>
+/// What a call to the GM is for: an ordinary turn, or one of the moments that matter, answered by the model of
+/// <see cref="ModelRole.KeyMoments"/> (the GM's own when the player gave none).
+/// </summary>
+public enum GmTurnKind
+{
+    /// <summary>An everyday turn: exploration, dialogue, a check.</summary>
+    Ordinary,
+    /// <summary>The first answer of a scene: the opening of a game, of an adventure, of a scene or of a stay in town.</summary>
+    SceneStart,
+    /// <summary>A fight told: its opening, its decisive moments, its outcome.</summary>
+    Fight,
+    /// <summary>The final scene of an adventure and its conclusion, the hero's death.</summary>
+    Ending,
 }

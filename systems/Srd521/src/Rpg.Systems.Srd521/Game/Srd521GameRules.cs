@@ -156,6 +156,11 @@ public sealed class Srd521GameRules : IGameRules
     internal const string PlannedFight = "adventure";
 
     /// <summary>"2 × Loup (100 PX) : start_combat monster « Loup », count 2, distance « proche »".</summary>
+    public IReadOnlyList<string> Creatures => _creatures ??= [.. Catalog.Monsters.Values.Where(m => !m.Summoned)
+        .OrderBy(m => m.Experience).ThenBy(m => m.Name.English, StringComparer.Ordinal).Select(m => m.Id)];
+
+    private IReadOnlyList<string>? _creatures;
+
     public LocalizedText DescribeCreature(string creature) =>
         Catalog.Monsters.TryGetValue(creature, out var monster)
             ? LocalizedText.Create(l => l.Pick($"{monster.Name[l]} (FP {monster.ChallengeRating}, {monster.Experience} PX)", $"{monster.Name[l]} (CR {monster.ChallengeRating}, {monster.Experience} XP)"))

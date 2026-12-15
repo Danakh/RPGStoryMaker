@@ -25,7 +25,7 @@ Measures taken on the code on 2026-11-24 (lines).
 |---|---|---|---|
 | T1 | **`GameEngine` does everything**: dialogue with the GM and corrections, safety nets, applying actions, adventure (scenes, rewards, forced progress, campaign chaining), memory and summaries, time, encounters, party — split into partial files, but **a single class** and a single shared state | ≈ 2,900 lines in 10 files | Milestones 3bis (model per turn, trade), 5 (oracle, events, limits, going back): all plug into that same turn |
 | T3 | **Combat geometry inside `Fight`**: positions per creature (line of zones, `RangeBetween` between two combatants) read and written directly in `Fight` and `Combatant` | `Range` / `Advance` / `RangeBetween` in dozens of SRD files | Milestone 4 (grid) |
-| T7 | **Four model roles** (`ModelRole`: GM, summarizer, author, judge); `rpg play` still wires its models by hand (`--summary-model`) | — | Milestone 3bis (model per turn, image, voice) |
+| T7 | **Five model roles** (`ModelRole`: GM, summarizer, author, judge, key moments); `rpg play` builds a `ModelSet` from its options, still without an author role (`--summary-model`) | — | Milestone 3bis (model per turn, image, voice) |
 | T8 | **Scattered game options**: `GameEngineOptions` (application, including `GmQuality`), server configuration (`Game:SuggestActions`, `Game:Quality`), CLI flags; nothing is kept per game | — | Milestones 4 (tactical mode), 5 (session zero, campaign options, iron mode) |
 | T10 | **Four vocabularies of effects** that say the same thing (damage, save, condition, healing): `SpellEffect`, `ItemUse`, monster actions, `hazard` | — | Milestone 2 (monsters, spells and magic items of high levels) |
 | T11 | **Catalog in the GM's schema and prompt**: `start_combat` filtered by context (`GmContext`), but not `give_item` and the rest of the catalog | ≈ 250 monsters today, ≈ 330 eventually | Milestone 2, small models under grammar |
@@ -138,10 +138,10 @@ Done (2026-12-16): `ITradeRules` (system: prices, money and item actions), `Sett
 
 ### Model per turn, budget (T7)
 
+Done (2026-12-16) without the refactoring: `ModelRole.KeyMoments` (`ModelSet`, the server's and the page's roles "key-moments", CLI `--key-model`) and `GmTurnKind` (ordinary, scene start, fight, ending) computed in `GameEngine.Dialogue` (`NextCallKind`, `_nextKind` set where the engine knows: a fight's report, the conclusion, narration-only calls). **Deviation**: no `IModelRouter` — one more role of the existing `IModelSet` was enough, the choice of model being a role. `rpg play` now builds an `IModelSet` from its options. What remains:
 - Refactoring (T1): `GameEngine.Dialogue` becomes `GmDialogue` (prompt, schema, correction loop, streaming).
-- `IModelRouter.Choose(TurnKind)` consulted by `GmDialogue`; `TurnKind` computed by the engine (opening, start of a scene, conclusion, narrated fight, simple turn). Setting per player (page, local Soroto, CLI options): one model per level, falling back to the GM.
-- The CLI builds an `IModelSet` from its options (like the bench) instead of the `GameEngine(session, rules, gm, summarizer)` overload; the author of generated scenes becomes a role of its own there.
 - `LlmUsage` already exists in the answers: accumulate it in `usage`; budgets checked by `GameHost` with the existing quotas.
+- The author of generated scenes as a role of its own in `rpg play`.
 
 ### Web
 

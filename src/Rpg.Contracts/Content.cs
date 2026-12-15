@@ -52,3 +52,15 @@ public sealed record ContentFileDto(string Kind, string Id, string Language, str
 
 /// <param name="Rejected">Player files that could not be loaded, with the reason.</param>
 public sealed record PlayerContentListDto(IReadOnlyList<PlayerContentDto> Items, IReadOnlyList<string> Rejected);
+
+/// <summary>
+/// What a content may refer to, for the editor's lists (<c>GET content/references[?world=id]</c>): the worlds of the system and
+/// the player, the places and NPCs of a world, the system's creatures. The content's own places, NPCs and scenes are read by
+/// the editor from the content itself.
+/// </summary>
+public sealed record ContentReferencesDto(IReadOnlyList<ContentReferenceDto> Worlds, IReadOnlyList<ContentReferenceDto> Places,
+    IReadOnlyList<ContentReferenceDto> Npcs, IReadOnlyList<ContentReferenceDto> Creatures);
+
+/// <param name="Id">What the content writes.</param>
+/// <param name="Label">What the player reads in the list.</param>
+public sealed record ContentReferenceDto(string Id, string Label);

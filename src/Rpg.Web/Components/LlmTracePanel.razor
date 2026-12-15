@@ -130,5 +130,10 @@
         return corrections == 0 ? text : text + T($", {corrections} correction{(corrections > 1 ? "s" : "")}", $", {corrections} correction{(corrections > 1 ? "s" : "")}");
     }
 
-    private string SourceName(LlmTraceCallDto call) => call.Source == "summarizer" ? T("modèle des résumés", "summary model") : T("MJ", "GM");
+    private string SourceName(LlmTraceCallDto call) => call.Source switch
+    {
+        "summarizer" => T("modèle des résumés", "summary model"),
+        "key-moments" => T("MJ des moments clés", "key moments GM"),
+        _ => T("MJ", "GM"),
+    };
 }

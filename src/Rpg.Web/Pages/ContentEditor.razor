@@ -19,7 +19,18 @@
     }
     @if (_root is not null && _schema is not null)
     {
-        <SchemaField Schema="_schema" Container="_holder" Key="content" Required="true" Changed="OnChanged" ItemTitle="@KindName" />
+        <CascadingValue Value="_references">
+            <SchemaField Schema="_schema" Container="_holder" Key="content" Required="true" Changed="OnChanged" ItemTitle="@KindName" />
+        </CascadingValue>
+        @foreach (var (list, items) in _references?.Lists ?? new Dictionary<string, IReadOnlyList<ContentReferenceDto>>())
+        {
+            <datalist id="@ContentReferenceLists.DataListId(list)">
+                @foreach (var item in items)
+                {
+                    <option value="@item.Id">@item.Label</option>
+                }
+            </datalist>
+        }
 
         <div class="editor-actions">
             <button @onclick="() => CheckAsync(save: false)" disabled="@_busy">@T("Vérifier", "Check")</button>
@@ -88,6 +99,10 @@
     private bool _showJson;
     private bool _busy;
     private string? _error;
+    /// <summary>What the server offers for the content's references, for the world it names (<see cref="_referencesWorld"/>).</summary>
+    private ContentReferencesDto? _serverReferences;
+    private string? _referencesWorld;
+    private ContentReferenceLists? _references;
 
     private string KindName => Kind switch
     {
@@ -123,6 +138,7 @@
                 _language = file.Language;
                 _holder = new JsonObject { ["content"] = JsonNode.Parse(file.Json) };
             }
+            await RefreshReferencesAsync();
         }
         catch (ApiException ex)
         {
@@ -130,11 +146,34 @@
         }
     }
 
-    private void OnChanged()
+    private async Task OnChanged()
     {
         // The form changed: the last check no longer applies.
         _import = null;
+        await RefreshReferencesAsync();
         StateHasChanged();
+    }
+
+    /// <summary>The lists of the reference fields: the content's own entries, and the server's for the world it names.</summary>
+    private async Task RefreshReferencesAsync()
+    {
+        if (_root is null)
+            return;
+        var world = Kind == "world" ? null : _root["world"]?.ToString();
+        if (_serverReferences is null || world != _referencesWorld)
+        {
+            try
+            {
+                _serverReferences = await Api.GetAsync<ContentReferencesDto>(
+                    $"api/systems/{_systemId}/content/references" + (world is { Length: > 0 } ? $"?world={Uri.EscapeDataString(world)}" : ""));
+                _referencesWorld = world;
+            }
+            catch (ApiException)
+            {
+                // The lists only help: without them the fields stay free texts.
+            }
+        }
+        _references = ContentReferenceLists.Of(_root, _serverReferences, _root["language"]?.ToString() ?? _language);
     }
 
     private async Task CheckAsync(bool save)

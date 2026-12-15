@@ -97,6 +97,24 @@ public class DemoTests
             (await client.GetFromJsonAsync<GameStateDto>($"{games}/{chosen.Id}"))!.Options!.Where(o => o.Enabled).Select(o => o.Id));
     }
 
+    /// <summary>The content editor's lists: worlds, the named world's places and NPCs, the system's creatures weakest first.</summary>
+    [Fact]
+    public async Task TheContentEditor_GetsItsReferenceLists()
+    {
+        var (_, client) = Demo("en");
+        const string api = "api/systems/srd-5.2.1/content/references";
+
+        var bare = await client.GetFromJsonAsync<ContentReferencesDto>(api);
+        var world = await client.GetFromJsonAsync<ContentReferencesDto>(api + "?world=sunreach-lands");
+
+        Assert.Contains(bare!.Worlds, w => w.Id == "sunreach-lands");
+        Assert.Empty(bare.Places);
+        Assert.Contains(world!.Places, p => p.Id == "highcairn" && p.Label == "Highcairn");
+        Assert.Contains(world.Npcs, n => n.Id == "master-hobb" && n.Label == "Master Hobb");
+        Assert.Contains(world.Creatures, c => c.Id == "wolf" && c.Label.StartsWith("Wolf (CR 1/4", StringComparison.Ordinal));
+        Assert.True(world.Creatures.ToList().FindIndex(c => c.Id == "wolf") < world.Creatures.ToList().FindIndex(c => c.Id == "ogre"));
+    }
+
     [Fact]
     public async Task JournalNotesAndMap_GoThroughTheApi()
     {

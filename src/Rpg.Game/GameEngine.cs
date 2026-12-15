@@ -550,7 +550,7 @@ public sealed partial class GameEngine
     /// <summary>The character died: an epilogue without actions, then the game is over.</summary>
     private async Task NarrateDeathAsync(TurnOutputs outputs, string report, CancellationToken cancellationToken)
     {
-        await NarrateOnlyAsync(outputs, GmPrompts.CharacterDied(Language, report, Character.Name), cancellationToken);
+        await NarrateOnlyAsync(outputs, GmPrompts.CharacterDied(Language, report, Character.Name), GmTurnKind.Ending, cancellationToken);
         Log(new CharacterDied(Character.Name));
         outputs.Add(new GameOutput(GameOutputKind.Note, GameOverText));
     }

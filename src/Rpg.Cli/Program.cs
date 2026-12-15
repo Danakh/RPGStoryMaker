@@ -44,6 +44,7 @@ const string GenericUsageFr = """
           --context <tokens> : contexte du modèle du MJ ; le prompt y est tenu en coupant d'abord le moins utile (défaut : celui que LM Studio indique, sinon inconnu)
           --no-world-tools : avec Claude Code, pas d’outils de consultation du monde (rpg mcp world <partie>)
           --summary-model <id> [--summary-url <url>] : modèle (plus léger) pour les résumés de scène ; par défaut celui du MJ
+          --key-model <id> [--key-url <url>] : modèle (plus fort) pour les moments clés (début de scène, combat raconté, fin d'aventure) ; par défaut celui du MJ
           --no-generate-scenes : hors du cadre de l'aventure, pas de scène de détour écrite par le modèle (par défaut, il en écrit une, bornée : combats et récompenses modestes)
 
       rpg author prompt world|campaign|adventure [--request "<souhaits>"] [--world <id>] [--campaign <id>] [--revise <id>] [--no-example] [--out <fichier>]
@@ -98,6 +99,7 @@ const string GenericUsageEn = """
           --context <tokens>: the GM model's context; the prompt is kept within it, least useful parts cut first (default: what LM Studio says, else unknown)
           --no-world-tools: with Claude Code, no world lookup tools (rpg mcp world <game>)
           --summary-model <id> [--summary-url <url>]: (lighter) model for scene summaries; the GM's by default
+          --key-model <id> [--key-url <url>]: (stronger) model for key moments (start of a scene, a fight told, the end of an adventure); the GM's by default
           --no-generate-scenes: out of the adventure's frame, no detour scene written by the model (by default it writes one, bounded: modest fights and rewards)
 
       rpg author prompt world|campaign|adventure [--request "<wishes>"] [--world <id>] [--campaign <id>] [--revise <id>] [--no-example] [--out <file>]

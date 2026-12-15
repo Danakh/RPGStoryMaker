@@ -317,7 +317,7 @@ public sealed class AccountService(SorotoDatabase database, TimeProvider? time =
 
     // ---- Model choices ----
 
-    /// <summary>The account's model per role ("gm", "summarizer", "author"): a bridge module id or <see cref="ModelChoice.ServerTestModule"/>.</summary>
+    /// <summary>The account's model per role ("gm", "summarizer", "author", "key-moments"): a bridge module id or <see cref="ModelChoice.ServerTestModule"/>.</summary>
     public IReadOnlyDictionary<string, string> ModelChoices(int accountId)
     {
         using var context = database.CreateContext();

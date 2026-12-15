@@ -7,8 +7,10 @@
 @inject NavigationManager Navigation
 @inject SessionService Session
 @inject ClientFeatures Features
+@inject IJSRuntime JS
 @using System.Reflection
 
+<a class="skip-link" href="@(CurrentPath + "#main")">@L.T("Aller au contenu", "Skip to content")</a>
 <header class="app-header">
     <h1><a href="about" title="@L.T("Boîte à outils de jeu de rôle en solo (Solo Roleplaying Toolkit)", "Solo Roleplaying Toolkit")">Soroto</a></h1>
     <nav class="app-nav">
@@ -36,10 +38,12 @@
         {
             <NavLink class="account-link" href="login">@L.T("Se connecter", "Sign in")</NavLink>
         }
+        <DisplaySettings />
         <span class="app-version" title="@L.T("Version de Soroto", "Soroto version")">v@(AppVersion)</span>
         @foreach (var language in Languages.InMenuOrder)
         {
-            <button class="@(language == L.Current ? "active" : "")" @onclick="() => L.Set(language)">@language.Code().ToUpperInvariant()</button>
+            <button class="@(language == L.Current ? "active" : "")" @onclick="() => L.Set(language)" aria-pressed="@(language == L.Current ? "true" : "false")"
+                    lang="@language.Code()" title="@(language == Language.French ? "Français" : "English")">@language.Code().ToUpperInvariant()</button>
         }
     </span>
 </header>
@@ -71,7 +75,7 @@
         }
     </div>
 }
-<main class="app-main">
+<main class="app-main" id="main" tabindex="-1">
     @* Pages call the API as soon as they start: they are only rendered once signed in, public pages excepted. *@
     @if (Session.SignedIn || (Session.IsLoaded && SessionService.IsPublicPage(CurrentPath)))
     {
@@ -147,6 +151,7 @@
 
     private void OnLanguageChanged() => InvokeAsync(async () =>
     {
+        await SetPageLanguageAsync();
         await LoadSystemsAsync();
         StateHasChanged();
         // Error messages come from the server in the chosen language.
@@ -155,6 +160,20 @@
     });
 
     private bool OnToolsPage => CurrentPath == "tools";
+
+    /// <summary>The page's lang attribute follows the interface's language (screen readers pick their voice from it).</summary>
+    private async Task SetPageLanguageAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("rpg.setLanguage", L.Current.Code());
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? SetPageLanguageAsync() : Task.CompletedTask;
 
 
     private void OnStatusChanged() => InvokeAsync(StateHasChanged);

@@ -1,0 +1,61 @@
+@inherits LocalizedComponent
+@inject IJSRuntime JS
+@* The player's display: text size (three steps) and high contrast, kept in the browser (rpg.display in rpg.js, applied
+   before the interface starts). *@
+
+<span class="display-settings" role="group" aria-label="@T("Affichage", "Display")">
+    <button class="secondary small" @onclick="() => ChangeAsync(-1)" disabled="@(_size == 0)"
+            title="@T("Texte plus petit", "Smaller text")" aria-label="@T("Texte plus petit", "Smaller text")">A−</button>
+    <button class="secondary small" @onclick="() => ChangeAsync(+1)" disabled="@(_size == Sizes.Length - 1)"
+            title="@T("Texte plus grand", "Larger text")" aria-label="@T("Texte plus grand", "Larger text")">A+</button>
+    <button class="secondary small @(_contrast ? "active" : "")" @onclick="ToggleContrastAsync" aria-pressed="@(_contrast ? "true" : "false")"
+            title="@T("Contraste élevé", "High contrast")" aria-label="@T("Contraste élevé", "High contrast")">◐</button>
+</span>
+
+@code {
+    private static readonly string[] Sizes = ["normal", "large", "larger"];
+    private int _size;
+    private bool _contrast;
+
+    private sealed record Settings(string Size, bool Contrast);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        try
+        {
+            var settings = await JS.InvokeAsync<Settings>("rpg.display.get");
+            _size = Math.Max(0, Array.IndexOf(Sizes, settings.Size));
+            _contrast = settings.Contrast;
+            StateHasChanged();
+        }
+        catch (JSException)
+        {
+            // Storage refused: the default display, and the buttons still work for this visit.
+        }
+    }
+
+    private Task ChangeAsync(int step)
+    {
+        _size = Math.Clamp(_size + step, 0, Sizes.Length - 1);
+        return SaveAsync();
+    }
+
+    private Task ToggleContrastAsync()
+    {
+        _contrast = !_contrast;
+        return SaveAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("rpg.display.set", Sizes[_size], _contrast);
+        }
+        catch (JSException)
+        {
+        }
+    }
+}

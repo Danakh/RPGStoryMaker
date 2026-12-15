@@ -10,7 +10,7 @@ public interface IAccountModels
 }
 
 /// <summary>
-/// The models of an account, role by role ("gm", "summarizer", "author"). The game master: the account's choice
+/// The models of an account, role by role ("gm", "summarizer", "author", "key-moments"). The game master: the account's choice
 /// (<see cref="AccountService.ModelChoices"/>: Server Test Model, or a module of its bridge), else the first ready module of its
 /// connected bridge, else Server Test Model when Soroto Server offers it; nothing → a clear <see cref="LlmException"/> before any
 /// call. The summarizer and the author use their own choice, else the game master's model. No model runs on the server except
@@ -22,8 +22,9 @@ public sealed class AccountModels(AccountService accounts, IModelModules modules
     public const string GameMasterRole = "gm";
     public const string SummarizerRole = "summarizer";
     public const string AuthorRole = "author";
+    public const string KeyMomentsRole = "key-moments";
 
-    public static readonly IReadOnlyList<string> Roles = [GameMasterRole, SummarizerRole, AuthorRole];
+    public static readonly IReadOnlyList<string> Roles = [GameMasterRole, SummarizerRole, AuthorRole, KeyMomentsRole];
 
     /// <summary>Server Test Model is offered: turned on in Soroto Server, never in local mode (the models are the machine's own).</summary>
     public bool OffersServerTestModel => !modules.Local && serverSettings.ServerTestModel().Enabled;
@@ -86,6 +87,7 @@ public sealed class AccountModels(AccountService accounts, IModelModules modules
     {
         ModelRole.Summarizer => SummarizerRole,
         ModelRole.Author => AuthorRole,
+        ModelRole.KeyMoments => KeyMomentsRole,
         _ => GameMasterRole,
     };
 
