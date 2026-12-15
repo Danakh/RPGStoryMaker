@@ -29,7 +29,11 @@ public enum OracleAnswer
 }
 
 /// <summary>A closed question the player asks the oracle (<see cref="Oracle.TryParse"/>).</summary>
-public sealed record OracleQuestion(string Question, OracleLikelihood Likelihood);
+public sealed record OracleQuestion(string Question, OracleLikelihood Likelihood)
+{
+    /// <summary>The player chose the likelihood ("?=" for uncertain); false for a plain "?", which the GM may judge (<see cref="GameOptions.GmLikelihood"/>).</summary>
+    public bool Stated { get; init; } = true;
+}
 
 /// <summary>A random event the oracle drew (<see cref="Oracle.DrawEvent"/>): what it bears on, and two words to inspire the GM.</summary>
 public sealed record OracleEvent(string Focus, LocalizedText Description, LocalizedText Action, LocalizedText Subject)
@@ -53,7 +57,7 @@ public static class Oracle
     public const int MinChaos = 1, DefaultChaos = 5, MaxChaos = 9;
 
     /// <summary>
-    /// Reads an oracle question: "? question" (uncertain), "?+ question" (likely), "?++" (very likely), "?-" (unlikely),
+    /// Reads an oracle question: "? question" (uncertain, the likelihood not stated), "?= question" (uncertain, stated), "?+ question" (likely), "?++" (very likely), "?-" (unlikely),
     /// "?--" (very unlikely). False when the input does not start with <see cref="Prefix"/> or asks nothing.
     /// </summary>
     public static bool TryParse(string input, out OracleQuestion question)
@@ -64,7 +68,10 @@ public static class Oracle
             return false;
         int index = 1;
         int plus = 0, minus = 0;
-        while (index < text.Length && index <= 2 && text[index] is '+' or '-')
+        bool even = text[index] == '=';
+        if (even)
+            index++;
+        while (!even && index < text.Length && index <= 2 && text[index] is '+' or '-')
         {
             if (text[index] == '+') plus++; else minus++;
             index++;
@@ -82,7 +89,7 @@ public static class Oracle
             (_, 1) => OracleLikelihood.Unlikely,
             _ => OracleLikelihood.Uncertain,
         };
-        question = new OracleQuestion(asked, likelihood);
+        question = new OracleQuestion(asked, likelihood) { Stated = even || plus + minus > 0 };
         return true;
     }
 
@@ -93,8 +100,11 @@ public static class Oracle
         OracleLikelihood.Likely => "?+ ",
         OracleLikelihood.Unlikely => "?- ",
         OracleLikelihood.VeryUnlikely => "?-- ",
-        _ => "? ",
+        _ => "?= ",
     } + question.Trim();
+
+    /// <summary>The input that asks <paramref name="question"/> without a likelihood (uncertain, or judged by the GM).</summary>
+    public static string Input(string question) => "? " + question.Trim();
 
     /// <summary>Chances out of 100 of a "yes".</summary>
     public static int Chance(OracleLikelihood likelihood) => likelihood switch

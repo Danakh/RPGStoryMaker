@@ -137,9 +137,13 @@
                             title="@T("Probabilité d'un « oui » pour l'oracle", "Likelihood of a \"yes\" for the oracle")">
                         <option value="?++">@T("très probable", "very likely")</option>
                         <option value="?+">@T("probable", "likely")</option>
-                        <option value="?">@T("incertain", "uncertain")</option>
+                        <option value="?=">@T("incertain", "uncertain")</option>
                         <option value="?-">@T("improbable", "unlikely")</option>
                         <option value="?--">@T("très improbable", "very unlikely")</option>
+                        @if (GmLikelihoodOn)
+                        {
+                            <option value="?">@T("le MJ estime", "the GM judges")</option>
+                        }
                     </select>
                     <button class="secondary" @onclick="AskOracleAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_input))"
                             title="@T("Poser la saisie comme une question fermée : le moteur répond oui ou non aux dés, et le MJ raconte avec cette réponse (aussi : commencer la saisie par « ? », « ?+ », « ?- »…)",
@@ -299,6 +303,8 @@
 
     /// <summary>The game's oracle is on: the 🔮 control shows beside the input.</summary>
     private bool OracleOn => _state?.Options?.Any(o => o.Id == "oracle" && o.Enabled) == true;
+
+    private bool GmLikelihoodOn => _state?.Options?.Any(o => o.Id == "gm-likelihood" && o.Enabled) == true;
 
     /// <summary>Turns an option of the game on or off (no GM call).</summary>
     private async Task SetOptionAsync((string Id, string Value, bool Attested) change)
@@ -639,10 +645,10 @@
     private Task SendAsync() => SendTextAsync(_input);
 
     /// <summary>Prefix of the oracle's likelihood (<c>Rpg.Game.Story.Oracle.TryParse</c>): "?" uncertain, "?+" likely…</summary>
-    private string _oracleLikelihood = "?";
+    private string _oracleLikelihood = "?=";
 
     /// <summary>Sends the input as a question to the solo oracle (an input starting with "?": the engine reads it).</summary>
-    private Task AskOracleAsync() => SendTextAsync($"{_oracleLikelihood} {_input.Trim().TrimStart('?', '+', '-').Trim()}");
+    private Task AskOracleAsync() => SendTextAsync($"{_oracleLikelihood} {_input.Trim().TrimStart('?', '+', '-', '=').Trim()}");
 
     /// <summary>Sends the player's text (typed, or a suggested action).</summary>
     private async Task SendTextAsync(string input)

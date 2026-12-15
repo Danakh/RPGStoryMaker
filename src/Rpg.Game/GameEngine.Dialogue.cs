@@ -51,6 +51,8 @@ public sealed partial class GameEngine
         // The nets look at the first answer free of errors, not only the first answer: one sent back for an empty
         // narration would otherwise let its correction through unchecked.
         bool netsRan = false;
+        // The judge model reads one answer per call at most (option judge-checks).
+        bool judged = false;
         var departureTold = narrationOnly ? null : DepartureRewards();
 
         for (int attempt = 1; attempt <= _options.MaxCorrections + 1; attempt++)
@@ -124,6 +126,15 @@ public sealed partial class GameEngine
                         errors.Add(found);
                         nets.Add(check.Net);
                         break;
+                    }
+                }
+                if (!judged && attempt <= _options.MaxCorrections && errors.Count == 0 && Session.Options.JudgeChecks && parsed.Narration.Length > 0)
+                {
+                    judged = true;
+                    if (await JudgeNarrationAsync(parsed.Narration, cancellationToken) is { } problem)
+                    {
+                        errors.Add(problem);
+                        nets.Add(GmAnswerRejected.Judge);
                     }
                 }
                 // Rewards already put before the GM with the departure the player announced: leaving them out is its choice.

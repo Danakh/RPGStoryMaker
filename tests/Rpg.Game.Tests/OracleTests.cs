@@ -21,6 +21,7 @@ public class OracleTests
     [Theory]
     [InlineData("? Le garde est-il corrompu ?", "Le garde est-il corrompu ?", OracleLikelihood.Uncertain)]
     [InlineData("?Le garde ment-il", "Le garde ment-il", OracleLikelihood.Uncertain)]
+    [InlineData("?= Le garde ment-il", "Le garde ment-il", OracleLikelihood.Uncertain)]
     [InlineData("?+ Il pleut ?", "Il pleut ?", OracleLikelihood.Likely)]
     [InlineData("  ?++ Il pleut ?", "Il pleut ?", OracleLikelihood.VeryLikely)]
     [InlineData("?- Un dragon ?", "Un dragon ?", OracleLikelihood.Unlikely)]
@@ -28,9 +29,12 @@ public class OracleTests
     public void AnInputStartingWithAQuestionMark_IsAnOracleQuestion(string input, string question, OracleLikelihood likelihood)
     {
         Assert.True(Oracle.TryParse(input, out var parsed));
-        Assert.Equal(new OracleQuestion(question, likelihood), parsed);
+        Assert.Equal((question, likelihood), (parsed.Question, parsed.Likelihood));
+        Assert.Equal(input.TrimStart().Length > 1 && input.TrimStart()[1] is '+' or '-' or '=', parsed.Stated);
         Assert.True(Oracle.TryParse(Oracle.Input(question, likelihood), out var again));
-        Assert.Equal(parsed, again);
+        Assert.Equal(new OracleQuestion(question, likelihood), again);
+        Assert.True(Oracle.TryParse(Oracle.Input(question), out var unstated));
+        Assert.Equal(new OracleQuestion(question, OracleLikelihood.Uncertain) { Stated = false }, unstated);
     }
 
     [Theory]
@@ -281,5 +285,81 @@ public class OracleTests
     {
         var options = GameOptions.With(ids.Split(','));
         Assert.Equal((oracle, events), (options.Oracle, options.RandomEvents));
+    }
+}
+
+/// <summary>The rest of the oracle: the likelihood judged by the GM, and the judge model checking the narration.</summary>
+public class OracleJudgeTests
+{
+    private static readonly FakeRules Rules = new();
+
+    private static GameSession NewSession(GameOptions options) =>
+        GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.French, seed: 7,
+            options: options);
+
+    private static string Gm(string narration) => JsonSerializer.Serialize(new { narration, actions = Array.Empty<object>() });
+
+    [Fact]
+    public async Task AQuestionWithoutLikelihood_IsJudgedByTheGm_WhenTheOptionIsOn()
+    {
+        var provider = new ScriptedProvider([Gm("Un garde."), """{ "likelihood": "très probable" }""", Gm("Il empoche la bourse.")]);
+        var engine = new GameEngine(NewSession(GameOptions.With([GameOptions.OracleId, GameOptions.GmLikelihoodId])), Rules, provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("? Le garde accepte-t-il le pot-de-vin ?");
+
+        Assert.Equal("oracle_likelihood", provider.Requests[1].JsonSchema!.Name);
+        Assert.Contains("pot-de-vin", provider.Requests[1].Messages[^1].Content);
+        Assert.Equal(OracleLikelihood.VeryLikely, Assert.Single(engine.Session.Log.OfType<OracleAnswered>()).Likelihood);
+        Assert.Contains(outcome.Outputs, o => o.Text.French == "Le MJ estime la réponse très probable.");
+    }
+
+    [Fact]
+    public async Task AStatedLikelihood_OrTheOptionOff_CallsNoModel()
+    {
+        var provider = new ScriptedProvider([Gm("Un garde."), Gm("Il hésite."), Gm("Il refuse.")]);
+        var engine = new GameEngine(NewSession(GameOptions.With([GameOptions.OracleId, GameOptions.GmLikelihoodId])), Rules, provider);
+        await engine.StartAsync();
+        await engine.PlayAsync("?= Le garde accepte-t-il ?");
+        engine.SetOption("gm-likelihood", false);
+        await engine.PlayAsync("? Le garde accepte-t-il ?");
+
+        Assert.Equal(3, provider.Requests.Count);
+        Assert.All(engine.Session.Log.OfType<OracleAnswered>(), a => Assert.Equal(OracleLikelihood.Uncertain, a.Likelihood));
+    }
+
+    [Fact]
+    public async Task TheJudge_SendsBackANarrationCrossingALine_Once()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Une crypte."), """{ "respected": true, "problem": "" }""",
+            Gm("Une araignée géante tombe du plafond."), """{ "respected": false, "problem": "La narration montre une araignée." }""",
+            Gm("Une pierre tombe du plafond.")]);
+        var engine = new GameEngine(NewSession(GameOptions.With([GameOptions.JudgeChecksId, "lines=araignées"])), Rules, provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("J'avance.");
+
+        Assert.Equal("narration_check", provider.Requests[3].JsonSchema!.Name);
+        Assert.Contains("araignées", provider.Requests[3].Messages[^1].Content);
+        Assert.Contains("Une araignée géante", provider.Requests[3].Messages[^1].Content);
+        var rejected = Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>());
+        Assert.Equal([GmAnswerRejected.Judge], rejected.Nets);
+        Assert.Contains("Le juge relève : La narration montre une araignée.", provider.Requests[4].Messages[^1].Content);
+        Assert.Contains(outcome.Outputs, o => o.Text.French == "Une pierre tombe du plafond.");
+        Assert.Equal(0, provider.RemainingResponses);
+    }
+
+    [Fact]
+    public async Task TheJudge_ChecksTheOraclesAnswer_AndStaysQuietWithNothingToCheck()
+    {
+        var provider = new ScriptedProvider([Gm("Un garde."), Gm("Il dort."), """{ "respected": true, "problem": "" }"""]);
+        var engine = new GameEngine(NewSession(GameOptions.With([GameOptions.OracleId, GameOptions.JudgeChecksId])), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("?= Le garde dort-il ?");
+
+        Assert.Equal(3, provider.Requests.Count);
+        Assert.Contains("Réponse de l'oracle, à tenir : ", provider.Requests[2].Messages[^1].Content);
     }
 }

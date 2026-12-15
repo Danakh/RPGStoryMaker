@@ -355,7 +355,7 @@ public sealed partial class GameEngine
         OracleQuestion? question = Session.Options.Oracle && Oracle.TryParse(text, out var parsed) ? parsed : null;
         bool asked = question is not null;
         if (asked)
-            AnswerOracle(question!, outputs);
+            await AnswerOracleAsync(question!, outputs, cancellationToken);
         var found = !asked && Session.World.CurrentLocation is { } here ? ContinuityChecks.Searched(text, here) : [];
         if (found.Count > 0)
             Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, Reveal(found, Language.Pick(
