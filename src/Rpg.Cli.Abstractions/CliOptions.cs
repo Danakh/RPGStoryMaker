@@ -7,7 +7,7 @@ namespace Rpg.Cli.Abstractions;
 public static class CliOptions
 {
     /// <summary>Flags (options without value) understood by the CLI itself; modules declare their own in <see cref="ICliModule.Flags"/>.</summary>
-    public static IReadOnlySet<string> Flags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "adv", "dis", "stream", "help", "no-highlights", "no-suggestions", "no-example", "check", "no-schema", "no-world-tools", "check-rewards", "vary", "all", "generate-scenes" };
+    public static IReadOnlySet<string> Flags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "adv", "dis", "stream", "help", "no-highlights", "no-suggestions", "no-example", "check", "no-schema", "no-world-tools", "check-rewards", "vary", "all", "no-generate-scenes" };
 
     /// <summary>--lang fr|en, else RPG_LANG, else English.</summary>
     public static Language Language(CliArgs cli)

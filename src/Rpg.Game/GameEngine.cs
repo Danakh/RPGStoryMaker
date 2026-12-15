@@ -83,10 +83,10 @@ public sealed record GameEngineOptions
     /// <summary>
     /// During a written adventure, the "scene" field also offers "out of the frame": when the player heads somewhere the
     /// adventure did not plan, the author model (<see cref="ModelRole.Author"/>) writes a scene for it
-    /// (<see cref="Settings.SceneGenerator"/>), added to the game's copy of the adventure with its way back. Off by default
-    /// (one more, longer call; to try per model with the evaluation bench).
+    /// (<see cref="Settings.SceneGenerator"/>), added to the game's copy of the adventure with its way back. On by default
+    /// (one more, longer call when the player leaves the frame; tried per model with the bench's <c>offscript-*</c> cases).
     /// </summary>
-    public bool GenerateScenes { get; init; }
+    public bool GenerateScenes { get; init; } = true;
     /// <summary>Scenes written that way per adventure, at most.</summary>
     public int MaxGeneratedScenes { get; init; } = 3;
     /// <summary>

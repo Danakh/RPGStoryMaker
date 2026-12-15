@@ -198,8 +198,8 @@ public class AdventureTests
         Assert.Contains("- Jacques [amical] : Le meunier. Secret : Il a peur du noir.", system);
         Assert.Contains("Des traces mènent à la grotte.", system);
         Assert.Contains("Il part par les bois. → scene « Les bois »", system);
-        // The answer must say which scene the character is in: the current one or an exit.
-        Assert.Contains("\"scene\":{\"type\":\"string\",\"enum\":[\"Le village\",\"Les bois\",\"La grotte\"]}", Schema(request));
+        // The answer must say which scene the character is in: the current one, an exit or off the script (generated scenes, on by default).
+        Assert.Contains("\"scene\":{\"type\":\"string\",\"enum\":[\"Le village\",\"Les bois\",\"La grotte\",\"(hors du cadre : nouvelle sc\\u00E8ne)\"]}", Schema(request));
         Assert.DoesNotContain("Le rat attaque.", system);
         Assert.Contains("Le meunier appelle à l'aide.", request.Messages[1].Content);
         Assert.Contains("- Fouiller le moulin → Investigation, DD 10. Réussite : des traces.", system);
@@ -207,7 +207,7 @@ public class AdventureTests
         Assert.Contains("Champ « check » : l'action prévue que le joueur tente (même formulée autrement), sans raconter le résultat, sinon « aucun » : Fouiller le moulin → Investigation, DD 10.", request.Messages[^1].Content);
         // The decisions come first in the answer (the player's intents, the opening's hour, scene, then planned check), so that the model decides before narrating.
         Assert.StartsWith("{\"type\":\"object\",\"properties\":{\"intents\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":6},\"start_time\":", Schema(request));
-        Assert.Contains("]},\"scene\":{\"type\":\"string\",\"enum\":[\"Le village\",\"Les bois\",\"La grotte\"]},\"check\":{\"type\":\"string\",\"enum\":[\"aucun\",\"Fouiller le moulin\"]}", Schema(request));
+        Assert.Contains("]},\"scene\":{\"type\":\"string\",\"enum\":[\"Le village\",\"Les bois\",\"La grotte\",\"(hors du cadre : nouvelle sc\\u00E8ne)\"]},\"check\":{\"type\":\"string\",\"enum\":[\"aucun\",\"Fouiller le moulin\"]}", Schema(request));
         Assert.Contains("Il va droit à la grotte → scene « La grotte »", request.Messages[^1].Content);
     }
 
