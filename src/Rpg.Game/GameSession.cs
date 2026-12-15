@@ -215,7 +215,7 @@ public sealed class GameSession
         return new GameSession
         {
             Board = board,
-            Options = options ?? new GameOptions(),
+            Options = (options ?? new GameOptions()).Requesting([.. setting?.Campaign?.Options ?? [], .. adventure?.Options ?? []]),
             Party = [new MemberState { Id = Rules.Party.HeroId, Character = character.Save() }, .. companionStates],
             Id = id,
             SystemId = rules.SystemId,

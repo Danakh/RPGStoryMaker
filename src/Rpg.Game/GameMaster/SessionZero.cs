@@ -66,8 +66,8 @@ public static class SessionZero
 
     /// <summary>What the Isekai campaign option tells the GM.</summary>
     public static string Isekai(Language l, string characterName) => l.Pick(
-        $"Isekai : {characterName} vient de notre monde moderne, arrivé ici sans le vouloir. Il en garde les connaissances (sciences, techniques, histoire, culture) mais aucun objet ; ce monde-ci lui est étranger, et ses habitants trouvent ses idées et ses mots étranges. Ses talents de personnage lui sont venus avec l'arrivée.",
-        $"Isekai: {characterName} comes from our modern world, brought here against their will. They keep its knowledge (sciences, techniques, history, culture) but none of its objects; this world is strange to them, and its people find their ideas and words odd. Their character's skills came with the arrival.");
+        $"Isekai : {characterName} vient de notre monde moderne, arrivé ici sans le vouloir. Il en garde les connaissances (sciences, techniques, histoire, culture) mais aucun objet ; ce monde-ci lui est étranger, et ses habitants trouvent ses idées et ses mots étranges. Ses talents de personnage lui sont venus avec l'arrivée. Rien de moderne n'existe ici. Une idée moderne ne fait jamais d'effet gratuit : elle passe par un jet, un outil ou une fabrication, selon les règles. Quand il révèle à quelqu'un un savoir de son monde, note-le en fait (record_fact : qui l'a appris et quoi).",
+        $"Isekai: {characterName} comes from our modern world, brought here against their will. They keep its knowledge (sciences, techniques, history, culture) but none of its objects; this world is strange to them, and its people find their ideas and words odd. Their character's skills came with the arrival. Nothing modern exists here. A modern idea never has a free effect: it goes through a roll, a tool or crafting, by the rules. When they reveal knowledge of their world to someone, record it as a fact (record_fact: who learned what).");
 
     /// <summary>The engine's instruction for the opening of an Isekai game: the arrival.</summary>
     public static string IsekaiOpening(Language l, string characterName) => l.Pick(

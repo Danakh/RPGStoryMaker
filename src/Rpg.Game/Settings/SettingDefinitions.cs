@@ -250,6 +250,8 @@ public sealed record CampaignDefinition : SettingLayer
     /// 2 = with one companion… Advice shown to the player when choosing it; the engine does not enforce it.
     /// </summary>
     public int PartySize { get; init; } = 1;
+    /// <summary>Game options the campaign asks for ("isekai", "tone=dark"…), set at creation where the player left them off (<see cref="GameOptions.Requesting"/>).</summary>
+    public IReadOnlyList<string> Options { get; init; } = [];
     /// <summary>For the GM: how the campaign starts and why the character gets involved.</summary>
     public LocalizedText? Hook { get; init; }
     /// <summary>For the GM only: the truth behind the campaign, revealed through play.</summary>
@@ -274,6 +276,7 @@ public sealed record CampaignDefinition : SettingLayer
             errors.Add($"{Id}: world version \"{WorldVersion}\" must be 1 to 20 letters, digits, dots, hyphens or underscores (e.g. \"1.2\").");
         if (Level is < 1 or > 20)
             errors.Add($"{Id}: level {Level} must be between 1 and 20.");
+        errors.AddRange(Options.Select(GameOptions.ContentError).OfType<string>().Select(e => $"{Id}: {e}."));
         if (PartySize is < 1 or > 1 + GameSession.MaxCompanions)
             errors.Add($"{Id}: party size {PartySize} must be between 1 and {1 + GameSession.MaxCompanions}.");
         if (world is null)

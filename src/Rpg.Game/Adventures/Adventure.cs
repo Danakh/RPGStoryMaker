@@ -51,6 +51,8 @@ public sealed record Adventure
     /// scenes whose place they know, or of its world's places and NPCs. The rest enters the glossary through play.
     /// </summary>
     public IReadOnlyList<string> Known { get; init; } = [];
+    /// <summary>Game options the adventure asks for ("isekai", "tone=dark"…), set at creation where the player left them off (<see cref="GameOptions.Requesting"/>).</summary>
+    public IReadOnlyList<string> Options { get; init; } = [];
     public required IReadOnlyList<AdventureScene> Scenes { get; init; }
 
     public AdventureScene? FindScene(string id) => Scenes.FirstOrDefault(s => s.Id == id);
@@ -127,6 +129,7 @@ public sealed record Adventure
     private IReadOnlyList<string> Validate(IGameRules? rules, ResolvedSetting? setting, bool worldsGiven)
     {
         var errors = new List<string>();
+        errors.AddRange(Options.Select(GameOptions.ContentError).OfType<string>().Select(e => $"{Id}: {e}."));
         if (World is not null)
         {
             if (setting is null)

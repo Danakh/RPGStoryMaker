@@ -192,13 +192,52 @@ public sealed class GameOptions
         var options = new GameOptions();
         foreach (var entry in entries.Select(e => e.Trim()).Where(e => e.Length > 0))
         {
-            int equals = entry.IndexOf('=');
-            var definition = Find(equals < 0 ? entry : entry[..equals].Trim());
-            var value = equals < 0 ? (definition.Kind == GameOptionKind.Toggle ? On : "") : entry[(equals + 1)..].Trim();
+            var (definition, value) = Parse(entry);
             definition.Check(value, attested);
             definition.Set(options, value);
         }
         return options;
+    }
+
+    /// <summary>An entry "id" (a toggle on, an empty text) or "id=value": its option and value.</summary>
+    /// <exception cref="LocalizedException">Unknown option.</exception>
+    private static (GameOptionDefinition Definition, string Value) Parse(string entry)
+    {
+        int equals = entry.IndexOf('=');
+        var definition = Find(equals < 0 ? entry : entry[..equals].Trim());
+        return (definition, equals < 0 ? (definition.Kind == GameOptionKind.Toggle ? On : "") : entry[(equals + 1)..].Trim());
+    }
+
+    /// <summary>
+    /// The options a campaign or an adventure asks for (<see cref="Settings.CampaignDefinition.Options"/>, <see cref="Adventures.Adventure.Options"/>),
+    /// set where the player left them off: what the player chose wins. Checked when the content is validated (<see cref="ContentError"/>).
+    /// </summary>
+    public GameOptions Requesting(IEnumerable<string> entries)
+    {
+        foreach (var entry in entries.Where(e => ContentError(e) is null))
+        {
+            var (definition, value) = Parse(entry.Trim());
+            if (!definition.IsOn(this))
+                definition.Set(this, value);
+        }
+        return this;
+    }
+
+    /// <summary>Why content cannot ask for <paramref name="entry"/> (developer-facing): unknown, a bad value, or an option the player alone turns on (adult content, iron mode).</summary>
+    public static string? ContentError(string entry)
+    {
+        try
+        {
+            var (definition, value) = Parse(entry.Trim());
+            if (definition.RequiresAttestation || definition.OneWay)
+                return $"option \"{definition.Id}\" is the player's alone";
+            definition.Check(value, attested: false);
+            return null;
+        }
+        catch (LocalizedException ex)
+        {
+            return $"option \"{entry}\": {ex.Text.English}";
+        }
     }
 
     /// <summary>The entries of the options that are not off ("id" for a toggle on, "id=value" otherwise): <see cref="With"/> reads them back.</summary>
