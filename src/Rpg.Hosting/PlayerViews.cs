@@ -29,4 +29,15 @@ public static class PlayerViews
         [.. map.Places.Select(p => new MapPlaceDto(p.Id, p.Name, p.Kind.ToString().ToLowerInvariant(), ContentViews.KindLabel(p.Kind)[l], p.Visited, p.Here, p.Destroyed, p.Within))],
         [.. map.Ways.Select(w => new MapWayDto(w.From, w.To, w.Travel))],
         map.Here);
+
+    public static IReadOnlyList<MerchantDto> Merchants(GameEngine engine)
+    {
+        if (engine.Rules.Trade is not { } trade)
+            return [];
+        var l = engine.Session.Language;
+        return [.. engine.MerchantsHere().Select(n => new MerchantDto(n.Name,
+            [.. n.Shop!.Stock.Where(s => s.Quantity is null or > 0).Select(s => trade.FindItem(s.Item) is { } item
+                ? new MerchantItemDto(item.Name[l], trade.DescribeMoney(item.Price)[l], s.Quantity) : null).OfType<MerchantItemDto>()],
+            n.Shop.Services))];
+    }
 }

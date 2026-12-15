@@ -1,0 +1,63 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+@* The merchants the character can trade with here: their stock at the system's prices and their services. Reloaded after each
+   turn; hidden while there is none. Clicking an item puts the request in the input (the GM plays the trade, the engine counts). *@
+
+@if (_merchants is { Count: > 0 } merchants)
+{
+    <section class="panel merchants">
+        <details open>
+            <summary><strong>@T("Marchands ici", "Merchants here")</strong></summary>
+            @foreach (var merchant in merchants)
+            {
+                <h4>@merchant.Name</h4>
+                <ul class="merchant-stock">
+                    @foreach (var item in merchant.Stock)
+                    {
+                        <li>
+                            <button class="link" disabled="@Disabled" @onclick="() => AskAsync(merchant, item)"
+                                    title="@T("Demander à l'acheter (le texte va dans la saisie)", "Ask to buy it (the text goes in the input)")">@item.Name</button>
+                            <span class="muted">@item.Price@(item.Quantity is { } left ? $" ×{left}" : "")</span>
+                        </li>
+                    }
+                </ul>
+                @if (merchant.Services is { } services)
+                {
+                    <p class="muted">@T("Services : ", "Services: ")@services</p>
+                }
+            }
+            <p class="muted">@T("Revente : la moitié du prix. Marchander demande un test réussi.", "Selling back: half the price. Haggling takes a successful check.")</p>
+        </details>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public string SystemId { get; set; } = "";
+    [Parameter, EditorRequired] public string GameId { get; set; } = "";
+    /// <summary>Changes after each turn (and undo): the merchants are reloaded then.</summary>
+    [Parameter] public int Revision { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>The text of a purchase request, for the play page's input.</summary>
+    [Parameter] public EventCallback<string> OnAsk { get; set; }
+
+    private IReadOnlyList<MerchantDto>? _merchants;
+    private int _loadedRevision = -1;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Revision == _loadedRevision)
+            return;
+        _loadedRevision = Revision;
+        try
+        {
+            _merchants = await Api.GetAsync<List<MerchantDto>>($"api/systems/{SystemId}/games/{GameId}/merchants");
+        }
+        catch (ApiException)
+        {
+            _merchants = null;
+        }
+    }
+
+    private Task AskAsync(MerchantDto merchant, MerchantItemDto item) =>
+        OnAsk.InvokeAsync(T($"Je voudrais acheter {item.Name} à {merchant.Name}.", $"I would like to buy {item.Name} from {merchant.Name}."));
+}

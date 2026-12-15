@@ -112,6 +112,10 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     public Task<WorldMapDto> MapAsync(string systemId, string id, Language language) =>
         WithGameAsync(systemId, id, (engine, _) => Task.FromResult(PlayerViews.Map(PlayerKnowledge.Map(engine.Session), language)));
 
+    /// <summary>The merchants the character can trade with now, with their stock at the system's prices (empty: none, or no trade).</summary>
+    public Task<IReadOnlyList<MerchantDto>> MerchantsAsync(string systemId, string id) =>
+        WithGameAsync(systemId, id, (engine, _) => Task.FromResult(PlayerViews.Merchants(engine)));
+
     public void Delete(string systemId, string id)
     {
         var games = Games(systemId);

@@ -125,10 +125,9 @@ Done (2026-12-16): `Rpg.Game.PlayerKnowledge` (journal, map, notes; `PlayerKnowl
 
 ### Trade
 
-Prices belong to the system, the shop belongs to the world.
-- Generic: `SettingNpc.Shop` / `Npc.Shop` (stock by item reference, purse), `ShopView` for the web.
-- System: `buy_item` / `sell_item` actions validated (item in the catalog, price, funds, stock), `IGameRules.PriceOf`. Haggling is an ordinary check that changes the price. `give_item` + `take_money` by hand become a safety net ("go through `buy_item`").
-- Refactoring (T1): `GameEngine.Answer` becomes `AnswerApplier`; first split `GmStepAsync` into named steps.
+Done (2026-12-16): `ITradeRules` (system: prices, money and item actions), `SettingNpc.Shop` / `Npc.Shop` (world), the engine's `buy_item` / `sell_item` (`GameEngine.Trade.cs`, generic: they call the system's own actions), `MerchantDto` for the web. **Deviation**: the actions are the engine's, not the system's as planned here — the engine knows the merchant and the scene (stock, haggling check), the system only the price and the purse. What remains:
+- `give_item` + `take_money` by hand for a catalog item: a net ("go through `buy_item`").
+- Refactoring (T1): `GameEngine.Answer` becomes `AnswerApplier`; first split `GmStepAsync` into named steps. Not done: trade plugged in like `recruit_companion`, one more branch in `ValidateAll` and the apply switch.
 
 ### Image and sound
 

@@ -133,6 +133,11 @@ public sealed record SettingNpc
     /// told so, and the engine creates their sheet with that class (<c>recruit_companion</c>). Null: not looking for a party.
     /// </summary>
     public SettingRecruit? Recruit { get; init; }
+    /// <summary>
+    /// The NPC keeps a shop (a merchant, a smith, an innkeeper): what they sell, from the rule system's catalog, and the
+    /// services they offer. The GM sells and buys through buy_item and sell_item. Null: not a merchant.
+    /// </summary>
+    public SettingShop? Shop { get; init; }
 }
 
 /// <param name="Class">The class they get, named as the rule system names it in each language (one of <see cref="Rules.IGameRules.RecruitClasses"/>).</param>
@@ -168,6 +173,35 @@ public sealed record SettingRecruit(LocalizedText Class, LocalizedText? Terms = 
 /// <param name="Npc">Id of the other NPC.</param>
 /// <param name="Relation">What links them, from this NPC's side ("her old friend", "suspects him of fencing").</param>
 public sealed record SettingRelation(string Npc, LocalizedText Relation);
+
+/// <summary>A merchant's shop written in content (<see cref="SettingNpc.Shop"/>).</summary>
+/// <param name="Stock">What they sell: items of the rule system's catalog (<see cref="Rules.ITradeRules.FindItem"/>).</param>
+/// <param name="Services">What they offer besides (a room, a meal, healing, a passage), with its price, for the GM; null: none.</param>
+public sealed record SettingShop(IReadOnlyList<SettingStock> Stock, LocalizedText? Services = null)
+{
+    /// <summary>Errors of a shop written in content at <paramref name="where"/>: items the system does not know, a system without trade.</summary>
+    public IEnumerable<string> Errors(IGameRules rules, string where)
+    {
+        if (rules.Trade is not { } trade)
+        {
+            yield return $"{where}: this rule system has no trade: no shop.";
+            yield break;
+        }
+        foreach (var stock in Stock)
+        {
+            if (trade.FindItem(stock.Item) is not { } item)
+                yield return $"{where}: unknown shop item \"{stock.Item}\".";
+            else if (item.Price <= 0)
+                yield return $"{where}: \"{stock.Item}\" has no price: it cannot be sold.";
+            if (stock.Quantity is < 1)
+                yield return $"{where}: the quantity of \"{stock.Item}\" must be 1 or more (or left out: plenty).";
+        }
+    }
+}
+
+/// <param name="Item">The item's id (or name) in the rule system's catalog.</param>
+/// <param name="Quantity">How many they have; null: as many as wanted.</param>
+public sealed record SettingStock(string Item, int? Quantity = null);
 
 /// <summary>Entities shared by worlds and campaigns.</summary>
 public abstract record SettingLayer
@@ -418,6 +452,8 @@ public sealed class ResolvedSetting
             if (npc.Recruit is { } recruit && rules is not null)
                 errors.AddRange(recruit.Errors(rules, where,
                     new[] { Language.French, Language.English }.Where(l => (Campaign?.Language ?? World.Language) is not { } written || written == l)));
+            if (npc.Shop is { } shop && rules is not null)
+                errors.AddRange(shop.Errors(rules, where));
             foreach (var relation in npc.Relations)
             {
                 if (relation.Npc == npc.Id)

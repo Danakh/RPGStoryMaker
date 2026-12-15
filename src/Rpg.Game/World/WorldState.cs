@@ -245,6 +245,7 @@ public sealed class WorldState
                 RecruitClass = n.Recruit?.Class[language],
                 RecruitTerms = n.Recruit?.Terms?[language],
                 RecruitCost = n.Recruit?.Price(),
+                Shop = NpcShop.From(n.Shop, language),
                 Met = false,
                 Relations = [.. n.Relations.Select(r => new NpcRelation(r.Npc, r.Relation[language]))],
             })],
@@ -512,6 +513,9 @@ public sealed class Npc
     /// </summary>
     public Rules.GmAction? RecruitCost { get; set; }
 
+    /// <summary>The NPC keeps a shop (<see cref="Settings.SettingNpc.Shop"/>): what they sell; null: not a merchant.</summary>
+    public NpcShop? Shop { get; set; }
+
     /// <summary>Takes a recruit written in content (an adventure's NPC entering the world), in <paramref name="language"/>.</summary>
     public void TakeRecruit(Settings.SettingRecruit? recruit, Language language)
     {
@@ -535,6 +539,33 @@ public sealed record NpcTold(string Text, int Chapter = 0, int Scene = 0);
 /// <param name="Npc">Id of the other NPC.</param>
 /// <param name="Relation">What links them, from this NPC's side ("her brother", "owes him money").</param>
 public sealed record NpcRelation(string Npc, string Relation);
+
+/// <summary>
+/// A merchant's shop in the game (<see cref="Npc.Shop"/>): the items they sell, with how many are left, and their services in
+/// the game's language. <see cref="ShopStock.Label"/> is filled by the engine from the rule system's prices.
+/// </summary>
+public sealed class NpcShop
+{
+    public List<ShopStock> Stock { get; init; } = [];
+    public string? Services { get; set; }
+
+    public static NpcShop? From(Settings.SettingShop? shop, Language language) => shop is null ? null : new NpcShop
+    {
+        Stock = [.. shop.Stock.Select(s => new ShopStock { Item = s.Item, Quantity = s.Quantity })],
+        Services = shop.Services?[language],
+    };
+}
+
+/// <summary>An item a merchant sells.</summary>
+public sealed class ShopStock
+{
+    /// <summary>The item's id (or name) in the rule system's catalog.</summary>
+    public required string Item { get; init; }
+    /// <summary>How many are left; null: as many as wanted.</summary>
+    public int? Quantity { get; set; }
+    /// <summary>The item and its price in the game's language, for the GM ("Longsword (15 GP)"); null until the engine sets it.</summary>
+    public string? Label { get; set; }
+}
 
 public enum QuestStatus
 {

@@ -68,6 +68,11 @@ public sealed class Srd521GameRules : IGameRules
         _ => null,
     };
 
+    /// <summary>Trade at the catalog's prices (<see cref="Srd521Trade"/>).</summary>
+    public ITradeRules Trade => _trade ??= new Srd521Trade(Catalog);
+
+    private Srd521Trade? _trade;
+
     /// <summary>A recruit's price is money the hero pays: take_money with an amount and a currency.</summary>
     public LocalizedText? ValidateHire(GmAction price) => price.Type != TakeMoney
         ? new($"Le prix d'une recrue est take_money, pas {price.Type}.", $"A recruit's price is take_money, not {price.Type}.")

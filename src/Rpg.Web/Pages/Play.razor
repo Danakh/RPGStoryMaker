@@ -283,6 +283,8 @@
             {
                 <SavePointsPanel SystemId="@SystemId" GameId="@GameId" Title="@_state.Title" Disabled="@_busy" />
             }
+            <MerchantsPanel SystemId="@SystemId" GameId="@GameId" Revision="@(_state.EarlierOutputs + _state.History.Count)"
+                            Disabled="@(_busy || _state.IsOver || _state.Encounter is not null)" OnAsk="text => _input = text" />
             <JournalPanel SystemId="@SystemId" GameId="@GameId" Revision="@(_state.EarlierOutputs + _state.History.Count)"
                           Disabled="@(_busy || _state.IsOver || _state.Encounter is not null)" OnTravel="TravelTo" />
             <DiceLogPanel Rolls="Rolls" SystemId="@SystemId" />

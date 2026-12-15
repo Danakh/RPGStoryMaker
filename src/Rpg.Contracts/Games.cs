@@ -285,3 +285,12 @@ public sealed record SavePointRequest(string Name);
 
 /// <summary>A new game going on from this one (<see cref="Point"/> null = as it is now) under <see cref="Title"/>.</summary>
 public sealed record BranchRequest(string Title, int? Point = null);
+
+/// <summary>A merchant the character can trade with now (<c>GET games/{id}/merchants</c>): their stock and services.</summary>
+/// <param name="Services">What else they offer, with its price, in the game's language; null: nothing.</param>
+public sealed record MerchantDto(string Name, IReadOnlyList<MerchantItemDto> Stock, string? Services);
+
+/// <param name="Name">The item in the game's language.</param>
+/// <param name="Price">Its price in words, in the game's language.</param>
+/// <param name="Quantity">How many are left; null: as many as wanted.</param>
+public sealed record MerchantItemDto(string Name, string Price, int? Quantity);

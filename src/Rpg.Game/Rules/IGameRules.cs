@@ -156,6 +156,9 @@ public interface IGameRules
     /// </summary>
     LocalizedText? ValidateReward(GmAction grant) => null;
 
+    /// <summary>Prices and the actions of trade (buy_item, sell_item, merchants' stock); null: the system has no trade.</summary>
+    ITradeRules? Trade => null;
+
     /// <summary>
     /// Error in a recruit's price (<see cref="Settings.SettingRecruit.Cost"/>: the system's action by which the hero pays the
     /// hire, e.g. the SRD's take_money), checked without a character. Null when valid; by default no price is accepted.

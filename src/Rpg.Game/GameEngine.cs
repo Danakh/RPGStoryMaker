@@ -167,6 +167,7 @@ public sealed partial class GameEngine
         }
         _paces = [.. rules.TravelPaces.Count > 0 ? rules.TravelPaces : [TravelPace.Normal], .. PartyRules.TravelPaces];
         SyncThreats();
+        PriceShops();
         _context = CatalogContext();
         _actions = BuildActions();
         var types = _actions.Select(a => a.Type).ToList();
@@ -188,7 +189,7 @@ public sealed partial class GameEngine
     /// </summary>
     private IReadOnlyList<GmActionDefinition> BuildActions() =>
         [.. WorldActions.Definitions(Session.Language, _paces, _rules.Terrains).Select(WithActor), .. _rules.Actions(Session.Language, _context).Select(WithActor),
-            .. PartyActions(), .. ThreatActions()];
+            .. PartyActions(), .. ThreatActions(), .. TradeActions()];
 
     /// <summary>What the system's catalog is narrowed to now (<see cref="GmContext"/>): the party's levels, the creatures the content in play names.</summary>
     private GmContext _context;

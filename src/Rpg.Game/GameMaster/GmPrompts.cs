@@ -535,6 +535,17 @@ public static class GmPrompts
         : string.Join(" ", action.Arguments.EnumerateObject().Where(p => p.Name != "type")
             .Select(p => p.Value.ValueKind == global::System.Text.Json.JsonValueKind.String ? p.Value.GetString() : p.Value.GetRawText()));
 
+    /// <summary>A merchant's stock and services for the GM (<see cref="Npc.Shop"/>): sold and bought with buy_item and sell_item.</summary>
+    public static string ShopOffer(NpcShop shop, Language l)
+    {
+        var stock = shop.Stock.Where(s => s.Quantity is null or > 0)
+            .Select(s => (s.Label ?? s.Item) + (s.Quantity is { } left ? l.Pick($" ×{left}", $" ×{left}") : "")).ToList();
+        var sells = stock.Count == 0 ? l.Pick(" Marchand : plus rien à vendre", " Merchant: nothing left to sell")
+            : l.Pick($" Marchand, vend : {string.Join(", ", stock)}", $" Merchant, sells: {string.Join(", ", stock)}");
+        var services = shop.Services is { Length: > 0 } offered ? l.Pick($" ; services : {offered}", $"; services: {offered}") : "";
+        return sells + services + l.Pick(" (achats et ventes par buy_item et sell_item, le moteur compte l'argent).", " (purchases and sales through buy_item and sell_item, the engine counts the money).");
+    }
+
     /// <summary>A faction's threat and the character's reputation with it, for the GM (option threats).</summary>
     private static string ThreatState(Faction faction, Language l)
     {
@@ -572,7 +583,8 @@ public static class GmPrompts
         var recruit = npc.RecruitClass is { } recruitClass && !npc.Companion && npc.Status == NpcStatus.Alive
             ? RecruitOffer(recruitClass, npc.RecruitTerms, npc.RecruitCost, l)
             : "";
-        var sb = new StringBuilder($"- {npc.Name} [{status}{WorldActions.Label(npc.Attitude)[l]}{position}] : {npc.Description}{recruit}{notes}{member}{secret}");
+        var shop = npc.Shop is { } trade && npc.Status == NpcStatus.Alive ? ShopOffer(trade, l) : "";
+        var sb = new StringBuilder($"- {npc.Name} [{status}{WorldActions.Label(npc.Attitude)[l]}{position}] : {npc.Description}{recruit}{shop}{notes}{member}{secret}");
         var relations = npc.Relations.Select(r => world.Npcs.FirstOrDefault(n => n.Id == r.Npc) is { } other ? $"{other.Name} ({r.Relation})" : null).OfType<string>().ToList();
         if (relations.Count > 0)
             sb.Append(l.Pick(" Liens : ", " Ties: ") + string.Join(", ", relations) + ".");
