@@ -12,6 +12,9 @@ public enum TranscriptRole
 
 public sealed record TranscriptEntry(TranscriptRole Role, string Content);
 
+/// <summary>A note the player wrote in their journal, at game time <paramref name="Time"/>.</summary>
+public sealed record PlayerNote(string Text, long Time);
+
 /// <summary>A continuous stretch of play. Only the current scene is sent verbatim to the GM; ended scenes are summarized.</summary>
 public sealed class Scene
 {
@@ -73,6 +76,9 @@ public sealed class StoryState
 
     /// <summary>The beginnings of the narrations the player struck with the X card: their subjects never come back (told to the GM).</summary>
     public List<string> XCards { get; init; } = [];
+
+    /// <summary>The player's own notes (the journal, <see cref="PlayerKnowledge.WriteNote"/>): the GM never reads them.</summary>
+    public List<PlayerNote> Notes { get; init; } = [];
 
     public Chapter CurrentChapter => Chapters[^1];
 

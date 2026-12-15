@@ -98,6 +98,29 @@ public class DemoTests
     }
 
     [Fact]
+    public async Task JournalNotesAndMap_GoThroughTheApi()
+    {
+        var (_, client) = Demo("en");
+        var games = $"api/systems/{System}/games";
+        var game = await Read<GameStateDto>(await client.PostAsJsonAsync(games, new NewGameRequest("pregen-pip", AdventureId: "willowford-shrine")));
+        var url = $"{games}/{game.Id}";
+
+        var journal = await client.GetFromJsonAsync<JournalDto>($"{url}/journal");
+        Assert.NotNull(journal);
+        Assert.Empty(journal.Notes);
+        Assert.NotEmpty(journal.Chapters);
+        var notes = await Read<List<PlayerNoteDto>>(await client.PostAsJsonAsync($"{url}/notes", new PlayerNoteRequest(null, "Ask about the shrine.")));
+        Assert.Equal("Ask about the shrine.", Assert.Single(notes).Text);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{url}/notes", new PlayerNoteRequest(3, "x"))).StatusCode);
+        Assert.Single((await client.GetFromJsonAsync<JournalDto>($"{url}/journal"))!.Notes);
+
+        var map = await client.GetFromJsonAsync<WorldMapDto>($"{url}/map");
+        Assert.NotNull(map);
+        Assert.All(map.Ways, w => Assert.Contains(map.Places, p => p.Id == w.From));
+        Assert.All(map.Ways, w => Assert.Contains(map.Places, p => p.Id == w.To));
+    }
+
+    [Fact]
     public async Task MemoryAndBranches_GoThroughTheApi()
     {
         var (_, client) = Demo("en");

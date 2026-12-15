@@ -283,7 +283,8 @@
             {
                 <SavePointsPanel SystemId="@SystemId" GameId="@GameId" Title="@_state.Title" Disabled="@_busy" />
             }
-            <CampaignGlossaryPanel SystemId="@SystemId" GameId="@GameId" Revision="@(_state.EarlierOutputs + _state.History.Count)" />
+            <JournalPanel SystemId="@SystemId" GameId="@GameId" Revision="@(_state.EarlierOutputs + _state.History.Count)"
+                          Disabled="@(_busy || _state.IsOver || _state.Encounter is not null)" OnTravel="TravelTo" />
             <DiceLogPanel Rolls="Rolls" SystemId="@SystemId" />
         }
     </aside>
@@ -666,6 +667,9 @@
     }
 
     private Task SendAsync() => SendTextAsync(_input);
+
+    /// <summary>A place picked on the journal's map: the request to go there waits in the input, for the player to send or change.</summary>
+    private void TravelTo(string place) => _input = T($"Je me rends à {place}.", $"I travel to {place}.");
 
     /// <summary>Prefix of the oracle's likelihood (<c>Rpg.Game.Story.Oracle.TryParse</c>): "?" uncertain, "?+" likely…</summary>
     private string _oracleLikelihood = "?=";

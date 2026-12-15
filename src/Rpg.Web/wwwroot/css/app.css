@@ -824,6 +824,80 @@ button.secondary.colored {
         padding-left: 1.2rem;
     }
 
+/* --- Journal (play page): quests, story, notes, world map --- */
+.journal textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.journal .journal-note {
+    white-space: pre-wrap;
+}
+
+.campaign-glossary-list li.closed .name {
+    color: var(--muted);
+}
+
+.world-map {
+    width: 100%;
+    height: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+    .world-map line.way {
+        stroke: var(--ink);
+        stroke-width: 1.5;
+        opacity: 0.6;
+    }
+
+    .world-map line.nesting {
+        stroke: var(--muted);
+        stroke-width: 1;
+        stroke-dasharray: 4 3;
+    }
+
+    .world-map .place circle {
+        fill: var(--accent);
+        stroke: var(--accent);
+        stroke-width: 2;
+    }
+
+    .world-map .place.heard circle {
+        fill: var(--panel);
+    }
+
+    .world-map .place.here circle {
+        stroke: var(--ink);
+        stroke-width: 4;
+    }
+
+    .world-map .place.destroyed {
+        opacity: 0.4;
+    }
+
+    .world-map .place.reachable {
+        cursor: pointer;
+    }
+
+        .world-map .place.reachable:hover circle, .world-map .place.reachable:focus circle {
+            stroke: var(--ink);
+        }
+
+    .world-map text {
+        font-size: 11px;
+        text-anchor: middle;
+        fill: var(--ink);
+        paint-order: stroke;
+        stroke: var(--panel);
+        stroke-width: 3px;
+    }
+
+.world-map-legend {
+    font-size: 0.8rem;
+}
+
 /* --- Character creation --- */
 
 .creation h3 {

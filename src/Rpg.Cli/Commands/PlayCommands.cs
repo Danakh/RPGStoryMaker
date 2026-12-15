@@ -607,7 +607,8 @@ public static class PlayCommands
 
     private static bool IsKnownCommand(string input) =>
         TextKeys.Normalize(input) is "fiche" or "sheet" or "monde" or "world" or "aide" or "help" or "groupe" or "party" or "annuler" or "undo"
-        || TextKeys.Normalize(input).Split(' ')[0] is "tactique" or "tactics" or "options" or "option" or "memoire" or "memory" or "point" or "points" or "branche" or "branch";
+        || TextKeys.Normalize(input).Split(' ')[0] is "tactique" or "tactics" or "options" or "option" or "memoire" or "memory" or "point" or "points" or "branche" or "branch"
+            or "journal" or "note" or "notes" or "carte" or "map";
 
     private static void Command(string input, GameEngine engine, Language l)
     {
@@ -621,6 +622,12 @@ public static class PlayCommands
         if (words.Length > 0 && TextKeys.Normalize(words[0]) is "memoire" or "memory")
         {
             Memory(words[1..], engine, l);
+            Console.WriteLine();
+            return;
+        }
+        if (words.Length > 0 && TextKeys.Normalize(words[0]) is "journal" or "note" or "notes" or "carte" or "map")
+        {
+            Journal(TextKeys.Normalize(words[0]), words[1..], engine.Session, l);
             Console.WriteLine();
             return;
         }
@@ -659,11 +666,79 @@ public static class PlayCommands
                 break;
             default:
                 Console.WriteLine(l.Pick(
-                    "/fiche : fiche du personnage ; /groupe : fiches des compagnons et ce qui vaut pour le groupe ; /tactique <compagnon> <tactique> : comment un compagnon combat ; /monde : lieux, PNJ, quêtes et faits ; /glossaire : les lieux et PNJ que votre personnage connaît ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; /utiliser <objet> : boire une potion, un antidote, enduire son arme de poison (en combat : boire <potion>, jeter <fiole> <adversaire>) ; choix : choix en attente du personnage (nouveau niveau) ; /annuler : annule le dernier tour (état, dés et mémoire comme avant, 10 tours au plus ; pas en mode fer) ; /autre : le MJ raconte de nouveau sa dernière narration ; /x (option x-card) : carte X, le MJ réécrit sa dernière narration sans ce qui vous a gêné ; /avancer <n> : quand une scène s'éternise, le moteur fait avancer l'histoire (combat prévu, sortie, conclusion) ; /options, /option <id> <valeur> : outils de jeu solo, désactivés par défaut ; ? <question> (option oracle) : l'oracle répond à une question fermée par oui ou non aux dés, et le MJ raconte avec cette réponse (?+ probable, ?++ très probable, ?- improbable, ?-- très improbable, ?= incertain ; ? seul : le MJ estime avec l'option gm-likelihood) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
-                    "/sheet: character sheet; /party: the companions' sheets and what holds for the party; /tactics <companion> <tactics>: how a companion fights; /world: places, NPCs, quests and facts; /glossary: the places and NPCs your character knows of; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); /use <item>: drink a potion, Antitoxin, coat your weapon with poison (in a fight: drink <potion>, throw <flask> <enemy>); choices: the character's pending choices (new level); /undo: undoes the last turn (state, dice and memory as before, 10 turns at most; not in iron mode); /another: the GM tells its last narration again; /x (x-card option): X card, the GM rewrites its last narration without what bothered you; /advance <n>: when a scene drags on, the engine moves the story on (planned fight, exit, conclusion); /options, /option <id> <value>: solo play tools, off by default; ? <question> (oracle option): the oracle answers a closed question yes or no with the dice, and the GM narrates with that answer (?+ likely, ?++ very likely, ?- unlikely, ?-- very unlikely, ?= uncertain; a plain ?: judged by the GM with the gm-likelihood option); /quit: save and quit. Any other text is an action or a line of your character."));
+                    "/fiche : fiche du personnage ; /groupe : fiches des compagnons et ce qui vaut pour le groupe ; /tactique <compagnon> <tactique> : comment un compagnon combat ; /monde : lieux, PNJ, quêtes et faits ; /glossaire : les lieux et PNJ que votre personnage connaît ; /journal : quêtes et récit ; /notes, /note <texte>, /note <n> [texte] : vos notes (le MJ ne les lit pas) ; /carte : les lieux connus et leurs chemins ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; /utiliser <objet> : boire une potion, un antidote, enduire son arme de poison (en combat : boire <potion>, jeter <fiole> <adversaire>) ; choix : choix en attente du personnage (nouveau niveau) ; /annuler : annule le dernier tour (état, dés et mémoire comme avant, 10 tours au plus ; pas en mode fer) ; /autre : le MJ raconte de nouveau sa dernière narration ; /x (option x-card) : carte X, le MJ réécrit sa dernière narration sans ce qui vous a gêné ; /avancer <n> : quand une scène s'éternise, le moteur fait avancer l'histoire (combat prévu, sortie, conclusion) ; /options, /option <id> <valeur> : outils de jeu solo, désactivés par défaut ; ? <question> (option oracle) : l'oracle répond à une question fermée par oui ou non aux dés, et le MJ raconte avec cette réponse (?+ probable, ?++ très probable, ?- improbable, ?-- très improbable, ?= incertain ; ? seul : le MJ estime avec l'option gm-likelihood) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
+                    "/sheet: character sheet; /party: the companions' sheets and what holds for the party; /tactics <companion> <tactics>: how a companion fights; /world: places, NPCs, quests and facts; /glossary: the places and NPCs your character knows of; /journal: quests and the story so far; /notes, /note <text>, /note <n> [text]: your notes (the GM does not read them); /map: the known places and their ways; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); /use <item>: drink a potion, Antitoxin, coat your weapon with poison (in a fight: drink <potion>, throw <flask> <enemy>); choices: the character's pending choices (new level); /undo: undoes the last turn (state, dice and memory as before, 10 turns at most; not in iron mode); /another: the GM tells its last narration again; /x (x-card option): X card, the GM rewrites its last narration without what bothered you; /advance <n>: when a scene drags on, the engine moves the story on (planned fight, exit, conclusion); /options, /option <id> <value>: solo play tools, off by default; ? <question> (oracle option): the oracle answers a closed question yes or no with the dice, and the GM narrates with that answer (?+ likely, ?++ very likely, ?- unlikely, ?-- very unlikely, ?= uncertain; a plain ?: judged by the GM with the gm-likelihood option); /quit: save and quit. Any other text is an action or a line of your character."));
                 break;
         }
         Console.WriteLine();
+    }
+
+    /// <summary>
+    /// "/journal": quests and the story so far; "/notes": the player's notes; "/note &lt;text&gt;" adds one, "/note &lt;n&gt; &lt;text&gt;"
+    /// replaces note n, "/note &lt;n&gt;" removes it; "/carte": the known places and the ways between them.
+    /// </summary>
+    private static void Journal(string command, string[] rest, GameSession session, Language l)
+    {
+        try
+        {
+            switch (command)
+            {
+                case "note" when rest.Length > 0:
+                    int? index = int.TryParse(rest[0], out var n) ? n - 1 : null;
+                    var text = string.Join(' ', index is null ? rest : rest[1..]);
+                    var notes = PlayerKnowledge.WriteNote(session, index, text);
+                    Console.WriteLine(l.Pick($"{notes.Count} note(s).", $"{notes.Count} note(s)."));
+                    break;
+                case "note" or "notes":
+                    var all = session.Story.Notes;
+                    if (all.Count == 0)
+                        Console.WriteLine(l.Pick("Aucune note. /note <texte> en ajoute une (le MJ ne les lit pas).", "No note. /note <text> adds one (the GM does not read them)."));
+                    for (int i = 0; i < all.Count; i++)
+                        Console.WriteLine($"{i + 1}. [{Rpg.Game.World.GameTime.Describe(all[i].Time)[l]}] {all[i].Text}");
+                    break;
+                case "carte" or "map":
+                    var map = PlayerKnowledge.Map(session);
+                    var names = map.Places.ToDictionary(p => p.Id, p => p.Name);
+                    Console.WriteLine(l.Pick("Carte des lieux connus", "Map of the known places"));
+                    foreach (var place in map.Places)
+                    {
+                        var ways = map.Ways.Where(w => w.From == place.Id || w.To == place.Id)
+                            .Select(w => names[w.From == place.Id ? w.To : w.From] + (w.Travel is { } travel ? $" ({travel})" : "")).ToList();
+                        var marks = (place.Here ? " *" : "") + (place.Visited ? "" : l.Pick(" (connu de nom)", " (heard of)"));
+                        Console.WriteLine($"- {place.Name}{marks}" + (place.Within is { } within ? l.Pick($" — dans {names[within]}", $" — in {names[within]}") : "")
+                            + (ways.Count > 0 ? " → " + string.Join(", ", ways) : ""));
+                    }
+                    break;
+                default:
+                    var journal = PlayerKnowledge.Journal(session);
+                    Console.WriteLine(l.Pick("Quêtes :", "Quests:") + (journal.Quests.Count == 0 ? l.Pick(" aucune", " none") : ""));
+                    foreach (var quest in journal.Quests)
+                    {
+                        Console.WriteLine($"- {quest.Title} ({WorldActions.Label(quest.Status)[l]})");
+                        foreach (var note in quest.Notes.Concat(quest.Facts))
+                            Console.WriteLine($"    • {note}");
+                    }
+                    Console.WriteLine();
+                    if (journal.Chronicle is { } chronicle)
+                        Console.WriteLine(l.Pick($"Chapitres 1 à {journal.ChronicledChapters} : ", $"Chapters 1 to {journal.ChronicledChapters}: ") + chronicle);
+                    foreach (var chapter in journal.Chapters.Where(c => c.Number > journal.ChronicledChapters))
+                    {
+                        Console.WriteLine(l.Pick($"Chapitre {chapter.Number}", $"Chapter {chapter.Number}") + (chapter.Title is { Length: > 0 } t ? $" — {t}" : "")
+                            + (chapter.Summary is { } summary ? l.Pick(" : ", ": ") + summary : ""));
+                        if (chapter.Summary is not null)
+                            continue;
+                        if (chapter.Digest is { } digest)
+                            Console.WriteLine("  " + digest);
+                        foreach (var scene in chapter.Scenes.Skip(chapter.Digest is null ? 0 : chapter.DigestedScenes).Where(s => s.Summary is not null))
+                            Console.WriteLine($"  {l.Pick("Scène", "Scene")} {scene.Number}{(scene.Title is { Length: > 0 } st ? $" — {st}" : "")}{l.Pick(" : ", ": ")}{scene.Summary}");
+                    }
+                    break;
+            }
+        }
+        catch (LocalizedException ex)
+        {
+            Console.WriteLine(ex.Text[l]);
+        }
     }
 
     /// <summary>"/glossaire": the places and NPCs the character knows of, as the player may see them.</summary>

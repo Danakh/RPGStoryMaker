@@ -118,8 +118,10 @@ Done (2026-12-04): `Rpg.Storage` (`SavesDatabase`, `SqliteDocumentStore`; tables
 
 ### Player views: journal and map
 
-- `PlayerKnowledge` (core): **the** filter of what the player knows (NPCs met, known places, non-secret facts, summaries). Today it is "null context" in `GmPrompts.DescribeWorld`, and `CampaignGlossary.Of` for known places and NPCs (without secrets, factions or links); extract it as a class, used by the journal, the world MCP tools, correctable memory (milestone 5) and the export of a game. A test checks that no secret or hidden item gets out of it.
-- `PlayerViews` (`Rpg.Hosting`, next to `ContentViews`): `JournalDto`, `MapDto` (nodes = known places, edges = links with their duration, nesting); layout computed on the client side, with an optional `SettingLocation.MapPosition` in the content. This is the moment to split `GameHost` (T13).
+Done (2026-12-16): `Rpg.Game.PlayerKnowledge` (journal, map, notes; `PlayerKnowledgeTests` checks no secret gets out) and `Rpg.Hosting.PlayerViews` (`JournalDto`, `WorldMapDto`), layout computed in the page. What remains:
+- The world MCP tools, correctable memory (milestone 5) and the export of a game read the world themselves: move them onto `PlayerKnowledge` when they are touched. The "null context" of `GmPrompts.DescribeWorld` (the CLI's `/world`) still shows the player everything not secret, by another path.
+- An optional `SettingLocation.MapPosition` in the content.
+- `GameHost` (T13) was not split: `PlayerViews` is a static class beside `ContentViews`, and `GameHost` gained three one-line methods.
 
 ### Trade
 

@@ -95,6 +95,23 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     public Task<CampaignGlossaryDto> CampaignGlossaryAsync(string systemId, string id, Language language) =>
         WithGameAsync(systemId, id, (engine, _) => Task.FromResult(CampaignGlossary(Rpg.Game.World.CampaignGlossary.Of(engine.Session.World), language)));
 
+    /// <summary>The player's journal of the game: glossary, quests, story, notes.</summary>
+    public Task<JournalDto> JournalAsync(string systemId, string id, Language language) =>
+        WithGameAsync(systemId, id, (engine, _) => Task.FromResult(PlayerViews.Journal(PlayerKnowledge.Journal(engine.Session), language)));
+
+    /// <summary>Writes a note of the player's journal (no GM call, no undo point): the notes after.</summary>
+    public Task<IReadOnlyList<PlayerNoteDto>> WriteNoteAsync(string systemId, string id, PlayerNoteRequest request, Language language) =>
+        WithGameAsync(systemId, id, (engine, games) =>
+        {
+            var notes = PlayerKnowledge.WriteNote(engine.Session, request.Index, request.Text);
+            games.Save(engine.Session);
+            return Task.FromResult(PlayerViews.Notes(notes, language));
+        });
+
+    /// <summary>The world map as the player knows it.</summary>
+    public Task<WorldMapDto> MapAsync(string systemId, string id, Language language) =>
+        WithGameAsync(systemId, id, (engine, _) => Task.FromResult(PlayerViews.Map(PlayerKnowledge.Map(engine.Session), language)));
+
     public void Delete(string systemId, string id)
     {
         var games = Games(systemId);

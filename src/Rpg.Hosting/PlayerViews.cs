@@ -1,0 +1,32 @@
+using Rpg.Contracts;
+using Rpg.Game;
+using Rpg.Game.GameMaster;
+using Rpg.Game.World;
+using Rpg.Localization;
+
+namespace Rpg.Hosting;
+
+/// <summary>
+/// What the player sees of their game beyond the play page: the journal and the world map, built from
+/// <see cref="PlayerKnowledge"/> only (never from the world itself, which holds the GM's secrets).
+/// </summary>
+public static class PlayerViews
+{
+    public static JournalDto Journal(PlayerJournal journal, Language l) => new(
+        GameHost.CampaignGlossary(journal.Glossary, l),
+        [.. journal.Quests.Select(q => new JournalQuestDto(q.Id, q.Title, q.Status.ToString().ToLowerInvariant(), WorldActions.Label(q.Status)[l], q.Notes, q.Facts))],
+        journal.Chronicle,
+        journal.ChronicledChapters,
+        [.. journal.Chapters.Select(c => new JournalChapterDto(c.Number, c.Title, c.Summary, c.Digest, c.DigestedScenes,
+            [.. c.Scenes.Select(s => new JournalSceneDto(s.Number, s.Title, s.Summary, s.StartedAt is { } at ? GameTime.Describe(at)[l] : null))]))],
+        Notes(journal.Notes, l),
+        GameTime.Describe(journal.Time)[l]);
+
+    public static IReadOnlyList<PlayerNoteDto> Notes(IReadOnlyList<Rpg.Game.Story.PlayerNote> notes, Language l) =>
+        [.. notes.Select((n, i) => new PlayerNoteDto(i, n.Text, GameTime.Describe(n.Time)[l]))];
+
+    public static WorldMapDto Map(PlayerMap map, Language l) => new(
+        [.. map.Places.Select(p => new MapPlaceDto(p.Id, p.Name, p.Kind.ToString().ToLowerInvariant(), ContentViews.KindLabel(p.Kind)[l], p.Visited, p.Here, p.Destroyed, p.Within))],
+        [.. map.Ways.Select(w => new MapWayDto(w.From, w.To, w.Travel))],
+        map.Here);
+}

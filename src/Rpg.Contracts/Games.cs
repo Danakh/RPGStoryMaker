@@ -225,6 +225,49 @@ public sealed record GlossaryPlaceDto(string Id, string Name, string Description
 public sealed record GlossaryNpcDto(string Id, string Name, string Description, bool Met, string? State, bool Alive, string? SeenAt,
     IReadOnlyList<string> Told, IReadOnlyList<string> Facts);
 
+/// <summary>
+/// The player's journal of a game (<c>GET games/{id}/journal</c>): the campaign glossary, the quests, the story as it was
+/// summarized, the player's own notes. Only what the player knows; texts in the game's language, labels in the language asked.
+/// </summary>
+/// <param name="Chronicle">The first <paramref name="ChronicledChapters"/> chapters told in one text; null when none were folded.</param>
+/// <param name="Time">The game's clock now, in words.</param>
+public sealed record JournalDto(CampaignGlossaryDto Glossary, IReadOnlyList<JournalQuestDto> Quests, string? Chronicle, int ChronicledChapters,
+    IReadOnlyList<JournalChapterDto> Chapters, IReadOnlyList<PlayerNoteDto> Notes, string Time);
+
+/// <param name="Status">active, completed or failed.</param>
+/// <param name="StatusLabel">The status in words.</param>
+public sealed record JournalQuestDto(string Id, string Title, string Status, string StatusLabel, IReadOnlyList<string> Notes, IReadOnlyList<string> Facts);
+
+/// <param name="Summary">Null while the chapter goes on.</param>
+/// <param name="Digest">Its first <paramref name="DigestedScenes"/> scenes told in one text; null when none were folded.</param>
+public sealed record JournalChapterDto(int Number, string? Title, string? Summary, string? Digest, int DigestedScenes, IReadOnlyList<JournalSceneDto> Scenes);
+
+/// <param name="Summary">Null while the scene goes on.</param>
+/// <param name="Started">When it started in the game, in words; null when unknown.</param>
+public sealed record JournalSceneDto(int Number, string? Title, string? Summary, string? Started);
+
+/// <param name="Index">Its place in the list, to change it.</param>
+/// <param name="Written">Game time when it was written, in words.</param>
+public sealed record PlayerNoteDto(int Index, string Text, string Written);
+
+/// <summary>Writes a note of the journal: <see cref="Index"/> null adds one, otherwise replaces it (removed when <see cref="Text"/> is empty).</summary>
+public sealed record PlayerNoteRequest(int? Index, string? Text);
+
+/// <summary>
+/// The world map as the player knows it (<c>GET games/{id}/map</c>): known places, the ways between them, where the
+/// character is. The interface lays it out.
+/// </summary>
+public sealed record WorldMapDto(IReadOnlyList<MapPlaceDto> Places, IReadOnlyList<MapWayDto> Ways, string? Here);
+
+/// <param name="Kind">Kind of place, as an id (region, settlement…), for the drawing.</param>
+/// <param name="KindLabel">The kind in words.</param>
+/// <param name="Visited">The character has been there; false: only heard of.</param>
+/// <param name="Within">Id of the known place containing it.</param>
+public sealed record MapPlaceDto(string Id, string Name, string Kind, string KindLabel, bool Visited, bool Here, bool Destroyed, string? Within);
+
+/// <param name="Travel">Travel time and means, when known.</param>
+public sealed record MapWayDto(string From, string To, string? Travel);
+
 /// <summary>A game file (exported by <c>GET games/{id}/export</c>) to add as a new game.</summary>
 public sealed record GameImportRequest(string Json);
 

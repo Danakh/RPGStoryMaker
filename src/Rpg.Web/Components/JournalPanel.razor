@@ -1,0 +1,415 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+@* The player's journal of a game: the places and NPCs the character knows of (campaign glossary), the quests, the story as it was
+   summarized, the player's own notes and the world map. Loaded when opened, reloaded after each turn while open. *@
+
+<section class="panel campaign-glossary journal">
+    <details @ontoggle="ToggledAsync">
+        <summary>
+            <strong>@T("Journal", "Journal")</strong>
+            @if (_journal is not null)
+            {
+                <span class="muted"> (@T($"{_journal.Quests.Count(q => q.Status == "active")} quête(s) en cours", $"{_journal.Quests.Count(q => q.Status == "active")} open quest(s)"))</span>
+            }
+        </summary>
+        @if (_error is not null)
+        {
+            <p class="error">@_error</p>
+        }
+        @if (_journal is null)
+        {
+            @if (_error is null)
+            {
+                <p class="muted">@T("Chargement…", "Loading…")</p>
+            }
+        }
+        else
+        {
+            var glossary = _journal.Glossary;
+            <div class="sheet-tabs" role="tablist">
+                @TabButton(Tab.Quests, T("Quêtes", "Quests"), _journal.Quests.Count)
+                @TabButton(Tab.Places, T("Lieux", "Places"), glossary.Places.Count)
+                @TabButton(Tab.Npcs, T("PNJ", "NPCs"), glossary.Npcs.Count)
+                @TabButton(Tab.Story, T("Récit", "Story"), null)
+                @TabButton(Tab.Notes, T("Notes", "Notes"), _journal.Notes.Count)
+                @TabButton(Tab.Map, T("Carte", "Map"), null)
+            </div>
+            @if (_tab is Tab.Places or Tab.Npcs && glossary.Places.Count + glossary.Npcs.Count > SearchFrom)
+            {
+                <input class="campaign-glossary-search" type="search" placeholder="@T("Chercher…", "Search…")" @bind="_search" @bind:event="oninput" />
+            }
+            @switch (_tab)
+            {
+                case Tab.Npcs:
+                    @Npcs(glossary)
+                    break;
+                case Tab.Places:
+                    @Places(glossary)
+                    break;
+                case Tab.Quests:
+                    @Quests()
+                    break;
+                case Tab.Story:
+                    @Story()
+                    break;
+                case Tab.Notes:
+                    @Notes()
+                    break;
+                case Tab.Map:
+                    @if (_map is null)
+                    {
+                        <p class="muted">@T("Chargement…", "Loading…")</p>
+                    }
+                    else
+                    {
+                        <WorldMap Map="_map" Disabled="Disabled" OnTravel="OnTravel" />
+                    }
+                    break;
+            }
+        }
+    </details>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string SystemId { get; set; } = "";
+    [Parameter, EditorRequired] public string GameId { get; set; } = "";
+    /// <summary>Changes after each turn (and undo): the journal is reloaded then, while open.</summary>
+    [Parameter] public int Revision { get; set; }
+    /// <summary>No turn may be sent now (a turn is running, the game is over): the map offers no journey.</summary>
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>The player picked a known place on the map to go to: the play page puts the request in the input.</summary>
+    [Parameter] public EventCallback<string> OnTravel { get; set; }
+
+    private enum Tab { Quests, Places, Npcs, Story, Notes, Map }
+
+    /// <summary>A search field is shown past this many entries.</summary>
+    private const int SearchFrom = 12;
+
+    private JournalDto? _journal;
+    private WorldMapDto? _map;
+    private string? _error;
+    private bool _open;
+    private bool _busy;
+    private Tab _tab;
+    private string _search = "";
+    private int _loadedRevision = -1;
+    private int _mapRevision = -1;
+    private int? _editing;
+    private string _draft = "";
+    private string _newNote = "";
+
+    private async Task ToggledAsync()
+    {
+        _open = !_open;
+        if (_open)
+            await LoadAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_open && Revision != _loadedRevision)
+            await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (Revision != _loadedRevision || _journal is null)
+        {
+            try
+            {
+                _journal = await Api.GetAsync<JournalDto>($"api/systems/{SystemId}/games/{GameId}/journal");
+                _loadedRevision = Revision;
+                _error = null;
+            }
+            catch (ApiException ex)
+            {
+                _error = ex.Message;
+            }
+        }
+        if (_tab == Tab.Map)
+            await LoadMapAsync();
+    }
+
+    private async Task LoadMapAsync()
+    {
+        if (_map is not null && _mapRevision == Revision)
+            return;
+        try
+        {
+            _map = await Api.GetAsync<WorldMapDto>($"api/systems/{SystemId}/games/{GameId}/map");
+            _mapRevision = Revision;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task SelectAsync(Tab tab)
+    {
+        _tab = tab;
+        if (tab == Tab.Map)
+            await LoadMapAsync();
+    }
+
+    private RenderFragment TabButton(Tab tab, string label, int? count) => __builder =>
+    {
+        <button role="tab" class="@(_tab == tab ? "active" : "")" aria-selected="@(_tab == tab)" @onclick="() => SelectAsync(tab)">
+            @label
+            @if (count is { } n)
+            {
+                <span class="glossary-count"> @n</span>
+            }
+        </button>
+    };
+
+    private RenderFragment Quests() => __builder =>
+    {
+        if (_journal!.Quests.Count == 0)
+        {
+            <p class="muted">@T("Aucune quête pour l'instant.", "No quest yet.")</p>
+            return;
+        }
+        <ul class="campaign-glossary-list">
+            @foreach (var quest in _journal.Quests)
+            {
+                <li class="@(quest.Status == "active" ? "" : "closed")">
+                    <details open="@(quest.Status == "active")">
+                        <summary>
+                            <span class="name">@quest.Title</span>
+                            <span class="tags"><span class="tag @(quest.Status == "active" ? "dark" : "")">@quest.StatusLabel</span></span>
+                        </summary>
+                        @LinesOf(T("Notes", "Notes"), quest.Notes)
+                        @LinesOf(T("Faits", "Facts"), quest.Facts)
+                    </details>
+                </li>
+            }
+        </ul>
+    };
+
+    private RenderFragment Story() => __builder =>
+    {
+        var journal = _journal!;
+        <p class="muted">@T("Maintenant : ", "Now: ")@journal.Time</p>
+        <ul class="campaign-glossary-list journal-story">
+            @if (journal.Chronicle is { } chronicle)
+            {
+                <li>
+                    <details>
+                        <summary><span class="name">@T($"Chapitres 1 à {journal.ChronicledChapters}", $"Chapters 1 to {journal.ChronicledChapters}")</span></summary>
+                        <p>@chronicle</p>
+                    </details>
+                </li>
+            }
+            @foreach (var chapter in journal.Chapters.Where(c => c.Number > journal.ChronicledChapters).Reverse())
+            {
+                <li>
+                    <details open="@(chapter.Summary is null)">
+                        <summary>
+                            <span class="name">@T($"Chapitre {chapter.Number}", $"Chapter {chapter.Number}")@(chapter.Title is { Length: > 0 } title ? $" — {title}" : "")</span>
+                            @if (chapter.Summary is null)
+                            {
+                                <span class="tags"><span class="tag dark">@T("en cours", "ongoing")</span></span>
+                            }
+                        </summary>
+                        @if (chapter.Summary is { } summary)
+                        {
+                            <p>@summary</p>
+                        }
+                        else
+                        {
+                            <ul class="campaign-glossary-lines">
+                                @if (chapter.Digest is { } digest)
+                                {
+                                    <li><strong>@T($"Scènes 1 à {chapter.DigestedScenes} : ", $"Scenes 1 to {chapter.DigestedScenes}: ")</strong>@digest</li>
+                                }
+                                @foreach (var scene in chapter.Scenes.Skip(chapter.Digest is null ? 0 : chapter.DigestedScenes))
+                                {
+                                    <li>
+                                        <strong>@T($"Scène {scene.Number}", $"Scene {scene.Number}")@(scene.Title is { Length: > 0 } sceneTitle ? $" — {sceneTitle}" : "")</strong>
+                                        @if (scene.Started is { } started)
+                                        {
+                                            <span class="muted"> (@started)</span>
+                                        }
+                                        <br />
+                                        @if (scene.Summary is { } sceneSummary)
+                                        {
+                                            @sceneSummary
+                                        }
+                                        else
+                                        {
+                                            <span class="muted">@T("En cours.", "Being played.")</span>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </details>
+                </li>
+            }
+        </ul>
+    };
+
+    private RenderFragment Notes() => __builder =>
+    {
+        var notes = _journal!.Notes;
+        <p class="muted">@T("Vos notes : le MJ ne les lit pas.", "Your notes: the GM does not read them.")</p>
+        <textarea rows="3" maxlength="2000" placeholder="@T("Nouvelle note…", "New note…")" @bind="_newNote" disabled="@_busy"></textarea>
+        <button class="small" disabled="@(_busy || string.IsNullOrWhiteSpace(_newNote))" @onclick="() => WriteNoteAsync(null, _newNote)">@T("Ajouter", "Add")</button>
+        <ul class="campaign-glossary-list">
+            @foreach (var note in notes.Reverse())
+            {
+                <li>
+                    <span class="muted">@note.Written</span>
+                    @if (_editing == note.Index)
+                    {
+                        <textarea rows="3" maxlength="2000" @bind="_draft" disabled="@_busy"></textarea>
+                        <button class="small" disabled="@(_busy || string.IsNullOrWhiteSpace(_draft))" @onclick="() => WriteNoteAsync(note.Index, _draft)">@T("Enregistrer", "Save")</button>
+                        <button class="small" disabled="@_busy" @onclick="() => _editing = null">@T("Annuler", "Cancel")</button>
+                    }
+                    else
+                    {
+                        <p class="journal-note">@note.Text</p>
+                        <button class="small" disabled="@_busy" @onclick="() => { _editing = note.Index; _draft = note.Text; }">@T("Modifier", "Edit")</button>
+                        <button class="small" disabled="@_busy" @onclick="() => WriteNoteAsync(note.Index, null)">@T("Supprimer", "Delete")</button>
+                    }
+                </li>
+            }
+        </ul>
+    };
+
+    private async Task WriteNoteAsync(int? index, string? text)
+    {
+        _busy = true;
+        try
+        {
+            var notes = await Api.PostAsync<List<PlayerNoteDto>>($"api/systems/{SystemId}/games/{GameId}/notes", new PlayerNoteRequest(index, text));
+            _journal = _journal! with { Notes = notes };
+            _editing = null;
+            if (index is null)
+                _newNote = "";
+            _error = null;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private RenderFragment Npcs(CampaignGlossaryDto glossary) => __builder =>
+    {
+        var npcs = glossary.Npcs.Where(n => Matches(n.Name, n.Description)).ToList();
+        if (npcs.Count == 0)
+        {
+            <p class="muted">@T("Aucun PNJ connu.", "No NPC known.")</p>
+        }
+        <ul class="campaign-glossary-list">
+            @foreach (var npc in npcs)
+            {
+                <li class="@(npc.Alive ? "" : "gone")">
+                    <details>
+                        <summary>
+                            <span class="name">@npc.Name</span>
+                            <span class="tags">
+                                @if (!npc.Met)
+                                {
+                                    <span class="tag">@T("connu de nom", "heard of")</span>
+                                }
+                                @if (npc.State is { } state)
+                                {
+                                    <span class="tag">@state</span>
+                                }
+                            </span>
+                        </summary>
+                        <p>@npc.Description</p>
+                        @if (npc.SeenAt is { } seenAt)
+                        {
+                            <p class="muted">@T("Vu pour la dernière fois : ", "Last seen: ")@seenAt</p>
+                        }
+                        @LinesOf(T("Vous a dit", "Told you"), npc.Told)
+                        @LinesOf(T("Faits", "Facts"), npc.Facts)
+                    </details>
+                </li>
+            }
+        </ul>
+    };
+
+    private RenderFragment Places(CampaignGlossaryDto glossary) => __builder =>
+    {
+        var places = glossary.Places.Where(p => Matches(p.Name, p.Description)).ToList();
+        if (places.Count == 0)
+        {
+            <p class="muted">@T("Aucun lieu connu.", "No place known.")</p>
+        }
+        <ul class="campaign-glossary-list">
+            @foreach (var place in places)
+            {
+                <li class="@(place.Destroyed ? "gone" : "")">
+                    <details>
+                        <summary>
+                            <span class="name">@place.Name</span>
+                            <span class="tags">
+                                @if (place.Here)
+                                {
+                                    <span class="tag dark">@T("ici", "here")</span>
+                                }
+                                else if (!place.Visited)
+                                {
+                                    <span class="tag">@T("connu de nom", "heard of")</span>
+                                }
+                                @if (place.Destroyed)
+                                {
+                                    <span class="tag">@T("détruit", "destroyed")</span>
+                                }
+                            </span>
+                        </summary>
+                        <p class="muted">@place.Kind@(place.Within is { } within ? T($" — dans : {within}", $" — in: {within}") : "")</p>
+                        <p>@place.Description</p>
+                        @LinesOf(T("Accès", "Ways"), place.Ways, inline: true)
+                        @LinesOf(T("Contient", "Contains"), place.Contains, inline: true)
+                        @LinesOf(T("PNJ vus ici", "NPCs seen here"), place.Npcs, inline: true)
+                        @LinesOf(T("Faits", "Facts"), place.Facts)
+                    </details>
+                </li>
+            }
+        </ul>
+    };
+
+    /// <summary>A labelled list: one line of items separated by commas, or one item per line.</summary>
+    private RenderFragment LinesOf(string title, IReadOnlyList<string> items, bool inline = false) => __builder =>
+    {
+        if (items.Count == 0)
+            return;
+        if (inline)
+        {
+            <p><strong>@title@T(" :", ":")</strong> @string.Join(", ", items)</p>
+        }
+        else
+        {
+            <p class="campaign-glossary-lines"><strong>@title@T(" :", ":")</strong></p>
+            <ul class="campaign-glossary-lines">
+                @foreach (var item in items)
+                {
+                    <li>@item</li>
+                }
+            </ul>
+        }
+    };
+
+    private bool Matches(string name, string description)
+    {
+        var words = Normalize(_search).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length == 0 || words.All(w => Normalize(name + " " + description).Contains(w, StringComparison.Ordinal));
+    }
+
+    /// <summary>Lower case without accents, so that "chateau" finds "Château".</summary>
+    private static string Normalize(string text)
+    {
+        var decomposed = text.ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD);
+        return new string([.. decomposed.Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)]);
+    }
+}
