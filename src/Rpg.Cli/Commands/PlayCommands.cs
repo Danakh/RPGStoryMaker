@@ -62,6 +62,18 @@ public static class PlayCommands
             case "auto":
                 return await AutoPlayCommands.RunAsync(context, module, rules, repository);
 
+            case "story":
+            {
+                var id = cli.Positional.ElementAtOrDefault(2)
+                    ?? throw new LocalizedException("Partie manquante : rpg play story <partie>.", "Missing game: rpg play story <game>.");
+                var session = repository.Find(id);
+                var story = PlayerKnowledge.Story(session, rules.LoadCharacter(session.Character).Name, details: !cli.HasFlag("brief"));
+                var path = cli.Get("out") ?? $"{session.Id}.md";
+                File.WriteAllText(path, story);
+                Console.WriteLine(language.Pick($"Récit écrit : {Path.GetFullPath(path)}", $"Story written: {Path.GetFullPath(path)}"));
+                return 0;
+            }
+
             case "delete":
             {
                 var id = cli.Positional.ElementAtOrDefault(2)
@@ -73,8 +85,8 @@ public static class PlayCommands
             }
 
             default:
-                throw new LocalizedException("Sous-commande attendue : list, adventures, worlds, campaigns, new, continue, auto ou delete.",
-                    "Expected subcommand: list, adventures, worlds, campaigns, new, continue, auto or delete.");
+                throw new LocalizedException("Sous-commande attendue : list, adventures, worlds, campaigns, new, continue, auto, story ou delete.",
+                    "Expected subcommand: list, adventures, worlds, campaigns, new, continue, auto, story or delete.");
         }
     }
 

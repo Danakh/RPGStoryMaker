@@ -57,6 +57,63 @@ public static class PlayerKnowledge
         return new PlayerMap(places, ways, world.CurrentLocationId is { } here && ids.Contains(here) ? here : null);
     }
 
+    /// <summary>
+    /// The game as a story to read or share, in Markdown: its title and hero, then what the player saw (<see cref="GameHistory"/>):
+    /// the GM's narration as paragraphs, the player's inputs as quotes, rolls and fight lines in italics, the engine's notes
+    /// in small print; each chapter's summary closes it. Warnings and the GM's secrets are left out. In the game's language.
+    /// </summary>
+    /// <param name="hero">The hero's name, for the player's lines.</param>
+    /// <param name="details">Rolls, fight lines and notes too; false: the narration and the player's words only.</param>
+    public static string Story(GameSession session, string hero, bool details = true)
+    {
+        var l = session.Language;
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"# {Escape(session.Title)}").AppendLine();
+        var subtitle = new List<string> { l.Pick($"Avec {hero}", $"With {hero}") };
+        if (session.Setting?.Campaign is { } campaign)
+            subtitle.Add(campaign.Title[l]);
+        else if (session.Setting?.Adventures.FirstOrDefault() is { } adventure)
+            subtitle.Add(adventure.Title[l]);
+        subtitle.Add(World.GameTime.Describe(session.Story.Time)[l]);
+        sb.AppendLine($"*{Escape(string.Join(" — ", subtitle))}*").AppendLine();
+        foreach (var (gameEvent, output) in GameHistory.ReplayEvents(session))
+        {
+            var text = output.Text[l].Trim();
+            if (text.Length == 0)
+                continue;
+            switch (output.Kind)
+            {
+                case GameOutputKind.Narration:
+                    sb.AppendLine(Escape(text)).AppendLine();
+                    break;
+                case GameOutputKind.Player:
+                    sb.AppendLine($"> **{Escape(hero)}** — {Escape(text).Replace("\n", "\n> ")}").AppendLine();
+                    break;
+                case GameOutputKind.Roll or GameOutputKind.Encounter when details:
+                    sb.AppendLine($"*{Escape(text).Replace("\n", "*  \n*")}*").AppendLine();
+                    break;
+                case GameOutputKind.Note when details && gameEvent is not (SceneEnded or ChapterEnded):
+                    sb.AppendLine($"<small>{Escape(text)}</small>").AppendLine();
+                    break;
+            }
+            if (gameEvent is ChapterEnded chapter)
+            {
+                sb.AppendLine("---").AppendLine();
+                sb.AppendLine($"## {l.Pick("Chapitre", "Chapter")} {chapter.Number}{(chapter.Title is { Length: > 0 } title ? $" — {Escape(title)}" : "")}").AppendLine();
+                sb.AppendLine($"*{Escape(chapter.Summary.Trim())}*").AppendLine();
+                sb.AppendLine("---").AppendLine();
+            }
+            else if (gameEvent is SceneEnded)
+                sb.AppendLine("<p align=\"center\">⁂</p>").AppendLine();
+        }
+        return sb.ToString().TrimEnd() + Environment.NewLine;
+    }
+
+    /// <summary>Text with the characters Markdown would read as markup (at the start of a line, emphasis, HTML) made plain.</summary>
+    private static string Escape(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(text.Replace("\\", "\\\\").Replace("*", "\\*").Replace("_", "\\_").Replace("<", "&lt;"),
+            @"(?m)^(\s*)([#>\-+]|\d+\.)", "$1\\$2");
+
     /// <summary>The longest note the player may write.</summary>
     public const int MaxNoteLength = 2000;
 

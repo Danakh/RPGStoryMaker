@@ -95,6 +95,12 @@ public static class Endpoints
             RunAsync(context, async () => Results.Ok(await host.MapAsync(system, id, LanguageOf(context)))));
         games.MapGet("/games/{id}/merchants", (string system, string id, GameHost host, HttpContext context) =>
             RunAsync(context, async () => Results.Ok(await host.MerchantsAsync(system, id))));
+        games.MapGet("/games/{id}/story", (string system, string id, bool? brief, GameHost host, HttpContext context) =>
+            RunAsync(context, async () =>
+            {
+                var (name, text) = await host.StoryFileAsync(system, id, brief != true);
+                return Results.File(System.Text.Encoding.UTF8.GetBytes(text), "text/markdown; charset=utf-8", name);
+            }));
         games.MapDelete("/games/{id}", (string system, string id, GameHost host, HttpContext context) =>
             Run(context, () => { host.Delete(system, id); return Results.NoContent(); }));
         games.MapPost("/games/{id}/start", (string system, string id, GameHost host, HttpContext context, CancellationToken ct) =>

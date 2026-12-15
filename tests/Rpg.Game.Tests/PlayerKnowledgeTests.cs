@@ -70,6 +70,26 @@ public class PlayerKnowledgeTests
     }
 
     [Fact]
+    public async Task TheStory_TellsWhatThePlayerSaw_InMarkdown()
+    {
+        var session = NewSession();
+        var provider = new ScriptedProvider([JsonSerializer.Serialize(new { narration = "Le bourg dort.\n# Pas un titre", actions = Array.Empty<object>() })]);
+        var engine = new GameEngine(session, Rules, provider);
+        await engine.PlayAsync("Je regarde *autour*.");
+
+        var story = PlayerKnowledge.Story(session, "Ana");
+        var brief = PlayerKnowledge.Story(session, "Ana", details: false);
+
+        Assert.StartsWith("# Test\n", story.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("*Avec Ana", story);
+        Assert.Contains("> **Ana** — Je regarde \\*autour\\*.", story);
+        Assert.Contains("Le bourg dort.\n\\# Pas un titre", story.ReplaceLineEndings("\n"));
+        Assert.DoesNotContain("dragon", story);
+        Assert.DoesNotContain("trahit", story);
+        Assert.True(brief.Length <= story.Length);
+    }
+
+    [Fact]
     public async Task Notes_AreWrittenChangedAndRemoved_AndTheGmNeverReadsThem()
     {
         var session = NewSession();

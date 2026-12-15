@@ -119,6 +119,7 @@ public class DemoTests
         Assert.All(map.Ways, w => Assert.Contains(map.Places, p => p.Id == w.From));
         Assert.All(map.Ways, w => Assert.Contains(map.Places, p => p.Id == w.To));
         Assert.NotNull(await client.GetFromJsonAsync<List<MerchantDto>>($"{url}/merchants"));
+        Assert.StartsWith("# ", await client.GetStringAsync($"{url}/story"));
     }
 
     [Fact]
