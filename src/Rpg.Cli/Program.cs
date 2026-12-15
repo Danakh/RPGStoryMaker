@@ -22,7 +22,7 @@ const string GenericUsageFr = """
       rpg llm ping [options LLM]
       rpg llm chat "<message>" [--system-prompt "<prompt>"] [--stream] [options LLM]
 
-      rpg play new <personnage> [--title <titre>] [--premise "<point de départ>"] [--campaign <id> | --world <id>] [--adventure <id>] [--seed N] [options LLM]
+      rpg play new <personnage> [--title <titre>] [--premise "<point de départ>"] [--campaign <id> | --world <id>] [--adventure <id>] [--seed N] [--options oracle,random-events] [options LLM]
           Nouvelle partie avec le MJ (le personnage est copié dans la partie) ; --campaign : campagne (monde + aventures) ;
           --world : partie libre dans un monde ; --adventure : aventure écrite suivie par le MJ
       rpg play adventures | worlds | campaigns  Aventures, mondes et campagnes (du système et les vôtres)
@@ -75,7 +75,7 @@ const string GenericUsageEn = """
       rpg llm ping [LLM options]
       rpg llm chat "<message>" [--system-prompt "<prompt>"] [--stream] [LLM options]
 
-      rpg play new <character> [--title <title>] [--premise "<starting point>"] [--campaign <id> | --world <id>] [--adventure <id>] [--seed N] [LLM options]
+      rpg play new <character> [--title <title>] [--premise "<starting point>"] [--campaign <id> | --world <id>] [--adventure <id>] [--seed N] [--options oracle,random-events] [LLM options]
           New game with the GM (the character is copied into the game); --campaign: campaign (world + adventures);
           --world: free play in a world; --adventure: written adventure the GM follows
       rpg play adventures | worlds | campaigns  Adventures, worlds and campaigns (the system's and yours)

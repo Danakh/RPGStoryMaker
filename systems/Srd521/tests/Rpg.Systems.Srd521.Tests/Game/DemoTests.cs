@@ -60,6 +60,31 @@ public class DemoTests
         Assert.Empty(backend.Store(System).List(Collections.Games));
     }
 
+    /// <summary>The solo play tools: all off for a new game, chosen at creation, changed during the game (logged in its history).</summary>
+    [Fact]
+    public async Task GameOptions_AreOffByDefault_ChosenAtCreation_AndChangedInPlay()
+    {
+        var (_, client) = Demo("en");
+        var games = $"api/systems/{System}/games";
+        var offered = await client.GetFromJsonAsync<List<GameOptionDto>>($"api/systems/{System}/game-options") ?? [];
+        Assert.Equal(["oracle", "random-events"], offered.Select(o => o.Id));
+        Assert.All(offered, o => Assert.False(o.Enabled));
+        Assert.Equal("Random events", offered[1].Name);
+
+        var plain = await Read<GameStateDto>(await client.PostAsJsonAsync(games, new NewGameRequest("pregen-pip", AdventureId: "willowford-shrine")));
+        Assert.All(plain.Options!, o => Assert.False(o.Enabled));
+
+        var chosen = await Read<GameStateDto>(await client.PostAsJsonAsync(games, new NewGameRequest("pregen-pip", AdventureId: "willowford-shrine", Options: ["oracle"])));
+        Assert.Equal([true, false], chosen.Options!.Select(o => o.Enabled));
+
+        var changed = await Read<GameStateDto>(await client.PostAsJsonAsync($"{games}/{chosen.Id}/options", new GameOptionRequest("random-events", true)));
+        Assert.All(changed.Options!, o => Assert.True(o.Enabled));
+        Assert.Contains(changed.History, o => o.Text == "Option \"Random events\" on.");
+        var unknown = await client.PostAsJsonAsync($"{games}/{chosen.Id}/options", new GameOptionRequest("iron-mode", true));
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+        Assert.True((await client.GetFromJsonAsync<GameStateDto>($"{games}/{chosen.Id}"))!.Options!.All(o => o.Enabled));
+    }
+
     [Fact]
     public void TheDocuments_ComeBackFromTheirExport()
     {

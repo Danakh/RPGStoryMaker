@@ -11,8 +11,15 @@ public sealed record GameSummaryDto(string Id, string Title, string Language, in
 /// <param name="WorldId">World to play in (see <see cref="WorldSummaryDto"/>); implied by a campaign.</param>
 /// <param name="CampaignId">Campaign to play (see <see cref="CampaignSummaryDto"/>): its world and adventures.</param>
 /// <param name="Companions">Other characters of the player going along with the character (copies), fighting at their side.</param>
+/// <param name="Options">Ids of the game options turned on (<see cref="GameOptionDto"/>); none: every option off.</param>
 public sealed record NewGameRequest(string CharacterId, string? Title = null, string? Premise = null, string? Language = null, ulong? Seed = null, string? AdventureId = null,
-    string? WorldId = null, string? CampaignId = null, IReadOnlyList<NewCompanionDto>? Companions = null);
+    string? WorldId = null, string? CampaignId = null, IReadOnlyList<NewCompanionDto>? Companions = null, IReadOnlyList<string>? Options = null);
+
+/// <summary>An option of a game (a solo play tool: oracle, random events…; see Rpg.Game.GameOptions), off unless chosen.</summary>
+public sealed record GameOptionDto(string Id, string Name, string Description, bool Enabled);
+
+/// <summary>Turns an option of a game on or off (<see cref="GameOptionDto.Id"/>).</summary>
+public sealed record GameOptionRequest(string Option, bool Enabled);
 
 /// <summary>A companion for a new game: one of the player's characters, and its tactics (a preset id; null: the system's default).</summary>
 public sealed record NewCompanionDto(string CharacterId, string? Tactics = null);
@@ -89,6 +96,7 @@ public sealed record EncounterDto(
 /// <param name="Time">Game time in words ("jour 2, après-midi (vers 14 h)"), moved by scenes, rests and journeys.</param>
 /// <param name="Recap">"Previously…" of a game whose scenes have ended (<c>GameHistory.Recap</c>), for a player coming back to it; null before.</param>
 /// <param name="EarlierOutputs">Outputs of the start of a long game left out of <paramref name="History"/> (its last ones are sent).</param>
+/// <param name="Options">The game's options, on or off (<c>POST games/{id}/options</c>).</param>
 /// <param name="ProgressOptions">What the engine offers to move a stalled adventure scene on (<c>POST games/{id}/progress</c>); empty most of the time.</param>
 /// <param name="CanUndo">The last turn can be undone (<c>POST games/{id}/undo</c>).</param>
 public sealed record GameStateDto(
@@ -114,7 +122,8 @@ public sealed record GameStateDto(
     string? Recap = null,
     int EarlierOutputs = 0,
     IReadOnlyList<ProgressOptionDto>? ProgressOptions = null,
-    bool CanUndo = false);
+    bool CanUndo = false,
+    IReadOnlyList<GameOptionDto>? Options = null);
 
 /// <summary>A way the engine offers to move a stalled adventure scene on (a planned fight, an exit, the conclusion), apart from the GM's suggestions.</summary>
 /// <param name="Hint">What it means for the story, shown on demand.</param>

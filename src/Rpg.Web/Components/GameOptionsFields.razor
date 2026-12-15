@@ -1,0 +1,26 @@
+@inherits LocalizedComponent
+@* The options of a game (solo play tools: oracle, random events…), each a checkbox with what it does. Off unless chosen.
+   Used by the new game form (chosen before the game) and the play page (changed during the game). *@
+
+<ul class="game-options">
+    @foreach (var option in Options)
+    {
+        <li>
+            <label>
+                <input type="checkbox" checked="@option.Enabled" disabled="@Disabled"
+                       @onchange="e => OnChanged.InvokeAsync((option.Id, e.Value is true))" />
+                <strong>@option.Name</strong>
+            </label>
+            <span class="muted">@option.Description</span>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<GameOptionDto> Options { get; set; } = [];
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>An option was turned on or off: its id and new value.</summary>
+    [Parameter] public EventCallback<(string Id, bool Enabled)> OnChanged { get; set; }
+}

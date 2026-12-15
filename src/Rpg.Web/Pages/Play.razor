@@ -130,7 +130,7 @@
                              ? T("Commande de combat (« aide » pour la liste)", "Fight command (\"help\" for the list)")
                              : T("Que faites-vous ? (Entrée pour envoyer)", "What do you do? (Enter to send)"))" />
                 <button @onclick="SendAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_input))">@T("Envoyer", "Send")</button>
-                @if (_state.Encounter is null)
+                @if (_state.Encounter is null && OracleOn)
                 {
                     @* The solo oracle: the input becomes a closed question the engine answers with the dice ("?+ question"). *@
                     <select class="oracle-likelihood" @bind="_oracleLikelihood" disabled="@_busy"
@@ -247,6 +247,18 @@
                 <PartySheetsPanel Name="@_state.CharacterName" Sheet="_state.Sheet" SystemId="@SystemId" Companions="@(_state.Companions ?? [])" Tactics="_tactics"
                                   Busy="_busy" OnCommand="SheetCommandAsync" OnTactics="SetTacticsAsync" />
             }
+            @if (_state.Options is { Count: > 0 } gameOptions)
+            {
+                <section class="panel">
+                    <details>
+                        <summary>
+                            <strong>@T("Outils de jeu solo", "Solo play tools")</strong>
+                            <span class="muted"> (@gameOptions.Count(o => o.Enabled)/@gameOptions.Count)</span>
+                        </summary>
+                        <GameOptionsFields Options="gameOptions" Disabled="@(_busy || _state.IsOver)" OnChanged="SetOptionAsync" />
+                    </details>
+                </section>
+            }
             <CampaignGlossaryPanel SystemId="@SystemId" GameId="@GameId" Revision="@(_state.EarlierOutputs + _state.History.Count)" />
             <DiceLogPanel Rolls="Rolls" SystemId="@SystemId" />
         }
@@ -272,6 +284,28 @@
 
     /// <summary>The system's ready-made companion tactics (loaded with a game that has companions).</summary>
     private IReadOnlyList<CompanionTacticsDto> _tactics = [];
+
+    /// <summary>The game's oracle is on: the 🔮 control shows beside the input.</summary>
+    private bool OracleOn => _state?.Options?.Any(o => o.Id == "oracle" && o.Enabled) == true;
+
+    /// <summary>Turns an option of the game on or off (no GM call).</summary>
+    private async Task SetOptionAsync((string Id, bool Enabled) change)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            _state = await Api.PostAsync<GameStateDto>($"{GameUrl}/options", new GameOptionRequest(change.Id, change.Enabled));
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
     private async Task SetTacticsAsync((string Companion, string Tactics) change)
     {

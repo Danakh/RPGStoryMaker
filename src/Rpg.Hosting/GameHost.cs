@@ -82,7 +82,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
             : request.Title.Trim();
         var games = Games(systemId);
         var session = GameSession.Create(games.NewId(title), title, gameRules, character, language,
-            request.Seed ?? (ulong)Random.Shared.NextInt64(), string.IsNullOrWhiteSpace(request.Premise) ? null : request.Premise.Trim(), adventure, setting, companions);
+            request.Seed ?? (ulong)Random.Shared.NextInt64(), string.IsNullOrWhiteSpace(request.Premise) ? null : request.Premise.Trim(), adventure, setting, companions,
+            GameOptions.With(request.Options ?? []));
         games.Save(session);
         return State(Engine(session, gameRules), requestLanguage, games);
     }
@@ -170,6 +171,18 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     /// <summary>The ready-made tactics of the system's companions (empty: no companions).</summary>
     public IReadOnlyList<CompanionTacticsDto> CompanionTactics(string systemId, Language language) =>
         Rules(systemId).CompanionTactics.Select(t => new CompanionTacticsDto(t.Id, t.Name[language], t.Description[language])).ToList();
+
+    /// <summary>The options a new game may turn on (all off), for the new game form.</summary>
+    public static IReadOnlyList<GameOptionDto> NewGameOptions(Language language) => OptionViews(new GameOptions(), language);
+
+    /// <summary>Turns an option of the game on or off (no GM call, no undo point: it is logged and can be changed back).</summary>
+    public Task<GameStateDto> SetOptionAsync(string systemId, string id, string option, bool enabled, Language language) =>
+        WithGameAsync(systemId, id, (engine, games) =>
+        {
+            engine.SetOption(option, enabled);
+            games.Save(engine.Session);
+            return Task.FromResult(State(engine, language, games));
+        });
 
     /// <summary>Changes how a companion of the game fights (no GM call).</summary>
     public Task<GameStateDto> SetCompanionTacticsAsync(string systemId, string id, string companion, string tactics, Language language) =>

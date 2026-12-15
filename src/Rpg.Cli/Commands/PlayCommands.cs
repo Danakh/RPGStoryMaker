@@ -47,7 +47,7 @@ public static class PlayCommands
                 if (PartySizeAdvice.Warning(setting?.Campaign?.PartySize ?? adventure?.PartySize ?? 1, 1 + companions.Count) is { } warning)
                     Console.WriteLine(warning[language] + language.Pick(" (--companions <noms> ou --companions auto)", " (--companions <names> or --companions auto)"));
                 var session = GameSession.Create(repository.NewId(title), title, rules, character, language, seed, cli.Get("premise") ?? script?.Premise, adventure, setting,
-                    companions);
+                    companions, GameOptions.With((cli.Get("options") ?? "").Split(',')));
                 return await PlayAsync(session, rules, repository, cli, language, script);
             }
 
@@ -249,8 +249,8 @@ public static class PlayCommands
             $"{engine.Character.Name} — partie « {session.Id} », graine {session.Seed}, modèle {modelLabel}, qualité {GmQualities.Name(engineOptions.Quality)}",
             $"{engine.Character.Name} — game \"{session.Id}\", seed {session.Seed}, model {modelLabel}, quality {GmQualities.Name(engineOptions.Quality)}"));
         Console.WriteLine(l.Pick(
-            "Commandes : /fiche, /monde, /glossaire, /annuler, /aide, /quitter ; « ? question » interroge l'oracle. La partie est sauvegardée après chaque tour.",
-            "Commands: /sheet, /world, /glossary, /undo, /help, /quit; \"? question\" asks the oracle. The game is saved after every turn."));
+            "Commandes : /fiche, /monde, /glossaire, /annuler, /aide, /quitter ; /options : outils de jeu solo (oracle…). La partie est sauvegardée après chaque tour.",
+            "Commands: /sheet, /world, /glossary, /undo, /help, /quit; /options: solo play tools (oracle…). The game is saved after every turn."));
         Console.WriteLine();
 
         if (!session.IsStarted)
@@ -568,7 +568,7 @@ public static class PlayCommands
 
     private static bool IsKnownCommand(string input) =>
         TextKeys.Normalize(input) is "fiche" or "sheet" or "monde" or "world" or "aide" or "help" or "groupe" or "party" or "annuler" or "undo"
-        || TextKeys.Normalize(input).Split(' ')[0] is "tactique" or "tactics";
+        || TextKeys.Normalize(input).Split(' ')[0] is "tactique" or "tactics" or "options" or "option";
 
     private static void Command(string input, GameEngine engine, Language l)
     {
@@ -576,6 +576,12 @@ public static class PlayCommands
         if (words.Length > 0 && TextKeys.Normalize(words[0]) is "tactique" or "tactics")
         {
             Tactics(words[1..], engine, l);
+            Console.WriteLine();
+            return;
+        }
+        if (words.Length > 0 && TextKeys.Normalize(words[0]) is "options" or "option")
+        {
+            Options(words[1..], engine, l);
             Console.WriteLine();
             return;
         }
@@ -608,8 +614,8 @@ public static class PlayCommands
                 break;
             default:
                 Console.WriteLine(l.Pick(
-                    "/fiche : fiche du personnage ; /groupe : fiches des compagnons et ce qui vaut pour le groupe ; /tactique <compagnon> <tactique> : comment un compagnon combat ; /monde : lieux, PNJ, quêtes et faits ; /glossaire : les lieux et PNJ que votre personnage connaît ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; /utiliser <objet> : boire une potion, un antidote, enduire son arme de poison (en combat : boire <potion>, jeter <fiole> <adversaire>) ; choix : choix en attente du personnage (nouveau niveau) ; /annuler : annule le dernier tour (état, dés et mémoire comme avant, 10 tours au plus) ; /avancer <n> : quand une scène s'éternise, le moteur fait avancer l'histoire (combat prévu, sortie, conclusion) ; ? <question> : l'oracle répond à une question fermée par oui ou non aux dés, et le MJ raconte avec cette réponse (?+ probable, ?++ très probable, ?- improbable, ?-- très improbable) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
-                    "/sheet: character sheet; /party: the companions' sheets and what holds for the party; /tactics <companion> <tactics>: how a companion fights; /world: places, NPCs, quests and facts; /glossary: the places and NPCs your character knows of; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); /use <item>: drink a potion, Antitoxin, coat your weapon with poison (in a fight: drink <potion>, throw <flask> <enemy>); choices: the character's pending choices (new level); /undo: undoes the last turn (state, dice and memory as before, 10 turns at most); /advance <n>: when a scene drags on, the engine moves the story on (planned fight, exit, conclusion); ? <question>: the oracle answers a closed question yes or no with the dice, and the GM narrates with that answer (?+ likely, ?++ very likely, ?- unlikely, ?-- very unlikely); /quit: save and quit. Any other text is an action or a line of your character."));
+                    "/fiche : fiche du personnage ; /groupe : fiches des compagnons et ce qui vaut pour le groupe ; /tactique <compagnon> <tactique> : comment un compagnon combat ; /monde : lieux, PNJ, quêtes et faits ; /glossaire : les lieux et PNJ que votre personnage connaît ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; /utiliser <objet> : boire une potion, un antidote, enduire son arme de poison (en combat : boire <potion>, jeter <fiole> <adversaire>) ; choix : choix en attente du personnage (nouveau niveau) ; /annuler : annule le dernier tour (état, dés et mémoire comme avant, 10 tours au plus) ; /avancer <n> : quand une scène s'éternise, le moteur fait avancer l'histoire (combat prévu, sortie, conclusion) ; /options, /option <id> on|off : outils de jeu solo, désactivés par défaut ; ? <question> (option oracle) : l'oracle répond à une question fermée par oui ou non aux dés, et le MJ raconte avec cette réponse (?+ probable, ?++ très probable, ?- improbable, ?-- très improbable) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
+                    "/sheet: character sheet; /party: the companions' sheets and what holds for the party; /tactics <companion> <tactics>: how a companion fights; /world: places, NPCs, quests and facts; /glossary: the places and NPCs your character knows of; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); /use <item>: drink a potion, Antitoxin, coat your weapon with poison (in a fight: drink <potion>, throw <flask> <enemy>); choices: the character's pending choices (new level); /undo: undoes the last turn (state, dice and memory as before, 10 turns at most); /advance <n>: when a scene drags on, the engine moves the story on (planned fight, exit, conclusion); /options, /option <id> on|off: solo play tools, off by default; ? <question> (oracle option): the oracle answers a closed question yes or no with the dice, and the GM narrates with that answer (?+ likely, ?++ very likely, ?- unlikely, ?-- very unlikely); /quit: save and quit. Any other text is an action or a line of your character."));
                 break;
         }
         Console.WriteLine();
@@ -657,6 +663,27 @@ public static class PlayCommands
     }
 
     /// <summary>"/tactique Mira guérisseur": sets a companion's tactics (a preset id or name); without arguments, lists them.</summary>
+    /// <summary>"/options": the game's options, on or off; "/option <id> on|off" turns one on or off.</summary>
+    private static void Options(string[] arguments, GameEngine engine, Language l)
+    {
+        if (arguments is [var id, var value] && TextKeys.Normalize(value) is "on" or "off" or "oui" or "non")
+        {
+            try
+            {
+                var note = engine.SetOption(id, TextKeys.Normalize(value) is "on" or "oui");
+                Console.WriteLine(note == LocalizedText.Empty ? l.Pick("Rien ne change.", "Nothing changes.") : note[l]);
+            }
+            catch (LocalizedException ex)
+            {
+                Console.WriteLine(ex.Text[l]);
+            }
+            return;
+        }
+        foreach (var option in GameOptions.Definitions)
+            Console.WriteLine($"  {option.Id} : {(option.Get(engine.Session.Options) ? l.Pick("activée", "on") : l.Pick("désactivée", "off"))} — {option.Name[l]}. {option.Description[l]}");
+        Console.WriteLine(l.Pick("/option <id> on|off pour en changer une.", "/option <id> on|off to change one."));
+    }
+
     private static void Tactics(string[] arguments, GameEngine engine, Language l)
     {
         var presets = engine.Rules.CompanionTactics;

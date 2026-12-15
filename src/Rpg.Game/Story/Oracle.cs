@@ -128,6 +128,14 @@ public static class Oracle
     /// <summary>A double (11, 22… 99) whose digit is at most the chaos factor: a random event happens.</summary>
     public static bool TriggersEvent(int roll, int chaos) => roll is >= 11 and <= 99 && roll % 11 == 0 && roll / 11 <= chaos;
 
+    /// <summary>At the start of a scene, a d10 at most half the chaos factor (rounded down): a random event happens (none at chaos 1).</summary>
+    public static bool TriggersSceneEvent(int d10, int chaos) => d10 <= chaos / 2;
+
+    /// <summary>The engine's instruction to the GM for an event drawn at the start of a scene.</summary>
+    public static string SceneEventInstruction(Language language, OracleEvent drawn) => language.Pick(
+        $"Événement aléatoire tiré par le moteur pour cette nouvelle scène, à faire survenir dès ta prochaine narration, sans contredire les faits établis ni l'aventure écrite : {drawn.Text[language]}.",
+        $"Random event drawn by the engine for this new scene, to happen in your next narration, without contradicting established facts or the written adventure: {drawn.Text[language]}.");
+
     /// <summary>
     /// The chaos factor after a scene: up by one when every roll of the scene succeeded (things go too well for the character:
     /// surprises become likelier), down by one when the failures were at least as many as the successes; within

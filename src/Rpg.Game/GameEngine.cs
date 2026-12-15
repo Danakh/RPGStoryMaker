@@ -349,9 +349,10 @@ public sealed partial class GameEngine
         // The player acts in the scene: its items are where the character is, if no move put them elsewhere already.
         FurnishScene(atCurrentPlace: true);
         var outputs = new TurnOutputs(Observer);
-        bool asked = Oracle.TryParse(text, out var question);
+        OracleQuestion? question = Session.Options.Oracle && Oracle.TryParse(text, out var parsed) ? parsed : null;
+        bool asked = question is not null;
         if (asked)
-            AnswerOracle(question, outputs);
+            AnswerOracle(question!, outputs);
         var found = !asked && Session.World.CurrentLocation is { } here ? ContinuityChecks.Searched(text, here) : [];
         if (found.Count > 0)
             Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, Reveal(found, Language.Pick(

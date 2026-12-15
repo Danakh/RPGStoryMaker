@@ -79,6 +79,9 @@ public sealed class GameSession
 
     public WorldState World { get; init; } = new();
     public StoryState Story { get; init; } = new();
+
+    /// <summary>The game's options (solo play tools), all off unless chosen (<see cref="GameOptions"/>; older saves have none).</summary>
+    public GameOptions Options { get; init; } = new();
     public List<GameEvent> Log { get; init; } = [];
     public List<PendingRoll> PendingRolls { get; init; } = [];
 
@@ -150,7 +153,8 @@ public sealed class GameSession
     /// <param name="setting">World and campaign to play in (copied into the save), and the campaign's adventures.</param>
     /// <param name="companions">Characters going along with the player character (copies), see <see cref="Companions"/>.</param>
     public static GameSession Create(string id, string title, IGameRules rules, IPlayerCharacter character, Language language, ulong seed,
-        string? premise = null, Adventure? adventure = null, GameSetting? setting = null, IReadOnlyList<NewCompanion>? companions = null)
+        string? premise = null, Adventure? adventure = null, GameSetting? setting = null, IReadOnlyList<NewCompanion>? companions = null,
+        GameOptions? options = null)
     {
         companions ??= [];
         if (companions.Count > MaxCompanions)
@@ -208,6 +212,7 @@ public sealed class GameSession
         return new GameSession
         {
             Board = board,
+            Options = options ?? new GameOptions(),
             Party = [new MemberState { Id = Rules.Party.HeroId, Character = character.Save() }, .. companionStates],
             Id = id,
             SystemId = rules.SystemId,

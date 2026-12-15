@@ -37,6 +37,8 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(PromptTrimmed), "promptTrimmed")]
 [JsonDerivedType(typeof(PromptTruncated), "promptTruncated")]
 [JsonDerivedType(typeof(OracleAnswered), "oracleAnswered")]
+[JsonDerivedType(typeof(RandomEventDrawn), "randomEventDrawn")]
+[JsonDerivedType(typeof(OptionChanged), "optionChanged")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -172,3 +174,9 @@ public sealed record OracleAnswered(string Question, Story.OracleLikelihood Like
 {
     public LocalizedText? RandomEvent { get; init; }
 }
+
+/// <summary>A random event the engine drew at the start of a scene (<see cref="GameOptions.RandomEvents"/>), for the GM to weave in.</summary>
+public sealed record RandomEventDrawn(LocalizedText Note) : GameEvent;
+
+/// <summary>The player turned an option of the game on or off (<see cref="GameOptions"/>).</summary>
+public sealed record OptionChanged(string Option, bool Enabled, LocalizedText Note) : GameEvent;

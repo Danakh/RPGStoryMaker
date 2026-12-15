@@ -62,6 +62,12 @@ public static class GameHistory
                     if (oracle.RandomEvent is { } drawn)
                         outputs.Add(new(GameOutputKind.Note, drawn));
                     break;
+                case RandomEventDrawn drawnEvent:
+                    outputs.Add(new(GameOutputKind.Note, drawnEvent.Note));
+                    break;
+                case OptionChanged changed:
+                    outputs.Add(new(GameOutputKind.Note, changed.Note));
+                    break;
                 case InputDeferred deferred:
                     outputs.Add(new(GameOutputKind.Note, GameMaster.GmPrompts.Deferred(deferred.Remaining)));
                     break;

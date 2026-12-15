@@ -208,6 +208,13 @@
                     <option value="fr">Français</option>
                 </select>
             </div>
+            @if (_options is { Count: > 0 })
+            {
+                <div class="field">
+                    <label>@T("Outils de jeu solo (facultatifs, modifiables en cours de partie)", "Solo play tools (optional, can be changed during the game)")</label>
+                    <GameOptionsFields Options="_options" Disabled="_busy" OnChanged="ToggleOption" />
+                </div>
+            }
             <button @onclick="CreateAsync" disabled="@(_busy || string.IsNullOrEmpty(_characterId))">@T("Commencer", "Start")</button>
         }
         @if (_error is not null)
@@ -226,6 +233,13 @@
     private List<GameSummaryDto>? _games;
     private List<CharacterSummaryDto>? _characters;
     private List<CompanionTacticsDto>? _tactics;
+    /// <summary>The options the new game may turn on (all off at first).</summary>
+    private List<GameOptionDto>? _options;
+
+    private List<string> EnabledOptions => [.. (_options ?? []).Where(o => o.Enabled).Select(o => o.Id)];
+
+    private void ToggleOption((string Id, bool Enabled) change) =>
+        _options = _options?.Select(o => o.Id == change.Id ? o with { Enabled = change.Enabled } : o).ToList();
     /// <summary>How many companions may go along with the character (Rpg.Game.GameSession.MaxCompanions).</summary>
     private const int MaxCompanions = 3;
 
@@ -326,6 +340,7 @@
             _characterId = _characters.FirstOrDefault(c => c.Id == Character)?.Id ?? _characters.FirstOrDefault()?.Id ?? "";
             _companions.Clear();
             _tactics = await Api.GetAsync<List<CompanionTacticsDto>>($"api/systems/{_systemId}/companion-tactics");
+            _options ??= await Api.GetAsync<List<GameOptionDto>>($"api/systems/{_systemId}/game-options");
             _adventures = await Api.GetAsync<List<AdventureSummaryDto>>($"api/systems/{_systemId}/adventures");
             if (_adventures.All(a => a.Id != _adventureId))
                 _adventureId = "";
@@ -352,8 +367,8 @@
             var companions = _companions.Where(c => c.Key != _characterId).Select(c => new NewCompanionDto(c.Key, c.Value)).ToList();
             var game = await Api.PostAsync<GameStateDto>($"api/systems/{_systemId}/games",
                 SelectedCampaign is { } campaign
-                    ? new NewGameRequest(_characterId, _title, premise, _language, CampaignId: campaign.Id, Companions: companions)
-                    : new NewGameRequest(_characterId, _title, premise, _language, AdventureId: NullIfEmpty(_adventureId), WorldId: NullIfEmpty(_worldId), Companions: companions));
+                    ? new NewGameRequest(_characterId, _title, premise, _language, CampaignId: campaign.Id, Companions: companions, Options: EnabledOptions)
+                    : new NewGameRequest(_characterId, _title, premise, _language, AdventureId: NullIfEmpty(_adventureId), WorldId: NullIfEmpty(_worldId), Companions: companions, Options: EnabledOptions));
             Navigation.NavigateTo($"play/{_systemId}/{game.Id}");
         }
         catch (ApiException ex)

@@ -115,6 +115,7 @@ public sealed partial class GameEngine
         else
         {
             Session.Story.StartScene();
+            DrawSceneEvent(outputs);
             await CondenseScenesAsync(cancellationToken);
         }
     }
@@ -127,6 +128,7 @@ public sealed partial class GameEngine
         Log(new ChapterEnded(chapter.Number, chapter.Title!, chapter.Summary));
         outputs.Add(new GameOutput(GameOutputKind.Note, new($"Fin du chapitre « {chapter.Title} ».", $"End of chapter \"{chapter.Title}\".")));
         Session.Story.StartChapter();
+        DrawSceneEvent(outputs);
         await CondenseChaptersAsync(cancellationToken);
     }
 

@@ -11,8 +11,9 @@ public class OracleTests
 {
     private static readonly FakeRules Rules = new();
 
-    private static GameSession NewSession(ulong seed = 7) =>
-        GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.French, seed: seed);
+    private static GameSession NewSession(ulong seed = 7, GameOptions? options = null) =>
+        GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.French, seed: seed,
+            options: options ?? GameOptions.With([GameOptions.OracleId, GameOptions.RandomEventsId]));
 
     private static string Gm(string narration, params object[] actions) =>
         JsonSerializer.Serialize(new { narration, actions });
@@ -180,5 +181,105 @@ public class OracleTests
 
         Assert.Equal(2, engine.Session.Story.CurrentChapter.Scenes.Count);
         Assert.Equal(chaos, engine.Session.Story.Chaos);
+    }
+
+    [Fact]
+    public async Task WithoutTheOption_AQuestionMarkIsAnOrdinaryInput_AndTheChaosFactorStays()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Un garde."),
+            Gm("Vous l'observez.", new { type = "roll", dc = 1 }),
+            Gm("Il bâille.", new { type = "end_scene", title = "Le garde" }),
+            "Ana observa le garde."]);
+        var engine = new GameEngine(NewSession(options: new GameOptions()), Rules, provider);
+
+        await engine.StartAsync();
+        await engine.PlayAsync("? Le garde est-il corrompu ?");
+        await engine.RollAsync();
+
+        Assert.Empty(engine.Session.Log.OfType<OracleAnswered>());
+        Assert.Empty(engine.Session.Log.OfType<RandomEventDrawn>());
+        Assert.DoesNotContain("Oracle", provider.Requests[1].Messages[^1].Content);
+        Assert.Equal(Oracle.DefaultChaos, engine.Session.Story.Chaos);
+        Assert.Empty(new GameOptions().Enabled);
+    }
+
+    [Fact]
+    public async Task AnOption_IsTurnedOnAndOffDuringTheGame_AndLogged()
+    {
+        var engine = new GameEngine(NewSession(options: new GameOptions()), Rules, new ScriptedProvider([Gm("Un garde."), Gm("Il hoche la tête.")]));
+        await engine.StartAsync();
+
+        Assert.Equal("Option « Oracle » activée.", engine.SetOption("oracle", true).French);
+        Assert.Equal(LocalizedText.Empty, engine.SetOption("Oracle", true));
+        engine.SetOption("randomEvents", true);
+        Assert.Equal("Option \"Random events\" off.", engine.SetOption("random-events", false).English);
+        Assert.Throws<LocalizedException>(() => engine.SetOption("iron-mode", true));
+        await engine.PlayAsync("?+ Le garde est-il corrompu ?");
+
+        Assert.Single(engine.Session.Log.OfType<OracleAnswered>());
+        Assert.Equal([GameOptions.OracleId], engine.Session.Options.Enabled);
+        Assert.Equal(3, engine.Session.Log.OfType<OptionChanged>().Count());
+        Assert.Contains(GameHistory.Replay(engine.Session), o => o.Text.French == "Option « Oracle » activée.");
+        var copy = GameRepository.Deserialize(GameRepository.Serialize(engine.Session));
+        Assert.True(copy.Options.Oracle);
+        Assert.False(copy.Options.RandomEvents);
+    }
+
+    [Fact]
+    public async Task TheOracleAlone_NeverDrawsAnEvent()
+    {
+        ulong seed = Enumerable.Range(1, 5000).Select(s => (ulong)s).First(s => Oracle.TriggersEvent(FirstRoll(s), Oracle.MaxChaos));
+        var session = NewSession(seed, GameOptions.With([GameOptions.OracleId]));
+        session.Story.Chaos = Oracle.MaxChaos;
+        var engine = new GameEngine(session, Rules, new ScriptedProvider([Gm("Un garde."), Gm("Il dort.")]));
+
+        await engine.StartAsync();
+        await engine.PlayAsync("? Le garde dort-il ?");
+
+        Assert.Null(Assert.Single(engine.Session.Log.OfType<OracleAnswered>()).RandomEvent);
+    }
+
+    [Fact]
+    public async Task WithRandomEvents_ANewSceneMayStartWithAnEvent_GivenToTheGm()
+    {
+        // The first die of these games is the d10 of the new scene (no roll before it).
+        ulong seed = Enumerable.Range(1, 5000).Select(s => (ulong)s)
+            .First(s => Oracle.TriggersSceneEvent(SeededRandomSource.FromState(NewSession(s).Random).NextInt(1, 10), Oracle.MaxChaos));
+        var session = NewSession(seed, GameOptions.With([GameOptions.RandomEventsId]));
+        session.Story.Chaos = Oracle.MaxChaos;
+        var provider = new ScriptedProvider([
+            Gm("Une auberge."),
+            Gm("Vous partez.", new { type = "end_scene", title = "L'auberge" }),
+            "Ana quitta l'auberge.",
+            Gm("Sur la route, un cavalier surgit.")]);
+        var engine = new GameEngine(session, Rules, provider);
+
+        await engine.StartAsync();
+        var outcome = await engine.PlayAsync("Je pars.");
+        await engine.PlayAsync("Je marche.");
+
+        var drawn = Assert.Single(engine.Session.Log.OfType<RandomEventDrawn>());
+        Assert.Contains(outcome.Outputs, o => o.Text.French == drawn.Note.French);
+        Assert.Contains("pour cette nouvelle scène", provider.Requests[3].Messages[^1].Content + string.Join("\n", provider.Requests[3].Messages.Select(m => m.Content)));
+        Assert.Contains(GameHistory.Replay(engine.Session), o => o.Text.French == drawn.Note.French);
+    }
+
+    [Fact]
+    public void TheSceneEvent_ComesMoreOftenWithChaos()
+    {
+        Assert.Equal(0, Enumerable.Range(1, 10).Count(d10 => Oracle.TriggersSceneEvent(d10, 1)));
+        Assert.Equal(2, Enumerable.Range(1, 10).Count(d10 => Oracle.TriggersSceneEvent(d10, Oracle.DefaultChaos)));
+        Assert.Equal(4, Enumerable.Range(1, 10).Count(d10 => Oracle.TriggersSceneEvent(d10, Oracle.MaxChaos)));
+    }
+
+    [Theory]
+    [InlineData("oracle,random-events", true, true)]
+    [InlineData("Oracle", true, false)]
+    [InlineData("", false, false)]
+    public void Options_AreReadFromTheirIds(string ids, bool oracle, bool events)
+    {
+        var options = GameOptions.With(ids.Split(','));
+        Assert.Equal((oracle, events), (options.Oracle, options.RandomEvents));
     }
 }
