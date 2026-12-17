@@ -69,13 +69,36 @@ public sealed record CampaignGlossary(IReadOnlyList<GlossaryPlace> Places, IRead
     /// </summary>
     public static IReadOnlyList<string> Learn(WorldState world, string text)
     {
+        var named = NamedIn(world, text, p => !p.InGlossary, n => !n.InGlossary);
+        var learned = new List<string>();
+        foreach (var place in named.Places)
+        {
+            place.Known = true;
+            learned.Add(place.Name);
+        }
+        foreach (var npc in named.Npcs)
+        {
+            npc.Known = true;
+            learned.Add(npc.Name);
+        }
+        return learned;
+    }
+
+    /// <summary>
+    /// The places and NPCs of <paramref name="world"/> named in <paramref name="text"/> by the rule of <see cref="Learn"/> (a
+    /// capitalized name, or a distinctive capitalized word of it), among those the filters keep, in the order of the world.
+    /// Changes nothing.
+    /// </summary>
+    public static (IReadOnlyList<Location> Places, IReadOnlyList<Npc> Npcs) NamedIn(WorldState world, string? text,
+        Func<Location, bool>? places = null, Func<Npc, bool>? npcs = null)
+    {
         if (string.IsNullOrWhiteSpace(text))
-            return [];
+            return ([], []);
         var tokens = Regex.Matches(text, @"[\p{L}\p{N}]+").Select(m => (Word: TextKeys.Normalize(m.Value), Capital: char.IsUpper(m.Value[0])))
             .Where(t => t.Word.Length > 0).ToList();
         var capitalized = tokens.Where(t => t.Capital).Select(t => t.Word).ToHashSet(StringComparer.Ordinal);
         if (capitalized.Count == 0)
-            return [];
+            return ([], []);
 
         // How many names hold each word: a word shared by two names tells neither apart.
         var names = world.Locations.Select(p => p.Name).Concat(world.Npcs.Select(n => n.Name)).ToList();
@@ -100,18 +123,8 @@ public sealed record CampaignGlossary(IReadOnlyList<GlossaryPlace> Places, IRead
                 && owners.GetValueOrDefault(w) == 1 && capitalized.Contains(w));
         }
 
-        var learned = new List<string>();
-        foreach (var place in world.Locations.Where(p => !p.InGlossary && Named(p.Name)))
-        {
-            place.Known = true;
-            learned.Add(place.Name);
-        }
-        foreach (var npc in world.Npcs.Where(n => !n.InGlossary && Named(n.Name)))
-        {
-            npc.Known = true;
-            learned.Add(npc.Name);
-        }
-        return learned;
+        return ([.. world.Locations.Where(p => (places?.Invoke(p) ?? true) && Named(p.Name))],
+            [.. world.Npcs.Where(n => (npcs?.Invoke(n) ?? true) && Named(n.Name))]);
     }
 
     /// <summary>The note telling the player what entered the glossary.</summary>

@@ -108,9 +108,13 @@ public sealed class GameRepository(IDocumentStore store)
         Write(session, stored, session.Log.Skip(stored));
     }
 
-    private void Write(GameSession session, int entriesKept, IEnumerable<GameEvent> appended) =>
+    private void Write(GameSession session, int entriesKept, IEnumerable<GameEvent> appended)
+    {
         store.Write(Collections.Games, session.Id, SerializeState(session), JsonSerializer.Serialize(HeaderOf(session), CompactOptions),
             entriesKept, [.. appended.Select(e => JsonSerializer.Serialize(e, CompactOptions))]);
+        // Its world's chronicle follows the game (an undone turn leaves it too); it stays when the game is deleted.
+        new Chronicle.ChronicleArchive(store).Write(session);
+    }
 
     /// <summary>The game as it is before a turn, to undo the turn once played.</summary>
     public static GameCheckpoint Checkpoint(GameSession session) => new(SerializeState(session), session.Log.Count);
@@ -353,7 +357,7 @@ public sealed class GameRepository(IDocumentStore store)
         return FromNode(save);
     }
 
-    private GameSession Load(string id) => Assemble(
+    internal GameSession Load(string id) => Assemble(
         store.Read(Collections.Games, id) ?? throw new InvalidDataException($"Game not found: {id}."),
         store.ReadEntries(Collections.Games, id).Select(e => JsonNode.Parse(e)));
 }

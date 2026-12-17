@@ -32,6 +32,21 @@ public sealed class Scene
     /// </summary>
     public int Elapsed { get; set; }
 
+    /// <summary>
+    /// Where the scene took place: ids of the world's places where the character ended a turn of it, in order (recorded by the
+    /// engine; empty in older saves). Read by the world chronicle (<see cref="Chronicle.GameChronicle"/>).
+    /// </summary>
+    public List<string> Places { get; init; } = [];
+
+    /// <summary>
+    /// Who took part: ids of the NPCs met who were with the character at the end of a turn of the scene (at the same place or
+    /// following them), in order of first appearance (recorded by the engine; empty in older saves).
+    /// </summary>
+    public List<string> People { get; init; } = [];
+
+    /// <summary>The written adventure the scene belonged to (<see cref="Adventures.AdventureProgress.AdventureId"/>); null outside one.</summary>
+    public string? AdventureId { get; set; }
+
     public bool IsEnded => Summary is not null;
 }
 

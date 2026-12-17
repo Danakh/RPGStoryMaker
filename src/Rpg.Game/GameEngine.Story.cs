@@ -105,6 +105,7 @@ public sealed partial class GameEngine
         if (string.IsNullOrWhiteSpace(title) && Adventure is not null && Session.Adventure is { Completed: false } progress)
             title = Adventure.FindScene(progress.SceneId)?.Title[Language];
         scene.Title = string.IsNullOrWhiteSpace(title) ? Language.Pick($"Scène {scene.Number}", $"Scene {scene.Number}") : title.Trim();
+        TraceScene();
         scene.Summary = await SummarizeAsync(GmPrompts.SceneToSummarize(Language, scene, Character.Name), cancellationToken);
         AdjustChaos();
         Log(new SceneEnded(scene.Number, scene.Title, scene.Summary));
@@ -118,6 +119,24 @@ public sealed partial class GameEngine
             DrawSceneEvent(outputs);
             await CondenseScenesAsync(cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// Records in the current scene where the character is, who is with them (NPCs met at the same place or following them)
+    /// and the adventure followed: what the world chronicle links (<see cref="Chronicle.GameChronicle"/>). Called at the end
+    /// of every turn and before a scene ends.
+    /// </summary>
+    private void TraceScene()
+    {
+        var scene = Scene;
+        var world = Session.World;
+        scene.AdventureId ??= Session.Adventure is { Completed: false } progress ? progress.AdventureId : null;
+        if (world.CurrentLocationId is { } here && !scene.Places.Contains(here))
+            scene.Places.Add(here);
+        foreach (var npc in world.Npcs)
+            if (npc.Met && npc.Status != NpcStatus.Dead && (npc.Following || (npc.LocationId is not null && npc.LocationId == world.CurrentLocationId))
+                && !scene.People.Contains(npc.Id))
+                scene.People.Add(npc.Id);
     }
 
     /// <summary>Summarizes and ends <paramref name="chapter"/> (its last scene is ended), then starts the next chapter.</summary>

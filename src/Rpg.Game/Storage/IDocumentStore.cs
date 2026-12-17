@@ -83,4 +83,6 @@ public static class Collections
     public const string Worlds = "worlds";
     public const string Campaigns = "campaigns";
     public const string Adventures = "adventures";
+    /// <summary>The world chronicles: what each game left in its world, kept after the game is deleted (<see cref="Chronicle.ChronicleArchive"/>).</summary>
+    public const string Chronicles = "chronicles";
 }

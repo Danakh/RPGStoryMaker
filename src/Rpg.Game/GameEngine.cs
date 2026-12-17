@@ -640,6 +640,7 @@ public sealed partial class GameEngine
     /// <summary>The turn's outcome; shows what the GM left for later in the player's input once the player may act again.</summary>
     private TurnOutcome Finish(TurnOutputs outputs)
     {
+        TraceScene();
         // The system's suggestions first (lighting a lamp in the dark…), unless the GM already made them.
         if (AwaitsPlayer)
         {

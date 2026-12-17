@@ -248,7 +248,7 @@ Moved to the end on 2026-12-06: nothing in milestones 3bis to 6 may require an a
 | # | Decision | Choice made | Alternative ruled out |
 |---|---|---|---|
 | D3 | Ability registry | Progressive migration, two contexts (in fights, outside fights) | Continue in `Fight` and migrate in one block before levels 6 to 20 |
-| D4 | SQLite (done 2026-12-04) | JSON documents + headers, entries appended to a document (a game's log), database separate from accounts (`<saves>/saves.db`), unpooled connections | Relational model of the world |
+| D4 | SQLite (done 2026-12-04) | JSON documents + headers, entries appended to a document (a game's log), database separate from accounts (`<saves>/saves.db`), unpooled connections; the world chronicle (2026-12-17) is one more collection of documents (a game's chronicle each), its links computed when read | Relational model of the world (tables of places, NPCs, scenes) |
 | D5 | Local (milestone 3) | A mode of `Rpg.Server` + launcher | Complete desktop application (Blazor Hybrid) |
 | D6 | Online demo (milestone 3, 2026-12-01; GM without a model dropped 2026-12-05) | Static page (on Soroto's site and on GitHub Pages): engine in the browser; no game without a model (the page's own or the bridge's) | Hosted demo server (cost, model to provide, abuse); video only; a GM without a model on a scripted adventure (tried, then dropped: it gave a false idea of the game) |
 | D7 | Packages (milestone 3, 2026-12-01) | Portable zips attached to GitHub Releases (see D9); installer and signing later | Bridge shipped with the local server (two processes, token to exchange: locally, the server runs the models itself) |

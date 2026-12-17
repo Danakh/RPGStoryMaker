@@ -51,7 +51,8 @@ public sealed class ContentMcpServerTests : IDisposable
         await client.NotifyAsync("notifications/initialized");
 
         var tools = (await client.RequestAsync("tools/list"))["tools"]!.AsArray();
-        Assert.Equal(["content_guide", "get_content", "list_content", "save_content", "validate_content"],
+        Assert.Equal(["chronicle_adventure", "chronicle_games", "chronicle_person", "chronicle_place", "chronicle_search", "chronicle_worlds",
+                "content_guide", "get_content", "list_content", "save_content", "validate_content"],
             tools.Select(t => t!["name"]!.GetValue<string>()).Order());
         var save = tools.Single(t => t!["name"]!.GetValue<string>() == "save_content")!;
         Assert.True(save["annotations"]!["destructiveHint"]!.GetValue<bool>());

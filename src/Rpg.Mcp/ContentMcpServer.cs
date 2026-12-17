@@ -23,13 +23,24 @@ public static class ContentMcpServer
                 $"Tools to write worlds, campaigns and adventures for a solo roleplaying game played with the {rules.Name.English} rules. " +
                 "Workflow: call content_guide first and follow it (one language per piece of content); use list_content and get_content " +
                 "for context (a campaign is played in an existing world); write the complete JSON; call validate_content and fix every " +
-                "error until it is valid; then call save_content once the user agrees. Write original content only.",
+                "error until it is valid; then call save_content once the user agrees. Write original content only. " +
+                "The chronicle_* tools show what the player's games left in each world (places, people, scenes, adventures, secrets): " +
+                "use them to write content that follows on from what was played.",
             ToolCollection = [],
         };
         foreach (var method in typeof(ContentTools).GetMethods(BindingFlags.Public | BindingFlags.Instance)
                      .Where(m => m.GetCustomAttribute<McpServerToolAttribute>() is not null))
             options.ToolCollection.Add(McpServerTool.Create(method, tools));
+        AddChronicleTools(options, new ChronicleTools(store));
         return options;
+    }
+
+    /// <summary>Adds the world chronicle's tools (<see cref="ChronicleTools"/>) to a server.</summary>
+    internal static void AddChronicleTools(McpServerOptions options, ChronicleTools tools)
+    {
+        foreach (var method in typeof(ChronicleTools).GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                     .Where(m => m.GetCustomAttribute<McpServerToolAttribute>() is not null))
+            options.ToolCollection!.Add(McpServerTool.Create(method, tools));
     }
 
     /// <summary>Serves over standard input and output until the client disconnects. Nothing else may be written to standard output.</summary>
