@@ -1283,6 +1283,99 @@ button.trace-toggle {
     border-radius: 0.3rem;
 }
 
+/* New game form: the kind of game on one line, a list with its + button, folding sections of options. */
+.field-label {
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.mode-choice {
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+    overflow: hidden;
+}
+
+    .mode-choice label {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        padding: 0.4rem 0.5rem;
+        cursor: pointer;
+        color: var(--ink);
+        font-size: inherit;
+    }
+
+        .mode-choice label + label {
+            border-left: 1px solid var(--border);
+        }
+
+        .mode-choice label.selected {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .mode-choice label:has(input:disabled) {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
+
+        .mode-choice label:has(input:focus-visible) {
+            outline: 2px solid var(--accent);
+            outline-offset: -3px;
+        }
+
+    .mode-choice input {
+        accent-color: var(--accent);
+        margin: 0;
+    }
+
+.select-add {
+    display: flex;
+    gap: 0.4rem;
+}
+
+    .select-add select {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .select-add button {
+        padding-inline: 0.8rem;
+    }
+
+.form-sections-label {
+    margin: 0.75rem 0 0.25rem;
+    font-size: 0.85rem;
+}
+
+details.form-section {
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+    padding: 0.4rem 0.6rem;
+    margin-bottom: 0.4rem;
+}
+
+    details.form-section > summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    details.form-section[open] > summary {
+        margin-bottom: 0.5rem;
+    }
+
+    details.form-section .muted {
+        font-weight: normal;
+    }
+
+button.start-game {
+    margin-top: 0.5rem;
+}
+
 /* Companions: choice on the new game form, panel of the play page. */
 .companion-choice {
     display: flex;

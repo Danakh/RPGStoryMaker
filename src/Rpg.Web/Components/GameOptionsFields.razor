@@ -1,15 +1,37 @@
 @inherits LocalizedComponent
 @* The options of a game (solo play tools: oracle, session zero…) by group: a checkbox, a list of choices or a text each, with
-   what it does. Off unless chosen. An option asking for an attestation (adult content) is turned on only once the player
+   what it does (folded sections with Folding). Off unless chosen. An option asking for an attestation (adult content) is turned on only once the player
    ticks it; a one-way option (iron mode) cannot be unticked. Used by the new game form and the play page. *@
 
 @foreach (var group in Options.GroupBy(o => o.Group ?? ""))
 {
-    @if (group.Key.Length > 0)
+    @if (Folding)
     {
-        <h4 class="game-options-group">@group.Key</h4>
+        var on = group.Count(o => o.Enabled);
+        <details class="form-section">
+            <summary>
+                @(group.Key.Length > 0 ? group.Key : T("Autres", "Other"))
+                @if (on > 0)
+                {
+                    <span class="muted">@T($" ({on} activé{(on > 1 ? "s" : "")})", $" ({on} on)")</span>
+                }
+            </summary>
+            @OptionList(group)
+        </details>
     }
-    <ul class="game-options">
+    else
+    {
+        @if (group.Key.Length > 0)
+        {
+            <h4 class="game-options-group">@group.Key</h4>
+        }
+        @OptionList(group)
+    }
+}
+
+@code {
+    private RenderFragment OptionList(IEnumerable<GameOptionDto> group) =>
+    @<ul class="game-options">
         @foreach (var option in group)
         {
             <li>
@@ -54,13 +76,14 @@
                 <span class="muted">@option.Description</span>
             </li>
         }
-    </ul>
-}
+    </ul>;
 
-@code {
     [Parameter, EditorRequired] public IReadOnlyList<GameOptionDto> Options { get; set; } = [];
 
     [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Each group in a section of its own, folded, that tells how many of its options are on (the new game form).</summary>
+    [Parameter] public bool Folding { get; set; }
 
     /// <summary>An option was set: its id, its new value ("on"/"off", a choice's id, a text) and whether the player attested what it asks.</summary>
     [Parameter] public EventCallback<(string Id, string Value, bool Attested)> OnChanged { get; set; }

@@ -5,7 +5,15 @@ namespace Rpg.Contracts;
 /// <param name="Level">Character level it is written for.</param>
 /// <param name="Language">"fr" or "en" for content written by a player in one language; null when bilingual.</param>
 /// <param name="PartySize">Recommended number of party members (hero and companions).</param>
-public sealed record AdventureSummaryDto(string Id, string Title, string Summary, int Level, int SceneCount, string? Language = null, int PartySize = 1);
+/// <param name="WorldId">
+/// The world it is played in: written for it, or the world of the open-world campaign it belongs to; null: any world, or none.
+/// </param>
+/// <param name="InStoryCampaign">
+/// Part of a campaign whose adventures follow one another: played through it, not offered alone in the new game form (those of an
+/// open-world campaign are independent of each other, and are).
+/// </param>
+public sealed record AdventureSummaryDto(string Id, string Title, string Summary, int Level, int SceneCount, string? Language = null, int PartySize = 1,
+    string? WorldId = null, bool InStoryCampaign = false);
 
 /// <summary>A world of a rule system (shipped, or written by a player), to play a campaign or freely in.</summary>
 /// <param name="Language">"fr" or "en" for content written by a player in one language; null when bilingual.</param>

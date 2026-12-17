@@ -32,10 +32,18 @@ public sealed partial class GameHost
     /// <summary>A title in a list, marked when the content is for adults (played only with the adult content option).</summary>
     private static string AdultMark(string title, bool adult) => adult ? $"{title} (18+)" : title;
 
-    public IReadOnlyList<AdventureSummaryDto> Adventures(string systemId, Language l) =>
-        Library(systemId).Adventures
-            .Select(a => new AdventureSummaryDto(a.Id, AdultMark(a.Title[l], a.Adult), a.Summary[l], a.Level, a.Scenes.Count, a.Language?.Code(), a.PartySize))
+    public IReadOnlyList<AdventureSummaryDto> Adventures(string systemId, Language l)
+    {
+        var library = Library(systemId);
+        var campaigns = library.Campaigns;
+        var inStory = campaigns.Where(c => c.OpenWorld is null).SelectMany(c => c.Adventures).ToHashSet();
+        var openWorlds = campaigns.Where(c => c.OpenWorld is not null).SelectMany(c => c.Adventures.Select(a => (Adventure: a, c.World)))
+            .GroupBy(a => a.Adventure).ToDictionary(g => g.Key, g => g.First().World);
+        return library.Adventures
+            .Select(a => new AdventureSummaryDto(a.Id, AdultMark(a.Title[l], a.Adult), a.Summary[l], a.Level, a.Scenes.Count, a.Language?.Code(), a.PartySize,
+                a.World ?? openWorlds.GetValueOrDefault(a.Id), inStory.Contains(a.Id)))
             .ToList();
+    }
 
     public IReadOnlyList<WorldSummaryDto> Worlds(string systemId, Language l) =>
         Library(systemId).Worlds

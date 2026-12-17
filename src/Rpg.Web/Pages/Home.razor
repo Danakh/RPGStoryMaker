@@ -82,71 +82,11 @@
         }
         else if (_characters is not null)
         {
-            <div class="field">
-                <label for="character">@T("Personnage", "Character")</label>
-                <select id="character" @bind="_characterId">
-                    @foreach (var character in _characters)
-                    {
-                        <option value="@character.Id">@character.Name — @character.Summary@(character.Pregenerated ? T(" (prétiré)", " (pregenerated)") : "")</option>
-                    }
-                </select>
-            </div>
-            @if (_tactics is { Count: > 0 } && _characters.Any(c => c.Id != _characterId))
-            {
-                <div class="field">
-                    <label>@T($"Compagnons (facultatif, {MaxCompanions} au plus)", $"Companions (optional, {MaxCompanions} at most)")</label>
-                    <p class="muted">@T("D’autres de vos personnages suivent le vôtre et combattent à ses côtés, joués par le moteur selon leur tactique. Le MJ peut les faire parler, mais ils ne décident rien à votre place.",
-                        "Other characters of yours follow yours and fight at their side, played by the engine according to their tactics. The GM may have them speak, but they decide nothing for you.")</p>
-                    @foreach (var other in _characters.Where(c => c.Id != _characterId))
-                    {
-                        var id = other.Id;
-                        <div class="companion-choice">
-                            <label>
-                                <input type="checkbox" checked="@_companions.ContainsKey(id)" @onchange="e => ToggleCompanion(id, e.Value is true)"
-                                       disabled="@(!_companions.ContainsKey(id) && _companions.Count(c => c.Key != _characterId) >= MaxCompanions)" />
-                                @other.Name — @other.Summary@(other.Pregenerated ? T(" (prétiré)", " (pregenerated)") : "")
-                            </label>
-                            @if (_companions.TryGetValue(id, out var chosen))
-                            {
-                                <select value="@chosen" @onchange="e => _companions[id] = e.Value?.ToString() ?? chosen" title="@T("Tactique en combat", "Fighting tactics")">
-                                    @foreach (var tactics in _tactics)
-                                    {
-                                        <option value="@tactics.Id" title="@tactics.Description">@tactics.Name</option>
-                                    }
-                                </select>
-                                <span class="muted">@_tactics.FirstOrDefault(t => t.Id == chosen)?.Description</span>
-                            }
-                        </div>
-                    }
-                </div>
-            }
-            @if (_campaigns is { Count: > 0 })
-            {
-                <div class="field">
-                    <label for="campaign">@T("Campagne", "Campaign")</label>
-                    <select id="campaign" @bind="_campaignId">
-                        <option value="">@T("Aucune", "None")</option>
-                        @foreach (var campaign in _campaigns)
-                        {
-                            <option value="@campaign.Id">@campaign.Title@LanguageTag(campaign.Language) — @T($"niveau {campaign.Level}", $"level {campaign.Level}")@PartySuffix(campaign.PartySize)</option>
-                        }
-                    </select>
-                    @if (SelectedCampaign is { } selectedCampaign)
-                    {
-                        <p class="muted">@selectedCampaign.Summary</p>
-                        @if (selectedCampaign.PartySize > 1)
-                        {
-                            <p class="muted">@PartyAdvice(selectedCampaign.PartySize)</p>
-                        }
-                        <p class="muted">@T("Monde", "World") : @selectedCampaign.World@(selectedCampaign.Adventures.Count > 0 ? $" — {T("Aventures", "Adventures")} : {string.Join(", ", selectedCampaign.Adventures)}" : "")</p>
-                    }
-                </div>
-            }
-            @if (SelectedCampaign is null && _worlds is { Count: > 0 })
+            @if (_worlds is { Count: > 0 })
             {
                 <div class="field">
                     <label for="world">@T("Monde", "World")</label>
-                    <select id="world" @bind="_worldId">
+                    <select id="world" @bind="_worldId" @bind:after="WorldChanged">
                         <option value="">@T("Aucun (le MJ invente le monde)", "None (the GM makes up the world)")</option>
                         @foreach (var world in _worlds)
                         {
@@ -159,25 +99,114 @@
                     }
                 </div>
             }
-            @if (SelectedCampaign is null && _adventures is { Count: > 0 })
+            <div class="field">
+                <span class="field-label" id="mode-label">@T("Type de partie", "Kind of game")</span>
+                <div class="mode-choice" role="radiogroup" aria-labelledby="mode-label">
+                    @ModeButton(StartMode.Campaign, T("Campagne", "Campaign"), WorldCampaigns.Count > 0,
+                        T("Une suite d’aventures écrites, jouées dans ce monde", "A series of written adventures, played in this world"))
+                    @ModeButton(StartMode.OpenWorld, T("Monde ouvert", "Open world"), true,
+                        T("Le MJ improvise l’histoire au fil de vos choix", "The GM improvises the story as you choose"))
+                    @ModeButton(StartMode.Free, T("Libre", "Free"), FreeAdventures.Count > 0,
+                        T("Une aventure écrite, jouée seule", "A written adventure, played on its own"))
+                </div>
+            </div>
+            @switch (_mode)
+            {
+                case StartMode.Campaign:
+                    <div class="field">
+                        <label for="campaign">@T("Campagne", "Campaign")</label>
+                        <select id="campaign" @bind="_campaignId">
+                            @foreach (var campaign in WorldCampaigns)
+                            {
+                                <option value="@campaign.Id">@campaign.Title@LanguageTag(campaign.Language) — @T($"niveau {campaign.Level}", $"level {campaign.Level}")@PartySuffix(campaign.PartySize)</option>
+                            }
+                        </select>
+                        @if (SelectedCampaign is { } selectedCampaign)
+                        {
+                            <p class="muted">@selectedCampaign.Summary</p>
+                            @if (selectedCampaign.PartySize > 1)
+                            {
+                                <p class="muted">@PartyAdvice(selectedCampaign.PartySize)</p>
+                            }
+                            @if (selectedCampaign.Adventures.Count > 0)
+                            {
+                                <p class="muted">@T("Aventures", "Adventures") : @string.Join(", ", selectedCampaign.Adventures)</p>
+                            }
+                        }
+                    </div>
+                    break;
+                case StartMode.Free:
+                    <div class="field">
+                        <label for="adventure">@T("Aventure indépendante", "Standalone adventure")</label>
+                        <select id="adventure" @bind="_adventureId">
+                            @foreach (var adventure in FreeAdventures)
+                            {
+                                <option value="@adventure.Id">@adventure.Title@LanguageTag(adventure.Language) — @T($"niveau {adventure.Level}", $"level {adventure.Level}")@PartySuffix(adventure.PartySize)</option>
+                            }
+                        </select>
+                        @if (SelectedAdventure is { } selected)
+                        {
+                            <p class="muted">@selected.Summary</p>
+                            @if (selected.PartySize > 1)
+                            {
+                                <p class="muted">@PartyAdvice(selected.PartySize)</p>
+                            }
+                        }
+                    </div>
+                    break;
+                default:
+                    <div class="field">
+                        <label for="premise">@T("Point de départ (facultatif)", "Starting point (optional)")</label>
+                        <textarea id="premise" rows="2" @bind="_premise"
+                                  placeholder="@T("Une auberge au bord de la route, un soir d’orage…", "A roadside inn, on a stormy night…")"></textarea>
+                    </div>
+                    break;
+            }
+            <div class="field">
+                <label for="character">@T("Personnage", "Character")</label>
+                <select id="character" @bind="_characterId" @bind:after="() => _companions.Remove(_characterId)">
+                    @foreach (var character in _characters)
+                    {
+                        <option value="@character.Id">@character.Name — @character.Summary@(character.Pregenerated ? T(" (prétiré)", " (pregenerated)") : "")</option>
+                    }
+                </select>
+            </div>
+            @if (_tactics is { Count: > 0 } && _characters.Any(c => c.Id != _characterId))
             {
                 <div class="field">
-                    <label for="adventure">@T("Aventure", "Adventure")</label>
-                    <select id="adventure" @bind="_adventureId">
-                        <option value="">@T("Partie libre (le MJ improvise)", "Free play (the GM improvises)")</option>
-                        @foreach (var adventure in _adventures)
-                        {
-                            <option value="@adventure.Id">@adventure.Title@LanguageTag(adventure.Language) — @T($"niveau {adventure.Level}", $"level {adventure.Level}")@PartySuffix(adventure.PartySize)</option>
-                        }
-                    </select>
-                    @if (_adventures.FirstOrDefault(a => a.Id == _adventureId) is { } selected)
+                    <label for="companion">@T($"Compagnons (facultatif, {MaxCompanions} au plus)", $"Companions (optional, {MaxCompanions} at most)")</label>
+                    @foreach (var (id, chosen) in _companions.Where(c => c.Key != _characterId).ToList())
                     {
-                        <p class="muted">@selected.Summary</p>
-                        @if (selected.PartySize > 1)
-                        {
-                            <p class="muted">@PartyAdvice(selected.PartySize)</p>
-                        }
+                        var other = _characters.FirstOrDefault(c => c.Id == id);
+                        <div class="companion-choice">
+                            <span>@(other?.Name ?? id)</span>
+                            <select value="@chosen" @onchange="e => _companions[id] = e.Value?.ToString() ?? chosen" title="@T("Tactique en combat", "Fighting tactics")"
+                                    aria-label="@T($"Tactique de {other?.Name}", $"Tactics of {other?.Name}")">
+                                @foreach (var tactics in _tactics)
+                                {
+                                    <option value="@tactics.Id" title="@tactics.Description">@tactics.Name</option>
+                                }
+                            </select>
+                            <span class="muted">@_tactics.FirstOrDefault(t => t.Id == chosen)?.Description</span>
+                            <button class="secondary small" @onclick="() => ToggleCompanion(id, false)" title="@T("Retirer", "Remove")"
+                                    aria-label="@T($"Retirer {other?.Name}", $"Remove {other?.Name}")">✕</button>
+                        </div>
                     }
+                    @if (CompanionCandidates.Count > 0 && PartyCount - 1 < MaxCompanions)
+                    {
+                        <div class="select-add">
+                            <select id="companion" @bind="_companionToAdd">
+                                @foreach (var other in CompanionCandidates)
+                                {
+                                    <option value="@other.Id">@other.Name — @other.Summary@(other.Pregenerated ? T(" (prétiré)", " (pregenerated)") : "")</option>
+                                }
+                            </select>
+                            <button class="secondary" @onclick="AddCompanion" title="@T("Emmener ce compagnon", "Take this companion along")"
+                                    aria-label="@T("Emmener ce compagnon", "Take this companion along")">+</button>
+                        </div>
+                    }
+                    <p class="muted">@T("Ils suivent votre personnage et combattent à ses côtés, joués par le moteur selon leur tactique. Le MJ peut les faire parler, mais ils ne décident rien à votre place.",
+                        "They follow your character and fight at their side, played by the engine according to their tactics. The GM may have them speak, but they decide nothing for you.")</p>
                 </div>
             }
             @if (SuggestedCompanion is { } suggested)
@@ -190,33 +219,26 @@
                     </p>
                 </div>
             }
-            <div class="field">
-                <label for="title">@T("Titre (facultatif)", "Title (optional)")</label>
-                <input id="title" @bind="_title" />
-            </div>
-            @if (!HasWrittenStart)
-            {
+            <details class="form-section">
+                <summary>@T("Titre et langue", "Title and language")@(_title.Trim().Length > 0 ? $" — {_title.Trim()}" : "") <span class="muted">(@_language)</span></summary>
                 <div class="field">
-                    <label for="premise">@T("Point de départ (facultatif)", "Starting point (optional)")</label>
-                    <textarea id="premise" rows="3" @bind="_premise"
-                              placeholder="@T("Une auberge au bord de la route, un soir d’orage…", "A roadside inn, on a stormy night…")"></textarea>
+                    <label for="title">@T("Titre (facultatif)", "Title (optional)")</label>
+                    <input id="title" @bind="_title" />
                 </div>
-            }
-            <div class="field">
-                <label for="language">@T("Langue du MJ", "GM language")</label>
-                <select id="language" @bind="_language">
-                    <option value="en">English</option>
-                    <option value="fr">Français</option>
-                </select>
-            </div>
+                <div class="field">
+                    <label for="language">@T("Langue du MJ", "GM language")</label>
+                    <select id="language" @bind="_language">
+                        <option value="en">English</option>
+                        <option value="fr">Français</option>
+                    </select>
+                </div>
+            </details>
             @if (_options is { Count: > 0 })
             {
-                <div class="field">
-                    <label>@T("Outils de jeu solo (facultatifs, modifiables en cours de partie)", "Solo play tools (optional, can be changed during the game)")</label>
-                    <GameOptionsFields Options="_options" Disabled="_busy" OnChanged="ToggleOption" />
-                </div>
+                <p class="form-sections-label muted">@T("Outils de jeu solo (facultatifs, modifiables en cours de partie)", "Solo play tools (optional, can be changed during the game)")</p>
+                <GameOptionsFields Options="_options" Disabled="_busy" OnChanged="ToggleOption" Folding="true" />
             }
-            <button @onclick="CreateAsync" disabled="@(_busy || string.IsNullOrEmpty(_characterId))">@T("Commencer", "Start")</button>
+            <button class="start-game" @onclick="CreateAsync" disabled="@(_busy || string.IsNullOrEmpty(_characterId) || !ChoiceComplete)">@T("Commencer", "Start")</button>
         }
         @if (_error is not null)
         {
@@ -272,10 +294,80 @@
     private List<CampaignSummaryDto>? _campaigns;
     private string _campaignId = "";
 
-    private CampaignSummaryDto? SelectedCampaign => _campaigns?.FirstOrDefault(c => c.Id == _campaignId);
+    /// <summary>How the game starts, in the world chosen: a campaign of it, the world alone (the GM improvises), or a standalone adventure.</summary>
+    private enum StartMode { Campaign, OpenWorld, Free }
 
-    /// <summary>The party the chosen campaign or adventure is balanced for (hero included); 1 for free play.</summary>
-    private int AdvisedParty => SelectedCampaign?.PartySize ?? _adventures?.FirstOrDefault(a => a.Id == _adventureId)?.PartySize ?? 1;
+    private StartMode _mode = StartMode.OpenWorld;
+
+    /// <summary>The campaigns played in the world chosen (none without a world).</summary>
+    private List<CampaignSummaryDto> WorldCampaigns => [.. (_campaigns ?? []).Where(c => _worldId.Length > 0 && c.WorldId == _worldId)];
+
+    /// <summary>
+    /// The adventures played on their own in the world chosen (not those of a campaign played in order; those of an open-world campaign
+    /// are): written for it, or for no world in particular.
+    /// </summary>
+    private List<AdventureSummaryDto> FreeAdventures => [.. (_adventures ?? []).Where(a => !a.InStoryCampaign && (a.WorldId is null || a.WorldId == _worldId))];
+
+    private CampaignSummaryDto? SelectedCampaign => _mode == StartMode.Campaign ? WorldCampaigns.FirstOrDefault(c => c.Id == _campaignId) : null;
+
+    private AdventureSummaryDto? SelectedAdventure => _mode == StartMode.Free ? FreeAdventures.FirstOrDefault(a => a.Id == _adventureId) : null;
+
+    /// <summary>The mode chosen has what it needs: a campaign, or an adventure.</summary>
+    private bool ChoiceComplete => _mode switch
+    {
+        StartMode.Campaign => SelectedCampaign is not null,
+        StartMode.Free => SelectedAdventure is not null,
+        _ => true,
+    };
+
+    /// <summary>The party the chosen campaign or adventure is balanced for (hero included); 1 for open world.</summary>
+    private int AdvisedParty => SelectedCampaign?.PartySize ?? SelectedAdventure?.PartySize ?? 1;
+
+    private RenderFragment ModeButton(StartMode mode, string label, bool available, string hint) =>
+        @<label class="@(_mode == mode ? "selected" : "")" title="@hint">
+            <input type="radio" name="start-mode" checked="@(_mode == mode)" disabled="@(!available)" @onchange="() => SetMode(mode)" />
+            @label
+        </label>;
+
+    private void SetMode(StartMode mode)
+    {
+        _mode = mode;
+        KeepChoicesValid();
+    }
+
+    private void WorldChanged()
+    {
+        if (_mode == StartMode.OpenWorld && WorldCampaigns.Count > 0)
+            _mode = StartMode.Campaign;
+        KeepChoicesValid();
+    }
+
+    /// <summary>Falls back to a mode the world offers, and to the first campaign or adventure of the list when the one chosen is not in it.</summary>
+    private void KeepChoicesValid()
+    {
+        if (_mode == StartMode.Campaign && WorldCampaigns.Count == 0 || _mode == StartMode.Free && FreeAdventures.Count == 0)
+            _mode = StartMode.OpenWorld;
+        if (WorldCampaigns.All(c => c.Id != _campaignId))
+            _campaignId = WorldCampaigns.FirstOrDefault()?.Id ?? "";
+        if (FreeAdventures.All(a => a.Id != _adventureId))
+            _adventureId = FreeAdventures.FirstOrDefault()?.Id ?? "";
+    }
+
+    /// <summary>The characters that may still go along: not the hero, not chosen yet.</summary>
+    private List<CharacterSummaryDto> CompanionCandidates =>
+        [.. (_characters ?? []).Where(c => c.Id != _characterId && !_companions.ContainsKey(c.Id))];
+
+    /// <summary>The companion picked in the list, taken along with the + button.</summary>
+    private string _companionToAdd = "";
+
+    private void AddCompanion()
+    {
+        var candidates = CompanionCandidates;
+        var id = candidates.Any(c => c.Id == _companionToAdd) ? _companionToAdd : candidates.FirstOrDefault()?.Id;
+        if (id is not null)
+            ToggleCompanion(id, true);
+        _companionToAdd = CompanionCandidates.FirstOrDefault()?.Id ?? "";
+    }
 
     /// <summary>The hero and the companions chosen.</summary>
     private int PartyCount => 1 + _companions.Keys.Count(id => id != _characterId);
@@ -290,9 +382,6 @@
                 .Select(id => characters.FirstOrDefault(c => c.Id == id))
                 .FirstOrDefault(c => c is not null && c.Id != _characterId && !_companions.ContainsKey(c.Id))
             : null;
-
-    /// <summary>A campaign or an adventure says where the story starts: no starting point to ask for.</summary>
-    private bool HasWrittenStart => SelectedCampaign is not null || _adventureId.Length > 0;
 
     /// <summary>Content written by a player exists in one language only.</summary>
     private static string LanguageTag(string? language) => language is null ? "" : $" [{language}]";
@@ -354,14 +443,12 @@
             _tactics = await Api.GetAsync<List<CompanionTacticsDto>>($"api/systems/{_systemId}/companion-tactics");
             _options ??= await Api.GetAsync<List<GameOptionDto>>($"api/systems/{_systemId}/game-options");
             _adventures = await Api.GetAsync<List<AdventureSummaryDto>>($"api/systems/{_systemId}/adventures");
-            if (_adventures.All(a => a.Id != _adventureId))
-                _adventureId = "";
             _worlds = await Api.GetAsync<List<WorldSummaryDto>>($"api/systems/{_systemId}/worlds");
             if (_worlds.All(w => w.Id != _worldId))
-                _worldId = "";
+                _worldId = _worlds.FirstOrDefault()?.Id ?? "";
             _campaigns = await Api.GetAsync<List<CampaignSummaryDto>>($"api/systems/{_systemId}/campaigns");
-            if (_campaigns.All(c => c.Id != _campaignId))
-                _campaignId = "";
+            KeepChoicesValid();
+            _companionToAdd = CompanionCandidates.FirstOrDefault()?.Id ?? "";
         }
         catch (ApiException ex)
         {
@@ -375,12 +462,11 @@
         _error = null;
         try
         {
-            var premise = HasWrittenStart ? null : NullIfEmpty(_premise);
+            var premise = _mode == StartMode.OpenWorld ? NullIfEmpty(_premise) : null;
             var companions = _companions.Where(c => c.Key != _characterId).Select(c => new NewCompanionDto(c.Key, c.Value)).ToList();
             var game = await Api.PostAsync<GameStateDto>($"api/systems/{_systemId}/games",
-                SelectedCampaign is { } campaign
-                    ? new NewGameRequest(_characterId, _title, premise, _language, CampaignId: campaign.Id, Companions: companions, Options: EnabledOptions, OptionsAttested: _optionsAttested)
-                    : new NewGameRequest(_characterId, _title, premise, _language, AdventureId: NullIfEmpty(_adventureId), WorldId: NullIfEmpty(_worldId), Companions: companions, Options: EnabledOptions, OptionsAttested: _optionsAttested));
+                new NewGameRequest(_characterId, _title, premise, _language, WorldId: NullIfEmpty(_worldId), CampaignId: SelectedCampaign?.Id, AdventureId: SelectedAdventure?.Id,
+                    Companions: companions, Options: EnabledOptions, OptionsAttested: _optionsAttested));
             Navigation.NavigateTo($"play/{_systemId}/{game.Id}");
         }
         catch (ApiException ex)
