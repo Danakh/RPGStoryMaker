@@ -6,9 +6,15 @@
 
 <PageTitle>Soroto — @T("Récits", "Stories")</PageTitle>
 
-<div class="story-maker">
+<div class="story-maker @(Draft.SettingsHidden ? "settings-hidden" : "")">
+    @if (!Draft.SettingsHidden)
+    {
     <section class="panel story-settings" aria-label="@T("Réglages de l’histoire", "Story settings")">
-        <h2>@T("Raconter une scène", "Tell a scene")</h2>
+        <div class="panel-heading">
+            <h2>@T("Raconter une scène", "Tell a scene")</h2>
+            <button class="small secondary" title="@T("Masquer les réglages : l’histoire sur toute la largeur", "Hide the settings: the story on the whole width")"
+                    aria-label="@T("Masquer les réglages", "Hide the settings")" @onclick="() => Draft.SettingsHidden = true">⟨</button>
+        </div>
         <p class="muted">@T("Une histoire complète écrite d’un seul tenant, sans échange avec vous : une scène de tranche de vie racontée au lieu d’être jouée. Rien ne change dans la partie.",
             "A whole story written in one go, without exchanges with you: a slice-of-life scene told instead of played. Nothing changes in the game.")</p>
 
@@ -120,9 +126,48 @@
         {
             <p class="error" role="alert">@_error</p>
         }
+
+        @if (Draft.History is { Count: > 0 } history)
+        {
+            <h3>@T($"Dernières histoires ({history.Count})", $"Latest stories ({history.Count})")</h3>
+            <p class="muted story-history-hint">@T("Cliquer sur une histoire la remet à l’écran avec les réglages qui l’ont écrite.", "Click a story to show it again with the settings it was written from.")</p>
+            <ul class="story-history">
+                @foreach (var record in history)
+                {
+                    <li class="@(ReferenceEquals(record, Draft.Shown) ? "current" : "")">
+                        <button class="story-history-entry" @onclick="() => RestoreAsync(record)" disabled="@(_writing is not null)">
+                            <strong>@(record.Story.Title ?? T("Sans titre", "Untitled"))</strong>
+                            <span class="muted">@record.Written.ToLocalTime().ToString("g", Culture) · @T($"{record.Story.Words} mots", $"{record.Story.Words} words")@(record.Language.Length > 0 ? $" · {record.Language.ToUpperInvariant()}" : "")</span>
+                            <span>@string.Join(", ", record.People.Select(p => p.Name))</span>
+                            @if (record.Frame.Length > 0)
+                            {
+                                <span class="muted">@T("Cadre", "Frame")@Colon @Shorten(record.Frame, 80)</span>
+                            }
+                            <span class="muted">@T("Scène", "Scene")@Colon @Shorten(record.Scene, 120)</span>
+                        </button>
+                        <button class="small secondary" title="@T("Oublier cette histoire", "Forget this story")" aria-label="@T("Oublier cette histoire", "Forget this story")"
+                                @onclick="() => ForgetAsync(record)">×</button>
+                    </li>
+                }
+            </ul>
+        }
     </section>
+    }
 
     <section class="panel story-output" aria-label="@T("Histoire", "Story")" aria-busy="@(_writing is not null ? "true" : "false")">
+        @if (Draft.SettingsHidden || _writing is not null)
+        {
+            <div class="row story-output-tools">
+                @if (Draft.SettingsHidden)
+                {
+                    <button class="small secondary" title="@T("Afficher les réglages", "Show the settings")" @onclick="() => Draft.SettingsHidden = false">⟩ @T("Réglages", "Settings")</button>
+                }
+                @if (_writing is not null)
+                {
+                    <button class="small secondary" @onclick="Stop">@T("Arrêter", "Stop")</button>
+                }
+            </div>
+        }
         @if (_writing is not null)
         {
             var (title, text) = Split(_live);
@@ -141,7 +186,7 @@
                 }
             </article>
         }
-        else if (Shown is { } story)
+        else if (Draft.Shown?.Story is { } story)
         {
             <div class="panel-heading">
                 <h2>@(story.Title ?? T("Sans titre", "Untitled"))</h2>
@@ -156,22 +201,6 @@
                     <p>@paragraph</p>
                 }
             </article>
-            @if (Draft.Stories.Count > 1)
-            {
-                <h3>@T("Versions précédentes", "Earlier versions")</h3>
-                <ol class="story-versions">
-                    @for (var i = 0; i < Draft.Stories.Count; i++)
-                    {
-                        var index = i;
-                        var version = Draft.Stories[i];
-                        <li>
-                            <button class="small @(index == _shown ? "" : "secondary")" @onclick="() => _shown = index">
-                                @(version.Title ?? T("Sans titre", "Untitled")) (@version.Words)
-                            </button>
-                        </li>
-                    }
-                </ol>
-            }
         }
         else
         {
@@ -199,9 +228,9 @@
     private string _live = "";
     private bool _copied;
     private string? _error;
-    private int _shown;
 
-    private StoryDto? Shown => _shown < Draft.Stories.Count ? Draft.Stories[_shown] : null;
+    /// <summary>Where the browser keeps the latest stories.</summary>
+    private const string HistoryKey = "soroto-stories-1";
 
     /// <summary>The people of the chosen game not in the story yet.</summary>
     private List<StoryPersonDto> Absent => Draft.Cast is { } cast
@@ -221,6 +250,75 @@
         {
             _error = ex.Message;
         }
+        Draft.History ??= await LoadHistoryAsync();
+    }
+
+    /// <summary>The latest stories kept in the browser; none when it keeps nothing or what it keeps is unreadable.</summary>
+    private async Task<List<StoryRecord>> LoadHistoryAsync()
+    {
+        try
+        {
+            var json = await JS.InvokeAsync<string?>("localStorage.getItem", HistoryKey);
+            return json is null ? [] : System.Text.Json.JsonSerializer.Deserialize<List<StoryRecord>>(json, HistoryJson) ?? [];
+        }
+        catch (Exception ex) when (ex is JSException or System.Text.Json.JsonException)
+        {
+            return [];
+        }
+    }
+
+    private async Task SaveHistoryAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", HistoryKey, System.Text.Json.JsonSerializer.Serialize(Draft.History ?? [], HistoryJson));
+        }
+        catch (JSException)
+        {
+            // Storage refused or full: the stories stay for this visit only.
+        }
+    }
+
+    private static readonly System.Text.Json.JsonSerializerOptions HistoryJson = new(System.Text.Json.JsonSerializerDefaults.Web);
+
+    /// <summary>A story of the history shown again, with its settings; its game's people offered again if the game still exists.</summary>
+    private async Task RestoreAsync(StoryRecord record)
+    {
+        _error = null;
+        _copied = false;
+        Draft.Restore(record);
+        Draft.Cast = null;
+        if (!_games.Any(g => $"{g.System}/{g.Game.Id}" == record.Game))
+        {
+            Draft.Game = "";
+            return;
+        }
+        try
+        {
+            Draft.Cast = await LoadCastAsync(record.Game);
+        }
+        catch (ApiException)
+        {
+            // The game cannot be read any more: its people stay as they were written.
+        }
+    }
+
+    private async Task ForgetAsync(StoryRecord record)
+    {
+        Draft.History?.Remove(record);
+        if (ReferenceEquals(Draft.Shown, record))
+            Draft.Shown = null;
+        await SaveHistoryAsync();
+    }
+
+    private System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.GetCultureInfo(L.Current.Code());
+
+    private static string Shorten(string text, int length) => text.Length <= length ? text : text[..length].TrimEnd() + "…";
+
+    private Task<StoryCastDto> LoadCastAsync(string key)
+    {
+        var slash = key.LastIndexOf('/');
+        return Api.GetAsync<StoryCastDto>($"api/systems/{Uri.EscapeDataString(key[..slash])}/games/{Uri.EscapeDataString(key[(slash + 1)..])}/story-cast");
     }
 
     /// <summary>A game chosen: its party takes the place of the people from the previous game, the context is its own.</summary>
@@ -240,8 +338,7 @@
         _busy = true;
         try
         {
-            var slash = key.LastIndexOf('/');
-            var cast = await Api.GetAsync<StoryCastDto>($"api/systems/{Uri.EscapeDataString(key[..slash])}/games/{Uri.EscapeDataString(key[(slash + 1)..])}/story-cast");
+            var cast = await LoadCastAsync(key);
             Draft.Cast = cast;
             Draft.People.InsertRange(0, cast.Party.Where(p => p.Kind is "hero" or "companion"));
             Draft.Context = cast.Context;
@@ -281,7 +378,7 @@
     private void AddFrame(string text) =>
         Draft.Frame = string.IsNullOrWhiteSpace(Draft.Frame) ? text : $"{Draft.Frame.TrimEnd().TrimEnd('.')}. {text}";
 
-    /// <summary>Writes the story, shown as it comes; stopped or failed, what was written is kept as a version.</summary>
+    /// <summary>Writes the story, shown as it comes; stopped or failed, what was written is kept in the history all the same.</summary>
     private async Task WriteAsync()
     {
         _error = null;
@@ -328,13 +425,18 @@
             var (title, text) = Split(_live);
             story = new StoryDto(T($"{title ?? "Sans titre"} (inachevée)", $"{title ?? "Untitled"} (unfinished)"), text, CountWords(text), Math.Round(watch.Elapsed.TotalSeconds, 1));
         }
+        _live = "";
         if (story is not null)
         {
-            Draft.Stories.Insert(0, story);
-            _shown = 0;
+            var record = Draft.Record(story);
+            Draft.History ??= [];
+            Draft.History.Insert(0, record);
+            if (Draft.History.Count > StoryDraft.MaxHistory)
+                Draft.History.RemoveRange(StoryDraft.MaxHistory, Draft.History.Count - StoryDraft.MaxHistory);
+            Draft.Shown = record;
             _copied = false;
+            await SaveHistoryAsync();
         }
-        _live = "";
     }
 
     private void Stop() => _writing?.Cancel();

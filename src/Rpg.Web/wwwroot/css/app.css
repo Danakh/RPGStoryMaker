@@ -1791,15 +1791,65 @@ html[data-contrast="high"] {
     font-family: Georgia, "Times New Roman", serif;
     font-size: 1.05rem;
     line-height: 1.6;
-    max-width: 42rem;
 }
 
-.story-versions {
-    padding-left: 1.2rem;
+/* The story maker uses the whole width of the window; its settings column folds away. */
+.app-main:has(.story-maker) {
+    max-width: none;
 }
 
-    .story-versions li {
-        margin-bottom: 0.3rem;
+.story-maker.settings-hidden {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.story-output-tools {
+    margin-bottom: 0.5rem;
+}
+
+.story-history-hint {
+    font-size: 0.85rem;
+    margin-top: 0;
+}
+
+.story-history {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+    .story-history li {
+        display: flex;
+        gap: 0.3rem;
+        align-items: flex-start;
+    }
+
+        .story-history li.current .story-history-entry {
+            border-color: var(--accent);
+            background: var(--bg);
+        }
+
+.story-history-entry {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    text-align: left;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--border);
+    font-size: 0.85rem;
+}
+
+    .story-history-entry:hover:not(:disabled) {
+        border-color: var(--accent);
+    }
+
+    .story-history-entry span {
+        overflow-wrap: anywhere;
     }
 
 @media (max-width: 60rem) {
