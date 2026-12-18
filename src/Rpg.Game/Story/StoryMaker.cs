@@ -175,6 +175,22 @@ public static partial class StoryMaker
         return Read(answer.Content);
     }
 
+    /// <summary>
+    /// What to show of an answer still being written (<see cref="ILlmProvider.StreamAsync"/>): reasoning blocks left out, an
+    /// unfinished one included, and the code fence around the story. The "#" title line stays.
+    /// </summary>
+    public static string Visible(string answer)
+    {
+        var text = ThinkBlock().Replace(answer, "");
+        if (text.IndexOf("<think>", StringComparison.Ordinal) is var open and >= 0)
+            text = text[..open];
+        text = text.TrimStart();
+        if (text.StartsWith("```", StringComparison.Ordinal))
+            text = text.IndexOf('\n') is var line and >= 0 ? text[(line + 1)..] : "";
+        var end = text.TrimEnd();
+        return end.EndsWith("```", StringComparison.Ordinal) ? end[..^3].TrimEnd() : text;
+    }
+
     /// <summary>The story in a model's answer: a code fence or a reasoning block dropped, the "#" title line apart.</summary>
     public static WrittenStory Read(string answer)
     {

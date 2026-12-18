@@ -84,4 +84,13 @@ public class StoryMakerTests
         Assert.Equal("It was a quiet night.", story.Text);
         Assert.Throws<LlmException>(() => StoryMaker.Read("<think>…</think>"));
     }
+
+    [Fact]
+    public void WhileTheStoryIsWritten_ReasoningAndFenceAreNotShown()
+    {
+        Assert.Equal("", StoryMaker.Visible("<think>Let me pl"));
+        Assert.Equal("# Title\n\nOnce", StoryMaker.Visible("<think>plan</think>\n```markdown\n# Title\n\nOnce"));
+        Assert.Equal("# Title\n\nOnce upon a time.", StoryMaker.Visible("```\n# Title\n\nOnce upon a time.\n```"));
+        Assert.Equal("", StoryMaker.Visible("```mark"));
+    }
 }

@@ -107,9 +107,14 @@
         </details>
 
         <div class="row">
-            <button @onclick="WriteAsync" disabled="@(_busy || Draft.People.Count == 0 || string.IsNullOrWhiteSpace(Draft.Scene))">
-                @(_busy ? T("Écriture en cours…", "Writing…") : T("Écrire l’histoire", "Write the story"))
-            </button>
+            @if (_writing is not null)
+            {
+                <button class="secondary" @onclick="Stop">@T("Arrêter", "Stop")</button>
+            }
+            else
+            {
+                <button @onclick="WriteAsync" disabled="@(_busy || Draft.People.Count == 0 || string.IsNullOrWhiteSpace(Draft.Scene))">@T("Écrire l’histoire", "Write the story")</button>
+            }
         </div>
         @if (_error is not null)
         {
@@ -117,12 +122,26 @@
         }
     </section>
 
-    <section class="panel story-output" aria-label="@T("Histoire", "Story")" aria-busy="@(_busy ? "true" : "false")">
-        @if (_busy)
+    <section class="panel story-output" aria-label="@T("Histoire", "Story")" aria-busy="@(_writing is not null ? "true" : "false")">
+        @if (_writing is not null)
         {
-            <p class="muted">@T("Le modèle écrit l’histoire : cela peut prendre une ou deux minutes.", "The model is writing the story: this can take a minute or two.")</p>
+            var (title, text) = Split(_live);
+            <div class="panel-heading">
+                <h2>@(title ?? T("L’histoire s’écrit…", "The story is being written…"))</h2>
+                <span class="muted">@T($"{CountWords(text)} mots", $"{CountWords(text)} words")</span>
+            </div>
+            @if (_live.Length == 0)
+            {
+                <p class="muted">@T("Le modèle prépare l’histoire…", "The model is getting the story ready…")</p>
+            }
+            <article class="story-text">
+                @foreach (var paragraph in Paragraphs(text))
+                {
+                    <p>@paragraph</p>
+                }
+            </article>
         }
-        @if (Shown is { } story)
+        else if (Shown is { } story)
         {
             <div class="panel-heading">
                 <h2>@(story.Title ?? T("Sans titre", "Untitled"))</h2>
@@ -154,9 +173,9 @@
                 </ol>
             }
         }
-        else if (!_busy)
+        else
         {
-            <p class="muted">@T("L’histoire écrite apparaîtra ici.", "The written story will appear here.")</p>
+            <p class="muted">@T("L’histoire apparaîtra ici au fur et à mesure qu’elle s’écrit.", "The story will appear here as it is written.")</p>
         }
     </section>
 </div>
@@ -174,6 +193,10 @@
     private string _newName = "";
     private string _newDescription = "";
     private bool _busy;
+    /// <summary>Stops the story being written; null: none.</summary>
+    private CancellationTokenSource? _writing;
+    /// <summary>The story being written, as far as it goes.</summary>
+    private string _live = "";
     private bool _copied;
     private string? _error;
     private int _shown;
@@ -258,27 +281,76 @@
     private void AddFrame(string text) =>
         Draft.Frame = string.IsNullOrWhiteSpace(Draft.Frame) ? text : $"{Draft.Frame.TrimEnd().TrimEnd('.')}. {text}";
 
+    /// <summary>Writes the story, shown as it comes; stopped or failed, what was written is kept as a version.</summary>
     private async Task WriteAsync()
     {
-        _busy = true;
         _error = null;
+        _live = "";
+        _writing = new CancellationTokenSource();
+        var stop = _writing.Token;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var rendered = TimeSpan.Zero;
+        StoryDto? story = null;
         try
         {
-            var story = await Api.PostAsync<StoryDto>("api/stories", new StoryRequest(
-                Draft.Language.Length == 0 ? L.Current.Code() : Draft.Language, [.. Draft.People], Draft.Frame, Draft.Scene, Draft.Words, Draft.Context));
+            var request = new StoryRequest(Draft.Language.Length == 0 ? L.Current.Code() : Draft.Language, [.. Draft.People], Draft.Frame, Draft.Scene, Draft.Words, Draft.Context);
+            await foreach (var line in Api.StreamLinesAsync<StoryEventDto>("api/stories/stream", request, stop))
+            {
+                if (line.Error is not null)
+                    _error = line.Error;
+                else if (line.Story is not null)
+                    story = line.Story;
+                else if (line.Text is not null)
+                    _live = line.Replace ? line.Text : _live + line.Text;
+                // A render a tenth of a second at most: the page stays smooth with a long story.
+                if (watch.Elapsed - rendered > TimeSpan.FromMilliseconds(100))
+                {
+                    rendered = watch.Elapsed;
+                    StateHasChanged();
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Stopped by the player.
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or System.Text.Json.JsonException or IOException)
+        {
+            _error = ex is ApiException ? ex.Message : T($"La connexion a été coupée : {ex.Message}", $"The connection was cut: {ex.Message}");
+        }
+        finally
+        {
+            _writing.Dispose();
+            _writing = null;
+        }
+        if (story is null && _live.Trim().Length > 0)
+        {
+            var (title, text) = Split(_live);
+            story = new StoryDto(T($"{title ?? "Sans titre"} (inachevée)", $"{title ?? "Untitled"} (unfinished)"), text, CountWords(text), Math.Round(watch.Elapsed.TotalSeconds, 1));
+        }
+        if (story is not null)
+        {
             Draft.Stories.Insert(0, story);
             _shown = 0;
             _copied = false;
         }
-        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
-        {
-            _error = ex.Message;
-        }
-        finally
-        {
-            _busy = false;
-        }
+        _live = "";
     }
+
+    private void Stop() => _writing?.Cancel();
+
+    protected override void OnDispose() => _writing?.Cancel();
+
+    /// <summary>The "#" title line of a story being written apart from its text.</summary>
+    private static (string? Title, string Text) Split(string story)
+    {
+        var lines = story.TrimStart().Split('\n', 2);
+        return lines[0].StartsWith('#')
+            ? (lines[0].TrimStart('#').Trim().Trim('*').Trim() is { Length: > 0 } title ? title : null, lines.Length > 1 ? lines[1] : "")
+            : (null, story);
+    }
+
+    private static int CountWords(string text) => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
 
     private async Task CopyAsync(StoryDto story)
     {

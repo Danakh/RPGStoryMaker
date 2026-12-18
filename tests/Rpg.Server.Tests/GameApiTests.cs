@@ -118,6 +118,29 @@ public sealed class GameApiTests : IDisposable
         return (await response.Content.ReadFromJsonAsync<T>())!;
     }
 
+    /// <summary>The story maker on the server: the game's cast, then the story sent as lines of JSON as it is written.</summary>
+    [Fact]
+    public async Task AStory_IsStreamedAsLinesOfJson()
+    {
+        var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", Premise: "Une fête.")));
+        var cast = await Read<StoryCastDto>(await _client.GetAsync($"{Games}/{created.Id}/story-cast"));
+        Assert.Equal("Thorin", cast.Party[0].Name);
+        Assert.Contains("Une fête.", cast.Context);
+
+        _models.Answers.Enqueue("# La foire\n\nThorin rit.");
+        using var response = await _client.PostAsJsonAsync("api/stories/stream", new StoryRequest("fr", cast.Party, null, "Une soirée à la foire", 500, cast.Context));
+        Assert.Equal("application/x-ndjson", response.Content.Headers.ContentType?.MediaType);
+        var lines = (await response.Content.ReadAsStringAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => System.Text.Json.JsonSerializer.Deserialize<StoryEventDto>(line, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!).ToList();
+        Assert.Equal("# La foire\n\nThorin rit.", string.Concat(lines.Select(l => l.Text)));
+        Assert.Equal("La foire", lines[^1].Story!.Title);
+
+        // The model down once the answer started: an error line.
+        var failed = await (await _client.PostAsJsonAsync("api/stories/stream", new StoryRequest("fr", cast.Party, null, "Une soirée", 500, null))).Content.ReadAsStringAsync();
+        Assert.Contains("\"error\"", failed);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("api/stories/stream", new StoryRequest("fr", [], null, "Une soirée", 500, null))).StatusCode);
+    }
+
     [Fact]
     public async Task AGame_WithACompanion_ShowsIt_AndItsTacticsCanBeChanged()
     {

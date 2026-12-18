@@ -1,4 +1,7 @@
 using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using Microsoft.AspNetCore.Components.WebAssembly.Http;
 using Rpg.Contracts;
 
 namespace Rpg.Web;
@@ -21,6 +24,61 @@ public sealed class ApiClient(HttpClient http, UiLanguage language)
     /// <summary>A file of the API as text (an export), errors as for the JSON calls.</summary>
     public Task<string> GetTextAsync(string url) => SendAsync<string>(() => http.GetAsync(url), text: true);
 
+    /// <summary>
+    /// A POST whose answer comes as lines of JSON while it is written (a story): each line as it arrives. Errors before the first
+    /// line as for the JSON calls; cancelling stops the reading, and the server's work with it.
+    /// </summary>
+    public async IAsyncEnumerable<T> StreamLinesAsync<T>(string url, object body, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        using var response = await OpenStreamAsync(url, body, cancellationToken);
+        using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(cancellationToken));
+        while (await reader.ReadLineAsync(cancellationToken) is { } line)
+        {
+            if (line.Length > 0 && JsonSerializer.Deserialize<T>(line, Json) is { } item)
+                yield return item;
+        }
+    }
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private async Task<HttpResponseMessage> OpenStreamAsync(string url, object body, CancellationToken cancellationToken)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+        // In the browser, fetch hands the body over as it arrives instead of once complete.
+        request.SetBrowserResponseStreamingEnabled(true);
+        HttpResponseMessage response;
+        try
+        {
+            response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        }
+        catch (HttpRequestException)
+        {
+            throw new ApiException(language.T("Serveur injoignable.", "Server unreachable."));
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new ApiException(language.T("Le serveur n’a pas répondu à temps.", "The server did not answer in time."));
+        }
+        if (response.IsSuccessStatusCode)
+            return response;
+        using (response)
+            throw new ApiException(await ErrorOf(response));
+    }
+
+    private async Task<string> ErrorOf(HttpResponseMessage response)
+    {
+        ErrorResponse? error = null;
+        try
+        {
+            error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+        }
+        catch (Exception)
+        {
+            // Not a JSON error: fall back to the status code.
+        }
+        return error?.Error ?? language.T($"Erreur du serveur ({(int)response.StatusCode}).", $"Server error ({(int)response.StatusCode}).");
+    }
+
     private async Task<T> SendAsync<T>(Func<Task<HttpResponseMessage>> send, bool text = false)
     {
         HttpResponseMessage response;
@@ -40,18 +98,7 @@ public sealed class ApiClient(HttpClient http, UiLanguage language)
         using (response)
         {
             if (!response.IsSuccessStatusCode)
-            {
-                ErrorResponse? error = null;
-                try
-                {
-                    error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
-                }
-                catch (Exception)
-                {
-                    // Not a JSON error: fall back to the status code.
-                }
-                throw new ApiException(error?.Error ?? language.T($"Erreur du serveur ({(int)response.StatusCode}).", $"Server error ({(int)response.StatusCode})."));
-            }
+                throw new ApiException(await ErrorOf(response));
             if (text)
                 return (T)(object)await response.Content.ReadAsStringAsync();
             if (response.Content.Headers.ContentLength == 0 || typeof(T) == typeof(object))

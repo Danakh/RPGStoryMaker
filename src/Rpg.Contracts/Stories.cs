@@ -20,3 +20,9 @@ public sealed record StoryRequest(string? Language, IReadOnlyList<StoryPersonDto
 
 /// <param name="Seconds">How long the model took.</param>
 public sealed record StoryDto(string? Title, string Text, int Words, double Seconds);
+
+/// <summary>
+/// One line of a story written as it comes (<c>POST /api/stories/stream</c>, one JSON object per line): text to add, the text
+/// so far to show instead (<paramref name="Replace"/>), the finished story, or an error that stopped it.
+/// </summary>
+public sealed record StoryEventDto(string? Text = null, bool Replace = false, StoryDto? Story = null, string? Error = null);

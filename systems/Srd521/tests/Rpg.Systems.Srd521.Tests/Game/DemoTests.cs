@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using Rpg.AI;
 using Rpg.Contracts;
 using Rpg.Core.Systems;
 using Rpg.Game.Storage;
@@ -79,6 +81,44 @@ public class DemoTests
         Assert.Equal(HttpStatusCode.BadGateway, story.StatusCode);
         var empty = await client.PostAsJsonAsync("api/stories", new StoryRequest("fr", cast.Party, null, "", null, null));
         Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+    }
+
+    /// <summary>A story told as it comes: pieces of text as the model writes them (its reasoning left out), then the finished story.</summary>
+    [Fact]
+    public async Task AStory_IsStreamedAsItIsWritten()
+    {
+        var writer = new ScriptedProvider(["<think>A plan.</think>\n# The Fair\n\nThorin laughed at the juggler.\n\nMira smiled."]);
+        var host = new GameHost([Srd521GameRules.Instance], new ModelSet(writer), new TestSpace());
+        var systems = new RuleSystemRegistry().Register(Srd521System.Instance);
+        using var client = new HttpClient(new InProcessApi(host, systems, new SessionDto(true), new PageModels())) { BaseAddress = new Uri("https://demo.example/") };
+        var request = new StoryRequest("en", [new StoryPersonDto("Thorin", "hero", "Dwarf", "cheerful")], "Light", "An evening at the fair", 500, null);
+
+        using var response = await client.PostAsJsonAsync("api/stories/stream", request);
+        Assert.Equal("application/x-ndjson", response.Content.Headers.ContentType?.MediaType);
+        var lines = (await response.Content.ReadAsStringAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => JsonSerializer.Deserialize<StoryEventDto>(line, new JsonSerializerOptions(JsonSerializerDefaults.Web))!).ToList();
+
+        Assert.True(lines.Count > 3);
+        Assert.Equal("# The Fair\n\nThorin laughed at the juggler.\n\nMira smiled.", string.Concat(lines.Select(l => l.Text)));
+        Assert.All(lines, l => Assert.False(l.Replace));
+        var story = lines[^1].Story!;
+        Assert.Equal(("The Fair", "Thorin laughed at the juggler.\n\nMira smiled."), (story.Title, story.Text));
+        Assert.Contains("About 500 words", Assert.Single(writer.Requests).Messages[0].Content);
+
+        // A failed model call once started is the last line; a story without scene is refused before anything is sent.
+        var failing = await client.PostAsJsonAsync("api/stories/stream", request);
+        Assert.Contains("\"error\"", await failing.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("api/stories/stream", request with { Scene = "" })).StatusCode);
+    }
+
+    private sealed class TestSpace : IPlayerSpace
+    {
+        private readonly MemoryDocumentStore _store = new("test");
+        public string Id => "test";
+        public IDocumentStore Store(string systemId) => _store;
+        public HostQuotas Quotas => HostQuotas.Unlimited;
+        public bool RecordModelCalls => false;
+        public void ReportError(Exception error) { }
     }
 
     /// <summary>The solo play tools: all off for a new game, chosen at creation, changed during the game (logged in its history).</summary>

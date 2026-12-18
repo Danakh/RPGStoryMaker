@@ -93,6 +93,29 @@ public static class Endpoints
         // The story maker: a whole story written by the author model, nothing of the game changed.
         api.MapPost("/stories", (StoryRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
             RunAsync(context, async () => Results.Ok(await host.WriteStoryAsync(request, LanguageOf(context), ct)))).RequireRateLimiting(Security.GenerationPolicy);
+        // The same, told as it comes: one JSON line per piece (StoryEventDto); a story that fails once started ends on an error line.
+        api.MapPost("/stories/stream", async (StoryRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+        {
+            var language = LanguageOf(context);
+            Rpg.Game.Story.StoryCommission commission;
+            try
+            {
+                commission = GameHost.StoryCommission(request, language);
+            }
+            catch (LocalizedException ex)
+            {
+                await Error(context, ex).ExecuteAsync(context);
+                return;
+            }
+            context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>()?.DisableBuffering();
+            context.Response.ContentType = StoryStreaming.ContentType + "; charset=utf-8";
+            context.Response.Headers.CacheControl = "no-cache";
+            await StoryStreaming.WriteAsync(host.StreamStoryAsync(commission, ct), async line =>
+            {
+                await context.Response.WriteAsync(line + "\n", ct);
+                await context.Response.Body.FlushAsync(ct);
+            }, language, model => LlmErrors.Explain(model, viaBridge: true, inGame: false), host.Space.ReportError);
+        }).RequireRateLimiting(Security.GenerationPolicy);
         games.MapGet("/games/{id}/journal", (string system, string id, GameHost host, HttpContext context) =>
             RunAsync(context, async () => Results.Ok(await host.JournalAsync(system, id, LanguageOf(context)))));
         games.MapPost("/games/{id}/notes", (string system, string id, PlayerNoteRequest request, GameHost host, HttpContext context) =>

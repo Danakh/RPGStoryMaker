@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading.Channels;
 using Rpg.AI;
 using Rpg.Contracts;
 using Rpg.Core.Systems;
@@ -43,6 +44,9 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
 
     /// <summary>No content (204).</summary>
     private sealed record NoContent;
+
+    /// <summary>Lines sent as they come (a story being written): <c>Write</c> is given where to send each line and when to stop.</summary>
+    private sealed record Streamed(string ContentType, Func<Func<string, Task>, CancellationToken, Task> Write);
 
     private readonly List<(HttpMethod Method, Regex Pattern, Handler Handle)> _routes = [];
 
@@ -116,6 +120,12 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Map(HttpMethod.Get, S + "games/{id}/glossary", async (m, r) => await host.CampaignGlossaryAsync(Sys(m), Id(m), r.Language));
         Map(HttpMethod.Get, S + "games/{id}/story-cast", async (m, _) => await host.StoryCastAsync(Sys(m), Id(m)));
         PostAsync("stories", async (_, r) => await host.WriteStoryAsync(r.Read<StoryRequest>(), r.Language, r.Cancellation));
+        Post("stories/stream", (_, r) =>
+        {
+            var commission = GameHost.StoryCommission(r.Read<StoryRequest>(), r.Language);
+            return new Streamed(StoryStreaming.ContentType, (writeLine, stop) => StoryStreaming.WriteAsync(host.StreamStoryAsync(commission, stop), writeLine,
+                r.Language, model => LlmErrors.Explain(model, viaBridge: false, inGame: false), host.Space.ReportError));
+        });
         Map(HttpMethod.Get, S + "games/{id}/journal", async (m, r) => await host.JournalAsync(Sys(m), Id(m), r.Language));
         PostAsync(S + "games/{id}/notes", async (m, r) => await host.WriteNoteAsync(Sys(m), Id(m), r.Read<PlayerNoteRequest>(), r.Language));
         Map(HttpMethod.Get, S + "games/{id}/map", async (m, r) => await host.MapAsync(Sys(m), Id(m), r.Language));
@@ -190,6 +200,7 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
                     NoContent => new HttpResponseMessage(HttpStatusCode.NoContent) { Content = new ByteArrayContent([]) },
                     RawJson raw => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(raw.Json, Encoding.UTF8, "application/json") },
                     FileResult file => FileResponse(file),
+                    Streamed streamed => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamedContent(streamed) },
                     var result => Respond(HttpStatusCode.OK, result),
                 };
             }
@@ -209,6 +220,100 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
 
     private static HttpResponseMessage Respond(HttpStatusCode status, object? value) =>
         new(status) { Content = JsonContent.Create(value, value?.GetType() ?? typeof(object), options: Json) };
+
+    /// <summary>
+    /// A body read while it is written: the writer runs on its own and hands each line over through a channel; the reader
+    /// closing the stream (the player stops) cancels the writer.
+    /// </summary>
+    private sealed class StreamedContent : HttpContent
+    {
+        private readonly Channel<byte[]> _lines = Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
+        private readonly CancellationTokenSource _stop = new();
+
+        public StreamedContent(Streamed streamed)
+        {
+            Headers.ContentType = new(streamed.ContentType) { CharSet = "utf-8" };
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await streamed.Write(async line => await _lines.Writer.WriteAsync(Encoding.UTF8.GetBytes(line + "\n"), _stop.Token), _stop.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                finally
+                {
+                    _lines.Writer.TryComplete();
+                }
+            });
+        }
+
+        protected override Task<Stream> CreateContentReadStreamAsync() => Task.FromResult<Stream>(new LineStream(_lines.Reader, _stop));
+
+        protected override async Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context)
+        {
+            await foreach (var line in _lines.Reader.ReadAllAsync())
+                await stream.WriteAsync(line);
+        }
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && !_stop.IsCancellationRequested)
+                _stop.Cancel();
+            base.Dispose(disposing);
+        }
+    }
+
+    /// <summary>Reads the lines of a <see cref="StreamedContent"/> as they come.</summary>
+    private sealed class LineStream(ChannelReader<byte[]> lines, CancellationTokenSource stop) : Stream
+    {
+        private byte[] _current = [];
+        private int _offset;
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            while (_offset >= _current.Length)
+            {
+                if (!await lines.WaitToReadAsync(cancellationToken))
+                    return 0;
+                if (lines.TryRead(out var next))
+                    (_current, _offset) = (next, 0);
+            }
+            var count = Math.Min(buffer.Length, _current.Length - _offset);
+            _current.AsMemory(_offset, count).CopyTo(buffer);
+            _offset += count;
+            return count;
+        }
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException("Read asynchronously.");
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && !stop.IsCancellationRequested)
+                stop.Cancel();
+            base.Dispose(disposing);
+        }
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
 
     private static HttpResponseMessage FileResponse(FileResult file)
     {

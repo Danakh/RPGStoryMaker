@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Text;
 using Rpg.AI;
 using Rpg.Contracts;
 using Rpg.Game.Story;
@@ -17,8 +19,8 @@ public sealed partial class GameHost
             return Task.FromResult(new StoryCastDto(cast.Language.Code(), [.. cast.Party.Select(Person)], [.. cast.Npcs.Select(Person)], cast.Context));
         });
 
-    /// <summary>Has the author model write a story.</summary>
-    public async Task<StoryDto> WriteStoryAsync(StoryRequest request, Language l, CancellationToken ct)
+    /// <summary>The story a request asks for, checked: throws <see cref="LocalizedException"/> before any model call.</summary>
+    public static StoryCommission StoryCommission(StoryRequest request, Language l)
     {
         var language = request.Language is null ? l
             : Languages.TryParse(request.Language, out var parsed) ? parsed
@@ -26,6 +28,38 @@ public sealed partial class GameHost
         var commission = new StoryCommission(language,
             [.. (request.People ?? []).Select(p => new StoryPerson(p.Name ?? "", PersonKind(p.Kind), p.Description ?? "", p.Mood))],
             request.Frame, request.Scene ?? "", request.Words ?? StoryMaker.DefaultWords, request.Context);
+        StoryMaker.Check(commission);
+        return commission;
+    }
+
+    /// <summary>
+    /// Has the author model write a story, told as it comes: the text to add after each piece of the answer (or the whole text
+    /// so far when what is shown changed otherwise: a reasoning block closed), then the finished story.
+    /// </summary>
+    public async IAsyncEnumerable<StoryEventDto> StreamStoryAsync(StoryCommission commission, [EnumeratorCancellation] CancellationToken ct)
+    {
+        var watch = Stopwatch.StartNew();
+        var answer = new StringBuilder();
+        var shown = "";
+        await foreach (var piece in models.For(ModelRole.Author).StreamAsync(StoryMaker.Prompt(commission), ct))
+        {
+            answer.Append(piece);
+            var visible = StoryMaker.Visible(answer.ToString());
+            if (visible == shown)
+                continue;
+            yield return visible.StartsWith(shown, StringComparison.Ordinal)
+                ? new StoryEventDto(visible[shown.Length..])
+                : new StoryEventDto(visible, Replace: true);
+            shown = visible;
+        }
+        var story = StoryMaker.Read(answer.ToString());
+        yield return new StoryEventDto(Story: new StoryDto(story.Title, story.Text, story.Words, Math.Round(watch.Elapsed.TotalSeconds, 1)));
+    }
+
+    /// <summary>Has the author model write a story, given whole once written.</summary>
+    public async Task<StoryDto> WriteStoryAsync(StoryRequest request, Language l, CancellationToken ct)
+    {
+        var commission = StoryCommission(request, l);
         var watch = Stopwatch.StartNew();
         try
         {
