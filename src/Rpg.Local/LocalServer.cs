@@ -50,6 +50,10 @@ public sealed class LocalServer : IAsyncDisposable
             ["DataFolder"] = DataFolder,
             ["Port"] = FreePort(builder.Configuration.GetValue("Port", LocalMode.DefaultPort)).ToString(System.Globalization.CultureInfo.InvariantCulture),
         });
+        // A build that is not published (run from the sources) has no wwwroot: its web files stay in the projects, found through
+        // the runtime manifest, which ASP.NET Core reads only in Development unless asked.
+        if (File.Exists(Path.Combine(AppContext.BaseDirectory, "soroto.staticwebassets.runtime.json")))
+            builder.WebHost.UseStaticWebAssets();
         builder.Logging.AddProvider(new FileLoggerProvider(Path.Combine(DataFolder, "logs")));
         var app = ServerApplication.Build(builder);
         await app.StartAsync();

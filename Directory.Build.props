@@ -8,4 +8,18 @@
     <Version>0.0.0-dev</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
+
+  <!-- A development build (no -p:Version) takes the latest git tag with "-dev" (v0.2.0 -> 0.2.0-dev), so that it shows which
+       release it follows; "-dev" keeps it a development build (no update notice, no start with the session). -->
+  <Target Name="SorotoDevelopmentVersion" BeforeTargets="GetAssemblyVersion;GenerateAssemblyInfo" Condition="'$(Version)' == '0.0.0-dev'">
+    <Exec Command="git describe --tags --abbrev=0" WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true"
+          IgnoreExitCode="true" EchoOff="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_SorotoTag" />
+      <Output TaskParameter="ExitCode" PropertyName="_SorotoTagExit" />
+    </Exec>
+    <PropertyGroup Condition="'$(_SorotoTagExit)' == '0' And '$(_SorotoTag)' != ''">
+      <Version>$(_SorotoTag.Trim().TrimStart('v'))-dev</Version>
+      <InformationalVersion>$(Version)</InformationalVersion>
+    </PropertyGroup>
+  </Target>
 </Project>

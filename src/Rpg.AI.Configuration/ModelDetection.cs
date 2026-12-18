@@ -53,7 +53,12 @@ public static class ModelDetection
             http.Timeout = TimeSpan.FromSeconds(5);
             try
             {
-                var loaded = await ServerTestModelProvider.LoadedModelsAsync(http, LlmPresets.LmStudio.BaseUrl, cancellationToken);
+                // The loaded models; with none loaded (LM Studio loads a model on the first request), the first one downloaded:
+                // the model can be changed afterwards, among LM Studio's.
+                var models = await ServerTestModelProvider.ChatModelsAsync(http, LlmPresets.LmStudio.BaseUrl, cancellationToken);
+                var loaded = models.Where(m => m.Loaded).Select(m => m.Id).ToList();
+                if (loaded.Count == 0 && models.Count > 0)
+                    loaded.Add(models[0].Id);
                 return [.. loaded.Select(model => new ModelSettings { Name = $"LM Studio — {model}", Preset = LlmPresets.LmStudio.Id, BaseUrl = LlmPresets.LmStudio.BaseUrl, Model = model })];
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)

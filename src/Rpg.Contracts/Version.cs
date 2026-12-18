@@ -3,7 +3,7 @@ using System.Reflection;
 namespace Rpg.Contracts;
 
 /// <summary>
-/// The version of this build of Soroto (<c>Version</c> in Directory.Build.props, "0.0.0-dev" by default; the release workflow
+/// The version of this build of Soroto (<c>Version</c> in Directory.Build.props: the latest git tag with "-dev" in a development build; the release workflow
 /// sets it from the tag). Every application of one build has the same.
 /// </summary>
 public static class SorotoVersion
