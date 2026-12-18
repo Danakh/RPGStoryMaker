@@ -39,6 +39,7 @@ public static class WebClient
         builder.Services.AddSingleton<ApiClient>();
         builder.Services.AddSingleton<ModelsService>();
         builder.Services.AddSingleton<AdminService>();
+        builder.Services.AddSingleton<StoryDraft>();
         if (turns is not null)
             builder.Services.AddSingleton(turns);
         return builder;

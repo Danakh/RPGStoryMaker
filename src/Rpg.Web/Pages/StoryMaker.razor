@@ -1,0 +1,302 @@
+@page "/stories"
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject StoryDraft Draft
+@inject IJSRuntime JS
+
+<PageTitle>Soroto — @T("Récits", "Stories")</PageTitle>
+
+<div class="story-maker">
+    <section class="panel story-settings" aria-label="@T("Réglages de l’histoire", "Story settings")">
+        <h2>@T("Raconter une scène", "Tell a scene")</h2>
+        <p class="muted">@T("Une histoire complète écrite d’un seul tenant, sans échange avec vous : une scène de tranche de vie racontée au lieu d’être jouée. Rien ne change dans la partie.",
+            "A whole story written in one go, without exchanges with you: a slice-of-life scene told instead of played. Nothing changes in the game.")</p>
+
+        <div class="field">
+            <label for="story-game">@T("Partie", "Game")</label>
+            <select id="story-game" value="@Draft.Game" @onchange="e => ChooseGameAsync(Text(e))" disabled="@_busy">
+                <option value="">@T("— Aucune (personnes en texte libre) —", "— None (people in free text) —")</option>
+                @foreach (var (system, game) in _games)
+                {
+                    <option value="@($"{system}/{game.Id}")">@game.Title@(game.Location is { } place ? $" — {place}" : "")</option>
+                }
+            </select>
+        </div>
+
+        <h3>@T("Personnes présentes", "People present")</h3>
+        @if (Draft.People.Count == 0)
+        {
+            <p class="muted">@T("Personne pour l’instant.", "Nobody yet.")</p>
+        }
+        <ul class="story-people">
+            @foreach (var person in Draft.People)
+            {
+                <li>
+                    <div class="row story-person-heading">
+                        <strong>@person.Name</strong>
+                        <span class="story-kind">@KindLabel(person.Kind)</span>
+                        <button class="small secondary" title="@T("Retirer", "Remove")" aria-label="@T($"Retirer {person.Name}", $"Remove {person.Name}")"
+                                @onclick="() => Draft.People.Remove(person)">×</button>
+                    </div>
+                    <textarea rows="2" placeholder="@T("Qui est-ce ?", "Who are they?")" aria-label="@T($"Description de {person.Name}", $"Description of {person.Name}")"
+                              value="@person.Description" @onchange="e => Replace(person, person with { Description = Text(e) })"></textarea>
+                    <input placeholder="@T("État d’esprit (ex. : soucieux à cause des attaques orques)", "State of mind (e.g. worried about the orc raids)")"
+                           aria-label="@T($"État d’esprit de {person.Name}", $"State of mind of {person.Name}")"
+                           value="@person.Mood" @onchange="e => Replace(person, person with { Mood = e.Value?.ToString() })" />
+                </li>
+            }
+        </ul>
+
+        @if (Absent.Count > 0)
+        {
+            <div class="field">
+                <label for="story-known">@T("Ajouter une personne de la partie", "Add someone from the game")</label>
+                <select id="story-known" value="" @onchange="e => AddKnown(e.Value?.ToString())">
+                    <option value="">@T("— Choisir —", "— Choose —")</option>
+                    @foreach (var person in Absent)
+                    {
+                        <option value="@person.Name">@person.Name (@KindLabel(person.Kind))</option>
+                    }
+                </select>
+            </div>
+        }
+        <div class="story-new-person">
+            <label>@T("Ajouter une personne inventée", "Add a made-up person")</label>
+            <div class="row">
+                <input placeholder="@T("Nom", "Name")" aria-label="@T("Nom", "Name")" @bind="_newName" />
+                <input placeholder="@T("Qui est-ce ? (ex. : serveuse de la taverne)", "Who are they? (e.g. the tavern's waitress)")" aria-label="@T("Description", "Description")"
+                       @bind="_newDescription" />
+                <button class="secondary" @onclick="AddNew" disabled="@string.IsNullOrWhiteSpace(_newName)">+</button>
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="story-frame">@T("Cadre : comment raconter (ton, point de vue, style)", "Frame: how to tell it (tone, point of view, style)")</label>
+            <div class="row story-presets">
+                @foreach (var (fr, en) in Presets)
+                {
+                    <button class="small secondary" @onclick="() => AddFrame(T(fr, en))">@T(fr, en)</button>
+                }
+            </div>
+            <textarea id="story-frame" rows="2" @bind="Draft.Frame"
+                      placeholder="@T("Ex. : scène légère avec pas mal d’éclats de rire", "E.g. a light scene with plenty of laughter")"></textarea>
+        </div>
+        <div class="field">
+            <label for="story-scene">@T("La scène : ce qui se passe", "The scene: what happens")</label>
+            <textarea id="story-scene" rows="4" @bind="Draft.Scene"
+                      placeholder="@T("Ex. : Thorin essaie de convaincre Léa de sortir avec le héros", "E.g. Thorin tries to talk Léa into going out with the hero")"></textarea>
+        </div>
+        <div class="row story-options">
+            <div class="field">
+                <label for="story-words">@T("Longueur (mots)", "Length (words)")</label>
+                <input id="story-words" type="number" min="200" max="6000" step="100" @bind="Draft.Words" />
+            </div>
+            <div class="field">
+                <label for="story-language">@T("Langue", "Language")</label>
+                <select id="story-language" @bind="Draft.Language">
+                    <option value="">@T("Celle de l’interface", "The interface's")</option>
+                    <option value="fr">Français</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+        </div>
+        <details class="story-context">
+            <summary>@T("Contexte donné à l’écrivain", "Context given to the writer") @(string.IsNullOrWhiteSpace(Draft.Context) ? T("(vide)", "(empty)") : "")</summary>
+            <textarea rows="8" aria-label="@T("Contexte", "Context")" @bind="Draft.Context"
+                      placeholder="@T("Le monde, le lieu, ce qui s’est passé jusqu’ici…", "The world, the place, what happened so far…")"></textarea>
+        </details>
+
+        <div class="row">
+            <button @onclick="WriteAsync" disabled="@(_busy || Draft.People.Count == 0 || string.IsNullOrWhiteSpace(Draft.Scene))">
+                @(_busy ? T("Écriture en cours…", "Writing…") : T("Écrire l’histoire", "Write the story"))
+            </button>
+        </div>
+        @if (_error is not null)
+        {
+            <p class="error" role="alert">@_error</p>
+        }
+    </section>
+
+    <section class="panel story-output" aria-label="@T("Histoire", "Story")" aria-busy="@(_busy ? "true" : "false")">
+        @if (_busy)
+        {
+            <p class="muted">@T("Le modèle écrit l’histoire : cela peut prendre une ou deux minutes.", "The model is writing the story: this can take a minute or two.")</p>
+        }
+        @if (Shown is { } story)
+        {
+            <div class="panel-heading">
+                <h2>@(story.Title ?? T("Sans titre", "Untitled"))</h2>
+                <span class="muted">@T($"{story.Words} mots, {story.Seconds:0} s", $"{story.Words} words, {story.Seconds:0} s")</span>
+            </div>
+            <div class="row">
+                <button class="small secondary" @onclick="() => CopyAsync(story)">@(_copied ? T("Copié ✓", "Copied ✓") : T("Copier", "Copy"))</button>
+            </div>
+            <article class="story-text">
+                @foreach (var paragraph in Paragraphs(story.Text))
+                {
+                    <p>@paragraph</p>
+                }
+            </article>
+            @if (Draft.Stories.Count > 1)
+            {
+                <h3>@T("Versions précédentes", "Earlier versions")</h3>
+                <ol class="story-versions">
+                    @for (var i = 0; i < Draft.Stories.Count; i++)
+                    {
+                        var index = i;
+                        var version = Draft.Stories[i];
+                        <li>
+                            <button class="small @(index == _shown ? "" : "secondary")" @onclick="() => _shown = index">
+                                @(version.Title ?? T("Sans titre", "Untitled")) (@version.Words)
+                            </button>
+                        </li>
+                    }
+                </ol>
+            }
+        }
+        else if (!_busy)
+        {
+            <p class="muted">@T("L’histoire écrite apparaîtra ici.", "The written story will appear here.")</p>
+        }
+    </section>
+</div>
+
+@code {
+    private static readonly (string Fr, string En)[] Presets =
+    [
+        ("Léger, avec des éclats de rire", "Light, with bursts of laughter"),
+        ("Tendre et mélancolique", "Tender and wistful"),
+        ("À la première personne, par le héros", "In the first person, told by the hero"),
+        ("Comme un conte raconté au coin du feu", "Like a tale told by the fireside"),
+    ];
+
+    private readonly List<(string System, GameSummaryDto Game)> _games = [];
+    private string _newName = "";
+    private string _newDescription = "";
+    private bool _busy;
+    private bool _copied;
+    private string? _error;
+    private int _shown;
+
+    private StoryDto? Shown => _shown < Draft.Stories.Count ? Draft.Stories[_shown] : null;
+
+    /// <summary>The people of the chosen game not in the story yet.</summary>
+    private List<StoryPersonDto> Absent => Draft.Cast is { } cast
+        ? [.. cast.Party.Concat(cast.Npcs).Where(p => Draft.People.All(present => present.Name != p.Name))]
+        : [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            foreach (var system in await Api.GetAsync<List<RuleSystemDto>>("api/systems"))
+                foreach (var game in await Api.GetAsync<List<GameSummaryDto>>($"api/systems/{system.Id}/games"))
+                    _games.Add((system.Id, game));
+            _games.Sort((a, b) => b.Game.LastPlayed.CompareTo(a.Game.LastPlayed));
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    /// <summary>A game chosen: its party takes the place of the people from the previous game, the context is its own.</summary>
+    private async Task ChooseGameAsync(string key)
+    {
+        _error = null;
+        Draft.Game = key;
+        var previous = Draft.Cast;
+        Draft.Cast = null;
+        if (previous is not null)
+            Draft.People.RemoveAll(p => p.Kind != "other");
+        if (key.Length == 0)
+        {
+            Draft.Context = "";
+            return;
+        }
+        _busy = true;
+        try
+        {
+            var slash = key.LastIndexOf('/');
+            var cast = await Api.GetAsync<StoryCastDto>($"api/systems/{Uri.EscapeDataString(key[..slash])}/games/{Uri.EscapeDataString(key[(slash + 1)..])}/story-cast");
+            Draft.Cast = cast;
+            Draft.People.InsertRange(0, cast.Party.Where(p => p.Kind is "hero" or "companion"));
+            Draft.Context = cast.Context;
+            Draft.Language = cast.Language;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Replace(StoryPersonDto person, StoryPersonDto changed)
+    {
+        var index = Draft.People.IndexOf(person);
+        if (index >= 0)
+            Draft.People[index] = changed;
+    }
+
+    private void AddKnown(string? name)
+    {
+        if (Absent.FirstOrDefault(p => p.Name == name) is { } person)
+            Draft.People.Add(person);
+    }
+
+    private void AddNew()
+    {
+        if (string.IsNullOrWhiteSpace(_newName))
+            return;
+        Draft.People.Add(new StoryPersonDto(_newName.Trim(), "other", _newDescription.Trim()));
+        _newName = _newDescription = "";
+    }
+
+    private void AddFrame(string text) =>
+        Draft.Frame = string.IsNullOrWhiteSpace(Draft.Frame) ? text : $"{Draft.Frame.TrimEnd().TrimEnd('.')}. {text}";
+
+    private async Task WriteAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var story = await Api.PostAsync<StoryDto>("api/stories", new StoryRequest(
+                Draft.Language.Length == 0 ? L.Current.Code() : Draft.Language, [.. Draft.People], Draft.Frame, Draft.Scene, Draft.Words, Draft.Context));
+            Draft.Stories.Insert(0, story);
+            _shown = 0;
+            _copied = false;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task CopyAsync(StoryDto story)
+    {
+        await JS.InvokeVoidAsync("rpg.copy", story.Title is null ? story.Text : $"# {story.Title}\n\n{story.Text}");
+        _copied = true;
+    }
+
+    private static string Text(ChangeEventArgs e) => e.Value?.ToString() ?? "";
+
+    private static IEnumerable<string> Paragraphs(string text) =>
+        text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private string KindLabel(string kind) => kind switch
+    {
+        "hero" => T("héros", "hero"),
+        "companion" => T("compagnon", "companion"),
+        "follower" => T("suit le groupe", "with the party"),
+        "npc" => T("PNJ connu", "known NPC"),
+        _ => T("inventé", "made up"),
+    };
+}

@@ -88,6 +88,11 @@ public static class Endpoints
             RunAsync(context, async () => Results.Ok(await host.GetAsync(system, id, LanguageOf(context)))));
         games.MapGet("/games/{id}/glossary", (string system, string id, GameHost host, HttpContext context) =>
             RunAsync(context, async () => Results.Ok(await host.CampaignGlossaryAsync(system, id, LanguageOf(context)))));
+        games.MapGet("/games/{id}/story-cast", (string system, string id, GameHost host, HttpContext context) =>
+            RunAsync(context, async () => Results.Ok(await host.StoryCastAsync(system, id))));
+        // The story maker: a whole story written by the author model, nothing of the game changed.
+        api.MapPost("/stories", (StoryRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+            RunAsync(context, async () => Results.Ok(await host.WriteStoryAsync(request, LanguageOf(context), ct)))).RequireRateLimiting(Security.GenerationPolicy);
         games.MapGet("/games/{id}/journal", (string system, string id, GameHost host, HttpContext context) =>
             RunAsync(context, async () => Results.Ok(await host.JournalAsync(system, id, LanguageOf(context)))));
         games.MapPost("/games/{id}/notes", (string system, string id, PlayerNoteRequest request, GameHost host, HttpContext context) =>

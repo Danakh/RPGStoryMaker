@@ -31,6 +31,12 @@ public interface IPlayerCharacter
     /// <summary>One line about the character (e.g. "Human Cleric level 1, 9/9 HP"), for the GM's view of a companion; the name by default.</summary>
     LocalizedText Summary => LocalizedText.Invariant(Name);
 
+    /// <summary>
+    /// Who the character is, for a story told about them (<see cref="Story.StoryMaker"/>): no game figures (e.g. "Human, level 3
+    /// Cleric"); <see cref="Summary"/> by default.
+    /// </summary>
+    LocalizedText Portrait => Summary;
+
     /// <summary>Structured sheet for graphical interfaces.</summary>
     CharacterView View() => CharacterView.FromText(Describe());
 

@@ -58,6 +58,29 @@ public class DemoTests
         Assert.Empty(backend.Store(System).List(Collections.Games));
     }
 
+    /// <summary>The story maker: a game's party and context, then a story refused while no model is plugged in.</summary>
+    [Fact]
+    public async Task TheStoryMaker_OffersTheGamesParty_AndNeedsAModel()
+    {
+        var (_, client) = Demo("en");
+        var game = await Read<GameStateDto>(await client.PostAsJsonAsync($"api/systems/{System}/games",
+            new NewGameRequest("pregen-thorin", Language: "fr", AdventureId: "willowford-shrine", Companions: [new NewCompanionDto("pregen-mira")])));
+
+        var cast = await Read<StoryCastDto>(await client.GetAsync($"api/systems/{System}/games/{game.Id}/story-cast"));
+
+        Assert.Equal("fr", cast.Language);
+        Assert.Equal([("Thorin", "hero"), ("Mira", "companion")], cast.Party.Select(p => (p.Name, p.Kind)));
+        // The portrait, in the game's language, without the game's figures.
+        Assert.StartsWith("Nain", cast.Party[0].Description);
+        Assert.DoesNotContain("PV", cast.Party[0].Description);
+
+        var story = await client.PostAsJsonAsync("api/stories",
+            new StoryRequest("fr", cast.Party, "Léger", "Une soirée à la fête foraine", 2000, cast.Context));
+        Assert.Equal(HttpStatusCode.BadGateway, story.StatusCode);
+        var empty = await client.PostAsJsonAsync("api/stories", new StoryRequest("fr", cast.Party, null, "", null, null));
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
+    }
+
     /// <summary>The solo play tools: all off for a new game, chosen at creation, changed during the game (logged in its history).</summary>
     [Fact]
     public async Task GameOptions_AreOffByDefault_ChosenAtCreation_AndChangedInPlay()

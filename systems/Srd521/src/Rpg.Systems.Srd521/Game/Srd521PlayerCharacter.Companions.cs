@@ -68,6 +68,17 @@ public sealed partial class Srd521PlayerCharacter
         }
     }
 
+    public LocalizedText Portrait
+    {
+        get
+        {
+            var stats = Stats();
+            return LocalizedText.Create(l => l.Pick(
+                $"{stats.Species.Name[l]}, {stats.ClassLabel[l]} niveau {Sheet.Level}",
+                $"{stats.Species.Name[l]}, level {Sheet.Level} {stats.ClassLabel[l]}"));
+        }
+    }
+
     /// <summary>"Mira" for the character's own things, "Lampe (Mira)" for another member's.</summary>
     private string OwnedLabel(Srd521PlayerCharacter member, string name) => member == this ? name : $"{name} ({member.Name})";
 
