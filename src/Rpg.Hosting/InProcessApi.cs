@@ -130,7 +130,8 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         PostAsync(S + "games/{id}/notes", async (m, r) => await host.WriteNoteAsync(Sys(m), Id(m), r.Read<PlayerNoteRequest>(), r.Language));
         Map(HttpMethod.Get, S + "games/{id}/map", async (m, r) => await host.MapAsync(Sys(m), Id(m), r.Language));
         Map(HttpMethod.Get, S + "games/{id}/merchants", async (m, r) => await host.MerchantsAsync(Sys(m), Id(m)));
-        Map(HttpMethod.Get, S + "games/{id}/story", async (m, r) => File(await host.StoryFileAsync(Sys(m), Id(m), !r.Flag("brief"))));
+        Map(HttpMethod.Get, S + "games/{id}/story", async (m, r) => File(await host.StoryFileAsync(Sys(m), Id(m), !r.Flag("brief"),
+            r.Query.TryGetValue("format", out var format) && string.Equals(format, "html", StringComparison.OrdinalIgnoreCase))));
         Get(S + "games/{id}/points", (m, _) => host.SavePoints(Sys(m), Id(m)));
         PostAsync(S + "games/{id}/points", async (m, r) => await host.MakeSavePointAsync(Sys(m), Id(m), r.Read<SavePointRequest>()));
         Map(HttpMethod.Delete, S + "games/{id}/points/{number}", (m, _) => Task.FromResult<object?>(host.DeleteSavePoint(Sys(m), Id(m), int.TryParse(Id(m, "number"), out var number) ? number : 0)));
@@ -318,7 +319,7 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
     private static HttpResponseMessage FileResponse(FileResult file)
     {
         var content = new ByteArrayContent(Encoding.UTF8.GetBytes(file.Json));
-        content.Headers.ContentType = new("application/json");
+        content.Headers.ContentType = new(Path.GetExtension(file.FileName) switch { ".md" => "text/markdown", ".html" => "text/html", _ => "application/json" }) { CharSet = "utf-8" };
         content.Headers.ContentDisposition = new("attachment") { FileName = file.FileName };
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
     }

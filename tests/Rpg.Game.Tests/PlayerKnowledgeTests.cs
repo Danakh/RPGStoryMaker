@@ -70,6 +70,31 @@ public class PlayerKnowledgeTests
     }
 
     [Fact]
+    public void TheMap_KeepsWhereTheAuthorDrewAPlace()
+    {
+        var world = new WorldDefinition
+        {
+            Id = "vale", Title = new("Le Val", "The Vale"), Summary = new("Une vallée.", "A valley."), Description = new("Paisible.", "Quiet."),
+            Locations =
+            [
+                new SettingLocation { Id = "vale", Name = new("Le Val", "The Vale"), Description = new("Une vallée.", "A valley."), Kind = LocationKind.Region, MapPosition = new(20, 30) },
+                new SettingLocation { Id = "town", Name = new("Moulinet", "Millby"), Description = new("Un bourg.", "A town."), Parent = "vale" },
+            ],
+            Known = ["vale", "town"],
+        };
+        var session = GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.French,
+            seed: 7, setting: new GameSetting { World = world });
+
+        var map = PlayerKnowledge.Map(session);
+
+        Assert.Equal(new MapPosition(20, 30), map.Places.Single(p => p.Id == "vale").Position);
+        Assert.Null(map.Places.Single(p => p.Id == "town").Position);
+        var drawnOutside = world with { Locations = [world.Locations[0] with { MapPosition = new(120, 30) }] };
+        Assert.Contains(drawnOutside.Validate(), e => e.Contains("map position", StringComparison.Ordinal));
+        Assert.Empty(world.Validate());
+    }
+
+    [Fact]
     public async Task TheStory_TellsWhatThePlayerSaw_InMarkdown()
     {
         var session = NewSession();
@@ -77,8 +102,8 @@ public class PlayerKnowledgeTests
         var engine = new GameEngine(session, Rules, provider);
         await engine.PlayAsync("Je regarde *autour*.");
 
-        var story = PlayerKnowledge.Story(session, "Ana");
-        var brief = PlayerKnowledge.Story(session, "Ana", details: false);
+        var story = PlayerKnowledge.Story(session, "Ana").ToMarkdown();
+        var brief = PlayerKnowledge.Story(session, "Ana", details: false).ToMarkdown();
 
         Assert.StartsWith("# Test\n", story.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.Contains("*Avec Ana", story);
@@ -86,7 +111,32 @@ public class PlayerKnowledgeTests
         Assert.Contains("Le bourg dort.\n\\# Pas un titre", story.ReplaceLineEndings("\n"));
         Assert.DoesNotContain("dragon", story);
         Assert.DoesNotContain("trahit", story);
+        Assert.DoesNotContain("SRD", story);
         Assert.True(brief.Length <= story.Length);
+    }
+
+    [Fact]
+    public async Task TheStory_AsAPage_IsEscaped_AndClosedByTheSystemsAttribution()
+    {
+        var session = NewSession();
+        var provider = new ScriptedProvider([JsonSerializer.Serialize(new { narration = "Le bourg dort.\n\nUn <chat> passe.", actions = Array.Empty<object>() })]);
+        var engine = new GameEngine(session, Rules, provider);
+        await engine.PlayAsync("Je regarde autour.");
+        var attribution = new LocalizedText("Inclut du SRD 5.2.1, voir https://example.org/srd.", "Includes SRD 5.2.1, see https://example.org/srd.");
+
+        var story = PlayerKnowledge.Story(session, "Ana", attribution: attribution);
+        var html = story.ToHtml();
+        var markdown = story.ToMarkdown();
+
+        Assert.StartsWith("<!DOCTYPE html>", html, StringComparison.Ordinal);
+        Assert.Contains("<html lang=\"fr\">", html);
+        Assert.Contains("<title>Test</title>", html);
+        Assert.Contains("<p>Le bourg dort.</p>", html);
+        Assert.Contains("<p>Un &lt;chat&gt; passe.</p>", html);
+        Assert.Contains("<strong>Ana</strong> — Je regarde autour.", html);
+        Assert.Contains("Inclut du SRD 5.2.1, voir <a href=\"https://example.org/srd\">https://example.org/srd</a>.", html);
+        Assert.DoesNotContain("dragon", html);
+        Assert.EndsWith("<small>Inclut du SRD 5.2.1, voir https://example.org/srd.</small>", markdown.TrimEnd());
     }
 
     [Fact]

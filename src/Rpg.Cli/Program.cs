@@ -28,7 +28,7 @@ const string GenericUsageFr = """
       rpg play adventures | worlds | campaigns  Aventures, mondes et campagnes (du système et les vôtres)
       rpg play continue <partie> [options LLM]   Reprend une partie
       rpg play list | delete <partie>
-      rpg play story <partie> [--out f.md] [--brief]   La partie en récit (Markdown)
+      rpg play story <partie> [--out f.md|f.html] [--html] [--brief]   La partie en récit (Markdown, ou page HTML)
       rpg play auto <personnage> | --characters A,B,C [--campaign <id> | --adventure <id>] [--seed N] [--max-inputs N] [--max-failures N] [--force-progress N] [--vary] [--report <chemin>] [options LLM]
       rpg play auto continue <partie>
           Joueur automatique : suit les restes puis les propositions du MJ, confirme les jets, joue les combats en automatique,
@@ -83,7 +83,7 @@ const string GenericUsageEn = """
       rpg play adventures | worlds | campaigns  Adventures, worlds and campaigns (the system's and yours)
       rpg play continue <game> [LLM options]     Resume a game
       rpg play list | delete <game>
-      rpg play story <game> [--out f.md] [--brief]     The game as a story (Markdown)
+      rpg play story <game> [--out f.md|f.html] [--html] [--brief]     The game as a story (Markdown, or an HTML page)
       rpg play auto <character> | --characters A,B,C [--campaign <id> | --adventure <id>] [--seed N] [--max-inputs N] [--max-failures N] [--force-progress N] [--vary] [--report <path>] [LLM options]
       rpg play auto continue <game>
           Automatic player: follows what the GM left for later then its suggestions, confirms rolls, plays fights automatically,

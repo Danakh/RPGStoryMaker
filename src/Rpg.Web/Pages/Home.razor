@@ -48,7 +48,8 @@
                         else
                         {
                             <button class="secondary small" @onclick="() => ExportAsync(game)" title="@T("Enregistrer la partie dans un fichier (à garder, ou à reprendre dans un autre Soroto)", "Save the game to a file (to keep, or to go on in another Soroto)")">⬇</button>
-                            <button class="secondary small" @onclick="() => StoryAsync(game)" title="@T("Télécharger la partie en récit à lire ou partager (Markdown)", "Download the game as a story to read or share (Markdown)")">📜</button>
+                            <button class="secondary small" @onclick="() => StoryAsync(game, html: true)" title="@T("Télécharger la partie en récit à lire, imprimer ou partager (page HTML)", "Download the game as a story to read, print or share (HTML page)")">📜</button>
+                            <button class="secondary small" @onclick="() => StoryAsync(game, html: false)" title="@T("Télécharger la partie en récit au format texte (Markdown)", "Download the game as a story in text format (Markdown)")">📝</button>
                             <button class="secondary small" @onclick="() => _confirmDelete = game.Id" title="@T("Supprimer", "Delete")">✕</button>
                         }
                     </li>
@@ -495,12 +496,12 @@
         }
     }
 
-    private async Task StoryAsync(GameSummaryDto game)
+    private async Task StoryAsync(GameSummaryDto game, bool html)
     {
         try
         {
-            var text = await Api.GetTextAsync($"api/systems/{_systemId}/games/{game.Id}/story");
-            await JS.InvokeVoidAsync("rpg.download", $"{game.Id}.md", text, "text/markdown");
+            var text = await Api.GetTextAsync($"api/systems/{_systemId}/games/{game.Id}/story{(html ? "?format=html" : "")}");
+            await JS.InvokeVoidAsync("rpg.download", html ? $"{game.Id}.html" : $"{game.Id}.md", text, html ? "text/html" : "text/markdown");
         }
         catch (ApiException ex)
         {

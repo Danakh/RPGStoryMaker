@@ -198,7 +198,16 @@ public class DemoTests
         Assert.All(map.Ways, w => Assert.Contains(map.Places, p => p.Id == w.From));
         Assert.All(map.Ways, w => Assert.Contains(map.Places, p => p.Id == w.To));
         Assert.NotNull(await client.GetFromJsonAsync<List<MerchantDto>>($"{url}/merchants"));
-        Assert.StartsWith("# ", await client.GetStringAsync($"{url}/story"));
+        // Places of the world keep where its author drew them.
+        Assert.Contains(map.Places, p => p.Id == "willowford" && p.X == 50 && p.Y == 59);
+        var story = await client.GetStringAsync($"{url}/story");
+        Assert.StartsWith("# ", story);
+        Assert.Contains("System Reference Document 5.2.1", story);
+        var page = await client.GetAsync($"{url}/story?format=html");
+        Assert.Equal("text/html", page.Content.Headers.ContentType?.MediaType);
+        var html = await page.Content.ReadAsStringAsync();
+        Assert.StartsWith("<!DOCTYPE html>", html);
+        Assert.Contains("<a href=\"https://creativecommons.org/licenses/by/4.0/legalcode\">", html);
     }
 
     [Fact]

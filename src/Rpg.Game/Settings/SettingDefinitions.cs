@@ -48,6 +48,25 @@ public sealed record SettingLocation
     public string? Terrain { get; init; }
     /// <summary>Notable items lying there, visible or hidden.</summary>
     public IReadOnlyList<SettingItem> Items { get; init; } = [];
+    /// <summary>
+    /// Where the place is drawn on the player's world map, written by the author; missing: laid out by the map around the
+    /// places that have one.
+    /// </summary>
+    public MapPosition? MapPosition { get; init; }
+}
+
+/// <summary>
+/// A point of the world map, in hundredths of its width and height: <paramref name="X"/> from west (0) to east (100),
+/// <paramref name="Y"/> from north (0) to south (100).
+/// </summary>
+public sealed record MapPosition(double X, double Y)
+{
+    /// <summary>The largest coordinate.</summary>
+    public const double Max = 100;
+
+    /// <summary>Both coordinates within 0 to <see cref="Max"/>.</summary>
+    [JsonIgnore]
+    public bool IsValid => X is >= 0 and <= Max && Y is >= 0 and <= Max;
 }
 
 /// <summary>A notable item lying in a place of a world or in an adventure scene.</summary>
@@ -415,6 +434,8 @@ public sealed class ResolvedSetting
         foreach (var location in Locations)
         {
             var where = $"{owner}/{location.Id}";
+            if (location.MapPosition is { IsValid: false } position)
+                errors.Add($"{where}: map position ({position.X}, {position.Y}) must be within 0 to {MapPosition.Max} on both axes.");
             foreach (var terrain in location.Links.Select(k => k.Terrain).Prepend(location.Terrain).OfType<string>().Distinct())
                 if (terrains is not null && !terrains.Contains(terrain))
                     errors.Add($"{where}: unknown terrain \"{terrain}\" (known: {(terrains.Count == 0 ? "none" : string.Join(", ", terrains.Order()))}).");

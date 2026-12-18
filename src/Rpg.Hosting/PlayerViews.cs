@@ -26,7 +26,8 @@ public static class PlayerViews
         [.. notes.Select((n, i) => new PlayerNoteDto(i, n.Text, GameTime.Describe(n.Time)[l]))];
 
     public static WorldMapDto Map(PlayerMap map, Language l) => new(
-        [.. map.Places.Select(p => new MapPlaceDto(p.Id, p.Name, p.Kind.ToString().ToLowerInvariant(), ContentViews.KindLabel(p.Kind)[l], p.Visited, p.Here, p.Destroyed, p.Within))],
+        [.. map.Places.Select(p => new MapPlaceDto(p.Id, p.Name, p.Kind.ToString().ToLowerInvariant(), ContentViews.KindLabel(p.Kind)[l], p.Visited, p.Here, p.Destroyed, p.Within,
+            p.Position?.X, p.Position?.Y))],
         [.. map.Ways.Select(w => new MapWayDto(w.From, w.To, w.Travel))],
         map.Here);
 

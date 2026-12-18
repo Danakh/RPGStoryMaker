@@ -1,7 +1,7 @@
 @inherits LocalizedComponent
 @* The world map as the player knows it, drawn as a graph: known places (filled once visited, hollow when only heard of, regions
-   larger), the known ways between them (solid, travel time as a tooltip) and nesting (dashed). Laid out here, deterministically
-   (same map, same drawing). Clicking a place offers to go there: the play page puts the request in the input. *@
+   larger), the known ways between them (solid, travel time as a tooltip) and nesting (dashed). Places the content's author drew
+   (`mapPosition`) stay where they were drawn; the others are laid out here, deterministically (same map, same drawing). Clicking a place offers to go there: the play page puts the request in the input. *@
 
 @if (Map.Places.Count == 0)
 {
@@ -53,6 +53,12 @@ else
 
     private const double Width = 600, Height = 420, Margin = 40;
 
+    /// <summary>The distance between two linked places, in the drawing's frame (0 to 100), for the places laid out around drawn ones.</summary>
+    private const double MapScale = 8;
+
+    /// <summary>The drawing's frame: authors write positions from 0 to 100 on both axes.</summary>
+    private const double Drawing = 100;
+
     private Dictionary<string, (double X, double Y)>? _layout;
     private WorldMapDto? _laidOut;
 
@@ -76,13 +82,20 @@ else
 
     /// <summary>
     /// Force-directed layout (Fruchterman–Reingold): places repel each other, ways and nesting pull them together (a place
-    /// nearer to the one containing it). Starting points come from the ids, so the same map is always drawn the same way.
+    /// nearer to the one containing it). Places whose author drew them (<see cref="MapPlaceDto.X"/>) stay where they were
+    /// drawn, in the frame of the drawing (0 to 100 on both axes), and the others are laid out around them, starting near
+    /// their drawn neighbours. Without any drawn place the layout fills the map. Starting points come from the ids, so the
+    /// same map is always drawn the same way.
     /// </summary>
     private Dictionary<string, (double X, double Y)> Layout()
     {
         var places = Map.Places;
         int n = places.Count;
         var index = places.Select((p, i) => (p.Id, i)).ToDictionary(t => t.Id, t => t.i);
+        var pinned = places.Select(p => p.X is not null && p.Y is not null).ToArray();
+        bool drawn = pinned.Any(p => p);
+        // The drawing's frame is 0 to 100; the free layout's is around the origin.
+        double scale = drawn ? MapScale : 1.0;
         var x = new double[n];
         var y = new double[n];
         for (int i = 0; i < n; i++)
@@ -92,16 +105,34 @@ else
                 hash = (hash ^ c) * 16777619;
             double angle = hash % 3600 / 3600.0 * 2 * Math.PI;
             double radius = 0.3 + hash / 3600 % 1000 / 1000.0 * 0.7;
-            x[i] = Math.Cos(angle) * radius;
-            y[i] = Math.Sin(angle) * radius;
+            x[i] = Math.Cos(angle) * radius * scale;
+            y[i] = Math.Sin(angle) * radius * scale;
         }
         var springs = Map.Ways.Where(w => index.ContainsKey(w.From) && index.ContainsKey(w.To))
             .Select(w => (A: index[w.From], B: index[w.To], Length: 1.0))
             .Concat(places.Where(p => p.Within is not null && index.ContainsKey(p.Within)).Select(p => (A: index[p.Id], B: index[p.Within!], Length: 0.6)))
             .ToList();
-        double k = 1.0;
-        double temperature = 0.3;
-        for (int step = 0; step < 300 && n > 1; step++)
+        if (drawn)
+        {
+            for (int i = 0; i < n; i++)
+                if (pinned[i])
+                    (x[i], y[i]) = (places[i].X!.Value, places[i].Y!.Value);
+            // A free place starts near its drawn neighbours (the hash spreads those sharing one), else anywhere on the drawing.
+            for (int i = 0; i < n; i++)
+            {
+                if (pinned[i])
+                    continue;
+                var anchors = springs.Where(s => s.A == i && pinned[s.B]).Select(s => s.B)
+                    .Concat(springs.Where(s => s.B == i && pinned[s.A]).Select(s => s.A)).ToList();
+                if (anchors.Count > 0)
+                    (x[i], y[i]) = (anchors.Average(a => x[a]) + x[i] / 3, anchors.Average(a => y[a]) + y[i] / 3);
+                else
+                    (x[i], y[i]) = (Drawing / 2 + x[i], Drawing / 2 + y[i]);
+            }
+        }
+        double k = scale;
+        double temperature = 0.3 * scale;
+        for (int step = 0; step < 300 && n > 1 && pinned.Any(p => !p); step++)
         {
             var dx = new double[n];
             var dy = new double[n];
@@ -109,7 +140,7 @@ else
                 for (int j = i + 1; j < n; j++)
                 {
                     double ex = x[i] - x[j], ey = y[i] - y[j];
-                    double d2 = Math.Max(ex * ex + ey * ey, 1e-4);
+                    double d2 = Math.Max(ex * ex + ey * ey, 1e-4 * scale * scale);
                     double force = k * k / d2;
                     dx[i] += ex * force; dy[i] += ey * force;
                     dx[j] -= ex * force; dy[j] -= ey * force;
@@ -117,26 +148,43 @@ else
             foreach (var (a, b, length) in springs)
             {
                 double ex = x[a] - x[b], ey = y[a] - y[b];
-                double d = Math.Max(Math.Sqrt(ex * ex + ey * ey), 1e-3);
+                double d = Math.Max(Math.Sqrt(ex * ex + ey * ey), 1e-3 * scale);
                 double force = d / (k * length);
                 dx[a] -= ex * force; dy[a] -= ey * force;
                 dx[b] += ex * force; dy[b] += ey * force;
             }
             for (int i = 0; i < n; i++)
             {
+                if (pinned[i])
+                    continue;
                 double d = Math.Max(Math.Sqrt(dx[i] * dx[i] + dy[i] * dy[i]), 1e-6);
                 double move = Math.Min(d, temperature);
                 x[i] += dx[i] / d * move;
                 y[i] += dy[i] / d * move;
-                // A gentle pull to the middle keeps unlinked places from drifting away.
-                x[i] *= 0.995; y[i] *= 0.995;
+                if (drawn)
+                {
+                    // The drawing's frame holds every place.
+                    x[i] = Math.Clamp(x[i], 0, Drawing);
+                    y[i] = Math.Clamp(y[i], 0, Drawing);
+                }
+                else
+                {
+                    // A gentle pull to the middle keeps unlinked places from drifting away.
+                    x[i] *= 0.995; y[i] *= 0.995;
+                }
             }
-            temperature = Math.Max(0.005, temperature * 0.985);
+            temperature = Math.Max(0.005 * scale, temperature * 0.985);
+        }
+        var result = new Dictionary<string, (double, double)>();
+        if (drawn)
+        {
+            for (int i = 0; i < n; i++)
+                result[places[i].Id] = (Margin + x[i] / Drawing * (Width - 2 * Margin), Margin + y[i] / Drawing * (Height - 2 * Margin));
+            return result;
         }
         double minX = x.DefaultIfEmpty(0).Min(), maxX = x.DefaultIfEmpty(0).Max();
         double minY = y.DefaultIfEmpty(0).Min(), maxY = y.DefaultIfEmpty(0).Max();
         double spanX = Math.Max(maxX - minX, 1e-6), spanY = Math.Max(maxY - minY, 1e-6);
-        var result = new Dictionary<string, (double, double)>();
         for (int i = 0; i < n; i++)
             result[places[i].Id] = n == 1
                 ? (Width / 2, Height / 2)

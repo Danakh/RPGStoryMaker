@@ -255,7 +255,7 @@ public sealed record PlayerNoteRequest(int? Index, string? Text);
 
 /// <summary>
 /// The world map as the player knows it (<c>GET games/{id}/map</c>): known places, the ways between them, where the
-/// character is. The interface lays it out.
+/// character is. The interface lays it out around the places whose author drew them (<see cref="MapPlaceDto.X"/>, <see cref="MapPlaceDto.Y"/>).
 /// </summary>
 public sealed record WorldMapDto(IReadOnlyList<MapPlaceDto> Places, IReadOnlyList<MapWayDto> Ways, string? Here);
 
@@ -263,7 +263,10 @@ public sealed record WorldMapDto(IReadOnlyList<MapPlaceDto> Places, IReadOnlyLis
 /// <param name="KindLabel">The kind in words.</param>
 /// <param name="Visited">The character has been there; false: only heard of.</param>
 /// <param name="Within">Id of the known place containing it.</param>
-public sealed record MapPlaceDto(string Id, string Name, string Kind, string KindLabel, bool Visited, bool Here, bool Destroyed, string? Within);
+/// <param name="X">Where the content's author drew it, from west (0) to east (100); null with <paramref name="Y"/>: laid out by the interface.</param>
+/// <param name="Y">From north (0) to south (100).</param>
+public sealed record MapPlaceDto(string Id, string Name, string Kind, string KindLabel, bool Visited, bool Here, bool Destroyed, string? Within,
+    double? X = null, double? Y = null);
 
 /// <param name="Travel">Travel time and means, when known.</param>
 public sealed record MapWayDto(string From, string To, string? Travel);

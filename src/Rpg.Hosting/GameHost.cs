@@ -116,9 +116,16 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     public Task<IReadOnlyList<MerchantDto>> MerchantsAsync(string systemId, string id) =>
         WithGameAsync(systemId, id, (engine, _) => Task.FromResult(PlayerViews.Merchants(engine)));
 
-    /// <summary>The game as a story to read or share (<see cref="PlayerKnowledge.Story"/>): a Markdown file <c>&lt;id&gt;.md</c>.</summary>
-    public Task<(string FileName, string Text)> StoryFileAsync(string systemId, string id, bool details) =>
-        WithGameAsync(systemId, id, (engine, _) => Task.FromResult(($"{engine.Session.Id}.md", PlayerKnowledge.Story(engine.Session, engine.Character.Name, details))));
+    /// <summary>
+    /// The game as a story to read or share (<see cref="PlayerKnowledge.Story"/>, with the system's attribution): a Markdown
+    /// file <c>&lt;id&gt;.md</c>, or with <paramref name="html"/> a page <c>&lt;id&gt;.html</c> to read or print.
+    /// </summary>
+    public Task<(string FileName, string Text)> StoryFileAsync(string systemId, string id, bool details, bool html = false) =>
+        WithGameAsync(systemId, id, (engine, _) =>
+        {
+            var story = PlayerKnowledge.Story(engine.Session, engine.Character.Name, details, Rules(systemId).Attribution);
+            return Task.FromResult(html ? ($"{engine.Session.Id}.html", story.ToHtml()) : ($"{engine.Session.Id}.md", story.ToMarkdown()));
+        });
 
     public void Delete(string systemId, string id)
     {

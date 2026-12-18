@@ -33,15 +33,18 @@ public static class PlayerKnowledge
 
     /// <summary>
     /// The world map as the player knows it: the places of the glossary, the ways between them (links and nesting), where
-    /// the character is. Places only heard of are on it, marked; ways lead only between known places.
+    /// the character is. Places only heard of are on it, marked; ways lead only between known places. A place of the content
+    /// keeps where its author drew it (<see cref="SettingLocation.MapPosition"/>, read from the game's copy of the content).
     /// </summary>
     public static PlayerMap Map(GameSession session)
     {
         var world = session.World;
+        var setting = session.Setting?.Resolve();
         var known = world.Locations.Where(p => p.InGlossary).ToList();
         var ids = known.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
         var places = known.Select(p => new MapPlace(p.Id, p.Name, p.Kind, p.Visited, p.Id == world.CurrentLocationId, p.Destroyed,
-            p.ParentId is { } parent && ids.Contains(parent) ? parent : null)).ToList();
+            p.ParentId is { } parent && ids.Contains(parent) ? parent : null,
+            p.SourceId is { } source && setting?.FindLocation(source)?.MapPosition is { IsValid: true } position ? position : null)).ToList();
         var ways = new List<MapWay>();
         var seen = new HashSet<(string, string)>();
         foreach (var place in known)
@@ -58,61 +61,53 @@ public static class PlayerKnowledge
     }
 
     /// <summary>
-    /// The game as a story to read or share, in Markdown: its title and hero, then what the player saw (<see cref="GameHistory"/>):
-    /// the GM's narration as paragraphs, the player's inputs as quotes, rolls and fight lines in italics, the engine's notes
-    /// in small print; each chapter's summary closes it. Warnings and the GM's secrets are left out. In the game's language.
+    /// The game as a story to read or share (<see cref="GameStory"/>: Markdown or HTML): its title and hero, then what the
+    /// player saw (<see cref="GameHistory"/>): the GM's narration, the player's inputs, rolls and fight lines, the engine's
+    /// notes; each chapter's summary closes it, the rule system's license statement closes the story. Warnings and the GM's
+    /// secrets are left out. In the game's language.
     /// </summary>
     /// <param name="hero">The hero's name, for the player's lines.</param>
     /// <param name="details">Rolls, fight lines and notes too; false: the narration and the player's words only.</param>
-    public static string Story(GameSession session, string hero, bool details = true)
+    /// <param name="attribution">The rule system's license statement (<see cref="Rules.IGameRules.Attribution"/>); null: none.</param>
+    public static GameStory Story(GameSession session, string hero, bool details = true, LocalizedText? attribution = null)
     {
         var l = session.Language;
-        var sb = new System.Text.StringBuilder();
-        sb.AppendLine($"# {Escape(session.Title)}").AppendLine();
         var subtitle = new List<string> { l.Pick($"Avec {hero}", $"With {hero}") };
         if (session.Setting?.Campaign is { } campaign)
             subtitle.Add(campaign.Title[l]);
         else if (session.Setting?.Adventures.FirstOrDefault() is { } adventure)
             subtitle.Add(adventure.Title[l]);
         subtitle.Add(World.GameTime.Describe(session.Story.Time)[l]);
-        sb.AppendLine($"*{Escape(string.Join(" — ", subtitle))}*").AppendLine();
+        var blocks = new List<StoryBlock>();
         foreach (var (gameEvent, output) in GameHistory.ReplayEvents(session))
         {
             var text = output.Text[l].Trim();
-            if (text.Length == 0)
-                continue;
-            switch (output.Kind)
+            if (text.Length > 0)
             {
-                case GameOutputKind.Narration:
-                    sb.AppendLine(Escape(text)).AppendLine();
-                    break;
-                case GameOutputKind.Player:
-                    sb.AppendLine($"> **{Escape(hero)}** — {Escape(text).Replace("\n", "\n> ")}").AppendLine();
-                    break;
-                case GameOutputKind.Roll or GameOutputKind.Encounter when details:
-                    sb.AppendLine($"*{Escape(text).Replace("\n", "*  \n*")}*").AppendLine();
-                    break;
-                case GameOutputKind.Note when details && gameEvent is not (SceneEnded or ChapterEnded):
-                    sb.AppendLine($"<small>{Escape(text)}</small>").AppendLine();
-                    break;
+                switch (output.Kind)
+                {
+                    case GameOutputKind.Narration:
+                        blocks.Add(new(StoryBlockKind.Narration, text));
+                        break;
+                    case GameOutputKind.Player:
+                        blocks.Add(new(StoryBlockKind.Player, text, Speaker: hero));
+                        break;
+                    case GameOutputKind.Roll or GameOutputKind.Encounter when details:
+                        blocks.Add(new(StoryBlockKind.Roll, text));
+                        break;
+                    case GameOutputKind.Note when details && gameEvent is not (SceneEnded or ChapterEnded):
+                        blocks.Add(new(StoryBlockKind.Note, text));
+                        break;
+                }
             }
             if (gameEvent is ChapterEnded chapter)
-            {
-                sb.AppendLine("---").AppendLine();
-                sb.AppendLine($"## {l.Pick("Chapitre", "Chapter")} {chapter.Number}{(chapter.Title is { Length: > 0 } title ? $" — {Escape(title)}" : "")}").AppendLine();
-                sb.AppendLine($"*{Escape(chapter.Summary.Trim())}*").AppendLine();
-                sb.AppendLine("---").AppendLine();
-            }
+                blocks.Add(new(StoryBlockKind.Chapter, chapter.Summary.Trim(),
+                    Title: $"{l.Pick("Chapitre", "Chapter")} {chapter.Number}{(chapter.Title is { Length: > 0 } title ? $" — {title}" : "")}"));
             else if (gameEvent is SceneEnded)
-                sb.AppendLine("<p align=\"center\">⁂</p>").AppendLine();
+                blocks.Add(new(StoryBlockKind.SceneBreak, ""));
         }
-        return sb.ToString().TrimEnd() + Environment.NewLine;
+        return new GameStory(l, session.Title, string.Join(" — ", subtitle), blocks, attribution?[l]);
     }
-
-    /// <summary>Text with the characters Markdown would read as markup (at the start of a line, emphasis, HTML) made plain.</summary>
-    private static string Escape(string text) =>
-        System.Text.RegularExpressions.Regex.Replace(text.Replace("\\", "\\\\").Replace("*", "\\*").Replace("_", "\\_").Replace("<", "&lt;"),
-            @"(?m)^(\s*)([#>\-+]|\d+\.)", "$1\\$2");
 
     /// <summary>The longest note the player may write.</summary>
     public const int MaxNoteLength = 2000;
@@ -173,7 +168,9 @@ public sealed record PlayerMap(IReadOnlyList<MapPlace> Places, IReadOnlyList<Map
 
 /// <param name="Visited">The character has been there; false: only heard of.</param>
 /// <param name="Within">Id of the known place containing it.</param>
-public sealed record MapPlace(string Id, string Name, LocationKind Kind, bool Visited, bool Here, bool Destroyed, string? Within);
+/// <param name="Position">Where the content's author drew it; null: the map lays it out.</param>
+public sealed record MapPlace(string Id, string Name, LocationKind Kind, bool Visited, bool Here, bool Destroyed, string? Within,
+    MapPosition? Position = null);
 
 /// <summary>A known way between two known places (both directions), with its travel when known.</summary>
 public sealed record MapWay(string From, string To, string? Travel);

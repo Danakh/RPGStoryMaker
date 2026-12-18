@@ -67,9 +67,11 @@ public static class PlayCommands
                 var id = cli.Positional.ElementAtOrDefault(2)
                     ?? throw new LocalizedException("Partie manquante : rpg play story <partie>.", "Missing game: rpg play story <game>.");
                 var session = repository.Find(id);
-                var story = PlayerKnowledge.Story(session, rules.LoadCharacter(session.Character).Name, details: !cli.HasFlag("brief"));
-                var path = cli.Get("out") ?? $"{session.Id}.md";
-                File.WriteAllText(path, story);
+                var story = PlayerKnowledge.Story(session, rules.LoadCharacter(session.Character).Name, details: !cli.HasFlag("brief"), rules.Attribution);
+                var path = cli.Get("out") ?? $"{session.Id}.{(cli.HasFlag("html") ? "html" : "md")}";
+                bool html = cli.HasFlag("html") || string.Equals(Path.GetExtension(path), ".html", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(Path.GetExtension(path), ".htm", StringComparison.OrdinalIgnoreCase);
+                File.WriteAllText(path, html ? story.ToHtml() : story.ToMarkdown());
                 Console.WriteLine(language.Pick($"Récit écrit : {Path.GetFullPath(path)}", $"Story written: {Path.GetFullPath(path)}"));
                 return 0;
             }

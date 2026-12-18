@@ -20,6 +20,12 @@ public interface IGameRules
     /// <summary>System name as shown to the GM, e.g. "SRD 5.2.1".</summary>
     LocalizedText Name { get; }
 
+    /// <summary>
+    /// The license statement of the system's content (its <c>IRuleSystem.Attribution</c>), put at the end of what a game
+    /// shares outside the application (the game as a story); null: none to show.
+    /// </summary>
+    LocalizedText? Attribution => null;
+
     /// <summary>Rules reminders for the GM prompt (difficulty scale, when to ask for which roll…).</summary>
     LocalizedText GmGuidelines { get; }
 

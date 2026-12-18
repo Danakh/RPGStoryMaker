@@ -42,6 +42,8 @@ public sealed class Srd521GameRules : IGameRules
 
     public LocalizedText AuthoringGuide => Srd521Authoring.Guide(Catalog);
 
+    public LocalizedText? Attribution => Srd521System.Instance.Attribution;
+
     private Srd521Glossary? _glossary;
     private Srd521Glossary GlossaryContent => _glossary ??= new(Catalog);
 
