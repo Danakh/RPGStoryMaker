@@ -35,6 +35,8 @@ public static class LocalSetup
             LocalInstalls.Find(request.Name) is { } model ? Results.Ok(await installs.DownloadAsync(model, Endpoints.LanguageOf(context), ct)) : UnknownModel(context, request.Name));
         api.MapPost("/recommended/load", async (LocalRecommendedRequest request, HttpContext context, LocalInstalls installs, CancellationToken ct) =>
             LocalInstalls.Find(request.Name) is { } model ? Results.Ok(await installs.LoadAsync(model, Endpoints.LanguageOf(context), ct)) : UnknownModel(context, request.Name));
+        // The models LM Studio and Ollama already have: the assistant adds the one picked to the machine's models (POST /models).
+        api.MapGet("/runtime-models", async (LocalInstalls installs, CancellationToken ct) => await installs.PresentAsync(ct));
         api.MapPost("/models/switching", (LocalSwitchingRequest request, LocalModules modules) =>
         {
             modules.SetSwitchLmStudio(request.Enabled);

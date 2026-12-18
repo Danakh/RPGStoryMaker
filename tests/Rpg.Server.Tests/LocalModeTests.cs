@@ -292,6 +292,27 @@ public sealed class LocalModeTests : IDisposable
     }
 
     [Fact]
+    public async Task TheAssistant_ListsTheModelsLmStudioHas_LoadedFirst_AndAddsThePickedOne()
+    {
+        var lmStudio = new FakeLmStudio();
+        lmStudio.Models["a-model"] = false;
+        lmStudio.Models["other-model"] = true;
+        using var factory = Factory(runtimes: lmStudio);
+        using var client = factory.CreateClient();
+
+        var present = (await client.GetFromJsonAsync<List<LocalRuntimeModelDto>>("api/local/runtime-models"))!;
+        Assert.Equal([new LocalRuntimeModelDto("lmstudio", "other-model", true), new LocalRuntimeModelDto("lmstudio", "a-model", false)], present);
+
+        var response = await client.PostAsJsonAsync("api/local/models", new LocalModelRequest("lmstudio", "a-model", ContextTokens: 32768));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var modules = factory.Services.GetRequiredService<LocalModules>();
+        Assert.Equal(32768, modules.Settings.Single(m => m.Model == "a-model").ContextTokens);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync("api/local/models/remove", new LocalModelRemoveRequest("lmstudio", "a-model"))).StatusCode);
+        Assert.DoesNotContain(modules.Settings, m => m.Model == "a-model");
+    }
+
+    [Fact]
     public async Task TheAssistant_WithoutLmStudioNorOllama_SaysSo()
     {
         using var factory = Factory();

@@ -22,7 +22,7 @@ public class LmStudioApiTests
             switch (path)
             {
                 case "/api/v1/models":
-                    var entries = _models.Select(m => $$"""{ "type": "llm", "key": "{{m.Key}}", "loaded_instances": [{{(m.Value ? $$"""{ "id": "{{m.Key}}" }""" : "")}}] }""");
+                    var entries = _models.Select(m => $$"""{ "type": "llm", "key": "{{m.Key}}", "max_context_length": 131072, "loaded_instances": [{{(m.Value ? $$"""{ "id": "{{m.Key}}" }""" : "")}}] }""");
                     return Json($$"""{ "models": [ { "type": "embedding", "key": "embed", "loaded_instances": [] }, {{string.Join(", ", entries)}} ] }""");
                 case "/api/v1/models/load":
                     var key = System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("model").GetString()!;
@@ -64,7 +64,7 @@ public class LmStudioApiTests
     public async Task Models_AreTheChatModelsWithWhetherTheyAreLoaded()
     {
         var models = await LmStudioApi.ModelsAsync(new HttpClient(new FakeLmStudio(("a", true), ("b", false))), Url);
-        Assert.Equal([new LocalRuntimeModel("a", true), new LocalRuntimeModel("b", false)], models);
+        Assert.Equal([new LocalRuntimeModel("a", true, 131072), new LocalRuntimeModel("b", false, 131072)], models);
     }
 
     [Fact]

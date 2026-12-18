@@ -111,6 +111,39 @@
                     "No open model measured fits in this memory: rather take one of the online models below.")</p>
             }
 
+            @if (_present is { Count: > 0 } || LocalOptions().Count > 0)
+            {
+                <h3>@T("Déjà sur cet ordinateur (LM Studio, Ollama)", "Already on this computer (LM Studio, Ollama)")</h3>
+                @if (_present is { Count: > 0 } models)
+                {
+                    <div class="row">
+                        <select aria-label="@T("Modèle local", "Local model")" value="@_picked" @onchange="e => _picked = e.Value as string">
+                            @foreach (var model in models)
+                            {
+                                <option value="@Key(model)">@PresentLabel(model)</option>
+                            }
+                        </select>
+                        <button disabled="@(_busy || Picked() is not { } picked || IsAdded(picked))" title="@T("Ajouter aux modèles de Soroto", "Add to Soroto's models")"
+                                @onclick="AddPickedAsync">+</button>
+                    </div>
+                }
+                @if (LocalOptions() is { Count: > 0 } added)
+                {
+                    <ul class="model-list">
+                        @foreach (var option in added)
+                        {
+                            <li>
+                                <b>@option.Name</b> <span class="muted">@option.Model</span>
+                                <button class="secondary" disabled="@_busy" title="@T("Retirer des modèles de Soroto", "Remove from Soroto's models")"
+                                        @onclick="() => RemoveAsync(option.Kind, option.Model)">×</button>
+                            </li>
+                        }
+                    </ul>
+                    <div class="muted">@T("Ces modèles se choisissent dans les listes des rôles. Deux rôles sur deux modèles LM Studio différents : cochez « Soroto bascule automatiquement » dans le panneau des modèles ; Ollama passe de l’un à l’autre tout seul.",
+                        "These models are chosen in the role lists. Two roles on two different LM Studio models: tick \"Soroto switches automatically\" in the models panel; Ollama switches from one to the other by itself.")</div>
+                }
+            }
+
             <h3>@T("En ligne (sur toute machine)", "Online (on any machine)")</h3>
             <ul class="model-list">
                 @foreach (var model in setup.Hosted)
@@ -201,6 +234,7 @@
             _error = ex.Message;
         }
         await RefreshStateAsync();
+        await RefreshPresentAsync();
     }
 
     // --- The recommended local model: one per tier of graphics memory, downloaded and loaded from here. ---
@@ -259,7 +293,10 @@
         bool wasLoading = _state is { Status: "loading" };
         await RefreshStateAsync();
         if (wasLoading && _state is not { Status: "loading" })
+        {
             await Models.RefreshAsync();
+            await RefreshPresentAsync();
+        }
     }
 
     private async Task DownloadAsync(RecommendedModelDto model) =>
@@ -317,6 +354,7 @@
             _detected = T($"{result.Found} trouvé(s), {result.Added} ajouté(s).", $"{result.Found} found, {result.Added} added.");
             await Models.RefreshAsync();
             await RefreshStateAsync();
+            await RefreshPresentAsync();
         }
         catch (ApiException ex)
         {
@@ -351,6 +389,70 @@
         }
     }
 
+    // --- Models LM Studio and Ollama already have: one picked (the loaded one first) is added with "+"; the local ones added, with "×". ---
+
+    private List<LocalRuntimeModelDto>? _present;
+    private string? _picked;
+
+    private static string Key(LocalRuntimeModelDto model) => $"{model.Runtime}|{model.Id}";
+
+    private LocalRuntimeModelDto? Picked() => _present?.FirstOrDefault(m => Key(m) == _picked);
+
+    private string PresentLabel(LocalRuntimeModelDto model) =>
+        $"{model.Id} ({(model.Runtime == "ollama" ? "Ollama" : "LM Studio")}{(model.Loaded ? T(", chargé", ", loaded") : "")})";
+
+    private List<ModelOptionDto> LocalOptions() => [.. Models.Current?.Options.Where(o => o.Kind is "lmstudio" or "ollama") ?? []];
+
+    private bool IsAdded(LocalRuntimeModelDto model) =>
+        LocalOptions().Any(o => o.Kind == model.Runtime && string.Equals(o.Model.Trim(), model.Id, StringComparison.OrdinalIgnoreCase));
+
+    private async Task RefreshPresentAsync()
+    {
+        try
+        {
+            _present = await Api.GetAsync<List<LocalRuntimeModelDto>>("api/local/runtime-models");
+        }
+        catch (ApiException)
+        {
+            _present = [];
+        }
+        // The loaded model is offered first, unless one picked before is still there.
+        if (Picked() is null)
+            _picked = (_present.FirstOrDefault(m => m.Loaded) ?? _present.FirstOrDefault()) is { } first ? Key(first) : null;
+        StateHasChanged();
+    }
+
+    /// <summary>Adds the model picked; an LM Studio model gets a context of 32k at most (what it takes when less), used when Soroto loads it.</summary>
+    private async Task AddPickedAsync()
+    {
+        if (Picked() is not { } model)
+            return;
+        int? context = model.Runtime == "lmstudio" ? Math.Min(model.MaxContext ?? DefaultContext, DefaultContext) : null;
+        await AddAsync(new LocalModelRequest(model.Runtime, model.Id, ContextTokens: context));
+    }
+
+    private const int DefaultContext = 32768;
+
+    private async Task RemoveAsync(string preset, string model)
+    {
+        _busy = true;
+        _error = null;
+        _added = null;
+        try
+        {
+            await Api.PostAsync<object>("api/local/models/remove", new LocalModelRemoveRequest(preset, model));
+            await Models.RefreshAsync();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
     // --- Subscriptions (Claude Code, Codex): one model per variant ticked, set up once. ---
 
     private bool Has(RecommendedModelDto model, string variant) =>
@@ -370,22 +472,7 @@
                 Name: variant.Length > 0 && variant.All(char.IsLetter) ? $"{model.Name} — {Capitalized(variant)}" : null));
             return;
         }
-        _busy = true;
-        _error = null;
-        _added = null;
-        try
-        {
-            await Api.PostAsync<object>("api/local/models/remove", new LocalModelRemoveRequest(model.Preset, variant));
-            await Models.RefreshAsync();
-        }
-        catch (ApiException ex)
-        {
-            _error = ex.Message;
-        }
-        finally
-        {
-            _busy = false;
-        }
+        await RemoveAsync(model.Preset, variant);
     }
 
     private void OnModelsChanged() => InvokeAsync(StateHasChanged);

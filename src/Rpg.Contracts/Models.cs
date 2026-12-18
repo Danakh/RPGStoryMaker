@@ -57,6 +57,14 @@ public sealed record RecommendedModelDto(string Name, string Preset, string Mode
 public sealed record LocalModelStateDto(string Name, string? Runtime, string Status, string? ModelId = null, long? DownloadedBytes = null,
     long? TotalBytes = null, string? Problem = null);
 
+/// <summary>
+/// A model LM Studio or Ollama already has on this machine (local Soroto's assistant), to add to Soroto's models.
+/// </summary>
+/// <param name="Runtime">"lmstudio" or "ollama".</param>
+/// <param name="Loaded">In memory now: the one the assistant offers first.</param>
+/// <param name="MaxContext">The longest context it takes, when the runtime says (LM Studio).</param>
+public sealed record LocalRuntimeModelDto(string Runtime, string Id, bool Loaded, int? MaxContext = null);
+
 /// <summary>A recommended local model to download or load (its name in the recommendations).</summary>
 public sealed record LocalRecommendedRequest(string Name);
 

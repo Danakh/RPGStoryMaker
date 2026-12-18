@@ -28,6 +28,16 @@ public sealed class LocalInstalls(HttpClient http, string lmStudioUrl, string ol
     public static RecommendedModel? Find(string? name) =>
         ModelRecommendations.Current.Tiers.SelectMany(t => t.Models).FirstOrDefault(m => m.Name == name);
 
+    /// <summary>The chat models LM Studio and Ollama have on disk (those that answer within a few seconds), loaded ones first.</summary>
+    public async Task<IReadOnlyList<LocalRuntimeModelDto>> PresentAsync(CancellationToken cancellationToken = default)
+    {
+        var lmStudio = TryAsync(() => LmStudioApi.ModelsAsync(http, lmStudioUrl, cancellationToken), cancellationToken);
+        var ollama = TryAsync(() => OllamaApi.ModelsAsync(http, ollamaUrl, cancellationToken), cancellationToken);
+        IEnumerable<LocalRuntimeModelDto> Of(string runtime, IReadOnlyList<LocalRuntimeModel>? models) =>
+            (models ?? []).Select(m => new LocalRuntimeModelDto(runtime, m.Id, m.Loaded, m.MaxContext));
+        return [.. Of("lmstudio", await lmStudio).Concat(Of("ollama", await ollama)).OrderByDescending(m => m.Loaded)];
+    }
+
     public async Task<LocalModelStateDto> StateAsync(RecommendedModel model, Language language, CancellationToken cancellationToken = default)
     {
         if (_loads.TryGetValue(model.Name, out var load))

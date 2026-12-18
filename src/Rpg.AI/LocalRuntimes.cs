@@ -4,8 +4,8 @@ using System.Text.Json.Serialization;
 
 namespace Rpg.AI;
 
-/// <summary>A chat model a local runtime has on disk; <see cref="Loaded"/>: in memory now.</summary>
-public sealed record LocalRuntimeModel(string Id, bool Loaded);
+/// <summary>A chat model a local runtime has on disk; <see cref="Loaded"/>: in memory now; <see cref="MaxContext"/>: the longest context it takes, when the runtime says.</summary>
+public sealed record LocalRuntimeModel(string Id, bool Loaded, int? MaxContext = null);
 
 /// <summary>A download in progress or done: bytes so far and in all (null while unknown); <see cref="Done"/> or <see cref="Error"/> at the end.</summary>
 public sealed record LocalDownload(long? Downloaded, long? Total, bool Done, string? Error);
@@ -25,7 +25,7 @@ public static class LmStudioApi
 
     /// <summary>The chat models on disk (embeddings left out), each with whether an instance is loaded.</summary>
     public static async Task<IReadOnlyList<LocalRuntimeModel>> ModelsAsync(HttpClient http, string baseUrl, CancellationToken cancellationToken = default) =>
-        [.. (await ListAsync(http, baseUrl, cancellationToken)).Select(m => new LocalRuntimeModel(m.Key!, m.LoadedInstances is { Count: > 0 }))];
+        [.. (await ListAsync(http, baseUrl, cancellationToken)).Select(m => new LocalRuntimeModel(m.Key!, m.LoadedInstances is { Count: > 0 }, m.MaxContextLength))];
 
     private static async Task<IReadOnlyList<ModelEntry>> ListAsync(HttpClient http, string baseUrl, CancellationToken cancellationToken)
     {
@@ -103,7 +103,8 @@ public static class LmStudioApi
 
     private sealed record ModelList(List<ModelEntry>? Models);
 
-    private sealed record ModelEntry(string? Type, string? Key, [property: JsonPropertyName("loaded_instances")] List<Instance>? LoadedInstances);
+    private sealed record ModelEntry(string? Type, string? Key, [property: JsonPropertyName("loaded_instances")] List<Instance>? LoadedInstances,
+        [property: JsonPropertyName("max_context_length")] int? MaxContextLength = null);
 
     private sealed record Instance(string? Id);
 
