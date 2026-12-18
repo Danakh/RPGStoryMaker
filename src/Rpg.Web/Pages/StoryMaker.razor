@@ -38,9 +38,9 @@
                         <button class="small secondary" title="@T("Retirer", "Remove")" aria-label="@T($"Retirer {person.Name}", $"Remove {person.Name}")"
                                 @onclick="() => Draft.People.Remove(person)">×</button>
                     </div>
-                    <textarea rows="2" placeholder="@T("Qui est-ce ?", "Who are they?")" aria-label="@T($"Description de {person.Name}", $"Description of {person.Name}")"
+                    <textarea rows="2" placeholder="@T("Qui est-ce ? (ex. : vieux colporteur qui partage leur feu de camp)", "Who are they? (e.g. an old pedlar sharing their campfire)")" aria-label="@T($"Description de {person.Name}", $"Description of {person.Name}")"
                               value="@person.Description" @onchange="e => Replace(person, person with { Description = Text(e) })"></textarea>
-                    <input placeholder="@T("État d’esprit (ex. : soucieux à cause des attaques orques)", "State of mind (e.g. worried about the orc raids)")"
+                    <input placeholder="@T("État d’esprit (ex. : épuisée, doute d’avoir quitté son temple)", "State of mind (e.g. worn out, wonders if leaving her temple was right)")"
                            aria-label="@T($"État d’esprit de {person.Name}", $"State of mind of {person.Name}")"
                            value="@person.Mood" @onchange="e => Replace(person, person with { Mood = e.Value?.ToString() })" />
                 </li>
@@ -63,8 +63,8 @@
         <div class="story-new-person">
             <label>@T("Ajouter une personne inventée", "Add a made-up person")</label>
             <div class="row">
-                <input placeholder="@T("Nom", "Name")" aria-label="@T("Nom", "Name")" @bind="_newName" />
-                <input placeholder="@T("Qui est-ce ? (ex. : serveuse de la taverne)", "Who are they? (e.g. the tavern's waitress)")" aria-label="@T("Description", "Description")"
+                <input placeholder="@T("Nom (ex. : Bram)", "Name (e.g. Bram)")" aria-label="@T("Nom", "Name")" @bind="_newName" />
+                <input placeholder="@T("Qui est-ce ? (ex. : vieux colporteur, intarissable sur sa jeunesse)", "Who are they? (e.g. an old pedlar, endless about his youth)")" aria-label="@T("Description", "Description")"
                        @bind="_newDescription" />
                 <button class="secondary" @onclick="AddNew" disabled="@string.IsNullOrWhiteSpace(_newName)">+</button>
             </div>
@@ -79,12 +79,12 @@
                 }
             </div>
             <textarea id="story-frame" rows="2" @bind="Draft.Frame"
-                      placeholder="@T("Ex. : scène légère avec pas mal d’éclats de rire", "E.g. a light scene with plenty of laughter")"></textarea>
+                      placeholder="@T("Ex. : tendre et mélancolique, une pointe d’humour ; surtout des dialogues au coin du feu", "E.g. tender and wistful, a touch of humour; mostly talk by the campfire")"></textarea>
         </div>
         <div class="field">
             <label for="story-scene">@T("La scène : ce qui se passe", "The scene: what happens")</label>
             <textarea id="story-scene" rows="4" @bind="Draft.Scene"
-                      placeholder="@T("Ex. : Thorin essaie de convaincre Léa de sortir avec le héros", "E.g. Thorin tries to talk Léa into going out with the hero")"></textarea>
+                      placeholder="@T("Ex. : pendant la nuit de garde, Bram raconte des histoires invraisemblables ; Thorin s’endort malgré ses promesses et Mira se confie au colporteur. Au matin, Bram a disparu en laissant un petit cadeau.", "E.g. on the night watch, Bram tells ever wilder tales; Thorin falls asleep despite his promises and Mira opens up to the pedlar. By morning Bram is gone, leaving a small gift.")"></textarea>
         </div>
         <div class="row story-options">
             <div class="field">
