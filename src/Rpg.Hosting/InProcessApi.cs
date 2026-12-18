@@ -75,7 +75,6 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Map(HttpMethod.Delete, "page/models/{id}", (m, r) => Task.FromResult<object?>(models.DeleteModel(Uri.UnescapeDataString(m.Groups["id"].Value), r.Language)));
         PostAsync("page/bridge", async (_, r) => await models.ConnectBridgeAsync(r.Read<PageBridgeRequest>(), r.Language, r.Cancellation));
         Map(HttpMethod.Delete, "page/bridge", (_, r) => Task.FromResult<object?>(models.DisconnectBridge(r.Language)));
-        Post("dice/roll", (_, r) => ApiViews.Roll(r.Read<DiceRollRequest>(), r.Language));
 
         const string S = "systems/{system}/";
         static string Sys(Match m) => Uri.UnescapeDataString(m.Groups["system"].Value);

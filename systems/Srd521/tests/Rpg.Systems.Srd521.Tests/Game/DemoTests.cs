@@ -41,8 +41,6 @@ public class DemoTests
         Assert.Contains(await client.GetFromJsonAsync<List<RuleSystemDto>>("api/systems") ?? [], s => s.Id == System);
         Assert.Contains(await client.GetFromJsonAsync<List<AdventureSummaryDto>>($"api/systems/{System}/adventures") ?? [], a => a.Id == "willowford-shrine");
         Assert.NotEmpty(await client.GetFromJsonAsync<List<GlossaryCategoryDto>>($"api/systems/{System}/glossary") ?? []);
-        var roll = await Read<DiceRollResponse>(await client.PostAsJsonAsync("api/dice/roll", new DiceRollRequest("1d20+5", Seed: 1)));
-        Assert.InRange(roll.Total, 6, 25);
 
         // Character creation is the server's.
         var step = await Read<CreationStepDto>(await client.PostAsJsonAsync($"api/systems/{System}/characters/creation", new CreationRequest([])));

@@ -6,7 +6,7 @@
 
 @* First-run assistant of local Soroto (routes /api/local/*): what was found on this machine, and otherwise what to choose for it.
    Open while no model is available, folded once one is. *@
-<section class="panel" id="setup">
+<section class="panel wide" id="setup">
     <details open="@(Models.Current is { Available: false })">
         <summary><h2 class="inline">@T("Assistant : quel modèle choisir ?", "Assistant: which model to choose?")</h2></summary>
         @if (_setup is not { } setup)

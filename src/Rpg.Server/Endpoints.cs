@@ -23,7 +23,6 @@ public static class Endpoints
         // Sign-in, invitations, password, bridge tokens.
         api.MapAccounts();
 
-        api.MapPost("/dice/roll", RollDice);
 
         var games = api.MapGroup("/systems/{system}");
         games.MapGet("/characters", (string system, GameHost host, HttpContext context) =>
@@ -267,8 +266,6 @@ public static class Endpoints
         new ErrorResponse((ex is LlmException model ? LlmErrors.Explain(model, viaBridge: true, inGame: context.Request.Path.Value?.Contains("/games/", StringComparison.Ordinal) == true) : ex.Text)[LanguageOf(context)]),
         statusCode: ex is LlmException ? StatusCodes.Status502BadGateway : StatusCodes.Status400BadRequest);
 
-    private static IResult RollDice(DiceRollRequest request, HttpContext context) =>
-        Run(context, () => Results.Ok(ApiViews.Roll(request, LanguageOf(context))));
 
 
     /// <summary>
