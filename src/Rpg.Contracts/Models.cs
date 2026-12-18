@@ -11,7 +11,7 @@ public sealed record ModelOptionDto(string Id, string Name, string Kind, string 
 /// <paramref name="Local"/>: local mode, the models are the server machine's own (no bridge; set up in the Soroto window).
 /// </summary>
 public sealed record ModelsDto(bool BridgeConnected, string? BridgeMachine, IReadOnlyList<ModelOptionDto> Options,
-    IReadOnlyDictionary<string, string?> Choices, IReadOnlyDictionary<string, string?> Effective, bool Local = false)
+    IReadOnlyDictionary<string, string?> Choices, IReadOnlyDictionary<string, string?> Effective, bool Local = false, bool SwitchLmStudio = false)
 {
     /// <summary>The game master has a model: games can be played.</summary>
     public bool Available => Effective.GetValueOrDefault("gm") is not null;
@@ -42,11 +42,32 @@ public sealed record RecommendedTierDto(int MinVideoMemoryGb, IReadOnlyList<Reco
 /// <param name="Context">The context to load it with (tokens).</param>
 /// <param name="Score">The bench judge's average, out of 5.</param>
 /// <param name="NeedsKey">Set up with an API key.</param>
+/// <param name="DownloadGb">About how much its download weighs, when known.</param>
+/// <param name="Variants">The models of a subscription the player ticks to have them in the role lists ("" = the tool's default model); null: one "Add" button.</param>
 public sealed record RecommendedModelDto(string Name, string Preset, string Model, string? Ollama, string? LmStudio, int? Context, double? Score,
-    string? Link, bool NeedsKey, string Note);
+    string? Link, bool NeedsKey, string Note, double? DownloadGb = null, IReadOnlyList<string>? Variants = null);
+
+/// <summary>
+/// Where a recommended local model stands on this machine (local Soroto's assistant).
+/// <see cref="Status"/>: "no-runtime" (neither LM Studio nor Ollama answers, or none can fetch it), "missing", "downloading",
+/// "present" (on disk), "loading", "loaded", "failed" (<see cref="Problem"/>).
+/// </summary>
+/// <param name="Runtime">"lmstudio" or "ollama": the one that downloads and loads it.</param>
+/// <param name="ModelId">Its id in that runtime once on disk.</param>
+public sealed record LocalModelStateDto(string Name, string? Runtime, string Status, string? ModelId = null, long? DownloadedBytes = null,
+    long? TotalBytes = null, string? Problem = null);
+
+/// <summary>A recommended local model to download or load (its name in the recommendations).</summary>
+public sealed record LocalRecommendedRequest(string Name);
+
+/// <summary>Local Soroto switches the model loaded in LM Studio when two roles use different ones.</summary>
+public sealed record LocalSwitchingRequest(bool Enabled);
 
 /// <summary>Adds a model to local Soroto from the browser (same machine: the API key never leaves it).</summary>
 public sealed record LocalModelRequest(string Preset, string Model, string? ApiKey = null, int? ContextTokens = null, string? Name = null);
+
+/// <summary>Removes the machine's models of this type and model (a variant unticked in the assistant).</summary>
+public sealed record LocalModelRemoveRequest(string Preset, string Model);
 
 /// <summary>The machine searched again: models found, and how many were not set up yet.</summary>
 public sealed record LocalDetectResultDto(int Found, int Added);

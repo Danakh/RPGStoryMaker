@@ -19,7 +19,7 @@ public static class LocalSetup
         if (!LocalMode.IsOn(app.Configuration))
             return;
         var api = app.MapGroup("/api/local");
-        api.MapGet("/setup", (HttpContext context, IConfiguration configuration) => Describe(Memory.Value, Endpoints.LanguageOf(context), DemoUrl(configuration)));
+        api.MapGet("/setup", (HttpContext context, IConfiguration configuration) => Describe(Memory.Value, Endpoints.LanguageOf(context), DemoUrl(configuration), CodexModels.Listed()));
         api.MapGet("/update", (IServiceProvider services, IConfiguration configuration) => services.GetService<UpdateCheck>() is { } updates
             ? new UpdateDto(updates.CurrentVersion, updates.Available?.Version, updates.Available?.Url, updates.Enabled, IssuesUrl(configuration))
             : new UpdateDto(SorotoVersion.Current, null, null, false, IssuesUrl(configuration)));
@@ -27,6 +27,18 @@ public static class LocalSetup
         {
             var (found, added) = await modules.DetectAsync(ct);
             return new LocalDetectResultDto(found, added);
+        });
+        // The assistant's recommended local model: where it stands, download it, load it (and add it to the machine's models).
+        api.MapGet("/recommended", async (string? name, HttpContext context, LocalInstalls installs, CancellationToken ct) =>
+            LocalInstalls.Find(name) is { } model ? Results.Ok(await installs.StateAsync(model, Endpoints.LanguageOf(context), ct)) : UnknownModel(context, name));
+        api.MapPost("/recommended/download", async (LocalRecommendedRequest request, HttpContext context, LocalInstalls installs, CancellationToken ct) =>
+            LocalInstalls.Find(request.Name) is { } model ? Results.Ok(await installs.DownloadAsync(model, Endpoints.LanguageOf(context), ct)) : UnknownModel(context, request.Name));
+        api.MapPost("/recommended/load", async (LocalRecommendedRequest request, HttpContext context, LocalInstalls installs, CancellationToken ct) =>
+            LocalInstalls.Find(request.Name) is { } model ? Results.Ok(await installs.LoadAsync(model, Endpoints.LanguageOf(context), ct)) : UnknownModel(context, request.Name));
+        api.MapPost("/models/switching", (LocalSwitchingRequest request, LocalModules modules) =>
+        {
+            modules.SetSwitchLmStudio(request.Enabled);
+            return Results.NoContent();
         });
         api.MapPost("/models", async (LocalModelRequest request, HttpContext context, LocalModules modules) =>
         {
@@ -37,6 +49,12 @@ public static class LocalSetup
             // A recommended LM Studio model is named by a search term: the model LM Studio has (loaded first) whose id holds it.
             if (preset.Id == LlmPresets.LmStudio.Id && await LmStudioModelAsync(request.Model.Trim()) is { } found)
                 request = request with { Model = found };
+            // A model of a subscription or of this machine is set up once (an API key may differ: those can repeat).
+            if (!preset.RequiresApiKey && modules.Settings.FirstOrDefault(m => m.Preset == preset.Id && SameModel(m.Model, request.Model)) is { } existing)
+            {
+                var (existingReady, existingProblem) = modules.Readiness(existing.Id) ?? (true, null);
+                return Results.Ok(new ModelOptionDto(existing.Id, existing.DisplayName, existing.Preset, existing.Model, existingReady, existingProblem));
+            }
             var module = new ModelSettings
             {
                 Name = request.Name?.Trim() is { Length: > 0 } name ? name : request.Model.Trim().Length > 0 ? $"{preset.DisplayName} — {request.Model.Trim()}" : preset.DisplayName,
@@ -51,7 +69,19 @@ public static class LocalSetup
             var (ready, problem) = modules.Readiness(module.Id) ?? (true, null);
             return Results.Ok(new ModelOptionDto(module.Id, module.DisplayName, module.Preset, module.Model, ready, problem));
         });
+        api.MapPost("/models/remove", async (LocalModelRemoveRequest request, LocalModules modules) =>
+        {
+            var kept = modules.Settings.Where(m => m.Preset != request.Preset || !SameModel(m.Model, request.Model ?? "")).ToList();
+            if (kept.Count < modules.Settings.Count)
+                await modules.SaveAsync(kept);
+            return Results.NoContent();
+        });
     }
+
+    private static bool SameModel(string a, string b) => string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private static IResult UnknownModel(HttpContext context, string? name) =>
+        Results.BadRequest(new ErrorResponse(new LocalizedText($"Modèle recommandé inconnu : {name}.", $"Unknown recommended model: {name}.")[Endpoints.LanguageOf(context)]));
 
     /// <summary>The id of the LM Studio model whose id holds <paramref name="search"/> (loaded ones first); null when LM Studio does not answer or has none.</summary>
     private static async Task<string?> LmStudioModelAsync(string search)
@@ -79,10 +109,15 @@ public static class LocalSetup
         : configuration["Site"] is { Length: > 0 } site ? site
         : null;
 
-    public static ModelSetupDto Describe(VideoMemory? memory, Language language, string? demoUrl)
+    /// <param name="codexModels">The models Codex offers (<see cref="CodexModels"/>): ticked one by one, after Codex's default.</param>
+    public static ModelSetupDto Describe(VideoMemory? memory, Language language, string? demoUrl, IReadOnlyList<string>? codexModels = null)
     {
         var recommendations = ModelRecommendations.Current;
-        RecommendedModelDto Dto(RecommendedModel m) => new(m.Name, m.Preset, m.Model, m.Ollama, m.LmStudio, m.Context, m.Score, m.Link, m.NeedsKey, m.Note[language]);
+        IReadOnlyList<string>? Variants(RecommendedModel m) =>
+            m.Preset == LlmPresets.Codex.Id ? ["", .. codexModels ?? []]
+            : m.Variants.Count > 0 ? m.Variants
+            : null;
+        RecommendedModelDto Dto(RecommendedModel m) => new(m.Name, m.Preset, m.Model, m.Ollama, m.LmStudio, m.Context, m.Score, m.Link, m.NeedsKey, m.Note[language], m.DownloadGb, Variants(m));
         return new ModelSetupDto(memory?.Gigabytes, memory?.Gpu, memory?.Unified ?? false, recommendations.Updated,
             [.. recommendations.Hosted.Select(Dto)],
             [.. recommendations.Tiers.OrderByDescending(t => t.MinVideoMemoryGb).Select(t => new RecommendedTierDto(t.MinVideoMemoryGb, [.. t.Models.Select(Dto)]))],

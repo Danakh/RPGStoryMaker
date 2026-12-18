@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rpg.AI.Configuration;
 using Rpg.Contracts;
+using Rpg.Localization;
 using Rpg.Server.Data;
 
 namespace Rpg.Server.Tests;
@@ -39,13 +40,19 @@ public sealed class LocalModeTests : IDisposable
             Directory.Delete(_folder, recursive: true);
     }
 
-    private WebApplicationFactory<Program> Factory(IPAddress? client = null, bool local = true) =>
+    private WebApplicationFactory<Program> Factory(IPAddress? client = null, bool local = true, HttpMessageHandler? runtimes = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             if (local)
             {
                 builder.UseSetting("Mode", "local");
                 builder.UseSetting("DataFolder", _folder);
+                // Never the machine's own LM Studio or Ollama.
+                builder.UseSetting("LocalRuntimes:LmStudio", "http://127.0.0.1:1/v1");
+                builder.UseSetting("LocalRuntimes:Ollama", "http://127.0.0.1:1/v1");
+                if (runtimes is not null)
+                    builder.ConfigureServices(services => services.AddSingleton(provider => new LocalInstalls(new HttpClient(runtimes),
+                        "http://127.0.0.1:1234/v1", "http://127.0.0.1:11434/v1", provider.GetRequiredService<LocalModules>())));
             }
             else
             {
@@ -150,6 +157,167 @@ public sealed class LocalModeTests : IDisposable
     }
 
     [Fact]
+    public async Task TheAssistant_TicksSubscriptionModels_EachSetUpOnce()
+    {
+        using var factory = Factory();
+        using var client = factory.CreateClient();
+        var setup = (await client.GetFromJsonAsync<ModelSetupDto>("api/local/setup?lang=en"))!;
+        Assert.Equal(["haiku", "sonnet", "opus"], setup.Hosted.Single(m => m.Preset == "claude-code").Variants);
+        Assert.Equal("", setup.Hosted.Single(m => m.Preset == "codex").Variants![0]);
+        Assert.Null(setup.Hosted.Single(m => m.Preset == "openrouter").Variants);
+
+        // Ticked twice, Claude Code's Haiku is set up once; unticked, it is gone (every copy of it).
+        var modules = factory.Services.GetRequiredService<LocalModules>();
+        var first = (await (await client.PostAsJsonAsync("api/local/models", new LocalModelRequest("claude-code", "haiku", Name: "Claude Code — Haiku"))).Content.ReadFromJsonAsync<ModelOptionDto>())!;
+        var again = (await (await client.PostAsJsonAsync("api/local/models", new LocalModelRequest("claude-code", " Haiku "))).Content.ReadFromJsonAsync<ModelOptionDto>())!;
+        Assert.Equal(first.Id, again.Id);
+        Assert.Single(modules.Settings, m => m.Preset == "claude-code" && m.Model == "haiku");
+        await client.PostAsJsonAsync("api/local/models", new LocalModelRequest("claude-code", "opus"));
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync("api/local/models/remove", new LocalModelRemoveRequest("claude-code", "haiku"))).StatusCode);
+        Assert.DoesNotContain(modules.Settings, m => m.Model == "haiku");
+        Assert.Contains(modules.Settings, m => m.Preset == "claude-code" && m.Model == "opus");
+    }
+
+    [Fact]
+    public void CodexModels_AreThoseOfItsPicker_ByPriority()
+    {
+        var folder = Directory.CreateTempSubdirectory("soroto-codex-");
+        try
+        {
+            var cache = Path.Combine(folder.FullName, "models_cache.json");
+            File.WriteAllText(cache, """
+                { "models": [
+                  { "slug": "gpt-mini", "visibility": "list", "priority": 23 },
+                  { "slug": "auto-review", "visibility": "hide", "priority": 1 },
+                  { "slug": "gpt-big", "visibility": "list", "priority": 9 } ] }
+                """);
+            Assert.Equal(["gpt-big", "gpt-mini"], CodexModels.Listed(cache));
+            Assert.Empty(CodexModels.Listed(Path.Combine(folder.FullName, "missing.json")));
+            File.WriteAllText(cache, "not json");
+            Assert.Empty(CodexModels.Listed(cache));
+            Assert.Equal(["", "gpt-big"], LocalSetup.Describe(null, Language.English, null, ["gpt-big"]).Hosted.Single(m => m.Preset == "codex").Variants);
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
+    /// <summary>A fake LM Studio (REST v1) whose downloads finish when asked again.</summary>
+    private sealed class FakeLmStudio : HttpMessageHandler
+    {
+        public Dictionary<string, bool> Models { get; } = new() { ["other-model"] = true };
+        public List<string> Calls { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
+            Calls.Add($"{path} {body}".Trim());
+            string answer;
+            lock (Models)
+            {
+                switch (path)
+                {
+                    case "/api/v1/models":
+                        answer = $$"""{ "models": [ {{string.Join(", ", Models.Select(m => $$"""{ "type": "llm", "key": "{{m.Key}}", "loaded_instances": [{{(m.Value ? $$"""{ "id": "{{m.Key}}" }""" : "")}}] }"""))}} ] }""";
+                        break;
+                    case "/api/v1/models/download":
+                        answer = """{ "job_id": "job_1", "status": "downloading", "total_size_bytes": 1000 }""";
+                        break;
+                    case "/api/v1/models/download/status/job_1":
+                        answer = """{ "job_id": "job_1", "status": "completed", "total_size_bytes": 1000, "downloaded_bytes": 1000 }""";
+                        Models["qwen4-35b-a3b-gguf"] = false;
+                        break;
+                    case "/api/v1/models/load":
+                        var key = global::System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("model").GetString()!;
+                        Models[key] = true;
+                        answer = "{}";
+                        break;
+                    case "/api/v1/models/unload":
+                        Models[global::System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("instance_id").GetString()!] = false;
+                        answer = "{}";
+                        break;
+                    default:
+                        return new HttpResponseMessage(HttpStatusCode.NotFound);
+                }
+            }
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(answer, global::System.Text.Encoding.UTF8, "application/json") };
+        }
+    }
+
+    [Fact]
+    public async Task TheAssistant_DownloadsThenLoadsTheRecommendedModel_AndAddsIt()
+    {
+        var lmStudio = new FakeLmStudio();
+        using var factory = Factory(runtimes: lmStudio);
+        using var client = factory.CreateClient();
+        var setup = (await client.GetFromJsonAsync<ModelSetupDto>("api/local/setup?lang=en"))!;
+        var first = setup.Tiers.OrderByDescending(t => t.MinVideoMemoryGb).First().Models[0];
+        Assert.Equal("Qwen4 35B A3B", first.Name);
+        Assert.Equal(29, first.DownloadGb);
+        var name = Uri.EscapeDataString(first.Name);
+
+        var state = await client.GetFromJsonAsync<LocalModelStateDto>($"api/local/recommended?name={name}");
+        Assert.Equal(("lmstudio", "missing"), (state!.Runtime, state.Status));
+
+        state = await Post("api/local/recommended/download");
+        Assert.Contains(lmStudio.Calls, c => c.StartsWith("/api/v1/models/download", StringComparison.Ordinal) && c.Contains("UD-IQ3_XXS", StringComparison.Ordinal));
+        // The fake finishes the download when asked how it goes: the model is on disk.
+        Assert.Equal("present", state.Status);
+        Assert.Equal("qwen4-35b-a3b-gguf", state.ModelId);
+
+        state = await Post("api/local/recommended/load");
+        for (int i = 0; i < 50 && state.Status == "loading"; i++)
+        {
+            await Task.Delay(50);
+            state = (await client.GetFromJsonAsync<LocalModelStateDto>($"api/local/recommended?name={name}"))!;
+        }
+        Assert.Equal("loaded", state.Status);
+        Assert.False(lmStudio.Models["other-model"]);
+        Assert.Contains(lmStudio.Calls, c => c.StartsWith("/api/v1/models/load", StringComparison.Ordinal) && c.Contains("\"context_length\":32768", StringComparison.Ordinal));
+        var added = factory.Services.GetRequiredService<LocalModules>().Settings.Single(m => m.Model == "qwen4-35b-a3b-gguf");
+        Assert.Equal(("lmstudio", 32768), (added.Preset, added.ContextTokens));
+
+        // Loading again adds nothing more.
+        await Post("api/local/recommended/load");
+        Assert.Single(factory.Services.GetRequiredService<LocalModules>().Settings, m => m.Model == "qwen4-35b-a3b-gguf");
+
+        async Task<LocalModelStateDto> Post(string url)
+        {
+            var response = await client.PostAsJsonAsync(url, new LocalRecommendedRequest(first.Name));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<LocalModelStateDto>())!;
+        }
+    }
+
+    [Fact]
+    public async Task TheAssistant_WithoutLmStudioNorOllama_SaysSo()
+    {
+        using var factory = Factory();
+        using var client = factory.CreateClient();
+        var state = await client.GetFromJsonAsync<LocalModelStateDto>($"api/local/recommended?name={Uri.EscapeDataString("Gemma 4 12B")}");
+        Assert.Equal(("no-runtime", null), (state!.Status, state.Runtime));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("api/local/recommended/load", new LocalRecommendedRequest("nope"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task SwitchingLmStudioModels_IsKept_AndWrapsTheLmStudioModels()
+    {
+        using var factory = Factory();
+        using var client = factory.CreateClient();
+        Assert.False((await client.GetFromJsonAsync<ModelsDto>("api/models"))!.SwitchLmStudio);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync("api/local/models/switching", new LocalSwitchingRequest(true))).StatusCode);
+        Assert.True((await client.GetFromJsonAsync<ModelsDto>("api/models"))!.SwitchLmStudio);
+
+        var modules = factory.Services.GetRequiredService<LocalModules>();
+        Assert.IsType<Rpg.AI.LmStudioSwitchingProvider>(modules.Provider(modules.AccountId, "lm"));
+        // Saving the models from the Soroto window keeps the setting.
+        await modules.SaveAsync(modules.Settings);
+        Assert.True(new JsonFile<LocalModelSettings>(Path.Combine(_folder, "models.json")).Load().SwitchLmStudio);
+    }
+
+    [Fact]
     public async Task ThePublicServer_HasNoAssistantRoutes()
     {
         TestAccounts.Prepare(Path.Combine(_folder, "public.db"));
@@ -158,6 +326,7 @@ public sealed class LocalModeTests : IDisposable
         await TestAccounts.SignInAsync(client);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("api/local/setup")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync("api/local/models", new LocalModelRequest("ollama", "x"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync("api/local/recommended/load", new LocalRecommendedRequest("Gemma 4 12B"))).StatusCode);
     }
 
     [Fact]

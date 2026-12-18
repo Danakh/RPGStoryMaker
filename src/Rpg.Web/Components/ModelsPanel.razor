@@ -80,6 +80,24 @@
                     <span class="muted">@role.Hint</span>
                 </div>
             }
+            @if (LmStudioModels(models) is { Count: > 1 } several)
+            {
+                <p class="warning">@T($"Ces rôles utilisent des modèles LM Studio différents ({string.Join(", ", several)}) : une carte graphique n’en garde en général qu’un seul en mémoire.",
+                    $"These roles use different LM Studio models ({string.Join(", ", several)}): a graphics card usually holds only one of them in memory.")</p>
+                @if (models.Local)
+                {
+                    <label>
+                        <input type="checkbox" checked="@models.SwitchLmStudio" @onchange="e => SwitchAsync(e.Value is true)" />
+                        @T("Soroto bascule automatiquement : avant chaque appel, il décharge l’autre modèle et charge le bon (chaque bascule prend le temps d’un chargement).",
+                            "Soroto switches automatically: before each call it unloads the other model and loads the right one (each switch takes as long as a load).")
+                    </label>
+                }
+                else
+                {
+                    <p class="muted">@T("Prenez le même modèle pour ces rôles, ou jouez avec Soroto installé sur l’ordinateur, qui sait passer de l’un à l’autre.",
+                        "Take the same model for these roles, or play with Soroto installed on the computer, which can switch from one to the other.")</p>
+                }
+            }
             @if (_error is not null)
             {
                 <p class="error">@_error</p>
@@ -180,6 +198,29 @@
         catch (ApiException)
         {
             _downloads = [];
+        }
+    }
+
+    /// <summary>The different LM Studio models the roles use now.</summary>
+    private static List<string> LmStudioModels(ModelsDto models) =>
+    [
+        .. models.Effective.Values
+            .Select(id => models.Options.FirstOrDefault(o => o.Id == id))
+            .Where(o => o is { Kind: "lmstudio" })
+            .Select(o => o!.Model)
+            .Distinct(StringComparer.OrdinalIgnoreCase),
+    ];
+
+    private async Task SwitchAsync(bool enabled)
+    {
+        try
+        {
+            await Api.PostAsync<object>("api/local/models/switching", new LocalSwitchingRequest(enabled));
+            await Models.RefreshAsync();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
         }
     }
 

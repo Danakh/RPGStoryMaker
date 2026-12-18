@@ -30,7 +30,13 @@ public sealed record ModelRecommendations(string Updated, IReadOnlyList<Recommen
         m.Model ?? "", m.Ollama, m.LmStudio, m.Context, m.Score, m.Link, m.NeedsKey,
         new LocalizedText(
             m.Note?.GetValueOrDefault("fr") ?? throw new InvalidDataException($"recommendations.json: {m.Name} has no French note."),
-            m.Note?.GetValueOrDefault("en") ?? throw new InvalidDataException($"recommendations.json: {m.Name} has no English note.")));
+            m.Note?.GetValueOrDefault("en") ?? throw new InvalidDataException($"recommendations.json: {m.Name} has no English note.")))
+    {
+        LmStudioDownload = m.LmStudioDownload,
+        LmStudioQuantization = m.LmStudioQuantization,
+        DownloadGb = m.DownloadGb,
+        Variants = m.Variants ?? [],
+    };
 
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip };
 
@@ -39,7 +45,8 @@ public sealed record ModelRecommendations(string Updated, IReadOnlyList<Recommen
     private sealed record TierEntry(int MinVideoMemoryGb, List<ModelEntry>? Models);
 
     private sealed record ModelEntry(string? Name, string? Preset, string? Model, string? Ollama, string? LmStudio, int? Context, double? Score,
-        string? Link, bool NeedsKey, Dictionary<string, string>? Note);
+        string? Link, bool NeedsKey, Dictionary<string, string>? Note, string? LmStudioDownload, string? LmStudioQuantization, double? DownloadGb,
+        List<string>? Variants);
 }
 
 /// <summary>Models that need at least <see cref="MinVideoMemoryGb"/> GB of graphics memory.</summary>
@@ -53,4 +60,17 @@ public sealed record RecommendedTier(int MinVideoMemoryGb, IReadOnlyList<Recomme
 /// <param name="Score">The judge's average on the bench (out of 5).</param>
 /// <param name="NeedsKey">Set up with an API key.</param>
 public sealed record RecommendedModel(string Name, string Preset, string Model, string? Ollama, string? LmStudio, int? Context, double? Score,
-    string? Link, bool NeedsKey, LocalizedText Note);
+    string? Link, bool NeedsKey, LocalizedText Note)
+{
+    /// <summary>What LM Studio downloads it from: a catalog id or a Hugging Face link (null: not downloadable through LM Studio).</summary>
+    public string? LmStudioDownload { get; init; }
+
+    /// <summary>The quantization to download from a Hugging Face link.</summary>
+    public string? LmStudioQuantization { get; init; }
+
+    /// <summary>About how much the download weighs (GB), told before it starts.</summary>
+    public double? DownloadGb { get; init; }
+
+    /// <summary>The models of a subscription the player ticks (Claude Code: haiku, sonnet, opus), each set up once; empty: one "Add" button.</summary>
+    public IReadOnlyList<string> Variants { get; init; } = [];
+}

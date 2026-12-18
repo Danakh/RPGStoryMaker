@@ -64,6 +64,11 @@ public static class LocalMode
             new JsonFile<LocalModelSettings>(configuration["LocalModels"] is { Length: > 0 } file ? file : Path.Combine(folder, "models.json")),
             new SecretProtector(folder, SystemKeychain.ForThisSystem())));
         builder.Services.AddSingleton<IModelModules>(provider => provider.GetRequiredService<LocalModules>());
+        // The assistant's downloads and loads: LM Studio and Ollama at their usual addresses (configuration "LocalRuntimes:*" for tests).
+        builder.Services.AddSingleton(provider => new LocalInstalls(LocalModules.RuntimeControl,
+            configuration["LocalRuntimes:LmStudio"] is { Length: > 0 } lmStudio ? lmStudio : LlmPresets.LmStudio.BaseUrl,
+            configuration["LocalRuntimes:Ollama"] is { Length: > 0 } ollama ? ollama : LlmPresets.Ollama.BaseUrl,
+            provider.GetRequiredService<LocalModules>()));
         // The daily look for a newer GitHub Release (configuration "Repository", set by soroto; none: no check).
         if (configuration["Repository"] is { Length: > 0 } repository)
             builder.Services.AddSingleton(_ => new UpdateCheck(new JsonFile<UpdateState>(Path.Combine(folder, "update.json")), repository,
@@ -139,6 +144,12 @@ public sealed class LocalModelSettings
 
     /// <summary>The machine was searched for models once (first start): an emptied list stays empty.</summary>
     public bool Detected { get; set; }
+
+    /// <summary>
+    /// Roles using different LM Studio models: before each call Soroto has LM Studio load the one it needs (and unload the others)
+    /// (<see cref="LmStudioSwitchingProvider"/>).
+    /// </summary>
+    public bool SwitchLmStudio { get; set; }
 }
 
 /// <summary>
@@ -148,6 +159,9 @@ public sealed class LocalModelSettings
 public sealed class LocalModules(JsonFile<LocalModelSettings> file, SecretProtector secrets) : IModelModules
 {
     private readonly ConcurrentDictionary<string, (bool Ready, string? Problem)> _readiness = new();
+
+    /// <summary>Asks LM Studio or Ollama to load or download a model: that takes a while, past the default 100 s limit.</summary>
+    internal static readonly HttpClient RuntimeControl = new() { Timeout = TimeSpan.FromMinutes(15) };
     private LocalModelSettings _settings = file.Load();
     private IHttpClientFactory? _http;
 
@@ -170,7 +184,7 @@ public sealed class LocalModules(JsonFile<LocalModelSettings> file, SecretProtec
         if (!_settings.Detected)
         {
             var found = await ModelDetection.DetectAsync(() => new HttpClient(), cancellationToken);
-            _settings = new LocalModelSettings { Modules = [.. _settings.Modules, .. found.Where(f => _settings.Modules.All(m => m.Name != f.Name))], Detected = true };
+            _settings = new LocalModelSettings { Modules = [.. _settings.Modules, .. found.Where(f => _settings.Modules.All(m => m.Name != f.Name))], Detected = true, SwitchLmStudio = _settings.SwitchLmStudio };
             file.Save(_settings);
         }
         await CheckAsync(cancellationToken);
@@ -179,12 +193,22 @@ public sealed class LocalModules(JsonFile<LocalModelSettings> file, SecretProtec
     /// <summary>Saves the models (from the Soroto window) and tests them again.</summary>
     public Task SaveAsync(IReadOnlyList<ModelSettings> modules)
     {
-        _settings = new LocalModelSettings { Modules = [.. modules], Detected = true };
+        _settings = new LocalModelSettings { Modules = [.. modules], Detected = true, SwitchLmStudio = _settings.SwitchLmStudio };
         file.Save(_settings);
         foreach (var id in _readiness.Keys.Where(id => modules.All(m => m.Id != id)))
             _readiness.TryRemove(id, out _);
         Changed?.Invoke(AccountId);
         return CheckAsync();
+    }
+
+    /// <summary>Whether Soroto switches the model loaded in LM Studio for roles using different ones.</summary>
+    public bool SwitchLmStudio => _settings.SwitchLmStudio;
+
+    public void SetSwitchLmStudio(bool enabled)
+    {
+        _settings = new LocalModelSettings { Modules = _settings.Modules, Detected = _settings.Detected, SwitchLmStudio = enabled };
+        file.Save(_settings);
+        Changed?.Invoke(AccountId);
     }
 
     /// <summary>Adds a model (first-run assistant) and tests every model.</summary>
@@ -227,6 +251,9 @@ public sealed class LocalModules(JsonFile<LocalModelSettings> file, SecretProtec
         var settings = Settings.FirstOrDefault(m => m.Id == module) ?? throw new LlmException(
             $"Le modèle « {module} » n’existe plus : choisissez-en un autre dans les Outils.",
             $"The model \"{module}\" no longer exists: choose another one in the Tools.", failure: LlmFailure.NotFound);
-        return LlmProviderFactory.Create(settings.ToOptions(secrets), _http?.CreateClient() ?? new HttpClient());
+        var provider = LlmProviderFactory.Create(settings.ToOptions(secrets), _http?.CreateClient() ?? new HttpClient());
+        return SwitchLmStudio && settings.Preset == LlmPresets.LmStudio.Id
+            ? new LmStudioSwitchingProvider(provider, RuntimeControl, settings.BaseUrl, settings.Model, settings.ContextTokens)
+            : provider;
     }
 }

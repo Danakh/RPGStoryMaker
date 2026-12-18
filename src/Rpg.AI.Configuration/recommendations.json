@@ -1,11 +1,12 @@
 {
-  "_comment": "Models recommended by the first-run assistant (local Soroto, Tools page). Updated after each bench (docs/GM_ISSUES.md): score = the judge's average on the English bench. Check the Ollama tags and LM Studio searches when updating.",
+  "_comment": "Models recommended by the first-run assistant (local Soroto, Tools page). Updated after each bench (docs/GM_ISSUES.md): score = the judge's average on the English bench. Check the Ollama tags, LM Studio searches and downloads when updating. The assistant offers the first model of each tier, downloaded (lmStudioDownload: LM Studio catalog id or Hugging Face link + lmStudioQuantization; else the Ollama tag) and loaded from the page. variants: the models of a subscription the player ticks (Codex: read from Codex's own model list).",
   "updated": "2026-12-06",
   "hosted": [
     {
       "name": "Claude Code",
       "preset": "claude-code",
       "model": "sonnet",
+      "variants": ["haiku", "sonnet", "opus"],
       "score": 3.42,
       "link": "https://claude.com/claude-code",
       "note": {
@@ -43,6 +44,9 @@
           "name": "Qwen4 35B A3B",
           "preset": "lmstudio",
           "lmStudio": "qwen4-35b-a3b",
+          "lmStudioDownload": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+          "lmStudioQuantization": "UD-IQ3_XXS",
+          "downloadGb": 29,
           "context": 32768,
           "score": 3.04,
           "note": {
@@ -83,6 +87,8 @@
           "preset": "ollama",
           "ollama": "gemma4:12b",
           "lmStudio": "gemma-4-12b",
+          "lmStudioDownload": "google/gemma-4-12b",
+          "downloadGb": 8,
           "context": 32768,
           "score": 2.62,
           "note": {

@@ -6,7 +6,7 @@
 
 @* First-run assistant of local Soroto (routes /api/local/*): what was found on this machine, and otherwise what to choose for it.
    Open while no model is available, folded once one is. *@
-<section class="panel wide" id="setup">
+<section class="panel" id="setup">
     <details open="@(Models.Current is { Available: false })">
         <summary><h2 class="inline">@T("Assistant : quel modèle choisir ?", "Assistant: which model to choose?")</h2></summary>
         @if (_setup is not { } setup)
@@ -28,7 +28,7 @@
             </p>
             <div class="field">
                 <label for="setup-memory">@T("Mémoire graphique", "Graphics memory")</label>
-                <select id="setup-memory" value="@_tier" @onchange="e => _tier = int.Parse((string)e.Value!, CultureInfo.InvariantCulture)">
+                <select id="setup-memory" value="@_tier" @onchange="e => ChooseTierAsync(int.Parse((string)e.Value!, CultureInfo.InvariantCulture))">
                     <option value="0">@T("Pas de carte graphique, ou moins de " + Smallest(setup) + " Go", "No graphics card, or less than " + Smallest(setup) + " GB")</option>
                     @foreach (var tier in setup.Tiers.OrderBy(t => t.MinVideoMemoryGb))
                     {
@@ -42,43 +42,67 @@
                 }
             </div>
 
-            var local = setup.Tiers.Where(t => _tier >= t.MinVideoMemoryGb).SelectMany(t => t.Models).ToList();
-            @if (local.Count > 0)
+            @if (Recommended(setup) is { } recommended)
             {
                 <h3>@T("Sur votre carte graphique (gratuit, rien ne quitte l’ordinateur)", "On your graphics card (free, nothing leaves the computer)")</h3>
-                <p class="muted">@T("Installez Ollama ou LM Studio, téléchargez le modèle, chargez-le avec le contexte indiqué, puis ajoutez-le ici.",
-                    "Install Ollama or LM Studio, download the model, load it with the context shown, then add it here.")
-                    <a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a> ·
-                    <a href="https://lmstudio.ai/download" target="_blank" rel="noopener">LM Studio</a></p>
                 <ul class="model-list">
-                    @foreach (var model in local)
-                    {
-                        <li>
-                            <b>@model.Name</b> @Score(model)
-                            <div>@model.Note</div>
-                            @if (model.Ollama is { } tag)
+                    <li>
+                        <b>@recommended.Name</b> @Score(recommended)
+                        <div>@recommended.Note</div>
+                        <div class="row">
+                            @switch (_state?.Status)
                             {
-                                <div class="row">
-                                    <code>ollama pull @tag</code>
-                                    <button class="secondary" @onclick="@(() => JS.InvokeVoidAsync("rpg.copy", $"ollama pull {tag}").AsTask())">@T("Copier", "Copy")</button>
-                                    <button disabled="@_busy" @onclick="@(() => AddAsync(new LocalModelRequest("ollama", tag, ContextTokens: model.Context, Name: $"Ollama — {model.Name}")))">@T("Ajouter (Ollama)", "Add (Ollama)")</button>
-                                </div>
-                                @if (model.Context is { } context)
-                                {
-                                    <div class="muted">@T($"Ollama garde 4k de contexte par défaut : lancez-le avec OLLAMA_CONTEXT_LENGTH={context}.", $"Ollama keeps a 4k context by default: start it with OLLAMA_CONTEXT_LENGTH={context}.")</div>
-                                }
+                                case null:
+                                    <span class="muted">@T("Recherche de LM Studio et d’Ollama…", "Looking for LM Studio and Ollama…")</span>
+                                    break;
+                                case "no-runtime":
+                                    <span>@(_state.Problem ?? T("Installez et lancez LM Studio ou Ollama, puis « Chercher à nouveau sur cet ordinateur ».",
+                                        "Install and start LM Studio or Ollama, then \"Search this computer again\"."))</span>
+                                    <a href="https://lmstudio.ai/download" target="_blank" rel="noopener">LM Studio</a>
+                                    <a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a>
+                                    break;
+                                case "missing" or "failed":
+                                    <button disabled="@_busy" @onclick="() => DownloadAsync(recommended)">@Size(recommended, T("Télécharger", "Download"))</button>
+                                    <span class="muted">@Through(_state)</span>
+                                    break;
+                                case "downloading":
+                                    <button disabled>@T("Téléchargement…", "Downloading…") @Percent(_state)</button>
+                                    @if (_state.TotalBytes is > 0)
+                                    {
+                                        <progress max="@_state.TotalBytes" value="@(_state.DownloadedBytes ?? 0)"></progress>
+                                    }
+                                    <span class="muted">@Through(_state)</span>
+                                    break;
+                                case "present":
+                                    <button disabled="@_busy" @onclick="() => LoadAsync(recommended)">@T("Charger", "Load")</button>
+                                    <span class="muted">@Through(_state)</span>
+                                    break;
+                                case "loading":
+                                    <button disabled>@T("Chargement…", "Loading…")</button>
+                                    break;
+                                default:
+                                    <button disabled>@T("Chargé ✔", "Loaded ✔")</button>
+                                    <span class="muted">@Through(_state)</span>
+                                    break;
                             }
-                            @if (model.LmStudio is { } search)
-                            {
-                                <div class="row">
-                                    <span>@T($"LM Studio : cherchez « {search} » dans l’onglet de recherche, chargez-le en {model.Context / 1024}k de contexte, puis", $"LM Studio: search \"{search}\" in the search tab, load it with a {model.Context / 1024}k context, then")</span>
-                                    <button disabled="@_busy" @onclick="@(() => AddAsync(new LocalModelRequest("lmstudio", search, Name: $"LM Studio — {model.Name}")))">@T("Ajouter (LM Studio)", "Add (LM Studio)")</button>
-                                </div>
-                                <div class="muted">@T("Soroto prend le modèle de LM Studio dont le nom contient ce terme (chargé de préférence) ; sinon, corrigez-le dans la fenêtre de Soroto (« Modèles »).",
-                                    "Soroto takes the LM Studio model whose name holds that term (a loaded one first); otherwise, fix it in the Soroto window (\"Models\").")</div>
-                            }
-                        </li>
-                    }
+                        </div>
+                        @if (_state is { Status: "missing" or "failed" or "downloading" })
+                        {
+                            <div class="muted">@T("Le téléchargement peut prendre longtemps (de quelques minutes à plus d’une heure selon votre connexion). Il se poursuit dans "
+                                + Runtime(_state) + " même si vous fermez cette page.",
+                                "The download can take a long time (from a few minutes to over an hour depending on your connection). It goes on in "
+                                + Runtime(_state) + " even if you close this page.")</div>
+                        }
+                        @if (_state is { Status: "present" or "loading" or "loaded" } && recommended.Context is { } context)
+                        {
+                            <div class="muted">@T($"Chargé avec {context / 1024}k de contexte et ajouté aux modèles de Soroto ; un autre modèle chargé dans {Runtime(_state)} est d’abord déchargé.",
+                                $"Loaded with a {context / 1024}k context and added to Soroto's models; another model loaded in {Runtime(_state)} is unloaded first.")</div>
+                        }
+                        @if (_state is { Status: "failed", Problem: { } problem })
+                        {
+                            <div class="error">@problem</div>
+                        }
+                    </li>
                 </ul>
             }
             else
@@ -107,6 +131,19 @@
                                         @onclick="@(() => AddAsync(new LocalModelRequest(model.Preset, _models[model.Name], _keys[model.Name])))">@T("Ajouter", "Add")</button>
                             </div>
                             <div class="muted">@T("La clé est chiffrée sur cet ordinateur ; elle ne va qu’à ce service.", "The key is encrypted on this computer; it only goes to this service.")</div>
+                        }
+                        else if (model.Variants is { Count: > 0 } variants)
+                        {
+                            <div class="row">
+                                @foreach (var variant in variants)
+                                {
+                                    <label>
+                                        <input type="checkbox" checked="@Has(model, variant)" disabled="@_busy" @onchange="e => ToggleAsync(model, variant, e.Value is true)" />
+                                        @VariantLabel(variant)
+                                    </label>
+                                }
+                            </div>
+                            <div class="muted">@T("Les modèles cochés sont proposés dans les listes des rôles.", "The models ticked are offered in the role lists.")</div>
                         }
                         else
                         {
@@ -163,7 +200,104 @@
         {
             _error = ex.Message;
         }
+        await RefreshStateAsync();
     }
+
+    // --- The recommended local model: one per tier of graphics memory, downloaded and loaded from here. ---
+
+    private LocalModelStateDto? _state;
+    private readonly CancellationTokenSource _closed = new();
+    private bool _polling;
+
+    /// <summary>The first model of the largest tier that fits the memory chosen.</summary>
+    private RecommendedModelDto? Recommended(ModelSetupDto setup) =>
+        setup.Tiers.Where(t => _tier >= t.MinVideoMemoryGb).OrderByDescending(t => t.MinVideoMemoryGb).SelectMany(t => t.Models).FirstOrDefault();
+
+    private async Task ChooseTierAsync(int tier)
+    {
+        _tier = tier;
+        _state = null;
+        await RefreshStateAsync();
+    }
+
+    private async Task RefreshStateAsync()
+    {
+        if (_setup is not { } setup || Recommended(setup) is not { } model)
+            return;
+        try
+        {
+            var state = await Api.GetAsync<LocalModelStateDto>($"api/local/recommended?name={Uri.EscapeDataString(model.Name)}");
+            if (Recommended(setup)?.Name == state.Name)
+                _state = state;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        StateHasChanged();
+        _ = PollAsync();
+    }
+
+    /// <summary>While a download or a load runs, asks again every two seconds.</summary>
+    private async Task PollAsync()
+    {
+        if (_polling || _state is not { Status: "downloading" or "loading" })
+            return;
+        _polling = true;
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2), _closed.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+        finally
+        {
+            _polling = false;
+        }
+        bool wasLoading = _state is { Status: "loading" };
+        await RefreshStateAsync();
+        if (wasLoading && _state is not { Status: "loading" })
+            await Models.RefreshAsync();
+    }
+
+    private async Task DownloadAsync(RecommendedModelDto model) =>
+        await RunAsync(() => Api.PostAsync<LocalModelStateDto>("api/local/recommended/download", new LocalRecommendedRequest(model.Name)));
+
+    private async Task LoadAsync(RecommendedModelDto model) =>
+        await RunAsync(() => Api.PostAsync<LocalModelStateDto>("api/local/recommended/load", new LocalRecommendedRequest(model.Name)));
+
+    private async Task RunAsync(Func<Task<LocalModelStateDto>> call)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            _state = await call();
+            await Models.RefreshAsync();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+        _ = PollAsync();
+    }
+
+    private string Runtime(LocalModelStateDto state) => state.Runtime == "ollama" ? "Ollama" : "LM Studio";
+
+    private string Through(LocalModelStateDto state) => T($"avec {Runtime(state)}", $"with {Runtime(state)}") + (state.ModelId is { } id ? $" ({id})" : "");
+
+    private string Size(RecommendedModelDto model, string action) => model.DownloadGb is { } gb
+        ? T($"{action} (≈ {gb:0.#} Go)", $"{action} (≈ {gb.ToString("0.#", CultureInfo.InvariantCulture)} GB)")
+        : action;
+
+    private static string Percent(LocalModelStateDto state) =>
+        state is { TotalBytes: > 0 and var total, DownloadedBytes: { } done } ? $"{100 * done / total} %" : "";
 
     private static int Smallest(ModelSetupDto setup) => setup.Tiers.Count == 0 ? 0 : setup.Tiers.Min(t => t.MinVideoMemoryGb);
 
@@ -182,6 +316,7 @@
             var result = await Api.PostAsync<LocalDetectResultDto>("api/local/models/detect");
             _detected = T($"{result.Found} trouvé(s), {result.Added} ajouté(s).", $"{result.Found} found, {result.Added} added.");
             await Models.RefreshAsync();
+            await RefreshStateAsync();
         }
         catch (ApiException ex)
         {
@@ -216,7 +351,49 @@
         }
     }
 
+    // --- Subscriptions (Claude Code, Codex): one model per variant ticked, set up once. ---
+
+    private bool Has(RecommendedModelDto model, string variant) =>
+        Models.Current?.Options.Any(o => o.Kind == model.Preset && string.Equals(o.Model.Trim(), variant, StringComparison.OrdinalIgnoreCase)) == true;
+
+    private string VariantLabel(string variant) => variant.Length == 0 ? T("par défaut", "default") : Capitalized(variant);
+
+    /// <summary>"haiku" → "Haiku" (Claude Code's aliases); ids such as "gpt-5.5" stay as they are.</summary>
+    private static string Capitalized(string variant) =>
+        variant.All(char.IsLetter) ? char.ToUpperInvariant(variant[0]) + variant[1..] : variant;
+
+    private async Task ToggleAsync(RecommendedModelDto model, string variant, bool on)
+    {
+        if (on)
+        {
+            await AddAsync(new LocalModelRequest(model.Preset, variant,
+                Name: variant.Length > 0 && variant.All(char.IsLetter) ? $"{model.Name} — {Capitalized(variant)}" : null));
+            return;
+        }
+        _busy = true;
+        _error = null;
+        _added = null;
+        try
+        {
+            await Api.PostAsync<object>("api/local/models/remove", new LocalModelRemoveRequest(model.Preset, variant));
+            await Models.RefreshAsync();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
     private void OnModelsChanged() => InvokeAsync(StateHasChanged);
 
-    protected override void OnDispose() => Models.Changed -= OnModelsChanged;
+    protected override void OnDispose()
+    {
+        Models.Changed -= OnModelsChanged;
+        _closed.Cancel();
+        _closed.Dispose();
+    }
 }

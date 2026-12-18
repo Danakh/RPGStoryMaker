@@ -69,7 +69,8 @@ public static class PlayerModels
         bool testUsable = options.Any(o => o.ServerTest);
         var effective = models.Effective(accountId).ToDictionary(e => e.Key, e => e.Value == ModelChoice.ServerTestModule && !testUsable ? null : e.Value);
         return new ModelsDto(host is not null, host?.MachineName, options,
-            AccountModels.Roles.ToDictionary(r => r, r => choices.GetValueOrDefault(r)), effective, models.Modules.Local);
+            AccountModels.Roles.ToDictionary(r => r, r => choices.GetValueOrDefault(r)), effective, models.Modules.Local,
+            models.Modules is LocalModules { SwitchLmStudio: true });
     }
 
     private static async Task<string?> LoadedServerTestModelAsync(IHttpClientFactory httpClients, string url, CancellationToken ct)
