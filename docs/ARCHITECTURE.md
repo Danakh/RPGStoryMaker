@@ -1,6 +1,6 @@
 # Architecture — upcoming refactorings and architectures, per milestone
 
-This document goes with the [roadmap](ROADMAP.md): for each milestone, it says **what must be restructured in the existing code** and **which architecture to set up** before writing the features. It describes neither what is done (see the `CLAUDE.md` files) nor the functional detail (see the roadmap). Written on 2026-11-11, updated on 2026-11-24 (milestones renumbered like the roadmap) then on 2026-12-01 (milestone 3 split: testing from GitHub, then 3bis).
+This document goes with the [roadmap](ROADMAP.md): for each milestone, it says **what must be restructured in the existing code** and **which architecture to set up** before writing the features. It describes neither what is done (see the `CLAUDE.md` files) nor the functional detail (see the roadmap). Written on 2026-11-11, updated on 2026-11-24 (milestones renumbered like the roadmap) then on 2026-12-01 (milestone 3 split: testing from GitHub, then 3bis), milestone 3 closed on 2026-12-19.
 
 Like the roadmap, it keeps only what remains: a finished piece of work leaves this page, its result is described in the concerned project's `CLAUDE.md`.
 
@@ -88,17 +88,7 @@ Lasting spells on an ally go through `Spellcasting.AllyEffects` and `Receive`. W
 - Catalog per context (T11): the place's terrain in `GmContext`; the rest is obtained through a search tool (world MCP) for models that can use it, or through a correction that offers close names. Same principle for items (`give_item`).
 - Mounts: an owned mount stays an item (galloping on journeys); make it a creature of the party (a follower, like the Find Steed mount) when an adventure needs it.
 
-## 4. Milestone 3 — Trying Soroto without building it
-
-The two ways to try Soroto without building anything are in place: **at home** with `soroto` (the server's local mode), **in the browser** with the demo (`Rpg.Web.Demo`), which share `Rpg.Hosting`. What follows remains.
-
-### Soroto in the browser: what remains
-
-The demo is done (`Rpg.Web.Demo`: the engine in the page, `DemoBackend` = `InProcessApi` + `PageModels` + `MemoryDocumentStore` copied into IndexedDB; details in `src/Rpg.Server/CLAUDE.md`). **Deliberate departure from the plan**: "refactoring 2" (typed services `IGamesApi`… instead of URLs) was not done. The demo serves the same API in process: an `HttpMessageHandler` (`InProcessApi`) calls `GameHost` as the server's endpoints do. The pages did not change and still speak HTTP, and the route table exists twice (`Endpoints`, `InProcessApi`), which typed services would have required too (one HTTP implementation, one in memory). `ClientFeatures` replaces `IBackendFeatures` (no hubs, demo, suggested adventure, download link).
-
-- **The visitor's model**: done (2026-12-05). `Rpg.Hosting.PageModels` = the page's `IModelSet` (OpenAI-compatible servers called from the page through `HttpClient`/fetch, the bridge through `Rpg.AI.BridgePageClient`; no model, no game), saved in IndexedDB. Claude Code and Codex cannot run in a browser: the bridge serves them on `http://localhost:5056` with a key (`Rpg.Bridge.PageServer`). Streamed narration: done (2026-12-06), `IGameTurns` / `DemoBackend.PlayAsync` + `TurnEventsObserver`, bridge route `/soroto/stream` with a fallback to `/soroto/complete`. What remains of milestone 3 (HTTPS on the site, macOS `.app`) needs no architecture.
-
-## 5. Milestone 3bis — Complete application
+## 4. Milestone 3bis — Complete application
 
 ### SQLite storage: what is left
 
@@ -151,7 +141,7 @@ Accessibility, mobile and PWA only touch `Rpg.Web`: component conventions (ARIA 
 
 `TravelEncounters` (SRD) holds the encounter tables on the way and the fitting to the party's budget. Before a second system, move up into the core the "one draw per leg tranche" loop and leave only the interpretation of a line to the system.
 
-## 6. Milestone 4 — Tactical grid mode
+## 5. Milestone 4 — Tactical grid mode
 
 The roadmap sets its steps; here is how they hook into the rest.
 
@@ -185,7 +175,7 @@ public interface IBattlefield
 - **Party control** (4.5): `Combatant.Control` (`Player`, `Tactics`) and the sheets per member (`PartySheetsPanel`); delegating a companion is a game option (`GameOptions`).
 - **Game engine** (4.6): `GameEngine.Encounters` becomes `EncounterRunner` (T1). The game's mode is the first option kept per game: this is the moment to introduce `GameOptions` (T8, details in milestone 5).
 
-## 7. Milestone 5 — Solo play tools
+## 6. Milestone 5 — Solo play tools
 
 ### Game options (T8)
 
@@ -218,7 +208,7 @@ Done without `PlayerKnowledge` (`GameEngine.Memory.cs`: `Memory()` lists, `Corre
 - Isekai: done (session zero instruction, opening, `CampaignDefinition.Options`/`Adventure.Options`).
 - Adult content: done without an `AdultGate` class — the engine's `AdultContentActive` (option + `ILlmProvider.AllowsAdultContent`), `GameSession.Create` refusing adult content without the option. Still to place with milestone 7: the public server's setting and account flag, and filtering adult content out of lists and exports.
 
-## 8. Milestone 6 — Structured exploration
+## 7. Milestone 6 — Structured exploration
 
 Reuses `Rpg.Tactics` (milestone 4) and the existing world rather than adding a third model of space.
 
@@ -226,13 +216,13 @@ Reuses `Rpg.Tactics` (milestone 4) and the existing world rather than adding a t
 - 10-minute exploration turn = `PassTime`; light sources through `TimedEffect`; wandering encounters through `RandomTable` and clocks (milestone 5).
 - Region: hexagonal `IGridTopology` (4.1), terrain per cell → pace (`TravelPace`) and encounter terrain; a discovered place is a `create_location` done by the engine.
 
-## 9. Milestone 7 — Public server with accounts
+## 8. Milestone 7 — Public server with accounts
 
 Moved to the end on 2026-12-06: nothing in milestones 3bis to 6 may require an account or a model provided by the server; the server keeps working as it is.
 
 - Creation MCP server over HTTP: the tools of `Rpg.Mcp` are already transport-independent; `MapMcp` in `Rpg.Server` under a token policy (same mechanism as bridge tokens, kind "mcp"), `ContentTools` built on the account's `IDocumentStore`. Route to add on purpose to the `NoRoute_IsAnonymous_ButThePublicOnes` test.
 
-## 10. Invariants to keep in every milestone
+## 9. Invariants to keep in every milestone
 
 1. `src/` knows no system; every new generic project enters `IsolationTests`.
 2. The GM computes nothing: every novelty that changes the state is a validated action or a decision of the engine.
@@ -243,7 +233,7 @@ Moved to the end on 2026-12-06: nothing in milestones 3bis to 6 may require an a
 7. What the player sees goes through `PlayerKnowledge`; what the GM sees goes through `GmPrompts`: no secret takes another path.
 8. Refactorings are done under unchanged golden tests, separate from behavior changes (distinct commits).
 
-## 11. Validated decisions (2026-11-11) still to apply
+## 10. Validated decisions (2026-11-11) still to apply
 
 | # | Decision | Choice made | Alternative ruled out |
 |---|---|---|---|
