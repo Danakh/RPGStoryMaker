@@ -68,10 +68,19 @@ internal sealed class Srd521Trade(RulesCatalog catalog) : ITradeRules
 
     private IReadOnlyList<TradeService>? _services;
 
-    /// <summary>Every service the SRD prices: inn stays and meals of each lifestyle, then the spells an NPC casts for pay.</summary>
+    private static readonly LocalizedText Days = new("le nombre de jours", "the number of days"), PerDay = new("par jour", "per day");
+
+    /// <summary>
+    /// Every service the SRD prices: inn stays and meals of each lifestyle, the "Hirelings" table (a wage per day, a messenger
+    /// per mile — per 1,5 km in French: a passage is a skilled hireling's days, a boatman or a coachman, the SRD pricing no
+    /// fare), then the spells an NPC casts for pay.
+    /// </summary>
     public IReadOnlyList<TradeService> Services => _services ??= [
         .. Lifestyles.Select(s => new TradeService($"inn-stay-{s.Id}", LocalizedText.Create(l => l.Pick($"Séjour à l’auberge ({s.Name[l]})", $"Inn Stay ({s.Name[l]})")), s.Inn, PerMember: true)),
         .. Lifestyles.Select(s => new TradeService($"meal-{s.Id}", LocalizedText.Create(l => l.Pick($"Repas ({s.Name[l]})", $"Meal ({s.Name[l]})")), s.Meal, PerMember: true)),
+        new TradeService("hireling-skilled", new("Employé qualifié", "Skilled Hireling"), 200, PerMember: false, Days, PerDay),
+        new TradeService("hireling-untrained", new("Employé sans formation", "Untrained Hireling"), 20, PerMember: false, Days, PerDay),
+        new TradeService("messenger", new("Messager", "Messenger"), 2, PerMember: false, new("le nombre de tranches de 1,5 km", "the number of miles"), new("par 1,5 km", "per mile")),
         .. catalog.Spells.Values.Where(Castable).OrderBy(s => s.Level).ThenBy(s => s.Id, StringComparer.Ordinal).Select(SpellService),
     ];
 
@@ -88,8 +97,11 @@ internal sealed class Srd521Trade(RulesCatalog catalog) : ITradeRules
             _ => null,
         };
         return new TradeService(SpellPrefix + spell.Id, LocalizedText.Create(l => l.Pick($"Sort lancé : {spell.Name[l]}", $"Spellcasting: {spell.Name[l]}")),
-            (SpellcastingCostGp[spell.Level] + (spell.MaterialCostGp ?? 0)) * 100L, PerMember: false, detail);
+            SpellServiceCostGp(spell) * 100L, PerMember: false, detail);
     }
+
+    /// <summary>What an NPC asks to cast <paramref name="spell"/>, in gold pieces: the "Spellcasting Services" cost of its level plus its costly component.</summary>
+    internal static int SpellServiceCostGp(SpellDefinition spell) => SpellcastingCostGp[spell.Level] + (spell.MaterialCostGp ?? 0);
 
     private static LocalizedText Conditions(IEnumerable<Condition> conditions, bool curse) => LocalizedText.Create(l =>
         l.Pick("l'état qui prend fin : ", "the condition that ends: ")

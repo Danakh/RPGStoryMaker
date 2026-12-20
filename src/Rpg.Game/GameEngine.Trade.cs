@@ -68,7 +68,7 @@ public sealed partial class GameEngine
                 new("service", GmSchema.String(), new("nom exact du service", "exact name of the service")),
                 new("merchant", GmSchema.String(), new("nom exact du PNJ qui le rend", "exact name of the NPC providing it")),
                 new("target", GmSchema.String(), new("qui le reçoit (un sort) : nom exact d'un membre du groupe ; pour l'auberge et les repas, le personnage", "who receives it (a spell): exact name of a member of the party; for the inn and meals, the character")),
-                new("detail", GmSchema.String(), new("ce que le service demande de choisir (l'état auquel le sort met fin), sinon « aucun »", "what the service asks to choose (the condition the spell ends), otherwise \"none\"")),
+                new("detail", GmSchema.String(), new("ce que le service demande de choisir (l'état auquel le sort met fin, le nombre de jours d'un employé), sinon « aucun »", "what the service asks to choose (the condition the spell ends, the number of days of a hireling), otherwise \"none\"")),
                 haggle,
             ]);
     }
@@ -265,7 +265,7 @@ public sealed partial class GameEngine
     /// is the system's action giving the service, already naming its target (<see cref="GmAction.ActorParameter"/>).
     /// </summary>
     private sealed record ServiceDeal(LocalizedText? Error, Npc? Merchant = null, TradeService? Service = null, long Price = 0, bool Haggled = false,
-        GmAction? Effect = null, PartyMember? Target = null);
+        GmAction? Effect = null, PartyMember? Target = null, int Units = 1);
 
     private ServiceDeal ServiceDealOf(GmAction action, WorldState? world = null)
     {
@@ -293,12 +293,17 @@ public sealed partial class GameEngine
             target = found;
         }
         var detail = action.GetText("detail") is { } chosen && !Languages.All.Any(l => WorldState.SameName(chosen, NoDetail(l))) ? chosen : null;
+        int units = 1;
+        if (service.Per is not null && !int.TryParse(detail?.Trim(), out units) || units is < 1 or > Rpg.Game.Rules.Trade.MaxUnits)
+            return new(LocalizedText.Create(l => l.Pick(
+                $"{service.Name[l]} : « detail » doit être {service.Detail?[l] ?? "le nombre"}, de 1 à {Rpg.Game.Rules.Trade.MaxUnits} (pas « {detail} »).",
+                $"{service.Name[l]}: \"detail\" must be {service.Detail?[l] ?? "the number"}, from 1 to {Rpg.Game.Rules.Trade.MaxUnits} (not \"{detail}\").")));
         var effect = trade.ServiceEffect(service, detail);
         if (effect.Error is { } wrong)
             return new(LocalizedText.Create(l => $"{service.Name[l]} : {wrong[l]}"));
         if (HaggleError(action, out bool haggled) is { } badHaggle)
             return new(badHaggle);
-        long price = Rpg.Game.Rules.Trade.ServicePrice(service, living.Count, haggled);
+        long price = Rpg.Game.Rules.Trade.ServicePrice(service, living.Count, haggled, units);
         if (Character.Validate(trade.MoneyAction(price, gain: false)) is { } cannotPay)
             return new(LocalizedText.Create(l => l.Pick(
                 $"{service.Name[l]}{(service.PerMember && living.Count > 1 ? $" ×{living.Count}" : "")} coûte {trade.DescribeMoney(price)[l]} : {cannotPay[l]}",
@@ -306,7 +311,7 @@ public sealed partial class GameEngine
         var given = effect.Action is { } system && !target.IsHero ? WithActor(system, target.Name) : effect.Action;
         if (given is not null && target.Character.Validate(given) is { } useless)
             return new(LocalizedText.Create(l => $"{service.Name[l]} : {useless[l]}"));
-        return new(null, merchant, service, price, haggled, given, target);
+        return new(null, merchant, service, price, haggled, given, target, units);
     }
 
     /// <summary>The value of "detail" when the service asks for nothing.</summary>
@@ -362,10 +367,11 @@ public sealed partial class GameEngine
         var paid = trade.DescribeMoney(deal.Price);
         var haggle = deal.Haggled ? new LocalizedText(" (marchandé)", " (haggled)") : LocalizedText.Empty;
         var count = service.PerMember && members > 1 ? $" ×{members}" : "";
+        var units = service.Per is { } per ? LocalizedText.Create(l => $" ({deal.Units} × {trade.DescribeMoney(service.Price)[l]} {per[l]})") : LocalizedText.Empty;
         var forWhom = !service.PerMember && !deal.Target!.IsHero ? deal.Target.Name : null;
         return new GmActionApplied(LocalizedText.Create(l => l.Pick(
-                $"Service de {deal.Merchant!.Name} : {service.Name[l]}{count}{(forWhom is null ? "" : $" pour {forWhom}")}, {paid[l]}",
-                $"Service from {deal.Merchant!.Name}: {service.Name[l]}{count}{(forWhom is null ? "" : $" for {forWhom}")}, {paid[l]}")
+                $"Service de {deal.Merchant!.Name} : {service.Name[l]}{count}{units[l]}{(forWhom is null ? "" : $" pour {forWhom}")}, {paid[l]}",
+                $"Service from {deal.Merchant!.Name}: {service.Name[l]}{count}{units[l]}{(forWhom is null ? "" : $" for {forWhom}")}, {paid[l]}")
             + haggle[l] + (money is GmActionApplied m && m.Note != LocalizedText.Empty ? $" — {m.Note[l]}" : "") + "."));
     }
 
@@ -436,7 +442,7 @@ public sealed partial class GameEngine
 
     /// <summary>A service and its price in words ("Inn Stay (Modest) (5 SP per person)").</summary>
     internal static string ServiceLabel(ITradeRules trade, TradeService service, Language l) =>
-        $"{service.Name[l]} ({trade.DescribeMoney(service.Price)[l]}{(service.PerMember ? l.Pick(" par personne", " per person") : "")}"
+        $"{service.Name[l]} ({trade.DescribeMoney(service.Price)[l]}{(service.Per is { } per ? $" {per[l]}" : "")}{(service.PerMember ? l.Pick(" par personne", " per person") : "")}"
         + (service.Detail is { } detail ? l.Pick($" ; detail : {detail[l]}", $"; detail: {detail[l]}") : "") + ")";
 
     /// <summary>The merchants the character can trade with now: alive, not hostile, here or with them, keeping a shop.</summary>

@@ -102,6 +102,7 @@ public sealed partial class Srd521PlayerCharacter
                     LocalizedText.Create(l => $"{o.Spell.Name[l]} ({o.Caster?.Name ?? l.Pick("prêtre PNJ", "NPC priest")}{(o.Scroll ? l.Pick(", parchemin", ", scroll") : "")})"),
                     $"resurrect {(o.Caster?.Name.Split(' ')[0] ?? Srd521Party.PriestCaster)} {o.Spell.Id} {dead.Name.Split(' ')[0]}",
                     o.Scroll ? LocalizedText.Create(l => l.Pick("Parchemin de sort : ni emplacement ni composante", "Spell Scroll: no slot, no component"))
+                        : o.Caster is null ? LocalizedText.Create(l => l.Pick($"Prix : {Money.Gp(o.CostGp).Format(l)} (service et composante)", $"Price: {Money.Gp(o.CostGp).Format(l)} (service and component)"))
                         : LocalizedText.Create(l => l.Pick($"Composant : {Money.Gp(o.CostGp).Format(l)}", $"Component: {Money.Gp(o.CostGp).Format(l)}"))))],
             };
         }).ToList();

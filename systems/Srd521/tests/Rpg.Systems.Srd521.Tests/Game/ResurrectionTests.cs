@@ -134,9 +134,10 @@ public class ResurrectionTests
         Assert.False(engine.IsOver);
         var options = ((Srd521Party)engine.PartyRules).BringBackOptions(Hero(engine));
         Assert.Contains(options, o => o.Caster?.Name == "Mira" && o.Spell.Id == "revivify");
-        // Raise Dead by a priest costs 500 GP: not with 400, yes with 600.
+        // Raise Dead by a priest costs 2,500 GP (the service and the component): not with 400, yes with 2,600.
         Assert.DoesNotContain(options, o => o.Caster is null);
-        Assert.Contains(((Srd521Party)Game(DeadThorin(0), RichMira(600)).PartyRules).BringBackOptions(Hero(Game(DeadThorin(0), RichMira(600)))), o => o.Caster is null && o.Spell.Id == "raise-dead");
+        var rich = Game(DeadThorin(0), RichMira(2600));
+        Assert.Contains(((Srd521Party)rich.PartyRules).BringBackOptions(Hero(rich)), o => o.Caster is null && o.Spell.Id == "raise-dead" && o.CostGp == 2500);
 
         // A minute later and without coins: nothing can.
         Assert.True(Game(DeadThorin(2), RichMira(0)).IsOver);
@@ -241,18 +242,18 @@ public class ResurrectionTests
     }
 
     [Fact]
-    public async Task ANpcPriest_RaisesTheHero_ByTheGmsAction_ForTheComponentsPrice()
+    public async Task ANpcPriest_RaisesTheHero_ByTheGmsAction_ForTheSpellcastingServicesPrice()
     {
         var gm = new QueueGm(
             """{ "narration": "Le prêtre accomplit le rite pendant une heure.", "actions": [ { "type": "resurrect", "target": "Thorin", "spell": "Rappel à la vie", "caster": "priest" } ] }""");
-        // Dead for 3 days (past Revivify), the party has 600 GP.
-        var engine = Game(DeadThorin(3 * Resurrection.DayMinutes), RichMira(600), gm);
+        // Dead for 3 days (past Revivify), the party has 2,600 GP: Raise Dead costs 2,000 GP (level 5) and its 500 GP diamond.
+        var engine = Game(DeadThorin(3 * Resurrection.DayMinutes), RichMira(2600), gm);
         Assert.False(engine.IsOver);
         Assert.Contains(engine.Actions, a => a.Type == Srd521GameRules.Resurrect);
 
         var outputs = (await engine.PlayAsync("Nous portons Thorin au temple.")).Outputs.Select(o => o.Text.French).ToList();
 
-        Assert.Contains(outputs, o => o.Contains("Un prêtre PNJ lance Rappel à la vie sur Thorin"));
+        Assert.Contains(outputs, o => o.Contains("Un prêtre PNJ lance Rappel à la vie sur Thorin") && o.Contains("service et composante"));
         Assert.False(Hero(engine).IsDead);
         Assert.Equal(4, Hero(engine).Sheet.D20Penalty);
         Assert.Equal(Money.Gp(100), Mira(engine).Sheet.Purse);
@@ -261,16 +262,17 @@ public class ResurrectionTests
     [Fact]
     public async Task TheGmCannotRaiseTheDead_WithoutTheMoney()
     {
-        // 600 GP: enough for Raise Dead, not for Reincarnate (1,000 GP).
+        // 2,600 GP: enough for Raise Dead (2,500 GP), not for Reincarnate (3,000 GP).
         var gm = new QueueGm(
             """{ "narration": "Le prêtre prie.", "actions": [ { "type": "resurrect", "target": "Thorin", "spell": "Réincarnation", "caster": "priest" } ] }""",
             """{ "narration": "Le prêtre demande son prix.", "actions": [] }""");
-        var engine = Game(DeadThorin(3 * Resurrection.DayMinutes), RichMira(600), gm);
+        var engine = Game(DeadThorin(3 * Resurrection.DayMinutes), RichMira(2600), gm);
 
         await engine.PlayAsync("Nous portons Thorin au temple.");
 
         Assert.True(Hero(engine).IsDead);
-        Assert.Contains("1000", gm.Requests[1].Messages[^1].Content);
+        Assert.Contains("Un prêtre demande", gm.Requests[1].Messages[^1].Content);
+        Assert.Equal(Money.Gp(2600), Mira(engine).Sheet.Purse);
     }
 
     // ───────────── Fights ─────────────

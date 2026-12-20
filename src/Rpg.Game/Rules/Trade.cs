@@ -52,7 +52,12 @@ public interface ITradeRules
 /// whose rules take the party along. False: bought for one member, who gets the effect (a spell cast on them).
 /// </param>
 /// <param name="Detail">What the GM must choose for it (the condition a spell ends), for the action's "detail"; null: nothing.</param>
-public sealed record TradeService(string Id, LocalizedText Name, long Price, bool PerMember, LocalizedText? Detail = null);
+/// <param name="Per">
+/// The unit <paramref name="Price"/> is counted in ("per day", "per mile": a hireling's wage, a messenger): the action's
+/// "detail" is then the number of units bought (1 to <see cref="Trade.MaxUnits"/>), which <paramref name="Detail"/> names.
+/// Null: bought once.
+/// </param>
+public sealed record TradeService(string Id, LocalizedText Name, long Price, bool PerMember, LocalizedText? Detail = null, LocalizedText? Per = null);
 
 /// <param name="Action">The system action that gives the service's effect; null: none.</param>
 /// <param name="Error">Why the service cannot be given that way (a detail the service does not take); null: it can.</param>
@@ -78,9 +83,15 @@ public static class Trade
     public static long BuyingPrice(TradeItem item, int quantity, bool haggled) =>
         Percent(item.Price * quantity, haggled ? 100 - HagglePercent : 100);
 
-    /// <summary>The price of a service bought for <paramref name="members"/> (once when it is not per member), haggled or not.</summary>
-    public static long ServicePrice(TradeService service, int members, bool haggled) =>
-        Percent(service.Price * (service.PerMember ? Math.Max(1, members) : 1), haggled ? 100 - HagglePercent : 100);
+    /// <summary>The most units of a service counted by the unit (<see cref="TradeService.Per"/>) bought at once.</summary>
+    public const int MaxUnits = 1000;
+
+    /// <summary>
+    /// The price of a service bought for <paramref name="members"/> (once when it is not per member), <paramref name="units"/>
+    /// times when it is counted by the unit, haggled or not.
+    /// </summary>
+    public static long ServicePrice(TradeService service, int members, bool haggled, int units = 1) =>
+        Percent(service.Price * (service.PerMember ? Math.Max(1, members) : 1) * Math.Max(1, units), haggled ? 100 - HagglePercent : 100);
 
     /// <summary>What a merchant pays for <paramref name="quantity"/> items sold, haggled or not.</summary>
     public static long SellingPrice(TradeItem item, int quantity, bool haggled) =>

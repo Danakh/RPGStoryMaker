@@ -263,6 +263,29 @@ public class TradeTests
     }
 
     [Fact]
+    public async Task APassage_IsASkilledHirelingsWage_ByTheDay()
+    {
+        var (engine, gm) = At("drowned-lantern", 10, Service("Skilled Hireling", "Gubb Wendle", detail: "3"), Nothing);
+
+        var outputs = (await engine.PlayAsync("We hire a poler to take us across the Fen for three days.")).Outputs.Select(o => o.Text.English).ToList();
+
+        Assert.Contains("Skilled Hireling (2 GP per day; detail: the number of days)", gm.Requests[0].Messages[0].Content);
+        Assert.Contains(outputs, o => o.StartsWith("Service from Gubb Wendle: Skilled Hireling (3 × 2 GP per day), 6 GP", StringComparison.Ordinal));
+        Assert.Equal(Money.Gp(4), Hero(engine).Sheet.Purse);
+    }
+
+    [Fact]
+    public async Task AServiceByTheDay_NeedsTheNumberOfDays()
+    {
+        var (engine, gm) = At("drowned-lantern", 10, Service("Skilled Hireling", "Gubb Wendle", detail: "none"), Nothing);
+
+        await engine.PlayAsync("We hire a poler.");
+
+        Assert.Contains("Skilled Hireling: \"detail\" must be the number of days, from 1 to 1000", gm.Requests[1].Messages[^1].Content);
+        Assert.Equal(Money.Gp(10), Hero(engine).Sheet.Purse);
+    }
+
+    [Fact]
     public async Task APriest_EndsAMembersCondition_ForTheSpellsPrice()
     {
         var (engine, gm) = At("harvest-temple", 250, Service("Lesser Restoration", "Sister Ysolde", "Mira", "Blinded"),

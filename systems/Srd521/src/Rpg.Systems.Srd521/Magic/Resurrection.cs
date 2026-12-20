@@ -17,9 +17,9 @@ namespace Rpg.Systems.Srd521.Magic;
 /// the body for its 10 days (<see cref="CharacterSheet.PreservedMinutes"/>); a body dead before the clock was kept
 /// (<see cref="CharacterSheet.MinutesDead"/> null) is too old to be brought back; the Reincarnate table is the English one for
 /// both languages (the French table lists the species in another order); Resurrection's own tax on the caster (no spells and
-/// Disadvantage on D20 Tests until a Long Rest, when the body has been dead 365 days or more) is not modeled, and an NPC priest
-/// (<see cref="Game.Srd521Party.BringBackOptions"/>) never offers it — only a living member of the party casts it, like the SRD's
-/// pricier resurrection magic.
+/// Disadvantage on D20 Tests until a Long Rest, when the body has been dead 365 days or more) is not modeled; an NPC priest
+/// (<see cref="Game.Srd521Party.BringBackOptions"/>) casts Raise Dead, Reincarnate, Resurrection and True Resurrection at the
+/// "Spellcasting Services" price (<see cref="Game.Srd521Party.PriestCostGp"/>).
 /// </para>
 /// </summary>
 public static class Resurrection

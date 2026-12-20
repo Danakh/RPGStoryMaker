@@ -12,11 +12,14 @@ namespace Rpg.Systems.Srd521.Game;
 /// <summary>
 /// Reversible death (milestone 2a): what can bring a dead member of the party back, who decides that the game is over, and the
 /// resurrection itself — cast by a living member (slot, costly component paid from the party's purses), or by an NPC priest
-/// (the GM's resurrect action, the same cost). The rules are in <see cref="Resurrection"/>.
+/// (the GM's resurrect action) at the SRD's "Spellcasting Services" price: the cost of the spell's level plus its component
+/// (Raise Dead 2,500 GP, Reincarnate 3,000 GP, Resurrection 21,000 GP, True Resurrection 125,000 GP). The rules are in
+/// <see cref="Resurrection"/>.
 /// <para>
 /// The game's rule on the end of the game: it is over when the hero is dead and nothing can bring them back — no living member who
 /// can cast Revivify (within its minute), Raise Dead or Reincarnate now with the party's coins, and no NPC priest for Raise
-/// Dead or Reincarnate (the body carried by a living member, 10 days, the party's coins covering the component).
+/// Dead, Reincarnate, Resurrection or True Resurrection (the body carried by a living member, within the spell's window, the
+/// party's coins covering the service's price).
 /// </para>
 /// </summary>
 public sealed partial class Srd521Party
@@ -36,8 +39,15 @@ public sealed partial class Srd521Party
     /// <summary>The game is over when the hero is dead and the party cannot bring them back (see the class remarks).</summary>
     public bool IsOver => Hero.Sheet.Dead && (Hero.Sheet.BecameMonster is not null || BringBackOptions(Hero).Count == 0);
 
-    private static bool Fits(Srd521PlayerCharacter dead, SpellDefinition spell, long coins) =>
-        Resurrection.Cannot(dead.Sheet, spell) is null && coins >= Money.Gp(spell.MaterialCostGp ?? 0).CopperPieces;
+    private static bool Fits(Srd521PlayerCharacter dead, SpellDefinition spell, long coins, int costGp) =>
+        Resurrection.Cannot(dead.Sheet, spell) is null && coins >= Money.Gp(costGp).CopperPieces;
+
+    /// <summary>The spells an NPC priest casts on a dead member for pay (the SRD's "Spellcasting Services": Revivify's minute is too short to reach one).</summary>
+    private static readonly string[] PriestSpells =
+        [Resurrection.RaiseDeadEffect, Resurrection.ReincarnateEffect, Resurrection.ResurrectionEffect, Resurrection.TrueResurrectionEffect];
+
+    /// <summary>What an NPC priest asks for <paramref name="spell"/>, in gold pieces: the service's cost and the component.</summary>
+    public static int PriestCostGp(SpellDefinition spell) => Srd521Trade.SpellServiceCostGp(spell);
 
     private static bool CanCast(CharacterStats stats, SpellDefinition spell)
     {
@@ -79,7 +89,7 @@ public sealed partial class Srd521Party
         {
             var stats = caster.Stats();
             foreach (var spell in stats.Spells.Select(s => s.Spell).Where(Resurrection.IsResurrection).DistinctBy(s => s.Id))
-                if (Fits(dead, spell, coins) && CanCast(stats, spell))
+                if (Fits(dead, spell, coins, spell.MaterialCostGp ?? 0) && CanCast(stats, spell))
                     options.Add(new(caster, spell, spell.MaterialCostGp ?? 0));
             // A Spell Scroll of such a spell, on the caster's spell list: no slot and no Material component (the SRD's Spell Scroll),
             // offered when the spell itself cannot be cast or paid for.
@@ -88,9 +98,9 @@ public sealed partial class Srd521Party
                     options.Add(new(caster, spell, 0, Scroll: true));
         }
         if (living.Count > 0)
-            foreach (var id in new[] { Resurrection.RaiseDeadEffect, Resurrection.ReincarnateEffect })
-                if (Hero.Catalog.Spells.TryGetValue(id, out var priestSpell) && Fits(dead, priestSpell, coins))
-                    options.Add(new(null, priestSpell, priestSpell.MaterialCostGp ?? 0));
+            foreach (var priestSpell in Hero.Catalog.Spells.Values.Where(s => s.Effect is SpellSpecialEffect { Id: var id } && PriestSpells.Contains(id)).OrderBy(s => s.Level))
+                if (Fits(dead, priestSpell, coins, PriestCostGp(priestSpell)))
+                    options.Add(new(null, priestSpell, PriestCostGp(priestSpell)));
         return options;
     }
 
@@ -140,8 +150,10 @@ public sealed partial class Srd521Party
             return cannot;
         if (caster is null)
         {
-            if (spell.Effect is not SpellSpecialEffect { Id: Resurrection.RaiseDeadEffect or Resurrection.ReincarnateEffect })
-                return LocalizedText.Create(l => l.Pick($"Un prêtre PNJ ne lance que Rappel à la vie ou Réincarnation, pas {spell.Name[l]}.", $"An NPC priest only casts Raise Dead or Reincarnate, not {spell.Name[l]}."));
+            if (spell.Effect is not SpellSpecialEffect { Id: var priestId } || !PriestSpells.Contains(priestId))
+                return LocalizedText.Create(l => l.Pick(
+                    $"Un prêtre PNJ ne lance que Rappel à la vie, Réincarnation, Résurrection ou Résurrection suprême, pas {spell.Name[l]}.",
+                    $"An NPC priest only casts Raise Dead, Reincarnate, Resurrection or True Resurrection, not {spell.Name[l]}."));
             if (!Everyone.Any(m => !m.Sheet.Dead && m != dead))
                 return LocalizedText.Create(l => l.Pick($"Personne ne peut porter le corps de {dead.Name} jusqu'au prêtre.", $"Nobody can carry {dead.Name}'s body to the priest."));
         }
@@ -166,10 +178,9 @@ public sealed partial class Srd521Party
             else if (slotError is not null)
                 return slotError;
         }
-        int cost = plan?.Cost == CastCost.Scroll ? 0 : spell.MaterialCostGp ?? 0;
+        int cost = caster is null ? PriestCostGp(spell) : plan?.Cost == CastCost.Scroll ? 0 : spell.MaterialCostGp ?? 0;
         if (Resurrection.Pay([.. Everyone.Select(m => m.Sheet.Purse)], cost) is null)
-            return LocalizedText.Create(l => l.Pick(
-                $"{spell.Name[l]} demande {spell.Material![l]} : le groupe n’a pas {cost} po.", $"{spell.Name[l]} needs {spell.Material![l]}: the party doesn’t have {cost} GP."));
+            return NotEnough(caster, spell, cost);
         return null;
     }
 
@@ -178,12 +189,11 @@ public sealed partial class Srd521Party
         if (CheckResurrect(caster, spell, dead, out var plan) is { } error)
             return (error, null);
         bool scroll = plan?.Cost == CastCost.Scroll && caster is not null;
-        int gp = scroll ? 0 : spell.MaterialCostGp ?? 0;
+        int gp = caster is null ? PriestCostGp(spell) : scroll ? 0 : spell.MaterialCostGp ?? 0;
         var payers = Everyone.OrderByDescending(m => m == caster).ToList();
         var left = Resurrection.Pay([.. payers.Select(m => m.Sheet.Purse)], gp);
         if (left is null)
-            return (LocalizedText.Create(l => l.Pick(
-                $"{spell.Name[l]} demande {spell.Material![l]} : le groupe n’a pas {gp} po.", $"{spell.Name[l]} needs {spell.Material![l]}: the party doesn’t have {gp} GP.")), null);
+            return (NotEnough(caster, spell, gp), null);
         for (int i = 0; i < payers.Count; i++)
             payers[i].Sheet = payers[i].Sheet with { Purse = left[i] };
         var by = caster?.Name;
@@ -220,10 +230,19 @@ public sealed partial class Srd521Party
             outcome = note;
         }
         var message = LocalizedText.Create(l => l.Pick(
-            scroll ? $"{by} lit le parchemin de {spell.Name[l]} sur {dead.Name} (sans composante) : " : $"{by ?? "Un prêtre PNJ"} lance {spell.Name[l]} sur {dead.Name} ({Money.Gp(gp).Format(l)} de composante) : ",
-            scroll ? $"{by} reads the scroll of {spell.Name[l]} over {dead.Name} (no component): " : $"{by ?? "An NPC priest"} casts {spell.Name[l]} on {dead.Name} ({Money.Gp(gp).Format(l)} component): ") + outcome[l] + ".");
+            scroll ? $"{by} lit le parchemin de {spell.Name[l]} sur {dead.Name} (sans composante) : "
+                : by is null ? $"Un prêtre PNJ lance {spell.Name[l]} sur {dead.Name} ({Money.Gp(gp).Format(l)}, service et composante) : "
+                : $"{by} lance {spell.Name[l]} sur {dead.Name} ({Money.Gp(gp).Format(l)} de composante) : ",
+            scroll ? $"{by} reads the scroll of {spell.Name[l]} over {dead.Name} (no component): "
+                : by is null ? $"An NPC priest casts {spell.Name[l]} on {dead.Name} ({Money.Gp(gp).Format(l)}, service and component): "
+                : $"{by} casts {spell.Name[l]} on {dead.Name} ({Money.Gp(gp).Format(l)} component): ") + outcome[l] + ".");
         return (null, new GmActionApplied(message) { Elapsed = SpellMinutes(spell) });
     }
+
+    private static LocalizedText NotEnough(Srd521PlayerCharacter? caster, SpellDefinition spell, int gp) => LocalizedText.Create(l => caster is null
+        ? l.Pick($"Un prêtre demande {Money.Gp(gp).Format(l)} pour {spell.Name[l]} (le service et {spell.Material![l]}) : le groupe ne les a pas.",
+            $"A priest asks {Money.Gp(gp).Format(l)} for {spell.Name[l]} (the service and {spell.Material![l]}): the party doesn't have it.")
+        : l.Pick($"{spell.Name[l]} demande {spell.Material![l]} : le groupe n’a pas {gp} po.", $"{spell.Name[l]} needs {spell.Material![l]}: the party doesn’t have {gp} GP."));
 
     private static int SpellMinutes(SpellDefinition spell) => spell.CastingTime switch { SpellCastingTime.Hour => 60, SpellCastingTime.TenMinutes => 10, SpellCastingTime.Minute => 1, _ => 0 };
 
