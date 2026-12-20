@@ -27,4 +27,9 @@ internal sealed class Srd521Trade(RulesCatalog catalog) : ITradeRules
 
     public GmAction ItemAction(TradeItem item, int quantity, bool gain) =>
         GmAction.Create(gain ? Srd521GameRules.GiveItem : Srd521GameRules.TakeItem, new { item = item.Id, quantity });
+
+    public TradeItem? ItemGained(GmAction action) =>
+        action.Type == Srd521GameRules.GiveItem && action.GetText("item") is { } item ? FindItem(item) : null;
+
+    public bool PaysMoney(GmAction action) => action.Type == Srd521GameRules.TakeMoney;
 }

@@ -52,6 +52,7 @@ public sealed partial class GameEngine
             : AdventureActions.FightAhead(c.Answer, Adventure, Session.Adventure!, _rules, _actions, Language, Session.World)?[Language]),
         new(GmAnswerRejected.PeacefulNearFoe, c => c.NarrationOnly || c.PlayerInput is null ? null : PeacefulNearFoe(c.Answer)),
         new(GmAnswerRejected.RecruitFollow, c => c.NarrationOnly ? null : RecruitFollowing(c.Answer)),
+        new(GmAnswerRejected.HandPurchase, c => c.NarrationOnly ? null : HandPurchase(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.NarrationOnly ? null : ItemAlreadyHeld(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.PlayerInput is null ? null
             : ContinuityChecks.Missed(c.PlayerInput, c.Answer, DerivedActions(c.Answer), Session.World, PartyCarriedItems, Leaves(c.Answer))?[Language]),

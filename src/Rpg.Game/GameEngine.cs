@@ -211,11 +211,14 @@ public sealed partial class GameEngine
         return new GmContext([.. Party.Living.Select(m => m.Character.Level ?? 1)], creatures);
     }
 
-    /// <summary>The GM's actions and schema built again when the catalog's context changed (a level gained, an adventure begun).</summary>
+    /// <summary>
+    /// The GM's actions and schema built again when the catalog's context changed (a level gained, an adventure begun) or a
+    /// merchant came or went (<see cref="TradeOffered"/>).
+    /// </summary>
     private void RefreshCatalog()
     {
         var context = CatalogContext();
-        if (context.SameAs(_context))
+        if (context.SameAs(_context) && TradeOffered == _tradeInCatalog)
             return;
         _context = context;
         _actions = BuildActions();
@@ -437,7 +440,7 @@ public sealed partial class GameEngine
                     "The successful check finds: {0}. Describe this find; the character does not hold it yet (pick_up_item when the player takes it).")));
                 outputs.Add(new GameOutput(GameOutputKind.Note, FoundNote(revealed)));
             }
-            Log(new RollResolved(pending.Action.Type, resolution.Detail, resolution.Success));
+            Log(new RollResolved(pending.Action.Type, resolution.Detail, resolution.Success) { Action = pending.Action });
             if (resolution.Success == false)
                 AdvanceThreats(0, failure: true);
         }

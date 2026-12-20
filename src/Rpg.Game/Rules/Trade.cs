@@ -20,6 +20,15 @@ public interface ITradeRules
 
     /// <summary>The system action by which a member gets <paramref name="quantity"/> of <paramref name="item"/> (<paramref name="gain"/>) or gives them up.</summary>
     GmAction ItemAction(TradeItem item, int quantity, bool gain);
+
+    /// <summary>
+    /// The catalog item one of the system's actions gives a member (its item action with a gain), null for any other action:
+    /// lets the engine spot a purchase made by hand (<c>GameEngine.HandPurchase</c>).
+    /// </summary>
+    TradeItem? ItemGained(GmAction action) => null;
+
+    /// <summary>Whether one of the system's actions takes money from a member (its money action without a gain).</summary>
+    bool PaysMoney(GmAction action) => false;
 }
 
 /// <param name="Id">The item's id in the system's catalog.</param>

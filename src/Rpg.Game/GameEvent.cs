@@ -98,6 +98,8 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     public const string ForeignScript = "foreignScript";
     /// <summary>A peaceful action (a rest) applied while a hostile creature is here (<see cref="Rules.GmActionDefinition.Peaceful"/>).</summary>
     public const string PeacefulNearFoe = "peacefulNearFoe";
+    /// <summary>A catalog item bought by hand (an item given and money taken) while a merchant is here: buy_item does it.</summary>
+    public const string HandPurchase = "handPurchase";
     /// <summary>A planned check the player attempts, resolved without its roll (<see cref="GameMaster.AdventureActions.SkippedCheck"/>, medium quality).</summary>
     public const string SkippedCheck = "skippedCheck";
     /// <summary>An NPC of an exit scene speaking or acting on the spot while the scene stays put (<see cref="GameMaster.AdventureActions.ElsewhereNpc"/>, medium quality).</summary>
@@ -128,7 +130,11 @@ public sealed record RewardsForgone(string Scene, IReadOnlyList<LocalizedText> L
 
 public sealed record RollRequested(string Type, LocalizedText Description) : GameEvent;
 
-public sealed record RollResolved(string Type, LocalizedText Detail, bool? Success) : GameEvent;
+public sealed record RollResolved(string Type, LocalizedText Detail, bool? Success) : GameEvent
+{
+    /// <summary>The action that asked for the roll (absent from older saves): lets the GM name a check it rolled (a haggle).</summary>
+    public Rules.GmAction? Action { get; init; }
+}
 
 public sealed record SceneEnded(int Number, string Title, string Summary) : GameEvent;
 

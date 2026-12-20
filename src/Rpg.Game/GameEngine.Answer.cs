@@ -86,7 +86,7 @@ public sealed partial class GameEngine
                     var resolution = target.Roll(action, _random);
                     outputs.Add(new GameOutput(GameOutputKind.Roll, Done(companion, resolution.Detail)));
                     reports.Add(Done(companion, resolution.GmReport)[Language]);
-                    Log(new RollResolved(action.Type, resolution.Detail, resolution.Success));
+                    Log(new RollResolved(action.Type, resolution.Detail, resolution.Success) { Action = action });
                     break;
                 }
                 case GmActionApplied applied:
@@ -414,7 +414,7 @@ public sealed partial class GameEngine
                         resolution = resolution with { Detail = Done(companion, resolution.Detail), GmReport = Done(companion, resolution.GmReport) };
                     outputs.Add(new GameOutput(GameOutputKind.Roll, resolution.Detail));
                     declaredReports.Add(resolution.GmReport[Language]);
-                    Log(new RollResolved(pending.Action.Type, resolution.Detail, resolution.Success));
+                    Log(new RollResolved(pending.Action.Type, resolution.Detail, resolution.Success) { Action = pending.Action });
                     continue;
                 }
                 var reason = new LocalizedText($"Jet annulé par le combat : {pending.Description.French}", $"Roll cancelled by the fight: {pending.Description.English}");

@@ -55,11 +55,11 @@ public class TradeTests
 
     private static Srd521PlayerCharacter Hero(GameEngine engine) => (Srd521PlayerCharacter)engine.Character;
 
-    private static string Buy(string item, int quantity, string merchant = "Master Hobb", string haggled = "no") =>
-        $$"""{ "narration": "Done.", "actions": [ { "type": "buy_item", "item": "{{item}}", "quantity": {{quantity}}, "merchant": "{{merchant}}", "haggled": "{{haggled}}" } ] }""";
+    private static string Buy(string item, int quantity, string merchant = "Master Hobb", string haggle = "no") =>
+        $$"""{ "narration": "Done.", "actions": [ { "type": "buy_item", "item": "{{item}}", "quantity": {{quantity}}, "merchant": "{{merchant}}", "haggle_check": "{{haggle}}" } ] }""";
 
     private static string Sell(string item, int quantity, string merchant = "Master Hobb") =>
-        $$"""{ "narration": "Done.", "actions": [ { "type": "sell_item", "item": "{{item}}", "quantity": {{quantity}}, "merchant": "{{merchant}}", "haggled": "no" } ] }""";
+        $$"""{ "narration": "Done.", "actions": [ { "type": "sell_item", "item": "{{item}}", "quantity": {{quantity}}, "merchant": "{{merchant}}", "haggle_check": "no" } ] }""";
 
     private const string Nothing = """{ "narration": "Nothing more.", "actions": [] }""";
 
@@ -118,13 +118,58 @@ public class TradeTests
     }
 
     [Fact]
-    public async Task Haggling_NeedsASuccessfulCheckOfTheScene()
+    public async Task Haggling_NeedsTheCheckItNames_SucceededInTheScene()
     {
-        var (engine, gm) = AtTheMarket(50, Buy("Longsword", 1, haggled: "yes (haggling check succeeded)"), Buy("Longsword", 1), Nothing);
+        var (engine, gm) = AtTheMarket(50, Buy("Longsword", 1, haggle: "Persuasion"), Buy("Longsword", 1), Nothing);
+        // A successful check of the scene that is not the haggle.
+        engine.Session.Log.Add(new RollResolved("request_check", LocalizedText.Empty, true)
+            { Action = GmAction.Create("request_check", new { test = "Perception", dc = 10, mode = "normal" }) });
 
         await engine.PlayAsync("I haggle for the longsword.");
 
-        Assert.Contains(gm.Requests, r => r.Messages[^1].Content.Contains("no successful haggling check in the scene", StringComparison.Ordinal));
+        Assert.Contains(gm.Requests, r => r.Messages[^1].Content.Contains(
+            "\"haggle_check\" names \"Persuasion\", which is not a successful check of this scene (Perception)", StringComparison.Ordinal));
+        Assert.Equal(Money.Gp(35), Hero(engine).Sheet.Purse);
+    }
+
+    [Fact]
+    public async Task ASuccessfulHaggle_NamedByItsSkill_TakesATenthOff()
+    {
+        var (engine, _) = AtTheMarket(50, Buy("Longsword", 1, haggle: "Persuasion check"), Nothing);
+        engine.Session.Log.Add(new RollResolved("request_check", LocalizedText.Empty, true)
+            { Action = GmAction.Create("request_check", new { test = "Persuasion", dc = 12, mode = "advantage" }) });
+
+        var outputs = (await engine.PlayAsync("I haggle for the longsword.")).Outputs.Select(o => o.Text.English).ToList();
+
+        Assert.Contains(outputs, o => o.StartsWith("Bought from Master Hobb: Longsword ×1 for 13 GP 5 SP (haggled)", StringComparison.Ordinal));
+        Assert.Equal(Money.Cp(3650), Hero(engine).Sheet.Purse);
+    }
+
+    [Fact]
+    public async Task TradeActions_AreOfferedOnlyWhileAMerchantIsHere()
+    {
+        var (engine, gm) = AtTheMarket(50, Buy("Longsword", 1), Nothing);
+        var world = engine.Session.World;
+        world.CurrentLocationId = world.Locations.First(l => l.SourceId == "adventurers-guild").Id;
+
+        await engine.PlayAsync("I buy a longsword.");
+
+        Assert.DoesNotContain("buy_item", gm.Requests[0].Messages[0].Content);
+        Assert.Contains(gm.Requests, r => r.Messages[^1].Content.Contains("buy_item: no merchant keeping a shop is here", StringComparison.Ordinal));
+        Assert.Equal(Money.Gp(50), Hero(engine).Sheet.Purse);
+    }
+
+    [Fact]
+    public async Task APurchaseMadeByHand_IsSentBackOnce()
+    {
+        const string byHand = """{ "narration": "Done.", "actions": [ { "type": "give_item", "item": "Longsword", "quantity": 1 }, { "type": "take_money", "amount": 15, "currency": "gp" } ] }""";
+        var (engine, gm) = AtTheMarket(50, byHand, Buy("Longsword", 1), Nothing);
+
+        await engine.PlayAsync("I buy a longsword.");
+
+        var rejected = engine.Session.Log.OfType<GmAnswerRejected>().Single();
+        Assert.Equal([GmAnswerRejected.HandPurchase], rejected.Nets);
+        Assert.Contains("Purchase made by hand (Longsword)", gm.Requests[1].Messages[^1].Content);
         Assert.Equal(Money.Gp(35), Hero(engine).Sheet.Purse);
     }
 

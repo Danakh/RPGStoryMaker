@@ -310,7 +310,7 @@ public sealed partial class GameEngine
             else if (action.Type == NpcLight)
                 error = ValidateNpcLight(action, world);
             else if (IsTradeAction(action.Type) && _rules.Trade is not null)
-                error = ValidateTrade(action, world);
+                error = _actions.Any(a => a.Type == action.Type) ? ValidateTrade(action, world) : NoMerchantHere(action.Type);
             else if (action.Type == RecruitCompanionAction)
                 error = ValidateRecruit(action, world);
             else if (IsThreatAction(action.Type) && _actions.Any(a => a.Type == action.Type))

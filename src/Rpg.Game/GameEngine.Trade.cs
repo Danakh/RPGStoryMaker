@@ -19,25 +19,37 @@ public sealed partial class GameEngine
     /// <summary>Whether <paramref name="type"/> is one of the trade actions.</summary>
     private static bool IsTradeAction(string type) => type is BuyItemAction or SellItemAction;
 
-    private static string HaggledYes(Language l) => l.Pick("oui (test de marchandage réussi)", "yes (haggling check succeeded)");
+    /// <summary>The value of "haggle_check" when there was no haggling.</summary>
+    private static string NoHaggle(Language l) => l.Pick("non", "no");
 
-    private static string HaggledNo(Language l) => l.Pick("non", "no");
+    /// <summary>
+    /// Whether buy_item and sell_item are offered to the GM now (decided on 2026-12-16): only while a merchant keeping a shop
+    /// is here (met or not: the GM may introduce them and trade in the same answer), so that the GM's catalog stays short
+    /// elsewhere. Read when the catalog is built (<see cref="RefreshCatalog"/>).
+    /// </summary>
+    private bool TradeOffered => _rules.Trade is not null && Session.World.Npcs.Any(n => n.Shop is not null && n.Status == NpcStatus.Alive && !n.Companion
+        && n.Attitude != NpcAttitude.Hostile && (n.Following || n.LocationId == Session.World.CurrentLocationId || InCurrentScene(n)));
+
+    /// <summary>Whether the catalog holds the trade actions (built while <see cref="TradeOffered"/>).</summary>
+    private bool _tradeInCatalog;
 
     private IEnumerable<GmActionDefinition> TradeActions()
     {
-        if (_rules.Trade is null)
+        _tradeInCatalog = TradeOffered;
+        if (!_tradeInCatalog)
             yield break;
-        var haggled = new GmActionParameter("haggled", GmSchema.Enum([HaggledNo(Language), HaggledYes(Language)]),
-            new("« oui » seulement après un test de marchandage réussi dans la scène (Persuasion, Tromperie, Intimidation…) : un dixième de mieux sur le prix",
-                "\"yes\" only after a successful haggling check in the scene (Persuasion, Deception, Intimidation…): a tenth better on the price"));
+        var haggle = new GmActionParameter("haggle_check", GmSchema.String(),
+            LocalizedText.Create(l => l.Pick(
+                $"le test de marchandage que tu as demandé (request_check : Persuasion, Tromperie, Intimidation…) et qui a réussi dans cette scène, nommé par sa compétence : un dixième de mieux sur le prix ; sinon « {NoHaggle(l)} »",
+                $"the haggling check you asked for (request_check: Persuasion, Deception, Intimidation…) that succeeded in this scene, named by its skill: a tenth better on the price; otherwise \"{NoHaggle(l)}\"")));
         yield return new GmActionDefinition(BuyItemAction,
-            new("Le personnage achète un objet à un PNJ présent : le moteur prend le prix du catalogue dans sa bourse et lui donne l'objet (n'ajoute ni take_money ni give_item).",
-                "The character buys an item from an NPC who is here: the engine takes the catalog price from their purse and gives them the item (add neither take_money nor give_item)."),
+            new("Le personnage achète un objet à un PNJ présent : le moteur prend le prix du catalogue dans sa bourse et lui donne l'objet (n'ajoute ni take_money ni give_item). Pour marchander, demande d'abord le test toi-même (avec avantage si quelqu'un aide), puis nomme-le ici.",
+                "The character buys an item from an NPC who is here: the engine takes the catalog price from their purse and gives them the item (add neither take_money nor give_item). To haggle, ask for the check yourself first (with advantage if someone helps), then name it here."),
             [
                 new("item", GmSchema.String(), new("nom exact de l'objet", "exact item name")),
                 new("quantity", GmSchema.Integer(1, 100), new("quantité", "quantity")),
                 new("merchant", GmSchema.String(), new("nom exact du PNJ qui vend", "exact name of the NPC selling")),
-                haggled,
+                haggle,
             ]);
         yield return new GmActionDefinition(SellItemAction,
             new("Le personnage vend un objet qu'il possède à un PNJ présent : le moteur lui retire l'objet et lui donne la moitié du prix du catalogue (n'ajoute ni take_item ni give_money).",
@@ -46,7 +58,7 @@ public sealed partial class GameEngine
                 new("item", GmSchema.String(), new("nom exact de l'objet possédé", "exact name of the owned item")),
                 new("quantity", GmSchema.Integer(1, 100), new("quantité", "quantity")),
                 new("merchant", GmSchema.String(), new("nom exact du PNJ qui achète", "exact name of the NPC buying")),
-                haggled,
+                haggle,
             ]);
     }
 
@@ -91,11 +103,14 @@ public sealed partial class GameEngine
             if (stock.Quantity < quantity)
                 return new(LocalizedText.Create(l => l.Pick($"{merchant.Name} n'a que {stock.Quantity} {item.Name[l]}.", $"{merchant.Name} only has {stock.Quantity} {item.Name[l]}.")));
         }
-        bool haggled = action.GetText("haggled") is { } said && WorldState.SameName(said, HaggledYes(Language));
-        if (haggled && !HaggledInScene())
+        bool haggled = action.GetText("haggle_check") is { } named && !Languages.All.Any(l => WorldState.SameName(named, NoHaggle(l)));
+        if (haggled && !HaggledInScene(action.GetText("haggle_check")!))
+        {
+            var rolled = SuccessfulChecksOfScene();
             return new(LocalizedText.Create(l => l.Pick(
-                "« haggled » vaut « oui » sans test de marchandage réussi dans la scène : demande d'abord le test (request_check), ou mets « non ».",
-                "\"haggled\" is \"yes\" with no successful haggling check in the scene: ask for the check first (request_check), or set \"no\".")));
+                $"« haggle_check » nomme « {action.GetText("haggle_check")} », qui n'est pas un test réussi de cette scène ({(rolled.Count == 0 ? "aucun" : string.Join(", ", rolled))}) : demande d'abord le test de marchandage (request_check), ou mets « {NoHaggle(l)} ».",
+                $"\"haggle_check\" names \"{action.GetText("haggle_check")}\", which is not a successful check of this scene ({(rolled.Count == 0 ? "none" : string.Join(", ", rolled))}): ask for the haggling check first (request_check), or set \"{NoHaggle(l)}\".")));
+        }
         long price = buying ? Rpg.Game.Rules.Trade.BuyingPrice(item, quantity, haggled) : Rpg.Game.Rules.Trade.SellingPrice(item, quantity, haggled);
         var check = buying ? trade.MoneyAction(price, gain: false) : trade.ItemAction(item, quantity, gain: false);
         if (Character.Validate(check) is { } cannot)
@@ -105,22 +120,64 @@ public sealed partial class GameEngine
         return new(null, merchant, item, quantity, price, haggled, stock);
     }
 
-    /// <summary>Whether a check rolled in the current scene succeeded (a haggle the GM asked for).</summary>
-    private bool HaggledInScene()
+    /// <summary>
+    /// The successful rolls of the current scene, latest first, with what they rolled (the texts of the action that asked for
+    /// them: a skill, an ability). Rolls logged before 2026-12-20 carry no action and are left out.
+    /// </summary>
+    private IEnumerable<(RollResolved Roll, IReadOnlyList<string> Texts)> SuccessfulRollsOfScene()
     {
         for (int i = Session.Log.Count - 1; i >= 0; i--)
             switch (Session.Log[i])
             {
                 case SceneEnded or ChapterEnded or AdventureSceneStarted:
-                    return false;
-                case RollResolved { Success: true }:
-                    return true;
+                    yield break;
+                case RollResolved { Success: true, Action: { } asked } roll:
+                    yield return (roll, ActionTexts(asked));
+                    break;
             }
-        return false;
     }
+
+    private static IReadOnlyList<string> ActionTexts(GmAction action) => action.Arguments.ValueKind != System.Text.Json.JsonValueKind.Object ? []
+        : [.. action.Arguments.EnumerateObject().Where(p => p.Name != GmAction.ActorParameter && p.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+            .Select(p => p.Value.GetString()!).Where(t => t.Length > 0)];
+
+    /// <summary>Whether <paramref name="named"/> names a successful roll of the scene: the haggle the GM asked for and names.</summary>
+    private bool HaggledInScene(string named)
+    {
+        var key = TextKeys.Normalize(named);
+        return key.Length > 0 && SuccessfulRollsOfScene().Any(r => r.Texts.Any(t => TextKeys.Normalize(t) is { Length: > 0 } text && (text.Contains(key) || text.Length >= 5 && key.Contains(text))));
+    }
+
+    /// <summary>What the successful rolls of the scene rolled, for the GM's correction.</summary>
+    private IReadOnlyList<string> SuccessfulChecksOfScene() =>
+        [.. SuccessfulRollsOfScene().Select(r => r.Texts.FirstOrDefault()).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
 
     private static string StockList(NpcShop shop, Language l) =>
         shop.Stock.Where(s => s.Quantity is null or > 0).Select(s => s.Label ?? s.Item).DefaultIfEmpty(l.Pick("plus rien", "nothing left")).Aggregate((a, b) => $"{a}, {b}");
+
+    /// <summary>
+    /// One-shot net (<see cref="GmAnswerRejected.HandPurchase"/>): while a merchant is here (the trade actions offered), an
+    /// answer that gives the character a catalog item with a price and takes money, without buy_item: a purchase made by
+    /// hand, at the GM's price and past the merchant's stock. Sent back once; resent unchanged, it is accepted (a story deal).
+    /// </summary>
+    private string? HandPurchase(GmResponse response)
+    {
+        if (!_tradeInCatalog || _rules.Trade is not { } trade || response.Actions.Any(a => IsTradeAction(a.Type))
+            || !response.Actions.Any(trade.PaysMoney))
+            return null;
+        var items = response.Actions.Select(trade.ItemGained).OfType<TradeItem>().Where(i => i.Price > 0).Select(i => i.Name[Language]).Distinct().ToList();
+        if (items.Count == 0)
+            return null;
+        var named = string.Join(", ", items);
+        return Language.Pick(
+            $"Achat fait à la main ({named}) alors qu'un marchand est ici : utilise buy_item (le moteur prend le prix du catalogue, le stock du marchand et le marchandage) au lieu de donner l'objet et de prendre l'argent. S'il ne s'agit pas d'un achat, renvoie ta réponse telle quelle.",
+            $"Purchase made by hand ({named}) while a merchant is here: use buy_item (the engine takes the catalog price, the merchant's stock and the haggling) instead of giving the item and taking the money. If it is not a purchase, send your answer back unchanged.");
+    }
+
+    /// <summary>A trade action while no merchant keeping a shop is here (<see cref="TradeOffered"/>): not in the catalog.</summary>
+    private static LocalizedText NoMerchantHere(string type) => LocalizedText.Create(l => l.Pick(
+        $"{type} : aucun marchand tenant boutique n'est ici. Pour un échange de l'histoire, give_item ou take_item avec take_money ou give_money.",
+        $"{type}: no merchant keeping a shop is here. For a story exchange, give_item or take_item with take_money or give_money."));
 
     private LocalizedText? ValidateTrade(GmAction action, WorldState world) => Deal(action, world).Error;
 
