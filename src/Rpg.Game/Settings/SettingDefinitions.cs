@@ -195,8 +195,13 @@ public sealed record SettingRelation(string Npc, LocalizedText Relation);
 
 /// <summary>A merchant's shop written in content (<see cref="SettingNpc.Shop"/>).</summary>
 /// <param name="Stock">What they sell: items of the rule system's catalog (<see cref="Rules.ITradeRules.FindItem"/>).</param>
-/// <param name="Services">What they offer besides (a room, a meal, healing, a passage), with its price, for the GM; null: none.</param>
-public sealed record SettingShop(IReadOnlyList<SettingStock> Stock, LocalizedText? Services = null)
+/// <param name="Services">What else they offer that the engine does not sell (a drink, a passage), with its price, for the GM; null: none.</param>
+/// <param name="Offers">
+/// The services the engine sells for them (buy_service), by the rule system's ids (<see cref="Rules.ITradeRules.FindService"/>;
+/// SRD: "inn-stay-modest", "meal-comfortable", "spell:cure-wounds"): the system's price, its effect applied (a night's rest,
+/// healing, a condition ended). Null: none.
+/// </param>
+public sealed record SettingShop(IReadOnlyList<SettingStock> Stock, LocalizedText? Services = null, IReadOnlyList<string>? Offers = null)
 {
     /// <summary>Errors of a shop written in content at <paramref name="where"/>: items the system does not know, a system without trade.</summary>
     public IEnumerable<string> Errors(IGameRules rules, string where)
@@ -215,6 +220,11 @@ public sealed record SettingShop(IReadOnlyList<SettingStock> Stock, LocalizedTex
             if (stock.Quantity is < 1)
                 yield return $"{where}: the quantity of \"{stock.Item}\" must be 1 or more (or left out: plenty).";
         }
+        foreach (var offer in Offers ?? [])
+            if (trade.FindService(offer) is not { } service)
+                yield return $"{where}: unknown service \"{offer}\".";
+            else if (service.Id != offer)
+                yield return $"{where}: name the service \"{offer}\" by its id \"{service.Id}\".";
     }
 }
 

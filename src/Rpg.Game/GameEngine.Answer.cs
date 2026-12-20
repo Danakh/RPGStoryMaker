@@ -199,7 +199,7 @@ public sealed partial class GameEngine
                 && World.WorldState.SameName(choice.Value, response.Decision(d.Name) ?? "")))
             .Select(d => d.Find(response.Decision(d.Name))?.Action)
             .OfType<GmAction>()
-            .Where(action => response.Actions.All(a => a.Type != action.Type))
+            .Where(action => response.Actions.All(a => a.Type != action.Type) && !ServiceEffectTypes(response).Contains(action.Type))
             .ToList();
         // Before the dice: an answer that triggers a planned check or fight, or emits an action of a kind the adventure uses
         // for them (a roll, a fight), does not apply its other rule-system actions: models apply the outcome (rewards, items
@@ -252,6 +252,9 @@ public sealed partial class GameEngine
                 $"{types} not applied: the engine takes the hire's price itself with recruit_companion."));
             Log(new ActionRejected(types, new("Prix de l'embauche, pris par le moteur avec recruit_companion : ignoré.", "The hire's price, taken by the engine with recruit_companion: ignored.")));
         }
+        // A service bought (a night at the inn) brings its effect (the rest), given once the service is paid.
+        (answerActions, var servicePaidBy) = WithServiceEffects(answerActions);
+        var paidServices = new HashSet<GmAction>(ReferenceEqualityComparer.Instance);
         // Closing the adventure's quest in its final scene, once the player has acted there (not when presenting it), concludes
         // the adventure, even when the "scene" field forgot it.
         bool questClosed = Adventure?.Quest is { } adventureQuest && Session.Adventure is { Completed: false } current
@@ -261,6 +264,8 @@ public sealed partial class GameEngine
         var gainedItems = new List<ItemCount>();
         foreach (var action in answerActions)
         {
+            if (servicePaidBy.TryGetValue(action, out var purchase) && !paidServices.Contains(purchase))
+                continue;
             // Taking an item the answer already gave (give_item then pick_up_item, both for "I pick up the sling"): already done.
             if (action.Type == WorldActions.PickUpItem && action.GetText("item") is { } taken && Session.World.CurrentLocation?.FindItem(taken) is null
                 && gainedItems.Any(g => Languages.All.Any(l => World.WorldState.SameName(g.Name[l], taken))))
@@ -302,6 +307,8 @@ public sealed partial class GameEngine
                 : IsTradeAction(action.Type) && _rules.Trade is not null ? ApplyTrade(action)
                 : IsThreatAction(action.Type) ? ApplyThreatAction(action)
                 : Done(actor, actor.Character.Apply(action));
+            if (action.Type == BuyServiceAction && result is GmActionApplied)
+                paidServices.Add(action);
             if (result is GmActionApplied { ItemsGained.Count: > 0 } gained)
             {
                 WorldActions.ItemsGained(Session.World, gained.ItemsGained, Language);

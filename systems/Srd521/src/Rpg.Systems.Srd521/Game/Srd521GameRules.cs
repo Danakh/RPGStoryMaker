@@ -394,7 +394,7 @@ public sealed class Srd521GameRules : IGameRules
         (RollMode.Disadvantage, new("désavantage", "disadvantage")),
     ];
 
-    private static string RestLabel(RestKind kind, Language language) => RestKinds.First(k => k.Kind == kind).Label[language];
+    internal static string RestLabel(RestKind kind, Language language) => RestKinds.First(k => k.Kind == kind).Label[language];
 
     internal static IReadOnlyList<(RestKind Kind, LocalizedText Label)> RestKinds { get; } =
     [

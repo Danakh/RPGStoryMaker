@@ -548,12 +548,24 @@ public sealed class NpcShop
 {
     public List<ShopStock> Stock { get; init; } = [];
     public string? Services { get; set; }
+    /// <summary>The services the engine sells for them (buy_service), by the rule system's ids; empty in games saved before 2026-12-20.</summary>
+    public List<ShopService> Offers { get; init; } = [];
 
     public static NpcShop? From(Settings.SettingShop? shop, Language language) => shop is null ? null : new NpcShop
     {
         Stock = [.. shop.Stock.Select(s => new ShopStock { Item = s.Item, Quantity = s.Quantity })],
         Services = shop.Services?[language],
+        Offers = [.. (shop.Offers ?? []).Select(o => new ShopService { Service = o })],
     };
+}
+
+/// <summary>A service a merchant sells through the engine (<see cref="Rules.TradeService"/>).</summary>
+public sealed class ShopService
+{
+    /// <summary>The service's id in the rule system.</summary>
+    public required string Service { get; init; }
+    /// <summary>The service and its price in the game's language, for the GM ("Inn Stay (Modest) (5 SP per person)"); null until the engine sets it.</summary>
+    public string? Label { get; set; }
 }
 
 /// <summary>An item a merchant sells.</summary>

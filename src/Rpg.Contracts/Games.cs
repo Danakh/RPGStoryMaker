@@ -291,7 +291,11 @@ public sealed record BranchRequest(string Title, int? Point = null);
 
 /// <summary>A merchant the character can trade with now (<c>GET games/{id}/merchants</c>): their stock and services.</summary>
 /// <param name="Services">What else they offer, with its price, in the game's language; null: nothing.</param>
-public sealed record MerchantDto(string Name, IReadOnlyList<MerchantItemDto> Stock, string? Services);
+public sealed record MerchantDto(string Name, IReadOnlyList<MerchantItemDto> Stock, string? Services)
+{
+    /// <summary>The services the engine sells for them (a night at the inn, a spell), with their price ("per person" included); quantity null.</summary>
+    public IReadOnlyList<MerchantItemDto> Offers { get; init; } = [];
+}
 
 /// <param name="Name">The item in the game's language.</param>
 /// <param name="Price">Its price in words, in the game's language.</param>

@@ -213,12 +213,12 @@ public sealed partial class GameEngine
 
     /// <summary>
     /// The GM's actions and schema built again when the catalog's context changed (a level gained, an adventure begun) or a
-    /// merchant came or went (<see cref="TradeOffered"/>).
+    /// merchant came or went (<see cref="TradeOffered"/>, <see cref="ServicesOffered"/>).
     /// </summary>
     private void RefreshCatalog()
     {
         var context = CatalogContext();
-        if (context.SameAs(_context) && TradeOffered == _tradeInCatalog)
+        if (context.SameAs(_context) && TradeOffered == _tradeInCatalog && ServicesOffered == _servicesInCatalog)
             return;
         _context = context;
         _actions = BuildActions();

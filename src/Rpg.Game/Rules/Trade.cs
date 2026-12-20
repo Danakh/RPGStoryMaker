@@ -29,7 +29,34 @@ public interface ITradeRules
 
     /// <summary>Whether one of the system's actions takes money from a member (its money action without a gain).</summary>
     bool PaysMoney(GmAction action) => false;
+
+    /// <summary>
+    /// The service named (its id, or its name in either language) among those the system prices (an inn's night, a meal, a
+    /// spell cast for pay); null when it has no such service. Content lists a merchant's services by id (<see cref="Settings.SettingShop.Offers"/>).
+    /// </summary>
+    TradeService? FindService(string nameOrId) => null;
+
+    /// <summary>
+    /// What <paramref name="service"/> does, as the system's own action (a long rest, healing, a condition ended), with
+    /// <paramref name="detail"/> the GM's choice when the service asks for one (<see cref="TradeService.Detail"/>: the condition
+    /// a spell ends); null action and null error: the service changes nothing the rules keep (a meal). The engine applies it
+    /// to the target member (<see cref="TradeService.PerMember"/> false) or to the hero, for the whole party.
+    /// </summary>
+    TradeServiceEffect ServiceEffect(TradeService service, string? detail) => new(null, null);
 }
+
+/// <param name="Id">The service's id in the rule system ("inn-stay-modest", "spell:cure-wounds").</param>
+/// <param name="Price">Its price in the system's smallest coin: per living member when <paramref name="PerMember"/>, else once.</param>
+/// <param name="PerMember">
+/// Bought for the whole party, each living member paying their share (a night at the inn, a meal): its effect goes to the hero,
+/// whose rules take the party along. False: bought for one member, who gets the effect (a spell cast on them).
+/// </param>
+/// <param name="Detail">What the GM must choose for it (the condition a spell ends), for the action's "detail"; null: nothing.</param>
+public sealed record TradeService(string Id, LocalizedText Name, long Price, bool PerMember, LocalizedText? Detail = null);
+
+/// <param name="Action">The system action that gives the service's effect; null: none.</param>
+/// <param name="Error">Why the service cannot be given that way (a detail the service does not take); null: it can.</param>
+public sealed record TradeServiceEffect(GmAction? Action, LocalizedText? Error);
 
 /// <param name="Id">The item's id in the system's catalog.</param>
 /// <param name="Price">The list price of one, in the system's smallest coin (0: priceless, never sold).</param>
@@ -50,6 +77,10 @@ public static class Trade
     /// <summary>The price of <paramref name="quantity"/> items bought, haggled or not.</summary>
     public static long BuyingPrice(TradeItem item, int quantity, bool haggled) =>
         Percent(item.Price * quantity, haggled ? 100 - HagglePercent : 100);
+
+    /// <summary>The price of a service bought for <paramref name="members"/> (once when it is not per member), haggled or not.</summary>
+    public static long ServicePrice(TradeService service, int members, bool haggled) =>
+        Percent(service.Price * (service.PerMember ? Math.Max(1, members) : 1), haggled ? 100 - HagglePercent : 100);
 
     /// <summary>What a merchant pays for <paramref name="quantity"/> items sold, haggled or not.</summary>
     public static long SellingPrice(TradeItem item, int quantity, bool haggled) =>

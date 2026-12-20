@@ -15,33 +15,66 @@ public sealed partial class GameEngine
 {
     public const string BuyItemAction = "buy_item";
     public const string SellItemAction = "sell_item";
+    public const string BuyServiceAction = "buy_service";
 
     /// <summary>Whether <paramref name="type"/> is one of the trade actions.</summary>
-    private static bool IsTradeAction(string type) => type is BuyItemAction or SellItemAction;
+    private static bool IsTradeAction(string type) => type is BuyItemAction or SellItemAction or BuyServiceAction;
 
     /// <summary>The value of "haggle_check" when there was no haggling.</summary>
     private static string NoHaggle(Language l) => l.Pick("non", "no");
 
     /// <summary>
     /// Whether buy_item and sell_item are offered to the GM now (decided on 2026-12-16): only while a merchant keeping a shop
-    /// is here (met or not: the GM may introduce them and trade in the same answer), so that the GM's catalog stays short
+    /// with goods (not only services) is here (met or not: the GM may introduce them and trade in the same answer), so that the GM's catalog stays short
     /// elsewhere. Read when the catalog is built (<see cref="RefreshCatalog"/>).
     /// </summary>
-    private bool TradeOffered => _rules.Trade is not null && Session.World.Npcs.Any(n => n.Shop is not null && n.Status == NpcStatus.Alive && !n.Companion
-        && n.Attitude != NpcAttitude.Hostile && (n.Following || n.LocationId == Session.World.CurrentLocationId || InCurrentScene(n)));
+    private bool TradeOffered => _rules.Trade is not null && TradersHere(Session.World).Any(n => n.Shop!.Stock.Count > 0);
 
     /// <summary>Whether the catalog holds the trade actions (built while <see cref="TradeOffered"/>).</summary>
     private bool _tradeInCatalog;
 
+    /// <summary>
+    /// Whether buy_service is offered to the GM now: while a merchant who sells services (<see cref="NpcShop.Offers"/>) is here,
+    /// like <see cref="TradeOffered"/>.
+    /// </summary>
+    private bool ServicesOffered => _rules.Trade is not null && TradersHere(Session.World).Any(n => n.Shop!.Offers.Count > 0);
+
+    /// <summary>The NPCs keeping a shop the character can trade with now, met or not (the GM may introduce them in the same answer).</summary>
+    private IEnumerable<Npc> TradersHere(WorldState world) => world.Npcs.Where(n => n.Shop is not null && n.Status == NpcStatus.Alive && !n.Companion
+        && n.Attitude != NpcAttitude.Hostile && (n.Following || n.LocationId == world.CurrentLocationId || InCurrentScene(n)));
+
+    /// <summary>Whether the catalog holds buy_service (built while <see cref="ServicesOffered"/>).</summary>
+    private bool _servicesInCatalog;
+
     private IEnumerable<GmActionDefinition> TradeActions()
     {
         _tradeInCatalog = TradeOffered;
-        if (!_tradeInCatalog)
+        _servicesInCatalog = ServicesOffered;
+        if (!_tradeInCatalog && !_servicesInCatalog)
             yield break;
         var haggle = new GmActionParameter("haggle_check", GmSchema.String(),
             LocalizedText.Create(l => l.Pick(
                 $"le test de marchandage que tu as demandé (request_check : Persuasion, Tromperie, Intimidation…) et qui a réussi dans cette scène, nommé par sa compétence : un dixième de mieux sur le prix ; sinon « {NoHaggle(l)} »",
                 $"the haggling check you asked for (request_check: Persuasion, Deception, Intimidation…) that succeeded in this scene, named by its skill: a tenth better on the price; otherwise \"{NoHaggle(l)}\"")));
+        if (_tradeInCatalog)
+            foreach (var definition in ItemActions(haggle))
+                yield return definition;
+        if (!_servicesInCatalog)
+            yield break;
+        yield return new GmActionDefinition(BuyServiceAction,
+            new("Le personnage paie un service de la liste d'un PNJ présent (nuit à l'auberge, repas, sort lancé contre paiement) : le moteur prend le prix (par membre du groupe pour l'auberge et les repas) et applique l'effet — la nuit à l'auberge est le repos long du groupe (« rest » : aucun), le sort soigne ou met fin à l'état (n'ajoute ni take_money, ni rest, ni heal, ni end_condition).",
+                "The character pays for a service of the list of an NPC who is here (a night at the inn, a meal, a spell cast for pay): the engine takes the price (per member of the party for the inn and meals) and applies the effect — the night at the inn is the party's long rest (\"rest\": none), the spell heals or ends the condition (add neither take_money, nor rest, nor heal, nor end_condition)."),
+            [
+                new("service", GmSchema.String(), new("nom exact du service", "exact name of the service")),
+                new("merchant", GmSchema.String(), new("nom exact du PNJ qui le rend", "exact name of the NPC providing it")),
+                new("target", GmSchema.String(), new("qui le reçoit (un sort) : nom exact d'un membre du groupe ; pour l'auberge et les repas, le personnage", "who receives it (a spell): exact name of a member of the party; for the inn and meals, the character")),
+                new("detail", GmSchema.String(), new("ce que le service demande de choisir (l'état auquel le sort met fin), sinon « aucun »", "what the service asks to choose (the condition the spell ends), otherwise \"none\"")),
+                haggle,
+            ]);
+    }
+
+    private static IEnumerable<GmActionDefinition> ItemActions(GmActionParameter haggle)
+    {
         yield return new GmActionDefinition(BuyItemAction,
             new("Le personnage achète un objet à un PNJ présent : le moteur prend le prix du catalogue dans sa bourse et lui donne l'objet (n'ajoute ni take_money ni give_item). Pour marchander, demande d'abord le test toi-même (avec avantage si quelqu'un aide), puis nomme-le ici.",
                 "The character buys an item from an NPC who is here: the engine takes the catalog price from their purse and gives them the item (add neither take_money nor give_item). To haggle, ask for the check yourself first (with advantage if someone helps), then name it here."),
@@ -72,16 +105,8 @@ public sealed partial class GameEngine
         var trade = _rules.Trade!;
         world ??= Session.World;
         bool buying = action.Type == BuyItemAction;
-        if (action.GetText("merchant") is not { } name)
-            return new(new("« merchant » manque", "\"merchant\" is missing"));
-        if (world.FindNpc(name) is not { } merchant)
-            return new(LocalizedText.Create(l => l.Pick($"PNJ inconnu : « {name} ».", $"Unknown NPC: \"{name}\".")));
-        if (merchant.Status != NpcStatus.Alive || merchant.Companion)
-            return new(LocalizedText.Create(l => l.Pick($"{merchant.Name} ne peut pas faire de commerce.", $"{merchant.Name} cannot trade.")));
-        if (!merchant.Following && merchant.LocationId != world.CurrentLocationId && !InCurrentScene(merchant))
-            return new(LocalizedText.Create(l => l.Pick($"{merchant.Name} n'est pas avec le personnage.", $"{merchant.Name} is not with the character.")));
-        if (merchant.Attitude == NpcAttitude.Hostile)
-            return new(LocalizedText.Create(l => l.Pick($"{merchant.Name} est hostile : pas de commerce.", $"{merchant.Name} is hostile: no trade.")));
+        if (MerchantOf(action, world, out var merchant) is { } notHere)
+            return new(notHere);
         if (action.GetText("item") is not { } itemName)
             return new(new("« item » manque", "\"item\" is missing"));
         if (action.GetInt("quantity") is not (>= 1 and var quantity))
@@ -92,6 +117,8 @@ public sealed partial class GameEngine
                 $"\"{itemName}\" is not an item of the catalog: for a story item, give_item or take_item with take_money or give_money.")));
         if (item.Price <= 0)
             return new(LocalizedText.Create(l => l.Pick($"{item.Name[l]} n'a pas de prix : il ne se vend ni ne s'achète.", $"{item.Name[l]} has no price: it is neither sold nor bought.")));
+        if (merchant.Shop is { Stock.Count: 0 })
+            return new(LocalizedText.Create(l => l.Pick($"{merchant.Name} ne vend ni n'achète d'objets (services : buy_service).", $"{merchant.Name} neither sells nor buys items (services: buy_service).")));
         ShopStock? stock = null;
         if (buying && merchant.Shop is { } shop)
         {
@@ -103,14 +130,8 @@ public sealed partial class GameEngine
             if (stock.Quantity < quantity)
                 return new(LocalizedText.Create(l => l.Pick($"{merchant.Name} n'a que {stock.Quantity} {item.Name[l]}.", $"{merchant.Name} only has {stock.Quantity} {item.Name[l]}.")));
         }
-        bool haggled = action.GetText("haggle_check") is { } named && !Languages.All.Any(l => WorldState.SameName(named, NoHaggle(l)));
-        if (haggled && !HaggledInScene(action.GetText("haggle_check")!))
-        {
-            var rolled = SuccessfulChecksOfScene();
-            return new(LocalizedText.Create(l => l.Pick(
-                $"« haggle_check » nomme « {action.GetText("haggle_check")} », qui n'est pas un test réussi de cette scène ({(rolled.Count == 0 ? "aucun" : string.Join(", ", rolled))}) : demande d'abord le test de marchandage (request_check), ou mets « {NoHaggle(l)} ».",
-                $"\"haggle_check\" names \"{action.GetText("haggle_check")}\", which is not a successful check of this scene ({(rolled.Count == 0 ? "none" : string.Join(", ", rolled))}): ask for the haggling check first (request_check), or set \"{NoHaggle(l)}\".")));
-        }
+        if (HaggleError(action, out bool haggled) is { } badHaggle)
+            return new(badHaggle);
         long price = buying ? Rpg.Game.Rules.Trade.BuyingPrice(item, quantity, haggled) : Rpg.Game.Rules.Trade.SellingPrice(item, quantity, haggled);
         var check = buying ? trade.MoneyAction(price, gain: false) : trade.ItemAction(item, quantity, gain: false);
         if (Character.Validate(check) is { } cannot)
@@ -118,6 +139,37 @@ public sealed partial class GameEngine
                 $"{(buying ? $"{item.Name[l]} ×{quantity} coûte {trade.DescribeMoney(price)[l]}" : $"vendre {item.Name[l]} ×{quantity}")} : {cannot[l]}",
                 $"{(buying ? $"{item.Name[l]} ×{quantity} costs {trade.DescribeMoney(price)[l]}" : $"selling {item.Name[l]} ×{quantity}")}: {cannot[l]}")));
         return new(null, merchant, item, quantity, price, haggled, stock);
+    }
+
+    /// <summary>The merchant an action names, checked: here (or following, or in the scene), alive, not a companion nor hostile.</summary>
+    private LocalizedText? MerchantOf(GmAction action, WorldState world, out Npc merchant)
+    {
+        merchant = null!;
+        if (action.GetText("merchant") is not { } name)
+            return new("« merchant » manque", "\"merchant\" is missing");
+        if (world.FindNpc(name) is not { } found)
+            return LocalizedText.Create(l => l.Pick($"PNJ inconnu : « {name} ».", $"Unknown NPC: \"{name}\"."));
+        merchant = found;
+        if (found.Status != NpcStatus.Alive || found.Companion)
+            return LocalizedText.Create(l => l.Pick($"{found.Name} ne peut pas faire de commerce.", $"{found.Name} cannot trade."));
+        if (!found.Following && found.LocationId != world.CurrentLocationId && !InCurrentScene(found))
+            return LocalizedText.Create(l => l.Pick($"{found.Name} n'est pas avec le personnage.", $"{found.Name} is not with the character."));
+        if (found.Attitude == NpcAttitude.Hostile)
+            return LocalizedText.Create(l => l.Pick($"{found.Name} est hostile : pas de commerce.", $"{found.Name} is hostile: no trade."));
+        return null;
+    }
+
+    /// <summary>Whether the action's "haggle_check" names a successful check of the scene; the error when it names another.</summary>
+    private LocalizedText? HaggleError(GmAction action, out bool haggled)
+    {
+        haggled = action.GetText("haggle_check") is { } named && !Languages.All.Any(l => WorldState.SameName(named, NoHaggle(l)));
+        if (!haggled || HaggledInScene(action.GetText("haggle_check")!))
+            return null;
+        var rolled = SuccessfulChecksOfScene();
+        return LocalizedText.Create(l => l.Pick(
+            $"« haggle_check » nomme « {action.GetText("haggle_check")} », qui n'est pas un test réussi de cette scène ({(rolled.Count == 0 ? "aucun" : string.Join(", ", rolled))}) : demande d'abord le test de marchandage (request_check), ou mets « {NoHaggle(l)} ».",
+            $"\"haggle_check\" names \"{action.GetText("haggle_check")}\", which is not a successful check of this scene ({(rolled.Count == 0 ? "none" : string.Join(", ", rolled))}): ask for the haggling check first (request_check), or set \"{NoHaggle(l)}\".")
+            );
     }
 
     /// <summary>
@@ -179,10 +231,122 @@ public sealed partial class GameEngine
         $"{type} : aucun marchand tenant boutique n'est ici. Pour un échange de l'histoire, give_item ou take_item avec take_money ou give_money.",
         $"{type}: no merchant keeping a shop is here. For a story exchange, give_item or take_item with take_money or give_money."));
 
-    private LocalizedText? ValidateTrade(GmAction action, WorldState world) => Deal(action, world).Error;
+    private LocalizedText? ValidateTrade(GmAction action, WorldState world) =>
+        action.Type == BuyServiceAction ? ServiceDealOf(action, world).Error : Deal(action, world).Error;
+
+    /// <summary>
+    /// What a buy_service asks, checked; <see cref="ServiceDeal.Error"/> says why it cannot be done. <see cref="ServiceDeal.Effect"/>
+    /// is the system's action giving the service, already naming its target (<see cref="GmAction.ActorParameter"/>).
+    /// </summary>
+    private sealed record ServiceDeal(LocalizedText? Error, Npc? Merchant = null, TradeService? Service = null, long Price = 0, bool Haggled = false,
+        GmAction? Effect = null, PartyMember? Target = null);
+
+    private ServiceDeal ServiceDealOf(GmAction action, WorldState? world = null)
+    {
+        var trade = _rules.Trade!;
+        world ??= Session.World;
+        if (MerchantOf(action, world, out var merchant) is { } notHere)
+            return new(notHere);
+        if (action.GetText("service") is not { } named)
+            return new(new("« service » manque", "\"service\" is missing"));
+        var offers = merchant.Shop?.Offers ?? [];
+        var service = trade.FindService(named);
+        if (service is null || !offers.Any(o => trade.FindService(o.Service)?.Id == service.Id))
+            return new(LocalizedText.Create(l => l.Pick(
+                $"{merchant.Name} n'offre pas « {named} ». Services : {ServiceList(merchant.Shop, l)}.",
+                $"{merchant.Name} does not offer \"{named}\". Services: {ServiceList(merchant.Shop, l)}.")));
+        var living = Party.Living.ToList();
+        var target = Party.Hero;
+        if (!service.PerMember)
+        {
+            var name = action.GetText("target");
+            if ((name is null || Party.IsGroup(name) ? Party.Hero : Party.Find(name)) is not { } found)
+                return new(LocalizedText.Create(l => l.Pick(
+                    $"« target » : « {name} » n'est pas un membre du groupe ({string.Join(", ", Party.Members.Select(m => m.Name))}).",
+                    $"\"target\": \"{name}\" is not a member of the party ({string.Join(", ", Party.Members.Select(m => m.Name))}).")));
+            target = found;
+        }
+        var detail = action.GetText("detail") is { } chosen && !Languages.All.Any(l => WorldState.SameName(chosen, NoDetail(l))) ? chosen : null;
+        var effect = trade.ServiceEffect(service, detail);
+        if (effect.Error is { } wrong)
+            return new(LocalizedText.Create(l => $"{service.Name[l]} : {wrong[l]}"));
+        if (HaggleError(action, out bool haggled) is { } badHaggle)
+            return new(badHaggle);
+        long price = Rpg.Game.Rules.Trade.ServicePrice(service, living.Count, haggled);
+        if (Character.Validate(trade.MoneyAction(price, gain: false)) is { } cannotPay)
+            return new(LocalizedText.Create(l => l.Pick(
+                $"{service.Name[l]}{(service.PerMember && living.Count > 1 ? $" ×{living.Count}" : "")} coûte {trade.DescribeMoney(price)[l]} : {cannotPay[l]}",
+                $"{service.Name[l]}{(service.PerMember && living.Count > 1 ? $" ×{living.Count}" : "")} costs {trade.DescribeMoney(price)[l]}: {cannotPay[l]}")));
+        var given = effect.Action is { } system && !target.IsHero ? WithActor(system, target.Name) : effect.Action;
+        if (given is not null && target.Character.Validate(given) is { } useless)
+            return new(LocalizedText.Create(l => $"{service.Name[l]} : {useless[l]}"));
+        return new(null, merchant, service, price, haggled, given, target);
+    }
+
+    /// <summary>The value of "detail" when the service asks for nothing.</summary>
+    private static string NoDetail(Language l) => l.Pick("aucun", "none");
+
+    /// <summary><paramref name="action"/> done by (or, for a care, on) the member <paramref name="name"/>.</summary>
+    private static GmAction WithActor(GmAction action, string name)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(action.Arguments.GetRawText())!.AsObject();
+        node[GmAction.ActorParameter] = name;
+        return new GmAction(action.Type, System.Text.Json.JsonSerializer.SerializeToElement(node));
+    }
+
+    private static string ServiceList(NpcShop? shop, Language l) =>
+        (shop?.Offers ?? []).Select(o => o.Label ?? o.Service).DefaultIfEmpty(l.Pick("aucun", "none")).Aggregate((a, b) => $"{a}, {b}");
+
+    /// <summary>
+    /// The effects of the answer's buy_service actions, each right after its purchase, keyed by the effect (reference) with the
+    /// purchase: the apply loop gives an effect only once its purchase was paid. Their types are taken by the purchase, so the
+    /// system's decision fields of the same type (a night at the inn and "rest") are not applied twice.
+    /// </summary>
+    private (IReadOnlyList<GmAction> Actions, Dictionary<GmAction, GmAction> PaidBy) WithServiceEffects(IReadOnlyList<GmAction> actions)
+    {
+        var paidBy = new Dictionary<GmAction, GmAction>(ReferenceEqualityComparer.Instance);
+        if (_rules.Trade is null || !actions.Any(a => a.Type == BuyServiceAction))
+            return (actions, paidBy);
+        var expanded = new List<GmAction>();
+        foreach (var action in actions)
+        {
+            expanded.Add(action);
+            if (action.Type == BuyServiceAction && ServiceDealOf(action) is { Error: null, Effect: { } effect })
+            {
+                expanded.Add(effect);
+                paidBy[effect] = action;
+            }
+        }
+        return (expanded, paidBy);
+    }
+
+    /// <summary>The types of the effects the answer's services give (a rest), for the decision fields.</summary>
+    private IEnumerable<string> ServiceEffectTypes(GmResponse response) =>
+        _rules.Trade is null ? [] : response.Actions.Where(a => a.Type == BuyServiceAction).Select(a => ServiceDealOf(a).Effect?.Type).OfType<string>();
+
+    private GmActionResult ApplyService(GmAction action)
+    {
+        var deal = ServiceDealOf(action);
+        if (deal.Error is { } error)
+            return new GmActionRejected(error);
+        var trade = _rules.Trade!;
+        var money = Character.Apply(trade.MoneyAction(deal.Price, gain: false));
+        var service = deal.Service!;
+        int members = Party.Living.Count();
+        var paid = trade.DescribeMoney(deal.Price);
+        var haggle = deal.Haggled ? new LocalizedText(" (marchandé)", " (haggled)") : LocalizedText.Empty;
+        var count = service.PerMember && members > 1 ? $" ×{members}" : "";
+        var forWhom = !service.PerMember && !deal.Target!.IsHero ? deal.Target.Name : null;
+        return new GmActionApplied(LocalizedText.Create(l => l.Pick(
+                $"Service de {deal.Merchant!.Name} : {service.Name[l]}{count}{(forWhom is null ? "" : $" pour {forWhom}")}, {paid[l]}",
+                $"Service from {deal.Merchant!.Name}: {service.Name[l]}{count}{(forWhom is null ? "" : $" for {forWhom}")}, {paid[l]}")
+            + haggle[l] + (money is GmActionApplied m && m.Note != LocalizedText.Empty ? $" — {m.Note[l]}" : "") + "."));
+    }
 
     private GmActionResult ApplyTrade(GmAction action)
     {
+        if (action.Type == BuyServiceAction)
+            return ApplyService(action);
         var deal = Deal(action);
         if (deal.Error is { } error)
             return new GmActionRejected(error);
@@ -213,16 +377,27 @@ public sealed partial class GameEngine
     {
         if (_rules.Trade is not { } trade)
             return;
-        var setting = Session.World.Npcs.Any(n => n.Shop is null && n.SourceId is not null) ? Session.Setting?.Resolve() : null;
+        var setting = Session.World.Npcs.Any(n => n.Shop is null or { Offers.Count: 0 } && n.SourceId is not null) ? Session.Setting?.Resolve() : null;
         foreach (var npc in Session.World.Npcs)
         {
             if (npc.Shop is null && npc.SourceId is { } source && setting?.FindNpc(source) is { Shop: { } written })
                 npc.Shop = NpcShop.From(written, Language);
+            // A game saved before services were sold takes the content's.
+            if (npc.Shop is { Offers.Count: 0 } older && npc.SourceId is { } id && setting?.FindNpc(id) is { Shop.Offers: { Count: > 0 } offers })
+                older.Offers.AddRange(offers.Select(o => new ShopService { Service = o }));
             foreach (var stock in npc.Shop?.Stock ?? [])
                 if (stock.Label is null && trade.FindItem(stock.Item) is { } item)
                     stock.Label = $"{item.Name[Language]} ({trade.DescribeMoney(item.Price)[Language]})";
+            foreach (var offer in npc.Shop?.Offers ?? [])
+                if (offer.Label is null && trade.FindService(offer.Service) is { } service)
+                    offer.Label = ServiceLabel(trade, service, Language);
         }
     }
+
+    /// <summary>A service and its price in words ("Inn Stay (Modest) (5 SP per person)").</summary>
+    internal static string ServiceLabel(ITradeRules trade, TradeService service, Language l) =>
+        $"{service.Name[l]} ({trade.DescribeMoney(service.Price)[l]}{(service.PerMember ? l.Pick(" par personne", " per person") : "")}"
+        + (service.Detail is { } detail ? l.Pick($" ; detail : {detail[l]}", $"; detail: {detail[l]}") : "") + ")";
 
     /// <summary>The merchants the character can trade with now: alive, not hostile, here or with them, keeping a shop.</summary>
     public IReadOnlyList<Npc> MerchantsHere() =>

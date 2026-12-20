@@ -5,12 +5,13 @@ using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Game;
 
 namespace Rpg.Systems.Srd521.Tests.Game;
 
-/// <summary>Trade: buy_item and sell_item at the catalog's prices, with the merchants of the content and their stock.</summary>
+/// <summary>Trade: buy_item and sell_item at the catalog's prices, with the merchants of the content and their stock; buy_service.</summary>
 public class TradeTests
 {
     private static readonly Srd521GameRules Rules = Srd521GameRules.Instance;
@@ -54,6 +55,32 @@ public class TradeTests
     }
 
     private static Srd521PlayerCharacter Hero(GameEngine engine) => (Srd521PlayerCharacter)engine.Character;
+
+    /// <summary>
+    /// A Fighter and a Cleric companion (Mira) at <paramref name="place"/> of the world (the Stone Kettle, the Harvest Temple),
+    /// its NPCs met, with <paramref name="gold"/> GP in the hero's purse.
+    /// </summary>
+    private static (GameEngine Engine, QueueGm Gm) At(string place, int gold, params string[] answers)
+    {
+        var library = new SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
+        var (setting, adventure) = library.Setup(null, "highcairn-guild", null);
+        var hero = Rules.CreateCharacter(Pregenerated.OfClass("fighter")!);
+        var mira = Rules.CreateCharacter(Pregenerated.OfClass("cleric")!);
+        var session = GameSession.Create("g", "G", Rules, hero, Language.English, 1, adventure: adventure, setting: setting, companions: [new NewCompanion(mira)]);
+        var world = session.World;
+        world.CurrentLocationId = world.Locations.First(l => l.SourceId == place).Id;
+        foreach (var npc in world.Npcs.Where(n => n.LocationId == world.CurrentLocationId))
+            npc.Met = true;
+        var gm = new QueueGm(answers);
+        var engine = new GameEngine(session, Rules, gm);
+        Hero(engine).Sheet = Hero(engine).Sheet with { Purse = Money.Gp(gold) };
+        return (engine, gm);
+    }
+
+    private static Srd521PlayerCharacter Mira(GameEngine engine) => (Srd521PlayerCharacter)engine.Party.Companions[0].Character;
+
+    private static string Service(string service, string merchant, string target = "Thorin", string detail = "none", string extra = "") =>
+        $$"""{ "narration": "Done.", "actions": [ { "type": "buy_service", "service": "{{service}}", "merchant": "{{merchant}}", "target": "{{target}}", "detail": "{{detail}}", "haggle_check": "no" } ]{{extra}} }""";
 
     private static string Buy(string item, int quantity, string merchant = "Master Hobb", string haggle = "no") =>
         $$"""{ "narration": "Done.", "actions": [ { "type": "buy_item", "item": "{{item}}", "quantity": {{quantity}}, "merchant": "{{merchant}}", "haggle_check": "{{haggle}}" } ] }""";
@@ -199,6 +226,103 @@ public class TradeTests
         Assert.Equal("take_money", Rules.Trade.MoneyAction(1350, gain: false).Type);
         Assert.Equal("sp", Rules.Trade.MoneyAction(1350, gain: false).GetString("currency"));
         Assert.Equal(135, Rules.Trade.MoneyAction(1350, gain: false).GetInt("amount"));
+    }
+
+    [Fact]
+    public async Task ANightAtTheInn_IsPaidPerMember_AndIsThePartysLongRest()
+    {
+        // The GM also sets "rest": the night is the inn's, not rested twice.
+        var (engine, gm) = At("stone-kettle-inn", 10, Service("Inn Stay (Modest)", "Bram Larron", extra: ", \"rest\": \"night's sleep (long rest)\""), Nothing);
+        Hero(engine).Sheet = Hero(engine).Sheet with { CurrentHitPoints = 1 };
+        Mira(engine).Sheet = Mira(engine).Sheet with { CurrentHitPoints = 1 };
+        var before = engine.Session.Story.Time;
+
+        await engine.PlayAsync("We take two rooms for the night.");
+
+        Assert.Contains("Inn Stay (Modest) (5 SP per person)", gm.Requests[0].Messages[0].Content);
+        Assert.Contains("buy_service", gm.Requests[0].Messages[0].Content);
+        Assert.Equal(Money.Gp(9), Hero(engine).Sheet.Purse);
+        Assert.Equal(Hero(engine).Stats().MaxHitPoints, Hero(engine).Sheet.CurrentHitPoints);
+        Assert.Equal(Mira(engine).Stats().MaxHitPoints, Mira(engine).Sheet.CurrentHitPoints);
+        Assert.True(engine.Session.Story.Time - before >= 8 * 60);
+        Assert.Empty(engine.Session.Log.OfType<ActionRejected>());
+    }
+
+    [Fact]
+    public async Task APriest_EndsAMembersCondition_ForTheSpellsPrice()
+    {
+        var (engine, gm) = At("harvest-temple", 250, Service("Lesser Restoration", "Sister Ysolde", "Mira", "Blinded"),
+            Service("Lesser Restoration", "Sister Ysolde", "Mira", "Poisoned"), Nothing);
+        Mira(engine).Sheet = Mira(engine).Sheet.WithLastingCondition(Condition.Poisoned, EffectEnd.Cure);
+
+        await engine.PlayAsync("Sister, can you cure Mira?");
+
+        Assert.Contains(gm.Requests, r => r.Messages[^1].Content.Contains("Mira does not have the Blinded condition", StringComparison.Ordinal));
+        Assert.DoesNotContain(Condition.Poisoned, Mira(engine).Sheet.ActiveConditions);
+        Assert.Equal(Money.Gp(50), Hero(engine).Sheet.Purse);
+        // A priest who sells nothing is not offered buy_item.
+        Assert.DoesNotContain("buy_item", gm.Requests[0].Messages[0].Content);
+    }
+
+    [Fact]
+    public async Task AHealingSpellBought_IsRolledLikeAnyCare()
+    {
+        var (engine, _) = At("harvest-temple", 60, Service("Spellcasting: Cure Wounds", "Sister Ysolde"), Nothing);
+        Hero(engine).Sheet = Hero(engine).Sheet with { CurrentHitPoints = 1 };
+
+        await engine.PlayAsync("I pay for a healing.");
+
+        Assert.Equal(Money.Gp(10), Hero(engine).Sheet.Purse);
+        var pending = Assert.Single(engine.Session.PendingRolls);
+        Assert.Equal("2d8+3", pending.Action.GetString("hit_points"));
+        await engine.RollAsync();
+        Assert.True(Hero(engine).Sheet.CurrentHitPoints >= 1 + 5);
+    }
+
+    [Fact]
+    public async Task AServiceTheHeroCannotPay_IsRefused()
+    {
+        var (engine, gm) = At("harvest-temple", 10, Service("Remove Curse", "Sister Ysolde"), Nothing);
+
+        await engine.PlayAsync("Bless me.");
+
+        var corrections = string.Join("\n", gm.Requests.Skip(1).Select(r => r.Messages[^1].Content));
+        Assert.Contains("Spellcasting: Remove Curse costs 300 GP", corrections);
+        Assert.Equal(Money.Gp(10), Hero(engine).Sheet.Purse);
+    }
+
+    [Fact]
+    public void ServicePrices_FollowTheSrdsTables()
+    {
+        var trade = Rules.Trade;
+
+        Assert.Equal(50, trade.FindService("inn-stay-modest")!.Price);
+        Assert.True(trade.FindService("inn-stay-modest")!.PerMember);
+        Assert.Equal(400, trade.FindService("Séjour à l’auberge (aristocratique)")!.Price);
+        Assert.Equal(1, trade.FindService("meal-squalid")!.Price);
+        Assert.Equal(5000, trade.FindService("spell:cure-wounds")!.Price);
+        Assert.Equal(20000, trade.FindService("Restauration partielle")!.Price);
+        Assert.Equal(30000, trade.FindService("spell:remove-curse")!.Price);
+        Assert.Null(trade.FindService("spell:fireball"));
+        Assert.Null(trade.FindService("spell:mass-cure-wounds"));
+        Assert.Equal(100, Rpg.Game.Rules.Trade.ServicePrice(trade.FindService("inn-stay-modest")!, 2, haggled: false));
+        Assert.Equal(5000, Rpg.Game.Rules.Trade.ServicePrice(trade.FindService("spell:cure-wounds")!, 3, haggled: false));
+        Assert.Equal("rest", trade.ServiceEffect(trade.FindService("inn-stay-poor")!, null).Action!.Type);
+        Assert.Null(trade.ServiceEffect(trade.FindService("meal-poor")!, null).Action);
+        Assert.NotNull(trade.ServiceEffect(trade.FindService("spell:greater-restoration")!, "Blinded").Error);
+        Assert.Equal("curse", trade.ServiceEffect(trade.FindService("spell:greater-restoration")!, "malédiction").Action!.GetString("condition"));
+    }
+
+    [Fact]
+    public void AShopWithAnUnknownService_IsRefusedAtLoad()
+    {
+        var shop = new SettingShop([], Offers: ["inn-stay-modest", "spell:fireball", "Meal (Modest)"]);
+
+        var errors = shop.Errors(Rules, "w/npc").ToList();
+
+        Assert.Equal(2, errors.Count);
+        Assert.Contains(errors, e => e.Contains("unknown service \"spell:fireball\""));
+        Assert.Contains(errors, e => e.Contains("by its id \"meal-modest\""));
     }
 
     [Fact]

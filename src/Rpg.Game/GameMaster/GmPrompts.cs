@@ -535,15 +535,19 @@ public static class GmPrompts
         : string.Join(" ", action.Arguments.EnumerateObject().Where(p => p.Name != "type")
             .Select(p => p.Value.ValueKind == global::System.Text.Json.JsonValueKind.String ? p.Value.GetString() : p.Value.GetRawText()));
 
-    /// <summary>A merchant's stock and services for the GM (<see cref="Npc.Shop"/>): sold and bought with buy_item and sell_item.</summary>
+    /// <summary>A merchant's stock and services for the GM (<see cref="Npc.Shop"/>): sold and bought with buy_item, sell_item and buy_service.</summary>
     public static string ShopOffer(NpcShop shop, Language l)
     {
         var stock = shop.Stock.Where(s => s.Quantity is null or > 0)
             .Select(s => (s.Label ?? s.Item) + (s.Quantity is { } left ? l.Pick($" ×{left}", $" ×{left}") : "")).ToList();
-        var sells = stock.Count == 0 ? l.Pick(" Marchand : plus rien à vendre", " Merchant: nothing left to sell")
+        var sells = shop.Stock.Count == 0 ? l.Pick(" Rend des services contre paiement", " Provides services for pay")
+            : stock.Count == 0 ? l.Pick(" Marchand : plus rien à vendre", " Merchant: nothing left to sell")
             : l.Pick($" Marchand, vend : {string.Join(", ", stock)}", $" Merchant, sells: {string.Join(", ", stock)}");
-        var services = shop.Services is { Length: > 0 } offered ? l.Pick($" ; services : {offered}", $"; services: {offered}") : "";
-        return sells + services + l.Pick(" (achats et ventes par buy_item et sell_item, le moteur compte l'argent).", " (purchases and sales through buy_item and sell_item, the engine counts the money).");
+        var paid = shop.Offers.Count == 0 ? ""
+            : l.Pick($" ; services (buy_service) : {string.Join(", ", shop.Offers.Select(o => o.Label ?? o.Service))}", $"; services (buy_service): {string.Join(", ", shop.Offers.Select(o => o.Label ?? o.Service))}");
+        var services = shop.Services is { Length: > 0 } offered ? l.Pick($" ; autres services : {offered}", $"; other services: {offered}") : "";
+        return sells + paid + services + (shop.Stock.Count == 0 ? l.Pick(" (le moteur compte l'argent).", " (the engine counts the money).")
+            : l.Pick(" (achats et ventes par buy_item et sell_item, le moteur compte l'argent).", " (purchases and sales through buy_item and sell_item, the engine counts the money)."));
     }
 
     /// <summary>A faction's threat and the character's reputation with it, for the GM (option threats).</summary>

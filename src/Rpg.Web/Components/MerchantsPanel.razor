@@ -1,7 +1,8 @@
 @inherits LocalizedComponent
 @inject ApiClient Api
-@* The merchants the character can trade with here: their stock at the system's prices and their services. Reloaded after each
-   turn; hidden while there is none. Clicking an item puts the request in the input (the GM plays the trade, the engine counts). *@
+@* The merchants the character can trade with here: their stock and the services the engine sells at the system's prices, and
+   their other services. Reloaded after each turn; hidden while there is none. Clicking an item or a service puts the request in
+   the input (the GM plays the trade, the engine counts). *@
 
 @if (_merchants is { Count: > 0 } merchants)
 {
@@ -21,6 +22,19 @@
                         </li>
                     }
                 </ul>
+                @if (merchant.Offers.Count > 0)
+                {
+                    <ul class="merchant-stock">
+                        @foreach (var service in merchant.Offers)
+                        {
+                            <li>
+                                <button class="link" disabled="@Disabled" @onclick="() => AskServiceAsync(merchant, service)"
+                                        title="@T("Demander ce service (le texte va dans la saisie)", "Ask for this service (the text goes in the input)")">@service.Name</button>
+                                <span class="muted">@service.Price</span>
+                            </li>
+                        }
+                    </ul>
+                }
                 @if (merchant.Services is { } services)
                 {
                     <p class="muted">@T("Services : ", "Services: ")@services</p>
@@ -60,4 +74,7 @@
 
     private Task AskAsync(MerchantDto merchant, MerchantItemDto item) =>
         OnAsk.InvokeAsync(T($"Je voudrais acheter {item.Name} à {merchant.Name}.", $"I would like to buy {item.Name} from {merchant.Name}."));
+
+    private Task AskServiceAsync(MerchantDto merchant, MerchantItemDto service) =>
+        OnAsk.InvokeAsync(T($"Je voudrais demander à {merchant.Name} : {service.Name}.", $"I would like to ask {merchant.Name} for: {service.Name}."));
 }
