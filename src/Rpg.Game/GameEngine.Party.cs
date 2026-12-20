@@ -400,6 +400,7 @@ public sealed partial class GameEngine
             Met = true,
         };
         npc.TakeRecruit(written.Recruit, Language);
+        npc.TakeShop(written.Shop, Language);
         return npc;
     }
 

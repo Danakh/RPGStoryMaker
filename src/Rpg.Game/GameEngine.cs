@@ -217,6 +217,7 @@ public sealed partial class GameEngine
     /// </summary>
     private void RefreshCatalog()
     {
+        LabelShops();
         var context = CatalogContext();
         if (context.SameAs(_context) && TradeOffered == _tradeInCatalog && ServicesOffered == _servicesInCatalog)
             return;

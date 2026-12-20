@@ -1212,6 +1212,18 @@
     { "id": "liesse-varn", "name": { "fr": "Liesse Varn", "en": "Liesse Varn" }, "location": "gilded-quill", "attitude": "friendly",
       "description": { "fr": "Une guérisseuse errante qui tient le registre de chaque vie qu'elle a sauvée.", "en": "A wandering healer who keeps a ledger of every life she has saved." },
       "recruit": { "class": { "fr": "Clerc", "en": "Cleric" }, "terms": { "fr": "que le groupe n'abandonne jamais un blessé", "en": "that the party never leaves a wounded behind" } } },
+    { "id": "mother-tansy", "name": { "fr": "Mère Tanaisie", "en": "Mother Tansy" }, "location": "leaning-willow-inn", "attitude": "friendly",
+      "description": { "fr": "L'aubergiste du Saule Penché, une veuve vive et ronde qui sert la soupe à tout le gué et prête l'oreille à chaque voyageur.", "en": "The keeper of the Leaning Willow, a brisk, round widow who serves soup to the whole ford and lends an ear to every traveler." },
+      "shop": { "stock": [ { "item": "rations" }, { "item": "torch" } ], "offers": [ "inn-stay-poor", "inn-stay-modest", "meal-poor", "meal-modest" ], "services": { "fr": "bière (chope) 4 pc ; place à l'écurie pour une monture", "en": "ale (mug) 4 CP; a stable stall for a mount" } } },
+    { "id": "marta-selk", "name": { "fr": "Marta Selk", "en": "Marta Selk" }, "location": "cracked-anchor", "attitude": "indifferent",
+      "description": { "fr": "La tenancière de l'Ancre Fendue, ancienne femme de pont au bras tatoué, qui loue ses chambres au-dessus de la salle et ne pose aucune question à qui paie d'avance.", "en": "The keeper of the Cracked Anchor, a former deckhand with a tattooed arm, who lets the rooms above the common room and asks no questions of anyone who pays in advance." },
+      "shop": { "stock": [ { "item": "rations" }, { "item": "torch" }, { "item": "waterskin" } ], "offers": [ "inn-stay-poor", "inn-stay-modest", "meal-poor", "meal-modest" ], "services": { "fr": "rhum (chope) 1 pa ; bière (chope) 4 pc", "en": "rum (mug) 1 SP; ale (mug) 4 CP" } } },
+    { "id": "gubb-wendle", "name": { "fr": "Gubb Wendle", "en": "Gubb Wendle" }, "location": "drowned-lantern", "attitude": "friendly",
+      "description": { "fr": "Le patron de la Lanterne Noyée, un halfelin chauve et bavard qui sèche les bottes des voyageurs au coin du feu et tient le compte des disparus du Fen.", "en": "The landlord of the Drowned Lantern, a bald, talkative halfling who dries travelers' boots by the fire and keeps count of the Fen's missing." },
+      "shop": { "stock": [ { "item": "rations" }, { "item": "torch" }, { "item": "antitoxin" } ], "offers": [ "inn-stay-poor", "inn-stay-modest", "meal-poor", "meal-modest" ], "services": { "fr": "bière de tourbe (chope) 4 pc ; une barque et son passeur pour la journée, à débattre", "en": "peat ale (mug) 4 CP; a punt and its poler for the day, to be bargained" } } },
+    { "id": "corisande-amberlay", "name": { "fr": "Corisande Amberlay", "en": "Corisande Amberlay" }, "location": "gilded-quill", "attitude": "indifferent",
+      "description": { "fr": "La maîtresse de la Plume Dorée, élégante et sans âge, qui loge lettrés et mercenaires et sait de qui chacun reçoit ses lettres.", "en": "The mistress of the Gilded Quill, elegant and ageless, who lodges scholars and mercenaries and knows who sends each of them letters." },
+      "shop": { "stock": [ { "item": "rations" }, { "item": "ink" }, { "item": "parchment" } ], "offers": [ "inn-stay-comfortable", "inn-stay-wealthy", "meal-comfortable", "meal-wealthy" ], "services": { "fr": "vin fin (bouteille) 10 po ; un coursier pour une lettre dans la ville", "en": "fine wine (bottle) 10 GP; a runner for a letter within the city" } } },
     {
       "id": "teodor-brack",
       "name": {

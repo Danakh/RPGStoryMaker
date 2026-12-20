@@ -263,6 +263,7 @@ public sealed class GameSession
                         Known = true,
                     };
                     npc.TakeRecruit(written.Recruit, language);
+                    npc.TakeShop(written.Shop, language);
                     world.Npcs.Add(npc);
                 }
             }

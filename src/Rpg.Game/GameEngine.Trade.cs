@@ -209,21 +209,47 @@ public sealed partial class GameEngine
 
     /// <summary>
     /// One-shot net (<see cref="GmAnswerRejected.HandPurchase"/>): while a merchant is here (the trade actions offered), an
-    /// answer that gives the character a catalog item with a price and takes money, without buy_item: a purchase made by
-    /// hand, at the GM's price and past the merchant's stock. Sent back once; resent unchanged, it is accepted (a story deal).
+    /// answer that takes money without a trade action and either gives the character a catalog item with a price (a purchase
+    /// made by hand, at the GM's price and past the merchant's stock) or does what a service offered here does (a night at the
+    /// inn charged by hand: take_money + the rest). Sent back once; resent unchanged, it is accepted (a story deal).
     /// </summary>
     private string? HandPurchase(GmResponse response)
     {
-        if (!_tradeInCatalog || _rules.Trade is not { } trade || response.Actions.Any(a => IsTradeAction(a.Type))
+        if (!(_tradeInCatalog || _servicesInCatalog) || _rules.Trade is not { } trade || response.Actions.Any(a => IsTradeAction(a.Type))
             || !response.Actions.Any(trade.PaysMoney))
             return null;
-        var items = response.Actions.Select(trade.ItemGained).OfType<TradeItem>().Where(i => i.Price > 0).Select(i => i.Name[Language]).Distinct().ToList();
-        if (items.Count == 0)
+        var items = _tradeInCatalog
+            ? response.Actions.Select(trade.ItemGained).OfType<TradeItem>().Where(i => i.Price > 0).Select(i => i.Name[Language]).Distinct().ToList()
+            : [];
+        var services = _servicesInCatalog ? HandServices(response, trade) : [];
+        if (items.Count == 0 && services.Count == 0)
             return null;
-        var named = string.Join(", ", items);
+        if (items.Count > 0)
+        {
+            var named = string.Join(", ", items);
+            return Language.Pick(
+                $"Achat fait à la main ({named}) alors qu'un marchand est ici : utilise buy_item (le moteur prend le prix du catalogue, le stock du marchand et le marchandage) au lieu de donner l'objet et de prendre l'argent. S'il ne s'agit pas d'un achat, renvoie ta réponse telle quelle.",
+                $"Purchase made by hand ({named}) while a merchant is here: use buy_item (the engine takes the catalog price, the merchant's stock and the haggling) instead of giving the item and taking the money. If it is not a purchase, send your answer back unchanged.");
+        }
+        var offered = string.Join(", ", services);
         return Language.Pick(
-            $"Achat fait à la main ({named}) alors qu'un marchand est ici : utilise buy_item (le moteur prend le prix du catalogue, le stock du marchand et le marchandage) au lieu de donner l'objet et de prendre l'argent. S'il ne s'agit pas d'un achat, renvoie ta réponse telle quelle.",
-            $"Purchase made by hand ({named}) while a merchant is here: use buy_item (the engine takes the catalog price, the merchant's stock and the haggling) instead of giving the item and taking the money. If it is not a purchase, send your answer back unchanged.");
+            $"Service payé à la main alors qu'un marchand le propose ici ({offered}) : utilise buy_service (le moteur prend le prix, pour chaque membre s'il le faut, et donne le service) au lieu de prendre l'argent et de donner le service toi-même. S'il ne s'agit pas de ce service, renvoie ta réponse telle quelle.",
+            $"Service paid by hand while a merchant offers it here ({offered}): use buy_service (the engine takes the price, for each member when it is per person, and gives the service) instead of taking the money and giving the service yourself. If it is not that service, send your answer back unchanged.");
+    }
+
+    /// <summary>
+    /// The services offered here (by id, with their merchant) whose own effect, with no detail, is an action the answer does
+    /// itself (its actions and decision fields): a rest beside take_money while an innkeeper offers a stay.
+    /// </summary>
+    private List<string> HandServices(GmResponse response, ITradeRules trade)
+    {
+        var types = DecidedActions(response).Select(a => a.Type).ToHashSet(StringComparer.Ordinal);
+        var found = new List<string>();
+        foreach (var npc in TradersHere(Session.World))
+            foreach (var offer in npc.Shop!.Offers)
+                if (trade.FindService(offer.Service) is { } service && trade.ServiceEffect(service, null).Action is { } effect && types.Contains(effect.Type))
+                    found.Add($"{service.Id} ({npc.Name})");
+        return found;
     }
 
     /// <summary>A trade action while no merchant keeping a shop is here (<see cref="TradeOffered"/>): not in the catalog.</summary>
@@ -375,7 +401,7 @@ public sealed partial class GameEngine
     /// </summary>
     private void PriceShops()
     {
-        if (_rules.Trade is not { } trade)
+        if (_rules.Trade is null)
             return;
         var setting = Session.World.Npcs.Any(n => n.Shop is null or { Offers.Count: 0 } && n.SourceId is not null) ? Session.Setting?.Resolve() : null;
         foreach (var npc in Session.World.Npcs)
@@ -385,6 +411,20 @@ public sealed partial class GameEngine
             // A game saved before services were sold takes the content's.
             if (npc.Shop is { Offers.Count: 0 } older && npc.SourceId is { } id && setting?.FindNpc(id) is { Shop.Offers: { Count: > 0 } offers })
                 older.Offers.AddRange(offers.Select(o => new ShopService { Service = o }));
+        }
+        LabelShops();
+    }
+
+    /// <summary>
+    /// Fills in the labels of the merchants' stock and services not labeled yet (an adventure's merchant entering the world
+    /// mid-game): item or service and price in the game's language.
+    /// </summary>
+    private void LabelShops()
+    {
+        if (_rules.Trade is not { } trade)
+            return;
+        foreach (var npc in Session.World.Npcs.Where(n => n.Shop is not null))
+        {
             foreach (var stock in npc.Shop?.Stock ?? [])
                 if (stock.Label is null && trade.FindItem(stock.Item) is { } item)
                     stock.Label = $"{item.Name[Language]} ({trade.DescribeMoney(item.Price)[Language]})";

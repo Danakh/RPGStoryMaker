@@ -317,13 +317,14 @@ public sealed partial class GameEngine
             if (result is GmActionApplied { Summons: { } summoned })
                 Summon(summoned);
             // An adventure NPC introduced by the GM gets the creature the adventure gives it (a guard who may fight with the party)
-            // and its offer to join the party.
+            // its offer to join the party and its shop.
             if (action.Type == WorldActions.CreateNpc && result is GmActionApplied && Adventure is not null && action.GetText("name") is { } introduced
-                && Adventure.Npcs.FirstOrDefault(n => (n.Creature is not null || n.Recruit is not null) && Languages.All.Any(l => World.WorldState.SameName(n.Name[l], introduced))) is { } written
+                && Adventure.Npcs.FirstOrDefault(n => (n.Creature is not null || n.Recruit is not null || n.Shop is not null) && Languages.All.Any(l => World.WorldState.SameName(n.Name[l], introduced))) is { } written
                 && Session.World.FindNpc(introduced) is { } met)
             {
                 met.Creature ??= written.Creature;
                 met.TakeRecruit(written.Recruit, Language);
+                met.TakeShop(written.Shop, Language);
             }
             if (action.Type is WorldActions.ChangeLocation or WorldActions.Travel && result is GmActionApplied)
             {

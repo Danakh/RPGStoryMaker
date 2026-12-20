@@ -525,6 +525,8 @@ public sealed class Npc
         RecruitTerms = recruit.Terms?[language];
         RecruitCost = recruit.Price();
     }
+    /// <summary>Gives the NPC the shop written by content (an adventure's NPC entering the world) unless they keep one already.</summary>
+    public void TakeShop(Settings.SettingShop? shop, Language language) => Shop ??= NpcShop.From(shop, language);
     /// <summary>What the NPC knows (learned during the game), for the GM: they can only say what they know.</summary>
     public List<string> Knows { get; init; } = [];
     /// <summary>What the NPC told the player character, with when: they remember it and do not contradict it.</summary>

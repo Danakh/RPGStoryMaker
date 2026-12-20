@@ -249,6 +249,20 @@ public class TradeTests
     }
 
     [Fact]
+    public async Task ANightAtTheInnChargedByHand_IsSentBackOnce()
+    {
+        const string byHand = """{ "narration": "Bram hands you the keys.", "actions": [ { "type": "take_money", "amount": 1, "currency": "gp" } ], "rest": "night's sleep (long rest)" }""";
+        var (engine, gm) = At("stone-kettle-inn", 10, byHand, Service("Inn Stay (Modest)", "Bram Larron"), Nothing);
+
+        await engine.PlayAsync("We take two rooms for the night.");
+
+        var rejected = engine.Session.Log.OfType<GmAnswerRejected>().Single();
+        Assert.Equal([GmAnswerRejected.HandPurchase], rejected.Nets);
+        Assert.Contains("Service paid by hand while a merchant offers it here (inn-stay-modest (Bram Larron), inn-stay-comfortable (Bram Larron))", gm.Requests[1].Messages[^1].Content);
+        Assert.Equal(Money.Gp(9), Hero(engine).Sheet.Purse);
+    }
+
+    [Fact]
     public async Task APriest_EndsAMembersCondition_ForTheSpellsPrice()
     {
         var (engine, gm) = At("harvest-temple", 250, Service("Lesser Restoration", "Sister Ysolde", "Mira", "Blinded"),
@@ -311,6 +325,53 @@ public class TradeTests
         Assert.Null(trade.ServiceEffect(trade.FindService("meal-poor")!, null).Action);
         Assert.NotNull(trade.ServiceEffect(trade.FindService("spell:greater-restoration")!, "Blinded").Error);
         Assert.Equal("curse", trade.ServiceEffect(trade.FindService("spell:greater-restoration")!, "malédiction").Action!.GetString("condition"));
+    }
+
+    /// <summary>willowford-shrine where Old Wenna, in the first scene, sells torches and meals (a shop written by the adventure).</summary>
+    private static Rpg.Game.Adventures.Adventure WennaSells(params string[] offers) =>
+        Rules.Adventures.Single(a => a.Id == "willowford-shrine") is var adventure
+            ? adventure with
+            {
+                Npcs = [.. adventure.Npcs.Select(n => n.Id == "wenna"
+                    ? n with { Shop = new SettingShop([new SettingStock("torch")], new("du cidre (2 pc)", "cider (2 CP)"), offers) } : n)],
+            }
+            : throw new InvalidOperationException();
+
+    [Fact]
+    public async Task AnAdventuresMerchant_SellsOnceTheGmIntroducesThem()
+    {
+        var library = new SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
+        var (setting, _) = library.Setup(null, null, "willowford-shrine");
+        var adventure = WennaSells("meal-modest");
+        Assert.Empty(adventure.Validate(Rules, setting!.Resolve()!));
+        setting = new GameSetting { World = setting.World, Campaign = setting.Campaign, Adventures = [adventure] };
+        var hero = Rules.CreateCharacter(Pregenerated.OfClass("fighter")! with { Purse = Money.Gp(5) });
+        var session = GameSession.Create("g", "G", Rules, hero, Language.English, 1, adventure: adventure, setting: setting);
+        var gm = new QueueGm(
+            """{ "narration": "An old huntress waves.", "actions": [ { "type": "create_npc", "name": "Old Wenna", "description": "An old huntress.", "attitude": "indifferent" } ] }""",
+            Buy("Torch", 2, "Old Wenna"), Nothing);
+        var engine = new GameEngine(session, Rules, gm);
+
+        await engine.PlayAsync("Who is by the fire?");
+        await engine.PlayAsync("I buy two torches from Wenna.");
+
+        var prompt = gm.Requests[^1].Messages[0].Content;
+        Assert.Contains("Torch (1 CP)", prompt);
+        Assert.Contains("Meal (Modest) (1 SP per person)", prompt);
+        Assert.Contains("cider (2 CP)", prompt);
+        Assert.Empty(engine.Session.Log.OfType<ActionRejected>());
+        Assert.Equal(new Money(498), Hero(engine).Sheet.Purse);
+    }
+
+    [Fact]
+    public void AnAdventuresShop_IsValidated()
+    {
+        var library = new SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
+        var (setting, _) = library.Setup(null, null, "willowford-shrine");
+
+        var errors = WennaSells("inn-stay-palatial").Validate(Rules, setting!.Resolve()!);
+
+        Assert.Contains(errors, e => e.Contains("willowford-shrine: NPC \"wenna\": unknown service \"inn-stay-palatial\"", StringComparison.Ordinal));
     }
 
     [Fact]

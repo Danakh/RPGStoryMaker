@@ -177,6 +177,9 @@ public sealed record Adventure
         if (rules is not null)
             foreach (var npc in Npcs.Where(n => n.Recruit is not null))
                 errors.AddRange(npc.Recruit!.Errors(rules, $"{Id}: NPC \"{npc.Id}\"", Languages.All.Where(Supports)));
+        if (rules is not null)
+            foreach (var npc in Npcs.Where(n => n.Shop is not null))
+                errors.AddRange(npc.Shop!.Errors(rules, $"{Id}: NPC \"{npc.Id}\""));
         var items = new HashSet<string>(StringComparer.Ordinal);
         foreach (var scene in Scenes)
         {
@@ -395,6 +398,11 @@ public sealed record AdventureNpc
     /// looking for a party.
     /// </summary>
     public SettingRecruit? Recruit { get; init; }
+    /// <summary>
+    /// The NPC keeps a shop (a village's innkeeper, a temple's priest), as a world NPC's <see cref="SettingNpc.Shop"/>: given to
+    /// the world's NPC when it enters the world, so that the engine's trade actions sell for them. Null: not a merchant.
+    /// </summary>
+    public SettingShop? Shop { get; init; }
     /// <summary>An NPC of the world added by <see cref="Adventure.Bind"/> (never written in adventure files).</summary>
     [JsonIgnore]
     public bool FromWorld { get; init; }
