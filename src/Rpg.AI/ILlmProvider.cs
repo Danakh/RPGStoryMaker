@@ -92,6 +92,12 @@ public enum LlmFailure
     Unavailable,
     /// <summary>The command (Claude Code) cannot be found or started.</summary>
     CannotRun,
+    /// <summary>
+    /// A safety classifier of the model declined the request (Claude: a normal answer with <c>stop_reason: "refusal"</c> and a
+    /// <c>stop_details.category</c>). Sending the same request to the same model is declined again: only another model, or
+    /// another wording, can answer.
+    /// </summary>
+    Refused,
 }
 
 public sealed class LlmException(LocalizedText text, Exception? innerException = null, LlmFailure failure = LlmFailure.Other)

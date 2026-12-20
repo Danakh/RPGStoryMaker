@@ -160,6 +160,8 @@ public sealed class AutoPlayer(Func<GameEngine> load, Action<GameSession> save, 
                 }
 
                 var input = await policy.ChooseInputAsync(engine, cancellationToken);
+                if (input is null)
+                    return Stop(AutoPlayStopReason.NothingToSay, "");
                 inputs++;
                 Report.Inputs.Add(new AutoPlayInputRecord(Report.Inputs.Count + 1, input.Text, input.Source, DateTimeOffset.Now));
                 recorder.Input = Report.Inputs.Count;
@@ -199,12 +201,22 @@ public sealed class AutoPlayer(Func<GameEngine> load, Action<GameSession> save, 
         catch (LlmException ex)
         {
             recorder.EndStep(engine, callFrom, logFrom, level, succeeded: false);
-            recorder.Event(AutoPlayEventKind.ModelFailure, ex.Text[engine.Session.Language]);
+            // An input the model declined is remembered instead of replayed: the same text is declined again. Only then is the
+            // next turn sure to differ, so only then does the failure not count — a refusal on a call carrying no input of the
+            // player's (the opening, a roll, forced progress) is a failure like any other, or the game would retry it forever.
+            bool declined = ex.Failure == LlmFailure.Refused && input is not null;
+            recorder.Event(declined ? AutoPlayEventKind.Refusal : AutoPlayEventKind.ModelFailure, ex.Text[engine.Session.Language]);
             // A usage limit reached does not lift by replaying the turn: stop at once.
-            _failures = ex.Failure == LlmFailure.RateLimited ? _options.MaxConsecutiveFailures : _failures + 1;
+            _failures = ex.Failure == LlmFailure.RateLimited ? _options.MaxConsecutiveFailures : declined ? _failures : _failures + 1;
             ReportChanged?.Invoke();
             StepPlayed?.Invoke(new AutoPlayStep(kind, input, null, ex.Text));
+            // Reloaded from the save, the failed turn having changed nothing.
             Engine = load();
+            if (declined)
+            {
+                Engine.RecordRefusedInput(input!.Text);
+                save(Engine.Session);
+            }
             return false;
         }
         catch

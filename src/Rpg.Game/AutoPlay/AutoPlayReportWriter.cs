@@ -230,6 +230,8 @@ public static class AutoPlayReportWriter
         AutoPlayStopReason.MaxInputs => l.Pick("Nombre maximal d'entrées atteint", "Maximum number of inputs reached"),
         AutoPlayStopReason.ModelFailures => l.Pick("Trop d'échecs du modèle", "Too many model failures"),
         AutoPlayStopReason.Stuck => l.Pick("Bloquée", "Stuck"),
+        AutoPlayStopReason.NothingToSay => l.Pick("Plus rien à dire (toutes les entrées refusées par le modèle)",
+            "Nothing left to say (every input declined by the model)"),
         AutoPlayStopReason.Cancelled => l.Pick("Interrompue", "Cancelled"),
         AutoPlayStopReason.Error => l.Pick("Erreur", "Error"),
         _ => reason,

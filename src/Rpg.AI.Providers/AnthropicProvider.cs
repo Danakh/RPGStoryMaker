@@ -59,8 +59,14 @@ public sealed class AnthropicProvider : ILlmProvider
         {
             throw failure;
         }
+        // A refusal is a normal answer (stop_reason "refusal"), never an error: its category names the policy area, and the
+        // same request sent to the same model is declined again (server-side fallback found no other model, or there is none).
         if (message.StopReason == "refusal")
-            throw new LlmException("Le modèle a refusé de répondre à cette demande.", "The model refused to answer this request.");
+        {
+            var category = message.StopDetails?.Category?.Raw() is { Length: > 0 } named ? $" ({named})" : "";
+            throw new LlmException($"Le modèle a refusé de répondre à cette demande{category}.",
+                $"The model declined to answer this request{category}.", failure: LlmFailure.Refused);
+        }
         var text = string.Concat(message.Content.Select(b => b.TryPickText(out var t) ? t!.Text : ""));
         var usage = message.Usage;
         return new LlmResponse(text, message.StopReason?.ToString(), new LlmUsage(

@@ -76,6 +76,12 @@ Continuity is everyone's weakest criterion. Claude goes further in the cases (So
 | Pays a planned reward itself (`give_money`) instead of naming it in `rewards` (`repeatedReward` safety net, 1 to 3 per game) | Claude Haiku (passes of levels 6 to 20) | Instruction: a planned reward goes in `rewards` only |
 | Planned check not asked while the player attempts it (`skippedCheck`: the three stones of the plinth, Arcana DC 19, in `korga11auto`); NPC who follows without `npc_follow` (Sela Dree, Ilsabet Voss: `continuity`); foreign script in a French narration (`foreignScript`: a Cyrillic "д" in `korga11auto`, once in `korga16auto`) | Claude Haiku (passes of levels 6 to 20) | Caught by the safety nets, fixed when sent back |
 
+### The model declines its own suggestion
+
+| Problem | Model | Lead |
+|---|---|---|
+| The GM writes a scene whose subject its own safety classifiers decline, suggests it to the player, then declines to answer it: in the town of Highcairn, Lune the Herbalist names a deadly plant, and the first suggestion asks her how a poisoner would prepare it (`shenauto`, 2026-12-19, category `bio`, three identical replays then the game abandoned) | Claude Haiku (pass of the open world) | The engine now never sends a declined input again (`GameEngine.RecordRefusedInput`, 2026-12-19), which keeps a game alive but does not stop the GM from writing the scene. Lead: tell the GM, in the instructions of its suggestions, to offer what the player's character does, not how a harmful craft is practised |
+
 ### Rules and actions
 
 | Problem | Model | Lead |

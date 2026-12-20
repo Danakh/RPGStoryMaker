@@ -232,6 +232,12 @@ public sealed class ClaudeCodeProvider : ILlmProvider
                         var details = ex.StandardError.Length > 0 ? ex.StandardError
                             : last is not null && ParseLine(last) is { } element && TypeOf(element) == "result" ? ReadResult(element).Content
                             : last ?? "";
+                        if (Refusal(details) && !UsageLimit(details))
+                        {
+                            var category = RefusalCategory(details) is { } named ? $" ({named})" : "";
+                            throw new LlmException($"Le modèle a refusé de répondre à cette demande{category}.",
+                                $"The model declined to answer this request{category}.", ex, LlmFailure.Refused);
+                        }
                         throw new LlmException($"Claude Code a échoué (code {ex.ExitCode}) : {Truncate(details, 500)}",
                             $"Claude Code failed (code {ex.ExitCode}): {Truncate(details, 500)}", ex, UsageLimit(details) ? LlmFailure.RateLimited : LlmFailure.Other);
                     }
@@ -314,6 +320,25 @@ public sealed class ClaudeCodeProvider : ILlmProvider
         }
         return arguments;
     }
+
+    /// <summary>
+    /// A safety classifier declined the request ("… can't help with this", the usage policy's address and, between brackets,
+    /// the refusal's category): Claude Code reports it as a failed run, where the API returns it as a normal answer with
+    /// <c>stop_reason: "refusal"</c>. Retrying the same model is declined again, so the caller must change the request.
+    /// </summary>
+    public static bool Refusal(string details) =>
+        details.Contains("anthropic.com/legal/aup", StringComparison.OrdinalIgnoreCase)
+        || details.Contains("can't help with this", StringComparison.OrdinalIgnoreCase)
+        || details.Contains("cannot help with this", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The refusal's policy category ("bio", "cyber", "general_harms"…), taken from the "Details: `[category]`" line, or null:
+    /// a refusal that maps to no named category reports none. Only for the player's information, never to decide anything.
+    /// </summary>
+    public static string? RefusalCategory(string details) =>
+        System.Text.RegularExpressions.Regex.Match(details, @"Details:\s*`?\[(?<category>[a-z_]{2,40})\]") is { Success: true } match
+            ? match.Groups["category"].Value
+            : null;
 
     /// <summary>The account's usage limit is reached ("You've hit your 5-hour limit · resets 12:10am"): retrying before it resets is useless.</summary>
     public static bool UsageLimit(string details) =>

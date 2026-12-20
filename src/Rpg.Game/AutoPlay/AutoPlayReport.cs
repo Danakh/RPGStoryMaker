@@ -115,6 +115,8 @@ public static class AutoPlayEventKind
     /// <summary>A rule-system action applied (rest, items, XP…) or a move.</summary>
     public const string Action = "action";
     public const string Roll = "roll";
+    /// <summary>The model declined to answer an input (its safety classifiers): the engine never offers that input again.</summary>
+    public const string Refusal = "refusal";
     /// <summary>An action refused by the engine or the rule system.</summary>
     public const string Refused = "refused";
     /// <summary>A continuity net of the engine sent the answer back (missed intent, item or companion, scene change).</summary>
@@ -150,6 +152,11 @@ public static class AutoPlayStopReason
     public const string ModelFailures = "modelFailures";
     /// <summary>Nothing moves (an encounter refusing its automatic turn, an endless fight).</summary>
     public const string Stuck = "stuck";
+    /// <summary>
+    /// Every input the automatic player could send was declined by the model (<see cref="Rpg.AI.LlmFailure.Refused"/>): a
+    /// human player would reword or change model, which an automatic player cannot do.
+    /// </summary>
+    public const string NothingToSay = "nothingToSay";
     public const string Cancelled = "cancelled";
     /// <summary>An unexpected error (a bug): see the detail.</summary>
     public const string Error = "error";

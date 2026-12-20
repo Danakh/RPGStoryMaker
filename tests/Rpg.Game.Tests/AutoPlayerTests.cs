@@ -34,13 +34,43 @@ public class AutoPlayerTests
     private static string Gm(string narration, object[]? actions = null, string? scene = null, string[]? remaining = null, string[]? suggestions = null) =>
         JsonSerializer.Serialize(new { narration, actions = actions ?? [], scene, remaining = remaining ?? [], suggestions = suggestions ?? [] });
 
+    /// <summary>
+    /// A model declining every request whose last player input holds <paramref name="declines"/>, and the call numbered
+    /// <paramref name="declinesCall"/> (a safety classifier: <see cref="LlmFailure.Refused"/>); it answers the script otherwise.
+    /// </summary>
+    private sealed class DecliningProvider(ILlmProvider inner, string? declines, int? declinesCall = null) : ILlmProvider
+    {
+        private int _calls;
+
+        public int Declined { get; private set; }
+
+        public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
+        {
+            _calls++;
+            if (_calls == declinesCall
+                || declines is not null && request.Messages.LastOrDefault(m => m.Role == LlmRole.User)?.Content.Contains(declines, StringComparison.OrdinalIgnoreCase) == true)
+            {
+                Declined++;
+                throw new LlmException("Le modèle a refusé de répondre à cette demande (bio).",
+                    "The model declined to answer this request (bio).", failure: LlmFailure.Refused);
+            }
+            return inner.CompleteAsync(request, cancellationToken);
+        }
+
+        public IAsyncEnumerable<string> StreamAsync(LlmRequest request, CancellationToken cancellationToken = default) =>
+            inner.StreamAsync(request, cancellationToken);
+
+        public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) =>
+            inner.ListModelsAsync(cancellationToken);
+    }
+
     /// <summary>A game saved in memory, played by an automatic player over a scripted GM.</summary>
     private sealed class Harness
     {
         private string _save;
 
         public Harness(IEnumerable<string> answers, Adventure? adventure = null, AutoPlayerOptions? options = null, IAutoPlayerPolicy? policy = null,
-            string? companion = null, bool lights = false)
+            string? companion = null, bool lights = false, string? declines = null, int? declinesCall = null)
         {
             var character = Rules.LoadCharacter(JsonSerializer.SerializeToElement(new AutoCharacter.State("Ana", Lights: lights)));
             IReadOnlyList<NewCompanion> companions = companion is null ? []
@@ -50,12 +80,14 @@ public class AutoPlayerTests
             Provider = new ScriptedProvider(answers);
             Report = new AutoPlayReport { GameId = session.Id, Language = Language.French };
             var recorder = new AutoPlayRecorder(Report);
-            var gm = recorder.Record(Provider, "gm");
+            Declining = declines is null && declinesCall is null ? null : new DecliningProvider(Provider, declines, declinesCall);
+            var gm = recorder.Record((ILlmProvider?)Declining ?? Provider, "gm");
             Player = new AutoPlayer(() => Engine = new GameEngine(GameRepository.Deserialize(_save), Rules, gm, options: new GameEngineOptions { NarrateEncounterHighlights = false }),
                 s => _save = GameRepository.Serialize(s), policy ?? new SuggestionPolicy(3), recorder, options);
         }
 
         public ScriptedProvider Provider { get; }
+        public DecliningProvider? Declining { get; }
         public AutoPlayReport Report { get; }
         public AutoPlayer Player { get; }
         public GameEngine Engine { get; private set; } = null!;
@@ -85,6 +117,58 @@ public class AutoPlayerTests
         Assert.Equal([AutoPlayInputSource.Suggestion, AutoPlayInputSource.Remaining, AutoPlayInputSource.Fallback], harness.Report.Inputs.Take(3).Select(i => i.Source));
         Assert.Equal(1, harness.Report.Rolls);
         Assert.Contains(AutoPlayEventKind.Roll, harness.Kinds);
+    }
+
+    [Fact]
+    public async Task AnInputDeclinedByTheModel_IsNeverSentNorOfferedAgain()
+    {
+        // The GM suggests a line its own model then declines: the automatic player takes the next one instead of replaying it.
+        var harness = new Harness([
+            Gm("Une porte.", suggestions: ["Préparer l'ellébore", "Fouiller le coffre"]),
+            Gm("Tu fouilles le coffre.", suggestions: ["Préparer l'ellébore", "Ouvrir la porte"]),
+            Gm("La porte s'ouvre."),
+        ], options: new AutoPlayerOptions { MaxInputs = 3 }, declines: "ellébore");
+
+        await harness.RunAsync();
+
+        // Sent once, declined once: the player never comes back to it, where replaying it was declined again and again.
+        Assert.Equal(1, harness.Declining!.Declined);
+        Assert.Equal(["Préparer l'ellébore", "Fouiller le coffre", "Ouvrir la porte"], harness.Report.Inputs.Select(i => i.Text));
+        Assert.Contains(AutoPlayEventKind.Refusal, harness.Kinds);
+        // Remembered by the game, so a human player is never offered it again either, in this game or when it resumes.
+        Assert.Equal(["Préparer l'ellébore"], harness.Saved.Story.RefusedInputs);
+        Assert.DoesNotContain("Préparer l'ellébore", harness.Saved.Suggestions);
+    }
+
+    [Fact]
+    public async Task WhenEveryInputLeftIsDeclined_ThePlayerHasNothingToSay()
+    {
+        // The suggestion, the generic input and the scene's only exit all declined: nothing left that the model would answer.
+        var harness = new Harness([
+            Gm("Une porte.", scene: "Le départ", suggestions: ["Préparer l'ellébore"]),
+            Gm("Tu prépares.", scene: "Le départ", suggestions: ["Préparer l'ellébore"]),
+        ], Door, new AutoPlayerOptions { MaxInputs = 1 });
+        await harness.RunAsync();
+        var engine = harness.Engine;
+        var policy = new SuggestionPolicy(3);
+        Assert.NotNull(await policy.ChooseInputAsync(engine));
+
+        foreach (var input in new[] { "Préparer l'ellébore", SuggestionPolicy.FallbackInput(Language.French), "Je me mets en route : La fin." })
+            engine.RecordRefusedInput(input);
+
+        Assert.Null(await policy.ChooseInputAsync(engine));
+    }
+
+    [Fact]
+    public async Task ARefusalWithNoInputOfThePlayers_CountsAsAModelFailure()
+    {
+        // The opening carries no input to put aside: retrying it forever would hang the game, so it stops like any failure.
+        var harness = new Harness([Gm("Une porte.")], options: new AutoPlayerOptions { MaxConsecutiveFailures = 2 }, declinesCall: 1);
+
+        var stop = await harness.RunAsync();
+
+        Assert.Equal(AutoPlayStopReason.ModelFailures, stop.Reason);
+        Assert.Empty(harness.Saved.Story.RefusedInputs);
     }
 
     [Fact]

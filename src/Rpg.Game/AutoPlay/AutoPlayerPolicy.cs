@@ -31,8 +31,11 @@ public static class AutoPlayInputSource
 /// </summary>
 public interface IAutoPlayerPolicy
 {
-    /// <summary>The next input to the GM; called only when the player may act (<see cref="GameEngine.AwaitsPlayer"/>).</summary>
-    Task<AutoPlayerInput> ChooseInputAsync(GameEngine engine, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// The next input to the GM; called only when the player may act (<see cref="GameEngine.AwaitsPlayer"/>). Null: nothing
+    /// left to say (every candidate was declined by the model, <see cref="GameEngine.IsRefusedInput"/>), and the game stops.
+    /// </summary>
+    Task<AutoPlayerInput?> ChooseInputAsync(GameEngine engine, CancellationToken cancellationToken = default);
 
     /// <summary>Complete answers to the character's pending choices (a new level…), or null when none could be found.</summary>
     IReadOnlyList<IReadOnlyList<string>>? AnswerChoices(GameEngine engine, ICharacterChoices choices);
@@ -49,35 +52,39 @@ public interface IAutoPlayerPolicy
 /// </summary>
 public sealed class SuggestionPolicy(ulong seed, bool vary = false) : IAutoPlayerPolicy
 {
-    public Task<AutoPlayerInput> ChooseInputAsync(GameEngine engine, CancellationToken cancellationToken = default)
+    public Task<AutoPlayerInput?> ChooseInputAsync(GameEngine engine, CancellationToken cancellationToken = default)
     {
         var session = engine.Session;
         var sent = SentInScene(engine);
-        var remaining = session.Remaining.FirstOrDefault(r => !sent.Contains(TextKeys.Normalize(r)));
+        // An input the model declined is never sent again: it would be declined again (the engine keeps them).
+        bool Fresh(string input) => !sent.Contains(TextKeys.Normalize(input)) && !engine.IsRefusedInput(input);
+        static Task<AutoPlayerInput?> Chosen(string text, string source) => Task.FromResult<AutoPlayerInput?>(new AutoPlayerInput(text, source));
+        var remaining = session.Remaining.FirstOrDefault(Fresh);
         if (remaining is not null)
-            return Task.FromResult(new AutoPlayerInput(remaining, AutoPlayInputSource.Remaining));
+            return Chosen(remaining, AutoPlayInputSource.Remaining);
         // What the character's situation calls for (a torch burnt out in the dark…) may come back in a scene: sent again,
         // unless it was the last input (the GM did not act on it) or already sent MaxRepeats times there.
         var inputs = session.Log.OfType<PlayerActed>().Select(p => TextKeys.Normalize(p.Text)).ToList();
         var last = inputs.LastOrDefault();
         var needed = engine.PartyRules.SuggestedInputs.Select(i => i[session.Language])
             .FirstOrDefault(i => TextKeys.Normalize(i) is var key && sent.Contains(key) && key != last
-                && inputs.Skip(SceneStart(engine)).Count(k => k == key) < MaxRepeats);
+                && inputs.Skip(SceneStart(engine)).Count(k => k == key) < MaxRepeats && !engine.IsRefusedInput(i));
         if (needed is not null)
-            return Task.FromResult(new AutoPlayerInput(needed, AutoPlayInputSource.Character));
-        if (sent.Count > 0 && CompanionInput(engine, sent) is { } request)
-            return Task.FromResult(new AutoPlayerInput(request, AutoPlayInputSource.Companion));
-        var fresh = session.Suggestions.Where(s => !sent.Contains(TextKeys.Normalize(s))).ToList();
+            return Chosen(needed, AutoPlayInputSource.Character);
+        if (sent.Count > 0 && CompanionInput(engine, sent) is { } request && !engine.IsRefusedInput(request))
+            return Chosen(request, AutoPlayInputSource.Companion);
+        var fresh = session.Suggestions.Where(Fresh).ToList();
         if (fresh.Count > 0)
         {
             int index = vary ? (int)(Mix(seed, (ulong)session.Turn) % (ulong)fresh.Count) : 0;
-            return Task.FromResult(new AutoPlayerInput(fresh[index], AutoPlayInputSource.Suggestion));
+            return Chosen(fresh[index], AutoPlayInputSource.Suggestion);
         }
         // The generic input once in the scene, then its exits.
         var fallback = FallbackInput(session.Language);
-        if (sent.Contains(TextKeys.Normalize(fallback)) && ExitInput(engine, sent) is { } exit)
-            return Task.FromResult(new AutoPlayerInput(exit, AutoPlayInputSource.Exit));
-        return Task.FromResult(new AutoPlayerInput(fallback, AutoPlayInputSource.Fallback));
+        if ((sent.Contains(TextKeys.Normalize(fallback)) || engine.IsRefusedInput(fallback)) && ExitInput(engine, sent, engine.IsRefusedInput) is { } exit)
+            return Chosen(exit, AutoPlayInputSource.Exit);
+        // Everything left was declined by the model: there is nothing to say that it would answer.
+        return Task.FromResult(engine.IsRefusedInput(fallback) ? null : new AutoPlayerInput(fallback, AutoPlayInputSource.Fallback));
     }
 
     /// <summary>Inputs looked at outside adventures (or once completed) to avoid repeating an input.</summary>
@@ -104,7 +111,7 @@ public sealed class SuggestionPolicy(ulong seed, bool vary = false) : IAutoPlaye
         [.. engine.Session.Log.OfType<PlayerActed>().Skip(SceneStart(engine)).Select(p => TextKeys.Normalize(p.Text))];
 
     /// <summary>"Je me mets en route : Le sentier des Ronces." for the first exit of the current scene not headed for yet.</summary>
-    private static string? ExitInput(GameEngine engine, HashSet<string> sent)
+    private static string? ExitInput(GameEngine engine, HashSet<string> sent, Func<string, bool> refused)
     {
         if (engine.Adventure is not { } adventure || engine.Session.Adventure is not { Completed: false } progress
             || adventure.FindScene(progress.SceneId) is not { } scene)
@@ -114,7 +121,7 @@ public sealed class SuggestionPolicy(ulong seed, bool vary = false) : IAutoPlaye
             .Select(e => adventure.FindScene(e.Scene)?.Title[l])
             .OfType<string>()
             .Select(title => l.Pick($"Je me mets en route : {title}.", $"I set out: {title}."))
-            .FirstOrDefault(input => !sent.Contains(TextKeys.Normalize(input)));
+            .FirstOrDefault(input => !sent.Contains(TextKeys.Normalize(input)) && !refused(input));
     }
 
     /// <summary>

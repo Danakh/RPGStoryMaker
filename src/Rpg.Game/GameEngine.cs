@@ -632,6 +632,35 @@ public sealed partial class GameEngine
     /// <summary>The suggestions offered before the player's latest input, recalled to the GM so that it offers others (not saved).</summary>
     private IReadOnlyList<string> _previousSuggestions = [];
 
+    /// <summary>
+    /// The model declined to answer this input (<see cref="Rpg.AI.LlmFailure.Refused"/>): remember it so that it is never
+    /// offered again, here and in the games to come, since the same model declines the same text again. Called on a game
+    /// freshly loaded from its save — the failed turn itself changed nothing — and the caller saves afterwards.
+    /// </summary>
+    public void RecordRefusedInput(string text)
+    {
+        var refused = Session.Story.RefusedInputs;
+        if (string.IsNullOrWhiteSpace(text) || IsRefusedInput(text))
+            return;
+        refused.Add(text.Trim());
+        if (refused.Count > StoryState.MaxRefusedInputs)
+            refused.RemoveRange(0, refused.Count - StoryState.MaxRefusedInputs);
+        DropRefused();
+    }
+
+    /// <summary>The model declined this input before: offering it again would only fail again.</summary>
+    public bool IsRefusedInput(string text) =>
+        Session.Story.RefusedInputs.Any(r => TextKeys.Normalize(r) == TextKeys.Normalize(text));
+
+    /// <summary>Takes the refused inputs out of what is offered to the player (the GM may suggest one again).</summary>
+    private void DropRefused()
+    {
+        if (Session.Story.RefusedInputs.Count == 0)
+            return;
+        Session.Suggestions.RemoveAll(IsRefusedInput);
+        Session.Remaining.RemoveAll(IsRefusedInput);
+    }
+
     private void Log(GameEvent gameEvent) => Session.Log.Add(gameEvent with { Turn = Session.Turn, Time = Session.Story.Time });
 
     /// <summary>The player is free to act (no pending roll, no encounter, alive): what was left for later is offered then.</summary>
@@ -649,6 +678,7 @@ public sealed partial class GameEngine
                 if (!Session.Suggestions.Any(s => World.WorldState.SameName(s, suggested[Language])))
                     Session.Suggestions.Insert(0, suggested[Language]);
         }
+        DropRefused();
         if (_remainingChanged && AwaitsPlayer && Session.Remaining.Count > 0)
         {
             outputs.Add(new GameOutput(GameOutputKind.Note, GmPrompts.Deferred(Session.Remaining)));

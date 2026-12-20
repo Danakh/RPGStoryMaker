@@ -26,7 +26,7 @@ public class AnthropicProviderTests
     private static HttpResponseMessage Json(string json, HttpStatusCode status = HttpStatusCode.OK) =>
         new(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
 
-    private static string Message(string text, string stopReason = "end_turn") => JsonSerializer.Serialize(new
+    private static string Message(string text, string stopReason = "end_turn", string? refusalCategory = null) => JsonSerializer.Serialize(new
     {
         id = "msg_1",
         type = "message",
@@ -35,6 +35,8 @@ public class AnthropicProviderTests
         content = new object[] { new { type = "text", text } },
         stop_reason = stopReason,
         stop_sequence = (string?)null,
+        stop_details = stopReason != "refusal" ? null
+            : new { type = "refusal", category = refusalCategory, explanation = "This request was declined." },
         usage = new { input_tokens = 10, cache_creation_input_tokens = 100, cache_read_input_tokens = 5, output_tokens = 7 },
     });
 
@@ -121,9 +123,17 @@ public class AnthropicProviderTests
         var error = await Assert.ThrowsAsync<LlmException>(() => Create(unauthorized).CompleteAsync(new LlmRequest([LlmMessage.User("x")])));
         Assert.Equal("Anthropic API key rejected: check it in the settings.", error.Text.English);
 
-        var refused = new FakeHandler(() => Json(Message("", stopReason: "refusal")));
+        // A refusal is a normal answer (HTTP 200, stop_reason "refusal"): told apart by its own failure, with its policy category.
+        var refused = new FakeHandler(() => Json(Message("", stopReason: "refusal", refusalCategory: "bio")));
         var refusal = await Assert.ThrowsAsync<LlmException>(() => Create(refused).CompleteAsync(new LlmRequest([LlmMessage.User("x")])));
-        Assert.Equal("The model refused to answer this request.", refusal.Text.English);
+        Assert.Equal("The model declined to answer this request (bio).", refusal.Text.English);
+        Assert.Equal(LlmFailure.Refused, refusal.Failure);
+
+        // A refusal that maps to no named category names none.
+        var plain = new FakeHandler(() => Json(Message("", stopReason: "refusal")));
+        var without = await Assert.ThrowsAsync<LlmException>(() => Create(plain).CompleteAsync(new LlmRequest([LlmMessage.User("x")])));
+        Assert.Equal("The model declined to answer this request.", without.Text.English);
+        Assert.Equal(LlmFailure.Refused, without.Failure);
     }
 
     /// <summary>A free-form object (a planned roll) cannot be constrained: the request goes without a schema.</summary>

@@ -316,6 +316,15 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
                     $"Action impossible dans l’état actuel de la partie ({ex.Message}). Rechargez la page.",
                     $"Not possible in the current state of the game ({ex.Message}). Reload the page.");
             }
+            catch (Rpg.AI.LlmException ex) when (ex.Failure == Rpg.AI.LlmFailure.Refused && input is { Length: > 0 })
+            {
+                // The model declined this input: the turn changed nothing, but the game remembers so that it is never
+                // offered again (sending the same text to the same model is declined again). The player decides what next.
+                var fresh = Engine(games.Find(CheckId(id)), Rules(systemId));
+                fresh.RecordRefusedInput(input);
+                games.Save(fresh.Session);
+                throw;
+            }
             games.Save(engine.Session, before);
             return new GameTurnResponse(Outputs(outcome.Outputs, language, engine.Rules), State(engine, language, games));
         }, kind, input);

@@ -11,7 +11,7 @@ public static class LlmErrors
     /// <param name="viaBridge">The models come from the player's Soroto bridge (the server): the advice points there.</param>
     /// <param name="inGame">A game turn failed: the player is told the game did not change.</param>
     public static LocalizedText Explain(LlmException error, bool viaBridge = false, bool inGame = true) => LocalizedText.Create(l => string.Join(" ",
-        new[] { error.Text[l].Trim(), Hint(error.Failure, viaBridge)[l], !inGame ? "" : l.Pick("La partie n'a pas changé : renvoyez votre dernière action.", "The game did not change: send your last action again.") }.Where(p => p.Length > 0)));
+        new[] { error.Text[l].Trim(), Hint(error.Failure, viaBridge)[l], !inGame || error.Failure == LlmFailure.Refused ? "" : l.Pick("La partie n'a pas changé : renvoyez votre dernière action.", "The game did not change: send your last action again.") }.Where(p => p.Length > 0)));
 
     /// <summary>What to do about a failure, in one or two sentences.</summary>
     public static LocalizedText Hint(LlmFailure failure, bool viaBridge = false) => failure switch
@@ -31,6 +31,9 @@ public static class LlmErrors
             "The provider's usage limit is reached: wait a little, or switch models."),
         LlmFailure.Unavailable => new("Le service du modèle est indisponible pour le moment : réessayez dans un instant.",
             "The model's service is unavailable for now: try again in a moment."),
+        LlmFailure.Refused => new(
+            "Le même texte sera refusé de nouveau : reformulez votre action, ou confiez la partie à un autre modèle. La partie n'a pas changé.",
+            "The same text will be declined again: reword your action, or hand the game to another model. The game did not change."),
         LlmFailure.CannotRun => new("La commande du modèle est introuvable : installez Claude Code ou Codex et connectez-vous (« claude », « codex login »).",
             "The model's command cannot be found: install Claude Code or Codex and sign in (\"claude\", \"codex login\")."),
         _ => LocalizedText.Empty,

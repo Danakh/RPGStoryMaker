@@ -77,6 +77,37 @@ public class ClaudeCodeProviderTests
         Assert.False(ClaudeCodeProvider.UsageLimit("error_max_structured_output_retries"));
     }
 
+    /// <summary>What Claude Code prints when a safety classifier declines the request (seen during an automatic game).</summary>
+    private const string RefusalOutput =
+        "API Error: Haiku 5.5 can't help with this. Start a new session to continue.\n\n"
+        + "Learn more: https://www.anthropic.com/legal/aup\n\nDetails: `[bio]`\n\nRequest ID: req_011CiBgjCrRKJHLtRSdkd4am";
+
+    [Fact]
+    public void ARefusal_IsToldApartFromOtherFailures_WithItsCategory()
+    {
+        Assert.True(ClaudeCodeProvider.Refusal(RefusalOutput));
+        Assert.Equal("bio", ClaudeCodeProvider.RefusalCategory(RefusalOutput));
+        Assert.False(ClaudeCodeProvider.Refusal("error_max_structured_output_retries"));
+        Assert.Null(ClaudeCodeProvider.RefusalCategory("Details: nothing here"));
+        // A refusal that maps to no named category still is one.
+        Assert.True(ClaudeCodeProvider.Refusal("API Error: Claude can't help with this."));
+        Assert.Null(ClaudeCodeProvider.RefusalCategory("API Error: Claude can't help with this."));
+    }
+
+    [Fact]
+    public async Task ADeclinedRequest_FailsAsRefused_NotAsAnOrdinaryError()
+    {
+        var runner = new FakeRunner([], exitCode: 1, standardError: RefusalOutput);
+
+        var error = await Assert.ThrowsAsync<LlmException>(() => Create(runner).CompleteAsync(
+            new LlmRequest([LlmMessage.User("Je demande comment préparer la plante.")])));
+
+        Assert.Equal(LlmFailure.Refused, error.Failure);
+        Assert.Contains("(bio)", error.Text.English);
+        // The provider's own message, not Claude Code's exit code.
+        Assert.DoesNotContain("code 1", error.Text.English);
+    }
+
     [Fact]
     public async Task CompleteAsync_RunsAFreshSessionWithoutToolsAndReturnsTheStructuredOutput()
     {

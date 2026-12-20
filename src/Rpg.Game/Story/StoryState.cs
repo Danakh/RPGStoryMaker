@@ -95,6 +95,16 @@ public sealed class StoryState
     /// <summary>The player's own notes (the journal, <see cref="PlayerKnowledge.WriteNote"/>): the GM never reads them.</summary>
     public List<PlayerNote> Notes { get; init; } = [];
 
+    /// <summary>
+    /// Inputs the model declined to answer (<see cref="Rpg.AI.LlmFailure.Refused"/>, <see cref="GameEngine.RecordRefusedInput"/>):
+    /// the same text sent to the same model is declined again, so the engine never offers them to the player again. The GM never
+    /// reads them. At most <see cref="MaxRefusedInputs"/>, oldest dropped first.
+    /// </summary>
+    public List<string> RefusedInputs { get; init; } = [];
+
+    /// <summary>Refused inputs kept in <see cref="RefusedInputs"/>; a game that reaches it has a bigger problem than this list.</summary>
+    public const int MaxRefusedInputs = 50;
+
     public Chapter CurrentChapter => Chapters[^1];
 
     public Scene CurrentScene => CurrentChapter.Scenes[^1];

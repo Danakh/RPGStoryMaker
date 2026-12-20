@@ -520,13 +520,19 @@ public static class PlayCommands
                 continue;
             }
 
-            if (!await StepAsync(() => engine.PlayAsync(input), l))
+            if (await FailureAsync(() => engine.PlayAsync(input), l) is { } failure)
             {
                 if (playerInputs is not null)
                     return 1;
                 // Model error (server down, timeout…): reload the last save and let the player try again.
                 session = repository.Find(session.Id);
                 engine = new GameEngine(session, rules, models, engineOptions);
+                // An input the model declined is never offered again: sending it back would be declined again.
+                if (failure.Failure == LlmFailure.Refused)
+                {
+                    engine.RecordRefusedInput(input);
+                    repository.Save(session);
+                }
                 continue;
             }
             repository.Save(session, before);
@@ -538,7 +544,11 @@ public static class PlayCommands
     }
 
     /// <summary>Runs an engine call and prints its outputs. Returns false if the model failed.</summary>
-    private static async Task<bool> StepAsync(Func<Task<TurnOutcome>> step, Language l)
+    private static async Task<bool> StepAsync(Func<Task<TurnOutcome>> step, Language l) =>
+        await FailureAsync(step, l) is null;
+
+    /// <summary>Runs an engine call and prints its outputs. Returns the model's failure, or null when the call went through.</summary>
+    private static async Task<LlmException?> FailureAsync(Func<Task<TurnOutcome>> step, Language l)
     {
         bool interactive = !Console.IsOutputRedirected;
         if (interactive)
@@ -551,7 +561,7 @@ public static class PlayCommands
         catch (LlmException ex)
         {
             Console.Error.WriteLine(l.Pick("Erreur du modèle : ", "Model error: ") + LlmErrors.Explain(ex)[l]);
-            return false;
+            return ex;
         }
         finally
         {
@@ -562,7 +572,7 @@ public static class PlayCommands
         static void ClearLine() => Console.Write("\r" + new string(' ', Math.Max(0, Console.WindowWidth - 1)) + "\r");
 
         Print(outcome, l);
-        return true;
+        return null;
     }
 
     /// <summary>Prints a turn's outputs, the character's pending choices, then what the player may pick by number.</summary>
