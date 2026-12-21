@@ -77,6 +77,8 @@ public sealed record CharacterSheet
     public bool Arrived { get; init; }
     /// <summary>The options bought with bonus points, by id, with their level or points (RULES.md, 13).</summary>
     public IReadOnlyDictionary<string, int> Bonus { get; init; } = new Dictionary<string, int>();
+    /// <summary>The items bonus equipment made appear: they vanish when its points are taken back.</summary>
+    public IReadOnlyList<string> BonusItems { get; init; } = [];
     /// <summary>What the world begins to suspect of the hero (RULES.md, 14).</summary>
     public int Rumor { get; init; }
     /// <summary>Fights taken part in, to the end.</summary>

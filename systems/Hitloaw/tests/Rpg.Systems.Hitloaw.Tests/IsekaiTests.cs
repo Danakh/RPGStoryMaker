@@ -1,8 +1,11 @@
+using Rpg.Core.Dice;
 using Rpg.Game;
+using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
 using Rpg.Game.World;
 using Rpg.Localization;
 using Rpg.Systems.Hitloaw.Characters;
+using Rpg.Systems.Hitloaw.Combat;
 using Rpg.Systems.Hitloaw.Definitions;
 using Rpg.Systems.Hitloaw.Game;
 
@@ -90,6 +93,64 @@ public class IsekaiTests
         Assert.Equal("survivor", hero.Sheet.ActiveJob);
         Assert.Contains("Survivor", hero.Describe()[Language.English]);
         Assert.Equal(3L * Terms.CopperPerSilver, hero.Sheet.Money);
+    }
+
+    private static Fight Start(HitloawCharacter hero, string foe, int count, ulong seed = 1) =>
+        Fight.Start([new FightMember("c0", hero, Tactics.Thrifty)], [new(Content.FindCreature(foe)!, count)], new SeededRandomSource(seed), Surprised.Foes);
+
+    private static string LogOf(Fight fight) => string.Join("\n", fight.Log.Select(x => x.Text[Language.English]));
+
+    [Fact]
+    public void BonusEquipment_Appears_OfATierEqualToItsLevel_AndVanishesWhenTakenBack()
+    {
+        var (_, hero) = Arrived();
+        Assert.IsType<GmActionApplied>(Do(hero, HitloawGameRules.CharacterReset, new { options = "bonus-weapon 3, bonus-accessory 2", shape = "spear" }));
+        Assert.Equal((3, true), (hero.Sheet.Weapon!.Tier, hero.Sheet.Weapon.Id.EndsWith("-spear", StringComparison.Ordinal)));
+        Assert.Equal(Isekai.BonusRing, hero.Sheet.Worn(Slots.Accessory)?.Id);
+        var spear = hero.Sheet.Weapon.Id;
+        Do(hero, HitloawGameRules.CharacterReset, new { options = "bonus-accessory 2" });
+        Assert.Equal(0, hero.Sheet.Count(spear));
+        // The ring given away keeps its points.
+        hero.Sheet = hero.Sheet.Remove(Isekai.BonusRing, 1);
+        Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "" }));
+        Assert.IsType<GmActionApplied>(Do(hero, HitloawGameRules.CharacterReset, new { options = "bonus-accessory 2, appraisal" }));
+    }
+
+    [Fact]
+    public void TheMightiestWeapon_TakesEveryPoint_OfALevelThreeHero()
+    {
+        var (_, hero) = Arrived();
+        Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "bonus-weapon 5" }));
+        hero.Sheet = hero.Sheet with { Jobs = new Dictionary<string, JobLevel> { ["villager"] = new(3) } };
+        Assert.IsType<GmActionApplied>(Do(hero, HitloawGameRules.CharacterReset, new { options = "bonus-weapon 5" }));
+        Assert.Equal(5, Isekai.MightyWeapon(hero.Sheet));
+        var fight = Start(hero, "horned-rabbit-1", 1);
+        fight.Enemies[0].HitPoints = 1_000;
+        for (int i = 0; i < 10 && !LogOf(fight).Contains(" hit: ", StringComparison.Ordinal); i++)
+            fight.Act("attack 1");
+        Assert.Matches(@"hit: (5|10)d8 \(\d+\) \+ \d+ − 0 = ", LogOf(fight));
+    }
+
+    [Fact]
+    public void BonusSpells_AreChanted_OrTakeEffectAtOnceWithShortChant()
+    {
+        var (_, hero) = Arrived();
+        Do(hero, HitloawGameRules.CharacterReset, new { options = "stellar-burst, reserve-mp 10" });
+        // A reset restores nothing: the new MP come with rest.
+        hero.Sheet = hero.Sheet with { MissingMagicPoints = 0 };
+        var fight = Start(hero, "horned-rabbit-1", 1);
+        fight.Act("burst");
+        Assert.Contains("begins to chant", LogOf(fight));
+        Assert.True(fight.IsOver || LogOf(fight).Contains("blinding flash"));
+        Assert.Contains(Deeds.Fight, hero.Sheet.Deeds);
+
+        Do(hero, HitloawGameRules.CharacterReset, new { options = "law-of-99, short-chant" });
+        hero.Sheet = hero.Sheet with { MissingMagicPoints = 0 };
+        fight = Fight.Start([new FightMember("c0", hero, Tactics.Thrifty)], [new(Content.FindCreature("warrior-99")!, 1), new(Content.FindCreature("warrior-5")!, 1)], new SeededRandomSource(2), Surprised.Foes);
+        fight.Act("law 2");
+        Assert.Contains("names: Law of 99", LogOf(fight));
+        Assert.Contains("nothing", LogOf(fight));
+        Assert.Throws<LocalizedException>(() => fight.Act("starfall"));
     }
 
     [Fact]

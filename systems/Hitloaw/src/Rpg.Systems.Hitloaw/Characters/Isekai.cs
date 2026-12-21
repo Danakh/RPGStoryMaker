@@ -21,7 +21,28 @@ public static class Isekai
     public const string AdditionalJobs = "additional-jobs", GreaterGain = "greater-gain", LowerNeed = "lower-need", ManaFlow = "mana-flow", CriticalEdge = "critical-edge",
         BuyingDiscount = "buying-discount", SellingBonus = "selling-bonus", Crystallization = "crystallization",
         Appraisal = "appraisal", JobSetting = "job-setting", PartySharing = "party-sharing", PartyJobSetting = "party-job-setting", ShortChant = "short-chant",
-        SilentCasting = "silent-casting", ReserveHp = "reserve-hp", ReserveMp = "reserve-mp", Warp = "warp", AttributePrefix = "attribute-";
+        SilentCasting = "silent-casting", ReserveHp = "reserve-hp", ReserveMp = "reserve-mp", Warp = "warp", AttributePrefix = "attribute-",
+        Starfall = "starfall", StellarBurst = "stellar-burst", TotalRelease = "total-release", LawOf99 = "law-of-99", EquipmentPrefix = "bonus-", BonusRing = "bonus-ring";
+
+    /// <summary>Bonus equipment: one option per slot, on the scale of levels; the item is of a Tier equal to its level.</summary>
+    public static string EquipmentOption(string slot) => EquipmentPrefix + slot switch { Slots.OffHand => "off-hand", _ => slot };
+    public static string? SlotOf(string option) => Slots.All.Select(s => s.Id).FirstOrDefault(s => EquipmentOption(s) == option);
+
+    /// <summary>The item a bonus slot makes appear: the weapon of the shape asked ("long-sword" by default), the ring at accessory level 2, else the first of that Tier.</summary>
+    public static ItemDefinition? EquipmentItem(string slot, int level, string? shape)
+    {
+        if (slot == Slots.Accessory && level == 2)
+            return Catalog.Instance.Item(BonusRing);
+        var fitting = Catalog.Instance.Items.Where(i => i.BodySlot == slot && i.Tier == level && i.Id != BonusRing).ToList();
+        return slot == Slots.Weapon ? fitting.FirstOrDefault(i => i.Id.EndsWith("-" + (string.IsNullOrWhiteSpace(shape) ? "long-sword" : shape.Trim().ToLowerInvariant().Replace(' ', '-')), StringComparison.Ordinal))
+            : fitting.FirstOrDefault();
+    }
+
+    /// <summary>The bonus weapon of level 5 or 6: five or nine times the dice, Defense and level gap ignored, HP (and MP) back on each hit.</summary>
+    public static int MightyWeapon(CharacterSheet sheet) => sheet.Weapon is { } weapon && sheet.BonusItems.Contains(weapon.Id) && sheet.Level(EquipmentOption(Slots.Weapon)) is >= 5 and var level ? level : 0;
+
+    /// <summary>MP of a bonus spell at this Rank; null: all of it (Total Release).</summary>
+    public static int? SpellCost(string spell, int rank) => spell switch { Starfall => 20 + 5 * rank, StellarBurst => 40 + 10 * rank, LawOf99 => 10, _ => null };
 
     private static readonly int[] Factors = [1, 2, 3, 5, 10, 20, 40], FlowPerTurn = [0, 1, 2, 3, 5, 10, 20], Percent = [0, 10, 15, 20, 25, 30, 35];
 
@@ -44,6 +65,11 @@ public static class Isekai
         new(ReserveHp, new("Réserve de PV", "Reserve HP"), Most: 99),
         new(ReserveMp, new("Réserve de PM", "Reserve MP"), Most: 99),
         new(Warp, new("Téléportation", "Warp")),
+        new(Starfall, new("Chute d'étoiles", "Starfall")),
+        new(StellarBurst, new("Éclat stellaire", "Stellar Burst")),
+        new(TotalRelease, new("Libération totale", "Total Release")),
+        new(LawOf99, new("Loi des 99", "Law of 99")),
+        .. Slots.All.Select(s => new IsekaiOption(EquipmentOption(s.Id), LocalizedText.Create(l => l.Pick("Équipement bonus : ", "Bonus equipment: ") + s.Name[l]), Levels: 6)),
     ];
 
     public static IsekaiOption? Find(string? id) => Options.FirstOrDefault(o => o.Id == id?.Trim().ToLowerInvariant() || Terms.Same(id, o.Name));

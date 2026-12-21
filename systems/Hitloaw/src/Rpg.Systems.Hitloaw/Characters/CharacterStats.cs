@@ -28,6 +28,8 @@ public sealed class CharacterStats
             if (sheet.Hungry && stat is Stat.Str or Stat.Vit)
                 value -= 2;
             value += sheet.Level(Isekai.AttributePrefix + stat.ToString().ToLowerInvariant());
+            if (stat == Stat.Str && sheet.Worn(Slots.Accessory)?.Id == Isekai.BonusRing)
+                value++;
             _attributes[stat] = value;
         }
         MaxHitPoints = 10 + 3 * this[Stat.Vit] + 2 * sheet.EarnedLevel + 5 * Effect("hp") + 5 * sheet.Level(Isekai.ReserveHp);
@@ -78,7 +80,8 @@ public sealed class CharacterStats
     public int Accuracy => this[Stat.Dex] + CombatRank + (Sheet.Weapon?.Accuracy ?? 0);
 
     public int Evasion => 8 + this[Stat.Agi] + CombatRank + (Sheet.Worn(Slots.OffHand) is { Kind: ItemKind.Shield } ? 1 : 0) + Power("cave-bat") + (Power("shaggy-ox") == 2 ? 1 : 0)
-        - (Sheet.Worn(Slots.Body)?.Weight switch { ArmorWeight.Medium => 1, ArmorWeight.Heavy => 3, _ => 0 });
+        - (Sheet.Worn(Slots.Body)?.Weight switch { ArmorWeight.Medium => 1, ArmorWeight.Heavy => 3, _ => 0 })
+        + (Sheet.Worn(Slots.Feet) is { } boots && Sheet.BonusItems.Contains(boots.Id) && Sheet.Level(Isekai.EquipmentOption(Slots.Feet)) == 3 ? 2 : 0);
 
     public int Defense => (Sheet.Worn(Slots.Body) is { } armor ? armor.Tier * (1 + (int)armor.Weight) : 0)
         + (new[] { Slots.Head, Slots.Hands, Slots.Feet }.Any(s => Sheet.Worn(s) is not null) ? 1 : 0)
@@ -101,7 +104,8 @@ public sealed class CharacterStats
     /// <summary>Weapon die: bare hands are worth a d4.</summary>
     public int WeaponDie => Sheet.Weapon?.Die ?? 4;
 
-    public int DamageBonus => this[Sheet.Weapon is { Ranged: true } ? Stat.Dex : Stat.Str] + 2 * (Sheet.Weapon?.Tier ?? 0) + Rank * Power("cyclops");
+    public int DamageBonus => this[Sheet.Weapon is { Ranged: true } ? Stat.Dex : Stat.Str] + 2 * (Sheet.Weapon?.Tier ?? 0) + Rank * Power("cyclops")
+        + (Sheet.Worn(Slots.Accessory)?.Id == Isekai.BonusRing ? Rank : 0);
 
     /// <summary>Taken off a weapon's or a monster's blow by a Slime card: 1 per 2 Ranks, rounded up, twice as much with a Kobold card.</summary>
     public int Cushion => (Rank + 1) / 2 * Power("moss-slime");

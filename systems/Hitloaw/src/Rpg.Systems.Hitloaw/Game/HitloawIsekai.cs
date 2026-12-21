@@ -19,6 +19,7 @@ public sealed partial class HitloawGameRules
             [
                 new("options", GmSchema.String(), new("Toutes les options gardées, avec leur niveau : « greater-gain 4, appraisal, attribute-str 2, reserve-hp 3 » ; vide : aucune", "Every option kept, with its level: \"greater-gain 4, appraisal, attribute-str 2, reserve-hp 3\"; empty: none")),
                 new("job", GmSchema.String(), new("Avec Réglage de classe : la classe prise", "With Job Setting: the job taken"), Optional: true),
+                new("shape", GmSchema.String(), new("Avec une arme bonus : sa forme (dagger, short-sword, spear, long-sword, hammer, axe, two-handed-sword, bow, staff)", "With a bonus weapon: its shape (dagger, short-sword, spear, long-sword, hammer, axe, two-handed-sword, bow, staff)"), Optional: true),
             ]),
         new(RaiseRumor, new("Des témoins ont compris ce qu'ils ont vu du héros venu d'ailleurs (arme apparue, sort sans incantation, classe changée sans autel) : la Rumeur monte de 1, de 3 devant une foule. Un compagnon à qui le héros a confié la vérité ne compte pas.",
                 "Witnesses understood what they saw of the hero from elsewhere (a weapon appearing, a spell without a chant, a job changed without an altar): Rumor rises by 1, by 3 before a crowd. A companion the hero told the truth does not count."),
@@ -39,14 +40,53 @@ public sealed partial class HitloawCharacter
             return NotFromElsewhere;
         if (action.Type == HitloawGameRules.RaiseRumor)
             return HitloawGameRules.IsCrowd(action.GetText("seen_by")) || HitloawGameRules.IsWitnesses(action.GetText("seen_by")) ? null : Missing("seen_by");
-        var (_, error) = Isekai.Parse(action.GetText("options"), Isekai.Points(Sheet));
+        var (options, error) = Isekai.Parse(action.GetText("options"), Isekai.Points(Sheet));
         if (error is not null)
             return error;
+        foreach (var (slot, level) in Equipment(options!))
+            if (Isekai.EquipmentItem(slot, level, action.GetText("shape")) is null)
+                return LocalizedText.Create(l => l.Pick($"Aucun objet de Palier {level} pour cet emplacement, ou de cette forme.", $"No item of Tier {level} for this slot, or of this shape."));
+        // Lent, lost or stolen, a bonus item keeps its points.
+        foreach (var missing in Sheet.BonusItems.Where(i => !Holds(i)))
+            if (Isekai.SlotOf(Isekai.EquipmentOption(Catalog.Instance.Item(missing).BodySlot ?? "")) is { } slot && options!.GetValueOrDefault(Isekai.EquipmentOption(slot)) != Sheet.Bonus.GetValueOrDefault(Isekai.EquipmentOption(slot)))
+                return LocalizedText.Create(l => l.Pick($"{Name} ne tient plus {Catalog.Instance.Item(missing).Name[l]} : ses points y restent.", $"{Name} no longer holds {Catalog.Instance.Item(missing).Name[l]}: its points stay in it."));
         if (action.GetText("job") is not { Length: > 0 } named)
             return null;
         if (Sheet.Level(Isekai.JobSetting) == 0 && !(Isekai.Parse(action.GetText("options"), Isekai.Points(Sheet)).Options?.ContainsKey(Isekai.JobSetting) ?? false))
             return new($"Sans Réglage de classe, {Name} ne change de classe qu'à un autel.", $"Without Job Setting, {Name} changes job only at an altar.");
         return SeenJob(named) is null ? new($"« {named} » n'est pas une classe que {Name} a débloquée.", $"\"{named}\" is not a job {Name} unlocked.") : null;
+    }
+
+    private static IEnumerable<(string Slot, int Level)> Equipment(IReadOnlyDictionary<string, int> options) =>
+        options.Where(o => Isekai.SlotOf(o.Key) is not null).Select(o => (Isekai.SlotOf(o.Key)!, o.Value));
+
+    private bool Holds(string item) => Sheet.Items.GetValueOrDefault(item) > 0;
+
+    /// <summary>The bonus items vanish (those still held), the new ones appear, worn.</summary>
+    private void Reequip(IReadOnlyDictionary<string, int> options, string? shape)
+    {
+        var sheet = Sheet;
+        var kept = new List<string>();
+        foreach (var item in sheet.BonusItems)
+        {
+            var slot = Catalog.Instance.Item(item).BodySlot;
+            if (!Holds(item) || slot is not null && options.GetValueOrDefault(Isekai.EquipmentOption(slot)) == sheet.Bonus.GetValueOrDefault(Isekai.EquipmentOption(slot)) && slot != Slots.Weapon)
+            {
+                kept.Add(item);
+                continue;
+            }
+            sheet = sheet.Remove(item, 1);
+        }
+        foreach (var (slot, level) in Equipment(options))
+        {
+            var item = Isekai.EquipmentItem(slot, level, shape)!;
+            if (kept.Contains(item.Id))
+                continue;
+            sheet = sheet.Receive(item.Id, 1);
+            sheet = sheet.CountWorn(item.Id) > 0 ? sheet : sheet.Equip(item);
+            kept.Add(item.Id);
+        }
+        Sheet = sheet with { BonusItems = kept };
     }
 
     /// <summary>With Job Setting the hero sees every job they unlocked, secret ones included.</summary>
@@ -64,6 +104,7 @@ public sealed partial class HitloawCharacter
         // Nothing for free: the current HP and MP stay, down to a lower maximum.
         var before = Stats;
         int hp = before.HitPoints, mp = before.MagicPoints;
+        Reequip(options, action.GetText("shape"));
         Sheet = Sheet with { Bonus = options };
         if (action.GetText("job") is { Length: > 0 } named && SeenJob(named) is { } job && job.Id != Sheet.ActiveJob)
             Sheet = Sheet.ChangeJob(job);

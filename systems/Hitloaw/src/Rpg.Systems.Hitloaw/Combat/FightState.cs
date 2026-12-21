@@ -9,13 +9,14 @@ namespace Rpg.Systems.Hitloaw.Combat;
 /// <summary>Yielded: the hero gave up against people.</summary>
 public enum FightOutcome { None, Victory, Defeat, Fled, Yielded }
 
-public enum ChantKind { Bolt, Storm, Heal, GroupHeal, Wall }
+public enum ChantKind { Bolt, Storm, Heal, GroupHeal, Wall, Starfall, StellarBurst, TotalRelease, LawOf99 }
 
 /// <summary>A spell declared, or a monster's circle: it takes effect at the end of the round.</summary>
 /// <param name="Delay">Rounds it is put off (Rabbit card).</param>
 /// <param name="Delayed">Already put off once: it is not a second time, else a hit every round would silence a boss for good.</param>
 /// <param name="Greater">A Greater spell: half as many dice again.</param>
-public sealed record Chant(ChantKind Kind, string? Target, Element? Element, int Delay = 0, bool Delayed = false, bool Greater = false);
+/// <param name="Spent">MP spent on it: Total Release's power.</param>
+public sealed record Chant(ChantKind Kind, string? Target, Element? Element, int Delay = 0, bool Delayed = false, bool Greater = false, int Spent = 0);
 
 /// <summary>Bulwark: Defense + Rank for one side, until the end of round <paramref name="Until"/>.</summary>
 public sealed record Rampart(bool Foes, int Rank, int Until);

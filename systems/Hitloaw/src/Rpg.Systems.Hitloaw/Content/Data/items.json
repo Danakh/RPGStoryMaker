@@ -25,6 +25,7 @@
   { "id": "wooden-shield", "kind": "shield", "name": { "fr": "Bouclier de bois", "en": "Wooden shield" }, "price": 250, "tier": 1, "recipe": { "planks": 1, "ox-hide": 1 } },
   { "id": "copper-tower-shield", "kind": "shield", "name": { "fr": "Pavois en cuivre", "en": "Copper tower shield" }, "price": 1000, "tier": 1, "tower": true, "recipe": { "copper-ingot": 4 } },
 
+  { "id": "bonus-ring", "kind": "accessory", "name": { "fr": "Anneau venu d'ailleurs", "en": "Ring from elsewhere" }, "price": 0, "tier": 2 },
   { "id": "thread-bracelet", "kind": "accessory", "name": { "fr": "Bracelet de fil", "en": "Thread bracelet" }, "price": 100, "tier": 1, "recipe": { "thread": 2 } },
   { "id": "copper-plate", "kind": "armor", "name": { "fr": "Armure de plates en cuivre", "en": "Copper plate armor" }, "price": 1500, "tier": 1, "weight": "heavy", "recipe": { "copper-ingot": 7 } },
   { "id": "iron-dagger", "kind": "weapon", "name": { "fr": "Dague en fer", "en": "Iron dagger" }, "price": 2500, "tier": 2, "die": 4, "weapon": "dagger", "accuracy": 1, "recipe": { "iron": 3 } },

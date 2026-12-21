@@ -102,6 +102,29 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} porte la guigne à {target.Name[l]} ({skill.Name[l]}).", $"{member.Name[l]} jinxes {target.Name[l]} ({skill.Name[l]}).")));
     }
 
+    /// <summary>A bonus spell of a hero from our world (RULES.md, 13.3): one whose MP they do not have simply does not happen.</summary>
+    internal void CastBonus(Fighter member, string spell, Fighter? target)
+    {
+        var stats = StatsOf(member);
+        var sheet = stats.Sheet;
+        var name = Isekai.Find(spell)!.Name;
+        if (sheet.Level(spell) == 0)
+            Refuse(LocalizedText.Create(l => l.Pick($"{member.Name[l]} ne connaît pas {name[l]}.", $"{member.Name[l]} does not know {name[l]}.")));
+        int cost = Isekai.SpellCost(spell, stats.Rank) ?? stats.MagicPoints;
+        if (cost == 0 || stats.MagicPoints < cost)
+            Refuse(LocalizedText.Create(l => l.Pick($"{name[l]} demande {cost} PM, il en reste {stats.MagicPoints} : le sort n'aurait pas lieu.", $"{name[l]} needs {cost} MP, {stats.MagicPoints} left: the spell would not happen.")));
+        var character = CharacterOf(member);
+        character.Sheet = sheet with { MissingMagicPoints = sheet.MissingMagicPoints + cost };
+        // Attack magic: from Villager 5, it opens the Mage job.
+        if (sheet.Jobs.GetValueOrDefault("villager")?.Level >= 5)
+            member.Deeds.Add(Deeds.AttackMagic);
+        var kind = spell switch { Isekai.Starfall => ChantKind.Starfall, Isekai.StellarBurst => ChantKind.StellarBurst, Isekai.TotalRelease => ChantKind.TotalRelease, _ => ChantKind.LawOf99 };
+        member.Chant = new Chant(kind, target?.Id, null, Spent: cost);
+        if (ShortChant(member, name, null, target))
+            return;
+        Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} commence à chanter : {name[l]}{(target is null ? "" : $" → {target.Name[l]}")}.", $"{member.Name[l]} begins to chant: {name[l]}{(target is null ? "" : $" → {target.Name[l]}")}.")));
+    }
+
     /// <summary>A monster at 5 HP or less is let go: it slinks away, no XP, no loot.</summary>
     internal void Spare(Fighter member, Fighter target)
     {
@@ -418,6 +441,18 @@ public sealed partial class Fight
             case "surregime" or "overdrive":
                 Hasten(Hero, overdrive: true);
                 turnOver = false;
+                break;
+            case "etoiles" or "starfall":
+                CastBonus(Hero, Isekai.Starfall, null);
+                break;
+            case "eclat" or "burst":
+                CastBonus(Hero, Isekai.StellarBurst, null);
+                break;
+            case "liberation" or "release":
+                CastBonus(Hero, Isekai.TotalRelease, Target(rest));
+                break;
+            case "loi" or "law":
+                CastBonus(Hero, Isekai.LawOf99, Target(rest));
                 break;
             case "guigne" or "jinx":
                 Jinx(Hero, Target(rest));

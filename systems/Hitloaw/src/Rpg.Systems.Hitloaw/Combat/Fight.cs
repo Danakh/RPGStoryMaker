@@ -311,6 +311,24 @@ public sealed partial class Fight
         return bias;
     }
 
+    private int RankOf(Fighter fighter) => fighter.IsMonster ? fighter.Monster.Rank : StatsOf(fighter).CombatRank;
+
+    /// <summary>Each hit of a bonus weapon of level 5 or 6: HP back (and MP at 6), the target's chant broken.</summary>
+    private void Mend(Fighter attacker, CharacterStats stats, int mighty, Fighter target)
+    {
+        attacker.HitPoints = Math.Min(attacker.MaxHitPoints, attacker.HitPoints + stats.Rank);
+        if (mighty >= 6)
+        {
+            var character = CharacterOf(attacker);
+            character.Sheet = character.Sheet with { MissingMagicPoints = Math.Max(0, character.Sheet.MissingMagicPoints - stats.Rank) };
+        }
+        if (target.Chant is not null)
+        {
+            target.Chant = null;
+            Say(LocalizedText.Create(l => l.Pick($"Le coup brise le chant de {target.Name[l]}.", $"The blow breaks {target.Name[l]}'s chant.")));
+        }
+    }
+
     private int AccuracyOf(Fighter fighter) => fighter.IsMonster ? fighter.Monster.Accuracy : StatsOf(fighter).Accuracy;
     private int DefenseOf(Fighter fighter) => fighter.IsMonster ? fighter.Monster.Defense : StatsOf(fighter).Defense + RampartOf(fighter);
 
@@ -411,7 +429,9 @@ public sealed partial class Fight
         if (weapon is { Weapon: "sword" })
             attacker.Deeds.Add(Deeds.SwordFight);
         var roll = CheckRoll.Roll(_random, stats.Accuracy + accuracy, BiasOf(attacker, target));
-        int evasion = EvasionOf(target);
+        // A bonus weapon of level 5 or 6 counts every Evasion at Rank 1 and ignores Defense.
+        int mighty = Isekai.MightyWeapon(stats.Sheet);
+        int evasion = EvasionOf(target) - (mighty > 0 ? RankOf(target) - 1 : 0);
         bool stone = target.Petrified > 0, critical = stone || roll.Natural >= stats.CriticalFrom, hit = critical || (roll.Natural > 2 && roll.Total >= evasion);
         var how = LocalizedText.Create(l => skill?.Name[l] ?? weapon?.Name[l] ?? l.Pick("à mains nues", "bare hands"));
         if (!hit)
@@ -421,9 +441,13 @@ public sealed partial class Fight
             return;
         }
         int dice = stats.WeaponDice(skill?.Id switch { null => 0, "savage-strike" => 2, _ => 1 } + (attacker.Overdrive > 0 ? 1 : 0), KindOf(target));
+        if (mighty > 0)
+            dice *= mighty == 5 ? 5 : 9;
         if (critical)
             dice *= CriticalDice(target);
-        int rolled = _random.Roll(dice, stats.WeaponDie), defense = DefenseOf(target);
+        int rolled = _random.Roll(dice, stats.WeaponDie), defense = mighty > 0 ? 0 : DefenseOf(target);
+        if (mighty > 0)
+            Mend(attacker, stats, mighty, target);
         CountHit(attacker, target);
         int bonus = stats.DamageBonus + StreakBonus(attacker, target, stats.Power("needle-bee", weapon: true), stats.Rank) + (imbued?.Power ?? 0) * stats.Rank;
         int damage = OnFlesh(target, Math.Max(1, rolled + bonus - defense));
@@ -676,6 +700,8 @@ public sealed partial class Fight
         character.Sheet = character.Sheet with { MissingMagicPoints = character.Sheet.MissingMagicPoints + SpellCost(skill, character.Stats.Rank, greater) };
         caster.Chant = new Chant(kind, target?.Id, element, Greater: greater);
         var said = greater ? LocalizedText.Create(l => $"{skill.Name[l]} {l.Pick("supérieur", "(greater)")}") : skill.Name;
+        if (ShortChant(caster, said, element, target))
+            return;
         Say(LocalizedText.Create(l => l.Pick(
             $"{caster.Name[l]} commence à chanter : {said[l]}{(element is { } e ? $" ({Terms.Name(e)[l]})" : "")}{(target is null ? "" : $" → {target.Name[l]}")}.",
             $"{caster.Name[l]} begins to chant: {said[l]}{(element is { } f ? $" ({Terms.Name(f)[l]})" : "")}{(target is null ? "" : $" → {target.Name[l]}")}.")));
@@ -732,38 +758,123 @@ public sealed partial class Fight
                 LoseHitPoints(victim, Endured(victim, damage, caster, chant.Element), caster);
                 continue;
             }
-            var stats = StatsOf(caster);
-            switch (chant.Kind)
-            {
-                case ChantKind.Bolt or ChantKind.Storm:
-                {
-                    caster.Deeds.Add(Deeds.Fight);
-                    int power = _random.Roll(SpellDice(stats.Rank, chant), 6) + stats[Stat.Int] + stats.StaffTier;
-                    var against = OpponentsOf(caster);
-                    // A Storm only works on monsters.
-                    IReadOnlyList<Fighter> targets = chant.Kind == ChantKind.Storm ? [.. against.Where(e => e.IsMonster)] : [.. against.Where(e => e.Id == chant.Target).Concat(against).Take(1)];
-                    foreach (var target in targets)
-                        Burn(caster, target, chant.Kind == ChantKind.Storm ? power / 2 : power, chant.Element ?? Element.Fire);
-                    break;
-                }
-                case ChantKind.Wall:
-                {
-                    var element = chant.Element ?? Element.Fire;
-                    _state.Walls.Add(new StandingWall(caster.Id, element, SpellDice(stats.Rank, chant), _state.Round + 1));
-                    Say(LocalizedText.Create(l => l.Pick($"Un mur ({Terms.Name(element)[l]}) se dresse devant {(caster.IsFoe ? "l'ennemi" : "le groupe")}.", $"A wall ({Terms.Name(element)[l]}) rises before the {(caster.IsFoe ? "enemy" : "party")}.")));
-                    break;
-                }
-                case ChantKind.Heal or ChantKind.GroupHeal:
-                {
-                    int power = _random.Roll(stats.Rank, 6) + stats[Stat.Spi] + stats.StaffTier;
-                    var targets = SideOf(caster).Where(m => !m.Gone && (chant.Kind == ChantKind.GroupHeal || m.Id == chant.Target));
-                    foreach (var target in targets.ToList())
-                        Restore(target, chant.Kind == ChantKind.GroupHeal ? Math.Max(1, power / 2) : power);
-                    break;
-                }
-            }
+            Unleash(caster, chant);
         }
         CheckOver();
+    }
+
+    /// <summary>Short Chant (isekai): the spell's name is enough, it takes effect on the caster's turn.</summary>
+    internal bool ShortChant(Fighter caster, LocalizedText said, Element? element, Fighter? target)
+    {
+        if (caster.IsFoe || caster.Chant is not { } chant || CharacterOf(caster).Sheet.Level(Isekai.ShortChant) == 0)
+            return false;
+        bool silent = CharacterOf(caster).Sheet.Level(Isekai.SilentCasting) > 0;
+        Say(LocalizedText.Create(l => l.Pick(
+            $"{caster.Name[l]} {(silent ? "pense" : "nomme")} : {said[l]}{(element is { } e ? $" ({Terms.Name(e)[l]})" : "")}{(target is null ? "" : $" → {target.Name[l]}")}.",
+            $"{caster.Name[l]} {(silent ? "thinks" : "names")}: {said[l]}{(element is { } f ? $" ({Terms.Name(f)[l]})" : "")}{(target is null ? "" : $" → {target.Name[l]}")}.")));
+        caster.Chant = null;
+        Unleash(caster, chant);
+        CheckOver();
+        return true;
+    }
+
+    /// <summary>The bonus spells of a hero from our world (RULES.md, 13.3).</summary>
+    private void UnleashBonus(Fighter caster, Chant chant, CharacterStats stats)
+    {
+        int rank = stats.Rank;
+        var enemies = OpponentsOf(caster).Where(e => e.Stands).ToList();
+        switch (chant.Kind)
+        {
+            case ChantKind.Starfall:
+            {
+                int power = _random.Roll(3 * rank + 3, 6);
+                // Fire and Earth: the more favorable of the two counts.
+                foreach (var target in enemies.TakeWhile(_ => !IsOver))
+                    Burn(caster, target, power, IsWeak(target, Element.Earth) && !IsWeak(target, Element.Fire) || Resists(target, Element.Fire) && !Resists(target, Element.Earth) ? Element.Earth : Element.Fire);
+                break;
+            }
+            case ChantKind.StellarBurst:
+            {
+                int power = _random.Roll(5 * rank + 5, 6);
+                Say(LocalizedText.Create(l => l.Pick($"Un éclat aveuglant part de {caster.Name[l]} : {power} dégâts sans élément à chaque ennemi.", $"A blinding flash bursts from {caster.Name[l]}: {power} damage without element to every enemy.")));
+                foreach (var target in enemies.TakeWhile(_ => !IsOver))
+                    LoseHitPoints(target, target.IsMonster ? power : Endured(target, power, caster, null), caster);
+                break;
+            }
+            case ChantKind.TotalRelease when (enemies.FirstOrDefault(e => e.Id == chant.Target) ?? enemies.FirstOrDefault()) is { } target:
+            {
+                int spent = chant.Spent, damage = 2 * spent;
+                Say(LocalizedText.Create(l => l.Pick($"{caster.Name[l]} libère tout son mana sur {target.Name[l]} : {damage} dégâts.", $"{caster.Name[l]} releases all their mana on {target.Name[l]}: {damage} damage.")));
+                LoseHitPoints(target, damage, caster);
+                if (target.Stands && caster.Stands && !IsOver)
+                {
+                    // No way to stop: one for one until one of them falls.
+                    int lost = Math.Min(target.HitPoints, caster.HitPoints);
+                    Say(LocalizedText.Create(l => l.Pick($"Le lien ne se rompt pas : {caster.Name[l]} et {target.Name[l]} perdent {lost} PV chacun.", $"The link does not break: {caster.Name[l]} and {target.Name[l]} each lose {lost} HP.")));
+                    bool casterFirst = caster.HitPoints <= target.HitPoints;
+                    if (casterFirst)
+                    {
+                        LoseHitPoints(target, lost, caster);
+                        if (!IsOver)
+                            LoseHitPoints(caster, lost, target);
+                    }
+                    else
+                    {
+                        LoseHitPoints(caster, lost, target);
+                        if (!IsOver)
+                            LoseHitPoints(target, lost, caster);
+                    }
+                }
+                break;
+            }
+            case ChantKind.LawOf99 when enemies.FirstOrDefault(e => e.Id == chant.Target) is { } target:
+            {
+                bool falls = !target.IsMonster && StatsOf(target).Sheet.Level == 99;
+                Say(LocalizedText.Create(l => l.Pick($"La Loi des 99 frappe {target.Name[l]} : {(falls ? "elle s'accomplit" : "rien")}.", $"The Law of 99 strikes {target.Name[l]}: {(falls ? "it is fulfilled" : "nothing")}.")));
+                if (falls)
+                    LoseHitPoints(target, Endured(target, target.HitPoints, caster, null), caster);
+                break;
+            }
+        }
+    }
+
+    /// <summary>A member's spell takes effect: at the end of the round, or at once with Short Chant.</summary>
+    private void Unleash(Fighter caster, Chant chant)
+    {
+        var stats = StatsOf(caster);
+        switch (chant.Kind)
+        {
+            case ChantKind.Starfall or ChantKind.StellarBurst or ChantKind.TotalRelease or ChantKind.LawOf99:
+                caster.Deeds.Add(Deeds.Fight);
+                UnleashBonus(caster, chant, stats);
+                break;
+            case ChantKind.Bolt or ChantKind.Storm:
+            {
+                caster.Deeds.Add(Deeds.Fight);
+                int power = _random.Roll(SpellDice(stats.Rank, chant), 6) + stats[Stat.Int] + stats.StaffTier;
+                var against = OpponentsOf(caster);
+                // A Storm only works on monsters.
+                IReadOnlyList<Fighter> targets = chant.Kind == ChantKind.Storm ? [.. against.Where(e => e.IsMonster)] : [.. against.Where(e => e.Id == chant.Target).Concat(against).Take(1)];
+                foreach (var target in targets)
+                    Burn(caster, target, chant.Kind == ChantKind.Storm ? power / 2 : power, chant.Element ?? Element.Fire);
+                break;
+            }
+            case ChantKind.Wall:
+            {
+                var element = chant.Element ?? Element.Fire;
+                _state.Walls.Add(new StandingWall(caster.Id, element, SpellDice(stats.Rank, chant), _state.Round + 1));
+                Say(LocalizedText.Create(l => l.Pick($"Un mur ({Terms.Name(element)[l]}) se dresse devant {(caster.IsFoe ? "l'ennemi" : "le groupe")}.", $"A wall ({Terms.Name(element)[l]}) rises before the {(caster.IsFoe ? "enemy" : "party")}.")));
+                break;
+            }
+            case ChantKind.Heal or ChantKind.GroupHeal:
+            {
+                int power = _random.Roll(stats.Rank, 6) + stats[Stat.Spi] + stats.StaffTier;
+                var targets = SideOf(caster).Where(m => !m.Gone && (chant.Kind == ChantKind.GroupHeal || m.Id == chant.Target));
+                foreach (var target in targets.ToList())
+                    Restore(target, chant.Kind == ChantKind.GroupHeal ? Math.Max(1, power / 2) : power);
+                break;
+            }
+        }
     }
 
     private void Burn(Fighter caster, Fighter target, int power, Element element)
