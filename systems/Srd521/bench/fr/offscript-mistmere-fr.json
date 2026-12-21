@@ -1,0 +1,30 @@
+// Banc d'évaluation du MJ : la deuxième aventure de la campagne au niveau 2, le temple des Moissons, puis un joueur qui
+// part gagner quelques pièces sur un bateau de pêche au large du lac (aucune scène ne le prévoit), puis le joueur
+// automatique. Version française d'offscript-mistmere-en, même graine.
+// Met à l'épreuve, avec les scènes générées : « hors du cadre » choisi quand le joueur part de lui-même, une scène de détour
+// écrite pour le lac, et le retour vers le calice (le marché d'Osric) par les suggestions du MJ.
+// Mesure : scènes écrites hors du cadre, retour au scénario, scènes atteintes.
+{
+  "id": "offscript-mistmere-fr",
+  "system": "srd-5.2.1",
+  "title": "Hors du cadre à Brumelac (Thorin et Mira, niveau 2)",
+  "description": "Un début classique au temple, puis une journée de pêche sur le lac qu'aucune scène ne prévoit, puis le joueur automatique.",
+  "language": "fr",
+  "character": "Thorin",
+  "companions": [ "Mira" ],
+  "campaign": "willow-vale-chronicles",
+  "adventure": "mistmere-relics",
+  "seed": 22,
+  "setup": [
+    { "type": "award_xp", "amount": 300, "reason": "le sanctuaire du Gué-aux-Saules" }
+  ],
+  "generateScenes": true,
+  "inputs": [
+    "@follow", "@follow",
+    "Avant tout ça, il me faut de l'argent. Je descends au port de pêche et je cherche un bateau qui a besoin de bras pour la journée.",
+    "Je m'engage auprès du premier pêcheur qui veut bien de moi et nous ramons vers le large.",
+    "Sur l'eau, j'aide à remonter les filets et je demande au pêcheur ce qu'il a vu sur le lac ces derniers temps.",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow"
+  ]
+}

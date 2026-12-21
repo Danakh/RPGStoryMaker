@@ -1,0 +1,27 @@
+// Banc d'évaluation du MJ : l'auberge du Gué-aux-Saules, puis un joueur qui quitte l'aventure pour un lieu qu'aucune scène
+// ne prévoit (la cabane d'un passeur en aval de la rivière, qui ferait de la contrebande), puis le joueur automatique.
+// Version française d'offscript-willowford-en, même graine.
+// Met à l'épreuve, avec les scènes générées : le MJ répond « hors du cadre » dès que le joueur s'y rend de lui-même (cela
+// peut prendre plusieurs entrées), une scène de détour est écrite et jouée, et l'histoire revient aux scènes de l'aventure
+// (Tobie, le sentier des Ronces) par le joueur automatique qui suit les propositions du MJ.
+// Mesure : scènes écrites hors du cadre, retour au scénario, scènes atteintes.
+{
+  "id": "offscript-willowford-fr",
+  "system": "srd-5.2.1",
+  "title": "Hors du cadre au Gué-aux-Saules (Thorin et Mira)",
+  "description": "Un début classique à l'auberge, puis un détour par la cabane d'un passeur qu'aucune scène ne prévoit, puis le joueur automatique.",
+  "language": "fr",
+  "character": "Thorin",
+  "companions": [ "Mira" ],
+  "adventure": "willowford-shrine",
+  "seed": 21,
+  "generateScenes": true,
+  "inputs": [
+    "@follow", "@follow",
+    "Le garçon attendra. On m'a parlé d'une cabane de passeur en aval de la rivière, au sud du hameau, et il ferait passer des marchandises en douce. Je veux voir ça.",
+    "Je quitte l'auberge et je descends la rivière vers le sud jusqu'à la cabane du passeur.",
+    "Je frappe à la porte du passeur et je lui demande ce qu'il fait traverser la nuit.",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow"
+  ]
+}

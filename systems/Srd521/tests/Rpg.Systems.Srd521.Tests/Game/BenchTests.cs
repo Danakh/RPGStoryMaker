@@ -31,7 +31,8 @@ public class BenchTests
     [Fact]
     public void TheShippedCases_AreValid_AndPlayable()
     {
-        var files = Directory.GetFiles(BenchDirectory(), "*.json");
+        // English cases at the top (what "rpg bench run all" plays), French ones in fr/ (only with --cases …/bench/fr).
+        var files = Directory.GetFiles(BenchDirectory(), "*.json", SearchOption.AllDirectories);
         Assert.NotEmpty(files);
         var library = new Rpg.Game.Settings.SettingLibrary(Rules, EmptyStore());
         var characters = Rules.Characters(EmptyStore());
@@ -42,10 +43,20 @@ public class BenchTests
             Assert.Equal(Rules.SystemId, bench.System);
             Assert.True(ids.Add(bench.Id), $"duplicate case id {bench.Id}");
             Assert.Equal(Path.GetFileNameWithoutExtension(file), bench.Id);
+            var french = Path.GetFileName(Path.GetDirectoryName(file)) == "fr";
+            Assert.True(bench.LanguageCode == (french ? "fr" : "en"), $"{bench.Id}: French cases go in bench/fr, English ones at the top");
             library.Setup(bench.World, bench.Campaign, bench.Adventure);
             characters.Load(bench.Character);
             foreach (var companion in bench.Companions)
                 characters.Load(companion);
+        }
+        // The French bench mirrors the English one: each English case has its French version (same seed, same inputs translated).
+        foreach (var english in Directory.GetFiles(BenchDirectory(), "*-en.json"))
+        {
+            var id = Path.GetFileNameWithoutExtension(english)[..^3] + "-fr";
+            Assert.True(File.Exists(Path.Combine(BenchDirectory(), "fr", id + ".json")), $"missing French case {id}");
+            var (en, fr) = (BenchCase.Load(english), BenchCase.Load(Path.Combine(BenchDirectory(), "fr", id + ".json")));
+            Assert.Equal((en.Seed, en.Adventure, en.Inputs.Count, en.GenerateScenes), (fr.Seed, fr.Adventure, fr.Inputs.Count, fr.GenerateScenes));
         }
     }
 

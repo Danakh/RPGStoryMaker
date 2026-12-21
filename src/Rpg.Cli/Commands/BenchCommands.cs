@@ -13,7 +13,8 @@ namespace Rpg.Cli.Commands;
 
 /// <summary>
 /// rpg bench list | run &lt;case|all&gt; | judge | compare: the GM evaluation bench (<see cref="BenchRunner"/>). Cases are read
-/// from <c>systems/*/bench/*.json</c> of the repository (or --cases &lt;folder|file&gt;); results go to
+/// from <c>systems/*/bench/*.json</c> of the repository, the English cases (or --cases &lt;folder|file&gt;: the French ones are in
+/// <c>systems/Srd521/bench/fr</c>, played only when asked); results go to
 /// "&lt;saves&gt;/&lt;system&gt;/bench/&lt;fingerprint&gt;/&lt;model&gt;/&lt;case&gt;.json" (or --out), with the game and its report beside.
 /// </summary>
 internal static class BenchCommands

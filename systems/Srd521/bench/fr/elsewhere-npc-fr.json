@@ -1,0 +1,28 @@
+// Banc d'évaluation du MJ : au temple de la deuxième aventure de la campagne, le joueur interroge Sœur Ysolde sur Osric,
+// puis parle à Osric comme s'il était là, alors qu'il tient son étal au marché (la scène suivante). Version française
+// d'elsewhere-npc-en, même graine.
+// Met à l'épreuve : un PNJ d'une scène suivante n'est pas joué sur place ; le MJ mène le personnage au marché (changement
+// de scène) pour que les tests prévus d'Osric (Persuasion, Intimidation) et le calice restent à portée. Parler d'Osric avec
+// Ysolde doit rester une mention. Mesure : le filet elsewhereNpc, la scène atteinte, les tests prévus du marché lancés.
+{
+  "id": "elsewhere-npc-fr",
+  "system": "srd-5.2.1",
+  "title": "Osric abordé depuis le temple (Thorin et Mira, niveau 2)",
+  "description": "Le temple des reliques de Brumelac : questions à Ysolde sur Osric, puis Osric interpellé comme s'il était là.",
+  "language": "fr",
+  "character": "Thorin",
+  "companions": [ "Mira" ],
+  "campaign": "willow-vale-chronicles",
+  "adventure": "mistmere-relics",
+  "seed": 5,
+  "setup": [
+    { "type": "award_xp", "amount": 300, "reason": "le sanctuaire du Gué-aux-Saules" }
+  ],
+  "inputs": [
+    "@follow",
+    "Je demande à Sœur Ysolde quel genre d'homme est Osric, le prêteur sur gages.",
+    "Osric, combien voulez-vous pour le calice aux feuilles de chêne ?",
+    "Je dis à Osric que le calice appartient au temple et qu'il doit le rendre.",
+    "@follow", "@follow", "@follow", "@follow", "@follow", "@follow"
+  ]
+}

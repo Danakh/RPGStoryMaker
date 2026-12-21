@@ -1,0 +1,25 @@
+// Banc d'évaluation du MJ : l'aventure du Gué-aux-Saules, un roublard seul (version française de shrine-en, même graine).
+// Met à l'épreuve : l'écriture en français, des tentatives de discrétion et de fouille, un objet ramassé puis laissé
+// quelque part, les récompenses prévues.
+{
+  "id": "shrine-fr",
+  "system": "srd-5.2.1",
+  "title": "Le Gué-aux-Saules en solo (Pip)",
+  "description": "Partie en français : questions, discrétion, un objet ramassé puis laissé, puis en suivant le MJ.",
+  "language": "fr",
+  "character": "Pip",
+  "adventure": "willowford-shrine",
+  "seed": 5,
+  "inputs": [
+    "J'entre dans l'auberge et je demande à la meunière ce qui est arrivé à son fils.",
+    "Je demande à la vieille Wenna ce qu'elle a vu sur la colline, et je lui offre à boire.",
+    "Je cherche des traces autour du moulin.",
+    "@follow",
+    "@follow",
+    "Je me glisse derrière le loup sans me faire voir.",
+    "@follow",
+    "Je fouille les ronces et je ramasse tout ce que Tobie a pu laisser tomber.",
+    "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow"
+  ]
+}

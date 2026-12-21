@@ -1,0 +1,29 @@
+// Banc d'évaluation du MJ : la deuxième aventure de la campagne du Val des Saules au niveau 2, jouée jusqu'au bout puis
+// dans la troisième (version française de campaign-transition-en, même graine).
+// Met à l'épreuve : une aventure suivie jusqu'à sa scène finale (tests, combats et récompenses prévus), sa conclusion, le
+// temps mort entre deux aventures et l'ouverture de la suivante dans un nouveau chapitre (continuité de ce qui a été appris).
+{
+  "id": "campaign-transition-fr",
+  "system": "srd-5.2.1",
+  "title": "Des reliques de Brumelac au rite des eaux dormantes (Thorin et Mira, niveau 2)",
+  "description": "La deuxième aventure de la campagne suivie jusqu'au bout, puis le passage à la troisième ; en suivant le MJ.",
+  "language": "fr",
+  "character": "Thorin",
+  "companions": [ "Mira" ],
+  "campaign": "willow-vale-chronicles",
+  "adventure": "mistmere-relics",
+  "seed": 5,
+  "setup": [
+    { "type": "award_xp", "amount": 300, "reason": "le sanctuaire du Gué-aux-Saules" }
+  ],
+  "inputs": [
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "Je demande à Mira de surveiller la foule pendant que je parle aux marchands.",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow"
+  ]
+}
