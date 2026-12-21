@@ -55,6 +55,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             + (Sheet.ManaStone is { } charges ? l.Pick($" ; pierre de mana {Terms.ManaStoneColor(charges).Name[l]}", $"; {Terms.ManaStoneColor(charges).Name[l]} mana stone") : ""));
         if (Sheet.Outlaw)
             lines.Add(l.Pick("Hors-la-loi : sa carte d'âme le dit, aucune loi ne le protège, seul le pardon d'un noble ou du temple l'en lave", "Outlaw: their Soul Card says so, no law protects them, only the pardon of a noble or of the temple cleanses it"));
+        if (Sheet.Hungry)
+            lines.Add(l.Pick("Affamé de viande de monstre à coquille : −2 en Force et en Vitalité jusqu'à ce qu'il en mange", "Starved of shell-monster meat: −2 STR and −2 VIT until they eat some"));
         if (Sheet.Poison > 0)
             lines.Add(l.Pick("Empoisonné (antidote, ou un test de Vitalité chaque heure)", "Poisoned (antidote, or a Vitality check each hour)"));
         if (stats.Despairs)
@@ -174,7 +176,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
     }
 
     private LocalizedText? CannotUse(ItemDefinition item, HitloawCharacter target) =>
-        item.Kind != ItemKind.Medicine ? LocalizedText.Create(l => l.Pick($"{item.Name[l]} n'est pas un médicament.", $"{item.Name[l]} is not a medicine."))
+        item.Id == ShellMeat && target.Sheet.Species != "dragonkin" ? LocalizedText.Create(l => l.Pick($"{item.Name[l]} se mange comme toute viande ; seul un Drakéide en a besoin.", $"{item.Name[l]} is eaten like any meat; only a Dragonkin needs it."))
+        : item.Kind != ItemKind.Medicine && item.Id != ShellMeat ? LocalizedText.Create(l => l.Pick($"{item.Name[l]} n'est pas un médicament.", $"{item.Name[l]} is not a medicine."))
         : Sheet.Count(item.Id) == 0 ? LocalizedText.Create(l => l.Pick($"{Name} n'a pas : {item.Name[l]}.", $"{Name} does not have: {item.Name[l]}."))
         : target.IsDead ? LocalizedText.Create(l => l.Pick($"{target.Name} est mort.", $"{target.Name} is dead.")) : null;
 
@@ -201,6 +204,11 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
     private LocalizedText UseMedicine(ItemDefinition item, HitloawCharacter target, IRandomSource random)
     {
         Sheet = Sheet.Remove(item.Id, 1);
+        if (item.Id == ShellMeat)
+        {
+            target.Sheet = target.Sheet with { ShellMealDay = Group?.Day ?? 0, Hungry = false };
+            return LocalizedText.Create(l => l.Pick($"{target.Name} mange {item.Name[l]} : son sang de dragon est rassasié pour dix jours.", $"{target.Name} eats {item.Name[l]}: their dragon blood is sated for ten days."));
+        }
         var gains = new List<LocalizedText>();
         if (item.Cures || (item.Remedies is { } from && target.Sheet.Poison > 0 && random.NextInt(1, 10) >= from))
         {
@@ -334,6 +342,10 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return HitloawGameRules.ValidateFight(action);
             case HitloawGameRules.AuctionItem:
                 return CannotAuction(action);
+            case HitloawGameRules.PayTax:
+                return CannotPayTax();
+            case HitloawGameRules.SpendDowntime:
+                return action.GetInt("days") is >= 1 and <= 10 * Calendar.DaysPerYear ? null : Missing("days");
             case HitloawGameRules.FightPeople or HitloawGameRules.DecideFate or HitloawGameRules.RecordCrime or HitloawGameRules.Pardon or HitloawGameRules.ClaimBounty:
                 return ValidateLaw(action);
             default:
@@ -407,6 +419,10 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return new GmRollRequired(new LocalizedText("Une carte de monstre sur l'autel", "A monster card on the altar"));
             case HitloawGameRules.AuctionItem:
                 return new GmRollRequired(new LocalizedText("Une vente aux enchères", "A sale at auction"));
+            case HitloawGameRules.PayTax:
+                return PayTheTax();
+            case HitloawGameRules.SpendDowntime:
+                return LiveOrdinaryLife(action.GetInt("days")!.Value);
             case HitloawGameRules.FuseCard:
                 return new GmRollRequired(LocalizedText.Create(l => $"{Content.Skill("card-fusion").Name[l]} : {Sheet.FindCard(action.GetText("card"))!.Name[l]} → {Sheet.Find(action.GetText("item"))!.Name[l]}"));
             case HitloawGameRules.ForgeItem:
@@ -480,9 +496,11 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
         var stats = Stats;
         // Keen eyes: an elf notices.
         var eyes = Sheet.Species == "elf" && field == "noticing" ? RollBias.Favorable : RollBias.Normal;
+        // Cold blood: a Dragonkin is slow late at night and at dawn.
+        var cold = Sheet.Species == "dragonkin" && Group?.MinuteOfDay < 7 * 60 ? RollBias.Unfavorable : RollBias.Normal;
         // Nobody sneaks in heavy armor.
         var clatter = field == "stealth" && Sheet.Worn(Slots.Body) is { Weight: ArmorWeight.Heavy } ? RollBias.Unfavorable : RollBias.Normal;
-        return (stats[stat] + stats.Aptitude(field), CheckRoll.Bias(asked, eyes, clatter, stats.Despairs ? RollBias.Unfavorable : RollBias.Normal));
+        return (stats[stat] + stats.Aptitude(field), CheckRoll.Bias(asked, eyes, clatter, cold, stats.Despairs ? RollBias.Unfavorable : RollBias.Normal));
     }
 
     /// <summary>Rolls a check of this character.</summary>

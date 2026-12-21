@@ -1,4 +1,4 @@
-// RULES.md, 3: attributes start at 3. "trait" is told to the GM; the engine plays the elf's (noticing) and the human's (altar fee).
+// RULES.md, 3: attributes start at 3. "trait" is told to the GM; the engine plays the elf's (noticing), the human's (altar fee) and the dragonkin's (cold blood, shell-monster meat).
 [
   { "id": "human", "name": { "fr": "Humain", "en": "Human" }, "attributes": {}, "freePoint": true, "trait": { "fr": "Polyvalent : changer de classe coûte moitié prix", "en": "Versatile: changing job costs half the fee" } },
   { "id": "elf", "name": { "fr": "Elfe", "en": "Elf" }, "attributes": { "int": 1, "dex": 1, "vit": -1 }, "trait": { "fr": "Œil perçant : les tests pour remarquer sont favorables", "en": "Keen eyes: checks to notice are favorable" } },

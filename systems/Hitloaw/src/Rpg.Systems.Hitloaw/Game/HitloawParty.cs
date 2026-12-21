@@ -42,6 +42,9 @@ public sealed partial class HitloawParty : IPartyRules
     /// <summary>The day of the clock, for the pauses.</summary>
     public long Day => _day;
 
+    /// <summary>Minutes since midnight, for the Dragonkin's cold blood.</summary>
+    public int MinuteOfDay { get; private set; } = (int)GameTime.StartMinutes;
+
     private GameDifficulty _difficulty;
 
     public void Configure(GameOptions options) => _difficulty = options.Difficulty;
@@ -53,6 +56,13 @@ public sealed partial class HitloawParty : IPartyRules
     public LocalizedText Perceive(Surroundings surroundings)
     {
         _day = (surroundings.Time ?? 0) / GameTime.MinutesPerDay;
+        MinuteOfDay = (int)((surroundings.Time ?? GameTime.StartMinutes) % GameTime.MinutesPerDay);
+        // Dragonkin count the days since their last shell-monster meat.
+        foreach (var member in Living.Where(m => m.Sheet.Species == "dragonkin"))
+        {
+            long since = member.Sheet.ShellMealDay ?? _day;
+            member.Sheet = member.Sheet with { ShellMealDay = since, Hungry = _day - since > Calendar.ShellMealEvery };
+        }
         _inLabyrinth = surroundings.Terrain == HitloawGameRules.LabyrinthTerrain;
         // The defeated are left where they lie.
         if (Hero.Sheet.Fallen.Any(f => f.Place != surroundings.Place))
@@ -189,7 +199,13 @@ public sealed partial class HitloawParty : IPartyRules
         };
     }
 
-    public LocalizedText Describe() => LocalizedText.Create(l => string.Join("\n", new[] { DescribeCompanions()[l], DescribeFloor()[l], DescribeFallen()[l] }.Where(t => t.Length > 0)));
+    public LocalizedText Describe() => LocalizedText.Create(l => string.Join("\n", new[] { DescribeCompanions()[l], DescribeFloor()[l], DescribeFallen()[l], DescribeTax()[l] }.Where(t => t.Length > 0)));
+
+    /// <summary>The winter tax, when it is due or late.</summary>
+    private LocalizedText DescribeTax() => Hero.TaxLate
+        ? LocalizedText.Create(l => l.Pick($"Impôt impayé depuis la fin de l'hiver ({Terms.Money(Calendar.FreeTax)[l]}) : le seigneur du lieu peut faire de {Hero.Name} un esclave, c'est la première cause d'esclavage (pay_tax s'il paie encore).", $"Tax unpaid since the end of winter ({Terms.Money(Calendar.FreeTax)[l]}): the lord of the place may have {Hero.Name} bound as a slave, the first cause of slavery (pay_tax if they still pay)."))
+        : Hero.TaxesOwed > 0 ? LocalizedText.Create(l => l.Pick($"C'est l'hiver : {Hero.Name} doit l'impôt au seigneur du lieu, {Terms.Money(Calendar.FreeTax)[l]}, avant la fin de l'hiver (pay_tax).", $"It is winter: {Hero.Name} owes the tax to the lord of the place, {Terms.Money(Calendar.FreeTax)[l]}, before the end of winter (pay_tax)."))
+        : LocalizedText.Empty;
 
     private LocalizedText DescribeFallen() => Hero.Sheet.Fallen.Count == 0 ? LocalizedText.Empty : LocalizedText.Create(l =>
         l.Pick("Vaincus à terre, à la merci du groupe (decide_fate selon le choix du joueur) : ", "Defeated and down, at the party's mercy (decide_fate as the player chooses): ") + string.Join(", ", Hero.Sheet.Fallen.Select(f => f.Name[l]))

@@ -72,6 +72,14 @@ public sealed record CharacterSheet
     /// <summary>Hunts made on <see cref="HuntDay"/> (two a day at most).</summary>
     public int Hunts { get; init; }
     public long HuntDay { get; init; }
+    /// <summary>Winters whose tax is paid (RULES.md, 9.2).</summary>
+    public int TaxesPaid { get; init; }
+    /// <summary>Days of ordinary life not yet worth a level (RULES.md, 5).</summary>
+    public int DowntimeDays { get; init; }
+    /// <summary>A Dragonkin's: the day they last ate shell-monster meat; null: not counted yet.</summary>
+    public long? ShellMealDay { get; init; }
+    /// <summary>A Dragonkin who has gone ten days without shell-monster meat: −2 STR and −2 VIT.</summary>
+    public bool Hungry { get; init; }
     /// <summary>The hero's: the floors the party explored.</summary>
     public IReadOnlyList<FloorTrack> Floors { get; init; } = [];
 

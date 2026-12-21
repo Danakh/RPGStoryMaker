@@ -25,6 +25,8 @@ public sealed class CharacterStats
                 value += growth / 2;
             if (stat == Stat.Int)
                 value += 2 * Power("runaway-goat");
+            if (sheet.Hungry && stat is Stat.Str or Stat.Vit)
+                value -= 2;
             _attributes[stat] = value;
         }
         MaxHitPoints = 10 + 3 * this[Stat.Vit] + 2 * sheet.EarnedLevel + 5 * Effect("hp");
