@@ -36,6 +36,9 @@ public sealed record CreationQuestion(LocalizedText Section, LocalizedText Promp
 
     public int Maximum { get; init; }
 
+    /// <summary>What the numbers must add up to (<see cref="CreationInputKind.Numbers"/>); null: the system checks them its own way.</summary>
+    public int? Total { get; init; }
+
     /// <summary>Advice or context (rolled dice, current scores…).</summary>
     public LocalizedText? Help { get; init; }
 }

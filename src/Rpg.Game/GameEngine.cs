@@ -588,9 +588,10 @@ public sealed partial class GameEngine
         var light = CurrentLight;
         bool sunlight = light == LightLevel.Bright && Session.World.CurrentLocation is { } place && UnderTheSky(place)
             && _rules.AmbientLight(Session.Story.Time) == LightLevel.Bright;
-        var surroundings = new Surroundings(Session.World.CurrentLocationId, light, sunlight, Session.Story.Time);
-        Session.World.CurrentLight = surroundings.Light;
         var land = Session.World.TerrainOf(Session.World.CurrentLocation);
+        var surroundings = new Surroundings(Session.World.CurrentLocationId, light, sunlight, Session.Story.Time, land,
+            Session.World.AreaOf(Session.World.CurrentLocation)?.Id);
+        Session.World.CurrentLight = surroundings.Light;
         Session.World.CurrentTerrain = _rules.Terrains.FirstOrDefault(t => t.Id == land);
         return PartyRules.Perceive(surroundings);
     }

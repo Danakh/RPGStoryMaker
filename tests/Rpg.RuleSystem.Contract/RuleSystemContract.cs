@@ -1,0 +1,225 @@
+using System.Text.Json;
+using Rpg.Core.Dice;
+using Rpg.Game;
+using Rpg.Game.Adventures;
+using Rpg.Game.AutoPlay;
+using Rpg.Game.Rules;
+using Rpg.Game.Storage;
+using Rpg.Localization;
+
+namespace Rpg.RuleSystem.Contract;
+
+/// <summary>
+/// What the engine expects of every rule system, whatever its rules: each system's test project inherits this class. A bug found
+/// in one system that another could have is tested here, not in the system's own tests, so that it is fixed for all of them.
+/// </summary>
+public abstract class RuleSystemContract
+{
+    protected abstract IGameRules Rules { get; }
+
+    /// <summary>A living character with nothing to recover or, when <paramref name="hurt"/>, one a short break would help.</summary>
+    protected abstract IPlayerCharacter Hero(bool hurt);
+
+    /// <summary>The system's rest action: a night's sleep, or a short break.</summary>
+    protected abstract GmAction RestAction(bool night);
+
+    private IPartyRules PartyOf(IPlayerCharacter hero) => Rules.Party(new Party(hero));
+
+    private LocalizedText? Missed(IPlayerCharacter hero, string input, IReadOnlyList<GmAction>? actions = null, params string[] remaining) =>
+        PartyOf(hero).MissedIntent(input, actions ?? [], remaining);
+
+    /// <summary>A creature the system lets four of be fought at once.</summary>
+    protected virtual string Creature => Rules.Creatures[0];
+
+    private AdventureFoe Foe(int count = 1) => new(Creature, count);
+
+    private GmAction Fight(int count = 1, string? name = null) => Rules.FoeAction(Foe(count), Language.English, name)!;
+
+    private static GmAction Action(string type, object parameters) => GmAction.Create(type, parameters);
+
+    // ───── Actions ─────
+
+    /// <summary>The engine's texts name these actions.</summary>
+    [Theory]
+    [InlineData(Language.French)]
+    [InlineData(Language.English)]
+    public void TheActionsTheEngineNames_Exist(Language language)
+    {
+        var types = Rules.Actions(language).Select(a => a.Type).ToHashSet();
+        Assert.All([GmActionNames.RequestCheck, GmActionNames.StartCombat, GmActionNames.AwardXp, GmActionNames.Rest,
+            GmActionNames.GiveItem, GmActionNames.TakeItem, GmActionNames.GiveMoney, GmActionNames.TakeMoney], name => Assert.Contains(name, types));
+    }
+
+    [Theory]
+    [InlineData("XP")]
+    [InlineData("Points d'expérience")]
+    [InlineData("gold")]
+    [InlineData("Pièces d'or")]
+    [InlineData("silver coins")]
+    [InlineData("argent")]
+    public void ExperienceAndMoney_AreNotItems(string name) =>
+        Assert.NotNull(Hero(false).Validate(Action(GmActionNames.GiveItem, new { item = name, quantity = 25 })));
+
+    [Fact]
+    public void AnItemMadeOfGold_IsAnItem() =>
+        Assert.Null(Hero(false).Validate(Action(GmActionNames.GiveItem, new { item = "Gold Ring", quantity = 1 })));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-3)]
+    public void AQuantityBelowOne_IsRefused(int quantity)
+    {
+        var hero = Hero(false);
+        hero.Apply(Action(GmActionNames.GiveItem, new { item = "Old Key", quantity = 2 }));
+        Assert.NotNull(hero.Validate(Action(GmActionNames.GiveItem, new { item = "Old Key", quantity })));
+        Assert.NotNull(hero.Validate(Action(GmActionNames.TakeItem, new { item = "Old Key", quantity })));
+        Assert.Null(hero.Validate(Action(GmActionNames.TakeItem, new { item = "old key", quantity = 2 })));
+        Assert.NotNull(hero.Validate(Action(GmActionNames.TakeItem, new { item = "old key", quantity = 3 })));
+    }
+
+    // ───── Rests announced by the player ─────
+
+    [Theory]
+    [InlineData("Je récupère un peu d'énergie avant de repartir.")]
+    [InlineData("Je me repose contre le mur de la crypte.")]
+    [InlineData("Je prends un peu de repos.")]
+    [InlineData("Je panse mes blessures.")]
+    [InlineData("Je fais une pause d'une heure.")]
+    [InlineData("I take a short rest by the fire.")]
+    [InlineData("I take a break and tend the wounds.")]
+    public void ARestNarratedWithoutTheAction_IsReported(string input)
+    {
+        Assert.NotNull(Missed(Hero(hurt: true), input));
+        Assert.NotNull(Missed(Hero(hurt: true), input, null, "ouvrir la porte"));
+        Assert.Null(Missed(Hero(hurt: true), input, [RestAction(night: false)]));
+        Assert.Null(Missed(Hero(hurt: true), input, null, "me reposer une heure"));
+        // A fight interrupts it, and nothing to recover needs no rest.
+        Assert.Null(Missed(Hero(hurt: true), input, [Fight()]));
+        Assert.Null(Missed(Hero(hurt: false), input));
+    }
+
+    [Theory]
+    [InlineData("Je mange un repas et je vais me coucher. Le lendemain, je vais voir le marchand.")]
+    [InlineData("Nous passons la nuit à l'auberge.")]
+    [InlineData("Je me couche.")]
+    [InlineData("I eat and go to bed.")]
+    [InlineData("We spend the night at the inn.")]
+    public void ANightNarratedWithoutTheAction_IsReported_EvenInFullHealth(string input)
+    {
+        Assert.NotNull(Missed(Hero(hurt: false), input));
+        Assert.Null(Missed(Hero(hurt: false), input, [RestAction(night: true)]));
+    }
+
+    [Fact]
+    public void ANightStillToCome_IsNotReported() =>
+        Assert.Null(Missed(Hero(hurt: false), "Je bois une chope avant d'aller dormir."));
+
+    [Fact]
+    public void ANightTakenAsAShortBreak_IsReported()
+    {
+        const string input = "Je panse mes blessures et je dors sur place jusqu'au matin.";
+        Assert.NotNull(Missed(Hero(hurt: true), input, [RestAction(night: false)]));
+        Assert.Null(Missed(Hero(hurt: true), input, [RestAction(night: true)]));
+    }
+
+    [Theory]
+    [InlineData("Je repose le calice sur l'autel pour rendre le repos aux morts.")]
+    [InlineData("Je récupère le calice.")]
+    [InlineData("I take the rest of the gold.")]
+    [InlineData("I look for a break in the wall.")]
+    [InlineData("I climb up the stairs to the attic.")]
+    [InlineData("La nuit tombe : je presse le pas.")]
+    public void WhatIsNotARest_IsNotReported(string input) => Assert.Null(Missed(Hero(hurt: true), input));
+
+    // ───── Fights ─────
+
+    [Fact]
+    public void AFightAgainstTheCreatureOfAnNpc_CanNameThem()
+    {
+        var creature = Creature;
+        var named = Assert.Single(Rules.NameFoe(Fight(), creature, "Varek")!);
+        Assert.Equal("Varek", named.GetText(FoeGroups.Name));
+        Assert.Null(Hero(false).Validate(named));
+
+        var split = Rules.NameFoe(Fight(3), creature, "Varek")!;
+        Assert.Equal([1, 2], split.Select(a => a.GetInt(FoeGroups.Count)!.Value));
+        Assert.Equal(["Varek", null], split.Select(a => a.GetText(FoeGroups.Name)));
+
+        Assert.Null(Rules.NameFoe(Fight(), Rules.Creatures[^1], "Varek"));
+        Assert.Null(Rules.NameFoe(Fight(1, "Hugo"), creature, "Varek"));
+        Assert.Null(Rules.NameFoe(Action(GmActionNames.AwardXp, new { amount = 10, reason = "x" }), creature, "Varek"));
+    }
+
+    [Theory]
+    [InlineData(GameDifficulty.Standard, 3)]
+    [InlineData(GameDifficulty.Easier, 2)]
+    [InlineData(GameDifficulty.Harder, 4)]
+    public void TheDifficultyOption_ChangesTheNumberOfFoes(GameDifficulty difficulty, int expected)
+    {
+        var party = PartyOf(Hero(false));
+        party.Configure(new GameOptions { Difficulty = difficulty });
+        Assert.Equal(expected, party.StartEncounter([Fight(3)], new SeededRandomSource(1)).View.Participants.Count(p => !p.IsPlayer));
+        Assert.Single(party.StartEncounter([Fight(1, "Varek")], new SeededRandomSource(1)).View.Participants, p => !p.IsPlayer);
+    }
+
+    // ───── Characters ─────
+
+    [Theory]
+    [InlineData("Élise d'Arc")]
+    [InlineData("Ёлка")]
+    [InlineData("李")]
+    [InlineData("…")]
+    public void ACreatedCharacter_IsSaved_UnderAnIdOfItsOwn(string name)
+    {
+        var documents = new MemoryDocumentStore();
+        var store = Rules.Characters(documents);
+        var answers = AutoChoices.Answer(store.Creator!.Next)!;
+        answers[0] = [name];
+
+        var (first, second) = (store.Creator.Create(answers), store.Creator.Create(answers));
+
+        Assert.NotEqual(first.Id, second.Id);
+        Assert.All([first.Id, second.Id], id => Assert.True(DocumentIds.IsValid(id), id));
+        Assert.Equal(name, store.Load(second.Id).Name);
+        Assert.Equal(name, store.Load(name.ToUpperInvariant()).Name);
+        Assert.Equal([first.Id, second.Id], store.List().Where(c => !c.Pregenerated).Select(c => c.Id).Order());
+        Assert.Throws<LocalizedException>(() => store.Load("nobody"));
+    }
+
+    [Fact]
+    public void AnUnfinishedCreation_CreatesNothing()
+    {
+        var documents = new MemoryDocumentStore();
+        var creator = Rules.Characters(documents).Creator!;
+        Assert.NotNull(creator.Next([]).Question);
+        Assert.NotNull(creator.Next([["Anna"], ["no such option"]]).Error);
+        Assert.Throws<LocalizedException>(() => creator.Create([["Anna"]]));
+        Assert.Empty(documents.List(Collections.Characters));
+    }
+
+    [Fact]
+    public void EveryPregeneratedCharacter_SurvivesItsSave_AndHasACompanion()
+    {
+        var store = Rules.Characters(new MemoryDocumentStore());
+        Assert.All(store.List(), summary =>
+        {
+            Assert.True(summary.Pregenerated);
+            var character = store.Load(summary.Id);
+            var again = Rules.LoadCharacter(JsonDocument.Parse(character.Save().GetRawText()).RootElement);
+            Assert.Equal(character.Describe()[Language.French], again.Describe()[Language.French]);
+            Assert.All(store.SuggestedCompanions(summary.Id), id => Assert.NotEqual(summary.Id, store.Load(id).Name));
+        });
+    }
+
+    // ───── Content ─────
+
+    /// <summary>Content is checked when loaded: reading the lists is the test.</summary>
+    [Fact]
+    public void TheShippedContent_IsValid()
+    {
+        Assert.NotEmpty(Rules.Worlds);
+        Assert.NotEmpty(Rules.Adventures);
+        Assert.All(Rules.Campaigns, c => Assert.NotEmpty(c.Id));
+        Assert.All(Rules.Creatures, id => Assert.Null(Rules.ValidateFoe(new AdventureFoe(id))));
+    }
+}

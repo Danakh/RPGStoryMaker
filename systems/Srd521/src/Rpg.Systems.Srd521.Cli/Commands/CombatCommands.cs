@@ -48,51 +48,22 @@ public static class CombatCommands
         bool lair = cli.HasFlag("lair") || cli.HasFlag("antre");
         var fight = Fight.Start(catalog, sheet, groups, CliOptions.Random(cli), light: light, companions: companions, sunlight: sunlight, underwater: underwater, lair: lair);
         int printed = 0;
-        void Flush()
+        var console = new ConsoleFight
         {
-            for (; printed < fight.Log.Count; printed++)
-                output.WriteLine(fight.Log[printed].Text[language]);
-        }
-        Flush();
-
-        bool auto = cli.HasFlag("auto");
-        bool showStatus = true;
-        while (!fight.IsOver)
-        {
-            if (auto)
+            IsOver = () => fight.IsOver,
+            NewLines = () =>
             {
-                CombatTactics.PlayPlayerTurn(fight);
-                Flush();
-                continue;
-            }
-
-            if (showStatus)
-            {
-                output.WriteLine();
-                output.WriteLine(FightCommands.Status(fight)[language]);
-                output.WriteLine(language.Pick("(aide : liste des commandes)", "(help: list of commands)"));
-            }
-            output.Write("> ");
-            var line = input.ReadLine();
-            if (line is null)
-            {
-                output.WriteLine();
-                output.WriteLine(language.Pick("Entrée terminée : combat abandonné.", "End of input: fight abandoned."));
-                return 1;
-            }
-            try
-            {
-                showStatus = FightCommands.Execute(fight, line);
-                if (!showStatus)
-                    output.WriteLine(FightCommands.Help[language]);
-            }
-            catch (LocalizedException ex)
-            {
-                output.WriteLine(ex.Text[language]);
-                showStatus = false;
-            }
-            Flush();
-        }
+                var lines = fight.Log.Skip(printed).Select(line => line.Text).ToList();
+                printed = fight.Log.Count;
+                return lines;
+            },
+            PlayAutomatically = () => CombatTactics.PlayPlayerTurn(fight),
+            Execute = line => FightCommands.Execute(fight, line),
+            Status = () => FightCommands.Status(fight),
+            Help = () => FightCommands.Help,
+        };
+        if (!console.Run(cli.HasFlag("auto"), input, output, language))
+            return 1;
 
         var result = fight.ResultingSheet;
         output.WriteLine(language.Pick(

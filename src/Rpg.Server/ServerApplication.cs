@@ -3,6 +3,8 @@ using Rpg.Contracts;
 using Rpg.Core.Systems;
 using Rpg.Game.Rules;
 using Rpg.Server.Data;
+using Rpg.Systems.Hitloaw;
+using Rpg.Systems.Hitloaw.Game;
 using Rpg.Systems.Srd521;
 using Rpg.Systems.Srd521.Game;
 
@@ -33,12 +35,13 @@ public static class ServerApplication
         builder.Services.AddSingleton<RecentErrors>();
 
         // Rule systems available in this build. Adding a system = referencing its project and registering it here.
-        var systems = new RuleSystemRegistry().Register(Srd521System.Instance);
+        var systems = new RuleSystemRegistry().Register(Srd521System.Instance).Register(HitloawSystem.Instance);
         foreach (var system in systems.All)
             system.Initialize();
         builder.Services.AddSingleton(systems);
         // Game master loop support of the playable systems.
         builder.Services.AddSingleton<IGameRules>(Srd521GameRules.Instance);
+        builder.Services.AddSingleton<IGameRules>(HitloawGameRules.Instance);
         // Models of each account: its Soroto bridge (connected to /hubs/bridge), else Server Test Model; in local mode the machine's.
         builder.Services.AddSingleton<BridgeRegistry>();
         if (local)

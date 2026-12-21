@@ -280,8 +280,13 @@ public sealed record Adventure
                 if (check.Roll is null)
                     errors.Add($"{where}: \"{check.Action.English}\" sets a surprise but has no roll.");
             }
-            if (scene.Encounters.Any(e => e.Foes.Count == 0))
-                errors.Add($"{where}: an encounter has no foe.");
+            foreach (var encounter in scene.Encounters)
+            {
+                if (encounter.Foes.Count == 0)
+                    errors.Add($"{where}: an encounter has no foe.");
+                else if (rules is not null && encounter.Foes.All(f => rules.ValidateFoe(f) is null) && rules.ValidateEncounter(encounter.Foes) is { } error)
+                    errors.Add($"{where}: \"{encounter.Label.English}\": {error.English}");
+            }
             SettingItem.Validate(scene.Items, where, items, errors,
                 [.. scene.Npcs, .. scene.Encounters.SelectMany(e => e.Foes).Select(f => f.Npc).OfType<string>()]);
             ValidateRewards(scene, where, rules, setting, errors);

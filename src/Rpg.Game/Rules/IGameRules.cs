@@ -188,6 +188,9 @@ public interface IGameRules
     /// <summary>Error when an adventure's foe does not exist in this system (unknown creature, invalid distance). Null when valid.</summary>
     LocalizedText? ValidateFoe(AdventureFoe foe) => null;
 
+    /// <summary>Why these foes cannot be fought together (each one passed <see cref="ValidateFoe"/>): e.g. too many. Null when they can.</summary>
+    LocalizedText? ValidateEncounter(IReadOnlyList<AdventureFoe> foes) => null;
+
     /// <summary>
     /// Bounds of a scene written during a game by the author model (<see cref="Settings.SceneGenerator"/>) when the player
     /// leaves the adventure's frame: its planned fights within what a party of these <paramref name="levels"/> may face, its

@@ -101,6 +101,16 @@ public sealed class WorldState
         return null;
     }
 
+    /// <summary>The outermost place of the same land containing <paramref name="place"/>, itself included; null when its land is unknown.</summary>
+    public Location? AreaOf(Location? place)
+    {
+        if (TerrainOf(place) is not { } land)
+            return null;
+        for (int depth = 0; depth < 16 && LocationById(place!.ParentId) is { } parent && TerrainOf(parent) == land; depth++)
+            place = parent;
+        return place;
+    }
+
     /// <summary>The land crossed going from <paramref name="from"/> to <paramref name="to"/>: the link's (either way), else the land of the place reached.</summary>
     public string? TerrainBetween(Location from, Location to) =>
         from.Links.FirstOrDefault(k => k.To == to.Id)?.Terrain ?? to.Links.FirstOrDefault(k => k.To == from.Id)?.Terrain ?? TerrainOf(to);
@@ -169,7 +179,7 @@ public sealed class WorldState
     public IEnumerable<Npc> Party => Npcs.Where(n => n.Following && n.Status == NpcStatus.Alive);
 
     internal static IEnumerable<string> NameWords(string name) =>
-        System.Text.RegularExpressions.Regex.Split(name, @"[^\p{L}\p{N}]+").Select(TextKeys.Normalize).Where(w => w.Length > 0);
+        TextKeys.Words(name);
 
     public Quest? FindQuest(string title) => Quests.FirstOrDefault(q => SameName(q.Title, title));
 
@@ -192,7 +202,7 @@ public sealed class WorldState
     };
 
     /// <summary>Names match regardless of case, accents, spaces and punctuation.</summary>
-    public static bool SameName(string a, string b) => TextKeys.Normalize(a) == TextKeys.Normalize(b);
+    public static bool SameName(string a, string b) => TextKeys.Same(a, b);
 
     /// <summary>
     /// The initial state of a game in <paramref name="setting"/>: its places, factions, NPCs (unmet) and facts in

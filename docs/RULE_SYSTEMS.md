@@ -4,7 +4,7 @@ The game is designed to host several rule systems. The core (`src/`) knows no pa
 
 Available system: [`systems/Srd521`](../systems/Srd521/README.md) — SRD 5.2.1, id `srd-5.2.1` (default system).
 
-In preparation: [`systems/Hitloaw`](../systems/Hitloaw/README.md) — classic isekai, paper rules only, no code yet.
+[`systems/Hitloaw`](../systems/Hitloaw/README.md) — classic isekai, original: a first playable slice, a smaller example than the SRD of what a system must provide.
 
 ## What is generic (core) / what belongs to the system
 
@@ -15,7 +15,7 @@ In preparation: [`systems/Hitloaw`](../systems/Hitloaw/README.md) — classic is
 | `IRuleSystem` abstraction, `RuleSystemRegistry` (`Rpg.Core.Systems`) | Implementation of `IRuleSystem` (identity, description, attribution, documents) |
 | LLM (`Rpg.AI`), server, web, CLI | Content (JSON), character sheets, CLI module (`ICliModule`) |
 
-Tests (`tests/Rpg.Core.Tests/Systems/IsolationTests.cs`) check that no generic project references a system; only the applications (`Rpg.Cli`, `Rpg.Server`) reference them, to ship them.
+Tests (`tests/Rpg.Core.Tests/Systems/IsolationTests.cs`) check that no generic project references a system, and that no system uses another; only the applications (`Rpg.Cli`, `Rpg.Server`) reference them, to ship them.
 
 ## Current contracts
 
@@ -23,9 +23,27 @@ Tests (`tests/Rpg.Core.Tests/Systems/IsolationTests.cs`) check that no generic p
 - **`IGameRules`** and **`IPlayerCharacter`** (`src/Rpg.Game/Rules`): the system's part in the GM loop. `IGameRules` provides the name given to the GM, its rules instructions (`GmGuidelines`, in each language), a short reminder added at the end of the conversation (`GmReminder`, optional), required fields of the GM's answer (`Decisions(language)` → `GmDecision`: values imposed by the JSON schema, each turned into an action by the engine; e.g. SRD: `rest`), the system's own actions (`Actions(language)`: parameters described by a JSON schema, enumerations with the official terms of the game's language) and reloads the character from a save. `IPlayerCharacter` describes the character to the GM, validates and applies the system's actions, and resolves the rolls the player confirmed. The generic engine (`GameEngine`) handles the rest: conversation, world, scenes, summaries, log.
 - **`IEncounter`** (`src/Rpg.Game/Rules`): a mechanical sequence of the system (a fight) started by a GM action that returns `GmEncounterRequired`; `IPlayerCharacter.StartEncounter` / `LoadEncounter` create or restore it (default methods: "no encounter" for systems without one). During the encounter, the player's inputs are commands (`GameEngine.ActAsync`) handled without the GM; at the end, its report (`Report`) is sent to the GM, who narrates the outcome. Its state is saved with the game (`GameSession.Encounter`).
 - **Written adventures** (`src/Rpg.Game/Adventures`): generic `Adventure` format (hook, secret background, quest, NPCs, graph of scenes with goal, notes, place, clues, encounters, rewards and follow-ups; every text in French and English), followed by the GM through required fields of its answer (`scene`, `check`, `fight`). The system provides its adventures (`IGameRules.Adventures`, embedded content validated at load) and interprets their foes: `ValidateFoe` (known creature and distance), `DescribeFoe` (name, strength and parameters of its combat action, for the GM's prompt) and `FoeAction` (the action that starts the fight, when the GM chooses a planned fight). Planned checks carry the system's roll action (`roll`, e.g. `request_check`).
-- **`ICliModule`** (`src/Rpg.Cli.Abstractions`): the system's commands in the `rpg` CLI, its game rules (`GameRules`, null if the system is not playable yet) and the loading of a saved character for `rpg play new` (`LoadCharacter`). The CLI handles the generic commands itself (`systems`, `roll`, `llm`) and hands the others to the chosen system's module (`--system <id>` or `RPG_SYSTEM`). Each system has its own space in the saves database (`<saves>/saves.db`, space `<id>`) and its own folder `<saves>/<id>/` for files (reports, bench runs). A system never reads or writes a file itself: its characters (`IGameRules.Characters(IDocumentStore)`) go through the `IDocumentStore` the application gives it (`Rpg.Game.Storage`; a SQLite database, `Rpg.Storage`), which an architecture test checks.
+- **`ICliModule`** (`src/Rpg.Cli.Abstractions`): the system's commands in the `rpg` CLI, its game rules (`GameRules`, null if the system is not playable yet); `rpg play new` loads a saved character from them (`LoadCharacter`, by default through `IGameRules.Characters`). The CLI handles the generic commands itself (`systems`, `roll`, `llm`) and hands the others to the chosen system's module (`--system <id>` or `RPG_SYSTEM`). Each system has its own space in the saves database (`<saves>/saves.db`, space `<id>`) and its own folder `<saves>/<id>/` for files (reports, bench runs). A system never reads or writes a file itself: its characters (`IGameRules.Characters(IDocumentStore)`) go through the `IDocumentStore` the application gives it (`Rpg.Game.Storage`; a SQLite database, `Rpg.Storage`), which an architecture test checks.
 
 These contracts are deliberately minimal and will grow with the generic features that need them. Each generic feature defines the interface it needs in the core; each system implements it its own way.
+
+## Shared building blocks
+
+The contracts say what a system must answer; these classes of the core do the part that does not depend on the rules. A system calls them with what is its own (its sheet, its terms, its numbers) and never rewrites them.
+
+| Need | Block |
+|---|---|
+| Comparing names, cutting a text into words | `TextKeys.Same`, `TextKeys.Words` (`Rpg.Localization`) |
+| Embedded adventures, worlds, campaigns, checked at load | `EmbeddedContent` (`Rpg.Game/Settings`) |
+| Saved characters: list, find, save, delete, new id, pregenerated ones read-only | `SheetRepository<TSheet>` (`Rpg.Game/Storage`) |
+| Creation and level choices replayed from their answers | `CreationReplay<TSheet>` (`Rpg.Game/Rules`) |
+| Names of the actions the engine's texts mention | `GmActionNames` |
+| A foe that is an NPC, the difficulty option | `FoeGroups` |
+| A rest the player announced and the GM forgot, or a night taken as a break | `RestIntent` (the system words the remark and says what a break gives back) |
+| XP given twice after a fight; XP or money given as an item | `FightExperienceGuard`, `NotAnItem` |
+| The `combat` command of the CLI | `ConsoleFight` (`Rpg.Cli.Abstractions`) |
+
+**A mistake of the models, or a bug, found in one system is a question for all of them**: put the fix in a shared block and its test in `tests/Rpg.RuleSystem.Contract`. Each system's tests hold a class deriving from `RuleSystemContract`, which runs the same expectations on it; a new system that forgets one fails there.
 
 ## Adding a system
 
@@ -33,6 +51,7 @@ These contracts are deliberately minimal and will grow with the generic features
 2. Implement `IRuleSystem` (unique id, exact attribution required by the license, documents in each supported language).
 3. Follow the localization rules: every visible text exists in English and French, with the official terminology of the system's documents.
 4. For the CLI: create `Rpg.Systems.<Name>.Cli` implementing `ICliModule`.
-5. To play with the GM: implement `IGameRules` and `IPlayerCharacter`, and expose them through `ICliModule.GameRules` / `LoadCharacter`. Provide a scripted scenario (`systems/<Name>/scenarios/`) and a test that plays it end to end. Optional: written adventures (`IGameRules.Adventures`, `ValidateFoe`, `DescribeFoe`), worlds and campaigns (`IGameRules.Worlds` / `Campaigns`, embedded bilingual content; a world's NPCs may carry a creature of the system, checked by `ValidateFoe`).
+5. To play with the GM: implement `IGameRules` and `IPlayerCharacter`, and expose them through `ICliModule.GameRules`. Provide a scripted scenario (`systems/<Name>/scenarios/`) and a test that plays it end to end. Optional: written adventures (`IGameRules.Adventures`, `ValidateFoe`, `DescribeFoe`), worlds and campaigns (`IGameRules.Worlds` / `Campaigns`, embedded bilingual content; a world's NPCs may carry a creature of the system, checked by `ValidateFoe`).
+   In the system's tests, derive `RuleSystemContract` (`tests/Rpg.RuleSystem.Contract`): it needs the rules, a character and the rest action.
 6. Register the system in the applications: `Rpg.Cli/Program.cs` (registry + module) and `Rpg.Server/Program.cs` (registry), and reference its projects in their `.csproj`.
 7. Add the projects to `Rpg.slnx` in a solution folder `/systems/<Name>/`.

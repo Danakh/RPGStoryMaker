@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-**Soroto** (Solo Roleplaying Toolkit): solo tabletop RPG supporting **several rule systems** (currently one: SRD 5.2.1, CC-BY-4.0): an LLM acts as game master, a deterministic C# rules engine arbitrates everything else. Web UI for play, CLI for testing. **Bilingual product, English by default, French as an option** (every default language — CLI, server, web, bridge, local app — is English; French is chosen by the player or detected from the browser/OS); code identifiers, comments, developer-facing messages (logs, content validation, programming errors) and **all documentation (README, `docs/`, `CLAUDE.md`) in English** — only player guides carry a French section after the English one.
+**Soroto** (Solo Roleplaying Toolkit): solo tabletop RPG supporting **several rule systems** (SRD 5.2.1, CC-BY-4.0, complete; Hitloaw, original, first playable slice): an LLM acts as game master, a deterministic C# rules engine arbitrates everything else. Web UI for play, CLI for testing. **Bilingual product, English by default, French as an option** (every default language — CLI, server, web, bridge, local app — is English; French is chosen by the player or detected from the browser/OS); code identifiers, comments, developer-facing messages (logs, content validation, programming errors) and **all documentation (README, `docs/`, `CLAUDE.md`) in English** — only player guides carry a French section after the English one.
 
 **Core rule — the engine arbitrates, the LLM narrates.** The LLM never computes game results or mutates state; it emits structured intents (JSON) that the engine validates and resolves. All randomness goes through `IRandomSource` so games are reproducible from a seed.
 
@@ -14,7 +14,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `docs/ARCHITECTURE.md`: planned refactorings per milestone; read it before starting a milestone, remove finished items.
 - `docs/GM_ISSUES.md`: what the LLM game master gets wrong, per model.
 - `docs/SERVER.md` (public server, accounts, `soroto-bridge`, `soroto-server`), `docs/DEPLOYMENT.md`, `docs/GETTING_STARTED.md` (players, EN then FR), `docs/RULE_SYSTEMS.md` (adding a system).
-- **Per-project `CLAUDE.md`** (component details, loaded when working in that folder): `src/Rpg.Core`, `src/Rpg.AI`, `src/Rpg.Game`, `src/Rpg.Server` (+ Server.Data, Web), `src/Rpg.Mcp`, `src/Rpg.Desktop`, `src/Rpg.Bridge`, `src/Rpg.Local`, `src/Rpg.ServerManager`, `systems/Srd521`. Document new components there, not here.
+- **Per-project `CLAUDE.md`** (component details, loaded when working in that folder): `src/Rpg.Core`, `src/Rpg.AI`, `src/Rpg.Game`, `src/Rpg.Server` (+ Server.Data, Web), `src/Rpg.Mcp`, `src/Rpg.Desktop`, `src/Rpg.Bridge`, `src/Rpg.Local`, `src/Rpg.ServerManager`, `systems/Srd521`, `systems/Hitloaw`. Document new components there, not here.
 
 ## Commits
 
@@ -23,8 +23,9 @@ When a feature is finished (built, tests pass, docs updated) and there is nothin
 ## Rule systems — isolation rules
 
 - `src/` is the **generic core**: it must never reference a rule system. Only the applications `Rpg.Cli` and `Rpg.Server` reference systems, to ship and register them. Enforced by `tests/Rpg.Core.Tests/Systems/IsolationTests.cs`.
-- Everything system-specific (rules, content, terminology, units, reference PDFs, license text, CLI commands, tests) lives in `systems/<Name>/`. The SRD 5.2.1 is in `systems/Srd521/` (id `srd-5.2.1`).
+- Everything system-specific (rules, content, terminology, units, reference PDFs, license text, CLI commands, tests) lives in `systems/<Name>/`. The SRD 5.2.1 is in `systems/Srd521/` (id `srd-5.2.1`, the default system), Hitloaw in `systems/Hitloaw/` (id `hitloaw`; not on the browser page yet, its license is undecided).
 - A generic feature that needs system behavior defines an interface in the core and each system implements it. Main contracts: `IRuleSystem` + `RuleSystemRegistry` (`Rpg.Core.Systems`), `IGameRules` + `IPlayerCharacter` + `IPartyRules` (`Rpg.Game.Rules`), `ICliModule` (`Rpg.Cli.Abstractions`). Anything that depends on the situation of the party asks `IPartyRules`, not the hero.
+- What two systems have in common goes to the core as a building block the systems call (list in `docs/RULE_SYSTEMS.md`), never from one system to the other. **A bug fixed in one system that another could have**: fix it in the shared block, and test it in `tests/Rpg.RuleSystem.Contract` (`RuleSystemContract`, inherited by every system's tests).
 - System ids are stored in saves: never rename them. Saves are per system: space `<system id>` of the saves database `<saves>/saves.db` (`Rpg.Storage`), files in `<saves>/<system id>/`.
 - Libraries reach storage only through `IDocumentStore` (enforced by `IsolationTests`).
 
@@ -62,6 +63,8 @@ When a feature is finished (built, tests pass, docs updated) and there is nothin
 | `src/Rpg.ServerManager` | `soroto-server`: database, accounts, publishing and running the server |
 | `systems/Srd521/src/Rpg.Systems.Srd521` | SRD 5.2.1 rules + content + `Srd521System` |
 | `systems/Srd521/src/Rpg.Systems.Srd521.Cli` | SRD commands for the CLI (`Srd521CliModule`) |
+| `systems/Hitloaw/src/Rpg.Systems.Hitloaw` | Hitloaw rules + content + `HitloawSystem` |
+| `systems/Hitloaw/src/Rpg.Systems.Hitloaw.Cli` | Hitloaw commands for the CLI (`--system hitloaw`) |
 | `tests/*`, `systems/*/tests/*` | xUnit; **no test may require a running model** (use `ScriptedProvider`) |
 
 `Directory.Build.props` sets net10.0, nullable, implicit usings and **TreatWarningsAsErrors**.

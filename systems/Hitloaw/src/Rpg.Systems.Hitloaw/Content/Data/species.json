@@ -1,0 +1,10 @@
+// RULES.md, 3: attributes start at 3. "trait" is told to the GM; the engine plays the elf's (noticing) and the human's (altar fee).
+[
+  { "id": "human", "name": { "fr": "Humain", "en": "Human" }, "attributes": {}, "freePoint": true, "trait": { "fr": "Polyvalent : changer de classe coûte moitié prix", "en": "Versatile: changing job costs half the fee" } },
+  { "id": "elf", "name": { "fr": "Elfe", "en": "Elf" }, "attributes": { "int": 1, "dex": 1, "vit": -1 }, "trait": { "fr": "Œil perçant : les tests pour remarquer sont favorables", "en": "Keen eyes: checks to notice are favorable" } },
+  { "id": "dwarf", "name": { "fr": "Nain", "en": "Dwarf" }, "attributes": { "str": 1, "vit": 1, "agi": -1 }, "trait": { "fr": "Estomac de fer : les tests contre l'alcool et le poison avalé sont favorables", "en": "Iron stomach: checks against alcohol and swallowed poison are favorable" } },
+  { "id": "wolfkin", "name": { "fr": "Homme-loup", "en": "Wolfkin" }, "attributes": { "agi": 1, "str": 1, "int": -1 }, "trait": { "fr": "Flair : nomme les monstres à venir avant de les voir", "en": "Scent: names the monsters ahead before they are seen" } },
+  { "id": "catkin", "name": { "fr": "Homme-chat", "en": "Catkin" }, "attributes": { "agi": 1, "dex": 1, "spi": -1 }, "trait": { "fr": "Yeux de nuit : l'obscurité ne gêne pas", "en": "Night eyes: darkness does not hinder" } },
+  { "id": "dragonkin", "name": { "fr": "Drakéide", "en": "Dragonkin" }, "attributes": { "str": 2, "vit": 1, "agi": -1 }, "trait": { "fr": "Allume un feu d'un souffle ; sang froid : tests défavorables tard dans la nuit et à l'aube", "en": "Lights a fire with a breath; cold blood: checks are unfavorable late at night and at dawn" } },
+  { "id": "wayfolk", "name": { "fr": "Errant", "en": "Wayfolk" }, "attributes": { "spi": 1, "agi": 1, "str": -1 }, "trait": { "fr": "Demi-sommeil : jamais surpris au repos", "en": "Half sleep: never surprised at rest" } }
+]

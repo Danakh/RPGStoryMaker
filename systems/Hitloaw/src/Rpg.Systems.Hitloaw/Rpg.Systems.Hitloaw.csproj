@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Rpg.Core\Rpg.Core.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Rpg.Game\Rpg.Game.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rpg.Systems.Hitloaw.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Content\Data\*.json" LogicalName="Rpg.Systems.Hitloaw.Data.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Content\Adventures\*.json" LogicalName="Rpg.Systems.Hitloaw.Adventures.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Content\Worlds\*.json" LogicalName="Rpg.Systems.Hitloaw.Worlds.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

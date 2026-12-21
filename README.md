@@ -1,6 +1,6 @@
 # Soroto — Solo Roleplaying Toolkit
 
-Solo roleplaying game in the browser: an AI model (local or online) plays the game master, a rules engine handles the rolls, the fights and the progression. Designed for several rule systems; available: SRD 5.2.1 (5E compatible), see [systems/Srd521](systems/Srd521/README.md).
+Solo roleplaying game in the browser: an AI model (local or online) plays the game master, a rules engine handles the rolls, the fights and the progression. Designed for several rule systems; available: SRD 5.2.1 (5E compatible), see [systems/Srd521](systems/Srd521/README.md); in progress: [Hitloaw](systems/Hitloaw/README.md), an original isekai system.
 
 In English, with a full French translation (FR/EN switch at the top right). *Le jeu est aussi entièrement disponible en français : [guide en français](docs/GETTING_STARTED.md#francais).*
 

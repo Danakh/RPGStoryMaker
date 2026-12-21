@@ -10,7 +10,7 @@ The reference work is authoritative for the rules. Where it is silent, vague or 
 - **Combat Rank** of civilian jobs, and the levels gained by ordinary life.
 - Conditions the reference does not know: Forest Ranger, Innkeeper, advanced jobs. Level 50 for Beast King and Master Blacksmith is the likeliest reading. Party effects of Slave Merchant, Village Chief and Innkeeper, and all we say of the Forest Ranger.
 - The two readings of the reference that exist for the "attack magic" bonus spell and the level 6 weapon: we kept the later version (MP then HP; nine times the attack).
-- "–" in the bestiary: weakness or drop unknown. The third band (floors 23–33) is the least known.
+- "–" in the bestiary: weakness or drop unknown. The third band (floors 23–33) is the least known, and not in the engine yet.
 - The Earth power of the Boar card is only suspected in the reference.
 - Fees (altar, Oracle), wages, the prices of medicines above 1 silver and of the ruin orb.
 - What the two skills of the Epicurean do, in numbers.
@@ -49,7 +49,7 @@ The reference gives a job its skills at once, and few of them. The skills of lev
 - **Bonus options** of the reference whose effect is unknown: lifting the "level limit" and the "damage limit", 1 point each.
 - **Domain** of the Labyrinth Lord.
 - **Monsters**: names of the bosses; the bosses of floors 34 and more; unknown weaknesses; intelligent enemies and people as opponents (use the character rules).
-- **Crafting**: which drops make which item; list of accessories; powers of the unknown cards.
+- **Crafting** beyond Tier 2: which drops make which item; list of accessories (only a thread bracelet so far); powers of the unknown cards.
 - **Travel and wilderness**: nothing yet outside labyrinths. Overflow: no rule yet.
 - **Traps**, falls, hunger, cold, light.
 - **Society**: titles, names of kingdoms, religion, property.
@@ -81,7 +81,11 @@ A throwaway simulation of the numbers of v0.2 (4,000 fights per case; basic atta
 
 What this says: floor 1 is a duel without equipment, and two monsters kill a lone beginner; a second person changes everything. From floor 34 on, a full party is needed, and a lead of about ten levels to pass a boss room: this matches the reference, where these floors take years. The level 5 bonus weapon kills almost anything of floors 1 to 10 in one or two blows, but does not protect its bearer. **Floor 99 has no lead to take**: six level 99 Warriors win 2% of the time against its boss room, so the end of the greatest labyrinth will depend on conditions, magic and cards. **Not simulated**: magic, skills, conditions, cards, resonance, bonus spells, exploration, hunting, the economy.
 
+**The engine gives the same figures** (`rpg simulate --system hitloaw`, 200 to 400 fights, tactics on): level 5 with a short sword and a leather jacket against one monster of floor 1, 97% in 3.8 rounds; two level 5 against one of floor 1, 100% in 2.2 rounds with 88% of HP left; against two of floor 2, 100% in 3.8 rounds with 65% left; four against the boss of floor 1, 100% in 5.7 rounds.
+
 ## Playtests to run
+
+The engine can now run tests 3 and 7, and the native half of 1, with *The Well of Threewells*.
 
 1. **First day**: native of level 5, as a Villager then as an Explorer, floor 1. Can they equip themselves and reach level 6? Is one start clearly better?
 2. **The same in isekai mode**, with each of the four styles in 13.6. Is one of them always better? Do Gain and Need together (× 50 at 30 points) skip the first floors entirely?
@@ -96,11 +100,27 @@ For each test, note the date, characters, seed or dice, what happened, what felt
 
 ## Playtest log
 
-Empty.
+None with a player yet. The scenario is played to its end without a model by the four ready-made characters, in both languages (`WalkthroughTests`).
+
+## Choices of the first implementation, to confirm in play
+
+- **Poison outside fights** hurts every hour (2 HP per Rank), a Normal Vitality check ends it, and it never takes the last HP.
+- **A fight against people** does not exist in the engine: the GM settles it with checks.
+- **Loot goes to the hero**, or to the first member alive.
+- **A lost fight**: each member down makes their Vitality checks to the end; survivors wake up with 1 HP and the monsters are still there.
+- **A Wall** protects the whole party, not a meter of it: positions are only rows. Automatic tactics never raise one.
+- **Resonance** also disturbs the circles of several monsters.
+- **An altar of a racial job** turns the other species away before the fee: everyone knows that such a job belongs to one species.
+- **"Alone"** (Dragon Knight) means that nobody else of the party was in the fight.
+- **Exploring**: the engine draws the number of monsters and the floor their species comes from; the GM knows which species it is, since the order of the species belongs to each labyrinth. A chest holds up to 5 silver × the floor, a trap deals (1 + Rank)d6: numbers of ours.
+- **Card slots** are drawn at the fusion, not when the item is found: nobody can tell the difference before Appraisal exists (part II), which will have to fix them earlier. An item that already has powers is drawn among those with at least as many slots.
+- **An elemental attack** is an ordinary action that costs 2 MP: its chant is not resolved at the end of the round, nor disturbed. The Ox gives no second move (the engine has no moves). A Rabbit card delays the same circle once: otherwise a hit every round would silence a boss for good. A side that acts first never meets a circle before it bursts: the card serves a slower party.
+- **Forge**: every recipe, the price of a copper ingot (1 silver), and forging that always succeeds are ours; bought materials sell back, once forged, for a little more than they cost. The prices of powers other than those of 8.3 are ours.
+- **Cards of Slime, Lizard and Cyclops** wait for these monsters. A card without a known power sells at 2.5 silver and is lost in a fusion.
+- **Automatic tactics** never spend the last MP, because of the despair at 0.
 
 ## For the implementation
 
 - The `isekai` game option already exists in the core (`GameOptions.Isekai`): part II plugs into it. The system will have to read it when it creates the hero.
 - The core gives the GM a character sheet: the hero's level must be marked as unknown to the inhabitants (except an Explorer's), and locked secret jobs left out.
-- The engine must count the unlocking conditions silently (kills per species, HP at the end of a fight, stolen items worn, first fight…): a log of deeds in the character's save.
-- Rows, chants, circles and side initiative differ from the SRD fights: the encounter is this system's own (`IEncounter`).
+- Deeds are counted silently (`CharacterSheet.Deeds`); those of the secret jobs (kills per species, HP at the end of a fight, stolen items worn…) are still to add with these jobs.

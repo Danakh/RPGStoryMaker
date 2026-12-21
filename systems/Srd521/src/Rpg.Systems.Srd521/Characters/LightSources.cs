@@ -105,7 +105,7 @@ public static class LightSources
         var key = RulesText.Normalize(name);
         var found = key.Length == 0 && hooded.Count == 1 ? hooded[0]
             : hooded.FirstOrDefault(i => i.Id == name || new[] { i.Name.French, i.Name.English }.Any(n => RulesText.Normalize(n).StartsWith(key, StringComparison.Ordinal)
-                || RulesText.Normalize(n).Split(' ').Contains(key)));
+                || TextKeys.Words(n).Contains(key)));
         return found ?? throw new LocalizedException(LocalizedText.Create(l => l.Pick(
             $"{sheet.Name} n’a aucune lanterne à capote allumée{(name.Length > 0 ? $" « {name} »" : "")}.", $"{sheet.Name} has no lit hooded lantern{(name.Length > 0 ? $" \"{name}\"" : "")}.")));
     }

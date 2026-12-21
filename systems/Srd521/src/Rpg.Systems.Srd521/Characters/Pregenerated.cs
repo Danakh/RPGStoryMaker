@@ -265,8 +265,4 @@ public static class Pregenerated
 
     /// <summary>The pregenerated character of a class (by class id), or null.</summary>
     public static CharacterSheet? OfClass(string classId) => All.FirstOrDefault(p => p.ClassId == classId);
-
-    internal static LocalizedException ReadOnly(CharacterSheet sheet) => new(
-        $"{sheet.Name} est un personnage prétiré : il ne se modifie ni ne se supprime (une partie en joue une copie).",
-        $"{sheet.Name} is a pregenerated character: it cannot be changed nor deleted (a game plays a copy).");
 }

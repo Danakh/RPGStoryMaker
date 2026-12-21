@@ -189,7 +189,7 @@ HP, MP, Rank and Accuracy follow the new level: a level 30 Warrior who becomes a
 
 The Epicurean is frowned upon, by humans first: those who bear this job keep it quiet, and their guild is a discreet one.
 
-To hit two monsters with one swing, declare it before attacking: −4 Accuracy, one roll compared with the Evasion of two monsters of the front row, damage halved. Anyone may try it with a hammer or a club.
+**Sweep**: to hit two monsters with one swing, declare it before attacking: −4 Accuracy, one roll compared with the Evasion of two monsters of the front row, damage halved. Anyone may try it with a hammer or a club.
 
 **Advanced jobs.** People also speak of **Paladin** (Knight 50), **Beast King** (Beast Warrior 50), **Master Blacksmith** (Blacksmith 50), **High Priest** (Priest 50), **Hermit** (Monk 50) and **Wealthy Merchant** (Merchant 50). Until they are written, they keep the growth, skills and fields of the job before them, and each of its party effects goes up one size.
 
@@ -233,7 +233,7 @@ A skill uses the Rank of its own job.
 | **Vigor** | – | A third pause per day; a rough night counts as a night |
 | **Pent-up Strike** | 2 + Rank | Attack with + Rank to damage per full day of abstinence from all pleasures (feasts, drink, company…), up to 5 days. The count then goes back to zero |
 
-**Resonance.** Chants disturb each other: when several allies chant a spell in the same round, each of them must pass a Normal SPI check (with aptitude) or lose the spell and its MP.
+**Resonance.** Chants disturb each other, and so do circles: when several allies (or several monsters) chant a spell in the same round, each of them must pass a Normal SPI check (with aptitude) or lose the spell and its MP.
 
 ## 5. Experience
 
@@ -277,7 +277,7 @@ A spell needs no attack roll, and **ignores Defense**.
 |---|---|
 | **Bolt** | One target: (Rank)d6 + INT + Tier of the staff |
 | **Storm** | Every enemy: the damage of a Bolt, halved. Only works on monsters |
-| **Wall** | A meter wide, for about ten seconds. Until your next turn, an enemy who attacks in melee takes (Rank)d6 each time |
+| **Wall** | Before the party, for about ten seconds. An enemy who attacks any of you in melee takes (Rank)d6 each time, before their blow; a shot, a bolt or an area attack is not stopped |
 | **Heal** / **Group Heal** | One ally recovers (Rank)d6 + SPI + Tier of the staff / every ally recovers half of it |
 
 **Elements**: Fire, Water, Wind, Earth; then **Thunder** and **Ice**, for the Grand Mage. A **weakness** multiplies damage by 1.5, a **resistance** halves it, an **immunity** cancels it.
@@ -444,12 +444,13 @@ Some items have **card slots**, which hold **monster cards** and give the item t
 - **Card Fusion**: if the item has a free slot and the card has a power for this kind of item, it **always** succeeds. **Otherwise the item falls back into raw materials and the card is lost.** Blind fusion therefore fails six times out of ten; Blacksmiths ruin themselves at it, and pass for swindlers.
 - A monster card is blank: only a guild altar can say what it is (10 copper). Cards are sold at **auction**, through a broker (5 silver per order).
 - The **Kobold** card does nothing alone. Fused **with** another one, in the same slot, it gives the stronger effect.
+- An altar reads a card for 10 copper; a Blacksmith takes 10 silver for a fusion, 6 MP when they are of the party.
 - An item with a power takes a new name, which everyone recognizes. The same power twice on one character does not add up.
 
 | Card | Weapon | Armor, or accessory when stated | With a Kobold card |
 |---|---|---|---|
 | **Caterpillar** | – | Accessory only: **Sacrifice**, the item breaks instead of its wearer when a blow would bring them to 0 HP; that blow does nothing. Two worn at once both break | None |
-| **Rabbit** | A hit **delays** a chant or a circle: it takes effect one round later | – | A hit **interrupts** it: spell and MP lost |
+| **Rabbit** | A hit **delays** a chant or a circle: it takes effect one round later, once per chant | – | A hit **interrupts** it: spell and MP lost |
 | **Goat** | +2 INT | Accessory only: +2 INT | +4 |
 | **Cyclops** | + Rank to damage | Accessory only: + Rank to damage | Twice as much |
 | **Bat** | – | Armor or accessory: +1 Evasion | +2 |
@@ -565,7 +566,9 @@ On its last floor waits the **heart guardian**. When it is defeated, the labyrin
 
 | Floor | 1 | 2–3 | 4–7 | 8–15 | 16–31 | 32–63 | 64+ |
 |---|---|---|---|---|---|---|---|
-| Monsters per group | 1 | 1–2 | 2–3 | 2–4 | 3–5 | 3–6 | 4–7 |
+| Monsters in a fight | 1 | 1–2 | 1–3 | 1–4 | 1–5 | 1–6 | 1–7 |
+
+The largest number is 1 + log₂ of the floor, rounded down. **It is absolute**: it counts every monster of the fight, all species and bosses together, and nothing goes beyond it (reinforcements, monster room, difficulty option).
 
 **Bands of eleven floors.** Floors 1–11, 12–22 and 23–33 each have their eleven species (11), the same everywhere, in an order that changes from one labyrinth to another. **From floor 34 on, the bosses of floors 1, 2, 3… come back as ordinary monsters**, in the same order. From one band to the next, monsters are one and a half to two times as strong, and their habits change:
 
@@ -579,11 +582,11 @@ A floor has a **progress track** of 6 boxes. Exploring advances in **stretches**
 
 | Result | Effect |
 |---|---|
-| Critical success | 3 boxes and a chest (on 1 on 1d10, it is a monster) |
+| Critical success | 3 boxes and a chest: what the dead carried, up to 5 silver × the floor (on 1 on 1d10, it is a monster) |
 | Success by 5 or more | 2 boxes |
 | Success | 1 box |
 | Failure | No box, and an encounter |
-| Critical failure | No box; trap, ambush, or **monster room**: twice the usual number of monsters, all at once |
+| Critical failure | No box; roll 1d3: trap ((1 + Rank of the floor)d6, Normal AGI check for half), ambush, or **monster room**: the largest number of monsters of the floor, all at once |
 
 After a success, roll 1d10: on 1–4, an encounter. At the 3rd box the party finds the **calm room**, which no monster enters; at the 6th, the **boss room**. A completed floor stays mapped; the guild sells the maps of the floors already explored.
 

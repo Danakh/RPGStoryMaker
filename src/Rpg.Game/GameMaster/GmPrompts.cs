@@ -446,7 +446,7 @@ public static class GmPrompts
     }
 
     private static IEnumerable<string> NameWords(string text) =>
-        global::System.Text.RegularExpressions.Regex.Split(text, @"[^\p{L}\p{N}]+").Select(TextKeys.Normalize).Where(w => w.Length > 0);
+        TextKeys.Words(text);
 
     public static string PlacedItemLabel(PlacedItem item) =>
         (item.Quantity > 1 ? $"{item.Name} ×{item.Quantity}" : item.Name) + (item.Spot is { } spot ? $" ({spot})" : "");

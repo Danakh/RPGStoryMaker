@@ -242,7 +242,7 @@ public static partial class ContinuityChecks
         [.. SentenceSplit().Split(text).Select(s => Words(s).ToHashSet(StringComparer.Ordinal)).Where(s => s.Count > 0)];
 
     private static IEnumerable<string> Words(string text) =>
-        WordSplit().Split(text).Select(TextKeys.Normalize).Where(w => w.Length > 0);
+        TextKeys.Words(text);
 
     private static HashSet<string> Set(params string[] words) => new(words, StringComparer.Ordinal);
 
@@ -251,7 +251,4 @@ public static partial class ContinuityChecks
 
     [GeneratedRegex(@"[.!?;\n…]+")]
     private static partial Regex SentenceSplit();
-
-    [GeneratedRegex(@"[^\p{L}\p{N}]+")]
-    private static partial Regex WordSplit();
 }

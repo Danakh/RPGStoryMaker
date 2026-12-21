@@ -107,23 +107,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         return note;
     }
 
-    /// <summary>
-    /// XP of the fight just won, already added by the engine: until the next applied action, an award_xp of that amount
-    /// is the GM granting it twice (small models do, despite the report). It is refused once.
-    /// </summary>
-    private int? _fightExperience;
+    /// <summary>Refuses XP the engine already gave for the last fight.</summary>
+    private readonly FightExperienceGuard _fightExperience = new();
 
-    internal void FightWon(int experience) => _fightExperience = experience;
+    internal void FightWon(int experience) => _fightExperience.Won(experience);
 
-    /// <summary>
-    /// XP amounts of the foes of a fight just lost or fled (each foe still standing, and their total): until the next applied
-    /// action, an award_xp of one of them is the GM rewarding creatures "avoided" or overcome by a fight the character lost.
-    /// It is refused once.
-    /// </summary>
-    private HashSet<int>? _lostFightExperience;
-
-    public void FightLost(IReadOnlyList<int> standing) =>
-        _lostFightExperience = standing.Count == 0 ? null : [.. standing, standing.Sum()];
+    public void FightLost(IReadOnlyList<int> standing) => _fightExperience.Lost(standing);
 
     internal CharacterStats Stats()
     {
@@ -471,7 +460,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             case GiveItem:
                 if (action.GetText("item") is not { } given)
                     return Missing("item");
-                if (NotAnItem(given) is { } notAnItem)
+                if (NotAnItem.Check(given, CoinNames) is { } notAnItem)
                     return notAnItem;
                 return action.GetInt("quantity") is >= 1 ? null : Invalid("quantity", action.GetInt("quantity")?.ToString());
 
@@ -507,21 +496,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             case AwardXp:
                 if (action.GetInt("amount") is not >= 1)
                     return Invalid("amount", action.GetInt("amount")?.ToString());
-                if (action.GetInt("amount") == _fightExperience)
-                {
-                    // Refused once: if the GM insists, the award is deliberate.
-                    var experience = _fightExperience;
-                    _fightExperience = null;
-                    return new($"Les {experience} PX de ce combat ont déjà été attribués par le moteur : retire cette action award_xp.",
-                        $"The {experience} XP of this fight were already awarded by the engine: remove this award_xp action.");
-                }
-                if (_lostFightExperience is { } lost && lost.Contains(action.GetInt("amount")!.Value))
-                {
-                    _lostFightExperience = null;
-                    return new($"{Sheet.Name} vient de perdre ce combat : ses adversaires n'ont été ni vaincus ni évités, pas de PX pour eux. Retire cette action award_xp (si ces PX récompensent autre chose, renvoie ta réponse telle quelle).",
-                        $"{Sheet.Name} just lost this fight: the foes were neither defeated nor avoided, no XP for them. Remove this award_xp action (if these XP reward something else, send your answer again unchanged).");
-                }
-                return null;
+                return _fightExperience.Refuses(action.GetInt("amount")!.Value, Sheet.Name);
 
             case StartCombat:
             {
@@ -599,8 +574,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     {
         if (Validate(action) is { } error)
             return new GmActionRejected(error);
-        _fightExperience = null;
-        _lostFightExperience = null;
+        _fightExperience.Clear();
 
         switch (action.Type)
         {
@@ -849,11 +823,6 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     }
 
     /// <summary>Words announcing a spell in a player's input (normalized, either language).</summary>
-    private static readonly HashSet<string> SleepWords = new(StringComparer.Ordinal)
-    {
-        "dors", "dort", "dormir", "dormons", "endors", "endormir", "sommeil", "nuit", "sleep", "sleeps", "sleeping", "night", "overnight",
-    };
-
     private static readonly HashSet<string> CastingWords = new(StringComparer.Ordinal)
     {
         "lance", "lancer", "lances", "lancez", "jette", "jeter", "jettes", "incante", "incanter", "invoque", "sort", "sorts",
@@ -869,13 +838,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining)
     {
         var words = Words(playerInput);
-        // "I sleep until morning" taken as a Short Rest (the model saw "bind my wounds" in the same sentence).
-        if (words.Any(SleepWords.Contains) && actions.Any(a => a.Type == Rest && ParseRest(a.GetString("kind")) == RestKind.Short)
-            && !actions.Any(a => a.Type == Rest && ParseRest(a.GetString("kind")) == RestKind.Long))
-            return LocalizedText.Create(l => l.Pick(
-                $"le joueur dort : une nuit de sommeil est un repos long (rest « nuit de sommeil (repos long) »), pas un repos court. S'il ne fait qu'une courte pause, renvoie ta réponse telle quelle.",
-                $"the player sleeps: a night's sleep is a Long Rest (rest \"night's sleep (long rest)\"), not a Short Rest. If they only take a short break, send your answer again unchanged."));
-        if (MissedRest(words, actions, remaining) is { } rest)
+        if (ForgottenRest(playerInput, actions, remaining) is { } rest)
             return rest;
         var companions = Group.LivingCompanions.Select(c => c.Character).ToList();
         if (companions.Count == 0)
@@ -965,77 +928,26 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         static IEnumerable<string[]> Names(SpellDefinition spell) => [Words(spell.Name.French), Words(spell.Name.English)];
     }
 
-    /// <summary>Pronouns before a reflexive "reposer" ("je me repose", "se reposer"): "reposer le calice" puts it back.</summary>
-    private static readonly HashSet<string> ReflexiveWords = new(StringComparer.Ordinal) { "me", "m", "se", "s", "nous", "te", "t", "vous" };
-
-    /// <summary>Words before "repos" meaning a rest ("un peu de repos", "un court repos"; not "rendre le repos aux morts").</summary>
-    private static readonly HashSet<string> RestArticleWords = new(StringComparer.Ordinal) { "un", "petit", "court", "long", "de", "du" };
-
-    private static readonly HashSet<string> RecoverVerbs = new(StringComparer.Ordinal)
-    {
-        "recuperer", "recupere", "recuperes", "recuperons", "recuperez", "reprendre", "reprends", "reprend", "reprenons", "reprenez",
-        "retrouver", "retrouve", "retrouvons", "regain", "regains", "catch", "recover", "recovers",
-    };
-
-    private static readonly HashSet<string> StrengthWords = new(StringComparer.Ordinal)
-    {
-        "force", "forces", "energie", "energies", "souffle", "strength", "energy", "breath",
-    };
-
     /// <summary>
-    /// Whether the player's input announces a rest, even without the word ("je me repose", "récupérer un peu d'énergie",
-    /// "panser mes blessures", "take a short rest"), in either language.
+    /// A rest the player announces and the answer misses (<see cref="RestIntent"/>), while a Short Rest gives something back to
+    /// the party: Hit Points, a feature's uses, Hit Point Dice.
     /// </summary>
-    private static bool AnnouncesRest(string[] words)
+    private LocalizedText? ForgottenRest(string input, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining) => RestIntent.Missed(input, actions, remaining,
+        isNight: a => ParseRest(a.GetString("kind")) is { } kind ? kind == RestKind.Long : null,
+        recovers: PartyMembers.Any(m => m.Sheet.CurrentHitPoints < m.Stats().MaxHitPoints || m.Sheet.ExpendedHitDice != 0 || m.Sheet.ExpendedUses.Values.Any(v => v != 0))) switch
     {
-        for (int i = 0; i < words.Length; i++)
-        {
-            var word = words[i];
-            var before = i > 0 ? words[i - 1] : "";
-            var after = i + 1 < words.Length ? words[i + 1] : "";
-            if (word is "reposer" or "repose" or "reposes" or "reposons" or "reposez" && ReflexiveWords.Contains(before))
-                return true;
-            if (word == "repos" && (RestArticleWords.Contains(before) || after is "court" or "long"))
-                return true;
-            if (word is "pause" or "breather" or "resting" or "recuperate" or "panse" or "panser" or "pansons" or "pansez")
-                return true;
-            if (word == "rest" && before is "i" or "we" or "to" or "a" or "short" or "long" or "and" or "me")
-                return true;
-        }
-        return AnnouncesSleep(words) || words.Any(RecoverVerbs.Contains) && words.Any(StrengthWords.Contains);
-    }
-
-    /// <summary>Whether the character goes to sleep ("je vais me coucher", "I go to bed"; not the Sleep spell, nor putting goblins to sleep).</summary>
-    private static bool AnnouncesSleep(string[] words) => words.Select((word, i) => (word, before: i > 0 ? words[i - 1] : "")).Any(w =>
-        w.word is "dors" or "dormir" or "dormons"
-        || w.word == "coucher" && ReflexiveWords.Contains(w.before)
-        || w.word is "sleep" && w.before is "i" or "we" or "to" or "and"
-        || w.word == "bed" && w.before == "to");
-
-    /// <summary>
-    /// A rest the player announces ("je récupère un peu avant de repartir") that the answer narrates without the rest action or
-    /// decision: the character would heal in the story only. Only while something is to be recovered by the party (Hit
-    /// Points, a feature's uses — the companions rest along), or for a night's sleep, whose hours pass anyway; a fight started by the answer or a rest left for later covers it.
-    /// </summary>
-    private LocalizedText? MissedRest(string[] words, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining)
-    {
-        if (!AnnouncesRest(words) || actions.Any(a => a.Type is Rest or StartCombat) || remaining.Any(r => AnnouncesRest(Words(r))))
-            return null;
-        // "A drink before going to bed": the night is still to come.
-        bool sleepsNow = AnnouncesSleep(words) && !words.Any(w => w is "avant" or "before");
-        if (!sleepsNow && PartyMembers.All(m => m.Sheet.CurrentHitPoints >= m.Stats().MaxHitPoints && m.Sheet.ExpendedHitDice == 0 && m.Sheet.ExpendedUses.Values.All(v => v == 0)))
-            return null;
-        return LocalizedText.Create(l => l.Pick(
+        // "I sleep until morning" taken as a Short Rest (the model saw "bind my wounds" in the same sentence).
+        MissedRest.NightTakenAsBreak => new(
+            "le joueur dort : une nuit de sommeil est un repos long (rest « nuit de sommeil (repos long) »), pas un repos court. S'il ne fait qu'une courte pause, renvoie ta réponse telle quelle.",
+            "the player sleeps: a night's sleep is a Long Rest (rest \"night's sleep (long rest)\"), not a Short Rest. If they only take a short break, send your answer again unchanged."),
+        MissedRest.Forgotten => new(
             $"le joueur se repose : choisis la valeur de « {Rest} » qui correspond (« pause d'une heure (repos court) », « nuit de sommeil (repos long) ») pour que le moteur applique la récupération et fasse passer le temps — ne la raconte pas sans elle. Si ce n'est qu'un court instant ou si un danger l'interrompt, renvoie ta réponse telle quelle.",
-            $"the player rests: pick the matching \"{Rest}\" value (\"one-hour break (short rest)\", \"night's sleep (long rest)\") so that the engine applies the recovery and moves the clock — do not narrate it without it. If it is only a brief moment or a danger interrupts it, send your answer again unchanged."));
-    }
+            $"the player rests: pick the matching \"{Rest}\" value (\"one-hour break (short rest)\", \"night's sleep (long rest)\") so that the engine applies the recovery and moves the clock — do not narrate it without it. If it is only a brief moment or a danger interrupts it, send your answer again unchanged."),
+        _ => null,
+    };
 
-    /// <summary>Normalized words of a text (accents and case ignored; apostrophes and punctuation separate words).</summary>
-    private static string[] Words(string text) =>
-        text.Split((char[])[' ', '\'', '’', ',', '.', ';', ':', '!', '?', '(', ')', '«', '»', '"', '-', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries)
-            .Select(RulesText.Normalize)
-            .Where(w => w.Length > 0)
-            .ToArray();
+    /// <summary>Normalized words of a text (<see cref="TextKeys.Words"/>).</summary>
+    private static string[] Words(string text) => [.. TextKeys.Words(text)];
 
     /// <summary>Items named after a spell's effect ("potion de soins", "scroll of …"): not a casting.</summary>
     private static readonly HashSet<string> ItemWords = new(StringComparer.Ordinal)
@@ -1509,24 +1421,13 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var name = action.GetText("name") is { Length: > 0 } named ? named : null;
         return new(
             Encounters.FindMonster(catalog, action.GetText("monster")!)!.Id,
-            name is null ? Adjusted(action.GetInt("count")!.Value, Difficulty) : action.GetInt("count")!.Value,
+            name is null ? FoeGroups.Adjusted(action.GetInt("count")!.Value, Difficulty) : action.GetInt("count")!.Value,
             ParseDistance(action.GetString("distance"))!.Value,
             name);
     }
 
     /// <summary>The difficulty of fights the game's options ask (<see cref="global::Rpg.Game.GameOptions.Difficulty"/>), set by the party.</summary>
     public global::Rpg.Game.GameDifficulty Difficulty { get; set; }
-
-    /// <summary>
-    /// The game's rule for the difficulty option: a group of unnamed foes has a third fewer creatures when easier (at least one;
-    /// a lone foe stays), half again as many when harder (at least one more). A named foe stays alone.
-    /// </summary>
-    public static int Adjusted(int count, global::Rpg.Game.GameDifficulty difficulty) => difficulty switch
-    {
-        global::Rpg.Game.GameDifficulty.Easier => Math.Max(1, count - count / 3),
-        global::Rpg.Game.GameDifficulty.Harder => count + Math.Max(1, count / 2),
-        _ => count,
-    };
 
     /// <summary>The cover of a fight: the best one its start_combat actions name; missing (planned fights, older scripts) = none.</summary>
     private static FightCover CoverOf(IReadOnlyList<GmAction> actions) =>
@@ -1820,34 +1721,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     private static bool SameName(string a, string b) => RulesText.Normalize(a) == RulesText.Normalize(b);
 
-    /// <summary>
-    /// Names that are experience or money, not an item: give_item "XP" ×25 handed to a companion besides award_xp
-    /// (Gemma 4 12B, 2026-12-04) put an item "XP" in their inventory. Only the bare name is refused ("Gold Ring" is an item).
-    /// </summary>
-    private static readonly HashSet<string> ExperienceNames =
-        ["xp", "px", "exp", "experience", "experiencepoint", "experiencepoints", "pointdexperience", "pointsdexperience", "pointsexperience"];
-
-    private static readonly HashSet<string> MoneyNames =
+    /// <summary>The SRD's coins and their abbreviations: money, not items.</summary>
+    private static readonly HashSet<string> CoinNames =
     [
-        "gp", "po", "gold", "goldpiece", "goldpieces", "goldcoin", "goldcoins", "piecedor", "piecesdor", "or",
-        "sp", "pa", "silver", "silverpiece", "silverpieces", "silvercoin", "silvercoins", "piecedargent", "piecesdargent",
-        "cp", "pc", "copper", "copperpiece", "copperpieces", "coppercoin", "coppercoins", "piecedecuivre", "piecesdecuivre",
-        "pp", "platinum", "platinumpiece", "platinumpieces", "piecedeplatine", "piecesdeplatine",
-        "ep", "pe", "electrum", "electrumpiece", "electrumpieces", "piecedelectrum", "piecesdelectrum",
-        "coin", "coins", "money", "piece", "pieces", "argent",
+        .. new LocalizedText[] { new("or", "gold"), new("argent", "silver"), new("cuivre", "copper"), new("platine", "platinum"), new("électrum", "electrum") }.SelectMany(NotAnItem.Coin),
+        "gp", "po", "sp", "pa", "cp", "pc", "pp", "ep", "pe",
     ];
-
-    private static LocalizedText? NotAnItem(string name)
-    {
-        var key = new string(RulesText.Normalize(name).Where(char.IsLetter).ToArray());
-        if (ExperienceNames.Contains(key))
-            return new($"« {name} » est de l'expérience, pas un objet : utilise award_xp (le moteur partage l'XP avec les compagnons), ou retire cette action si l'XP est déjà accordée.",
-                $"\"{name}\" is experience, not an item: use award_xp (the engine shares XP with the companions), or remove this action if the XP is already granted.");
-        return MoneyNames.Contains(key)
-            ? new($"« {name} » est de l'argent, pas un objet : utilise give_money (montant et monnaie).",
-                $"\"{name}\" is money, not an item: use give_money (amount and currency).")
-            : null;
-    }
 
     private static LocalizedText Missing(string parameter) =>
         new($"Paramètre « {parameter} » manquant ou vide.", $"Parameter \"{parameter}\" is missing or empty.");

@@ -1,0 +1,96 @@
+using Rpg.Localization;
+using Rpg.Systems.Hitloaw.Definitions;
+
+namespace Rpg.Systems.Hitloaw.Characters;
+
+/// <summary>Creates sheets (RULES.md, 3): native heroes, pregenerated characters, recruits.</summary>
+public static class CharacterBuilder
+{
+    /// <summary>Points added to the species' attributes, and the most in one.</summary>
+    public const int Points = 3, MaximumPerAttribute = 2;
+
+    public const string Villager = "villager", Explorer = "explorer";
+
+    /// <summary>The attributes of a species with the points the player adds.</summary>
+    public static Dictionary<Stat, int> Attributes(SpeciesDefinition species, IReadOnlyDictionary<Stat, int> added, Stat? free = null) =>
+        Enum.GetValues<Stat>().ToDictionary(s => s, s => 3 + species.Attributes.GetValueOrDefault(s) + added.GetValueOrDefault(s) + (species.FreePoint && free == s ? 1 : 0));
+
+    /// <summary>A native, at level 5: Villager (10 silver), or Explorer (5 silver, Villager 3). Club, clothes, mana stone, three days of food.</summary>
+    public static CharacterSheet Native(string id, string name, SpeciesDefinition species, IReadOnlyDictionary<Stat, int> attributes, string start, string? trade, string? origin = null)
+    {
+        bool explorer = start == Explorer;
+        var sheet = new CharacterSheet
+        {
+            Id = id,
+            Name = name,
+            Species = species.Id,
+            Attributes = attributes,
+            ActiveJob = explorer ? Explorer : Villager,
+            Jobs = explorer ? new Dictionary<string, JobLevel> { [Villager] = new(3), [Explorer] = new(5) } : new Dictionary<string, JobLevel> { [Villager] = new(5) },
+            Trade = trade,
+            Origin = origin,
+            Money = (explorer ? 5 : 10) * Terms.CopperPerSilver,
+            ManaStone = 0,
+            Deeds = explorer ? [Deeds.Labyrinth] : [],
+        };
+        return sheet.Receive("club", 1).Receive("ordinary-clothes", 1).Receive("travel-food", 3);
+    }
+
+    /// <summary>A person of the world with a job at a level, equipped for it: a companion.</summary>
+    public static CharacterSheet Recruit(string name, SpeciesDefinition species, JobDefinition job, int level)
+    {
+        // The three points go to what the job lives on: its first growth attribute twice, the second once.
+        var added = new Dictionary<Stat, int> { [job.Growth[0]] = 2, [job.Growth[1]] = 1 };
+        var sheet = Native(TextKeys.Normalize(name).Replace(' ', '-'), name, species, Attributes(species, added, job.Growth[0]), Villager, null) with
+        {
+            ActiveJob = job.Id,
+            Money = 0,
+            Deeds = [Deeds.Labyrinth, Deeds.Fight],
+        };
+        var jobs = new Dictionary<string, JobLevel> { [Villager] = new(5) };
+        jobs[job.Id] = new JobLevel(level);
+        sheet = sheet with { Jobs = jobs };
+        var weapon = job.Id switch
+        {
+            "mage" or "priest" or "monk" => "copper-staff",
+            "explorer" or "herbalist" or "alchemist" => "copper-spear",
+            "warrior" => "copper-axe",
+            "blacksmith" => "copper-hammer",
+            "dragon-knight" => "copper-two-handed-sword",
+            "forest-ranger" => "simple-bow",
+            "fisher" => "copper-spear",
+            "farmer" or "villager" or "innkeeper" => "club",
+            _ => "copper-short-sword",
+        };
+        return sheet.Receive(weapon, 1).Receive("leather-jacket", 1);
+    }
+}
+
+/// <summary>Characters shipped with the system: four natives of level 5 who spent their first money on a weapon and a jacket.</summary>
+public static class Pregenerated
+{
+    public const string Prefix = "pregen-";
+
+    public static IReadOnlyList<CharacterSheet> All { get; } =
+    [
+        Make("maren", "Maren", "human", CharacterBuilder.Villager, "farming", "copper-short-sword", new() { [Stat.Vit] = 1, [Stat.Agi] = 1, [Stat.Dex] = 1 }, Stat.Str),
+        Make("sive", "Sive", "catkin", CharacterBuilder.Explorer, null, "copper-spear", new() { [Stat.Vit] = 1, [Stat.Str] = 1, [Stat.Int] = 1 }),
+        Make("dorrik", "Dorrik", "dwarf", CharacterBuilder.Villager, "forge", "copper-hammer", new() { [Stat.Agi] = 1, [Stat.Dex] = 2 }),
+        Make("ilwen", "Ilwen", "elf", CharacterBuilder.Explorer, null, "simple-bow", new() { [Stat.Vit] = 1, [Stat.Dex] = 1, [Stat.Agi] = 1 }),
+    ];
+
+    public static bool IsPregenerated(string id) => All.Any(c => c.Id == id);
+
+    /// <summary>Whom to take along by default: Sive the Explorer, or Maren for an Explorer.</summary>
+    public static CharacterSheet CompanionFor(CharacterSheet hero) => hero.ActiveJob == CharacterBuilder.Explorer ? All[0] : All[1];
+
+    private static CharacterSheet Make(string id, string name, string species, string start, string? trade, string weapon, Dictionary<Stat, int> added, Stat? free = null)
+    {
+        var definition = Catalog.Instance.FindSpecies(species);
+        var sheet = CharacterBuilder.Native(Prefix + id, name, definition, CharacterBuilder.Attributes(definition, added, free), start, trade);
+        var bought = new[] { weapon, "leather-jacket" }.Where(i => start == CharacterBuilder.Villager || i == weapon).ToList();
+        foreach (var item in bought)
+            sheet = sheet.Receive(item, 1) with { Money = sheet.Money - Catalog.Instance.Item(item).Price };
+        return sheet;
+    }
+}

@@ -16,6 +16,7 @@
   <!-- Rule systems shipped with the server. -->
   <ItemGroup>
     <ProjectReference Include="..\..\systems\Srd521\src\Rpg.Systems.Srd521\Rpg.Systems.Srd521.csproj" />
+    <ProjectReference Include="..\..\systems\Hitloaw\src\Rpg.Systems.Hitloaw\Rpg.Systems.Hitloaw.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,196 @@
+using System.Text.Json;
+using Rpg.Game.Rules;
+using Rpg.Localization;
+using Rpg.Systems.Hitloaw.Characters;
+using Rpg.Systems.Hitloaw.Combat;
+using Rpg.Systems.Hitloaw.Definitions;
+
+namespace Rpg.Systems.Hitloaw.Game;
+
+/// <summary>A <see cref="Fight"/> inside a game.</summary>
+public sealed class HitloawEncounter(Fight fight) : IEncounter
+{
+    private int _shown;
+
+    public Fight Fight => fight;
+
+    public bool IsOver => fight.IsOver;
+
+    public IReadOnlyList<EncounterLine> TakeNewLines()
+    {
+        var lines = fight.Log.Skip(_shown).ToList();
+        _shown = fight.Log.Count;
+        return lines;
+    }
+
+    public bool Act(string command)
+    {
+        bool acted = fight.Act(command);
+        // Once over, the sheets already hold the end of the fight.
+        if (!fight.IsOver)
+            fight.SaveMembers();
+        return acted;
+    }
+
+    public string? AutoCommand => "auto";
+
+    public LocalizedText Help => Fight.Help;
+
+    public LocalizedText Status => LocalizedText.Create(l =>
+    {
+        var lines = new List<string> { $"Round {fight.Round}" };
+        lines.AddRange(fight.Members.Select(m => $"  {m.Name[l]} : {m.HitPoints}/{m.MaxHitPoints} {l.Pick("PV", "HP")}, {fight.StatsOf(m).MagicPoints} {l.Pick("PM", "MP")} — {StateOf(m)[l]}"));
+        lines.AddRange(fight.Enemies.Select((e, i) => $"  {i + 1}. {e.Name[l]} : {Condition(e)[l]}{(StateOf(e)[l] is { Length: > 0 } state ? $" — {state}" : "")}"));
+        return string.Join("\n", lines);
+    });
+
+    /// <summary>Nobody sees a monster's HP: only how hurt it looks.</summary>
+    private static LocalizedText Condition(Fighter monster) => (monster.HitPoints * 4 / Math.Max(1, monster.MaxHitPoints)) switch
+    {
+        >= 4 => new("indemne", "unhurt"),
+        3 => new("touché", "hurt"),
+        2 => new("entamé", "worn"),
+        1 => new("mal en point", "in a bad way"),
+        _ => new("près de tomber", "about to fall"),
+    };
+
+    private LocalizedText StateOf(Fighter fighter) => LocalizedText.Create(l =>
+    {
+        var parts = new List<string>();
+        if (fighter.Dead)
+            return l.Pick("mort", "dead");
+        if (fighter.Down)
+            return l.Pick($"à terre ({fighter.Successes}✓ {fighter.Failures}✗)", $"down ({fighter.Successes}✓ {fighter.Failures}✗)");
+        if (!fighter.IsMonster)
+            parts.Add(fight.InFront(fighter) ? l.Pick("avant", "front row") : l.Pick("arrière", "back row"));
+        if (fighter.Poison > 0)
+            parts.Add(l.Pick("Empoisonné", "Poisoned"));
+        if (fighter.Paralyzed)
+            parts.Add(l.Pick("Paralysé", "Paralyzed"));
+        if (fighter.Petrified > 0)
+            parts.Add(l.Pick("Pétrifié", "Petrified"));
+        if (fighter.Asleep)
+            parts.Add(l.Pick("Endormi", "Asleep"));
+        if (fighter.Webbed)
+            parts.Add(l.Pick("pris dans les fils", "caught in threads"));
+        if (fighter.Plated)
+            parts.Add(l.Pick("enduit", "coated"));
+        if (fighter.Defending)
+            parts.Add(l.Pick("se défend", "defending"));
+        if (fighter.Chant is not null)
+            parts.Add(fighter.IsMonster ? l.Pick("cercle de lumière", "circle of light") : l.Pick("chante", "chanting"));
+        return string.Join(", ", parts);
+    });
+
+    public EncounterView View
+    {
+        get
+        {
+            bool heroTurn = fight.AwaitsHero;
+            var title = LocalizedText.Create(l => $"Round {fight.Round}" + (heroTurn ? l.Pick(" — à vous de jouer", " — your turn") : ""));
+            var participants = fight.State.Fighters.Where(f => !f.Fled).Select(f => new EncounterParticipant(f.Name, !f.IsMonster, f.HitPoints, f.MaxHitPoints, StateOf(f),
+                heroTurn && f == fight.Hero, !f.Stands)).ToList();
+            if (!heroTurn)
+                return new EncounterView(title, participants, [], []);
+
+            var (hero, stats) = (fight.Hero, fight.StatsOf(fight.Hero));
+            var skills = Catalog.Instance;
+            EncounterCommand Skill(string id, string command, CommandColor color) => new(
+                LocalizedText.Create(l => l.Pick($"{skills.Skill(id).Name[l]} ({skills.Skill(id).CostAt(stats.Rank)} PM)", $"{skills.Skill(id).Name[l]} ({skills.Skill(id).CostAt(stats.Rank)} MP)")), command, skills.Skill(id).Description, color);
+            bool Can(string id) => fight.CannotUse(hero, id) is null;
+
+            var groups = new List<EncounterCommandGroup>();
+            var enemies = fight.Enemies;
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                var commands = new List<EncounterCommand>();
+                if (fight.CannotAttack(hero) is null)
+                    commands.Add(new(new("Attaquer", "Attack"), $"attack {i + 1}", LocalizedText.Create(l =>
+                        $"2d10 + {stats.Accuracy} ; {stats.CombatRank}d{stats.WeaponDie} + {stats.DamageBonus}"), CommandColor.Orange));
+                foreach (var (id, word) in new[] { ("power-strike", "strike"), ("slash", "slash"), ("savage-strike", "savage") }.Where(s => Can(s.Item1)))
+                    commands.Add(Skill(id, $"{word} {i + 1}", CommandColor.Blue));
+                if (fight.CannotStrikeWithElement(hero) is null && stats.WeaponElement is { } imbued)
+                    commands.Add(new(LocalizedText.Create(l => $"{Terms.Name(imbued.Element)[l]} ({Fight.ElementCost} {l.Pick("PM", "MP")})"), $"element {i + 1}",
+                        new("Attaque de l'élément de l'arme : + Rang aux dégâts, faiblesse comprise", "Attack of the weapon's element: + Rank to damage, weakness included"), CommandColor.Purple));
+                if (stats.Sheet.Count(Fight.RuinOrb) > 0)
+                    commands.Add(new(skills.Item(Fight.RuinOrb).Name, $"orb {i + 1}", LocalizedText.Create(l => $"{10 * stats.Sheet.Level} {l.Pick("dégâts", "damage")}. " + (stats.SacrificeCharm is null
+                        ? l.Pick("VOUS EN MOURREZ", "YOU WILL DIE OF IT") : l.Pick("Votre amulette se brisera à votre place", "Your charm will break in your place"))), CommandColor.Red));
+                if (fight.CannotSweep(hero) is null)
+                    for (int j = i + 1; j < enemies.Count; j++)
+                    {
+                        var other = enemies[j];
+                        commands.Add(new(LocalizedText.Create(l => l.Pick($"Balayer, avec {other.Name[l]}", $"Sweep, with {other.Name[l]}")), $"sweep {i + 1} {j + 1}",
+                            new("Deux ennemis d'un coup : −4 en Précision, moitié des dégâts", "Two enemies in one swing: −4 Accuracy, half damage"), CommandColor.Orange));
+                    }
+                if (Can("bolt"))
+                    foreach (var element in Enum.GetValues<Element>())
+                        commands.Add(new(LocalizedText.Create(l => $"{skills.Skill("bolt").Name[l]} : {Terms.Name(element)[l]}"), $"bolt {i + 1} {Terms.Name(element).English.ToLowerInvariant()}", skills.Skill("bolt").Description, CommandColor.Purple));
+                if (commands.Count > 0)
+                    groups.Add(new(enemies[i].Name, commands));
+            }
+
+            var others = new List<EncounterCommand>();
+            foreach (var spell in new[] { "storm", "wall" }.Where(Can))
+                foreach (var element in Enum.GetValues<Element>())
+                    others.Add(new(LocalizedText.Create(l => $"{skills.Skill(spell).Name[l]} : {Terms.Name(element)[l]}"), $"{spell} {Terms.Name(element).English.ToLowerInvariant()}", skills.Skill(spell).Description, CommandColor.Purple));
+            if (Can("group-heal"))
+                others.Add(Skill("group-heal", "group heal", CommandColor.Green));
+            var medicines = stats.Sheet.Items.Keys.Select(skills.Item).Where(i => i.Kind == ItemKind.Medicine).ToList();
+            foreach (var member in fight.Members.Where(m => !m.Dead))
+            {
+                var name = member.Name.French;
+                if (Can("heal") && member.HitPoints < member.MaxHitPoints)
+                    others.Add(new(LocalizedText.Create(l => $"{skills.Skill("heal").Name[l]} → {name}"), $"heal {name}", skills.Skill("heal").Description, CommandColor.Green));
+                foreach (var item in medicines.Where(i => (i.Hp is not null && member.HitPoints < member.MaxHitPoints) || (i.Cures && member.Poison > 0) || (i.Mp is not null && fight.StatsOf(member) is var s && s.MagicPoints < s.MaxMagicPoints)))
+                    others.Add(new(LocalizedText.Create(l => $"{item.Name[l]} → {name} (× {stats.Sheet.Count(item.Id)})"), $"item {item.Id} {name}", null, CommandColor.Green));
+                if (Can("plating") && member.Stands && !member.Plated)
+                    others.Add(new(LocalizedText.Create(l => $"{skills.Skill("plating").Name[l]} → {name}"), $"plating {name}", skills.Skill("plating").Description, CommandColor.Green));
+                if (member != hero && member.Stands)
+                    others.Add(new(LocalizedText.Create(l => l.Pick($"Aider {name}", $"Help {name}")), $"help {name}", new("Sa prochaine attaque est favorable", "Their next attack is favorable"), CommandColor.Orange));
+            }
+            others.Add(new(new("Se défendre", "Defend"), "defend", new("+3 en Esquive jusqu'au prochain tour", "+3 Evasion until the next turn"), CommandColor.Orange));
+            if (hero.Back)
+                others.Add(new(new("Passer à l'avant", "Move to the front row"), "front", new("Déplacement : l'action reste", "A move: the action remains"), CommandColor.Yellow));
+            else if (fight.Members.Count(m => m.Stands) > 1)
+                others.Add(new(new("Passer à l'arrière", "Move to the back row"), "back", new("Déplacement : l'action reste", "A move: the action remains"), CommandColor.Yellow));
+            if (!fight.HasBoss)
+                others.Add(new(new("Fuir", "Flee"), "flee", new("Tout le tour du groupe, sur les jambes du plus lent", "The party's whole turn, on its slowest member's legs"), CommandColor.Red));
+            others.Add(new(new("Tour automatique", "Automatic turn"), "auto"));
+            groups.Add(new(new("Autres actions", "Other actions"), others));
+
+            return new EncounterView(title, participants,
+            [
+                new(new("PM", "MP"), LocalizedText.Invariant($"{stats.MagicPoints}/{stats.MaxMagicPoints}")),
+                .. fight.State.Walls.Select(w => new SheetEntry(skills.Skill("wall").Name, Terms.Name(w.Element))),
+                new(new("Rangée", "Row"), fight.InFront(hero) ? new("avant", "front") : new("arrière", "back")),
+            ], groups);
+        }
+    }
+
+    public LocalizedText Report => LocalizedText.Create(l =>
+    {
+        var lines = new List<string>
+        {
+            fight.Outcome switch
+            {
+                FightOutcome.Victory => l.Pick("Combat gagné : les monstres sont vaincus ou en fuite. Un monstre vaincu se change en fumée, il ne laisse ni corps ni blessé.", "Fight won: the monsters are defeated or gone. A defeated monster turns into smoke, it leaves neither body nor wounded."),
+                FightOutcome.Fled => l.Pick("Le groupe a fui ; les monstres restants sont toujours là.", "The party fled; the remaining monsters are still there."),
+                _ => l.Pick("Combat perdu : tout le groupe est tombé. Les survivants reviennent à eux avec 1 PV ; raconte comment ils ont été laissés pour morts, traînés à l'abri ou secourus.", "Fight lost: the whole party fell. The survivors come round with 1 HP; tell how they were left for dead, dragged to safety or rescued."),
+            },
+        };
+        lines.AddRange(fight.Members.Select(m => m.Dead ? l.Pick($"{m.Name[l]} est mort : c'est définitif.", $"{m.Name[l]} is dead: it is final.")
+            : $"{m.Name[l]} : {m.HitPoints}/{m.MaxHitPoints} {l.Pick("PV", "HP")}{(m.Poison > 0 ? l.Pick(", Empoisonné", ", Poisoned") : "")}."));
+        if (fight.ExperienceEach > 0)
+            lines.Add(l.Pick($"{fight.ExperienceEach} PX par membre déjà attribués par le moteur (n'utilise pas award_xp pour ce combat).",
+                $"{fight.ExperienceEach} XP per member already awarded by the engine (do not use award_xp for this fight)."));
+        if (fight.Loot.Count > 0)
+            lines.Add(l.Pick("Butin déjà ramassé : ", "Loot already picked up: ") + fight.LootText(l) + ".");
+        return string.Join("\n", lines);
+    });
+
+    public IReadOnlyList<string> Defeated => [.. fight.Monsters.Where(m => m.Dead && m.Npc is not null).Select(m => m.Npc!)];
+
+    public JsonElement? Survivors => fight.Outcome == FightOutcome.Defeat ? JsonSerializer.SerializeToElement(fight.Enemies, CharacterSheet.JsonOptions) : null;
+
+    public JsonElement Save() => JsonSerializer.SerializeToElement(fight.State, CharacterSheet.JsonOptions);
+}

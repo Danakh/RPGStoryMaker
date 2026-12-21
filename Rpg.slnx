@@ -30,10 +30,17 @@
     <Project Path="tests/Rpg.Game.Tests/Rpg.Game.Tests.csproj" />
     <Project Path="tests/Rpg.Localization.Tests/Rpg.Localization.Tests.csproj" />
     <Project Path="tests/Rpg.Mcp.Tests/Rpg.Mcp.Tests.csproj" />
+    <Project Path="tests/Rpg.RuleSystem.Contract/Rpg.RuleSystem.Contract.csproj" />
     <Project Path="tests/Rpg.Server.Tests/Rpg.Server.Tests.csproj" />
     <Project Path="tests/Rpg.ServerManager.Tests/Rpg.ServerManager.Tests.csproj" />
   </Folder>
   <Folder Name="/systems/" />
+  <Folder Name="/systems/Hitloaw/">
+    <File Path="systems/Hitloaw/README.md" />
+    <Project Path="systems/Hitloaw/src/Rpg.Systems.Hitloaw/Rpg.Systems.Hitloaw.csproj" />
+    <Project Path="systems/Hitloaw/src/Rpg.Systems.Hitloaw.Cli/Rpg.Systems.Hitloaw.Cli.csproj" />
+    <Project Path="systems/Hitloaw/tests/Rpg.Systems.Hitloaw.Tests/Rpg.Systems.Hitloaw.Tests.csproj" />
+  </Folder>
   <Folder Name="/systems/Srd521/">
     <File Path="systems/Srd521/README.md" />
     <Project Path="systems/Srd521/src/Rpg.Systems.Srd521/Rpg.Systems.Srd521.csproj" />

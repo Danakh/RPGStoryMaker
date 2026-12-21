@@ -1,3 +1,4 @@
+using Rpg.Game.Rules;
 using Rpg.AI;
 using Rpg.Game;
 using Rpg.Localization;
@@ -66,7 +67,7 @@ public class SessionZeroTests
     [InlineData(GameDifficulty.Harder, 3, 4)]
     [InlineData(GameDifficulty.Harder, 4, 6)]
     public void TheDifficulty_AdjustsTheNumberOfFoes(GameDifficulty difficulty, int written, int fought) =>
-        Assert.Equal(fought, Srd521PlayerCharacter.Adjusted(written, difficulty));
+        Assert.Equal(fought, FoeGroups.Adjusted(written, difficulty));
 
     [Fact]
     public void TheDifficulty_ReachesTheHerosEncounters_AndFollowsTheOption()

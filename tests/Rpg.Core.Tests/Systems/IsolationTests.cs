@@ -55,6 +55,34 @@ public class IsolationTests
         Assert.Empty(offenders);
     }
 
+    private static List<string> SystemFolders() =>
+        [.. Directory.EnumerateDirectories(Path.Combine(RepositoryRoot(), "systems")).Select(d => Path.GetFileName(d))];
+
+    public static TheoryData<string> Systems() => [.. SystemFolders()];
+
+    /// <summary>What two systems have in common belongs to src/ (or to the contract tests), never to one of them.</summary>
+    [Theory]
+    [MemberData(nameof(Systems))]
+    public void ASystem_DoesNotUseAnotherSystem(string system)
+    {
+        var root = RepositoryRoot();
+        var others = SystemFolders().Where(other => other != system).ToList();
+        var separator = Path.DirectorySeparatorChar;
+        var offenders = Directory.EnumerateFiles(Path.Combine(root, "systems", system), "*.cs*", SearchOption.AllDirectories)
+            .Where(f => f.EndsWith(".cs") || f.EndsWith(".csproj"))
+            .Where(f => !f.Contains($"{separator}obj{separator}") && !f.Contains($"{separator}bin{separator}"))
+            .Where(f => File.ReadAllText(f) is var text && others.Any(other => text.Contains($"Rpg.Systems.{other}")))
+            .Select(f => Path.GetRelativePath(root, f))
+            .ToList();
+
+        Assert.Empty(offenders);
+    }
+
+    /// <summary>The tests every system inherits know none of them.</summary>
+    [Fact]
+    public void TheContractTests_KnowNoSystem() =>
+        Assert.DoesNotContain(Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "tests", "Rpg.RuleSystem.Contract")), f => File.ReadAllText(f).Contains("Rpg.Systems."));
+
     /// <summary>Sources of the libraries that may touch the disk: what reads or writes a file the user names.</summary>
     private static readonly string[] FileAccessAllowed =
     [
