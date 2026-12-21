@@ -48,6 +48,7 @@ public static class Isekai
 
     public static IReadOnlyList<IsekaiOption> Options { get; } =
     [
+        new(AdditionalJobs, new("Classes supplémentaires", "Additional Jobs"), Levels: 6, Requires: JobSetting),
         new(GreaterGain, new("Gain accru", "Greater Gain"), Levels: 6),
         new(LowerNeed, new("Besoin réduit", "Lower Need"), Levels: 6),
         new(ManaFlow, new("Flux de mana", "Mana Flow"), Levels: 6),

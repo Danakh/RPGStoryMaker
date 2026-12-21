@@ -14,15 +14,14 @@ public sealed class CharacterStats
     {
         Sheet = sheet;
         List<CharacterSheet> members = [sheet, .. party ?? []];
-        int Effect(string key) => members.Max(m => m.Job.Effects.TryGetValue(key, out var size) ? Ranks.Effect(size, Ranks.Of(m.Level)) : ChosenEffect(m, key));
-        int growth = sheet.Job.NoGrowth ? 0 : Ranks.Of(sheet.EarnedLevel) - 1;
+        // Each active job brings its own effects, at its own Rank (RULES.md, 4.1 and 13.6).
+        int Effect(string key) => members.Max(m => m.ActiveJobIds.Select(id => Catalog.Instance.Job(id).Effects.TryGetValue(key, out var size) ? Ranks.Effect(size, Ranks.Of(m.Jobs[id].Level)) : 0)
+            .Append(ChosenEffect(m, key)).Max());
         foreach (var stat in Enum.GetValues<Stat>())
         {
             int value = sheet.Attributes[stat] + Effect(stat.ToString().ToLowerInvariant());
-            if (sheet.Job.Growth[0] == stat)
-                value += growth;
-            if (sheet.Job.Growth[1] == stat)
-                value += growth / 2;
+            // Only the best growth among the active jobs counts.
+            value += sheet.ActiveJobIds.Select(id => Growth(sheet, id, stat)).Max();
             if (stat == Stat.Int)
                 value += 2 * Power("runaway-goat");
             if (sheet.Hungry && stat is Stat.Str or Stat.Vit)
@@ -65,7 +64,7 @@ public sealed class CharacterStats
     public int Rank => Ranks.Of(Sheet.Level);
 
     /// <summary>The Rank, or half of it rounded up in a civilian job.</summary>
-    public int CombatRank => Sheet.Job.Civilian ? (Rank + 1) / 2 : Rank;
+    public int CombatRank => Sheet.ActiveJobIds.Select(id => Ranks.Of(Sheet.Jobs[id].Level) is var rank && Catalog.Instance.Job(id).Civilian ? (rank + 1) / 2 : rank).Max();
 
     public int MaxHitPoints { get; }
     public int MaxMagicPoints { get; }
@@ -113,15 +112,27 @@ public sealed class CharacterStats
     /// <summary>What a staff adds to spells and healing.</summary>
     public int StaffTier => Sheet.Weapon is { Weapon: "staff" } staff ? staff.Tier : 0;
 
-    /// <summary>Rank + 2 when the active job covers the field (or a Villager's own trade does).</summary>
-    public int Aptitude(string? field) => field is not null && (Sheet.Job.Fields.Contains(field) || (Sheet.ActiveJob == "villager" && Sheet.Trade == field)) ? Rank + 2 : 0;
+    /// <summary>What a job's growth gives to an attribute: +1 a Rank after the first for the first attribute, half as much for the second.</summary>
+    private static int Growth(CharacterSheet sheet, string id, Stat stat)
+    {
+        var job = Catalog.Instance.Job(id);
+        int growth = job.NoGrowth ? 0 : Ranks.Of(Math.Max(1, sheet.Jobs[id].Level - sheet.Jobs[id].Drugged)) - 1;
+        return job.Growth[0] == stat ? growth : job.Growth[1] == stat ? growth / 2 : 0;
+    }
 
-    public bool Has(string skill) => Sheet.Job.Skills.Contains(skill) || (Sheet.ChosenSkill == skill && Sheet.Job.Skills.Contains("skill-setting"));
+    /// <summary>Rank + 2 when an active job covers the field (or a Villager's own trade does), at the Rank of that job.</summary>
+    public int Aptitude(string? field) => field is null ? 0
+        : Sheet.ActiveJobIds.Where(id => Catalog.Instance.Job(id).Fields.Contains(field) || (id == "villager" && Sheet.Trade == field)).Select(id => Ranks.Of(Sheet.Jobs[id].Level) + 2).DefaultIfEmpty(0).Max();
+
+    public bool Has(string skill) => (Sheet.ExtraJobs.Count == 0 ? Sheet.Job.Skills.Contains(skill) : Sheet.ActiveJobs.Any(j => j.Skills.Contains(skill))) || (Sheet.ChosenSkill == skill && skill != "skill-setting" && Has("skill-setting"));
+
+    /// <summary>The skills of every active job.</summary>
+    public IEnumerable<string> Skills => Sheet.ActiveJobs.SelectMany(j => j.Skills).Distinct();
 
     /// <summary>The Jobless's Effect Setting: one effect of an unlocked job, at the Rank of that job.</summary>
     private static int ChosenEffect(CharacterSheet member, string key)
     {
-        if (!member.Job.Skills.Contains("effect-setting") || member.ChosenEffect?.Split(':') is not [var job, var effect] || effect != key
+        if (!member.ActiveJobs.Any(j => j.Skills.Contains("effect-setting")) || member.ChosenEffect?.Split(':') is not [var job, var effect] || effect != key
             || Catalog.Instance.Jobs.FirstOrDefault(j => j.Id == job) is not { } source || !source.Effects.TryGetValue(key, out var size))
             return 0;
         return Ranks.Effect(size, Ranks.Of(member.Jobs.TryGetValue(job, out var held) ? held.Level : 1));
@@ -135,7 +146,7 @@ public sealed class CharacterStats
     /// jobs with an Item Box its fixed size, the others a bag.
     /// </summary>
     public (int Boxes, int PerBox) ItemBox => !Has("item-box") ? (BagBoxes, BagPerBox)
-        : Sheet.Job.ItemBox is { } size ? (size, size) : (Sheet.Level, Sheet.Level);
+        : Sheet.ActiveJobIds.Where(id => Catalog.Instance.Job(id).Skills.Contains("item-box")).Select(id => Catalog.Instance.Job(id).ItemBox ?? Sheet.Jobs[id].Level).Max() is var size ? (size, size) : default;
 
     /// <summary>Boxes taken by what the character carries and does not wear.</summary>
     public int BoxesUsed => Carried.Sum(i => (i.Value + ItemBox.PerBox - 1) / ItemBox.PerBox);

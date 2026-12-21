@@ -140,10 +140,20 @@ public sealed record CharacterSheet
     public IReadOnlyList<string> Deeds { get; init; } = [];
 
     [JsonIgnore]
-    public int Level => Jobs[ActiveJob].Level;
+    public int Level => ExtraJobs.Count == 0 ? Jobs[ActiveJob].Level : ActiveJobIds.Max(j => Jobs[j].Level);
     /// <summary>The level really lived through: what sets HP, MP and growth.</summary>
     [JsonIgnore]
-    public int EarnedLevel => Math.Max(1, Level - Jobs[ActiveJob].Drugged);
+    public int EarnedLevel => ExtraJobs.Count == 0 ? Math.Max(1, Level - Jobs[ActiveJob].Drugged) : ActiveJobIds.Max(j => Math.Max(1, Jobs[j].Level - Jobs[j].Drugged));
+
+    /// <summary>Isekai, Additional Jobs (RULES.md, 13.6): the other active jobs; the Soul Card shows only the first, <see cref="ActiveJob"/>.</summary>
+    public IReadOnlyList<string> ExtraJobs { get; init; } = [];
+
+    /// <summary>Every active job, the first one first: the extra ones only while isekai mode is on and Additional Jobs allows them.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<string> ActiveJobIds => ExtraJobs.Count == 0 ? [ActiveJob] : [ActiveJob, .. ExtraJobs.Where(j => j != ActiveJob && Jobs.ContainsKey(j)).Take(this.Level(Characters.Isekai.AdditionalJobs))];
+
+    [JsonIgnore]
+    public IEnumerable<JobDefinition> ActiveJobs => ActiveJobIds.Select(Catalog.Instance.Job);
     [JsonIgnore]
     public JobDefinition Job => Catalog.Instance.Job(ActiveJob);
     [JsonIgnore]
@@ -268,17 +278,19 @@ public sealed record CharacterSheet
 
     // ───── Levels ─────
 
-    /// <summary>Adds XP to the active job; levels follow at once.</summary>
-    public CharacterSheet Earn(int experience)
+    /// <summary>Adds XP to every active job (each receives it whole); levels follow at once.</summary>
+    public CharacterSheet Earn(int experience) => ActiveJobIds.Aggregate(this, (sheet, id) => sheet.Earn(id, experience));
+
+    private CharacterSheet Earn(string id, int experience)
     {
-        if (Job.HalfExperience)
+        if (Catalog.Instance.Job(id).HalfExperience)
             experience /= 2;
-        var job = Jobs[ActiveJob];
+        var job = Jobs[id];
         int level = job.Level, xp = job.Experience + experience;
         int divisor = Characters.Isekai.NeedDivisor(this);
         while (level < 99 && xp >= Math.Max(1, Ranks.ExperienceToNext(level) / divisor))
             xp -= Math.Max(1, Ranks.ExperienceToNext(level++) / divisor);
-        return this with { Jobs = new Dictionary<string, JobLevel>(Jobs) { [ActiveJob] = job with { Level = level, Experience = xp } } };
+        return this with { Jobs = new Dictionary<string, JobLevel>(Jobs) { [id] = job with { Level = level, Experience = xp } } };
     }
 
     /// <summary>The growth drug (RULES.md, 8.5): one more level in the active job, up to 99, without its strength; nothing after 50 doses.</summary>

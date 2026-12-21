@@ -44,7 +44,9 @@ public sealed class Catalog
     }
 
     public SpeciesDefinition FindSpecies(string id) => Species.First(s => s.Id == id);
-    public JobDefinition Job(string id) => Jobs.First(j => j.Id == id);
+    public JobDefinition Job(string id) => (_jobsById ??= Jobs.ToDictionary(j => j.Id))[id];
+
+    private Dictionary<string, JobDefinition>? _jobsById;
 
     /// <summary>The jobs anyone may name: the secret ones never appear in a list, a prompt or an error (docs/SECRETS.md).</summary>
     public IEnumerable<JobDefinition> KnownJobs => Jobs.Where(j => !j.Secret);

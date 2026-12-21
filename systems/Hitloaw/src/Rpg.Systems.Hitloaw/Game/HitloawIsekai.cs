@@ -19,6 +19,7 @@ public sealed partial class HitloawGameRules
             [
                 new("options", GmSchema.String(), new("Toutes les options gardées, avec leur niveau : « greater-gain 4, appraisal, attribute-str 2, reserve-hp 3 » ; vide : aucune", "Every option kept, with its level: \"greater-gain 4, appraisal, attribute-str 2, reserve-hp 3\"; empty: none")),
                 new("job", GmSchema.String(), new("Avec Réglage de classe : la classe prise", "With Job Setting: the job taken"), Optional: true),
+                new("extra_jobs", GmSchema.String(), new("Avec Classes supplémentaires : les autres classes actives, séparées par des virgules ; la carte d'âme ne montre que la première", "With Additional Jobs: the other active jobs, separated by commas; the Soul Card shows only the first"), Optional: true),
                 new("shape", GmSchema.String(), new("Avec une arme bonus : sa forme (dagger, short-sword, spear, long-sword, hammer, axe, two-handed-sword, bow, staff)", "With a bonus weapon: its shape (dagger, short-sword, spear, long-sword, hammer, axe, two-handed-sword, bow, staff)"), Optional: true),
             ]),
         new(RaiseRumor, new("Des témoins ont compris ce qu'ils ont vu du héros venu d'ailleurs (arme apparue, sort sans incantation, classe changée sans autel) : la Rumeur monte de 1, de 3 devant une foule. Un compagnon à qui le héros a confié la vérité ne compte pas.",
@@ -50,6 +51,14 @@ public sealed partial class HitloawCharacter
         foreach (var missing in Sheet.BonusItems.Where(i => !Holds(i)))
             if (Isekai.SlotOf(Isekai.EquipmentOption(Catalog.Instance.Item(missing).BodySlot ?? "")) is { } slot && options!.GetValueOrDefault(Isekai.EquipmentOption(slot)) != Sheet.Bonus.GetValueOrDefault(Isekai.EquipmentOption(slot)))
                 return LocalizedText.Create(l => l.Pick($"{Name} ne tient plus {Catalog.Instance.Item(missing).Name[l]} : ses points y restent.", $"{Name} no longer holds {Catalog.Instance.Item(missing).Name[l]}: its points stay in it."));
+        if (action.GetText("extra_jobs") is { Length: > 0 } extras)
+        {
+            var names = extras.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (names.Length > options!.GetValueOrDefault(Isekai.AdditionalJobs))
+                return LocalizedText.Create(l => l.Pick($"Classes supplémentaires {options!.GetValueOrDefault(Isekai.AdditionalJobs)} : autant d'autres classes actives au plus.", $"Additional Jobs {options!.GetValueOrDefault(Isekai.AdditionalJobs)}: as many other active jobs at most."));
+            if (names.FirstOrDefault(n => SeenJob(n) is null) is { } unknown)
+                return new($"« {unknown} » n'est pas une classe que {Name} a débloquée.", $"\"{unknown}\" is not a job {Name} unlocked.");
+        }
         if (action.GetText("job") is not { Length: > 0 } named)
             return null;
         if (Sheet.Level(Isekai.JobSetting) == 0 && !(Isekai.Parse(action.GetText("options"), Isekai.Points(Sheet)).Options?.ContainsKey(Isekai.JobSetting) ?? false))
@@ -108,11 +117,18 @@ public sealed partial class HitloawCharacter
         Sheet = Sheet with { Bonus = options };
         if (action.GetText("job") is { Length: > 0 } named && SeenJob(named) is { } job && job.Id != Sheet.ActiveJob)
             Sheet = Sheet.ChangeJob(job);
+        var extra = (action.GetText("extra_jobs") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(SeenJob).OfType<JobDefinition>()
+            .Where(j => j.Id != Sheet.ActiveJob).Select(j => j.Id).Distinct().ToList();
+        Sheet = Sheet with
+        {
+            ExtraJobs = extra,
+            Jobs = extra.Where(id => !Sheet.Jobs.ContainsKey(id)).Aggregate(new Dictionary<string, JobLevel>(Sheet.Jobs), (jobs, id) => { jobs[id] = new JobLevel(1); return jobs; }),
+        };
         var after = Stats;
         Sheet = Sheet with { MissingHitPoints = after.MaxHitPoints - Math.Min(hp, after.MaxHitPoints), MissingMagicPoints = after.MaxMagicPoints - Math.Min(mp, after.MaxMagicPoints) };
         int points = Isekai.Points(Sheet), spent = Isekai.Spent(options);
-        return new GmActionApplied(LocalizedText.Create(l => l.Pick($"Remise à zéro : {Isekai.Describe(options)[l]} ({spent}/{points} points), {Sheet.Job.Name[l]} niveau {Sheet.Level}.",
-            $"Character Reset: {Isekai.Describe(options)[l]} ({spent}/{points} points), {Sheet.Job.Name[l]} level {Sheet.Level}.")));
+        return new GmActionApplied(LocalizedText.Create(l => l.Pick($"Remise à zéro : {Isekai.Describe(options)[l]} ({spent}/{points} points), {string.Join(" + ", Sheet.ActiveJobs.Select(j => j.Name[l]))} niveau {Sheet.Level}.",
+            $"Character Reset: {Isekai.Describe(options)[l]} ({spent}/{points} points), {string.Join(" + ", Sheet.ActiveJobs.Select(j => j.Name[l]))} level {Sheet.Level}.")));
     }
 
     private static LocalizedText? RumorStep(int before, int after) =>

@@ -43,7 +43,7 @@ public sealed partial class HitloawCharacter
                 string? effect = action.GetText("effect") is { Length: > 0 } e ? e : null, skill = action.GetText("skill") is { Length: > 0 } s ? s : null;
                 if (effect is null && skill is null)
                     return Missing("effect");
-                if (effect is not null && !stats.Sheet.Job.Skills.Contains("effect-setting") || skill is not null && !stats.Sheet.Job.Skills.Contains("skill-setting"))
+                if (effect is not null && !stats.Has("effect-setting") || skill is not null && !stats.Has("skill-setting"))
                     return new($"{Name} n'a pas cette compétence.", $"{Name} does not have this skill.");
                 if (effect is not null && (effect.Split(':') is not [var job, var key] || Unlocked(job) is not { } source || !source.Effects.ContainsKey(key)))
                     return new($"« {effect} » : ni une classe débloquée par {Name}, ni un de ses effets.", $"\"{effect}\": not a job {Name} unlocked, or not one of its effects.");

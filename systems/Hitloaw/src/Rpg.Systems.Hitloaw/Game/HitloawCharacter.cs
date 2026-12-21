@@ -39,14 +39,14 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
         var species = Content.FindSpecies(Sheet.Species);
         var lines = new List<string>
         {
-            $"{Name} — {species.Name[l]}, {Sheet.Job.Name[l]} {l.Pick("niveau", "level")} {Sheet.Level} ({l.Pick("Rang", "Rank")} {stats.Rank}). {species.Trait[l]}.",
+            $"{Name} — {species.Name[l]}, {string.Join(" + ", Sheet.ActiveJobs.Select(j => j.Name[l]))} {l.Pick("niveau", "level")} {Sheet.Level} ({l.Pick("Rang", "Rank")} {stats.Rank}). {species.Trait[l]}.",
             l.Pick($"PV {stats.HitPoints}/{stats.MaxHitPoints}, PM {stats.MagicPoints}/{stats.MaxMagicPoints}, Précision {stats.Accuracy}, Esquive {stats.Evasion}, Défense {stats.Defense}",
                 $"HP {stats.HitPoints}/{stats.MaxHitPoints}, MP {stats.MagicPoints}/{stats.MaxMagicPoints}, Accuracy {stats.Accuracy}, Evasion {stats.Evasion}, Defense {stats.Defense}"),
             string.Join(", ", Enum.GetValues<Stat>().Select(s => $"{Terms.Short(s)[l]} {stats[s]}")),
             l.Pick("Domaines d'aptitude : ", "Fields of aptitude: ") + string.Join(", ", Fields().Select(f => f.Name[l])),
         };
-        if (Sheet.Job.Skills.Count > 0)
-            lines.Add(l.Pick("Compétences : ", "Skills: ") + string.Join(", ", Sheet.Job.Skills.Select(s => Content.Skill(s).Name[l])));
+        if (stats.Skills.Any())
+            lines.Add(l.Pick("Compétences : ", "Skills: ") + string.Join(", ", stats.Skills.Select(s => Content.Skill(s).Name[l])));
         lines.Add(l.Pick("Équipé : ", "Equipped: ") + (Sheet.Equipped.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", Sheet.Equipped.Values.Select(i => Content.Item(i).Name[l]))));
         var (boxes, perBox) = stats.ItemBox;
         lines.Add((stats.Has("item-box") ? l.Pick($"Coffre d'objets ({stats.BoxesUsed}/{boxes} cases de {perBox}) : ", $"Item Box ({stats.BoxesUsed}/{boxes} boxes of {perBox}): ") : l.Pick($"Sac ({stats.BoxesUsed}/{boxes} sortes, {perBox} de chaque) : ", $"Bag ({stats.BoxesUsed}/{boxes} kinds, {perBox} of each): "))
@@ -87,7 +87,7 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             [
                 .. Sheet.Jobs.OrderBy(j => j.Key != Sheet.ActiveJob).Select(j => new SheetEntry(Content.Job(j.Key).Name,
                     LocalizedText.Create(l => $"{l.Pick("niveau", "level")} {j.Value.Level}" + (j.Key == Sheet.ActiveJob ? $" ({j.Value.Experience}/{Ranks.ExperienceToNext(j.Value.Level)} {l.Pick("PX", "XP")})" : l.Pick(" (mise de côté)", " (set aside)"))))),
-                .. Sheet.Job.Skills.Select(Content.Skill).Select(s => new SheetEntry(s.Name, s.Cost is null ? new("compétence", "skill") : LocalizedText.Create(l => $"{s.CostAt(stats.Rank)} {l.Pick("PM", "MP")}"), s.Description)),
+                .. stats.Skills.Select(Content.Skill).Select(s => new SheetEntry(s.Name, s.Cost is null ? new("compétence", "skill") : LocalizedText.Create(l => $"{s.CostAt(stats.Rank)} {l.Pick("PM", "MP")}"), s.Description)),
                 new(new("Domaines", "Fields"), LocalizedText.Create(l => string.Join(", ", Fields().Select(f => f.Name[l])))),
                 new(new("Trait", "Trait"), Content.FindSpecies(Sheet.Species).Trait),
             ]),

@@ -154,6 +154,25 @@ public class IsekaiTests
     }
 
     [Fact]
+    public void AdditionalJobs_AreActiveTogether_AndAllReceiveTheXp()
+    {
+        var (_, hero) = Arrived();
+        hero.Sheet = hero.Sheet with { Jobs = new Dictionary<string, JobLevel>(hero.Sheet.Jobs) { ["explorer"] = new(5), ["warrior"] = new(12) } };
+        Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "job-setting, additional-jobs 1", extra_jobs = "explorer, warrior" }));
+        Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "additional-jobs 1", extra_jobs = "explorer" }));
+        Assert.IsType<GmActionApplied>(Do(hero, HitloawGameRules.CharacterReset, new { options = "job-setting, additional-jobs 2", extra_jobs = "explorer, warrior" }));
+        Assert.Equal(["villager", "explorer", "warrior"], hero.Sheet.ActiveJobIds);
+        // The highest job sets the level; the Soul Card shows the first.
+        Assert.Equal((12, "villager"), (hero.Sheet.Level, hero.Sheet.ActiveJob));
+        Assert.True(hero.Stats.Has("item-box"));
+        var earned = hero.Sheet.Earn(Ranks.ExperienceToNext(1));
+        Assert.Equal((2, 5, 12), (earned.Jobs["villager"].Level, earned.Jobs["explorer"].Level, earned.Jobs["warrior"].Level));
+        Assert.Equal(Ranks.ExperienceToNext(1), earned.Jobs["warrior"].Experience);
+        // Isekai off: only the first job stays active.
+        Assert.Equal(["villager"], (hero.Sheet with { Isekai = false }).ActiveJobIds);
+    }
+
+    [Fact]
     public void Rumor_RisesWithWitnesses_AndCallsForTheWorldsAnswer()
     {
         var (_, hero) = Arrived();
