@@ -96,6 +96,8 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     public const string FightAhead = "fightAhead";
     /// <summary>Narration written partly in another script than the game's language (stray tokens of a model).</summary>
     public const string ForeignScript = "foreignScript";
+    /// <summary>A roll and its result written into the narration while the engine rolled nothing (<see cref="GameMaster.DiceLines"/>).</summary>
+    public const string InventedRoll = "inventedRoll";
     /// <summary>A peaceful action (a rest) applied while a hostile creature is here (<see cref="Rules.GmActionDefinition.Peaceful"/>).</summary>
     public const string PeacefulNearFoe = "peacefulNearFoe";
     /// <summary>A catalog item bought by hand (an item given and money taken) while a merchant is here: buy_item does it.</summary>
@@ -111,7 +113,7 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
 
     /// <summary>Every net name, for tables that list them all (zeros included).</summary>
     public static IReadOnlyList<string> AllNets { get; } =
-        [MissedIntent, Continuity, MissedSceneChange, RepeatedReward, MissedRewards, RepeatedFight, FightAhead, ForeignScript, PeacefulNearFoe, SkippedCheck, ElsewhereNpc, RecruitFollow, Judge];
+        [MissedIntent, Continuity, MissedSceneChange, RepeatedReward, MissedRewards, RepeatedFight, FightAhead, ForeignScript, InventedRoll, PeacefulNearFoe, HandPurchase, SkippedCheck, ElsewhereNpc, RecruitFollow, Judge];
 
     /// <summary>Which engine checks caused the rejection, among the constants above (for reports); empty for other errors.</summary>
     public IReadOnlyList<string> Nets { get; init; } = [];

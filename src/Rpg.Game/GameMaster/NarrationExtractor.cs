@@ -7,7 +7,7 @@ namespace Rpg.Game.GameMaster;
 /// <summary>
 /// Extracts the value of the "narration" property from a GM answer while it is being generated, chunk by chunk,
 /// so that the player can read it as it comes. Handles JSON escapes split across chunks; a leading
-/// <c>&lt;think&gt;…&lt;/think&gt;</c> block (reasoning models) is ignored.
+/// <c>&lt;think&gt;…&lt;/think&gt;</c> block (reasoning models) is ignored, and so are dice lines (<see cref="DiceLines"/>).
 /// </summary>
 /// <param name="withholds">Given each string property written before the narration (name, value): true when its value means
 /// the narration will be dropped (e.g. a roll is announced), in which case nothing is extracted (<see cref="Withheld"/>).</param>
@@ -15,6 +15,7 @@ public sealed partial class NarrationExtractor(Func<string, string, bool>? withh
 {
     private const string Key = "\"narration\"";
     private readonly StringBuilder _raw = new();
+    private readonly DiceLines _dice = new();
     private int _position = -1;
     private bool _done;
 
@@ -74,7 +75,8 @@ public sealed partial class NarrationExtractor(Func<string, string, bool>? withh
             });
             _position += 2;
         }
-        return text.ToString();
+        var shown = _dice.Feed(text.ToString());
+        return _done ? shown + _dice.Flush() : shown;
     }
 
     /// <summary>Finds the opening quote of the narration value; false while it has not been generated yet.</summary>

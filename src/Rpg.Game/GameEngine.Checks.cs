@@ -35,6 +35,8 @@ public sealed partial class GameEngine
     [
         // Stray letters of another script in the narration (Chinese tokens of a small model).
         new(GmAnswerRejected.ForeignScript, c => ScriptCheck.Check(c.Answer.Narration, Language)),
+        // A roll the model made up ("🎲 Wisdom against DC 10: success"): only the engine rolls.
+        new(GmAnswerRejected.InventedRoll, c => c.NarrationOnly ? null : InventedRoll(c.Answer)),
         // Before missedIntent: a night paid by hand is bought (buy_service brings the rest), not only completed with a rest.
         new(GmAnswerRejected.HandPurchase, c => c.NarrationOnly ? null : HandPurchase(c.Answer)),
         // A part of the player's input the rule system sees forgotten (a spell named, a rest announced…); what a service
@@ -342,6 +344,19 @@ public sealed partial class GameEngine
                     $"{action.Type} pays {npc.Name}'s hire again: the engine already took their price ({HirePrice(npc.RecruitCost!, Language)}) when they joined the party. Remove this action. If it is another payment, send your answer back unchanged.");
         return null;
     }
+
+    /// <summary>
+    /// One-shot net (<see cref="GmAnswerRejected.InventedRoll"/>): the narration told a roll and its result (its dice lines, already
+    /// taken out: <see cref="GmResponse.DiceWritten"/>) while the engine rolled nothing since the player's last input. After a real
+    /// roll, the lines only repeat what the engine showed.
+    /// </summary>
+    private string? InventedRoll(GmResponse response) =>
+        response.DiceWritten is not { } dice || !DiceLines.TellsARoll(dice)
+            || Session.Log.AsEnumerable().Reverse().TakeWhile(e => e is not PlayerActed).Any(e => e is RollResolved)
+            ? null
+            : Language.Pick(
+                $"ta narration annonce un jet que le moteur n'a pas lancé (« {dice.ReplaceLineEndings(" ")} ») : toi, tu ne lances jamais les dés. Si l'issue est incertaine, demande le jet par son action (« roll » : « {GmResponse.RollChoices(Language)[1]} ») et arrête ta narration avant le résultat ; sinon, raconte sans jet. N'écris aucune ligne de jet dans la narration : le moteur les affiche.",
+                $"your narration tells a roll the engine did not make (\"{dice.ReplaceLineEndings(" ")}\"): you never roll dice. If the outcome is uncertain, ask for the roll with its action (\"roll\": \"{GmResponse.RollChoices(Language)[1]}\") and stop your narration before the result; otherwise, narrate without a roll. Write no dice line in the narration: the engine shows them.");
 
     /// <summary>An action's type and arguments, texts normalized: equal for the same action written twice.</summary>
     private static string SameAction(GmAction action) =>

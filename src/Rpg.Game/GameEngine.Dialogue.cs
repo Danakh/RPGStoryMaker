@@ -534,7 +534,8 @@ public sealed partial class GameEngine
         foreach (var entry in transcript.Skip(skipped))
         {
             var (role, content) = entry.Role == TranscriptRole.GameMaster
-                ? (LlmRole.Assistant, entry.Content)
+                // Dice lines kept by an older game: shown again, the model would copy them.
+                ? (LlmRole.Assistant, GmResponse.TryParse(entry.Content, out var told, out _) && told.DiceWritten is not null ? told.ToJson() : entry.Content)
                 : (LlmRole.User, entry.Content);
             if (messages.Count > 1 && messages[^1].Role == role)
                 messages[^1] = messages[^1] with { Content = messages[^1].Content + "\n\n" + content };

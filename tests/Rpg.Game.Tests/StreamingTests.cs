@@ -39,6 +39,36 @@ public class StreamingTests
         Assert.Equal("", Feed("pas de JSON", 4));
     }
 
+    [Theory]
+    [InlineData("> 🎲 jet de dés\n> Aucun\n>\n\nVous vous adossez.\n\nUne heure passe.", "Vous vous adossez.\n\nUne heure passe.", false)]
+    [InlineData("> 🎲 jet de dés\n> Sagesse (Investigation) contre DD 10 : **succès**\n>\n\nVous faites le tour.", "Vous faites le tour.", true)]
+    [InlineData("**🎲 Perception: 15**\nYou see it.", "You see it.", true)]
+    [InlineData("You look.\n> 🎲 dice roll\n> none", "You look.\n", false)]
+    public void DiceLinesOfTheNarration_AreNeitherStreamedNorKept(string narration, string shown, bool tellsARoll)
+    {
+        var json = JsonSerializer.Serialize(new { narration, actions = Array.Empty<object>() });
+        foreach (int chunk in new[] { 1, 3, 1000 })
+            Assert.Equal(shown, Feed(json, chunk));
+
+        Assert.True(GmResponse.TryParse(json, out var response, out _));
+        Assert.Equal(shown.Trim(), response.Narration);
+        Assert.Equal(tellsARoll, DiceLines.TellsARoll(response.DiceWritten!));
+    }
+
+    [Theory]
+    [InlineData("> Une lettre :\n> *Venez vite.*\n\nElle est signée.")]
+    [InlineData("*Un murmure.*\n\n— Le joueur lance un dé 🎲 sur la table.")]
+    [InlineData("Fin sur une étoile\n*")]
+    public void OtherQuotesAndEmphasis_AreKept(string narration)
+    {
+        var json = JsonSerializer.Serialize(new { narration, actions = Array.Empty<object>() });
+        foreach (int chunk in new[] { 1, 1000 })
+            Assert.Equal(narration, Feed(json, chunk));
+        Assert.True(GmResponse.TryParse(json, out var response, out _));
+        Assert.Equal(narration, response.Narration);
+        Assert.Null(response.DiceWritten);
+    }
+
     private static (string Text, bool Withheld) FeedWithholding(string json)
     {
         var extractor = new NarrationExtractor((name, value) => GmResponse.AnnouncesDice(name, value, Language.French));

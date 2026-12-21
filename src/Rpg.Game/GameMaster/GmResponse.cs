@@ -25,6 +25,9 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     IReadOnlyList<string>? Suggestions = null, string? Roll = null, IReadOnlyList<string>? Rewards = null,
     IReadOnlyDictionary<string, string>? Opening = null)
 {
+    /// <summary>The dice lines the model wrote into its narration, taken out of it (<see cref="DiceLines"/>); null when there were none.</summary>
+    public string? DiceWritten { get; init; }
+
     /// <summary>
     /// Values of the "roll" field: none (the same label as a planned check's "none"), a dice roll, a fight. Generic on
     /// purpose: the engine only needs to know that dice will speak before the outcome.
@@ -166,6 +169,8 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
             response = TryParse(response.Narration, out var inner, out _)
                 ? inner.Actions.Count > 0 || actions.Count == 0 ? inner : inner with { Actions = actions }
                 : response with { Narration = Unescaped(response.Narration).Trim() };
+        if (DiceLines.Strip(response.Narration) is (var told, { } dice))
+            response = response with { Narration = told, DiceWritten = dice };
         error = "";
         return true;
     }

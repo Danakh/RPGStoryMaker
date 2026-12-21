@@ -101,6 +101,38 @@ public class GameEngineTests
     }
 
     [Fact]
+    public async Task ARollInventedInTheNarration_IsSentBackOnce_AndItsLinesAreNeverKept()
+    {
+        const string block = "> 🎲 jet de dés\n> Sagesse (Investigation) contre DD 10 : **succès**\n>\n\n";
+        var (engine, provider) = Engine(Gm("Une charrette."), Gm(block + "L'essieu est fissuré."), Gm(block + "L'essieu est fissuré."),
+            Gm("> 🎲 jet de dés\n> Aucun\n>\n\nUne heure passe."));
+
+        await engine.StartAsync();
+        await engine.PlayAsync("Je vérifie la charrette.");
+        await engine.PlayAsync("J'attends.");
+
+        // The made-up roll is asked about once; "none" is only taken out.
+        Assert.Equal([GmAnswerRejected.InventedRoll], Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>()).Nets);
+        Assert.Contains("un jet que le moteur n'a pas lancé (« jet de dés Sagesse (Investigation) contre DD 10", provider.Requests[2].Messages[^1].Content);
+        Assert.Equal(["Une charrette.", "L'essieu est fissuré.", "Une heure passe."], engine.Session.Log.OfType<GmNarrated>().Select(n => n.Narration));
+        Assert.DoesNotContain(provider.Requests[^1].Messages, m => m.Role == LlmRole.Assistant && m.Content.Contains("DD 10", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task DiceLinesOfAnOlderGame_AreNotShownAgainToTheModel()
+    {
+        var (engine, provider) = Engine(Gm("Une charrette."), Gm("Rien de plus."));
+        await engine.StartAsync();
+        engine.Session.Story.CurrentScene.Transcript.Add(new TranscriptEntry(TranscriptRole.GameMaster, Gm("> 🎲 jet de dés\n> Aucun\n\nVous attendez.")));
+
+        await engine.PlayAsync("J'attends.");
+
+        var history = string.Join("\n", provider.Requests[^1].Messages.Where(m => m.Role == LlmRole.Assistant).Select(m => m.Content));
+        Assert.Contains("Vous attendez.", history);
+        Assert.DoesNotContain("jet de dés", history);
+    }
+
+    [Fact]
     public async Task TheNets_CheckTheCorrection_OfAnAnswerSentBackForAnError()
     {
         // Qwen4 often answers with an empty narration first: its correction must not slip past the nets.
