@@ -31,3 +31,6 @@ saves
 
 # OVH FTP credentials used by deploy/deploy-ovh.ps1
 /deploy/secret.ini
+
+# Third-party text (fan wiki), kept on the machine only
+systems/Hitloaw/docs/wiki_reference.jsonl

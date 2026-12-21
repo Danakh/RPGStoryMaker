@@ -4,7 +4,7 @@ Id: `hitloaw` (stored in saves, never renamed).
 
 A classic isekai rule system: everybody has a job and levels, labyrinths grow under the kingdoms, monsters turn into smoke and leave loot. A native hero starts at **level 5** (Villager or Explorer), an isekai hero as a **level 1 Villager**. Some jobs are secret: the people of the world do not know they exist.
 
-**Status: v0.1, paper only.** No code yet; the rules are to be tested on the table first, then implemented.
+**Status: v0.2, paper only.** No code yet; the rules are to be tested on the table first, then implemented.
 
 | Document | Role | Who reads it |
 |---|---|---|
@@ -15,4 +15,6 @@ A classic isekai rule system: everybody has a job and levels, labyrinths grow un
 
 ## Origin and license
 
-Original text and numbers. The genre and several ideas (one job per person, labyrinths, a hero who can reconfigure themselves) are inspired by isekai light novels, first of all *Harem in the Labyrinth of Another World*. No character, place, text or invented name of that work may be used here. The license and attribution statement are still to be chosen (`IRuleSystem.Attribution` is mandatory).
+The world is original; the **mechanics follow *Harem in the Labyrinth of Another World***, which is authoritative for the rules (jobs and their conditions, bonus points, labyrinths, cards, money, slavery). They were taken from its fan wiki, exported in `docs/wiki_reference.jsonl`: a working document kept out of git, since its text belongs to others (Fandom wikis are CC-BY-SA).
+
+What may be used here: rules, numbers, generic words. **No character, place, text or invented name of that work**: monsters, languages, the currency and legendary weapons have their own names in Hitloaw. The numbers of fights are original, as the reference gives almost none. The license and attribution statement are still to be chosen (`IRuleSystem.Attribution` is mandatory).
