@@ -10,7 +10,9 @@ public enum FightOutcome { None, Victory, Defeat, Fled }
 public enum ChantKind { Bolt, Storm, Heal, GroupHeal, Wall }
 
 /// <summary>A spell declared, or a monster's circle: it takes effect at the end of the round.</summary>
-public sealed record Chant(ChantKind Kind, string? Target, Element? Element);
+/// <param name="Delay">Rounds it is put off (Rabbit card).</param>
+/// <param name="Delayed">Already put off once: it is not a second time, else a hit every round would silence a boss for good.</param>
+public sealed record Chant(ChantKind Kind, string? Target, Element? Element, int Delay = 0, bool Delayed = false);
 
 /// <summary>A Wall that stands: whoever attacks its caster's side in melee takes (Rank)d6.</summary>
 /// <param name="Until">The round at the end of which it falls.</param>
@@ -48,6 +50,15 @@ public sealed class Fighter
     public Chant? Chant { get; set; }
     /// <summary>Plating: the next attack that hits deals half damage.</summary>
     public bool Plated { get; set; }
+    /// <summary>No action until a VIT check at the end of a turn.</summary>
+    public bool Paralyzed { get; set; }
+    /// <summary>A boss turned to stone: turns left. An ordinary monster crumbles at once.</summary>
+    public int Petrified { get; set; }
+    /// <summary>Whom this one last hit, and how many times in a row (Bee card).</summary>
+    public string? StreakOn { get; set; }
+    public int Streak { get; set; }
+    [JsonIgnore]
+    public bool Helpless => Asleep || Paralyzed || Petrified > 0;
     /// <summary>What a member did, for the deeds recorded at the end.</summary>
     public List<string> Deeds { get; init; } = [];
 

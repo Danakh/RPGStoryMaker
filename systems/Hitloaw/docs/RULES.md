@@ -444,12 +444,13 @@ Some items have **card slots**, which hold **monster cards** and give the item t
 - **Card Fusion**: if the item has a free slot and the card has a power for this kind of item, it **always** succeeds. **Otherwise the item falls back into raw materials and the card is lost.** Blind fusion therefore fails six times out of ten; Blacksmiths ruin themselves at it, and pass for swindlers.
 - A monster card is blank: only a guild altar can say what it is (10 copper). Cards are sold at **auction**, through a broker (5 silver per order).
 - The **Kobold** card does nothing alone. Fused **with** another one, in the same slot, it gives the stronger effect.
+- An altar reads a card for 10 copper; a Blacksmith takes 10 silver for a fusion, 6 MP when they are of the party.
 - An item with a power takes a new name, which everyone recognizes. The same power twice on one character does not add up.
 
 | Card | Weapon | Armor, or accessory when stated | With a Kobold card |
 |---|---|---|---|
 | **Caterpillar** | – | Accessory only: **Sacrifice**, the item breaks instead of its wearer when a blow would bring them to 0 HP; that blow does nothing. Two worn at once both break | None |
-| **Rabbit** | A hit **delays** a chant or a circle: it takes effect one round later | – | A hit **interrupts** it: spell and MP lost |
+| **Rabbit** | A hit **delays** a chant or a circle: it takes effect one round later, once per chant | – | A hit **interrupts** it: spell and MP lost |
 | **Goat** | +2 INT | Accessory only: +2 INT | +4 |
 | **Cyclops** | + Rank to damage | Accessory only: + Rank to damage | Twice as much |
 | **Bat** | – | Armor or accessory: +1 Evasion | +2 |

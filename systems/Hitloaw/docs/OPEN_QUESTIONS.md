@@ -49,7 +49,7 @@ The reference gives a job its skills at once, and few of them. The skills of lev
 - **Bonus options** of the reference whose effect is unknown: lifting the "level limit" and the "damage limit", 1 point each.
 - **Domain** of the Labyrinth Lord.
 - **Monsters**: names of the bosses; the bosses of floors 34 and more; unknown weaknesses; intelligent enemies and people as opponents (use the character rules).
-- **Crafting**: which drops make which item; list of accessories; powers of the unknown cards.
+- **Crafting** beyond Tier 2: which drops make which item; list of accessories (only a thread bracelet so far); powers of the unknown cards.
 - **Travel and wilderness**: nothing yet outside labyrinths. Overflow: no rule yet.
 - **Traps**, falls, hunger, cold, light.
 - **Society**: titles, names of kingdoms, religion, property.
@@ -113,6 +113,10 @@ None with a player yet. The scenario is played to its end without a model by the
 - **An altar of a racial job** turns the other species away before the fee: everyone knows that such a job belongs to one species.
 - **"Alone"** (Dragon Knight) means that nobody else of the party was in the fight.
 - **Exploring**: the engine draws the number of monsters and the floor their species comes from; the GM knows which species it is, since the order of the species belongs to each labyrinth. A chest holds up to 5 silver × the floor, a trap deals (1 + Rank)d6: numbers of ours.
+- **Card slots** are drawn at the fusion, not when the item is found: nobody can tell the difference before Appraisal exists (part II), which will have to fix them earlier. An item that already has powers is drawn among those with at least as many slots.
+- **An elemental attack** is an ordinary action that costs 2 MP: its chant is not resolved at the end of the round, nor disturbed. The Ox gives no second move (the engine has no moves). A Rabbit card delays the same circle once: otherwise a hit every round would silence a boss for good. A side that acts first never meets a circle before it bursts: the card serves a slower party.
+- **Forge**: every recipe, the price of a copper ingot (1 silver), and forging that always succeeds are ours; bought materials sell back, once forged, for a little more than they cost. The prices of powers other than those of 8.3 are ours.
+- **Cards of Slime, Lizard and Cyclops** wait for these monsters. A card without a known power sells at 2.5 silver and is lost in a fusion.
 - **Automatic tactics** never spend the last MP, because of the despair at 0.
 
 ## For the implementation

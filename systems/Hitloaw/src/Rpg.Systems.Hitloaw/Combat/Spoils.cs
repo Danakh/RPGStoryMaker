@@ -22,7 +22,7 @@ public static class Spoils
                 loot[drop] = loot.GetValueOrDefault(drop) + 1;
             int luck = random.NextInt(1, 100);
             if (luck == 1)
-                loot["monster-card"] = loot.GetValueOrDefault("monster-card") + 1;
+                loot[Catalog.BlankCardPrefix + monster.Species.Id] = loot.GetValueOrDefault(Catalog.BlankCardPrefix + monster.Species.Id) + 1;
             else if (monster.Species.RareDrop is { } rare && luck <= monster.Species.RareUpTo)
                 loot[rare] = loot.GetValueOrDefault(rare) + 1;
         }

@@ -9,7 +9,7 @@ using Rpg.Systems.Hitloaw.Definitions;
 namespace Rpg.Systems.Hitloaw.Game;
 
 /// <summary>A Hitloaw character in a game: the hero or a companion.</summary>
-public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
+public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
 {
     public CharacterSheet Sheet { get; set; } = sheet;
 
@@ -83,12 +83,12 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
             ]),
             new(new("Équipement", "Equipment"),
             [
-                .. Slots.All.Where(s => Sheet.Worn(s.Id) is not null).Select(s => new SheetEntry(s.Name, Sheet.Worn(s.Id)!.Name)
+                .. Slots.All.Where(s => Sheet.Worn(s.Id) is not null).Select(s => new SheetEntry(s.Name, Sheet.Worn(s.Id)!.Name, PowersOf(Sheet.Worn(s.Id)!))
                 {
                     Commands = [new(new("Ranger", "Put away"), $"unequip {Sheet.Worn(s.Id)!.Id}")],
                 }),
                 .. Sheet.Items.Select(i => (Item: Content.Item(i.Key), Quantity: i.Value - Sheet.CountWorn(i.Key))).Where(i => i.Quantity > 0)
-                    .Select(i => new SheetEntry(i.Item.Name, LocalizedText.Invariant($"× {i.Quantity}"))
+                    .Select(i => new SheetEntry(i.Item.Name, LocalizedText.Invariant($"× {i.Quantity}"), PowersOf(i.Item))
                     {
                         Commands =
                         [
@@ -97,6 +97,7 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
                             .. CannotPrepare(i.Item, 1) is null ? [new(new("Préparer le remède", "Prepare the remedy"), $"prepare {i.Item.Id}")] : Array.Empty<SheetCommand>(),
                         ],
                     }),
+                .. Forgeable.Select(i => new SheetEntry(LocalizedText.Create(l => l.Pick("À forger : ", "To forge: ") + i.Name[l]), LocalizedText.Create(l => List(i.Recipe!, l))) { Commands = [new(new("Forger", "Forge"), $"forge {i.Id}")] }),
                 .. Sheet.StoryItems.Select(i => new SheetEntry(LocalizedText.Invariant(i.Name), LocalizedText.Invariant($"× {i.Quantity}"))),
                 new(new("Argent", "Money"), Terms.Money(Sheet.Money)),
                 .. Sheet.ManaStone is { } charges ? new[] { new SheetEntry(new("Pierre de mana", "Mana stone"), Terms.ManaStoneColor(charges).Name) } : [],
@@ -110,6 +111,11 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
             [Tile(new("Rang", "Rank"), stats.Rank), Tile(new("Précision", "Accuracy"), stats.Accuracy), Tile(new("Esquive", "Evasion"), stats.Evasion), Tile(new("Défense", "Defense"), stats.Defense)],
             sections);
     }
+
+    /// <summary>What the cards in an item do, or a card named by an altar; null: nothing to say.</summary>
+    private static LocalizedText? PowersOf(ItemDefinition item) =>
+        (item.BlankCard ? [] : item.CardOf is { } species ? Content.Cards.Where(c => c.Id == species).ToList() : item.Powers.Select(p => p.Card).ToList()) is { Count: > 0 } cards
+            ? LocalizedText.Create(l => string.Join(". ", cards.Select(c => c.Description[l]))) : null;
 
     // ───── Items ─────
 
@@ -131,17 +137,17 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
         return ItemName(item);
     }
 
-    private static LocalizedText ItemName(string item) => Content.FindItem(item)?.Name ?? LocalizedText.Invariant(item.Trim());
+    private LocalizedText ItemName(string item) => Sheet.Find(item)?.Name ?? LocalizedText.Invariant(item.Trim());
 
     public LocalizedText Command(string command) => Command(command, NoDice.Instance);
 
-    /// <summary>"equip X", "unequip X", "use X", "prepare X".</summary>
+    /// <summary>"equip X", "unequip X", "use X", "prepare X", "forge X".</summary>
     public LocalizedText Command(string command, IRandomSource random)
     {
         var parts = command.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-        var item = parts.Length < 2 ? null : Content.FindItem(parts[1]);
+        var item = parts.Length < 2 ? null : Sheet.Find(parts[1]);
         if (item is null)
-            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Commande inconnue : « {command} » (équiper, ranger, utiliser, préparer <objet>).", $"Unknown command: \"{command}\" (equip, unequip, use, prepare <item>).")));
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Commande inconnue : « {command} » (équiper, ranger, utiliser, préparer, forger <objet>).", $"Unknown command: \"{command}\" (equip, unequip, use, prepare, forge <item>).")));
         switch (TextKeys.Normalize(parts[0]))
         {
             case "equip" or "equiper":
@@ -152,6 +158,8 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
                 return LocalizedText.Create(l => l.Pick($"{Name} range : {item.Name[l]}.", $"{Name} puts away: {item.Name[l]}."));
             case "prepare" or "preparer":
                 return CannotPrepare(item, 1) is { } unable ? throw new LocalizedException(unable) : PrepareRemedy(item, 1);
+            case "forge" or "forger":
+                return CannotForge(item) is { } beyond ? throw new LocalizedException(beyond) : ForgeItem(item);
             case "use" or "utiliser":
                 if (CannotUse(item, this) is { } reason)
                     throw new LocalizedException(reason);
@@ -275,6 +283,12 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
             case HitloawGameRules.MakeRemedy:
                 return Content.FindItem(action.GetText("plant")) is not { } plant ? Missing("plant") : action.GetInt("quantity") is < 1 or > 20 ? Missing("quantity")
                     : CannotPrepare(plant, action.GetInt("quantity") ?? 1);
+            case HitloawGameRules.IdentifyCard:
+                return CannotIdentify();
+            case HitloawGameRules.FuseCard:
+                return CannotFuse(action);
+            case HitloawGameRules.ForgeItem:
+                return Content.FindItem(action.GetText("item")) is { } piece ? CannotForge(piece) : Missing("item");
             case HitloawGameRules.Heal:
                 return action.GetInt("hp") is not (>= 0 and <= 500) ? Missing("hp") : UnknownTarget(action)
                     ?? (Target(action) is { IsDead: true } dead ? new($"{dead.Name} est mort.", $"{dead.Name} is dead.") : null);
@@ -365,6 +379,12 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
                 return new GmRollRequired(new LocalizedText($"Chasse sur l'étage {action.GetInt("floor")} (Intelligence ou Agilité, labyrinthes)", $"Hunting on floor {action.GetInt("floor")} (Intelligence or Agility, labyrinths)"));
             case HitloawGameRules.MakeRemedy:
                 return new GmActionApplied(PrepareRemedy(Content.FindItem(action.GetText("plant"))!, quantity));
+            case HitloawGameRules.IdentifyCard:
+                return new GmRollRequired(new LocalizedText("Une carte de monstre sur l'autel", "A monster card on the altar"));
+            case HitloawGameRules.FuseCard:
+                return new GmRollRequired(LocalizedText.Create(l => $"{Content.Skill("card-fusion").Name[l]} : {Sheet.FindCard(action.GetText("card"))!.Name[l]} → {Sheet.Find(action.GetText("item"))!.Name[l]}"));
+            case HitloawGameRules.ForgeItem:
+                return new GmActionApplied(ForgeItem(Content.FindItem(action.GetText("item"))!));
             case HitloawGameRules.Heal:
             {
                 var target = Target(action);
@@ -406,6 +426,10 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
                 return Group!.Explore(this, action.GetInt("floor")!.Value, random);
             case HitloawGameRules.Hunt:
                 return Group!.Hunt(this, action.GetInt("floor")!.Value, Content.FindMonster(action.GetText("monster"))!, random);
+            case HitloawGameRules.IdentifyCard:
+                return CannotIdentify() is { } unread ? new GmRollResolution(unread, unread, null) : Identify(random);
+            case HitloawGameRules.FuseCard:
+                return CannotFuse(action) is { } unable ? new GmRollResolution(unable, unable, null) : Fuse(action, random);
             case HitloawGameRules.UseItem:
             {
                 var text = UseMedicine(Content.FindItem(action.GetText("item"))!, Target(action), random);
@@ -479,6 +503,13 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
         int damage = hazard.Damage is null ? 0 : random.Roll(hazard.Damage);
         if (resisted)
             damage /= 2;
+        // The sacrifice charm breaks in their place (RULES.md, 8.3).
+        var charm = damage >= Stats.HitPoints ? Stats.SacrificeCharm : null;
+        if (charm is not null)
+        {
+            Sheet = Sheet.Remove(charm.Id, 1);
+            damage = 0;
+        }
         bool falls = damage >= Stats.HitPoints, poisoned = hazard.Poison && !resisted;
         Sheet = Stats.WithHitPoints(Math.Max(1, Stats.HitPoints - damage));
         if (poisoned)
@@ -494,7 +525,7 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
             Sheet = Sheet with { Dead = failures >= 3 };
         }
         var detail = LocalizedText.Create(l => $"{Name} — {hazard.Describe()[l]} : " + (roll is null ? "" : $"{roll}, {Result(roll, resisted)[l]} ; ")
-            + l.Pick($"{damage} dégâts", $"{damage} damage") + (poisoned ? l.Pick(", Empoisonné", ", Poisoned") : "")
+            + l.Pick($"{damage} dégâts", $"{damage} damage") + (charm is null ? "" : l.Pick($" : {charm.Name[l]} se brise à sa place", $": {charm.Name[l]} breaks in their place")) + (poisoned ? l.Pick(", Empoisonné", ", Poisoned") : "")
             + (IsDead ? l.Pick(" — tombe et meurt", " — falls and dies") : falls ? l.Pick(" — s'effondre, puis revient à soi avec 1 PV", " — collapses, then comes round with 1 HP") : $" ({Stats.HitPoints}/{Stats.MaxHitPoints} {l.Pick("PV", "HP")})"));
         return new GmRollResolution(detail, detail, hazard.Stat is null ? null : resisted);
     }

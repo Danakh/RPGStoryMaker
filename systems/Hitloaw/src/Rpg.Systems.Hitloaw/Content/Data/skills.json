@@ -19,7 +19,7 @@
   { "id": "double-grip", "name": { "fr": "Double poigne", "en": "Double Grip" }, "description": { "fr": "Une arme à deux mains dans chaque main (deux attaques, −2 en Précision), ou une seule avec un pavois", "en": "A two-handed weapon in each hand (two attacks, −2 Accuracy), or one with a tower shield" } },
   { "id": "killer-instinct", "name": { "fr": "Instinct de tueur", "en": "Killer Instinct" }, "description": { "fr": "Coup critique à partir de 17", "en": "Critical hit on 17 or more" } },
   { "id": "dragon-hide", "name": { "fr": "Peau de dragon", "en": "Dragon Hide" }, "description": { "fr": "Tous les dégâts subis, magie comprise, sont réduits du Rang", "en": "All damage taken, magic included, is reduced by the Rank" } },
-  { "id": "forge", "name": { "fr": "Forge", "en": "Forge" }, "description": { "fr": "Change des matériaux en équipement", "en": "Turns materials into equipment" } },
-  { "id": "card-fusion", "name": { "fr": "Fusion de carte", "en": "Card Fusion" }, "description": { "fr": "Fond une carte de monstre dans un objet, au risque de perdre les deux", "en": "Melts a monster card into an item, at the risk of losing both" } },
+  { "id": "forge", "name": { "fr": "Forge", "en": "Forge" }, "cost": [4, 0], "description": { "fr": "Change des matériaux en équipement", "en": "Turns materials into equipment" } },
+  { "id": "card-fusion", "name": { "fr": "Fusion de carte", "en": "Card Fusion" }, "cost": [6, 0], "description": { "fr": "Fond une carte de monstre dans un objet, au risque de perdre les deux", "en": "Melts a monster card into an item, at the risk of losing both" } },
   { "id": "card-reading", "name": { "fr": "Lecture de carte", "en": "Card Reading" }, "description": { "fr": "Fait sortir une carte d'âme et la montre", "en": "Brings out a Soul Card and shows it" } }
 ]

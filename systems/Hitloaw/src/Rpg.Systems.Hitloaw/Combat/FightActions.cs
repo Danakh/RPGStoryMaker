@@ -59,6 +59,35 @@ public sealed partial class Fight
     public LocalizedText? CannotSweep(Fighter member) => StatsOf(member).Sheet.Weapon is not { Weapon: "hammer" or "club" } ? new("Un balayage demande un marteau ou un gourdin.", "A sweep asks for a hammer or a club.")
         : Enemies.Count < 2 ? new("Il faut deux ennemis à balayer.", "It takes two enemies to sweep.") : CannotAttack(member);
 
+    /// <summary>Why a member cannot strike with the element of their weapon's card; null when they can.</summary>
+    public LocalizedText? CannotStrikeWithElement(Fighter member) => StatsOf(member) is var stats && stats.WeaponElement is null ? new("L'arme n'a pas de carte d'élément.", "The weapon has no elemental card.")
+        : stats.MagicPoints < ElementCost ? new($"Il faut {ElementCost} PM.", $"It takes {ElementCost} MP.") : CannotAttack(member);
+
+    public const string RuinOrb = "ruin-orb";
+
+    /// <summary>
+    /// The ruin orb (RULES.md, 8.5): attack magic, 10 damage per level on one target. Its user dies of it, unless a sacrifice charm
+    /// breaks in their place.
+    /// </summary>
+    internal void BreakOrb(Fighter member, Fighter target)
+    {
+        var character = CharacterOf(member);
+        if (character.Sheet.Count(RuinOrb) == 0)
+            Refuse(new("Vous n'avez pas d'orbe de ruine.", "You have no ruin orb."));
+        character.Sheet = character.Sheet.Remove(RuinOrb, 1);
+        member.Deeds.Add(Deeds.Fight);
+        member.Deeds.Add(Deeds.AttackMagic);
+        int damage = 10 * character.Sheet.Level;
+        Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} brise l'orbe de ruine : la lumière frappe {target.Name[l]}, {damage} dégâts.", $"{member.Name[l]} breaks the ruin orb: the light strikes {target.Name[l]}, {damage} damage.")),
+            LocalizedText.Create(l => l.Pick($"{member.Name[l]} brise un orbe de ruine", $"{member.Name[l]} breaks a ruin orb")));
+        if (!BreakCharm(member))
+        {
+            (member.HitPoints, member.Down, member.Dead, member.Chant) = (0, true, true, null);
+            Say(LocalizedText.Create(l => l.Pick($"L'orbe prend la vie de {member.Name[l]}.", $"The orb takes {member.Name[l]}'s life.")), LocalizedText.Create(l => l.Pick($"{member.Name[l]} meurt de l'orbe", $"{member.Name[l]} dies of the orb")));
+        }
+        LoseHitPoints(target, damage, member);
+    }
+
     /// <summary>Why a medicine cannot be used on someone; null when it can.</summary>
     public LocalizedText? CannotUseItem(Fighter member, ItemDefinition item, Fighter target)
     {
@@ -132,6 +161,8 @@ public sealed partial class Fight
         trait N [feu|eau|vent|terre], tempête [élément] : sorts d'attaque, à la fin du round
         mur [élément] : blesse qui attaque en mêlée, jusqu'à la fin du round suivant
         placage [nom] : la prochaine attaque contre cet allié fait moitié moins de dégâts
+        élément N : attaque de l'élément de la carte de votre arme (2 PM)
+        orbe N : briser un orbe de ruine, ce qui tue qui le brise
         soin [nom], soin de groupe : soins, à la fin du round
         (plusieurs sorts du groupe dans le même round se gênent : chacun demande un test d'Esprit, ou il est perdu)
         objet <médicament> [nom] : utiliser un médicament
@@ -147,6 +178,8 @@ public sealed partial class Fight
         bolt N [fire|water|wind|earth], storm [element]: attack spells, at the end of the round
         wall [element]: hurts whoever attacks in melee, until the end of the next round
         plating [name]: the next attack against this ally deals half damage
+        element N: attack with the element of your weapon's card (2 MP)
+        orb N: break a ruin orb, which kills whoever breaks it
         heal [name], group heal: healing, at the end of the round
         (several spells of the party in the same round disturb each other: each asks for a Spirit check, or it is lost)
         item <medicine> [name]: use a medicine
@@ -192,6 +225,16 @@ public sealed partial class Fight
                 Sweep(Hero, first, second);
                 break;
             }
+            case "element":
+            {
+                var struck = Target(rest);
+                Refuse(CannotStrikeWithElement(Hero));
+                StrikeWithElement(Hero, struck);
+                break;
+            }
+            case "orbe" or "orb":
+                BreakOrb(Hero, Target(rest));
+                break;
             case "mur" or "wall":
                 Cast(Hero, "wall", null, ElementIn(rest));
                 break;
@@ -413,6 +456,11 @@ public static class Tactics
         if (fight.CannotAttack(member) is not null)
             fight.ChangeRow(member, back: false);
         var skill = Fight.Strikes.FirstOrDefault(Affords);
+        if (skill is null && tactics != Thrifty && fight.CannotStrikeWithElement(member) is null && stats.MagicPoints > Fight.ElementCost)
+        {
+            fight.StrikeWithElement(member, weakest);
+            return;
+        }
         fight.Attack(member, weakest, skill);
     }
 

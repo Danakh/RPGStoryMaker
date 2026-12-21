@@ -37,7 +37,19 @@ public sealed record SkillDefinition(string Id, LocalizedText Name, LocalizedTex
     public int CostAt(int rank) => Cost is null ? 0 : Cost[0] + Cost[1] * rank;
 }
 
-public enum ItemKind { Weapon, Armor, Extremity, Shield, Medicine, Goods }
+public enum ItemKind { Weapon, Armor, Extremity, Shield, Accessory, Medicine, Goods }
+
+/// <summary>What a monster card gives a power to (RULES.md, 8.3).</summary>
+public enum CardHost { Weapon, Armor, Accessory }
+
+/// <summary>A monster card with a known power; its id is the species'. The other species' cards do nothing anyone knows of.</summary>
+/// <param name="Mark">Ends the name of the item: "of the rabbit"; <paramref name="GreatMark"/> with a Kobold card.</param>
+/// <param name="Price">What the power adds to the price of the item.</param>
+/// <param name="Element">The element of its attack, or of the damage it softens.</param>
+public sealed record CardDefinition(string Id, IReadOnlyList<CardHost> On, LocalizedText Mark, LocalizedText GreatMark, long Price, LocalizedText Description, Element? Element = null);
+
+/// <param name="Great">Fused with a Kobold card.</param>
+public sealed record ItemPower(CardDefinition Card, bool Great);
 
 public enum ArmorWeight { Light, Medium, Heavy }
 
@@ -63,6 +75,33 @@ public sealed record ItemDefinition(string Id, ItemKind Kind, LocalizedText Name
     public string? Mp { get; init; }
     public bool Cures { get; init; }
 
+    /// <summary>Materials a Blacksmith forges it from, by item id; null: nobody forges it.</summary>
+    public IReadOnlyDictionary<string, int>? Recipe { get; init; }
+    /// <summary>Powers fused into it (<see cref="Catalog"/> builds these items from their id).</summary>
+    public IReadOnlyList<ItemPower> Powers { get; init; } = [];
+    /// <summary>A monster card: the species it comes from.</summary>
+    public string? CardOf { get; init; }
+    /// <summary>A card no altar has read yet.</summary>
+    public bool BlankCard { get; init; }
+
+    /// <summary>What a card may be fused with it as; null: not equipment.</summary>
+    public CardHost? Host => Kind switch
+    {
+        ItemKind.Weapon => CardHost.Weapon,
+        ItemKind.Armor or ItemKind.Extremity or ItemKind.Shield => CardHost.Armor,
+        ItemKind.Accessory => CardHost.Accessory,
+        _ => null,
+    };
+
+    /// <summary>Card slots at most: the Tier, 5 at the end.</summary>
+    public int MaximumCardSlots => Host is null ? 0 : Math.Min(Tier, 5);
+
+    /// <summary>
+    /// Card slots of an item found or made, by the 1d10 rolled for it: 1–6 none, 7–8 one, 9 two, 10 three (the maximum from Tier 4
+    /// on), never more than the Tier allows.
+    /// </summary>
+    public int SlotsOn(int roll) => Math.Min(MaximumCardSlots, roll switch { <= 6 => 0, <= 8 => 1, 9 => 2, _ => Tier >= 4 ? MaximumCardSlots : 3 });
+
     /// <summary>The medicine an Herbalist makes of this plant (Make Remedy).</summary>
     public string? Remedy { get; init; }
 
@@ -72,6 +111,7 @@ public sealed record ItemDefinition(string Id, ItemKind Kind, LocalizedText Name
         ItemKind.Weapon => Slots.Weapon,
         ItemKind.Armor => Slots.Body,
         ItemKind.Shield => Slots.OffHand,
+        ItemKind.Accessory => Slots.Accessory,
         ItemKind.Extremity => Slot,
         _ => null,
     };
@@ -79,12 +119,12 @@ public sealed record ItemDefinition(string Id, ItemKind Kind, LocalizedText Name
 
 public static class Slots
 {
-    public const string Weapon = "weapon", OffHand = "offHand", Body = "body", Head = "head", Hands = "hands", Feet = "feet";
+    public const string Weapon = "weapon", OffHand = "offHand", Body = "body", Head = "head", Hands = "hands", Feet = "feet", Accessory = "accessory";
 
     public static readonly IReadOnlyList<(string Id, LocalizedText Name)> All =
     [
         (Weapon, new("Arme", "Weapon")), (OffHand, new("Main secondaire", "Off hand")), (Body, new("Corps", "Body")),
-        (Head, new("Tête", "Head")), (Hands, new("Mains", "Hands")), (Feet, new("Pieds", "Feet")),
+        (Head, new("Tête", "Head")), (Hands, new("Mains", "Hands")), (Feet, new("Pieds", "Feet")), (Accessory, new("Accessoire", "Accessory")),
     ];
 }
 
@@ -186,6 +226,9 @@ public static class Ranks
 {
     /// <summary>1 + level ÷ 10.</summary>
     public static int Of(int level) => 1 + level / 10;
+
+    /// <summary>Tier of the equipment usual at a Rank (RULES.md, 8.2): what a Blacksmith of this Rank can forge.</summary>
+    public static int UsualTier(int rank) => rank / 2 + 1;
 
     /// <summary>What a party effect of <paramref name="size"/> is worth for a job of this Rank.</summary>
     public static int Effect(EffectSize size, int rank)

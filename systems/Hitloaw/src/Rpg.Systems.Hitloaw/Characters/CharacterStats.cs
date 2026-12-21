@@ -22,6 +22,8 @@ public sealed class CharacterStats
                 value += Rank - 1;
             if (sheet.Job.Growth[1] == stat)
                 value += (Rank - 1) / 2;
+            if (stat == Stat.Int)
+                value += 2 * Power("runaway-goat");
             _attributes[stat] = value;
         }
         MaxHitPoints = 10 + 3 * this[Stat.Vit] + 2 * sheet.Level + 5 * Effect("hp");
@@ -29,6 +31,28 @@ public sealed class CharacterStats
     }
 
     public CharacterSheet Sheet { get; }
+
+    /// <summary>
+    /// The power of a monster card worn: 0 none, 1 the card, 2 with a Kobold card. The same power twice does not add up.
+    /// </summary>
+    /// <param name="weapon">True: in the weapon; false: in armor or an accessory; null: anywhere.</param>
+    public int Power(string card, bool? weapon = null) => Sheet.Equipped.Values.Select(Catalog.Instance.Item)
+        .Where(i => weapon is null || (i.Kind == ItemKind.Weapon) == weapon).SelectMany(i => i.Powers).Where(p => p.Card.Id == card).Select(p => p.Great ? 2 : 1).DefaultIfEmpty(0).Max();
+
+    /// <summary>The element the weapon's card gives for 2 MP; null: none.</summary>
+    public (Element Element, int Power)? WeaponElement => Sheet.Weapon?.Powers.Where(p => p.Card.Element is not null).Select(p => ((Element, int)?)(p.Card.Element!.Value, p.Great ? 2 : 1)).FirstOrDefault();
+
+    /// <summary>Taken off the damage of an element by armor: 2 per Rank, twice as much with a Kobold card.</summary>
+    public int Shelter(Element element) => Catalog.Instance.Cards.Where(c => c.Element == element).Select(c => 2 * Rank * Power(c.Id, weapon: false)).DefaultIfEmpty(0).Max();
+
+    /// <summary>The accessory that breaks in its wearer's place; null: none.</summary>
+    public ItemDefinition? SacrificeCharm => Sheet.Worn(Slots.Accessory) is { } worn && worn.Powers.Any(p => p.Card.Id == "green-caterpillar") ? worn : null;
+
+    /// <summary>Added to the initiative roll.</summary>
+    public int Swiftness => this[Stat.Agi] + 2 * Power("shaggy-ox");
+
+    /// <summary>Half the Rank rounded up, or a whole multiple of it with a Kobold card: what a hit gives back.</summary>
+    public int Drained(string card, int great) => Power(card, weapon: true) switch { 0 => 0, 1 => (Rank + 1) / 2, _ => great * Rank };
 
     public int this[Stat stat] => _attributes[stat];
 
@@ -49,7 +73,7 @@ public sealed class CharacterStats
 
     public int Accuracy => this[Stat.Dex] + CombatRank + (Sheet.Weapon?.Accuracy ?? 0);
 
-    public int Evasion => 8 + this[Stat.Agi] + CombatRank + (Sheet.Worn(Slots.OffHand) is { Kind: ItemKind.Shield } ? 1 : 0)
+    public int Evasion => 8 + this[Stat.Agi] + CombatRank + (Sheet.Worn(Slots.OffHand) is { Kind: ItemKind.Shield } ? 1 : 0) + Power("cave-bat") + (Power("shaggy-ox") == 2 ? 1 : 0)
         - (Sheet.Worn(Slots.Body)?.Weight switch { ArmorWeight.Medium => 1, ArmorWeight.Heavy => 3, _ => 0 });
 
     public int Defense => (Sheet.Worn(Slots.Body) is { } armor ? armor.Tier * (1 + (int)armor.Weight) : 0)

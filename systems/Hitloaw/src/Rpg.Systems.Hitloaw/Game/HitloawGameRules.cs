@@ -42,6 +42,7 @@ public sealed partial class HitloawGameRules : IGameRules
         - Pas de test pour ce qui va de soi, ni pour ce qui n'a pas de conséquence.
         - Labyrinthes : vivants, sans autre lumière que celle de leurs parois ; les monstres de l'étage N sont de niveau N. Un monstre vaincu se change en fumée et laisse un objet : ni cadavre, ni prisonnier, ni discussion. Les monstres ne parlent pas ; un cercle de lumière annonce leur magie. Hors d'un labyrinthe, un monstre est toujours de niveau 1 et n'attaque pas le premier, sauf si le labyrinthe déborde.
         - Explorer un étage au-delà de ce que la scène prévoit : explore_labyrinth, un tronçon à la fois ; le moteur tient la jauge et dit ce qui arrive. Étage exploré en entier et bien trop facile pour le groupe : hunt.
+        - Cartes de monstre : une carte vierge se nomme à un autel de guilde (identify_card), un Forgeron la fond dans un objet (fuse_card). L'échec est fréquent et personne ne sait pourquoi : on parle de chance. Un Forgeron du groupe forge avec ses matériaux (forge_item).
         - Un corps laissé dans un labyrinthe disparaît dans l'heure. Les morts ne reviennent jamais.
         - Combat (start_combat) : dès qu'un affrontement avec des monstres est inévitable. Un adulte de niveau 5 armé et protégé vaut à peu près un monstre d'étage 1 ou 2 ; plus que cela est dangereux. Ne raconte ni coup ni blessure toi-même. Contre une personne, il n'y a pas encore de combat dans le moteur : règle l'affaire par des tests.
         - Classes : on en change à l'autel de la guilde de cette classe (change_job). Tu ne sais pas ce qui débloque une classe : tu ne peux que rapporter ce que les gens racontent. Ne dis jamais au joueur qu'une classe est débloquée. record_deed note en silence certaines premières fois.
@@ -55,6 +56,7 @@ public sealed partial class HitloawGameRules : IGameRules
         - No check for what goes without saying, nor for what has no consequence.
         - Labyrinths: alive, with no light but that of their walls; the monsters of floor N are level N. A defeated monster turns into smoke and leaves an item: no corpse, no prisoner, no talk. Monsters do not speak; a circle of light announces their magic. Outside a labyrinth, a monster is always level 1 and does not attack first, unless the labyrinth overflows.
         - Exploring a floor beyond what the scene plans: explore_labyrinth, one stretch at a time; the engine keeps the track and says what happens. A floor explored in full and far too easy for the party: hunt.
+        - Monster cards: a blank card is named at a guild's altar (identify_card), a Blacksmith melts it into an item (fuse_card). Failure is frequent and nobody knows why: people speak of luck. A Blacksmith of the party forges with their materials (forge_item).
         - A body left in a labyrinth is gone within the hour. The dead never come back.
         - Fight (start_combat): as soon as a clash with monsters cannot be avoided. A level 5 adult with a weapon and armor is worth about one monster of floor 1 or 2; more than that is dangerous. Never tell blows or wounds yourself. Against a person, the engine has no fight yet: settle it with checks.
         - Jobs: one changes at the altar of that job's guild (change_job). You do not know what unlocks a job: you can only report what people say. Never tell the player that a job is unlocked. record_deed silently notes certain first times.
@@ -236,6 +238,7 @@ public sealed partial class HitloawGameRules : IGameRules
             - Conséquence d'échec : { "type": "hazard", "damage": "1d6", "resist": "Agility", "difficulty": "Normal" } ("condition": "Poisoned" en option).
             - Récompenses : { "type": "award_xp", "amount": 50 } (50 × le niveau de la tâche, partagés), { "type": "give_money", "amount": 5, "currency": "silver" }, { "type": "give_item", "item": "healing-pill", "quantity": 2 }.
             - Terrains : labyrinth (chaque étage d'un labyrinthe), road, fields, forest, hills, town, indoors. Tous les personnages sont adultes. Personne dans le monde ne connaît les niveaux ni les conditions exactes des classes.
+            - Pouvoir d'une carte dans un objet : « <objet>+<espèce> » (« thread-bracelet+green-caterpillar » : amulette de sacrifice) ; carte seule : « card-<espèce> ».
             - Objets :
             """,
             """
@@ -243,6 +246,7 @@ public sealed partial class HitloawGameRules : IGameRules
             - Consequence on failure: { "type": "hazard", "damage": "1d6", "resist": "Agility", "difficulty": "Normal" } ("condition": "Poisoned" optional).
             - Rewards: { "type": "award_xp", "amount": 50 } (50 × the level of the task, shared), { "type": "give_money", "amount": 5, "currency": "silver" }, { "type": "give_item", "item": "healing-pill", "quantity": 2 }.
             - Terrains: labyrinth (each floor of a labyrinth), road, fields, forest, hills, town, indoors. Every character is an adult. Nobody in the world knows levels or the exact conditions of jobs.
+            - Power of a card in an item: "<item>+<species>" ("thread-bracelet+green-caterpillar": sacrifice charm); a card alone: "card-<species>".
             - Items:
             """).TrimEnd() + " " + string.Join(", ", Catalog.Instance.Items.Select(i => i.Id)) + ".");
 }

@@ -65,6 +65,10 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
             parts.Add(fight.InFront(fighter) ? l.Pick("avant", "front row") : l.Pick("arrière", "back row"));
         if (fighter.Poison > 0)
             parts.Add(l.Pick("Empoisonné", "Poisoned"));
+        if (fighter.Paralyzed)
+            parts.Add(l.Pick("Paralysé", "Paralyzed"));
+        if (fighter.Petrified > 0)
+            parts.Add(l.Pick("Pétrifié", "Petrified"));
         if (fighter.Asleep)
             parts.Add(l.Pick("Endormi", "Asleep"));
         if (fighter.Webbed)
@@ -105,6 +109,12 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
                         $"2d10 + {stats.Accuracy} ; {stats.CombatRank}d{stats.WeaponDie} + {stats.DamageBonus}"), CommandColor.Orange));
                 foreach (var (id, word) in new[] { ("power-strike", "strike"), ("slash", "slash"), ("savage-strike", "savage") }.Where(s => Can(s.Item1)))
                     commands.Add(Skill(id, $"{word} {i + 1}", CommandColor.Blue));
+                if (fight.CannotStrikeWithElement(hero) is null && stats.WeaponElement is { } imbued)
+                    commands.Add(new(LocalizedText.Create(l => $"{Terms.Name(imbued.Element)[l]} ({Fight.ElementCost} {l.Pick("PM", "MP")})"), $"element {i + 1}",
+                        new("Attaque de l'élément de l'arme : + Rang aux dégâts, faiblesse comprise", "Attack of the weapon's element: + Rank to damage, weakness included"), CommandColor.Purple));
+                if (stats.Sheet.Count(Fight.RuinOrb) > 0)
+                    commands.Add(new(skills.Item(Fight.RuinOrb).Name, $"orb {i + 1}", LocalizedText.Create(l => $"{10 * stats.Sheet.Level} {l.Pick("dégâts", "damage")}. " + (stats.SacrificeCharm is null
+                        ? l.Pick("VOUS EN MOURREZ", "YOU WILL DIE OF IT") : l.Pick("Votre amulette se brisera à votre place", "Your charm will break in your place"))), CommandColor.Red));
                 if (fight.CannotSweep(hero) is null)
                     for (int j = i + 1; j < enemies.Count; j++)
                     {

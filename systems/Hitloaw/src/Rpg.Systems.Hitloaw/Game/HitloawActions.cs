@@ -14,7 +14,7 @@ public sealed partial class HitloawGameRules
         GiveMoney = GmActionNames.GiveMoney, TakeMoney = GmActionNames.TakeMoney, AwardXp = GmActionNames.AwardXp,
         StartCombat = GmActionNames.StartCombat, Rest = GmActionNames.Rest, UseItem = "use_item", Heal = "heal", Hazard = "hazard",
         RecordDeed = "record_deed", ChangeJob = "change_job", SellManaStone = "sell_mana_stone", MakeRemedy = "make_remedy",
-        Explore = "explore_labyrinth", Hunt = "hunt";
+        Explore = "explore_labyrinth", Hunt = "hunt", IdentifyCard = "identify_card", FuseCard = "fuse_card", ForgeItem = "forge_item";
 
     /// <summary>Jobs whose guild has an altar in the cities of the first floors.</summary>
     public static readonly IReadOnlyList<string> Altars = ["explorer", "warrior", "swordsman", "merchant", "herbalist", "alchemist", "farmer", "monk",
@@ -22,6 +22,14 @@ public sealed partial class HitloawGameRules
 
     private static readonly LocalizedText None = new("aucun", "none"), Ordinary = new("ordinaire", "ordinary"), Boss = new("boss", "boss"),
         FoesSurprised = new("les monstres", "the monsters"), PartySurprised = new("le groupe", "the party"), Poisoned = new("Empoisonné", "Poisoned");
+
+    private static readonly LocalizedText Yes = new("oui", "yes"), No = new("non", "no"),
+        HiredSmith = new("un Forgeron du lieu, payé", "a Blacksmith of the place, paid"), MemberSmith = new("un membre du groupe", "a party member");
+
+    public static bool? ParseYesNo(string? text) => text is null || Terms.Same(text, No) ? false : Terms.Same(text, Yes) ? true : null;
+
+    /// <summary>Whether the fusion is made by a Blacksmith who is not of the party; null: unreadable.</summary>
+    public static bool? ParseHiredSmith(string? text) => Terms.Same(text, HiredSmith) ? true : Terms.Same(text, MemberSmith) ? false : null;
 
     private static readonly IReadOnlyList<(int Copper, LocalizedText Name)> Currencies =
         [(1, new("cuivre", "copper")), (Terms.CopperPerSilver, new("argent", "silver")), (Terms.CopperPerGold, new("or", "gold"))];
@@ -117,6 +125,17 @@ public sealed partial class HitloawGameRules
                 [Choice("item", catalog.Items.Where(i => i.Kind == ItemKind.Medicine).Select(i => i.Name), new("Le médicament", "The medicine")), Text("target", new("Qui le reçoit (nom d'un membre du groupe)", "Who receives it (name of a party member)"), optional: true)], Declared: true, CompanionsMayAct: true),
             new(MakeRemedy, new("Un Herboriste change des plantes qu'il a sur lui en médicaments (2 PM par dose, le moteur fait l'échange).", "An Herbalist turns plants they carry into medicines (2 MP per dose, the engine makes the exchange)."),
                 [Choice("plant", catalog.Items.Where(i => i.Remedy is not null).Select(i => i.Name), new("La plante", "The plant")), Number("quantity", 1, 20, new("Combien de doses", "How many doses"), optional: true)], Declared: true, CompanionsMayAct: true),
+            new(IdentifyCard, new("À l'autel d'une guilde : l'autel nomme une carte de monstre vierge que le personnage possède (le moteur prélève 10 de cuivre).", "At a guild's altar: the altar names a blank monster card the character has (the engine takes 10 copper)."),
+                [], CompanionsMayAct: true),
+            new(FuseCard, new("Fusion de carte : un Forgeron fond une carte de monstre dans une pièce d'équipement du personnage. Le moteur décide : l'objet gagne un pouvoir, ou retombe en matériaux et la carte est perdue. Seulement si le joueur l'a clairement demandé.",
+                    "Card Fusion: a Blacksmith melts a monster card into a piece of equipment of the character. The engine decides: the item gains a power, or falls back into raw materials and the card is lost. Only when the player clearly asked for it."),
+                [
+                    Text("item", new("La pièce d'équipement", "The piece of equipment")), Text("card", new("La carte, de son nom complet", "The card, by its full name")),
+                    Choice("kobold", [No, Yes], new("Oui : une carte de Kobold fondue avec elle, pour un effet plus fort", "Yes: a Kobold card fused with it, for a stronger effect"), optional: true),
+                    Choice("smith", [HiredSmith, MemberSmith], new("Qui fait la fusion : un Forgeron présent dans la scène (le moteur prélève 10 d'argent, jamais rendus) ou un Forgeron du groupe (6 PM)", "Who makes the fusion: a Blacksmith present in the scene (the engine takes 10 silver, never given back) or a Blacksmith of the party (6 MP)")),
+                ], CompanionsMayAct: true),
+            new(ForgeItem, new("Un Forgeron du groupe change des matériaux qu'il a sur lui en une pièce d'équipement (4 PM, le moteur fait l'échange).", "A Blacksmith of the party turns materials they carry into a piece of equipment (4 MP, the engine makes the exchange)."),
+                [Choice("item", catalog.Items.Where(i => i.Recipe is not null).Select(i => i.Name), new("La pièce", "The piece"))], Declared: true, CompanionsMayAct: true),
             new(Heal, new("Un PNJ soigne un membre du groupe (temple, herboriste) ; met fin au poison.", "An NPC tends a party member (temple, herbalist); ends the poison."),
                 [Number("hp", 0, 500, new("PV rendus", "HP given back")), Text("target", new("Qui est soigné", "Who is tended"), optional: true)]),
             new(Hazard, new("Un danger hors combat : piège, chute, poison. Le moteur lance le test et les dégâts ; ne demande pas de request_check en plus.", "A danger outside a fight: trap, fall, poison. The engine rolls the check and the damage; do not add a request_check."),

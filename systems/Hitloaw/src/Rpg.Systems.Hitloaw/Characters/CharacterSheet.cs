@@ -102,20 +102,44 @@ public sealed record CharacterSheet
             return this with { StoryItems = [.. StoryItems.Where(i => i.Name != name), new StoryItem(name, had + quantity)] };
         }
         var sheet = this with { Items = new Dictionary<string, int>(Items) { [known.Id] = Items.GetValueOrDefault(known.Id) + quantity } };
-        return known.BodySlot is { } slot && CanWear(known) && (sheet.Worn(slot) is not { } worn || worn.Tier < known.Tier) && !(slot == Slots.OffHand && Weapon is { TwoHanded: true })
+        return known.BodySlot is { } slot && CanWear(known) && (sheet.Worn(slot) is not { } worn || worn.Powers.Count == 0 && (worn.Tier < known.Tier || (worn.Tier == known.Tier && known.Powers.Count > 0))) && !(slot == Slots.OffHand && Weapon is { TwoHanded: true })
             && !(known.TwoHanded && Worn(Slots.OffHand) is not null)
             ? sheet.Equip(known) : sheet;
     }
 
+    /// <summary>
+    /// The catalog item meant by <paramref name="text"/>: one the character has first (an item with several powers, a blank card,
+    /// are only known from there), else any.
+    /// </summary>
+    public ItemDefinition? Find(string? text) => string.IsNullOrWhiteSpace(text) ? null
+        : Items.Keys.Contains(text.Trim()) ? Catalog.Instance.Item(text.Trim())
+        : Items.Keys.Select(Catalog.Instance.Item).FirstOrDefault(i => SameItemName(text, i)) ?? Catalog.Instance.FindItem(text);
+
+    private static bool SameItemName(string text, ItemDefinition item) => TextKeys.Same(text, item.Name);
+
+    /// <summary>A card no altar has read yet, among those the character has: they all look the same.</summary>
+    [JsonIgnore]
+    public ItemDefinition? HeldBlankCard => Items.Keys.Select(Catalog.Instance.Item).FirstOrDefault(IsBlankCard);
+
+    private static bool IsBlankCard(ItemDefinition item) => item.BlankCard || item.Id == Catalog.BlankCard;
+
+    /// <summary>A monster card the character has, by its name or its monster's; a blank one by "blank monster card".</summary>
+    public ItemDefinition? FindCard(string? text) => Find(text) is { } named && IsBlankCard(named) ? HeldBlankCard
+        : Items.Keys.Select(Catalog.Instance.Item).FirstOrDefault(i => i is { CardOf: { } species, BlankCard: false }
+            && (i.Id == text?.Trim() || SameItemName(text ?? "", i) || Catalog.Instance.FindMonster(text)?.Id == species));
+
     /// <summary>How many of the item the character has.</summary>
-    public int Count(string item) => Catalog.Instance.FindItem(item) is { } known ? Items.GetValueOrDefault(known.Id)
+    public int Count(string item) => Find(item) is { } known ? IsBlankCard(known) ? Items.Where(i => IsBlankCard(Catalog.Instance.Item(i.Key))).Sum(i => i.Value) : Items.GetValueOrDefault(known.Id)
         : StoryItems.FirstOrDefault(i => SameName(i.Name, item))?.Quantity ?? 0;
 
     /// <summary>Takes items away; the last one is taken off the body. The caller checked <see cref="Count"/>.</summary>
     public CharacterSheet Remove(string item, int quantity)
     {
-        if (Catalog.Instance.FindItem(item) is not { } known)
+        if (Find(item) is not { } known)
             return this with { StoryItems = [.. StoryItems.Select(i => SameName(i.Name, item) ? i with { Quantity = i.Quantity - quantity } : i).Where(i => i.Quantity > 0)] };
+        // Blank cards all look the same: those asked for may be of several monsters.
+        if (IsBlankCard(known) && Items.GetValueOrDefault(known.Id) is var alike && alike < quantity && HeldBlankCard is { } other)
+            return alike == 0 ? Remove(other.Id, 1) is var fewer && quantity > 1 ? fewer.Remove(item, quantity - 1) : fewer : Remove(known.Id, alike).Remove(Catalog.BlankCard, quantity - alike);
         var items = new Dictionary<string, int>(Items);
         int left = items.GetValueOrDefault(known.Id) - quantity;
         if (left > 0)
