@@ -2,7 +2,7 @@
 
 Id: `hitloaw` (stored in saves, never renamed).
 
-A classic isekai rule system: everybody has a job and levels, labyrinths grow under the kingdoms, monsters turn into smoke and leave loot. The hero starts as a **level 1 Villager**. Some jobs are secret: the people of the world do not know they exist.
+A classic isekai rule system: everybody has a job and levels, labyrinths grow under the kingdoms, monsters turn into smoke and leave loot. A native hero starts at **level 5** (Villager or Explorer), an isekai hero as a **level 1 Villager**. Some jobs are secret: the people of the world do not know they exist.
 
 **Status: v0.1, paper only.** No code yet; the rules are to be tested on the table first, then implemented.
 

@@ -49,6 +49,8 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Level | Niveau | 1 to 99, per job |
 | Character level | Niveau du personnage | Level of the active job; the highest one if there are several |
 | Rank | Rang | 1 + level ÷ 10: level 1–9 = Rank 1, 90–99 = Rank 10 |
+| Combat Rank | Rang de combat | Accuracy, Evasion and weapon dice: the Rank, or half of it rounded up for a civilian job |
+| Civilian job | Classe civile | Villager, Merchant, Herbalist, Cook, Blacksmith, Slave Merchant |
 | Growth | Croissance | Attributes that rise with the Rank |
 | Party effect | Effet de groupe | Attribute bonus given to the whole party |
 | Skill | Compétence | Ability given by a job at levels 1, 10, 30 |

@@ -10,6 +10,8 @@ Remove an item once it is settled, and carry the decision into [RULES.md](RULES.
 | 5 | Does Accelerated Growth help the companions? | Yes, the whole party, so that nobody lags behind | The hero alone |
 | 6 | Death | Final, after three failed checks | Handled by the game's lethality option, like the SRD system |
 | 7 | How the player learns that an ordinary job is unlocked, in native mode | They are not told: they must try at the altar | A discreet mention, since common conditions are known |
+| 9 | How well does a high-level civilian fight? | Combat Rank halved: a level 30 farmer with a club beats a floor 10 monster 9 times out of 10 | A quarter of the Rank; always 1 |
+| 10 | How far does life alone lead? | Level 30 in a civilian job, 10 in another | One limit for all; no limit but slower and slower |
 | 8 | License of the text and attribution statement | Undecided | |
 
 ## Decided on 2026-12-21
@@ -17,6 +19,7 @@ Remove an item once it is settled, and carry the decision into [RULES.md](RULES.
 - **Slavery exists**, written in RULES.md 7.3. The rules are amoral about it: making it an evil to fight is up to the campaign. No absolute rule on obedience: the GM decides, Trust guides them, good treatment pays, revolts are very rare. Every companion is an adult. A slave may refuse any order and bears the consequences, up to death. Without a will, slaves are put to death with their owner. The hero can become a slave.
 - **A slave is a distant goal**: 5 gold for a low-end one, 20 to 30 for a fighter, 60 and more for an exceptional one, against a few hundred copper a day at level 1.
 - **Isekai bonus points**: 30, fixed.
+- **Levels also come from ordinary life** (a farmer of 40 is easily Villager 30). Natives start at level 5, Villager or Explorer; that is worth a monster of floor 1. A level 1 Villager does not survive a labyrinth.
 - **Changing job may lower power**, advanced jobs included: Explorer 50 to Adventurer starts at level 1.
 - **Hitloaw** is the public name, `hitloaw` the id.
 
@@ -34,27 +37,29 @@ Remove an item once it is settled, and carry the decision into [RULES.md](RULES.
 
 ## What has been checked
 
-A throwaway simulation of the v0.1 numbers (2,000 fights per case; basic attacks, and Bolts for the Mage; no other skill, item or row) gave:
+A throwaway simulation of the numbers (1,000 fights per case; basic attacks only, no skill, item or row) gave:
 
 | Case | Wins | Rounds | HP lost |
 |---|---|---|---|
-| Level 1 Villager with the starting club against one level 1 monster | 99% | 2.9 | 37% |
-| The same, against two | 34% | 4.3 | 91% |
-| With a short sword and light armor (6 silver), against one | 100% | 2.2 | 20% |
-| The same equipment, against a level 10 monster | 27% | 3.6 | 93% |
-| Isekai level 1, Tier 4 bonus weapon, no armor, against a level 10 monster | 67% | 2.7 | 72% |
-| The same, against the boss of floor 1 | 3% | 3.8 | 100% |
-| Four Warriors against four monsters of their level, levels 5 to 99 | 100% | 2.8 to 4.6 | 9 to 31% |
-| Three Warriors and a Mage, the same | 100% | 2.7 to 4.5 | 10 to 32% |
-| Two Warriors of level 5 / 10 against the boss of their floor | 100% / 98% | 7.3 / 6.7 | 40% / 57% |
-| Two Warriors of level 20 and more, the same (3 attacks) | 0 to 2% | 6 to 7 | 100% |
-| Four Warriors, the same, levels 5 to 99 | 100% | 3.5 to 6.1 | 10 to 52% |
+| Level 1 Villager, club, against one monster of floor 1 | 23% | 4.3 | 95% |
+| **Level 5 native, club, against one monster of floor 1** | 54% | 5.1 | 85% |
+| Level 5, short sword and light armor (6 silver), against one | 95% | 3.8 | 54% |
+| The same, against two | 5% | 3.9 | 99% |
+| The same, against one monster of floor 3 / floor 10 | 89% / 2% | 4.3 / 3.8 | 64% / 100% |
+| Two level 5, the same equipment, against one monster of floor 1 | 100% | 2.2 | 14% |
+| Isekai level 1, Tier 4 bonus weapon, against one monster of floor 1 / two | 95% / 19% | 2.2 / 2.9 | 45% / 96% |
+| The same, against a monster of floor 10 / the boss of floor 1 | 20% / 0% | 2.7 / 2.5 | 94% / 100% |
+| Level 30 farmer, club, against a monster of floor 1 / floor 10 | 100% / 88% | 3.9 / 7.1 | 21% / 72% |
+| Four level 5 natives against the boss of floor 1 | 100% | 6.2 | 47% |
+| Four Warriors against four monsters of their level, levels 5 to 99 | 100% | 3.6 to 4.7 | 28 to 38% |
+| The same, against the boss of their floor | 96 to 100% | 4.7 to 6.5 | 33 to 66% |
+| Two Warriors against the boss of their floor, levels 5 to 35 | 0 to 3% | 5 to 8 | 100% |
 
-What this says: one monster at a time is fair for a beginner, two are not; the first purchase changes everything; even the best starting bonus weapon does not beat a boss alone; a real party is needed for bosses below floor 10. The characters were human with 5 in STR, the usual Tier for their Rank, medium armor and a helmet. **Not simulated**: other jobs and skills, conditions, bonus skills other than the weapon, exploration, hunting, the economy.
+What this says: floor 1 is a duel at even odds without equipment, and two monsters kill a lone beginner; a second person changes everything; every boss calls for a real party. **Not simulated**: magic with these numbers, skills, conditions, other bonus skills, exploration, hunting, the economy.
 
 ## Playtests to run
 
-1. **First day**: native Villager, 3 silver, floor 1. Can they afford a sword and survive to level 2?
+1. **First day**: native of level 5, as a Villager then as an Explorer, floor 1. Can they equip themselves and reach level 6? Is one start clearly better?
 2. **The same in isekai mode**, with each of the four styles in 13.5. Is one of them always better?
 3. **First party**: two level 5 characters explore floors 3 to 5, boss included. Do the progress track and encounters keep a good pace?
 4. **Changing job** at level 10: is starting over interesting or just painful?

@@ -42,20 +42,20 @@ When the outcome is uncertain and matters:
 
 3 is an ordinary adult, 5 is remarkable, 10 and more is the stuff of legend.
 
-**Derived values** (L = **character level**: the level of the active job; Rank is defined in 4.1)
+**Derived values** (L = **character level**: the level of the active job; Rank and Combat Rank are defined in 4.1)
 
 | Value | Formula | Level 1, all attributes at 3 |
 |---|---|---|
 | **HP** | 10 + 3 × VIT + 2 × L | 21 |
 | **MP** | 5 + 2 × SPI + L | 12 |
-| **Accuracy** | DEX + Rank | +4 |
-| **Evasion** | 8 + AGI + Rank | 12 |
+| **Accuracy** | DEX + Combat Rank | +4 |
+| **Evasion** | 8 + AGI + Combat Rank | 12 |
 | **Defense** | Sum of the armor worn | 0 |
 | **Initiative** | 2d10 + AGI | +3 |
 
 ## 3. Creating a character
 
-Every hero is an adult and starts as a **level 1 Villager**.
+Every hero is an adult. A **native** starts at **level 5**, as a **Villager** or an **Explorer**, the player chooses: a level reached by living, without ever having fought. An isekai hero starts as a **level 1 Villager** (12).
 
 1. **Species.** An isekai hero is human.
 
@@ -70,7 +70,14 @@ Every hero is an adult and starts as a **level 1 Villager**.
 
 2. **Attributes.** Add 3 points, at most 2 in the same attribute.
 3. **Origin** (native hero only): a home village, a family or a mentor, a trade, and one person who matters. The trade is a field of aptitude as long as the character stays a Villager.
-4. **Equipment.** Club, ordinary clothes, 3 **silver**. A native also has a grey **mana stone** and three days of food.
+4. **First job** (native hero only).
+
+| Start | What it brings |
+|---|---|
+| **Villager 5** | The "Villager 5" part of the conditions of other jobs is already met; 8 **silver** instead of 3; a roof and people who know them in the home village |
+| **Explorer 5** | A porter or guide's apprentice, who has followed parties without fighting: Form Party, Item Box, aptitude in labyrinths, party effect. Their Villager job stayed at level 3 |
+
+5. **Equipment.** Club, ordinary clothes, 3 **silver**. A native also has a grey **mana stone** and three days of food.
 
 ## 4. Jobs
 
@@ -83,6 +90,8 @@ A person has **one active job**. **Each job has its own level**, from 1 to 99. A
 | Level | 1–9 | 10–19 | 20–29 | 30–39 | 40–49 | 50–59 | 60–69 | 70–79 | 80–89 | 90–99 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Rank | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+
+**Combat Rank** is what the job is worth in a fight: it sets Accuracy, Evasion and the number of weapon dice. It equals the Rank, except for **civilian** jobs (Villager, Merchant, Herbalist, Cook, Blacksmith, Slave Merchant), where it is **half the Rank, rounded up**. A level 30 farmer is as sturdy as a level 30 Warrior, but does not fight like one.
 
 A job gives:
 
@@ -167,12 +176,13 @@ A skill uses the Rank of its own job. The cost in MP is in brackets; "–" means
 
 ## 5. Experience
 
-- A defeated monster gives **10 XP × its level**; a boss ten times as much. The total is divided equally among the living members of the party.
+- A defeated monster gives **10 XP × (its level + 4)**; a boss ten times as much. The total is divided equally among the living members of the party.
 - A monster 10 levels or more below the character gives them half; 20 or more, nothing.
 - Going from level L to L + 1 costs **L × (50 + L²) XP**: 51 at level 1, 1,500 at level 10, 28,500 at level 30, 127,500 at level 50.
 - The active job receives the XP. Quests and feats: 50 XP × the level of the task, for the party to share.
+- **Living is enough to progress.** A full year of practicing one's active job, without a fight, is worth about **one level** for an adult, up to level 30 in a civilian job and level 10 in another. Beyond that, it takes fights or feats. During play, count one level per full year of downtime.
 
-*What it means for the world: a full-time hunter in a party of four needs two weeks to reach level 10, seven months for level 30, more than two years for level 50 and almost twenty for level 99, taking no risk, no wound and no day off. Real hunters take far longer, and most inhabitants never enter a labyrinth and stay below level 10.*
+*What it means for the world: a young adult is level 5, a farmer of 40 is easily a level 30 Villager without having fought once. In a labyrinth, everything goes faster and people die: a full-time hunter in a party of four goes from level 5 to 10 in two weeks, reaches 30 in seven months, 50 in two and a half years and 99 in eighteen, without a wound or a day off. Real hunters take far longer.*
 
 ## 6. Combat
 
@@ -192,7 +202,7 @@ Actions: attack, skill, spell, use an item, **defend** (+3 Evasion until your ne
 
 A natural total of 2 always misses. A natural total of **18 or more is a critical hit**: it always hits and doubles the number of dice.
 
-> **Damage = (Rank) weapon dice + STR + 2 × Tier of the weapon − the target's Defense**, at least 1
+> **Damage = (Combat Rank) weapon dice + STR + 2 × Tier of the weapon − the target's Defense**, at least 1
 
 Bows use DEX instead of STR.
 
@@ -438,7 +448,7 @@ A boss guards the way to the next floor. It fights alone down to floor 10, then 
 
 ### 10.4 Hunting
 
-On a mapped floor whose level is not above that of its weakest member, a party may **hunt** for half a day without playing each fight, twice per day at most. One check, as for exploring:
+On a mapped floor whose level is at least 5 below that of its weakest member, a party may **hunt** for half a day without playing each fight, twice per day at most. One check, as for exploring:
 
 | Result | Monsters defeated | HP lost by each member |
 |---|---|---|
@@ -451,13 +461,15 @@ XP and loot as usual. A party can only start a hunt if every member has more HP 
 
 ## 11. Monsters
 
+A monster of level N is worth about a person of level N + 4: on floor 1, a level 5 adult with a club wins one duel out of two. **A level 1 Villager does not survive a labyrinth.**
+
 | Value | Ordinary monster of level N | Boss of floor N |
 |---|---|---|
-| HP | 12 + 2 × N | Six times as much |
-| Accuracy | 3 + Rank | The same |
+| HP | 24 + 2 × N | Six times as much |
+| Accuracy | 4 + Rank | The same |
 | Evasion | 10 + Rank | The same |
 | Defense | Rank | Rank + 1 |
-| Damage | (Rank)d6 + Rank, minus Defense | The same |
+| Damage | (Rank)d6 + Rank + 3, minus Defense | The same |
 | Attacks per turn | 1 | 2; 3 from floor 11 |
 | Other checks | 2d10 + 3 + Rank | The same, favorable |
 
@@ -485,6 +497,8 @@ Then each species gets a weakness and a peculiarity. For the first floors:
 ## 12. Arriving from another world
 
 The hero comes from our world. They wake up as a **level 1 Villager**, human, with their clothes, a club, 3 silver and knowledge that no one here shares. They understand the common language. They too have a Soul Card: it gives their name and age, and nothing about their origin.
+
+At level 1, a labyrinth kills. Their bonus points (13) are what makes the difference, and levels come fast: a single monster of floor 1 takes them almost to level 2.
 
 Everything in part I applies to them: XP, death, crime, money, chanting. The exceptions are below, and only below.
 
@@ -543,7 +557,7 @@ The weapon takes the shape the hero wants. From Tier 5, a hit recovers 1 HP per 
 
 ### 13.5 Several active jobs
 
-- **Character level** is that of the highest active job: it sets HP, MP, Rank, Accuracy and Evasion.
+- **Character level** is that of the highest active job: it sets HP, MP and Rank. The **Combat Rank** is the best among the active jobs.
 - A skill, and the aptitude in a field, use the Rank of their own job.
 - For each attribute, only the best growth among the active jobs counts. Party effects follow the usual rule (4.1).
 - Each active job receives the full XP; the levels of all active jobs therefore rise together, the lowest fastest.
@@ -574,8 +588,8 @@ An idea from our world never works by itself: it needs materials, a check, and o
 
 # Appendix: a first fight
 
-*Kael, native human, level 1 Villager: STR 4 (human), VIT 4, AGI 4, DEX 4 (three points), INT 3, SPI 3. HP 10 + 12 + 2 = 24, Accuracy +5, Evasion 13.*
+*Kael, native human, level 5 Villager: STR 4 (human), VIT 4, AGI 4, DEX 4 (three points), INT 3, SPI 3. HP 10 + 12 + 10 = 32, Accuracy +5, Evasion 13. His 8 silver bought a copper short sword (d6, Tier 1) and light armor (Defense 1).*
 
-He enters floor 1 with a copper short sword (d6, Tier 1) and light armor (Defense 1). Entering a labyrinth unlocks the Explorer job; he feels nothing, but the guild had told him.
+He enters floor 1. This unlocks the Explorer job; he feels nothing, but the guild had told him.
 
-A Moss Slime: 14 HP, Accuracy +4, Evasion 11, Defense 1. Kael attacks: 12 on the dice + 5 = 17, a hit. Damage: 1d6 (4) + 4 + 2 − 1 = 9. The slime strikes back: 10 + 4 = 14 against 13, a hit; 1d6 (3) + 1 − 1 = 3. Kael strikes again and finishes it: 10 XP, a jelly worth 7 copper, one charge in the stone. Five more like this one and he is level 2.
+A Moss Slime: 26 HP, Accuracy +5, Evasion 11, Defense 1. Kael attacks: 12 on the dice + 5 = 17, a hit. Damage: 1d6 (4) + 4 + 2 − 1 = 9. The slime strikes back: 10 + 5 = 15 against 13, a hit; 1d6 (3) + 4 − 1 = 6. He needs three hits to finish it, and leaves about half his HP there. He gains 50 XP out of the 375 that lead to level 6, a jelly worth 7 copper, and one charge in the stone. He goes to rest: a second one would have killed him.
