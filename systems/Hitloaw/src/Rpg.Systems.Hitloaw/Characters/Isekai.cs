@@ -1,0 +1,94 @@
+using Rpg.Localization;
+using Rpg.Systems.Hitloaw.Definitions;
+
+namespace Rpg.Systems.Hitloaw.Characters;
+
+/// <summary>An option bought with bonus points (RULES.md, 13): on the scale of levels (1, 3, 7, 15, 31, 63) or at a fixed cost per point.</summary>
+/// <param name="Levels">Highest level on the scale; 0 for a fixed cost.</param>
+/// <param name="Cost">Fixed cost of one point (or of the option when <paramref name="Most"/> is 1).</param>
+/// <param name="Most">Most points of a fixed-cost option.</param>
+public sealed record IsekaiOption(string Id, LocalizedText Name, int Levels = 0, int Cost = 1, int Most = 1, string? Requires = null)
+{
+    public int CostOf(int level) => Levels > 0 ? (1 << level) - 1 : Cost * level;
+    public int Maximum => Levels > 0 ? Levels : Most;
+}
+
+/// <summary>Part II, isekai mode (RULES.md, 12 to 14): only for the hero, only while the game's Isekai option is on.</summary>
+public static class Isekai
+{
+    public const int StartingPoints = 30, ResetCost = 1, RumorQuestions = 3, RumorWanted = 6, RumorTemple = 10;
+
+    public const string AdditionalJobs = "additional-jobs", GreaterGain = "greater-gain", LowerNeed = "lower-need", ManaFlow = "mana-flow", CriticalEdge = "critical-edge",
+        BuyingDiscount = "buying-discount", SellingBonus = "selling-bonus", Crystallization = "crystallization",
+        Appraisal = "appraisal", JobSetting = "job-setting", PartySharing = "party-sharing", PartyJobSetting = "party-job-setting", ShortChant = "short-chant",
+        SilentCasting = "silent-casting", ReserveHp = "reserve-hp", ReserveMp = "reserve-mp", Warp = "warp", AttributePrefix = "attribute-";
+
+    private static readonly int[] Factors = [1, 2, 3, 5, 10, 20, 40], FlowPerTurn = [0, 1, 2, 3, 5, 10, 20], Percent = [0, 10, 15, 20, 25, 30, 35];
+
+    public static IReadOnlyList<IsekaiOption> Options { get; } =
+    [
+        new(GreaterGain, new("Gain accru", "Greater Gain"), Levels: 6),
+        new(LowerNeed, new("Besoin réduit", "Lower Need"), Levels: 6),
+        new(ManaFlow, new("Flux de mana", "Mana Flow"), Levels: 6),
+        new(CriticalEdge, new("Tranchant critique", "Critical Edge"), Levels: 5),
+        new(BuyingDiscount, new("Remise à l'achat", "Buying Discount"), Levels: 6),
+        new(SellingBonus, new("Prime à la vente", "Selling Bonus"), Levels: 6),
+        new(Crystallization, new("Cristallisation", "Crystallization"), Levels: 6),
+        new(Appraisal, new("Évaluation", "Appraisal")),
+        new(JobSetting, new("Réglage de classe", "Job Setting")),
+        new(PartySharing, new("Partage au groupe", "Party Sharing")),
+        new(PartyJobSetting, new("Réglage de classe du groupe", "Party Job Setting"), Cost: 2, Requires: PartySharing),
+        new(ShortChant, new("Incantation courte", "Short Chant")),
+        new(SilentCasting, new("Incantation silencieuse", "Silent Casting"), Cost: 2, Requires: ShortChant),
+        .. Enum.GetValues<Stat>().Select(s => new IsekaiOption(AttributePrefix + s.ToString().ToLowerInvariant(), LocalizedText.Create(l => l.Pick("Attribut ", "Attribute ") + Terms.Name(s)[l]), Most: 5)),
+        new(ReserveHp, new("Réserve de PV", "Reserve HP"), Most: 99),
+        new(ReserveMp, new("Réserve de PM", "Reserve MP"), Most: 99),
+        new(Warp, new("Téléportation", "Warp")),
+    ];
+
+    public static IsekaiOption? Find(string? id) => Options.FirstOrDefault(o => o.Id == id?.Trim().ToLowerInvariant() || Terms.Same(id, o.Name));
+
+    /// <summary>30 points, plus the level of the first job minus 1.</summary>
+    public static int Points(CharacterSheet sheet) => StartingPoints + sheet.Level - 1;
+
+    public static int Spent(IReadOnlyDictionary<string, int> options) => ResetCost + options.Sum(o => Find(o.Key) is { } option ? option.CostOf(o.Value) : 0);
+
+    /// <summary>The level of an option the hero holds, 0 when isekai mode is off.</summary>
+    public static int Level(this CharacterSheet sheet, string option) => sheet.Isekai && sheet.Bonus.TryGetValue(option, out int level) ? level : 0;
+
+    public static int GainFactor(CharacterSheet sheet) => Factors[sheet.Level(GreaterGain)];
+
+    /// <summary>The XP a member receives: Greater Gain for the hero, and for the others with Party Sharing.</summary>
+    public static int Gain(CharacterSheet member, CharacterSheet? hero, int experience) =>
+        experience * (member.Isekai ? GainFactor(member) : hero is not null && hero.Level(PartySharing) > 0 ? GainFactor(hero) : 1);
+    public static int NeedDivisor(CharacterSheet sheet) => Factors[sheet.Level(LowerNeed)];
+    public static int FlowFactor(CharacterSheet sheet) => Factors[sheet.Level(ManaFlow)];
+    public static int FlowEachTurn(CharacterSheet sheet) => FlowPerTurn[sheet.Level(ManaFlow)];
+    public static int CrystalFactor(CharacterSheet sheet) => 1 << sheet.Level(Crystallization);
+    public static int Discount(CharacterSheet sheet) => Percent[sheet.Level(BuyingDiscount)];
+    public static int SellingPercent(CharacterSheet sheet) => Percent[sheet.Level(SellingBonus)];
+
+    /// <summary>"greater-gain 4, appraisal, attribute-str 2": the options and their levels, or why not.</summary>
+    public static (IReadOnlyDictionary<string, int>? Options, LocalizedText? Error) Parse(string? text, int points)
+    {
+        var options = new Dictionary<string, int>();
+        foreach (var part in (text ?? "").Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var words = part.Split([' ', ':', '='], StringSplitOptions.RemoveEmptyEntries);
+            int level = words.Length > 1 && int.TryParse(words[^1], out int n) ? n : 1;
+            string name = string.Join(' ', words.Length > 1 && int.TryParse(words[^1], out _) ? words[..^1] : words);
+            if (Find(name) is not { } option)
+                return (null, LocalizedText.Create(l => l.Pick($"Option inconnue : « {name} ». Options : ", $"Unknown option: \"{name}\". Options: ") + string.Join(", ", Options.Select(o => o.Id))));
+            if (level < 1 || level > option.Maximum)
+                return (null, LocalizedText.Create(l => l.Pick($"{option.Name[l]} : de 1 à {option.Maximum}.", $"{option.Name[l]}: from 1 to {option.Maximum}.")));
+            options[option.Id] = level;
+        }
+        foreach (var option in options.Keys.Select(Find).Where(o => o!.Requires is not null && !options.ContainsKey(o.Requires)))
+            return (null, LocalizedText.Create(l => l.Pick($"{option!.Name[l]} demande {Find(option.Requires)!.Name[l]}.", $"{option!.Name[l]} requires {Find(option.Requires)!.Name[l]}.")));
+        int spent = Spent(options);
+        return spent > points ? (null, new($"{spent} points pour {points} (la Remise à zéro en coûte 1).", $"{spent} points for {points} (Character Reset costs 1).")) : (options, null);
+    }
+
+    public static LocalizedText Describe(IReadOnlyDictionary<string, int> options) => LocalizedText.Create(l => options.Count == 0 ? l.Pick("aucune option", "no option")
+        : string.Join(", ", options.Select(o => Find(o.Key) is { } option ? option.Maximum > 1 ? $"{option.Name[l]} {o.Value}" : option.Name[l] : o.Key)));
+}

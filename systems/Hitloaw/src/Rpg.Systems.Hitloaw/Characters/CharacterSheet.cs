@@ -72,6 +72,13 @@ public sealed record CharacterSheet
     /// <summary>Hunts made on <see cref="HuntDay"/> (two a day at most).</summary>
     public int Hunts { get; init; }
     public long HuntDay { get; init; }
+    /// <summary>Part II: the hero came from our world (the game's Isekai option on); <see cref="Arrived"/> once their arrival has been settled.</summary>
+    public bool Isekai { get; init; }
+    public bool Arrived { get; init; }
+    /// <summary>The options bought with bonus points, by id, with their level or points (RULES.md, 13).</summary>
+    public IReadOnlyDictionary<string, int> Bonus { get; init; } = new Dictionary<string, int>();
+    /// <summary>What the world begins to suspect of the hero (RULES.md, 14).</summary>
+    public int Rumor { get; init; }
     /// <summary>Fights taken part in, to the end.</summary>
     public int Fights { get; init; }
     /// <summary>Monsters finished off, by species.</summary>
@@ -266,8 +273,9 @@ public sealed record CharacterSheet
             experience /= 2;
         var job = Jobs[ActiveJob];
         int level = job.Level, xp = job.Experience + experience;
-        while (level < 99 && xp >= Ranks.ExperienceToNext(level))
-            xp -= Ranks.ExperienceToNext(level++);
+        int divisor = Characters.Isekai.NeedDivisor(this);
+        while (level < 99 && xp >= Math.Max(1, Ranks.ExperienceToNext(level) / divisor))
+            xp -= Math.Max(1, Ranks.ExperienceToNext(level++) / divisor);
         return this with { Jobs = new Dictionary<string, JobLevel>(Jobs) { [ActiveJob] = job with { Level = level, Experience = xp } } };
     }
 
@@ -285,6 +293,22 @@ public sealed record CharacterSheet
 
     /// <summary>The secret jobs unlocked and never held: those the Oracle gives first, and those a dream announces.</summary>
     public IEnumerable<JobDefinition> SecretsUnlocked => Catalog.Instance.Jobs.Where(j => j.Secret && !Jobs.ContainsKey(j.Id) && HasUnlocked(j));
+
+    /// <summary>
+    /// The game's Isekai option comes on (RULES.md, 12): a hero who never fought wakes up as a level 1 Villager with a club and 3 silver;
+    /// one who already lived here keeps what they have and only gains the bonus points.
+    /// </summary>
+    public CharacterSheet Arrive()
+    {
+        if (Arrived || Fights > 0)
+            return this with { Isekai = true, Arrived = true };
+        var fresh = this with
+        {
+            Isekai = true, Arrived = true, ActiveJob = "villager", Jobs = new Dictionary<string, JobLevel> { ["villager"] = new(1) },
+            Money = 3 * Terms.CopperPerSilver, Items = new Dictionary<string, int>(), Equipped = new Dictionary<string, string>(), MissingHitPoints = 0, MissingMagicPoints = 0,
+        };
+        return fresh.Receive("club", 1);
+    }
 
     /// <summary>A crime of blood: the Outlaw job, at level 1 or at the level they already had in it.</summary>
     public CharacterSheet BecomeOutlaw() => Outlaw ? this : (this with { Outlaw = true, JobBefore = ActiveJob }).ChangeJob(Catalog.Instance.Job("outlaw"));

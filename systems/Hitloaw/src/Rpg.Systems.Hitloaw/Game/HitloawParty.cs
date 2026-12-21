@@ -53,7 +53,13 @@ public sealed partial class HitloawParty : IPartyRules
 
     private GameDifficulty _difficulty;
 
-    public void Configure(GameOptions options) => _difficulty = options.Difficulty;
+    public void Configure(GameOptions options)
+    {
+        _difficulty = options.Difficulty;
+        // Part II exists only while the option is on: off, the hero's options are kept but do nothing.
+        if (options.Isekai != Hero.Sheet.Isekai)
+            Hero.Sheet = options.Isekai ? Hero.Sheet.Arrive() : Hero.Sheet with { Isekai = false };
+    }
 
     /// <summary>The group as the game's difficulty makes it: never a named monster nor a boss. The limit of the floor comes after.</summary>
     private FoeGroup Adjusted(FoeGroup group) => group.Npc is not null || group.Foe.Boss ? group
@@ -106,16 +112,16 @@ public sealed partial class HitloawParty : IPartyRules
         foreach (var member in Living)
         {
             var stats = member.Stats;
-            int Back(int maximum, Stat stat) => kind switch
+            int Back(int maximum, Stat stat, int factor = 1) => kind switch
             {
-                RestKind.Pause => maximum / 4 + stats[stat],
+                RestKind.Pause => (maximum / 4 + stats[stat]) * factor,
                 RestKind.RoughNight => (maximum + 1) / 2,
                 _ => maximum,
             };
             member.Sheet = member.Sheet with
             {
                 MissingHitPoints = Math.Max(0, member.Sheet.MissingHitPoints - Back(stats.MaxHitPoints, Stat.Spi)),
-                MissingMagicPoints = Math.Max(0, member.Sheet.MissingMagicPoints - Back(stats.MaxMagicPoints, Stat.Spi)),
+                MissingMagicPoints = Math.Max(0, member.Sheet.MissingMagicPoints - Back(stats.MaxMagicPoints, Stat.Spi, Isekai.FlowFactor(member.Sheet))),
             };
         }
         if (kind == RestKind.Pause)
@@ -182,10 +188,10 @@ public sealed partial class HitloawParty : IPartyRules
         var lines = new List<LocalizedText>();
         foreach (var member in living)
         {
-            int before = member.Sheet.Level;
-            member.Sheet = member.Sheet.Earn(share);
+            int before = member.Sheet.Level, got = Isekai.Gain(member.Sheet, Hero.Sheet, share);
+            member.Sheet = member.Sheet.Earn(got);
             int after = member.Sheet.Level;
-            lines.Add(LocalizedText.Create(l => $"{member.Name} : +{share} {l.Pick("PX", "XP")}" + (after > before ? l.Pick($", niveau {after} !", $", level {after}!") : ".")));
+            lines.Add(LocalizedText.Create(l => $"{member.Name} : +{got} {l.Pick("PX", "XP")}" + (after > before ? l.Pick($", niveau {after} !", $", level {after}!") : ".")));
         }
         return LocalizedText.Create(l => string.Join(" ", lines.Select(x => x[l])));
     }

@@ -140,7 +140,7 @@ public sealed partial class HitloawParty
             var stats = member.Stats;
             // Everyone had more than half: nobody falls.
             member.Sheet = stats.WithHitPoints(Math.Max(1, stats.HitPoints - stats.MaxHitPoints / (success ? 4 : 2)));
-            int level = member.Sheet.Level, share = Spoils.Share(level, defeated, living.Count);
+            int level = member.Sheet.Level, share = Isekai.Gain(member.Sheet, Hero.Sheet, Spoils.Share(level, defeated, living.Count));
             member.Sheet = member.Sheet.Earn(share).With(Deeds.LabyrinthKill);
             lines.Add(LocalizedText.Create(l => $"{member.Name} +{share} {l.Pick("PX", "XP")}, {member.Stats.HitPoints}/{member.Stats.MaxHitPoints} {l.Pick("PV", "HP")}"
                 + (member.Sheet.Level > level ? l.Pick($", niveau {member.Sheet.Level} !", $", level {member.Sheet.Level}!") : "")));

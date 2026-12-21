@@ -230,6 +230,9 @@ public sealed partial class Fight
     /// <summary>End of a turn: poison, and the VIT check of someone down (RULES.md, 6.4 and 6.5).</summary>
     private void EndTurn(Fighter fighter)
     {
+        // Mana Flow: MP at the end of each of the hero's turns.
+        if (fighter is { IsFoe: false, Stands: true } && CharacterOf(fighter) is var self && Isekai.FlowEachTurn(self.Sheet) is > 0 and var flow)
+            self.Sheet = self.Sheet with { MissingMagicPoints = Math.Max(0, self.Sheet.MissingMagicPoints - flow) };
         if (fighter.Poison > 0 && fighter.Stands)
         {
             int amount = 2 * fighter.Poison;

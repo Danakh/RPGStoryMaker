@@ -1,0 +1,88 @@
+using Rpg.Game.Rules;
+using Rpg.Localization;
+using Rpg.Systems.Hitloaw.Characters;
+using Rpg.Systems.Hitloaw.Definitions;
+
+namespace Rpg.Systems.Hitloaw.Game;
+
+/// <summary>Part II, isekai mode (RULES.md, 12 to 14): Character Reset and Rumor. Offered only to a hero from our world.</summary>
+public sealed partial class HitloawGameRules
+{
+    public const string CharacterReset = "character_reset", RaiseRumor = "raise_rumor";
+
+    private static readonly LocalizedText Witnesses = new("témoins", "witnesses"), Crowd = new("foule", "crowd");
+
+    private static IEnumerable<GmActionDefinition> IsekaiActions(Language l, GmContext context) => !context.Isekai ? [] :
+    [
+        new(CharacterReset, new("Héros venu de notre monde seulement : il reprend ses points bonus et les redistribue comme le joueur le décide (une minute de concentration, hors combat). Ne restaure ni PV, ni PM. Avec Réglage de classe, il peut aussi changer de classe parmi celles qu'il voit.",
+                "Hero from our world only: they take back their bonus points and distribute them again as the player decides (a minute of concentration, out of a fight). Restores no HP or MP. With Job Setting, they may also change job among those they see."),
+            [
+                new("options", GmSchema.String(), new("Toutes les options gardées, avec leur niveau : « greater-gain 4, appraisal, attribute-str 2, reserve-hp 3 » ; vide : aucune", "Every option kept, with its level: \"greater-gain 4, appraisal, attribute-str 2, reserve-hp 3\"; empty: none")),
+                new("job", GmSchema.String(), new("Avec Réglage de classe : la classe prise", "With Job Setting: the job taken"), Optional: true),
+            ]),
+        new(RaiseRumor, new("Des témoins ont compris ce qu'ils ont vu du héros venu d'ailleurs (arme apparue, sort sans incantation, classe changée sans autel) : la Rumeur monte de 1, de 3 devant une foule. Un compagnon à qui le héros a confié la vérité ne compte pas.",
+                "Witnesses understood what they saw of the hero from elsewhere (a weapon appearing, a spell without a chant, a job changed without an altar): Rumor rises by 1, by 3 before a crowd. A companion the hero told the truth does not count."),
+            [new("seen_by", GmSchema.Enum([Witnesses[l], Crowd[l]]), new("Vu par quelques témoins ou par une foule", "Seen by a few witnesses or by a crowd"))]),
+    ];
+
+    public static bool IsCrowd(string? text) => Terms.Same(text, Crowd);
+    public static bool IsWitnesses(string? text) => Terms.Same(text, Witnesses);
+}
+
+public sealed partial class HitloawCharacter
+{
+    private static readonly LocalizedText NotFromElsewhere = new("Seul un héros venu de notre monde a des points bonus (option Isekai).", "Only a hero from our world has bonus points (Isekai option).");
+
+    private LocalizedText? ValidateIsekai(GmAction action)
+    {
+        if (!Sheet.Isekai || Group is { } group && group.Hero != this)
+            return NotFromElsewhere;
+        if (action.Type == HitloawGameRules.RaiseRumor)
+            return HitloawGameRules.IsCrowd(action.GetText("seen_by")) || HitloawGameRules.IsWitnesses(action.GetText("seen_by")) ? null : Missing("seen_by");
+        var (_, error) = Isekai.Parse(action.GetText("options"), Isekai.Points(Sheet));
+        if (error is not null)
+            return error;
+        if (action.GetText("job") is not { Length: > 0 } named)
+            return null;
+        if (Sheet.Level(Isekai.JobSetting) == 0 && !(Isekai.Parse(action.GetText("options"), Isekai.Points(Sheet)).Options?.ContainsKey(Isekai.JobSetting) ?? false))
+            return new($"Sans Réglage de classe, {Name} ne change de classe qu'à un autel.", $"Without Job Setting, {Name} changes job only at an altar.");
+        return SeenJob(named) is null ? new($"« {named} » n'est pas une classe que {Name} a débloquée.", $"\"{named}\" is not a job {Name} unlocked.") : null;
+    }
+
+    /// <summary>With Job Setting the hero sees every job they unlocked, secret ones included.</summary>
+    private JobDefinition? SeenJob(string name) => Catalog.Instance.Jobs.FirstOrDefault(j => (j.Id == name.Trim().ToLowerInvariant() || Terms.Same(name, j.Name)) && j.Id != "outlaw" && Sheet.HasUnlocked(j));
+
+    private GmActionApplied ApplyIsekai(GmAction action)
+    {
+        if (action.Type == HitloawGameRules.RaiseRumor)
+        {
+            int rumor = Sheet.Rumor;
+            Sheet = Sheet with { Rumor = rumor + (HitloawGameRules.IsCrowd(action.GetText("seen_by")) ? 3 : 1) };
+            return new GmActionApplied(new($"Rumeur {Sheet.Rumor}.", $"Rumor {Sheet.Rumor}."), RumorStep(rumor, Sheet.Rumor));
+        }
+        var options = Isekai.Parse(action.GetText("options"), Isekai.Points(Sheet)).Options!;
+        // Nothing for free: the current HP and MP stay, down to a lower maximum.
+        var before = Stats;
+        int hp = before.HitPoints, mp = before.MagicPoints;
+        Sheet = Sheet with { Bonus = options };
+        if (action.GetText("job") is { Length: > 0 } named && SeenJob(named) is { } job && job.Id != Sheet.ActiveJob)
+            Sheet = Sheet.ChangeJob(job);
+        var after = Stats;
+        Sheet = Sheet with { MissingHitPoints = after.MaxHitPoints - Math.Min(hp, after.MaxHitPoints), MissingMagicPoints = after.MaxMagicPoints - Math.Min(mp, after.MaxMagicPoints) };
+        int points = Isekai.Points(Sheet), spent = Isekai.Spent(options);
+        return new GmActionApplied(LocalizedText.Create(l => l.Pick($"Remise à zéro : {Isekai.Describe(options)[l]} ({spent}/{points} points), {Sheet.Job.Name[l]} niveau {Sheet.Level}.",
+            $"Character Reset: {Isekai.Describe(options)[l]} ({spent}/{points} points), {Sheet.Job.Name[l]} level {Sheet.Level}.")));
+    }
+
+    private static LocalizedText? RumorStep(int before, int after) =>
+        before < Isekai.RumorTemple && after >= Isekai.RumorTemple ? new("Rumeur 10 : le temple doit trancher, messager ou démon.", "Rumor 10: the temple must decide, messenger or demon.")
+        : before < Isekai.RumorWanted && after >= Isekai.RumorWanted ? new("Rumeur 6 : quelqu'un veut le héros à son service, de gré ou de force.", "Rumor 6: someone wants the hero in their service, willing or not.")
+        : before < Isekai.RumorQuestions && after >= Isekai.RumorQuestions ? new("Rumeur 3 : une guilde ou un noble pose des questions.", "Rumor 3: a guild or a noble asks questions.") : null;
+
+    /// <summary>What the GM knows of a hero from our world: they see their own status.</summary>
+    private LocalizedText? DescribeIsekai() => !Sheet.Isekai ? null : LocalizedText.Create(l =>
+        l.Pick($"Venu de notre monde : {Name} voit son propre statut en y pensant (niveau, attributs, compétences, points), et lui seul. Points bonus {Isekai.Spent(Sheet.Bonus)}/{Isekai.Points(Sheet)} : {Isekai.Describe(Sheet.Bonus)[l]}. Rumeur {Sheet.Rumor}.",
+            $"From our world: {Name} sees their own status by thinking of it (level, attributes, skills, points), and nobody else does. Bonus points {Isekai.Spent(Sheet.Bonus)}/{Isekai.Points(Sheet)}: {Isekai.Describe(Sheet.Bonus)[l]}. Rumor {Sheet.Rumor}.")
+        + (Sheet.Level(Isekai.JobSetting) > 0 ? l.Pick(" Classes qu'il voit : ", " Jobs they see: ") + string.Join(", ", Catalog.Instance.Jobs.Where(j => j.Id != "outlaw" && Sheet.HasUnlocked(j)).Select(j => j.Name[l])) + "." : "")
+        + (Isekai.Discount(Sheet) + Isekai.SellingPercent(Sheet) > 0 ? l.Pick($" Avec un marchand qui use de Calcul : {Isekai.Discount(Sheet)} % de remise à l'achat, {Isekai.SellingPercent(Sheet)} % de prime à la vente.", $" With a merchant who uses Reckoning: {Isekai.Discount(Sheet)}% off purchases, {Isekai.SellingPercent(Sheet)}% more for sales.") : ""));
+}

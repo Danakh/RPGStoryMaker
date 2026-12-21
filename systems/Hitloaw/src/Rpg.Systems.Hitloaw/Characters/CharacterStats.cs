@@ -27,10 +27,11 @@ public sealed class CharacterStats
                 value += 2 * Power("runaway-goat");
             if (sheet.Hungry && stat is Stat.Str or Stat.Vit)
                 value -= 2;
+            value += sheet.Level(Isekai.AttributePrefix + stat.ToString().ToLowerInvariant());
             _attributes[stat] = value;
         }
-        MaxHitPoints = 10 + 3 * this[Stat.Vit] + 2 * sheet.EarnedLevel + 5 * Effect("hp");
-        MaxMagicPoints = Math.Max(1, 5 + 2 * this[Stat.Spi] + sheet.EarnedLevel + 5 * Effect("mp"));
+        MaxHitPoints = 10 + 3 * this[Stat.Vit] + 2 * sheet.EarnedLevel + 5 * Effect("hp") + 5 * sheet.Level(Isekai.ReserveHp);
+        MaxMagicPoints = Math.Max(1, 5 + 2 * this[Stat.Spi] + sheet.EarnedLevel + 5 * Effect("mp") + 5 * sheet.Level(Isekai.ReserveMp));
     }
 
     public CharacterSheet Sheet { get; }
@@ -84,7 +85,7 @@ public sealed class CharacterStats
         + (Sheet.Worn(Slots.OffHand) is { Tower: true } tower ? tower.Tier : 0);
 
     /// <summary>Natural total from which a weapon attack is a critical hit.</summary>
-    public int CriticalFrom => Has("killer-instinct") ? 17 : 18;
+    public int CriticalFrom => Math.Min(Has("killer-instinct") ? 17 : 18, Sheet.Level(Isekai.CriticalEdge) is > 0 and var edge ? 18 - edge : 18);
 
     /// <summary>
     /// Weapon dice: the Combat Rank, and half as many again for each of the <paramref name="halves"/> a skill adds, rounded up. A

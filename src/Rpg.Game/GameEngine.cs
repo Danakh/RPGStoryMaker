@@ -208,7 +208,7 @@ public sealed partial class GameEngine
                 if (npc.Creature is { } creature)
                     creatures.Add(creature);
         }
-        return new GmContext([.. Party.Living.Select(m => m.Character.Level ?? 1)], creatures);
+        return new GmContext([.. Party.Living.Select(m => m.Character.Level ?? 1)], creatures) { Isekai = Session.Options.Isekai };
     }
 
     /// <summary>

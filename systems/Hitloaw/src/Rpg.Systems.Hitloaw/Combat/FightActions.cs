@@ -555,7 +555,7 @@ public sealed partial class Fight
         {
             var character = CharacterOf(member);
             int level = character.Sheet.Level;
-            int share = Spoils.Share(level, defeated.Select(m => m.Monster), living.Count);
+            int share = Isekai.Gain(character.Sheet, CharacterOf(Hero).Sheet, Spoils.Share(level, defeated.Select(m => m.Monster), living.Count));
             if (member == living[0])
                 ExperienceEach = share;
             character.Sheet = character.Sheet.Earn(share);
@@ -571,6 +571,9 @@ public sealed partial class Fight
         var monsters = defeated.Select(m => m.Monster).ToList();
         var bearer = CharacterOf(living[0]);
         bearer.Sheet = Spoils.Charge(bearer.Sheet, monsters);
+        // Crystallization: more charges for the monsters the hero finished off.
+        if (Isekai.CrystalFactor(CharacterOf(Hero).Sheet) is > 1 and var crystal && Hero.Deeds.Count(d => d.StartsWith(KillPrefix, StringComparison.Ordinal)) is > 0 and var finished)
+            bearer.Sheet = bearer.Sheet.ManaStone is { } stone ? bearer.Sheet with { ManaStone = stone + finished * (crystal - 1) } : bearer.Sheet;
         var found = Spoils.Draw(monsters, _random, living.Any(m => StatsOf(m).Has("fine-butchery")));
         // Each picks up what their Item Box or bag still holds, the first standing first.
         Left = Spoils.Stow([.. living.Select(CharacterOf)], found);

@@ -57,6 +57,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             lines.Add(l.Pick("Hors-la-loi : sa carte d'âme le dit, aucune loi ne le protège, seul le pardon d'un noble ou du temple l'en lave", "Outlaw: their Soul Card says so, no law protects them, only the pardon of a noble or of the temple cleanses it"));
         if (DescribeBond() is { } bond)
             lines.Add(bond[l]);
+        if (DescribeIsekai() is { } isekai)
+            lines.Add(isekai[l]);
         if (Sheet.Hungry)
             lines.Add(l.Pick("Affamé de viande de monstre à coquille : −2 en Force et en Vitalité jusqu'à ce qu'il en mange", "Starved of shell-monster meat: −2 STR and −2 VIT until they eat some"));
         if (Sheet.Poison > 0)
@@ -351,6 +353,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return ValidateBond(action);
             case HitloawGameRules.ConsultOracle or HitloawGameRules.ChooseSetting:
                 return ValidateSecret(action);
+            case HitloawGameRules.CharacterReset or HitloawGameRules.RaiseRumor:
+                return ValidateIsekai(action);
             case HitloawGameRules.SpendDowntime:
                 return action.GetInt("days") is >= 1 and <= 10 * Calendar.DaysPerYear ? null : Missing("days");
             case HitloawGameRules.FightPeople or HitloawGameRules.DecideFate or HitloawGameRules.RecordCrime or HitloawGameRules.Pardon or HitloawGameRules.ClaimBounty:
@@ -435,6 +439,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return ApplyBond(action);
             case HitloawGameRules.ConsultOracle or HitloawGameRules.ChooseSetting:
                 return ApplySecret(action);
+            case HitloawGameRules.CharacterReset or HitloawGameRules.RaiseRumor:
+                return ApplyIsekai(action);
             case HitloawGameRules.SpendDowntime:
                 return LiveOrdinaryLife(action.GetInt("days")!.Value);
             case HitloawGameRules.FuseCard:
