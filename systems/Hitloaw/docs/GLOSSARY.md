@@ -71,6 +71,7 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Blacksmith | Forgeron | Equipment, Card Fusion |
 | Beast Warrior | Guerrier-fauve | Instinct and speed |
 | Thief | Voleur | Stealth and theft |
+| Slave Merchant | Marchand d'esclaves | Trade in slaves, slave bonds |
 | Knight | Chevalier | Protection, command |
 | Adventurer | Aventurier | Advanced Explorer, travel between towns |
 | Outlaw | Hors-la-loi | Job forced on criminals |
@@ -95,6 +96,7 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Pounce, Frenzy, Wild Howl | Bond, Frénésie, Hurlement sauvage |
 | Steal, Vanish, Treasure Nose | Vol, Disparition, Flair du trésor |
 | Guard, Rally, Bulwark | Garde, Ralliement, Rempart |
+| Bond Writing, Judge of People, Network of Houses | Inscription du lien, Œil du marchand, Réseau des maisons |
 | Field Walk, Greater Item Box, Pathfinder | Marche des plaines, Grand coffre d'objets, Éclaireur |
 | Dirty Trick, Hideout | Coup bas, Planque |
 
@@ -121,8 +123,13 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | English | Français | Definition |
 |---|---|---|
 | Party | Groupe | Magical bond of 6 members at most, sharing XP and party effects |
-| Companion | Compagnon | Member who joined the hero by contract |
+| Companion | Compagnon | Member who joined the hero, by contract or as a slave |
 | Contract | Contrat | Terms of a companion, registered at a guild |
+| Slave | Esclave | Person whose Soul Card names an owner; may be a companion |
+| Owner | Maître | The one the slave bond names |
+| Slave bond | Lien d'esclavage | Inscription on the Soul Card; legal, not a magical constraint |
+| Free (to) | Affranchir | Erase a slave bond |
+| Will | Testament | Decides what becomes of a person's slaves at their death; without one, they are put to death |
 | Trust | Confiance | 0 to 5, how a companion sees the hero |
 | Experience (XP) | Expérience (PX) | |
 | Drop, ordinary / rare | Butin ordinaire / rare | What a monster leaves in its smoke |
@@ -140,7 +147,7 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | English | Français | Definition |
 |---|---|---|
 | Soul Card | Carte d'âme | Identity drawn from the body; shows neither level nor skills |
-| Legal standing | Statut légal | Free or Outlaw (others to be defined) |
+| Legal standing | Statut légal | Free, Slave or Outlaw (Libre, Esclave, Hors-la-loi) |
 | Labyrinth | Labyrinthe | Living underground being, in floors |
 | Floor | Étage | Its number is the level of its monsters |
 | Stretch | Tronçon | About 30 minutes of exploration, one check |

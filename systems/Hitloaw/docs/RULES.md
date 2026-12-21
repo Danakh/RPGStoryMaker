@@ -135,6 +135,7 @@ HP, MP, Rank and Accuracy follow the new level: a level 30 Warrior who becomes a
 | **Blacksmith** | Dwarf, Explorer 10 | Dwarven clans | STR, DEX | STR +1 | Forge, metals, equipment |
 | **Beast Warrior** | Wolfkin or Catkin, Warrior 10 | Beastfolk clans | AGI, STR | AGI +2 | Tracking, instinct, melee |
 | **Thief** | Villager 5, steal three times unseen | The underworld | AGI, DEX | AGI +1 | Stealth, locks, pickpocketing |
+| **Slave Merchant** | Merchant 10, sponsored by a slave merchant | Slave merchants | SPI, INT | SPI +1 | Contracts, law, judging people |
 | **Knight** | Warrior 30, dubbed by a noble | The nobility | VIT, STR | VIT +3 | War, etiquette, command, riding |
 | **Adventurer** | Explorer 50 | Explorers' guild | AGI, VIT | AGI +3 | As Explorer, plus wilderness |
 | **Outlaw** | Automatic, see 9.2 | Nobody | AGI, STR | none | Ambush, intimidation |
@@ -159,6 +160,7 @@ A skill uses the Rank of its own job. The cost in MP is in brackets; "–" means
 | Blacksmith | **Forge** (4): equipment, up to the Tier usual at your Rank | **Card Fusion** (6): see 8.3 | **Reforge** (10): raises an item by one Tier, up to the Tier you can forge |
 | Beast Warrior | **Pounce** (3): change row and attack; favorable during the first round | **Frenzy** (6): for the fight, two attacks per turn, Evasion −3 | **Wild Howl** (8): enemies of a lower Rank are Frightened for one turn |
 | Thief | **Steal** (3): opposed DEX check; takes its ordinary drop from a living monster | **Vanish** (5): leave an enemy's sight; your next attack is favorable | **Treasure Nose** (–): the range of rare drops is 2–9 instead of 2–5 |
+| Slave Merchant | **Bond Writing** (4): writes, transfers or erases a slave bond on a Soul Card, with the lawful agreement of the owner and an official deed | **Judge of People** (3): estimates a person's level within 5, and their job if it is common | **Network of Houses** (–): once per week, find a slave with a given job or species for sale |
 | Knight | **Guard** (2): reaction, take a blow meant for an ally | **Rally** (6): the party's attacks are favorable for one round | **Bulwark** (8): reaction, the party halves the damage of an attack on several targets |
 | Adventurer | **Field Walk** (8): takes the party to a visited town, through a guild wall | **Greater Item Box** (–): Item Box of 20 slots per Rank | **Pathfinder** (–): the party is never surprised in a labyrinth |
 | Outlaw | **Dirty Trick** (3): attack; on a hit, the target is Blinded for one turn | **Hideout** (–): a safe place in each region | To be written |
@@ -245,13 +247,54 @@ A **party** has at most **6 members**. It is a magical bond created by **Form Pa
 
 ### 7.2 Companions
 
-A companion is a full character who follows the same rules. They join by **contract**, registered at a guild: a share of the loot, a wage, or a common goal. Every companion is an adult, has consented, and is free to leave.
+A companion is a full character who follows the same rules, and always an adult. Most join by **contract**, registered at a guild: a share of the loot, a wage, or a common goal; they are free to leave. Others are slaves (7.3).
 
 A companion has a goal, a limit they will not cross, and a **Trust** score from 0 to 5, starting at 1:
 
 - +1 for a promise kept, a rescue, or progress toward their goal (each once per adventure);
 - −1 for a danger hidden from them, an unfair share, or a limit crossed;
 - at 3 they confide a secret; at 5 they stay without a contract; at 0 they leave.
+
+### 7.3 Slaves
+
+Slavery is legal and ordinary in this world. The rules describe the institution without judging it; the campaign decides what light it shows it in. Only adults can be enslaved or sold.
+
+**Becoming a slave.** By debt (first of all an unpaid tax), by selling oneself to support one's family, by sentence, or by capture in war. A **Slave Merchant** writes the bond on the Soul Card, which from then on names the **owner**. Without this inscription, holding someone is a kidnapping, thus a crime (9.2).
+
+**Buying.** A slave is a distant goal: hunting on the first floors brings in a few hundred copper a day, and 1 gold is 10,000 copper. Usual prices, before haggling; the seller announces the job but, like everyone, can only estimate the level:
+
+| Slave | Price |
+|---|---|
+| Low-end: no useful job, wounded or troublesome | 5 gold |
+| Useful trade, no combat | 8 to 15 gold |
+| Able to fight in a labyrinth | 20 to 30 gold |
+| Exceptional: a combat job already trained, along with looks, languages or training in service | 60 gold and more |
+
+**What the law says.**
+
+- The owner owes food, clothing, shelter and care, and answers for damage done on their orders.
+- The owner has the right to the slave's work, loot and equipment. A slave may own what the owner lets them keep.
+- A slave can refuse any order, and bears the consequences. The owner punishes as they see fit, **up to putting the slave to death**.
+- A slave who commits a crime on orders becomes an Outlaw all the same, and so does the owner who gave the order.
+- Killing or stealing someone else's slave is a crime against their owner.
+- A slave who runs away is wanted: their card gives them away at the first reading. **A slave who kills their owner is sentenced to death**, and everyone knows it. An owner's death is no way out either: see the end of the bond.
+
+**In the party.** A slave is a full character: they join through Form Party, receive their share of XP and party effects, and change job at an altar like anyone. They can be a companion as much as someone under contract can.
+
+**How they behave: the GM decides.** Nothing forces obedience by magic, and no roll decides it. A slave is a person with a character, a past and goals, who knows what disobedience costs: they obey most of the time, and **revolt is very rare**, the last resort of someone with nothing left to lose. Between the two there is everything else: dragging one's feet, silence, a lie, zeal, affection. Trust is there to guide the GM:
+
+| Trust | Usual attitude |
+|---|---|
+| 0 | Obeys to the letter, hides what they know; may think of escape |
+| 1–2 | Does the work, without initiative; keeps an eye on their own safety |
+| 3–4 | Gives advice, warns, takes risks for the party |
+| 5 | Loyal: would stay even if freed |
+
+It usually starts at 1, or 0 after bad treatment. It moves as in 7.2, and good treatment counts more here, because it is not expected: sharing the owner's table, good equipment, a say in decisions, a promise of freedom kept. Unlike a contract, Trust 0 does not end the bond.
+
+**The end of the bond.** The owner may **free** a slave at any time, through a Slave Merchant, for 10 silver. When the owner dies, their **will**, kept on the Soul Card, decides: slaves are freed, bequeathed or put to death. **Without a will, they are put to death.** A slave therefore has every reason to keep their owner alive, and to ask whether a will exists: writing one that frees them is a strong mark of good treatment. The hero may write or change theirs with any Slave Merchant, for 1 silver.
+
+**And the hero?** The same laws apply to them: a debt or a sentence may make them a slave.
 
 ## 8. Loot and equipment
 
@@ -347,7 +390,7 @@ Rank here is the wearer's. Two cards of the same name on one character do not ad
 
 ### 9.1 The Soul Card
 
-An official draws the **Soul Card** out of a person's chest with a short formula; it goes back when released. It cannot be forged. It shows **name, species, age, active job, party and legal standing**. It shows **neither level nor skills**: a level is guessed from equipment, reputation or the size of an Item Box, and asking is rude. A person feels their own level rise but could not give the number; only the player reads the sheet.
+An official draws the **Soul Card** out of a person's chest with a short formula; it goes back when released. It cannot be forged. It shows **name, species, age, active job, party and legal standing** (free, slave and the name of their owner, or Outlaw). It shows **neither level nor skills**: a level is guessed from equipment, reputation or the size of an Item Box, and asking is rude. A person feels their own level rise but could not give the number; only the player reads the sheet.
 
 Cards are read at town gates, at guild counters, for contracts and by the watch.
 

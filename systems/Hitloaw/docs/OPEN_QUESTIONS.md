@@ -14,7 +14,8 @@ Remove an item once it is settled, and carry the decision into [RULES.md](RULES.
 
 ## Decided on 2026-12-21
 
-- **Slavery exists** in this world. The rules are amoral about it: they describe a legal institution and its mechanics; making it an evil to fight is up to the campaign. **To write into the rules**: legal standing on the Soul Card, how one becomes a slave and is freed, price, obedience and Trust, slave as a party member (RULES.md 7.2 and 9 only know contracts today). Unchanged: every companion is an adult.
+- **Slavery exists**, written in RULES.md 7.3. The rules are amoral about it: making it an evil to fight is up to the campaign. No absolute rule on obedience: the GM decides, Trust guides them, good treatment pays, revolts are very rare. Every companion is an adult. A slave may refuse any order and bears the consequences, up to death. Without a will, slaves are put to death with their owner. The hero can become a slave.
+- **A slave is a distant goal**: 5 gold for a low-end one, 20 to 30 for a fighter, 60 and more for an exceptional one, against a few hundred copper a day at level 1.
 - **Isekai bonus points**: 30, fixed.
 - **Changing job may lower power**, advanced jobs included: Explorer 50 to Adventurer starts at level 1.
 - **Hitloaw** is the public name, `hitloaw` the id.
@@ -27,8 +28,9 @@ Remove an item once it is settled, and carry the decision into [RULES.md](RULES.
 - **Drops** named per species, and what crafting does with them; list of accessories; effect of an elixir.
 - **Travel and wilderness**: nothing yet outside labyrinths. Overflow: no rule yet.
 - **Traps**, falls, hunger, cold, light.
-- **Society**: taxes, titles, names of kingdoms, religion, prices of property.
+- **Society**: amount of the taxes (an unpaid tax leads to slavery), titles, names of kingdoms, religion, prices of property.
 - **Quests**: XP and money rewards are untested.
+- **Languages**: they add to the price of a slave, but no rule says who speaks what. The isekai hero understands the common language only (RULES.md 12).
 
 ## What has been checked
 
