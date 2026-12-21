@@ -304,6 +304,7 @@ public sealed partial class GameEngine
                 : action.Type == PassItem ? ApplyPassItem(action)
                 : action.Type == NpcLight ? ApplyNpcLight(action)
                 : action.Type == RecruitCompanionAction ? RecruitCompanion(action)
+                : action.Type == CompanionLeavesAction ? CompanionLeaves(action)
                 : IsTradeAction(action.Type) && _rules.Trade is not null ? ApplyTrade(action)
                 : IsThreatAction(action.Type) ? ApplyThreatAction(action)
                 : Done(actor, actor.Character.Apply(action));

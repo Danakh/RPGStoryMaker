@@ -42,6 +42,12 @@ public sealed partial class HitloawParty : IPartyRules
     /// <summary>The day of the clock, for the pauses.</summary>
     public long Day => _day;
 
+    /// <summary>Whose sheet holds the defeated after a fight against people: the hero, or the champion who fought a duel for them.</summary>
+    private HitloawCharacter Keeper => Living.FirstOrDefault(m => m.Sheet.Fallen.Count > 0) ?? Hero;
+
+    /// <summary>The living members and their names in the game.</summary>
+    public IEnumerable<(string Name, HitloawCharacter Member)> Members => _members.Where(m => !m.Character.Sheet.Dead).Select(m => (m.Member.Name, m.Character));
+
     /// <summary>Minutes since midnight, for the Dragonkin's cold blood.</summary>
     public int MinuteOfDay { get; private set; } = (int)GameTime.StartMinutes;
 
@@ -57,6 +63,9 @@ public sealed partial class HitloawParty : IPartyRules
     {
         _day = (surroundings.Time ?? 0) / GameTime.MinutesPerDay;
         MinuteOfDay = (int)((surroundings.Time ?? GameTime.StartMinutes) % GameTime.MinutesPerDay);
+        // An owner's tax counts from the day a bond was written.
+        foreach (var member in Living.Where(m => m.Sheet.Owner is not null && m.Sheet.BondDay is null))
+            member.Sheet = member.Sheet with { BondDay = _day };
         // Dragonkin count the days since their last shell-monster meat.
         foreach (var member in Living.Where(m => m.Sheet.Species == "dragonkin"))
         {
@@ -65,8 +74,8 @@ public sealed partial class HitloawParty : IPartyRules
         }
         _inLabyrinth = surroundings.Terrain == HitloawGameRules.LabyrinthTerrain;
         // The defeated are left where they lie.
-        if (Hero.Sheet.Fallen.Any(f => f.Place != surroundings.Place))
-            Hero.Sheet = Hero.Sheet with { Fallen = [.. Hero.Sheet.Fallen.Where(f => f.Place is null || f.Place == surroundings.Place).Select(f => f with { Place = surroundings.Place })] };
+        if (Keeper.Sheet.Fallen.Any(f => f.Place != surroundings.Place))
+            Keeper.Sheet = Keeper.Sheet with { Fallen = [.. Keeper.Sheet.Fallen.Where(f => f.Place is null || f.Place == surroundings.Place).Select(f => f with { Place = surroundings.Place })] };
         _area = _inLabyrinth ? surroundings.Area ?? surroundings.Place : null;
         if (_inLabyrinth)
             foreach (var member in Living)
@@ -92,7 +101,8 @@ public sealed partial class HitloawParty : IPartyRules
     /// <summary>The whole party rests.</summary>
     internal LocalizedText Rest(RestKind kind)
     {
-        Hero.Sheet = Hero.Sheet with { Fallen = [] };
+        foreach (var member in Living)
+            member.Sheet = member.Sheet with { Fallen = [] };
         foreach (var member in Living)
         {
             var stats = member.Stats;
@@ -199,17 +209,20 @@ public sealed partial class HitloawParty : IPartyRules
         };
     }
 
-    public LocalizedText Describe() => LocalizedText.Create(l => string.Join("\n", new[] { DescribeCompanions()[l], DescribeFloor()[l], DescribeFallen()[l], DescribeTax()[l] }.Where(t => t.Length > 0)));
+    public LocalizedText Describe() => LocalizedText.Create(l => string.Join("\n", new[] { DescribeCompanions()[l], DescribeFloor()[l], DescribeFallen()[l], DescribeTax()[l], DescribeDraws()[l] }.Where(t => t.Length > 0)));
+
+    private LocalizedText DescribeDraws() => Hero.Sheet.Draws.Count == 0 ? LocalizedText.Empty : LocalizedText.Create(l => l.Pick(
+        $"Duels finis en match nul : {string.Join(", ", Hero.Sheet.Draws)} (leur camp peut défier de nouveau, et il faut répondre).", $"Duels ended in a draw: {string.Join(", ", Hero.Sheet.Draws)} (their side may challenge again, and must be answered)."));
 
     /// <summary>The winter tax, when it is due or late.</summary>
     private LocalizedText DescribeTax() => Hero.TaxLate
-        ? LocalizedText.Create(l => l.Pick($"Impôt impayé depuis la fin de l'hiver ({Terms.Money(Calendar.FreeTax)[l]}) : le seigneur du lieu peut faire de {Hero.Name} un esclave, c'est la première cause d'esclavage (pay_tax s'il paie encore).", $"Tax unpaid since the end of winter ({Terms.Money(Calendar.FreeTax)[l]}): the lord of the place may have {Hero.Name} bound as a slave, the first cause of slavery (pay_tax if they still pay)."))
-        : Hero.TaxesOwed > 0 ? LocalizedText.Create(l => l.Pick($"C'est l'hiver : {Hero.Name} doit l'impôt au seigneur du lieu, {Terms.Money(Calendar.FreeTax)[l]}, avant la fin de l'hiver (pay_tax).", $"It is winter: {Hero.Name} owes the tax to the lord of the place, {Terms.Money(Calendar.FreeTax)[l]}, before the end of winter (pay_tax)."))
+        ? LocalizedText.Create(l => l.Pick($"Impôt impayé depuis la fin de l'hiver ({Terms.Money(Hero.TaxDue)[l]}) : le seigneur du lieu peut faire de {Hero.Name} un esclave, c'est la première cause d'esclavage (pay_tax s'il paie encore).", $"Tax unpaid since the end of winter ({Terms.Money(Hero.TaxDue)[l]}): the lord of the place may have {Hero.Name} bound as a slave, the first cause of slavery (pay_tax if they still pay)."))
+        : Hero.TaxesOwed > 0 ? LocalizedText.Create(l => l.Pick($"C'est l'hiver : {Hero.Name} doit l'impôt au seigneur du lieu, {Terms.Money(Hero.TaxDue)[l]}, avant la fin de l'hiver (pay_tax).", $"It is winter: {Hero.Name} owes the tax to the lord of the place, {Terms.Money(Hero.TaxDue)[l]}, before the end of winter (pay_tax)."))
         : LocalizedText.Empty;
 
-    private LocalizedText DescribeFallen() => Hero.Sheet.Fallen.Count == 0 ? LocalizedText.Empty : LocalizedText.Create(l =>
-        l.Pick("Vaincus à terre, à la merci du groupe (decide_fate selon le choix du joueur) : ", "Defeated and down, at the party's mercy (decide_fate as the player chooses): ") + string.Join(", ", Hero.Sheet.Fallen.Select(f => f.Name[l]))
-        + ". " + HitloawCharacter.LawOn(Hero.Sheet.Fallen.All(f => f.Outlawed) ? FightCause.Outlaws : Hero.Sheet.Fallen[0].Cause)[l]);
+    private LocalizedText DescribeFallen() => Keeper.Sheet.Fallen.Count == 0 ? LocalizedText.Empty : LocalizedText.Create(l =>
+        l.Pick("Vaincus à terre, à la merci du groupe (decide_fate selon le choix du joueur) : ", "Defeated and down, at the party's mercy (decide_fate as the player chooses): ") + string.Join(", ", Keeper.Sheet.Fallen.Select(f => f.Name[l]))
+        + ". " + HitloawCharacter.LawOn(Keeper.Sheet.Fallen.All(f => f.Outlawed) ? FightCause.Outlaws : Keeper.Sheet.Fallen[0].Cause)[l]);
 
     private LocalizedText DescribeCompanions() => _members.Count == 1 ? LocalizedText.Empty : LocalizedText.Create(l =>
         l.Pick("Compagnons (chacun a sa fiche, ses combats sont joués par le moteur) :", "Companions (each has a sheet, their fights are played by the engine):") + "\n"
@@ -240,9 +253,13 @@ public sealed partial class HitloawParty : IPartyRules
         var groups = actions.Select(HitloawGameRules.ParseFoes).Select(Adjusted).ToList();
         var surprise = actions.Select(a => HitloawGameRules.ParseSurprise(a.GetText("surprise"))).FirstOrDefault(s => s is not null);
         var cause = actions.Select(a => HitloawGameRules.ParseCause(a.GetText("cause"))).FirstOrDefault(c => c is not null);
-        Hero.Sheet = Hero.Sheet with { Fallen = [] };
+        foreach (var member in Living)
+            member.Sheet = member.Sheet with { Fallen = [] };
         var left = survivors?.Deserialize<List<Fighter>>(CharacterSheet.JsonOptions);
-        return new HitloawEncounter(Fight.Start(cause == FightCause.Duel ? [.. FightMembers.Take(1)] : FightMembers, HitloawGameRules.WithinLimit(cause == FightCause.Duel ? [groups[0] with { Count = 1 }] : groups, left), random, surprise, left, _inLabyrinth, cause));
+        // A duel is one against one: the hero, or the champion sent in their place.
+        var champion = actions.Select(a => a.GetText("champion")).FirstOrDefault(c => c is not null);
+        var duelist = FightMembers.FirstOrDefault(m => champion is not null && TextKeys.Same(champion, m.Character.Name)) ?? FightMembers[0];
+        return new HitloawEncounter(Fight.Start(cause == FightCause.Duel ? [duelist] : FightMembers, HitloawGameRules.WithinLimit(cause == FightCause.Duel ? [groups[0] with { Count = 1 }] : groups, left), random, surprise, left, _inLabyrinth, cause));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>

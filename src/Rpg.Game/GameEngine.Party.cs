@@ -16,6 +16,9 @@ public sealed partial class GameEngine
     /// <summary>An NPC of the world joins the party as a companion, with a sheet the rule system generates (offered when it can).</summary>
     public const string RecruitCompanionAction = "recruit_companion";
 
+    /// <summary>A living companion leaves the party and stays in the world as an NPC (offered when the hero has companions).</summary>
+    public const string CompanionLeavesAction = "companion_leaves";
+
     /// <summary>The items every living member carries (<see cref="IPlayerCharacter.CarriedItems"/>), for the continuity nets.</summary>
     private IReadOnlyList<LocalizedText> PartyCarriedItems => [.. Party.Living.SelectMany(m => m.Character.CarriedItems)];
 
@@ -53,6 +56,11 @@ public sealed partial class GameEngine
                 ]);
         if (Session.Companions.Count == 0)
             yield break;
+        if (_companions.Any(c => !c.Character.IsDead))
+            yield return new GmActionDefinition(CompanionLeavesAction,
+                new("Un compagnon quitte le groupe pour de bon (il l'a décidé, ou le joueur le renvoie) : il reste dans le monde comme PNJ, avec ce qu'il porte.",
+                    "A companion leaves the party for good (they decided to, or the player sends them away): they stay in the world as an NPC, with what they carry."),
+                [new("name", GmSchema.Enum([.. _companions.Where(c => !c.Character.IsDead).Select(c => c.Name)]), new("le compagnon qui part", "the companion who leaves"))]);
         var names = GmSchema.Enum([Character.Name, .. _companions.Select(c => c.Name)]);
         yield return new GmActionDefinition(PassItem,
             new("Un membre du groupe donne un objet qu'il possède à un autre membre (le personnage ou un compagnon) : le moteur le change de sac.",
@@ -216,6 +224,33 @@ public sealed partial class GameEngine
         _schema = GmResponse.Schema(_actions, decisions: _decisions, suggestions: _options.SuggestActions, rolls: GmResponse.RollChoices(Language));
         return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{npc.Name} rejoint le groupe comme compagnon : {character.Summary[l]}.",
             $"{npc.Name} joins the party as a companion: {character.Summary[l]}.") + payment[l]));
+    }
+
+    private LocalizedText? ValidateCompanionLeaves(GmAction action) => MemberOf(action, "name") switch
+    {
+        (_, { } error) => error,
+        ({ Id: global::Rpg.Game.Rules.Party.HeroId }, _) => new("Le personnage ne quitte pas son propre groupe.", "The character does not leave their own party."),
+        _ => null,
+    };
+
+    /// <summary>The companion leaves: out of the party and the save's members, an NPC of the world again, where the party stands.</summary>
+    private GmActionResult CompanionLeaves(GmAction action)
+    {
+        if (ValidateCompanionLeaves(action) is { } error)
+            return new GmActionRejected(error);
+        var member = MemberOf(action, "name").Member!;
+        _companions.RemoveAll(c => c.Id == member.Id);
+        Session.Party.RemoveAll(m => m.Id == member.Id);
+        if (member.NpcId is { } npcId && Session.World.Npcs.FirstOrDefault(n => n.Id == npcId) is { } npc)
+        {
+            npc.Companion = false;
+            npc.Following = false;
+            npc.LocationId = Session.World.CurrentLocationId;
+        }
+        RefreshParty();
+        _actions = BuildActions();
+        _schema = GmResponse.Schema(_actions, decisions: _decisions, suggestions: _options.SuggestActions, rolls: GmResponse.RollChoices(Language));
+        return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{member.Name} quitte le groupe.", $"{member.Name} leaves the party.")));
     }
 
     /// <summary>A recruit's price in words (<see cref="IGameRules.DescribeAction"/>, else the action's values).</summary>

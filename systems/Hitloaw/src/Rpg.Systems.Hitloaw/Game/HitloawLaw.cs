@@ -45,6 +45,7 @@ public sealed partial class HitloawGameRules
                     new("level", GmSchema.Integer(1, PersonFoe.MaximumLevel), new("Leur niveau, que personne ne voit : jeune adulte 5, garde ou bandit de métier 10, vétéran 20 à 30", "Their level, which nobody sees: young adult 5, guard or career bandit 10, veteran 20 to 30")),
                     new("count", GmSchema.Integer(1, PersonFoe.MaximumInFight), new("Combien : autant que le groupe pour un combat égal ; un seul pour un duel", "How many: as many as the party for an even fight; one for a duel")),
                     Choice("cause", Causes.Select(c => c.Name), new("Ce que dit la loi : contre des Hors-la-loi, en légitime défense (ils ont attaqué), en duel ou à la guerre, tuer est permis ; sans raison légitime, tuer fait du personnage un Hors-la-loi", "What the law says: against Outlaws, in self-defense (they attacked), in a duel or at war, killing is allowed; with no lawful reason, killing makes the character an Outlaw")),
+                    new("champion", GmSchema.String(), new("Duel seulement : le compagnon (esclave compris) qui se bat à la place du personnage", "Duel only: the companion (slave included) who fights in the character's place"), true),
                     Choice("surprise", [None, FoesSurprised, PartySurprised], new("Qui est pris au dépourvu et perd son premier tour", "Who is caught unawares and loses their first turn"), optional: true),
                 ]),
             new(DecideFate, new("Après un combat gagné contre des personnes : ce que le joueur a clairement décidé de faire des vaincus à terre. Le moteur donne l'équipement pris et applique la loi.",
@@ -105,23 +106,31 @@ public sealed partial class HitloawCharacter
     /// <summary>The hero's sheet holds the defeated, whoever acts.</summary>
     private HitloawCharacter Leader => Group?.Hero ?? this;
 
-    private IReadOnlyList<FallenPerson> Concerned(GmAction action) => action.GetText("person") is not { } name ? Leader.Sheet.Fallen
-        : [.. Leader.Sheet.Fallen.Where(f => TextKeys.Same(name, f.Name))];
+    /// <summary>Whose sheet holds the defeated: the first to fight, the hero or their champion.</summary>
+    private HitloawCharacter Keeper => Group?.Living.FirstOrDefault(m => m.Sheet.Fallen.Count > 0) ?? Leader;
+
+    private IReadOnlyList<FallenPerson> Concerned(GmAction action) => action.GetText("person") is not { } name ? Keeper.Sheet.Fallen
+        : [.. Keeper.Sheet.Fallen.Where(f => TextKeys.Same(name, f.Name))];
 
     private static LocalizedText OutlawAlready(string name) => new($"{name} est déjà Hors-la-loi.", $"{name} is already an Outlaw.");
 
     private LocalizedText? ValidateLaw(GmAction action) => action.Type switch
     {
         HitloawGameRules.DecideFate => HitloawGameRules.ParseFate(action.GetText("fate")) is null ? Missing("fate")
-            : Leader.Sheet.Fallen.Count == 0 ? new("Personne n'est à la merci du groupe.", "Nobody is at the party's mercy.")
-            : Concerned(action).Count == 0 ? LocalizedText.Create(l => l.Pick("Vaincus à terre : ", "The defeated: ") + string.Join(", ", Leader.Sheet.Fallen.Select(f => f.Name[l])) + ".") : null,
+            : Keeper.Sheet.Fallen.Count == 0 ? new("Personne n'est à la merci du groupe.", "Nobody is at the party's mercy.")
+            : Concerned(action).Count == 0 ? LocalizedText.Create(l => l.Pick("Vaincus à terre : ", "The defeated: ") + string.Join(", ", Keeper.Sheet.Fallen.Select(f => f.Name[l])) + ".") : null,
         HitloawGameRules.RecordCrime => !HitloawGameRules.IsCrime(action.GetText("crime")) ? Missing("crime") : Sheet.Outlaw ? OutlawAlready(Name) : null,
         HitloawGameRules.Pardon => Sheet.Outlaw ? null : new($"{Name} n'est pas Hors-la-loi.", $"{Name} is not an Outlaw."),
         HitloawGameRules.ClaimBounty => Sheet.Outlaw ? new($"{Name} est Hors-la-loi : les Chevaliers l'arrêteraient.", $"{Name} is an Outlaw: the Knights would arrest them.")
             : Bounties.Count == 0 ? new($"{Name} n'a aucune carte d'âme de Hors-la-loi à remettre.", $"{Name} has no Soul Card of an Outlaw to hand over.") : null,
-        _ => HitloawGameRules.ValidateFight(action) ?? (HitloawGameRules.ParseCause(action.GetText("cause")) == FightCause.Duel && Leader.Sheet.Outlaw
-            ? new($"{Leader.Name} est Hors-la-loi : personne ne lui doit un duel.", $"{Leader.Name} is an Outlaw: nobody owes them a duel.") : null),
+        _ => HitloawGameRules.ValidateFight(action) ?? (HitloawGameRules.ParseCause(action.GetText("cause")) == FightCause.Duel ? ValidateDuel(action.GetText("champion")) : null),
     };
+
+    /// <summary>Only Free people challenge and are challenged; a champion of the party may stand in (RULES.md, 9.4).</summary>
+    private LocalizedText? ValidateDuel(string? champion) =>
+        Leader.Sheet.Outlaw ? new($"{Leader.Name} est Hors-la-loi : personne ne lui doit un duel.", $"{Leader.Name} is an Outlaw: nobody owes them a duel.")
+        : Leader.IsSlave ? new($"{Leader.Name} est esclave : on ne défie pas un esclave, mais son maître peut l'envoyer se battre pour lui.", $"{Leader.Name} is a slave: a slave is not challenged, but their owner may send them to fight in their place.")
+        : champion is not null && Member(champion) is null ? NotAMember(champion) : null;
 
     private IReadOnlyList<(ItemDefinition Card, int Quantity)> Bounties => [.. Sheet.Items.Select(i => (Card: Content.Item(i.Key), Quantity: i.Value)).Where(i => i.Card.BountyRank > 0)];
 
@@ -154,11 +163,15 @@ public sealed partial class HitloawCharacter
 
     private GmActionApplied Decide(Fate fate, IReadOnlyList<FallenPerson> people)
     {
-        Leader.Sheet = Leader.Sheet with { Fallen = [.. Leader.Sheet.Fallen.Except(people)] };
+        Keeper.Sheet = Keeper.Sheet with { Fallen = [.. Keeper.Sheet.Fallen.Except(people)] };
         var taken = fate == Fate.Spare ? [] : people.SelectMany(p => Spoils.Left(p, killed: fate == Fate.Kill)).GroupBy(i => i).Select(g => (Item: Content.Item(g.Key), Quantity: g.Count())).ToList();
         foreach (var (item, quantity) in taken)
             Receive(item.Id, quantity);
         bool crime = fate != Fate.Spare && !Sheet.Outlaw && people.Any(p => !p.AtMercy);
+        // A duel whose loser lives counts as a draw: their side may challenge again, and must be answered.
+        var draws = fate == Fate.Kill ? [] : people.Where(p => p.Cause == FightCause.Duel).Select(p => p.Name.French).ToList();
+        if (draws.Count > 0)
+            Leader.Sheet = Leader.Sheet with { Draws = [.. Leader.Sheet.Draws.Except(draws), .. draws] };
         if (crime)
             Sheet = Sheet.With(Deeds.Crime).BecomeOutlaw();
         var text = LocalizedText.Create(l => string.Join(", ", people.Select(p => p.Name[l])) + " : " + (fate switch

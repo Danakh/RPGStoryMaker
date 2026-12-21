@@ -41,18 +41,25 @@ public sealed partial class HitloawGameRules
 
 public sealed partial class HitloawCharacter
 {
-    /// <summary>Winters whose tax is due and unpaid, on the party's day; none for an Outlaw, whom no lord protects.</summary>
-    public int TaxesOwed => Sheet.Outlaw ? 0 : Math.Max(0, Calendar.WintersBegun(Group?.Day ?? 0) - Sheet.TaxesPaid);
+    /// <summary>
+    /// Winters whose tax is due and unpaid, on the party's day; none for an Outlaw, whom no lord protects, nor for a slave, whose
+    /// owner pays.
+    /// </summary>
+    public int TaxesOwed => Sheet.Outlaw || IsSlave ? 0 : Math.Max(0, Calendar.WintersBegun(Group?.Day ?? 0) - Sheet.TaxesPaid);
 
     /// <summary>A winter is over and its tax unpaid: the lord may have the debtor bound as a slave.</summary>
-    public bool TaxLate => !Sheet.Outlaw && Calendar.WintersOver(Group?.Day ?? 0) > Sheet.TaxesPaid;
+    public bool TaxLate => !Sheet.Outlaw && !IsSlave && Calendar.WintersOver(Group?.Day ?? 0) > Sheet.TaxesPaid;
 
-    private LocalizedText? CannotPayTax() => TaxesOwed == 0 ? new("Aucun impôt n'est dû pour l'instant : il tombe chaque hiver.", "No tax is due for now: it falls every winter.") : CannotPay(Calendar.FreeTax);
+    /// <summary>One winter's tax: the character's, and that of the slaves they own.</summary>
+    public long TaxDue => Calendar.FreeTax + Slaves.Sum(s => SlaveTax(s.Sheet, Group?.Day ?? 0));
+
+    private LocalizedText? CannotPayTax() => TaxesOwed == 0 ? new("Aucun impôt n'est dû pour l'instant : il tombe chaque hiver.", "No tax is due for now: it falls every winter.") : CannotPay(TaxDue);
 
     private GmActionApplied PayTheTax()
     {
-        Sheet = Sheet with { Money = Sheet.Money - Calendar.FreeTax, TaxesPaid = Sheet.TaxesPaid + 1 };
-        return new(LocalizedText.Create(l => l.Pick($"{Name} paie l'impôt d'hiver : {Terms.Money(Calendar.FreeTax)[l]}.", $"{Name} pays the winter tax: {Terms.Money(Calendar.FreeTax)[l]}.")));
+        long due = TaxDue;
+        Sheet = Sheet with { Money = Sheet.Money - due, TaxesPaid = Sheet.TaxesPaid + 1 };
+        return new(LocalizedText.Create(l => l.Pick($"{Name} paie l'impôt d'hiver : {Terms.Money(due)[l]}.", $"{Name} pays the winter tax: {Terms.Money(due)[l]}.")));
     }
 
     /// <summary>Ordinary life: time passes, and every full year a level, for each member of the party.</summary>

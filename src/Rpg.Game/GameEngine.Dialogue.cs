@@ -313,6 +313,8 @@ public sealed partial class GameEngine
                 error = _actions.Any(a => a.Type == action.Type) ? ValidateTrade(action, world) : NoMerchantHere(action.Type);
             else if (action.Type == RecruitCompanionAction)
                 error = ValidateRecruit(action, world);
+            else if (action.Type == CompanionLeavesAction)
+                error = ValidateCompanionLeaves(action);
             else if (IsThreatAction(action.Type) && _actions.Any(a => a.Type == action.Type))
                 error = ValidateThreatAction(action, world);
             else if (_actions.Any(a => a.Type == action.Type))

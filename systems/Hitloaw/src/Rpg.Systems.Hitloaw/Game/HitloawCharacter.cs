@@ -55,6 +55,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             + (Sheet.ManaStone is { } charges ? l.Pick($" ; pierre de mana {Terms.ManaStoneColor(charges).Name[l]}", $"; {Terms.ManaStoneColor(charges).Name[l]} mana stone") : ""));
         if (Sheet.Outlaw)
             lines.Add(l.Pick("Hors-la-loi : sa carte d'âme le dit, aucune loi ne le protège, seul le pardon d'un noble ou du temple l'en lave", "Outlaw: their Soul Card says so, no law protects them, only the pardon of a noble or of the temple cleanses it"));
+        if (DescribeBond() is { } bond)
+            lines.Add(bond[l]);
         if (Sheet.Hungry)
             lines.Add(l.Pick("Affamé de viande de monstre à coquille : −2 en Force et en Vitalité jusqu'à ce qu'il en mange", "Starved of shell-monster meat: −2 STR and −2 VIT until they eat some"));
         if (Sheet.Poison > 0)
@@ -344,6 +346,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return CannotAuction(action);
             case HitloawGameRules.PayTax:
                 return CannotPayTax();
+            case HitloawGameRules.ChangeTrust or HitloawGameRules.WriteBond or HitloawGameRules.FreeSlave or HitloawGameRules.WriteWill:
+                return ValidateBond(action);
             case HitloawGameRules.SpendDowntime:
                 return action.GetInt("days") is >= 1 and <= 10 * Calendar.DaysPerYear ? null : Missing("days");
             case HitloawGameRules.FightPeople or HitloawGameRules.DecideFate or HitloawGameRules.RecordCrime or HitloawGameRules.Pardon or HitloawGameRules.ClaimBounty:
@@ -421,6 +425,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return new GmRollRequired(new LocalizedText("Une vente aux enchères", "A sale at auction"));
             case HitloawGameRules.PayTax:
                 return PayTheTax();
+            case HitloawGameRules.ChangeTrust or HitloawGameRules.WriteBond or HitloawGameRules.FreeSlave or HitloawGameRules.WriteWill:
+                return ApplyBond(action);
             case HitloawGameRules.SpendDowntime:
                 return LiveOrdinaryLife(action.GetInt("days")!.Value);
             case HitloawGameRules.FuseCard:

@@ -26,11 +26,12 @@ Loaded with the root `CLAUDE.md` when working in this folder. Rules: `docs/RULES
 - **Skills the engine plays** are in `Fight`/`FightActions.cs` (Bulwark = `Rampart` in `FightState`, Greater spells = `Chant.Greater`, Thunder and Ice need `high-elements`: `CannotChant`); Baneful Hand and Hardened in `Afflict`/`ShakesOff`; Fine Butchery in `Spoils.Collect`. Appraisal, Bond Writing, Appointment, Field Walk and Card Reading are told by the GM.
 - **Item Box** (`CharacterStats.ItemBox`, `Room`, `BoxesUsed`; `itemBox` on a job, the Explorer's = level, else a bag of 5 × 10): only monster loot is held to it (`Spoils.Stow`, what nobody has room for is left); gifts, purchases and the equipment of the defeated are not. **Auctions**: `auction_item` (`Game/HitloawMarket.cs`).
 - **The year** (`Game/HitloawLife.cs`, `Calendar`): 360 days, winter from day 270; the winter tax (`pay_tax`, `TaxesOwed`, `TaxLate`, told to the GM by `HitloawParty.Describe`), ordinary life (`spend_downtime`: a level per full year, `DowntimeCap`), the Dragonkin's shell-monster meat (`Hungry`, set by `Perceive`) and cold blood (`Weigh`, `HitloawParty.MinuteOfDay`).
+- **Trust and bonds** (`Game/HitloawBonds.cs`): `change_trust`, `write_bond`, `free_slave`, `write_will`; `CharacterSheet.Trust` (1 by default), `Owner` (`Party.HeroId` for the hero's slaves), `BondDay`, `Will`; a recruit's `bond` option. The GM decides how a slave behaves: the engine only keeps the figures and the law (no forced obedience, adults only, nothing sexual). A slave owes no tax, their owner pays it (`TaxDue`). Duels: `fight_people`'s `champion`, `Draws` on the hero's sheet; the defeated are kept by whoever fought (`Keeper`).
 - CLI (`src/Rpg.Systems.Hitloaw.Cli`): `HitloawCliModule`, `Simulation` (balance, also used by the tests).
 
 ## Not implemented yet
 
-Monsters that paralyze or petrify, followers in fights, the Epicurean, secret jobs, the advanced jobs' own powers (they are written as the job before them, one size up), the Oracle, the tax of Residents and slaves (everyone is taken as Free), the whole of part II (isekai: the core's `isekai` option only changes the story, the hero stays a native), slavery, Trust, champions and draws remembered in duels, glossary pages.
+Monsters that paralyze or petrify, followers in fights, the Epicurean, secret jobs, the advanced jobs' own powers (they are written as the job before them, one size up), the Oracle, the tax of Residents and slaves (everyone is taken as Free), the whole of part II (isekai: the core's `isekai` option only changes the story, the hero stays a native), glossary pages; what becomes of the hero's slaves at their death (the game ends with the hero).
 
 ## Tests
 

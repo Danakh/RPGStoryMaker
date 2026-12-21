@@ -89,6 +89,10 @@ public class CharacterTests
                     if (definition.Type == HitloawGameRules.Hazard && parameter.Name != "damage")
                         parameters["damage"] = "1d6";
                     parameters.Remove("target");
+                    // A champion and Trust need a companion: BondTests.
+                    parameters.Remove("champion");
+                    if (definition.Type == HitloawGameRules.ChangeTrust)
+                        continue;
                     var character = Character("Maren");
                     character.Sheet = character.Sheet with { Money = 1_000_000 };
                     foreach (var medicine in Catalog.Instance.Items.Where(i => i.Kind == ItemKind.Medicine))

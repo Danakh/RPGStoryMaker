@@ -69,6 +69,26 @@ public class RecruitTests
         Assert.DoesNotContain("The party has", gm.Requests[^1].Messages[^1].Content);
     }
 
+    /// <summary>A companion who leaves (companion_leaves) is an NPC of the world again, where the party stands; the hero cannot leave.</summary>
+    [Fact]
+    public async Task ACompanionWhoLeaves_StaysInTheWorld()
+    {
+        var session = CampaignGame(Language.English);
+        var gm = new QueueGm(
+            """{ "narration": "Garran nods.", "actions": [ { "type": "recruit_companion", "name": "Garran Fell", "class": "Fighter" } ] }""",
+            """{ "narration": "Garran shakes his head and goes.", "actions": [ { "type": "companion_leaves", "name": "Garran Fell" } ] }""");
+        var engine = new GameEngine(session, Rules, gm);
+
+        await engine.PlayAsync("Garran, will you come with me?");
+        Assert.Single(engine.Companions);
+        var outputs = (await engine.PlayAsync("We part ways.")).Outputs.Select(o => o.Text.English).ToList();
+
+        Assert.Empty(engine.Companions);
+        Assert.Single(session.Party);
+        Assert.Contains("Garran Fell leaves the party.", outputs);
+        Assert.True(session.World.FindNpc("Garran Fell") is { Companion: false, Following: false } garran && garran.LocationId == session.World.CurrentLocationId);
+    }
+
     /// <summary>
     /// A recruit made to follow with npc_follow is sent back once (net <c>recruitFollow</c>): corrected with recruit_companion
     /// he joins as a companion; resent unchanged, he only follows.

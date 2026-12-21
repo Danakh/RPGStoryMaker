@@ -86,7 +86,10 @@ public sealed partial class HitloawGameRules : IGameRules
     public IReadOnlyList<string> RecruitClasses(Language language) => [.. RecruitJobs.Select(id => Catalog.Instance.Job(id).Name[language])];
 
     public IReadOnlyList<GmActionParameter> RecruitParameters(Language language) =>
-        [new("species", GmSchema.Enum(Catalog.Instance.Species.Select(s => s.Name[language])), new("L'espèce du PNJ", "The NPC's species"))];
+        [
+            new("species", GmSchema.Enum(Catalog.Instance.Species.Select(s => s.Name[language])), new("L'espèce du PNJ", "The NPC's species")),
+            new("bond", GmSchema.Enum([Contract[language], Bond[language]]), new("Par contrat (une part, un salaire, un but commun ; libre de partir), ou esclave acheté (après write_bond, ou avec lui)", "By contract (a share, a wage, a common goal; free to leave), or a slave bought (after write_bond, or with it)"), true),
+        ];
 
     /// <summary>The species asked for; unsaid, that of a racial job, else a Human.</summary>
     private static SpeciesDefinition? SpeciesOf(Recruit recruit) => recruit.Option("species") is not { } text ? Catalog.Instance.FindSpecies(JobSpecies(recruit) ?? "human")
@@ -103,7 +106,7 @@ public sealed partial class HitloawGameRules : IGameRules
     }
 
     public IPlayerCharacter? CreateCompanion(Recruit recruit) => Catalog.Instance.FindJob(recruit.Class) is { } job && RecruitJobs.Contains(job.Id) && SpeciesOf(recruit) is { } species
-        ? new HitloawCharacter(CharacterBuilder.Recruit(recruit.Name, species, job, recruit.Level)) : null;
+        ? new HitloawCharacter(CharacterBuilder.Recruit(recruit.Name, species, job, recruit.Level) with { Owner = IsSlaveRecruit(recruit) ? Rpg.Game.Rules.Party.HeroId : null }) : null;
 
     public IReadOnlyList<CompanionTacticsOption> CompanionTactics { get; } =
     [

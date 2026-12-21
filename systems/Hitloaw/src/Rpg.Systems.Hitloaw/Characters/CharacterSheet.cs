@@ -72,6 +72,17 @@ public sealed record CharacterSheet
     /// <summary>Hunts made on <see cref="HuntDay"/> (two a day at most).</summary>
     public int Hunts { get; init; }
     public long HuntDay { get; init; }
+    /// <summary>A companion's Trust in the hero, 0 to 5 (RULES.md, 7.2).</summary>
+    public int Trust { get; init; } = 1;
+    /// <summary>The owner the slave bond on the Soul Card names (<see cref="Rpg.Game.Rules.Party.HeroId"/>: the hero); null: not a slave.</summary>
+    public string? Owner { get; init; }
+    /// <summary>The day the bond was written, for the owner's tax; null: not counted yet.</summary>
+    public long? BondDay { get; init; }
+    /// <summary>The will kept on the Soul Card: <see cref="WillFrees"/>, an heir's name, or null (none).</summary>
+    public string? Will { get; init; }
+    public const string WillFrees = "free";
+    /// <summary>The hero's duels that ended with someone spared: draws, which the other side may renew.</summary>
+    public IReadOnlyList<string> Draws { get; init; } = [];
     /// <summary>Winters whose tax is paid (RULES.md, 9.2).</summary>
     public int TaxesPaid { get; init; }
     /// <summary>Days of ordinary life not yet worth a level (RULES.md, 5).</summary>
