@@ -694,11 +694,11 @@ public sealed partial class Fight
     }
 
     /// <summary>Declares a spell: paid now, effective at the end of the round.</summary>
-    internal void Declare(Fighter caster, ChantKind kind, Fighter? target, Element? element, SkillDefinition skill, bool greater = false)
+    internal void Declare(Fighter caster, ChantKind kind, Fighter? target, Element? element, SkillDefinition skill, bool greater = false, bool raw = false)
     {
         var character = CharacterOf(caster);
         character.Sheet = character.Sheet with { MissingMagicPoints = character.Sheet.MissingMagicPoints + SpellCost(skill, character.Stats.Rank, greater) };
-        caster.Chant = new Chant(kind, target?.Id, element, Greater: greater);
+        caster.Chant = new Chant(kind, target?.Id, element, Greater: greater, Raw: raw);
         var said = greater ? LocalizedText.Create(l => $"{skill.Name[l]} {l.Pick("supérieur", "(greater)")}") : skill.Name;
         if (ShortChant(caster, said, element, target))
             return;
@@ -856,7 +856,16 @@ public sealed partial class Fight
                 // A Storm only works on monsters.
                 IReadOnlyList<Fighter> targets = chant.Kind == ChantKind.Storm ? [.. against.Where(e => e.IsMonster)] : [.. against.Where(e => e.Id == chant.Target).Concat(against).Take(1)];
                 foreach (var target in targets)
-                    Burn(caster, target, chant.Kind == ChantKind.Storm ? power / 2 : power, chant.Element ?? Element.Fire);
+                {
+                    int dealt = chant.Kind == ChantKind.Storm ? power / 2 : power;
+                    if (chant.Raw)
+                    {
+                        Say(LocalizedText.Create(l => l.Pick($"Le sort brut de {caster.Name[l]} frappe {target.Name[l]} : {dealt} dégâts.", $"{caster.Name[l]}'s raw spell strikes {target.Name[l]}: {dealt} damage.")));
+                        LoseHitPoints(target, target.IsMonster ? dealt : Endured(target, dealt, caster, null), caster);
+                    }
+                    else
+                        Burn(caster, target, dealt, chant.Element ?? Element.Fire);
+                }
                 break;
             }
             case ChantKind.Wall:

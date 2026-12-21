@@ -39,10 +39,17 @@ public sealed partial class Fight
         Strike(member, target, skillId is null ? null : Catalog.Instance.Skill(skillId));
     }
 
-    internal void Cast(Fighter member, string skillId, Fighter? target = null, Element? element = null, bool greater = false)
+    internal void Cast(Fighter member, string skillId, Fighter? target = null, Element? element = null, bool greater = false, bool raw = false)
     {
         Refuse(CannotUse(member, skillId));
         var kind = skillId switch { "bolt" => ChantKind.Bolt, "storm" => ChantKind.Storm, "heal" => ChantKind.Heal, "wall" => ChantKind.Wall, _ => ChantKind.GroupHeal };
+        if (raw)
+        {
+            if (!StatsOf(member).Has("raw-magic") || kind is not (ChantKind.Bolt or ChantKind.Storm))
+                Refuse(new("Seule la Magie brute du Sage lance un Trait ou une Tempête sans élément.", "Only a Sage's Raw Magic casts a Bolt or a Storm without element."));
+            Declare(member, kind, target, null, Catalog.Instance.Skill(skillId), greater, raw: true);
+            return;
+        }
         bool elemental = kind is ChantKind.Bolt or ChantKind.Storm or ChantKind.Wall;
         Refuse(elemental ? CannotChant(member, skillId, element ?? Element.Fire, greater) : greater ? new("Seuls Trait, Tempête et Mur ont un sort supérieur.", "Only Bolt, Storm and Wall have a Greater spell.") : null);
         Declare(member, kind, target, elemental ? element ?? Element.Fire : null, Catalog.Instance.Skill(skillId), greater);
@@ -385,10 +392,10 @@ public sealed partial class Fight
                 Plate(Hero, MemberIn(rest) is { Down: true } or null ? Hero : MemberIn(rest)!);
                 break;
             case "trait" or "bolt":
-                Cast(Hero, "bolt", Target(rest), ElementIn(rest), Greater(rest));
+                Cast(Hero, "bolt", Target(rest), ElementIn(rest), Greater(rest), Raw(rest));
                 break;
             case "tempete" or "storm":
-                Cast(Hero, "storm", null, ElementIn(rest), Greater(rest));
+                Cast(Hero, "storm", null, ElementIn(rest), Greater(rest), Raw(rest));
                 break;
             case "rempart" or "bulwark":
                 Bulwark(Hero);
@@ -496,6 +503,8 @@ public sealed partial class Fight
         .FirstOrDefault(m => m.Name.French.Split(' ', '-').Select(TextKeys.Normalize).Any(words.Contains));
 
     private static bool Greater(string[] words) => words.Any(w => w is "superieur" or "superieure" or "greater");
+
+    private static bool Raw(string[] words) => words.Any(w => w is "brut" or "brute" or "raw");
 
     private static Element? ElementIn(string[] words) => words.Select(w => Terms.ParseElement(w)).FirstOrDefault(e => e is not null);
 

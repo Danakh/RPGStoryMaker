@@ -141,6 +141,21 @@ public class SecretJobTests
     }
 
     [Fact]
+    public void RawMagic_IsResistedByNothing_AndOnlyTheSageHasIt()
+    {
+        var sage = new HitloawCharacter(As("warrior", 30).Sheet.ChangeJob(Content.Job("sage")));
+        // The Drake resists all four elements.
+        var fight = Start(sage, "drake-33", 1, new SeededRandomSource(4));
+        fight.Enemies[0].HitPoints = 1_000;
+        fight.Act("bolt 1 raw");
+        for (int i = 0; i < 5 && !LogOf(fight).Contains("raw spell", StringComparison.Ordinal); i++)
+            fight.Act("defend");
+        Assert.Contains("raw spell strikes", LogOf(fight));
+        var mage = Start(As("mage", 30), "drake-33", 1, new SeededRandomSource(4));
+        Assert.Throws<LocalizedException>(() => mage.Act("bolt 1 raw"));
+    }
+
+    [Fact]
     public void SlowWorld_GivesTwoActions_ThenNausea()
     {
         var hero = new HitloawCharacter(As("warrior", 30).Sheet.ChangeJob(Content.Job("hero")));

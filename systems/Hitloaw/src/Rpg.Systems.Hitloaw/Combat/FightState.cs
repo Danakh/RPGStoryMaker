@@ -16,7 +16,8 @@ public enum ChantKind { Bolt, Storm, Heal, GroupHeal, Wall, Starfall, StellarBur
 /// <param name="Delayed">Already put off once: it is not a second time, else a hit every round would silence a boss for good.</param>
 /// <param name="Greater">A Greater spell: half as many dice again.</param>
 /// <param name="Spent">MP spent on it: Total Release's power.</param>
-public sealed record Chant(ChantKind Kind, string? Target, Element? Element, int Delay = 0, bool Delayed = false, bool Greater = false, int Spent = 0);
+/// <param name="Raw">The Sage's Raw Magic: without element, which nothing resists.</param>
+public sealed record Chant(ChantKind Kind, string? Target, Element? Element, int Delay = 0, bool Delayed = false, bool Greater = false, int Spent = 0, bool Raw = false);
 
 /// <summary>Bulwark: Defense + Rank for one side, until the end of round <paramref name="Until"/>.</summary>
 public sealed record Rampart(bool Foes, int Rank, int Until);
