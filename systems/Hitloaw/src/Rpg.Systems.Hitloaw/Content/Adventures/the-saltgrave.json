@@ -1,0 +1,114 @@
+// The Saltgrave, floors 12 and 13: three level 16 characters, about an evening of play.
+// Fights: three Walking Carps of floor 12, two Snaptraps of floor 13 (the second avoidable). XP: 50 × the level of the task, shared.
+{
+  "id": "the-saltgrave",
+  "title": { "fr": "La marée de la Tombe-de-Sel", "en": "The Tide of the Saltgrave" },
+  "world": "arvance",
+  "summary": {
+    "fr": "La Tombe-de-Sel n'est plus assez chassée : ses étages profonds s'emplissent et l'eau monte jusqu'aux marais salants de Blancgrève. Un scénario pour trois personnages de niveau 16.",
+    "en": "The Saltgrave is no longer hunted enough: its deep floors are filling up and the water rises up to Whitestrand's salt marshes. A scenario for three level 16 characters."
+  },
+  "level": 16,
+  "partySize": 3,
+  "hook": {
+    "fr": "À Blancgrève, la cloche de la tour de guet sonne trois coups : l'eau de l'arche est montée d'une main pendant la nuit, et elle sent la saumure du dedans. Tamsin la saunière attend le groupe au pied de la tour, une carte des étages roulée sous le bras.",
+    "en": "In Whitestrand, the watchtower bell rings three times: the water of the arch rose a hand during the night, and it smells of the brine from within. Tamsin the salt-maker waits for the party at the foot of the tower, a map of the floors rolled under her arm."
+  },
+  "background": {
+    "fr": "Un labyrinthe qu'on ne chasse plus déborde. La moitié des chasseurs de Blancgrève sont partis pour les primes d'Aubrel ; personne n'est descendu sous l'étage 11 depuis la fin de l'été. Aux étages 12 et 13, les monstres se sont accumulés, et le labyrinthe pousse son eau vers la surface. Il suffit de le chasser : quelques douzaines de monstres vaincus aux étages profonds, et l'eau redescendra d'elle-même.",
+    "en": "A labyrinth nobody hunts any more overflows. Half of Whitestrand's hunters left for Aubrel's bounties; nobody has gone below floor 11 since the end of summer. On floors 12 and 13 the monsters have piled up, and the labyrinth pushes its water toward the surface. Hunting it is enough: a few dozen monsters defeated on the deep floors, and the water will go down by itself."
+  },
+  "quest": {
+    "title": { "fr": "Faire redescendre l'eau", "en": "Make the water go down" },
+    "goal": { "fr": "Chasser les étages 12 et 13 de la Tombe-de-Sel jusqu'à ce que l'eau de l'arche baisse.", "en": "Hunt floors 12 and 13 of the Saltgrave until the water of the arch goes down." }
+  },
+  "known": ["tamsin"],
+  "scenes": [
+    {
+      "id": "tower",
+      "title": { "fr": "La tour de guet", "en": "The Watchtower" },
+      "goal": { "fr": "Écouter Tamsin et gagner l'arche.", "en": "Listen to Tamsin and reach the arch." },
+      "place": "saltgrave-gate",
+      "notes": {
+        "fr": "Tamsin promet 12 d'or au nom des sauniers si l'eau baisse avant la prochaine grande marée, dans trois jours. Sa carte montre un passage d'eau à l'étage 11, que l'on traverse en barque, puis l'escalier de l'étage 12. Elle avoue que la Tombe-de-Sel n'est plus assez chassée et que c'est la faute de tous.",
+        "en": "Tamsin promises 12 gold in the salt-makers' name if the water goes down before the next spring tide, in three days. Her map shows a water passage on floor 11, crossed by boat, then the stair to floor 12. She admits the Saltgrave is no longer hunted enough and that it is everyone's fault."
+      },
+      "npcs": ["tamsin"],
+      "checks": [
+        { "action": { "fr": "Lire la carte des étages de Tamsin", "en": "Reading Tamsin's map of the floors" }, "check": { "fr": "Intelligence (labyrinthes), Normal", "en": "Intelligence (labyrinths), Normal" },
+          "roll": { "type": "request_check", "attribute": "Intelligence", "field": "labyrinths", "difficulty": "Normal" },
+          "success": { "fr": "on repère une corniche de l'étage 13 au-dessus des fosses des Gobe-mouches", "en": "a ledge of floor 13 is spotted above the Snaptraps' pits" },
+          "failure": { "fr": "les annotations sont illisibles, effacées par le sel", "en": "the notes are unreadable, worn away by the salt" } }
+      ],
+      "clues": [ { "fr": "Une corniche de l'étage 13 longe les fosses des Gobe-mouches géants.", "en": "A ledge on floor 13 runs along the Snaptraps' pits." } ],
+      "exits": [ { "scene": "floor-12", "when": { "fr": "Le groupe descend jusqu'à l'étage 12 par la barque du onzième.", "en": "The party goes down to floor 12 by the eleventh floor's boat." } } ]
+    },
+    {
+      "id": "floor-12",
+      "title": { "fr": "L'étage 12", "en": "Floor 12" },
+      "goal": { "fr": "Chasser les Carpes à pattes de l'étage 12.", "en": "Hunt the Walking Carps of floor 12." },
+      "place": "saltgrave",
+      "notes": {
+        "fr": "L'eau saumâtre monte aux genoux ; les parois de sel suintent. Trois Carpes à pattes trottent dans les flaques, plus grosses qu'un chien. Après le combat, la salle calme du 12 permet une pause.",
+        "en": "The brackish water rises to the knees; the salt walls ooze. Three Walking Carps trot in the puddles, bigger than a dog. After the fight, floor 12's calm room allows a pause."
+      },
+      "checks": [
+        { "action": { "fr": "Avancer dans l'eau sans perdre pied", "en": "Wading on without losing footing" }, "check": { "fr": "Agilité (nage), Normal", "en": "Agility (swimming), Normal" },
+          "roll": { "type": "request_check", "attribute": "Agility", "field": "swimming", "difficulty": "Normal" },
+          "success": { "fr": "on trouve les dalles sous l'eau", "en": "the slabs under the water are found" },
+          "failure": { "fr": "une chute dans une fosse cachée", "en": "a fall into a hidden pit" },
+          "onFailure": [ { "type": "hazard", "damage": "4d6", "resist": "Agility", "difficulty": "Normal" } ] }
+      ],
+      "encounters": [
+        { "name": { "fr": "Combat contre les Carpes", "en": "Fight against the Carps" },
+          "description": { "fr": "Trois Carpes à pattes d'étage 12.", "en": "Three Walking Carps of floor 12." },
+          "foes": [ { "creature": "walking-carp-12", "count": 3, "distance": "near" } ] }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "L'étage 12 chassé", "en": "Floor 12 hunted" }, "grants": [ { "type": "award_xp", "amount": 400 } ] }
+      ],
+      "exits": [ { "scene": "floor-13", "when": { "fr": "Le groupe descend à l'étage 13.", "en": "The party goes down to floor 13." } } ]
+    },
+    {
+      "id": "floor-13",
+      "title": { "fr": "Les fosses de l'étage 13", "en": "The Pits of Floor 13" },
+      "goal": { "fr": "Chasser l'étage 13, ou trouver d'où vient l'eau.", "en": "Hunt floor 13, or find where the water comes from." },
+      "place": "saltgrave",
+      "notes": {
+        "fr": "Une grande salle creusée de fosses où dorment deux Gobe-mouches géants, gueules ouvertes vers le plafond. Au fond, une fissure dans le sel crache l'eau en continu. Par la corniche (si on la connaît), on peut atteindre la fissure et la colmater de sel tassé sans réveiller les fosses ; sinon, il faut traverser.",
+        "en": "A great hall dug with pits where two Snaptraps sleep, jaws open toward the ceiling. At the far end, a crack in the salt spits water without pause. By the ledge (if known), the crack can be reached and packed with salt without waking the pits; otherwise, the hall must be crossed."
+      },
+      "checks": [
+        { "action": { "fr": "Longer la corniche jusqu'à la fissure", "en": "Following the ledge to the crack" }, "check": { "fr": "Agilité (acrobaties), Difficile", "en": "Agility (acrobatics), Hard" },
+          "roll": { "type": "request_check", "attribute": "Agility", "field": "acrobatics", "difficulty": "Hard" },
+          "success": { "fr": "la fissure est colmatée ; l'eau cesse de couler", "en": "the crack is packed; the water stops flowing" },
+          "failure": { "fr": "un pied glisse, du sel tombe dans les fosses (start_combat)", "en": "a foot slips, salt falls into the pits (start_combat)" } }
+      ],
+      "encounters": [
+        { "name": { "fr": "Combat contre les Gobe-mouches", "en": "Fight against the Snaptraps" },
+          "description": { "fr": "Deux Gobe-mouches géants d'étage 13.", "en": "Two Snaptraps of floor 13." },
+          "foes": [ { "creature": "snaptrap-13", "count": 2, "distance": "near" } ] }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Fissure colmatée sans combat", "en": "Crack packed without a fight" }, "grants": [ { "type": "award_xp", "amount": 400 } ], "avoids": "Combat contre les Gobe-mouches" },
+        { "label": { "fr": "L'eau ne monte plus", "en": "The water no longer rises" }, "grants": [ { "type": "award_xp", "amount": 400 } ] }
+      ],
+      "exits": [ { "scene": "return", "when": { "fr": "Le groupe remonte à Blancgrève.", "en": "The party goes back up to Whitestrand." } } ]
+    },
+    {
+      "id": "return",
+      "title": { "fr": "La marée basse", "en": "Low Tide" },
+      "goal": { "fr": "Rendre compte à Tamsin.", "en": "Report to Tamsin." },
+      "place": "whitestrand",
+      "notes": {
+        "fr": "Le lendemain, l'eau de l'arche a baissé de deux mains. Tamsin paie les 12 d'or des sauniers, et propose au groupe de revenir chaque mois : Blancgrève paiera mieux qu'Aubrel pour qu'on chasse sa Tombe.",
+        "en": "The next day, the water of the arch has gone down two hands. Tamsin pays the salt-makers' 12 gold, and offers the party to come back every month: Whitestrand will pay better than Aubrel to have its Grave hunted."
+      },
+      "npcs": ["tamsin"],
+      "plannedRewards": [
+        { "label": { "fr": "La prime des sauniers", "en": "The salt-makers' reward" }, "grants": [ { "type": "give_money", "amount": 12, "currency": "gold" }, { "type": "award_xp", "amount": 400 } ] }
+      ],
+      "rewards": { "fr": "Quête « Faire redescendre l'eau » accomplie (update_quest).", "en": "Quest \"Make the water go down\" completed (update_quest)." }
+    }
+  ]
+}

@@ -1,8 +1,10 @@
-// The first corner of the world of Hitloaw: the country of Arvance, the village of Threewells, the town of Corvelle and a young
-// labyrinth of three floors, the Low Maw. The floors of a labyrinth have the terrain "labyrinth" (the engine relies on it).
+// The first corner of the world of Hitloaw: the country of Arvance, the village of Threewells, the towns of Corvelle and Whitestrand,
+// the city of Aubrel, and five labyrinths: the young Low Maw (three floors), the Old Gullet (eleven), the Thousand Steps under Aubrel
+// (the great labyrinth, 41 floors known), the Saltgrave and the Briarpit (twenty-two each); the forgotten road to the Oracle.
+// The floors of a labyrinth have the terrain "labyrinth" (the engine relies on it); a labyrinth's description gives its species by floor.
 {
   "id": "arvance",
-  "version": "0.1",
+  "version": "0.2",
   "title": { "fr": "L'Arvance", "en": "Arvance" },
   "summary": {
     "fr": "Une région de champs et de petits bois, à deux jours des grandes routes : un village qui vit de son puits, une ville de guildes, et un labyrinthe qui vient de s'ouvrir entre les deux.",
@@ -60,6 +62,68 @@
       "links": [ { "to": "low-maw-3", "travel": { "fr": "au-delà d'une autre salle du boss, que personne n'a encore ouverte", "en": "beyond another boss room, which nobody has opened yet" } } ] },
     { "id": "low-maw-3", "kind": "site", "parent": "low-maw-gate", "terrain": "labyrinth", "light": "dim", "name": { "fr": "La Gueule-Basse, étage 3", "en": "The Low Maw, floor 3" },
       "description": { "fr": "Le dernier étage de ce jeune labyrinthe. Personne ne l'a vu.", "en": "The last floor of this young labyrinth. Nobody has seen it." } }
+,
+
+    { "id": "old-gullet-gate", "kind": "site", "mapPosition": { "x": 12, "y": 84 }, "parent": "arvance", "terrain": "hills", "name": { "fr": "Le seuil du Vieux-Gosier", "en": "The gate of the Old Gullet" },
+      "description": { "fr": "Une gorge de pierre noire au flanc d'une colline pelée, encadrée de deux bornes usées. Les Explorateurs de Corvelle y tiennent une cabane et un registre depuis plus d'un siècle.", "en": "A throat of black stone on the side of a bare hill, framed by two worn markers. The Explorers of Corvelle have kept a hut and a register there for more than a century." },
+      "links": [
+        { "to": "threewells", "terrain": "road", "travel": { "fr": "quatre heures de marche par le vieux chemin des collines", "en": "a four-hour walk along the old hill path" } },
+        { "to": "old-gullet", "travel": { "fr": "quelques pas : on franchit un voile noir et froid", "en": "a few steps: through a cold black veil" } }
+      ] },
+    { "id": "old-gullet", "kind": "site", "parent": "old-gullet-gate", "terrain": "labyrinth", "light": "dim", "name": { "fr": "Le Vieux-Gosier", "en": "The Old Gullet" },
+      "description": {
+        "fr": "Un labyrinthe de onze étages qui n'a pas grandi depuis deux siècles, et dont personne n'a jamais vaincu le cœur. Couloirs bas, parois couleur de suie, salles calmes et salles du boss à chaque étage. Espèces par étage : 1 Ronces marcheuses, 2 Chenilles vertes, 3 Kobolds fouisseurs, 4 Bœufs hirsutes, 5 Béliers des cavernes, 6 Arbres à huile, 7 Chèvres fuyardes, 8 Coraux sauteurs, 9 Lapins cornus, 10 Fourmis venimeuses, 11 Araignées des cavernes ; au onzième, derrière la salle du boss, le gardien du cœur (une Araignée des cavernes).",
+        "en": "A labyrinth of eleven floors that has not grown for two centuries, and whose heart nobody has ever overcome. Low corridors, soot-colored walls, calm rooms and boss rooms on every floor. Species by floor: 1 Walking Brambles, 2 Green Caterpillars, 3 Kobold Diggers, 4 Shaggy Oxen, 5 Cave Rams, 6 Oil Trees, 7 Runaway Goats, 8 Hopping Corals, 9 Horned Rabbits, 10 Venom Ants, 11 Cave Spiders; on the eleventh, behind the boss room, the heart's guardian (a Cave Spider)." } },
+
+    { "id": "aubrel", "kind": "settlement", "mapPosition": { "x": 92, "y": 44 }, "parent": "arvance", "terrain": "town", "name": { "fr": "Aubrel", "en": "Aubrel" },
+      "description": { "fr": "La cité du comte, trente mille âmes sur une butte, bâtie autour de l'entrée du plus grand labyrinthe du royaume. Tout y vit des pierres de mana : les forges, les fontaines, les lanternes des rues.", "en": "The count's city, thirty thousand souls on a mound, built around the entrance of the greatest labyrinth of the kingdom. Everything there lives off mana stones: the forges, the fountains, the street lanterns." },
+      "links": [ { "to": "corvelle", "terrain": "road", "travel": { "fr": "deux jours de route vers l'est", "en": "two days on the road eastward" } } ] },
+    { "id": "aubrel-hall", "kind": "building", "parent": "aubrel", "terrain": "indoors", "name": { "fr": "La halle des Explorateurs d'Aubrel", "en": "The Explorers' hall of Aubrel" },
+      "description": { "fr": "Une halle de pierre où l'on achète l'entrée, où l'on vend son butin et où l'on lit sur un grand tableau le dernier étage atteint, avec le nom des premiers à l'avoir foulé.", "en": "A stone hall where entry is bought, loot is sold, and the deepest floor reached is read on a great board, with the names of the first to tread it." } },
+    { "id": "thousand-steps-gate", "kind": "building", "parent": "aubrel", "terrain": "town", "name": { "fr": "Le puits des Mille-Marches", "en": "The well of the Thousand Steps" },
+      "description": { "fr": "Au cœur de la cité, un escalier circulaire descend dans une cour fermée ; au fond, le voile noir. Les guides y attendent le client, avec leurs cercles de transport vers les étages déjà atteints.", "en": "At the heart of the city, a circular stair goes down into a closed yard; at the bottom, the black veil. Guides wait for customers there, with their transport circles to the floors already reached." },
+      "links": [ { "to": "thousand-steps", "travel": { "fr": "l'escalier, puis le voile (1 d'argent d'entrée, payé à la halle)", "en": "the stair, then the veil (1 silver of entry, paid at the hall)" } } ] },
+    { "id": "thousand-steps", "kind": "site", "parent": "thousand-steps-gate", "terrain": "labyrinth", "light": "dim", "name": { "fr": "Les Mille-Marches", "en": "The Thousand Steps" },
+      "description": {
+        "fr": "Le grand labyrinthe d'Aubrel. Personne n'en connaît le fond : le tableau de la halle indique l'étage 41. Les monstres changent tous les onze étages. Espèces par étage : 1 Kobolds fouisseurs, 2 Arbres à huile, 3 Araignées des cavernes, 4 Béliers des cavernes, 5 Coraux sauteurs, 6 Bœufs hirsutes, 7 Lapins cornus, 8 Ronces marcheuses, 9 Fourmis venimeuses, 10 Chèvres fuyardes, 11 Chenilles vertes ; 12 Plantes-outres, 13 Gobe-mouches géants, 14 Chauves-souris des cavernes, 15 Abeilles-aiguilles, 16 Papillons du crépuscule, 17 Carpes à pattes, 18 Sangliers à défenses, 19 Trolls de fer, 20 Buissons rampants, 21 Sirènes grimaçantes, 22 Palourdes géantes ; 23 Slimes moussus, 24 Tortues de pierre, 25 Grenouilles des vases, 26 Carpes cuirassées, 27 Lézards-cisailles, 28 Cyclopes, 29 Minotaures, 30 Herbes marcheuses, 31 Golems de pierre, 32 Oiseaux de pierre, 33 Drakes ; à partir du 34, les mêmes espèces reviennent dans le même ordre, sous leur forme évoluée. Un cercle de transport de la guilde mène à chaque étage déjà atteint par celui qui le paie ; la première équipe à fouler un étage nouveau reçoit une prime du comte.",
+        "en": "Aubrel's great labyrinth. Nobody knows its bottom: the hall's board reads floor 41. The monsters change every eleven floors. Species by floor: 1 Kobold Diggers, 2 Oil Trees, 3 Cave Spiders, 4 Cave Rams, 5 Hopping Corals, 6 Shaggy Oxen, 7 Horned Rabbits, 8 Walking Brambles, 9 Venom Ants, 10 Runaway Goats, 11 Green Caterpillars; 12 Pitcher Plants, 13 Snaptraps, 14 Cave Bats, 15 Needle Bees, 16 Dusk Butterflies, 17 Walking Carps, 18 Tusked Boars, 19 Iron Trolls, 20 Creeping Shrubs, 21 Grimacing Sirens, 22 Giant Clams; 23 Moss Slimes, 24 Stone Tortoises, 25 Mire Frogs, 26 Armored Carps, 27 Shear Lizards, 28 Cyclopes, 29 Minotaurs, 30 Walking Herbs, 31 Stone Golems, 32 Stone Birds, 33 Drakes; from 34 on, the same species come back in the same order, in their evolved form. A guild transport circle leads to every floor already reached by whoever pays for it; the first team to tread a new floor receives a bounty from the count." } },
+
+    { "id": "whitestrand", "kind": "settlement", "mapPosition": { "x": 8, "y": 24 }, "parent": "arvance", "terrain": "town", "name": { "fr": "Blancgrève", "en": "Whitestrand" },
+      "description": { "fr": "Un bourg de pêcheurs et de sauniers au bord d'une mer grise, où l'on sèche le poisson sur des claies et où l'on compte en sacs de sel.", "en": "A town of fishers and salt-makers on the shore of a gray sea, where fish dries on racks and accounts are kept in sacks of salt." },
+      "links": [
+        { "to": "threewells", "terrain": "road", "travel": { "fr": "une journée de marche vers l'ouest", "en": "a day's walk westward" } },
+        { "to": "saltgrave-gate", "terrain": "fields", "travel": { "fr": "une heure le long des marais salants", "en": "an hour along the salt marshes" } }
+      ] },
+    { "id": "saltgrave-gate", "kind": "site", "parent": "whitestrand", "terrain": "fields", "name": { "fr": "Le seuil de la Tombe-de-Sel", "en": "The gate of the Saltgrave" },
+      "description": { "fr": "Au milieu des marais salants, une arche blanche à demi enfouie, que la marée haute vient lécher. Une tour de guet en bois, un sonneur, une barque.", "en": "In the middle of the salt marshes, a white arch half buried, licked by the high tide. A wooden watchtower, a bell-ringer, a boat." },
+      "links": [ { "to": "saltgrave", "travel": { "fr": "sous l'arche, un voile noir qui sent la saumure", "en": "under the arch, a black veil smelling of brine" } } ] },
+    { "id": "saltgrave", "kind": "site", "parent": "saltgrave-gate", "terrain": "labyrinth", "light": "dim", "name": { "fr": "La Tombe-de-Sel", "en": "The Saltgrave" },
+      "description": {
+        "fr": "Un labyrinthe de vingt-deux étages aux parois de sel humide, où l'eau monte d'étage en étage. Espèces par étage : 1 Coraux sauteurs, 2 Lapins cornus, 3 Kobolds fouisseurs, 4 Ronces marcheuses, 5 Fourmis venimeuses, 6 Béliers des cavernes, 7 Arbres à huile, 8 Chenilles vertes, 9 Bœufs hirsutes, 10 Araignées des cavernes, 11 Chèvres fuyardes ; 12 Carpes à pattes, 13 Gobe-mouches géants, 14 Chauves-souris des cavernes, 15 Abeilles-aiguilles, 16 Papillons du crépuscule, 17 Plantes-outres, 18 Sangliers à défenses, 19 Trolls de fer, 20 Buissons rampants, 21 Sirènes grimaçantes, 22 Palourdes géantes ; au vingt-deuxième, le gardien du cœur (une Palourde géante). Il déborde dans les marais si on cesse de le chasser.",
+        "en": "A labyrinth of twenty-two floors with walls of damp salt, where water rises from floor to floor. Species by floor: 1 Hopping Corals, 2 Horned Rabbits, 3 Kobold Diggers, 4 Walking Brambles, 5 Venom Ants, 6 Cave Rams, 7 Oil Trees, 8 Green Caterpillars, 9 Shaggy Oxen, 10 Cave Spiders, 11 Runaway Goats; 12 Walking Carps, 13 Snaptraps, 14 Cave Bats, 15 Needle Bees, 16 Dusk Butterflies, 17 Pitcher Plants, 18 Tusked Boars, 19 Iron Trolls, 20 Creeping Shrubs, 21 Grimacing Sirens, 22 Giant Clams; on the twenty-second, the heart's guardian (a Giant Clam). It overflows into the marshes when nobody hunts it." } },
+
+    { "id": "ashgrove", "kind": "site", "mapPosition": { "x": 70, "y": 10 }, "parent": "arvance", "terrain": "forest", "name": { "fr": "Cendrebois", "en": "Ashgrove" },
+      "description": { "fr": "Une forêt de frênes au nord de Corvelle, où vivent des charbonniers et une communauté d'hommes-bêtes qui ne descend en ville que pour vendre ses peaux.", "en": "An ash forest north of Corvelle, home to charcoal burners and a community of beastfolk who come down to town only to sell their hides." },
+      "links": [
+        { "to": "corvelle", "terrain": "road", "travel": { "fr": "une journée de marche vers le nord", "en": "a day's walk northward" } },
+        { "to": "briarpit-gate", "terrain": "forest", "travel": { "fr": "deux heures dans les fourrés", "en": "two hours through the thickets" } }
+      ] },
+    { "id": "briarpit-gate", "kind": "site", "parent": "ashgrove", "terrain": "forest", "name": { "fr": "Le seuil du Puits-aux-Ronces", "en": "The gate of the Briarpit" },
+      "description": { "fr": "Un entonnoir de terre envahi de ronces, au fond duquel s'ouvre un puits sans margelle. Une échelle de corde, un poteau couvert de marques de chasseurs.", "en": "A funnel of earth overgrown with brambles, at the bottom of which opens a well without a rim. A rope ladder, a post covered with hunters' marks." },
+      "links": [ { "to": "briarpit", "travel": { "fr": "l'échelle, puis le voile noir", "en": "the ladder, then the black veil" } } ] },
+    { "id": "briarpit", "kind": "site", "parent": "briarpit-gate", "terrain": "labyrinth", "light": "dim", "name": { "fr": "Le Puits-aux-Ronces", "en": "The Briarpit" },
+      "description": {
+        "fr": "Un labyrinthe de vingt-deux étages où des racines percent les voûtes. Espèces par étage : 1 Chèvres fuyardes, 2 Ronces marcheuses, 3 Araignées des cavernes, 4 Lapins cornus, 5 Chenilles vertes, 6 Bœufs hirsutes, 7 Kobolds fouisseurs, 8 Fourmis venimeuses, 9 Arbres à huile, 10 Coraux sauteurs, 11 Béliers des cavernes ; 12 Plantes-outres, 13 Sangliers à défenses, 14 Chauves-souris des cavernes, 15 Papillons du crépuscule, 16 Palourdes géantes, 17 Sirènes grimaçantes, 18 Gobe-mouches géants, 19 Buissons rampants, 20 Trolls de fer, 21 Carpes à pattes, 22 Abeilles-aiguilles ; au vingt-deuxième, le gardien du cœur (une Abeille-aiguille).",
+        "en": "A labyrinth of twenty-two floors where roots pierce the vaults. Species by floor: 1 Runaway Goats, 2 Walking Brambles, 3 Cave Spiders, 4 Horned Rabbits, 5 Green Caterpillars, 6 Shaggy Oxen, 7 Kobold Diggers, 8 Venom Ants, 9 Oil Trees, 10 Hopping Corals, 11 Cave Rams; 12 Pitcher Plants, 13 Tusked Boars, 14 Cave Bats, 15 Dusk Butterflies, 16 Giant Clams, 17 Grimacing Sirens, 18 Snaptraps, 19 Creeping Shrubs, 20 Iron Trolls, 21 Walking Carps, 22 Needle Bees; on the twenty-second, the heart's guardian (a Needle Bee)." } },
+
+    { "id": "pilgrim-road", "kind": "site", "mapPosition": { "x": 88, "y": 20 }, "parent": "arvance", "terrain": "hills", "name": { "fr": "La route des pèlerins", "en": "The pilgrims' road" },
+      "description": { "fr": "Un chemin dallé, mangé d'herbe, qui part d'Aubrel vers les collines du nord-est. Des bornes portent encore des mains ouvertes gravées. Plus personne ne le prend : au bout, dit-on, on ne choisit pas.", "en": "A paved path, eaten by grass, leaving Aubrel toward the north-eastern hills. Markers still bear carved open hands. Nobody takes it any more: at its end, they say, one does not choose." },
+      "links": [
+        { "to": "aubrel", "terrain": "road", "travel": { "fr": "une demi-journée jusqu'aux portes d'Aubrel", "en": "half a day to the gates of Aubrel" } },
+        { "to": "oracle-temple", "terrain": "hills", "travel": { "fr": "trois jours de marche dans les collines", "en": "a three-day walk through the hills" } }
+      ] },
+    { "id": "oracle-temple", "kind": "building", "mapPosition": { "x": 97, "y": 5 }, "parent": "arvance", "terrain": "indoors", "name": { "fr": "Le temple de l'Oracle", "en": "The Oracle's temple" },
+      "description": { "fr": "Un temple rond, sans porte, au sommet d'une colline nue. Une vasque d'eau immobile, une prêtresse très âgée, et l'offrande de 5 d'or. On y reçoit la classe à laquelle on est le plus apte ; on ne choisit pas.", "en": "A round temple without a door on top of a bare hill. A basin of still water, a very old priestess, and the offering of 5 gold. One receives there the job one is most suited to; one does not choose." } }
   ],
   "factions": [
     { "id": "explorers-of-corvelle", "name": { "fr": "Les Explorateurs de Corvelle", "en": "The Explorers of Corvelle" },
@@ -68,6 +132,10 @@
     { "id": "varran-band", "name": { "fr": "La bande de Varran", "en": "Varran's band" },
       "description": { "fr": "Cinq chasseurs venus d'ailleurs, bien armés et endettés, qui visent le dernier étage de la Gueule-Basse.", "en": "Five hunters from elsewhere, well armed and in debt, who aim for the last floor of the Low Maw." },
       "secret": { "fr": "Ils doivent 40 d'or avant l'hiver : sans cela, deux d'entre eux perdront leur liberté.", "en": "They owe 40 gold before winter: without it, two of them lose their freedom." } }
+,
+    { "id": "count-of-aubrel", "name": { "fr": "La maison du comte d'Aubrel", "en": "The house of the count of Aubrel" },
+      "description": { "fr": "Le comte tient Aubrel, les Mille-Marches et la route de l'est. Sa prime aux premiers d'un étage nouveau attire des chasseurs de tout le royaume.", "en": "The count holds Aubrel, the Thousand Steps and the eastern road. His bounty for the first on a new floor draws hunters from the whole kingdom." },
+      "secret": { "fr": "Le récit officiel dit que le fondateur de la dynastie était né noble ; les vieux chants d'Aubrel en font un valet de ferme parti voir l'Oracle. Le clergé corrige ce détail à chaque copie.", "en": "The official tale says the founder of the dynasty was born noble; Aubrel's old songs make him a farmhand who went to see the Oracle. The clergy corrects that detail in every copy." } }
   ],
   "npcs": [
     { "id": "odile", "name": { "fr": "Odile", "en": "Odile" }, "location": "threewells-square", "attitude": "friendly",
@@ -101,10 +169,37 @@
     { "id": "varran", "name": { "fr": "Varran", "en": "Varran" }, "location": "low-maw-2", "attitude": "indifferent", "factions": ["varran-band"],
       "description": { "fr": "Le chef d'une bande de chasseurs, un Humain de trente-cinq ans à la belle brigandine, courtois tant que tout va bien.", "en": "The leader of a hunters' band, a Human of thirty-five in a fine brigandine, courteous as long as all goes well." },
       "secret": { "fr": "Sa sœur est dans la bande ; c'est elle qui perdra sa liberté s'il ne paie pas.", "en": "His sister is in the band; she is the one who loses her freedom if he does not pay." } }
+,
+    { "id": "anselm", "name": { "fr": "Anselm", "en": "Anselm" }, "location": "old-gullet-gate", "attitude": "indifferent", "factions": ["explorers-of-corvelle"],
+      "description": { "fr": "Le gardien du Vieux-Gosier, un Humain voûté qui connaît chaque étage par son odeur et en parle comme d'un vieux chien.", "en": "The warden of the Old Gullet, a stooped Human who knows every floor by its smell and speaks of it like an old dog." },
+      "shop": { "stock": [ { "item": "antidote-leaf", "quantity": 4 }, { "item": "travel-food" } ], "offers": [ "labyrinth-entry" ] } },
+    { "id": "ysolde", "name": { "fr": "Ysolde", "en": "Ysolde" }, "location": "aubrel-hall", "attitude": "indifferent", "factions": ["explorers-of-corvelle"],
+      "description": { "fr": "La greffière de la halle d'Aubrel, une Elfe aux doigts tachés d'encre qui inscrit les entrées, les morts et les étages nouveaux.", "en": "The clerk of Aubrel's hall, an Elf with ink-stained fingers who writes down entries, deaths and new floors." },
+      "shop": { "stock": [ { "item": "healing-pill", "quantity": 6 }, { "item": "antidote", "quantity": 4 } ], "offers": [ "labyrinth-entry", "notice-reading", "adventurer-transport" ] } },
+    { "id": "garran", "name": { "fr": "Garran", "en": "Garran" }, "location": "aubrel", "attitude": "friendly",
+      "description": { "fr": "Le tenancier d'un tripot de la ville basse, un Homme-bête au sourire tranquille. On dit qu'il fut le meilleur chasseur de primes et le meilleur voleur d'Aubrel, à la même époque.", "en": "The keeper of a gambling den in the lower town, a Beastfolk with a quiet smile. They say he was Aubrel's best bounty hunter and its best thief, at the same time." } },
+    { "id": "tamsin", "name": { "fr": "Tamsin", "en": "Tamsin" }, "location": "whitestrand", "attitude": "friendly",
+      "description": { "fr": "La saunière qui commande les guetteurs de la Tombe-de-Sel, une femme carrée qui sent le sel et la fumée.", "en": "The salt-maker who leads the watchers of the Saltgrave, a square woman smelling of salt and smoke." },
+      "secret": { "fr": "La moitié des chasseurs de Blancgrève sont partis pour Aubrel ; la Tombe-de-Sel n'est plus assez chassée, et elle le sait.", "en": "Half of Whitestrand's hunters have left for Aubrel; the Saltgrave is no longer hunted enough, and she knows it." } },
+    { "id": "osric", "name": { "fr": "Osric", "en": "Osric" }, "location": "briarpit-gate", "attitude": "indifferent",
+      "description": { "fr": "Un vieux charbonnier qui surveille le Puits-aux-Ronces depuis sa meule et note sur le poteau qui descend et qui remonte.", "en": "An old charcoal burner who watches the Briarpit from his kiln and notes on the post who goes down and who comes up." } },
+    { "id": "bryony", "name": { "fr": "Bryony", "en": "Bryony" }, "location": "ashgrove", "attitude": "friendly",
+      "description": { "fr": "Une ancienne des hommes-bêtes de Cendrebois. Elle garde une caverne peinte dont elle refuse de parler.", "en": "An elder of Ashgrove's beastfolk. She keeps a painted cave she refuses to talk about." } },
+    { "id": "ottilie", "name": { "fr": "Ottilie", "en": "Ottilie" }, "location": "corvelle-inn", "attitude": "friendly",
+      "description": { "fr": "Une vieille savante d'Aubrel, petite et obstinée, qui veut suivre jusqu'au bout la route des pèlerins pour en écrire l'histoire.", "en": "An old scholar from Aubrel, small and stubborn, who wants to follow the pilgrims' road to its end to write its history." } },
+    { "id": "ludo", "name": { "fr": "Ludo", "en": "Ludo" }, "location": "corvelle", "attitude": "friendly",
+      "description": { "fr": "Un fermier de la route du nord, dont la grange a brûlé cet été. Il lui manque 6 d'or pour l'impôt d'hiver de sa famille.", "en": "A farmer from the north road whose barn burned this summer. He lacks 6 gold for his family's winter tax." } },
+    { "id": "hesk", "name": { "fr": "Hesk", "en": "Hesk" }, "location": "north-fields", "attitude": "hostile",
+      "description": { "fr": "Un Hors-la-loi recherché par les Guerriers de Corvelle, qui rançonne les charrettes de la route du nord avec deux complices.", "en": "An Outlaw wanted by the Warriors of Corvelle, who robs the carts of the north road with two accomplices." } }
   ],
   "facts": [
     { "fr": "Un corps laissé dans un labyrinthe disparaît dans l'heure, et rien ne ramène les morts.", "en": "A body left in a labyrinth is gone within the hour, and nothing brings the dead back." },
     { "fr": "Une salle calme précède la salle du boss : aucun monstre n'y entre ni n'y apparaît.", "en": "A calm room comes before the boss room: no monster enters it or appears in it." },
     { "fr": "Un boss vaincu se reforme en quelques heures ; d'ici là, le passage est ouvert.", "en": "A defeated boss forms again within a few hours; until then, the way is open." }
+,
+    { "fr": "Un labyrinthe dont on tue le cœur cesse de grandir et de faire naître des monstres ; mourir ainsi, le cœur ne l'a jamais permis au Vieux-Gosier.", "en": "A labyrinth whose heart is killed stops growing and giving birth to monsters; the Old Gullet's heart has never allowed it." },
+    { "fr": "Sur une tombe du cimetière de Corvelle, un soldat porte un surnom : « Quatre-Fois », déclaré mort quatre fois.", "en": "On a grave in Corvelle's cemetery a soldier bears a nickname: \"Four-Times\", declared dead four times." },
+    { "fr": "Dans la tour en ruine au-dessus de Trois-Puits, un autel est usé par deux paires de mains.", "en": "In the ruined tower above Threewells, an altar is worn down by two pairs of hands." },
+    { "fr": "On raconte qu'un prince d'Aubrel fut rayé des registres pour être devenu « rien ».", "en": "It is told that a prince of Aubrel was struck off the registers for having become \"nothing\"." }
   ]
 }

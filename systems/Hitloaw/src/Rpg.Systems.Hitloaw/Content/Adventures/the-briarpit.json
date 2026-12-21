@@ -1,0 +1,113 @@
+// The Briarpit, floors 12 and 13: three level 16 characters, about an evening of play.
+// Fights: two Pitcher Plants of floor 12, two Tusked Boars of floor 13 (the second avoidable). XP: 50 × the level of the task, shared.
+{
+  "id": "the-briarpit",
+  "title": { "fr": "Le fils du charbonnier", "en": "The Charcoal Burner's Son" },
+  "world": "arvance",
+  "summary": {
+    "fr": "Le fils d'un charbonnier de Cendrebois est descendu seul dans le Puits-aux-Ronces pour prouver qu'il était chasseur. Un scénario pour trois personnages de niveau 16.",
+    "en": "The son of an Ashgrove charcoal burner went down the Briarpit alone to prove he was a hunter. A scenario for three level 16 characters."
+  },
+  "level": 16,
+  "partySize": 3,
+  "hook": {
+    "fr": "Au seuil du Puits-aux-Ronces, le vieil Osric frotte d'un pouce noir une marque fraîche sur son poteau : une encoche de descente, aucune de remontée. « C'est celle de Wendel, mon petit-fils. Il a pris mon vieux cercle de transport. Il est à l'étage 13, et il a vingt ans. »",
+    "en": "At the gate of the Briarpit, old Osric rubs a fresh mark on his post with a black thumb: a notch going down, none coming up. \"That's Wendel's, my grandson. He took my old transport circle. He's on floor 13, and he's twenty.\""
+  },
+  "background": {
+    "fr": "Wendel, Villageois de niveau 12, a trouvé dans la cabane de son grand-père un cercle de transport usé, souvenir du temps où Osric chassait le Puits jusqu'à l'étage 13. Il s'en est servi hier soir. Arrivé au 13, il s'est réfugié dans la salle calme, d'où deux Sangliers à défenses l'empêchent de sortir. Le cercle ne sert qu'une fois dans chaque sens, et Wendel l'a cassé en tombant.",
+    "en": "Wendel, a level 12 Villager, found a worn transport circle in his grandfather's hut, a keepsake from the time Osric hunted the Pit down to floor 13. He used it last night. Arrived on floor 13, he took refuge in the calm room, which two Tusked Boars keep him from leaving. The circle works only once each way, and Wendel broke it when he fell."
+  },
+  "quest": {
+    "title": { "fr": "Ramener Wendel", "en": "Bring back Wendel" },
+    "goal": { "fr": "Trouver Wendel dans la salle calme de l'étage 13 du Puits-aux-Ronces et le ramener.", "en": "Find Wendel in the calm room of floor 13 of the Briarpit and bring him back." }
+  },
+  "known": ["osric", "bryony"],
+  "scenes": [
+    {
+      "id": "gate",
+      "title": { "fr": "Le poteau d'Osric", "en": "Osric's Post" },
+      "goal": { "fr": "Écouter Osric et descendre.", "en": "Listen to Osric and go down." },
+      "place": "briarpit-gate",
+      "notes": {
+        "fr": "Osric offre tout ce qu'il a : 8 d'or cachés sous sa meule. Il connaît le chemin jusqu'au 13 « comme sa poche, mais une poche de quarante ans ». Bryony, l'ancienne des hommes-bêtes, est là : elle a senti l'odeur de Wendel au bord du puits et propose de guider le groupe dans les étages hauts, jusqu'au 11, contre la promesse de ne rien tuer qui ne menace pas.",
+        "en": "Osric offers all he has: 8 gold hidden under his kiln. He knows the way down to 13 \"like his pocket, but a forty-year-old pocket\". Bryony, the beastfolk elder, is there: she caught Wendel's scent at the edge of the pit and offers to guide the party through the upper floors, down to 11, against the promise to kill nothing that does not threaten."
+      },
+      "npcs": ["osric", "bryony"],
+      "checks": [
+        { "action": { "fr": "Gagner la confiance de Bryony", "en": "Winning Bryony's trust" }, "check": { "fr": "Esprit (jauger les gens), Normal", "en": "Spirit (judging people), Normal" },
+          "roll": { "type": "request_check", "attribute": "Spirit", "field": "judging-people", "difficulty": "Normal" },
+          "success": { "fr": "elle guide le groupe par des passages de racines jusqu'au 12 : une demi-journée gagnée", "en": "she guides the party through root passages down to 12: half a day saved" },
+          "failure": { "fr": "elle reste au bord du puits, les bras croisés", "en": "she stays at the edge of the pit, arms crossed" } }
+      ],
+      "exits": [ { "scene": "floor-12", "when": { "fr": "Le groupe descend jusqu'à l'étage 12.", "en": "The party goes down to floor 12." } } ]
+    },
+    {
+      "id": "floor-12",
+      "title": { "fr": "L'étage 12", "en": "Floor 12" },
+      "goal": { "fr": "Franchir l'étage 12.", "en": "Get through floor 12." },
+      "place": "briarpit",
+      "notes": {
+        "fr": "Des racines percent la voûte et pendent comme des cordes. Deux Plantes-outres bordent l'unique couloir vers l'escalier, leurs urnes pleines d'un suc qui ronge le cuir.",
+        "en": "Roots pierce the vault and hang like ropes. Two Pitcher Plants line the only corridor to the stair, their urns full of a juice that eats leather."
+      },
+      "checks": [
+        { "action": { "fr": "Repérer les urnes cachées dans les racines", "en": "Spotting the urns hidden in the roots" }, "check": { "fr": "Intelligence (remarquer), Normal", "en": "Intelligence (noticing), Normal" },
+          "roll": { "type": "request_check", "attribute": "Intelligence", "field": "noticing", "difficulty": "Normal" },
+          "success": { "fr": "on voit d'où viendront les jets de suc", "en": "where the juice will spray from is seen" },
+          "failure": { "fr": "une urne se renverse sur un bras", "en": "an urn spills over an arm" },
+          "onFailure": [ { "type": "hazard", "damage": "3d6", "resist": "Agility", "difficulty": "Normal" } ] }
+      ],
+      "encounters": [
+        { "name": { "fr": "Combat contre les Plantes-outres", "en": "Fight against the Pitcher Plants" },
+          "description": { "fr": "Deux Plantes-outres d'étage 12.", "en": "Two Pitcher Plants of floor 12." },
+          "foes": [ { "creature": "pitcher-plant-12", "count": 2, "distance": "near" } ] }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "L'étage 12 franchi", "en": "Floor 12 crossed" }, "grants": [ { "type": "award_xp", "amount": 400 } ] }
+      ],
+      "exits": [ { "scene": "floor-13", "when": { "fr": "Le groupe descend à l'étage 13.", "en": "The party goes down to floor 13." } } ]
+    },
+    {
+      "id": "floor-13",
+      "title": { "fr": "La salle calme assiégée", "en": "The Besieged Calm Room" },
+      "goal": { "fr": "Tirer Wendel de la salle calme.", "en": "Get Wendel out of the calm room." },
+      "place": "briarpit",
+      "notes": {
+        "fr": "Deux Sangliers à défenses tournent devant l'entrée de la salle calme, où ils ne peuvent pas entrer. Wendel est dedans, affamé mais vivant, le cercle brisé dans les mains. On peut combattre les Sangliers, ou les attirer plus loin avec de la nourriture et du bruit (test d'animaux) pendant que Wendel sort.",
+        "en": "Two Tusked Boars circle before the entrance of the calm room, which they cannot enter. Wendel is inside, starving but alive, the broken circle in his hands. The Boars can be fought, or lured further with food and noise (an animals check) while Wendel slips out."
+      },
+      "checks": [
+        { "action": { "fr": "Attirer les Sangliers ailleurs", "en": "Luring the Boars elsewhere" }, "check": { "fr": "Esprit (animaux), Difficile", "en": "Spirit (animals), Hard" },
+          "roll": { "type": "request_check", "attribute": "Spirit", "field": "animals", "difficulty": "Hard" },
+          "success": { "fr": "les Sangliers filent vers le bruit ; Wendel sort en courant", "en": "the Boars dash toward the noise; Wendel runs out" },
+          "failure": { "fr": "ils chargent le groupe (start_combat)", "en": "they charge the party (start_combat)" } }
+      ],
+      "encounters": [
+        { "name": { "fr": "Combat contre les Sangliers", "en": "Fight against the Boars" },
+          "description": { "fr": "Deux Sangliers à défenses d'étage 13.", "en": "Two Tusked Boars of floor 13." },
+          "foes": [ { "creature": "tusked-boar-13", "count": 2, "distance": "near" } ] }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Sangliers éloignés sans combat", "en": "Boars lured away without a fight" }, "grants": [ { "type": "award_xp", "amount": 400 } ], "avoids": "Combat contre les Sangliers" },
+        { "label": { "fr": "Wendel retrouvé", "en": "Wendel found" }, "grants": [ { "type": "award_xp", "amount": 400 } ] }
+      ],
+      "exits": [ { "scene": "return", "when": { "fr": "Le groupe remonte avec Wendel.", "en": "The party goes back up with Wendel." } } ]
+    },
+    {
+      "id": "return",
+      "title": { "fr": "La meule d'Osric", "en": "Osric's Kiln" },
+      "goal": { "fr": "Rendre Wendel à son grand-père.", "en": "Give Wendel back to his grandfather." },
+      "place": "briarpit-gate",
+      "notes": {
+        "fr": "Osric gifle Wendel, puis le serre contre lui. Il paie ses 8 d'or. Bryony, si elle a guidé le groupe, demande seulement qu'on se souvienne de la promesse.",
+        "en": "Osric slaps Wendel, then holds him tight. He pays his 8 gold. Bryony, if she guided the party, asks only that the promise be remembered."
+      },
+      "npcs": ["osric", "bryony"],
+      "plannedRewards": [
+        { "label": { "fr": "Wendel rendu à Osric", "en": "Wendel given back to Osric" }, "grants": [ { "type": "give_money", "amount": 8, "currency": "gold" }, { "type": "award_xp", "amount": 400 } ] }
+      ],
+      "rewards": { "fr": "Quête « Ramener Wendel » accomplie (update_quest).", "en": "Quest \"Bring back Wendel\" completed (update_quest)." }
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+// The great labyrinth of Aubrel, first floors: two level 5 characters, about an evening of play.
+// Fights: one Kobold Digger of floor 1, two Oil Trees of floor 2 (the monster room, avoidable). The chest of a lost team on floor 2.
+// XP: 50 × the level of the task, shared.
+{
+  "id": "the-thousand-steps",
+  "title": { "fr": "Les Mille-Marches", "en": "The Thousand Steps" },
+  "world": "arvance",
+  "summary": {
+    "fr": "À Aubrel, la halle des Explorateurs cherche qui ira rapporter le coffre d'une équipe perdue à l'étage 2 du grand labyrinthe. Un scénario pour deux personnages de niveau 5.",
+    "en": "In Aubrel, the Explorers' hall is looking for someone to bring back the chest of a team lost on floor 2 of the great labyrinth. A scenario for two level 5 characters."
+  },
+  "level": 5,
+  "partySize": 2,
+  "hook": {
+    "fr": "Matin de foule à la halle d'Aubrel. Sur le grand tableau, Ysolde la greffière vient de barrer trois noms d'une craie rouge : l'équipe de Corwen, descendue il y a quatre jours, n'est pas revenue. Elle cherche des yeux quelqu'un qui ne soit pas trop cher.",
+    "en": "A crowded morning at Aubrel's hall. On the great board, Ysolde the clerk has just struck three names in red chalk: Corwen's team, gone down four days ago, has not come back. She looks around for someone who is not too expensive."
+  },
+  "background": {
+    "fr": "L'équipe de Corwen, trois chasseurs de niveau 6, est tombée dans une salle de monstres de l'étage 2 : deux Arbres à huile ont jailli des murs à la fois. Ils sont morts ; leurs corps ont disparu dans l'heure, comme toujours dans un labyrinthe. Mais leur coffre de butin, une caisse cerclée de fer marquée au sceau de la halle, est resté au fond de la salle : les labyrinthes ne digèrent pas ce que les morts ont laissé, ils le gardent. La halle a avancé l'équipement de l'équipe ; elle veut son coffre.",
+    "en": "Corwen's team, three level 6 hunters, fell into a monster room on floor 2: two Oil Trees burst out of the walls at once. They are dead; their bodies vanished within the hour, as always in a labyrinth. But their loot chest, an iron-bound case stamped with the hall's seal, stayed at the back of the room: labyrinths do not digest what the dead leave, they keep it. The hall had advanced the team's equipment; it wants its chest."
+  },
+  "quest": {
+    "title": { "fr": "Le coffre de Corwen", "en": "Corwen's chest" },
+    "goal": { "fr": "Rapporter à la halle d'Aubrel le coffre de l'équipe perdue, à l'étage 2 des Mille-Marches.", "en": "Bring the lost team's chest back to Aubrel's hall, from floor 2 of the Thousand Steps." }
+  },
+  "known": ["ysolde"],
+  "scenes": [
+    {
+      "id": "hall",
+      "title": { "fr": "La halle des Explorateurs", "en": "The Explorers' Hall" },
+      "goal": { "fr": "Accepter le contrat et payer l'entrée.", "en": "Accept the contract and pay the entry." },
+      "place": "aubrel-hall",
+      "notes": {
+        "fr": "Ysolde offre 4 d'argent pour le coffre, plus ce qu'il contient de butin (la moitié à la halle). L'entrée coûte 1 d'argent par personne, payée ici (buy_service). Elle montre sur un plan la salle où l'équipe a disparu, au bout de l'étage 2 : une salle de monstres, où plusieurs naissent à la fois quand on y entre. Le grand tableau donne l'étage le plus profond atteint, 41, et les primes du comte pour les premiers.",
+        "en": "Ysolde offers 4 silver for the chest, plus the loot it holds (half to the hall). Entry costs 1 silver per person, paid here (buy_service). On a plan she shows the room where the team disappeared, at the end of floor 2: a monster room, where several are born at once when someone enters. The great board gives the deepest floor reached, 41, and the count's bounties for the first."
+      },
+      "npcs": ["ysolde"],
+      "checks": [
+        { "action": { "fr": "Lire le registre de l'équipe disparue", "en": "Reading the lost team's register" }, "check": { "fr": "Intelligence (enquête), Normal", "en": "Intelligence (investigation), Normal" },
+          "roll": { "type": "request_check", "attribute": "Intelligence", "field": "investigation", "difficulty": "Normal" },
+          "success": { "fr": "Corwen avait noté un raccourci par une galerie basse qui évite la salle de monstres et rejoint son fond", "en": "Corwen had noted a shortcut through a low gallery that avoids the monster room and reaches its far end" },
+          "failure": { "fr": "rien que des dates et des noms", "en": "nothing but dates and names" } }
+      ],
+      "clues": [ { "fr": "Une galerie basse, à droite avant la salle de monstres, en rejoint le fond.", "en": "A low gallery, on the right before the monster room, reaches its far end." } ],
+      "plannedRewards": [
+        { "label": { "fr": "Le raccourci de Corwen", "en": "Corwen's shortcut" }, "grants": [ { "type": "award_xp", "amount": 50 } ] }
+      ],
+      "exits": [ { "scene": "floor-1", "when": { "fr": "Le groupe descend l'escalier circulaire et franchit le voile.", "en": "The party goes down the circular stair and through the veil." } } ]
+    },
+    {
+      "id": "floor-1",
+      "title": { "fr": "L'étage 1", "en": "Floor 1" },
+      "goal": { "fr": "Traverser l'étage 1 jusqu'à l'escalier.", "en": "Cross floor 1 to the stair." },
+      "place": "thousand-steps",
+      "notes": {
+        "fr": "Des couloirs larges, usés par des générations de chasseurs, des marques à la craie à chaque carrefour. D'autres équipes passent, pressées d'atteindre leurs cercles de transport. Un Kobold fouisseur jaillit d'un mur fraîchement creusé, à quelques pas du groupe.",
+        "en": "Wide corridors, worn by generations of hunters, chalk marks at every crossing. Other teams pass by, in a hurry to reach their transport circles. A Kobold Digger bursts out of a freshly dug wall, a few steps from the party."
+      },
+      "checks": [
+        { "action": { "fr": "Suivre les marques à la craie jusqu'à l'escalier", "en": "Following the chalk marks to the stair" }, "check": { "fr": "Intelligence (orientation), Facile", "en": "Intelligence (orientation), Easy" },
+          "roll": { "type": "request_check", "attribute": "Intelligence", "field": "orientation", "difficulty": "Easy" },
+          "success": { "fr": "une heure de marche sans détour", "en": "an hour's walk without a detour" },
+          "failure": { "fr": "une marque effacée, une heure perdue, une cheville tordue", "en": "a mark rubbed out, an hour lost, a twisted ankle" },
+          "onFailure": [ { "type": "hazard", "damage": "1d6", "resist": "Agility", "difficulty": "Normal" } ] }
+      ],
+      "encounters": [
+        { "name": { "fr": "Combat contre le Kobold", "en": "Fight against the Kobold" },
+          "description": { "fr": "Un Kobold fouisseur d'étage 1, qui attaque aussitôt.", "en": "A Kobold Digger of floor 1, which attacks at once." },
+          "foes": [ { "creature": "kobold-digger-1", "count": 1, "distance": "near" } ] }
+      ],
+      "exits": [ { "scene": "floor-2", "when": { "fr": "Le groupe descend à l'étage 2.", "en": "The party goes down to floor 2." } } ]
+    },
+    {
+      "id": "floor-2",
+      "title": { "fr": "La salle de monstres", "en": "The Monster Room" },
+      "goal": { "fr": "Atteindre le coffre au fond de la salle de monstres.", "en": "Reach the chest at the back of the monster room." },
+      "place": "thousand-steps",
+      "notes": {
+        "fr": "L'étage 2 sent la résine. La salle de monstres est une rotonde aux murs veinés d'écorce : quiconque y entre fait naître deux Arbres à huile, qui crachent leur sève brûlante. Le coffre est au fond, intact, sous une couche de poussière grasse. La galerie basse du registre (si on l'a trouvée) permet de l'atteindre sans entrer dans la rotonde, à quatre pattes ; il faut alors un test de discrétion pour ne pas réveiller la salle.",
+        "en": "Floor 2 smells of resin. The monster room is a rotunda with bark-veined walls: whoever enters makes two Oil Trees be born, which spit their burning sap. The chest is at the back, intact, under a layer of greasy dust. The register's low gallery (if found) reaches it without entering the rotunda, on all fours; a stealth check is then needed not to wake the room."
+      },
+      "checks": [
+        { "action": { "fr": "Tirer le coffre par la galerie basse sans réveiller la salle", "en": "Dragging the chest through the low gallery without waking the room" }, "check": { "fr": "Agilité (discrétion), Difficile", "en": "Agility (stealth), Hard" },
+          "roll": { "type": "request_check", "attribute": "Agility", "field": "stealth", "difficulty": "Hard" },
+          "success": { "fr": "le coffre glisse sans un bruit ; la rotonde reste muette", "en": "the chest slides without a sound; the rotunda stays silent" },
+          "failure": { "fr": "le fer racle la pierre : l'écorce des murs se fend (start_combat)", "en": "the iron scrapes the stone: the bark of the walls splits (start_combat)" } }
+      ],
+      "encounters": [
+        { "name": { "fr": "Combat contre les Arbres à huile", "en": "Fight against the Oil Trees" },
+          "description": { "fr": "Deux Arbres à huile d'étage 2, nés de la salle de monstres.", "en": "Two Oil Trees of floor 2, born from the monster room." },
+          "foes": [ { "creature": "oil-tree-2", "count": 2, "distance": "near" } ] }
+      ],
+      "items": [ { "id": "corwen-chest", "name": { "fr": "Coffre de Corwen", "en": "Corwen's chest" }, "spot": { "fr": "au fond de la rotonde", "en": "at the back of the rotunda" } } ],
+      "plannedRewards": [
+        { "label": { "fr": "Coffre tiré sans réveiller la salle", "en": "Chest dragged out without waking the room" }, "grants": [ { "type": "award_xp", "amount": 100 } ], "avoids": "Combat contre les Arbres à huile" },
+        { "label": { "fr": "Le coffre de Corwen", "en": "Corwen's chest" }, "grants": [ { "type": "give_item", "item": "healing-pill", "quantity": 2 }, { "type": "award_xp", "amount": 100 } ] }
+      ],
+      "exits": [ { "scene": "return", "when": { "fr": "Le groupe remonte avec le coffre.", "en": "The party goes back up with the chest." } } ]
+    },
+    {
+      "id": "return",
+      "title": { "fr": "Le retour à la halle", "en": "Back at the Hall" },
+      "goal": { "fr": "Rendre le coffre et toucher la prime.", "en": "Hand over the chest and collect the reward." },
+      "place": "aubrel-hall",
+      "notes": {
+        "fr": "Ysolde ouvre le coffre devant témoins : des cordes, des vivres, deux pilules, une bourse. Elle paie 4 d'argent et la moitié de la bourse, puis efface à la craie les trois noms du tableau et écrit dessous celui du personnage.",
+        "en": "Ysolde opens the chest before witnesses: ropes, food, two pills, a purse. She pays 4 silver and half the purse, then wipes the three names off the board and writes the character's below."
+      },
+      "npcs": ["ysolde"],
+      "plannedRewards": [
+        { "label": { "fr": "Le coffre rendu à la halle", "en": "The chest handed to the hall" }, "grants": [ { "type": "give_money", "amount": 6, "currency": "silver" }, { "type": "award_xp", "amount": 100 } ], "item": "corwen-chest" }
+      ],
+      "rewards": { "fr": "Quête « Le coffre de Corwen » accomplie (update_quest).", "en": "Quest \"Corwen's chest\" completed (update_quest)." }
+    }
+  ]
+}

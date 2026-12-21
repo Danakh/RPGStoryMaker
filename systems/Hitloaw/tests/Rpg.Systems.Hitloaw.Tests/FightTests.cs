@@ -38,12 +38,20 @@ public class FightTests
     [Fact]
     public void TheAdventuresFights_AreWonByTwo()
     {
-        foreach (var encounter in HitloawGameRules.Instance.Adventures.SelectMany(a => a.Scenes).SelectMany(s => s.Encounters))
-        {
-            var foes = encounter.Foes.Select(f => Foes(f.Creature, f.Count)).ToList();
-            foreach (var hero in Pregenerated.All)
-                Assert.True(Simulation.Run([hero, Pregenerated.CompanionFor(hero)], foes, 100).WinRate > 0.9, $"{hero.Name}: {encounter.Name}");
-        }
+        var tooHard = new List<string>();
+        foreach (var adventure in HitloawGameRules.Instance.Adventures)
+            foreach (var encounter in adventure.Scenes.SelectMany(s => s.Encounters))
+            {
+                var foes = encounter.Foes.Select(f => Foes(f.Creature, f.Count)).ToList();
+                foreach (var pregenerated in Pregenerated.All)
+                {
+                    var (hero, others) = WalkthroughTests.PartyFor(adventure, pregenerated);
+                    double rate = Simulation.Run([hero, .. others], foes, 100).WinRate;
+                    if (rate <= 0.9)
+                        tooHard.Add($"{adventure.Id}, {hero.Name}: {encounter.Name![Language.English]}: {rate:P0}");
+                }
+            }
+        Assert.True(tooHard.Count == 0, string.Join("\n", tooHard));
     }
 
     // ───── The fight itself ─────

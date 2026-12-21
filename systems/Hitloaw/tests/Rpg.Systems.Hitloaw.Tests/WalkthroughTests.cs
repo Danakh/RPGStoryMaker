@@ -1,4 +1,5 @@
 using Rpg.Game;
+using Rpg.Game.Adventures;
 using Rpg.Game.AutoPlay;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Settings;
@@ -19,12 +20,35 @@ public class WalkthroughTests
     [InlineData("Sive", Language.English, 2)]
     [InlineData("Dorrik", Language.French, 3)]
     [InlineData("Ilwen", Language.English, 4)]
-    public async Task TheAdventure_IsPlayedToItsEnd(string name, Language language, int seed)
+    public Task TheAdventure_IsPlayedToItsEnd(string name, Language language, int seed) => Walk("the-well-of-threewells", name, language, seed);
+
+    /// <summary>Every other shipped adventure, by a pregenerated party raised to its level (and as many companions as it advises).</summary>
+    [Theory]
+    [InlineData("the-thousand-steps", "Sive", Language.English, 5)]
+    [InlineData("the-thousand-steps", "Maren", Language.French, 6)]
+    [InlineData("the-old-gullet", "Dorrik", Language.English, 7)]
+    [InlineData("the-old-gullet", "Ilwen", Language.French, 8)]
+    [InlineData("the-saltgrave", "Sive", Language.French, 9)]
+    [InlineData("the-saltgrave", "Maren", Language.English, 10)]
+    [InlineData("the-briarpit", "Ilwen", Language.English, 11)]
+    [InlineData("the-briarpit", "Dorrik", Language.French, 12)]
+    public Task EveryAdventure_IsPlayedToItsEnd(string adventure, string name, Language language, int seed) => Walk(adventure, name, language, seed);
+
+    private static CharacterSheet AtLevel(CharacterSheet sheet, int level) =>
+        sheet.Level >= level ? sheet : sheet with { Jobs = new Dictionary<string, JobLevel>(sheet.Jobs) { [sheet.ActiveJob] = new(level) }, Money = Math.Max(sheet.Money, level * Terms.CopperPerGold) };
+
+    /// <summary>The party an adventure advises for <paramref name="hero"/>: its level, and as many other pregenerated characters as it needs.</summary>
+    internal static (CharacterSheet Hero, List<CharacterSheet> Others) PartyFor(Adventure adventure, CharacterSheet hero) =>
+        (AtLevel(hero, adventure.Level),
+         adventure.PartySize <= 2 ? [AtLevel(Pregenerated.CompanionFor(hero), adventure.Level)]
+             : [.. Pregenerated.All.Where(c => c.Name != hero.Name).Select(c => AtLevel(c, adventure.Level)).Take(adventure.PartySize - 1)]);
+    private static async Task Walk(string adventure, string name, Language language, int seed)
     {
-        var (setting, start) = new SettingLibrary(Rules, new MemoryDocumentStore()).Setup(null, null, "the-well-of-threewells");
-        var hero = Pregenerated.All.Single(c => c.Name == name);
+        var (setting, start) = new SettingLibrary(Rules, new MemoryDocumentStore()).Setup(null, null, adventure);
+        int level = start!.Level;
+        var (hero, others) = PartyFor(start, Pregenerated.All.Single(c => c.Name == name));
         var session = GameSession.Create("walk", "Walk", Rules, new HitloawCharacter(hero), language, (ulong)seed, adventure: start, setting: setting,
-            companions: [new NewCompanion(new HitloawCharacter(Pregenerated.CompanionFor(hero)))]);
+            companions: [.. others.Select(c => new NewCompanion(new HitloawCharacter(c)))]);
         var save = GameRepository.Serialize(session);
         var gm = new WalkthroughGameMaster();
         var report = new AutoPlayReport { GameId = session.Id, Language = language };
@@ -39,6 +63,7 @@ public class WalkthroughTests
         var described = $"{stop.Reason} {stop.Detail}\n" + AutoPlayReportWriter.Markdown(report, gm.Engine!.Session);
         Assert.True(stop.Reason == AutoPlayStopReason.Completed, described);
         Assert.All(gm.Engine.Session.Log.OfType<GmAnswerRejected>(), r => Assert.NotEmpty(r.Nets));
-        Assert.True(((HitloawCharacter)gm.Engine.Character).Sheet.ManaStone > 0 || gm.Engine.Character.Level > 5, described);
+        var sheet = ((HitloawCharacter)gm.Engine.Character).Sheet;
+        Assert.True(sheet.ManaStone > 0 || sheet.Level > level || sheet.Jobs[sheet.ActiveJob].Experience > 0, described);
     }
 }

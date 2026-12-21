@@ -1,0 +1,115 @@
+// The Old Gullet, floors 1 to 3: two level 6 characters, about an evening of play.
+// Fights: one Walking Bramble of floor 1, two Green Caterpillars of floor 2, two Kobold Diggers of floor 3 (avoidable).
+// XP: 50 × the level of the task, shared.
+{
+  "id": "the-old-gullet",
+  "title": { "fr": "Les lampes du Vieux-Gosier", "en": "The Lamps of the Old Gullet" },
+  "world": "arvance",
+  "summary": {
+    "fr": "Les lampes à pierre de mana des salles calmes du Vieux-Gosier s'éteignent une à une, et le vieux gardien Anselm ne peut plus descendre. Un scénario pour deux personnages de niveau 6.",
+    "en": "The mana stone lamps of the Old Gullet's calm rooms are going out one by one, and Anselm the old warden can no longer go down. A scenario for two level 6 characters."
+  },
+  "level": 6,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au seuil du Vieux-Gosier, Anselm attend devant sa cabane, une lanterne éteinte dans chaque main. « Les salles calmes ne restent calmes que tant qu'elles sont éclairées, dit-il. Celle de l'étage 3 s'est éteinte hier. Je n'ai plus les genoux pour y aller. »",
+    "en": "At the gate of the Old Gullet, Anselm waits before his hut, an unlit lantern in each hand. \"The calm rooms stay calm only as long as they are lit,\" he says. \"The one on floor 3 went out yesterday. I no longer have the knees to go there.\""
+  },
+  "background": {
+    "fr": "Les Explorateurs de Corvelle éclairent les salles calmes du Vieux-Gosier avec de petites pierres de mana, par tradition plus que par nécessité : ce sont les chasseurs qui se rassurent. Mais une salle calme reste calme dans le noir. Ce qui a éteint la lampe de l'étage 3, ce sont deux Kobolds fouisseurs qui ont creusé jusqu'à son socle, attirés par la pierre, et l'ont emportée dans leur galerie. Le labyrinthe, lui, n'a pas grandi depuis deux siècles, et personne n'a jamais vaincu son cœur, au onzième étage.",
+    "en": "The Explorers of Corvelle light the Old Gullet's calm rooms with small mana stones, out of tradition more than need: it is the hunters who need reassuring. But a calm room stays calm in the dark. What put out the floor 3 lamp were two Kobold Diggers who dug up to its socket, drawn by the stone, and carried it off into their gallery. The labyrinth itself has not grown for two centuries, and nobody has ever overcome its heart, on the eleventh floor."
+  },
+  "quest": {
+    "title": { "fr": "Rallumer la salle calme", "en": "Relight the calm room" },
+    "goal": { "fr": "Descendre à l'étage 3 du Vieux-Gosier et rallumer la lampe de sa salle calme.", "en": "Go down to floor 3 of the Old Gullet and relight the lamp of its calm room." }
+  },
+  "known": ["anselm"],
+  "scenes": [
+    {
+      "id": "gate",
+      "title": { "fr": "La cabane du gardien", "en": "The Warden's Hut" },
+      "goal": { "fr": "Écouter Anselm et entrer.", "en": "Listen to Anselm and go in." },
+      "place": "old-gullet-gate",
+      "notes": {
+        "fr": "Anselm donne une lanterne neuve et une pierre de mana pleine, à rapporter si elle ne sert pas, et promet 3 d'argent. Il fait payer l'entrée (1 d'argent par personne, buy_service) « parce que le registre l'exige ». Il parle du labyrinthe comme d'un vieux chien qui n'a jamais mordu son maître : onze étages, une espèce par étage, et un cœur que personne n'a vaincu. Si on l'interroge, il dit que certains anciens prétendaient que le cœur ne voulait pas mourir.",
+        "en": "Anselm gives a new lantern and a full mana stone, to be brought back if unused, and promises 3 silver. He charges the entry (1 silver per person, buy_service) \"because the register requires it\". He speaks of the labyrinth like an old dog that never bit its master: eleven floors, one species per floor, and a heart nobody has overcome. Asked, he says some old-timers claimed the heart did not want to die."
+      },
+      "npcs": ["anselm"],
+      "checks": [
+        { "action": { "fr": "Faire raconter à Anselm ce qu'il sait des étages", "en": "Getting Anselm to tell what he knows of the floors" }, "check": { "fr": "Esprit (persuasion), Facile", "en": "Spirit (persuasion), Easy" },
+          "roll": { "type": "request_check", "attribute": "Spirit", "field": "persuasion", "difficulty": "Easy" },
+          "success": { "fr": "il dessine dans la poussière les trois premiers étages, et l'endroit où les Kobolds aiment creuser au troisième", "en": "he draws the first three floors in the dust, and the place where Kobolds like to dig on the third" },
+          "failure": { "fr": "il radote sur les chasseurs d'autrefois", "en": "he rambles about the hunters of old" } }
+      ],
+      "items": [ { "id": "gullet-lantern", "name": { "fr": "Lanterne d'Anselm", "en": "Anselm's lantern" }, "spot": { "fr": "dans les mains d'Anselm", "en": "in Anselm's hands" }, "holder": "anselm" } ],
+      "exits": [ { "scene": "floor-1", "when": { "fr": "Le groupe franchit le voile.", "en": "The party steps through the veil." } } ]
+    },
+    {
+      "id": "floor-1",
+      "title": { "fr": "Les étages 1 et 2", "en": "Floors 1 and 2" },
+      "goal": { "fr": "Descendre jusqu'à l'étage 3.", "en": "Go down to floor 3." },
+      "place": "old-gullet",
+      "notes": {
+        "fr": "Les couloirs sont bas, couleur de suie, et les salles du boss des deux premiers étages sont ouvertes : une autre équipe les a vaincus ce matin. Une Ronce marcheuse rôde à l'étage 1 ; à l'étage 2, deux Chenilles vertes tissent dans un couloir et barrent le chemin de leurs fils.",
+        "en": "The corridors are low, soot-colored, and the boss rooms of the first two floors are open: another team beat them this morning. A Walking Bramble roams floor 1; on floor 2, two Green Caterpillars spin in a corridor and bar the way with their threads."
+      },
+      "checks": [
+        { "action": { "fr": "Trouver le chemin des escaliers", "en": "Finding the way to the stairs" }, "check": { "fr": "Intelligence (labyrinthes), Normal", "en": "Intelligence (labyrinths), Normal" },
+          "roll": { "type": "request_check", "attribute": "Intelligence", "field": "labyrinths", "difficulty": "Normal" },
+          "success": { "fr": "les vieilles marques des Explorateurs mènent droit aux escaliers", "en": "the Explorers' old marks lead straight to the stairs" },
+          "failure": { "fr": "un cul-de-sac, une dalle qui bascule", "en": "a dead end, a slab that tips" },
+          "onFailure": [ { "type": "hazard", "damage": "1d6", "resist": "Agility", "difficulty": "Normal" } ] }
+      ],
+      "encounters": [
+        { "name": { "fr": "Combat contre la Ronce", "en": "Fight against the Bramble" },
+          "description": { "fr": "Une Ronce marcheuse d'étage 1.", "en": "A Walking Bramble of floor 1." },
+          "foes": [ { "creature": "walking-bramble-1", "count": 1, "distance": "near" } ] },
+        { "name": { "fr": "Combat contre les Chenilles", "en": "Fight against the Caterpillars" },
+          "description": { "fr": "Deux Chenilles vertes d'étage 2.", "en": "Two Green Caterpillars of floor 2." },
+          "foes": [ { "creature": "green-caterpillar-2", "count": 2, "distance": "near" } ] }
+      ],
+      "exits": [ { "scene": "floor-3", "when": { "fr": "Le groupe descend à l'étage 3.", "en": "The party goes down to floor 3." } } ]
+    },
+    {
+      "id": "floor-3",
+      "title": { "fr": "La salle calme éteinte", "en": "The Dark Calm Room" },
+      "goal": { "fr": "Rallumer la lampe de la salle calme.", "en": "Relight the lamp of the calm room." },
+      "place": "old-gullet",
+      "notes": {
+        "fr": "La salle calme de l'étage 3 est noire ; le socle de la lampe est vide, et un trou frais s'ouvre au pied du mur. Dans la galerie, deux Kobolds fouisseurs se disputent la petite pierre. On peut les combattre, ou leur jeter la pierre pleine d'Anselm pour reprendre l'autre pendant qu'ils se battent (test de ruse). La lampe rallumée, la salle redevient un abri sûr pour une pause.",
+        "en": "Floor 3's calm room is dark; the lamp's socket is empty, and a fresh hole opens at the foot of the wall. In the gallery, two Kobold Diggers are fighting over the small stone. They can be fought, or thrown Anselm's full stone to take back the other while they fight (a cunning check). Once the lamp is relit, the room is a safe shelter for a pause again."
+      },
+      "checks": [
+        { "action": { "fr": "Jeter la pierre pleine aux Kobolds et reprendre l'autre", "en": "Throwing the full stone to the Kobolds and taking back the other" }, "check": { "fr": "Dextérité (lire un adversaire), Difficile", "en": "Dexterity (reading an opponent), Hard" },
+          "roll": { "type": "request_check", "attribute": "Dexterity", "field": "reading-opponents", "difficulty": "Hard" },
+          "success": { "fr": "les Kobolds se jettent sur la pierre pleine et s'enfoncent dans leur galerie", "en": "the Kobolds pounce on the full stone and vanish into their gallery" },
+          "failure": { "fr": "ils lâchent tout et se retournent contre le groupe (start_combat)", "en": "they drop everything and turn on the party (start_combat)" } }
+      ],
+      "encounters": [
+        { "name": { "fr": "Combat contre les Kobolds", "en": "Fight against the Kobolds" },
+          "description": { "fr": "Deux Kobolds fouisseurs d'étage 3.", "en": "Two Kobold Diggers of floor 3." },
+          "foes": [ { "creature": "kobold-digger-3", "count": 2, "distance": "near" } ] }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Kobolds bernés", "en": "Kobolds tricked" }, "grants": [ { "type": "award_xp", "amount": 150 } ], "avoids": "Combat contre les Kobolds" },
+        { "label": { "fr": "La lampe rallumée", "en": "The lamp relit" }, "grants": [ { "type": "award_xp", "amount": 150 } ] }
+      ],
+      "exits": [ { "scene": "return", "when": { "fr": "Le groupe remonte au seuil.", "en": "The party goes back up to the gate." } } ]
+    },
+    {
+      "id": "return",
+      "title": { "fr": "Le retour au seuil", "en": "Back at the Gate" },
+      "goal": { "fr": "Rendre compte à Anselm.", "en": "Report to Anselm." },
+      "place": "old-gullet-gate",
+      "notes": {
+        "fr": "Anselm écoute, hoche la tête, paie ses 3 d'argent. S'il a récupéré sa pierre pleine, il la reprend ; sinon il soupire. Il ajoute, pour lui-même, que le cœur du onzième « attend quelqu'un ».",
+        "en": "Anselm listens, nods, pays his 3 silver. If his full stone came back, he takes it; otherwise he sighs. He adds, to himself, that the heart of the eleventh \"is waiting for someone\"."
+      },
+      "npcs": ["anselm"],
+      "plannedRewards": [
+        { "label": { "fr": "Rapport à Anselm", "en": "Report to Anselm" }, "grants": [ { "type": "give_money", "amount": 3, "currency": "silver" }, { "type": "award_xp", "amount": 100 } ] }
+      ],
+      "rewards": { "fr": "Quête « Rallumer la salle calme » accomplie (update_quest).", "en": "Quest \"Relight the calm room\" completed (update_quest)." }
+    }
+  ]
+}
