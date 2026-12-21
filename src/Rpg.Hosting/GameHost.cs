@@ -88,16 +88,18 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         return State(Engine(session, gameRules), requestLanguage, games);
     }
 
-    public Task<GameStateDto> GetAsync(string systemId, string id, Language language) =>
-        WithGameAsync(systemId, id, (engine, games) => Task.FromResult(State(engine, language, games)));
+    /// <param name="saved">The game as last saved, at once, even while a turn is being played; else the end of the turn is waited for.</param>
+    public Task<GameStateDto> GetAsync(string systemId, string id, Language language, bool saved = false) => saved
+        ? ReadGameAsync(systemId, id, (engine, games) => State(engine, language, games))
+        : WithGameAsync(systemId, id, (engine, games) => Task.FromResult(State(engine, language, games)));
 
     /// <summary>The campaign glossary of the game: what the character knows of its places and NPCs.</summary>
     public Task<CampaignGlossaryDto> CampaignGlossaryAsync(string systemId, string id, Language language) =>
-        WithGameAsync(systemId, id, (engine, _) => Task.FromResult(CampaignGlossary(Rpg.Game.World.CampaignGlossary.Of(engine.Session.World), language)));
+        ReadGameAsync(systemId, id, (engine, _) => CampaignGlossary(Rpg.Game.World.CampaignGlossary.Of(engine.Session.World), language));
 
     /// <summary>The player's journal of the game: glossary, quests, story, notes.</summary>
     public Task<JournalDto> JournalAsync(string systemId, string id, Language language) =>
-        WithGameAsync(systemId, id, (engine, _) => Task.FromResult(PlayerViews.Journal(PlayerKnowledge.Journal(engine.Session), language)));
+        ReadGameAsync(systemId, id, (engine, _) => PlayerViews.Journal(PlayerKnowledge.Journal(engine.Session), language));
 
     /// <summary>Writes a note of the player's journal (no GM call, no undo point): the notes after.</summary>
     public Task<IReadOnlyList<PlayerNoteDto>> WriteNoteAsync(string systemId, string id, PlayerNoteRequest request, Language language) =>
@@ -110,11 +112,11 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
 
     /// <summary>The world map as the player knows it.</summary>
     public Task<WorldMapDto> MapAsync(string systemId, string id, Language language) =>
-        WithGameAsync(systemId, id, (engine, _) => Task.FromResult(PlayerViews.Map(PlayerKnowledge.Map(engine.Session), language)));
+        ReadGameAsync(systemId, id, (engine, _) => PlayerViews.Map(PlayerKnowledge.Map(engine.Session), language));
 
     /// <summary>The merchants the character can trade with now, with their stock at the system's prices (empty: none, or no trade).</summary>
     public Task<IReadOnlyList<MerchantDto>> MerchantsAsync(string systemId, string id) =>
-        WithGameAsync(systemId, id, (engine, _) => Task.FromResult(PlayerViews.Merchants(engine)));
+        ReadGameAsync(systemId, id, (engine, _) => PlayerViews.Merchants(engine));
 
     /// <summary>
     /// The game as a story to read or share (<see cref="PlayerKnowledge.Story"/>, with the system's attribution): a Markdown
@@ -248,7 +250,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
 
     /// <summary>What the GM remembers of the game (option memory-editing).</summary>
     public Task<IReadOnlyList<MemoryEntryDto>> MemoryAsync(string systemId, string id) =>
-        WithGameAsync(systemId, id, (engine, _) => Task.FromResult(MemoryViews(engine)));
+        ReadGameAsync(systemId, id, (engine, _) => MemoryViews(engine));
 
     /// <summary>Corrects what the GM remembers (no GM call, no undo point): the memory as it is after.</summary>
     public Task<IReadOnlyList<MemoryEntryDto>> CorrectMemoryAsync(string systemId, string id, MemoryCorrectionRequest request) =>
@@ -328,6 +330,24 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
             games.Save(engine.Session, before);
             return new GameTurnResponse(Outputs(outcome.Outputs, language, engine.Rules), State(engine, language, games));
         }, kind, input);
+
+    /// <summary>
+    /// Reads the game as last saved, without its lock: a turn being played (it can take a minute) does not hold back what the
+    /// player looks at meanwhile. The engine is not announced to <see cref="EngineCreated"/>: it does not play.
+    /// </summary>
+    private Task<T> ReadGameAsync<T>(string systemId, string id, Func<GameEngine, GameRepository, T> read)
+    {
+        try
+        {
+            var games = Games(systemId);
+            return Task.FromResult(read(NewEngine(games.Find(CheckId(id)), Rules(systemId), null), games));
+        }
+        catch (Exception ex)
+        {
+            space.ReportError(ex);
+            return Task.FromException<T>(ex);
+        }
+    }
 
     /// <param name="traceKind">Not null: a turn whose model calls are recorded when the administration asks for it.</param>
     private async Task<T> WithGameAsync<T>(string systemId, string id, Func<GameEngine, GameRepository, Task<T>> action,

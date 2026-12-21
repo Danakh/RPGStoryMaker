@@ -84,8 +84,9 @@ public static class Endpoints
             Run(context, () => Results.Ok(host.List(system))));
         games.MapPost("/games", (string system, NewGameRequest request, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.Create(system, request, LanguageOf(context)))));
+        // ?saved=true: the game as last saved, without waiting for the turn being played.
         games.MapGet("/games/{id}", (string system, string id, GameHost host, HttpContext context) =>
-            RunAsync(context, async () => Results.Ok(await host.GetAsync(system, id, LanguageOf(context)))));
+            RunAsync(context, async () => Results.Ok(await host.GetAsync(system, id, LanguageOf(context), FlagOf(context, "saved")))));
         games.MapGet("/games/{id}/glossary", (string system, string id, GameHost host, HttpContext context) =>
             RunAsync(context, async () => Results.Ok(await host.CampaignGlossaryAsync(system, id, LanguageOf(context)))));
         games.MapGet("/games/{id}/story-cast", (string system, string id, GameHost host, HttpContext context) =>
@@ -261,7 +262,9 @@ public static class Endpoints
         return Languages.Default;
     }
 
-    private static bool SpoilersOf(HttpContext context) => bool.TryParse(context.Request.Query["spoilers"], out var spoilers) && spoilers;
+    private static bool SpoilersOf(HttpContext context) => FlagOf(context, "spoilers");
+
+    private static bool FlagOf(HttpContext context, string name) => bool.TryParse(context.Request.Query[name], out var flag) && flag;
 
     /// <summary>Model errors → 502, other user-facing errors (unknown game, invalid input…) → 400.</summary>
     private static IResult File((string FileName, string Json) file) =>

@@ -17,7 +17,7 @@
         <NavLink href="about">@L.T("Présentation", "About")</NavLink>
         @if (Session.SignedIn)
         {
-            <NavLink href="games">@L.T("Parties", "Games")</NavLink>
+            <NavLink href="@GamesLink" class="@(OnPlayPage ? "active" : null)">@L.T("Parties", "Games")</NavLink>
             <NavLink href="library">@L.T("Bibliothèque", "Library")</NavLink>
             <NavLink href="glossary">@L.T("Glossaire", "Glossary")</NavLink>
             <NavLink href="content">@L.T("Créer", "Create")</NavLink>
@@ -104,6 +104,7 @@
         L.Changed += OnLanguageChanged;
         Models.Changed += OnStatusChanged;
         Navigation.LocationChanged += OnLocationChanged;
+        RememberGame();
         Admin.Changed += OnStatusChanged;
         Session.Changed += OnSessionChanged;
         var systems = LoadSystemsAsync();
@@ -123,6 +124,7 @@
         {
             _ = Models.StopAsync();
             Admin.Reset();
+            _openGame = null;
         }
         _wasSignedIn = Session.SignedIn;
         RequireSignIn();
@@ -130,6 +132,22 @@
     });
 
     private string CurrentPath => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+
+    /// <summary>The game the player was on when leaving the games' pages (its path); null: the list was the last one shown.</summary>
+    private string? _openGame;
+
+    private bool OnPlayPage => CurrentPath.StartsWith("play/", StringComparison.Ordinal);
+
+    /// <summary>The "Games" tab comes back to the game being played; from the game itself, it goes to the list.</summary>
+    private string GamesLink => _openGame is null || OnPlayPage ? "games" : _openGame;
+
+    private void RememberGame()
+    {
+        if (OnPlayPage)
+            _openGame = CurrentPath;
+        else if (CurrentPath == "games")
+            _openGame = null;
+    }
 
     /// <summary>A signed-out visitor on a page that needs an account goes to the sign-in page, which brings them back.</summary>
     private void RequireSignIn()
@@ -181,6 +199,7 @@
 
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => InvokeAsync(() =>
     {
+        RememberGame();
         RequireSignIn();
         StateHasChanged();
     });

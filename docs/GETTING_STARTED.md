@@ -80,7 +80,7 @@ Soroto keeps the GM's prompt within the model's context (it reads LM Studio's; g
 - **Threats and reputation** (option): the world's factions pursue their goals whether you act or not — time passing and your failures bring them closer, and the GM shows what you can see of it —, and your reputation with each faction changes how its members receive you.
 - **Session zero** (same options): the tone (dark, heroic, light), the pace (fights, exploration, dialogue), your lines (subjects that never appear) and veils (off screen only), the lethality (the rules' death, or captured, left for dead, story mode where the hero never dies) and the difficulty of fights (easier or harder: fewer or more foes). You can change them during the game.
 - **X card** (option): a ✖ button (or `/x`) has the GM rewrite its last narration without what bothered you, and that subject does not come back. **Another telling** (🔁 or `/another`): the GM tells its last narration again, differently, the facts unchanged. **Iron mode** (option, final): no undo and no other telling.
-- **Resuming a game**: open it again from the Games page; "Previously…" sums up what happened.
+- **Resuming a game**: open it again from the Games page; "Previously…" sums up what happened. After a look at another page, the Games tab brings you back to the game you were playing ("← Games" goes to the list).
 - If the model fails (server stopped, timeout), **the game does not change**: the message says what to do, then send your action again.
 
 ## 7. Keeping games, updates, reporting a problem
@@ -195,7 +195,7 @@ Page **Parties** → « Nouvelle partie » :
 - **Menaces et réputation** (option) : les factions du monde poursuivent leurs buts que vous agissiez ou non — le temps qui passe et vos échecs les en rapprochent, et le MJ vous en montre ce que vous pouvez voir —, et votre réputation auprès de chacune change l'accueil de ses membres.
 - **Session zéro** (mêmes options) : le ton (sombre, héroïque, léger), le rythme (combats, exploration, dialogues), vos lignes (sujets qui n'apparaissent jamais) et voiles (hors champ seulement), la létalité (la mort des règles, ou capturé, laissé pour mort, mode histoire où le héros ne meurt jamais) et la difficulté des combats (plus faciles ou plus difficiles : moins ou plus d'adversaires). Vous pouvez les changer en cours de partie.
 - **Carte X** (option) : un bouton ✖ (ou `/x`) fait réécrire au MJ sa dernière narration sans ce qui vous a gêné, et ce sujet ne revient plus. **Autre narration** (🔁 ou `/autre`) : le MJ raconte de nouveau sa dernière narration, autrement, sans changer les faits. **Mode fer** (option, définitif) : ni annulation ni autre narration.
-- **Reprendre une partie** : rouvrez-la depuis la page Parties ; « Précédemment… » résume ce qui s'est passé.
+- **Reprendre une partie** : rouvrez-la depuis la page Parties ; « Précédemment… » résume ce qui s'est passé. Après un détour par une autre page, l'onglet Parties vous ramène à la partie en cours (« ← Parties » mène à la liste).
 - Si le modèle échoue (serveur arrêté, délai dépassé), **la partie ne change pas** : le message dit quoi faire, puis renvoyez votre action.
 
 ### 7. Garder ses parties, mises à jour, signaler un problème

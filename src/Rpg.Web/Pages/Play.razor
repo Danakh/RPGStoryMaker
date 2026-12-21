@@ -84,11 +84,10 @@
             }
         </div>
 
-        @if (_state is null && _error is null && Turns.Active)
+        @if (_followed is { } followed)
         {
-            @* Back on the game while its turn goes on: it is shown once the turn ends. *@
-            <p class="thinking" role="status">@T("Le MJ réfléchit…", "The GM is thinking…")</p>
-            <p><button class="secondary small" disabled="@Turns.Stopping" @onclick="Turns.StopAsync">⏹ @(Turns.Stopping
+            @* Back on the game while its turn goes on: the game as last saved, then what the turn brought once it ends. *@
+            <p><button class="secondary small" disabled="@followed.Stop.IsCancellationRequested" @onclick="followed.Interrupt">⏹ @(followed.Stop.IsCancellationRequested
                 ? T("Interruption…", "Interrupting…") : T("Interrompre le MJ", "Interrupt the GM"))</button></p>
         }
         @if (_stop is { } stop)
@@ -572,9 +571,19 @@
         _state = null;
         _error = null;
         _trace = [];
+        if (_followed is not null)
+            StopFollowing();
+        // The player comes back while the GM is answering: the game as it was saved, at once, and the end of the turn when it comes.
+        var running = _stop is null ? Turns.Find(GameUrl) : null;
+        if (running is not null)
+        {
+            _followed = running;
+            _busy = true;
+            _pendingInput = running.Input;
+        }
         try
         {
-            _state = await Api.GetAsync<GameStateDto>(GameUrl);
+            _state = await Api.GetAsync<GameStateDto>(running is null ? GameUrl : $"{GameUrl}?saved=true");
             _scroll = true;
             if (_state.Companions is { Count: > 0 })
                 _tactics = await Api.GetAsync<List<CompanionTacticsDto>>($"api/systems/{SystemId}/companion-tactics");
@@ -582,12 +591,54 @@
         catch (ApiException ex)
         {
             _error = ex.Message;
-            return;
+            if (running is null)
+                return;
         }
-        if (!_state.IsStarted)
+        if (running is not null)
+            await FollowRunningAsync(running);
+        else if (_state is { IsStarted: false })
             await StartAsync();
         else
             await LoadTraceAsync();
+    }
+
+    /// <summary>The turn of this game that an earlier visit of the page started, and still follows; null: none.</summary>
+    private RunningTurn? _followed;
+
+    private void StopFollowing()
+    {
+        _followed = null;
+        _busy = false;
+        _pendingInput = null;
+    }
+
+    /// <summary>Waits for the end of a turn started before the player left the page, then shows the game after it.</summary>
+    private async Task FollowRunningAsync(RunningTurn running)
+    {
+        StateHasChanged();
+        await running.Ended;
+        if (_disposed || _followed != running)
+            return;
+        try
+        {
+            var state = await Api.GetAsync<GameStateDto>(GameUrl);
+            if (_followed != running)
+                return;
+            _state = state;
+            _error = running.Error;
+        }
+        catch (ApiException ex)
+        {
+            if (_followed != running)
+                return;
+            _error = ex.Message;
+        }
+        StopFollowing();
+        // On failure, give the text back to the player.
+        if (_error is not null && _input.Length == 0)
+            _input = running.Input ?? "";
+        _scroll = true;
+        await LoadTraceAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -780,7 +831,14 @@
         _stop = stop;
         try
         {
-            await Turns.RunAsync(stop, ct => FollowTurnAsync(turn, ct));
+            var game = GameUrl;
+            await Turns.RunAsync(stop, async ct =>
+            {
+                await FollowTurnAsync(turn, ct);
+                // For the page the player may have come back to meanwhile.
+                if (Turns.Find(game) is { } running)
+                    running.Error = _error;
+            }, game, _pendingInput);
         }
         finally
         {
