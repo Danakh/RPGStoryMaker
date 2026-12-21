@@ -32,6 +32,12 @@ public class WalkthroughTests
     [InlineData("the-saltgrave", "Maren", Language.English, 10)]
     [InlineData("the-briarpit", "Ilwen", Language.English, 11)]
     [InlineData("the-briarpit", "Dorrik", Language.French, 12)]
+    [InlineData("the-north-road-outlaw", "Maren", Language.English, 13)]
+    [InlineData("the-north-road-outlaw", "Sive", Language.French, 14)]
+    [InlineData("the-winter-ledger", "Dorrik", Language.French, 15)]
+    [InlineData("the-winter-ledger", "Ilwen", Language.English, 16)]
+    [InlineData("the-pilgrims-road", "Sive", Language.English, 17)]
+    [InlineData("the-pilgrims-road", "Maren", Language.French, 18)]
     public Task EveryAdventure_IsPlayedToItsEnd(string adventure, string name, Language language, int seed) => Walk(adventure, name, language, seed);
 
     private static CharacterSheet AtLevel(CharacterSheet sheet, int level) =>

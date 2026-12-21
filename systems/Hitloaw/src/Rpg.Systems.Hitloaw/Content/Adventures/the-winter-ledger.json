@@ -1,0 +1,93 @@
+// A quest of Arvance: two level 5 characters help a farmer pay his family's winter tax, about an evening of play.
+// Fights: one Walking Bramble of floor 1 in the fields (avoidable). XP: 50 × the level of the task, shared.
+{
+  "id": "the-winter-ledger",
+  "title": { "fr": "Le registre d'hiver", "en": "The Winter Ledger" },
+  "world": "arvance",
+  "summary": {
+    "fr": "Ludo, un fermier ruiné par l'incendie de sa grange, doit 6 d'or de plus avant l'hiver, ou ses filles perdront leur liberté. Un scénario de la vie ordinaire pour deux personnages de niveau 5.",
+    "en": "Ludo, a farmer ruined by his barn burning down, owes 6 more gold before winter, or his daughters lose their freedom. A scenario of ordinary life for two level 5 characters."
+  },
+  "level": 5,
+  "partySize": 2,
+  "hook": {
+    "fr": "Au marché de Corvelle, un fermier en manteau rapiécé propose à tous ses deux bœufs, sa charrue et son lin, et personne n'achète. C'est Ludo. Dans un mois, le collecteur passera, et il lui manque 6 d'or pour les trois impôts de sa famille.",
+    "en": "At Corvelle's market, a farmer in a patched coat offers anyone his two oxen, his plow and his flax, and nobody buys. It is Ludo. In a month the collector comes by, and he lacks 6 gold for his family's three taxes."
+  },
+  "background": {
+    "fr": "Chaque hiver, un être libre paie 10 d'or ; qui ne paie pas devient esclave, inscrit sur sa carte d'âme par un Marchand d'esclaves, et sa famille avec lui s'il en répond. La grange de Ludo a brûlé cet été avec sa récolte. Sa femme et lui ont payé leur part ; il manque celle de leur fille aînée, qui a vingt ans. Orsen, au marché, rachèterait volontiers le lin s'il était filé, et une Ronce marcheuse égarée hante le champ qui reste à Ludo : son bois vaut quelques cuivres, sa capture vaudrait davantage aux yeux du voisinage.",
+    "en": "Every winter a free person pays 10 gold; whoever does not pay becomes a slave, written on their Soul Card by a Slave Merchant, and their family with them if they answer for it. Ludo's barn burned this summer with his harvest. He and his wife have paid their share; their eldest daughter's, who is twenty, is missing. Orsen, at the market, would gladly buy the flax if it were spun, and a stray Walking Bramble haunts the field Ludo has left: its wood is worth a few coppers, and ridding the neighbors of it would be worth more in their eyes."
+  },
+  "quest": {
+    "title": { "fr": "L'impôt de Ludo", "en": "Ludo's tax" },
+    "goal": { "fr": "Aider Ludo à réunir les 6 d'or de l'impôt de sa fille avant l'hiver.", "en": "Help Ludo gather the 6 gold of his daughter's tax before winter." }
+  },
+  "known": ["ludo", "orsen"],
+  "scenes": [
+    {
+      "id": "market",
+      "title": { "fr": "Le marché de Corvelle", "en": "Corvelle's Market" },
+      "goal": { "fr": "Écouter Ludo et trouver comment l'aider.", "en": "Listen to Ludo and find how to help him." },
+      "place": "corvelle-market",
+      "notes": {
+        "fr": "Orsen dit qu'il paierait 4 d'or le lin de Ludo s'il était filé et tissé, mais pas un cuivre en botte. Les voisins de Ludo ont peur de la Ronce de son champ : débarrassés, ils prêteraient leurs rouets. Le personnage peut aussi simplement prêter ou donner l'argent : c'est un choix.",
+        "en": "Orsen says he would pay 4 gold for Ludo's flax if it were spun and woven, but not a copper in bundles. Ludo's neighbors are afraid of the Bramble in his field: rid of it, they would lend their spinning wheels. The character can also simply lend or give the money: it is a choice."
+      },
+      "npcs": ["ludo", "orsen"],
+      "checks": [
+        { "action": { "fr": "Négocier avec Orsen un meilleur prix pour le lin", "en": "Haggling with Orsen for a better price for the flax" }, "check": { "fr": "Esprit (commerce), Normal", "en": "Spirit (commerce), Normal" },
+          "roll": { "type": "request_check", "attribute": "Spirit", "field": "commerce", "difficulty": "Normal" },
+          "success": { "fr": "Orsen monte à 5 d'or, et s'engage par écrit", "en": "Orsen goes up to 5 gold, and commits in writing" },
+          "failure": { "fr": "Orsen reste à 4, et rit", "en": "Orsen stays at 4, and laughs" } }
+      ],
+      "exits": [ { "scene": "field", "when": { "fr": "Le groupe suit Ludo à sa ferme, sur la route du nord.", "en": "The party follows Ludo to his farm, on the north road." } } ]
+    },
+    {
+      "id": "field",
+      "title": { "fr": "Le champ de Ludo", "en": "Ludo's Field" },
+      "goal": { "fr": "Débarrasser le champ de la Ronce et faire filer le lin.", "en": "Rid the field of the Bramble and have the flax spun." },
+      "place": "north-fields",
+      "notes": {
+        "fr": "Une Ronce marcheuse égarée, de celles qui sortent du labyrinthe et n'attaquent guère les premières, s'est enracinée au milieu du lin. On peut la combattre, ou la faire sortir du champ en la piquant de loin avec un feu (test de ruse), ce que les voisins jugeront plus malin. Puis il faut trois jours de rouets et de bras pour filer le lin.",
+        "en": "A stray Walking Bramble, one of those that leave the labyrinth and hardly attack first, has rooted in the middle of the flax. It can be fought, or driven out of the field by prodding it from afar with fire (a cunning check), which the neighbors will find smarter. Then it takes three days of wheels and arms to spin the flax."
+      },
+      "npcs": ["ludo"],
+      "checks": [
+        { "action": { "fr": "Chasser la Ronce du champ avec un feu", "en": "Driving the Bramble out of the field with fire" }, "check": { "fr": "Intelligence (plantes), Normal", "en": "Intelligence (plants), Normal" },
+          "roll": { "type": "request_check", "attribute": "Intelligence", "field": "plants", "difficulty": "Normal" },
+          "success": { "fr": "la Ronce recule, s'arrache et s'en va vers les bois", "en": "the Bramble backs away, tears itself up and leaves for the woods" },
+          "failure": { "fr": "la Ronce se retourne contre le groupe (start_combat)", "en": "the Bramble turns on the party (start_combat)" } },
+        { "action": { "fr": "Filer le lin avec les voisins", "en": "Spinning the flax with the neighbors" }, "check": { "fr": "Dextérité (artisanat), Normal", "en": "Dexterity (crafting), Normal" },
+          "roll": { "type": "request_check", "attribute": "Dexterity", "field": "crafting", "difficulty": "Normal" },
+          "success": { "fr": "trois jours plus tard, le lin est filé et tissé, d'une belle qualité", "en": "three days later, the flax is spun and woven, of fine quality" },
+          "failure": { "fr": "une toile grossière, que Orsen paiera un d'or de moins", "en": "a coarse cloth, for which Orsen will pay a gold less" } }
+      ],
+      "encounters": [
+        { "name": { "fr": "Combat contre la Ronce du champ", "en": "Fight against the field Bramble" },
+          "description": { "fr": "Une Ronce marcheuse égarée, d'étage 1.", "en": "A stray Walking Bramble, of floor 1." },
+          "foes": [ { "creature": "walking-bramble-1", "count": 1, "distance": "near" } ] }
+      ],
+      "items": [ { "id": "ludo-linen", "name": { "fr": "Toile de lin de Ludo", "en": "Ludo's linen" }, "spot": { "fr": "sur les rouets des voisins", "en": "on the neighbors' wheels" } } ],
+      "plannedRewards": [
+        { "label": { "fr": "Ronce chassée sans combat", "en": "Bramble driven off without a fight" }, "grants": [ { "type": "award_xp", "amount": 50 } ], "avoids": "Combat contre la Ronce du champ" },
+        { "label": { "fr": "Le lin filé", "en": "The flax spun" }, "grants": [ { "type": "award_xp", "amount": 50 } ] }
+      ],
+      "exits": [ { "scene": "sale", "when": { "fr": "Le groupe rapporte la toile à Corvelle.", "en": "The party brings the linen to Corvelle." } } ]
+    },
+    {
+      "id": "sale",
+      "title": { "fr": "Le prix de la liberté", "en": "The Price of Freedom" },
+      "goal": { "fr": "Vendre la toile et payer l'impôt.", "en": "Sell the linen and pay the tax." },
+      "place": "corvelle-market",
+      "notes": {
+        "fr": "Orsen paie la toile comme convenu. Il manque encore 1 ou 2 d'or : Ludo propose de céder un bœuf, ou le personnage complète. Le collecteur, quand il passe, inscrit la fille de Ludo comme libre pour une année de plus. Ludo remercie avec ce qu'il a : un sac de semences et une promesse.",
+        "en": "Orsen pays for the linen as agreed. One or two gold are still missing: Ludo offers to give up an ox, or the character makes up the rest. The collector, when he comes, writes Ludo's daughter down as free for one more year. Ludo gives thanks with what he has: a sack of seeds and a promise."
+      },
+      "npcs": ["ludo", "orsen"],
+      "plannedRewards": [
+        { "label": { "fr": "L'impôt payé", "en": "The tax paid" }, "grants": [ { "type": "award_xp", "amount": 100 } ], "item": "ludo-linen" }
+      ],
+      "rewards": { "fr": "Quête « L'impôt de Ludo » accomplie (update_quest).", "en": "Quest \"Ludo's tax\" completed (update_quest)." }
+    }
+  ]
+}

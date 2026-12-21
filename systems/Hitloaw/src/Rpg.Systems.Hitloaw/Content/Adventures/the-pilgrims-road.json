@@ -1,0 +1,102 @@
+// A quest of Arvance: two level 8 characters escort a scholar to the Oracle's temple, about an evening of play.
+// Fight: one deserter (Outlaw 8), the other runs; people and not monsters (avoidable). XP: 50 × the level of the task, shared.
+// The Oracle gives a job only through consult_oracle (5 gold): the scenario neither asks for it nor says what it would give.
+{
+  "id": "the-pilgrims-road",
+  "title": { "fr": "La route des pèlerins", "en": "The Pilgrims' Road" },
+  "world": "arvance",
+  "summary": {
+    "fr": "Ottilie, une vieille savante, veut suivre jusqu'au bout la route oubliée des pèlerins, celle du temple où l'on ne choisit pas. Un scénario pour deux personnages de niveau 8.",
+    "en": "Ottilie, an old scholar, wants to follow the forgotten pilgrims' road to its end, the road to the temple where one does not choose. A scenario for two level 8 characters."
+  },
+  "level": 8,
+  "partySize": 2,
+  "hook": {
+    "fr": "Aux Deux Clefs, à Corvelle, une petite femme aux cheveux blancs étale une carte sur la table du personnage sans lui demander la permission. « On m'a dit que vous saviez vous battre. Je pars pour le temple de l'Oracle. Personne n'y va plus. Je paie 4 d'or, et la soupe. »",
+    "en": "At the Two Keys in Corvelle, a small white-haired woman spreads a map on the character's table without asking leave. \"I was told you know how to fight. I'm leaving for the Oracle's temple. Nobody goes there any more. I pay 4 gold, and the soup.\""
+  },
+  "background": {
+    "fr": "La route des pèlerins part d'Aubrel vers les collines. On l'a abandonnée parce qu'au temple, on ne choisit pas : l'Oracle donne à chacun la classe à laquelle il est le plus apte, pour 5 d'or, et beaucoup en sont revenus déçus. Ottilie veut écrire l'histoire de cette route ; elle cherche surtout la borne où, selon les vieux chants d'Aubrel, le fondateur de la dynastie aurait gravé son nom de valet de ferme, ce que le clergé dément. Deux déserteurs, Hors-la-loi, se cachent dans une chapelle en ruine à mi-chemin.",
+    "en": "The pilgrims' road leaves Aubrel for the hills. It was abandoned because at the temple one does not choose: the Oracle gives each the job they are most suited to, for 5 gold, and many came back disappointed. Ottilie wants to write the history of the road; above all she looks for the marker where, according to Aubrel's old songs, the founder of the dynasty carved his farmhand's name, which the clergy denies. Two deserters, Outlaws, hide in a ruined chapel halfway."
+  },
+  "quest": {
+    "title": { "fr": "Escorter Ottilie", "en": "Escort Ottilie" },
+    "goal": { "fr": "Mener Ottilie au temple de l'Oracle par la route des pèlerins, et la ramener.", "en": "Take Ottilie to the Oracle's temple by the pilgrims' road, and bring her back." }
+  },
+  "known": ["ottilie"],
+  "scenes": [
+    {
+      "id": "inn",
+      "title": { "fr": "Les Deux Clefs", "en": "The Two Keys" },
+      "goal": { "fr": "Accepter d'escorter Ottilie.", "en": "Agree to escort Ottilie." },
+      "place": "corvelle-inn",
+      "notes": {
+        "fr": "Ottilie paie d'avance la moitié (2 d'or). Elle parle beaucoup : de la route, des mains ouvertes gravées sur les bornes, du fondateur, et du temple où « on reçoit ce qu'on est, pas ce qu'on veut ». Elle ne sait pas ce que l'Oracle donne et ne prétend pas le savoir.",
+        "en": "Ottilie pays half in advance (2 gold). She talks a lot: about the road, the open hands carved on the markers, the founder, and the temple where \"one receives what one is, not what one wants\". She does not know what the Oracle gives and does not pretend to."
+      },
+      "npcs": ["ottilie"],
+      "plannedRewards": [
+        { "label": { "fr": "L'avance d'Ottilie", "en": "Ottilie's advance" }, "grants": [ { "type": "give_money", "amount": 2, "currency": "gold" } ] }
+      ],
+      "exits": [ { "scene": "chapel", "when": { "fr": "Le groupe gagne Aubrel puis prend la route des pèlerins.", "en": "The party reaches Aubrel then takes the pilgrims' road." } } ]
+    },
+    {
+      "id": "chapel",
+      "title": { "fr": "La chapelle en ruine", "en": "The Ruined Chapel" },
+      "goal": { "fr": "Passer la chapelle des déserteurs.", "en": "Get past the deserters' chapel." },
+      "place": "pilgrim-road",
+      "notes": {
+        "fr": "À mi-chemin, une chapelle de pèlerins sans toit. Deux déserteurs de l'armée du comte, Hors-la-loi, y vivent de rapines ; ils exigent un péage. Le plus jeune s'enfuit dès qu'on tire l'épée ; l'aîné se bat. On peut les combattre, les payer (1 d'or), ou les convaincre de laisser passer une vieille femme et ses gardes (test de persuasion). Sur une borne près de la chapelle, Ottilie trouve, sous la mousse, un nom gravé maladroitement à côté d'une main ouverte.",
+        "en": "Halfway, a roofless pilgrims' chapel. Two deserters from the count's army, Outlaws, live there by plunder; they demand a toll. The younger runs as soon as a sword is drawn; the elder fights. They can be fought, paid (1 gold), or convinced to let an old woman and her guards pass (a persuasion check). On a marker near the chapel, Ottilie finds under the moss a clumsily carved name beside an open hand."
+      },
+      "npcs": ["ottilie"],
+      "checks": [
+        { "action": { "fr": "Convaincre les déserteurs de laisser passer", "en": "Convincing the deserters to let the party pass" }, "check": { "fr": "Esprit (persuasion), Difficile", "en": "Spirit (persuasion), Hard" },
+          "roll": { "type": "request_check", "attribute": "Spirit", "field": "persuasion", "difficulty": "Hard" },
+          "success": { "fr": "ils s'écartent en grommelant ; l'un d'eux demande même à Ottilie ce qu'il y a au bout", "en": "they step aside grumbling; one of them even asks Ottilie what lies at the end" },
+          "failure": { "fr": "ils tirent leurs armes (start_combat)", "en": "they draw their weapons (start_combat)" } }
+      ],
+      "clues": [ { "fr": "Sur une borne, un nom gravé maladroitement, à côté d'une main ouverte : celui d'un valet de ferme, dit Ottilie.", "en": "On a marker, a clumsily carved name beside an open hand: a farmhand's, Ottilie says." } ],
+      "encounters": [
+        { "name": { "fr": "Combat contre les déserteurs", "en": "Fight against the deserters" },
+          "description": { "fr": "L'aîné des déserteurs, Hors-la-loi de niveau 8 ; le plus jeune a fui.", "en": "The elder deserter, an Outlaw of level 8; the younger fled." },
+          "foes": [ { "creature": "outlaw-8", "count": 1, "distance": "near" } ] }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Passage obtenu sans combat", "en": "Passage obtained without a fight" }, "grants": [ { "type": "award_xp", "amount": 200 } ], "avoids": "Combat contre les déserteurs" },
+        { "label": { "fr": "La borne du valet", "en": "The farmhand's marker" }, "grants": [ { "type": "award_xp", "amount": 200 } ] }
+      ],
+      "exits": [ { "scene": "temple", "when": { "fr": "Le groupe arrive au temple après trois jours de collines.", "en": "The party arrives at the temple after three days of hills." } } ]
+    },
+    {
+      "id": "temple",
+      "title": { "fr": "Le temple de l'Oracle", "en": "The Oracle's Temple" },
+      "goal": { "fr": "Arriver au temple, et décider d'y consulter l'Oracle ou non.", "en": "Reach the temple, and decide whether to consult the Oracle there." },
+      "place": "oracle-temple",
+      "notes": {
+        "fr": "Un temple rond sans porte, une vasque d'eau immobile, une prêtresse si âgée qu'elle semble faite de la même pierre. Elle accueille sans questions. Qui le veut peut consulter l'Oracle (consult_oracle, 5 d'or) : la prêtresse prévient qu'on ne choisit pas. Ottilie recopie les inscriptions et pleure un peu. Si le personnage reçoit une classe que personne n'a jamais vue, Ottilie le remarquera, et une savante remarque tout.",
+        "en": "A round temple without a door, a basin of still water, a priestess so old she seems made of the same stone. She welcomes without questions. Whoever wishes may consult the Oracle (consult_oracle, 5 gold): the priestess warns that one does not choose. Ottilie copies the inscriptions and weeps a little. If the character receives a job nobody has ever seen, Ottilie will notice, and a scholar notices everything."
+      },
+      "npcs": ["ottilie"],
+      "plannedRewards": [
+        { "label": { "fr": "Le temple atteint", "en": "The temple reached" }, "grants": [ { "type": "award_xp", "amount": 200 } ] }
+      ],
+      "exits": [ { "scene": "back", "when": { "fr": "Le groupe ramène Ottilie à Corvelle.", "en": "The party takes Ottilie back to Corvelle." } } ]
+    },
+    {
+      "id": "back",
+      "title": { "fr": "Le retour", "en": "The Return" },
+      "goal": { "fr": "Ramener Ottilie et toucher le reste.", "en": "Bring Ottilie back and collect the rest." },
+      "place": "corvelle-inn",
+      "notes": {
+        "fr": "Ottilie paie les 2 d'or restants et offre la soupe. Elle écrira son histoire ; elle demande si elle peut y nommer le personnage.",
+        "en": "Ottilie pays the remaining 2 gold and offers the soup. She will write her history; she asks whether she may name the character in it."
+      },
+      "npcs": ["ottilie"],
+      "plannedRewards": [
+        { "label": { "fr": "Ottilie ramenée", "en": "Ottilie brought back" }, "grants": [ { "type": "give_money", "amount": 2, "currency": "gold" }, { "type": "award_xp", "amount": 200 } ] }
+      ],
+      "rewards": { "fr": "Quête « Escorter Ottilie » accomplie (update_quest).", "en": "Quest \"Escort Ottilie\" completed (update_quest)." }
+    }
+  ]
+}

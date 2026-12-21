@@ -1,0 +1,91 @@
+// A quest of Arvance: two level 6 characters against an Outlaw and his accomplices, about an evening of play.
+// Fight: Hesk (Outlaw 7) alone, his accomplices run; people and not monsters: no XP from the fight, a bounty instead.
+// Below Rank 2 a person of level 2 fights almost like one of level 6: two against two is a coin toss, keep people outnumbered.
+{
+  "id": "the-north-road-outlaw",
+  "title": { "fr": "Le Hors-la-loi de la route du nord", "en": "The Outlaw of the North Road" },
+  "world": "arvance",
+  "summary": {
+    "fr": "Hesk, un Hors-la-loi, rançonne les charrettes entre Trois-Puits et Corvelle. La cour des Guerriers offre une prime. Un scénario pour deux personnages de niveau 6.",
+    "en": "Hesk, an Outlaw, robs the carts between Threewells and Corvelle. The Warriors' yard offers a bounty. A scenario for two level 6 characters."
+  },
+  "level": 6,
+  "partySize": 2,
+  "hook": {
+    "fr": "Dans la cour des Guerriers de Corvelle, Halvard cloue une affiche sur le poteau : « Hesk, Hors-la-loi, trois charrettes pillées sur la route du nord. Prime : 5 d'or, vivant ou mort. » Il regarde le personnage. « Sa carte d'âme le dit. Aucune loi ne le protège. »",
+    "en": "In Corvelle's Warriors' yard, Halvard nails a poster on the post: \"Hesk, Outlaw, three carts robbed on the north road. Bounty: 5 gold, alive or dead.\" He looks at the character. \"His Soul Card says so. No law protects him.\""
+  },
+  "background": {
+    "fr": "Hesk était porteur à Corvelle. Il a tué un marchand qui l'avait volé, sans raison que la loi reconnaisse : sa carte d'âme a fait de lui un Hors-la-loi. Il vit depuis dans une bergerie abandonnée au bord des champs du nord, avec deux complices, Hors-la-loi eux aussi, et attaque les charrettes à la tombée du jour. Il préfère se rendre que mourir, mais seulement s'il est vaincu.",
+    "en": "Hesk was a porter in Corvelle. He killed a merchant who had robbed him, for no reason the law recognizes: his Soul Card made him an Outlaw. Since then he lives in an abandoned sheepfold at the edge of the north fields with two accomplices, Outlaws too, and attacks carts at nightfall. He would rather yield than die, but only once beaten."
+  },
+  "quest": {
+    "title": { "fr": "La prime sur Hesk", "en": "The bounty on Hesk" },
+    "goal": { "fr": "Arrêter Hesk et le ramener, ou rapporter la preuve de sa mort, à la cour des Guerriers.", "en": "Stop Hesk and bring him back, or the proof of his death, to the Warriors' yard." }
+  },
+  "known": ["halvard", "hesk"],
+  "scenes": [
+    {
+      "id": "yard",
+      "title": { "fr": "La cour des Guerriers", "en": "The Warriors' Yard" },
+      "goal": { "fr": "Accepter la prime et apprendre où chercher.", "en": "Accept the bounty and learn where to look." },
+      "place": "warriors-guild",
+      "notes": {
+        "fr": "Halvard explique : tuer ou dépouiller un Hors-la-loi n'est pas un crime ; le ramener vivant rapporte la même prime, et le tribunal en décide. Les charretiers parlent d'une bergerie au bord des champs du nord, et de trois hommes, dont un qui boite.",
+        "en": "Halvard explains: killing or stripping an Outlaw is no crime; bringing him back alive brings the same bounty, and the court decides. The carters speak of a sheepfold at the edge of the north fields, and of three men, one of whom limps."
+      },
+      "npcs": ["halvard"],
+      "checks": [
+        { "action": { "fr": "Interroger les charretiers", "en": "Questioning the carters" }, "check": { "fr": "Esprit (affaires locales), Normal", "en": "Spirit (local affairs), Normal" },
+          "roll": { "type": "request_check", "attribute": "Spirit", "field": "local-affairs", "difficulty": "Normal" },
+          "success": { "fr": "Hesk sort à la tombée du jour, toujours par le même fossé, à l'est de la bergerie", "en": "Hesk comes out at nightfall, always through the same ditch, east of the sheepfold" },
+          "failure": { "fr": "chacun a sa version, et toutes se contredisent", "en": "each has their own version, and they all contradict each other" } }
+      ],
+      "clues": [ { "fr": "Hesk sort à la tombée du jour par le fossé à l'est de la bergerie.", "en": "Hesk comes out at nightfall through the ditch east of the sheepfold." } ],
+      "exits": [ { "scene": "sheepfold", "when": { "fr": "Le groupe gagne les champs du nord.", "en": "The party reaches the north fields." } } ]
+    },
+    {
+      "id": "sheepfold",
+      "title": { "fr": "La bergerie abandonnée", "en": "The Abandoned Sheepfold" },
+      "goal": { "fr": "Vaincre Hesk et ses complices.", "en": "Defeat Hesk and his accomplices." },
+      "place": "north-fields",
+      "notes": {
+        "fr": "Une bergerie de pierre sèche au toit crevé, un feu éteint, des ballots volés. Dès que le groupe se montre, les deux complices de Hesk détalent à travers champs : ce sont des porteurs ruinés, pas des tueurs. Hesk se bat seul, et se rend quand il est à terre ; c'est au groupe de décider de son sort (decide_fate). Une embuscade au fossé, si on connaît leur chemin, donne l'avantage de la surprise.",
+        "en": "A dry-stone sheepfold with a caved-in roof, a dead fire, stolen bales. As soon as the party shows itself, Hesk's two accomplices bolt across the fields: they are ruined porters, not killers. Hesk fights alone, and yields once down; it is up to the party to decide his fate (decide_fate). An ambush at the ditch, if their path is known, gives the advantage of surprise."
+      },
+      "npcs": ["hesk"],
+      "checks": [
+        { "action": { "fr": "Tendre une embuscade au fossé", "en": "Laying an ambush at the ditch" }, "check": { "fr": "Agilité (embuscade), Normal", "en": "Agility (ambush), Normal" },
+          "roll": { "type": "request_check", "attribute": "Agility", "field": "ambush", "difficulty": "Normal" },
+          "success": { "fr": "Hesk tombe dans le piège : il est surpris", "en": "Hesk walks into the trap: he is surprised" },
+          "failure": { "fr": "un complice voit les ombres et donne l'alerte", "en": "an accomplice sees the shadows and raises the alarm" } }
+      ],
+      "encounters": [
+        { "name": { "fr": "Combat contre Hesk et ses complices", "en": "Fight against Hesk and his accomplices" },
+          "description": { "fr": "Hesk (Hors-la-loi 7), seul : ses complices ont fui.", "en": "Hesk (Outlaw 7), alone: his accomplices fled." },
+          "foes": [ { "creature": "outlaw-7", "count": 1, "distance": "near", "npc": "hesk" } ] }
+      ],
+      "items": [ { "id": "stolen-bales", "name": { "fr": "Ballots volés", "en": "Stolen bales" }, "spot": { "fr": "entassés au fond de la bergerie", "en": "piled at the back of the sheepfold" }, "quantity": 3 } ],
+      "plannedRewards": [
+        { "label": { "fr": "La bande de Hesk vaincue", "en": "Hesk's band defeated" }, "grants": [ { "type": "award_xp", "amount": 300 } ] }
+      ],
+      "exits": [ { "scene": "bounty", "when": { "fr": "Le groupe rentre à Corvelle.", "en": "The party returns to Corvelle." } } ]
+    },
+    {
+      "id": "bounty",
+      "title": { "fr": "La prime", "en": "The Bounty" },
+      "goal": { "fr": "Toucher la prime.", "en": "Collect the bounty." },
+      "place": "warriors-guild",
+      "notes": {
+        "fr": "Halvard lit la carte d'âme de Hesk (ou constate sa mort, sur témoignage) et paie la prime. Les charretiers reprennent leurs ballots et paient un d'argent de remerciement chacun.",
+        "en": "Halvard reads Hesk's Soul Card (or notes his death, on testimony) and pays the bounty. The carters take back their bales and each pays a silver of thanks."
+      },
+      "npcs": ["halvard"],
+      "plannedRewards": [
+        { "label": { "fr": "La prime sur Hesk", "en": "The bounty on Hesk" }, "grants": [ { "type": "give_money", "amount": 5, "currency": "gold" }, { "type": "award_xp", "amount": 300 } ] },
+        { "label": { "fr": "Les ballots rendus", "en": "The bales returned" }, "grants": [ { "type": "give_money", "amount": 3, "currency": "silver" } ], "item": "stolen-bales" }
+      ],
+      "rewards": { "fr": "Quête « La prime sur Hesk » accomplie (update_quest).", "en": "Quest \"The bounty on Hesk\" completed (update_quest)." }
+    }
+  ]
+}
