@@ -118,17 +118,17 @@ public sealed class Catalog
     /// <summary>The monster of id "kobold-digger-2" or "boss-kobold-digger-2", or the person of id "warrior-12"; null when there is none.</summary>
     public IFoe? FindCreature(string id)
     {
-        bool boss = id.StartsWith(MonsterStats.BossPrefix, StringComparison.Ordinal);
-        var rest = boss ? id[MonsterStats.BossPrefix.Length..] : id;
+        bool guardian = id.StartsWith(MonsterStats.GuardianPrefix, StringComparison.Ordinal), boss = guardian || id.StartsWith(MonsterStats.BossPrefix, StringComparison.Ordinal);
+        var rest = guardian ? id[MonsterStats.GuardianPrefix.Length..] : boss ? id[MonsterStats.BossPrefix.Length..] : id;
         int dash = rest.LastIndexOf('-');
         if (dash > 0 && !boss && int.TryParse(rest[(dash + 1)..], out int years) && years is >= 1 and <= PersonFoe.MaximumLevel && Jobs.FirstOrDefault(j => j.Id == rest[..dash]) is { } job)
             return new PersonFoe(job, years);
-        return dash > 0 && int.TryParse(rest[(dash + 1)..], out int level) && level is >= MonsterStats.MinimumLevel and <= MonsterStats.MaximumLevel
-            && Monsters.FirstOrDefault(m => m.Id == rest[..dash]) is { } species && Walks(species, level, boss) ? new MonsterStats(species, level, boss) : null;
+        return dash > 0 && int.TryParse(rest[(dash + 1)..], out int level) && level is >= MonsterStats.MinimumLevel and <= MonsterStats.DeepestFloor
+            && Monsters.FirstOrDefault(m => m.Id == rest[..dash]) is { } species && Walks(species, level, boss) ? new MonsterStats(species, level, boss, guardian) : null;
     }
 
-    /// <summary>Whether a species is found on a floor: those of its band and the three below; outside, any monster is level 1, but no boss.</summary>
-    public static bool Walks(MonsterSpecies species, int floor, bool boss) => (floor >= species.FirstFloor && floor <= species.LastFloor) || (floor == 1 && !boss);
+    /// <summary>Whether a species is found on a floor: those of its band and the three below, then again 33 floors deeper; outside, any monster is level 1, but no boss.</summary>
+    public static bool Walks(MonsterSpecies species, int floor, bool boss) => MonsterStats.CycleOf(species, floor) is not null || (floor == 1 && !boss);
 
     private static T? Find<T>(IEnumerable<T> items, string? text, Func<T, string> id, Func<T, LocalizedText> name) where T : class
     {

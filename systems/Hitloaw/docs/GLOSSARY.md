@@ -160,6 +160,9 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Mana stone | Pierre de mana | Stores one charge per monster; color = value |
 | Charge | Charge | Unit of a mana stone, worth 1 copper |
 | Black, Red, Purple, Blue, Green, Yellow, White | Noire, Rouge, Violette, Bleue, Verte, Jaune, Blanche | Colors of a mana stone, rising |
+| Heart guardian | Gardien du cœur | The boss of a labyrinth's last floor; the labyrinth dies with it |
+| Elder (monster) | Ancien | An ordinary monster of floor 34 and more, in the form of its boss |
+| Area attack, wide circle | Attaque de zone, grand cercle | Half a bolt on every enemy |
 | Tier | Palier | Quality of equipment, 1 to 6: copper, iron, steel, Damascus steel, mithril, orichalcum / cuivre, fer, acier, acier damassé, mithril, orichalque |
 | Plate armor, brigandine | Armure de plates, brigandine | Heavy and medium body armor |
 | Tower shield | Pavois | Dragon Knight only |

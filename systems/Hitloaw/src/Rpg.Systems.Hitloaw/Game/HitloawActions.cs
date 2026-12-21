@@ -20,7 +20,7 @@ public sealed partial class HitloawGameRules
     public static readonly IReadOnlyList<string> Altars = ["explorer", "warrior", "swordsman", "merchant", "herbalist", "alchemist", "farmer", "monk",
         "blacksmith", "beast-warrior", "fisher", "dragon-knight", "forest-ranger", "innkeeper", "mage", "bounty-hunter"];
 
-    private static readonly LocalizedText None = new("aucun", "none"), Ordinary = new("ordinaire", "ordinary"), Boss = new("boss", "boss"),
+    private static readonly LocalizedText None = new("aucun", "none"), Ordinary = new("ordinaire", "ordinary"), Boss = new("boss", "boss"), HeartGuardian = new("gardien du cœur", "heart guardian"),
         FoesSurprised = new("les monstres", "the monsters"), PartySurprised = new("le groupe", "the party"), Poisoned = new("Empoisonné", "Poisoned");
 
     private static readonly LocalizedText Yes = new("oui", "yes"), No = new("non", "no"),
@@ -89,9 +89,23 @@ public sealed partial class HitloawGameRules
         _ => new("nuit à la dure", "rough night"),
     };
 
-    public IReadOnlyList<GmActionDefinition> Actions(Language l)
+    private static LocalizedText KindName(MonsterStats monster) => monster.Guardian ? HeartGuardian : monster.Boss ? Boss : Ordinary;
+
+    /// <summary>Whether a "kind" is a boss or a heart guardian.</summary>
+    private static bool IsBossKind(string? kind) => Terms.Same(kind, Boss) || Terms.Same(kind, HeartGuardian);
+
+    public IReadOnlyList<GmActionDefinition> Actions(Language l) => Actions(l, GmContext.None);
+
+    /// <summary>How many levels above the party the monsters and materials offered to the GM go.</summary>
+    private const int Reach = 10;
+
+    /// <summary>The species of the bands the party may reach and those the content names; the pieces a Blacksmith of the party might forge.</summary>
+    public IReadOnlyList<GmActionDefinition> Actions(Language l, GmContext context)
     {
         var catalog = Catalog.Instance;
+        int deepest = context.Levels.Count == 0 ? MonsterStats.DeepestFloor : context.Levels.Max() + Reach;
+        var monsters = catalog.Monsters.Where(m => m.FirstFloor <= deepest || context.Creatures.Any(c => catalog.FindCreature(c) is MonsterStats named && named.Species == m)).ToList();
+        var pieces = catalog.Items.Where(i => i.Recipe is not null && i.Tier <= Ranks.UsualTier(Ranks.Of(deepest))).ToList();
         GmActionParameter Text(string name, LocalizedText description, bool optional = false) => new(name, GmSchema.String(), description, optional);
         GmActionParameter Number(string name, int from, int to, LocalizedText description, bool optional = false) => new(name, GmSchema.Integer(from, to), description, optional);
         GmActionParameter Choice(string name, IEnumerable<LocalizedText> values, LocalizedText description, bool optional = false) => new(name, GmSchema.Enum(values.Select(v => v[l])), description, optional);
@@ -111,12 +125,14 @@ public sealed partial class HitloawGameRules
                 ], CompanionsMayAct: true, GroupMayAct: true),
             new(StartCombat, new("Commence un combat contre des monstres (une action par espèce). Le moteur joue tout le combat.", "Starts a fight against monsters (one action per species). The engine plays the whole fight."),
                 [
-                    Choice("monster", catalog.Monsters.Select(m => m.Name), LocalizedText.Create(l => l.Pick("L'espèce. Étages 12 à 22 : ", "The species. Floors 12 to 22: ") + string.Join(", ", catalog.Monsters.Where(m => m.Band == 2).Select(m => m.Name[l])) + l.Pick(" ; les autres : étages 1 à 11 (et 3 de plus)", "; the others: floors 1 to 11 (and 3 more)"))),
-                    Number("level", MonsterStats.MinimumLevel, MonsterStats.MaximumLevel, new("L'étage où l'on est ; hors d'un labyrinthe, toujours 1", "The floor the party is on; outside a labyrinth, always 1")),
-                    Number("count", 1, MonsterStats.MaximumInFight(MonsterStats.MaximumLevel), new(
-                        "Combien, au plus et toutes espèces confondues : étage 1 : 1 ; étages 2 et 3 : 2 ; étages 4 à 7 : 3 ; étages 8 à 15 : 4 ; au-delà : 5",
-                        "How many, at most and all species together: floor 1: 1; floors 2 and 3: 2; floors 4 to 7: 3; floors 8 to 15: 4; beyond: 5")),
-                    Choice("kind", [Ordinary, Boss], new("Boss : seulement dans la salle du boss ; à partir de l'étage 12, un monstre ordinaire de l'étage l'accompagne (une seconde action)", "Boss: only in the boss room; from floor 12 on, an ordinary monster of the floor stands with it (a second action)"), optional: true),
+                    Choice("monster", monsters.Select(m => m.Name), LocalizedText.Create(l => l.Pick("L'espèce, selon l'étage (chacune descend aussi 3 étages plus bas). ", "The species, by floor (each also goes 3 floors deeper). ")
+                        + string.Join(" ; ", monsters.GroupBy(m => m.Band).Select(b => l.Pick($"Étages {b.First().FirstFloor} à {b.First().LastFloor - 3} : ", $"Floors {b.First().FirstFloor} to {b.First().LastFloor - 3}: ") + string.Join(", ", b.Select(m => m.Name[l]))))
+                        + (deepest >= MonsterStats.ElderFloor ? l.Pick(". À partir de l'étage 34, les mêmes reviennent dans le même ordre", ". From floor 34 on, the same come back in the same order") : ""))),
+                    Number("level", MonsterStats.MinimumLevel, MonsterStats.DeepestFloor, new("L'étage où l'on est ; hors d'un labyrinthe, toujours 1", "The floor the party is on; outside a labyrinth, always 1")),
+                    Number("count", 1, MonsterStats.MaximumInFight(MonsterStats.DeepestFloor), new(
+                        "Combien, au plus et toutes espèces confondues : étage 1 : 1 ; étages 2 et 3 : 2 ; étages 4 à 7 : 3 ; étages 8 à 15 : 4 ; étages 16 à 31 : 5 ; étages 32 à 63 : 6 ; au-delà : 7",
+                        "How many, at most and all species together: floor 1: 1; floors 2 and 3: 2; floors 4 to 7: 3; floors 8 to 15: 4; floors 16 to 31: 5; floors 32 to 63: 6; beyond: 7")),
+                    Choice("kind", [Ordinary, Boss, HeartGuardian], new("Boss : seulement dans la salle du boss, seul aux étages 1 à 11, avec 1 monstre ordinaire de l'étage aux étages 12 à 22, 2 aux étages 23 à 33 (une seconde action) ; à partir de l'étage 34, 2 boss. Gardien du cœur : au tout dernier étage d'un labyrinthe, qui meurt avec lui", "Boss: only in the boss room, alone on floors 1 to 11, with 1 ordinary monster of the floor on floors 12 to 22, 2 on floors 23 to 33 (a second action); from floor 34 on, 2 bosses. Heart guardian: on the very last floor of a labyrinth, which dies with it"), optional: true),
                     Choice("surprise", [None, FoesSurprised, PartySurprised], new("Qui est pris au dépourvu et perd son premier tour", "Who is caught unawares and loses their first turn"), optional: true),
                 ]),
             .. LawActions(l),
@@ -127,7 +143,7 @@ public sealed partial class HitloawGameRules
                     "Half a day of hunting on a floor already explored in full, far below the party's level, without playing each fight (two a day at most). The engine gives XP and loot."),
                 [
                     Number("floor", MonsterStats.MinimumLevel, MonsterStats.DeepestFloor, new("L'étage où l'on est", "The floor the party is on")),
-                    Choice("monster", catalog.Monsters.Select(m => m.Name), new("L'espèce de cet étage", "The species of that floor")),
+                    Choice("monster", monsters.Select(m => m.Name), new("L'espèce de cet étage", "The species of that floor")),
                 ], CompanionsMayAct: true),
             new(GiveItem, new("Le personnage obtient un objet (remis, trouvé et pris). Nom du catalogue de préférence ; un objet de l'histoire est accepté sous son nom.", "The character gets an item (handed over, found and taken). A catalog name when there is one; a story item is accepted under its name."),
                 [Text("item", new("L'objet", "The item")), Number("quantity", 1, 99, new("Combien", "How many"), optional: true)], GrantsItem: true, CompanionsMayAct: true),
@@ -153,7 +169,7 @@ public sealed partial class HitloawGameRules
                     Choice("smith", [HiredSmith, MemberSmith], new("Qui fait la fusion : un Forgeron présent dans la scène (le moteur prélève 10 d'argent, jamais rendus) ou un Forgeron du groupe (6 PM)", "Who makes the fusion: a Blacksmith present in the scene (the engine takes 10 silver, never given back) or a Blacksmith of the party (6 MP)")),
                 ], CompanionsMayAct: true),
             new(ForgeItem, new("Un Forgeron du groupe change des matériaux qu'il a sur lui en une pièce d'équipement (4 PM, le moteur fait l'échange).", "A Blacksmith of the party turns materials they carry into a piece of equipment (4 MP, the engine makes the exchange)."),
-                [Choice("item", catalog.Items.Where(i => i.Recipe is not null).Select(i => i.Name), new("La pièce", "The piece"))], Declared: true, CompanionsMayAct: true),
+                [Choice("item", pieces.Select(i => i.Name), new("La pièce", "The piece"))], Declared: true, CompanionsMayAct: true),
             new(Heal, new("Un PNJ soigne un membre du groupe (temple, herboriste) ; met fin au poison.", "An NPC tends a party member (temple, herbalist); ends the poison."),
                 [Number("hp", 0, 500, new("PV rendus", "HP given back")), Text("target", new("Qui est soigné", "Who is tended"), optional: true)]),
             new(Hazard, new("Un danger hors combat : piège, chute, poison. Le moteur lance le test et les dégâts ; ne demande pas de request_check en plus.", "A danger outside a fight: trap, fall, poison. The engine rolls the check and the damage; do not add a request_check."),
@@ -259,26 +275,30 @@ public sealed partial class HitloawGameRules
 
     public static Surprised? ParseSurprise(string? text) => Terms.Same(text, FoesSurprised) ? Surprised.Foes : Terms.Same(text, PartySurprised) ? Surprised.Character : null;
 
+    private static LocalizedText? TooManyBosses(int floor, int count, bool boss, bool guardian) => !boss || count <= (guardian ? 1 : MonsterStats.MaximumBosses(floor)) ? null
+        : guardian ? new("Un labyrinthe n'a qu'un gardien du cœur.", "A labyrinth has one heart guardian only.")
+        : MonsterStats.MaximumBosses(floor) == 1 ? new("Un seul boss par salle.", "One boss per room.") : new("Deux boss au plus par salle.", "Two bosses per room at most.");
+
     public static LocalizedText? ValidateFight(GmAction action)
     {
         if (action.Type == FightPeople)
             return ValidatePeople(action);
         if (Catalog.Instance.FindMonster(action.GetText("monster")) is null)
             return new($"Monstre inconnu : « {action.GetText("monster")} ».", $"Unknown monster: \"{action.GetText("monster")}\".");
-        if (action.GetInt("level") is not (>= MonsterStats.MinimumLevel and <= MonsterStats.MaximumLevel))
-            return new($"« level » : l'étage, de 1 à {MonsterStats.MaximumLevel}.", $"\"level\": the floor, from 1 to {MonsterStats.MaximumLevel}.");
-        if (Catalog.Instance.FindMonster(action.GetText("monster")) is { } species && !Catalog.Walks(species, action.GetInt("level")!.Value, Terms.Same(action.GetText("kind"), Boss)))
-            return LocalizedText.Create(l => l.Pick($"{species.Name[l]} : étages {species.FirstFloor} à {species.LastFloor} (niveau 1 hors d'un labyrinthe).", $"{species.Name[l]}: floors {species.FirstFloor} to {species.LastFloor} (level 1 outside a labyrinth)."));
+        if (action.GetInt("level") is not (>= MonsterStats.MinimumLevel and <= MonsterStats.DeepestFloor))
+            return new($"« level » : l'étage, de 1 à {MonsterStats.DeepestFloor}.", $"\"level\": the floor, from 1 to {MonsterStats.DeepestFloor}.");
+        if (Catalog.Instance.FindMonster(action.GetText("monster")) is { } species && !Catalog.Walks(species, action.GetInt("level")!.Value, IsBossKind(action.GetText("kind"))))
+            return LocalizedText.Create(l => l.Pick($"{species.Name[l]} : étages {species.FirstFloor} à {species.LastFloor}, puis 33 plus bas (niveau 1 hors d'un labyrinthe).", $"{species.Name[l]}: floors {species.FirstFloor} to {species.LastFloor}, then 33 deeper (level 1 outside a labyrinth)."));
         if (action.GetInt("count") is not >= 1)
             return new("« count » : 1 au moins.", "\"count\": at least 1.");
         if (action.GetInt("count") > MonsterStats.MaximumInFight(action.GetInt("level")!.Value))
             return TooMany(action.GetInt("level")!.Value);
-        return Terms.Same(action.GetText("kind"), Boss) && action.GetInt("count") > 1 ? new("Un seul boss par salle.", "One boss per room.") : null;
+        return TooManyBosses(action.GetInt("level")!.Value, action.GetInt("count")!.Value, IsBossKind(action.GetText("kind")), Terms.Same(action.GetText("kind"), HeartGuardian));
     }
 
     public static FoeGroup ParseFoes(GmAction action) => action.Type == FightPeople
         ? new(new PersonFoe(Catalog.Instance.FindJob(action.GetText("job"))!, action.GetInt("level")!.Value), action.GetInt("count")!.Value, action.GetText("name")) : new(
-        new MonsterStats(Catalog.Instance.FindMonster(action.GetText("monster"))!, action.GetInt("level")!.Value, Terms.Same(action.GetText("kind"), Boss)),
+        new MonsterStats(Catalog.Instance.FindMonster(action.GetText("monster"))!, action.GetInt("level")!.Value, IsBossKind(action.GetText("kind")), Terms.Same(action.GetText("kind"), HeartGuardian)),
         action.GetInt("count")!.Value, action.GetText("name"));
 
     public static LocalizedText DescribeFight(GmAction action)
@@ -293,7 +313,7 @@ public sealed partial class HitloawGameRules
             return PeopleAction(person, Math.Min(foe.Count, PersonFoe.MaximumInFight), name, surprise switch { Surprised.Foes => FoesSurprised, Surprised.Character => PartySurprised, _ => None }, l);
         if (Catalog.Instance.FindCreature(foe.Creature) is not MonsterStats monster)
             return null;
-        var (species, kind) = (monster.Species.Name[l], (monster.Boss ? Boss : Ordinary)[l]);
+        var (species, kind) = (monster.Species.Name[l], KindName(monster)[l]);
         var who = (surprise switch { Surprised.Foes => FoesSurprised, Surprised.Character => PartySurprised, _ => None })[l];
         return name is null ? GmAction.Create(StartCombat, new { monster = species, level = monster.Level, count = Math.Min(foe.Count, MonsterStats.MaximumInFight(monster.Level)), kind, surprise = who })
             : GmAction.Create(StartCombat, new { monster = species, level = monster.Level, count = 1, kind, surprise = who, name });

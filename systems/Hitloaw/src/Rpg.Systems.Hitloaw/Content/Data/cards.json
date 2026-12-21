@@ -31,5 +31,11 @@
   { "id": "tusked-boar", "on": ["weapon", "armor"], "element": "earth", "mark": { "fr": "du sanglier", "en": "of the boar" }, "greatMark": { "fr": "du grand sanglier", "en": "of the great boar" }, "price": 17500,
     "description": { "fr": "Arme : pour 2 PM, une attaque de Terre, + Rang aux dégâts. Armure : dégâts de Terre −2 par Rang. Le double avec une carte de Kobold", "en": "Weapon: for 2 MP, an Earth attack, + Rank to damage. Armor: Earth damage −2 per Rank. Twice as much with a Kobold card" } },
   { "id": "shaggy-ox", "on": ["armor"], "mark": { "fr": "du bœuf", "en": "of the ox" }, "greatMark": { "fr": "du grand bœuf", "en": "of the great ox" }, "price": 20000,
-    "description": { "fr": "+2 en initiative (+4 et +1 en Esquive avec une carte de Kobold)", "en": "+2 initiative (+4 and +1 Evasion with a Kobold card)" } }
+    "description": { "fr": "+2 en initiative (+4 et +1 en Esquive avec une carte de Kobold)", "en": "+2 initiative (+4 and +1 Evasion with a Kobold card)" } },
+  { "id": "moss-slime", "on": ["armor", "accessory"], "mark": { "fr": "du slime", "en": "of the slime" }, "greatMark": { "fr": "du grand slime", "en": "of the great slime" }, "price": 30000,
+    "description": { "fr": "Dégâts des armes reçus −1 pour 2 Rangs (le double avec une carte de Kobold)", "en": "Weapon damage taken −1 per 2 Ranks (twice as much with a Kobold card)" } },
+  { "id": "shear-lizard", "on": ["weapon", "armor"], "element": "fire", "mark": { "fr": "du lézard", "en": "of the lizard" }, "greatMark": { "fr": "du grand lézard", "en": "of the great lizard" }, "price": 17500,
+    "description": { "fr": "Arme : pour 2 PM, une attaque de Feu, + Rang aux dégâts. Armure : dégâts de Feu −2 par Rang. Le double avec une carte de Kobold", "en": "Weapon: for 2 MP, a Fire attack, + Rank to damage. Armor: Fire damage −2 per Rank. Twice as much with a Kobold card" } },
+  { "id": "cyclops", "on": ["weapon", "accessory"], "mark": { "fr": "du cyclope", "en": "of the cyclops" }, "greatMark": { "fr": "du grand cyclope", "en": "of the great cyclops" }, "price": 40000,
+    "description": { "fr": "+ Rang aux dégâts des armes (le double avec une carte de Kobold)", "en": "+ Rank to weapon damage (twice as much with a Kobold card)" } }
 ]

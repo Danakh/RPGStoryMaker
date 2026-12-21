@@ -79,7 +79,7 @@ public class ExplorationTests
             if (!match.Success)
                 continue;
             int home = int.Parse(match.Groups[3].Value);
-            var species = Catalog.Instance.Monsters.First(m => home >= m.FirstFloor && home < m.FirstFloor + MonsterStats.FloorsPerBand);
+            var species = Catalog.Instance.Monsters.First(m => MonsterStats.IsHome(m, home));
             Assert.Null(HitloawGameRules.ValidateFight(GmAction.Create("start_combat", new { monster = species.Name.English, level = floor, count = int.Parse(match.Groups[1].Value) })));
         }
     }

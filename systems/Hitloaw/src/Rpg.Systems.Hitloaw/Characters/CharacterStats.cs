@@ -98,7 +98,10 @@ public sealed class CharacterStats
     /// <summary>Weapon die: bare hands are worth a d4.</summary>
     public int WeaponDie => Sheet.Weapon?.Die ?? 4;
 
-    public int DamageBonus => this[Sheet.Weapon is { Ranged: true } ? Stat.Dex : Stat.Str] + 2 * (Sheet.Weapon?.Tier ?? 0);
+    public int DamageBonus => this[Sheet.Weapon is { Ranged: true } ? Stat.Dex : Stat.Str] + 2 * (Sheet.Weapon?.Tier ?? 0) + Rank * Power("cyclops");
+
+    /// <summary>Taken off a weapon's or a monster's blow by a Slime card: 1 per 2 Ranks, rounded up, twice as much with a Kobold card.</summary>
+    public int Cushion => (Rank + 1) / 2 * Power("moss-slime");
 
     /// <summary>What a staff adds to spells and healing.</summary>
     public int StaffTier => Sheet.Weapon is { Weapon: "staff" } staff ? staff.Tier : 0;

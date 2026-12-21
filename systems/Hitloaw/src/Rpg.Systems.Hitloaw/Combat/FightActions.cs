@@ -456,6 +456,8 @@ public sealed partial class Fight
         }
 
         guard.Won(defeated.Sum(m => m.Monster.Experience), ExperienceEach, ExperienceEach * living.Count);
+        if (defeated.Any(m => m.Monster.Guardian))
+            Say(new("Le cœur du labyrinthe cesse de battre : il est mort, plus aucun monstre n'y naîtra.", "The heart of the labyrinth stops beating: it is dead, no monster will be born there again."), new("Le cœur du labyrinthe cesse de battre", "The heart of the labyrinth stops beating"));
 
         var bearer = CharacterOf(living[0]);
         var (carried, found) = Spoils.Collect(bearer.Sheet, [.. defeated.Select(m => m.Monster)], _random);
@@ -564,6 +566,6 @@ public static class Tactics
         if (!target.IsMonster)
             return Element.Fire;
         var species = target.Monster.Species;
-        return species.Weaknesses.Count > 0 ? species.Weaknesses[0] : Enum.GetValues<Element>().First(e => !species.Resistances.Contains(e));
+        return species.Weaknesses.Count > 0 ? species.Weaknesses[0] : Enum.GetValues<Element>().Where(e => !species.Resistances.Contains(e)).DefaultIfEmpty(Element.Fire).First();
     }
 }

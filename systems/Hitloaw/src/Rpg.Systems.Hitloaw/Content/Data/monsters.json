@@ -1,4 +1,4 @@
-// RULES.md, 11: floors 1 to 11, then ("band": 2) floors 12 to 22. Numbers come from the level (Definitions/MonsterStats.cs); here, only what sets a species apart.
+// RULES.md, 11: floors 1 to 11, then floors 12 to 22 ("band": 2) and 23 to 33 ("band": 3); deeper, the evolved forms come back in the same order. Numbers come from the level (MonsterStats); here, only what sets a species apart.
 // "skill": used on 1 to "on" (2 by default) of a d10 at the start of the turn. "boss": what differs for the boss, the rest being kept.
 [
   { "id": "walking-bramble", "kind": "plant", "name": { "fr": "Ronce marcheuse", "en": "Walking Bramble" }, "weaknesses": ["fire"], "resistances": ["water"], "skill": { "kind": "bolt", "element": "water" },
@@ -26,5 +26,18 @@
   { "id": "iron-troll", "band": 2, "kind": "humanoid", "name": { "fr": "Troll de fer", "en": "Iron Troll" }, "damage": 2, "boss": { "drop": "iron" } },
   { "id": "creeping-shrub", "band": 2, "kind": "plant", "name": { "fr": "Buisson rampant", "en": "Creeping Shrub" }, "weaknesses": ["fire"], "skill": { "kind": "shot" }, "drop": "planks", "boss": { "drop": "shrub-shavings" } },
   { "id": "grimacing-siren", "band": 2, "kind": "aquatic", "name": { "fr": "Sirène grimaçante", "en": "Grimacing Siren" }, "weaknesses": ["earth"], "resistances": ["water"], "skill": { "kind": "bolt", "element": "water" }, "poisonFrom": 18 },
-  { "id": "giant-clam", "band": 2, "kind": "aquatic", "name": { "fr": "Palourde géante", "en": "Giant Clam" }, "weaknesses": ["earth"], "resistances": ["fire"], "skill": { "kind": "shot" }, "drop": "shell-powder", "rareDrop": "clam", "boss": { "drop": "shell-monster-meat" } }
+  { "id": "giant-clam", "band": 2, "kind": "aquatic", "name": { "fr": "Palourde géante", "en": "Giant Clam" }, "weaknesses": ["earth"], "resistances": ["fire"], "skill": { "kind": "shot" }, "drop": "shell-powder", "rareDrop": "clam", "boss": { "drop": "shell-monster-meat" } },
+  { "id": "moss-slime", "band": 3, "kind": "mineral", "name": { "fr": "Slime moussu", "en": "Moss Slime" }, "softBody": true, "drop": "starch" },
+  { "id": "stone-tortoise", "band": 3, "name": { "fr": "Tortue de pierre", "en": "Stone Tortoise" }, "sturdy": true, "evasion": -2 },
+  { "id": "mire-frog", "band": 3, "kind": "aquatic", "name": { "fr": "Grenouille des vases", "en": "Mire Frog" }, "skill": { "kind": "shot" } },
+  { "id": "armored-carp", "band": 3, "kind": "aquatic", "name": { "fr": "Carpe cuirassée", "en": "Armored Carp" }, "defense": 2, "drop": "carp-liver" },
+  { "id": "shear-lizard", "band": 3, "name": { "fr": "Lézard-cisailles", "en": "Shear Lizard" }, "weaknesses": ["earth"], "skill": { "kind": "area", "on": 5 }, "drop": "lizard-leather" },
+  { "id": "cyclops", "band": 3, "kind": "humanoid", "name": { "fr": "Cyclope", "en": "Cyclops" }, "weaknesses": ["wind"], "resistances": ["fire"], "skill": { "kind": "bolt", "element": "fire" }, "damage": 2, "drop": "copper-ingot" },
+  { "id": "minotaur", "band": 3, "kind": "humanoid", "name": { "fr": "Minotaure", "en": "Minotaur" }, "hitPoints": 10, "boss": { "drop": "prime-meat" } },
+  { "id": "walking-herb", "band": 3, "kind": "plant", "name": { "fr": "Herbe marcheuse", "en": "Walking Herb" }, "drop": "all-purpose-herb" },
+  { "id": "stone-golem", "band": 3, "kind": "mineral", "name": { "fr": "Golem de pierre", "en": "Stone Golem" }, "resistances": ["earth"], "evasion": -3, "sturdy": true, "crushes": true, "skill": { "kind": "bolt", "element": "earth" },
+    "boss": { "drop": "damascus-steel" } },
+  { "id": "stone-bird", "band": 3, "name": { "fr": "Oiseau de pierre", "en": "Stone Bird" }, "flies": true, "drop": "stone-feathers" },
+  { "id": "drake", "band": 3, "name": { "fr": "Drake", "en": "Drake" }, "resistances": ["fire", "water", "wind", "earth"], "flies": true, "drop": "dragon-leather",
+    "boss": { "grounded": true, "evasion": 2, "skill": { "kind": "bolt", "element": "earth" }, "drop": "dragon-meat" } }
 ]

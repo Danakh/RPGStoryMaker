@@ -158,6 +158,8 @@ public enum MonsterSkillKind
     Poison,
     /// <summary>One target makes a Normal VIT check or falls Asleep.</summary>
     Sleep,
+    /// <summary>A circle, then half of a bolt on every enemy. Every monster has it on a 5 from floor 23 (<see cref="MonsterStats.AreaFloor"/>).</summary>
+    Area,
 }
 
 /// <param name="On">Used on 1 to this number of a d10, at the start of the turn; at least 4 from floor 12 (<see cref="MonsterStats.SkillOn"/>).</param>
@@ -165,14 +167,14 @@ public sealed record MonsterSkill(MonsterSkillKind Kind, Element? Element = null
 
 /// <summary>What the boss of a species has of its own; null members: as the species.</summary>
 public sealed record BossTraits(MonsterSkill? Skill = null, string? Drop = null, int Evasion = 0, bool StaysPut = false, bool CriticalTriples = false,
-    bool DodgesSpells = false, int? PoisonFrom = null);
+    bool DodgesSpells = false, int? PoisonFrom = null, bool Grounded = false);
 
 /// <param name="PoisonFrom">Natural total from which its ordinary attacks poison; null: never.</param>
 /// <param name="RareUpTo">Highest d100 that leaves the rare drop (from 2: 1 is the monster card).</param>
 public sealed record MonsterSpecies(string Id, LocalizedText Name)
 {
     public MonsterKind Kind { get; init; }
-    /// <summary>1: floors 1 to 11; 2: floors 12 to 22.</summary>
+    /// <summary>1: floors 1 to 11; 2: floors 12 to 22; 3: floors 23 to 33. Its evolved form walks 33 floors deeper.</summary>
     public int Band { get; init; } = 1;
     public int FirstFloor => MonsterStats.FloorsPerBand * (Band - 1) + 1;
     /// <summary>Deepest floor it walks: the last of its band and the three below.</summary>
@@ -186,6 +188,14 @@ public sealed record MonsterSpecies(string Id, LocalizedText Name)
     public int Evasion { get; init; }
     public int Defense { get; init; }
     public bool NoDefense { get; init; }
+    /// <summary>Its Rank once more in Defense.</summary>
+    public bool Sturdy { get; init; }
+    /// <summary>Weapon damage halved.</summary>
+    public bool SoftBody { get; init; }
+    /// <summary>Melee attacks against it are unfavorable.</summary>
+    public bool Flies { get; init; }
+    /// <summary>Twice as many dice of damage.</summary>
+    public bool Crushes { get; init; }
     public bool Flees { get; init; }
     public MonsterSkill? Skill { get; init; }
     public int? PoisonFrom { get; init; }
@@ -223,43 +233,70 @@ public sealed record PersonFoe(JobDefinition Job, int Level) : IFoe
     public LocalizedText Describe() => LocalizedText.Create(l => l.Pick($"{Name[l]}, une personne de niveau {Level}", $"{Name[l]}, a person of level {Level}"));
 }
 
-/// <summary>A species at a level, boss or not: every number of RULES.md, 11.</summary>
-public sealed record MonsterStats(MonsterSpecies Species, int Level, bool Boss) : IFoe
+/// <summary>
+/// A species at a level, boss or not: every number of RULES.md, 11. From floor 34 on, its ordinary monsters have the evolved form of
+/// the bosses of the first 33 floors (<see cref="Elder"/>), without their HP.
+/// </summary>
+/// <param name="Guardian">The heart guardian of a labyrinth: a boss with half as many HP again.</param>
+public sealed record MonsterStats(MonsterSpecies Species, int Level, bool Boss, bool Guardian = false) : IFoe
 {
     public int Strength => Experience;
 
-    public const string BossPrefix = "boss-";
+    public const string BossPrefix = "boss-", GuardianPrefix = "guardian-";
     public const int MinimumLevel = 1;
-    public const int FloorsPerBand = 11;
-    /// <summary>The deepest floor whose own species is written.</summary>
-    public const int DeepestFloor = 22;
-    /// <summary>A species still walks the three floors below its own.</summary>
-    public const int MaximumLevel = DeepestFloor + 3;
+    public const int FloorsPerBand = 11, Bands = 3;
+    /// <summary>The first floor where every monster has an area attack; the first where the boss room holds two bosses.</summary>
+    public const int AreaFloor = 23, ElderFloor = FloorsPerBand * Bands + 1;
+    /// <summary>The deepest floor there is, as people suppose.</summary>
+    public const int DeepestFloor = 99;
+
+    /// <summary>The floors a species is at home on, 33 floors apart, and the three below: how many times 33 above <paramref name="floor"/>; null: it does not walk there.</summary>
+    public static int? CycleOf(MonsterSpecies species, int floor)
+    {
+        int below = floor - species.FirstFloor, period = FloorsPerBand * Bands;
+        return below >= 0 && floor <= DeepestFloor && below % period < FloorsPerBand + 3 ? below / period : null;
+    }
+
+    /// <summary>Whether a floor is one the species may give its name to: it is the newest species there.</summary>
+    public static bool IsHome(MonsterSpecies species, int floor) => floor >= species.FirstFloor && floor <= DeepestFloor && (floor - species.FirstFloor) % (FloorsPerBand * Bands) < FloorsPerBand;
+
+    /// <summary>The evolved form, met as an ordinary monster from floor 34 on.</summary>
+    public bool Elder => !Boss && CycleOf(Species, Level) > 0;
+
+    /// <summary>What sets the evolved form apart, boss or not.</summary>
+    public BossTraits? Traits => Boss || Elder ? Species.Boss : null;
+
+    /// <summary>The most bosses a boss room holds.</summary>
+    public static int MaximumBosses(int floor) => floor >= ElderFloor ? 2 : 1;
 
     /// <summary>The most monsters a fight of a floor holds, all species together: 1 + log2 of the floor, rounded down. Absolute (RULES.md, 10.2).</summary>
     public static int MaximumInFight(int floor) => 1 + int.Log2(floor);
 
     /// <summary>"kobold-digger-2", "boss-walking-bramble-1": the id written in adventures.</summary>
-    public string Id => $"{(Boss ? BossPrefix : "")}{Species.Id}-{Level}";
+    public string Id => $"{(Guardian ? GuardianPrefix : Boss ? BossPrefix : "")}{Species.Id}-{Level}";
 
     /// <summary>"Kobold fouisseur", "Ronce marcheuse (boss)": no level, which nobody can see.</summary>
-    public LocalizedText Name => Boss ? LocalizedText.Create(l => $"{Species.Name[l]} (boss)") : Species.Name;
+    public LocalizedText Name => Guardian ? LocalizedText.Create(l => $"{Species.Name[l]} ({l.Pick("gardien du cœur", "heart guardian")})") : Boss ? LocalizedText.Create(l => $"{Species.Name[l]} (boss)")
+        : Elder ? LocalizedText.Create(l => $"{Species.Name[l]} ({l.Pick("ancien", "elder")})") : Species.Name;
 
     public int Rank => Ranks.Of(Level);
-    public int HitPoints => (24 + 2 * Level + Species.HitPoints) * (Boss ? 6 : 1);
+    public int HitPoints => (24 + 2 * Level + Species.HitPoints) * (Guardian ? 9 : Boss ? 6 : 1);
     public int Accuracy => 4 + Rank;
-    public int Evasion => 10 + Rank + Species.Evasion + (Boss ? Species.Boss?.Evasion ?? 0 : 0);
-    public int Defense => Species.NoDefense ? 0 : Rank + Species.Defense + (Boss ? 1 : 0);
+    public int Evasion => 10 + Rank + Species.Evasion + (Traits?.Evasion ?? 0);
+    public int Defense => Species.NoDefense ? 0 : Rank * (Species.Sturdy ? 2 : 1) + Species.Defense + (Boss ? 1 : 0);
+    /// <summary>Dice of an ordinary attack.</summary>
+    public int Dice => Rank * (Species.Crushes ? 2 : 1);
+    public bool Flies => Species.Flies && Traits is not { Grounded: true };
     /// <summary>Added to (Rank)d6.</summary>
     public int DamageBonus => Rank + 3 + Species.Damage;
     public int Attacks => Boss ? Level >= 12 ? 3 : 2 : 1;
     /// <summary>Its other checks, against the players' difficulties.</summary>
     public int CheckBonus => 3 + Rank;
-    public MonsterSkill? Skill => Boss && Species.Boss?.Skill is { } own ? own : Species.Skill;
+    public MonsterSkill? Skill => Traits?.Skill ?? Species.Skill;
     public int SkillOn => Math.Max(Skill?.On ?? 0, Level >= 12 ? 4 : 2);
-    public int? PoisonFrom => Boss && Species.Boss?.PoisonFrom is { } from ? from : Species.PoisonFrom;
-    public bool Flees => Species.Flees && !(Boss && Species.Boss is { StaysPut: true });
-    public string? Drop => Boss && Species.Boss?.Drop is { } own ? own : Species.Drop;
+    public int? PoisonFrom => Traits?.PoisonFrom ?? Species.PoisonFrom;
+    public bool Flees => Species.Flees && Traits is not { StaysPut: true };
+    public string? Drop => Traits?.Drop ?? Species.Drop;
 
     /// <summary>10 × (level + 4), ten times as much for a boss.</summary>
     public int Experience => 10 * (Level + 4) * (Boss ? 10 : 1);

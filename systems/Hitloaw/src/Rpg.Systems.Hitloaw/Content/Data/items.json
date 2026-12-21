@@ -111,7 +111,7 @@
   { "id": "all-purpose-pill", "kind": "medicine", "name": { "fr": "Pilule universelle", "en": "All-purpose pill" }, "price": 500, "hp": "3d6+5", "mp": "3d6+5", "remedies": 6 },
   { "id": "elixir", "kind": "medicine", "name": { "fr": "Élixir", "en": "Elixir" }, "price": 50000, "restores": true },
   { "id": "growth-drug", "kind": "medicine", "name": { "fr": "Drogue de croissance", "en": "Growth drug" }, "price": 10000, "grows": true },
-  { "id": "all-purpose-herb", "kind": "goods", "name": { "fr": "Herbe marcheuse", "en": "Walking herb" }, "price": 140, "remedy": "all-purpose-pill" },
+  { "id": "all-purpose-herb", "kind": "goods", "name": { "fr": "Brin d'herbe marcheuse", "en": "Sprig of walking herb" }, "price": 140, "remedy": "all-purpose-pill" },
   { "id": "starch", "kind": "goods", "name": { "fr": "Amidon", "en": "Starch" }, "price": 110 },
   { "id": "carp-liver", "kind": "goods", "name": { "fr": "Foie de carpe", "en": "Carp liver" }, "price": 120 },
   { "id": "lizard-leather", "kind": "goods", "name": { "fr": "Cuir de lézard", "en": "Lizard leather" }, "price": 124 },

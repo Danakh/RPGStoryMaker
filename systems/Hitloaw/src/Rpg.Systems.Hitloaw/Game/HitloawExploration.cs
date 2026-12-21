@@ -117,7 +117,7 @@ public sealed partial class HitloawParty
             return NotInLabyrinth;
         if (!TrackOf(floor).Mapped)
             return new($"L'étage {floor} n'est pas exploré en entier : on n'y chasse pas encore (explore_labyrinth).", $"Floor {floor} is not explored in full: no hunting there yet (explore_labyrinth).");
-        if (floor < prey.FirstFloor || floor > prey.LastFloor)
+        if (MonsterStats.CycleOf(prey, floor) is null)
             return LocalizedText.Create(l => l.Pick($"{prey.Name[l]} : étages {prey.FirstFloor} à {prey.LastFloor}.", $"{prey.Name[l]}: floors {prey.FirstFloor} to {prey.LastFloor}."));
         if (Living.FirstOrDefault(c => c.Sheet.Level < floor + HuntMargin) is { } weak)
             return new($"{weak.Name} n'est pas assez aguerri pour chasser à cet étage : chaque rencontre s'y joue.", $"{weak.Name} is not seasoned enough to hunt on this floor: each encounter there is played.");

@@ -83,12 +83,16 @@ public class FightTests
     {
         var parties = new[] { "mage", "priest", "warrior", "swordsman", "monk", "explorer", "herbalist", "villager", "beast-warrior", "dragon-knight", "forest-ranger", "blacksmith" }
             .Select(j => new[] { As(j, 10), As("priest", 10), As("mage", 10) }).ToList();
-        ulong seed = 1;
-        foreach (var id in HitloawGameRules.Instance.Creatures)
+        // The listed floors, then a few of the deep ones; each creature has its own seeds, so that they can run at the same time.
+        string[] deep = [.. new[] { 55, 66, 70, 99 }.SelectMany(f => Catalog.Instance.Monsters.Where(m => MonsterStats.IsHome(m, f)).SelectMany(m => new[] { $"{m.Id}-{f}", $"boss-{m.Id}-{f}", $"guardian-{m.Id}-{f}" }))];
+        Parallel.ForEach(HitloawGameRules.Instance.Creatures.Concat(deep).Select((id, i) => (id, i)), new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, creature =>
+        {
+            var (id, index) = creature;
+            ulong seed = 1 + (ulong)(index * parties.Count);
             foreach (var party in parties)
             {
                 var fight = Fight.Start([.. party.Select((s, i) => new FightMember($"c{i}", new HitloawCharacter(s)))],
-                    [Foes(id, id.StartsWith("boss", StringComparison.Ordinal) ? 1 : 2)], new SeededRandomSource(seed++));
+                    [Foes(id, id.StartsWith("boss", StringComparison.Ordinal) || id.StartsWith("guardian", StringComparison.Ordinal) ? 1 : 2)], new SeededRandomSource(seed++));
                 for (int turn = 0; !fight.IsOver; turn++)
                 {
                     Assert.True(turn < 300, $"{id}: endless fight");
@@ -96,6 +100,7 @@ public class FightTests
                 }
                 Assert.All(fight.Log, line => Assert.DoesNotContain(" | ", line.Text[Language.English]));
             }
+        });
     }
 
     [Fact]

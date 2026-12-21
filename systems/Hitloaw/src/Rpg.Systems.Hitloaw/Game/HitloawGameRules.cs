@@ -173,23 +173,27 @@ public sealed partial class HitloawGameRules : IGameRules
     public LocalizedText? ValidateFoe(AdventureFoe foe) => Catalog.Instance.FindCreature(foe.Creature) is not { } monster
         ? new($"Monstre inconnu : « {foe.Creature} » (« <espèce>-<étage> », « boss-<espèce>-<étage> »).", $"Unknown monster: \"{foe.Creature}\" (\"<species>-<floor>\", \"boss-<species>-<floor>\").")
         : monster is PersonFoe ? foe.Count is >= 1 and <= PersonFoe.MaximumInFight ? null : TooManyPeople
-        : foe.Count < 1 || (monster.Boss && foe.Count > 1) ? new($"{foe.Creature} : 1 monstre au moins, un seul boss.", $"{foe.Creature}: 1 monster at least, one boss.")
+        : foe.Count < 1 ? new($"{foe.Creature} : 1 monstre au moins.", $"{foe.Creature}: 1 monster at least.")
+        : TooManyBosses(monster.Level, foe.Count, monster.Boss, monster is MonsterStats { Guardian: true }) is { } bosses ? bosses
         : foe.Count > MonsterStats.MaximumInFight(monster.Level) ? TooMany(monster.Level) : null;
 
     public LocalizedText DescribeFoe(AdventureFoe foe) => Catalog.Instance.FindCreature(foe.Creature) is PersonFoe person
         ? LocalizedText.Create(l => l.Pick($"{foe.Count} × {person.Name[l]} : {FightPeople} job « {person.Name[l]} », level {person.Level}, count {foe.Count}", $"{foe.Count} × {person.Name[l]}: {FightPeople} job \"{person.Name[l]}\", level {person.Level}, count {foe.Count}"))
         : Catalog.Instance.FindCreature(foe.Creature) is not MonsterStats monster ? LocalizedText.Invariant($"{foe.Count} × {foe.Creature}")
         : LocalizedText.Create(l => l.Pick(
-            $"{foe.Count} × {monster.Name[l]} (étage {monster.Level}) : start_combat monster « {monster.Species.Name[l]} », level {monster.Level}, count {foe.Count}, kind « {(monster.Boss ? Boss : Ordinary)[l]} »",
-            $"{foe.Count} × {monster.Name[l]} (floor {monster.Level}): start_combat monster \"{monster.Species.Name[l]}\", level {monster.Level}, count {foe.Count}, kind \"{(monster.Boss ? Boss : Ordinary)[l]}\""));
+            $"{foe.Count} × {monster.Name[l]} (étage {monster.Level}) : start_combat monster « {monster.Species.Name[l]} », level {monster.Level}, count {foe.Count}, kind « {KindName(monster)[l]} »",
+            $"{foe.Count} × {monster.Name[l]} (floor {monster.Level}): start_combat monster \"{monster.Species.Name[l]}\", level {monster.Level}, count {foe.Count}, kind \"{KindName(monster)[l]}\""));
 
     public LocalizedText DescribeCreature(string creature) => Catalog.Instance.FindCreature(creature)?.Describe() ?? LocalizedText.Invariant(creature);
+
+    /// <summary>The floors whose monsters the editor lists: beyond, the same species come back and their ids follow the same pattern.</summary>
+    private const int ListedFloors = 50;
 
     public IReadOnlyList<string> Creatures { get; } =
     [
         .. new[] { 5, 10, 15, 20, 30 }.SelectMany(level => Catalog.Instance.Jobs.Select(j => new PersonFoe(j, level).Id)),
-        .. Enumerable.Range(MonsterStats.MinimumLevel, MonsterStats.MaximumLevel).SelectMany(level => Catalog.Instance.Monsters.Where(m => Catalog.Walks(m, level, false)).Select(m => new MonsterStats(m, level, false).Id)),
-        .. Enumerable.Range(MonsterStats.MinimumLevel, MonsterStats.DeepestFloor).SelectMany(level => Catalog.Instance.Monsters.Where(m => level >= m.FirstFloor && level < m.FirstFloor + MonsterStats.FloorsPerBand).Select(m => new MonsterStats(m, level, true).Id)),
+        .. Enumerable.Range(MonsterStats.MinimumLevel, ListedFloors).SelectMany(level => Catalog.Instance.Monsters.Where(m => Catalog.Walks(m, level, false)).Select(m => new MonsterStats(m, level, false).Id)),
+        .. Enumerable.Range(MonsterStats.MinimumLevel, ListedFloors).SelectMany(level => Catalog.Instance.Monsters.Where(m => MonsterStats.IsHome(m, level)).Select(m => new MonsterStats(m, level, true).Id)),
     ];
 
     /// <summary>A scene written during a game: no boss, ordinary monsters a party of these levels beats (levels − 3), one per member and one more.</summary>
@@ -219,7 +223,7 @@ public sealed partial class HitloawGameRules : IGameRules
     private static (int Floor, int Count, int Xp) GeneratedBounds(IReadOnlyList<int> levels)
     {
         int level = levels.Count == 0 ? 5 : levels.Min();
-        int floor = Math.Clamp(level - 4, 1, MonsterStats.MaximumLevel);
+        int floor = Math.Clamp(level - 4, 1, MonsterStats.DeepestFloor);
         return (floor, Math.Clamp(levels.Count, 1, MonsterStats.MaximumInFight(floor)), 50 * floor);
     }
 
@@ -230,21 +234,23 @@ public sealed partial class HitloawGameRules : IGameRules
     }
 
     public LocalizedText AuthoringGuide => LocalizedText.Create(l => l.Pick(
-        "Système Hitloaw.\n- Monstres (\"creature\") : « <espèce>-<étage> » ou « boss-<espèce>-<étage> », étages 1 à 25 ; espèces, avec leurs étages : ",
-        "Hitloaw system.\n- Monsters (\"creature\"): \"<species>-<floor>\" or \"boss-<species>-<floor>\", floors 1 to 25; species, with their floors: ")
+        "Système Hitloaw.\n- Monstres (\"creature\") : « <espèce>-<étage> », « boss-<espèce>-<étage> » ou « guardian-<espèce>-<étage> » (gardien du cœur, au dernier étage d'un labyrinthe, qui meurt avec lui), étages 1 à 99 ; espèces, avec leurs étages (elles reviennent toutes, évoluées, 33 étages plus bas) : ",
+        "Hitloaw system.\n- Monsters (\"creature\"): \"<species>-<floor>\", \"boss-<species>-<floor>\" or \"guardian-<species>-<floor>\" (heart guardian, on the last floor of a labyrinth, which dies with it), floors 1 to 99; species, with their floors (they all come back, evolved, 33 floors deeper): ")
         + string.Join(", ", Catalog.Instance.Monsters.Select(m => $"{m.Id} ({m.Name[l]}, {m.FirstFloor}–{m.LastFloor})"))
         + l.Pick(". Classes : ", ". Jobs: ") + string.Join(", ", Catalog.Instance.Jobs.Select(j => j.Id))
         + l.Pick(
             """
             . Hors d'un labyrinthe : étage 1.
-            - Nombre de monstres d'un combat, au plus et toutes espèces confondues : 1 à l'étage 1, 2 aux étages 2 et 3, 3 aux étages 4 à 7, 4 aux étages 8 à 15, 5 au-delà (l'étage du monstre le plus profond). Au-delà, l'aventure est refusée.
+            - Nombre de monstres d'un combat, au plus et toutes espèces confondues : 1 à l'étage 1, 2 aux étages 2 et 3, 3 aux étages 4 à 7, 4 aux étages 8 à 15, 5 aux étages 16 à 31, 6 aux étages 32 à 63, 7 ensuite (l'étage du monstre le plus profond). Au-delà, l'aventure est refusée.
+            - Salle du boss : le boss seul aux étages 1 à 11, avec 1 monstre de l'étage aux étages 12 à 22, 2 aux étages 23 à 33, puis 2 boss.
             - Équilibre : deux personnages de niveau 5 équipés battent un ou deux monstres d'étage 1 ou 2 ; trois à la fois les mettent en danger ; un boss d'étage 1 demande quatre personnages.
             - Personnes à combattre ("creature") : « <classe>-<niveau> » (« outlaw-8 », « warrior-12 »), 6 au plus ; un personnage de niveau 5 vaut une personne de niveau 5. Seul un Hors-la-loi (outlaw) peut être tué ou dépouillé sans crime. Pas de PX pour elles : prévoir une récompense.
             - Test prévu : { "type": "request_check", "attribute": "Agility", "field": "labyrinths", "difficulty": "Normal" } ; attributs Strength, Vitality, Agility, Dexterity, Intelligence, Spirit ; difficultés Easy, Normal, Hard, Very hard, Heroic, Legendary ; domaines ("field", ou "none") :
             """,
             """
             . Outside a labyrinth: floor 1.
-            - Number of monsters in a fight, at most and all species together: 1 on floor 1, 2 on floors 2 and 3, 3 on floors 4 to 7, 4 on floors 8 to 15, 5 beyond (the floor of the deepest monster). Beyond that, the adventure is refused.
+            - Number of monsters in a fight, at most and all species together: 1 on floor 1, 2 on floors 2 and 3, 3 on floors 4 to 7, 4 on floors 8 to 15, 5 on floors 16 to 31, 6 on floors 32 to 63, then 7 (the floor of the deepest monster). Beyond that, the adventure is refused.
+            - Boss room: the boss alone on floors 1 to 11, with 1 monster of the floor on floors 12 to 22, 2 on floors 23 to 33, then 2 bosses.
             - Balance: two equipped level 5 characters beat one or two monsters of floor 1 or 2; three at once put them in danger; a boss of floor 1 asks for four characters.
             - People to fight ("creature"): "<job>-<level>" ("outlaw-8", "warrior-12"), 6 at most; a level 5 character is worth a level 5 person. Only an Outlaw may be killed or stripped without crime. No XP for them: plan a reward.
             - Planned check: { "type": "request_check", "attribute": "Agility", "field": "labyrinths", "difficulty": "Normal" }; attributes Strength, Vitality, Agility, Dexterity, Intelligence, Spirit; difficulties Easy, Normal, Hard, Very hard, Heroic, Legendary; fields ("field", or "none"):

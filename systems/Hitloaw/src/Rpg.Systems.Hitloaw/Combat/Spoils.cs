@@ -24,6 +24,9 @@ public static class Spoils
         {
             if (monster.Drop is { } drop)
                 loot[drop] = loot.GetValueOrDefault(drop) + 1;
+            // A dead labyrinth may leave the orb that founds an altar.
+            if (monster.Guardian && random.NextInt(1, 10) >= 6)
+                loot["altar-orb"] = 1;
             int luck = random.NextInt(1, 100);
             if (luck == 1)
                 loot[Catalog.BlankCardPrefix + monster.Species.Id] = loot.GetValueOrDefault(Catalog.BlankCardPrefix + monster.Species.Id) + 1;
