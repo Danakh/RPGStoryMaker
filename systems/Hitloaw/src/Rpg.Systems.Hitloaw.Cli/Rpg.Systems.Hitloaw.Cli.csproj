@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rpg.Systems.Hitloaw\Rpg.Systems.Hitloaw.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Rpg.Cli.Abstractions\Rpg.Cli.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

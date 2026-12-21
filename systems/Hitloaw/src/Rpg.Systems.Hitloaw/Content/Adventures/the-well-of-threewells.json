@@ -1,0 +1,242 @@
+// First scenario of Hitloaw: two level 5 characters (a hero and a companion), about an evening of play.
+// Fights: one Walking Bramble of floor 1 (fields), another (corridors), two Kobold Diggers of floor 2 (optional, Varran). The boss of
+// floor 1 is not a planned fight: Varran's band has just beaten it. XP: 50 × the level of the task, shared.
+{
+  "id": "the-well-of-threewells",
+  "title": { "fr": "Le puits de Trois-Puits", "en": "The Well of Threewells" },
+  "world": "arvance",
+  "summary": {
+    "fr": "La pompe du village est morte, le porteur Joss n'est pas revenu, et le jeune labyrinthe des bois a gardé les deux. Un premier scénario pour deux personnages de niveau 5.",
+    "en": "The village pump is dead, Joss the porter has not come back, and the young labyrinth in the woods has kept both. A first scenario for two level 5 characters."
+  },
+  "level": 5,
+  "partySize": 2,
+  "hook": {
+    "fr": "Matin sec à Trois-Puits. Une file de seaux vides attend devant la pompe, qui ne donne plus rien. La doyenne Odile et la tisserande Elke se disputent à voix basse ; quand elles aperçoivent le personnage, elles se taisent, puis Elke vient à lui : son fils Joss, porteur dans la bande de Varran, est entré dans la Gueule-Basse hier et n'en est pas ressorti.",
+    "en": "A dry morning in Threewells. A line of empty buckets waits before the pump, which no longer gives anything. Elder Odile and the weaver Elke are quarrelling in low voices; when they notice the character they fall silent, then Elke comes over: her son Joss, a porter in Varran's band, went into the Low Maw yesterday and has not come out."
+  },
+  "background": {
+    "fr": "Odile a loué la pierre de mana du puits à Varran, qui a promis de la rendre pleine : dans le labyrinthe, une pierre se charge au fil des monstres vaincus. La bande a pris Joss, vingt ans, comme porteur. Près de la salle du boss de l'étage 1, il s'est cassé la cheville. Varran l'a laissé dans la salle calme avec une gourde, en promettant de revenir. Ses quatre chasseurs, las de le voir s'obstiner, sont remontés hier soir. Lui a attendu la nuit que le boss, déjà vaincu une fois, tarde à se reformer, puis il est descendu seul à l'étage 2. Joss est vivant, Varran est coincé, et le village a deux jours d'eau.",
+    "en": "Odile lent the well's mana stone to Varran, who promised to bring it back full: in the labyrinth, a stone charges as monsters are defeated. The band took Joss, twenty, as a porter. Near the boss room of floor 1 he broke his ankle. Varran left him in the calm room with a waterskin, promising to return. His four hunters, weary of his stubbornness, went back up yesterday evening. He took advantage of the boss, already beaten, being slow to form again, and went down to floor 2 alone. Joss is alive, Varran is trapped, and the village has two days of water."
+  },
+  "quest": {
+    "title": { "fr": "Ramener Joss, et l'eau", "en": "Bring back Joss, and the water" },
+    "goal": { "fr": "Retrouver Joss dans la Gueule-Basse et, si possible, la pierre de mana du puits.", "en": "Find Joss in the Low Maw and, if possible, the well's mana stone." }
+  },
+  "known": ["odile", "elke", "berrin"],
+  "scenes": [
+    {
+      "id": "square",
+      "title": { "fr": "La place du puits", "en": "The Well Square" },
+      "goal": { "fr": "Apprendre ce qui est arrivé et décider de partir chercher Joss.", "en": "Learn what happened and decide to go and look for Joss." },
+      "place": "threewells-square",
+      "notes": {
+        "fr": "Tout le village attend devant la pompe. Elke offre tout ce qu'elle a : 5 d'argent, au retour. Odile évite le sujet de la pierre du puits, dont le logement est vide sur la pompe. Personne ici n'est chasseur. Deux chemins : droit au labyrinthe par les champs et les bois (trois heures), ou par Corvelle pour s'équiper (cinq heures, puis deux).",
+        "en": "The whole village waits before the pump. Elke offers all she has: 5 silver, on their return. Odile avoids the subject of the well's stone, whose socket on the pump is empty. Nobody here is a hunter. Two ways: straight to the labyrinth through the fields and woods (three hours), or through Corvelle to get equipped (five hours, then two)."
+      },
+      "npcs": ["odile", "elke", "berrin"],
+      "checks": [
+        { "action": { "fr": "Faire dire à Odile où est passée la pierre du puits", "en": "Getting Odile to say where the well's stone went" }, "check": { "fr": "Esprit (persuasion), Normal", "en": "Spirit (persuasion), Normal" },
+          "roll": { "type": "request_check", "attribute": "Spirit", "field": "persuasion", "difficulty": "Normal" },
+          "success": { "fr": "elle avoue l'avoir louée à Varran, qui devait la rendre pleine, et demande qu'on la rapporte", "en": "she admits lending it to Varran, who was to bring it back full, and asks for it to be brought back" },
+          "failure": { "fr": "elle répond que la pompe est vieille ; Elke, derrière elle, secoue la tête", "en": "she answers that the pump is old; Elke, behind her, shakes her head" } },
+        { "action": { "fr": "Examiner la pompe muette", "en": "Examining the silent pump" }, "check": { "fr": "Dextérité (artisanat), Facile", "en": "Dexterity (crafting), Easy" },
+          "roll": { "type": "request_check", "attribute": "Dexterity", "field": "crafting", "difficulty": "Easy" },
+          "success": { "fr": "le mécanisme est en bon état : il ne manque que la pierre de mana, retirée avec soin", "en": "the mechanism is in good order: only the mana stone is missing, removed with care" },
+          "failure": { "fr": "impossible de dire ce qui cloche", "en": "there is no telling what is wrong" } }
+      ],
+      "clues": [
+        { "fr": "Joss est parti hier à l'aube avec la bande de Varran, cinq chasseurs bien armés.", "en": "Joss left yesterday at dawn with Varran's band, five well-armed hunters." },
+        { "fr": "Le logement de la pierre de mana, sur la pompe, est vide.", "en": "The mana stone's socket, on the pump, is empty." }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "La vérité sur la pierre du puits", "en": "The truth about the well's stone" }, "grants": [ { "type": "award_xp", "amount": 50 } ] }
+      ],
+      "exits": [
+        { "scene": "fields", "when": { "fr": "Le personnage part droit vers le labyrinthe, par les champs et les bois du nord.", "en": "The character heads straight for the labyrinth, through the north fields and woods." } },
+        { "scene": "town", "when": { "fr": "Le personnage passe d'abord par Corvelle.", "en": "The character goes through Corvelle first." } }
+      ]
+    },
+    {
+      "id": "fields",
+      "title": { "fr": "Les champs du nord", "en": "The North Fields" },
+      "goal": { "fr": "Franchir les champs, où rôde un monstre.", "en": "Cross the fields, where a monster roams." },
+      "place": "north-fields",
+      "notes": {
+        "fr": "Une Ronce marcheuse, haute comme une chaise, piétine le lin au bord du chemin : le premier monstre du scénario. Hors d'un labyrinthe, elle n'attaque pas la première ; on peut la contourner ou la combattre. Vaincue, elle part en fumée et laisse du bois. Les bois ensuite sont calmes ; des traces mènent au labyrinthe.",
+        "en": "A Walking Bramble, as tall as a chair, tramples the flax beside the path: the scenario's first monster. Outside a labyrinth it does not attack first; it can be bypassed or fought. Defeated, it goes up in smoke and leaves wood. The woods beyond are quiet; tracks lead to the labyrinth."
+      },
+      "checks": [
+        { "action": { "fr": "Contourner la Ronce sans l'attirer", "en": "Going around the Bramble without drawing it" }, "check": { "fr": "Agilité (discrétion), Normal", "en": "Agility (stealth), Normal" },
+          "roll": { "type": "request_check", "attribute": "Agility", "field": "stealth", "difficulty": "Normal" },
+          "success": { "fr": "la Ronce continue de piétiner le lin", "en": "the Bramble goes on trampling the flax" },
+          "failure": { "fr": "elle se retourne et charge (start_combat)", "en": "it turns and charges (start_combat)" } },
+        { "action": { "fr": "Lire les traces dans les bois", "en": "Reading the tracks in the woods" }, "check": { "fr": "Intelligence (pistage), Normal", "en": "Intelligence (tracking), Normal" },
+          "roll": { "type": "request_check", "attribute": "Intelligence", "field": "tracking", "difficulty": "Normal" },
+          "success": { "fr": "six personnes sont allées vers le labyrinthe ; aucune trace fraîche ne revient vers le village", "en": "six people went toward the labyrinth; no fresh track comes back toward the village" },
+          "failure": { "fr": "trop de pas mêlés pour être sûr de quoi que ce soit", "en": "too many mingled steps to be sure of anything" } }
+      ],
+      "clues": [ { "fr": "Un pas plus léger que les autres, qui s'enfonce : quelqu'un portait les sacs de tous.", "en": "One set of tracks lighter in stride but sunk deeper: someone was carrying everybody's bags." } ],
+      "encounters": [
+        { "name": { "fr": "Combat contre la Ronce des champs", "en": "Fight against the field Bramble" },
+          "description": { "fr": "La Ronce marcheuse, si on l'attaque ou si on l'attire.", "en": "The Walking Bramble, if it is attacked or drawn." },
+          "foes": [ { "creature": "walking-bramble-1", "count": 1, "distance": "near" } ] }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Ronce des champs contournée", "en": "Field Bramble bypassed" }, "grants": [ { "type": "award_xp", "amount": 50 } ], "avoids": "Combat contre la Ronce des champs" }
+      ],
+      "exits": [ { "scene": "gate", "when": { "fr": "La Ronce passée, le groupe atteint le vallon du labyrinthe.", "en": "Once past the Bramble, the party reaches the labyrinth's dell." } } ]
+    },
+    {
+      "id": "town",
+      "title": { "fr": "Un détour par Corvelle", "en": "A Detour Through Corvelle" },
+      "goal": { "fr": "S'équiper, se renseigner, peut-être trouver un compagnon.", "en": "Get equipped, ask around, perhaps find a companion." },
+      "place": "corvelle",
+      "notes": {
+        "fr": "Orsen vend au marché armes, cuirs et remèdes. À la guilde des Explorateurs, Lysa confirme que quatre des chasseurs de Varran sont rentrés la nuit dernière ; ils boivent aux Deux Clefs sans dire où est leur chef. Kael, guide sans contrat, veut bien venir. Un autel de guilde peut être touché contre son offrande (change_job) : c'est cher, et personne ne sait s'il répondra. Joss attend : rappelle-le si le séjour dure plus d'une nuit.",
+        "en": "Orsen sells weapons, leathers and remedies at the market. At the Explorers' guild, Lysa confirms that four of Varran's hunters came back last night; they are drinking at the Two Keys without saying where their leader is. Kael, a guide without a contract, is willing to come. A guild's altar may be touched for its fee (change_job): it is expensive, and nobody knows whether it will answer. Joss is waiting: recall it if the stay lasts more than a night."
+      },
+      "npcs": ["orsen", "lysa", "kael", "tilda"],
+      "checks": [
+        { "action": { "fr": "Faire parler les chasseurs rentrés sans leur chef", "en": "Getting the hunters who came back without their leader to talk" }, "check": { "fr": "Esprit (intimidation), Normal", "en": "Spirit (intimidation), Normal" },
+          "roll": { "type": "request_check", "attribute": "Spirit", "field": "intimidation", "difficulty": "Normal" },
+          "success": { "fr": "l'un d'eux lâche que « le gamin est resté dans la salle calme, au premier », et que Varran voulait descendre seul", "en": "one of them lets slip that \"the kid stayed in the calm room, on the first floor\", and that Varran meant to go down alone" },
+          "failure": { "fr": "ils se lèvent et changent de table", "en": "they get up and change tables" } }
+      ],
+      "clues": [ { "fr": "Quatre des cinq chasseurs de Varran sont rentrés, sans lui ni Joss.", "en": "Four of Varran's five hunters came back, without him or Joss." } ],
+      "plannedRewards": [
+        { "label": { "fr": "Les chasseurs ont parlé", "en": "The hunters talked" }, "grants": [ { "type": "award_xp", "amount": 50 } ] }
+      ],
+      "exits": [ { "scene": "gate", "when": { "fr": "Le groupe prend le chemin des chasseurs vers la Gueule-Basse.", "en": "The party takes the hunters' path to the Low Maw." } } ]
+    },
+    {
+      "id": "gate",
+      "title": { "fr": "Le seuil de la Gueule-Basse", "en": "The Gate of the Low Maw" },
+      "goal": { "fr": "Obtenir l'entrée du labyrinthe et ce que sait le garde.", "en": "Obtain entry to the labyrinth and what the guard knows." },
+      "place": "low-maw-gate",
+      "notes": {
+        "fr": "Brann tient le registre et fait payer l'entrée, 1 d'argent par personne. Il a noté six entrées hier matin, quatre sorties hier soir, vers Corvelle. Il n'ira pas chercher les autres : un garde ne quitte pas son poste. Si on sait lui parler, il prête une épée courte de cuivre, « à rendre ».",
+        "en": "Brann keeps the register and charges the entry fee, 1 silver per person. He noted six entries yesterday morning, four exits yesterday evening, toward Corvelle. He will not go looking for the others: a guard does not leave his post. If spoken to well, he lends a copper short sword, \"to be returned\"."
+      },
+      "npcs": ["brann"],
+      "checks": [
+        { "action": { "fr": "Convaincre Brann d'aider", "en": "Convincing Brann to help" }, "check": { "fr": "Esprit (persuasion), Normal", "en": "Spirit (persuasion), Normal" },
+          "roll": { "type": "request_check", "attribute": "Spirit", "field": "persuasion", "difficulty": "Normal" },
+          "success": { "fr": "il renonce à l'entrée, prête une épée courte de cuivre et dessine le trajet jusqu'à la salle calme", "en": "he waives the fee, lends a copper short sword and sketches the way to the calm room" },
+          "failure": { "fr": "« Un d'argent par tête, comme tout le monde. »", "en": "\"One silver a head, like everybody else.\"" } }
+      ],
+      "clues": [ { "fr": "Registre de Brann : six entrées, quatre sorties. Deux personnes sont encore dedans.", "en": "Brann's register: six entries, four exits. Two people are still inside." } ],
+      "plannedRewards": [
+        { "label": { "fr": "Brann aide le groupe", "en": "Brann helps the party" }, "grants": [ { "type": "give_item", "item": "copper-short-sword", "quantity": 1 }, { "type": "award_xp", "amount": 50 } ] }
+      ],
+      "exits": [ { "scene": "floor-1", "when": { "fr": "Le groupe franchit le voile noir de l'entrée.", "en": "The party steps through the black veil of the entrance." } } ]
+    },
+    {
+      "id": "floor-1",
+      "title": { "fr": "Les couloirs de l'étage 1", "en": "The Corridors of Floor 1" },
+      "goal": { "fr": "Atteindre la salle calme sans se perdre.", "en": "Reach the calm room without getting lost." },
+      "place": "low-maw-1",
+      "notes": {
+        "fr": "Une lumière pâle sourd des parois tièdes. Les couloirs se ressemblent. Une Ronce marcheuse barre le passage vers la salle calme : ici, elle attaque dès qu'elle sent quelqu'un. Un sac de porteur, déchiré, traîne dans un cul-de-sac.",
+        "en": "A pale light seeps from the warm walls. The corridors look alike. A Walking Bramble bars the way to the calm room: here, it attacks as soon as it senses anyone. A torn porter's satchel lies in a dead end."
+      },
+      "checks": [
+        { "action": { "fr": "Trouver son chemin dans les couloirs", "en": "Finding the way through the corridors" }, "check": { "fr": "Intelligence (labyrinthes), Normal", "en": "Intelligence (labyrinths), Normal" },
+          "roll": { "type": "request_check", "attribute": "Intelligence", "field": "labyrinths", "difficulty": "Normal" },
+          "success": { "fr": "des entailles de porteur, à hauteur de genou, mènent vers la salle calme", "en": "a porter's notches, at knee height, lead toward the calm room" },
+          "failure": { "fr": "une heure perdue à tourner en rond, et une dalle qui cède", "en": "an hour lost going in circles, and a slab that gives way" },
+          "onFailure": [ { "type": "hazard", "damage": "1d6", "resist": "Agility", "difficulty": "Normal" } ] },
+        { "action": { "fr": "Fouiller les recoins", "en": "Searching the nooks" }, "check": { "fr": "Intelligence (observation), Facile", "en": "Intelligence (noticing), Easy" },
+          "roll": { "type": "request_check", "attribute": "Intelligence", "field": "noticing", "difficulty": "Easy" },
+          "success": { "fr": "le sac déchiré de Joss contient encore des pilules de soin", "en": "Joss's torn satchel still holds healing pills" },
+          "failure": { "fr": "rien que de la pierre tiède", "en": "nothing but warm stone" }, "reveals": ["satchel-pills"] }
+      ],
+      "clues": [ { "fr": "Des entailles régulières au couteau, à hauteur de genou : quelqu'un a marqué le chemin en se traînant.", "en": "Regular knife notches at knee height: someone marked the way while dragging themselves along." } ],
+      "encounters": [
+        { "name": { "fr": "Combat contre la Ronce des couloirs", "en": "Fight against the corridor Bramble" },
+          "description": { "fr": "La Ronce marcheuse qui barre le passage ; elle attaque à vue.", "en": "The Walking Bramble barring the way; it attacks on sight." },
+          "foes": [ { "creature": "walking-bramble-1", "count": 1, "distance": "near" } ] }
+      ],
+      "items": [ { "id": "satchel-pills", "name": { "fr": "Pilule de soin", "en": "Healing pill" }, "spot": { "fr": "dans le sac déchiré du cul-de-sac", "en": "in the torn satchel of the dead end" }, "quantity": 2, "hidden": true } ],
+      "exits": [ { "scene": "calm-room", "when": { "fr": "La Ronce vaincue ou semée, le groupe atteint la salle calme.", "en": "With the Bramble defeated or shaken off, the party reaches the calm room." } } ]
+    },
+    {
+      "id": "calm-room",
+      "title": { "fr": "La salle calme", "en": "The Calm Room" },
+      "goal": { "fr": "Secourir Joss et choisir : remonter, ou aller chercher Varran et la pierre.", "en": "Rescue Joss and choose: go back up, or go after Varran and the stone." },
+      "place": "low-maw-calm-room",
+      "notes": {
+        "fr": "Joss est assis contre la paroi, la cheville cassée, la gourde vide. Aucun monstre n'entre ici : on peut y faire une pause (rest). Il dit que Varran est passé par la porte du boss, grande ouverte, et qu'il a appelé à l'aide depuis l'étage 2, puis plus rien. C'est Varran qui porte la pierre du puits. Le boss se reformera dans quelques heures : le passage se fermera alors. Choix véritable : remonter tout de suite avec Joss, ou descendre d'abord. Joss ne reproche rien à personne ; il a peur que sa mère doive payer la pierre.",
+        "en": "Joss sits against the wall, his ankle broken, his waterskin empty. No monster enters here: a pause can be taken (rest). He says that Varran went through the boss's door, wide open, and that he called for help from floor 2, then nothing. Varran is the one carrying the well's stone. The boss will form again in a few hours: the way will then close. A true choice: go back up at once with Joss, or go down first. Joss blames nobody; he is afraid his mother will have to pay for the stone."
+      },
+      "npcs": ["joss"],
+      "checks": [
+        { "action": { "fr": "Poser une attelle à la cheville de Joss", "en": "Splinting Joss's ankle" }, "check": { "fr": "Esprit (soins), Normal", "en": "Spirit (care), Normal" },
+          "roll": { "type": "request_check", "attribute": "Spirit", "field": "care", "difficulty": "Normal" },
+          "success": { "fr": "Joss peut marcher en s'appuyant sur quelqu'un", "en": "Joss can walk leaning on someone" },
+          "failure": { "fr": "il serre les dents ; il faudra le porter", "en": "he clenches his teeth; he will have to be carried" } },
+        { "action": { "fr": "Examiner la salle du boss par la porte ouverte", "en": "Examining the boss room through the open door" }, "check": { "fr": "Intelligence (labyrinthes), Normal", "en": "Intelligence (labyrinths), Normal" },
+          "roll": { "type": "request_check", "attribute": "Intelligence", "field": "labyrinths", "difficulty": "Normal" },
+          "success": { "fr": "des filaments de brume se rassemblent à peine : il reste trois bonnes heures avant que le boss se reforme", "en": "wisps of mist are barely gathering: a good three hours remain before the boss forms again" },
+          "failure": { "fr": "la salle est vide, mais pour combien de temps ?", "en": "the room is empty, but for how long?" } }
+      ],
+      "clues": [ { "fr": "Varran porte la pierre de mana du puits ; il a appelé à l'aide depuis l'étage 2.", "en": "Varran carries the well's mana stone; he called for help from floor 2." } ],
+      "plannedRewards": [
+        { "label": { "fr": "Joss retrouvé vivant", "en": "Joss found alive" }, "grants": [ { "type": "award_xp", "amount": 100 } ] }
+      ],
+      "exits": [
+        { "scene": "floor-2", "when": { "fr": "Le groupe traverse la salle du boss, vide, et descend chercher Varran et la pierre.", "en": "The party crosses the empty boss room and goes down after Varran and the stone." } },
+        { "scene": "return", "when": { "fr": "Le groupe ramène Joss au village sans descendre.", "en": "The party takes Joss back to the village without going down." } }
+      ]
+    },
+    {
+      "id": "floor-2",
+      "title": { "fr": "L'étage 2", "en": "Floor 2" },
+      "goal": { "fr": "Tirer Varran de là et récupérer la pierre du puits.", "en": "Get Varran out and recover the well's stone." },
+      "place": "low-maw-2",
+      "notes": {
+        "fr": "Varran s'est coincé derrière une dalle effondrée, blessé, son épée brisée ; deux Kobolds fouisseurs grattent pour l'atteindre. Il propose de l'argent, puis supplie. La pierre du puits est à sa ceinture ; il la rend si on le sauve. On peut aussi attirer les Kobolds ailleurs. Fais sentir que deux Kobolds sont une rude affaire : fuir est permis. Ce que Varran devra au village, c'est au joueur d'en décider.",
+        "en": "Varran has wedged himself behind a fallen slab, wounded, his sword broken; two Kobold Diggers are clawing to reach him. He offers money, then begs. The well's stone is at his belt; he gives it back if he is saved. The Kobolds can also be lured elsewhere. Make it felt that two Kobolds are a rough affair: fleeing is allowed. What Varran will owe the village is for the player to decide."
+      },
+      "npcs": ["varran"],
+      "checks": [
+        { "action": { "fr": "Attirer les Kobolds dans une autre galerie", "en": "Luring the Kobolds into another gallery" }, "check": { "fr": "Agilité (discrétion), Difficile", "en": "Agility (stealth), Hard" },
+          "roll": { "type": "request_check", "attribute": "Agility", "field": "stealth", "difficulty": "Hard" },
+          "success": { "fr": "ils filent vers le bruit ; quelques minutes pour dégager Varran", "en": "they dash off toward the noise; a few minutes to free Varran" },
+          "failure": { "fr": "ils flairent le groupe et chargent (start_combat)", "en": "they scent the party and charge (start_combat)" } },
+        { "action": { "fr": "Soulever la dalle", "en": "Lifting the slab" }, "check": { "fr": "Force (forcer), Normal", "en": "Strength (forcing), Normal" },
+          "roll": { "type": "request_check", "attribute": "Strength", "field": "forcing", "difficulty": "Normal" },
+          "success": { "fr": "la dalle bascule, Varran sort en rampant", "en": "the slab tips over, Varran crawls out" },
+          "failure": { "fr": "elle bouge à peine ; il faut creuser autour, une heure durant", "en": "it barely moves; it takes an hour of digging around it" } }
+      ],
+      "clues": [ { "fr": "La bande doit 40 d'or avant l'hiver ; c'est pour cela que Varran n'a pas fait demi-tour.", "en": "The band owes 40 gold before winter; that is why Varran did not turn back." } ],
+      "encounters": [
+        { "name": { "fr": "Combat contre les deux Kobolds", "en": "Fight against the two Kobolds" },
+          "description": { "fr": "Deux Kobolds fouisseurs d'étage 2, sauf s'ils sont attirés ailleurs.", "en": "Two Kobold Diggers of floor 2, unless they are lured elsewhere." },
+          "foes": [ { "creature": "kobold-digger-2", "count": 2, "distance": "near" } ] }
+      ],
+      "items": [ { "id": "well-stone", "name": { "fr": "Pierre du puits", "en": "Well stone" }, "spot": { "fr": "à sa ceinture", "en": "at his belt" }, "holder": "varran" } ],
+      "plannedRewards": [
+        { "label": { "fr": "Kobolds éloignés sans combat", "en": "Kobolds lured away without a fight" }, "grants": [ { "type": "award_xp", "amount": 100 } ], "avoids": "Combat contre les deux Kobolds" },
+        { "label": { "fr": "Varran sauvé", "en": "Varran saved" }, "grants": [ { "type": "award_xp", "amount": 100 } ] }
+      ],
+      "exits": [ { "scene": "return", "when": { "fr": "Le groupe remonte, reprend Joss au passage et rentre au village.", "en": "The party goes back up, picks up Joss on the way and returns to the village." } } ]
+    },
+    {
+      "id": "return",
+      "title": { "fr": "Le retour à Trois-Puits", "en": "Back to Threewells" },
+      "goal": { "fr": "Rendre Joss à sa mère et, si on l'a, la pierre au puits.", "en": "Give Joss back to his mother and, if they have it, the stone to the well." },
+      "place": "threewells-square",
+      "notes": {
+        "fr": "Elke serre Joss contre elle sans un mot, puis paie ses 5 d'argent. Si la pierre revient, l'eau remonte en toussant et la place entière crie ; sinon, Odile annonce qu'il faudra vendre une partie du grain pour en acheter une autre (fin amère). Si Varran est là, le village attend que le personnage dise ce qu'il doit. Une nuit offerte à l'auberge du Seau (rest). Termine sur un court épilogue puis end_chapter.",
+        "en": "Elke holds Joss without a word, then pays her 5 silver. If the stone comes back, the water rises, coughing, and the whole square shouts; otherwise, Odile announces that part of the grain must be sold to buy another (a bitter ending). If Varran is there, the village waits for the character to say what he owes. A free night at the Bucket Inn (rest). End with a short epilogue, then end_chapter."
+      },
+      "npcs": ["elke", "odile", "berrin", "joss"],
+      "plannedRewards": [
+        { "label": { "fr": "Joss ramené à sa mère", "en": "Joss brought back to his mother" }, "grants": [ { "type": "give_money", "amount": 5, "currency": "silver" }, { "type": "award_xp", "amount": 100 } ] },
+        { "label": { "fr": "La pierre rendue au puits", "en": "The stone given back to the well" }, "grants": [ { "type": "award_xp", "amount": 100 } ], "item": "well-stone" }
+      ],
+      "rewards": { "fr": "Quête « Ramener Joss, et l'eau » accomplie (update_quest).", "en": "Quest \"Bring back Joss, and the water\" completed (update_quest)." }
+    }
+  ]
+}

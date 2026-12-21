@@ -3,6 +3,8 @@ using Rpg.Cli.Abstractions;
 using Rpg.Cli.Commands;
 using Rpg.Core.Systems;
 using Rpg.Localization;
+using Rpg.Systems.Hitloaw;
+using Rpg.Systems.Hitloaw.Cli;
 using Rpg.Systems.Srd521;
 using Rpg.Systems.Srd521.Cli;
 
@@ -10,8 +12,8 @@ Console.OutputEncoding = Encoding.UTF8;
 Console.InputEncoding = Encoding.UTF8;
 
 // Rule systems available in this build. Adding a system = referencing its projects and registering it here.
-var systems = new RuleSystemRegistry().Register(Srd521System.Instance);
-ICliModule[] modules = [new Srd521CliModule()];
+var systems = new RuleSystemRegistry().Register(Srd521System.Instance).Register(HitloawSystem.Instance);
+ICliModule[] modules = [new Srd521CliModule(), new HitloawCliModule()];
 
 const string GenericUsageFr = """
       rpg systems                              Liste les systèmes de règles disponibles

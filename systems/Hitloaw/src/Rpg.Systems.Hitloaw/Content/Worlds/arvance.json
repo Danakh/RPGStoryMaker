@@ -1,0 +1,110 @@
+// The first corner of the world of Hitloaw: the country of Arvance, the village of Threewells, the town of Corvelle and a young
+// labyrinth of three floors, the Low Maw. The floors of a labyrinth have the terrain "labyrinth" (the engine relies on it).
+{
+  "id": "arvance",
+  "version": "0.1",
+  "title": { "fr": "L'Arvance", "en": "Arvance" },
+  "summary": {
+    "fr": "Une région de champs et de petits bois, à deux jours des grandes routes : un village qui vit de son puits, une ville de guildes, et un labyrinthe qui vient de s'ouvrir entre les deux.",
+    "en": "A country of fields and small woods, two days from the great roads: a village that lives off its well, a town of guilds, and a labyrinth that has just opened between the two."
+  },
+  "description": {
+    "fr": "Ici, les classes, les niveaux et les labyrinthes sont des lois du monde, aussi banales que la pluie. Chacun porte une carte d'âme, cachée dans la main gauche, que toute autorité peut demander à voir. On naît Villageois et la plupart le restent ; on ne change de classe qu'à l'autel d'une guilde, et seulement si l'autel répond, ce que personne ne sait prévoir. Les monstres rôdent parfois dans les champs, mais n'attaquent guère les premiers hors des labyrinthes. Vaincus, ils partent en fumée et laissent un objet : du bois, du fil, du sel. Leur mana se dépose dans une petite pierre que chasseurs et porteurs portent sur eux ; ces pierres font tourner les pompes, les fours et les lampes, et le pays entier en dépend. Un labyrinthe est vivant : il appelle, il nourrit, il digère. Tant qu'on le chasse, il reste calme ; oublié, il déborde. Chaque hiver, un être libre paie 10 d'or d'impôt : une mauvaise année, et une famille perd sa liberté.",
+    "en": "Here jobs, levels and labyrinths are laws of the world, as ordinary as rain. Everyone carries a Soul Card, hidden in the left hand, that any authority may ask to see. People are born Villagers and most remain so; one changes jobs only at the altar of a guild, and only if the altar answers, which nobody can foresee. Monsters sometimes roam the fields, but hardly ever attack first outside labyrinths. Defeated, they go up in smoke and leave an item: wood, thread, salt. Their mana settles in a small stone that hunters and porters carry; these stones run the pumps, the ovens and the lamps, and the whole country depends on them. A labyrinth is alive: it lures, it feeds, it digests. As long as it is hunted it stays quiet; forgotten, it overflows. Every winter a free person pays a tax of 10 gold: one bad year, and a family loses its freedom."
+  },
+  "known": ["arvance", "threewells", "threewells-square", "threewells-inn", "north-fields", "corvelle", "explorers-guild", "warriors-guild", "corvelle-market", "corvelle-inn", "low-maw-gate"],
+  "locations": [
+    { "id": "arvance", "kind": "region", "mapPosition": { "x": 50, "y": 90 }, "name": { "fr": "L'Arvance", "en": "Arvance" },
+      "description": { "fr": "Des champs d'orge et de lin, des haies, des bois clairs, et une route de charrettes qui relie les villages à Corvelle.", "en": "Fields of barley and flax, hedges, sparse woods, and a cart road linking the villages to Corvelle." } },
+
+    { "id": "threewells", "kind": "settlement", "mapPosition": { "x": 24, "y": 66 }, "parent": "arvance", "terrain": "town", "name": { "fr": "Trois-Puits", "en": "Threewells" },
+      "description": { "fr": "Une quarantaine de maisons de torchis. Deux des trois puits sont à sec ; le troisième, très profond, ne donne que grâce à une pompe à pierre de mana.", "en": "Some forty wattle houses. Two of the three wells are dry; the third, very deep, only gives water thanks to a mana stone pump." },
+      "links": [
+        { "to": "corvelle", "terrain": "road", "travel": { "fr": "cinq heures de marche par la route des charrettes", "en": "a five-hour walk along the cart road" } },
+        { "to": "north-fields", "terrain": "fields", "travel": { "fr": "un quart d'heure de marche", "en": "a fifteen-minute walk" } }
+      ] },
+    { "id": "threewells-square", "kind": "building", "parent": "threewells", "terrain": "town", "name": { "fr": "La place du puits", "en": "The well square" },
+      "description": { "fr": "Une place de terre battue autour d'une margelle usée ; la pompe de cuivre se dresse au milieu.", "en": "A square of beaten earth around a worn wellhead; the copper pump stands in the middle." } },
+    { "id": "threewells-inn", "kind": "building", "parent": "threewells", "terrain": "indoors", "name": { "fr": "L'auberge du Seau", "en": "The Bucket Inn" },
+      "description": { "fr": "Une salle, un four, quatre chambres. On y mange de la soupe d'orge et on y apprend tout.", "en": "One room, one oven, four bedrooms. Barley soup is eaten there, and everything is known." } },
+    { "id": "north-fields", "kind": "site", "mapPosition": { "x": 32, "y": 50 }, "parent": "arvance", "terrain": "fields", "name": { "fr": "Les champs du nord", "en": "The north fields" },
+      "description": { "fr": "Des champs de lin à l'orée des bois. Des monstres isolés s'y promènent depuis l'ouverture du labyrinthe.", "en": "Flax fields at the edge of the woods. Lone monsters have wandered there since the labyrinth opened." },
+      "links": [ { "to": "low-maw-gate", "terrain": "forest", "travel": { "fr": "trois heures de marche par les bois", "en": "a three-hour walk through the woods" } } ] },
+
+    { "id": "corvelle", "kind": "settlement", "mapPosition": { "x": 74, "y": 62 }, "parent": "arvance", "terrain": "town", "name": { "fr": "Corvelle", "en": "Corvelle" },
+      "description": { "fr": "Une ville de quatre mille âmes, ceinte d'un mur bas. Les guildes y ont leur maison autour d'une même place, et l'on y contrôle les cartes d'âme à la porte.", "en": "A town of four thousand souls inside a low wall. The guilds have their houses around one square, and Soul Cards are checked at the gate." },
+      "links": [ { "to": "low-maw-gate", "terrain": "road", "travel": { "fr": "deux heures de marche par le nouveau chemin des chasseurs", "en": "a two-hour walk along the hunters' new path" } } ] },
+    { "id": "explorers-guild", "kind": "building", "parent": "corvelle", "terrain": "indoors", "name": { "fr": "La guilde des Explorateurs", "en": "The Explorers' guild" },
+      "description": { "fr": "Une longue salle de comptoirs où l'on pèse les pierres de mana, un tableau d'annonces (lecture : 10 de cuivre) et, derrière un rideau, l'autel des Explorateurs.", "en": "A long room of counters where mana stones are weighed, a notice board (10 copper a reading) and, behind a curtain, the Explorers' altar." } },
+    { "id": "warriors-guild", "kind": "building", "parent": "corvelle", "terrain": "indoors", "name": { "fr": "La guilde des Guerriers", "en": "The Warriors' guild" },
+      "description": { "fr": "Une cour de sable où l'on s'entraîne au bâton, et une petite pièce nue avec l'autel des Guerriers.", "en": "A sand yard where people train with staves, and a small bare room with the Warriors' altar." } },
+    { "id": "corvelle-market", "kind": "building", "parent": "corvelle", "terrain": "town", "name": { "fr": "Le marché de Corvelle", "en": "Corvelle market" },
+      "description": { "fr": "Armes de cuivre, cuirs, remèdes et butin de labyrinthe, sous des toiles rayées.", "en": "Copper weapons, leathers, remedies and labyrinth loot under striped awnings." } },
+    { "id": "corvelle-inn", "kind": "building", "parent": "corvelle", "terrain": "indoors", "name": { "fr": "L'auberge des Deux Clefs", "en": "The Two Keys Inn" },
+      "description": { "fr": "L'auberge des chasseurs : des chambres propres, des repas copieux, des vantardises.", "en": "The hunters' inn: clean rooms, large meals, boasts." } },
+
+    { "id": "low-maw-gate", "kind": "site", "mapPosition": { "x": 54, "y": 32 }, "parent": "arvance", "terrain": "forest", "name": { "fr": "Le seuil de la Gueule-Basse", "en": "The gate of the Low Maw" },
+      "description": { "fr": "Au creux d'un vallon, une ouverture de pierre grise large comme une charrette, qui n'existait pas l'an dernier. Une guérite de planches et un garde qui fait payer l'entrée.", "en": "In the hollow of a dell, an opening of gray stone as wide as a cart, which did not exist last year. A plank sentry box and a guard who collects the entry fee." },
+      "links": [ { "to": "low-maw-1", "travel": { "fr": "quelques pas : on franchit un voile noir et froid", "en": "a few steps: through a cold black veil" } } ] },
+    { "id": "low-maw-1", "kind": "site", "parent": "low-maw-gate", "terrain": "labyrinth", "light": "dim", "name": { "fr": "La Gueule-Basse, étage 1", "en": "The Low Maw, floor 1" },
+      "description": { "fr": "Des couloirs tièdes aux parois luisantes, qui bifurquent sans logique. Des Ronces marcheuses y rôdent.", "en": "Warm corridors with glowing walls, forking without logic. Walking Brambles roam there." },
+      "links": [ { "to": "low-maw-calm-room", "travel": { "fr": "une demi-heure de marche prudente", "en": "half an hour of careful walking" } } ] },
+    { "id": "low-maw-calm-room", "kind": "site", "parent": "low-maw-1", "terrain": "labyrinth", "light": "dim", "name": { "fr": "La salle calme de l'étage 1", "en": "The calm room of floor 1" },
+      "description": { "fr": "Une salle ronde où aucun monstre n'entre ni n'apparaît, juste avant la porte du boss. Une odeur de pierre mouillée.", "en": "A round room no monster enters or appears in, just before the boss's door. A smell of wet stone." },
+      "links": [ { "to": "low-maw-boss-1", "travel": { "fr": "une porte de pierre à deux battants", "en": "a double stone door" } } ] },
+    { "id": "low-maw-boss-1", "kind": "site", "parent": "low-maw-1", "terrain": "labyrinth", "light": "dim", "name": { "fr": "La salle du boss de l'étage 1", "en": "The boss room of floor 1" },
+      "description": { "fr": "Une vaste salle où une grande Ronce marcheuse se reforme avec le temps ; au fond, le passage vers l'étage 2.", "en": "A vast room where a great Walking Bramble forms again in time; at the far end, the way to floor 2." },
+      "links": [ { "to": "low-maw-2", "travel": { "fr": "un passage au fond de la salle, ouvert quand le boss est vaincu", "en": "a passage at the back of the room, open once the boss is defeated" } } ] },
+    { "id": "low-maw-2", "kind": "site", "parent": "low-maw-gate", "terrain": "labyrinth", "light": "dim", "name": { "fr": "La Gueule-Basse, étage 2", "en": "The Low Maw, floor 2" },
+      "description": { "fr": "Des galeries plus basses, aux parois griffées. Des Kobolds fouisseurs y chassent à deux.", "en": "Lower galleries with clawed walls. Kobold Diggers hunt there in pairs." },
+      "links": [ { "to": "low-maw-3", "travel": { "fr": "au-delà d'une autre salle du boss, que personne n'a encore ouverte", "en": "beyond another boss room, which nobody has opened yet" } } ] },
+    { "id": "low-maw-3", "kind": "site", "parent": "low-maw-gate", "terrain": "labyrinth", "light": "dim", "name": { "fr": "La Gueule-Basse, étage 3", "en": "The Low Maw, floor 3" },
+      "description": { "fr": "Le dernier étage de ce jeune labyrinthe. Personne ne l'a vu.", "en": "The last floor of this young labyrinth. Nobody has seen it." } }
+  ],
+  "factions": [
+    { "id": "explorers-of-corvelle", "name": { "fr": "Les Explorateurs de Corvelle", "en": "The Explorers of Corvelle" },
+      "description": { "fr": "La guilde qui rachète les pierres de mana, tient les entrées de labyrinthe et loue des porteurs. Riche, prudente, attentive à sa réputation.", "en": "The guild that buys mana stones, keeps the labyrinth gates and hires out porters. Rich, cautious, careful of its reputation." },
+      "secret": { "fr": "Elle sait que la Gueule-Basse grandit plus vite que prévu et le tait pour ne pas effrayer les chasseurs.", "en": "It knows the Low Maw is growing faster than expected, and keeps quiet so as not to scare hunters off." } },
+    { "id": "varran-band", "name": { "fr": "La bande de Varran", "en": "Varran's band" },
+      "description": { "fr": "Cinq chasseurs venus d'ailleurs, bien armés et endettés, qui visent le dernier étage de la Gueule-Basse.", "en": "Five hunters from elsewhere, well armed and in debt, who aim for the last floor of the Low Maw." },
+      "secret": { "fr": "Ils doivent 40 d'or avant l'hiver : sans cela, deux d'entre eux perdront leur liberté.", "en": "They owe 40 gold before winter: without it, two of them lose their freedom." } }
+  ],
+  "npcs": [
+    { "id": "odile", "name": { "fr": "Odile", "en": "Odile" }, "location": "threewells-square", "attitude": "friendly",
+      "description": { "fr": "La doyenne de Trois-Puits, une femme sèche de soixante-dix ans qui compte l'eau, le grain et les gens.", "en": "The elder of Threewells, a spare woman of seventy who counts the water, the grain and the people." },
+      "secret": { "fr": "C'est elle qui a loué la pierre du puits à Varran, contre la promesse de la rendre pleine. Elle en a honte.", "en": "She is the one who lent the well's stone to Varran, against a promise to bring it back full. She is ashamed of it." } },
+    { "id": "elke", "name": { "fr": "Elke", "en": "Elke" }, "location": "threewells-square", "attitude": "friendly",
+      "description": { "fr": "Tisserande de lin, la quarantaine, les mains gercées. Joss est son fils unique.", "en": "A flax weaver in her forties, with chapped hands. Joss is her only son." },
+      "relations": [ { "npc": "joss", "relation": { "fr": "son fils", "en": "her son" } } ] },
+    { "id": "berrin", "name": { "fr": "Berrin", "en": "Berrin" }, "location": "threewells-inn", "attitude": "friendly",
+      "description": { "fr": "L'aubergiste du Seau, un Nain bavard qui fait aussi le pain du village.", "en": "The keeper of the Bucket, a talkative Dwarf who also bakes the village's bread." },
+      "shop": { "stock": [ { "item": "travel-food" }, { "item": "cloak", "quantity": 1 } ], "offers": [ "inn-night", "inn-dinner" ] } },
+    { "id": "joss", "name": { "fr": "Joss", "en": "Joss" }, "location": "low-maw-calm-room", "attitude": "friendly",
+      "description": { "fr": "Un porteur débutant de vingt ans, dégingandé, qui parle trop quand il a peur.", "en": "A lanky novice porter of twenty who talks too much when he is afraid." } },
+    { "id": "brann", "name": { "fr": "Brann", "en": "Brann" }, "location": "low-maw-gate", "attitude": "indifferent", "factions": ["explorers-of-corvelle"],
+      "description": { "fr": "Le garde du seuil, un ancien chasseur à qui il manque deux doigts. Il note chaque entrée et chaque sortie dans un registre.", "en": "The guard at the gate, a former hunter missing two fingers. He writes every entry and every exit in a register." },
+      "shop": { "stock": [ { "item": "antidote-leaf", "quantity": 3 }, { "item": "travel-food" } ], "offers": [ "labyrinth-entry" ] } },
+    { "id": "lysa", "name": { "fr": "Lysa", "en": "Lysa" }, "location": "explorers-guild", "attitude": "indifferent", "factions": ["explorers-of-corvelle"],
+      "description": { "fr": "L'employée du comptoir des Explorateurs, une Elfe précise qui répond exactement à la question posée.", "en": "The clerk at the Explorers' counter, a precise Elf who answers exactly the question asked." },
+      "shop": { "stock": [], "offers": [ "notice-reading", "adventurer-transport" ] } },
+    { "id": "orsen", "name": { "fr": "Orsen", "en": "Orsen" }, "location": "corvelle-market", "attitude": "friendly",
+      "description": { "fr": "Un marchand d'équipement au large ventre, qui rachète aussi le butin et connaît le poids de chaque pièce.", "en": "A big-bellied equipment dealer who also buys loot and knows the weight of every coin." },
+      "shop": { "stock": [ { "item": "copper-dagger" }, { "item": "copper-short-sword" }, { "item": "copper-spear" }, { "item": "copper-hammer" }, { "item": "copper-axe" }, { "item": "simple-bow" }, { "item": "copper-staff" }, { "item": "wooden-shield" }, { "item": "leather-jacket" }, { "item": "leather-cap" }, { "item": "leather-gloves" }, { "item": "leather-boots" }, { "item": "antidote" }, { "item": "healing-pill" }, { "item": "mana-pill", "quantity": 3 }, { "item": "travel-food" }, { "item": "cloak" } ] } },
+    { "id": "tilda", "name": { "fr": "Tilda", "en": "Tilda" }, "location": "corvelle-inn", "attitude": "friendly",
+      "description": { "fr": "La patronne des Deux Clefs, qui fait crédit aux porteurs et jamais aux chasseurs.", "en": "The owner of the Two Keys, who gives credit to porters and never to hunters." },
+      "shop": { "stock": [ { "item": "travel-food" } ], "offers": [ "inn-night", "inn-dinner" ] } },
+    { "id": "halvard", "name": { "fr": "Halvard", "en": "Halvard" }, "location": "warriors-guild", "attitude": "indifferent",
+      "description": { "fr": "Le maître de la cour des Guerriers, un vétéran qui juge les gens à leur façon de tenir debout.", "en": "The master of the Warriors' yard, a veteran who judges people by how they stand." } },
+    { "id": "kael", "name": { "fr": "Kael", "en": "Kael" }, "location": "explorers-guild", "attitude": "friendly",
+      "description": { "fr": "Un guide humain sans contrat, calme et moqueur, qui a déjà vu les premiers couloirs de la Gueule-Basse.", "en": "A human guide without a contract, calm and mocking, who has already seen the first corridors of the Low Maw." },
+      "recruit": { "class": { "fr": "Explorateur", "en": "Explorer" }, "terms": { "fr": "une part égale du butin, et qu'on ne laisse personne derrière", "en": "an equal share of the loot, and that nobody is left behind" } } },
+    { "id": "varran", "name": { "fr": "Varran", "en": "Varran" }, "location": "low-maw-2", "attitude": "indifferent", "factions": ["varran-band"],
+      "description": { "fr": "Le chef d'une bande de chasseurs, un Humain de trente-cinq ans à la belle brigandine, courtois tant que tout va bien.", "en": "The leader of a hunters' band, a Human of thirty-five in a fine brigandine, courteous as long as all goes well." },
+      "secret": { "fr": "Sa sœur est dans la bande ; c'est elle qui perdra sa liberté s'il ne paie pas.", "en": "His sister is in the band; she is the one who loses her freedom if he does not pay." } }
+  ],
+  "facts": [
+    { "fr": "Un corps laissé dans un labyrinthe disparaît dans l'heure, et rien ne ramène les morts.", "en": "A body left in a labyrinth is gone within the hour, and nothing brings the dead back." },
+    { "fr": "Une salle calme précède la salle du boss : aucun monstre n'y entre ni n'y apparaît.", "en": "A calm room comes before the boss room: no monster enters it or appears in it." },
+    { "fr": "Un boss vaincu se reforme en quelques heures ; d'ici là, le passage est ouvert.", "en": "A defeated boss forms again within a few hours; until then, the way is open." }
+  ]
+}

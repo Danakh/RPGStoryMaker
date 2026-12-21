@@ -1,0 +1,27 @@
+# Hitloaw system (`systems/Hitloaw`)
+
+Loaded with the root `CLAUDE.md` when working in this folder. Rules: `docs/RULES.md`; wording: `docs/GLOSSARY.md` (authoritative); what is ours and what is undecided: `docs/OPEN_QUESTIONS.md`. Paths below are under `src/Rpg.Systems.Hitloaw/`.
+
+## Constraints
+
+- `docs/wiki_reference.jsonl` is gitignored: its text belongs to others. **No character, place, text or invented name of the reference work** in content: grep a new proper name in it before using it.
+- `docs/SECRETS.md` is for the GM and the engine: secret jobs never appear in a list, a prompt or an error shown to the player. More generally the player is never told what unlocks a job or that one is unlocked; an altar answers or stays silent (`change_job`).
+- Nobody in the world sees a level, an attribute or HP: `GmGuidelines` and `GmReminder` say so. Every character is an adult.
+
+## Where things are
+
+- `Content/Data/*.json` (species, fields, jobs, skills, items, monsters), read and checked by `Definitions/Catalog.cs` at load; `Content/Worlds`, `Content/Adventures`, checked against the rules by `Content/ContentFiles.cs`. A creature id is `<species>-<floor>` or `boss-<species>-<floor>`: its figures are computed (`MonsterStats`), never written.
+- **The terrain `labyrinth`** marks a labyrinth's places: standing there is a deed (`HitloawParty.Perceive`).
+- `Characters/`: `CharacterSheet` = decisions and mutable state (missing HP and MP, not current ones), `CharacterStats` = everything derived, with the party's effects (pass the party's sheets); `CharacterBuilder` (native hero, recruits), `Pregenerated`.
+- `Dice2d10.cs`: checks (`CheckRoll`), favorable/unfavorable (`RollBias`, any of both = normal).
+- `Combat/`: `Fight` (rounds, attacks, chants, monsters) + `FightActions.cs` (hero's commands in both languages, `Finish`: XP, loot, deeds) + `Tactics` (companions and `auto`). `FightState` is saved as is; sheets follow after each command (`SaveMembers`), death only when the fight is over. **Write a deed or any state before `LoseHitPoints`**: the last blow ends the fight, which writes the sheets.
+- `Game/`: `HitloawGameRules` (+ `HitloawActions.cs`: the GM's actions and their reading), `HitloawCharacter` (validates and applies them), `HitloawParty` (rests, poison by the hour, shared XP, fights), `HitloawEncounter`, `HitloawTrade` (copper; a sale through the engine is a deed), `HitloawCharacterCreator`.
+- CLI (`src/Rpg.Systems.Hitloaw.Cli`): `HitloawCliModule`, `Simulation` (balance, also used by the tests).
+
+## Not implemented yet
+
+Wall, resonance, card slots and card powers, item box limits, exploration track, hunting, traps other than `hazard`, people as opponents, followers in fights, racial, advanced and secret jobs, the whole of part II (isekai: the core's `isekai` option only changes the story, the hero stays a native), slavery, Trust, duels, taxes, glossary pages. `GameOptions.Difficulty` changes nothing.
+
+## Tests
+
+`tests/Rpg.Systems.Hitloaw.Tests`: balance against the paper figures, every monster of every floor fought by every job, save and restore in the middle of a fight, every declared value of every action read back in both languages, the adventure walked through without a model.

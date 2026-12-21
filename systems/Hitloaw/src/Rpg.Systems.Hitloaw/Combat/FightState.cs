@@ -1,0 +1,76 @@
+using System.Text.Json.Serialization;
+using Rpg.Localization;
+using Rpg.Systems.Hitloaw.Definitions;
+using Rpg.Systems.Hitloaw.Game;
+
+namespace Rpg.Systems.Hitloaw.Combat;
+
+public enum FightOutcome { None, Victory, Defeat, Fled }
+
+public enum ChantKind { Bolt, Storm, Heal, GroupHeal }
+
+/// <summary>A spell declared, or a monster's circle: it takes effect at the end of the round.</summary>
+public sealed record Chant(ChantKind Kind, string? Target, Element? Element);
+
+/// <summary>Someone in a fight: a member of the party (<see cref="Member"/>) or a monster (<see cref="Creature"/>). Saved as is.</summary>
+public sealed class Fighter
+{
+    public required string Id { get; init; }
+    public required LocalizedText Name { get; init; }
+    /// <summary>Id of the party member; null for a monster.</summary>
+    public string? Member { get; init; }
+    /// <summary>Id of the monster ("kobold-digger-2"); null for a member.</summary>
+    public string? Creature { get; init; }
+    /// <summary>The NPC of the world this monster is, when it is one.</summary>
+    public string? Npc { get; init; }
+
+    public required int MaxHitPoints { get; init; }
+    public int HitPoints { get; set; }
+    /// <summary>In the back row.</summary>
+    public bool Back { get; set; }
+    /// <summary>A member at 0 HP.</summary>
+    public bool Down { get; set; }
+    public int Successes { get; set; }
+    public int Failures { get; set; }
+    public bool Dead { get; set; }
+    public bool Fled { get; set; }
+    /// <summary>Rank of the source; 0: not Poisoned.</summary>
+    public int Poison { get; set; }
+    public bool Asleep { get; set; }
+    /// <summary>Loses its next action.</summary>
+    public bool Webbed { get; set; }
+    public bool Defending { get; set; }
+    public bool Helped { get; set; }
+    public Chant? Chant { get; set; }
+    /// <summary>What a member did, for the deeds recorded at the end.</summary>
+    public List<string> Deeds { get; init; } = [];
+
+    [JsonIgnore]
+    public bool IsMonster => Creature is not null;
+    [JsonIgnore]
+    public bool Gone => Dead || Fled;
+    /// <summary>In the fight and on their feet.</summary>
+    [JsonIgnore]
+    public bool Stands => !Gone && !Down;
+    [JsonIgnore]
+    public MonsterStats Monster => Catalog.Instance.FindCreature(Creature ?? "") ?? throw new InvalidOperationException($"\"{Creature}\" is not a monster.");
+}
+
+/// <summary>A fight as saved.</summary>
+public sealed class FightState
+{
+    public List<Fighter> Fighters { get; init; } = [];
+    public int Round { get; set; }
+    /// <summary>Ids of those who still have to act this round, in order.</summary>
+    public List<string> Queue { get; init; } = [];
+    /// <summary>The first of the queue has begun its turn.</summary>
+    public bool Started { get; set; }
+    public bool PartyFirst { get; set; }
+    public FightOutcome Outcome { get; set; }
+}
+
+/// <summary>A group of monsters asked for by the GM or an adventure.</summary>
+public sealed record FoeGroup(MonsterStats Monster, int Count, string? Npc = null);
+
+/// <summary>A member who fights, with the way a companion plays (<see cref="Tactics"/>).</summary>
+public sealed record FightMember(string Id, HitloawCharacter Character, string? Tactics = null);

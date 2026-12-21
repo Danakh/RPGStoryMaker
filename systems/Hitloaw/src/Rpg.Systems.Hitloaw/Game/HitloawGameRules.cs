@@ -1,0 +1,230 @@
+using System.Text.Json;
+using Rpg.Game.Adventures;
+using Rpg.Game.Rules;
+using Rpg.Game.Settings;
+using Rpg.Game.Storage;
+using Rpg.Localization;
+using Rpg.Systems.Hitloaw.Characters;
+using Rpg.Systems.Hitloaw.Combat;
+using Rpg.Systems.Hitloaw.Content;
+using Rpg.Systems.Hitloaw.Definitions;
+
+namespace Rpg.Systems.Hitloaw.Game;
+
+/// <summary>What Hitloaw brings to the game master loop.</summary>
+public sealed partial class HitloawGameRules : IGameRules
+{
+    /// <summary>The terrain of a labyrinth's floors: setting foot there is a deed.</summary>
+    public const string LabyrinthTerrain = "labyrinth";
+
+    private readonly Lazy<IReadOnlyList<WorldDefinition>> _worlds;
+    private readonly Lazy<IReadOnlyList<Adventure>> _adventures;
+    private readonly Lazy<HashSet<string>> _labyrinths;
+
+    private HitloawGameRules()
+    {
+        _worlds = new(() => ContentFiles.LoadWorlds(this));
+        _adventures = new(() => ContentFiles.LoadAdventures(this));
+        _labyrinths = new(() => [.. Worlds.SelectMany(w => w.Locations).Where(p => p.Terrain == LabyrinthTerrain).Select(p => p.Id)]);
+    }
+
+    public static HitloawGameRules Instance { get; } = new();
+
+    public string SystemId => HitloawSystem.SystemId;
+    public LocalizedText Name => HitloawSystem.Instance.Name;
+    public LocalizedText? Attribution => HitloawSystem.Instance.Attribution;
+
+    public IReadOnlyList<Adventure> Adventures => _adventures.Value;
+    public IReadOnlyList<WorldDefinition> Worlds => _worlds.Value;
+
+    /// <summary>Whether a place of the shipped worlds is inside a labyrinth.</summary>
+    internal bool IsLabyrinth(string place) => _labyrinths.Value.Contains(place);
+
+    public LocalizedText GmGuidelines { get; } = new(
+        """
+        Règles (Hitloaw) :
+        - Les règles sont des lois du monde : les habitants parlent de classes, de niveaux et de compétences, comme du temps qu'il fait. Mais personne ne voit un niveau, un attribut, des PV ni des XP, ni les siens ni ceux d'un autre : aucun PNJ ne donne de chiffre. La carte d'âme montre nom, âge, classe active et statut légal, rien de plus.
+        - Test (request_check) : 2d10 + attribut + aptitude contre une difficulté : Facile 10, Normal 13, Difficile 16, Très difficile 20, Héroïque 25, Légendaire 30. Force : soulever, forcer. Vitalité : tenir, résister au poison. Agilité : courir, se cacher, grimper. Dextérité : gestes précis. Intelligence : savoir, remarquer, déduire. Esprit : volonté, convaincre, intimider, soigner. Choisis le domaine de la tâche : le moteur sait si la classe du personnage le couvre.
+        - Pas de test pour ce qui va de soi, ni pour ce qui n'a pas de conséquence.
+        - Labyrinthes : vivants, sans autre lumière que celle de leurs parois ; les monstres de l'étage N sont de niveau N. Un monstre vaincu se change en fumée et laisse un objet : ni cadavre, ni prisonnier, ni discussion. Les monstres ne parlent pas ; un cercle de lumière annonce leur magie. Hors d'un labyrinthe, un monstre est toujours de niveau 1 et n'attaque pas le premier, sauf si le labyrinthe déborde.
+        - Un corps laissé dans un labyrinthe disparaît dans l'heure. Les morts ne reviennent jamais.
+        - Combat (start_combat) : dès qu'un affrontement avec des monstres est inévitable. Un adulte de niveau 5 armé et protégé vaut à peu près un monstre d'étage 1 ou 2 ; plus que cela est dangereux. Ne raconte ni coup ni blessure toi-même. Contre une personne, il n'y a pas encore de combat dans le moteur : règle l'affaire par des tests.
+        - Classes : on en change à l'autel de la guilde de cette classe (change_job). Tu ne sais pas ce qui débloque une classe : tu ne peux que rapporter ce que les gens racontent. Ne dis jamais au joueur qu'une classe est débloquée. record_deed note en silence certaines premières fois.
+        - Argent : 1 or = 100 argent, 1 argent = 100 cuivre. Une journée de travail : 2 d'argent ; un pain : 8 de cuivre ; une nuit d'auberge : 2 d'argent et 60 de cuivre. Le personnage est libre et doit 10 d'or d'impôt chaque hiver.
+        - Tous les personnages sont adultes.
+        """,
+        """
+        Rules (Hitloaw):
+        - The rules are laws of the world: its inhabitants talk about jobs, levels and skills as they do about the weather. But nobody sees a level, an attribute, HP or XP, neither their own nor anyone's: no NPC gives a figure. The Soul Card shows name, age, active job and legal standing, nothing more.
+        - Check (request_check): 2d10 + attribute + aptitude against a difficulty: Easy 10, Normal 13, Hard 16, Very hard 20, Heroic 25, Legendary 30. Strength: lifting, forcing. Vitality: enduring, resisting poison. Agility: running, hiding, climbing. Dexterity: precise work. Intelligence: knowing, noticing, deducing. Spirit: willpower, persuading, intimidating, tending. Choose the field of the task: the engine knows whether the character's job covers it.
+        - No check for what goes without saying, nor for what has no consequence.
+        - Labyrinths: alive, with no light but that of their walls; the monsters of floor N are level N. A defeated monster turns into smoke and leaves an item: no corpse, no prisoner, no talk. Monsters do not speak; a circle of light announces their magic. Outside a labyrinth, a monster is always level 1 and does not attack first, unless the labyrinth overflows.
+        - A body left in a labyrinth is gone within the hour. The dead never come back.
+        - Fight (start_combat): as soon as a clash with monsters cannot be avoided. A level 5 adult with a weapon and armor is worth about one monster of floor 1 or 2; more than that is dangerous. Never tell blows or wounds yourself. Against a person, the engine has no fight yet: settle it with checks.
+        - Jobs: one changes at the altar of that job's guild (change_job). You do not know what unlocks a job: you can only report what people say. Never tell the player that a job is unlocked. record_deed silently notes certain first times.
+        - Money: 1 gold = 100 silver, 1 silver = 100 copper. A day's work: 2 silver; a loaf: 8 copper; a night at an inn: 2 silver and 60 copper. The character is free and owes a tax of 10 gold every winter.
+        - Every character is an adult.
+        """);
+
+    public LocalizedText GmReminder { get; } = new(
+        "Aucun PNJ ne donne de niveau ni de chiffre de règles. Les monstres vaincus partent en fumée.",
+        "No NPC gives a level or a rules figure. Defeated monsters go up in smoke.");
+
+    // ───── Characters ─────
+
+    public IPlayerCharacter LoadCharacter(JsonElement state) =>
+        new HitloawCharacter(state.Deserialize<CharacterSheet>(CharacterSheet.JsonOptions) ?? throw new InvalidDataException("Empty character."));
+
+    public IPartyRules Party(Party party) => new HitloawParty(party);
+
+    public ICharacterStore Characters(IDocumentStore store) => new CharacterStore(store);
+
+    /// <summary>Jobs a recruit may have: people met in the first cities.</summary>
+    private static readonly IReadOnlyList<string> RecruitJobs = ["warrior", "swordsman", "explorer", "monk", "mage", "priest", "herbalist", "villager"];
+
+    public IReadOnlyList<string> RecruitClasses(Language language) => [.. RecruitJobs.Select(id => Catalog.Instance.Job(id).Name[language])];
+
+    public IReadOnlyList<GmActionParameter> RecruitParameters(Language language) =>
+        [new("species", GmSchema.Enum(Catalog.Instance.Species.Select(s => s.Name[language])), new("L'espèce du PNJ", "The NPC's species"))];
+
+    private static SpeciesDefinition? SpeciesOf(Recruit recruit) => recruit.Option("species") is not { } text ? Catalog.Instance.FindSpecies("human")
+        : Catalog.Instance.Species.FirstOrDefault(s => s.Id == text || Terms.Same(text, s.Name));
+
+    public LocalizedText? ValidateRecruit(Recruit recruit) => SpeciesOf(recruit) is null
+        ? new($"Espèce inconnue : « {recruit.Option("species")} ».", $"Unknown species: \"{recruit.Option("species")}\".") : null;
+
+    public IPlayerCharacter? CreateCompanion(Recruit recruit) => Catalog.Instance.FindJob(recruit.Class) is { } job && RecruitJobs.Contains(job.Id) && SpeciesOf(recruit) is { } species
+        ? new HitloawCharacter(CharacterBuilder.Recruit(recruit.Name, species, job, recruit.Level)) : null;
+
+    public IReadOnlyList<CompanionTacticsOption> CompanionTactics { get; } =
+    [
+        new(Tactics.Balanced, new("Équilibré", "Balanced"), new("Soigne qui est en danger, frappe avec ses compétences sans vider ses PM", "Heals who is in danger, strikes with skills without running out of MP")),
+        new(Tactics.Cautious, new("Prudent", "Cautious"), new("Blessé, se met à l'arrière et se défend", "Once hurt, moves to the back row and defends")),
+        new(Tactics.Thrifty, new("Économe", "Thrifty"), new("Garde ses PM : armes et médicaments seulement", "Saves MP: weapons and medicines only")),
+    ];
+
+    public ITradeRules? Trade { get; } = new HitloawTrade();
+
+    public IReadOnlyList<Terrain> Terrains { get; } =
+    [
+        new(LabyrinthTerrain, new("labyrinthe", "labyrinth"), Outdoors: false)
+        {
+            Guidance = new("Parois tièdes qui luisent faiblement ; l'air bouge comme un souffle. Rien n'y vit que les monstres.", "Warm walls with a faint glow; the air moves like a breath. Nothing lives there but monsters."),
+        },
+        new("road", new("route", "road")), new("fields", new("champs", "fields")), new("forest", new("forêt", "forest")), new("hills", new("collines", "hills")),
+        new("town", new("ville", "town")), new("indoors", new("intérieur", "indoors"), Outdoors: false),
+    ];
+
+    // ───── Content checks ─────
+
+    public LocalizedText? ValidateRoll(GmAction roll) => roll.Type switch
+    {
+        RequestCheck => CheckRequest.Parse(roll, out _),
+        Hazard => HazardRequest.Parse(roll, out _),
+        _ => new($"Un test prévu est un request_check ou un hazard, pas « {roll.Type} ».", $"A planned roll is a request_check or a hazard, not \"{roll.Type}\"."),
+    };
+
+    public LocalizedText? ValidateReward(GmAction grant) => grant.Type switch
+    {
+        AwardXp => grant.GetInt("amount") is >= 1 and <= 10_000 ? null : new("award_xp : « amount » de 1 à 10 000.", "award_xp: \"amount\" from 1 to 10,000."),
+        GiveMoney => ParseMoney(grant) is null ? new("give_money : « amount » et « currency » (copper, silver, gold).", "give_money: \"amount\" and \"currency\" (copper, silver, gold).") : null,
+        GiveItem => Catalog.Instance.FindItem(grant.GetText("item")) is null ? new($"give_item : objet inconnu « {grant.GetText("item")} ».", $"give_item: unknown item \"{grant.GetText("item")}\".") : null,
+        RecordDeed => ParseDeed(grant) is null ? new("record_deed : « deed » inconnu.", "record_deed: unknown \"deed\".") : null,
+        _ => new($"« {grant.Type} » n'est pas une récompense.", $"\"{grant.Type}\" is not a reward."),
+    };
+
+    public LocalizedText? ValidateConsequence(GmAction consequence) => consequence.Type == Hazard ? HazardRequest.Parse(consequence, out _)
+        : new($"Une conséquence d'échec est un hazard, pas « {consequence.Type} ».", $"A consequence on failure is a hazard, not \"{consequence.Type}\".");
+
+    public LocalizedText? ValidateHire(GmAction price) => price.Type == TakeMoney && ParseMoney(price) is not null ? null
+        : new("Un prix d'embauche est un take_money (« amount », « currency »).", "A hire price is a take_money (\"amount\", \"currency\").");
+
+    public LocalizedText? DescribeAction(GmAction action) => action.Type switch
+    {
+        RequestCheck => CheckRequest.Parse(action, out var check) is null ? check!.Describe() : null,
+        Hazard => HazardRequest.Parse(action, out var hazard) is null ? hazard!.Describe() : null,
+        _ => null,
+    };
+
+    public LocalizedText? ValidateFoe(AdventureFoe foe) => Catalog.Instance.FindCreature(foe.Creature) is not { } monster
+        ? new($"Monstre inconnu : « {foe.Creature} » (« <espèce>-<étage> », « boss-<espèce>-<étage> »).", $"Unknown monster: \"{foe.Creature}\" (\"<species>-<floor>\", \"boss-<species>-<floor>\").")
+        : foe.Count is < 1 or > 6 || (monster.Boss && foe.Count > 1) ? new($"{foe.Creature} : de 1 à 6 monstres, un seul boss.", $"{foe.Creature}: 1 to 6 monsters, one boss.") : null;
+
+    public LocalizedText DescribeFoe(AdventureFoe foe) => Catalog.Instance.FindCreature(foe.Creature) is not { } monster ? LocalizedText.Invariant($"{foe.Count} × {foe.Creature}")
+        : LocalizedText.Create(l => l.Pick(
+            $"{foe.Count} × {monster.Name[l]} (étage {monster.Level}) : start_combat monster « {monster.Species.Name[l]} », level {monster.Level}, count {foe.Count}, kind « {(monster.Boss ? Boss : Ordinary)[l]} »",
+            $"{foe.Count} × {monster.Name[l]} (floor {monster.Level}): start_combat monster \"{monster.Species.Name[l]}\", level {monster.Level}, count {foe.Count}, kind \"{(monster.Boss ? Boss : Ordinary)[l]}\""));
+
+    public LocalizedText DescribeCreature(string creature) => Catalog.Instance.FindCreature(creature)?.Describe() ?? LocalizedText.Invariant(creature);
+
+    public IReadOnlyList<string> Creatures { get; } =
+    [
+        .. Enumerable.Range(MonsterStats.MinimumLevel, MonsterStats.MaximumLevel).SelectMany(level => Catalog.Instance.Monsters.Select(m => new MonsterStats(m, level, false).Id)),
+        .. Enumerable.Range(MonsterStats.MinimumLevel, 11).SelectMany(level => Catalog.Instance.Monsters.Select(m => new MonsterStats(m, level, true).Id)),
+    ];
+
+    /// <summary>A scene written during a game: no boss, ordinary monsters a party of these levels beats (levels − 3), one per member and one more.</summary>
+    public IReadOnlyList<LocalizedText> ValidateGeneratedScene(AdventureScene scene, IReadOnlyList<int> levels)
+    {
+        var (floor, count, xp) = GeneratedBounds(levels);
+        var errors = new List<LocalizedText>();
+        foreach (var encounter in scene.Encounters)
+        {
+            var monsters = encounter.Foes.Select(f => (Foe: f, Monster: Catalog.Instance.FindCreature(f.Creature))).ToList();
+            if (monsters.Any(m => m.Monster is { Boss: true }))
+                errors.Add(new("Pas de boss dans une scène improvisée.", "No boss in an improvised scene."));
+            if (monsters.Any(m => m.Monster?.Level > floor))
+                errors.Add(new($"Monstres d'étage {floor} au plus.", $"Monsters of floor {floor} at most."));
+            if (monsters.Sum(m => m.Foe.Count) > count)
+                errors.Add(new($"{count} monstres au plus par combat.", $"{count} monsters per fight at most."));
+        }
+        int granted = scene.PlannedRewards.SelectMany(r => r.Grants).Where(g => g.TryGetProperty("type", out var type) && type.GetString() == AwardXp && g.TryGetProperty("amount", out _))
+            .Sum(g => g.GetProperty("amount").TryGetInt32(out int amount) ? amount : 0);
+        if (granted > xp)
+            errors.Add(new($"{xp} XP de récompense au plus.", $"{xp} XP of rewards at most."));
+        return errors;
+    }
+
+    private static (int Floor, int Count, int Xp) GeneratedBounds(IReadOnlyList<int> levels)
+    {
+        int level = levels.Count == 0 ? 5 : levels.Min();
+        return (Math.Clamp(level - 4, 1, MonsterStats.MaximumLevel), Math.Max(1, levels.Count), 50 * Math.Clamp(level - 4, 1, MonsterStats.MaximumLevel));
+    }
+
+    public LocalizedText GeneratedSceneGuide(IReadOnlyList<int> levels)
+    {
+        var (floor, count, xp) = GeneratedBounds(levels);
+        return new($"Combats : {count} monstre(s) d'étage {floor} au plus, jamais de boss. Récompenses : {xp} XP au plus.", $"Fights: {count} monster(s) of floor {floor} at most, never a boss. Rewards: {xp} XP at most.");
+    }
+
+    public LocalizedText AuthoringGuide => LocalizedText.Create(l => l.Pick(
+        "Système Hitloaw.\n- Monstres (\"creature\") : « <espèce>-<étage> » ou « boss-<espèce>-<étage> », étages 1 à 14 ; espèces : ",
+        "Hitloaw system.\n- Monsters (\"creature\"): \"<species>-<floor>\" or \"boss-<species>-<floor>\", floors 1 to 14; species: ")
+        + string.Join(", ", Catalog.Instance.Monsters.Select(m => $"{m.Id} ({m.Name[l]})"))
+        + l.Pick(
+            """
+            . Hors d'un labyrinthe : étage 1.
+            - Équilibre : deux personnages de niveau 5 équipés battent un ou deux monstres d'étage 1 ou 2 ; trois à la fois les mettent en danger ; un boss d'étage 1 demande quatre personnages.
+            - Test prévu : { "type": "request_check", "attribute": "Agility", "field": "labyrinths", "difficulty": "Normal" } ; attributs Strength, Vitality, Agility, Dexterity, Intelligence, Spirit ; difficultés Easy, Normal, Hard, Very hard, Heroic, Legendary ; domaines ("field", ou "none") :
+            """,
+            """
+            . Outside a labyrinth: floor 1.
+            - Balance: two equipped level 5 characters beat one or two monsters of floor 1 or 2; three at once put them in danger; a boss of floor 1 asks for four characters.
+            - Planned check: { "type": "request_check", "attribute": "Agility", "field": "labyrinths", "difficulty": "Normal" }; attributes Strength, Vitality, Agility, Dexterity, Intelligence, Spirit; difficulties Easy, Normal, Hard, Very hard, Heroic, Legendary; fields ("field", or "none"):
+            """).TrimEnd() + " " + string.Join(", ", Catalog.Instance.Fields.Select(f => f.Id))
+        + l.Pick(
+            """
+            .
+            - Conséquence d'échec : { "type": "hazard", "damage": "1d6", "resist": "Agility", "difficulty": "Normal" } ("condition": "Poisoned" en option).
+            - Récompenses : { "type": "award_xp", "amount": 50 } (50 × le niveau de la tâche, partagés), { "type": "give_money", "amount": 5, "currency": "silver" }, { "type": "give_item", "item": "healing-pill", "quantity": 2 }.
+            - Terrains : labyrinth (chaque étage d'un labyrinthe), road, fields, forest, hills, town, indoors. Tous les personnages sont adultes. Personne dans le monde ne connaît les niveaux ni les conditions exactes des classes.
+            - Objets :
+            """,
+            """
+            .
+            - Consequence on failure: { "type": "hazard", "damage": "1d6", "resist": "Agility", "difficulty": "Normal" } ("condition": "Poisoned" optional).
+            - Rewards: { "type": "award_xp", "amount": 50 } (50 × the level of the task, shared), { "type": "give_money", "amount": 5, "currency": "silver" }, { "type": "give_item", "item": "healing-pill", "quantity": 2 }.
+            - Terrains: labyrinth (each floor of a labyrinth), road, fields, forest, hills, town, indoors. Every character is an adult. Nobody in the world knows levels or the exact conditions of jobs.
+            - Items:
+            """).TrimEnd() + " " + string.Join(", ", Catalog.Instance.Items.Select(i => i.Id)) + ".");
+}

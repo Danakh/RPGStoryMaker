@@ -1,0 +1,15 @@
+// RULES.md, 4.6. "cost": [base, per Rank] MP, for the skills the fight engine plays; the others are told by the GM or not played yet.
+[
+  { "id": "power-strike", "name": { "fr": "Frappe puissante", "en": "Power Strike" }, "cost": [2, 1], "description": { "fr": "Attaque avec moitié plus de dés d'arme", "en": "Attack with half as many weapon dice again" } },
+  { "id": "slash", "name": { "fr": "Taillade", "en": "Slash" }, "cost": [2, 1], "description": { "fr": "À l'épée : moitié plus de dés d'arme, +1 en Précision", "en": "With a sword: half as many weapon dice again, +1 Accuracy" } },
+  { "id": "heal", "name": { "fr": "Soin", "en": "Heal" }, "cost": [2, 1], "description": { "fr": "Un allié récupère (Rang)d6 + Esprit, à la fin du round", "en": "One ally recovers (Rank)d6 + Spirit, at the end of the round" } },
+  { "id": "group-heal", "name": { "fr": "Soin de groupe", "en": "Group Heal" }, "cost": [4, 2], "description": { "fr": "Chaque allié récupère la moitié d'un Soin, à la fin du round", "en": "Every ally recovers half of a Heal, at the end of the round" } },
+  { "id": "bolt", "name": { "fr": "Trait", "en": "Bolt" }, "cost": [2, 1], "description": { "fr": "Une cible : (Rang)d6 + Intelligence, ignore la Défense, à la fin du round", "en": "One target: (Rank)d6 + Intelligence, ignores Defense, at the end of the round" } },
+  { "id": "storm", "name": { "fr": "Tempête", "en": "Storm" }, "cost": [4, 2], "description": { "fr": "Tous les ennemis : la moitié d'un Trait, à la fin du round", "en": "Every enemy: half of a Bolt, at the end of the round" } },
+  { "id": "item-box", "name": { "fr": "Coffre d'objets", "en": "Item Box" }, "description": { "fr": "Espace magique ; chez un Explorateur, autant de cases que son niveau, seule chose qui montre un niveau", "en": "Magical space; for an Explorer, as many boxes as their level, the only thing that shows a level" } },
+  { "id": "form-party", "name": { "fr": "Formation de groupe", "en": "Form Party" }, "description": { "fr": "Crée le lien magique d'un groupe de 2 à 6 membres", "en": "Creates the magical bond of a party of 2 to 6 members" } },
+  { "id": "labyrinth-walk", "name": { "fr": "Marche du labyrinthe", "en": "Labyrinth Walk" }, "description": { "fr": "Porte noire vers l'entrée ou un lieu déjà visité du même labyrinthe, hors combat", "en": "Black gate to the entrance or a place already visited in the same labyrinth, out of fights" } },
+  { "id": "reckoning", "name": { "fr": "Calcul", "en": "Reckoning" }, "description": { "fr": "Toute somme est connue aussitôt", "en": "Any sum is known at once" } },
+  { "id": "make-remedy", "name": { "fr": "Préparation de remède", "en": "Make Remedy" }, "description": { "fr": "Change une plante en son médicament", "en": "Turns a plant into the matching medicine" } },
+  { "id": "plating", "name": { "fr": "Placage", "en": "Plating" }, "description": { "fr": "Un enduit invisible qui amortit le prochain coup", "en": "An invisible coat that softens the next blow" } }
+]

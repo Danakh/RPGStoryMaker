@@ -81,7 +81,11 @@ A throwaway simulation of the numbers of v0.2 (4,000 fights per case; basic atta
 
 What this says: floor 1 is a duel without equipment, and two monsters kill a lone beginner; a second person changes everything. From floor 34 on, a full party is needed, and a lead of about ten levels to pass a boss room: this matches the reference, where these floors take years. The level 5 bonus weapon kills almost anything of floors 1 to 10 in one or two blows, but does not protect its bearer. **Floor 99 has no lead to take**: six level 99 Warriors win 2% of the time against its boss room, so the end of the greatest labyrinth will depend on conditions, magic and cards. **Not simulated**: magic, skills, conditions, cards, resonance, bonus spells, exploration, hunting, the economy.
 
+**The engine gives the same figures** (`rpg simulate --system hitloaw`, 200 to 400 fights, tactics on): level 5 with a short sword and a leather jacket against one monster of floor 1, 97% in 3.8 rounds; two level 5 against one of floor 1, 100% in 2.2 rounds with 88% of HP left; against two of floor 2, 100% in 3.8 rounds with 65% left; four against the boss of floor 1, 100% in 5.7 rounds.
+
 ## Playtests to run
+
+The engine can now run tests 3 (without the progress track) and 7, and the native half of 1, with *The Well of Threewells*.
 
 1. **First day**: native of level 5, as a Villager then as an Explorer, floor 1. Can they equip themselves and reach level 6? Is one start clearly better?
 2. **The same in isekai mode**, with each of the four styles in 13.6. Is one of them always better? Do Gain and Need together (× 50 at 30 points) skip the first floors entirely?
@@ -96,11 +100,18 @@ For each test, note the date, characters, seed or dice, what happened, what felt
 
 ## Playtest log
 
-Empty.
+None with a player yet. The scenario is played to its end without a model by the four ready-made characters, in both languages (`WalkthroughTests`).
+
+## Choices of the first implementation, to confirm in play
+
+- **Poison outside fights** hurts every hour (2 HP per Rank), a Normal Vitality check ends it, and it never takes the last HP.
+- **A fight against people** does not exist in the engine: the GM settles it with checks.
+- **Loot goes to the hero**, or to the first member alive.
+- **A lost fight**: each member down makes their Vitality checks to the end; survivors wake up with 1 HP and the monsters are still there.
+- **Automatic tactics** never spend the last MP, because of the despair at 0.
 
 ## For the implementation
 
 - The `isekai` game option already exists in the core (`GameOptions.Isekai`): part II plugs into it. The system will have to read it when it creates the hero.
 - The core gives the GM a character sheet: the hero's level must be marked as unknown to the inhabitants (except an Explorer's), and locked secret jobs left out.
-- The engine must count the unlocking conditions silently (kills per species, HP at the end of a fight, stolen items worn, first fight…): a log of deeds in the character's save.
-- Rows, chants, circles and side initiative differ from the SRD fights: the encounter is this system's own (`IEncounter`).
+- Deeds are counted silently (`CharacterSheet.Deeds`); those of the secret jobs (kills per species, HP at the end of a fight, stolen items worn…) are still to add with these jobs.

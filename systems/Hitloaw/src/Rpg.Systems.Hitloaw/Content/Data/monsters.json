@@ -1,0 +1,19 @@
+// RULES.md, 11, floors 1 to 11. Numbers come from the level (Definitions/MonsterStats.cs); here, only what sets a species apart.
+// "skill": used on 1 to "on" (2 by default) of a d10 at the start of the turn. "boss": what differs for the boss, the rest being kept.
+[
+  { "id": "walking-bramble", "name": { "fr": "Ronce marcheuse", "en": "Walking Bramble" }, "weaknesses": ["fire"], "resistances": ["water"], "skill": { "kind": "bolt", "element": "water" },
+    "drop": "firewood", "rareDrop": "antidote-leaf", "boss": { "skill": { "kind": "bolt", "element": "water", "on": 4 }, "drop": "antidote-leaf" } },
+  { "id": "green-caterpillar", "name": { "fr": "Chenille verte", "en": "Green Caterpillar" }, "weaknesses": ["fire"], "skill": { "kind": "web" }, "drop": "thread", "boss": { "drop": "silk" } },
+  { "id": "kobold-digger", "name": { "fr": "Kobold fouisseur", "en": "Kobold Digger" }, "weaknesses": ["fire", "water", "wind", "earth"], "evasion": -2, "noDefense": true,
+    "drop": "salt", "rareDrop": "kobold-knife", "rareUpTo": 34, "boss": { "drop": "flour" } },
+  { "id": "shaggy-ox", "name": { "fr": "Bœuf hirsute", "en": "Shaggy Ox" }, "resistances": ["fire"], "hitPoints": 8, "damage": 2, "evasion": -2, "drop": "ox-hide" },
+  { "id": "cave-ram", "name": { "fr": "Bélier des cavernes", "en": "Cave Ram" }, "drop": "wool", "boss": { "skill": { "kind": "sleep" } } },
+  { "id": "oil-tree", "name": { "fr": "Arbre à huile", "en": "Oil Tree" }, "drop": "lamp-oil" },
+  { "id": "runaway-goat", "name": { "fr": "Chèvre fuyarde", "en": "Runaway Goat" }, "flees": true, "drop": "goat-hair",
+    "boss": { "staysPut": true, "skill": { "kind": "bolt", "on": 4 }, "criticalTriples": true, "drop": "meat" } },
+  { "id": "hopping-coral", "name": { "fr": "Corail sauteur", "en": "Hopping Coral" }, "defense": 2, "drop": "glue" },
+  { "id": "horned-rabbit", "name": { "fr": "Lapin cornu", "en": "Horned Rabbit" }, "hitPoints": -3, "drop": "fur", "rareDrop": "meat",
+    "boss": { "evasion": 3, "dodgesSpells": true, "drop": "meat" } },
+  { "id": "venom-ant", "name": { "fr": "Fourmi venimeuse", "en": "Venom Ant" }, "weaknesses": ["water"], "skill": { "kind": "poisonStrike" }, "poisonFrom": 18, "drop": "sting", "boss": { "poisonFrom": 15 } },
+  { "id": "cave-spider", "name": { "fr": "Araignée des cavernes", "en": "Cave Spider" }, "skill": { "kind": "poison" }, "boss": { "drop": "pepper" } }
+]
