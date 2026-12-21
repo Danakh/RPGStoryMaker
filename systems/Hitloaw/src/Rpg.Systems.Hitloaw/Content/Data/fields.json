@@ -45,5 +45,18 @@
   { "id": "fishing", "name": { "fr": "Pêche", "en": "Fishing" }, "trade": true },
   { "id": "boats", "name": { "fr": "Bateaux", "en": "Boats" } },
   { "id": "hospitality", "name": { "fr": "Hospitalité", "en": "Hospitality" }, "trade": true },
-  { "id": "rumors", "name": { "fr": "Rumeurs", "en": "Rumors" } }
+  { "id": "rumors", "name": { "fr": "Rumeurs", "en": "Rumors" } },
+  { "id": "cooking", "name": { "fr": "Cuisine", "en": "Cooking" }, "trade": true },
+  { "id": "supplies", "name": { "fr": "Vivres", "en": "Supplies" } },
+  { "id": "contracts", "name": { "fr": "Contrats", "en": "Contracts" } },
+  { "id": "law", "name": { "fr": "Lois", "en": "Law" } },
+  { "id": "judging-people", "name": { "fr": "Jauger les gens", "en": "Judging people" } },
+  { "id": "local-affairs", "name": { "fr": "Affaires locales", "en": "Local affairs" } },
+  { "id": "customs", "name": { "fr": "Coutumes", "en": "Customs" } },
+  { "id": "etiquette", "name": { "fr": "Étiquette", "en": "Etiquette" } },
+  { "id": "command", "name": { "fr": "Commandement", "en": "Command" } },
+  { "id": "riding", "name": { "fr": "Équitation", "en": "Riding" } },
+  { "id": "anatomy", "name": { "fr": "Anatomie", "en": "Anatomy" } },
+  { "id": "wilderness", "name": { "fr": "Terres sauvages", "en": "Wilderness" } },
+  { "id": "pleasures", "name": { "fr": "Plaisirs", "en": "Pleasures" } }
 ]

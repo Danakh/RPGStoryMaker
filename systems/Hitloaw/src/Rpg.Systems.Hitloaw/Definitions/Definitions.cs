@@ -6,7 +6,8 @@ namespace Rpg.Systems.Hitloaw.Definitions;
 public enum Stat { Str, Vit, Agi, Dex, Int, Spi }
 
 /// <summary>The four elements of the first floors' magic.</summary>
-public enum Element { Fire, Water, Wind, Earth }
+/// <summary>Thunder and Ice: the Grand Mage's (RULES.md, 6.3).</summary>
+public enum Element { Fire, Water, Wind, Earth, Thunder, Ice }
 
 /// <summary>The four sizes of a party effect.</summary>
 public enum EffectSize { Slight, Small, Medium, Large }

@@ -17,7 +17,8 @@ public static class Spoils
         [.. CharacterBuilder.Equipment(person.Person), .. killed && person.Outlawed ? [Catalog.OutlawCardPrefix + Ranks.Of(person.Person.Level)] : Array.Empty<string>()];
 
     /// <summary>Drops, rare drops, monster cards and charges, picked up by <paramref name="bearer"/>.</summary>
-    public static (CharacterSheet Bearer, IReadOnlyList<(ItemDefinition Item, int Quantity)> Loot) Collect(CharacterSheet bearer, IReadOnlyList<MonsterStats> defeated, IRandomSource random)
+    /// <param name="butchery">Fine Butchery in the party: rare drops that are food fall twice as often.</param>
+    public static (CharacterSheet Bearer, IReadOnlyList<(ItemDefinition Item, int Quantity)> Loot) Collect(CharacterSheet bearer, IReadOnlyList<MonsterStats> defeated, IRandomSource random, bool butchery = false)
     {
         var loot = new Dictionary<string, int>();
         foreach (var monster in defeated)
@@ -30,7 +31,7 @@ public static class Spoils
             int luck = random.NextInt(1, 100);
             if (luck == 1)
                 loot[Catalog.BlankCardPrefix + monster.Species.Id] = loot.GetValueOrDefault(Catalog.BlankCardPrefix + monster.Species.Id) + 1;
-            else if (monster.Species.RareDrop is { } rare && luck <= monster.Species.RareUpTo)
+            else if (monster.Species.RareDrop is { } rare && luck <= monster.Species.RareUpTo * (butchery && Catalog.Instance.Item(rare).Food ? 2 : 1))
                 loot[rare] = loot.GetValueOrDefault(rare) + 1;
         }
         foreach (var (item, quantity) in loot)

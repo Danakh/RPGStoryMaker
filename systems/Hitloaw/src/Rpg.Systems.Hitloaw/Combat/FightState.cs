@@ -14,7 +14,11 @@ public enum ChantKind { Bolt, Storm, Heal, GroupHeal, Wall }
 /// <summary>A spell declared, or a monster's circle: it takes effect at the end of the round.</summary>
 /// <param name="Delay">Rounds it is put off (Rabbit card).</param>
 /// <param name="Delayed">Already put off once: it is not a second time, else a hit every round would silence a boss for good.</param>
-public sealed record Chant(ChantKind Kind, string? Target, Element? Element, int Delay = 0, bool Delayed = false);
+/// <param name="Greater">A Greater spell: half as many dice again.</param>
+public sealed record Chant(ChantKind Kind, string? Target, Element? Element, int Delay = 0, bool Delayed = false, bool Greater = false);
+
+/// <summary>Bulwark: Defense + Rank for one side, until the end of round <paramref name="Until"/>.</summary>
+public sealed record Rampart(bool Foes, int Rank, int Until);
 
 /// <summary>A Wall that stands: whoever attacks its caster's side in melee takes (Rank)d6.</summary>
 /// <param name="Until">The round at the end of which it falls.</param>
@@ -53,6 +57,8 @@ public sealed class Fighter
     public bool Fled { get; set; }
     /// <summary>Rank of the source; 0: not Poisoned.</summary>
     public int Poison { get; set; }
+    /// <summary>The member whose weapon poisoned this one.</summary>
+    public string? PoisonedBy { get; set; }
     public bool Asleep { get; set; }
     /// <summary>Loses its next action.</summary>
     public bool Webbed { get; set; }
@@ -99,6 +105,7 @@ public sealed class FightState
     /// <summary>Fought inside a labyrinth.</summary>
     public bool Labyrinth { get; set; }
     public List<StandingWall> Walls { get; init; } = [];
+    public List<Rampart> Ramparts { get; init; } = [];
     /// <summary>Why people are fought; null when only monsters are.</summary>
     public FightCause? Cause { get; init; }
     public FightOutcome Outcome { get; set; }

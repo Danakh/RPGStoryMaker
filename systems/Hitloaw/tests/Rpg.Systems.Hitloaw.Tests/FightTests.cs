@@ -81,7 +81,7 @@ public class FightTests
     [Fact]
     public void EveryMonster_IsFoughtToAnEnd_ByEveryJob()
     {
-        var parties = new[] { "mage", "priest", "warrior", "swordsman", "monk", "explorer", "herbalist", "villager", "beast-warrior", "dragon-knight", "forest-ranger", "blacksmith" }
+        var parties = new[] { "mage", "priest", "warrior", "swordsman", "monk", "explorer", "herbalist", "villager", "beast-warrior", "dragon-knight", "forest-ranger", "blacksmith", "knight", "assassin", "grand-mage" }
             .Select(j => new[] { As(j, 10), As("priest", 10), As("mage", 10) }).ToList();
         // The listed floors, then a few of the deep ones; each creature has its own seeds, so that they can run at the same time.
         string[] deep = [.. new[] { 55, 66, 70, 99 }.SelectMany(f => Catalog.Instance.Monsters.Where(m => MonsterStats.IsHome(m, f)).SelectMany(m => new[] { $"{m.Id}-{f}", $"boss-{m.Id}-{f}", $"guardian-{m.Id}-{f}" }))];

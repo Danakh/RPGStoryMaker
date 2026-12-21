@@ -52,10 +52,14 @@ public static class CharacterBuilder
         sheet = sheet with { Jobs = jobs };
         var weapon = job.Id switch
         {
-            "mage" or "priest" or "monk" => "copper-staff",
+            "mage" or "priest" or "monk" or "grand-mage" or "high-priest" or "hermit" => "copper-staff",
             "outlaw" => "copper-axe",
             "explorer" or "herbalist" or "alchemist" => "copper-spear",
             "warrior" => "copper-axe",
+            "knight" or "paladin" => "copper-long-sword",
+            "assassin" => "copper-dagger",
+            "beast-king" => "copper-short-sword",
+            "master-blacksmith" => "copper-hammer",
             "blacksmith" => "copper-hammer",
             "dragon-knight" => "copper-two-handed-sword",
             "forest-ranger" => "simple-bow",

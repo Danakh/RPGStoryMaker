@@ -267,12 +267,12 @@ public static class Deeds
     public const string Labyrinth = "labyrinth", Fight = "fight", SwordFight = "sword-fight", BarehandedKill = "barehanded-kill", Sale = "sale",
         Harvest = "harvest", RemedyPlant = "remedy-plant", Combination = "combination", StolenItem = "stolen-item", AttackMagic = "attack-magic", Enlightenment = "enlightenment",
         DoubleHit = "double-hit", LabyrinthKill = "labyrinth-kill", LoneKill = "lone-kill", ForestKill = "forest-kill", AquaticKill = "aquatic-kill", InnSeason = "inn-season",
-        Crime = "crime", Bounty = "bounty";
+        Crime = "crime", Bounty = "bounty", PoisonKill = "poison-kill", Appointed = "appointed";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>
     {
         Labyrinth, Fight, SwordFight, BarehandedKill, Sale, Harvest, RemedyPlant, Combination, StolenItem, AttackMagic, Enlightenment,
-        DoubleHit, LabyrinthKill, LoneKill, ForestKill, AquaticKill, InnSeason, Crime, Bounty,
+        DoubleHit, LabyrinthKill, LoneKill, ForestKill, AquaticKill, InnSeason, Crime, Bounty, PoisonKill, Appointed,
     };
 
     /// <summary>What the GM records, in neutral words: things anyone may tell, without a word about jobs.</summary>
@@ -284,5 +284,6 @@ public static class Deeds
         (Combination, new("mêler deux substances", "mixing two substances")),
         (StolenItem, new("prendre ce qui est à autrui", "taking what belongs to someone else")),
         (InnSeason, new("tenir une auberge toute une saison", "running an inn for a whole season")),
+        (Appointed, new("recevoir d'un Chevalier la charge d'un village", "receiving the charge of a village from a Knight")),
     ];
 }

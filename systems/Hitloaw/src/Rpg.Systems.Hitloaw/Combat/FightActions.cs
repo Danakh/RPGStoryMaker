@@ -39,12 +39,46 @@ public sealed partial class Fight
         Strike(member, target, skillId is null ? null : Catalog.Instance.Skill(skillId));
     }
 
-    internal void Cast(Fighter member, string skillId, Fighter? target = null, Element? element = null)
+    internal void Cast(Fighter member, string skillId, Fighter? target = null, Element? element = null, bool greater = false)
     {
         Refuse(CannotUse(member, skillId));
         var kind = skillId switch { "bolt" => ChantKind.Bolt, "storm" => ChantKind.Storm, "heal" => ChantKind.Heal, "wall" => ChantKind.Wall, _ => ChantKind.GroupHeal };
-        Declare(member, kind, target, kind is ChantKind.Bolt or ChantKind.Storm or ChantKind.Wall ? element ?? Element.Fire : null, Catalog.Instance.Skill(skillId));
+        bool elemental = kind is ChantKind.Bolt or ChantKind.Storm or ChantKind.Wall;
+        Refuse(elemental ? CannotChant(member, skillId, element ?? Element.Fire, greater) : greater ? new("Seuls Trait, Tempête et Mur ont un sort supérieur.", "Only Bolt, Storm and Wall have a Greater spell.") : null);
+        Declare(member, kind, target, elemental ? element ?? Element.Fire : null, Catalog.Instance.Skill(skillId), greater);
     }
+
+    /// <summary>Why a member cannot chant this spell in this element, Greater or not; null when they can (RULES.md, 4.6 and 6.3).</summary>
+    public LocalizedText? CannotChant(Fighter member, string skillId, Element element, bool greater)
+    {
+        var stats = StatsOf(member);
+        var skill = Catalog.Instance.Skill(skillId);
+        if (element is Element.Thunder or Element.Ice && !stats.Has("high-elements"))
+            return LocalizedText.Create(l => l.Pick($"{member.Name[l]} ne connaît pas l'élément {Terms.Name(element)[l]}.", $"{member.Name[l]} does not know the element {Terms.Name(element)[l]}."));
+        if (!greater)
+            return null;
+        if (!stats.Has("greater-spells"))
+            return LocalizedText.Create(l => l.Pick($"{member.Name[l]} ne connaît pas les sorts supérieurs.", $"{member.Name[l]} does not know Greater spells."));
+        if (element is Element.Thunder or Element.Ice)
+            return new("Un sort supérieur n'existe que dans les quatre premiers éléments.", "A Greater spell exists in the first four elements only.");
+        int cost = SpellCost(skill, stats.Rank, true);
+        return stats.MagicPoints < cost ? LocalizedText.Create(l => l.Pick($"{skill.Name[l]} supérieur coûte {cost} PM, il en reste {stats.MagicPoints}.", $"Greater {skill.Name[l]} costs {cost} MP, {stats.MagicPoints} left.")) : null;
+    }
+
+    /// <summary>Bulwark (RULES.md, 4.6): Defense + Rank for the whole side, this round and the two next.</summary>
+    internal void Bulwark(Fighter member)
+    {
+        var skill = Catalog.Instance.Skill("bulwark");
+        Refuse(CannotUse(member, skill.Id));
+        Pay(member, skill);
+        int rank = StatsOf(member).Rank;
+        _state.Ramparts.RemoveAll(r => r.Until < _state.Round);
+        _state.Ramparts.Add(new Rampart(member.IsFoe, rank, _state.Round + 2));
+        Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} lève un rempart ({skill.Name[l]}) : +{rank} en Défense pour tout {(member.IsFoe ? "son camp" : "le groupe")}, trois rounds.", $"{member.Name[l]} raises a bulwark ({skill.Name[l]}): +{rank} Defense for the whole {(member.IsFoe ? "side" : "party")}, three rounds.")));
+    }
+
+    /// <summary>A Bulwark already stands over this member's side.</summary>
+    public bool Sheltered(Fighter member) => _state.Ramparts.Any(r => r.Foes == member.IsFoe && r.Until >= _state.Round);
 
     internal void Plate(Fighter member, Fighter target)
     {
@@ -281,16 +315,19 @@ public sealed partial class Fight
                 BreakOrb(Hero, Target(rest));
                 break;
             case "mur" or "wall":
-                Cast(Hero, "wall", null, ElementIn(rest));
+                Cast(Hero, "wall", null, ElementIn(rest), Greater(rest));
                 break;
             case "placage" or "plating":
                 Plate(Hero, MemberIn(rest) is { Down: true } or null ? Hero : MemberIn(rest)!);
                 break;
             case "trait" or "bolt":
-                Cast(Hero, "bolt", Target(rest), ElementIn(rest));
+                Cast(Hero, "bolt", Target(rest), ElementIn(rest), Greater(rest));
                 break;
             case "tempete" or "storm":
-                Cast(Hero, "storm", null, ElementIn(rest));
+                Cast(Hero, "storm", null, ElementIn(rest), Greater(rest));
+                break;
+            case "rempart" or "bulwark":
+                Bulwark(Hero);
                 break;
             case "soin" or "soigner" or "heal" when !(words[0] == "soin" && rest.Contains("groupe")):
                 Cast(Hero, "heal", MemberIn(rest) ?? Hero);
@@ -362,6 +399,8 @@ public sealed partial class Fight
 
     private Fighter? MemberIn(string[] words) => Members.Where(m => !m.Dead)
         .FirstOrDefault(m => m.Name.French.Split(' ', '-').Select(TextKeys.Normalize).Any(words.Contains));
+
+    private static bool Greater(string[] words) => words.Any(w => w is "superieur" or "superieure" or "greater");
 
     private static Element? ElementIn(string[] words) => words.Select(w => Terms.ParseElement(w)).FirstOrDefault(e => e is not null);
 
@@ -460,7 +499,7 @@ public sealed partial class Fight
             Say(new("Le cœur du labyrinthe cesse de battre : il est mort, plus aucun monstre n'y naîtra.", "The heart of the labyrinth stops beating: it is dead, no monster will be born there again."), new("Le cœur du labyrinthe cesse de battre", "The heart of the labyrinth stops beating"));
 
         var bearer = CharacterOf(living[0]);
-        var (carried, found) = Spoils.Collect(bearer.Sheet, [.. defeated.Select(m => m.Monster)], _random);
+        var (carried, found) = Spoils.Collect(bearer.Sheet, [.. defeated.Select(m => m.Monster)], _random, Members.Any(m => !m.Dead && StatsOf(m).Has("fine-butchery")));
         bearer.Sheet = carried;
         Loot = [.. Loot, .. found];
         if (Loot.Count > 0)
@@ -535,16 +574,21 @@ public static class Tactics
             }
         }
 
+        if (Affords("bulwark") && !fight.Sheltered(member) && fight.OpponentsOf(member).Count >= 2)
+        {
+            fight.Bulwark(member);
+            return;
+        }
         var enemies = fight.OpponentsOf(member);
         var weakest = fight.Choose(member, enemies);
         if (Affords("storm") && enemies.Count(e => e.IsMonster) >= 3)
         {
-            fight.Cast(member, "storm", null, BestElement(weakest));
+            fight.Cast(member, "storm", null, BestElement(fight, member, weakest));
             return;
         }
         if (Affords("bolt"))
         {
-            fight.Cast(member, "bolt", weakest, BestElement(weakest));
+            fight.Cast(member, "bolt", weakest, BestElement(fight, member, weakest));
             return;
         }
         if (fight.CannotAttack(member) is not null)
@@ -560,12 +604,15 @@ public static class Tactics
         fight.Attack(member, weakest, skill);
     }
 
-    /// <summary>What everyone knows of common monsters: their weakness, or at least no resistance.</summary>
-    private static Element BestElement(Fighter target)
+    /// <summary>What everyone knows of common monsters: their weakness, or at least no resistance, among the elements the member knows.</summary>
+    private static Element BestElement(Fight fight, Fighter member, Fighter target)
     {
+        var known = Enum.GetValues<Element>().Where(e => fight.CannotChant(member, "bolt", e, false) is null).ToList();
         if (!target.IsMonster)
-            return Element.Fire;
+            return known[0];
         var species = target.Monster.Species;
-        return species.Weaknesses.Count > 0 ? species.Weaknesses[0] : Enum.GetValues<Element>().Where(e => !species.Resistances.Contains(e)).DefaultIfEmpty(Element.Fire).First();
+        return known.FirstOrDefault(species.Weaknesses.Contains) is var weak && species.Weaknesses.Contains(weak) ? weak
+            : known.Contains(Element.Thunder) ? Element.Thunder
+            : known.Where(e => !species.Resistances.Contains(e)).DefaultIfEmpty(known[0]).First();
     }
 }

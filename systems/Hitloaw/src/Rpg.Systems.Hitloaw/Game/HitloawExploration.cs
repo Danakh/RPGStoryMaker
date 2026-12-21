@@ -145,7 +145,7 @@ public sealed partial class HitloawParty
             lines.Add(LocalizedText.Create(l => $"{member.Name} +{share} {l.Pick("PX", "XP")}, {member.Stats.HitPoints}/{member.Stats.MaxHitPoints} {l.Pick("PV", "HP")}"
                 + (member.Sheet.Level > level ? l.Pick($", niveau {member.Sheet.Level} !", $", level {member.Sheet.Level}!") : "")));
         }
-        (Hero.Sheet, var loot) = Spoils.Collect(Hero.Sheet with { HuntDay = _day, Hunts = Hero.Sheet.HuntDay == _day ? Hero.Sheet.Hunts + 1 : 1 }, defeated, random);
+        (Hero.Sheet, var loot) = Spoils.Collect(Hero.Sheet with { HuntDay = _day, Hunts = Hero.Sheet.HuntDay == _day ? Hero.Sheet.Hunts + 1 : 1 }, defeated, random, living.Any(m => m.Stats.Has("fine-butchery")));
 
         var detail = LocalizedText.Create(l => $"{guide.Name} : {roll} {l.Pick("contre", "against")} {difficulty}, {HitloawCharacter.Result(roll, success)[l]} — {kills} × {prey.Name[l]} ; {string.Join(" ; ", lines.Select(x => x[l]))}"
             + (loot.Count > 0 ? l.Pick(" ; butin : ", "; loot: ") + Spoils.Text(loot, l) : ""));

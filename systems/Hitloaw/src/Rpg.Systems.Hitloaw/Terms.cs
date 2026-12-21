@@ -28,6 +28,8 @@ public static class Terms
         Element.Fire => new("Feu", "Fire"),
         Element.Water => new("Eau", "Water"),
         Element.Wind => new("Vent", "Wind"),
+        Element.Thunder => new("Foudre", "Thunder"),
+        Element.Ice => new("Glace", "Ice"),
         _ => new("Terre", "Earth"),
     };
 

@@ -98,6 +98,12 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
             EncounterCommand Skill(string id, string command, CommandColor color) => new(
                 LocalizedText.Create(l => l.Pick($"{skills.Skill(id).Name[l]} ({skills.Skill(id).CostAt(stats.Rank)} PM)", $"{skills.Skill(id).Name[l]} ({skills.Skill(id).CostAt(stats.Rank)} MP)")), command, skills.Skill(id).Description, color);
             bool Can(string id) => fight.CannotUse(hero, id) is null;
+            // The elements the hero may chant, then the Greater spells: ("", element) or (" greater", element).
+            var chants = Enum.GetValues<Element>().Where(e => fight.CannotChant(hero, "bolt", e, false) is null).Select(e => (Greater: false, Element: e))
+                .Concat(Enum.GetValues<Element>().Where(e => fight.CannotChant(hero, "bolt", e, true) is null).Select(e => (Greater: true, Element: e))).ToList();
+            LocalizedText ChantName(string spell, (bool Greater, Element Element) chant) =>
+                LocalizedText.Create(l => $"{skills.Skill(spell).Name[l]}{(chant.Greater ? l.Pick(" supérieur", " (greater)") : "")} : {Terms.Name(chant.Element)[l]}");
+            string ChantWords((bool Greater, Element Element) chant) => Terms.Name(chant.Element).English.ToLowerInvariant() + (chant.Greater ? " greater" : "");
 
             var groups = new List<EncounterCommandGroup>();
             var enemies = fight.Enemies;
@@ -128,16 +134,18 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
                             new("Deux ennemis d'un coup : −4 en Précision, moitié des dégâts", "Two enemies in one swing: −4 Accuracy, half damage"), CommandColor.Orange));
                     }
                 if (Can("bolt"))
-                    foreach (var element in Enum.GetValues<Element>())
-                        commands.Add(new(LocalizedText.Create(l => $"{skills.Skill("bolt").Name[l]} : {Terms.Name(element)[l]}"), $"bolt {i + 1} {Terms.Name(element).English.ToLowerInvariant()}", skills.Skill("bolt").Description, CommandColor.Purple));
+                    foreach (var chant in chants)
+                        commands.Add(new(ChantName("bolt", chant), $"bolt {i + 1} {ChantWords(chant)}", skills.Skill("bolt").Description, CommandColor.Purple));
                 if (commands.Count > 0)
                     groups.Add(new(enemies[i].Name, commands));
             }
 
             var others = new List<EncounterCommand>();
             foreach (var spell in new[] { "storm", "wall" }.Where(Can))
-                foreach (var element in Enum.GetValues<Element>())
-                    others.Add(new(LocalizedText.Create(l => $"{skills.Skill(spell).Name[l]} : {Terms.Name(element)[l]}"), $"{spell} {Terms.Name(element).English.ToLowerInvariant()}", skills.Skill(spell).Description, CommandColor.Purple));
+                foreach (var chant in chants)
+                    others.Add(new(ChantName(spell, chant), $"{spell} {ChantWords(chant)}", skills.Skill(spell).Description, CommandColor.Purple));
+            if (Can("bulwark") && !fight.Sheltered(hero))
+                others.Add(Skill("bulwark", "bulwark", CommandColor.Orange));
             if (Can("group-heal"))
                 others.Add(Skill("group-heal", "group heal", CommandColor.Green));
             var medicines = stats.Sheet.Items.Keys.Select(skills.Item).Where(i => i.Kind == ItemKind.Medicine).ToList();
