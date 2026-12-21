@@ -246,6 +246,18 @@ public class SpellActionTests
     }
 
     [Theory]
+    [InlineData("Je mange un repas et je vais me coucher. Le lendemain, je vais voir le marchand.")]
+    [InlineData("I eat and go to bed.")]
+    public void ANightNarratedWithoutTheRestField_IsReported_EvenInFullHealth(string input)
+    {
+        var mira = Character(Mira());
+
+        Assert.NotNull(mira.MissedIntent(input, [], []));
+        Assert.Null(mira.MissedIntent(input, [GmAction.Create("rest", new { kind = "long" })], []));
+        Assert.Null(mira.MissedIntent("Je bois une chope avant d'aller dormir.", [], []));
+    }
+
+    [Theory]
     [InlineData("Je repose le calice sur l'autel pour rendre le repos aux morts.")]
     [InlineData("Je lance Sommeil sur les gobelins.")]
     [InlineData("Je récupère le calice.")]

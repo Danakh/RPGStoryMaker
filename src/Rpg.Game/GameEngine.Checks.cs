@@ -35,9 +35,12 @@ public sealed partial class GameEngine
     [
         // Stray letters of another script in the narration (Chinese tokens of a small model).
         new(GmAnswerRejected.ForeignScript, c => ScriptCheck.Check(c.Answer.Narration, Language)),
-        // A part of the player's input the rule system sees forgotten (a spell named, a rest announced…).
+        // Before missedIntent: a night paid by hand is bought (buy_service brings the rest), not only completed with a rest.
+        new(GmAnswerRejected.HandPurchase, c => c.NarrationOnly ? null : HandPurchase(c.Answer)),
+        // A part of the player's input the rule system sees forgotten (a spell named, a rest announced…); what a service
+        // bought in the answer gives (the inn's night) counts as done.
         new(GmAnswerRejected.MissedIntent, c => c.PlayerInput is null ? null
-            : PartyRules.MissedIntent(c.PlayerInput, DecidedActions(c.Answer), c.Answer.Remaining ?? [])?[Language]),
+            : PartyRules.MissedIntent(c.PlayerInput, WithServiceEffects(DecidedActions(c.Answer)).Actions, c.Answer.Remaining ?? [])?[Language]),
         new(GmAnswerRejected.RepeatedReward, c => c.NarrationOnly ? null : RepeatsPlannedReward(c.Answer)),
         new(GmAnswerRejected.RepeatedReward, c => c.NarrationOnly ? null : RepeatsHirePrice(c.Answer)),
         new(GmAnswerRejected.RepeatedFight, c =>
@@ -52,7 +55,6 @@ public sealed partial class GameEngine
             : AdventureActions.FightAhead(c.Answer, Adventure, Session.Adventure!, _rules, _actions, Language, Session.World)?[Language]),
         new(GmAnswerRejected.PeacefulNearFoe, c => c.NarrationOnly || c.PlayerInput is null ? null : PeacefulNearFoe(c.Answer)),
         new(GmAnswerRejected.RecruitFollow, c => c.NarrationOnly ? null : RecruitFollowing(c.Answer)),
-        new(GmAnswerRejected.HandPurchase, c => c.NarrationOnly ? null : HandPurchase(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.NarrationOnly ? null : ItemAlreadyHeld(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.PlayerInput is null ? null
             : ContinuityChecks.Missed(c.PlayerInput, c.Answer, DerivedActions(c.Answer), Session.World, PartyCarriedItems, Leaves(c.Answer))?[Language]),

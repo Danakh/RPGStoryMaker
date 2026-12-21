@@ -262,6 +262,55 @@ public class TradeTests
         Assert.Equal(Money.Gp(9), Hero(engine).Sheet.Purse);
     }
 
+    private const string TwoSilver = """{ "type": "take_money", "amount": 2, "currency": "sp" }""";
+
+    [Fact]
+    public async Task ARoomChargedOnArrival_IsSentBack_ToTellThePricesFirst()
+    {
+        const string arrive = """{ "type": "change_location", "location": "The Stone Kettle", "description": "An inn.", "light": "dim light", "terrain": "none", "travel": "" }""";
+        var (engine, gm) = At("adventurers-guild", 10, "");
+        var inn = engine.Session.World.Locations.First(l => l.SourceId == "stone-kettle-inn").Name;
+        var move = arrive.Replace("The Stone Kettle", inn, StringComparison.Ordinal);
+        gm = new QueueGm($$"""{ "narration": "Two silver a night.", "actions": [ {{move}}, {{TwoSilver}} ] }""", $$"""{ "narration": "Five silver a night.", "actions": [ {{move}} ] }""", Nothing);
+        engine = new GameEngine(engine.Session, Rules, gm);
+        Hero(engine).Sheet = Hero(engine).Sheet with { Purse = Money.Gp(10) };
+
+        await engine.PlayAsync("I go to the inn to rest.");
+
+        Assert.Equal([GmAnswerRejected.HandPurchase], engine.Session.Log.OfType<GmAnswerRejected>().Single().Nets);
+        Assert.Contains("Money taken by hand on arriving where services are sold (Bram Larron: Inn Stay (Modest) (5 SP per person)", gm.Requests[1].Messages[^1].Content);
+        Assert.Equal(Money.Gp(10), Hero(engine).Sheet.Purse);
+    }
+
+    [Fact]
+    public async Task ANightChargedByHandAgain_WithoutTheRest_IsSentBack_WithWhatWasPaid()
+    {
+        var byHand = $$"""{ "narration": "The night passes.", "actions": [ {{TwoSilver}} ] }""";
+        const string restOnly = """{ "narration": "The night passes.", "actions": [], "rest": "night's sleep (long rest)" }""";
+        // The first payment is kept (sent again unchanged), the second one is not.
+        var (engine, gm) = At("stone-kettle-inn", 10, byHand, byHand, byHand, restOnly, Nothing);
+        var before = engine.Session.Story.Time;
+
+        await engine.PlayAsync("I pay for the room.");
+        await engine.PlayAsync("I eat a meal and go to bed.");
+
+        Assert.All(engine.Session.Log.OfType<GmAnswerRejected>(), r => Assert.Equal([GmAnswerRejected.HandPurchase], r.Nets));
+        Assert.Contains(gm.Requests, r => r.Messages[^1].Content.Contains("Already paid in this scene: −2 SP", StringComparison.Ordinal));
+        Assert.Equal(Money.Cp(980), Hero(engine).Sheet.Purse);
+        Assert.True(engine.Session.Story.Time - before >= 8 * 60);
+    }
+
+    [Fact]
+    public async Task ANightBoughtFromTheInnkeeper_IsNotAForgottenRest()
+    {
+        var (engine, _) = At("stone-kettle-inn", 10, Service("Inn Stay (Modest)", "Bram Larron"), Nothing);
+        Hero(engine).Sheet = Hero(engine).Sheet with { CurrentHitPoints = 1 };
+
+        await engine.PlayAsync("I pay for a room and go to bed.");
+
+        Assert.Empty(engine.Session.Log.OfType<GmAnswerRejected>());
+    }
+
     [Fact]
     public async Task APassage_IsASkilledHirelingsWage_ByTheDay()
     {

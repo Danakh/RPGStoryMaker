@@ -1001,27 +1001,33 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 return true;
             if (word == "rest" && before is "i" or "we" or "to" or "a" or "short" or "long" or "and" or "me")
                 return true;
-            // The character sleeps (not the Sleep spell, nor putting goblins to sleep).
-            if (word is "dors" or "dormir" or "dormons" || word is "sleep" && before is "i" or "we" or "to" or "and")
-                return true;
         }
-        return words.Any(RecoverVerbs.Contains) && words.Any(StrengthWords.Contains);
+        return AnnouncesSleep(words) || words.Any(RecoverVerbs.Contains) && words.Any(StrengthWords.Contains);
     }
+
+    /// <summary>Whether the character goes to sleep ("je vais me coucher", "I go to bed"; not the Sleep spell, nor putting goblins to sleep).</summary>
+    private static bool AnnouncesSleep(string[] words) => words.Select((word, i) => (word, before: i > 0 ? words[i - 1] : "")).Any(w =>
+        w.word is "dors" or "dormir" or "dormons"
+        || w.word == "coucher" && ReflexiveWords.Contains(w.before)
+        || w.word is "sleep" && w.before is "i" or "we" or "to" or "and"
+        || w.word == "bed" && w.before == "to");
 
     /// <summary>
     /// A rest the player announces ("je récupère un peu avant de repartir") that the answer narrates without the rest action or
     /// decision: the character would heal in the story only. Only while something is to be recovered by the party (Hit
-    /// Points, a feature's uses — the companions rest along); a fight started by the answer or a rest left for later covers it.
+    /// Points, a feature's uses — the companions rest along), or for a night's sleep, whose hours pass anyway; a fight started by the answer or a rest left for later covers it.
     /// </summary>
     private LocalizedText? MissedRest(string[] words, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining)
     {
         if (!AnnouncesRest(words) || actions.Any(a => a.Type is Rest or StartCombat) || remaining.Any(r => AnnouncesRest(Words(r))))
             return null;
-        if (PartyMembers.All(m => m.Sheet.CurrentHitPoints >= m.Stats().MaxHitPoints && m.Sheet.ExpendedHitDice == 0 && m.Sheet.ExpendedUses.Values.All(v => v == 0)))
+        // "A drink before going to bed": the night is still to come.
+        bool sleepsNow = AnnouncesSleep(words) && !words.Any(w => w is "avant" or "before");
+        if (!sleepsNow && PartyMembers.All(m => m.Sheet.CurrentHitPoints >= m.Stats().MaxHitPoints && m.Sheet.ExpendedHitDice == 0 && m.Sheet.ExpendedUses.Values.All(v => v == 0)))
             return null;
         return LocalizedText.Create(l => l.Pick(
-            $"le joueur se repose : choisis la valeur de « {Rest} » qui correspond (« pause d'une heure (repos court) », « nuit de sommeil (repos long) ») pour que le moteur applique la récupération — ne la raconte pas sans elle. Si ce n'est qu'un court instant ou si un danger l'interrompt, renvoie ta réponse telle quelle.",
-            $"the player rests: pick the matching \"{Rest}\" value (\"one-hour break (short rest)\", \"night's sleep (long rest)\") so that the engine applies the recovery — do not narrate it without it. If it is only a brief moment or a danger interrupts it, send your answer again unchanged."));
+            $"le joueur se repose : choisis la valeur de « {Rest} » qui correspond (« pause d'une heure (repos court) », « nuit de sommeil (repos long) ») pour que le moteur applique la récupération et fasse passer le temps — ne la raconte pas sans elle. Si ce n'est qu'un court instant ou si un danger l'interrompt, renvoie ta réponse telle quelle.",
+            $"the player rests: pick the matching \"{Rest}\" value (\"one-hour break (short rest)\", \"night's sleep (long rest)\") so that the engine applies the recovery and moves the clock — do not narrate it without it. If it is only a brief moment or a danger interrupts it, send your answer again unchanged."));
     }
 
     /// <summary>Normalized words of a text (accents and case ignored; apostrophes and punctuation separate words).</summary>

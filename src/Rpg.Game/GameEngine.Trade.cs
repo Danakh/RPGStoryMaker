@@ -40,8 +40,10 @@ public sealed partial class GameEngine
     private bool ServicesOffered => _rules.Trade is not null && TradersHere(Session.World).Any(n => n.Shop!.Offers.Count > 0);
 
     /// <summary>The NPCs keeping a shop the character can trade with now, met or not (the GM may introduce them in the same answer).</summary>
-    private IEnumerable<Npc> TradersHere(WorldState world) => world.Npcs.Where(n => n.Shop is not null && n.Status == NpcStatus.Alive && !n.Companion
-        && n.Attitude != NpcAttitude.Hostile && (n.Following || n.LocationId == world.CurrentLocationId || InCurrentScene(n)));
+    private IEnumerable<Npc> TradersHere(WorldState world) =>
+        world.Npcs.Where(n => KeepsShop(n) && (n.Following || n.LocationId == world.CurrentLocationId || InCurrentScene(n)));
+
+    private static bool KeepsShop(Npc npc) => npc.Shop is not null && npc.Status == NpcStatus.Alive && !npc.Companion && npc.Attitude != NpcAttitude.Hostile;
 
     /// <summary>Whether the catalog holds buy_service (built while <see cref="ServicesOffered"/>).</summary>
     private bool _servicesInCatalog;
@@ -211,19 +213,20 @@ public sealed partial class GameEngine
     /// One-shot net (<see cref="GmAnswerRejected.HandPurchase"/>): while a merchant is here (the trade actions offered), an
     /// answer that takes money without a trade action and either gives the character a catalog item with a price (a purchase
     /// made by hand, at the GM's price and past the merchant's stock) or does what a service offered here does (a night at the
-    /// inn charged by hand: take_money + the rest). Sent back once; resent unchanged, it is accepted (a story deal).
+    /// inn charged by hand: take_money + the rest). Where services are sold, money taken alone is asked about too, whether the
+    /// character was there or arrives with this answer: the GM charged a room at a price of its own, without the rest, then
+    /// again the next turn (seen on 2026-12-21). Sent back once; resent unchanged, it is accepted (a story deal).
     /// </summary>
     private string? HandPurchase(GmResponse response)
     {
-        if (!(_tradeInCatalog || _servicesInCatalog) || _rules.Trade is not { } trade || response.Actions.Any(a => IsTradeAction(a.Type))
-            || !response.Actions.Any(trade.PaysMoney))
+        if (_rules.Trade is not { } trade || response.Actions.Any(a => IsTradeAction(a.Type)) || !response.Actions.Any(trade.PaysMoney))
             return null;
         var items = _tradeInCatalog
             ? response.Actions.Select(trade.ItemGained).OfType<TradeItem>().Where(i => i.Price > 0).Select(i => i.Name[Language]).Distinct().ToList()
             : [];
         var services = _servicesInCatalog ? HandServices(response, trade) : [];
         if (items.Count == 0 && services.Count == 0)
-            return null;
+            return PaidWhereServicesAreSold(response, trade);
         if (items.Count > 0)
         {
             var named = string.Join(", ", items);
@@ -236,6 +239,54 @@ public sealed partial class GameEngine
             $"Service payé à la main alors qu'un marchand le propose ici ({offered}) : utilise buy_service (le moteur prend le prix, pour chaque membre s'il le faut, et donne le service) au lieu de prendre l'argent et de donner le service toi-même. S'il ne s'agit pas de ce service, renvoie ta réponse telle quelle.",
             $"Service paid by hand while a merchant offers it here ({offered}): use buy_service (the engine takes the price, for each member when it is per person, and gives the service) instead of taking the money and giving the service yourself. If it is not that service, send your answer back unchanged.");
     }
+
+    /// <summary>
+    /// Money taken by hand, with nothing given for it, where a merchant sells services: at the place the answer goes to (their
+    /// purchase actions come with the next answer, so nothing is charged yet), else here (with what was already paid by hand in
+    /// the scene, not to be charged again).
+    /// </summary>
+    private string? PaidWhereServicesAreSold(GmResponse response, ITradeRules trade)
+    {
+        var world = Session.World;
+        // A recruit's price, handed over by the GM or taken with the hire, has its own nets (RepeatsHirePrice, HirePayments).
+        if (response.Actions.Any(a => a.Type == RecruitCompanionAction)
+            || response.Actions.Where(trade.PaysMoney).All(a => world.Npcs.Any(npc => npc.RecruitCost is { } cost && SamePayment(a, cost))))
+            return null;
+        var arrival = response.Actions.Select(a => a.Type switch
+        {
+            WorldActions.ChangeLocation => WorldActions.Destination(a, world),
+            WorldActions.Travel => a.GetText("to") is { } to ? world.FindLocation(to) : null,
+            _ => null,
+        }).OfType<Location>().LastOrDefault();
+        if (arrival is not null && arrival.Id != world.CurrentLocationId)
+        {
+            var there = ServicesOf(world.Npcs.Where(n => KeepsShop(n) && n.LocationId == arrival.Id));
+            return there.Length == 0 ? null : Language.Pick(
+                $"Argent pris à la main en arrivant là où des services sont vendus ({there}) : ne prends pas l'argent dans cette réponse. Annonce ces prix-là et laisse le joueur choisir ; l'achat se fera ensuite avec buy_service. Si l'argent paie autre chose, renvoie ta réponse telle quelle.",
+                $"Money taken by hand on arriving where services are sold ({there}): do not take the money in this answer. Tell these prices and let the player choose; the purchase is then made with buy_service. If the money pays for something else, send your answer back unchanged.");
+        }
+        var here = _servicesInCatalog ? ServicesOf(TradersHere(world)) : "";
+        if (here.Length == 0)
+            return null;
+        var paid = string.Join(", ", PaidByHandInScene(trade));
+        return Language.Pick(
+            $"Argent pris à la main alors que des services sont vendus ici ({here}) : pour l'un d'eux, utilise buy_service au lieu de take_money (le moteur prend le prix et donne le service, une nuit comprise)."
+                + (paid.Length == 0 ? "" : $" Déjà payé dans cette scène : {paid} ; ne fais pas payer deux fois la même chose (une nuit déjà payée : « rest » seul, sans prendre d'argent).")
+                + " Si l'argent paie autre chose, renvoie ta réponse telle quelle.",
+            $"Money taken by hand while services are sold here ({here}): for one of them, use buy_service instead of taking the money (the engine takes the price and gives the service, a night included)."
+                + (paid.Length == 0 ? "" : $" Already paid in this scene: {paid}; do not charge the same thing twice (a night already paid: \"rest\" alone, taking no money).")
+                + " If the money pays for something else, send your answer back unchanged.");
+    }
+
+    /// <summary>"Bram Larron: Inn Stay (Modest) (5 SP per person), …" for each of <paramref name="merchants"/> selling services.</summary>
+    private string ServicesOf(IEnumerable<Npc> merchants) =>
+        string.Join(" ; ", merchants.Where(n => n.Shop!.Offers.Count > 0).Select(n => $"{n.Name}{Language.Pick(" : ", ": ")}{ServiceList(n.Shop, Language)}"));
+
+    /// <summary>The payments made by hand since the scene began, oldest first, as the engine told them ("−2 SP (purse: …)").</summary>
+    private IEnumerable<string> PaidByHandInScene(ITradeRules trade) => Session.Log.AsEnumerable().Reverse()
+        .TakeWhile(e => e is not (SceneEnded or ChapterEnded or AdventureSceneStarted))
+        .OfType<ActionApplied>().Where(e => e.Action is { } action && trade.PaysMoney(action))
+        .Select(e => e.Note[Language]).Reverse();
 
     /// <summary>
     /// The services offered here (by id, with their merchant) whose own effect, with no detail, is an action the answer does
