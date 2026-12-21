@@ -49,7 +49,7 @@ The reference gives a job its skills at once, and few of them. The skills of lev
 - **Bonus options** of the reference whose effect is unknown: lifting the "level limit" and the "damage limit", 1 point each.
 - **Domain** of the Labyrinth Lord.
 - **Monsters**: names of the bosses; the bosses of floors 34 and more; unknown weaknesses; intelligent enemies (use the character rules, as people do).
-- **Crafting** beyond Tier 2: which drops make which item; list of accessories (only a thread bracelet so far); powers of the unknown cards.
+- **Crafting** of Tiers 5 and 6: where mithril and orichalcum come from; list of accessories (only a thread bracelet so far); powers of the unknown cards.
 - **Travel and wilderness**: nothing yet outside labyrinths. Overflow: no rule yet.
 - **Traps**, falls, hunger, cold, light.
 - **Society**: titles, names of kingdoms, religion, property.
@@ -105,7 +105,7 @@ None with a player yet. The scenario is played to its end without a model by the
 ## Choices of the first implementation, to confirm in play
 
 - **Poison outside fights** hurts every hour (2 HP per Rank), a Normal Vitality check ends it, and it never takes the last HP.
-- **A fight against people** uses the character rules on both sides, six opponents at most. An opponent is a job at a level with the usual equipment of their Rank (Tier 2 at most, the catalog has nothing above); they give no XP. Two things follow from the engine stopping a fight when nobody stands on one side: someone alone never dies in the fight itself, and those still down are alive, at the party's mercy.
+- **A fight against people** uses the character rules on both sides, six opponents at most. An opponent is a job at a level with the usual equipment of their Rank; they give no XP. Two things follow from the engine stopping a fight when nobody stands on one side: someone alone never dies in the fight itself, and those still down are alive, at the party's mercy.
 - **At their mercy**: self-defense covers those who die in the fight, no longer those who are killed or stripped once down. The defeated are left behind when the party moves, rests or fights again.
 - **A crime in a fight** falls on whoever brought the victim down; outside a fight, on the one who acts. A robbery with violence counts like a killing.
 - **An Outlaw at an altar**: no guild lets them near it without a pardon, which gives back the job they had.
@@ -121,7 +121,8 @@ None with a player yet. The scenario is played to its end without a model by the
 - **Exploring**: the engine draws the number of monsters and the floor their species comes from; the GM knows which species it is, since the order of the species belongs to each labyrinth. A chest holds up to 5 silver × the floor, a trap deals (1 + Rank)d6: numbers of ours.
 - **Card slots** are drawn at the fusion, not when the item is found: nobody can tell the difference before Appraisal exists (part II), which will have to fix them earlier. An item that already has powers is drawn among those with at least as many slots.
 - **An elemental attack** is an ordinary action that costs 2 MP: its chant is not resolved at the end of the round, nor disturbed. The Ox gives no second move (the engine has no moves). A Rabbit card delays the same circle once: otherwise a hit every round would silence a boss for good. A side that acts first never meets a circle before it bursts: the card serves a slower party.
-- **Forge**: every recipe, the price of a copper ingot (1 silver), and forging that always succeeds are ours; bought materials sell back, once forged, for a little more than they cost. The prices of powers other than those of 8.3 are ours.
+- **Growth drug**: the level it gives keeps the XP already earned; the 50 doses count for the whole life, all jobs together.
+- **Forge**: every recipe (Tiers 3 and 4 included: steel from iron, Damascus steel from the Stone Golem's boss), the price of a copper ingot (1 silver), and forging that always succeeds are ours; bought materials sell back, once forged, for a little more than they cost. The prices of powers other than those of 8.3 are ours.
 - **Cards of Slime, Lizard and Cyclops** wait for these monsters. A card without a known power sells at 2.5 silver and is lost in a fusion.
 - **Automatic tactics** never spend the last MP, because of the despair at 0.
 

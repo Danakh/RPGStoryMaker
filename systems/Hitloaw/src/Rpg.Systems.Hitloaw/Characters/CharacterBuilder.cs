@@ -70,15 +70,22 @@ public static class CharacterBuilder
     public static CharacterSheet Person(string name, PersonFoe person)
     {
         var sheet = Recruit(name, Catalog.Instance.FindSpecies(person.Job.Unlock.Species ?? "human"), person.Job, person.Level);
-        string Usual(string item) => Ranks.UsualTier(Ranks.Of(person.Level)) < 2 ? item : item switch
+        int tier = Ranks.UsualTier(Ranks.Of(person.Level));
+        string Usual(string item) => item switch
         {
-            "leather-jacket" => "hard-leather-jacket",
-            _ when item.StartsWith("copper-", StringComparison.Ordinal) && Catalog.Instance.FindItem("iron-" + item["copper-".Length..]) is { } iron => iron.Id,
+            _ when tier < 2 => item,
+            "leather-jacket" => Jackets[tier - 1],
+            "simple-bow" => $"{Metals[tier - 1]}-bow",
+            _ when item.StartsWith("copper-", StringComparison.Ordinal) => Metals[tier - 1] + item["copper".Length..],
             _ => item,
         };
         var bare = sheet with { Items = new Dictionary<string, int>(), Equipped = new Dictionary<string, string>(), ManaStone = null };
         return sheet.Equipped.Values.Aggregate(bare, (worn, item) => worn.Receive(Usual(item), 1));
     }
+
+    /// <summary>The metal of each Tier in the ids of the catalog, and the light armor of each.</summary>
+    private static readonly string[] Metals = ["copper", "iron", "steel", "damascus", "mithril", "orichalcum"],
+        Jackets = ["leather-jacket", "hard-leather-jacket", "lizard-leather-jacket", "dragon-leather-jacket", "mithril-shirt", "orichalcum-shirt"];
 
     /// <summary>What can be taken from them.</summary>
     public static IReadOnlyList<string> Equipment(PersonFoe person) => [.. Person("x", person).Equipped.Values];

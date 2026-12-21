@@ -102,9 +102,9 @@ public class CharacterTests
                     if (definition.Type is HitloawGameRules.ForgeItem or HitloawGameRules.FuseCard)
                     {
                         (parameters["card"], parameters["item"]) = ("card-horned-rabbit", definition.Type == HitloawGameRules.ForgeItem ? value : "copper-short-sword");
-                        character.Sheet = character.Sheet with { ActiveJob = "blacksmith", Jobs = new Dictionary<string, JobLevel> { ["blacksmith"] = new(30) } };
+                        character.Sheet = character.Sheet with { ActiveJob = "blacksmith", Jobs = new Dictionary<string, JobLevel> { ["blacksmith"] = new(60) } };
                         foreach (var item in Catalog.Instance.Items.Where(i => i.Kind == ItemKind.Goods).Select(i => i.Id).Concat(["copper-short-sword", "card-horned-rabbit", "card-kobold-digger"]))
-                            character.Receive(item, 20);
+                            character.Receive(item, 40);
                     }
                     // The law: someone at the party's mercy, an Outlaw to pardon, a card to hand over.
                     if (definition.Type == HitloawGameRules.DecideFate)

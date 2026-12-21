@@ -160,7 +160,8 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Mana stone | Pierre de mana | Stores one charge per monster; color = value |
 | Charge | Charge | Unit of a mana stone, worth 1 copper |
 | Black, Red, Purple, Blue, Green, Yellow, White | Noire, Rouge, Violette, Bleue, Verte, Jaune, Blanche | Colors of a mana stone, rising |
-| Tier | Palier | Quality of equipment, 1 to 6 |
+| Tier | Palier | Quality of equipment, 1 to 6: copper, iron, steel, Damascus steel, mithril, orichalcum / cuivre, fer, acier, acier damassé, mithril, orichalque |
+| Plate armor, brigandine | Armure de plates, brigandine | Heavy and medium body armor |
 | Tower shield | Pavois | Dragon Knight only |
 | Antidote, healing pill, mana pill, all-purpose pill, elixir | Antidote, pilule de soin, pilule de mana, pilule universelle, élixir | Medicines |
 | Growth drug | Drogue de croissance | A level without its strength |

@@ -200,7 +200,7 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
     {
         Sheet = Sheet.Remove(item.Id, 1);
         var gains = new List<LocalizedText>();
-        if (item.Cures)
+        if (item.Cures || (item.Remedies is { } from && target.Sheet.Poison > 0 && random.NextInt(1, 10) >= from))
         {
             target.Sheet = target.Sheet with { Poison = 0, PoisonMinutes = 0 };
             gains.Add(new("n'est plus Empoisonné", "is no longer Poisoned"));
@@ -217,6 +217,20 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             target.Sheet = target.Sheet with { MissingMagicPoints = Math.Max(0, target.Sheet.MissingMagicPoints - gain) };
             gains.Add(new($"récupère {gain} PM ({mp})", $"recovers {gain} MP ({mp})"));
         }
+        if (item.Restores)
+        {
+            target.Sheet = target.Sheet with { MissingHitPoints = 0, MissingMagicPoints = 0, Poison = 0, PoisonMinutes = 0 };
+            gains.Add(new("n'a plus ni blessure, ni fatigue, ni mal", "has no wound, weariness nor ill left"));
+        }
+        if (item.Grows)
+        {
+            int before = target.Sheet.Level;
+            target.Sheet = target.Sheet.TakeDrug();
+            gains.Add(target.Sheet.Level > before ? new($"passe au niveau {target.Sheet.Level}, sans la force qui va avec", $"reaches level {target.Sheet.Level}, without the strength that goes with it")
+                : new("ne sent plus rien", "no longer feels anything"));
+        }
+        if (gains.Count == 0)
+            gains.Add(new("ne sent aucun changement", "feels no change"));
         return LocalizedText.Create(l => $"{item.Name[l]} : {target.Name} {string.Join(", ", gains.Select(g => g[l]))}.");
     }
 
@@ -458,7 +472,9 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
         var stats = Stats;
         // Keen eyes: an elf notices.
         var eyes = Sheet.Species == "elf" && field == "noticing" ? RollBias.Favorable : RollBias.Normal;
-        return (stats[stat] + stats.Aptitude(field), CheckRoll.Bias(asked, eyes, stats.Despairs ? RollBias.Unfavorable : RollBias.Normal));
+        // Nobody sneaks in heavy armor.
+        var clatter = field == "stealth" && Sheet.Worn(Slots.Body) is { Weight: ArmorWeight.Heavy } ? RollBias.Unfavorable : RollBias.Normal;
+        return (stats[stat] + stats.Aptitude(field), CheckRoll.Bias(asked, eyes, clatter, stats.Despairs ? RollBias.Unfavorable : RollBias.Normal));
     }
 
     /// <summary>Rolls a check of this character.</summary>

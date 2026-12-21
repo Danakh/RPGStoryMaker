@@ -126,8 +126,25 @@ public sealed partial class Fight
         var character = CharacterOf(member);
         character.Sheet = character.Sheet.Remove(item.Id, 1);
         Say(LocalizedText.Create(l => $"{member.Name[l]} → {target.Name[l]} : {item.Name[l]}."));
-        if (item.Cures)
+        if (item.Cures || item.Restores)
             target.Poison = 0;
+        if (item.Frees || item.Restores)
+            target.Paralyzed = false;
+        if (item.Restores)
+        {
+            target.Asleep = false;
+            Restore(target, target.MaxHitPoints);
+            CharacterOf(target).Sheet = CharacterOf(target).Sheet with { MissingMagicPoints = 0 };
+        }
+        if (item.Remedies is { } from && (target.Poison > 0 || target.Helpless) && _random.NextInt(1, 10) >= from)
+        {
+            // One condition only, the worst first.
+            if (target.Paralyzed || target.Asleep)
+                (target.Paralyzed, target.Asleep) = (false, target.Paralyzed && target.Asleep);
+            else
+                target.Poison = 0;
+            Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} se remet.", $"{target.Name[l]} recovers.")));
+        }
         if (item.Hp is { } hp)
             Restore(target, _random.Roll(hp));
         if (item.Mp is { } mp)

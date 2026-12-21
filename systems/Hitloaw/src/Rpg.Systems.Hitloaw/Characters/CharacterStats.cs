@@ -15,19 +15,20 @@ public sealed class CharacterStats
         Sheet = sheet;
         List<CharacterSheet> members = [sheet, .. party ?? []];
         int Effect(string key) => members.Max(m => m.Job.Effects.TryGetValue(key, out var size) ? Ranks.Effect(size, Ranks.Of(m.Level)) : 0);
+        int growth = Ranks.Of(sheet.EarnedLevel) - 1;
         foreach (var stat in Enum.GetValues<Stat>())
         {
             int value = sheet.Attributes[stat] + Effect(stat.ToString().ToLowerInvariant());
             if (sheet.Job.Growth[0] == stat)
-                value += Rank - 1;
+                value += growth;
             if (sheet.Job.Growth[1] == stat)
-                value += (Rank - 1) / 2;
+                value += growth / 2;
             if (stat == Stat.Int)
                 value += 2 * Power("runaway-goat");
             _attributes[stat] = value;
         }
-        MaxHitPoints = 10 + 3 * this[Stat.Vit] + 2 * sheet.Level + 5 * Effect("hp");
-        MaxMagicPoints = Math.Max(1, 5 + 2 * this[Stat.Spi] + sheet.Level + 5 * Effect("mp"));
+        MaxHitPoints = 10 + 3 * this[Stat.Vit] + 2 * sheet.EarnedLevel + 5 * Effect("hp");
+        MaxMagicPoints = Math.Max(1, 5 + 2 * this[Stat.Spi] + sheet.EarnedLevel + 5 * Effect("mp"));
     }
 
     public CharacterSheet Sheet { get; }

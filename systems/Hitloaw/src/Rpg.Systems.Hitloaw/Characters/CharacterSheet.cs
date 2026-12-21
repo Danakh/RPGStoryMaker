@@ -6,7 +6,8 @@ using Rpg.Systems.Hitloaw.Definitions;
 namespace Rpg.Systems.Hitloaw.Characters;
 
 /// <param name="Experience">XP earned since this level was reached.</param>
-public sealed record JobLevel(int Level, int Experience = 0);
+/// <param name="Drugged">Levels that come from the growth drug: they bring neither HP, MP nor growth.</param>
+public sealed record JobLevel(int Level, int Experience = 0, int Drugged = 0);
 
 /// <summary>An item of the story, unknown to the catalog (a letter, a key).</summary>
 public sealed record StoryItem(string Name, int Quantity);
@@ -81,6 +82,9 @@ public sealed record CharacterSheet
     /// <summary>The hero's: people the party brought down in its last fight, alive and at its mercy.</summary>
     public IReadOnlyList<FallenPerson> Fallen { get; init; } = [];
 
+    /// <summary>Doses of the growth drug taken in a life: no effect after <see cref="MaximumDoses"/>.</summary>
+    public int Doses { get; init; }
+
     /// <summary>In copper.</summary>
     public long Money { get; init; }
     /// <summary>Catalog items by id, equipped ones included.</summary>
@@ -96,6 +100,9 @@ public sealed record CharacterSheet
 
     [JsonIgnore]
     public int Level => Jobs[ActiveJob].Level;
+    /// <summary>The level really lived through: what sets HP, MP and growth.</summary>
+    [JsonIgnore]
+    public int EarnedLevel => Math.Max(1, Level - Jobs[ActiveJob].Drugged);
     [JsonIgnore]
     public JobDefinition Job => Catalog.Instance.Job(ActiveJob);
     [JsonIgnore]
@@ -178,7 +185,7 @@ public sealed record CharacterSheet
     /// <summary>Double Grip: a two-handed weapon takes one hand.</summary>
     private bool GripsDouble => Job.Skills.Contains("double-grip");
 
-    private bool CanWear(ItemDefinition item) => !item.Tower || GripsDouble;
+    private bool CanWear(ItemDefinition item) => item is { Kind: ItemKind.Armor, Weight: ArmorWeight.Heavy } ? Job.HeavyArmor : !item.Tower || GripsDouble;
 
     /// <summary>How many of this item are on the body (two of the same weapon, with Double Grip).</summary>
     public int CountWorn(string id) => Equipped.Values.Count(i => i == id);
@@ -190,8 +197,12 @@ public sealed record CharacterSheet
     private bool OffHandFits => Worn(Slots.OffHand) is not { } off || (off.Kind == ItemKind.Weapon ? GripsDouble && Weapon is { TwoHanded: true }
         : CanWear(off) && (Weapon is not { TwoHanded: true } || off.Tower));
 
-    /// <summary>What the off hand can no longer hold goes back to the bag.</summary>
-    private CharacterSheet Settled() => OffHandFits ? this : this with { Equipped = Without(e => e.Key == Slots.OffHand) };
+    /// <summary>What the off hand can no longer hold, or armor too heavy for a new job, goes back to the bag.</summary>
+    private CharacterSheet Settled()
+    {
+        var sheet = OffHandFits ? this : this with { Equipped = Without(e => e.Key == Slots.OffHand) };
+        return sheet.Worn(Slots.Body) is { } armor && !CanWear(armor) ? sheet with { Equipped = sheet.Without(e => e.Key == Slots.Body) } : sheet;
+    }
 
     /// <summary>Puts an item on; what the other hand can no longer hold is taken off.</summary>
     public CharacterSheet Equip(ItemDefinition item)
@@ -200,7 +211,8 @@ public sealed record CharacterSheet
         if (Items.GetValueOrDefault(item.Id) == 0)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Vous n'avez pas : {item.Name[l]}.", $"You do not have: {item.Name[l]}.")));
         if (!CanWear(item))
-            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{item.Name[l]} : seul un Chevalier-dragon peut le porter.", $"{item.Name[l]}: only a Dragon Knight can carry it.")));
+            throw new LocalizedException(item.Tower ? LocalizedText.Create(l => l.Pick($"{item.Name[l]} : seul un Chevalier-dragon peut le porter.", $"{item.Name[l]}: only a Dragon Knight can carry it."))
+                : LocalizedText.Create(l => l.Pick($"{item.Name[l]} : trop lourd pour la classe {Job.Name[l]}.", $"{item.Name[l]}: too heavy for the {Job.Name[l]} job.")));
         if (GripsDouble && item is { Kind: ItemKind.Weapon, TwoHanded: true } && Weapon is { TwoHanded: true } && Items[item.Id] > CountWorn(item.Id))
             slot = Slots.OffHand;
         var worn = this with { Equipped = new Dictionary<string, string>(Equipped) { [slot] = item.Id } };
@@ -222,8 +234,14 @@ public sealed record CharacterSheet
         int level = job.Level, xp = job.Experience + experience;
         while (level < 99 && xp >= Ranks.ExperienceToNext(level))
             xp -= Ranks.ExperienceToNext(level++);
-        return this with { Jobs = new Dictionary<string, JobLevel>(Jobs) { [ActiveJob] = new JobLevel(level, xp) } };
+        return this with { Jobs = new Dictionary<string, JobLevel>(Jobs) { [ActiveJob] = job with { Level = level, Experience = xp } } };
     }
+
+    /// <summary>The growth drug (RULES.md, 8.5): one more level in the active job, up to 99, without its strength; nothing after 50 doses.</summary>
+    public CharacterSheet TakeDrug() => Jobs[ActiveJob] is var job && (Doses >= MaximumDoses || job.Level >= 99) ? this with { Doses = Doses + 1 }
+        : this with { Doses = Doses + 1, Jobs = new Dictionary<string, JobLevel>(Jobs) { [ActiveJob] = job with { Level = job.Level + 1, Drugged = job.Drugged + 1 } } };
+
+    public const int MaximumDoses = 50;
 
     /// <summary>Whether <paramref name="job"/> is unlocked: its levels and deeds are there, or it was already held.</summary>
     public bool HasUnlocked(JobDefinition job) => Jobs.ContainsKey(job.Id)

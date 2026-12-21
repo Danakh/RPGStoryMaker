@@ -29,7 +29,11 @@ public sealed record UnlockCondition(IReadOnlyDictionary<string, int>? Levels = 
 /// <param name="Effects">Party effects, by attribute ("str"…) or "hp", "mp".</param>
 /// <param name="Hearsay">What people say of its condition. The condition itself is never shown.</param>
 public sealed record JobDefinition(string Id, LocalizedText Name, IReadOnlyList<Stat> Growth, IReadOnlyDictionary<string, EffectSize> Effects,
-    IReadOnlyList<string> Skills, IReadOnlyList<string> Fields, UnlockCondition Unlock, LocalizedText Hearsay, bool Civilian = false, bool Guarded = false);
+    IReadOnlyList<string> Skills, IReadOnlyList<string> Fields, UnlockCondition Unlock, LocalizedText Hearsay, bool Civilian = false, bool Guarded = false)
+{
+    /// <summary>One of the jobs that can wear heavy armor.</summary>
+    public bool HeavyArmor { get; init; }
+}
 
 /// <param name="Cost">MP: a base, then an amount per Rank. Null: nothing the engine makes the character pay.</param>
 public sealed record SkillDefinition(string Id, LocalizedText Name, LocalizedText Description, IReadOnlyList<int>? Cost = null)
@@ -74,6 +78,16 @@ public sealed record ItemDefinition(string Id, ItemKind Kind, LocalizedText Name
     public string? Hp { get; init; }
     public string? Mp { get; init; }
     public bool Cures { get; init; }
+    /// <summary>The 1d10 from which it ends one condition (all-purpose pill).</summary>
+    public int? Remedies { get; init; }
+    /// <summary>Elixir: all HP and MP, every condition.</summary>
+    public bool Restores { get; init; }
+    /// <summary>Ends Paralyzed.</summary>
+    public bool Frees { get; init; }
+    /// <summary>Growth drug: a level without its strength.</summary>
+    public bool Grows { get; init; }
+    /// <summary>Something to eat: what Fine Butchery finds more of.</summary>
+    public bool Food { get; init; }
 
     /// <summary>Materials a Blacksmith forges it from, by item id; null: nobody forges it.</summary>
     public IReadOnlyDictionary<string, int>? Recipe { get; init; }
