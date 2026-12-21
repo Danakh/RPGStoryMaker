@@ -69,6 +69,8 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
             parts.Add(l.Pick("Endormi", "Asleep"));
         if (fighter.Webbed)
             parts.Add(l.Pick("pris dans les fils", "caught in threads"));
+        if (fighter.Plated)
+            parts.Add(l.Pick("enduit", "coated"));
         if (fighter.Defending)
             parts.Add(l.Pick("se défend", "defending"));
         if (fighter.Chant is not null)
@@ -101,10 +103,15 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
                 if (fight.CannotAttack(hero) is null)
                     commands.Add(new(new("Attaquer", "Attack"), $"attack {i + 1}", LocalizedText.Create(l =>
                         $"2d10 + {stats.Accuracy} ; {stats.CombatRank}d{stats.WeaponDie} + {stats.DamageBonus}"), CommandColor.Orange));
-                if (Can("power-strike"))
-                    commands.Add(Skill("power-strike", $"strike {i + 1}", CommandColor.Blue));
-                if (Can("slash"))
-                    commands.Add(Skill("slash", $"slash {i + 1}", CommandColor.Blue));
+                foreach (var (id, word) in new[] { ("power-strike", "strike"), ("slash", "slash"), ("savage-strike", "savage") }.Where(s => Can(s.Item1)))
+                    commands.Add(Skill(id, $"{word} {i + 1}", CommandColor.Blue));
+                if (fight.CannotSweep(hero) is null)
+                    for (int j = i + 1; j < enemies.Count; j++)
+                    {
+                        var other = enemies[j];
+                        commands.Add(new(LocalizedText.Create(l => l.Pick($"Balayer, avec {other.Name[l]}", $"Sweep, with {other.Name[l]}")), $"sweep {i + 1} {j + 1}",
+                            new("Deux ennemis d'un coup : −4 en Précision, moitié des dégâts", "Two enemies in one swing: −4 Accuracy, half damage"), CommandColor.Orange));
+                    }
                 if (Can("bolt"))
                     foreach (var element in Enum.GetValues<Element>())
                         commands.Add(new(LocalizedText.Create(l => $"{skills.Skill("bolt").Name[l]} : {Terms.Name(element)[l]}"), $"bolt {i + 1} {Terms.Name(element).English.ToLowerInvariant()}", skills.Skill("bolt").Description, CommandColor.Purple));
@@ -113,9 +120,9 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
             }
 
             var others = new List<EncounterCommand>();
-            if (Can("storm"))
+            foreach (var spell in new[] { "storm", "wall" }.Where(Can))
                 foreach (var element in Enum.GetValues<Element>())
-                    others.Add(new(LocalizedText.Create(l => $"{skills.Skill("storm").Name[l]} : {Terms.Name(element)[l]}"), $"storm {Terms.Name(element).English.ToLowerInvariant()}", skills.Skill("storm").Description, CommandColor.Purple));
+                    others.Add(new(LocalizedText.Create(l => $"{skills.Skill(spell).Name[l]} : {Terms.Name(element)[l]}"), $"{spell} {Terms.Name(element).English.ToLowerInvariant()}", skills.Skill(spell).Description, CommandColor.Purple));
             if (Can("group-heal"))
                 others.Add(Skill("group-heal", "group heal", CommandColor.Green));
             var medicines = stats.Sheet.Items.Keys.Select(skills.Item).Where(i => i.Kind == ItemKind.Medicine).ToList();
@@ -126,6 +133,8 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
                     others.Add(new(LocalizedText.Create(l => $"{skills.Skill("heal").Name[l]} → {name}"), $"heal {name}", skills.Skill("heal").Description, CommandColor.Green));
                 foreach (var item in medicines.Where(i => (i.Hp is not null && member.HitPoints < member.MaxHitPoints) || (i.Cures && member.Poison > 0) || (i.Mp is not null && fight.StatsOf(member) is var s && s.MagicPoints < s.MaxMagicPoints)))
                     others.Add(new(LocalizedText.Create(l => $"{item.Name[l]} → {name} (× {stats.Sheet.Count(item.Id)})"), $"item {item.Id} {name}", null, CommandColor.Green));
+                if (Can("plating") && member.Stands && !member.Plated)
+                    others.Add(new(LocalizedText.Create(l => $"{skills.Skill("plating").Name[l]} → {name}"), $"plating {name}", skills.Skill("plating").Description, CommandColor.Green));
                 if (member != hero && member.Stands)
                     others.Add(new(LocalizedText.Create(l => l.Pick($"Aider {name}", $"Help {name}")), $"help {name}", new("Sa prochaine attaque est favorable", "Their next attack is favorable"), CommandColor.Orange));
             }
@@ -142,6 +151,7 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
             return new EncounterView(title, participants,
             [
                 new(new("PM", "MP"), LocalizedText.Invariant($"{stats.MagicPoints}/{stats.MaxMagicPoints}")),
+                .. fight.State.Walls.Select(w => new SheetEntry(skills.Skill("wall").Name, Terms.Name(w.Element))),
                 new(new("Rangée", "Row"), fight.InFront(hero) ? new("avant", "front") : new("arrière", "back")),
             ], groups);
         }

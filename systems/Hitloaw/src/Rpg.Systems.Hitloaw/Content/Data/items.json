@@ -23,9 +23,10 @@
   { "id": "leather-gloves", "kind": "extremity", "slot": "hands", "name": { "fr": "Gants de cuir", "en": "Leather gloves" }, "price": 150, "tier": 1 },
   { "id": "leather-boots", "kind": "extremity", "slot": "feet", "name": { "fr": "Bottes de cuir", "en": "Leather boots" }, "price": 150, "tier": 1 },
   { "id": "wooden-shield", "kind": "shield", "name": { "fr": "Bouclier de bois", "en": "Wooden shield" }, "price": 250, "tier": 1 },
+  { "id": "copper-tower-shield", "kind": "shield", "name": { "fr": "Pavois en cuivre", "en": "Copper tower shield" }, "price": 1000, "tier": 1, "tower": true },
 
   { "id": "antidote", "kind": "medicine", "name": { "fr": "Antidote", "en": "Antidote" }, "price": 100, "cures": true },
-  { "id": "antidote-leaf", "kind": "medicine", "name": { "fr": "Feuille d'antidote", "en": "Antidote leaf" }, "price": 120, "cures": true },
+  { "id": "antidote-leaf", "kind": "medicine", "name": { "fr": "Feuille d'antidote", "en": "Antidote leaf" }, "price": 120, "cures": true, "remedy": "antidote" },
   { "id": "healing-pill", "kind": "medicine", "name": { "fr": "Pilule de soin", "en": "Healing pill" }, "price": 60, "hp": "1d6+3" },
   { "id": "mana-pill", "kind": "medicine", "name": { "fr": "Pilule de mana", "en": "Mana pill" }, "price": 60, "mp": "1d6+3" },
 
@@ -47,5 +48,17 @@
   { "id": "fur", "kind": "goods", "name": { "fr": "Fourrure", "en": "Fur" }, "price": 24 },
   { "id": "meat", "kind": "goods", "name": { "fr": "Viande de monstre", "en": "Monster meat" }, "price": 120 },
   { "id": "sting", "kind": "goods", "name": { "fr": "Dard", "en": "Sting" }, "price": 24 },
-  { "id": "pepper", "kind": "goods", "name": { "fr": "Poivre", "en": "Pepper" }, "price": 120 }
+  { "id": "pepper", "kind": "goods", "name": { "fr": "Poivre", "en": "Pepper" }, "price": 120 },
+  { "id": "pitcher-root", "kind": "goods", "name": { "fr": "Racine de plante-outre", "en": "Pitcher plant root" }, "price": 40, "remedy": "healing-pill" },
+  { "id": "snaptrap-root", "kind": "goods", "name": { "fr": "Racine de gobe-mouche", "en": "Snaptrap root" }, "price": 40, "remedy": "mana-pill" },
+  { "id": "wax", "kind": "goods", "name": { "fr": "Cire", "en": "Wax" }, "price": 76 },
+  { "id": "white-fish", "kind": "goods", "name": { "fr": "Poisson blanc", "en": "White fish" }, "price": 76 },
+  { "id": "whole-fish", "kind": "goods", "name": { "fr": "Poisson entier", "en": "Whole fish" }, "price": 380 },
+  { "id": "boar-meat", "kind": "goods", "name": { "fr": "Viande de sanglier", "en": "Boar meat" }, "price": 76 },
+  { "id": "iron", "kind": "goods", "name": { "fr": "Lingot de fer", "en": "Iron ingot" }, "price": 380 },
+  { "id": "planks", "kind": "goods", "name": { "fr": "Planches", "en": "Planks" }, "price": 76 },
+  { "id": "shrub-shavings", "kind": "goods", "name": { "fr": "Copeaux de buisson", "en": "Shrub shavings" }, "price": 380 },
+  { "id": "shell-powder", "kind": "goods", "name": { "fr": "Poudre de coquillage", "en": "Shell powder" }, "price": 76 },
+  { "id": "clam", "kind": "goods", "name": { "fr": "Chair de palourde", "en": "Clam" }, "price": 380 },
+  { "id": "shell-monster-meat", "kind": "goods", "name": { "fr": "Viande de monstre à coquille", "en": "Shell-monster meat" }, "price": 380 }
 ]

@@ -189,7 +189,7 @@ HP, MP, Rank and Accuracy follow the new level: a level 30 Warrior who becomes a
 
 The Epicurean is frowned upon, by humans first: those who bear this job keep it quiet, and their guild is a discreet one.
 
-To hit two monsters with one swing, declare it before attacking: −4 Accuracy, one roll compared with the Evasion of two monsters of the front row, damage halved. Anyone may try it with a hammer or a club.
+**Sweep**: to hit two monsters with one swing, declare it before attacking: −4 Accuracy, one roll compared with the Evasion of two monsters of the front row, damage halved. Anyone may try it with a hammer or a club.
 
 **Advanced jobs.** People also speak of **Paladin** (Knight 50), **Beast King** (Beast Warrior 50), **Master Blacksmith** (Blacksmith 50), **High Priest** (Priest 50), **Hermit** (Monk 50) and **Wealthy Merchant** (Merchant 50). Until they are written, they keep the growth, skills and fields of the job before them, and each of its party effects goes up one size.
 
@@ -233,7 +233,7 @@ A skill uses the Rank of its own job.
 | **Vigor** | – | A third pause per day; a rough night counts as a night |
 | **Pent-up Strike** | 2 + Rank | Attack with + Rank to damage per full day of abstinence from all pleasures (feasts, drink, company…), up to 5 days. The count then goes back to zero |
 
-**Resonance.** Chants disturb each other: when several allies chant a spell in the same round, each of them must pass a Normal SPI check (with aptitude) or lose the spell and its MP.
+**Resonance.** Chants disturb each other, and so do circles: when several allies (or several monsters) chant a spell in the same round, each of them must pass a Normal SPI check (with aptitude) or lose the spell and its MP.
 
 ## 5. Experience
 
@@ -277,7 +277,7 @@ A spell needs no attack roll, and **ignores Defense**.
 |---|---|
 | **Bolt** | One target: (Rank)d6 + INT + Tier of the staff |
 | **Storm** | Every enemy: the damage of a Bolt, halved. Only works on monsters |
-| **Wall** | A meter wide, for about ten seconds. Until your next turn, an enemy who attacks in melee takes (Rank)d6 each time |
+| **Wall** | Before the party, for about ten seconds. An enemy who attacks any of you in melee takes (Rank)d6 each time, before their blow; a shot, a bolt or an area attack is not stopped |
 | **Heal** / **Group Heal** | One ally recovers (Rank)d6 + SPI + Tier of the staff / every ally recovers half of it |
 
 **Elements**: Fire, Water, Wind, Earth; then **Thunder** and **Ice**, for the Grand Mage. A **weakness** multiplies damage by 1.5, a **resistance** halves it, an **immunity** cancels it.
@@ -581,11 +581,11 @@ A floor has a **progress track** of 6 boxes. Exploring advances in **stretches**
 
 | Result | Effect |
 |---|---|
-| Critical success | 3 boxes and a chest (on 1 on 1d10, it is a monster) |
+| Critical success | 3 boxes and a chest: what the dead carried, up to 5 silver × the floor (on 1 on 1d10, it is a monster) |
 | Success by 5 or more | 2 boxes |
 | Success | 1 box |
 | Failure | No box, and an encounter |
-| Critical failure | No box; trap, ambush, or **monster room**: the largest number of monsters of the floor, all at once |
+| Critical failure | No box; roll 1d3: trap ((1 + Rank of the floor)d6, Normal AGI check for half), ambush, or **monster room**: the largest number of monsters of the floor, all at once |
 
 After a success, roll 1d10: on 1–4, an encounter. At the 3rd box the party finds the **calm room**, which no monster enters; at the 6th, the **boss room**. A completed floor stays mapped; the guild sells the maps of the floors already explored.
 

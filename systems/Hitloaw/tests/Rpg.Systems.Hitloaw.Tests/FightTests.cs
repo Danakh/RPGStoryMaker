@@ -81,7 +81,7 @@ public class FightTests
     [Fact]
     public void EveryMonster_IsFoughtToAnEnd_ByEveryJob()
     {
-        var parties = new[] { "mage", "priest", "warrior", "swordsman", "monk", "explorer", "herbalist", "villager" }
+        var parties = new[] { "mage", "priest", "warrior", "swordsman", "monk", "explorer", "herbalist", "villager", "beast-warrior", "dragon-knight", "forest-ranger", "blacksmith" }
             .Select(j => new[] { As(j, 10), As("priest", 10), As("mage", 10) }).ToList();
         ulong seed = 1;
         foreach (var id in HitloawGameRules.Instance.Creatures)

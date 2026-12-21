@@ -93,6 +93,19 @@ public class CharacterTests
                     character.Sheet = character.Sheet with { Money = 1_000_000 };
                     foreach (var medicine in Catalog.Instance.Items.Where(i => i.Kind == ItemKind.Medicine))
                         character.Sheet = character.Sheet.Receive(medicine.Id, 1);
+                    // A racial job's altar only receives its species, and remedies take an Herbalist and plants.
+                    if (definition.Type == HitloawGameRules.ChangeJob && Catalog.Instance.FindJob(value)!.Unlock.Species is { } species)
+                        character.Sheet = character.Sheet with { Species = species };
+                    if (definition.Type == HitloawGameRules.MakeRemedy)
+                        character.Sheet = character.Sheet.Receive(value, 1).ChangeJob(Catalog.Instance.Job("herbalist"));
+                    // Hunting takes a labyrinth explored in full, far below the party.
+                    if (definition.Type == HitloawGameRules.Hunt)
+                    {
+                        var prey = Catalog.Instance.FindMonster(value)!;
+                        parameters["floor"] = prey.FirstFloor;
+                        character.Sheet = character.Sheet with { Floors = [new FloorTrack("x", prey.FirstFloor, FloorTrack.Complete)], Jobs = new Dictionary<string, JobLevel> { ["villager"] = new(30) } };
+                        new HitloawParty(new Party(character)).Perceive(new Surroundings("x", LightLevel.Dim, Terrain: HitloawGameRules.LabyrinthTerrain));
+                    }
                     Assert.True(character.Validate(Action(definition.Type, parameters)) is not { } error, $"{definition.Type}.{parameter.Name} = {value}");
                 }
         }

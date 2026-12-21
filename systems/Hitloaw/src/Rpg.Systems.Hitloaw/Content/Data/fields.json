@@ -35,5 +35,13 @@
   { "id": "noticing", "name": { "fr": "Remarquer", "en": "Noticing" } },
   { "id": "bows", "name": { "fr": "Arcs", "en": "Bows" } },
   { "id": "war", "name": { "fr": "Guerre", "en": "War" } },
-  { "id": "protection", "name": { "fr": "Protection", "en": "Protection" } }
+  { "id": "protection", "name": { "fr": "Protection", "en": "Protection" } },
+  { "id": "metals", "name": { "fr": "Métaux", "en": "Metals" } },
+  { "id": "equipment", "name": { "fr": "Équipement", "en": "Equipment" } },
+  { "id": "instinct", "name": { "fr": "Instinct", "en": "Instinct" } },
+  { "id": "swimming", "name": { "fr": "Nage", "en": "Swimming" } },
+  { "id": "fishing", "name": { "fr": "Pêche", "en": "Fishing" }, "trade": true },
+  { "id": "boats", "name": { "fr": "Bateaux", "en": "Boats" } },
+  { "id": "hospitality", "name": { "fr": "Hospitalité", "en": "Hospitality" }, "trade": true },
+  { "id": "rumors", "name": { "fr": "Rumeurs", "en": "Rumors" } }
 ]

@@ -18,8 +18,8 @@ public sealed class HitloawSystem : IRuleSystem
     public LocalizedText Name { get; } = LocalizedText.Invariant("Hitloaw");
 
     public LocalizedText Description { get; } = new(
-        "Classes, niveaux et labyrinthes vivants sont des lois du monde. Première version jouable : étages 1 à 11, héros natif.",
-        "Jobs, levels and living labyrinths are laws of the world. First playable version: floors 1 to 11, native hero.");
+        "Classes, niveaux et labyrinthes vivants sont des lois du monde. Première version jouable : étages 1 à 22, héros natif.",
+        "Jobs, levels and living labyrinths are laws of the world. First playable version: floors 1 to 22, native hero.");
 
     /// <summary>Provisional: the license of the rules is not decided (docs/OPEN_QUESTIONS.md).</summary>
     public LocalizedText Attribution { get; } = new(

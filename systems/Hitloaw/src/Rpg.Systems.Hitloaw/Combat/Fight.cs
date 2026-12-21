@@ -31,9 +31,10 @@ public sealed partial class Fight
     /// Monsters left by a fight the party lost: when one of <paramref name="foes"/> is such a monster, it is the same fight going
     /// on — they come back with their wounds instead of the groups of their kind, the other groups join them. Else they are elsewhere.
     /// </param>
-    public static Fight Start(IReadOnlyList<FightMember> members, IReadOnlyList<FoeGroup> foes, IRandomSource random, Surprised? surprise = null, IReadOnlyList<Fighter>? survivors = null)
+    public static Fight Start(IReadOnlyList<FightMember> members, IReadOnlyList<FoeGroup> foes, IRandomSource random, Surprised? surprise = null, IReadOnlyList<Fighter>? survivors = null, bool labyrinth = false)
     {
-        var state = new FightState();
+        // Outside, a monster is always level 1.
+        var state = new FightState { Labyrinth = labyrinth || foes.Any(g => g.Monster.Level > 1) };
         foreach (var member in members.Where(m => !m.Character.IsDead))
         {
             var stats = member.Character.Stats;
@@ -249,26 +250,41 @@ public sealed partial class Fight
 
     public int EvasionOf(Fighter fighter) => (fighter.IsMonster ? fighter.Monster.Evasion : StatsOf(fighter).Evasion) + (fighter.Defending ? 3 : 0);
 
-    /// <summary>A member's weapon attack; <paramref name="skill"/>: Power Strike or Slash, half as many dice again.</summary>
+    /// <summary>A member's action with their weapon: one blow, or one of each hand with Double Grip.</summary>
+    /// <param name="skill">Power Strike, Slash (half as many dice again) or Savage Strike (twice as many): a single blow.</param>
     internal void Strike(Fighter attacker, Fighter target, SkillDefinition? skill = null)
     {
         var stats = StatsOf(attacker);
         if (skill is not null)
             Pay(attacker, skill);
+        if (skill is null && stats.OffHandWeapon(Members.Where(m => !m.Dead).Select(m => CharacterOf(m).Sheet)) is { } second)
+        {
+            Blow(attacker, target, stats, null, -2);
+            if (target.Gone && Enemies.Count > 0)
+                target = Enemies[0];
+            if (!IsOver)
+                Blow(attacker, target, second, null, -2);
+            return;
+        }
+        Blow(attacker, target, stats, skill, skill?.Id == "slash" ? 1 : 0);
+    }
+
+    private void Blow(Fighter attacker, Fighter target, CharacterStats stats, SkillDefinition? skill, int accuracy)
+    {
         var weapon = stats.Sheet.Weapon;
         attacker.Deeds.Add(Deeds.Fight);
         if (weapon is { Weapon: "sword" })
             attacker.Deeds.Add(Deeds.SwordFight);
-        var roll = CheckRoll.Roll(_random, stats.Accuracy + (skill?.Id == "slash" ? 1 : 0), BiasOf(attacker, target));
+        var roll = CheckRoll.Roll(_random, stats.Accuracy + accuracy, BiasOf(attacker, target));
         int evasion = EvasionOf(target);
-        bool critical = roll.Natural >= 18, hit = critical || (roll.Natural > 2 && roll.Total >= evasion);
+        bool critical = roll.Natural >= stats.CriticalFrom, hit = critical || (roll.Natural > 2 && roll.Total >= evasion);
         var how = LocalizedText.Create(l => skill?.Name[l] ?? weapon?.Name[l] ?? l.Pick("à mains nues", "bare hands"));
         if (!hit)
         {
             Say(LocalizedText.Create(l => l.Pick($"{attacker.Name[l]} → {target.Name[l]} ({how[l]}) : {roll} contre {evasion}, manqué.", $"{attacker.Name[l]} → {target.Name[l]} ({how[l]}): {roll} against {evasion}, miss.")));
             return;
         }
-        int dice = skill is null ? stats.CombatRank : (3 * stats.CombatRank + 1) / 2;
+        int dice = stats.WeaponDice(skill?.Id switch { null => 0, "savage-strike" => 2, _ => 1 }, target.Monster.Species.Kind);
         if (critical)
             dice *= target.Monster is { Boss: true, Species.Boss.CriticalTriples: true } ? 3 : 2;
         int rolled = _random.Roll(dice, stats.WeaponDie), defense = target.Monster.Defense;
@@ -281,6 +297,46 @@ public sealed partial class Fight
         if (damage >= target.HitPoints && weapon is null)
             attacker.Deeds.Add(Deeds.BarehandedKill);
         LoseHitPoints(target, damage, attacker);
+    }
+
+    /// <summary>
+    /// One swing at two monsters (RULES.md, 4.5), with a hammer or a club: −4 Accuracy, one roll against the Evasion of both, damage halved.
+    /// </summary>
+    internal void Sweep(Fighter attacker, Fighter first, Fighter second)
+    {
+        var stats = StatsOf(attacker);
+        attacker.Deeds.Add(Deeds.Fight);
+        var roll = CheckRoll.Roll(_random, stats.Accuracy - 4, CheckRoll.Bias(BiasOf(attacker, first), first.Asleep && !second.Asleep ? RollBias.Unfavorable : RollBias.Normal));
+        bool critical = roll.Natural >= stats.CriticalFrom;
+        var hit = new[] { first, second }.Where(t => critical || (roll.Natural > 2 && roll.Total >= EvasionOf(t))).ToList();
+        Say(LocalizedText.Create(l => l.Pick($"{attacker.Name[l]} balaie {first.Name[l]} et {second.Name[l]} : {roll} contre {EvasionOf(first)} et {EvasionOf(second)}, ", $"{attacker.Name[l]} sweeps {first.Name[l]} and {second.Name[l]}: {roll} against {EvasionOf(first)} and {EvasionOf(second)}, ")
+            + (hit.Count == 2 ? l.Pick("les deux touchés", "both hit") : hit.Count == 0 ? l.Pick("manqué", "miss") : l.Pick($"{hit[0].Name[l]} touché", $"{hit[0].Name[l]} hit")) + (critical ? l.Pick(" (coup critique).", " (critical hit).") : ".")));
+        if (hit.Count == 2)
+            attacker.Deeds.Add(Deeds.DoubleHit);
+        foreach (var target in hit)
+        {
+            int dice = stats.WeaponDice(0, target.Monster.Species.Kind);
+            if (critical)
+                dice *= target.Monster is { Boss: true, Species.Boss.CriticalTriples: true } ? 3 : 2;
+            int damage = Math.Max(1, (_random.Roll(dice, stats.WeaponDie) + stats.DamageBonus - target.Monster.Defense) / 2);
+            Say(LocalizedText.Create(l => $"{target.Name[l]} : {damage} {l.Pick("dégâts", "damage")}."));
+            LoseHitPoints(target, damage, attacker);
+        }
+    }
+
+    /// <summary>What an attack or a circle really takes from a member: Dragon Hide, then Plating, which it uses up.</summary>
+    private int Endured(Fighter target, int damage)
+    {
+        var stats = StatsOf(target);
+        int left = stats.Has("dragon-hide") ? Math.Max(1, damage - stats.Rank) : damage;
+        if (target.Plated)
+        {
+            target.Plated = false;
+            left = Math.Max(1, left / 2);
+        }
+        if (left != damage)
+            Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} n'en subit que {left}.", $"{target.Name[l]} only takes {left}.")));
+        return left;
     }
 
     /// <summary>Takes HP away: a monster at 0 turns into smoke, a member is down. Being hurt wakes, and may break a chant.</summary>
@@ -298,6 +354,8 @@ public sealed partial class Fight
         if (target.IsMonster)
         {
             target.Dead = true;
+            if (source is { IsMonster: false })
+                source.Deeds.AddRange(KillDeeds(target.Monster.Species.Kind));
             Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} se change en fumée.", $"{target.Name[l]} turns into smoke.")),
                 LocalizedText.Create(l => l.Pick($"{(source is null ? "" : $"{source.Name[l]} abat ")}{target.Name[l]}{(source is null ? " tombe" : "")} : le monstre se change en fumée", $"{(source is null ? "" : $"{source.Name[l]} brings down ")}{target.Name[l]}{(source is null ? " falls" : "")}: the monster turns into smoke")));
         }
@@ -311,12 +369,28 @@ public sealed partial class Fight
         CheckOver();
     }
 
+    /// <summary>What killing a monster of this kind counts for.</summary>
+    private IEnumerable<string> KillDeeds(MonsterKind kind)
+    {
+        if (_state.Labyrinth)
+            yield return Deeds.LabyrinthKill;
+        if (Members.Count() == 1)
+            yield return Deeds.LoneKill;
+        if (kind is MonsterKind.Plant or MonsterKind.Insect)
+            yield return Deeds.ForestKill;
+        if (kind == MonsterKind.Aquatic)
+            yield return Deeds.AquaticKill;
+    }
+
+    /// <summary>The SPI check that holds a chant or a circle.</summary>
+    private CheckRoll Concentrate(Fighter caster) => caster.IsMonster
+        ? CheckRoll.Roll(_random, caster.Monster.CheckBonus, caster.Monster.Boss ? RollBias.Favorable : RollBias.Normal)
+        : CheckRoll.Roll(_random, StatsOf(caster)[Stat.Spi] + Math.Max(StatsOf(caster).Aptitude("magic"), StatsOf(caster).Aptitude("care")), StatsOf(caster).Despairs ? RollBias.Unfavorable : RollBias.Normal);
+
     private void KeepChanting(Fighter caster, Fighter source)
     {
-        int bonus = caster.IsMonster ? caster.Monster.CheckBonus
-            : StatsOf(caster)[Stat.Spi] + Math.Max(StatsOf(caster).Aptitude("magic"), StatsOf(caster).Aptitude("care"));
         int difficulty = 12 + (source.IsMonster ? source.Monster.Rank : StatsOf(source).Rank);
-        var roll = CheckRoll.Roll(_random, bonus, caster.IsMonster && caster.Monster.Boss ? RollBias.Favorable : RollBias.Normal);
+        var roll = Concentrate(caster);
         bool kept = roll.Succeeds(difficulty);
         if (!kept)
             caster.Chant = null;
@@ -343,8 +417,24 @@ public sealed partial class Fight
             $"{caster.Name[l]} begins to chant: {skill.Name[l]}{(element is { } f ? $" ({Terms.Name(f)[l]})" : "")}{(target is null ? "" : $" → {target.Name[l]}")}.")));
     }
 
+    /// <summary>Resonance (RULES.md, 4.6): several spells of one side in the same round disturb each other.</summary>
+    private void Resonate()
+    {
+        foreach (var side in _state.Fighters.Where(f => f.Chant is not null && f.Stands && !f.Asleep).GroupBy(f => f.IsMonster).Where(g => g.Count() > 1).Select(g => g.ToList()).ToList())
+            foreach (var caster in side)
+            {
+                var roll = Concentrate(caster);
+                bool kept = roll.Succeeds(13);
+                if (!kept)
+                    caster.Chant = null;
+                Say(LocalizedText.Create(l => l.Pick($"Résonance — {caster.Name[l]} : {roll} contre 13, {(kept ? "tient bon" : "le sort est perdu")}.", $"Resonance — {caster.Name[l]}: {roll} against 13, {(kept ? "holds on" : "the spell is lost")}.")));
+            }
+    }
+
     private void ResolveChants()
     {
+        _state.Walls.RemoveAll(w => w.Until <= _state.Round);
+        Resonate();
         foreach (var caster in _state.Fighters.Where(f => f.Chant is not null).ToList())
         {
             // A spell resolved before this one may have broken it.
@@ -360,7 +450,7 @@ public sealed partial class Fight
                     continue;
                 int rank = caster.Monster.Rank, damage = _random.Roll(rank, 6) + rank;
                 Say(LocalizedText.Create(l => l.Pick($"Le cercle de {caster.Name[l]} éclate sur {victim.Name[l]} : {damage} dégâts.", $"{caster.Name[l]}'s circle bursts on {victim.Name[l]}: {damage} damage.")));
-                LoseHitPoints(victim, damage, caster);
+                LoseHitPoints(victim, Endured(victim, damage), caster);
                 continue;
             }
             var stats = StatsOf(caster);
@@ -373,6 +463,13 @@ public sealed partial class Fight
                     var targets = chant.Kind == ChantKind.Storm ? Enemies : [.. Enemies.Where(e => e.Id == chant.Target).Concat(Enemies).Take(1)];
                     foreach (var target in targets)
                         Burn(caster, target, chant.Kind == ChantKind.Storm ? power / 2 : power, chant.Element ?? Element.Fire);
+                    break;
+                }
+                case ChantKind.Wall:
+                {
+                    var element = chant.Element ?? Element.Fire;
+                    _state.Walls.Add(new StandingWall(caster.Id, element, stats.Rank, _state.Round + 1));
+                    Say(LocalizedText.Create(l => l.Pick($"Un mur ({Terms.Name(element)[l]}) se dresse devant le groupe.", $"A wall ({Terms.Name(element)[l]}) rises before the party.")));
                     break;
                 }
                 case ChantKind.Heal or ChantKind.GroupHeal:
@@ -425,7 +522,7 @@ public sealed partial class Fight
             Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} s'enfuit avec son butin.", $"{monster.Name[l]} runs away with its loot.")));
             return;
         }
-        if (stats.Skill is { } skill && _random.NextInt(1, 10) <= skill.On && Members.Where(m => m.Stands).ToList() is { Count: > 0 } all)
+        if (stats.Skill is { } skill && _random.NextInt(1, 10) <= stats.SkillOn && Members.Where(m => m.Stands).ToList() is { Count: > 0 } all)
         {
             var target = all[_random.NextInt(0, all.Count - 1)];
             switch (skill.Kind)
@@ -437,6 +534,9 @@ public sealed partial class Fight
                 case MonsterSkillKind.Web:
                     target.Webbed = true;
                     Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} crache ses fils sur {target.Name[l]}, qui perd sa prochaine action.", $"{monster.Name[l]} spits its threads at {target.Name[l]}, who loses their next action.")));
+                    return;
+                case MonsterSkillKind.Shot:
+                    MonsterAttack(monster, shot: true);
                     return;
                 case MonsterSkillKind.PoisonStrike:
                     MonsterAttack(monster, poisons: true);
@@ -455,7 +555,7 @@ public sealed partial class Fight
                 }
             }
         }
-        for (int i = 0; i < stats.Attacks && !IsOver; i++)
+        for (int i = 0; i < stats.Attacks && !monster.Gone && !IsOver; i++)
             MonsterAttack(monster);
     }
 
@@ -468,14 +568,23 @@ public sealed partial class Fight
         _ => new("orange", "orange"),
     };
 
-    private void MonsterAttack(Fighter monster, bool poisons = false)
+    private void MonsterAttack(Fighter monster, bool poisons = false, bool shot = false)
     {
-        var front = Members.Where(m => m.Stands && InFront(m)).ToList();
+        var back = monster.Monster.Species.TargetsBack ? Members.Where(m => m.Stands && !InFront(m)).ToList() : [];
+        var front = back.Count > 0 ? back : Members.Where(m => m.Stands && (shot || InFront(m))).ToList();
         if (front.Count == 0)
             return;
+        foreach (var wall in shot ? [] : _state.Walls)
+        {
+            Burn(_state.Fighters.First(f => f.Id == wall.Caster), monster, _random.Roll(wall.Rank, 6), wall.Element);
+            if (monster.Gone)
+                return;
+        }
         var target = front[_random.NextInt(0, front.Count - 1)];
         var stats = monster.Monster;
         var defender = StatsOf(target);
+        if (shot)
+            Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} tire à distance.", $"{monster.Name[l]} shoots from a distance.")));
         var roll = CheckRoll.Roll(_random, stats.Accuracy, BiasOf(monster, target));
         int evasion = EvasionOf(target);
         bool critical = roll.Natural >= 18, hit = critical || (roll.Natural > 2 && roll.Total >= evasion);
@@ -494,6 +603,6 @@ public sealed partial class Fight
             target.Poison = Math.Max(target.Poison, stats.Rank);
             Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est Empoisonné.", $"{target.Name[l]} is Poisoned.")));
         }
-        LoseHitPoints(target, damage, monster);
+        LoseHitPoints(target, Endured(target, damage), monster);
     }
 }

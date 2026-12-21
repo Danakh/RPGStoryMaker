@@ -8,6 +8,9 @@ namespace Rpg.Systems.Hitloaw.Combat;
 /// <summary>What a member does on their turn, the hero's commands, and the end of the fight.</summary>
 public sealed partial class Fight
 {
+    /// <summary>The skills that are a weapon attack, the hardest first.</summary>
+    internal static readonly IReadOnlyList<string> Strikes = ["savage-strike", "slash", "power-strike"];
+
     // ───── Actions of a member (checked, then done) ─────
 
     /// <summary>Why a member cannot use a skill now; null when they can.</summary>
@@ -17,13 +20,13 @@ public sealed partial class Fight
         var skill = Catalog.Instance.Skill(skillId);
         if (!stats.Has(skillId))
             return LocalizedText.Create(l => l.Pick($"{member.Name[l]} n'a pas la compétence {skill.Name[l]}.", $"{member.Name[l]} does not have the skill {skill.Name[l]}."));
-        if (skill.Cost is null)
+        if (skill.Cost is null || skillId == "make-remedy")
             return LocalizedText.Create(l => l.Pick($"{skill.Name[l]} ne sert pas en combat.", $"{skill.Name[l]} is of no use in a fight."));
         if (stats.MagicPoints < skill.CostAt(stats.Rank))
             return LocalizedText.Create(l => l.Pick($"{skill.Name[l]} coûte {skill.CostAt(stats.Rank)} PM, il en reste {stats.MagicPoints}.", $"{skill.Name[l]} costs {skill.CostAt(stats.Rank)} MP, {stats.MagicPoints} left."));
         if (skillId == "slash" && stats.Sheet.Weapon is not { Weapon: "sword" })
             return LocalizedText.Create(l => l.Pick($"{skill.Name[l]} demande une épée.", $"{skill.Name[l]} asks for a sword."));
-        return skillId is "slash" or "power-strike" ? CannotAttack(member) : null;
+        return Strikes.Contains(skillId) ? CannotAttack(member) : null;
     }
 
     internal void Attack(Fighter member, Fighter target, string? skillId = null)
@@ -37,9 +40,24 @@ public sealed partial class Fight
     internal void Cast(Fighter member, string skillId, Fighter? target = null, Element? element = null)
     {
         Refuse(CannotUse(member, skillId));
-        var kind = skillId switch { "bolt" => ChantKind.Bolt, "storm" => ChantKind.Storm, "heal" => ChantKind.Heal, _ => ChantKind.GroupHeal };
-        Declare(member, kind, target, kind is ChantKind.Bolt or ChantKind.Storm ? element ?? Element.Fire : null, Catalog.Instance.Skill(skillId));
+        var kind = skillId switch { "bolt" => ChantKind.Bolt, "storm" => ChantKind.Storm, "heal" => ChantKind.Heal, "wall" => ChantKind.Wall, _ => ChantKind.GroupHeal };
+        Declare(member, kind, target, kind is ChantKind.Bolt or ChantKind.Storm or ChantKind.Wall ? element ?? Element.Fire : null, Catalog.Instance.Skill(skillId));
     }
+
+    internal void Plate(Fighter member, Fighter target)
+    {
+        var skill = Catalog.Instance.Skill("plating");
+        Refuse(CannotUse(member, skill.Id));
+        if (target.Plated)
+            Refuse(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est déjà enduit.", $"{target.Name[l]} is already coated.")));
+        Pay(member, skill);
+        target.Plated = true;
+        Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} couvre {target.Name[l]} d'un enduit invisible ({skill.Name[l]}).", $"{member.Name[l]} covers {target.Name[l]} with an invisible coat ({skill.Name[l]}).")));
+    }
+
+    /// <summary>Why a member cannot sweep two monsters at once; null when they can.</summary>
+    public LocalizedText? CannotSweep(Fighter member) => StatsOf(member).Sheet.Weapon is not { Weapon: "hammer" or "club" } ? new("Un balayage demande un marteau ou un gourdin.", "A sweep asks for a hammer or a club.")
+        : Enemies.Count < 2 ? new("Il faut deux ennemis à balayer.", "It takes two enemies to sweep.") : CannotAttack(member);
 
     /// <summary>Why a medicine cannot be used on someone; null when it can.</summary>
     public LocalizedText? CannotUseItem(Fighter member, ItemDefinition item, Fighter target)
@@ -109,9 +127,13 @@ public sealed partial class Fight
     public static readonly LocalizedText Help = new(
         """
         attaquer N (a N) : attaquer l'ennemi N avec l'arme en main
-        frappe N, taillade N : Frappe puissante, Taillade
+        frappe N, taillade N, sauvage N : Frappe puissante, Taillade, Frappe sauvage
+        balayer N M : au marteau ou au gourdin, deux ennemis d'un coup (−4 en Précision, moitié des dégâts)
         trait N [feu|eau|vent|terre], tempête [élément] : sorts d'attaque, à la fin du round
+        mur [élément] : blesse qui attaque en mêlée, jusqu'à la fin du round suivant
+        placage [nom] : la prochaine attaque contre cet allié fait moitié moins de dégâts
         soin [nom], soin de groupe : soins, à la fin du round
+        (plusieurs sorts du groupe dans le même round se gênent : chacun demande un test d'Esprit, ou il est perdu)
         objet <médicament> [nom] : utiliser un médicament
         défendre : +3 en Esquive jusqu'au prochain tour
         avant, arrière : changer de rangée (déplacement, l'action reste)
@@ -120,9 +142,13 @@ public sealed partial class Fight
         """,
         """
         attack N (a N): attack enemy N with the weapon in hand
-        strike N, slash N: Power Strike, Slash
+        strike N, slash N, savage N: Power Strike, Slash, Savage Strike
+        sweep N M: with a hammer or a club, two enemies in one swing (−4 Accuracy, half damage)
         bolt N [fire|water|wind|earth], storm [element]: attack spells, at the end of the round
+        wall [element]: hurts whoever attacks in melee, until the end of the next round
+        plating [name]: the next attack against this ally deals half damage
         heal [name], group heal: healing, at the end of the round
+        (several spells of the party in the same round disturb each other: each asks for a Spirit check, or it is lost)
         item <medicine> [name]: use a medicine
         defend: +3 Evasion until the next turn
         front, back: change row (a move, the action remains)
@@ -152,6 +178,25 @@ public sealed partial class Fight
                 break;
             case "taillade" or "slash":
                 Attack(Hero, Target(rest), "slash");
+                break;
+            case "sauvage" or "savage":
+                Attack(Hero, Target(rest), "savage-strike");
+                break;
+            case "balayer" or "sweep":
+            {
+                Refuse(CannotSweep(Hero));
+                var numbers = rest.Where(w => int.TryParse(w, out _)).ToArray();
+                var (first, second) = (Target(numbers.Take(1).ToArray()), Target(numbers.Skip(1).Take(1).ToArray()));
+                if (first == second)
+                    throw new LocalizedException("Il faut deux ennemis différents.", "It takes two different enemies.");
+                Sweep(Hero, first, second);
+                break;
+            }
+            case "mur" or "wall":
+                Cast(Hero, "wall", null, ElementIn(rest));
+                break;
+            case "placage" or "plating":
+                Plate(Hero, MemberIn(rest) is { Down: true } or null ? Hero : MemberIn(rest)!);
                 break;
             case "trait" or "bolt":
                 Cast(Hero, "bolt", Target(rest), ElementIn(rest));
@@ -254,7 +299,7 @@ public sealed partial class Fight
             member.Chant = null;
             if (!member.Dead && member.HitPoints == 0)
                 member.HitPoints = 1;
-            if (Monsters.Any(m => m.Monster.Level > 1))
+            if (_state.Labyrinth)
                 member.Deeds.Add(Deeds.Labyrinth);
         }
         SaveMembers();
@@ -271,7 +316,7 @@ public sealed partial class Fight
         {
             var character = CharacterOf(member);
             int level = character.Sheet.Level;
-            int share = defeated.Sum(m => level - m.Monster.Level >= 20 ? 0 : level - m.Monster.Level >= 10 ? m.Monster.Experience / 2 : m.Monster.Experience) / living.Count;
+            int share = Spoils.Share(level, defeated.Select(m => m.Monster), living.Count);
             if (member == living[0])
                 ExperienceEach = share;
             character.Sheet = character.Sheet.Earn(share);
@@ -280,28 +325,13 @@ public sealed partial class Fight
 
         guard.Won(defeated.Sum(m => m.Monster.Experience), ExperienceEach, ExperienceEach * living.Count);
 
-        var loot = new Dictionary<string, int>();
-        foreach (var monster in defeated.Select(m => m.Monster))
-        {
-            if (monster.Drop is { } drop)
-                loot[drop] = loot.GetValueOrDefault(drop) + 1;
-            int luck = _random.NextInt(1, 100);
-            if (luck == 1)
-                loot["monster-card"] = loot.GetValueOrDefault("monster-card") + 1;
-            else if (monster.Species.RareDrop is { } rare && luck <= monster.Species.RareUpTo)
-                loot[rare] = loot.GetValueOrDefault(rare) + 1;
-        }
         var bearer = CharacterOf(living[0]);
-        foreach (var (item, quantity) in loot)
-            bearer.Sheet = bearer.Sheet.Receive(item, quantity);
-        if (bearer.Sheet.ManaStone is { } charges)
-            bearer.Sheet = bearer.Sheet with { ManaStone = charges + defeated.Sum(m => m.Monster.Boss ? 10 : 1) };
-        Loot = [.. loot.Select(i => (Catalog.Instance.Item(i.Key), i.Value))];
+        (bearer.Sheet, Loot) = Spoils.Collect(bearer.Sheet, [.. defeated.Select(m => m.Monster)], _random);
         if (Loot.Count > 0)
             Say(LocalizedText.Create(l => l.Pick("Butin : ", "Loot: ") + LootText(l) + "."));
     }
 
-    public string LootText(Language l) => string.Join(", ", Loot.Select(i => $"{i.Item.Name[l]} × {i.Quantity}"));
+    public string LootText(Language l) => Spoils.Text(Loot, l);
 
     /// <summary>The sheets follow the fight: HP, poison, and once it is over deaths and deeds.</summary>
     internal void SaveMembers()
@@ -382,7 +412,7 @@ public static class Tactics
         }
         if (fight.CannotAttack(member) is not null)
             fight.ChangeRow(member, back: false);
-        var skill = new[] { "slash", "power-strike" }.FirstOrDefault(Affords);
+        var skill = Fight.Strikes.FirstOrDefault(Affords);
         fight.Attack(member, weakest, skill);
     }
 

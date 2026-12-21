@@ -41,6 +41,7 @@ public sealed partial class HitloawGameRules : IGameRules
         - Test (request_check) : 2d10 + attribut + aptitude contre une difficulté : Facile 10, Normal 13, Difficile 16, Très difficile 20, Héroïque 25, Légendaire 30. Force : soulever, forcer. Vitalité : tenir, résister au poison. Agilité : courir, se cacher, grimper. Dextérité : gestes précis. Intelligence : savoir, remarquer, déduire. Esprit : volonté, convaincre, intimider, soigner. Choisis le domaine de la tâche : le moteur sait si la classe du personnage le couvre.
         - Pas de test pour ce qui va de soi, ni pour ce qui n'a pas de conséquence.
         - Labyrinthes : vivants, sans autre lumière que celle de leurs parois ; les monstres de l'étage N sont de niveau N. Un monstre vaincu se change en fumée et laisse un objet : ni cadavre, ni prisonnier, ni discussion. Les monstres ne parlent pas ; un cercle de lumière annonce leur magie. Hors d'un labyrinthe, un monstre est toujours de niveau 1 et n'attaque pas le premier, sauf si le labyrinthe déborde.
+        - Explorer un étage au-delà de ce que la scène prévoit : explore_labyrinth, un tronçon à la fois ; le moteur tient la jauge et dit ce qui arrive. Étage exploré en entier et bien trop facile pour le groupe : hunt.
         - Un corps laissé dans un labyrinthe disparaît dans l'heure. Les morts ne reviennent jamais.
         - Combat (start_combat) : dès qu'un affrontement avec des monstres est inévitable. Un adulte de niveau 5 armé et protégé vaut à peu près un monstre d'étage 1 ou 2 ; plus que cela est dangereux. Ne raconte ni coup ni blessure toi-même. Contre une personne, il n'y a pas encore de combat dans le moteur : règle l'affaire par des tests.
         - Classes : on en change à l'autel de la guilde de cette classe (change_job). Tu ne sais pas ce qui débloque une classe : tu ne peux que rapporter ce que les gens racontent. Ne dis jamais au joueur qu'une classe est débloquée. record_deed note en silence certaines premières fois.
@@ -53,6 +54,7 @@ public sealed partial class HitloawGameRules : IGameRules
         - Check (request_check): 2d10 + attribute + aptitude against a difficulty: Easy 10, Normal 13, Hard 16, Very hard 20, Heroic 25, Legendary 30. Strength: lifting, forcing. Vitality: enduring, resisting poison. Agility: running, hiding, climbing. Dexterity: precise work. Intelligence: knowing, noticing, deducing. Spirit: willpower, persuading, intimidating, tending. Choose the field of the task: the engine knows whether the character's job covers it.
         - No check for what goes without saying, nor for what has no consequence.
         - Labyrinths: alive, with no light but that of their walls; the monsters of floor N are level N. A defeated monster turns into smoke and leaves an item: no corpse, no prisoner, no talk. Monsters do not speak; a circle of light announces their magic. Outside a labyrinth, a monster is always level 1 and does not attack first, unless the labyrinth overflows.
+        - Exploring a floor beyond what the scene plans: explore_labyrinth, one stretch at a time; the engine keeps the track and says what happens. A floor explored in full and far too easy for the party: hunt.
         - A body left in a labyrinth is gone within the hour. The dead never come back.
         - Fight (start_combat): as soon as a clash with monsters cannot be avoided. A level 5 adult with a weapon and armor is worth about one monster of floor 1 or 2; more than that is dangerous. Never tell blows or wounds yourself. Against a person, the engine has no fight yet: settle it with checks.
         - Jobs: one changes at the altar of that job's guild (change_job). You do not know what unlocks a job: you can only report what people say. Never tell the player that a job is unlocked. record_deed silently notes certain first times.
@@ -74,18 +76,27 @@ public sealed partial class HitloawGameRules : IGameRules
     public ICharacterStore Characters(IDocumentStore store) => new CharacterStore(store);
 
     /// <summary>Jobs a recruit may have: people met in the first cities.</summary>
-    private static readonly IReadOnlyList<string> RecruitJobs = ["warrior", "swordsman", "explorer", "monk", "mage", "priest", "herbalist", "villager"];
+    private static readonly IReadOnlyList<string> RecruitJobs = ["warrior", "swordsman", "explorer", "monk", "mage", "priest", "herbalist", "villager",
+        "blacksmith", "beast-warrior", "fisher", "dragon-knight", "forest-ranger", "innkeeper"];
 
     public IReadOnlyList<string> RecruitClasses(Language language) => [.. RecruitJobs.Select(id => Catalog.Instance.Job(id).Name[language])];
 
     public IReadOnlyList<GmActionParameter> RecruitParameters(Language language) =>
         [new("species", GmSchema.Enum(Catalog.Instance.Species.Select(s => s.Name[language])), new("L'espèce du PNJ", "The NPC's species"))];
 
-    private static SpeciesDefinition? SpeciesOf(Recruit recruit) => recruit.Option("species") is not { } text ? Catalog.Instance.FindSpecies("human")
+    /// <summary>The species asked for; unsaid, that of a racial job, else a Human.</summary>
+    private static SpeciesDefinition? SpeciesOf(Recruit recruit) => recruit.Option("species") is not { } text ? Catalog.Instance.FindSpecies(JobSpecies(recruit) ?? "human")
         : Catalog.Instance.Species.FirstOrDefault(s => s.Id == text || Terms.Same(text, s.Name));
 
-    public LocalizedText? ValidateRecruit(Recruit recruit) => SpeciesOf(recruit) is null
-        ? new($"Espèce inconnue : « {recruit.Option("species")} ».", $"Unknown species: \"{recruit.Option("species")}\".") : null;
+    private static string? JobSpecies(Recruit recruit) => Catalog.Instance.FindJob(recruit.Class)?.Unlock.Species;
+
+    public LocalizedText? ValidateRecruit(Recruit recruit)
+    {
+        if (SpeciesOf(recruit) is not { } species)
+            return new($"Espèce inconnue : « {recruit.Option("species")} ».", $"Unknown species: \"{recruit.Option("species")}\".");
+        return JobSpecies(recruit) is not { } people || people == species.Id ? null : LocalizedText.Create(l => l.Pick(
+            $"La classe {recruit.Class} est réservée à l'espèce {Catalog.Instance.FindSpecies(people).Name[l]}.", $"The {recruit.Class} job belongs to one species: {Catalog.Instance.FindSpecies(people).Name[l]}."));
+    }
 
     public IPlayerCharacter? CreateCompanion(Recruit recruit) => Catalog.Instance.FindJob(recruit.Class) is { } job && RecruitJobs.Contains(job.Id) && SpeciesOf(recruit) is { } species
         ? new HitloawCharacter(CharacterBuilder.Recruit(recruit.Name, species, job, recruit.Level)) : null;
@@ -163,8 +174,8 @@ public sealed partial class HitloawGameRules : IGameRules
 
     public IReadOnlyList<string> Creatures { get; } =
     [
-        .. Enumerable.Range(MonsterStats.MinimumLevel, MonsterStats.MaximumLevel).SelectMany(level => Catalog.Instance.Monsters.Select(m => new MonsterStats(m, level, false).Id)),
-        .. Enumerable.Range(MonsterStats.MinimumLevel, 11).SelectMany(level => Catalog.Instance.Monsters.Select(m => new MonsterStats(m, level, true).Id)),
+        .. Enumerable.Range(MonsterStats.MinimumLevel, MonsterStats.MaximumLevel).SelectMany(level => Catalog.Instance.Monsters.Where(m => Catalog.Walks(m, level, false)).Select(m => new MonsterStats(m, level, false).Id)),
+        .. Enumerable.Range(MonsterStats.MinimumLevel, MonsterStats.DeepestFloor).SelectMany(level => Catalog.Instance.Monsters.Where(m => level >= m.FirstFloor && level < m.FirstFloor + MonsterStats.FloorsPerBand).Select(m => new MonsterStats(m, level, true).Id)),
     ];
 
     /// <summary>A scene written during a game: no boss, ordinary monsters a party of these levels beats (levels − 3), one per member and one more.</summary>
@@ -203,19 +214,19 @@ public sealed partial class HitloawGameRules : IGameRules
     }
 
     public LocalizedText AuthoringGuide => LocalizedText.Create(l => l.Pick(
-        "Système Hitloaw.\n- Monstres (\"creature\") : « <espèce>-<étage> » ou « boss-<espèce>-<étage> », étages 1 à 14 ; espèces : ",
-        "Hitloaw system.\n- Monsters (\"creature\"): \"<species>-<floor>\" or \"boss-<species>-<floor>\", floors 1 to 14; species: ")
-        + string.Join(", ", Catalog.Instance.Monsters.Select(m => $"{m.Id} ({m.Name[l]})"))
+        "Système Hitloaw.\n- Monstres (\"creature\") : « <espèce>-<étage> » ou « boss-<espèce>-<étage> », étages 1 à 25 ; espèces, avec leurs étages : ",
+        "Hitloaw system.\n- Monsters (\"creature\"): \"<species>-<floor>\" or \"boss-<species>-<floor>\", floors 1 to 25; species, with their floors: ")
+        + string.Join(", ", Catalog.Instance.Monsters.Select(m => $"{m.Id} ({m.Name[l]}, {m.FirstFloor}–{m.LastFloor})"))
         + l.Pick(
             """
             . Hors d'un labyrinthe : étage 1.
-            - Nombre de monstres d'un combat, au plus et toutes espèces confondues : 1 à l'étage 1, 2 aux étages 2 et 3, 3 aux étages 4 à 7, 4 aux étages 8 à 14 (l'étage du monstre le plus profond). Au-delà, l'aventure est refusée.
+            - Nombre de monstres d'un combat, au plus et toutes espèces confondues : 1 à l'étage 1, 2 aux étages 2 et 3, 3 aux étages 4 à 7, 4 aux étages 8 à 15, 5 au-delà (l'étage du monstre le plus profond). Au-delà, l'aventure est refusée.
             - Équilibre : deux personnages de niveau 5 équipés battent un ou deux monstres d'étage 1 ou 2 ; trois à la fois les mettent en danger ; un boss d'étage 1 demande quatre personnages.
             - Test prévu : { "type": "request_check", "attribute": "Agility", "field": "labyrinths", "difficulty": "Normal" } ; attributs Strength, Vitality, Agility, Dexterity, Intelligence, Spirit ; difficultés Easy, Normal, Hard, Very hard, Heroic, Legendary ; domaines ("field", ou "none") :
             """,
             """
             . Outside a labyrinth: floor 1.
-            - Number of monsters in a fight, at most and all species together: 1 on floor 1, 2 on floors 2 and 3, 3 on floors 4 to 7, 4 on floors 8 to 14 (the floor of the deepest monster). Beyond that, the adventure is refused.
+            - Number of monsters in a fight, at most and all species together: 1 on floor 1, 2 on floors 2 and 3, 3 on floors 4 to 7, 4 on floors 8 to 15, 5 beyond (the floor of the deepest monster). Beyond that, the adventure is refused.
             - Balance: two equipped level 5 characters beat one or two monsters of floor 1 or 2; three at once put them in danger; a boss of floor 1 asks for four characters.
             - Planned check: { "type": "request_check", "attribute": "Agility", "field": "labyrinths", "difficulty": "Normal" }; attributes Strength, Vitality, Agility, Dexterity, Intelligence, Spirit; difficulties Easy, Normal, Hard, Very hard, Heroic, Legendary; fields ("field", or "none"):
             """).TrimEnd() + " " + string.Join(", ", Catalog.Instance.Fields.Select(f => f.Id))

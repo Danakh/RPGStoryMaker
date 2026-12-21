@@ -1,0 +1,37 @@
+using Rpg.Core.Dice;
+using Rpg.Localization;
+using Rpg.Systems.Hitloaw.Characters;
+using Rpg.Systems.Hitloaw.Definitions;
+
+namespace Rpg.Systems.Hitloaw.Combat;
+
+/// <summary>What defeated monsters give (RULES.md, 5 and 8.1), in a fight or a hunt.</summary>
+public static class Spoils
+{
+    /// <summary>XP of one of <paramref name="members"/>: half for a monster 10 levels below them, nothing at 20.</summary>
+    public static int Share(int level, IEnumerable<MonsterStats> defeated, int members) =>
+        defeated.Sum(m => level - m.Level >= 20 ? 0 : level - m.Level >= 10 ? m.Experience / 2 : m.Experience) / members;
+
+    /// <summary>Drops, rare drops, monster cards and charges, picked up by <paramref name="bearer"/>.</summary>
+    public static (CharacterSheet Bearer, IReadOnlyList<(ItemDefinition Item, int Quantity)> Loot) Collect(CharacterSheet bearer, IReadOnlyList<MonsterStats> defeated, IRandomSource random)
+    {
+        var loot = new Dictionary<string, int>();
+        foreach (var monster in defeated)
+        {
+            if (monster.Drop is { } drop)
+                loot[drop] = loot.GetValueOrDefault(drop) + 1;
+            int luck = random.NextInt(1, 100);
+            if (luck == 1)
+                loot["monster-card"] = loot.GetValueOrDefault("monster-card") + 1;
+            else if (monster.Species.RareDrop is { } rare && luck <= monster.Species.RareUpTo)
+                loot[rare] = loot.GetValueOrDefault(rare) + 1;
+        }
+        foreach (var (item, quantity) in loot)
+            bearer = bearer.Receive(item, quantity);
+        if (bearer.ManaStone is { } charges)
+            bearer = bearer with { ManaStone = charges + defeated.Sum(m => m.Boss ? 10 : 1) };
+        return (bearer, [.. loot.Select(i => (Catalog.Instance.Item(i.Key), i.Value))]);
+    }
+
+    public static string Text(IReadOnlyList<(ItemDefinition Item, int Quantity)> loot, Language l) => string.Join(", ", loot.Select(i => $"{i.Item.Name[l]} × {i.Quantity}"));
+}

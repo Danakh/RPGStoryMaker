@@ -11,6 +11,15 @@ public sealed record JobLevel(int Level, int Experience = 0);
 /// <summary>An item of the story, unknown to the catalog (a letter, a key).</summary>
 public sealed record StoryItem(string Name, int Quantity);
 
+/// <summary>How far a floor of a labyrinth is explored (RULES.md, 10.2).</summary>
+/// <param name="Area">The place that is the floor (<see cref="Rpg.Game.World.Surroundings"/>).</param>
+/// <param name="Boxes">Of the progress track: the calm room at 3, the boss room at 6 — the floor is then mapped.</param>
+public sealed record FloorTrack(string Area, int Floor, int Boxes)
+{
+    public const int CalmRoom = 3, Complete = 6;
+    public bool Mapped => Boxes >= Complete;
+}
+
 /// <summary>
 /// What a character is and has, as saved: choices and state, never a derived number (<see cref="CharacterStats"/> computes
 /// them). HP and MP are kept as what is missing, so that a level or a party effect needs no adjustment.
@@ -40,6 +49,11 @@ public sealed record CharacterSheet
     /// <summary>Pauses taken on <see cref="PauseDay"/> (two a day at most).</summary>
     public int Pauses { get; init; }
     public long PauseDay { get; init; }
+    /// <summary>Hunts made on <see cref="HuntDay"/> (two a day at most).</summary>
+    public int Hunts { get; init; }
+    public long HuntDay { get; init; }
+    /// <summary>The hero's: the floors the party explored.</summary>
+    public IReadOnlyList<FloorTrack> Floors { get; init; } = [];
 
     /// <summary>In copper.</summary>
     public long Money { get; init; }
@@ -88,7 +102,7 @@ public sealed record CharacterSheet
             return this with { StoryItems = [.. StoryItems.Where(i => i.Name != name), new StoryItem(name, had + quantity)] };
         }
         var sheet = this with { Items = new Dictionary<string, int>(Items) { [known.Id] = Items.GetValueOrDefault(known.Id) + quantity } };
-        return known.BodySlot is { } slot && (sheet.Worn(slot) is not { } worn || worn.Tier < known.Tier) && !(slot == Slots.OffHand && Weapon is { TwoHanded: true })
+        return known.BodySlot is { } slot && CanWear(known) && (sheet.Worn(slot) is not { } worn || worn.Tier < known.Tier) && !(slot == Slots.OffHand && Weapon is { TwoHanded: true })
             && !(known.TwoHanded && Worn(Slots.OffHand) is not null)
             ? sheet.Equip(known) : sheet;
     }
@@ -108,21 +122,42 @@ public sealed record CharacterSheet
             items[known.Id] = left;
         else
             items.Remove(known.Id);
-        return this with { Items = items, Equipped = left > 0 ? Equipped : Without(e => e.Value == known.Id) };
+        return (this with { Items = items, Equipped = left > 0 ? Without(e => e.Key == Slots.OffHand && e.Value == known.Id && CountWorn(known.Id) > left) : Without(e => e.Value == known.Id) }).Settled();
     }
 
-    /// <summary>Puts an item on; two hands leave no off hand.</summary>
+    /// <summary>Double Grip: a two-handed weapon takes one hand.</summary>
+    private bool GripsDouble => Job.Skills.Contains("double-grip");
+
+    private bool CanWear(ItemDefinition item) => !item.Tower || GripsDouble;
+
+    /// <summary>How many of this item are on the body (two of the same weapon, with Double Grip).</summary>
+    public int CountWorn(string id) => Equipped.Values.Count(i => i == id);
+
+    /// <summary>
+    /// Whether the off hand holds something it can, given the weapon: with Double Grip, a tower shield or a second two-handed
+    /// weapon beside a two-handed weapon; otherwise two hands leave no off hand.
+    /// </summary>
+    private bool OffHandFits => Worn(Slots.OffHand) is not { } off || (off.Kind == ItemKind.Weapon ? GripsDouble && Weapon is { TwoHanded: true }
+        : CanWear(off) && (Weapon is not { TwoHanded: true } || off.Tower));
+
+    /// <summary>What the off hand can no longer hold goes back to the bag.</summary>
+    private CharacterSheet Settled() => OffHandFits ? this : this with { Equipped = Without(e => e.Key == Slots.OffHand) };
+
+    /// <summary>Puts an item on; what the other hand can no longer hold is taken off.</summary>
     public CharacterSheet Equip(ItemDefinition item)
     {
         var slot = item.BodySlot ?? throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{item.Name[l]} : cela ne se porte pas.", $"{item.Name[l]}: this cannot be worn.")));
         if (Items.GetValueOrDefault(item.Id) == 0)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Vous n'avez pas : {item.Name[l]}.", $"You do not have: {item.Name[l]}.")));
-        var equipped = Without(e => (item.TwoHanded && e.Key == Slots.OffHand) || (slot == Slots.OffHand && e.Key == Slots.Weapon && Catalog.Instance.Item(e.Value).TwoHanded));
-        equipped[slot] = item.Id;
-        return this with { Equipped = equipped };
+        if (!CanWear(item))
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{item.Name[l]} : seul un Chevalier-dragon peut le porter.", $"{item.Name[l]}: only a Dragon Knight can carry it.")));
+        if (GripsDouble && item is { Kind: ItemKind.Weapon, TwoHanded: true } && Weapon is { TwoHanded: true } && Items[item.Id] > CountWorn(item.Id))
+            slot = Slots.OffHand;
+        var worn = this with { Equipped = new Dictionary<string, string>(Equipped) { [slot] = item.Id } };
+        return slot == Slots.OffHand && !worn.OffHandFits ? worn with { Equipped = worn.Without(e => e.Key == Slots.Weapon) } : worn.Settled();
     }
 
-    public CharacterSheet Unequip(ItemDefinition item) => this with { Equipped = Without(e => e.Value == item.Id) };
+    public CharacterSheet Unequip(ItemDefinition item) => (this with { Equipped = Without(e => e.Value == item.Id) }).Settled();
 
     private Dictionary<string, string> Without(Func<KeyValuePair<string, string>, bool> removed) => Equipped.Where(e => !removed(e)).ToDictionary(e => e.Key, e => e.Value);
 
@@ -142,26 +177,28 @@ public sealed record CharacterSheet
 
     /// <summary>Whether <paramref name="job"/> is unlocked: its levels and deeds are there, or it was already held.</summary>
     public bool HasUnlocked(JobDefinition job) => Jobs.ContainsKey(job.Id)
-        || ((job.Unlock.Levels ?? new Dictionary<string, int>()).All(l => Jobs.TryGetValue(l.Key, out var held) && held.Level >= l.Value)
+        || ((job.Unlock.Species is not { } people || people == Species) && (job.Unlock.Levels ?? new Dictionary<string, int>()).All(l => Jobs.TryGetValue(l.Key, out var held) && held.Level >= l.Value)
             && (job.Unlock.Deeds ?? []).All(d => Deeds.Contains(d)));
 
     /// <summary>The job becomes active, at level 1 or at the level it was left at.</summary>
-    public CharacterSheet ChangeJob(JobDefinition job) => this with
+    public CharacterSheet ChangeJob(JobDefinition job) => (this with
     {
         ActiveJob = job.Id,
         Jobs = Jobs.ContainsKey(job.Id) ? Jobs : new Dictionary<string, JobLevel>(Jobs) { [job.Id] = new JobLevel(1) },
-    };
+    }).Settled();
 }
 
 /// <summary>Deeds asked by the conditions of the jobs. The engine records most of them; the GM those of <see cref="ByGm"/>.</summary>
 public static class Deeds
 {
     public const string Labyrinth = "labyrinth", Fight = "fight", SwordFight = "sword-fight", BarehandedKill = "barehanded-kill", Sale = "sale",
-        Harvest = "harvest", RemedyPlant = "remedy-plant", Combination = "combination", StolenItem = "stolen-item", AttackMagic = "attack-magic", Enlightenment = "enlightenment";
+        Harvest = "harvest", RemedyPlant = "remedy-plant", Combination = "combination", StolenItem = "stolen-item", AttackMagic = "attack-magic", Enlightenment = "enlightenment",
+        DoubleHit = "double-hit", LabyrinthKill = "labyrinth-kill", LoneKill = "lone-kill", ForestKill = "forest-kill", AquaticKill = "aquatic-kill", InnSeason = "inn-season";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>
     {
         Labyrinth, Fight, SwordFight, BarehandedKill, Sale, Harvest, RemedyPlant, Combination, StolenItem, AttackMagic, Enlightenment,
+        DoubleHit, LabyrinthKill, LoneKill, ForestKill, AquaticKill, InnSeason,
     };
 
     /// <summary>What the GM records, in neutral words: things anyone may tell, without a word about jobs.</summary>
@@ -172,5 +209,6 @@ public static class Deeds
         (RemedyPlant, new("cueillir une plante à remède", "picking a remedy plant")),
         (Combination, new("mêler deux substances", "mixing two substances")),
         (StolenItem, new("prendre ce qui est à autrui", "taking what belongs to someone else")),
+        (InnSeason, new("tenir une auberge toute une saison", "running an inn for a whole season")),
     ];
 }

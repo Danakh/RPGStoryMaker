@@ -101,6 +101,16 @@ public sealed class WorldState
         return null;
     }
 
+    /// <summary>The outermost place of the same land containing <paramref name="place"/>, itself included; null when its land is unknown.</summary>
+    public Location? AreaOf(Location? place)
+    {
+        if (TerrainOf(place) is not { } land)
+            return null;
+        for (int depth = 0; depth < 16 && LocationById(place!.ParentId) is { } parent && TerrainOf(parent) == land; depth++)
+            place = parent;
+        return place;
+    }
+
     /// <summary>The land crossed going from <paramref name="from"/> to <paramref name="to"/>: the link's (either way), else the land of the place reached.</summary>
     public string? TerrainBetween(Location from, Location to) =>
         from.Links.FirstOrDefault(k => k.To == to.Id)?.Terrain ?? to.Links.FirstOrDefault(k => k.To == from.Id)?.Terrain ?? TerrainOf(to);

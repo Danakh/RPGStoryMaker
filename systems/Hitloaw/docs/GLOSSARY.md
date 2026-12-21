@@ -123,6 +123,7 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Action, move | Action, mouvement | What a turn is made of |
 | Front row / back row | Première ligne / arrière | Positions of each side |
 | Critical hit | Coup critique | Natural 18 or more: hits, dice doubled |
+| Sweep | Balayage | One swing of a hammer or a club at two monsters |
 | Defend | Se défendre | Action: +3 Evasion |
 | Chant | Incantation | Said aloud for every active skill; delays a spell until the end of the round |
 | Circle | Cercle | What a monster shows instead of a chant |

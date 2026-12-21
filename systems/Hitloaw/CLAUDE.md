@@ -10,18 +10,20 @@ Loaded with the root `CLAUDE.md` when working in this folder. Rules: `docs/RULES
 
 ## Where things are
 
-- `Content/Data/*.json` (species, fields, jobs, skills, items, monsters), read and checked by `Definitions/Catalog.cs` at load; `Content/Worlds`, `Content/Adventures`, checked against the rules by the core's `EmbeddedContent`. A creature id is `<species>-<floor>` or `boss-<species>-<floor>`: its figures are computed (`MonsterStats`), never written.
+- `Content/Data/*.json` (species, fields, jobs, skills, items, monsters), read and checked by `Definitions/Catalog.cs` at load; `Content/Worlds`, `Content/Adventures`, checked against the rules by the core's `EmbeddedContent`. A creature id is `<species>-<floor>` or `boss-<species>-<floor>`: its figures are computed (`MonsterStats`), never written. `band` gives a species its floors (`Catalog.Walks`: eleven, three more below, and level 1 outside a labyrinth).
+- **A racial job** has `unlock.species`: its altar and `ValidateRecruit` refuse the others openly, since everyone knows it. Its other conditions stay secret like any.
 - **The terrain `labyrinth`** marks a labyrinth's places, in a player's own world too: standing there is a deed (`HitloawParty.Perceive`, from `Surroundings.Terrain`).
 - `Characters/`: `CharacterSheet` = decisions and mutable state (missing HP and MP, not current ones), `CharacterStats` = everything derived, with the party's effects (pass the party's sheets); `CharacterBuilder` (native hero, recruits), `Pregenerated`.
 - `Dice2d10.cs`: checks (`CheckRoll`), favorable/unfavorable (`RollBias`, any of both = normal).
-- `Combat/`: `Fight` (rounds, attacks, chants, monsters) + `FightActions.cs` (hero's commands in both languages, `Finish`: XP, loot, deeds) + `Tactics` (companions and `auto`). `FightState` is saved as is; sheets follow after each command (`SaveMembers`), death only when the fight is over. **Write a deed or any state before `LoseHitPoints`**: the last blow ends the fight, which writes the sheets.
+- `Combat/`: `Fight` (rounds, attacks, chants, monsters) + `FightActions.cs` (hero's commands in both languages, `Finish`: XP, loot, deeds) + `Tactics` (companions and `auto`). `FightState` is saved as is; sheets follow after each command (`SaveMembers`), death only when the fight is over. **Write a deed or any state before `LoseHitPoints`**: the last blow ends the fight, which writes the sheets. What a kill counts for: `KillDeeds`. Damage to a member goes through `Endured` (Dragon Hide, Plating). Double Grip: the second two-handed weapon is in the off-hand slot; `CharacterSheet.Settled` empties that hand when it no longer fits (job changed, item gone).
+- **Exploration and hunting** (`Game/HitloawExploration.cs`, `explore_labyrinth` and `hunt`): tracks on the hero's sheet (`FloorTrack`), keyed by `Surroundings.Area` (the outermost labyrinth place: a floor's rooms share its track) and the floor. The engine draws the encounter, the GM starts it: which species lives on a floor is the world's. `Combat/Spoils.cs`: XP and loot, shared with fights.
 - `Game/`: `HitloawGameRules` (+ `HitloawActions.cs`: the GM's actions and their reading), `HitloawCharacter` (validates and applies them), `HitloawParty` (rests, poison by the hour, shared XP, fights; the difficulty option changes the number of monsters, never a boss), `HitloawEncounter`, `HitloawTrade` (copper; a sale through the engine is a deed), `HitloawCharacterCreator`.
 - **Monsters in a fight: 1 + ⌊log₂ floor⌋ at most, absolute** (`MonsterStats.MaximumInFight`; every monster of the fight, floor of the deepest). `ValidateFight` and `ValidateEncounter` refuse more; `WithinLimit` holds it when a fight starts (several actions, difficulty, survivors). `Fight` itself does not check: tests may go beyond.
 - CLI (`src/Rpg.Systems.Hitloaw.Cli`): `HitloawCliModule`, `Simulation` (balance, also used by the tests).
 
 ## Not implemented yet
 
-Wall, resonance, card slots and card powers, item box limits, exploration track, hunting, traps other than `hazard`, people as opponents, followers in fights, racial, advanced and secret jobs, the whole of part II (isekai: the core's `isekai` option only changes the story, the hero stays a native), slavery, Trust, duels, taxes, glossary pages.
+Floors 23 and more (area attacks, conditions other than Poisoned and Asleep), card slots and card powers, Forge and Card Fusion, item box limits, heavy armor, people as opponents, followers in fights, the Epicurean, the guarded jobs of level 30 and more (Knight, Assassin…), advanced and secret jobs, the Oracle, the whole of part II (isekai: the core's `isekai` option only changes the story, the hero stays a native), slavery, Trust, duels, taxes, glossary pages.
 
 ## Tests
 

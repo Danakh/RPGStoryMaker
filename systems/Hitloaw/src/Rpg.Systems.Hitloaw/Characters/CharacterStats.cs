@@ -49,11 +49,26 @@ public sealed class CharacterStats
 
     public int Accuracy => this[Stat.Dex] + CombatRank + (Sheet.Weapon?.Accuracy ?? 0);
 
-    public int Evasion => 8 + this[Stat.Agi] + CombatRank + (Sheet.Worn(Slots.OffHand) is not null ? 1 : 0)
+    public int Evasion => 8 + this[Stat.Agi] + CombatRank + (Sheet.Worn(Slots.OffHand) is { Kind: ItemKind.Shield } ? 1 : 0)
         - (Sheet.Worn(Slots.Body)?.Weight switch { ArmorWeight.Medium => 1, ArmorWeight.Heavy => 3, _ => 0 });
 
     public int Defense => (Sheet.Worn(Slots.Body) is { } armor ? armor.Tier * (1 + (int)armor.Weight) : 0)
-        + (new[] { Slots.Head, Slots.Hands, Slots.Feet }.Any(s => Sheet.Worn(s) is not null) ? 1 : 0);
+        + (new[] { Slots.Head, Slots.Hands, Slots.Feet }.Any(s => Sheet.Worn(s) is not null) ? 1 : 0)
+        + (Sheet.Worn(Slots.OffHand) is { Tower: true } tower ? tower.Tier : 0);
+
+    /// <summary>Natural total from which a weapon attack is a critical hit.</summary>
+    public int CriticalFrom => Has("killer-instinct") ? 17 : 18;
+
+    /// <summary>
+    /// Weapon dice: the Combat Rank, and half as many again for each of the <paramref name="halves"/> a skill adds, rounded up. A
+    /// hunter's passive skill adds one against their prey.
+    /// </summary>
+    public int WeaponDice(int halves, MonsterKind prey) => (CombatRank * (2 + halves
+        + (Has("sea-hunter") && prey == MonsterKind.Aquatic ? 1 : 0) + (Has("forest-hunter") && prey is (MonsterKind.Plant or MonsterKind.Insect) ? 1 : 0)) + 1) / 2;
+
+    /// <summary>The second two-handed weapon of a Double Grip, as if it were in the first hand; null: none.</summary>
+    public CharacterStats? OffHandWeapon(IEnumerable<CharacterSheet>? party) => Sheet.Worn(Slots.OffHand) is { Kind: ItemKind.Weapon } second
+        ? new(Sheet with { Equipped = new Dictionary<string, string> { [Slots.Weapon] = second.Id } }, party) : null;
 
     /// <summary>Weapon die: bare hands are worth a d4.</summary>
     public int WeaponDie => Sheet.Weapon?.Die ?? 4;

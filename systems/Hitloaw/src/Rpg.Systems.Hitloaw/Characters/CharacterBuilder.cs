@@ -55,7 +55,11 @@ public static class CharacterBuilder
             "mage" or "priest" or "monk" => "copper-staff",
             "explorer" or "herbalist" or "alchemist" => "copper-spear",
             "warrior" => "copper-axe",
-            "farmer" or "villager" => "club",
+            "blacksmith" => "copper-hammer",
+            "dragon-knight" => "copper-two-handed-sword",
+            "forest-ranger" => "simple-bow",
+            "fisher" => "copper-spear",
+            "farmer" or "villager" or "innkeeper" => "club",
             _ => "copper-short-sword",
         };
         return sheet.Receive(weapon, 1).Receive("leather-jacket", 1);

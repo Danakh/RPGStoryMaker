@@ -10,7 +10,7 @@ The reference work is authoritative for the rules. Where it is silent, vague or 
 - **Combat Rank** of civilian jobs, and the levels gained by ordinary life.
 - Conditions the reference does not know: Forest Ranger, Innkeeper, advanced jobs. Level 50 for Beast King and Master Blacksmith is the likeliest reading. Party effects of Slave Merchant, Village Chief and Innkeeper, and all we say of the Forest Ranger.
 - The two readings of the reference that exist for the "attack magic" bonus spell and the level 6 weapon: we kept the later version (MP then HP; nine times the attack).
-- "–" in the bestiary: weakness or drop unknown. The third band (floors 23–33) is the least known.
+- "–" in the bestiary: weakness or drop unknown. The third band (floors 23–33) is the least known, and not in the engine yet.
 - The Earth power of the Boar card is only suspected in the reference.
 - Fees (altar, Oracle), wages, the prices of medicines above 1 silver and of the ruin orb.
 - What the two skills of the Epicurean do, in numbers.
@@ -85,7 +85,7 @@ What this says: floor 1 is a duel without equipment, and two monsters kill a lon
 
 ## Playtests to run
 
-The engine can now run tests 3 (without the progress track) and 7, and the native half of 1, with *The Well of Threewells*.
+The engine can now run tests 3 and 7, and the native half of 1, with *The Well of Threewells*.
 
 1. **First day**: native of level 5, as a Villager then as an Explorer, floor 1. Can they equip themselves and reach level 6? Is one start clearly better?
 2. **The same in isekai mode**, with each of the four styles in 13.6. Is one of them always better? Do Gain and Need together (× 50 at 30 points) skip the first floors entirely?
@@ -108,6 +108,11 @@ None with a player yet. The scenario is played to its end without a model by the
 - **A fight against people** does not exist in the engine: the GM settles it with checks.
 - **Loot goes to the hero**, or to the first member alive.
 - **A lost fight**: each member down makes their Vitality checks to the end; survivors wake up with 1 HP and the monsters are still there.
+- **A Wall** protects the whole party, not a meter of it: positions are only rows. Automatic tactics never raise one.
+- **Resonance** also disturbs the circles of several monsters.
+- **An altar of a racial job** turns the other species away before the fee: everyone knows that such a job belongs to one species.
+- **"Alone"** (Dragon Knight) means that nobody else of the party was in the fight.
+- **Exploring**: the engine draws the number of monsters and the floor their species comes from; the GM knows which species it is, since the order of the species belongs to each labyrinth. A chest holds up to 5 silver × the floor, a trap deals (1 + Rank)d6: numbers of ours.
 - **Automatic tactics** never spend the last MP, because of the despair at 0.
 
 ## For the implementation

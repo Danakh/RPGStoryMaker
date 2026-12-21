@@ -48,8 +48,11 @@ public sealed class Catalog
         var rest = boss ? id[MonsterStats.BossPrefix.Length..] : id;
         int dash = rest.LastIndexOf('-');
         return dash > 0 && int.TryParse(rest[(dash + 1)..], out int level) && level is >= MonsterStats.MinimumLevel and <= MonsterStats.MaximumLevel
-            && Monsters.FirstOrDefault(m => m.Id == rest[..dash]) is { } species ? new MonsterStats(species, level, boss) : null;
+            && Monsters.FirstOrDefault(m => m.Id == rest[..dash]) is { } species && Walks(species, level, boss) ? new MonsterStats(species, level, boss) : null;
     }
+
+    /// <summary>Whether a species is found on a floor: those of its band and the three below; outside, any monster is level 1, but no boss.</summary>
+    public static bool Walks(MonsterSpecies species, int floor, bool boss) => (floor >= species.FirstFloor && floor <= species.LastFloor) || (floor == 1 && !boss);
 
     private static T? Find<T>(IEnumerable<T> items, string? text, Func<T, string> id, Func<T, LocalizedText> name) where T : class
     {
@@ -90,11 +93,14 @@ public sealed class Catalog
             errors.AddRange((job.Unlock.Levels?.Keys ?? []).Where(id => Jobs.All(j => j.Id != id)).Select(id => $"{job.Id}: unknown job \"{id}\"."));
             errors.AddRange((job.Unlock.Deeds ?? []).Where(id => !Deeds.All.Contains(id)).Select(id => $"{job.Id}: unknown deed \"{id}\"."));
             errors.AddRange(job.Effects.Keys.Where(k => k is not ("hp" or "mp") && !Enum.TryParse<Stat>(k, ignoreCase: true, out _)).Select(k => $"{job.Id}: unknown effect \"{k}\"."));
+            if (job.Unlock.Species is { } people && Species.All(s => s.Id != people))
+                errors.Add($"{job.Id}: unknown species \"{people}\".");
             if (job.Growth.Count != 2)
                 errors.Add($"{job.Id}: a job has two growth attributes.");
         }
         errors.AddRange(Monsters.SelectMany(m => new[] { m.Drop, m.RareDrop, m.Boss?.Drop }.OfType<string>().Where(id => Items.All(i => i.Id != id)).Select(id => $"{m.Id}: unknown drop \"{id}\".")));
         errors.AddRange(Items.Where(i => i.Kind == ItemKind.Weapon && (i.Die < 4 || i.Weapon is null)).Select(i => $"{i.Id}: a weapon needs a die and a kind."));
+        errors.AddRange(Items.Where(i => i.Remedy is { } remedy && Items.All(m => m.Id != remedy || m.Kind != ItemKind.Medicine)).Select(i => $"{i.Id}: unknown medicine \"{i.Remedy}\"."));
         if (errors.Count > 0)
             throw new InvalidDataException("Invalid Hitloaw content:\n- " + string.Join("\n- ", errors));
     }

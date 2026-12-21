@@ -7,10 +7,14 @@ namespace Rpg.Systems.Hitloaw.Combat;
 
 public enum FightOutcome { None, Victory, Defeat, Fled }
 
-public enum ChantKind { Bolt, Storm, Heal, GroupHeal }
+public enum ChantKind { Bolt, Storm, Heal, GroupHeal, Wall }
 
 /// <summary>A spell declared, or a monster's circle: it takes effect at the end of the round.</summary>
 public sealed record Chant(ChantKind Kind, string? Target, Element? Element);
+
+/// <summary>A Wall that stands: whoever attacks its caster's side in melee takes (Rank)d6.</summary>
+/// <param name="Until">The round at the end of which it falls.</param>
+public sealed record StandingWall(string Caster, Element Element, int Rank, int Until);
 
 /// <summary>Someone in a fight: a member of the party (<see cref="Member"/>) or a monster (<see cref="Creature"/>). Saved as is.</summary>
 public sealed class Fighter
@@ -42,6 +46,8 @@ public sealed class Fighter
     public bool Defending { get; set; }
     public bool Helped { get; set; }
     public Chant? Chant { get; set; }
+    /// <summary>Plating: the next attack that hits deals half damage.</summary>
+    public bool Plated { get; set; }
     /// <summary>What a member did, for the deeds recorded at the end.</summary>
     public List<string> Deeds { get; init; } = [];
 
@@ -66,6 +72,9 @@ public sealed class FightState
     /// <summary>The first of the queue has begun its turn.</summary>
     public bool Started { get; set; }
     public bool PartyFirst { get; set; }
+    /// <summary>Fought inside a labyrinth.</summary>
+    public bool Labyrinth { get; set; }
+    public List<StandingWall> Walls { get; init; } = [];
     public FightOutcome Outcome { get; set; }
 }
 

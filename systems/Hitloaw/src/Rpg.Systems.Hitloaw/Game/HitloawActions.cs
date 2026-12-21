@@ -13,10 +13,12 @@ public sealed partial class HitloawGameRules
     public const string RequestCheck = GmActionNames.RequestCheck, GiveItem = GmActionNames.GiveItem, TakeItem = GmActionNames.TakeItem,
         GiveMoney = GmActionNames.GiveMoney, TakeMoney = GmActionNames.TakeMoney, AwardXp = GmActionNames.AwardXp,
         StartCombat = GmActionNames.StartCombat, Rest = GmActionNames.Rest, UseItem = "use_item", Heal = "heal", Hazard = "hazard",
-        RecordDeed = "record_deed", ChangeJob = "change_job", SellManaStone = "sell_mana_stone";
+        RecordDeed = "record_deed", ChangeJob = "change_job", SellManaStone = "sell_mana_stone", MakeRemedy = "make_remedy",
+        Explore = "explore_labyrinth", Hunt = "hunt";
 
     /// <summary>Jobs whose guild has an altar in the cities of the first floors.</summary>
-    public static readonly IReadOnlyList<string> Altars = ["explorer", "warrior", "swordsman", "merchant", "herbalist", "alchemist", "farmer", "monk"];
+    public static readonly IReadOnlyList<string> Altars = ["explorer", "warrior", "swordsman", "merchant", "herbalist", "alchemist", "farmer", "monk",
+        "blacksmith", "beast-warrior", "fisher", "dragon-knight", "forest-ranger", "innkeeper"];
 
     private static readonly LocalizedText None = new("aucun", "none"), Ordinary = new("ordinaire", "ordinary"), Boss = new("boss", "boss"),
         FoesSurprised = new("les monstres", "the monsters"), PartySurprised = new("le groupe", "the party"), Poisoned = new("Empoisonné", "Poisoned");
@@ -84,14 +86,23 @@ public sealed partial class HitloawGameRules
                 ], CompanionsMayAct: true, GroupMayAct: true),
             new(StartCombat, new("Commence un combat contre des monstres (une action par espèce). Le moteur joue tout le combat.", "Starts a fight against monsters (one action per species). The engine plays the whole fight."),
                 [
-                    Choice("monster", catalog.Monsters.Select(m => m.Name), new("L'espèce", "The species")),
+                    Choice("monster", catalog.Monsters.Select(m => m.Name), LocalizedText.Create(l => l.Pick("L'espèce. Étages 12 à 22 : ", "The species. Floors 12 to 22: ") + string.Join(", ", catalog.Monsters.Where(m => m.Band == 2).Select(m => m.Name[l])) + l.Pick(" ; les autres : étages 1 à 11 (et 3 de plus)", "; the others: floors 1 to 11 (and 3 more)"))),
                     Number("level", MonsterStats.MinimumLevel, MonsterStats.MaximumLevel, new("L'étage où l'on est ; hors d'un labyrinthe, toujours 1", "The floor the party is on; outside a labyrinth, always 1")),
                     Number("count", 1, MonsterStats.MaximumInFight(MonsterStats.MaximumLevel), new(
-                        "Combien, au plus et toutes espèces confondues : étage 1 : 1 ; étages 2 et 3 : 2 ; étages 4 à 7 : 3 ; étages 8 à 14 : 4",
-                        "How many, at most and all species together: floor 1: 1; floors 2 and 3: 2; floors 4 to 7: 3; floors 8 to 14: 4")),
-                    Choice("kind", [Ordinary, Boss], new("Boss : seulement dans la salle du boss", "Boss: only in the boss room"), optional: true),
+                        "Combien, au plus et toutes espèces confondues : étage 1 : 1 ; étages 2 et 3 : 2 ; étages 4 à 7 : 3 ; étages 8 à 15 : 4 ; au-delà : 5",
+                        "How many, at most and all species together: floor 1: 1; floors 2 and 3: 2; floors 4 to 7: 3; floors 8 to 15: 4; beyond: 5")),
+                    Choice("kind", [Ordinary, Boss], new("Boss : seulement dans la salle du boss ; à partir de l'étage 12, un monstre ordinaire de l'étage l'accompagne (une seconde action)", "Boss: only in the boss room; from floor 12 on, an ordinary monster of the floor stands with it (a second action)"), optional: true),
                     Choice("surprise", [None, FoesSurprised, PartySurprised], new("Qui est pris au dépourvu et perd son premier tour", "Who is caught unawares and loses their first turn"), optional: true),
                 ]),
+            new(Explore, new("Un tronçon d'exploration d'un étage de labyrinthe, une demi-heure : le moteur fait le test, tient la jauge de l'étage et dit ce qui arrive (rencontre, coffre, piège, salle calme, salle du boss). Seulement là où la scène ne prévoit ni test ni combat ; jamais un request_check en plus.",
+                    "One stretch of exploring a labyrinth's floor, half an hour: the engine rolls the check, keeps the floor's track and says what happens (encounter, chest, trap, calm room, boss room). Only where the scene plans neither check nor fight; never a request_check besides."),
+                [Number("floor", MonsterStats.MinimumLevel, MonsterStats.DeepestFloor, new("L'étage où l'on est", "The floor the party is on"))], CompanionsMayAct: true),
+            new(Hunt, new("Une demi-journée de chasse sur un étage déjà exploré en entier, loin sous le niveau du groupe, sans jouer chaque combat (deux par jour au plus). Le moteur donne PX et butin.",
+                    "Half a day of hunting on a floor already explored in full, far below the party's level, without playing each fight (two a day at most). The engine gives XP and loot."),
+                [
+                    Number("floor", MonsterStats.MinimumLevel, MonsterStats.DeepestFloor, new("L'étage où l'on est", "The floor the party is on")),
+                    Choice("monster", catalog.Monsters.Select(m => m.Name), new("L'espèce de cet étage", "The species of that floor")),
+                ], CompanionsMayAct: true),
             new(GiveItem, new("Le personnage obtient un objet (remis, trouvé et pris). Nom du catalogue de préférence ; un objet de l'histoire est accepté sous son nom.", "The character gets an item (handed over, found and taken). A catalog name when there is one; a story item is accepted under its name."),
                 [Text("item", new("L'objet", "The item")), Number("quantity", 1, 99, new("Combien", "How many"), optional: true)], GrantsItem: true, CompanionsMayAct: true),
             new(TakeItem, new("Un objet quitte vraiment le personnage (donné, perdu, consommé).", "An item really leaves the character (given, lost, used up)."),
@@ -104,6 +115,8 @@ public sealed partial class HitloawGameRules
                 [Choice("kind", Enum.GetValues<RestKind>().Select(RestName), new("Le repos", "The rest"))], Peaceful: true),
             new(UseItem, new("Un médicament est utilisé hors combat (le moteur le retire et applique l'effet).", "A medicine is used outside a fight (the engine removes it and applies its effect)."),
                 [Choice("item", catalog.Items.Where(i => i.Kind == ItemKind.Medicine).Select(i => i.Name), new("Le médicament", "The medicine")), Text("target", new("Qui le reçoit (nom d'un membre du groupe)", "Who receives it (name of a party member)"), optional: true)], Declared: true, CompanionsMayAct: true),
+            new(MakeRemedy, new("Un Herboriste change des plantes qu'il a sur lui en médicaments (2 PM par dose, le moteur fait l'échange).", "An Herbalist turns plants they carry into medicines (2 MP per dose, the engine makes the exchange)."),
+                [Choice("plant", catalog.Items.Where(i => i.Remedy is not null).Select(i => i.Name), new("La plante", "The plant")), Number("quantity", 1, 20, new("Combien de doses", "How many doses"), optional: true)], Declared: true, CompanionsMayAct: true),
             new(Heal, new("Un PNJ soigne un membre du groupe (temple, herboriste) ; met fin au poison.", "An NPC tends a party member (temple, herbalist); ends the poison."),
                 [Number("hp", 0, 500, new("PV rendus", "HP given back")), Text("target", new("Qui est soigné", "Who is tended"), optional: true)]),
             new(Hazard, new("Un danger hors combat : piège, chute, poison. Le moteur lance le test et les dégâts ; ne demande pas de request_check en plus.", "A danger outside a fight: trap, fall, poison. The engine rolls the check and the damage; do not add a request_check."),
@@ -215,6 +228,8 @@ public sealed partial class HitloawGameRules
             return new($"Monstre inconnu : « {action.GetText("monster")} ».", $"Unknown monster: \"{action.GetText("monster")}\".");
         if (action.GetInt("level") is not (>= MonsterStats.MinimumLevel and <= MonsterStats.MaximumLevel))
             return new($"« level » : l'étage, de 1 à {MonsterStats.MaximumLevel}.", $"\"level\": the floor, from 1 to {MonsterStats.MaximumLevel}.");
+        if (Catalog.Instance.FindMonster(action.GetText("monster")) is { } species && !Catalog.Walks(species, action.GetInt("level")!.Value, Terms.Same(action.GetText("kind"), Boss)))
+            return LocalizedText.Create(l => l.Pick($"{species.Name[l]} : étages {species.FirstFloor} à {species.LastFloor} (niveau 1 hors d'un labyrinthe).", $"{species.Name[l]}: floors {species.FirstFloor} to {species.LastFloor} (level 1 outside a labyrinth)."));
         if (action.GetInt("count") is not >= 1)
             return new("« count » : 1 au moins.", "\"count\": at least 1.");
         if (action.GetInt("count") > MonsterStats.MaximumInFight(action.GetInt("level")!.Value))

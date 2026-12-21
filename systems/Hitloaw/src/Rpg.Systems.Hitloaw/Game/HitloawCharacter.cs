@@ -62,7 +62,7 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
 
     private IEnumerable<FieldDefinition> Fields() => Content.Fields.Where(f => Stats.Aptitude(f.Id) > 0);
 
-    private IEnumerable<(LocalizedText Name, int Quantity)> Bag() => Sheet.Items.Select(i => (Item: Content.Item(i.Key), Quantity: i.Value - (Sheet.Equipped.Values.Contains(i.Key) ? 1 : 0)))
+    private IEnumerable<(LocalizedText Name, int Quantity)> Bag() => Sheet.Items.Select(i => (Item: Content.Item(i.Key), Quantity: i.Value - Sheet.CountWorn(i.Key)))
         .Where(i => i.Quantity > 0).Select(i => (i.Item.Name, i.Quantity)).Concat(Sheet.StoryItems.Select(i => (LocalizedText.Invariant(i.Name), i.Quantity)));
 
     public CharacterView View()
@@ -87,11 +87,15 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
                 {
                     Commands = [new(new("Ranger", "Put away"), $"unequip {Sheet.Worn(s.Id)!.Id}")],
                 }),
-                .. Sheet.Items.Select(i => (Item: Content.Item(i.Key), Quantity: i.Value - (Sheet.Equipped.Values.Contains(i.Key) ? 1 : 0))).Where(i => i.Quantity > 0)
+                .. Sheet.Items.Select(i => (Item: Content.Item(i.Key), Quantity: i.Value - Sheet.CountWorn(i.Key))).Where(i => i.Quantity > 0)
                     .Select(i => new SheetEntry(i.Item.Name, LocalizedText.Invariant($"× {i.Quantity}"))
                     {
-                        Commands = i.Item.BodySlot is not null ? [new(new("Équiper", "Equip"), $"equip {i.Item.Id}")]
-                            : i.Item.Kind == ItemKind.Medicine ? [new(new("Utiliser", "Use"), $"use {i.Item.Id}")] : [],
+                        Commands =
+                        [
+                            .. i.Item.BodySlot is not null ? [new(new("Équiper", "Equip"), $"equip {i.Item.Id}")] : Array.Empty<SheetCommand>(),
+                            .. i.Item.Kind == ItemKind.Medicine ? [new(new("Utiliser", "Use"), $"use {i.Item.Id}")] : Array.Empty<SheetCommand>(),
+                            .. CannotPrepare(i.Item, 1) is null ? [new(new("Préparer le remède", "Prepare the remedy"), $"prepare {i.Item.Id}")] : Array.Empty<SheetCommand>(),
+                        ],
                     }),
                 .. Sheet.StoryItems.Select(i => new SheetEntry(LocalizedText.Invariant(i.Name), LocalizedText.Invariant($"× {i.Quantity}"))),
                 new(new("Argent", "Money"), Terms.Money(Sheet.Money)),
@@ -131,13 +135,13 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
 
     public LocalizedText Command(string command) => Command(command, NoDice.Instance);
 
-    /// <summary>"equip X", "unequip X", "use X".</summary>
+    /// <summary>"equip X", "unequip X", "use X", "prepare X".</summary>
     public LocalizedText Command(string command, IRandomSource random)
     {
         var parts = command.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
         var item = parts.Length < 2 ? null : Content.FindItem(parts[1]);
         if (item is null)
-            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Commande inconnue : « {command} » (équiper, ranger, utiliser <objet>).", $"Unknown command: \"{command}\" (equip, unequip, use <item>).")));
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Commande inconnue : « {command} » (équiper, ranger, utiliser, préparer <objet>).", $"Unknown command: \"{command}\" (equip, unequip, use, prepare <item>).")));
         switch (TextKeys.Normalize(parts[0]))
         {
             case "equip" or "equiper":
@@ -146,6 +150,8 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
             case "unequip" or "ranger":
                 Sheet = Sheet.Unequip(item);
                 return LocalizedText.Create(l => l.Pick($"{Name} range : {item.Name[l]}.", $"{Name} puts away: {item.Name[l]}."));
+            case "prepare" or "preparer":
+                return CannotPrepare(item, 1) is { } unable ? throw new LocalizedException(unable) : PrepareRemedy(item, 1);
             case "use" or "utiliser":
                 if (CannotUse(item, this) is { } reason)
                     throw new LocalizedException(reason);
@@ -159,6 +165,26 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
         item.Kind != ItemKind.Medicine ? LocalizedText.Create(l => l.Pick($"{item.Name[l]} n'est pas un médicament.", $"{item.Name[l]} is not a medicine."))
         : Sheet.Count(item.Id) == 0 ? LocalizedText.Create(l => l.Pick($"{Name} n'a pas : {item.Name[l]}.", $"{Name} does not have: {item.Name[l]}."))
         : target.IsDead ? LocalizedText.Create(l => l.Pick($"{target.Name} est mort.", $"{target.Name} is dead.")) : null;
+
+    /// <summary>Make Remedy: why these plants cannot be turned into medicines; null when they can.</summary>
+    private LocalizedText? CannotPrepare(ItemDefinition plant, int quantity)
+    {
+        var skill = Content.Skill("make-remedy");
+        int cost = quantity * skill.CostAt(Stats.Rank);
+        return !Stats.Has(skill.Id) ? LocalizedText.Create(l => l.Pick($"{Name} n'a pas la compétence {skill.Name[l]}.", $"{Name} does not have the skill {skill.Name[l]}."))
+            : plant.Remedy is null ? LocalizedText.Create(l => l.Pick($"{plant.Name[l]} : aucun remède n'en sort.", $"{plant.Name[l]}: no remedy comes out of it."))
+            : Sheet.Count(plant.Id) < quantity ? LocalizedText.Create(l => l.Pick($"{Name} n'a pas {quantity} × {plant.Name[l]}.", $"{Name} does not have {quantity} × {plant.Name[l]}."))
+            : Stats.MagicPoints < cost ? LocalizedText.Create(l => l.Pick($"{skill.Name[l]} coûte {cost} PM, il en reste {Stats.MagicPoints}.", $"{skill.Name[l]} costs {cost} MP, {Stats.MagicPoints} left.")) : null;
+    }
+
+    private LocalizedText PrepareRemedy(ItemDefinition plant, int quantity)
+    {
+        int cost = quantity * Content.Skill("make-remedy").CostAt(Stats.Rank);
+        var medicine = Content.Item(plant.Remedy!);
+        Sheet = Sheet.Remove(plant.Id, quantity).Receive(medicine.Id, quantity).With(Deeds.RemedyPlant);
+        Sheet = Sheet with { MissingMagicPoints = Sheet.MissingMagicPoints + cost };
+        return LocalizedText.Create(l => l.Pick($"{Name} prépare {quantity} × {medicine.Name[l]} ({plant.Name[l]}, {cost} PM).", $"{Name} prepares {quantity} × {medicine.Name[l]} ({plant.Name[l]}, {cost} MP)."));
+    }
 
     private LocalizedText UseMedicine(ItemDefinition item, HitloawCharacter target, IRandomSource random)
     {
@@ -239,6 +265,16 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
                         ? new("Deux pauses par jour au plus : le groupe a déjà pris les siennes aujourd'hui.", "Two pauses a day at most: the party already took theirs today.") : null;
             case HitloawGameRules.UseItem:
                 return Content.FindItem(action.GetText("item")) is { } item ? UnknownTarget(action) ?? CannotUse(item, Target(action)) : Missing("item");
+            case HitloawGameRules.Explore or HitloawGameRules.Hunt when Group is null:
+                return HitloawParty.NotInLabyrinth;
+            case HitloawGameRules.Explore:
+                return action.GetInt("floor") is >= MonsterStats.MinimumLevel and <= MonsterStats.DeepestFloor and var explored ? Group!.CannotExplore(explored) : Missing("floor");
+            case HitloawGameRules.Hunt:
+                return action.GetInt("floor") is not (>= MonsterStats.MinimumLevel and <= MonsterStats.DeepestFloor) ? Missing("floor")
+                    : Content.FindMonster(action.GetText("monster")) is not { } prey ? Missing("monster") : Group!.CannotHunt(action.GetInt("floor")!.Value, prey);
+            case HitloawGameRules.MakeRemedy:
+                return Content.FindItem(action.GetText("plant")) is not { } plant ? Missing("plant") : action.GetInt("quantity") is < 1 or > 20 ? Missing("quantity")
+                    : CannotPrepare(plant, action.GetInt("quantity") ?? 1);
             case HitloawGameRules.Heal:
                 return action.GetInt("hp") is not (>= 0 and <= 500) ? Missing("hp") : UnknownTarget(action)
                     ?? (Target(action) is { IsDead: true } dead ? new($"{dead.Name} est mort.", $"{dead.Name} is dead.") : null);
@@ -250,6 +286,10 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
                     return Missing("job");
                 if (job.Id == Sheet.ActiveJob)
                     return LocalizedText.Create(l => l.Pick($"{Name} est déjà {job.Name[l]}.", $"{Name} is already a {job.Name[l]}."));
+                // Everyone knows it: the keeper turns the character away before the fee is paid.
+                if (job.Unlock.Species is { } people && people != Sheet.Species)
+                    return LocalizedText.Create(l => l.Pick($"La classe {job.Name[l]} est réservée à l'espèce {Content.FindSpecies(people).Name[l]} : le gardien de l'autel ne laisse pas {Name} payer pour rien.",
+                        $"The {job.Name[l]} job belongs to one species, {Content.FindSpecies(people).Name[l]}: the altar's keeper does not let {Name} pay for nothing."));
                 return Sheet.Money < AltarFee ? LocalizedText.Create(l => l.Pick(
                     $"L'offrande à l'autel est de {Terms.Money(AltarFee)[l]} ; {Name} n'a que {Terms.Money(Sheet.Money)[l]}.", $"The altar's fee is {Terms.Money(AltarFee)[l]}; {Name} only has {Terms.Money(Sheet.Money)[l]}.")) : null;
             }
@@ -319,6 +359,12 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
             }
             case HitloawGameRules.UseItem:
                 return new GmRollRequired(LocalizedText.Create(l => $"{Content.FindItem(action.GetText("item"))!.Name[l]} → {Target(action).Name}"));
+            case HitloawGameRules.Explore:
+                return new GmRollRequired(new LocalizedText($"Exploration de l'étage {action.GetInt("floor")} (Intelligence ou Agilité, labyrinthes)", $"Exploring floor {action.GetInt("floor")} (Intelligence or Agility, labyrinths)"));
+            case HitloawGameRules.Hunt:
+                return new GmRollRequired(new LocalizedText($"Chasse sur l'étage {action.GetInt("floor")} (Intelligence ou Agilité, labyrinthes)", $"Hunting on floor {action.GetInt("floor")} (Intelligence or Agility, labyrinths)"));
+            case HitloawGameRules.MakeRemedy:
+                return new GmActionApplied(PrepareRemedy(Content.FindItem(action.GetText("plant"))!, quantity));
             case HitloawGameRules.Heal:
             {
                 var target = Target(action);
@@ -356,6 +402,10 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
     {
         switch (action.Type)
         {
+            case HitloawGameRules.Explore:
+                return Group!.Explore(this, action.GetInt("floor")!.Value, random);
+            case HitloawGameRules.Hunt:
+                return Group!.Hunt(this, action.GetInt("floor")!.Value, Content.FindMonster(action.GetText("monster"))!, random);
             case HitloawGameRules.UseItem:
             {
                 var text = UseMedicine(Content.FindItem(action.GetText("item"))!, Target(action), random);
@@ -387,6 +437,15 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
         return (roll, roll.Succeeds(difficulty));
     }
 
+    /// <summary>The check of a stretch or a hunt: the better of INT and AGI, against 12 + Rank of the floor.</summary>
+    internal (CheckRoll Roll, bool Success, int Difficulty) FindTheWay(int floor, IRandomSource random)
+    {
+        int difficulty = 12 + Ranks.Of(floor);
+        var stat = Stats[Stat.Int] >= Stats[Stat.Agi] ? Stat.Int : Stat.Agi;
+        var (roll, success) = RollCheck(stat, "labyrinths", difficulty, RollBias.Normal, random);
+        return (roll, success, difficulty);
+    }
+
     private GmRollResolution Check(HitloawGameRules.CheckRequest check, IRandomSource random)
     {
         var (roll, success) = RollCheck(check.Stat, check.Field?.Id, check.Difficulty, check.Bias, random);
@@ -404,7 +463,7 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
         return new GmRollResolution(detail, detail, success);
     }
 
-    private static LocalizedText Result(CheckRoll roll, bool success) => roll.IsCriticalSuccess ? new("réussite critique", "critical success") : roll.IsCriticalFailure ? new("échec critique", "critical failure")
+    internal static LocalizedText Result(CheckRoll roll, bool success) => roll.IsCriticalSuccess ? new("réussite critique", "critical success") : roll.IsCriticalFailure ? new("échec critique", "critical failure")
         : success ? new("réussite", "success") : new("échec", "failure");
 
     /// <summary>

@@ -11,6 +11,9 @@ public enum Element { Fire, Water, Wind, Earth }
 /// <summary>The four sizes of a party effect.</summary>
 public enum EffectSize { Slight, Small, Medium, Large }
 
+/// <summary>Kinds of monsters: what hunters' skills and some conditions look at. Beast: none of the kinds of RULES.md.</summary>
+public enum MonsterKind { Beast, Plant, Insect, Humanoid, Aquatic, Mineral }
+
 /// <param name="FreePoint">The Human's +1 to one attribute of the player's choice.</param>
 public sealed record SpeciesDefinition(string Id, LocalizedText Name, IReadOnlyDictionary<Stat, int> Attributes, LocalizedText Trait, bool FreePoint = false);
 
@@ -19,7 +22,8 @@ public sealed record FieldDefinition(string Id, LocalizedText Name, bool Trade =
 
 /// <param name="Levels">Levels asked in other jobs.</param>
 /// <param name="Deeds">Things done once (<see cref="Characters.Deeds"/>), all of them.</param>
-public sealed record UnlockCondition(IReadOnlyDictionary<string, int>? Levels = null, IReadOnlyList<string>? Deeds = null);
+/// <param name="Species">A racial job: the only species that may have it, which everyone knows.</param>
+public sealed record UnlockCondition(IReadOnlyDictionary<string, int>? Levels = null, IReadOnlyList<string>? Deeds = null, string? Species = null);
 
 /// <param name="Growth">Two attributes: +1 at each Rank after the first; +1 at Ranks 3, 5, 7 and 9.</param>
 /// <param name="Effects">Party effects, by attribute ("str"…) or "hp", "mp".</param>
@@ -50,12 +54,17 @@ public sealed record ItemDefinition(string Id, ItemKind Kind, LocalizedText Name
     public bool Ranged { get; init; }
     public bool TwoHanded { get; init; }
     public ArmorWeight Weight { get; init; }
+    /// <summary>A tower shield: Defense as its Tier, for Dragon Knights only.</summary>
+    public bool Tower { get; init; }
     /// <summary>"head", "hands" or "feet".</summary>
     public string? Slot { get; init; }
     /// <summary>Medicine: dice of HP or MP given back, end of Poisoned.</summary>
     public string? Hp { get; init; }
     public string? Mp { get; init; }
     public bool Cures { get; init; }
+
+    /// <summary>The medicine an Herbalist makes of this plant (Make Remedy).</summary>
+    public string? Remedy { get; init; }
 
     /// <summary>The slot of the body it takes, null when it is not worn.</summary>
     public string? BodySlot => Kind switch
@@ -85,6 +94,8 @@ public enum MonsterSkillKind
     Bolt,
     /// <summary>One target loses its next action.</summary>
     Web,
+    /// <summary>An ordinary attack that reaches the back row, and that a Wall does not stop.</summary>
+    Shot,
     /// <summary>An ordinary attack that poisons on a hit.</summary>
     PoisonStrike,
     /// <summary>One target makes a Normal VIT check or is Poisoned.</summary>
@@ -93,7 +104,7 @@ public enum MonsterSkillKind
     Sleep,
 }
 
-/// <param name="On">Used on 1 to this number of a d10, at the start of the turn.</param>
+/// <param name="On">Used on 1 to this number of a d10, at the start of the turn; at least 4 from floor 12 (<see cref="MonsterStats.SkillOn"/>).</param>
 public sealed record MonsterSkill(MonsterSkillKind Kind, Element? Element = null, int On = 2);
 
 /// <summary>What the boss of a species has of its own; null members: as the species.</summary>
@@ -104,6 +115,14 @@ public sealed record BossTraits(MonsterSkill? Skill = null, string? Drop = null,
 /// <param name="RareUpTo">Highest d100 that leaves the rare drop (from 2: 1 is the monster card).</param>
 public sealed record MonsterSpecies(string Id, LocalizedText Name)
 {
+    public MonsterKind Kind { get; init; }
+    /// <summary>1: floors 1 to 11; 2: floors 12 to 22.</summary>
+    public int Band { get; init; } = 1;
+    public int FirstFloor => MonsterStats.FloorsPerBand * (Band - 1) + 1;
+    /// <summary>Deepest floor it walks: the last of its band and the three below.</summary>
+    public int LastFloor => MonsterStats.FloorsPerBand * Band + 3;
+    /// <summary>Attacks the back row when there is one (Cave Bat).</summary>
+    public bool TargetsBack { get; init; }
     public IReadOnlyList<Element> Weaknesses { get; init; } = [];
     public IReadOnlyList<Element> Resistances { get; init; } = [];
     public int HitPoints { get; init; }
@@ -125,8 +144,11 @@ public sealed record MonsterStats(MonsterSpecies Species, int Level, bool Boss)
 {
     public const string BossPrefix = "boss-";
     public const int MinimumLevel = 1;
-    /// <summary>A species of floors 1 to 11 still walks the three floors below its own.</summary>
-    public const int MaximumLevel = 14;
+    public const int FloorsPerBand = 11;
+    /// <summary>The deepest floor whose own species is written.</summary>
+    public const int DeepestFloor = 22;
+    /// <summary>A species still walks the three floors below its own.</summary>
+    public const int MaximumLevel = DeepestFloor + 3;
 
     /// <summary>The most monsters a fight of a floor holds, all species together: 1 + log2 of the floor, rounded down. Absolute (RULES.md, 10.2).</summary>
     public static int MaximumInFight(int floor) => 1 + int.Log2(floor);
@@ -148,6 +170,7 @@ public sealed record MonsterStats(MonsterSpecies Species, int Level, bool Boss)
     /// <summary>Its other checks, against the players' difficulties.</summary>
     public int CheckBonus => 3 + Rank;
     public MonsterSkill? Skill => Boss && Species.Boss?.Skill is { } own ? own : Species.Skill;
+    public int SkillOn => Math.Max(Skill?.On ?? 0, Level >= 12 ? 4 : 2);
     public int? PoisonFrom => Boss && Species.Boss?.PoisonFrom is { } from ? from : Species.PoisonFrom;
     public bool Flees => Species.Flees && !(Boss && Species.Boss is { StaysPut: true });
     public string? Drop => Boss && Species.Boss?.Drop is { } own ? own : Species.Drop;

@@ -14,13 +14,15 @@ namespace Rpg.Systems.Hitloaw.Game;
 public enum RestKind { Pause, Night, RoughNight }
 
 /// <summary>The hero and their companions: party effects, rests, shared XP, time, fights.</summary>
-public sealed class HitloawParty : IPartyRules
+public sealed partial class HitloawParty : IPartyRules
 {
     /// <summary>Pauses a day (RULES.md, 6.6).</summary>
     public const int PausesPerDay = 2;
 
     private readonly List<(PartyMember Member, HitloawCharacter Character)> _members;
     private long _day;
+    private bool _inLabyrinth;
+    private string? _area;
 
     public HitloawParty(Party party)
     {
@@ -51,7 +53,9 @@ public sealed class HitloawParty : IPartyRules
     public LocalizedText Perceive(Surroundings surroundings)
     {
         _day = (surroundings.Time ?? 0) / GameTime.MinutesPerDay;
-        if (surroundings.Terrain == HitloawGameRules.LabyrinthTerrain)
+        _inLabyrinth = surroundings.Terrain == HitloawGameRules.LabyrinthTerrain;
+        _area = _inLabyrinth ? surroundings.Area ?? surroundings.Place : null;
+        if (_inLabyrinth)
             foreach (var member in Living)
                 member.Sheet = member.Sheet.With(Deeds.Labyrinth);
         return LocalizedText.Empty;
@@ -181,7 +185,9 @@ public sealed class HitloawParty : IPartyRules
         };
     }
 
-    public LocalizedText Describe() => _members.Count == 1 ? LocalizedText.Empty : LocalizedText.Create(l =>
+    public LocalizedText Describe() => LocalizedText.Create(l => string.Join("\n", new[] { DescribeCompanions()[l], DescribeFloor()[l] }.Where(t => t.Length > 0)));
+
+    private LocalizedText DescribeCompanions() => _members.Count == 1 ? LocalizedText.Empty : LocalizedText.Create(l =>
         l.Pick("Compagnons (chacun a sa fiche, ses combats sont joués par le moteur) :", "Companions (each has a sheet, their fights are played by the engine):") + "\n"
         + string.Join("\n", _members.Skip(1).Where(m => !m.Character.Sheet.Dead).Select(m => "- " + m.Character.Describe()[l].ReplaceLineEndings(" ; "))));
 
@@ -210,7 +216,7 @@ public sealed class HitloawParty : IPartyRules
         var groups = actions.Select(HitloawGameRules.ParseFoes).Select(Adjusted).ToList();
         var surprise = actions.Select(a => HitloawGameRules.ParseSurprise(a.GetText("surprise"))).FirstOrDefault(s => s is not null);
         var left = survivors?.Deserialize<List<Fighter>>(CharacterSheet.JsonOptions);
-        return new HitloawEncounter(Fight.Start(FightMembers, HitloawGameRules.WithinLimit(groups, left), random, surprise, left));
+        return new HitloawEncounter(Fight.Start(FightMembers, HitloawGameRules.WithinLimit(groups, left), random, surprise, left, _inLabyrinth));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>
