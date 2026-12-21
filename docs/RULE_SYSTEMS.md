@@ -4,6 +4,8 @@ The game is designed to host several rule systems. The core (`src/`) knows no pa
 
 Available system: [`systems/Srd521`](../systems/Srd521/README.md) — SRD 5.2.1, id `srd-5.2.1` (default system).
 
+In preparation: [`systems/Hitloaw`](../systems/Hitloaw/README.md) — classic isekai, paper rules only, no code yet.
+
 ## What is generic (core) / what belongs to the system
 
 | Generic (`src/`) | Specific to the system (`systems/<Name>/`) |

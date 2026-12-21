@@ -1,0 +1,106 @@
+# Hitloaw: open questions and playtests
+
+Remove an item once it is settled, and carry the decision into [RULES.md](RULES.md) and [GLOSSARY.md](GLOSSARY.md).
+
+## What is ours in v0.2
+
+The reference work is authoritative for the rules. Where it is silent, vague or gives no number, the text is ours and may change freely:
+
+- **All combat numbers**: checks, HP, damage, rows, MP costs, size of the party effects, growth, XP, Trust, hunting, progress track.
+- **Combat Rank** of civilian jobs, and the levels gained by ordinary life.
+- Conditions the reference does not know: Forest Ranger, Innkeeper, advanced jobs. Level 50 for Beast King and Master Blacksmith is the likeliest reading. Party effects of Slave Merchant, Village Chief and Innkeeper, and all we say of the Forest Ranger.
+- The two readings of the reference that exist for the "attack magic" bonus spell and the level 6 weapon: we kept the later version (MP then HP; nine times the attack).
+- "–" in the bestiary: weakness or drop unknown. The third band (floors 23–33) is the least known.
+- The Earth power of the Boar card is only suspected in the reference.
+- Fees (altar, Oracle), wages, the prices of medicines above 1 silver and of the ruin orb.
+- What the two skills of the Epicurean do, in numbers.
+- Secret jobs Sage, Beast Tamer, Survivor and Labyrinth Lord.
+
+## Dropped from v0.1
+
+The reference gives a job its skills at once, and few of them. The skills of levels 10 and 30, the Archer job, the elements Light and Dark, and the bonus options Fortune and Last Refuge therefore disappeared (they are in the git history).
+
+## Decisions to make
+
+| # | Question | In v0.2 | Alternatives |
+|---|---|---|---|
+| 4 | Can a native ever have two jobs? | No | A very rare artifact |
+| 6 | Death | Final, after three failed checks | Handled by the game's lethality option, like the SRD system |
+| 7 | How the player learns that an ordinary job is unlocked, in native mode | They are not told: they must try at the altar, for 50 silver | A discreet mention |
+| 8 | License of the text and attribution statement | Undecided | |
+| 9 | How well does a high-level civilian fight? | Combat Rank halved: a level 30 farmer with a club beats a floor 10 monster 9 times out of 10 | A quarter of the Rank; always 1 |
+| 10 | How far does life alone lead? | Level 30 in a civilian job, 10 in another. In the reference, the highest civilian levels (44 to 53 around 40 years old) belong to people who also visit labyrinths, and a merchant of 31 is only level 6 | A lower limit |
+| 12 | How does a human unlock the Epicurean job? | Bonuses and skills written, condition left open: nobody can have it yet. The version of the reference is of a sexual nature; ours is about all pleasures | To be written |
+
+## Decided on 2026-12-21
+
+- **The reference is authoritative for the rules** (v0.2). It settled question 5: Accelerated Growth is split in two, and the party benefits from the first half only, with Party Sharing.
+- **Slavery exists**, written in RULES.md 7.3. The rules are amoral about it: making it an evil to fight is up to the campaign. No absolute rule on obedience: the GM decides, Trust guides them, good treatment pays, revolts are very rare. Every companion is an adult, and so is anyone sold. A slave may refuse any order and bears the consequences, up to death. Without a will, slaves die with their owner. The hero can become a slave.
+- **A slave is a distant goal**: 15 to 30 gold for a fighter, 60 and more for an exceptional one, against a few hundred copper a day at level 1. The low end went down from 5 to 3 gold with the reference.
+- **Isekai bonus points**: 30 on arrival, for now (the hero of the reference has 99, after many re-rolls); its costs are used as they are.
+- **One skill per fighting job, or few**: we stay faithful to the reference for now; variety comes from equipment, cards and the mix of jobs.
+- **Levels also come from ordinary life** (a farmer of 40 is easily Villager 30). Natives start at level 5, Villager or Explorer; that is worth a monster of floor 1. A level 1 Villager does not survive a labyrinth.
+- **Changing job may lower power**, advanced jobs included: Explorer 50 to Adventurer starts at level 1.
+- **Hitloaw** is the public name, `hitloaw` the id.
+
+## Holes
+
+- **Advanced jobs** to write: Paladin, Beast King, Master Blacksmith (alone able to fuse high-ranked cards?), High Priest, Hermit, Wealthy Merchant; what comes after Grand Mage.
+- **Bonus options** of the reference whose effect is unknown: lifting the "level limit" and the "damage limit", 1 point each.
+- **Domain** of the Labyrinth Lord.
+- **Monsters**: names of the bosses; the bosses of floors 34 and more; unknown weaknesses; intelligent enemies and people as opponents (use the character rules).
+- **Crafting**: which drops make which item; list of accessories; powers of the unknown cards.
+- **Travel and wilderness**: nothing yet outside labyrinths. Overflow: no rule yet.
+- **Traps**, falls, hunger, cold, light.
+- **Society**: titles, names of kingdoms, religion, property.
+- **Quests**: XP and money rewards are untested.
+- **Languages**: names of the regional languages, how one learns the High Tongue and in how much time.
+
+## What has been checked
+
+A throwaway simulation of the numbers of v0.2 (4,000 fights per case; basic attacks only: no skill, monster skill, item, row or condition) gave:
+
+| Case | Wins | Rounds | HP lost |
+|---|---|---|---|
+| Level 1 Villager, club, against one monster of floor 1 | 36% | 4.6 | 91% |
+| **Level 5 native, club, against one monster of floor 1** | 67% | 5.2 | 81% |
+| Level 5, short sword and light armor (10 silver), against one | 98% | 3.8 | 49% |
+| The same, against two | 8% | 4.3 | 99% |
+| The same, against one monster of floor 3 / floor 10 | 95% / 5% | 4.3 / 4.2 | 57% / 99% |
+| Two level 5, the same equipment, against one of floor 1 / two of floor 2 | 100% / 99% | 2.2 / 4.6 | 12% / 43% |
+| Isekai level 1, Tier 4 weapon, against one of floor 1 / two of floor 2 / the boss of floor 1 | 99% / 39% / 0% | 2.2 / 3.5 / 3.0 | 33% / 90% / 100% |
+| Isekai level 4, level 5 weapon, against one of floor 1 / one of floor 10 / four of floor 10 | 100% / 94% / 0% | 1.1 / 2.0 / 1.2 | 9% / 43% / 100% |
+| The same, against the boss of floor 1 | 10% | 3.3 | 98% |
+| Level 30 farmer, club, against a monster of floor 1 / floor 10 | 100% / 92% | 3.8 / 7.1 | 19% / 68% |
+| Four level 5 natives against the boss of floor 1 | 100% | 7.0 | 46% |
+| Four Warriors against the largest group of their floor, floors 12 / 23 / 35 / 50 / 70 | 100 / 90 / 49 / 40 / 1% | 4 to 9 | 26 to 100% |
+| Six Warriors, the same, floors 12 / 23 / 35 / 50 / 70 / 99 | 97 to 100% | 3 to 8 | 11 to 52% |
+| Six Warriors against the boss room of their floor, floors 5 / 12 / 23 | 100 / 100 / 97% | 4 to 8 | 13 to 56% |
+| The same, floors 35 / 50 / 70 (two bosses) | 17 / 10 / 9% | 10 to 12 | 97 to 99% |
+| The same, ten levels above the floor, floors 35 / 50 / 70 | 99 / 94 / 77% | 8 to 10 | 53 to 75% |
+
+What this says: floor 1 is a duel without equipment, and two monsters kill a lone beginner; a second person changes everything. From floor 34 on, a full party is needed, and a lead of about ten levels to pass a boss room: this matches the reference, where these floors take years. The level 5 bonus weapon kills almost anything of floors 1 to 10 in one or two blows, but does not protect its bearer. **Floor 99 has no lead to take**: six level 99 Warriors win 2% of the time against its boss room, so the end of the greatest labyrinth will depend on conditions, magic and cards. **Not simulated**: magic, skills, conditions, cards, resonance, bonus spells, exploration, hunting, the economy.
+
+## Playtests to run
+
+1. **First day**: native of level 5, as a Villager then as an Explorer, floor 1. Can they equip themselves and reach level 6? Is one start clearly better?
+2. **The same in isekai mode**, with each of the four styles in 13.6. Is one of them always better? Do Gain and Need together (× 50 at 30 points) skip the first floors entirely?
+3. **First party**: two level 5 characters explore floors 3 to 5, boss included. Do the progress track and encounters keep a good pace?
+4. **Changing job** at level 10: is starting over interesting or just painful? Is 50 silver a goal or a wall?
+5. **A secret job** in native mode: can the clue and the Oracle be followed without help?
+6. **Reset in a fight**: is losing the action enough of a price?
+7. **Economy**: one week of hunting at levels 1, 10 and 30; income against equipment prices, and against the winter tax of 10 gold.
+8. **Conditions**: an Assassin with a petrifying weapon against a boss. Does 3 in 10 per hit make bosses trivial?
+
+For each test, note the date, characters, seed or dice, what happened, what felt wrong, and the rule to change.
+
+## Playtest log
+
+Empty.
+
+## For the implementation
+
+- The `isekai` game option already exists in the core (`GameOptions.Isekai`): part II plugs into it. The system will have to read it when it creates the hero.
+- The core gives the GM a character sheet: the hero's level must be marked as unknown to the inhabitants (except an Explorer's), and locked secret jobs left out.
+- The engine must count the unlocking conditions silently (kills per species, HP at the end of a fight, stolen items worn, first fight…): a log of deeds in the character's save.
+- Rows, chants, circles and side initiative differ from the SRD fights: the encounter is this system's own (`IEncounter`).
