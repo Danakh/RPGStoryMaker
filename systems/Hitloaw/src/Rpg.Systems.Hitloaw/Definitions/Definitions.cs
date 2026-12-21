@@ -81,6 +81,8 @@ public sealed record ItemDefinition(string Id, ItemKind Kind, LocalizedText Name
     public IReadOnlyList<ItemPower> Powers { get; init; } = [];
     /// <summary>A monster card: the species it comes from.</summary>
     public string? CardOf { get; init; }
+    /// <summary>The Soul Card of a dead Outlaw, which the Knights pay for: their Rank; 0: not such a card.</summary>
+    public int BountyRank { get; init; }
     /// <summary>A card no altar has read yet.</summary>
     public bool BlankCard { get; init; }
 
@@ -179,9 +181,39 @@ public sealed record MonsterSpecies(string Id, LocalizedText Name)
     public BossTraits? Boss { get; init; }
 }
 
-/// <summary>A species at a level, boss or not: every number of RULES.md, 11.</summary>
-public sealed record MonsterStats(MonsterSpecies Species, int Level, bool Boss)
+/// <summary>Someone or something to fight: a monster, or a person who follows the rules of characters.</summary>
+public interface IFoe
 {
+    /// <summary>The id written in adventures.</summary>
+    string Id { get; }
+    LocalizedText Name { get; }
+    int Level { get; }
+    bool Boss { get; }
+    /// <summary>What it is worth in a fight, on the scale of a monster's XP.</summary>
+    int Strength { get; }
+    LocalizedText Describe();
+}
+
+/// <summary>A person to fight: a job at a level ("outlaw-8"). They give no XP (RULES.md, 5: only monsters do).</summary>
+public sealed record PersonFoe(JobDefinition Job, int Level) : IFoe
+{
+    /// <summary>As many as a party at most (RULES.md, 7.1).</summary>
+    public const int MaximumInFight = 6;
+    public const int MaximumLevel = 99;
+
+    public string Id => $"{Job.Id}-{Level}";
+    public LocalizedText Name => Job.Name;
+    public bool Boss => false;
+    /// <summary>A monster of level N is worth about a person of level N + 4 (RULES.md, 11).</summary>
+    public int Strength => 10 * Level;
+    public LocalizedText Describe() => LocalizedText.Create(l => l.Pick($"{Name[l]}, une personne de niveau {Level}", $"{Name[l]}, a person of level {Level}"));
+}
+
+/// <summary>A species at a level, boss or not: every number of RULES.md, 11.</summary>
+public sealed record MonsterStats(MonsterSpecies Species, int Level, bool Boss) : IFoe
+{
+    public int Strength => Experience;
+
     public const string BossPrefix = "boss-";
     public const int MinimumLevel = 1;
     public const int FloorsPerBand = 11;

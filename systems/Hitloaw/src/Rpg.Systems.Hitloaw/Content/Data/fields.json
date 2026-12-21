@@ -31,6 +31,8 @@
   { "id": "magic", "name": { "fr": "Magie", "en": "Magic" } },
   { "id": "scholarship", "name": { "fr": "Érudition", "en": "Scholarship" } },
   { "id": "religion", "name": { "fr": "Religion", "en": "Religion" } },
+  { "id": "ambush", "name": { "fr": "Embuscade", "en": "Ambush" } },
+  { "id": "investigation", "name": { "fr": "Enquête", "en": "Investigation" } },
   { "id": "tracking", "name": { "fr": "Pistage", "en": "Tracking" }, "trade": true },
   { "id": "noticing", "name": { "fr": "Remarquer", "en": "Noticing" } },
   { "id": "bows", "name": { "fr": "Arcs", "en": "Bows" } },

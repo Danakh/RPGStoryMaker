@@ -4,7 +4,7 @@ Id: `hitloaw` (stored in saves, never renamed).
 
 A classic isekai rule system: everybody has a job and levels, labyrinths grow under the kingdoms, monsters turn into smoke and leave loot. A native hero starts at **level 5** (Villager or Explorer), an isekai hero as a **level 1 Villager**. Some jobs are secret: the people of the world do not know they exist.
 
-**Status: rules v0.2, first playable slice.** The engine plays a native hero with companions on floors 1 to 22 (fights, checks, exploration, hunting, rests, trade, monster cards and forging, common, racial and a few guarded jobs), in a first country (Arvance) with a first scenario, *The Well of Threewells*. What is implemented and what is not: [CLAUDE.md](CLAUDE.md). The CLI, the server and `soroto` offer the system; the public page in the browser does not yet (license undecided).
+**Status: rules v0.2, first playable slice.** The engine plays a native hero with companions on floors 1 to 22 (fights against monsters and people, Outlaws, duels and bounties, checks, exploration, hunting, rests, trade, monster cards and forging, common, racial and a few guarded jobs), in a first country (Arvance) with a first scenario, *The Well of Threewells*. What is implemented and what is not: [CLAUDE.md](CLAUDE.md). The CLI, the server and `soroto` offer the system; the public page in the browser does not yet (license undecided).
 
 ```powershell
 dotnet run --project src/Rpg.Cli -- character list --system hitloaw          # four ready-made characters: Maren, Sive, Dorrik, Ilwen

@@ -123,7 +123,7 @@ public sealed class HitloawCliModule : ICliModule
     internal static IReadOnlyList<FoeGroup> ParseMonsters(string text)
     {
         var groups = ReadMonsters(text);
-        if (HitloawGameRules.Instance.ValidateEncounter([.. groups.Select(g => new AdventureFoe(g.Monster.Id, g.Count))]) is { } error)
+        if (HitloawGameRules.Instance.ValidateEncounter([.. groups.Select(g => new AdventureFoe(g.Foe.Id, g.Count))]) is { } error)
             throw new LocalizedException(error);
         return groups;
     }
@@ -135,7 +135,7 @@ public sealed class HitloawCliModule : ICliModule
             var words = part.Split(' ', 2, StringSplitOptions.TrimEntries);
             var (count, id) = words.Length == 2 && int.TryParse(words[0], out int n) && n is >= 1 and <= 20 ? (n, words[1]) : (1, part);
             return new FoeGroup(Catalog.Instance.FindCreature(id)
-                ?? throw new LocalizedException($"Monstre inconnu : « {id} » (ex. : kobold-digger-2, boss-walking-bramble-1).", $"Unknown monster: \"{id}\" (e.g. kobold-digger-2, boss-walking-bramble-1)."), count);
+                ?? throw new LocalizedException($"Monstre inconnu : « {id} » (ex. : kobold-digger-2, boss-walking-bramble-1, outlaw-8).", $"Unknown monster: \"{id}\" (e.g. kobold-digger-2, boss-walking-bramble-1, outlaw-8)."), count);
         }),
     ];
 
@@ -200,7 +200,7 @@ public sealed class HitloawCliModule : ICliModule
 
         foreach (var (title, foes) in fights)
         {
-            Console.WriteLine($"{title} : {string.Join(", ", foes.Select(f => $"{f.Count} × {f.Monster.Name[l]} ({l.Pick("étage", "floor")} {f.Monster.Level})"))}");
+            Console.WriteLine($"{title} : {string.Join(", ", foes.Select(f => $"{f.Count} × {f.Foe.Name[l]} ({(f.Person is null ? l.Pick("étage", "floor") : l.Pick("niveau", "level"))} {f.Foe.Level})"))}");
             foreach (var party in parties)
             {
                 var result = Simulation.Run(party, foes, seeds);

@@ -106,6 +106,12 @@ public class CharacterTests
                         foreach (var item in Catalog.Instance.Items.Where(i => i.Kind == ItemKind.Goods).Select(i => i.Id).Concat(["copper-short-sword", "card-horned-rabbit", "card-kobold-digger"]))
                             character.Receive(item, 20);
                     }
+                    // The law: someone at the party's mercy, an Outlaw to pardon, a card to hand over.
+                    if (definition.Type == HitloawGameRules.DecideFate)
+                    {
+                        parameters.Remove("person");
+                        character.Sheet = character.Sheet with { Fallen = [new FallenPerson(new("x", "x"), "warrior-5", FightCause.War)] };
+                    }
                     // Hunting takes a labyrinth explored in full, far below the party.
                     if (definition.Type == HitloawGameRules.Hunt)
                     {

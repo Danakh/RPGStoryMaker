@@ -47,13 +47,16 @@ public sealed partial class HitloawParty : IPartyRules
     public void Configure(GameOptions options) => _difficulty = options.Difficulty;
 
     /// <summary>The group as the game's difficulty makes it: never a named monster nor a boss. The limit of the floor comes after.</summary>
-    private FoeGroup Adjusted(FoeGroup group) => group.Npc is not null || group.Monster.Boss ? group
+    private FoeGroup Adjusted(FoeGroup group) => group.Npc is not null || group.Foe.Boss ? group
         : group with { Count = FoeGroups.Adjusted(group.Count, _difficulty) };
 
     public LocalizedText Perceive(Surroundings surroundings)
     {
         _day = (surroundings.Time ?? 0) / GameTime.MinutesPerDay;
         _inLabyrinth = surroundings.Terrain == HitloawGameRules.LabyrinthTerrain;
+        // The defeated are left where they lie.
+        if (Hero.Sheet.Fallen.Any(f => f.Place != surroundings.Place))
+            Hero.Sheet = Hero.Sheet with { Fallen = [.. Hero.Sheet.Fallen.Where(f => f.Place is null || f.Place == surroundings.Place).Select(f => f with { Place = surroundings.Place })] };
         _area = _inLabyrinth ? surroundings.Area ?? surroundings.Place : null;
         if (_inLabyrinth)
             foreach (var member in Living)
@@ -79,6 +82,7 @@ public sealed partial class HitloawParty : IPartyRules
     /// <summary>The whole party rests.</summary>
     internal LocalizedText Rest(RestKind kind)
     {
+        Hero.Sheet = Hero.Sheet with { Fallen = [] };
         foreach (var member in Living)
         {
             var stats = member.Stats;
@@ -185,7 +189,11 @@ public sealed partial class HitloawParty : IPartyRules
         };
     }
 
-    public LocalizedText Describe() => LocalizedText.Create(l => string.Join("\n", new[] { DescribeCompanions()[l], DescribeFloor()[l] }.Where(t => t.Length > 0)));
+    public LocalizedText Describe() => LocalizedText.Create(l => string.Join("\n", new[] { DescribeCompanions()[l], DescribeFloor()[l], DescribeFallen()[l] }.Where(t => t.Length > 0)));
+
+    private LocalizedText DescribeFallen() => Hero.Sheet.Fallen.Count == 0 ? LocalizedText.Empty : LocalizedText.Create(l =>
+        l.Pick("Vaincus à terre, à la merci du groupe (decide_fate selon le choix du joueur) : ", "Defeated and down, at the party's mercy (decide_fate as the player chooses): ") + string.Join(", ", Hero.Sheet.Fallen.Select(f => f.Name[l]))
+        + ". " + HitloawCharacter.LawOn(Hero.Sheet.Fallen.All(f => f.Outlawed) ? FightCause.Outlaws : Hero.Sheet.Fallen[0].Cause)[l]);
 
     private LocalizedText DescribeCompanions() => _members.Count == 1 ? LocalizedText.Empty : LocalizedText.Create(l =>
         l.Pick("Compagnons (chacun a sa fiche, ses combats sont joués par le moteur) :", "Companions (each has a sheet, their fights are played by the engine):") + "\n"
@@ -197,7 +205,7 @@ public sealed partial class HitloawParty : IPartyRules
         // About one ordinary monster of level L − 3 per member is an even fight for a party equipped for it (docs/RULES.md, 11).
         double strength = Living.Sum(c => (double)Math.Max(10, 10 * (c.Sheet.Level + 1)));
         double hardest = adventure.Scenes.SelectMany(s => s.Encounters)
-            .Select(e => e.Foes.Sum(f => (double)(Catalog.Instance.FindCreature(f.Creature)?.Experience ?? 0) * f.Count)).DefaultIfEmpty(0).Max();
+            .Select(e => e.Foes.Sum(f => (double)(Catalog.Instance.FindCreature(f.Creature)?.Strength ?? 0) * f.Count)).DefaultIfEmpty(0).Max();
         return (hardest / strength) switch
         {
             <= 0.6 => Challenge.Low,
@@ -215,8 +223,10 @@ public sealed partial class HitloawParty : IPartyRules
     {
         var groups = actions.Select(HitloawGameRules.ParseFoes).Select(Adjusted).ToList();
         var surprise = actions.Select(a => HitloawGameRules.ParseSurprise(a.GetText("surprise"))).FirstOrDefault(s => s is not null);
+        var cause = actions.Select(a => HitloawGameRules.ParseCause(a.GetText("cause"))).FirstOrDefault(c => c is not null);
+        Hero.Sheet = Hero.Sheet with { Fallen = [] };
         var left = survivors?.Deserialize<List<Fighter>>(CharacterSheet.JsonOptions);
-        return new HitloawEncounter(Fight.Start(FightMembers, HitloawGameRules.WithinLimit(groups, left), random, surprise, left, _inLabyrinth));
+        return new HitloawEncounter(Fight.Start(cause == FightCause.Duel ? [.. FightMembers.Take(1)] : FightMembers, HitloawGameRules.WithinLimit(cause == FightCause.Duel ? [groups[0] with { Count = 1 }] : groups, left), random, surprise, left, _inLabyrinth, cause));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>

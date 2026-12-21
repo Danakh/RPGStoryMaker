@@ -26,14 +26,16 @@ public sealed partial class Fight
             return LocalizedText.Create(l => l.Pick($"{skill.Name[l]} coûte {skill.CostAt(stats.Rank)} PM, il en reste {stats.MagicPoints}.", $"{skill.Name[l]} costs {skill.CostAt(stats.Rank)} MP, {stats.MagicPoints} left."));
         if (skillId == "slash" && stats.Sheet.Weapon is not { Weapon: "sword" })
             return LocalizedText.Create(l => l.Pick($"{skill.Name[l]} demande une épée.", $"{skill.Name[l]} asks for a sword."));
+        if (skillId == "storm" && !OpponentsOf(member).Any(o => o.IsMonster))
+            return LocalizedText.Create(l => l.Pick($"{skill.Name[l]} n'agit que sur les monstres.", $"{skill.Name[l]} only works on monsters."));
         return Strikes.Contains(skillId) ? CannotAttack(member) : null;
     }
 
     internal void Attack(Fighter member, Fighter target, string? skillId = null)
     {
-        Refuse(CannotAttack(member));
         if (skillId is not null)
             Refuse(CannotUse(member, skillId));
+        Refuse(CannotReach(member, target));
         Strike(member, target, skillId is null ? null : Catalog.Instance.Skill(skillId));
     }
 
@@ -57,11 +59,31 @@ public sealed partial class Fight
 
     /// <summary>Why a member cannot sweep two monsters at once; null when they can.</summary>
     public LocalizedText? CannotSweep(Fighter member) => StatsOf(member).Sheet.Weapon is not { Weapon: "hammer" or "club" } ? new("Un balayage demande un marteau ou un gourdin.", "A sweep asks for a hammer or a club.")
-        : Enemies.Count < 2 ? new("Il faut deux ennemis à balayer.", "It takes two enemies to sweep.") : CannotAttack(member);
+        : Enemies.Count(InFront) < 2 ? new("Il faut deux ennemis à balayer.", "It takes two enemies to sweep.") : CannotAttack(member);
 
     /// <summary>Why a member cannot strike with the element of their weapon's card; null when they can.</summary>
     public LocalizedText? CannotStrikeWithElement(Fighter member) => StatsOf(member) is var stats && stats.WeaponElement is null ? new("L'arme n'a pas de carte d'élément.", "The weapon has no elemental card.")
         : stats.MagicPoints < ElementCost ? new($"Il faut {ElementCost} PM.", $"It takes {ElementCost} MP.") : CannotAttack(member);
+
+    /// <summary>Dead or Alive (RULES.md, 4.6): on 1 to 3 of a d100, the target dies at once.</summary>
+    internal void DeadOrAlive(Fighter member, Fighter target)
+    {
+        var skill = Catalog.Instance.Skill("dead-or-alive");
+        Refuse(CannotUse(member, skill.Id));
+        if (target is { IsMonster: true, Monster.Boss: true })
+            Refuse(LocalizedText.Create(l => l.Pick($"{skill.Name[l]} ne peut rien contre un boss.", $"{skill.Name[l]} has no effect on a boss.")));
+        Pay(member, skill);
+        member.Deeds.Add(Deeds.Fight);
+        int roll = _random.NextInt(1, 100);
+        bool dies = roll <= 3;
+        Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} → {target.Name[l]} ({skill.Name[l]}) : d100 {roll}, {(dies ? "la mort répond" : "rien ne se passe")}.", $"{member.Name[l]} → {target.Name[l]} ({skill.Name[l]}): d100 {roll}, {(dies ? "death answers" : "nothing happens")}.")),
+            dies ? LocalizedText.Create(l => l.Pick($"{target.Name[l]} tombe mort sur un mot de {member.Name[l]}", $"{target.Name[l]} drops dead at a word of {member.Name[l]}")) : null);
+        if (!dies || (!target.IsMonster && BreakCharm(target)))
+            return;
+        // A person dies outright: no check to hold on.
+        target.Dead = !target.IsMonster;
+        LoseHitPoints(target, target.HitPoints, member);
+    }
 
     public const string RuinOrb = "ruin-orb";
 
@@ -115,6 +137,9 @@ public sealed partial class Fight
         }
     }
 
+    /// <summary>Whom to strike: the party finishes the most wounded, a foe takes anyone, as monsters do.</summary>
+    internal Fighter Choose(Fighter member, IReadOnlyList<Fighter> among) => member.IsFoe ? among[among.Count == 1 ? 0 : _random.NextInt(0, among.Count - 1)] : among.OrderBy(e => e.HitPoints).First();
+
     internal void Defend(Fighter member)
     {
         member.Defending = true;
@@ -134,7 +159,7 @@ public sealed partial class Fight
     {
         if (HasBoss)
             throw new LocalizedException("On ne fuit pas une salle du boss : la porte est close.", "Nobody flees a boss room: the door is shut.");
-        int agility = Members.Where(m => !m.Gone).Min(m => StatsOf(m)[Stat.Agi]), difficulty = 10 + Enemies.Max(e => e.Monster.Accuracy);
+        int agility = Members.Where(m => !m.Gone).Min(m => StatsOf(m)[Stat.Agi]), difficulty = 10 + Enemies.Max(AccuracyOf);
         var roll = CheckRoll.Roll(_random, agility, StatsOf(Hero).Despairs ? RollBias.Unfavorable : RollBias.Normal);
         bool away = roll.Total >= difficulty;
         Say(LocalizedText.Create(l => l.Pick($"Le groupe tente de fuir : {roll} contre {difficulty}, {(away ? "il s'échappe" : "l'ennemi lui coupe la route")}.", $"The party tries to flee: {roll} against {difficulty}, {(away ? "it gets away" : "the enemy cuts it off")}.")),
@@ -163,13 +188,14 @@ public sealed partial class Fight
         placage [nom] : la prochaine attaque contre cet allié fait moitié moins de dégâts
         élément N : attaque de l'élément de la carte de votre arme (2 PM)
         orbe N : briser un orbe de ruine, ce qui tue qui le brise
+        mort N : Mort ou vif, la mort sur 1 à 3 au d100
         soin [nom], soin de groupe : soins, à la fin du round
         (plusieurs sorts du groupe dans le même round se gênent : chacun demande un test d'Esprit, ou il est perdu)
         objet <médicament> [nom] : utiliser un médicament
         défendre : +3 en Esquive jusqu'au prochain tour
         avant, arrière : changer de rangée (déplacement, l'action reste)
         aider <nom> : la prochaine attaque de ce compagnon est favorable
-        fuir ; passer ; auto : jouer ce tour automatiquement
+        fuir ; se rendre (contre des personnes) ; passer ; auto : jouer ce tour automatiquement
         """,
         """
         attack N (a N): attack enemy N with the weapon in hand
@@ -180,13 +206,14 @@ public sealed partial class Fight
         plating [name]: the next attack against this ally deals half damage
         element N: attack with the element of your weapon's card (2 MP)
         orb N: break a ruin orb, which kills whoever breaks it
+        dead N: Dead or Alive, death on 1 to 3 of a d100
         heal [name], group heal: healing, at the end of the round
         (several spells of the party in the same round disturb each other: each asks for a Spirit check, or it is lost)
         item <medicine> [name]: use a medicine
         defend: +3 Evasion until the next turn
         front, back: change row (a move, the action remains)
         help <name>: this companion's next attack is favorable
-        flee; pass; auto: play this turn automatically
+        flee; yield (to people); pass; auto: play this turn automatically
         """);
 
     /// <summary>Runs a command of the hero; false when it only asked for help.</summary>
@@ -222,13 +249,14 @@ public sealed partial class Fight
                 var (first, second) = (Target(numbers.Take(1).ToArray()), Target(numbers.Skip(1).Take(1).ToArray()));
                 if (first == second)
                     throw new LocalizedException("Il faut deux ennemis différents.", "It takes two different enemies.");
+                Refuse(CannotReach(Hero, first) ?? CannotReach(Hero, second));
                 Sweep(Hero, first, second);
                 break;
             }
             case "element":
             {
                 var struck = Target(rest);
-                Refuse(CannotStrikeWithElement(Hero));
+                Refuse(CannotStrikeWithElement(Hero) ?? CannotReach(Hero, struck));
                 StrikeWithElement(Hero, struck);
                 break;
             }
@@ -276,6 +304,15 @@ public sealed partial class Fight
                 break;
             case "fuir" or "flee":
                 Flee();
+                break;
+            case "mort" or "dead":
+                DeadOrAlive(Hero, Target(rest));
+                break;
+            case "rendre" or "rends" or "serendre" or "se" or "ceder" or "yield" or "surrender":
+                if (!AgainstPeople)
+                    throw new LocalizedException("On ne se rend pas à un monstre.", "Nobody yields to a monster.");
+                Say(LocalizedText.Create(l => l.Pick($"{Hero.Name[l]} se rend.", $"{Hero.Name[l]} yields.")), LocalizedText.Create(l => l.Pick($"{Hero.Name[l]} dépose les armes", $"{Hero.Name[l]} lays down their arms")));
+                Finish(FightOutcome.Yielded);
                 break;
             case "passer" or "pass" or "skip":
                 break;
@@ -325,6 +362,37 @@ public sealed partial class Fight
     /// <summary>What the victory gave, for the report.</summary>
     public int ExperienceEach { get; private set; }
     public IReadOnlyList<(ItemDefinition Item, int Quantity)> Loot { get; private set; } = [];
+    /// <summary>Members who became Outlaws for what they did in this fight.</summary>
+    public IReadOnlyList<Fighter> Criminals { get; private set; } = [];
+
+    /// <summary>The people killed: a crime of whoever brought them down, or what the law leaves to the victor.</summary>
+    private void SettleDeaths(FightOutcome outcome)
+    {
+        var dead = Foes.Where(f => f is { IsMonster: false, Dead: true }).Select(f => (Fighter: f, Fate: Fallen(f))).ToList();
+        if (_state.Cause == FightCause.Unlawful)
+        {
+            Criminals = [.. dead.Where(d => !d.Fate.Outlawed).Select(d => Members.FirstOrDefault(m => m.Id == d.Fighter.FelledBy) ?? Hero).Distinct()];
+            foreach (var criminal in Criminals)
+            {
+                var character = CharacterOf(criminal);
+                character.Sheet = character.Sheet.With(Deeds.Crime).BecomeOutlaw();
+                Say(LocalizedText.Create(l => l.Pick($"{criminal.Name[l]} a tué sans raison légitime : Hors-la-loi.", $"{criminal.Name[l]} killed without lawful reason: an Outlaw.")),
+                    LocalizedText.Create(l => l.Pick($"La carte d'âme de {criminal.Name[l]} porte désormais le crime", $"{criminal.Name[l]}'s Soul Card now bears the crime")));
+            }
+        }
+        if (outcome != FightOutcome.Victory || Members.FirstOrDefault(m => !m.Dead) is not { } first)
+            return;
+        var bearer = CharacterOf(first);
+        var taken = new List<string>();
+        foreach (var (_, fate) in dead.Where(d => d.Fate.AtMercy))
+            taken.AddRange(Spoils.Left(fate, killed: true));
+        foreach (var item in taken)
+            bearer.Receive(item, 1);
+        Loot = [.. taken.GroupBy(i => i).Select(g => (Catalog.Instance.Item(g.Key), g.Count()))];
+        CharacterOf(Hero).Sheet = CharacterOf(Hero).Sheet with { Fallen = [.. Foes.Where(f => f is { IsMonster: false, Gone: false, Down: true }).Select(Fallen)] };
+    }
+
+    private FallenPerson Fallen(Fighter person) => new(person.Name, person.Creature!, _state.Cause ?? FightCause.SelfDefense, person.Npc);
 
     /// <summary>
     /// The fight is over: whoever is down is tended (or, when everybody is, makes their checks alone), the sheets follow, the
@@ -346,14 +414,18 @@ public sealed partial class Fight
                 member.Deeds.Add(Deeds.Labyrinth);
         }
         SaveMembers();
+        SettleDeaths(outcome);
 
-        var defeated = Monsters.Where(m => m.Dead).ToList();
+        // People give no XP: only monsters do (RULES.md, 5).
+        var defeated = Foes.Where(m => m is { IsMonster: true, Dead: true }).ToList();
         var living = Members.Where(m => !m.Dead).ToList();
         // The GM does not give these XP again, nor those of monsters that beat the party (FightExperienceGuard).
         var guard = _members[0].Character.FightExperience;
         if (outcome != FightOutcome.Victory)
-            guard.Lost([.. Enemies.Select(m => m.Monster.Experience)]);
-        if (defeated.Count == 0 || living.Count == 0 || outcome == FightOutcome.Defeat)
+            guard.Lost([.. Enemies.Where(m => m.IsMonster).Select(m => m.Monster.Experience)]);
+        if (defeated.Count == 0 && Loot.Count > 0)
+            Say(LocalizedText.Create(l => l.Pick("Pris aux morts : ", "Taken from the dead: ") + LootText(l) + "."));
+        if (defeated.Count == 0 || living.Count == 0 || outcome is FightOutcome.Defeat or FightOutcome.Yielded)
             return;
         foreach (var member in living)
         {
@@ -369,7 +441,9 @@ public sealed partial class Fight
         guard.Won(defeated.Sum(m => m.Monster.Experience), ExperienceEach, ExperienceEach * living.Count);
 
         var bearer = CharacterOf(living[0]);
-        (bearer.Sheet, Loot) = Spoils.Collect(bearer.Sheet, [.. defeated.Select(m => m.Monster)], _random);
+        var (carried, found) = Spoils.Collect(bearer.Sheet, [.. defeated.Select(m => m.Monster)], _random);
+        bearer.Sheet = carried;
+        Loot = [.. Loot, .. found];
         if (Loot.Count > 0)
             Say(LocalizedText.Create(l => l.Pick("Butin : ", "Loot: ") + LootText(l) + "."));
     }
@@ -406,7 +480,8 @@ public static class Tactics
         bool Affords(string skill) => tactics != Thrifty && fight.CannotUse(member, skill) is null
             && stats.MagicPoints > Catalog.Instance.Skill(skill).CostAt(stats.Rank);
 
-        var inDanger = fight.Members.Where(m => !m.Dead && (m.Down || m.HitPoints * 3 < m.MaxHitPoints)).OrderBy(m => !m.Down).ThenBy(m => m.HitPoints).ToList();
+        var side = fight.SideOf(member).ToList();
+        var inDanger = side.Where(m => !m.Dead && (m.Down || m.HitPoints * 3 < m.MaxHitPoints)).OrderBy(m => !m.Down).ThenBy(m => m.HitPoints).ToList();
         if (inDanger.Count > 1 && Affords("group-heal"))
         {
             fight.Cast(member, "group-heal");
@@ -414,7 +489,7 @@ public static class Tactics
         }
         if (inDanger.Count > 0)
         {
-            bool Healed(Fighter target) => fight.Members.Any(m => m.Chant is { Kind: ChantKind.Heal } chant && chant.Target == target.Id);
+            bool Healed(Fighter target) => side.Any(m => m.Chant is { Kind: ChantKind.Heal } chant && chant.Target == target.Id);
             if (inDanger.FirstOrDefault(m => !Healed(m)) is { } patient && Affords("heal"))
             {
                 fight.Cast(member, "heal", patient);
@@ -431,7 +506,7 @@ public static class Tactics
             fight.UseItem(member, Catalog.Instance.Item(cure), member);
             return;
         }
-        if (tactics == Cautious && member.HitPoints * 2 < member.MaxHitPoints && fight.Members.Any(m => m != member && m.Stands && !m.Back))
+        if (tactics == Cautious && member.HitPoints * 2 < member.MaxHitPoints && side.Any(m => m != member && m.Stands && !m.Back))
         {
             fight.ChangeRow(member, back: true);
             if (fight.CannotAttack(member) is not null)
@@ -441,9 +516,9 @@ public static class Tactics
             }
         }
 
-        var enemies = fight.Enemies;
-        var weakest = enemies.OrderBy(e => e.HitPoints).First();
-        if (Affords("storm") && enemies.Count >= 3)
+        var enemies = fight.OpponentsOf(member);
+        var weakest = fight.Choose(member, enemies);
+        if (Affords("storm") && enemies.Count(e => e.IsMonster) >= 3)
         {
             fight.Cast(member, "storm", null, BestElement(weakest));
             return;
@@ -455,6 +530,8 @@ public static class Tactics
         }
         if (fight.CannotAttack(member) is not null)
             fight.ChangeRow(member, back: false);
+        if (fight.CannotReach(member, weakest) is not null)
+            weakest = fight.Choose(member, [.. enemies.Where(e => fight.CannotReach(member, e) is null)]);
         var skill = Fight.Strikes.FirstOrDefault(Affords);
         if (skill is null && tactics != Thrifty && fight.CannotStrikeWithElement(member) is null && stats.MagicPoints > Fight.ElementCost)
         {
@@ -467,6 +544,8 @@ public static class Tactics
     /// <summary>What everyone knows of common monsters: their weakness, or at least no resistance.</summary>
     private static Element BestElement(Fighter target)
     {
+        if (!target.IsMonster)
+            return Element.Fire;
         var species = target.Monster.Species;
         return species.Weaknesses.Count > 0 ? species.Weaknesses[0] : Enum.GetValues<Element>().First(e => !species.Resistances.Contains(e));
     }

@@ -23,7 +23,7 @@ public sealed class Catalog
 
     /// <summary>The species whose card only strengthens another one.</summary>
     public const string Kobold = "kobold-digger";
-    public const string BlankCard = "monster-card", BlankCardPrefix = "blank-card-", CardPrefix = "card-";
+    public const string BlankCard = "monster-card", BlankCardPrefix = "blank-card-", CardPrefix = "card-", OutlawCardPrefix = "outlaw-card-";
     public const char PowerSeparator = '+';
     private const char GreatMark = '!';
 
@@ -65,6 +65,8 @@ public sealed class Catalog
                     : new ItemDefinition(id, ItemKind.Goods, LocalizedText.Create(l => l.Pick($"Carte de monstre ({species.Name[l]})", $"Monster card ({species.Name[l]})")),
                         species.Id == Kobold ? 5_000 : Cards.FirstOrDefault(c => c.Id == species.Id)?.Price / 2 ?? 500) { CardOf = species.Id };
             }
+        if (id.StartsWith(OutlawCardPrefix, StringComparison.Ordinal) && int.TryParse(id[OutlawCardPrefix.Length..], out int rank) && rank is >= 1 and <= 10)
+            return new ItemDefinition(id, ItemKind.Goods, new("Carte d'âme d'un Hors-la-loi", "Soul Card of an Outlaw"), 0) { BountyRank = rank };
         var parts = id.Split(PowerSeparator);
         if (parts.Length < 2 || Items.FirstOrDefault(i => i.Id == parts[0]) is not { Host: { } host } bare)
             return null;
@@ -113,12 +115,14 @@ public sealed class Catalog
     public JobDefinition? FindJob(string? text) => Find(Jobs, text, j => j.Id, j => j.Name);
     public MonsterSpecies? FindMonster(string? text) => Find(Monsters, text, m => m.Id, m => m.Name);
 
-    /// <summary>The monster of id "kobold-digger-2" or "boss-kobold-digger-2"; null when there is none.</summary>
-    public MonsterStats? FindCreature(string id)
+    /// <summary>The monster of id "kobold-digger-2" or "boss-kobold-digger-2", or the person of id "warrior-12"; null when there is none.</summary>
+    public IFoe? FindCreature(string id)
     {
         bool boss = id.StartsWith(MonsterStats.BossPrefix, StringComparison.Ordinal);
         var rest = boss ? id[MonsterStats.BossPrefix.Length..] : id;
         int dash = rest.LastIndexOf('-');
+        if (dash > 0 && !boss && int.TryParse(rest[(dash + 1)..], out int years) && years is >= 1 and <= PersonFoe.MaximumLevel && Jobs.FirstOrDefault(j => j.Id == rest[..dash]) is { } job)
+            return new PersonFoe(job, years);
         return dash > 0 && int.TryParse(rest[(dash + 1)..], out int level) && level is >= MonsterStats.MinimumLevel and <= MonsterStats.MaximumLevel
             && Monsters.FirstOrDefault(m => m.Id == rest[..dash]) is { } species && Walks(species, level, boss) ? new MonsterStats(species, level, boss) : null;
     }

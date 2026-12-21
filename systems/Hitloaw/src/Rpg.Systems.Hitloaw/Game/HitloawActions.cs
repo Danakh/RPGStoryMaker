@@ -18,7 +18,7 @@ public sealed partial class HitloawGameRules
 
     /// <summary>Jobs whose guild has an altar in the cities of the first floors.</summary>
     public static readonly IReadOnlyList<string> Altars = ["explorer", "warrior", "swordsman", "merchant", "herbalist", "alchemist", "farmer", "monk",
-        "blacksmith", "beast-warrior", "fisher", "dragon-knight", "forest-ranger", "innkeeper"];
+        "blacksmith", "beast-warrior", "fisher", "dragon-knight", "forest-ranger", "innkeeper", "mage", "bounty-hunter"];
 
     private static readonly LocalizedText None = new("aucun", "none"), Ordinary = new("ordinaire", "ordinary"), Boss = new("boss", "boss"),
         FoesSurprised = new("les monstres", "the monsters"), PartySurprised = new("le groupe", "the party"), Poisoned = new("Empoisonné", "Poisoned");
@@ -43,10 +43,27 @@ public sealed partial class HitloawGameRules
     /// </summary>
     internal static IReadOnlyList<FoeGroup> WithinLimit(IReadOnlyList<FoeGroup> groups, IReadOnlyList<Fighter>? survivors)
     {
-        bool Returns(FoeGroup group) => survivors?.Any(s => s.Creature == group.Monster.Id) == true;
-        int room = MonsterStats.MaximumInFight(groups.Max(g => g.Monster.Level)) - (groups.Any(Returns) ? survivors!.Count : 0);
+        bool Returns(FoeGroup group) => survivors?.Any(s => s.Creature == group.Foe.Id) == true;
+        // People have a limit of their own, whatever the floor: that of a party.
+        var monsters = groups.Where(g => g.Person is null).ToList();
+        if (monsters.Count < groups.Count)
+        {
+            int people = PersonFoe.MaximumInFight - (groups.Any(g => g.Person is not null && Returns(g)) ? survivors!.Count(s => !s.IsMonster) : 0);
+            var fighting = new List<FoeGroup>();
+            foreach (var group in groups.Where(g => g.Person is not null).OrderByDescending(Returns).ThenByDescending(g => g.Npc is not null))
+            {
+                int count = Returns(group) ? group.Count : Math.Min(group.Count, people);
+                if (count <= 0)
+                    continue;
+                fighting.Add(group with { Count = count });
+                if (!Returns(group))
+                    people -= count;
+            }
+            return monsters.Count == 0 ? fighting : [.. WithinLimit(monsters, survivors), .. fighting];
+        }
+        int room = MonsterStats.MaximumInFight(groups.Max(g => g.Foe.Level)) - (groups.Any(Returns) ? survivors!.Count(s => s.IsMonster) : 0);
         var kept = new List<FoeGroup>();
-        foreach (var group in groups.OrderByDescending(Returns).ThenByDescending(g => g.Monster.Boss).ThenByDescending(g => g.Npc is not null))
+        foreach (var group in groups.OrderByDescending(Returns).ThenByDescending(g => g.Foe.Boss).ThenByDescending(g => g.Npc is not null))
         {
             // The survivors replace the groups of their kind: already counted.
             int count = Returns(group) ? group.Count : Math.Min(group.Count, room);
@@ -102,6 +119,7 @@ public sealed partial class HitloawGameRules
                     Choice("kind", [Ordinary, Boss], new("Boss : seulement dans la salle du boss ; à partir de l'étage 12, un monstre ordinaire de l'étage l'accompagne (une seconde action)", "Boss: only in the boss room; from floor 12 on, an ordinary monster of the floor stands with it (a second action)"), optional: true),
                     Choice("surprise", [None, FoesSurprised, PartySurprised], new("Qui est pris au dépourvu et perd son premier tour", "Who is caught unawares and loses their first turn"), optional: true),
                 ]),
+            .. LawActions(l),
             new(Explore, new("Un tronçon d'exploration d'un étage de labyrinthe, une demi-heure : le moteur fait le test, tient la jauge de l'étage et dit ce qui arrive (rencontre, coffre, piège, salle calme, salle du boss). Seulement là où la scène ne prévoit ni test ni combat ; jamais un request_check en plus.",
                     "One stretch of exploring a labyrinth's floor, half an hour: the engine rolls the check, keeps the floor's track and says what happens (encounter, chest, trap, calm room, boss room). Only where the scene plans neither check nor fight; never a request_check besides."),
                 [Number("floor", MonsterStats.MinimumLevel, MonsterStats.DeepestFloor, new("L'étage où l'on est", "The floor the party is on"))], CompanionsMayAct: true),
@@ -243,6 +261,8 @@ public sealed partial class HitloawGameRules
 
     public static LocalizedText? ValidateFight(GmAction action)
     {
+        if (action.Type == FightPeople)
+            return ValidatePeople(action);
         if (Catalog.Instance.FindMonster(action.GetText("monster")) is null)
             return new($"Monstre inconnu : « {action.GetText("monster")} ».", $"Unknown monster: \"{action.GetText("monster")}\".");
         if (action.GetInt("level") is not (>= MonsterStats.MinimumLevel and <= MonsterStats.MaximumLevel))
@@ -256,19 +276,22 @@ public sealed partial class HitloawGameRules
         return Terms.Same(action.GetText("kind"), Boss) && action.GetInt("count") > 1 ? new("Un seul boss par salle.", "One boss per room.") : null;
     }
 
-    public static FoeGroup ParseFoes(GmAction action) => new(
+    public static FoeGroup ParseFoes(GmAction action) => action.Type == FightPeople
+        ? new(new PersonFoe(Catalog.Instance.FindJob(action.GetText("job"))!, action.GetInt("level")!.Value), action.GetInt("count")!.Value, action.GetText("name")) : new(
         new MonsterStats(Catalog.Instance.FindMonster(action.GetText("monster"))!, action.GetInt("level")!.Value, Terms.Same(action.GetText("kind"), Boss)),
         action.GetInt("count")!.Value, action.GetText("name"));
 
     public static LocalizedText DescribeFight(GmAction action)
     {
         var group = ParseFoes(action);
-        return LocalizedText.Create(l => l.Pick("Combat : ", "Fight: ") + $"{group.Count} × {group.Npc ?? group.Monster.Name[l]}");
+        return LocalizedText.Create(l => l.Pick("Combat : ", "Fight: ") + $"{group.Count} × {group.Npc ?? group.Foe.Name[l]}");
     }
 
     public GmAction? FoeAction(AdventureFoe foe, Language l, string? name = null, Surprised? surprise = null)
     {
-        if (Catalog.Instance.FindCreature(foe.Creature) is not { } monster)
+        if (Catalog.Instance.FindCreature(foe.Creature) is PersonFoe person)
+            return PeopleAction(person, Math.Min(foe.Count, PersonFoe.MaximumInFight), name, surprise switch { Surprised.Foes => FoesSurprised, Surprised.Character => PartySurprised, _ => None }, l);
+        if (Catalog.Instance.FindCreature(foe.Creature) is not MonsterStats monster)
             return null;
         var (species, kind) = (monster.Species.Name[l], (monster.Boss ? Boss : Ordinary)[l]);
         var who = (surprise switch { Surprised.Foes => FoesSurprised, Surprised.Character => PartySurprised, _ => None })[l];

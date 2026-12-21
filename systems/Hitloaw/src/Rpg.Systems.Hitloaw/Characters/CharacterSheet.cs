@@ -11,6 +11,25 @@ public sealed record JobLevel(int Level, int Experience = 0);
 /// <summary>An item of the story, unknown to the catalog (a letter, a key).</summary>
 public sealed record StoryItem(string Name, int Quantity);
 
+/// <summary>Why people are fought, which decides what the law allows (RULES.md, 9.3 and 9.4).</summary>
+public enum FightCause { Outlaws, SelfDefense, Duel, War, Unlawful }
+
+/// <summary>Someone brought down and alive after a fight.</summary>
+/// <param name="Creature">Their job and level ("warrior-12").</param>
+/// <param name="Npc">The NPC of the world they are, when they are one.</param>
+/// <param name="Place">Where they lie: they are left behind when the party goes.</param>
+public sealed record FallenPerson(LocalizedText Name, string Creature, FightCause Cause, string? Npc = null, string? Place = null)
+{
+    [JsonIgnore]
+    public PersonFoe Person => (PersonFoe)Catalog.Instance.FindCreature(Creature)!;
+    /// <summary>Nothing protects an Outlaw, whatever the fight was about.</summary>
+    [JsonIgnore]
+    public bool Outlawed => Cause == FightCause.Outlaws || Person.Job.Id == "outlaw";
+    /// <summary>Whether killing or stripping them now is lawful. Defending oneself no longer is a reason once they are down.</summary>
+    [JsonIgnore]
+    public bool AtMercy => Outlawed || Cause is FightCause.Duel or FightCause.War;
+}
+
 /// <summary>How far a floor of a labyrinth is explored (RULES.md, 10.2).</summary>
 /// <param name="Area">The place that is the floor (<see cref="Rpg.Game.World.Surroundings"/>).</param>
 /// <param name="Boxes">Of the progress track: the calm room at 3, the boss room at 6 — the floor is then mapped.</param>
@@ -54,6 +73,13 @@ public sealed record CharacterSheet
     public long HuntDay { get; init; }
     /// <summary>The hero's: the floors the party explored.</summary>
     public IReadOnlyList<FloorTrack> Floors { get; init; } = [];
+
+    /// <summary>Legal standing (RULES.md, 9.3): the Outlaw job is forced on them until a noble or the temple pardons them.</summary>
+    public bool Outlaw { get; init; }
+    /// <summary>The job they had before, which a pardon gives back.</summary>
+    public string? JobBefore { get; init; }
+    /// <summary>The hero's: people the party brought down in its last fight, alive and at its mercy.</summary>
+    public IReadOnlyList<FallenPerson> Fallen { get; init; } = [];
 
     /// <summary>In copper.</summary>
     public long Money { get; init; }
@@ -204,6 +230,11 @@ public sealed record CharacterSheet
         || ((job.Unlock.Species is not { } people || people == Species) && (job.Unlock.Levels ?? new Dictionary<string, int>()).All(l => Jobs.TryGetValue(l.Key, out var held) && held.Level >= l.Value)
             && (job.Unlock.Deeds ?? []).All(d => Deeds.Contains(d)));
 
+    /// <summary>A crime of blood: the Outlaw job, at level 1 or at the level they already had in it.</summary>
+    public CharacterSheet BecomeOutlaw() => Outlaw ? this : (this with { Outlaw = true, JobBefore = ActiveJob }).ChangeJob(Catalog.Instance.Job("outlaw"));
+
+    public CharacterSheet Pardoned() => (this with { Outlaw = false, JobBefore = null }).ChangeJob(Catalog.Instance.Job(JobBefore ?? "villager"));
+
     /// <summary>The job becomes active, at level 1 or at the level it was left at.</summary>
     public CharacterSheet ChangeJob(JobDefinition job) => (this with
     {
@@ -217,12 +248,13 @@ public static class Deeds
 {
     public const string Labyrinth = "labyrinth", Fight = "fight", SwordFight = "sword-fight", BarehandedKill = "barehanded-kill", Sale = "sale",
         Harvest = "harvest", RemedyPlant = "remedy-plant", Combination = "combination", StolenItem = "stolen-item", AttackMagic = "attack-magic", Enlightenment = "enlightenment",
-        DoubleHit = "double-hit", LabyrinthKill = "labyrinth-kill", LoneKill = "lone-kill", ForestKill = "forest-kill", AquaticKill = "aquatic-kill", InnSeason = "inn-season";
+        DoubleHit = "double-hit", LabyrinthKill = "labyrinth-kill", LoneKill = "lone-kill", ForestKill = "forest-kill", AquaticKill = "aquatic-kill", InnSeason = "inn-season",
+        Crime = "crime", Bounty = "bounty";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>
     {
         Labyrinth, Fight, SwordFight, BarehandedKill, Sale, Harvest, RemedyPlant, Combination, StolenItem, AttackMagic, Enlightenment,
-        DoubleHit, LabyrinthKill, LoneKill, ForestKill, AquaticKill, InnSeason,
+        DoubleHit, LabyrinthKill, LoneKill, ForestKill, AquaticKill, InnSeason, Crime, Bounty,
     };
 
     /// <summary>What the GM records, in neutral words: things anyone may tell, without a word about jobs.</summary>

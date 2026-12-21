@@ -175,6 +175,9 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Soul Card | Carte d'âme | Identity drawn from the body; shows neither level nor skills |
 | Legal standing | Statut légal | Free, Resident, Slave or Outlaw (Libre, Résident, Esclave, Hors-la-loi) |
 | Duel, draw | Duel, match nul | Legal fight under the eyes of the Knights; the loser was spared |
+| Bounty | Prime | What the Knights pay for the Soul Card of a dead Outlaw |
+| Yield, spare, strip | Se rendre, épargner, dépouiller | How a fight between people ends without a death |
+| Pardon | Pardon | Of a noble or of the temple: cleanses an Outlaw |
 | Sealed wall | Mur scellé | Stops the two Walks, not Warp |
 | Labyrinth | Labyrinthe | Living underground being, in floors |
 | Floor, band | Étage, tranche | Its number is the level of its monsters; eleven floors make a band |

@@ -53,6 +53,7 @@ public static class CharacterBuilder
         var weapon = job.Id switch
         {
             "mage" or "priest" or "monk" => "copper-staff",
+            "outlaw" => "copper-axe",
             "explorer" or "herbalist" or "alchemist" => "copper-spear",
             "warrior" => "copper-axe",
             "blacksmith" => "copper-hammer",
@@ -64,6 +65,23 @@ public static class CharacterBuilder
         };
         return sheet.Receive(weapon, 1).Receive("leather-jacket", 1);
     }
+
+    /// <summary>Someone to fight: as a recruit, with the equipment usual at their Rank where the catalog has it, and nothing else on them.</summary>
+    public static CharacterSheet Person(string name, PersonFoe person)
+    {
+        var sheet = Recruit(name, Catalog.Instance.FindSpecies(person.Job.Unlock.Species ?? "human"), person.Job, person.Level);
+        string Usual(string item) => Ranks.UsualTier(Ranks.Of(person.Level)) < 2 ? item : item switch
+        {
+            "leather-jacket" => "hard-leather-jacket",
+            _ when item.StartsWith("copper-", StringComparison.Ordinal) && Catalog.Instance.FindItem("iron-" + item["copper-".Length..]) is { } iron => iron.Id,
+            _ => item,
+        };
+        var bare = sheet with { Items = new Dictionary<string, int>(), Equipped = new Dictionary<string, string>(), ManaStone = null };
+        return sheet.Equipped.Values.Aggregate(bare, (worn, item) => worn.Receive(Usual(item), 1));
+    }
+
+    /// <summary>What can be taken from them.</summary>
+    public static IReadOnlyList<string> Equipment(PersonFoe person) => [.. Person("x", person).Equipped.Values];
 }
 
 /// <summary>Characters shipped with the system: four natives of level 5 who spent their first money on a weapon and a jacket.</summary>

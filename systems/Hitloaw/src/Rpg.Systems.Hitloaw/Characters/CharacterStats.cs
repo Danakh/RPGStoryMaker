@@ -87,7 +87,7 @@ public sealed class CharacterStats
     /// Weapon dice: the Combat Rank, and half as many again for each of the <paramref name="halves"/> a skill adds, rounded up. A
     /// hunter's passive skill adds one against their prey.
     /// </summary>
-    public int WeaponDice(int halves, MonsterKind prey) => (CombatRank * (2 + halves
+    public int WeaponDice(int halves, MonsterKind? prey) => (CombatRank * (2 + halves
         + (Has("sea-hunter") && prey == MonsterKind.Aquatic ? 1 : 0) + (Has("forest-hunter") && prey is (MonsterKind.Plant or MonsterKind.Insect) ? 1 : 0)) + 1) / 2;
 
     /// <summary>The second two-handed weapon of a Double Grip, as if it were in the first hand; null: none.</summary>

@@ -51,6 +51,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
         lines.Add(l.Pick("Sac : ", "Bag: ") + string.Join(", ", Bag().Select(i => i.Quantity > 1 ? $"{i.Name[l]} × {i.Quantity}" : i.Name[l])));
         lines.Add(l.Pick("Argent : ", "Money: ") + Terms.Money(Sheet.Money)[l]
             + (Sheet.ManaStone is { } charges ? l.Pick($" ; pierre de mana {Terms.ManaStoneColor(charges).Name[l]}", $"; {Terms.ManaStoneColor(charges).Name[l]} mana stone") : ""));
+        if (Sheet.Outlaw)
+            lines.Add(l.Pick("Hors-la-loi : sa carte d'âme le dit, aucune loi ne le protège, seul le pardon d'un noble ou du temple l'en lave", "Outlaw: their Soul Card says so, no law protects them, only the pardon of a noble or of the temple cleanses it"));
         if (Sheet.Poison > 0)
             lines.Add(l.Pick("Empoisonné (antidote, ou un test de Vitalité chaque heure)", "Poisoned (antidote, or a Vitality check each hour)"));
         if (stats.Despairs)
@@ -300,6 +302,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                     return Missing("job");
                 if (job.Id == Sheet.ActiveJob)
                     return LocalizedText.Create(l => l.Pick($"{Name} est déjà {job.Name[l]}.", $"{Name} is already a {job.Name[l]}."));
+                if (Sheet.Outlaw)
+                    return new($"{Name} est Hors-la-loi : aucune guilde ne laisse approcher son autel sans pardon.", $"{Name} is an Outlaw: no guild lets them near its altar without a pardon.");
                 // Everyone knows it: the keeper turns the character away before the fee is paid.
                 if (job.Unlock.Species is { } people && people != Sheet.Species)
                     return LocalizedText.Create(l => l.Pick($"La classe {job.Name[l]} est réservée à l'espèce {Content.FindSpecies(people).Name[l]} : le gardien de l'autel ne laisse pas {Name} payer pour rien.",
@@ -312,6 +316,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                     : new("La pierre de mana n'a pas encore atteint une couleur qui vaille plus qu'une pierre neuve.", "The mana stone has not reached a color worth more than a new one yet.");
             case HitloawGameRules.StartCombat:
                 return HitloawGameRules.ValidateFight(action);
+            case HitloawGameRules.FightPeople or HitloawGameRules.DecideFate or HitloawGameRules.RecordCrime or HitloawGameRules.Pardon or HitloawGameRules.ClaimBounty:
+                return ValidateLaw(action);
             default:
                 return new($"Action inconnue : {action.Type}.", $"Unknown action: {action.Type}.");
         }
@@ -413,6 +419,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 Sheet = Sheet with { ManaStone = 0, Money = Sheet.Money + worth - ManaStonePrice };
                 return new GmActionApplied(LocalizedText.Create(l => l.Pick($"Pierre de mana vendue {Terms.Money(worth)[l]}, une noire rachetée {Terms.Money(ManaStonePrice)[l]}.", $"Mana stone sold for {Terms.Money(worth)[l]}, a black one bought for {Terms.Money(ManaStonePrice)[l]}.")));
             }
+            case HitloawGameRules.FightPeople or HitloawGameRules.DecideFate or HitloawGameRules.RecordCrime or HitloawGameRules.Pardon or HitloawGameRules.ClaimBounty:
+                return ApplyLaw(action);
             default:
                 return new GmEncounterRequired(HitloawGameRules.DescribeFight(action));
         }

@@ -44,7 +44,8 @@ public sealed partial class HitloawGameRules : IGameRules
         - Explorer un étage au-delà de ce que la scène prévoit : explore_labyrinth, un tronçon à la fois ; le moteur tient la jauge et dit ce qui arrive. Étage exploré en entier et bien trop facile pour le groupe : hunt.
         - Cartes de monstre : une carte vierge se nomme à un autel de guilde (identify_card), un Forgeron la fond dans un objet (fuse_card). L'échec est fréquent et personne ne sait pourquoi : on parle de chance. Un Forgeron du groupe forge avec ses matériaux (forge_item).
         - Un corps laissé dans un labyrinthe disparaît dans l'heure. Les morts ne reviennent jamais.
-        - Combat (start_combat) : dès qu'un affrontement avec des monstres est inévitable. Un adulte de niveau 5 armé et protégé vaut à peu près un monstre d'étage 1 ou 2 ; plus que cela est dangereux. Ne raconte ni coup ni blessure toi-même. Contre une personne, il n'y a pas encore de combat dans le moteur : règle l'affaire par des tests.
+        - Combat (start_combat) : dès qu'un affrontement avec des monstres est inévitable. Un adulte de niveau 5 armé et protégé vaut à peu près un monstre d'étage 1 ou 2 ; plus que cela est dangereux. Ne raconte ni coup ni blessure toi-même. Contre des personnes : fight_people, avec la raison que la loi en retiendra ; un vaincu est à terre et vivant le plus souvent, et c'est le joueur qui décide de son sort (decide_fate). Beaucoup de gens préfèrent parler, fuir ou se rendre que mourir.
+        - Loi : qui tue ou vole avec violence un habitant sans raison légitime devient Hors-la-loi (record_crime hors combat), témoin ou non ; plus rien ne le protège, les gardes lisent sa carte, et seul un noble ou le temple le pardonne (pardon). Les Chevaliers paient la carte d'âme d'un Hors-la-loi mort (claim_bounty). Un duel est légal entre gens libres, sous les yeux des Chevaliers, à un contre un.
         - Classes : on en change à l'autel de la guilde de cette classe (change_job). Tu ne sais pas ce qui débloque une classe : tu ne peux que rapporter ce que les gens racontent. Ne dis jamais au joueur qu'une classe est débloquée. record_deed note en silence certaines premières fois.
         - Argent : 1 or = 100 argent, 1 argent = 100 cuivre. Une journée de travail : 2 d'argent ; un pain : 8 de cuivre ; une nuit d'auberge : 2 d'argent et 60 de cuivre. Le personnage est libre et doit 10 d'or d'impôt chaque hiver.
         - Tous les personnages sont adultes.
@@ -58,7 +59,8 @@ public sealed partial class HitloawGameRules : IGameRules
         - Exploring a floor beyond what the scene plans: explore_labyrinth, one stretch at a time; the engine keeps the track and says what happens. A floor explored in full and far too easy for the party: hunt.
         - Monster cards: a blank card is named at a guild's altar (identify_card), a Blacksmith melts it into an item (fuse_card). Failure is frequent and nobody knows why: people speak of luck. A Blacksmith of the party forges with their materials (forge_item).
         - A body left in a labyrinth is gone within the hour. The dead never come back.
-        - Fight (start_combat): as soon as a clash with monsters cannot be avoided. A level 5 adult with a weapon and armor is worth about one monster of floor 1 or 2; more than that is dangerous. Never tell blows or wounds yourself. Against a person, the engine has no fight yet: settle it with checks.
+        - Fight (start_combat): as soon as a clash with monsters cannot be avoided. A level 5 adult with a weapon and armor is worth about one monster of floor 1 or 2; more than that is dangerous. Never tell blows or wounds yourself. Against people: fight_people, with the reason the law will see in it; the defeated are down and mostly alive, and the player decides their fate (decide_fate). Many people would rather talk, run or yield than die.
+        - Law: whoever kills or violently robs an inhabitant without lawful reason becomes an Outlaw (record_crime outside a fight), witness or not; nothing protects them any more, guards read their card, and only a noble or the temple pardons them (pardon). The Knights pay for the Soul Card of a dead Outlaw (claim_bounty). A duel is lawful between free people, under the eyes of the Knights, one against one.
         - Jobs: one changes at the altar of that job's guild (change_job). You do not know what unlocks a job: you can only report what people say. Never tell the player that a job is unlocked. record_deed silently notes certain first times.
         - Money: 1 gold = 100 silver, 1 silver = 100 copper. A day's work: 2 silver; a loaf: 8 copper; a night at an inn: 2 silver and 60 copper. The character is free and owes a tax of 10 gold every winter.
         - Every character is an adult.
@@ -123,7 +125,7 @@ public sealed partial class HitloawGameRules : IGameRules
     ];
 
     public IReadOnlyList<GmAction>? NameFoe(GmAction action, string creature, string name) =>
-        action.Type == StartCombat && ValidateFight(action) is null && ParseFoes(action).Monster.Id == creature ? FoeGroups.NameOne(action, name) : null;
+        action.Type is StartCombat or FightPeople && ValidateFight(action) is null && ParseFoes(action).Foe.Id == creature ? FoeGroups.NameOne(action, name) : null;
 
     // ───── Content checks ─────
 
@@ -158,16 +160,25 @@ public sealed partial class HitloawGameRules : IGameRules
 
     public LocalizedText? ValidateEncounter(IReadOnlyList<AdventureFoe> foes)
     {
-        int floor = foes.Max(f => Catalog.Instance.FindCreature(f.Creature)!.Level);
-        return foes.Sum(f => f.Count) > MonsterStats.MaximumInFight(floor) ? TooMany(floor) : null;
+        var people = foes.Where(f => Catalog.Instance.FindCreature(f.Creature) is PersonFoe).ToList();
+        var monsters = foes.Except(people).ToList();
+        if (people.Sum(f => f.Count) > PersonFoe.MaximumInFight)
+            return TooManyPeople;
+        if (monsters.Count == 0)
+            return null;
+        int floor = monsters.Max(f => Catalog.Instance.FindCreature(f.Creature)!.Level);
+        return monsters.Sum(f => f.Count) > MonsterStats.MaximumInFight(floor) ? TooMany(floor) : null;
     }
 
     public LocalizedText? ValidateFoe(AdventureFoe foe) => Catalog.Instance.FindCreature(foe.Creature) is not { } monster
         ? new($"Monstre inconnu : « {foe.Creature} » (« <espèce>-<étage> », « boss-<espèce>-<étage> »).", $"Unknown monster: \"{foe.Creature}\" (\"<species>-<floor>\", \"boss-<species>-<floor>\").")
+        : monster is PersonFoe ? foe.Count is >= 1 and <= PersonFoe.MaximumInFight ? null : TooManyPeople
         : foe.Count < 1 || (monster.Boss && foe.Count > 1) ? new($"{foe.Creature} : 1 monstre au moins, un seul boss.", $"{foe.Creature}: 1 monster at least, one boss.")
         : foe.Count > MonsterStats.MaximumInFight(monster.Level) ? TooMany(monster.Level) : null;
 
-    public LocalizedText DescribeFoe(AdventureFoe foe) => Catalog.Instance.FindCreature(foe.Creature) is not { } monster ? LocalizedText.Invariant($"{foe.Count} × {foe.Creature}")
+    public LocalizedText DescribeFoe(AdventureFoe foe) => Catalog.Instance.FindCreature(foe.Creature) is PersonFoe person
+        ? LocalizedText.Create(l => l.Pick($"{foe.Count} × {person.Name[l]} : {FightPeople} job « {person.Name[l]} », level {person.Level}, count {foe.Count}", $"{foe.Count} × {person.Name[l]}: {FightPeople} job \"{person.Name[l]}\", level {person.Level}, count {foe.Count}"))
+        : Catalog.Instance.FindCreature(foe.Creature) is not MonsterStats monster ? LocalizedText.Invariant($"{foe.Count} × {foe.Creature}")
         : LocalizedText.Create(l => l.Pick(
             $"{foe.Count} × {monster.Name[l]} (étage {monster.Level}) : start_combat monster « {monster.Species.Name[l]} », level {monster.Level}, count {foe.Count}, kind « {(monster.Boss ? Boss : Ordinary)[l]} »",
             $"{foe.Count} × {monster.Name[l]} (floor {monster.Level}): start_combat monster \"{monster.Species.Name[l]}\", level {monster.Level}, count {foe.Count}, kind \"{(monster.Boss ? Boss : Ordinary)[l]}\""));
@@ -176,6 +187,7 @@ public sealed partial class HitloawGameRules : IGameRules
 
     public IReadOnlyList<string> Creatures { get; } =
     [
+        .. new[] { 5, 10, 15, 20, 30 }.SelectMany(level => Catalog.Instance.Jobs.Select(j => new PersonFoe(j, level).Id)),
         .. Enumerable.Range(MonsterStats.MinimumLevel, MonsterStats.MaximumLevel).SelectMany(level => Catalog.Instance.Monsters.Where(m => Catalog.Walks(m, level, false)).Select(m => new MonsterStats(m, level, false).Id)),
         .. Enumerable.Range(MonsterStats.MinimumLevel, MonsterStats.DeepestFloor).SelectMany(level => Catalog.Instance.Monsters.Where(m => level >= m.FirstFloor && level < m.FirstFloor + MonsterStats.FloorsPerBand).Select(m => new MonsterStats(m, level, true).Id)),
     ];
@@ -190,10 +202,12 @@ public sealed partial class HitloawGameRules : IGameRules
             var monsters = encounter.Foes.Select(f => (Foe: f, Monster: Catalog.Instance.FindCreature(f.Creature))).ToList();
             if (monsters.Any(m => m.Monster is { Boss: true }))
                 errors.Add(new("Pas de boss dans une scène improvisée.", "No boss in an improvised scene."));
-            if (monsters.Any(m => m.Monster?.Level > floor))
+            if (monsters.Any(m => m.Monster is PersonFoe && m.Monster.Level > floor + 4))
+                errors.Add(new($"Personnes de niveau {floor + 4} au plus.", $"People of level {floor + 4} at most."));
+            if (monsters.Any(m => m.Monster is MonsterStats && m.Monster.Level > floor))
                 errors.Add(new($"Monstres d'étage {floor} au plus.", $"Monsters of floor {floor} at most."));
             if (monsters.Sum(m => m.Foe.Count) > count)
-                errors.Add(new($"{count} monstres au plus par combat.", $"{count} monsters per fight at most."));
+                errors.Add(new($"{count} adversaires au plus par combat.", $"{count} foes per fight at most."));
         }
         int granted = scene.PlannedRewards.SelectMany(r => r.Grants).Where(g => g.TryGetProperty("type", out var type) && type.GetString() == AwardXp && g.TryGetProperty("amount", out _))
             .Sum(g => g.GetProperty("amount").TryGetInt32(out int amount) ? amount : 0);
@@ -212,24 +226,27 @@ public sealed partial class HitloawGameRules : IGameRules
     public LocalizedText GeneratedSceneGuide(IReadOnlyList<int> levels)
     {
         var (floor, count, xp) = GeneratedBounds(levels);
-        return new($"Combats : {count} monstre(s) d'étage {floor} au plus, jamais de boss. Récompenses : {xp} PX au plus.", $"Fights: {count} monster(s) of floor {floor} at most, never a boss. Rewards: {xp} XP at most.");
+        return new($"Combats : {count} monstre(s) d'étage {floor} au plus, ou {count} personne(s) de niveau {floor + 4} au plus (« <classe>-<niveau> »), jamais de boss. Récompenses : {xp} PX au plus.", $"Fights: {count} monster(s) of floor {floor} at most, or {count} person(s) of level {floor + 4} at most (\"<job>-<level>\"), never a boss. Rewards: {xp} XP at most.");
     }
 
     public LocalizedText AuthoringGuide => LocalizedText.Create(l => l.Pick(
         "Système Hitloaw.\n- Monstres (\"creature\") : « <espèce>-<étage> » ou « boss-<espèce>-<étage> », étages 1 à 25 ; espèces, avec leurs étages : ",
         "Hitloaw system.\n- Monsters (\"creature\"): \"<species>-<floor>\" or \"boss-<species>-<floor>\", floors 1 to 25; species, with their floors: ")
         + string.Join(", ", Catalog.Instance.Monsters.Select(m => $"{m.Id} ({m.Name[l]}, {m.FirstFloor}–{m.LastFloor})"))
+        + l.Pick(". Classes : ", ". Jobs: ") + string.Join(", ", Catalog.Instance.Jobs.Select(j => j.Id))
         + l.Pick(
             """
             . Hors d'un labyrinthe : étage 1.
             - Nombre de monstres d'un combat, au plus et toutes espèces confondues : 1 à l'étage 1, 2 aux étages 2 et 3, 3 aux étages 4 à 7, 4 aux étages 8 à 15, 5 au-delà (l'étage du monstre le plus profond). Au-delà, l'aventure est refusée.
             - Équilibre : deux personnages de niveau 5 équipés battent un ou deux monstres d'étage 1 ou 2 ; trois à la fois les mettent en danger ; un boss d'étage 1 demande quatre personnages.
+            - Personnes à combattre ("creature") : « <classe>-<niveau> » (« outlaw-8 », « warrior-12 »), 6 au plus ; un personnage de niveau 5 vaut une personne de niveau 5. Seul un Hors-la-loi (outlaw) peut être tué ou dépouillé sans crime. Pas de PX pour elles : prévoir une récompense.
             - Test prévu : { "type": "request_check", "attribute": "Agility", "field": "labyrinths", "difficulty": "Normal" } ; attributs Strength, Vitality, Agility, Dexterity, Intelligence, Spirit ; difficultés Easy, Normal, Hard, Very hard, Heroic, Legendary ; domaines ("field", ou "none") :
             """,
             """
             . Outside a labyrinth: floor 1.
             - Number of monsters in a fight, at most and all species together: 1 on floor 1, 2 on floors 2 and 3, 3 on floors 4 to 7, 4 on floors 8 to 15, 5 beyond (the floor of the deepest monster). Beyond that, the adventure is refused.
             - Balance: two equipped level 5 characters beat one or two monsters of floor 1 or 2; three at once put them in danger; a boss of floor 1 asks for four characters.
+            - People to fight ("creature"): "<job>-<level>" ("outlaw-8", "warrior-12"), 6 at most; a level 5 character is worth a level 5 person. Only an Outlaw may be killed or stripped without crime. No XP for them: plan a reward.
             - Planned check: { "type": "request_check", "attribute": "Agility", "field": "labyrinths", "difficulty": "Normal" }; attributes Strength, Vitality, Agility, Dexterity, Intelligence, Spirit; difficulties Easy, Normal, Hard, Very hard, Heroic, Legendary; fields ("field", or "none"):
             """).TrimEnd() + " " + string.Join(", ", Catalog.Instance.Fields.Select(f => f.Id))
         + l.Pick(

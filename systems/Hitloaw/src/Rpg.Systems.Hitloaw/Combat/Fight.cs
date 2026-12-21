@@ -31,10 +31,14 @@ public sealed partial class Fight
     /// Monsters left by a fight the party lost: when one of <paramref name="foes"/> is such a monster, it is the same fight going
     /// on — they come back with their wounds instead of the groups of their kind, the other groups join them. Else they are elsewhere.
     /// </param>
-    public static Fight Start(IReadOnlyList<FightMember> members, IReadOnlyList<FoeGroup> foes, IRandomSource random, Surprised? surprise = null, IReadOnlyList<Fighter>? survivors = null, bool labyrinth = false)
+    public static Fight Start(IReadOnlyList<FightMember> members, IReadOnlyList<FoeGroup> foes, IRandomSource random, Surprised? surprise = null, IReadOnlyList<Fighter>? survivors = null, bool labyrinth = false, FightCause? cause = null)
     {
         // Outside, a monster is always level 1.
-        var state = new FightState { Labyrinth = labyrinth || foes.Any(g => g.Monster.Level > 1) };
+        var state = new FightState
+        {
+            Labyrinth = labyrinth || foes.Any(g => g.Person is null && g.Foe.Level > 1),
+            Cause = foes.Any(g => g.Person is not null) ? cause ?? DefaultCause(foes) : null,
+        };
         foreach (var member in members.Where(m => !m.Character.IsDead))
         {
             var stats = member.Character.Stats;
@@ -49,29 +53,41 @@ public sealed partial class Fight
                 Back = members.Count > 1 && FightsFromTheBack(stats),
             });
         }
-        bool Survives(FoeGroup group) => survivors?.Any(s => s.Creature == group.Monster.Id) == true;
+        bool Survives(FoeGroup group) => survivors?.Any(s => s.Creature == group.Foe.Id) == true;
         if (foes.Any(Survives))
         {
             state.Fighters.AddRange(survivors!);
             foes = [.. foes.Where(g => !Survives(g))];
         }
         int before = state.Fighters.Where(f => f.IsMonster).Select(f => int.Parse(f.Id[1..], System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
-        state.Fighters.AddRange(foes.SelectMany(g => Enumerable.Range(1, g.Count).Select(_ => g)).Select((g, i) => new Fighter
+        int many = foes.Sum(g => g.Count);
+        state.Fighters.AddRange(foes.SelectMany(g => Enumerable.Range(1, g.Count).Select(_ => g)).Select((g, i) =>
         {
-            Id = $"m{before + i + 1}",
-            Name = Named(g, foes, i),
-            Creature = g.Monster.Id,
-            Npc = g.Npc,
-            MaxHitPoints = g.Monster.HitPoints,
-            HitPoints = g.Monster.HitPoints,
+            var name = Named(g, foes, i);
+            var sheet = g.Person is { } person ? CharacterBuilder.Person(name.English, person) : null;
+            var stats = sheet is null ? null : new CharacterStats(sheet);
+            int health = stats?.MaxHitPoints ?? ((MonsterStats)g.Foe).HitPoints;
+            return new Fighter
+            {
+                Id = $"m{before + i + 1}",
+                Name = name,
+                Creature = g.Foe.Id,
+                Person = sheet,
+                Npc = g.Npc,
+                MaxHitPoints = health,
+                HitPoints = health,
+                Back = many > 1 && stats is not null && FightsFromTheBack(stats),
+            };
         }).ToList());
         var fight = new Fight(state, members, random);
-        fight.Say(LocalizedText.Create(l => l.Pick("Combat contre : ", "Fight against: ") + string.Join(", ", fight.Monsters.Select(m => m.Name[l])) + "."));
+        fight.Say(LocalizedText.Create(l => l.Pick("Combat contre : ", "Fight against: ") + string.Join(", ", fight.Foes.Select(m => m.Name[l])) + "."));
         fight.RollInitiative(surprise);
         fight.BeginRound(surprise);
         fight.Advance();
         return fight;
     }
+
+    private static FightCause DefaultCause(IReadOnlyList<FoeGroup> foes) => foes.Any(g => g.Person?.Job.Id == "outlaw") ? FightCause.Outlaws : FightCause.SelfDefense;
 
     /// <summary>Goes on with a saved fight.</summary>
     public static Fight Resume(FightState state, IReadOnlyList<FightMember> members, IRandomSource random) => new(state, members, random);
@@ -86,13 +102,20 @@ public sealed partial class Fight
     public bool AwaitsHero => !IsOver && _state.Queue.Count > 0 && _state.Queue[0] == Hero.Id && _state.Started;
 
     public Fighter Hero => _state.Fighters[0];
-    public IEnumerable<Fighter> Members => _state.Fighters.Where(f => !f.IsMonster);
-    public IEnumerable<Fighter> Monsters => _state.Fighters.Where(f => f.IsMonster);
-    /// <summary>The monsters still there, in the order players number them.</summary>
-    public IReadOnlyList<Fighter> Enemies => [.. Monsters.Where(m => !m.Gone)];
-    public bool HasBoss => Monsters.Any(m => m.Monster.Boss);
+    public IEnumerable<Fighter> Members => _state.Fighters.Where(f => !f.IsFoe);
+    public IEnumerable<Fighter> Foes => _state.Fighters.Where(f => f.IsFoe);
+    /// <summary>The foes still fighting, in the order players number them.</summary>
+    public IReadOnlyList<Fighter> Enemies => [.. Foes.Where(m => m.Stands)];
+    public bool HasBoss => Foes.Any(m => m is { IsMonster: true, Monster.Boss: true });
+    /// <summary>Only people on the other side: one can yield to them.</summary>
+    public bool AgainstPeople => Foes.All(f => !f.IsMonster);
 
-    public HitloawCharacter CharacterOf(Fighter member) => _members.First(m => m.Id == member.Member).Character;
+    /// <summary>Those of the same side, the fighter included; those against them who still fight.</summary>
+    internal IEnumerable<Fighter> SideOf(Fighter fighter) => _state.Fighters.Where(f => f.IsFoe == fighter.IsFoe);
+    internal IReadOnlyList<Fighter> OpponentsOf(Fighter fighter) => [.. _state.Fighters.Where(f => f.IsFoe != fighter.IsFoe && f.Stands)];
+
+    /// <summary>The sheet of a member or of a person who is a foe.</summary>
+    public HitloawCharacter CharacterOf(Fighter fighter) => fighter.Character ?? _members.First(m => m.Id == fighter.Member).Character;
     public CharacterStats StatsOf(Fighter member) => CharacterOf(member).Stats;
 
     private static bool FightsFromTheBack(CharacterStats stats) => stats.Sheet.Weapon is { Ranged: true } or { Reach: true } or { Weapon: "staff" };
@@ -102,8 +125,8 @@ public sealed partial class Fight
     {
         if (group.Npc is { } npc)
             return LocalizedText.Invariant(npc);
-        var same = foes.SelectMany(g => Enumerable.Repeat(g, g.Count)).Select((g, i) => (g, i)).Where(x => x.g.Npc is null && x.g.Monster.Species == group.Monster.Species && x.g.Monster.Boss == group.Monster.Boss).ToList();
-        return same.Count == 1 ? group.Monster.Name : LocalizedText.Create(l => $"{group.Monster.Name[l]} {same.FindIndex(x => x.i == index) + 1}");
+        var same = foes.SelectMany(g => Enumerable.Repeat(g, g.Count)).Select((g, i) => (g, i)).Where(x => x.g.Npc is null && x.g.Foe.Name.French == group.Foe.Name.French).ToList();
+        return same.Count == 1 ? group.Foe.Name : LocalizedText.Create(l => $"{group.Foe.Name[l]} {same.FindIndex(x => x.i == index) + 1}");
     }
 
     private void Say(LocalizedText text, LocalizedText? highlight = null) => Log.Add(new EncounterLine(text, highlight));
@@ -115,16 +138,17 @@ public sealed partial class Fight
         if (surprise is { } side)
         {
             _state.PartyFirst = side == Surprised.Foes;
-            Say(side == Surprised.Foes ? new("Les monstres sont surpris : ils perdent leur premier tour.", "The monsters are surprised: they lose their first turn.")
+            Say(side == Surprised.Foes ? AgainstPeople ? new("Les adversaires sont surpris : ils perdent leur premier tour.", "The opponents are surprised: they lose their first turn.")
+                : new("Les monstres sont surpris : ils perdent leur premier tour.", "The monsters are surprised: they lose their first turn.")
                 : new("Le groupe est surpris : il perd son premier tour.", "The party is surprised: it loses its first turn."));
             return;
         }
         var party = CheckRoll.Roll(_random, Members.Max(m => StatsOf(m).Swiftness));
-        var monsters = CheckRoll.Roll(_random, Monsters.Max(m => m.Monster.CheckBonus));
+        var monsters = CheckRoll.Roll(_random, Foes.Max(m => m.IsMonster ? m.Monster.CheckBonus : StatsOf(m).Swiftness));
         _state.PartyFirst = party.Total >= monsters.Total;
         Say(LocalizedText.Create(l => l.Pick(
-            $"Initiative : groupe {party}, monstres {monsters}. {(_state.PartyFirst ? "Le groupe" : "L'ennemi")} agit en premier.",
-            $"Initiative: party {party}, monsters {monsters}. {(_state.PartyFirst ? "The party" : "The enemy")} acts first.")));
+            $"Initiative : groupe {party}, {(AgainstPeople ? "adversaires" : "monstres")} {monsters}. {(_state.PartyFirst ? "Le groupe" : "L'ennemi")} agit en premier.",
+            $"Initiative: party {party}, {(AgainstPeople ? "opponents" : "monsters")} {monsters}. {(_state.PartyFirst ? "The party" : "The enemy")} acts first.")));
     }
 
     private void BeginRound(Surprised? surprise = null)
@@ -132,7 +156,7 @@ public sealed partial class Fight
         _state.Round++;
         _state.Queue.Clear();
         var party = surprise == Surprised.Character ? [] : Members.Where(m => !m.Gone).Select(m => m.Id);
-        var monsters = surprise == Surprised.Foes ? [] : Monsters.Where(m => !m.Gone).Select(m => m.Id);
+        var monsters = surprise == Surprised.Foes ? [] : Foes.Where(m => !m.Gone).Select(m => m.Id);
         _state.Queue.AddRange(_state.PartyFirst ? [.. party, .. monsters] : [.. monsters, .. party]);
         _state.Started = false;
     }
@@ -177,8 +201,8 @@ public sealed partial class Fight
             }
             if (fighter == Hero)
                 return;
-            // Its circle was put off: it holds it instead of acting.
-            if (fighter is { IsMonster: true, Chant: not null })
+            // Its circle or chant was put off: it holds it instead of acting.
+            if (fighter is { IsFoe: true, Chant: not null })
             {
                 EndTurn(fighter);
                 continue;
@@ -186,7 +210,7 @@ public sealed partial class Fight
             if (fighter.IsMonster)
                 PlayMonster(fighter);
             else
-                Tactics.Play(this, fighter, _members.First(m => m.Id == fighter.Member).Tactics);
+                Tactics.Play(this, fighter, _members.FirstOrDefault(m => m.Id == fighter.Member)?.Tactics);
             if (!IsOver)
                 EndTurn(fighter);
         }
@@ -238,7 +262,7 @@ public sealed partial class Fight
     {
         if (IsOver)
             return;
-        if (Monsters.All(m => m.Gone))
+        if (!Foes.Any(m => m.Stands))
             Finish(FightOutcome.Victory);
         else if (!Members.Any(m => m.Stands))
             Finish(FightOutcome.Defeat);
@@ -247,7 +271,11 @@ public sealed partial class Fight
     // ───── Attacks and damage ─────
 
     /// <summary>Whether a fighter is in the front row, an empty front row being filled by the back row.</summary>
-    public bool InFront(Fighter fighter) => !fighter.Back || !_state.Fighters.Any(f => f.IsMonster == fighter.IsMonster && f.Stands && !f.Back);
+    public bool InFront(Fighter fighter) => !fighter.Back || !SideOf(fighter).Any(f => f.Stands && !f.Back);
+
+    /// <summary>Why a weapon cannot strike this opponent, who stands behind others; null when it can. Monsters keep no rows.</summary>
+    public LocalizedText? CannotReach(Fighter attacker, Fighter target) => CannotAttack(attacker) ?? (InFront(target) || StatsOf(attacker).Sheet.Weapon is { Ranged: true } ? null
+        : LocalizedText.Create(l => l.Pick($"{target.Name[l]} est à l'arrière : seuls un arc ou la magie l'atteignent tant que d'autres le couvrent.", $"{target.Name[l]} is in the back row: only a bow or magic reaches them while others cover them.")));
 
     /// <summary>Why a member's weapon cannot strike from where they are; null when it can.</summary>
     public LocalizedText? CannotAttack(Fighter member) => InFront(member) || StatsOf(member).Sheet.Weapon is { Ranged: true } or { Reach: true } ? null
@@ -262,6 +290,13 @@ public sealed partial class Fight
         return bias;
     }
 
+    private int AccuracyOf(Fighter fighter) => fighter.IsMonster ? fighter.Monster.Accuracy : StatsOf(fighter).Accuracy;
+    private int DefenseOf(Fighter fighter) => fighter.IsMonster ? fighter.Monster.Defense : StatsOf(fighter).Defense;
+    private static MonsterKind? KindOf(Fighter fighter) => fighter.IsMonster ? fighter.Monster.Species.Kind : null;
+    private static int CriticalDice(Fighter target) => target is { IsMonster: true, Monster: { Boss: true, Species.Boss.CriticalTriples: true } } ? 3 : 2;
+    private static bool IsWeak(Fighter target, Element element) => target.IsMonster && target.Monster.Species.Weaknesses.Contains(element);
+    private static bool Resists(Fighter target, Element element) => target.IsMonster && target.Monster.Species.Resistances.Contains(element);
+
     public int EvasionOf(Fighter fighter) => (fighter.IsMonster ? fighter.Monster.Evasion : StatsOf(fighter).Evasion) + (fighter.Defending ? 3 : 0);
 
     /// <summary>A member's action with their weapon: one blow, or one of each hand with Double Grip.</summary>
@@ -271,11 +306,13 @@ public sealed partial class Fight
         var stats = StatsOf(attacker);
         if (skill is not null)
             Pay(attacker, skill);
-        if (skill is null && stats.OffHandWeapon(Members.Where(m => !m.Dead).Select(m => CharacterOf(m).Sheet)) is { } second)
+        if (!CrossesWalls(attacker, stats))
+            return;
+        if (skill is null && stats.OffHandWeapon(attacker.IsFoe ? null : Members.Where(m => !m.Dead).Select(m => CharacterOf(m).Sheet)) is { } second)
         {
             Blow(attacker, target, stats, null, -2);
-            if (target.Gone && Enemies.Count > 0)
-                target = Enemies[0];
+            if (!target.Stands && OpponentsOf(attacker).FirstOrDefault(o => CannotReach(attacker, o) is null) is { } next)
+                target = next;
             if (!IsOver)
                 Blow(attacker, target, second, null, -2);
             return;
@@ -292,7 +329,26 @@ public sealed partial class Fight
         var stats = StatsOf(attacker);
         var character = CharacterOf(attacker);
         character.Sheet = character.Sheet with { MissingMagicPoints = character.Sheet.MissingMagicPoints + ElementCost };
+        if (!CrossesWalls(attacker, stats))
+            return;
         Blow(attacker, target, stats, null, 0, stats.WeaponElement);
+    }
+
+    /// <summary>The Walls of the other side burn whoever attacks it in melee; false when the attacker falls there.</summary>
+    private bool CrossesWalls(Fighter attacker, CharacterStats? stats)
+    {
+        if (stats?.Sheet.Weapon is { Ranged: true })
+            return true;
+        foreach (var wall in _state.Walls.ToList())
+        {
+            var caster = _state.Fighters.First(f => f.Id == wall.Caster);
+            if (caster.IsFoe == attacker.IsFoe)
+                continue;
+            Burn(caster, attacker, _random.Roll(wall.Rank, 6), wall.Element);
+            if (!attacker.Stands || IsOver)
+                return false;
+        }
+        return true;
     }
 
     private void Blow(Fighter attacker, Fighter target, CharacterStats stats, SkillDefinition? skill, int accuracy, (Element Element, int Power)? imbued = null)
@@ -311,16 +367,17 @@ public sealed partial class Fight
             Say(LocalizedText.Create(l => l.Pick($"{attacker.Name[l]} → {target.Name[l]} ({how[l]}) : {roll} contre {evasion}, manqué.", $"{attacker.Name[l]} → {target.Name[l]} ({how[l]}): {roll} against {evasion}, miss.")));
             return;
         }
-        int dice = stats.WeaponDice(skill?.Id switch { null => 0, "savage-strike" => 2, _ => 1 }, target.Monster.Species.Kind);
+        int dice = stats.WeaponDice(skill?.Id switch { null => 0, "savage-strike" => 2, _ => 1 }, KindOf(target));
         if (critical)
-            dice *= target.Monster is { Boss: true, Species.Boss.CriticalTriples: true } ? 3 : 2;
-        int rolled = _random.Roll(dice, stats.WeaponDie), defense = target.Monster.Defense;
+            dice *= CriticalDice(target);
+        int rolled = _random.Roll(dice, stats.WeaponDie), defense = DefenseOf(target);
+        CountHit(attacker, target);
         int bonus = stats.DamageBonus + StreakBonus(attacker, target, stats.Power("needle-bee", weapon: true), stats.Rank) + (imbued?.Power ?? 0) * stats.Rank;
         int damage = Math.Max(1, rolled + bonus - defense);
         LocalizedText nature = LocalizedText.Empty;
         if (imbued is { } charge)
         {
-            bool weak = target.Monster.Species.Weaknesses.Contains(charge.Element), resists = target.Monster.Species.Resistances.Contains(charge.Element);
+            bool weak = IsWeak(target, charge.Element), resists = Resists(target, charge.Element);
             damage = Math.Max(1, weak ? damage * 3 / 2 : resists ? damage / 2 : damage);
             nature = LocalizedText.Create(l => $" ({Terms.Name(charge.Element)[l]}{(weak ? l.Pick(", faiblesse", ", weakness") : resists ? l.Pick(", résistance", ", resistance") : "")})");
         }
@@ -328,23 +385,23 @@ public sealed partial class Fight
             $"{attacker.Name[l]} → {target.Name[l]} ({how[l]}) : {roll} contre {evasion}, {(critical ? "coup critique" : "touché")} : {dice}d{stats.WeaponDie} ({rolled}) + {bonus} − {defense}{nature[l]} = {damage} dégâts.",
             $"{attacker.Name[l]} → {target.Name[l]} ({how[l]}): {roll} against {evasion}, {(critical ? "critical hit" : "hit")}: {dice}d{stats.WeaponDie} ({rolled}) + {bonus} − {defense}{nature[l]} = {damage} damage.")),
             critical ? LocalizedText.Create(l => l.Pick($"{attacker.Name[l]} porte un coup critique à {target.Name[l]}", $"{attacker.Name[l]} lands a critical hit on {target.Name[l]}")) : null);
+        if (!target.IsMonster)
+            damage = Endured(target, damage, attacker, imbued?.Element);
         // Before the blow: the last monster's fall ends the fight, which writes the deeds down.
-        if (damage >= target.HitPoints && weapon is null)
+        if (target.IsMonster && damage >= target.HitPoints && weapon is null)
             attacker.Deeds.Add(Deeds.BarehandedKill);
         Drain(attacker, stats);
         Disturb(target, stats.Power("horned-rabbit", weapon: true));
         LoseHitPoints(target, damage, attacker);
-        if (!target.Gone && !IsOver)
+        if (target.Stands && !IsOver)
             Afflict(attacker, target, stats);
     }
 
     /// <summary>Bee card: +1 per hit in a row on the same target, up to the Rank; steps of 2 up to twice the Rank with a Kobold card.</summary>
-    private static int StreakBonus(Fighter attacker, Fighter target, int power, int rank)
-    {
-        attacker.Streak = attacker.StreakOn == target.Id ? attacker.Streak + 1 : 1;
-        attacker.StreakOn = target.Id;
-        return power * Math.Min(attacker.Streak - 1, rank);
-    }
+    private static int StreakBonus(Fighter attacker, Fighter target, int power, int rank) => attacker.StreakOn == target.Id ? power * Math.Clamp(attacker.Streak - 1, 0, rank) : 0;
+
+    /// <summary>One more hit in a row on this target.</summary>
+    private static void CountHit(Fighter attacker, Fighter target) => (attacker.Streak, attacker.StreakOn) = (attacker.StreakOn == target.Id ? attacker.Streak + 1 : 1, target.Id);
 
     /// <summary>Pitcher Plant and Snaptrap cards: HP and MP a hit gives back.</summary>
     private void Drain(Fighter attacker, CharacterStats stats)
@@ -365,8 +422,9 @@ public sealed partial class Fight
         if (power == 0 || target.Chant is not { } chant || (power == 1 && chant.Delayed))
             return;
         target.Chant = power == 2 ? null : chant with { Delay = 1, Delayed = true };
-        Say(LocalizedText.Create(l => power == 2 ? l.Pick($"Le cercle de {target.Name[l]} est interrompu.", $"{target.Name[l]}'s circle is interrupted.")
-            : l.Pick($"Le cercle de {target.Name[l]} est retardé d'un round.", $"{target.Name[l]}'s circle is delayed by a round.")));
+        Say(LocalizedText.Create(l => power == 2 ? l.Pick($"Le {Magic(l)} de {target.Name[l]} est interrompu.", $"{target.Name[l]}'s {Magic(l)} is interrupted.")
+            : l.Pick($"Le {Magic(l)} de {target.Name[l]} est retardé d'un round.", $"{target.Name[l]}'s {Magic(l)} is delayed by a round.")));
+        string Magic(Language l) => target.IsMonster ? l.Pick("cercle", "circle") : l.Pick("chant", "chant");
     }
 
     /// <summary>Ant, Sheep, Shrub and Coral cards: a condition on 10 of a d10, on 9 with a Kobold card.</summary>
@@ -375,7 +433,8 @@ public sealed partial class Fight
         foreach (var (card, name) in new (string, LocalizedText)[] { ("venom-ant", new("Empoisonné", "Poisoned")), ("cave-ram", new("Endormi", "Asleep")), ("creeping-shrub", new("Paralysé", "Paralyzed")), ("hopping-coral", new("Pétrifié", "Petrified")) })
         {
             int power = stats.Power(card, weapon: true);
-            if (target.Gone || power == 0 || _random.NextInt(1, 10) <= 10 - power)
+            // An armor card fused with a Kobold's makes a person immune.
+            if (!target.Stands || power == 0 || (!target.IsMonster && StatsOf(target).Power(card, weapon: false) == 2) || _random.NextInt(1, 10) <= 10 - power)
                 continue;
             Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est {name[l]} !", $"{target.Name[l]} is {name[l]}!")));
             if (card != "venom-ant")
@@ -392,7 +451,13 @@ public sealed partial class Fight
                     target.Paralyzed = true;
                     break;
                 default:
-                    if (target.Monster.Boss)
+                    if (!target.IsMonster)
+                    {
+                        // Out of play, but alive: an elixir would bring them back.
+                        (target.Down, target.Successes, target.FelledBy) = (true, 2, attacker.Id);
+                        CheckOver();
+                    }
+                    else if (target.Monster.Boss)
                         target.Petrified = 3;
                     else
                         LoseHitPoints(target, target.HitPoints, attacker);
@@ -408,6 +473,8 @@ public sealed partial class Fight
     {
         var stats = StatsOf(attacker);
         attacker.Deeds.Add(Deeds.Fight);
+        if (!CrossesWalls(attacker, stats))
+            return;
         var roll = CheckRoll.Roll(_random, stats.Accuracy - 4, CheckRoll.Bias(BiasOf(attacker, first), first.Asleep && !second.Asleep ? RollBias.Unfavorable : RollBias.Normal));
         bool critical = roll.Natural >= stats.CriticalFrom;
         var hit = new[] { first, second }.Where(t => critical || (roll.Natural > 2 && roll.Total >= EvasionOf(t))).ToList();
@@ -417,12 +484,12 @@ public sealed partial class Fight
             attacker.Deeds.Add(Deeds.DoubleHit);
         foreach (var target in hit)
         {
-            int dice = stats.WeaponDice(0, target.Monster.Species.Kind);
+            int dice = stats.WeaponDice(0, KindOf(target));
             if (critical)
-                dice *= target.Monster is { Boss: true, Species.Boss.CriticalTriples: true } ? 3 : 2;
-            int damage = Math.Max(1, (_random.Roll(dice, stats.WeaponDie) + stats.DamageBonus - target.Monster.Defense) / 2);
+                dice *= CriticalDice(target);
+            int damage = Math.Max(1, (_random.Roll(dice, stats.WeaponDie) + stats.DamageBonus - DefenseOf(target)) / 2);
             Say(LocalizedText.Create(l => $"{target.Name[l]} : {damage} {l.Pick("dégâts", "damage")}."));
-            LoseHitPoints(target, damage, attacker);
+            LoseHitPoints(target, target.IsMonster ? damage : Endured(target, damage, attacker), attacker);
         }
     }
 
@@ -475,14 +542,14 @@ public sealed partial class Fight
         if (target.IsMonster)
         {
             target.Dead = true;
-            if (source is { IsMonster: false })
+            if (source is { IsFoe: false })
                 source.Deeds.AddRange(KillDeeds(target.Monster.Species.Kind));
             Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} se change en fumée.", $"{target.Name[l]} turns into smoke.")),
                 LocalizedText.Create(l => l.Pick($"{(source is null ? "" : $"{source.Name[l]} abat ")}{target.Name[l]}{(source is null ? " tombe" : "")} : le monstre se change en fumée", $"{(source is null ? "" : $"{source.Name[l]} brings down ")}{target.Name[l]}{(source is null ? " falls" : "")}: the monster turns into smoke")));
         }
         else
         {
-            target.Down = true;
+            (target.Down, target.FelledBy) = (true, source?.Id);
             (target.Successes, target.Failures) = (0, 0);
             Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est à terre !", $"{target.Name[l]} is down!")),
                 LocalizedText.Create(l => l.Pick($"{target.Name[l]} s'effondre, à terre", $"{target.Name[l]} collapses, down")));
@@ -541,7 +608,7 @@ public sealed partial class Fight
     /// <summary>Resonance (RULES.md, 4.6): several spells of one side in the same round disturb each other.</summary>
     private void Resonate()
     {
-        foreach (var side in _state.Fighters.Where(f => f.Chant is { Delay: 0 } && f.Stands && !f.Helpless).GroupBy(f => f.IsMonster).Where(g => g.Count() > 1).Select(g => g.ToList()).ToList())
+        foreach (var side in _state.Fighters.Where(f => f.Chant is { Delay: 0 } && f.Stands && !f.Helpless).GroupBy(f => f.IsFoe).Where(g => g.Count() > 1).Select(g => g.ToList()).ToList())
             foreach (var caster in side)
             {
                 var roll = Concentrate(caster);
@@ -586,7 +653,9 @@ public sealed partial class Fight
                 {
                     caster.Deeds.Add(Deeds.Fight);
                     int power = _random.Roll(stats.Rank, 6) + stats[Stat.Int] + stats.StaffTier;
-                    var targets = chant.Kind == ChantKind.Storm ? Enemies : [.. Enemies.Where(e => e.Id == chant.Target).Concat(Enemies).Take(1)];
+                    var against = OpponentsOf(caster);
+                    // A Storm only works on monsters.
+                    IReadOnlyList<Fighter> targets = chant.Kind == ChantKind.Storm ? [.. against.Where(e => e.IsMonster)] : [.. against.Where(e => e.Id == chant.Target).Concat(against).Take(1)];
                     foreach (var target in targets)
                         Burn(caster, target, chant.Kind == ChantKind.Storm ? power / 2 : power, chant.Element ?? Element.Fire);
                     break;
@@ -595,13 +664,13 @@ public sealed partial class Fight
                 {
                     var element = chant.Element ?? Element.Fire;
                     _state.Walls.Add(new StandingWall(caster.Id, element, stats.Rank, _state.Round + 1));
-                    Say(LocalizedText.Create(l => l.Pick($"Un mur ({Terms.Name(element)[l]}) se dresse devant le groupe.", $"A wall ({Terms.Name(element)[l]}) rises before the party.")));
+                    Say(LocalizedText.Create(l => l.Pick($"Un mur ({Terms.Name(element)[l]}) se dresse devant {(caster.IsFoe ? "l'ennemi" : "le groupe")}.", $"A wall ({Terms.Name(element)[l]}) rises before the {(caster.IsFoe ? "enemy" : "party")}.")));
                     break;
                 }
                 case ChantKind.Heal or ChantKind.GroupHeal:
                 {
                     int power = _random.Roll(stats.Rank, 6) + stats[Stat.Spi] + stats.StaffTier;
-                    var targets = chant.Kind == ChantKind.GroupHeal ? Members.Where(m => !m.Gone) : Members.Where(m => m.Id == chant.Target && !m.Gone);
+                    var targets = SideOf(caster).Where(m => !m.Gone && (chant.Kind == ChantKind.GroupHeal || m.Id == chant.Target));
                     foreach (var target in targets.ToList())
                         Restore(target, chant.Kind == ChantKind.GroupHeal ? Math.Max(1, power / 2) : power);
                     break;
@@ -613,18 +682,17 @@ public sealed partial class Fight
 
     private void Burn(Fighter caster, Fighter target, int power, Element element)
     {
-        var species = target.Monster.Species;
-        if (target.Monster.Boss && species.Boss is { DodgesSpells: true } && _random.NextInt(1, 10) >= 6)
+        if (target.IsMonster && target.Monster.Boss && target.Monster.Species.Boss is { DodgesSpells: true } && _random.NextInt(1, 10) >= 6)
         {
             Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} esquive le sort d'un bond.", $"{target.Name[l]} leaps out of the spell's way.")));
             return;
         }
-        bool weak = species.Weaknesses.Contains(element), resists = species.Resistances.Contains(element);
+        bool weak = IsWeak(target, element), resists = Resists(target, element);
         int damage = Math.Max(1, weak ? power * 3 / 2 : resists ? power / 2 : power);
         Say(LocalizedText.Create(l => l.Pick(
             $"Le sort de {caster.Name[l]} ({Terms.Name(element)[l]}) frappe {target.Name[l]} : {damage} dégâts{(weak ? " (faiblesse)" : resists ? " (résistance)" : "")}.",
             $"{caster.Name[l]}'s spell ({Terms.Name(element)[l]}) strikes {target.Name[l]}: {damage} damage{(weak ? " (weakness)" : resists ? " (resistance)" : "")}.")));
-        LoseHitPoints(target, damage, caster);
+        LoseHitPoints(target, target.IsMonster ? damage : Endured(target, damage, caster, element), caster);
     }
 
     /// <summary>Gives HP back; someone down stands up again.</summary>
@@ -702,12 +770,8 @@ public sealed partial class Fight
         var front = back.Count > 0 ? back : Members.Where(m => m.Stands && (shot || InFront(m))).ToList();
         if (front.Count == 0)
             return;
-        foreach (var wall in shot ? [] : _state.Walls)
-        {
-            Burn(_state.Fighters.First(f => f.Id == wall.Caster), monster, _random.Roll(wall.Rank, 6), wall.Element);
-            if (monster.Gone)
-                return;
-        }
+        if (!shot && !CrossesWalls(monster, null))
+            return;
         var target = front[_random.NextInt(0, front.Count - 1)];
         var stats = monster.Monster;
         var defender = StatsOf(target);
@@ -732,6 +796,7 @@ public sealed partial class Fight
             target.Poison = Math.Max(target.Poison, stats.Rank);
             Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est Empoisonné.", $"{target.Name[l]} is Poisoned.")));
         }
+        CountHit(monster, target);
         LoseHitPoints(target, Endured(target, damage, monster), monster);
     }
 }

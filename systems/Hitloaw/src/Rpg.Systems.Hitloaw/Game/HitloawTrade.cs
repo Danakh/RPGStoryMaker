@@ -19,7 +19,7 @@ internal sealed class HitloawTrade : ITradeRules
         new("adventurer-transport", new("Transport par un Aventurier", "Transport by an Adventurer"), 200, PerMember: true),
     ];
 
-    public TradeItem? FindItem(string nameOrId) => Catalog.Instance.FindItem(nameOrId) is { } item ? new TradeItem(item.Id, item.Name, item.Price) : null;
+    public TradeItem? FindItem(string nameOrId) => Catalog.Instance.FindItem(nameOrId) is { Price: > 0 } item ? new TradeItem(item.Id, item.Name, item.Price) : null;
 
     public LocalizedText DescribeMoney(long amount) => Terms.Money(amount);
 

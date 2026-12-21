@@ -1,11 +1,13 @@
 using System.Text.Json.Serialization;
 using Rpg.Localization;
+using Rpg.Systems.Hitloaw.Characters;
 using Rpg.Systems.Hitloaw.Definitions;
 using Rpg.Systems.Hitloaw.Game;
 
 namespace Rpg.Systems.Hitloaw.Combat;
 
-public enum FightOutcome { None, Victory, Defeat, Fled }
+/// <summary>Yielded: the hero gave up against people.</summary>
+public enum FightOutcome { None, Victory, Defeat, Fled, Yielded }
 
 public enum ChantKind { Bolt, Storm, Heal, GroupHeal, Wall }
 
@@ -18,15 +20,24 @@ public sealed record Chant(ChantKind Kind, string? Target, Element? Element, int
 /// <param name="Until">The round at the end of which it falls.</param>
 public sealed record StandingWall(string Caster, Element Element, int Rank, int Until);
 
-/// <summary>Someone in a fight: a member of the party (<see cref="Member"/>) or a monster (<see cref="Creature"/>). Saved as is.</summary>
+/// <summary>
+/// Someone in a fight: a member of the party (<see cref="Member"/>) or a foe (<see cref="Creature"/>), who is a monster or a
+/// person with a sheet (<see cref="Person"/>). Saved as is.
+/// </summary>
 public sealed class Fighter
 {
     public required string Id { get; init; }
     public required LocalizedText Name { get; init; }
     /// <summary>Id of the party member; null for a monster.</summary>
     public string? Member { get; init; }
-    /// <summary>Id of the monster ("kobold-digger-2"); null for a member.</summary>
+    /// <summary>Id of the monster ("kobold-digger-2") or the person ("outlaw-8"); null for a member.</summary>
     public string? Creature { get; init; }
+    /// <summary>The sheet of a person who is a foe, as it stands; null for a monster or a member.</summary>
+    public CharacterSheet? Person { get => Character?.Sheet; init => Character = value is null ? null : new HitloawCharacter(value); }
+    [JsonIgnore]
+    public HitloawCharacter? Character { get; private init; }
+    /// <summary>Who brought this one down.</summary>
+    public string? FelledBy { get; set; }
     /// <summary>The NPC of the world this monster is, when it is one.</summary>
     public string? Npc { get; init; }
 
@@ -63,14 +74,16 @@ public sealed class Fighter
     public List<string> Deeds { get; init; } = [];
 
     [JsonIgnore]
-    public bool IsMonster => Creature is not null;
+    public bool IsFoe => Creature is not null;
+    [JsonIgnore]
+    public bool IsMonster => IsFoe && Character is null;
     [JsonIgnore]
     public bool Gone => Dead || Fled;
     /// <summary>In the fight and on their feet.</summary>
     [JsonIgnore]
     public bool Stands => !Gone && !Down;
     [JsonIgnore]
-    public MonsterStats Monster => Catalog.Instance.FindCreature(Creature ?? "") ?? throw new InvalidOperationException($"\"{Creature}\" is not a monster.");
+    public MonsterStats Monster => Catalog.Instance.FindCreature(Creature ?? "") as MonsterStats ?? throw new InvalidOperationException($"\"{Creature}\" is not a monster.");
 }
 
 /// <summary>A fight as saved.</summary>
@@ -86,11 +99,17 @@ public sealed class FightState
     /// <summary>Fought inside a labyrinth.</summary>
     public bool Labyrinth { get; set; }
     public List<StandingWall> Walls { get; init; } = [];
+    /// <summary>Why people are fought; null when only monsters are.</summary>
+    public FightCause? Cause { get; init; }
     public FightOutcome Outcome { get; set; }
 }
 
-/// <summary>A group of monsters asked for by the GM or an adventure.</summary>
-public sealed record FoeGroup(MonsterStats Monster, int Count, string? Npc = null);
+/// <summary>A group of monsters or people asked for by the GM or an adventure.</summary>
+public sealed record FoeGroup(IFoe Foe, int Count, string? Npc = null)
+{
+    /// <summary>Null: monsters.</summary>
+    public PersonFoe? Person => Foe as PersonFoe;
+}
 
 /// <summary>A member who fights, with the way a companion plays (<see cref="Tactics"/>).</summary>
 public sealed record FightMember(string Id, HitloawCharacter Character, string? Tactics = null);

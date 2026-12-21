@@ -126,7 +126,7 @@ public class FightTests
         Assert.NotNull(party.Hero.IsDead ? party.SpareHero() : LocalizedText.Empty);
         Assert.Equal(1, party.Hero.Stats.HitPoints);
         var again = party.StartEncounter([action], new SeededRandomSource(2), encounter.Survivors);
-        Assert.Single(((HitloawEncounter)again).Fight.Monsters);
+        Assert.Single(((HitloawEncounter)again).Fight.Foes);
     }
 
     [Theory]

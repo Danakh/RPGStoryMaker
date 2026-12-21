@@ -12,6 +12,10 @@ public static class Spoils
     public static int Share(int level, IEnumerable<MonsterStats> defeated, int members) =>
         defeated.Sum(m => level - m.Level >= 20 ? 0 : level - m.Level >= 10 ? m.Experience / 2 : m.Experience) / members;
 
+    /// <summary>What a person brought down leaves: their equipment and, when an Outlaw dies, their Soul Card.</summary>
+    public static IEnumerable<string> Left(FallenPerson person, bool killed) =>
+        [.. CharacterBuilder.Equipment(person.Person), .. killed && person.Outlawed ? [Catalog.OutlawCardPrefix + Ranks.Of(person.Person.Level)] : Array.Empty<string>()];
+
     /// <summary>Drops, rare drops, monster cards and charges, picked up by <paramref name="bearer"/>.</summary>
     public static (CharacterSheet Bearer, IReadOnlyList<(ItemDefinition Item, int Quantity)> Loot) Collect(CharacterSheet bearer, IReadOnlyList<MonsterStats> defeated, IRandomSource random)
     {
