@@ -10,6 +10,9 @@ public sealed class ContractTests : RuleSystemContract
 {
     protected override IGameRules Rules => HitloawGameRules.Instance;
 
+    /// <summary>Floor 8: four monsters at most.</summary>
+    protected override string Creature => "walking-bramble-8";
+
     protected override IPlayerCharacter Hero(bool hurt) => new HitloawCharacter(Pregenerated.All[0] with { MissingHitPoints = hurt ? 20 : 0 });
 
     protected override GmAction RestAction(bool night) =>

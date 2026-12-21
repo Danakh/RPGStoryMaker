@@ -128,6 +128,9 @@ public sealed record MonsterStats(MonsterSpecies Species, int Level, bool Boss)
     /// <summary>A species of floors 1 to 11 still walks the three floors below its own.</summary>
     public const int MaximumLevel = 14;
 
+    /// <summary>The most monsters a fight of a floor holds, all species together: 1 + log2 of the floor, rounded down. Absolute (RULES.md, 10.2).</summary>
+    public static int MaximumInFight(int floor) => 1 + int.Log2(floor);
+
     /// <summary>"kobold-digger-2", "boss-walking-bramble-1": the id written in adventures.</summary>
     public string Id => $"{(Boss ? BossPrefix : "")}{Species.Id}-{Level}";
 

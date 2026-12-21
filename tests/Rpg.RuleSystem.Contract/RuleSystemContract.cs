@@ -28,7 +28,10 @@ public abstract class RuleSystemContract
     private LocalizedText? Missed(IPlayerCharacter hero, string input, IReadOnlyList<GmAction>? actions = null, params string[] remaining) =>
         PartyOf(hero).MissedIntent(input, actions ?? [], remaining);
 
-    private AdventureFoe Foe(int count = 1) => new(Rules.Creatures[0], count);
+    /// <summary>A creature the system lets four of be fought at once.</summary>
+    protected virtual string Creature => Rules.Creatures[0];
+
+    private AdventureFoe Foe(int count = 1) => new(Creature, count);
 
     private GmAction Fight(int count = 1, string? name = null) => Rules.FoeAction(Foe(count), Language.English, name)!;
 
@@ -133,7 +136,7 @@ public abstract class RuleSystemContract
     [Fact]
     public void AFightAgainstTheCreatureOfAnNpc_CanNameThem()
     {
-        var creature = Rules.Creatures[0];
+        var creature = Creature;
         var named = Assert.Single(Rules.NameFoe(Fight(), creature, "Varek")!);
         Assert.Equal("Varek", named.GetText(FoeGroups.Name));
         Assert.Null(Hero(false).Validate(named));

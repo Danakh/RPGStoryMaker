@@ -44,9 +44,9 @@ public sealed class HitloawParty : IPartyRules
 
     public void Configure(GameOptions options) => _difficulty = options.Difficulty;
 
-    /// <summary>The group as the game's difficulty makes it: never a named monster nor a boss, never more than a group may hold.</summary>
+    /// <summary>The group as the game's difficulty makes it: never a named monster nor a boss. The limit of the floor comes after.</summary>
     private FoeGroup Adjusted(FoeGroup group) => group.Npc is not null || group.Monster.Boss ? group
-        : group with { Count = Math.Min(HitloawGameRules.MaximumFoes, FoeGroups.Adjusted(group.Count, _difficulty)) };
+        : group with { Count = FoeGroups.Adjusted(group.Count, _difficulty) };
 
     public LocalizedText Perceive(Surroundings surroundings)
     {
@@ -210,7 +210,7 @@ public sealed class HitloawParty : IPartyRules
         var groups = actions.Select(HitloawGameRules.ParseFoes).Select(Adjusted).ToList();
         var surprise = actions.Select(a => HitloawGameRules.ParseSurprise(a.GetText("surprise"))).FirstOrDefault(s => s is not null);
         var left = survivors?.Deserialize<List<Fighter>>(CharacterSheet.JsonOptions);
-        return new HitloawEncounter(Fight.Start(FightMembers, groups, random, surprise, left));
+        return new HitloawEncounter(Fight.Start(FightMembers, HitloawGameRules.WithinLimit(groups, left), random, surprise, left));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>

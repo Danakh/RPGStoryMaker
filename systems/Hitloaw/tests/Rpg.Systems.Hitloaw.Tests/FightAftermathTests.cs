@@ -1,3 +1,5 @@
+using Rpg.Game.Adventures;
+using Rpg.Game;
 using Rpg.Core.Dice;
 using Rpg.Game.Rules;
 using Rpg.Game.World;
@@ -11,7 +13,10 @@ namespace Rpg.Systems.Hitloaw.Tests;
 /// <summary>What a fight leaves to the game: XP given once, monsters that come back, and who receives what.</summary>
 public class FightAftermathTests
 {
-    private static GmAction Fight(string monster, int count) => GmAction.Create("start_combat", new { monster, level = 1, count });
+    private static GmAction Fight(string monster, int count, int level = 1) => GmAction.Create("start_combat", new { monster, level, count });
+
+    private static List<Fighter> Monsters(IPartyRules party, params GmAction[] fights) =>
+        [.. ((HitloawEncounter)party.StartEncounter(fights, new SeededRandomSource(1))).Fight.State.Fighters.Where(f => f.IsMonster)];
 
     private static GmAction Award(int amount) => GmAction.Create("award_xp", new { amount, reason = "x" });
 
@@ -51,7 +56,7 @@ public class FightAftermathTests
     [Fact]
     public void MonstersThatWon_GiveNoXp_AndComeBackOnlyAsThemselves()
     {
-        var encounter = Played(Fight("Walking Bramble", 6), FightOutcome.Defeat);
+        var encounter = Played(Fight("Walking Bramble", 3, 4), FightOutcome.Defeat);
         var hero = encounter.Fight.CharacterOf(encounter.Fight.Hero);
         var left = encounter.Fight.Enemies.ToList();
         Assert.NotNull(hero.Validate(Award(left.Sum(m => m.Monster.Experience))));
@@ -61,13 +66,45 @@ public class FightAftermathTests
             [.. ((HitloawEncounter)party.StartEncounter(fights, new SeededRandomSource(1), encounter.Survivors)).Fight.State.Fighters.Where(f => f.IsMonster)];
 
         // The same monsters: with their wounds, as many as were left.
-        Assert.Equal(left.Count, Monsters(Fight("Walking Bramble", 1)).Count);
+        Assert.Equal(left.Count, Monsters(Fight("Walking Bramble", 1, 4)).Count);
         // Other ones: a new fight.
         Assert.All(Monsters(Fight("Kobold Digger", 1)), m => Assert.StartsWith("kobold-digger", m.Creature));
-        // Both: the others join them, each with an id of its own.
-        var both = Monsters(Fight("Walking Bramble", 1), Fight("Kobold Digger", 2));
-        Assert.Equal(left.Count + 2, both.Count);
+        // Both: the others join them, each with an id of its own, as many as the deepest floor allows.
+        var both = Monsters(Fight("Walking Bramble", 1, 4), Fight("Kobold Digger", 4, 8));
+        Assert.Equal(4, both.Count);
+        Assert.Equal(left.Count, both.Count(m => m.Creature == "walking-bramble-4"));
         Assert.Equal(both.Count, both.Select(m => m.Id).Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    [InlineData(3, 2)]
+    [InlineData(4, 3)]
+    [InlineData(7, 3)]
+    [InlineData(8, 4)]
+    [InlineData(14, 4)]
+    public void AFight_NeverHoldsMoreMonstersThanItsFloorAllows(int floor, int most)
+    {
+        var (party, hero) = Group();
+        Assert.Null(hero.Validate(Fight("Walking Bramble", most, floor)));
+        Assert.NotNull(hero.Validate(Fight("Walking Bramble", most + 1, floor)));
+
+        // Several actions in the same answer, and the harder option.
+        party.Configure(new GameOptions { Difficulty = GameDifficulty.Harder });
+        Assert.Equal(most, Monsters(party, Fight("Walking Bramble", most, floor), Fight("Kobold Digger", most, floor)).Count);
+
+        AdventureFoe Foe(string species, int count) => new($"{species}-{floor}", count);
+        Assert.Null(HitloawGameRules.Instance.ValidateEncounter([Foe("walking-bramble", most)]));
+        Assert.NotNull(HitloawGameRules.Instance.ValidateEncounter([Foe("walking-bramble", most), Foe("kobold-digger", 1)]));
+    }
+
+    [Fact]
+    public void ABoss_IsNeverTheOneLeftOut()
+    {
+        var (party, _) = Group();
+        var boss = GmAction.Create("start_combat", new { monster = "Kobold Digger", level = 2, count = 1, kind = "Boss" });
+        Assert.Contains(Monsters(party, Fight("Walking Bramble", 2, 2), boss), m => m.Creature == "boss-kobold-digger-2");
     }
 
     [Fact]

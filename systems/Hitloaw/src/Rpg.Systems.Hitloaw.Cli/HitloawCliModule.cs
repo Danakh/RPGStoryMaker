@@ -1,5 +1,6 @@
 using System.Globalization;
 using Rpg.Cli.Abstractions;
+using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
 using Rpg.Game.Storage;
 using Rpg.Localization;
@@ -119,7 +120,15 @@ public sealed class HitloawCliModule : ICliModule
     // ───── Fights ─────
 
     /// <summary>"2 kobold-digger-2, walking-bramble-1".</summary>
-    internal static IReadOnlyList<FoeGroup> ParseMonsters(string text) =>
+    internal static IReadOnlyList<FoeGroup> ParseMonsters(string text)
+    {
+        var groups = ReadMonsters(text);
+        if (HitloawGameRules.Instance.ValidateEncounter([.. groups.Select(g => new AdventureFoe(g.Monster.Id, g.Count))]) is { } error)
+            throw new LocalizedException(error);
+        return groups;
+    }
+
+    private static List<FoeGroup> ReadMonsters(string text) =>
     [
         .. text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(part =>
         {

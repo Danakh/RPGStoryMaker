@@ -27,8 +27,33 @@ public sealed partial class HitloawGameRules
     /// <summary>Names of the coins, which are not items (<see cref="NotAnItem"/>).</summary>
     internal static readonly IReadOnlySet<string> CoinNames = Currencies.SelectMany(c => NotAnItem.Coin(c.Name)).ToHashSet();
 
-    /// <summary>Most monsters in one group.</summary>
-    public const int MaximumFoes = 6;
+    /// <summary>
+    /// The foes of one fight within the limit of its floor (<see cref="MonsterStats.MaximumInFight"/>), whatever asked for them:
+    /// several actions, the difficulty, survivors of a lost fight. Survivors come back first, then bosses and NPCs.
+    /// </summary>
+    internal static IReadOnlyList<FoeGroup> WithinLimit(IReadOnlyList<FoeGroup> groups, IReadOnlyList<Fighter>? survivors)
+    {
+        bool Returns(FoeGroup group) => survivors?.Any(s => s.Creature == group.Monster.Id) == true;
+        int room = MonsterStats.MaximumInFight(groups.Max(g => g.Monster.Level)) - (groups.Any(Returns) ? survivors!.Count : 0);
+        var kept = new List<FoeGroup>();
+        foreach (var group in groups.OrderByDescending(Returns).ThenByDescending(g => g.Monster.Boss).ThenByDescending(g => g.Npc is not null))
+        {
+            // The survivors replace the groups of their kind: already counted.
+            int count = Returns(group) ? group.Count : Math.Min(group.Count, room);
+            if (count <= 0)
+                continue;
+            kept.Add(group with { Count = count });
+            if (!Returns(group))
+                room -= count;
+        }
+        return kept;
+    }
+
+    private static LocalizedText TooMany(int floor)
+    {
+        int most = MonsterStats.MaximumInFight(floor);
+        return new($"{most} monstre(s) au plus dans un combat de l'étage {floor}, toutes espèces confondues.", $"{most} monster(s) at most in a fight of floor {floor}, all species together.");
+    }
 
     public static LocalizedText RestName(RestKind kind) => kind switch
     {
@@ -61,7 +86,9 @@ public sealed partial class HitloawGameRules
                 [
                     Choice("monster", catalog.Monsters.Select(m => m.Name), new("L'espèce", "The species")),
                     Number("level", MonsterStats.MinimumLevel, MonsterStats.MaximumLevel, new("L'étage où l'on est ; hors d'un labyrinthe, toujours 1", "The floor the party is on; outside a labyrinth, always 1")),
-                    Number("count", 1, 6, new("Combien (étage 1 : 1 ; étages 2 et 3 : 1 ou 2 ; étages 4 à 7 : 2 ou 3)", "How many (floor 1: 1; floors 2 and 3: 1 or 2; floors 4 to 7: 2 or 3)")),
+                    Number("count", 1, MonsterStats.MaximumInFight(MonsterStats.MaximumLevel), new(
+                        "Combien, au plus et toutes espèces confondues : étage 1 : 1 ; étages 2 et 3 : 2 ; étages 4 à 7 : 3 ; étages 8 à 14 : 4",
+                        "How many, at most and all species together: floor 1: 1; floors 2 and 3: 2; floors 4 to 7: 3; floors 8 to 14: 4")),
                     Choice("kind", [Ordinary, Boss], new("Boss : seulement dans la salle du boss", "Boss: only in the boss room"), optional: true),
                     Choice("surprise", [None, FoesSurprised, PartySurprised], new("Qui est pris au dépourvu et perd son premier tour", "Who is caught unawares and loses their first turn"), optional: true),
                 ]),
@@ -188,8 +215,10 @@ public sealed partial class HitloawGameRules
             return new($"Monstre inconnu : « {action.GetText("monster")} ».", $"Unknown monster: \"{action.GetText("monster")}\".");
         if (action.GetInt("level") is not (>= MonsterStats.MinimumLevel and <= MonsterStats.MaximumLevel))
             return new($"« level » : l'étage, de 1 à {MonsterStats.MaximumLevel}.", $"\"level\": the floor, from 1 to {MonsterStats.MaximumLevel}.");
-        if (action.GetInt("count") is not (>= 1 and <= MaximumFoes))
-            return new($"« count » : de 1 à {MaximumFoes}.", $"\"count\": from 1 to {MaximumFoes}.");
+        if (action.GetInt("count") is not >= 1)
+            return new("« count » : 1 au moins.", "\"count\": at least 1.");
+        if (action.GetInt("count") > MonsterStats.MaximumInFight(action.GetInt("level")!.Value))
+            return TooMany(action.GetInt("level")!.Value);
         return Terms.Same(action.GetText("kind"), Boss) && action.GetInt("count") > 1 ? new("Un seul boss par salle.", "One boss per room.") : null;
     }
 
@@ -209,7 +238,7 @@ public sealed partial class HitloawGameRules
             return null;
         var (species, kind) = (monster.Species.Name[l], (monster.Boss ? Boss : Ordinary)[l]);
         var who = (surprise switch { Surprised.Foes => FoesSurprised, Surprised.Character => PartySurprised, _ => None })[l];
-        return name is null ? GmAction.Create(StartCombat, new { monster = species, level = monster.Level, count = foe.Count, kind, surprise = who })
+        return name is null ? GmAction.Create(StartCombat, new { monster = species, level = monster.Level, count = Math.Min(foe.Count, MonsterStats.MaximumInFight(monster.Level)), kind, surprise = who })
             : GmAction.Create(StartCombat, new { monster = species, level = monster.Level, count = 1, kind, surprise = who, name });
     }
 }

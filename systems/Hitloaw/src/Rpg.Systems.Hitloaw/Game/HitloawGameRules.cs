@@ -143,9 +143,16 @@ public sealed partial class HitloawGameRules : IGameRules
         _ => null,
     };
 
+    public LocalizedText? ValidateEncounter(IReadOnlyList<AdventureFoe> foes)
+    {
+        int floor = foes.Max(f => Catalog.Instance.FindCreature(f.Creature)!.Level);
+        return foes.Sum(f => f.Count) > MonsterStats.MaximumInFight(floor) ? TooMany(floor) : null;
+    }
+
     public LocalizedText? ValidateFoe(AdventureFoe foe) => Catalog.Instance.FindCreature(foe.Creature) is not { } monster
         ? new($"Monstre inconnu : « {foe.Creature} » (« <espèce>-<étage> », « boss-<espèce>-<étage> »).", $"Unknown monster: \"{foe.Creature}\" (\"<species>-<floor>\", \"boss-<species>-<floor>\").")
-        : foe.Count is < 1 or > 6 || (monster.Boss && foe.Count > 1) ? new($"{foe.Creature} : de 1 à 6 monstres, un seul boss.", $"{foe.Creature}: 1 to 6 monsters, one boss.") : null;
+        : foe.Count < 1 || (monster.Boss && foe.Count > 1) ? new($"{foe.Creature} : 1 monstre au moins, un seul boss.", $"{foe.Creature}: 1 monster at least, one boss.")
+        : foe.Count > MonsterStats.MaximumInFight(monster.Level) ? TooMany(monster.Level) : null;
 
     public LocalizedText DescribeFoe(AdventureFoe foe) => Catalog.Instance.FindCreature(foe.Creature) is not { } monster ? LocalizedText.Invariant($"{foe.Count} × {foe.Creature}")
         : LocalizedText.Create(l => l.Pick(
@@ -185,7 +192,8 @@ public sealed partial class HitloawGameRules : IGameRules
     private static (int Floor, int Count, int Xp) GeneratedBounds(IReadOnlyList<int> levels)
     {
         int level = levels.Count == 0 ? 5 : levels.Min();
-        return (Math.Clamp(level - 4, 1, MonsterStats.MaximumLevel), Math.Max(1, levels.Count), 50 * Math.Clamp(level - 4, 1, MonsterStats.MaximumLevel));
+        int floor = Math.Clamp(level - 4, 1, MonsterStats.MaximumLevel);
+        return (floor, Math.Clamp(levels.Count, 1, MonsterStats.MaximumInFight(floor)), 50 * floor);
     }
 
     public LocalizedText GeneratedSceneGuide(IReadOnlyList<int> levels)
@@ -201,11 +209,13 @@ public sealed partial class HitloawGameRules : IGameRules
         + l.Pick(
             """
             . Hors d'un labyrinthe : étage 1.
+            - Nombre de monstres d'un combat, au plus et toutes espèces confondues : 1 à l'étage 1, 2 aux étages 2 et 3, 3 aux étages 4 à 7, 4 aux étages 8 à 14 (l'étage du monstre le plus profond). Au-delà, l'aventure est refusée.
             - Équilibre : deux personnages de niveau 5 équipés battent un ou deux monstres d'étage 1 ou 2 ; trois à la fois les mettent en danger ; un boss d'étage 1 demande quatre personnages.
             - Test prévu : { "type": "request_check", "attribute": "Agility", "field": "labyrinths", "difficulty": "Normal" } ; attributs Strength, Vitality, Agility, Dexterity, Intelligence, Spirit ; difficultés Easy, Normal, Hard, Very hard, Heroic, Legendary ; domaines ("field", ou "none") :
             """,
             """
             . Outside a labyrinth: floor 1.
+            - Number of monsters in a fight, at most and all species together: 1 on floor 1, 2 on floors 2 and 3, 3 on floors 4 to 7, 4 on floors 8 to 14 (the floor of the deepest monster). Beyond that, the adventure is refused.
             - Balance: two equipped level 5 characters beat one or two monsters of floor 1 or 2; three at once put them in danger; a boss of floor 1 asks for four characters.
             - Planned check: { "type": "request_check", "attribute": "Agility", "field": "labyrinths", "difficulty": "Normal" }; attributes Strength, Vitality, Agility, Dexterity, Intelligence, Spirit; difficulties Easy, Normal, Hard, Very hard, Heroic, Legendary; fields ("field", or "none"):
             """).TrimEnd() + " " + string.Join(", ", Catalog.Instance.Fields.Select(f => f.Id))

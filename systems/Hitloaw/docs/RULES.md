@@ -565,7 +565,9 @@ On its last floor waits the **heart guardian**. When it is defeated, the labyrin
 
 | Floor | 1 | 2–3 | 4–7 | 8–15 | 16–31 | 32–63 | 64+ |
 |---|---|---|---|---|---|---|---|
-| Monsters per group | 1 | 1–2 | 2–3 | 2–4 | 3–5 | 3–6 | 4–7 |
+| Monsters in a fight | 1 | 1–2 | 1–3 | 1–4 | 1–5 | 1–6 | 1–7 |
+
+The largest number is 1 + log₂ of the floor, rounded down. **It is absolute**: it counts every monster of the fight, all species and bosses together, and nothing goes beyond it (reinforcements, monster room, difficulty option).
 
 **Bands of eleven floors.** Floors 1–11, 12–22 and 23–33 each have their eleven species (11), the same everywhere, in an order that changes from one labyrinth to another. **From floor 34 on, the bosses of floors 1, 2, 3… come back as ordinary monsters**, in the same order. From one band to the next, monsters are one and a half to two times as strong, and their habits change:
 
@@ -583,7 +585,7 @@ A floor has a **progress track** of 6 boxes. Exploring advances in **stretches**
 | Success by 5 or more | 2 boxes |
 | Success | 1 box |
 | Failure | No box, and an encounter |
-| Critical failure | No box; trap, ambush, or **monster room**: twice the usual number of monsters, all at once |
+| Critical failure | No box; trap, ambush, or **monster room**: the largest number of monsters of the floor, all at once |
 
 After a success, roll 1d10: on 1–4, an encounter. At the 3rd box the party finds the **calm room**, which no monster enters; at the 6th, the **boss room**. A completed floor stays mapped; the guild sells the maps of the floors already explored.
 
