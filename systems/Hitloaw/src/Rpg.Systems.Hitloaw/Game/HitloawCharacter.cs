@@ -48,7 +48,9 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
         if (Sheet.Job.Skills.Count > 0)
             lines.Add(l.Pick("Compétences : ", "Skills: ") + string.Join(", ", Sheet.Job.Skills.Select(s => Content.Skill(s).Name[l])));
         lines.Add(l.Pick("Équipé : ", "Equipped: ") + (Sheet.Equipped.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", Sheet.Equipped.Values.Select(i => Content.Item(i).Name[l]))));
-        lines.Add(l.Pick("Sac : ", "Bag: ") + string.Join(", ", Bag().Select(i => i.Quantity > 1 ? $"{i.Name[l]} × {i.Quantity}" : i.Name[l])));
+        var (boxes, perBox) = stats.ItemBox;
+        lines.Add((stats.Has("item-box") ? l.Pick($"Coffre d'objets ({stats.BoxesUsed}/{boxes} cases de {perBox}) : ", $"Item Box ({stats.BoxesUsed}/{boxes} boxes of {perBox}): ") : l.Pick($"Sac ({stats.BoxesUsed}/{boxes} sortes, {perBox} de chaque) : ", $"Bag ({stats.BoxesUsed}/{boxes} kinds, {perBox} of each): "))
+            + string.Join(", ", Bag().Select(i => i.Quantity > 1 ? $"{i.Name[l]} × {i.Quantity}" : i.Name[l])));
         lines.Add(l.Pick("Argent : ", "Money: ") + Terms.Money(Sheet.Money)[l]
             + (Sheet.ManaStone is { } charges ? l.Pick($" ; pierre de mana {Terms.ManaStoneColor(charges).Name[l]}", $"; {Terms.ManaStoneColor(charges).Name[l]} mana stone") : ""));
         if (Sheet.Outlaw)
@@ -330,6 +332,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                     : new("La pierre de mana n'a pas encore atteint une couleur qui vaille plus qu'une pierre neuve.", "The mana stone has not reached a color worth more than a new one yet.");
             case HitloawGameRules.StartCombat:
                 return HitloawGameRules.ValidateFight(action);
+            case HitloawGameRules.AuctionItem:
+                return CannotAuction(action);
             case HitloawGameRules.FightPeople or HitloawGameRules.DecideFate or HitloawGameRules.RecordCrime or HitloawGameRules.Pardon or HitloawGameRules.ClaimBounty:
                 return ValidateLaw(action);
             default:
@@ -401,6 +405,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return new GmActionApplied(PrepareRemedy(Content.FindItem(action.GetText("plant"))!, quantity));
             case HitloawGameRules.IdentifyCard:
                 return new GmRollRequired(new LocalizedText("Une carte de monstre sur l'autel", "A monster card on the altar"));
+            case HitloawGameRules.AuctionItem:
+                return new GmRollRequired(new LocalizedText("Une vente aux enchères", "A sale at auction"));
             case HitloawGameRules.FuseCard:
                 return new GmRollRequired(LocalizedText.Create(l => $"{Content.Skill("card-fusion").Name[l]} : {Sheet.FindCard(action.GetText("card"))!.Name[l]} → {Sheet.Find(action.GetText("item"))!.Name[l]}"));
             case HitloawGameRules.ForgeItem:
@@ -450,6 +456,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return Group!.Hunt(this, action.GetInt("floor")!.Value, Content.FindMonster(action.GetText("monster"))!, random);
             case HitloawGameRules.IdentifyCard:
                 return CannotIdentify() is { } unread ? new GmRollResolution(unread, unread, null) : Identify(random);
+            case HitloawGameRules.AuctionItem:
+                return CannotAuction(action) is { } unsold ? new GmRollResolution(unsold, unsold, null) : Auction(action, random);
             case HitloawGameRules.FuseCard:
                 return CannotFuse(action) is { } unable ? new GmRollResolution(unable, unable, null) : Fuse(action, random);
             case HitloawGameRules.UseItem:

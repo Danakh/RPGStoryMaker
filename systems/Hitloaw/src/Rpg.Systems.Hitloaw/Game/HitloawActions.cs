@@ -136,6 +136,7 @@ public sealed partial class HitloawGameRules
                     Choice("surprise", [None, FoesSurprised, PartySurprised], new("Qui est pris au dépourvu et perd son premier tour", "Who is caught unawares and loses their first turn"), optional: true),
                 ]),
             .. LawActions(l),
+            AuctionAction(l),
             new(Explore, new("Un tronçon d'exploration d'un étage de labyrinthe, une demi-heure : le moteur fait le test, tient la jauge de l'étage et dit ce qui arrive (rencontre, coffre, piège, salle calme, salle du boss). Seulement là où la scène ne prévoit ni test ni combat ; jamais un request_check en plus.",
                     "One stretch of exploring a labyrinth's floor, half an hour: the engine rolls the check, keeps the floor's track and says what happens (encounter, chest, trap, calm room, boss room). Only where the scene plans neither check nor fight; never a request_check besides."),
                 [Number("floor", MonsterStats.MinimumLevel, MonsterStats.DeepestFloor, new("L'étage où l'on est", "The floor the party is on"))], CompanionsMayAct: true),

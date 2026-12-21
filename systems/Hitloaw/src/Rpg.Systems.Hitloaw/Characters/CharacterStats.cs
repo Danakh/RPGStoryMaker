@@ -111,5 +111,28 @@ public sealed class CharacterStats
 
     public bool Has(string skill) => Sheet.Job.Skills.Contains(skill);
 
+    /// <summary>Without an Item Box, what a bag holds (ours): so many kinds of item, so many of each.</summary>
+    public const int BagBoxes = 5, BagPerBox = 10;
+
+    /// <summary>
+    /// Where the character keeps what they carry (RULES.md, 4.6): an Explorer of level N has N boxes of N identical items, the other
+    /// jobs with an Item Box its fixed size, the others a bag.
+    /// </summary>
+    public (int Boxes, int PerBox) ItemBox => !Has("item-box") ? (BagBoxes, BagPerBox)
+        : Sheet.Job.ItemBox is { } size ? (size, size) : (Sheet.Level, Sheet.Level);
+
+    /// <summary>Boxes taken by what the character carries and does not wear.</summary>
+    public int BoxesUsed => Carried.Sum(i => (i.Value + ItemBox.PerBox - 1) / ItemBox.PerBox);
+
+    private IEnumerable<KeyValuePair<string, int>> Carried => Sheet.Items.Select(i => KeyValuePair.Create(i.Key, i.Value - Sheet.CountWorn(i.Key))).Where(i => i.Value > 0);
+
+    /// <summary>How many more of this item fit.</summary>
+    public int Room(string item)
+    {
+        var (boxes, perBox) = ItemBox;
+        int had = Carried.Where(i => i.Key == item).Sum(i => i.Value), others = BoxesUsed - (had + perBox - 1) / perBox;
+        return Math.Max(0, (boxes - others) * perBox - had);
+    }
+
     public CharacterSheet WithHitPoints(int value) => Sheet with { MissingHitPoints = Math.Max(0, MaxHitPoints - value) };
 }

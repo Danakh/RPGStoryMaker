@@ -34,6 +34,8 @@ public sealed record JobDefinition(string Id, LocalizedText Name, IReadOnlyList<
 {
     /// <summary>One of the jobs that can wear heavy armor.</summary>
     public bool HeavyArmor { get; init; }
+    /// <summary>The fixed size of its Item Box: so many boxes of so many identical items. The Explorer's follows the level.</summary>
+    public int? ItemBox { get; init; }
 }
 
 /// <param name="Cost">MP: a base, then an amount per Rank. Null: nothing the engine makes the character pay.</param>

@@ -418,6 +418,9 @@ public sealed partial class Fight
     /// <summary>What the victory gave, for the report.</summary>
     public int ExperienceEach { get; private set; }
     public IReadOnlyList<(ItemDefinition Item, int Quantity)> Loot { get; private set; } = [];
+
+    /// <summary>What nobody had room for.</summary>
+    public IReadOnlyList<(ItemDefinition Item, int Quantity)> Left { get; private set; } = [];
     /// <summary>Members who became Outlaws for what they did in this fight.</summary>
     public IReadOnlyList<Fighter> Criminals { get; private set; } = [];
 
@@ -498,12 +501,17 @@ public sealed partial class Fight
         if (defeated.Any(m => m.Monster.Guardian))
             Say(new("Le cœur du labyrinthe cesse de battre : il est mort, plus aucun monstre n'y naîtra.", "The heart of the labyrinth stops beating: it is dead, no monster will be born there again."), new("Le cœur du labyrinthe cesse de battre", "The heart of the labyrinth stops beating"));
 
+        var monsters = defeated.Select(m => m.Monster).ToList();
         var bearer = CharacterOf(living[0]);
-        var (carried, found) = Spoils.Collect(bearer.Sheet, [.. defeated.Select(m => m.Monster)], _random, Members.Any(m => !m.Dead && StatsOf(m).Has("fine-butchery")));
-        bearer.Sheet = carried;
-        Loot = [.. Loot, .. found];
+        bearer.Sheet = Spoils.Charge(bearer.Sheet, monsters);
+        var found = Spoils.Draw(monsters, _random, living.Any(m => StatsOf(m).Has("fine-butchery")));
+        // Each picks up what their Item Box or bag still holds, the first standing first.
+        Left = Spoils.Stow([.. living.Select(CharacterOf)], found);
+        Loot = [.. Loot, .. found.Select(f => (f.Item, f.Quantity - Left.Where(x => x.Item == f.Item).Sum(x => x.Quantity))).Where(f => f.Item2 > 0)];
         if (Loot.Count > 0)
             Say(LocalizedText.Create(l => l.Pick("Butin : ", "Loot: ") + LootText(l) + "."));
+        if (Left.Count > 0)
+            Say(LocalizedText.Create(l => l.Pick("Laissé faute de place : ", "Left behind for lack of room: ") + Spoils.Text(Left, l) + "."));
     }
 
     public string LootText(Language l) => Spoils.Text(Loot, l);

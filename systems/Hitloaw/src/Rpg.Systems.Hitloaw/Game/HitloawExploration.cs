@@ -145,10 +145,14 @@ public sealed partial class HitloawParty
             lines.Add(LocalizedText.Create(l => $"{member.Name} +{share} {l.Pick("PX", "XP")}, {member.Stats.HitPoints}/{member.Stats.MaxHitPoints} {l.Pick("PV", "HP")}"
                 + (member.Sheet.Level > level ? l.Pick($", niveau {member.Sheet.Level} !", $", level {member.Sheet.Level}!") : "")));
         }
-        (Hero.Sheet, var loot) = Spoils.Collect(Hero.Sheet with { HuntDay = _day, Hunts = Hero.Sheet.HuntDay == _day ? Hero.Sheet.Hunts + 1 : 1 }, defeated, random, living.Any(m => m.Stats.Has("fine-butchery")));
+        Hero.Sheet = Spoils.Charge(Hero.Sheet with { HuntDay = _day, Hunts = Hero.Sheet.HuntDay == _day ? Hero.Sheet.Hunts + 1 : 1 }, defeated);
+        var found = Spoils.Draw(defeated, random, living.Any(m => m.Stats.Has("fine-butchery")));
+        var left = Spoils.Stow(living, found);
+        var loot = found.Select(f => (f.Item, Quantity: f.Quantity - left.Where(x => x.Item == f.Item).Sum(x => x.Quantity))).Where(f => f.Quantity > 0).ToList();
 
         var detail = LocalizedText.Create(l => $"{guide.Name} : {roll} {l.Pick("contre", "against")} {difficulty}, {HitloawCharacter.Result(roll, success)[l]} — {kills} × {prey.Name[l]} ; {string.Join(" ; ", lines.Select(x => x[l]))}"
-            + (loot.Count > 0 ? l.Pick(" ; butin : ", "; loot: ") + Spoils.Text(loot, l) : ""));
+            + (loot.Count > 0 ? l.Pick(" ; butin : ", "; loot: ") + Spoils.Text(loot, l) : "")
+            + (left.Count > 0 ? l.Pick(" ; laissé faute de place : ", "; left behind for lack of room: ") + Spoils.Text(left, l) : ""));
         var after = roll.IsCriticalFailure ? Encounter(floor, Drawn(floor, random), surprise: true, random)
             : new LocalizedText("PX et butin sont déjà donnés par le moteur.", "The engine already gave the XP and the loot.");
         return new GmRollResolution(detail, LocalizedText.Create(l => $"{detail[l]}. {after[l]}"), success) { Elapsed = HuntMinutes };
