@@ -636,7 +636,7 @@ public static class PlayCommands
 
     private static bool IsKnownCommand(string input) =>
         TextKeys.Normalize(input) is "fiche" or "sheet" or "monde" or "world" or "aide" or "help" or "groupe" or "party" or "annuler" or "undo"
-        || TextKeys.Normalize(input).Split(' ')[0] is "tactique" or "tactics" or "options" or "option" or "memoire" or "memory" or "point" or "points" or "branche" or "branch"
+        || TextKeys.Words(input).FirstOrDefault() is "tactique" or "tactics" or "options" or "option" or "memoire" or "memory" or "point" or "points" or "branche" or "branch"
             or "journal" or "note" or "notes" or "carte" or "map";
 
     private static void Command(string input, GameEngine engine, Language l)

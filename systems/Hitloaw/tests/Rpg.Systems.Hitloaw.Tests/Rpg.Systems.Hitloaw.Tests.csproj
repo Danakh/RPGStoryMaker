@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rpg.Systems.Hitloaw\Rpg.Systems.Hitloaw.csproj" />
     <ProjectReference Include="..\..\..\..\src\Rpg.Hosting\Rpg.Hosting.csproj" />
+    <ProjectReference Include="..\..\..\..\tests\Rpg.RuleSystem.Contract\Rpg.RuleSystem.Contract.csproj" />
     <ProjectReference Include="..\..\src\Rpg.Systems.Hitloaw.Cli\Rpg.Systems.Hitloaw.Cli.csproj" />
   </ItemGroup>
 

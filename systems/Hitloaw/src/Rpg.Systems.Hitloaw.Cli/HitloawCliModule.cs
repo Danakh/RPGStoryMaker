@@ -41,8 +41,6 @@ public sealed class HitloawCliModule : ICliModule
 
     public IGameRules GameRules => HitloawGameRules.Instance;
 
-    public IPlayerCharacter LoadCharacter(CliContext context, string nameOrId) => new CharacterStore(context.Store).Load(nameOrId);
-
     public Task<int?> RunAsync(CliContext context)
     {
         var args = context.Args.Positional;
@@ -89,10 +87,9 @@ public sealed class HitloawCliModule : ICliModule
 
     private static int Delete(CliContext context)
     {
-        var sheet = new CharacterStore(context.Store).Find(Required(context, 2, "nom du personnage", "character name"));
-        if (Pregenerated.IsPregenerated(sheet.Id))
-            throw new LocalizedException("Un personnage prétiré ne se supprime pas.", "A pregenerated character cannot be deleted.");
-        context.Store.Delete(Collections.Characters, sheet.Id);
+        var repository = new CharacterRepository(context.Store);
+        var sheet = repository.Find(Required(context, 2, "nom du personnage", "character name"));
+        repository.Delete(sheet);
         Console.WriteLine(context.Language.Pick($"Supprimé : {sheet.Name}", $"Deleted: {sheet.Name}"));
         return 0;
     }
@@ -102,7 +99,7 @@ public sealed class HitloawCliModule : ICliModule
     private static int Check(CliContext context)
     {
         var l = context.Language;
-        var character = new HitloawCharacter(new CharacterStore(context.Store).Find(Required(context, 1, "nom du personnage", "character name")));
+        var character = new HitloawCharacter(new CharacterRepository(context.Store).Find(Required(context, 1, "nom du personnage", "character name")));
         var text = Required(context, 2, "attribut", "attribute");
         var stat = Terms.ParseStat(text) ?? throw new LocalizedException($"Attribut inconnu : « {text} ».", $"Unknown attribute: \"{text}\".");
         var field = context.Args.Get("field") is { } name
@@ -138,7 +135,7 @@ public sealed class HitloawCliModule : ICliModule
 
     private static List<HitloawCharacter> PartyOf(CliContext context, string names)
     {
-        var store = new CharacterStore(context.Store);
+        var store = new CharacterRepository(context.Store);
         return [.. names.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(n => new HitloawCharacter(store.Find(n)))];
     }
 
@@ -148,39 +145,23 @@ public sealed class HitloawCliModule : ICliModule
         var party = PartyOf(context, Required(context, 1, "nom du personnage", "character name"));
         var fight = Fight.Start([.. party.Select((c, i) => new FightMember($"c{i}", c))], Monsters(context), CliOptions.Random(context.Args));
         var encounter = new HitloawEncounter(fight);
-        bool auto = context.Args.HasFlag("auto");
-        while (true)
+        var console = new ConsoleFight
         {
-            foreach (var line in encounter.TakeNewLines())
-                Console.WriteLine(line.Text[l]);
-            if (encounter.IsOver)
-                break;
-            if (auto)
-            {
-                encounter.Act("auto");
-                continue;
-            }
-            Console.WriteLine();
-            Console.WriteLine(encounter.Status[l]);
-            Console.Write("> ");
-            if (Console.ReadLine() is not { } command)
-                return 1;
-            try
-            {
-                if (command.Length > 0 && !encounter.Act(command))
-                    Console.WriteLine(encounter.Help[l]);
-            }
-            catch (LocalizedException ex)
-            {
-                Console.WriteLine($"  ✗ {ex.Text[l]}");
-            }
-        }
+            IsOver = () => encounter.IsOver,
+            NewLines = () => encounter.TakeNewLines().Select(line => line.Text),
+            PlayAutomatically = () => encounter.Act("auto"),
+            Execute = encounter.Act,
+            Status = () => encounter.Status,
+            Help = () => encounter.Help,
+        };
+        if (!console.Run(context.Args.HasFlag("auto"), Console.In, Console.Out, l))
+            return 1;
         Console.WriteLine();
         Console.WriteLine(encounter.Report[l]);
         if (context.Args.HasFlag("save"))
         {
-            var store = new CharacterStore(context.Store);
-            foreach (var member in party.Where(m => !Pregenerated.IsPregenerated(m.Sheet.Id)))
+            var store = new CharacterRepository(context.Store);
+            foreach (var member in party.Where(m => !store.IsPregenerated(m.Sheet.Id)))
                 store.Save(member.Sheet);
         }
         return 0;

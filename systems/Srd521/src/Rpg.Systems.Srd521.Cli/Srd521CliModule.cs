@@ -75,10 +75,7 @@ public sealed class Srd521CliModule : ICliModule
         """);
 
     public IGameRules GameRules => Srd521GameRules.Instance;
-
-    public IPlayerCharacter LoadCharacter(CliContext context, string nameOrId) =>
-        Srd521GameRules.Instance.CreateCharacter(new CharacterRepository(context.Store).Find(nameOrId));
-
+
     public Task<int?> RunAsync(CliContext context)
     {
         var args = context.Args.Positional;

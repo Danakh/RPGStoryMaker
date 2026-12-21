@@ -261,6 +261,10 @@ public sealed partial class Fight
 
         var defeated = Monsters.Where(m => m.Dead).ToList();
         var living = Members.Where(m => !m.Dead).ToList();
+        // The GM does not give these XP again, nor those of monsters that beat the party (FightExperienceGuard).
+        var guard = _members[0].Character.FightExperience;
+        if (outcome != FightOutcome.Victory)
+            guard.Lost([.. Enemies.Select(m => m.Monster.Experience)]);
         if (defeated.Count == 0 || living.Count == 0 || outcome == FightOutcome.Defeat)
             return;
         foreach (var member in living)
@@ -271,8 +275,10 @@ public sealed partial class Fight
             if (member == living[0])
                 ExperienceEach = share;
             character.Sheet = character.Sheet.Earn(share);
-            Say(LocalizedText.Create(l => $"{member.Name[l]} : +{share} XP" + (character.Sheet.Level > level ? l.Pick($", niveau {character.Sheet.Level} !", $", level {character.Sheet.Level}!") : ".")));
+            Say(LocalizedText.Create(l => $"{member.Name[l]} : +{share} {l.Pick("PX", "XP")}" + (character.Sheet.Level > level ? l.Pick($", niveau {character.Sheet.Level} !", $", level {character.Sheet.Level}!") : ".")));
         }
+
+        guard.Won(defeated.Sum(m => m.Monster.Experience), ExperienceEach, ExperienceEach * living.Count);
 
         var loot = new Dictionary<string, int>();
         foreach (var monster in defeated.Select(m => m.Monster))

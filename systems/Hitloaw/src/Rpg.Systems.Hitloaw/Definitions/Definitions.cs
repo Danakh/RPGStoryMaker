@@ -153,7 +153,7 @@ public sealed record MonsterStats(MonsterSpecies Species, int Level, bool Boss)
     public int Experience => 10 * (Level + 4) * (Boss ? 10 : 1);
 
     public LocalizedText Describe() => LocalizedText.Create(l => l.Pick(
-        $"{Name[l]}, étage {Level} ({HitPoints} PV, {Experience} XP)", $"{Name[l]}, floor {Level} ({HitPoints} HP, {Experience} XP)"));
+        $"{Name[l]}, étage {Level} ({HitPoints} PV, {Experience} PX)", $"{Name[l]}, floor {Level} ({HitPoints} HP, {Experience} XP)"));
 }
 
 public static class Ranks

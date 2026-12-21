@@ -27,7 +27,10 @@ public sealed partial class Fight
     }
 
     /// <summary>Starts a fight and plays it up to the hero's first turn. The hero is the first of <paramref name="members"/>.</summary>
-    /// <param name="survivors">Monsters left by a fight the party lost: they come back with their wounds instead of <paramref name="foes"/>.</param>
+    /// <param name="survivors">
+    /// Monsters left by a fight the party lost: when one of <paramref name="foes"/> is such a monster, it is the same fight going
+    /// on — they come back with their wounds instead of the groups of their kind, the other groups join them. Else they are elsewhere.
+    /// </param>
     public static Fight Start(IReadOnlyList<FightMember> members, IReadOnlyList<FoeGroup> foes, IRandomSource random, Surprised? surprise = null, IReadOnlyList<Fighter>? survivors = null)
     {
         var state = new FightState();
@@ -45,16 +48,22 @@ public sealed partial class Fight
                 Back = members.Count > 1 && FightsFromTheBack(stats),
             });
         }
-        var monsters = survivors ?? [.. foes.SelectMany(g => Enumerable.Range(1, g.Count).Select(_ => g)).Select((g, i) => new Fighter
+        bool Survives(FoeGroup group) => survivors?.Any(s => s.Creature == group.Monster.Id) == true;
+        if (foes.Any(Survives))
         {
-            Id = $"m{i + 1}",
+            state.Fighters.AddRange(survivors!);
+            foes = [.. foes.Where(g => !Survives(g))];
+        }
+        int before = state.Fighters.Where(f => f.IsMonster).Select(f => int.Parse(f.Id[1..], System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max();
+        state.Fighters.AddRange(foes.SelectMany(g => Enumerable.Range(1, g.Count).Select(_ => g)).Select((g, i) => new Fighter
+        {
+            Id = $"m{before + i + 1}",
             Name = Named(g, foes, i),
             Creature = g.Monster.Id,
             Npc = g.Npc,
             MaxHitPoints = g.Monster.HitPoints,
             HitPoints = g.Monster.HitPoints,
-        })];
-        state.Fighters.AddRange(monsters);
+        }).ToList());
         var fight = new Fight(state, members, random);
         fight.Say(LocalizedText.Create(l => l.Pick("Combat contre : ", "Fight against: ") + string.Join(", ", fight.Monsters.Select(m => m.Name[l])) + "."));
         fight.RollInitiative(surprise);

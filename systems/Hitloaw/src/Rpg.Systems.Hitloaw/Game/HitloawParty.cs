@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Rpg.Core.Dice;
+using Rpg.Game;
 using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
 using Rpg.Game.World;
@@ -39,10 +40,18 @@ public sealed class HitloawParty : IPartyRules
     /// <summary>The day of the clock, for the pauses.</summary>
     public long Day => _day;
 
+    private GameDifficulty _difficulty;
+
+    public void Configure(GameOptions options) => _difficulty = options.Difficulty;
+
+    /// <summary>The group as the game's difficulty makes it: never a named monster nor a boss, never more than a group may hold.</summary>
+    private FoeGroup Adjusted(FoeGroup group) => group.Npc is not null || group.Monster.Boss ? group
+        : group with { Count = Math.Min(HitloawGameRules.MaximumFoes, FoeGroups.Adjusted(group.Count, _difficulty)) };
+
     public LocalizedText Perceive(Surroundings surroundings)
     {
         _day = (surroundings.Time ?? 0) / GameTime.MinutesPerDay;
-        if (surroundings.Place is { } place && HitloawGameRules.Instance.IsLabyrinth(place))
+        if (surroundings.Terrain == HitloawGameRules.LabyrinthTerrain)
             foreach (var member in Living)
                 member.Sheet = member.Sheet.With(Deeds.Labyrinth);
         return LocalizedText.Empty;
@@ -142,7 +151,7 @@ public sealed class HitloawParty : IPartyRules
             int before = member.Sheet.Level;
             member.Sheet = member.Sheet.Earn(share);
             int after = member.Sheet.Level;
-            lines.Add(LocalizedText.Create(l => $"{member.Name} : +{share} XP" + (after > before ? l.Pick($", niveau {after} !", $", level {after}!") : ".")));
+            lines.Add(LocalizedText.Create(l => $"{member.Name} : +{share} {l.Pick("PX", "XP")}" + (after > before ? l.Pick($", niveau {after} !", $", level {after}!") : ".")));
         }
         return LocalizedText.Create(l => string.Join(" ", lines.Select(x => x[l])));
     }
@@ -154,14 +163,22 @@ public sealed class HitloawParty : IPartyRules
 
     public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining)
     {
-        if (!Worn || actions.Any(a => a.Type == HitloawGameRules.Rest) || remaining.Count > 0)
-            return null;
-        var key = TextKeys.Normalize(playerInput);
-        bool night = Mentions(key, "je dors", "la nuit a l'auberge", "je passe la nuit", "nous passons la nuit", "je me couche", "i sleep", "spend the night", "go to bed");
-        bool pause = Mentions(key, "une pause", "je me repose", "nous reposons", "panser", "a pause", "i rest", "we rest", "take a break", "tend the wounds");
-        return night || (pause && CanPause)
-            ? new("Le joueur se repose et ta réponse ne le fait pas : champ « rest » (pause d'une heure ou nuit).", "The player rests and your answer does not do it: \"rest\" field (one-hour pause or night).") : null;
-        static bool Mentions(string text, params string[] phrases) => phrases.Any(p => text.Contains(TextKeys.Normalize(p), StringComparison.Ordinal));
+        var missed = RestIntent.Missed(playerInput, actions, remaining,
+            isNight: a => HitloawGameRules.ParseRest(a.GetText("kind")) is { } kind ? kind != RestKind.Pause : null, recovers: Worn && CanPause);
+        return missed switch
+        {
+            MissedRest.NightTakenAsBreak => LocalizedText.Create(l => l.Pick(
+                $"le joueur dort : c'est une nuit (rest « {HitloawGameRules.RestName(RestKind.Night)[l]} » ou « {HitloawGameRules.RestName(RestKind.RoughNight)[l]} »), pas une pause. S'il ne fait qu'une pause, renvoie ta réponse telle quelle.",
+                $"the player sleeps: it is a night (rest \"{HitloawGameRules.RestName(RestKind.Night)[l]}\" or \"{HitloawGameRules.RestName(RestKind.RoughNight)[l]}\"), not a pause. If they only take a pause, send your answer again unchanged.")),
+            MissedRest.Forgotten => LocalizedText.Create(l =>
+            {
+                var kinds = string.Join(", ", Enum.GetValues<RestKind>().Select(k => l.Pick($"« {HitloawGameRules.RestName(k)[l]} »", $"\"{HitloawGameRules.RestName(k)[l]}\"")));
+                return l.Pick(
+                    $"le joueur se repose : choisis la valeur de « rest » qui correspond ({kinds}) pour que le moteur rende les PV et les PM et fasse passer le temps — ne le raconte pas sans elle. Si ce n'est qu'un court instant ou si un danger l'interrompt, renvoie ta réponse telle quelle.",
+                    $"the player rests: pick the matching \"rest\" value ({kinds}) so that the engine gives back HP and MP and moves the clock — do not narrate it without it. If it is only a brief moment or a danger interrupts it, send your answer again unchanged.");
+            }),
+            _ => null,
+        };
     }
 
     public LocalizedText Describe() => _members.Count == 1 ? LocalizedText.Empty : LocalizedText.Create(l =>
@@ -190,7 +207,7 @@ public sealed class HitloawParty : IPartyRules
 
     public IEncounter StartEncounter(IReadOnlyList<GmAction> actions, IRandomSource random, JsonElement? survivors = null)
     {
-        var groups = actions.Select(HitloawGameRules.ParseFoes).ToList();
+        var groups = actions.Select(HitloawGameRules.ParseFoes).Select(Adjusted).ToList();
         var surprise = actions.Select(a => HitloawGameRules.ParseSurprise(a.GetText("surprise"))).FirstOrDefault(s => s is not null);
         var left = survivors?.Deserialize<List<Fighter>>(CharacterSheet.JsonOptions);
         return new HitloawEncounter(Fight.Start(FightMembers, groups, random, surprise, left));

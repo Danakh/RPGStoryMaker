@@ -829,7 +829,7 @@ public static class AdventureActions
     };
 
     private static IEnumerable<string> Words(string text) =>
-        System.Text.RegularExpressions.Regex.Split(text, @"[^\p{L}\p{N}]+").Select(TextKeys.Normalize).Where(w => w.Length > 0);
+        TextKeys.Words(text);
 
     /// <summary>Normalized words of a scene's titles and place names, in both languages.</summary>
     private static IEnumerable<string> Words(AdventureScene scene) =>

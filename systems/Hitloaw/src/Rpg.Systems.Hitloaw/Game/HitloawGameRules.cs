@@ -6,7 +6,6 @@ using Rpg.Game.Storage;
 using Rpg.Localization;
 using Rpg.Systems.Hitloaw.Characters;
 using Rpg.Systems.Hitloaw.Combat;
-using Rpg.Systems.Hitloaw.Content;
 using Rpg.Systems.Hitloaw.Definitions;
 
 namespace Rpg.Systems.Hitloaw.Game;
@@ -19,13 +18,11 @@ public sealed partial class HitloawGameRules : IGameRules
 
     private readonly Lazy<IReadOnlyList<WorldDefinition>> _worlds;
     private readonly Lazy<IReadOnlyList<Adventure>> _adventures;
-    private readonly Lazy<HashSet<string>> _labyrinths;
-
     private HitloawGameRules()
     {
-        _worlds = new(() => ContentFiles.LoadWorlds(this));
-        _adventures = new(() => ContentFiles.LoadAdventures(this));
-        _labyrinths = new(() => [.. Worlds.SelectMany(w => w.Locations).Where(p => p.Terrain == LabyrinthTerrain).Select(p => p.Id)]);
+        var content = new EmbeddedContent(typeof(HitloawGameRules).Assembly, "Rpg.Systems.Hitloaw");
+        _worlds = new(() => content.Worlds(this));
+        _adventures = new(() => content.Adventures(this));
     }
 
     public static HitloawGameRules Instance { get; } = new();
@@ -37,13 +34,10 @@ public sealed partial class HitloawGameRules : IGameRules
     public IReadOnlyList<Adventure> Adventures => _adventures.Value;
     public IReadOnlyList<WorldDefinition> Worlds => _worlds.Value;
 
-    /// <summary>Whether a place of the shipped worlds is inside a labyrinth.</summary>
-    internal bool IsLabyrinth(string place) => _labyrinths.Value.Contains(place);
-
     public LocalizedText GmGuidelines { get; } = new(
         """
         Règles (Hitloaw) :
-        - Les règles sont des lois du monde : les habitants parlent de classes, de niveaux et de compétences, comme du temps qu'il fait. Mais personne ne voit un niveau, un attribut, des PV ni des XP, ni les siens ni ceux d'un autre : aucun PNJ ne donne de chiffre. La carte d'âme montre nom, âge, classe active et statut légal, rien de plus.
+        - Les règles sont des lois du monde : les habitants parlent de classes, de niveaux et de compétences, comme du temps qu'il fait. Mais personne ne voit un niveau, un attribut, des PV ni des PX, ni les siens ni ceux d'un autre : aucun PNJ ne donne de chiffre. La carte d'âme montre nom, âge, classe active et statut légal, rien de plus.
         - Test (request_check) : 2d10 + attribut + aptitude contre une difficulté : Facile 10, Normal 13, Difficile 16, Très difficile 20, Héroïque 25, Légendaire 30. Force : soulever, forcer. Vitalité : tenir, résister au poison. Agilité : courir, se cacher, grimper. Dextérité : gestes précis. Intelligence : savoir, remarquer, déduire. Esprit : volonté, convaincre, intimider, soigner. Choisis le domaine de la tâche : le moteur sait si la classe du personnage le couvre.
         - Pas de test pour ce qui va de soi, ni pour ce qui n'a pas de conséquence.
         - Labyrinthes : vivants, sans autre lumière que celle de leurs parois ; les monstres de l'étage N sont de niveau N. Un monstre vaincu se change en fumée et laisse un objet : ni cadavre, ni prisonnier, ni discussion. Les monstres ne parlent pas ; un cercle de lumière annonce leur magie. Hors d'un labyrinthe, un monstre est toujours de niveau 1 et n'attaque pas le premier, sauf si le labyrinthe déborde.
@@ -115,6 +109,9 @@ public sealed partial class HitloawGameRules : IGameRules
         new("town", new("ville", "town")), new("indoors", new("intérieur", "indoors"), Outdoors: false),
     ];
 
+    public IReadOnlyList<GmAction>? NameFoe(GmAction action, string creature, string name) =>
+        action.Type == StartCombat && ValidateFight(action) is null && ParseFoes(action).Monster.Id == creature ? FoeGroups.NameOne(action, name) : null;
+
     // ───── Content checks ─────
 
     public LocalizedText? ValidateRoll(GmAction roll) => roll.Type switch
@@ -181,7 +178,7 @@ public sealed partial class HitloawGameRules : IGameRules
         int granted = scene.PlannedRewards.SelectMany(r => r.Grants).Where(g => g.TryGetProperty("type", out var type) && type.GetString() == AwardXp && g.TryGetProperty("amount", out _))
             .Sum(g => g.GetProperty("amount").TryGetInt32(out int amount) ? amount : 0);
         if (granted > xp)
-            errors.Add(new($"{xp} XP de récompense au plus.", $"{xp} XP of rewards at most."));
+            errors.Add(new($"{xp} PX de récompense au plus.", $"{xp} XP of rewards at most."));
         return errors;
     }
 
@@ -194,7 +191,7 @@ public sealed partial class HitloawGameRules : IGameRules
     public LocalizedText GeneratedSceneGuide(IReadOnlyList<int> levels)
     {
         var (floor, count, xp) = GeneratedBounds(levels);
-        return new($"Combats : {count} monstre(s) d'étage {floor} au plus, jamais de boss. Récompenses : {xp} XP au plus.", $"Fights: {count} monster(s) of floor {floor} at most, never a boss. Rewards: {xp} XP at most.");
+        return new($"Combats : {count} monstre(s) d'étage {floor} au plus, jamais de boss. Récompenses : {xp} PX au plus.", $"Fights: {count} monster(s) of floor {floor} at most, never a boss. Rewards: {xp} XP at most.");
     }
 
     public LocalizedText AuthoringGuide => LocalizedText.Create(l => l.Pick(

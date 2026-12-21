@@ -40,8 +40,7 @@ public static class Terms
 
     public static readonly LocalizedText Normal = new("normal", "normal"), Favorable = new("favorable", "favorable"), Unfavorable = new("défavorable", "unfavorable");
 
-    public static bool Same(string? text, LocalizedText name) => text is not null
-        && (TextKeys.Normalize(text) == TextKeys.Normalize(name.French) || TextKeys.Normalize(text) == TextKeys.Normalize(name.English));
+    public static bool Same(string? text, LocalizedText name) => TextKeys.Same(text, name);
 
     public static Stat? ParseStat(string? text)
     {

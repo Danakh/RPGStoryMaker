@@ -97,9 +97,10 @@ public sealed class Party
     /// </summary>
     public PartyMember? Named(string text)
     {
-        var words = Words(text);
+        // Whole words: "Mira" is not named in "admirable".
+        var words = TextKeys.Words(text).ToHashSet(StringComparer.Ordinal);
         return Living.Where(m => !m.IsHero).FirstOrDefault(m => words.Contains(TextKeys.Normalize(FirstName(m.Name)))
-            || TextKeys.Normalize(text).Contains(TextKeys.Normalize(m.Name), StringComparison.Ordinal));
+            || TextKeys.Words(m.Name).ToList() is { Count: > 0 } name && name.All(words.Contains));
     }
 
     /// <summary>The follower called <paramref name="name"/> (as <see cref="WorldState.FindNpc"/> reads names), or null.</summary>
@@ -125,9 +126,6 @@ public sealed class Party
     }
 
     private static string FirstName(string name) => name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? name;
-
-    private static HashSet<string> Words(string text) =>
-        TextKeys.Normalize(text).Split([' ', ',', '.', ';', ':', '!', '?', '\'', '’', '"', '«', '»', '-', '(', ')'], StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
 }
 
 /// <summary>

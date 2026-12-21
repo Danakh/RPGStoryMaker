@@ -22,9 +22,10 @@ public sealed class Srd521GameRules : IGameRules
     {
         Catalog = catalog;
         GmGuidelines = Guidelines(GmContext.None);
-        _adventures = new(() => AdventureLoader.LoadEmbedded(this));
-        _worlds = new(() => AdventureLoader.LoadWorlds(this));
-        _campaigns = new(() => AdventureLoader.LoadCampaigns(this));
+        var content = new EmbeddedContent(typeof(Srd521GameRules).Assembly, "Rpg.Systems.Srd521");
+        _adventures = new(() => content.Adventures(this, AuthoringExample));
+        _worlds = new(() => content.Worlds(this));
+        _campaigns = new(() => content.Campaigns(this));
     }
 
     private readonly Lazy<IReadOnlyList<Adventure>> _adventures;
@@ -137,22 +138,8 @@ public sealed class Srd521GameRules : IGameRules
     /// A start_combat of the GM against <paramref name="creature"/> without a name: one foe of the group is the NPC
     /// <paramref name="name"/> (engine-only "name" parameter), the others stay a group of their own.
     /// </summary>
-    public IReadOnlyList<GmAction>? NameFoe(GmAction action, string creature, string name)
-    {
-        if (action.Type != StartCombat || action.GetText("name") is not null
-            || action.GetText("monster") is not { } monster || Encounters.FindMonster(Catalog, monster)?.Id != creature
-            || action.GetInt("count") is not (>= 1 and var count))
-            return null;
-        GmAction With(int number, string? npc)
-        {
-            var arguments = System.Text.Json.Nodes.JsonNode.Parse(action.Arguments.GetRawText())!.AsObject();
-            arguments["count"] = number;
-            if (npc is not null)
-                arguments["name"] = npc;
-            return new GmAction(StartCombat, System.Text.Json.JsonSerializer.SerializeToElement(arguments));
-        }
-        return count == 1 ? [With(1, name)] : [With(1, name), With(count - 1, null)];
-    }
+    public IReadOnlyList<GmAction>? NameFoe(GmAction action, string creature, string name) =>
+        action.Type == StartCombat && action.GetText("monster") is { } monster && Encounters.FindMonster(Catalog, monster)?.Id == creature ? FoeGroups.NameOne(action, name) : null;
 
     /// <summary>Value of the engine-only "planned" parameter of start_combat.</summary>
     internal const string PlannedFight = "adventure";
@@ -179,15 +166,18 @@ public sealed class Srd521GameRules : IGameRules
             $"{foe.Count} × {monster.Name[l]} ({experience} XP): start_combat monster \"{monster.Name[l]}\", count {foe.Count}, distance \"{distance[l]}\", surprise \"{Surprises[0].Label[l]}\""));
     }
 
-    public const string RequestCheck = "request_check";
+    /// <summary>The adventure given to content authors as the example.</summary>
+    public const string AuthoringExample = "willowford-shrine";
+
+    public const string RequestCheck = GmActionNames.RequestCheck;
     public const string RequestSave = "request_save";
-    public const string GiveItem = "give_item";
-    public const string TakeItem = "take_item";
-    public const string GiveMoney = "give_money";
-    public const string TakeMoney = "take_money";
-    public const string AwardXp = "award_xp";
-    public const string StartCombat = "start_combat";
-    public const string Rest = "rest";
+    public const string GiveItem = GmActionNames.GiveItem;
+    public const string TakeItem = GmActionNames.TakeItem;
+    public const string GiveMoney = GmActionNames.GiveMoney;
+    public const string TakeMoney = GmActionNames.TakeMoney;
+    public const string AwardXp = GmActionNames.AwardXp;
+    public const string StartCombat = GmActionNames.StartCombat;
+    public const string Rest = GmActionNames.Rest;
     public const string CastSpell = "cast_spell";
     public const string LightSource = "light_source";
     public const string UseAbility = "use_ability";
@@ -750,7 +740,7 @@ public sealed class Srd521GameRules : IGameRules
 
     /// <summary>The words of <paramref name="text"/>, lowercase and without accents, one space between them ("hache d armes").</summary>
     private static string Words(string text) =>
-        string.Join(' ', text.Split(text.Where(c => !char.IsLetterOrDigit(c)).Distinct().ToArray(), StringSplitOptions.RemoveEmptyEntries).Select(RulesText.Normalize));
+        string.Join(' ', TextKeys.Words(text));
 
     private static CharacterSheet WithoutChoices(CharacterSheet sheet, string prefix) =>
         sheet with { Choices = sheet.Choices.Where(c => !c.Key.StartsWith(prefix, StringComparison.Ordinal)).ToDictionary() };

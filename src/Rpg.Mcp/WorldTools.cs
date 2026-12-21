@@ -193,7 +193,7 @@ public sealed class WorldTools(Func<GameSession> load)
     }
 
     private static IEnumerable<string> Words(string text) =>
-        System.Text.RegularExpressions.Regex.Split(text, @"[^\p{L}\p{N}]+").Select(TextKeys.Normalize).Where(w => w.Length > 0);
+        TextKeys.Words(text);
 
     private string Run(Func<(GameSession Session, Language Language), string> action)
     {

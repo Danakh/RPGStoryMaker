@@ -37,5 +37,6 @@ public interface ICliModule
     IGameRules? GameRules { get; }
 
     /// <summary>Loads one of the system's saved characters to start a new game (a copy: the game never changes the saved character).</summary>
-    IPlayerCharacter LoadCharacter(CliContext context, string nameOrId);
+    IPlayerCharacter LoadCharacter(CliContext context, string nameOrId) =>
+        (GameRules ?? throw new InvalidOperationException($"{SystemId} cannot be played yet.")).Characters(context.Store).Load(nameOrId);
 }

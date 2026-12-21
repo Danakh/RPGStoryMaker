@@ -43,7 +43,7 @@ public class CharacterTests
         Assert.NotNull(end.Preview);
 
         var created = store.Creator.Create(answers);
-        var sheet = store.Find("elise");
+        var sheet = store.Repository.Find("elise");
         Assert.Equal(created.Id, sheet.Id);
         // Every attribute starts at 3 (RULES.md, 3): +1 Human, +1 per point.
         Assert.Equal(4, sheet.Attributes[Stat.Str]);

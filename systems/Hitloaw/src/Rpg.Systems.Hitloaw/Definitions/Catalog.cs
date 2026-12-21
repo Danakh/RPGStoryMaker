@@ -55,9 +55,7 @@ public sealed class Catalog
     {
         if (string.IsNullOrWhiteSpace(text))
             return null;
-        var key = TextKeys.Normalize(text);
-        return items.FirstOrDefault(i => id(i) == text.Trim())
-            ?? items.FirstOrDefault(i => TextKeys.Normalize(name(i).French) == key || TextKeys.Normalize(name(i).English) == key);
+        return items.FirstOrDefault(i => id(i) == text.Trim()) ?? items.FirstOrDefault(i => TextKeys.Same(text, name(i)));
     }
 
     private static List<T> Read<T>(string file)

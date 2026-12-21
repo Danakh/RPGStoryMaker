@@ -76,7 +76,7 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
             new(new("Classe", "Job"),
             [
                 .. Sheet.Jobs.OrderBy(j => j.Key != Sheet.ActiveJob).Select(j => new SheetEntry(Content.Job(j.Key).Name,
-                    LocalizedText.Create(l => $"{l.Pick("niveau", "level")} {j.Value.Level}" + (j.Key == Sheet.ActiveJob ? $" ({j.Value.Experience}/{Ranks.ExperienceToNext(j.Value.Level)} XP)" : l.Pick(" (mise de côté)", " (set aside)"))))),
+                    LocalizedText.Create(l => $"{l.Pick("niveau", "level")} {j.Value.Level}" + (j.Key == Sheet.ActiveJob ? $" ({j.Value.Experience}/{Ranks.ExperienceToNext(j.Value.Level)} {l.Pick("PX", "XP")})" : l.Pick(" (mise de côté)", " (set aside)"))))),
                 .. Sheet.Job.Skills.Select(Content.Skill).Select(s => new SheetEntry(s.Name, s.Cost is null ? new("compétence", "skill") : LocalizedText.Create(l => $"{s.CostAt(stats.Rank)} {l.Pick("PM", "MP")}"), s.Description)),
                 new(new("Domaines", "Fields"), LocalizedText.Create(l => string.Join(", ", Fields().Select(f => f.Name[l])))),
                 new(new("Trait", "Trait"), Content.FindSpecies(Sheet.Species).Trait),
@@ -102,7 +102,7 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
             sections.Add(new(new("Origine", "Origin"), [new(LocalizedText.Empty, LocalizedText.Invariant(origin))]));
         var state = LocalizedText.Create(l => Sheet.Dead ? l.Pick(" — mort", " — dead") : Sheet.Poison > 0 ? l.Pick(" — Empoisonné", " — Poisoned") : "");
         return new CharacterView(LocalizedText.Create(l => $"{Portrait[l]} {l.Pick("niveau", "level")} {Sheet.Level}{state[l]}"),
-            [new(new("PV", "HP"), stats.HitPoints, stats.MaxHitPoints), new(new("PM", "MP"), stats.MagicPoints, stats.MaxMagicPoints), new(new("XP", "XP"), job.Experience, Ranks.ExperienceToNext(job.Level))],
+            [new(new("PV", "HP"), stats.HitPoints, stats.MaxHitPoints), new(new("PM", "MP"), stats.MagicPoints, stats.MaxMagicPoints), new(new("PX", "XP"), job.Experience, Ranks.ExperienceToNext(job.Level))],
             [Tile(new("Rang", "Rank"), stats.Rank), Tile(new("Précision", "Accuracy"), stats.Accuracy), Tile(new("Esquive", "Evasion"), stats.Evasion), Tile(new("Défense", "Defense"), stats.Defense)],
             sections);
     }
@@ -193,8 +193,20 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
 
     // ───── GM actions ─────
 
-    /// <summary>The living member the action's "target" names; the actor when it names none.</summary>
+    /// <summary>Refuses XP the engine already gave for the last fight.</summary>
+    internal FightExperienceGuard FightExperience { get; } = new();
+
+    /// <summary>The member the action's "target" names; the actor when it names none (or someone else: <see cref="UnknownTarget"/>).</summary>
     private HitloawCharacter Target(GmAction action) => action.GetText("target") is { } name && Group?.Party.Find(name)?.Character is HitloawCharacter target ? target : this;
+
+    /// <summary>A "target" who is not in the party: nobody else must receive it in their place.</summary>
+    private LocalizedText? UnknownTarget(GmAction action)
+    {
+        if (action.GetText("target") is not { } name || (Group is { } group ? group.Party.Find(name) is not null : TextKeys.Same(name, Name)))
+            return null;
+        var members = string.Join(", ", Group?.Living.Select(c => c.Name) ?? [Name]);
+        return new($"« {name} » n'est pas du groupe ({members}).", $"\"{name}\" is not in the party ({members}).");
+    }
 
     private static LocalizedText Missing(string parameter) => new($"Paramètre « {parameter} » manquant ou invalide.", $"Missing or invalid parameter \"{parameter}\".");
 
@@ -205,9 +217,11 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
             case HitloawGameRules.RequestCheck:
                 return HitloawGameRules.CheckRequest.Parse(action, out _);
             case HitloawGameRules.GiveItem:
-                return action.GetText("item") is null ? Missing("item") : action.GetInt("quantity") is < 1 or > 999 ? Missing("quantity") : null;
+                return action.GetText("item") is not { } given ? Missing("item") : action.GetInt("quantity") is < 1 or > 999 ? Missing("quantity")
+                    : Content.FindItem(given) is null ? NotAnItem.Check(given, HitloawGameRules.CoinNames) : null;
             case HitloawGameRules.TakeItem:
-                return action.GetText("item") is not { } taken ? Missing("item") : CanRelease(taken, action.GetInt("quantity") ?? 1);
+                return action.GetText("item") is not { } taken ? Missing("item") : action.GetInt("quantity") is < 1 ? Missing("quantity")
+                    : CanRelease(taken, action.GetInt("quantity") ?? 1);
             case HitloawGameRules.GiveMoney or HitloawGameRules.TakeMoney:
             {
                 if (HitloawGameRules.ParseMoney(action) is not { } amount)
@@ -216,7 +230,7 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
                     ? LocalizedText.Create(l => l.Pick($"{Name} n'a que {Terms.Money(Sheet.Money)[l]}.", $"{Name} only has {Terms.Money(Sheet.Money)[l]}.")) : null;
             }
             case HitloawGameRules.AwardXp:
-                return action.GetInt("amount") is >= 1 and <= 100_000 ? null : Missing("amount");
+                return action.GetInt("amount") is >= 1 and <= 100_000 and var experience ? FightExperience.Refuses(experience, Name) : Missing("amount");
             case HitloawGameRules.RecordDeed:
                 return HitloawGameRules.ParseDeed(action) is null ? Missing("deed") : null;
             case HitloawGameRules.Rest:
@@ -224,9 +238,10 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
                     : kind == RestKind.Pause && Group is { CanPause: false }
                         ? new("Deux pauses par jour au plus : le groupe a déjà pris les siennes aujourd'hui.", "Two pauses a day at most: the party already took theirs today.") : null;
             case HitloawGameRules.UseItem:
-                return Content.FindItem(action.GetText("item")) is { } item ? CannotUse(item, Target(action)) : Missing("item");
+                return Content.FindItem(action.GetText("item")) is { } item ? UnknownTarget(action) ?? CannotUse(item, Target(action)) : Missing("item");
             case HitloawGameRules.Heal:
-                return action.GetInt("hp") is >= 0 and <= 500 ? null : Missing("hp");
+                return action.GetInt("hp") is not (>= 0 and <= 500) ? Missing("hp") : UnknownTarget(action)
+                    ?? (Target(action) is { IsDead: true } dead ? new($"{dead.Name} est mort.", $"{dead.Name} is dead.") : null);
             case HitloawGameRules.Hazard:
                 return HitloawGameRules.HazardRequest.Parse(action, out _);
             case HitloawGameRules.ChangeJob:
@@ -258,6 +273,7 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
     {
         if (Validate(action) is { } error)
             return new GmActionRejected(error);
+        FightExperience.Clear();
         int quantity = action.GetInt("quantity") ?? 1;
         switch (action.Type)
         {
@@ -289,7 +305,7 @@ public sealed class HitloawCharacter(CharacterSheet sheet) : IPlayerCharacter
                 if (Group is not null)
                     return new GmActionApplied(Group.Share(amount));
                 Sheet = Sheet.Earn(amount);
-                return new GmActionApplied(LocalizedText.Invariant($"+{amount} XP"));
+                return new GmActionApplied(new LocalizedText($"+{amount} PX", $"+{amount} XP"));
             }
             case HitloawGameRules.RecordDeed:
                 Sheet = Sheet.With(HitloawGameRules.ParseDeed(action)!);

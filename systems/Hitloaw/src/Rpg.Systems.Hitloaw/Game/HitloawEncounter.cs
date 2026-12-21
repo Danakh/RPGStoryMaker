@@ -160,6 +160,9 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
         };
         lines.AddRange(fight.Members.Select(m => m.Dead ? l.Pick($"{m.Name[l]} est mort : c'est définitif.", $"{m.Name[l]} is dead: it is final.")
             : $"{m.Name[l]} : {m.HitPoints}/{m.MaxHitPoints} {l.Pick("PV", "HP")}{(m.Poison > 0 ? l.Pick(", Empoisonné", ", Poisoned") : "")}."));
+        if (fight.ExperienceEach > 0)
+            lines.Add(l.Pick($"{fight.ExperienceEach} PX par membre déjà attribués par le moteur (n'utilise pas award_xp pour ce combat).",
+                $"{fight.ExperienceEach} XP per member already awarded by the engine (do not use award_xp for this fight)."));
         if (fight.Loot.Count > 0)
             lines.Add(l.Pick("Butin déjà ramassé : ", "Loot already picked up: ") + fight.LootText(l) + ".");
         return string.Join("\n", lines);

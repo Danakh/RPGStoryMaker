@@ -169,7 +169,7 @@ public sealed class WorldState
     public IEnumerable<Npc> Party => Npcs.Where(n => n.Following && n.Status == NpcStatus.Alive);
 
     internal static IEnumerable<string> NameWords(string name) =>
-        System.Text.RegularExpressions.Regex.Split(name, @"[^\p{L}\p{N}]+").Select(TextKeys.Normalize).Where(w => w.Length > 0);
+        TextKeys.Words(name);
 
     public Quest? FindQuest(string title) => Quests.FirstOrDefault(q => SameName(q.Title, title));
 
@@ -192,7 +192,7 @@ public sealed class WorldState
     };
 
     /// <summary>Names match regardless of case, accents, spaces and punctuation.</summary>
-    public static bool SameName(string a, string b) => TextKeys.Normalize(a) == TextKeys.Normalize(b);
+    public static bool SameName(string a, string b) => TextKeys.Same(a, b);
 
     /// <summary>
     /// The initial state of a game in <paramref name="setting"/>: its places, factions, NPCs (unmet) and facts in

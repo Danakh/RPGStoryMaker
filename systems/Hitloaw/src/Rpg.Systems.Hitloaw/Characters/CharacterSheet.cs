@@ -126,7 +126,7 @@ public sealed record CharacterSheet
 
     private Dictionary<string, string> Without(Func<KeyValuePair<string, string>, bool> removed) => Equipped.Where(e => !removed(e)).ToDictionary(e => e.Key, e => e.Value);
 
-    private static bool SameName(string a, string b) => TextKeys.Normalize(a) == TextKeys.Normalize(b);
+    private static bool SameName(string a, string b) => TextKeys.Same(a, b);
 
     // ───── Levels ─────
 

@@ -10,8 +10,9 @@ namespace Rpg.Systems.Hitloaw.Game;
 /// <summary>The GM's actions: their catalog, and how each is read (values accepted in either language).</summary>
 public sealed partial class HitloawGameRules
 {
-    public const string RequestCheck = "request_check", GiveItem = "give_item", TakeItem = "take_item", GiveMoney = "give_money", TakeMoney = "take_money",
-        AwardXp = "award_xp", StartCombat = "start_combat", Rest = "rest", UseItem = "use_item", Heal = "heal", Hazard = "hazard",
+    public const string RequestCheck = GmActionNames.RequestCheck, GiveItem = GmActionNames.GiveItem, TakeItem = GmActionNames.TakeItem,
+        GiveMoney = GmActionNames.GiveMoney, TakeMoney = GmActionNames.TakeMoney, AwardXp = GmActionNames.AwardXp,
+        StartCombat = GmActionNames.StartCombat, Rest = GmActionNames.Rest, UseItem = "use_item", Heal = "heal", Hazard = "hazard",
         RecordDeed = "record_deed", ChangeJob = "change_job", SellManaStone = "sell_mana_stone";
 
     /// <summary>Jobs whose guild has an altar in the cities of the first floors.</summary>
@@ -22,6 +23,12 @@ public sealed partial class HitloawGameRules
 
     private static readonly IReadOnlyList<(int Copper, LocalizedText Name)> Currencies =
         [(1, new("cuivre", "copper")), (Terms.CopperPerSilver, new("argent", "silver")), (Terms.CopperPerGold, new("or", "gold"))];
+
+    /// <summary>Names of the coins, which are not items (<see cref="NotAnItem"/>).</summary>
+    internal static readonly IReadOnlySet<string> CoinNames = Currencies.SelectMany(c => NotAnItem.Coin(c.Name)).ToHashSet();
+
+    /// <summary>Most monsters in one group.</summary>
+    public const int MaximumFoes = 6;
 
     public static LocalizedText RestName(RestKind kind) => kind switch
     {
@@ -64,8 +71,8 @@ public sealed partial class HitloawGameRules
                 [Text("item", new("L'objet", "The item")), Number("quantity", 1, 99, new("Combien", "How many"), optional: true)], CompanionsMayAct: true),
             new(GiveMoney, new("Le personnage reçoit de l'argent.", "The character receives money."), [Number("amount", 1, 1_000_000, new("Combien", "How much")), Choice("currency", Currencies.Select(c => c.Name), new("La monnaie", "The coin"))]),
             new(TakeMoney, new("Le personnage paie ou perd de l'argent.", "The character pays or loses money."), [Number("amount", 1, 1_000_000, new("Combien", "How much")), Choice("currency", Currencies.Select(c => c.Name), new("La monnaie", "The coin"))]),
-            new(AwardXp, new("XP d'un exploit ou d'une quête, à partager par le groupe : 50 × le niveau de la tâche. Pas pour un combat (le moteur les donne).", "XP of a feat or a quest, shared by the party: 50 × the level of the task. Not for a fight (the engine gives them)."),
-                [Number("amount", 1, 100_000, new("XP au total", "XP in all")), reason], PlannedOnly: true),
+            new(AwardXp, new("PX d'un exploit ou d'une quête, à partager par le groupe : 50 × le niveau de la tâche. Pas pour un combat (le moteur les donne).", "XP of a feat or a quest, shared by the party: 50 × the level of the task. Not for a fight (the engine gives them)."),
+                [Number("amount", 1, 100_000, new("PX au total", "XP in all")), reason], PlannedOnly: true),
             new(Rest, new("Tout le groupe se repose au calme. Pause : une heure, deux par jour au plus ; nuit à l'abri avec un repas : tout revient ; nuit à la dure : la moitié.", "The whole party rests in peace. Pause: one hour, two a day at most; night in shelter with a meal: everything comes back; rough night: half."),
                 [Choice("kind", Enum.GetValues<RestKind>().Select(RestName), new("Le repos", "The rest"))], Peaceful: true),
             new(UseItem, new("Un médicament est utilisé hors combat (le moteur le retire et applique l'effet).", "A medicine is used outside a fight (the engine removes it and applies its effect)."),
@@ -181,8 +188,8 @@ public sealed partial class HitloawGameRules
             return new($"Monstre inconnu : « {action.GetText("monster")} ».", $"Unknown monster: \"{action.GetText("monster")}\".");
         if (action.GetInt("level") is not (>= MonsterStats.MinimumLevel and <= MonsterStats.MaximumLevel))
             return new($"« level » : l'étage, de 1 à {MonsterStats.MaximumLevel}.", $"\"level\": the floor, from 1 to {MonsterStats.MaximumLevel}.");
-        if (action.GetInt("count") is not (>= 1 and <= 6))
-            return new("« count » : de 1 à 6.", "\"count\": from 1 to 6.");
+        if (action.GetInt("count") is not (>= 1 and <= MaximumFoes))
+            return new($"« count » : de 1 à {MaximumFoes}.", $"\"count\": from 1 to {MaximumFoes}.");
         return Terms.Same(action.GetText("kind"), Boss) && action.GetInt("count") > 1 ? new("Un seul boss par salle.", "One boss per room.") : null;
     }
 

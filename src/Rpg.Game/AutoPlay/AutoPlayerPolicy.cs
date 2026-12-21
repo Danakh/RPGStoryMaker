@@ -174,7 +174,8 @@ public static class AutoChoices
 {
     /// <summary>
     /// Answers every question: the first option (rotated by <paramref name="offset"/>), and when the rule system refuses an answer,
-    /// the next one. Assign questions place the values on the options in order; Numbers questions start at the minimum.
+    /// the next one. Assign questions place the values on the options in order; Numbers questions start at the minimum, or spread
+    /// their total (<see cref="CreationQuestion.Total"/>).
     /// Returns null when no accepted answers were found.
     /// </summary>
     /// <param name="next">The questions (<see cref="ICharacterChoices.Next"/>, <see cref="ICharacterCreator.Next"/>).</param>
@@ -213,8 +214,23 @@ public static class AutoChoices
             CreationInputKind.Choice when options.Count > 0 => [options[n % options.Count].Id],
             CreationInputKind.MultiChoice => [.. Rotated().Take(question.Count).Select(o => o.Id)],
             CreationInputKind.Assign => [.. Rotated().Take(question.Values.Count).Select(o => o.Id)],
+            CreationInputKind.Numbers when question.Total is { } total => Spread(question, total, n),
             CreationInputKind.Numbers => [.. options.Select(_ => Math.Clamp(question.Minimum + n, question.Minimum, Math.Max(question.Minimum, question.Maximum)).ToString(System.Globalization.CultureInfo.InvariantCulture))],
             _ => ["Auto"],
         };
+    }
+
+    /// <summary>The minimum everywhere, then one more to each option in turn from the <paramref name="n"/>th until the total is reached.</summary>
+    private static IReadOnlyList<string> Spread(CreationQuestion question, int total, int n)
+    {
+        var numbers = Enumerable.Repeat(question.Minimum, question.Options.Count).ToArray();
+        int left = total - numbers.Sum();
+        for (int i = n; left > 0 && numbers.Any(v => v < question.Maximum); i++)
+            if (numbers[i % numbers.Length] < question.Maximum)
+            {
+                numbers[i % numbers.Length]++;
+                left--;
+            }
+        return [.. numbers.Select(v => v.ToString(System.Globalization.CultureInfo.InvariantCulture))];
     }
 }

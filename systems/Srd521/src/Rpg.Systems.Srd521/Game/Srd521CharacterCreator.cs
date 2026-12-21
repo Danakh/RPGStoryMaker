@@ -5,6 +5,7 @@ using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Text;
+using Replay = Rpg.Game.Rules.CreationReplay<Rpg.Systems.Srd521.Characters.CharacterSheet>;
 
 namespace Rpg.Systems.Srd521.Game;
 
@@ -22,19 +23,8 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
 
     private static LocalizedText T(string fr, string en) => new(fr, en);
 
-    public CreationStep Next(IReadOnlyList<IReadOnlyList<string>> answers)
-    {
-        var replay = new Replay(answers);
-        try
-        {
-            var sheet = Build(replay);
-            return new CreationStep(answers.Count, null, null, Preview(sheet));
-        }
-        catch (AnswerNeeded needed)
-        {
-            return new CreationStep(needed.Index, needed.Question, needed.Error, needed.Sheet is null ? null : Preview(needed.Sheet));
-        }
-    }
+    public CreationStep Next(IReadOnlyList<IReadOnlyList<string>> answers) =>
+        Replay.Next(answers, Build, sheet => sheet is null ? null : Preview(sheet));
 
     public CharacterSummary Create(IReadOnlyList<IReadOnlyList<string>> answers)
     {
@@ -47,47 +37,19 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
     }
 
     /// <summary>The character of complete answers, not saved (its id is "new"). Throws <see cref="LocalizedException"/> otherwise.</summary>
-    public CharacterSheet Build(IReadOnlyList<IReadOnlyList<string>> answers)
-    {
-        try
-        {
-            return Build(new Replay(answers));
-        }
-        catch (AnswerNeeded needed)
-        {
-            throw new LocalizedException(needed.Error ?? T("La création n’est pas terminée.", "The creation is not finished."));
-        }
-    }
+    public CharacterSheet Build(IReadOnlyList<IReadOnlyList<string>> answers) =>
+        Replay.Complete(answers, Build, T("La création n’est pas terminée.", "The creation is not finished."));
 
     /// <summary>
     /// The pending choices of an existing character (after gaining a level), replaying <paramref name="answers"/>: the next
     /// question, or none when every choice is made. Same questions as during the creation.
     /// </summary>
-    internal CreationStep NextChoice(CharacterSheet sheet, IReadOnlyList<IReadOnlyList<string>> answers)
-    {
-        try
-        {
-            var done = ResolveChoices(new Replay(answers), sheet);
-            return new CreationStep(answers.Count, null, null, Preview(done, fullHitPoints: false));
-        }
-        catch (AnswerNeeded needed)
-        {
-            return new CreationStep(needed.Index, needed.Question, needed.Error, Preview(needed.Sheet ?? sheet, fullHitPoints: false));
-        }
-    }
+    internal CreationStep NextChoice(CharacterSheet sheet, IReadOnlyList<IReadOnlyList<string>> answers) =>
+        Replay.Next(answers, replay => ResolveChoices(replay, sheet), done => Preview(done ?? sheet, fullHitPoints: false));
 
     /// <summary>The character with every pending choice made from <paramref name="answers"/>; throws <see cref="LocalizedException"/> otherwise.</summary>
-    internal CharacterSheet ResolveChoices(CharacterSheet sheet, IReadOnlyList<IReadOnlyList<string>> answers)
-    {
-        try
-        {
-            return ResolveChoices(new Replay(answers), sheet);
-        }
-        catch (AnswerNeeded needed)
-        {
-            throw new LocalizedException(needed.Error ?? T("Des choix restent à faire.", "Choices remain to be made."));
-        }
-    }
+    internal CharacterSheet ResolveChoices(CharacterSheet sheet, IReadOnlyList<IReadOnlyList<string>> answers) =>
+        Replay.Complete(answers, replay => ResolveChoices(replay, sheet), T("Des choix restent à faire.", "Choices remain to be made."));
 
     private CharacterView? Preview(CharacterSheet sheet, bool fullHitPoints = true)
     {
@@ -374,35 +336,4 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
         });
         return string.Join(", ", items.Append(option.GoldAmount.Format(l)));
     });
-
-    /// <summary>The next answer is needed (or the given one was refused) at <see cref="Index"/>.</summary>
-    private sealed class AnswerNeeded(int index, CreationQuestion question, LocalizedText? error, CharacterSheet? sheet) : Exception
-    {
-        public int Index { get; } = index;
-        public CreationQuestion Question { get; } = question;
-        public LocalizedText? Error { get; } = error;
-        public CharacterSheet? Sheet { get; } = sheet;
-    }
-
-    /// <summary>Hands out the recorded answers in order; stops at the first missing or refused one.</summary>
-    private sealed class Replay(IReadOnlyList<IReadOnlyList<string>> answers)
-    {
-        private int _index;
-
-        /// <param name="parse">The value of a valid answer, or null.</param>
-        /// <param name="invalid">Message when <paramref name="parse"/> refuses the answer.</param>
-        /// <param name="detail">A more precise message set by <paramref name="parse"/>, if any.</param>
-        /// <param name="sheet">The character so far, for the preview.</param>
-        public TValue Ask<TValue>(CreationQuestion question, Func<IReadOnlyList<string>, TValue?> parse,
-            LocalizedText? invalid = null, Func<LocalizedText?>? detail = null, CharacterSheet? sheet = null)
-        {
-            if (_index >= answers.Count)
-                throw new AnswerNeeded(_index, question, null, sheet);
-            var value = parse(answers[_index]);
-            if (value is null)
-                throw new AnswerNeeded(_index, question, detail?.Invoke() ?? invalid ?? new("Réponse invalide.", "Invalid answer."), sheet);
-            _index++;
-            return value;
-        }
-    }
 }

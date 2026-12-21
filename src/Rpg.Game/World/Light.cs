@@ -22,7 +22,8 @@ public enum LightLevel
 /// <param name="Light">The light there, before the character's own light sources.</param>
 /// <param name="Sunlight">Daylight under the sky (an outdoor place by day): some creatures fare worse in it.</param>
 /// <param name="Time">The game clock (<see cref="Story.StoryState.Time"/>, minutes since midnight of day 1); null when unknown.</param>
-public sealed record Surroundings(string? Place, LightLevel Light, bool Sunlight = false, long? Time = null)
+/// <param name="Terrain">Id of the land there (<see cref="Rules.Terrain"/>), that of the place containing it when it has none of its own; null when unknown.</param>
+public sealed record Surroundings(string? Place, LightLevel Light, bool Sunlight = false, long? Time = null, string? Terrain = null)
 {
     public static Surroundings Unknown { get; } = new(null, LightLevel.Bright);
 }

@@ -136,9 +136,13 @@ Done (2026-12-16) without the refactoring: `ModelRole.KeyMoments` (`ModelSet`, t
 
 Accessibility, mobile and PWA only touch `Rpg.Web`: component conventions (ARIA roles, an `aria-live` region for the streaming narration), collapsible panels of `Play.razor`. The service worker only caches the shell, never `/api`; the CSP gets `worker-src 'self'`. `Play.razor` (≈ 600 lines) is to be split into components before adding journal, map and grid to it.
 
-### Second rule system (later)
+### Second rule system: what is left to share
 
-`TravelEncounters` (SRD) holds the encounter tables on the way and the fitting to the party's budget. Before a second system, move up into the core the "one draw per leg tranche" loop and leave only the interpretation of a line to the system.
+Hitloaw is there; what both systems need is in the core (`docs/RULE_SYSTEMS.md`, "Shared building blocks"). Still only in the SRD, to move up when Hitloaw gets the feature, not before:
+
+- `TravelEncounters` holds the encounter tables on the way and the fitting to the party's budget: move the "one draw per leg tranche" loop, leave only the interpretation of a line to the system.
+- A consumable or a light the player announced and the GM forgot (`Srd521PlayerCharacter.MissedOwn`), with the split of the input between the members it names.
+- Many behaviors of the engine are tested in the SRD's project only, because they need real rules: when one of those tests is touched, move it to `RuleSystemContract` if it says nothing of the SRD.
 
 ## 5. Milestone 4 — Tactical grid mode
 
