@@ -14,8 +14,8 @@ public sealed class CharacterStats
     {
         Sheet = sheet;
         List<CharacterSheet> members = [sheet, .. party ?? []];
-        int Effect(string key) => members.Max(m => m.Job.Effects.TryGetValue(key, out var size) ? Ranks.Effect(size, Ranks.Of(m.Level)) : 0);
-        int growth = Ranks.Of(sheet.EarnedLevel) - 1;
+        int Effect(string key) => members.Max(m => m.Job.Effects.TryGetValue(key, out var size) ? Ranks.Effect(size, Ranks.Of(m.Level)) : ChosenEffect(m, key));
+        int growth = sheet.Job.NoGrowth ? 0 : Ranks.Of(sheet.EarnedLevel) - 1;
         foreach (var stat in Enum.GetValues<Stat>())
         {
             int value = sheet.Attributes[stat] + Effect(stat.ToString().ToLowerInvariant());
@@ -111,7 +111,16 @@ public sealed class CharacterStats
     /// <summary>Rank + 2 when the active job covers the field (or a Villager's own trade does).</summary>
     public int Aptitude(string? field) => field is not null && (Sheet.Job.Fields.Contains(field) || (Sheet.ActiveJob == "villager" && Sheet.Trade == field)) ? Rank + 2 : 0;
 
-    public bool Has(string skill) => Sheet.Job.Skills.Contains(skill);
+    public bool Has(string skill) => Sheet.Job.Skills.Contains(skill) || (Sheet.ChosenSkill == skill && Sheet.Job.Skills.Contains("skill-setting"));
+
+    /// <summary>The Jobless's Effect Setting: one effect of an unlocked job, at the Rank of that job.</summary>
+    private static int ChosenEffect(CharacterSheet member, string key)
+    {
+        if (!member.Job.Skills.Contains("effect-setting") || member.ChosenEffect?.Split(':') is not [var job, var effect] || effect != key
+            || Catalog.Instance.Jobs.FirstOrDefault(j => j.Id == job) is not { } source || !source.Effects.TryGetValue(key, out var size))
+            return 0;
+        return Ranks.Effect(size, Ranks.Of(member.Jobs.TryGetValue(job, out var held) ? held.Level : 1));
+    }
 
     /// <summary>Without an Item Box, what a bag holds (ours): so many kinds of item, so many of each.</summary>
     public const int BagBoxes = 5, BagPerBox = 10;

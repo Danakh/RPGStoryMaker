@@ -47,7 +47,7 @@ public class PeopleTests
     [Fact]
     public void EveryJob_MakesAFoeWhoFightsByTheRulesOfCharacters()
     {
-        foreach (var job in Content.Jobs)
+        foreach (var job in Content.KnownJobs)
             foreach (int level in new[] { 1, 10, 30, 60 })
             {
                 var foe = Assert.IsType<PersonFoe>(Content.FindCreature($"{job.Id}-{level}"));

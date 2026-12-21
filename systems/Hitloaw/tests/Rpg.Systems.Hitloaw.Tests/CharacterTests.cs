@@ -94,7 +94,7 @@ public class CharacterTests
                     if (definition.Type == HitloawGameRules.ChangeTrust)
                         continue;
                     var character = Character("Maren");
-                    character.Sheet = character.Sheet with { Money = 1_000_000 };
+                    character.Sheet = character.Sheet with { Money = 1_000_000, Deeds = [Deeds.GuardianAlone] };
                     foreach (var medicine in Catalog.Instance.Items.Where(i => i.Kind == ItemKind.Medicine))
                         character.Sheet = character.Sheet.Receive(medicine.Id, 1);
                     // A racial job's altar only receives its species, and remedies take an Herbalist and plants.

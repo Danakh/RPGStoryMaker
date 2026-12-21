@@ -45,6 +45,9 @@ public sealed class Catalog
 
     public SpeciesDefinition FindSpecies(string id) => Species.First(s => s.Id == id);
     public JobDefinition Job(string id) => Jobs.First(j => j.Id == id);
+
+    /// <summary>The jobs anyone may name: the secret ones never appear in a list, a prompt or an error (docs/SECRETS.md).</summary>
+    public IEnumerable<JobDefinition> KnownJobs => Jobs.Where(j => !j.Secret);
     public SkillDefinition Skill(string id) => Skills.First(s => s.Id == id);
     public ItemDefinition Item(string id) => ItemById(id) ?? throw new InvalidOperationException($"Unknown item \"{id}\".");
 
@@ -112,7 +115,7 @@ public sealed class Catalog
             // An item with several powers: known by name once somebody has it.
             : _derived.Values.FirstOrDefault(i => i.Powers.Count > 1 && TextKeys.Same(text, i.Name))));
     public FieldDefinition? FindField(string? text) => Find(Fields, text, f => f.Id, f => f.Name);
-    public JobDefinition? FindJob(string? text) => Find(Jobs, text, j => j.Id, j => j.Name);
+    public JobDefinition? FindJob(string? text) => Find(KnownJobs.ToList(), text, j => j.Id, j => j.Name);
     public MonsterSpecies? FindMonster(string? text) => Find(Monsters, text, m => m.Id, m => m.Name);
 
     /// <summary>The monster of id "kobold-digger-2" or "boss-kobold-digger-2", or the person of id "warrior-12"; null when there is none.</summary>
@@ -121,7 +124,7 @@ public sealed class Catalog
         bool guardian = id.StartsWith(MonsterStats.GuardianPrefix, StringComparison.Ordinal), boss = guardian || id.StartsWith(MonsterStats.BossPrefix, StringComparison.Ordinal);
         var rest = guardian ? id[MonsterStats.GuardianPrefix.Length..] : boss ? id[MonsterStats.BossPrefix.Length..] : id;
         int dash = rest.LastIndexOf('-');
-        if (dash > 0 && !boss && int.TryParse(rest[(dash + 1)..], out int years) && years is >= 1 and <= PersonFoe.MaximumLevel && Jobs.FirstOrDefault(j => j.Id == rest[..dash]) is { } job)
+        if (dash > 0 && !boss && int.TryParse(rest[(dash + 1)..], out int years) && years is >= 1 and <= PersonFoe.MaximumLevel && Jobs.FirstOrDefault(j => j.Id == rest[..dash] && !j.Secret) is { } job)
             return new PersonFoe(job, years);
         return dash > 0 && int.TryParse(rest[(dash + 1)..], out int level) && level is >= MonsterStats.MinimumLevel and <= MonsterStats.DeepestFloor
             && Monsters.FirstOrDefault(m => m.Id == rest[..dash]) is { } species && Walks(species, level, boss) ? new MonsterStats(species, level, boss, guardian) : null;

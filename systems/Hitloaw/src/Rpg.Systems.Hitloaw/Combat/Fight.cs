@@ -184,6 +184,7 @@ public sealed partial class Fight
             {
                 _state.Started = true;
                 fighter.Defending = false;
+                StartTurn(fighter);
             }
             if (fighter.Down || fighter.Helpless)
             {
@@ -214,6 +215,16 @@ public sealed partial class Fight
             if (!IsOver)
                 EndTurn(fighter);
         }
+    }
+
+    /// <summary>Slow World's nausea and Overdrive's second turn.</summary>
+    private static void StartTurn(Fighter fighter)
+    {
+        if (fighter.Nausea > 0)
+            fighter.Nausea--;
+        if (fighter.Overdrive > 0)
+            fighter.Overdrive--;
+        (fighter.Spare, fighter.Quickened) = fighter.Overdrive > 0 ? (1, true) : (0, false);
     }
 
     /// <summary>End of a turn: poison, and the VIT check of someone down (RULES.md, 6.4 and 6.5).</summary>
@@ -289,7 +300,8 @@ public sealed partial class Fight
 
     private RollBias BiasOf(Fighter attacker, Fighter target)
     {
-        var bias = CheckRoll.Bias(!attacker.IsMonster && StatsOf(attacker).Despairs ? RollBias.Unfavorable : RollBias.Normal,
+        var bias = CheckRoll.Bias(!attacker.IsMonster && (StatsOf(attacker).Despairs || attacker.Nausea == 1) ? RollBias.Unfavorable : RollBias.Normal,
+            attacker is { IsFoe: false } && StatsOf(attacker).Has("last-stand") && attacker.HitPoints * 4 < attacker.MaxHitPoints ? RollBias.Favorable : RollBias.Normal,
             target.Helpless ? RollBias.Favorable : RollBias.Normal, attacker.Helped ? RollBias.Favorable : RollBias.Normal,
             target is { IsMonster: true, Monster.Flies: true } && !attacker.IsMonster && StatsOf(attacker).Sheet.Weapon is not { Ranged: true } ? RollBias.Unfavorable : RollBias.Normal);
         attacker.Helped = false;
@@ -332,7 +344,10 @@ public sealed partial class Fight
         _ => resists.Contains(element),
     };
 
-    public int EvasionOf(Fighter fighter) => (fighter.IsMonster ? fighter.Monster.Evasion : StatsOf(fighter).Evasion) + (fighter.Defending ? 3 : 0);
+    public int EvasionOf(Fighter fighter) => (fighter.IsMonster ? fighter.Monster.Evasion : StatsOf(fighter).Evasion) + (fighter.Defending ? 3 : 0) + (fighter.Quickened ? 4 : 0);
+
+    /// <summary>Kinship: in a labyrinth, monsters strike the others first.</summary>
+    private List<Fighter> KinLast(List<Fighter> targets) => _state.Labyrinth && targets.Where(t => !StatsOf(t).Has("kinship")).ToList() is { Count: > 0 } others && others.Count < targets.Count ? others : targets;
 
     /// <summary>A member's action with their weapon: one blow, or one of each hand with Double Grip.</summary>
     /// <param name="skill">Power Strike, Slash (half as many dice again) or Savage Strike (twice as many): a single blow.</param>
@@ -402,7 +417,7 @@ public sealed partial class Fight
             Say(LocalizedText.Create(l => l.Pick($"{attacker.Name[l]} → {target.Name[l]} ({how[l]}) : {roll} contre {evasion}, manqué.", $"{attacker.Name[l]} → {target.Name[l]} ({how[l]}): {roll} against {evasion}, miss.")));
             return;
         }
-        int dice = stats.WeaponDice(skill?.Id switch { null => 0, "savage-strike" => 2, _ => 1 }, KindOf(target));
+        int dice = stats.WeaponDice(skill?.Id switch { null => 0, "savage-strike" => 2, _ => 1 } + (attacker.Overdrive > 0 ? 1 : 0), KindOf(target));
         if (critical)
             dice *= CriticalDice(target);
         int rolled = _random.Roll(dice, stats.WeaponDie), defense = DefenseOf(target);
@@ -471,7 +486,7 @@ public sealed partial class Fight
             int power = stats.Power(card, weapon: true);
             // An armor card fused with a Kobold's makes a person immune; Baneful Hand widens the die by two.
             if (!target.Stands || power == 0 || (!target.IsMonster && StatsOf(target).Power(card, weapon: false) == 2)
-                || _random.NextInt(1, 10) <= 10 - power - (stats.Has("baneful-hand") ? 2 : 0) || ShakesOff(target, name))
+                || _random.NextInt(1, 10) <= 10 - power - (stats.Has("baneful-hand") ? 2 : 0) - (target.Jinxed ? 2 : 0) || ShakesOff(target, name))
                 continue;
             Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est {name[l]} !", $"{target.Name[l]} is {name[l]}!")));
             if (card != "venom-ant")
@@ -523,7 +538,7 @@ public sealed partial class Fight
             attacker.Deeds.Add(Deeds.DoubleHit);
         foreach (var target in hit)
         {
-            int dice = stats.WeaponDice(0, KindOf(target));
+            int dice = stats.WeaponDice(attacker.Overdrive > 0 ? 1 : 0, KindOf(target));
             if (critical)
                 dice *= CriticalDice(target);
             int damage = OnFlesh(target, Math.Max(1, (_random.Roll(dice, stats.WeaponDie) + stats.DamageBonus - DefenseOf(target)) / 2));
@@ -572,6 +587,11 @@ public sealed partial class Fight
             return;
         target.HitPoints = Math.Max(0, target.HitPoints - amount);
         target.Asleep = false;
+        if (target is { HitPoints: 0, IsFoe: false, Refused: false } && StatsOf(target).Has("refusal"))
+        {
+            (target.HitPoints, target.Refused) = (1, true);
+            Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} refuse de tomber : 1 PV.", $"{target.Name[l]} refuses to fall: 1 HP.")));
+        }
         if (target.HitPoints > 0)
         {
             if (target.Chant is not null && source is not null)
@@ -583,7 +603,12 @@ public sealed partial class Fight
         {
             target.Dead = true;
             if (source is { IsFoe: false })
+            {
                 source.Deeds.AddRange(KillDeeds(target.Monster.Species.Kind));
+                source.Deeds.Add(KillPrefix + target.Monster.Species.Id);
+                if (target.Monster.Guardian && Members.Count() == 1)
+                    source.Deeds.Add(Deeds.GuardianAlone);
+            }
             Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} se change en fumée.", $"{target.Name[l]} turns into smoke.")),
                 LocalizedText.Create(l => l.Pick($"{(source is null ? "" : $"{source.Name[l]} abat ")}{target.Name[l]}{(source is null ? " tombe" : "")} : le monstre se change en fumée", $"{(source is null ? "" : $"{source.Name[l]} brings down ")}{target.Name[l]}{(source is null ? " falls" : "")}: the monster turns into smoke")));
         }
@@ -596,6 +621,9 @@ public sealed partial class Fight
         }
         CheckOver();
     }
+
+    /// <summary>A kill counted by species in the fighter's deeds, moved to <see cref="CharacterSheet.Kills"/> when the fight ends.</summary>
+    internal const string KillPrefix = "kill:";
 
     /// <summary>What killing a monster of this kind counts for.</summary>
     private IEnumerable<string> KillDeeds(MonsterKind kind)
@@ -788,6 +816,7 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => l.Pick($"Un grand cercle de lumière {CircleColor(skill.Element)[l]} s'étend sous {monster.Name[l]} : il vise tout le groupe.", $"A wide {CircleColor(skill.Element)[l]} circle of light spreads under {monster.Name[l]}: it is aimed at the whole party.")));
                 return;
             }
+            all = KinLast(all);
             var target = all[_random.NextInt(0, all.Count - 1)];
             switch (skill.Kind)
             {
@@ -847,6 +876,7 @@ public sealed partial class Fight
             return;
         if (!shot && !CrossesWalls(monster, null))
             return;
+        front = KinLast(front);
         var target = front[_random.NextInt(0, front.Count - 1)];
         var stats = monster.Monster;
         var defender = StatsOf(target);

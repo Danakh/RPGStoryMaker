@@ -72,6 +72,19 @@ public sealed record CharacterSheet
     /// <summary>Hunts made on <see cref="HuntDay"/> (two a day at most).</summary>
     public int Hunts { get; init; }
     public long HuntDay { get; init; }
+    /// <summary>Fights taken part in, to the end.</summary>
+    public int Fights { get; init; }
+    /// <summary>Monsters finished off, by species.</summary>
+    public IReadOnlyDictionary<string, int> Kills { get; init; } = new Dictionary<string, int>();
+    /// <summary>Fights won with 1 to 3 HP left, against someone of their level or higher.</summary>
+    public int NarrowWins { get; init; }
+    /// <summary>Secret jobs whose dream they had.</summary>
+    public IReadOnlyList<string> Dreamt { get; init; } = [];
+    /// <summary>The Jobless: the party effect chosen, "job:effect", and the skill chosen.</summary>
+    public string? ChosenEffect { get; init; }
+    public string? ChosenSkill { get; init; }
+    /// <summary>The Beast Tamer's monster ally, a creature id.</summary>
+    public string? Beast { get; init; }
     /// <summary>A companion's Trust in the hero, 0 to 5 (RULES.md, 7.2).</summary>
     public int Trust { get; init; } = 1;
     /// <summary>The owner the slave bond on the Soul Card names (<see cref="Rpg.Game.Rules.Party.HeroId"/>: the hero); null: not a slave.</summary>
@@ -249,6 +262,8 @@ public sealed record CharacterSheet
     /// <summary>Adds XP to the active job; levels follow at once.</summary>
     public CharacterSheet Earn(int experience)
     {
+        if (Job.HalfExperience)
+            experience /= 2;
         var job = Jobs[ActiveJob];
         int level = job.Level, xp = job.Experience + experience;
         while (level < 99 && xp >= Ranks.ExperienceToNext(level))
@@ -265,7 +280,11 @@ public sealed record CharacterSheet
     /// <summary>Whether <paramref name="job"/> is unlocked: its levels and deeds are there, or it was already held.</summary>
     public bool HasUnlocked(JobDefinition job) => Jobs.ContainsKey(job.Id)
         || ((job.Unlock.Species is not { } people || people == Species) && (job.Unlock.Levels ?? new Dictionary<string, int>()).All(l => Jobs.TryGetValue(l.Key, out var held) && held.Level >= l.Value)
-            && (job.Unlock.Deeds ?? []).All(d => Deeds.Contains(d)));
+            && (job.Unlock.Deeds ?? []).All(d => Deeds.Contains(d))
+            && (job.Unlock.Jobs is not { } count || Catalog.Instance.Jobs.Count(j => j.Unlock.Jobs is null && HasUnlocked(j)) >= count));
+
+    /// <summary>The secret jobs unlocked and never held: those the Oracle gives first, and those a dream announces.</summary>
+    public IEnumerable<JobDefinition> SecretsUnlocked => Catalog.Instance.Jobs.Where(j => j.Secret && !Jobs.ContainsKey(j.Id) && HasUnlocked(j));
 
     /// <summary>A crime of blood: the Outlaw job, at level 1 or at the level they already had in it.</summary>
     public CharacterSheet BecomeOutlaw() => Outlaw ? this : (this with { Outlaw = true, JobBefore = ActiveJob }).ChangeJob(Catalog.Instance.Job("outlaw"));
@@ -286,12 +305,15 @@ public static class Deeds
     public const string Labyrinth = "labyrinth", Fight = "fight", SwordFight = "sword-fight", BarehandedKill = "barehanded-kill", Sale = "sale",
         Harvest = "harvest", RemedyPlant = "remedy-plant", Combination = "combination", StolenItem = "stolen-item", AttackMagic = "attack-magic", Enlightenment = "enlightenment",
         DoubleHit = "double-hit", LabyrinthKill = "labyrinth-kill", LoneKill = "lone-kill", ForestKill = "forest-kill", AquaticKill = "aquatic-kill", InnSeason = "inn-season",
-        Crime = "crime", Bounty = "bounty", PoisonKill = "poison-kill", Appointed = "appointed";
+        Crime = "crime", Bounty = "bounty", PoisonKill = "poison-kill", Appointed = "appointed",
+        HeroicRescue = "heroic-rescue", HeroicFirstFight = "heroic-first-fight", TamerMercy = "tamer-mercy", ThreeNarrowWins = "three-narrow-wins",
+        GuardianAlone = "guardian-alone", SparedHeart = "spared-heart";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>
     {
         Labyrinth, Fight, SwordFight, BarehandedKill, Sale, Harvest, RemedyPlant, Combination, StolenItem, AttackMagic, Enlightenment,
         DoubleHit, LabyrinthKill, LoneKill, ForestKill, AquaticKill, InnSeason, Crime, Bounty, PoisonKill, Appointed,
+        HeroicRescue, HeroicFirstFight, TamerMercy, ThreeNarrowWins, GuardianAlone, SparedHeart,
     };
 
     /// <summary>What the GM records, in neutral words: things anyone may tell, without a word about jobs.</summary>
@@ -304,5 +326,7 @@ public static class Deeds
         (StolenItem, new("prendre ce qui est à autrui", "taking what belongs to someone else")),
         (InnSeason, new("tenir une auberge toute une saison", "running an inn for a whole season")),
         (Appointed, new("recevoir d'un Chevalier la charge d'un village", "receiving the charge of a village from a Knight")),
+        (HeroicRescue, new("risquer sa vie pour sauver des gens sans défense", "risking one's life to save people who cannot defend themselves")),
+        (SparedHeart, new("épargner le cœur d'un labyrinthe", "sparing the heart of a labyrinth")),
     ];
 }

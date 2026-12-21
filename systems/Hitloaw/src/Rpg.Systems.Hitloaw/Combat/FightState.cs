@@ -64,6 +64,15 @@ public sealed class Fighter
     public bool Webbed { get; set; }
     public bool Defending { get; set; }
     public bool Helped { get; set; }
+    /// <summary>Refusal was used this fight.</summary>
+    public bool Refused { get; set; }
+    /// <summary>Under a Jinx: conditions happen on two more results of the die.</summary>
+    public bool Jinxed { get; set; }
+    /// <summary>Slow World or Overdrive: actions left this turn beyond the one that ends it, turns of Overdrive to come, +4 Evasion, nausea next turn.</summary>
+    public int Spare { get; set; }
+    public int Overdrive { get; set; }
+    public bool Quickened { get; set; }
+    public int Nausea { get; set; }
     public Chant? Chant { get; set; }
     /// <summary>Plating: the next attack that hits deals half damage.</summary>
     public bool Plated { get; set; }

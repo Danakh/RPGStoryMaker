@@ -24,7 +24,8 @@ public sealed record FieldDefinition(string Id, LocalizedText Name, bool Trade =
 /// <param name="Levels">Levels asked in other jobs.</param>
 /// <param name="Deeds">Things done once (<see cref="Characters.Deeds"/>), all of them.</param>
 /// <param name="Species">A racial job: the only species that may have it, which everyone knows.</param>
-public sealed record UnlockCondition(IReadOnlyDictionary<string, int>? Levels = null, IReadOnlyList<string>? Deeds = null, string? Species = null);
+/// <param name="Jobs">So many other jobs unlocked (the Jobless).</param>
+public sealed record UnlockCondition(IReadOnlyDictionary<string, int>? Levels = null, IReadOnlyList<string>? Deeds = null, string? Species = null, int? Jobs = null);
 
 /// <param name="Growth">Two attributes: +1 at each Rank after the first; +1 at Ranks 3, 5, 7 and 9.</param>
 /// <param name="Effects">Party effects, by attribute ("str"…) or "hp", "mp".</param>
@@ -36,6 +37,14 @@ public sealed record JobDefinition(string Id, LocalizedText Name, IReadOnlyList<
     public bool HeavyArmor { get; init; }
     /// <summary>The fixed size of its Item Box: so many boxes of so many identical items. The Explorer's follows the level.</summary>
     public int? ItemBox { get; init; }
+    /// <summary>A secret job (docs/SECRETS.md): never in a list, a prompt or an error shown to the player; only the Oracle gives it.</summary>
+    public bool Secret { get; init; }
+    /// <summary>What a native dreams when its condition is met: a clue, never the name.</summary>
+    public LocalizedText? Dream { get; init; }
+    /// <summary>Receives only half of the XP (the Hero).</summary>
+    public bool HalfExperience { get; init; }
+    /// <summary>No growth of its own (the Jobless).</summary>
+    public bool NoGrowth { get; init; }
 }
 
 /// <param name="Cost">MP: a base, then an amount per Rank. Null: nothing the engine makes the character pay.</param>

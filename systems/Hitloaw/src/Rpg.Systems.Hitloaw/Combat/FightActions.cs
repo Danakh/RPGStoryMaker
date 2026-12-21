@@ -77,6 +77,47 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} lève un rempart ({skill.Name[l]}) : +{rank} en Défense pour tout {(member.IsFoe ? "son camp" : "le groupe")}, trois rounds.", $"{member.Name[l]} raises a bulwark ({skill.Name[l]}): +{rank} Defense for the whole {(member.IsFoe ? "side" : "party")}, three rounds.")));
     }
 
+    /// <summary>Slow World (two actions, +4 Evasion, then nausea) or Overdrive (the same two turns in a row, more weapon dice, no nausea): takes no action.</summary>
+    internal void Hasten(Fighter member, bool overdrive)
+    {
+        var skill = Catalog.Instance.Skill(overdrive ? "overdrive" : "slow-world");
+        Refuse(CannotUse(member, skill.Id));
+        if (member.Spare > 0 || member.Overdrive > 0)
+            Refuse(LocalizedText.Create(l => l.Pick($"Le monde ralentit déjà autour de {member.Name[l]}.", $"The world already slows down around {member.Name[l]}.")));
+        Pay(member, skill);
+        (member.Spare, member.Quickened) = (1, true);
+        if (overdrive)
+            member.Overdrive = 2;
+        else
+            member.Nausea = 2;
+        Say(LocalizedText.Create(l => l.Pick($"Le monde ralentit autour de {member.Name[l]} ({skill.Name[l]}) : deux actions{(overdrive ? ", deux tours de suite" : " ce tour")}.", $"The world slows down around {member.Name[l]} ({skill.Name[l]}): two actions{(overdrive ? ", two turns in a row" : " this turn")}.")));
+    }
+
+    internal void Jinx(Fighter member, Fighter target)
+    {
+        var skill = Catalog.Instance.Skill("jinx");
+        Refuse(CannotUse(member, skill.Id));
+        Pay(member, skill);
+        target.Jinxed = true;
+        Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} porte la guigne à {target.Name[l]} ({skill.Name[l]}).", $"{member.Name[l]} jinxes {target.Name[l]} ({skill.Name[l]}).")));
+    }
+
+    /// <summary>A monster at 5 HP or less is let go: it slinks away, no XP, no loot.</summary>
+    internal void Spare(Fighter member, Fighter target)
+    {
+        if (!target.IsMonster || target.HitPoints > SparedAt)
+            Refuse(LocalizedText.Create(l => l.Pick($"{target.Name[l]} n'est pas assez affaibli pour qu'on l'épargne ({SparedAt} PV au plus).", $"{target.Name[l]} is not weak enough to be spared ({SparedAt} HP at most).")));
+        var species = target.Monster.Species.Id;
+        var sheet = StatsOf(member).Sheet;
+        if (sheet.Kills.GetValueOrDefault(species) + member.Deeds.Count(d => d == KillPrefix + species) >= TamerKills)
+            member.Deeds.Add(Deeds.TamerMercy);
+        target.Fled = true;
+        Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} épargne {target.Name[l]}, qui s'éloigne sans se retourner.", $"{member.Name[l]} spares {target.Name[l]}, which slinks away without looking back.")));
+        CheckOver();
+    }
+
+    public const int SparedAt = 5, TamerKills = 100;
+
     /// <summary>A Bulwark already stands over this member's side.</summary>
     public bool Sheltered(Fighter member) => _state.Ramparts.Any(r => r.Foes == member.IsFoe && r.Until >= _state.Round);
 
@@ -370,6 +411,20 @@ public sealed partial class Fight
                 break;
             case "passer" or "pass" or "skip":
                 break;
+            case "ralentir" or "slow":
+                Hasten(Hero, overdrive: false);
+                turnOver = false;
+                break;
+            case "surregime" or "overdrive":
+                Hasten(Hero, overdrive: true);
+                turnOver = false;
+                break;
+            case "guigne" or "jinx":
+                Jinx(Hero, Target(rest));
+                break;
+            case "epargner" or "epargne" or "spare":
+                Spare(Hero, Target(rest));
+                break;
             case "auto":
                 Tactics.Play(this, Hero, null);
                 break;
@@ -377,6 +432,11 @@ public sealed partial class Fight
                 return false;
             default:
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Commande inconnue : « {command} » (aide : la liste).", $"Unknown command: \"{command}\" (help: the list).")));
+        }
+        if (turnOver && Hero.Spare > 0 && !IsOver)
+        {
+            Hero.Spare--;
+            turnOver = false;
         }
         if (turnOver)
         {
@@ -464,6 +524,10 @@ public sealed partial class Fight
             foreach (var member in Members.Where(m => m.Down && !m.Dead))
                 while (member.Successes < 2 && !member.Dead)
                     FallCheck(member);
+        // Survivor: won with 1 to 3 HP left, against someone of their level or higher.
+        var narrow = outcome == FightOutcome.Victory
+            ? Members.Where(m => m is { Down: false, Dead: false, HitPoints: >= 1 and <= 3 } && Foes.Any(f => (Catalog.Instance.FindCreature(f.Creature ?? "")?.Level ?? 0) >= StatsOf(m).Sheet.Level)).ToHashSet()
+            : [];
         foreach (var member in Members)
         {
             member.Chant = null;
@@ -473,6 +537,7 @@ public sealed partial class Fight
                 member.Deeds.Add(Deeds.Labyrinth);
         }
         SaveMembers();
+        Count(narrow);
         SettleDeaths(outcome);
 
         // People give no XP: only monsters do (RULES.md, 5).
@@ -498,7 +563,9 @@ public sealed partial class Fight
         }
 
         guard.Won(defeated.Sum(m => m.Monster.Experience), ExperienceEach, ExperienceEach * living.Count);
-        if (defeated.Any(m => m.Monster.Guardian))
+        if (defeated.Any(m => m.Monster.Guardian) && Members.Count() == 1)
+            Say(LocalizedText.Create(l => l.Pick($"Le gardien tombe. Le cœur du labyrinthe bat encore, sans défense, à la merci de {living[0].Name[l]} : le détruire le tue, l'épargner le laisse battre.", $"The guardian falls. The heart of the labyrinth still beats, defenseless, at {living[0].Name[l]}'s mercy: destroying it kills it, sparing it lets it beat.")));
+        else if (defeated.Any(m => m.Monster.Guardian))
             Say(new("Le cœur du labyrinthe cesse de battre : il est mort, plus aucun monstre n'y naîtra.", "The heart of the labyrinth stops beating: it is dead, no monster will be born there again."), new("Le cœur du labyrinthe cesse de battre", "The heart of the labyrinth stops beating"));
 
         var monsters = defeated.Select(m => m.Monster).ToList();
@@ -516,6 +583,24 @@ public sealed partial class Fight
 
     public string LootText(Language l) => Spoils.Text(Loot, l);
 
+    /// <summary>What the secret jobs count, silently (docs/SECRETS.md): fights, kills by species, narrow wins.</summary>
+    private void Count(HashSet<Fighter> narrow)
+    {
+        foreach (var member in Members)
+        {
+            var character = CharacterOf(member);
+            var kills = new Dictionary<string, int>(character.Sheet.Kills);
+            foreach (var species in member.Deeds.Where(d => d.StartsWith(KillPrefix, StringComparison.Ordinal)).Select(d => d[KillPrefix.Length..]))
+                kills[species] = kills.GetValueOrDefault(species) + 1;
+            int wins = character.Sheet.NarrowWins + (narrow.Contains(member) ? 1 : 0);
+            character.Sheet = character.Sheet with { Fights = character.Sheet.Fights + 1, Kills = kills, NarrowWins = wins };
+            if (wins >= SurvivorWins)
+                character.Sheet = character.Sheet.With(Deeds.ThreeNarrowWins);
+        }
+    }
+
+    public const int SurvivorWins = 3;
+
     /// <summary>The sheets follow the fight: HP, poison, and once it is over deaths and deeds.</summary>
     internal void SaveMembers()
     {
@@ -528,7 +613,7 @@ public sealed partial class Fight
                 Poison = member.Poison,
                 Dead = IsOver ? member.Dead : character.Sheet.Dead,
             });
-            foreach (var deed in IsOver ? member.Deeds.Distinct() : [])
+            foreach (var deed in IsOver ? member.Deeds.Where(d => !d.StartsWith(KillPrefix, StringComparison.Ordinal)).Distinct() : [])
                 character.Sheet = character.Sheet.With(deed);
         }
     }

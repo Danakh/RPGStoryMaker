@@ -120,14 +120,20 @@ public sealed partial class HitloawParty : IPartyRules
         }
         if (kind == RestKind.Pause)
             Hero.Sheet = Hero.Sheet with { PauseDay = _day, Pauses = Hero.Sheet.PauseDay == _day ? Hero.Sheet.Pauses + 1 : 1 };
-        return LocalizedText.Create(l => string.Join(", ", Living.Select(c => $"{c.Name} {c.Stats.HitPoints}/{c.Stats.MaxHitPoints} {l.Pick("PV", "HP")} {c.Stats.MagicPoints}/{c.Stats.MaxMagicPoints} {l.Pick("PM", "MP")}")));
+        // A night brings the dreams of the secret jobs unlocked since the last.
+        var dreams = kind == RestKind.Pause ? [] : Living.Select(c => c.Dream()).ToList();
+        return LocalizedText.Create(l => string.Join(", ", Living.Select(c => $"{c.Name} {c.Stats.HitPoints}/{c.Stats.MaxHitPoints} {l.Pick("PV", "HP")} {c.Stats.MagicPoints}/{c.Stats.MaxMagicPoints} {l.Pick("PM", "MP")}"))
+            + string.Concat(dreams.Select(d => d[l])));
     }
 
     public LocalizedText? Downtime()
     {
         foreach (var member in Living)
             member.Sheet = member.Sheet with { Poison = 0, PoisonMinutes = 0 };
-        return Worn ? Rest(RestKind.Night) : null;
+        if (Worn)
+            return Rest(RestKind.Night);
+        var dreams = Living.Select(c => c.Dream()).ToList();
+        return dreams.Any(d => d != LocalizedText.Empty) ? LocalizedText.Create(l => string.Concat(dreams.Select(d => d[l])).Trim()) : null;
     }
 
     public LocalizedText Travel(Journey journey, IRandomSource random)

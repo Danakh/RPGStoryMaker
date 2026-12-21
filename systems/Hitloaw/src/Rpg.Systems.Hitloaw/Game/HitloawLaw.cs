@@ -41,7 +41,7 @@ public sealed partial class HitloawGameRules
             new(FightPeople, new("Commence un combat contre des personnes (une action par classe). Le moteur joue tout ; un vaincu est à terre, pas forcément mort. Jamais pour un monstre : start_combat.",
                     "Starts a fight against people (one action per job). The engine plays it all; the defeated are down, not necessarily dead. Never for a monster: start_combat."),
                 [
-                    Choice("job", Catalog.Instance.Jobs.Select(j => j.Name), new("Leur classe", "Their job")),
+                    Choice("job", Catalog.Instance.KnownJobs.Select(j => j.Name), new("Leur classe", "Their job")),
                     new("level", GmSchema.Integer(1, PersonFoe.MaximumLevel), new("Leur niveau, que personne ne voit : jeune adulte 5, garde ou bandit de métier 10, vétéran 20 à 30", "Their level, which nobody sees: young adult 5, guard or career bandit 10, veteran 20 to 30")),
                     new("count", GmSchema.Integer(1, PersonFoe.MaximumInFight), new("Combien : autant que le groupe pour un combat égal ; un seul pour un duel", "How many: as many as the party for an even fight; one for a duel")),
                     Choice("cause", Causes.Select(c => c.Name), new("Ce que dit la loi : contre des Hors-la-loi, en légitime défense (ils ont attaqué), en duel ou à la guerre, tuer est permis ; sans raison légitime, tuer fait du personnage un Hors-la-loi", "What the law says: against Outlaws, in self-defense (they attacked), in a duel or at war, killing is allowed; with no lawful reason, killing makes the character an Outlaw")),

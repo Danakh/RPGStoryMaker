@@ -294,7 +294,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             case HitloawGameRules.AwardXp:
                 return action.GetInt("amount") is >= 1 and <= 100_000 and var experience ? FightExperience.Refuses(experience, Name) : Missing("amount");
             case HitloawGameRules.RecordDeed:
-                return HitloawGameRules.ParseDeed(action) is null ? Missing("deed") : null;
+                return HitloawGameRules.ParseDeed(action) is not { } deed ? Missing("deed")
+                    : deed == Deeds.SparedHeart && !Sheet.Deeds.Contains(Deeds.GuardianAlone) ? new($"Aucun cœur de labyrinthe n'est à la merci de {Name}.", $"No labyrinth heart is at {Name}'s mercy.") : null;
             case HitloawGameRules.Rest:
                 return HitloawGameRules.ParseRest(action.GetText("kind")) is not { } kind ? Missing("kind")
                     : kind == RestKind.Pause && Group is { CanPause: false }
@@ -348,6 +349,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return CannotPayTax();
             case HitloawGameRules.ChangeTrust or HitloawGameRules.WriteBond or HitloawGameRules.FreeSlave or HitloawGameRules.WriteWill:
                 return ValidateBond(action);
+            case HitloawGameRules.ConsultOracle or HitloawGameRules.ChooseSetting:
+                return ValidateSecret(action);
             case HitloawGameRules.SpendDowntime:
                 return action.GetInt("days") is >= 1 and <= 10 * Calendar.DaysPerYear ? null : Missing("days");
             case HitloawGameRules.FightPeople or HitloawGameRules.DecideFate or HitloawGameRules.RecordCrime or HitloawGameRules.Pardon or HitloawGameRules.ClaimBounty:
@@ -403,6 +406,9 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             }
             case HitloawGameRules.RecordDeed:
                 Sheet = Sheet.With(HitloawGameRules.ParseDeed(action)!);
+                // The Hero's condition: heroism in their very first real fight.
+                if (HitloawGameRules.ParseDeed(action) == Deeds.HeroicRescue && Sheet.Fights <= 1)
+                    Sheet = Sheet.With(Deeds.HeroicFirstFight);
                 return new GmActionApplied(LocalizedText.Empty);
             case HitloawGameRules.Rest:
             {
@@ -427,6 +433,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return PayTheTax();
             case HitloawGameRules.ChangeTrust or HitloawGameRules.WriteBond or HitloawGameRules.FreeSlave or HitloawGameRules.WriteWill:
                 return ApplyBond(action);
+            case HitloawGameRules.ConsultOracle or HitloawGameRules.ChooseSetting:
+                return ApplySecret(action);
             case HitloawGameRules.SpendDowntime:
                 return LiveOrdinaryLife(action.GetInt("days")!.Value);
             case HitloawGameRules.FuseCard:
@@ -522,7 +530,7 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
     {
         int difficulty = 12 + Ranks.Of(floor);
         var stat = Stats[Stat.Int] >= Stats[Stat.Agi] ? Stat.Int : Stat.Agi;
-        var (roll, success) = RollCheck(stat, "labyrinths", difficulty, RollBias.Normal, random);
+        var (roll, success) = RollCheck(stat, "labyrinths", difficulty, Stats.Has("kinship") ? RollBias.Favorable : RollBias.Normal, random);
         return (roll, success, difficulty);
     }
 
