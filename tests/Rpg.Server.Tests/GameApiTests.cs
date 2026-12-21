@@ -92,6 +92,9 @@ public sealed class GameApiTests : IDisposable
     {
         public Queue<string> Answers { get; } = new();
 
+        /// <summary>Set: a streamed answer signals it, then never comes (until cancelled).</summary>
+        public TaskCompletionSource? Stuck { get; set; }
+
         public IModelSet For(int accountId) => this;
 
         public ILlmProvider For(ModelRole role) => this;
@@ -104,6 +107,11 @@ public sealed class GameApiTests : IDisposable
         /// <summary>Streams the answer in chunks of 7 characters.</summary>
         public async IAsyncEnumerable<string> StreamAsync(LlmRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
+            if (Stuck is { } stuck)
+            {
+                stuck.TrySetResult();
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
             var answer = (await CompleteAsync(request, cancellationToken)).Content;
             for (int i = 0; i < answer.Length; i += 7)
                 yield return answer.Substring(i, Math.Min(7, answer.Length - i));
@@ -634,6 +642,39 @@ public sealed class GameApiTests : IDisposable
         var error = await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<GameTurnResponse>("Input", "srd-5.2.1", created.Id, "Bonjour", "en"));
         Assert.Contains("Model unreachable (test).", error.Message);
         Assert.EndsWith("The game did not change: send your last action again.", error.Message);
+    }
+
+    /// <summary>The play page interrupts the GM by closing its hub connection: the turn is cancelled, then the connection serves again.</summary>
+    [Fact]
+    public async Task ClosingTheHub_InterruptsTheTurn_AndTheConnectionIsReopened()
+    {
+        var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin")));
+        var cookie = await TestAccounts.SessionCookieAsync(_factory);
+        await using var hub = new HubConnectionBuilder()
+            .WithUrl(new Uri(_client.BaseAddress!, "hubs/game"), options =>
+            {
+                options.HttpMessageHandlerFactory = _ => _factory.Server.CreateHandler();
+                options.Transports = HttpTransportType.LongPolling;
+                options.Headers["Cookie"] = cookie;
+            })
+            .Build();
+        await hub.StartAsync();
+        var limit = TimeSpan.FromSeconds(30);
+        _models.Stuck = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var turn = hub.InvokeAsync<GameTurnResponse>("Start", "srd-5.2.1", created.Id, "fr");
+        await _models.Stuck.Task.WaitAsync(limit);
+        await hub.StopAsync().WaitAsync(limit);
+        await Assert.ThrowsAnyAsync<Exception>(() => turn.WaitAsync(limit));
+
+        // The game's lock is free again: the turn really ended, and changed nothing.
+        var state = await Read<GameStateDto>(await _client.GetAsync($"{Games}/{created.Id}").WaitAsync(limit));
+        Assert.False(state.IsStarted);
+
+        _models.Stuck = null;
+        _models.Answers.Enqueue("""{ "narration": "Un pont.", "actions": [] }""");
+        await hub.StartAsync().WaitAsync(limit);
+        Assert.True((await hub.InvokeAsync<GameTurnResponse>("Start", "srd-5.2.1", created.Id, "fr").WaitAsync(limit)).State.IsStarted);
     }
 
     [Fact]

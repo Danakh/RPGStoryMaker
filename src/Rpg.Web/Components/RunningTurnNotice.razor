@@ -1,0 +1,24 @@
+@inherits LocalizedComponent
+@inject RunningTurns Turns
+
+@* While the GM plays a turn, the models cannot change: the player interrupts it first (or waits). *@
+@if (Turns.Active)
+{
+    <p class="warning" role="status">
+        @T("Le MJ est en train de répondre : interrompez-le pour changer de modèle, ou attendez la fin de sa réponse. Interrompu, le tour est annulé et la partie reste comme avant.",
+            "The GM is answering: interrupt it to change models, or wait for the end of its answer. Once interrupted, the turn is cancelled and the game stays as before it.")
+        <button disabled="@Turns.Stopping" @onclick="Turns.StopAsync">⏹ @(Turns.Stopping ? T("Interruption…", "Interrupting…") : T("Interrompre le MJ", "Interrupt the GM"))</button>
+    </p>
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Turns.Changed += OnTurnsChanged;
+    }
+
+    private void OnTurnsChanged() => InvokeAsync(StateHasChanged);
+
+    protected override void OnDispose() => Turns.Changed -= OnTurnsChanged;
+}

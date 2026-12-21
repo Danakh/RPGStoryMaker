@@ -53,7 +53,7 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
         using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(cancellationToken));
 
         // Server-sent events: "data: {json}" lines, terminated by "data: [DONE]".
-        while (await reader.ReadLineAsync(cancellationToken) is { } line)
+        while (await ReadLineAsync(reader, cancellationToken) is { } line)
         {
             if (!line.StartsWith("data:", StringComparison.Ordinal))
                 continue;
@@ -68,6 +68,20 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
             var content = chunk?.Choices?.FirstOrDefault()?.Delta?.Content;
             if (!string.IsNullOrEmpty(content))
                 yield return content;
+        }
+    }
+
+    /// <summary>A line of the streamed answer; a connection cut by the server (its model unloaded, the server stopped) is a model failure.</summary>
+    private async Task<string?> ReadLineAsync(StreamReader reader, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await reader.ReadLineAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException && !cancellationToken.IsCancellationRequested)
+        {
+            throw new LlmException($"Le serveur LLM ({_baseUrl}) a coupé la réponse : {ex.Message}", $"The LLM server ({_baseUrl}) cut the answer: {ex.Message}",
+                ex, LlmFailure.Unreachable);
         }
     }
 

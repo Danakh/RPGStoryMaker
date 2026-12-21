@@ -210,6 +210,37 @@ public class OpenAiCompatibleProviderTests
         Assert.True(json.RootElement.GetProperty("stream").GetBoolean());
     }
 
+    /// <summary>Gives its text, then fails as a connection the server closes.</summary>
+    private sealed class CutStream(string text) : MemoryStream(Encoding.UTF8.GetBytes(text))
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            await base.ReadAsync(buffer, cancellationToken) is > 0 and var read ? read : throw new IOException("The response ended prematurely.");
+    }
+
+    private sealed class CutHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StreamContent(new CutStream("data: {\"choices\":[{\"delta\":{\"content\":\"La porte \"}}]}\n\n")),
+            });
+    }
+
+    /// <summary>A model unloaded or a server stopped in the middle of an answer: a model failure the player can read.</summary>
+    [Fact]
+    public async Task StreamAsync_CutByTheServer_IsAModelFailure()
+    {
+        var chunks = new List<string>();
+        var error = await Assert.ThrowsAsync<LlmException>(async () =>
+        {
+            await foreach (var chunk in CreateProvider(new CutHandler()).StreamAsync(new LlmRequest([LlmMessage.User("?")])))
+                chunks.Add(chunk);
+        });
+
+        Assert.Equal(["La porte "], chunks);
+        Assert.Equal(LlmFailure.Unreachable, error.Failure);
+    }
+
     [Fact]
     public async Task ListModelsAsync_ReturnsModelIds()
     {

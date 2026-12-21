@@ -2,6 +2,7 @@
 @inject ModelsService Models
 @inject ApiClient Api
 @inject ClientFeatures Features
+@inject RunningTurns Turns
 
 @* The player's models: their Soroto bridge (state, models offered), Server Test Model, the model of each role, and how to get the bridge. *@
 <section class="panel" id="models">
@@ -62,11 +63,12 @@
                     </li>
                 }
             </ul>
+            <RunningTurnNotice />
             @foreach (var role in Roles)
             {
                 <div class="field">
                     <label for="model-@role.Id">@role.Label</label>
-                    <select id="model-@role.Id" value="@(models.Choices.GetValueOrDefault(role.Id) ?? "")" @onchange="e => ChooseAsync(role.Id, e.Value as string)">
+                    <select id="model-@role.Id" disabled="@Turns.Active" value="@(models.Choices.GetValueOrDefault(role.Id) ?? "")" @onchange="e => ChooseAsync(role.Id, e.Value as string)">
                         <option value="">@DefaultLabel(models, role.Id)</option>
                         @foreach (var option in models.Options)
                         {
@@ -87,7 +89,7 @@
                 @if (models.Local)
                 {
                     <label>
-                        <input type="checkbox" checked="@models.SwitchLmStudio" @onchange="e => SwitchAsync(e.Value is true)" />
+                        <input type="checkbox" checked="@models.SwitchLmStudio" disabled="@Turns.Active" @onchange="e => SwitchAsync(e.Value is true)" />
                         @T("Soroto bascule automatiquement : avant chaque appel, il décharge l’autre modèle et charge le bon (chaque bascule prend le temps d’un chargement).",
                             "Soroto switches automatically: before each call it unloads the other model and loads the right one (each switch takes as long as a load).")
                     </label>
@@ -180,6 +182,7 @@
     protected override async Task OnInitializedAsync()
     {
         Models.Changed += OnModelsChanged;
+        Turns.Changed += OnModelsChanged;
         _address = Navigation.BaseUri.TrimEnd('/');
         await Models.RefreshAsync();
         if (Models.Current is { Local: true })
@@ -228,5 +231,9 @@
 
     private void OnModelsChanged() => InvokeAsync(StateHasChanged);
 
-    protected override void OnDispose() => Models.Changed -= OnModelsChanged;
+    protected override void OnDispose()
+    {
+        Models.Changed -= OnModelsChanged;
+        Turns.Changed -= OnModelsChanged;
+    }
 }

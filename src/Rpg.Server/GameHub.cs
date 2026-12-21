@@ -61,6 +61,11 @@ public sealed class GameHub(GameHostFactory hosts, PlayerConnections players, Hu
             // A closed tab cancels the model call: the save is left as it was.
             return await turn(language, new TurnEventsObserver(events, language), Context.ConnectionAborted);
         }
+        catch (OperationCanceledException) when (Context.ConnectionAborted.IsCancellationRequested)
+        {
+            // Interrupted by the player (the play page closes its connection) or tab closed: nobody to tell, not a server error.
+            throw new HubException(language.Pick("MJ interrompu.", "GM interrupted."));
+        }
         catch (LlmException ex)
         {
             throw new HubException(LlmErrors.Explain(ex, viaBridge: true)[language]);

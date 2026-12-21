@@ -111,6 +111,48 @@ public class DemoTests
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("api/stories/stream", request with { Scene = "" })).StatusCode);
     }
 
+    /// <summary>A model that begins its answer, then never ends it.</summary>
+    private sealed class EndlessProvider : ILlmProvider
+    {
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
+        {
+            Started.TrySetResult();
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            throw new InvalidOperationException("Never reached.");
+        }
+
+        public async IAsyncEnumerable<string> StreamAsync(LlmRequest request,
+            [global::System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            yield return "{ \"narration\": \"The door";
+            Started.TrySetResult();
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+        }
+
+        public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
+    }
+
+    /// <summary>The player interrupts the GM (to change models): the turn is cancelled, the game stays as it was and can be played again.</summary>
+    [Fact]
+    public async Task AnInterruptedTurn_LeavesTheGameAsItWas()
+    {
+        var model = new EndlessProvider();
+        var host = new GameHost([Srd521GameRules.Instance], new ModelSet(model), new TestSpace());
+        var game = host.Create(System, new NewGameRequest("pregen-pip", AdventureId: "willowford-shrine"), Rpg.Localization.Language.English);
+        using var stop = new CancellationTokenSource();
+
+        var turn = host.StartAsync(System, game.Id, Rpg.Localization.Language.English, stop.Token);
+        await model.Started.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        stop.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => turn);
+        var after = await host.GetAsync(System, game.Id, Rpg.Localization.Language.English).WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.False(after.IsStarted);
+        Assert.Equal(game.History.Count, after.History.Count);
+    }
+
     private sealed class TestSpace : IPlayerSpace
     {
         private readonly MemoryDocumentStore _store = new("test");

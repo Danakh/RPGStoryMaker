@@ -3,6 +3,7 @@
 @inject ApiClient Api
 @inject ModelsService Models
 @inject ClientFeatures Features
+@inject RunningTurns Turns
 
 @* Soroto in the browser (routes /api/page/*, answered in the page): the models the page calls itself (OpenAI-compatible servers,
    kept in this browser with their key) and the Soroto bridge of this computer (Claude Code, Codex, Anthropic API…). *@
@@ -11,6 +12,7 @@
     <p>@T("Cette page appelle directement le modèle que vous choisissez : un service en ligne avec votre clé d’API, ou un serveur de modèles sur votre ordinateur. Rien ne passe par un serveur Soroto.",
         "This page calls the model you choose directly: an online service with your API key, or a model server on your computer. Nothing goes through a Soroto server.")</p>
 
+    <RunningTurnNotice />
     @if (_settings is { Models.Count: > 0 } settings)
     {
         <ul class="model-list">
@@ -21,7 +23,7 @@
                     <span class="@(option?.Ready != false ? "ok" : "error")">@(option?.Ready != false ? "✔" : "✖")</span>
                     <b>@model.Name</b> <span class="muted">@model.BaseUrl</span>
                     <button class="secondary" disabled="@_busy" @onclick="() => Edit(model)">@T("Modifier", "Edit")</button>
-                    <button class="secondary" disabled="@_busy" @onclick="() => DeleteAsync(model)">@T("Supprimer", "Remove")</button>
+                    <button class="secondary" disabled="@(_busy || Turns.Active)" @onclick="() => DeleteAsync(model)">@T("Supprimer", "Remove")</button>
                     @if (option?.Problem is { } problem)
                     {
                         <div class="error">@problem</div>
@@ -120,7 +122,7 @@
         <input id="page-name" @bind="_name" />
     </div>
     <div class="row">
-        <button disabled="@(_busy || string.IsNullOrWhiteSpace(_model))" @onclick="SaveAsync">@(_busy ? T("Test…", "Testing…") : T("Enregistrer et tester", "Save and test"))</button>
+        <button disabled="@(_busy || Turns.Active || string.IsNullOrWhiteSpace(_model))" @onclick="SaveAsync">@(_busy ? T("Test…", "Testing…") : T("Enregistrer et tester", "Save and test"))</button>
         @if (_editing is not null)
         {
             <button class="secondary" @onclick="Reset">@T("Annuler", "Cancel")</button>
@@ -170,11 +172,11 @@
         <input id="bridge-key" type="password" @bind="_bridgeKey" />
     </div>
     <div class="row">
-        <button disabled="@(_busy || string.IsNullOrWhiteSpace(_bridgeKey))" @onclick="ConnectAsync">@T("Connecter", "Connect")</button>
+        <button disabled="@(_busy || Turns.Active || string.IsNullOrWhiteSpace(_bridgeKey))" @onclick="ConnectAsync">@T("Connecter", "Connect")</button>
         @if (_settings?.Bridge is not null)
         {
             <button class="secondary" disabled="@_busy" @onclick="CheckAsync">@T("Tester à nouveau", "Test again")</button>
-            <button class="secondary" disabled="@_busy" @onclick="DisconnectAsync">@T("Oublier le pont", "Forget the bridge")</button>
+            <button class="secondary" disabled="@(_busy || Turns.Active)" @onclick="DisconnectAsync">@T("Oublier le pont", "Forget the bridge")</button>
         }
     </div>
     @if (_bridgeError is not null)
@@ -241,6 +243,7 @@
     protected override async Task OnInitializedAsync()
     {
         Models.Changed += OnModelsChanged;
+        Turns.Changed += OnModelsChanged;
         try
         {
             _settings = await Api.GetAsync<PageModelsDto>("api/page/models");
@@ -368,5 +371,9 @@
 
     private void OnModelsChanged() => InvokeAsync(StateHasChanged);
 
-    protected override void OnDispose() => Models.Changed -= OnModelsChanged;
+    protected override void OnDispose()
+    {
+        Models.Changed -= OnModelsChanged;
+        Turns.Changed -= OnModelsChanged;
+    }
 }

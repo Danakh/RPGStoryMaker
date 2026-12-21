@@ -14,8 +14,10 @@ public sealed class ApiClient(HttpClient http, UiLanguage language)
 {
     public Task<T> GetAsync<T>(string url) => SendAsync<T>(() => http.GetAsync(url));
 
-    public Task<T> PostAsync<T>(string url, object? body = null) =>
-        SendAsync<T>(() => body is null ? http.PostAsync(url, null) : http.PostAsJsonAsync(url, body));
+    /// <param name="cancellationToken">Cancelled by the player: an <see cref="OperationCanceledException"/>, not an error to show.</param>
+    public Task<T> PostAsync<T>(string url, object? body = null, CancellationToken cancellationToken = default) =>
+        SendAsync<T>(() => body is null ? http.PostAsync(url, null, cancellationToken) : http.PostAsJsonAsync(url, body, cancellationToken),
+            cancellationToken: cancellationToken);
 
     public async Task DeleteAsync(string url) => await SendAsync<object?>(() => http.DeleteAsync(url));
 
@@ -79,7 +81,7 @@ public sealed class ApiClient(HttpClient http, UiLanguage language)
         return error?.Error ?? language.T($"Erreur du serveur ({(int)response.StatusCode}).", $"Server error ({(int)response.StatusCode}).");
     }
 
-    private async Task<T> SendAsync<T>(Func<Task<HttpResponseMessage>> send, bool text = false)
+    private async Task<T> SendAsync<T>(Func<Task<HttpResponseMessage>> send, bool text = false, CancellationToken cancellationToken = default)
     {
         HttpResponseMessage response;
         try
@@ -90,7 +92,7 @@ public sealed class ApiClient(HttpClient http, UiLanguage language)
         {
             throw new ApiException(language.T("Serveur injoignable.", "Server unreachable."));
         }
-        catch (TaskCanceledException)
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             throw new ApiException(language.T("Le serveur n’a pas répondu à temps.", "The server did not answer in time."));
         }

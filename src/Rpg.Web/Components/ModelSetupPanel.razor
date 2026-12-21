@@ -3,12 +3,14 @@
 @inject ApiClient Api
 @inject ModelsService Models
 @inject IJSRuntime JS
+@inject RunningTurns Turns
 
 @* First-run assistant of local Soroto (routes /api/local/*): what was found on this machine, and otherwise what to choose for it.
    Open while no model is available, folded once one is. *@
 <section class="panel" id="setup">
     <details open="@(Models.Current is { Available: false })">
         <summary><h2 class="inline">@T("Assistant : quel modèle choisir ?", "Assistant: which model to choose?")</h2></summary>
+        <RunningTurnNotice />
         @if (_setup is not { } setup)
         {
             <p class="muted">@(_error ?? T("Chargement…", "Loading…"))</p>
@@ -74,7 +76,7 @@
                                     <span class="muted">@Through(_state)</span>
                                     break;
                                 case "present":
-                                    <button disabled="@_busy" @onclick="() => LoadAsync(recommended)">@T("Charger", "Load")</button>
+                                    <button disabled="@(_busy || Turns.Active)" @onclick="() => LoadAsync(recommended)">@T("Charger", "Load")</button>
                                     <span class="muted">@Through(_state)</span>
                                     break;
                                 case "loading":
@@ -134,7 +136,7 @@
                         {
                             <li>
                                 <b>@option.Name</b> <span class="muted">@option.Model</span>
-                                <button class="secondary" disabled="@_busy" title="@T("Retirer des modèles de Soroto", "Remove from Soroto's models")"
+                                <button class="secondary" disabled="@(_busy || Turns.Active)" title="@T("Retirer des modèles de Soroto", "Remove from Soroto's models")"
                                         @onclick="() => RemoveAsync(option.Kind, option.Model)">×</button>
                             </li>
                         }
@@ -171,7 +173,7 @@
                                 @foreach (var variant in variants)
                                 {
                                     <label>
-                                        <input type="checkbox" checked="@Has(model, variant)" disabled="@_busy" @onchange="e => ToggleAsync(model, variant, e.Value is true)" />
+                                        <input type="checkbox" checked="@Has(model, variant)" disabled="@(_busy || Turns.Active)" @onchange="e => ToggleAsync(model, variant, e.Value is true)" />
                                         @VariantLabel(variant)
                                     </label>
                                 }
@@ -217,6 +219,7 @@
     protected override async Task OnInitializedAsync()
     {
         Models.Changed += OnModelsChanged;
+        Turns.Changed += OnModelsChanged;
         try
         {
             _setup = await Api.GetAsync<ModelSetupDto>("api/local/setup");
@@ -480,6 +483,7 @@
     protected override void OnDispose()
     {
         Models.Changed -= OnModelsChanged;
+        Turns.Changed -= OnModelsChanged;
         _closed.Cancel();
         _closed.Dispose();
     }

@@ -5,6 +5,7 @@
 @inject NavigationManager Navigation
 @inject AdminService Admin
 @inject ClientFeatures Features
+@inject RunningTurns Turns
 @inject IServiceProvider Services
 @using Microsoft.AspNetCore.SignalR
 @using Microsoft.AspNetCore.SignalR.Client
@@ -83,6 +84,20 @@
             }
         </div>
 
+        @if (_state is null && _error is null && Turns.Active)
+        {
+            @* Back on the game while its turn goes on: it is shown once the turn ends. *@
+            <p class="thinking" role="status">@T("Le MJ réfléchit…", "The GM is thinking…")</p>
+            <p><button class="secondary small" disabled="@Turns.Stopping" @onclick="Turns.StopAsync">⏹ @(Turns.Stopping
+                ? T("Interruption…", "Interrupting…") : T("Interrompre le MJ", "Interrupt the GM"))</button></p>
+        }
+        @if (_stop is { } stop)
+        {
+            <p><button class="secondary small" disabled="@stop.IsCancellationRequested" @onclick="stop.Cancel"
+                       title="@T("Arrête la réponse en cours : le tour est annulé, la partie reste comme avant et votre texte revient dans la saisie.",
+                           "Stops the answer being written: the turn is cancelled, the game stays as before it and your text comes back in the input.")">⏹ @(stop.IsCancellationRequested
+                ? T("Interruption…", "Interrupting…") : T("Interrompre le MJ", "Interrupt the GM"))</button></p>
+        }
         @if (_error is not null)
         {
             <p class="error">@_error</p>
@@ -505,7 +520,10 @@
 
     protected override void OnDispose()
     {
-        if (_hub is not null)
+        _disposed = true;
+        // A turn being played goes on without the page, and keeps its connection until its end (TurnAsync): the server would
+        // cancel it otherwise. The player interrupts it from the Tools page, or by closing the tab.
+        if (_hub is not null && _stop is null)
             _ = _hub.DisposeAsync();
     }
 
@@ -513,14 +531,40 @@
     /// A turn played in the page (Soroto in the browser) or through the hub when connected, both streamed; else through the
     /// REST API. <paramref name="argument"/>: the input's text or the progress option, sent as <paramref name="body"/> to the API.
     /// </summary>
-    private Task<GameTurnResponse> PlayTurn(GameTurnKind kind, object? body = null, string? argument = null)
+    private Task<GameTurnResponse> PlayTurn(GameTurnKind kind, CancellationToken ct, object? body = null, string? argument = null)
     {
         if (_inPage is not null && _events is not null)
-            return _inPage.PlayAsync(kind, SystemId, GameId, argument, L.Current, _events);
+            return _inPage.PlayAsync(kind, SystemId, GameId, argument, L.Current, _events, ct);
         if (_hub is { State: HubConnectionState.Connected } hub)
-            return hub.InvokeCoreAsync<GameTurnResponse>(kind.ToString(),
-                [SystemId, GameId, .. argument is null ? Array.Empty<object>() : [argument], L.Current.Code()]);
-        return Api.PostAsync<GameTurnResponse>($"{GameUrl}/{kind.ToString().ToLowerInvariant()}", body);
+            return HubTurnAsync(hub, kind.ToString(), [SystemId, GameId, .. argument is null ? Array.Empty<object>() : [argument], L.Current.Code()], ct);
+        return Api.PostAsync<GameTurnResponse>($"{GameUrl}/{kind.ToString().ToLowerInvariant()}", body, ct);
+    }
+
+    /// <summary>A turn through the hub. The server stops a turn when its connection closes: interrupting it closes the connection, then opens it again.</summary>
+    private async Task<GameTurnResponse> HubTurnAsync(HubConnection hub, string method, object[] arguments, CancellationToken ct)
+    {
+        using var stop = ct.Register(() => _ = hub.StopAsync(CancellationToken.None));
+        try
+        {
+            return await hub.InvokeCoreAsync<GameTurnResponse>(method, arguments, CancellationToken.None);
+        }
+        catch (Exception ex) when (ct.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(ex.Message, ex, ct);
+        }
+        finally
+        {
+            if (ct.IsCancellationRequested && !_disposed)
+                try
+                {
+                    await hub.StopAsync(CancellationToken.None);
+                    await hub.StartAsync(CancellationToken.None);
+                }
+                catch (Exception)
+                {
+                    // No streaming: the next turns go through the REST API.
+                }
+        }
     }
 
     protected override async Task OnParametersSetAsync()
@@ -569,7 +613,7 @@
         }
     }
 
-    private Task StartAsync() => TurnAsync(() => PlayTurn(GameTurnKind.Start));
+    private Task StartAsync() => TurnAsync(ct => PlayTurn(GameTurnKind.Start, ct));
 
     // Pending choices of the character (e.g. a new level): answered like a character creation, without the GM.
     private readonly List<IReadOnlyList<string>> _choiceAnswers = [];
@@ -616,7 +660,7 @@
     private async Task ApplyChoicesAsync()
     {
         var answers = _choiceAnswers.ToList();
-        await TurnAsync(() => Api.PostAsync<GameTurnResponse>($"{GameUrl}/choices/apply", new CreationRequest(answers)));
+        await TurnAsync(ct => Api.PostAsync<GameTurnResponse>($"{GameUrl}/choices/apply", new CreationRequest(answers), ct));
         if (_error is null)
         {
             _choiceStep = null;
@@ -624,14 +668,14 @@
         }
     }
 
-    private Task RollAsync() => TurnAsync(() => PlayTurn(GameTurnKind.Roll));
+    private Task RollAsync() => TurnAsync(ct => PlayTurn(GameTurnKind.Roll, ct));
 
     /// <summary>The engine moves a stalled scene on (a planned fight, an exit, the conclusion), as the player asked.</summary>
     private async Task ProgressAsync(string option)
     {
         if (_busy)
             return;
-        await TurnAsync(() => PlayTurn(GameTurnKind.Progress, new ProgressRequest(option), option));
+        await TurnAsync(ct => PlayTurn(GameTurnKind.Progress, ct, new ProgressRequest(option), option));
     }
 
     /// <summary>Has the GM tell its last narration again: the X card, or another telling (not streamed).</summary>
@@ -639,7 +683,7 @@
     {
         if (_busy)
             return;
-        await TurnAsync(() => Api.PostAsync<GameTurnResponse>($"{GameUrl}/rewrite", new RewriteRequest(xCard)));
+        await TurnAsync(ct => Api.PostAsync<GameTurnResponse>($"{GameUrl}/rewrite", new RewriteRequest(xCard), ct));
     }
 
     /// <summary>Undoes the last turn; the text the player had typed for it comes back in the input.</summary>
@@ -690,7 +734,7 @@
         _input = "";
         // Encounter commands are not echoed: the encounter's lines describe what was done.
         _pendingInput = _state?.Encounter is null ? text : null;
-        await TurnAsync(() => PlayTurn(GameTurnKind.Input, new PlayerInputRequest(text), text));
+        await TurnAsync(ct => PlayTurn(GameTurnKind.Input, ct, new PlayerInputRequest(text), text));
         // On failure, give the text back to the player.
         if (_error is not null && _input.Length == 0)
             _input = text;
@@ -701,7 +745,7 @@
     {
         if (_busy)
             return;
-        await TurnAsync(() => PlayTurn(GameTurnKind.Input, new PlayerInputRequest(command), command));
+        await TurnAsync(ct => PlayTurn(GameTurnKind.Input, ct, new PlayerInputRequest(command), command));
     }
 
     /// <summary>
@@ -715,7 +759,7 @@
         if (_state?.Encounter is not null)
             await SendCommandAsync(command);
         else
-            await TurnAsync(() => Api.PostAsync<GameTurnResponse>($"{GameUrl}/command", new PlayerInputRequest(command)));
+            await TurnAsync(ct => Api.PostAsync<GameTurnResponse>($"{GameUrl}/command", new PlayerInputRequest(command), ct));
     }
 
     /// <summary>Rolls of the game, and the lines of fights that show dice ("[14] +4…").</summary>
@@ -726,7 +770,51 @@
 
     private static readonly System.Text.RegularExpressions.Regex DiceInLinePattern = new(@"\[\(?\d");
 
-    private async Task TurnAsync(Func<Task<GameTurnResponse>> turn)
+    /// <summary>The turn being played, cancelled to interrupt the GM; null: none.</summary>
+    private CancellationTokenSource? _stop;
+    private bool _disposed;
+
+    private async Task TurnAsync(Func<CancellationToken, Task<GameTurnResponse>> turn)
+    {
+        using var stop = new CancellationTokenSource();
+        _stop = stop;
+        try
+        {
+            await Turns.RunAsync(stop, ct => FollowTurnAsync(turn, ct));
+        }
+        finally
+        {
+            _stop = null;
+            if (_disposed && _hub is not null)
+                await _hub.DisposeAsync();
+        }
+        // Failed turns are recorded too: their calls show what went wrong.
+        await LoadTraceAsync();
+    }
+
+    private static int Lines(GameStateDto? state) => state is null ? 0 : state.EarlierOutputs + state.History.Count;
+
+    /// <summary>
+    /// After an interruption: the game as saved (asking for it waits for the end of the turn). The turn is cancelled, unless it
+    /// had just been saved: it is then shown as played.
+    /// </summary>
+    private async Task ReloadInterruptedAsync()
+    {
+        int before = Lines(_state);
+        try
+        {
+            _state = await Api.GetAsync<GameStateDto>(GameUrl);
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+            return;
+        }
+        if (Lines(_state) == before)
+            _error = T("MJ interrompu : le tour est annulé, la partie est comme avant.", "GM interrupted: the turn is cancelled, the game is as before it.");
+    }
+
+    private async Task FollowTurnAsync(Func<CancellationToken, Task<GameTurnResponse>> turn, CancellationToken ct)
     {
         _busy = true;
         _error = null;
@@ -734,8 +822,12 @@
         StateHasChanged();
         try
         {
-            var response = await turn();
+            var response = await turn(ct);
             _state = response.State;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            await ReloadInterruptedAsync();
         }
         catch (ApiException ex)
         {
@@ -776,8 +868,6 @@
                 // The error already shown says enough.
             }
         }
-        // Failed turns are recorded too: their calls show what went wrong.
-        await LoadTraceAsync();
     }
 
     private async Task OnKeyDown(KeyboardEventArgs e)
