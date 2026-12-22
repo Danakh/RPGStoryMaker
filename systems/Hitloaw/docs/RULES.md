@@ -772,7 +772,7 @@ A spell whose MP you do not have simply does not happen.
 
 ### 13.4 Bonus equipment
 
-Each slot is a separate option, on the scale of 13. The item appears on the hero, of a **Tier equal to its level**, and vanishes when the points are taken back. The hero must be **holding it** to take the points back: lent, lost or stolen, the item keeps them.
+Each slot is a separate option, on the scale of 13. The item appears on the hero, of a **Tier equal to its level**, and vanishes when the points are taken back. The hero must be **holding it** to take the points back: lent, lost or stolen, the item keeps them. It is **never sold**, in a shop or at auction. A card fused into it goes with it, and a failed fusion leaves no materials.
 
 | Slot | What it adds |
 |---|---|

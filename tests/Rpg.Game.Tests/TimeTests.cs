@@ -66,6 +66,28 @@ public class TimeTests
 
     private static Location Place(string name) => new() { Id = name.ToLowerInvariant(), Name = name, Description = "" };
 
+    /// <summary>From an inn to its town, there is no time to speak of; a region is not such a place.</summary>
+    [Fact]
+    public void Journey_OutOfAPlaceIntoTheOneContainingIt_IsNotOfUnknownDuration()
+    {
+        var town = Place("Town");
+        var inn = new Location { Id = "inn", Name = "Inn", Description = "", ParentId = town.Id };
+        var region = new Location { Id = "region", Name = "Region", Description = "", Kind = Rpg.Game.Settings.LocationKind.Region };
+        town.ParentId = region.Id;
+        Assert.Empty(Journey.Plan([(town, ""), (Place("Mill"), "two hours")], TravelPace.Normal, from: inn).Unknown);
+        Assert.Empty(Journey.Plan([(town, "two hours"), (inn, "")], TravelPace.Normal, from: Place("Mill")).Unknown);
+        Assert.Equal(["Region"], Journey.Plan([(region, "")], TravelPace.Normal, from: town).Unknown);
+        Assert.Equal(["Town"], Journey.Plan([(town, "")], TravelPace.Normal, from: Place("Mill")).Unknown);
+    }
+
+    [Fact]
+    public void Parse_AFewSteps_IsAMinute()
+    {
+        Assert.Equal(1, GameTime.Parse("a few steps: through a cold black veil"));
+        Assert.Equal(1, GameTime.Parse("quelques pas : on franchit un voile"));
+        Assert.Null(GameTime.Parse("on ne sait pas"));
+    }
+
     [Fact]
     public void Journey_SplitsTheTimeOnTheRoadIntoDays_AtThePace()
     {

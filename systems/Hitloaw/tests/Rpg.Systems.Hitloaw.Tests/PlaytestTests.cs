@@ -202,4 +202,68 @@ public class PlaytestTests
         Assert.IsType<GmActionApplied>(hero.Apply(GmAction.Create("change_job", new { job = "Warrior", warned = "no" })));
         Assert.Equal(20, hero.Sheet.Level);
     }
+
+    private static (HitloawCharacter Hero, HitloawCharacter Friend, string Sword) WithABonusSword()
+    {
+        var hero = Someone("Ren", "villager", 5);
+        var friend = Someone("Sive", "priest", 10);
+        _ = new HitloawParty(new Party(hero, [new PartyMember("c1", friend)]));
+        hero.Sheet = hero.Sheet with { Isekai = true, Arrived = true, Money = 100_000 };
+        friend.Sheet = friend.Sheet with { Money = 100_000 };
+        Assert.IsType<GmActionApplied>(hero.Apply(GmAction.Create("character_reset", new { options = "bonus-weapon 4", shape = "long-sword" })));
+        return (hero, friend, Assert.Single(hero.Sheet.BonusItems));
+    }
+
+    private static LocalizedText? Shop(HitloawCharacter seller, string item) => seller.Validate(Rules.Trade!.ItemAction(Rules.Trade.FindItem(item)!, 1, gain: false));
+    private static LocalizedText? Auction(HitloawCharacter seller, string item) => seller.Validate(GmAction.Create("auction_item", new { item }));
+
+    [Fact]
+    public void ABonusItem_IsNeverSold_ButTheSameItemBoughtIs()
+    {
+        var (hero, friend, sword) = WithABonusSword();
+        Assert.Contains("cannot be sold", Shop(hero, sword)!.English);
+        Assert.Contains("cannot be sold", Auction(hero, sword)!.English);
+        // It may still be lent; the borrower does not sell it either.
+        Assert.Null(hero.Validate(GmAction.Create("take_item", new { item = sword, quantity = 1 })));
+        hero.Release(sword, 1);
+        friend.Receive(sword, 1);
+        Assert.Contains("cannot be sold", Auction(friend, sword)!.English);
+        friend.Receive(sword, 1);
+        Assert.Null(Auction(friend, sword));
+        hero.Receive(sword, 2);
+        Assert.Null(Shop(hero, sword));
+        Assert.Contains("never sold", hero.Describe().English);
+    }
+
+    [Fact]
+    public void ABonusItemFusedWithACard_StaysABonusItem_AndLeavesNoMaterials()
+    {
+        int fused = 0, lost = 0;
+        for (ulong seed = 1; seed <= 40; seed++)
+        {
+            var (hero, _, sword) = WithABonusSword();
+            var fusible = Content.Cards.First(c => Catalog.Accepts(Content.Item(sword), c));
+            hero.Receive(Catalog.CardPrefix + fusible.Id, 1);
+            var before = hero.Sheet.Items.Keys.ToHashSet();
+            var fusion = GmAction.Create("fuse_card", new { item = sword, card = Catalog.CardPrefix + fusible.Id, kobold = "no", smith = "a Blacksmith of the place, paid" });
+            Assert.IsType<GmRollRequired>(hero.Apply(fusion));
+            if (hero.Roll(fusion, new SeededRandomSource(seed)).Success == true)
+            {
+                fused++;
+                var powered = Assert.Single(hero.Sheet.BonusItems);
+                Assert.NotEqual(sword, powered);
+                Assert.Contains("cannot be sold", Auction(hero, powered)!.English);
+            }
+            else
+            {
+                lost++;
+                Assert.Subset(before, hero.Sheet.Items.Keys.ToHashSet());
+            }
+        }
+        Assert.True(fused > 0 && lost > 0);
+    }
+
+    [Fact]
+    public void TheSheet_TellsTheProgressToTheNextLevel() =>
+        Assert.Contains($"XP 0/{Ranks.ExperienceToNext(5)} to level 6", Someone("Maren", "warrior", 5).Describe().English);
 }

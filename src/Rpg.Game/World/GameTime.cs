@@ -130,6 +130,14 @@ public static partial class GameTime
                 few = true;
                 continue;
             }
+            // "A few steps", « quelques pas »: a minute.
+            if (few && token is ("steps" or "pas"))
+            {
+                total += 1;
+                found = true;
+                few = false;
+                continue;
+            }
             if (Unit(token, dayMinutes) is { } unit)
             {
                 double quantity = few ? (unit == 1 ? 10 : 3) : number ?? 1;

@@ -676,6 +676,8 @@ public static class PlayCommands
                     Console.WriteLine(l.Pick("Tactique : ", "Tactics: ") + (tactics?.Name[l] ?? companion.Tactics ?? "—"));
                     Console.WriteLine();
                 }
+                if (engine.Companions.Count > 0 && engine.Rules.Trade is not null)
+                    Console.WriteLine(l.Pick($"Boutiques et auberges sont payées par la bourse de {engine.Character.Name}.", $"Shops and inns are paid from {engine.Character.Name}'s purse."));
                 Console.WriteLine(engine.PartyRules.Describe()[l]);
                 break;
             case "fiche" or "sheet":

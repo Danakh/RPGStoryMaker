@@ -45,6 +45,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             string.Join(", ", Enum.GetValues<Stat>().Select(s => $"{Terms.Short(s)[l]} {stats[s]}")),
             l.Pick("Domaines d'aptitude : ", "Fields of aptitude: ") + string.Join(", ", Fields().Select(f => f.Name[l])),
         };
+        if (Sheet.Jobs[Sheet.ActiveJob] is var job && job.Level < 99)
+            lines.Insert(1, l.Pick($"PX {job.Experience}/{Ranks.ExperienceToNext(job.Level)} vers le niveau {job.Level + 1}", $"XP {job.Experience}/{Ranks.ExperienceToNext(job.Level)} to level {job.Level + 1}"));
         if (stats.Skills.Any())
             lines.Add(l.Pick("Compétences : ", "Skills: ") + string.Join(", ", stats.Skills.Select(s => Content.Skill(s).Name[l])));
         lines.Add(l.Pick("Équipé : ", "Equipped: ") + (Sheet.Equipped.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", Sheet.Equipped.Values.Select(i => Content.Item(i).Name[l]))));
@@ -293,7 +295,7 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                     : Content.FindItem(given) is null ? NotAnItem.Check(given, HitloawGameRules.CoinNames) : null;
             case HitloawGameRules.TakeItem:
                 return action.GetText("item") is not { } taken ? Missing("item") : action.GetInt("quantity") is < 1 ? Missing("quantity")
-                    : CanRelease(taken, action.GetInt("quantity") ?? 1);
+                    : CanRelease(taken, action.GetInt("quantity") ?? 1) ?? (action.GetText(HitloawTrade.SaleMark) is not null ? CannotSell(taken, action.GetInt("quantity") ?? 1) : null);
             case HitloawGameRules.GiveMoney or HitloawGameRules.TakeMoney:
             {
                 if (HitloawGameRules.ParseMoney(action) is not { } amount)

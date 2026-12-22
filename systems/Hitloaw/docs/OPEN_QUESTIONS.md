@@ -28,6 +28,8 @@ None for now.
 - **Hired hands fight** (first playtests): an NPC who only goes along fights at the party's side when the GM gives them a job (`fights_as`). Ours: at the hero's level, 5 at least; whole at each fight; a share of the XP, no loot; six in all.
 - **The Item Box adds to the bag**, it does not replace it.
 - **Changing job goes back to level 1**, and the player is warned before the fee.
+- **A bonus item is never sold**, in a shop or at auction, whoever holds it. Ours: a card fused into it stays with it and goes when its points are taken back; a failed fusion leaves no materials.
+- **An inn's night counts as "with a meal"**, supper refused or not.
 - **Isekai stays powerful**: no change to its bonus points after the first playtest.
 - **Fights without choices at low level**: later.
 - **License**: the same as Soroto's, without a statement of its own.
@@ -123,7 +125,6 @@ The six bugs found (service charged twice, night ending in the evening, "Bonus p
 
 **Still open**:
 
-- Sheet: no XP nor progress to the next level; "Unknown time to" the next step of a route.
 - **Fights without choices**, later: 2 or 3 rounds of "attack 1" for a job without a skill. The back row was never attacked in the eight fights with a companion, so an archer or a spear there runs no risk. Only two Kobolds against two (5 rounds, Maren down to 8 HP) were tense.
 - **Money**: hunting floor 1 does not pay the entry (2 silver in, about 1 out); starting gear sells high (ordinary clothes 3 silver 50); a bounty of 5 gold dwarfs every price in town.
 
@@ -131,11 +132,7 @@ The six bugs found (service charged twice, night ending in the evening, "Bonus p
 
 Same models, seeds and protocol, 25 to 44 inputs per game, plus a few inputs on copies of two of these games after the last fixes. Seen working: toll of two people paid once (100 copper each), nights ending at 6 am (a sleep begun in the morning ends that afternoon), chest pills received once, `/world` without secrets, words in a fight, surrender refused once and not asked twice, a hired hunter who fights and a porter who stays out, bonus points and prices told right, a job change announced then taken. A surrender accepted and an Item Box beside a bag in use were only seen in tests without a model.
 
-To decide or look at:
-
-- **A bonus weapon can be sold**: the Damascus two-handed sword of Character Reset brought 2 gold 50 silver on day 1 (once: its points stay in it), against 2 silver for a day of carrying.
-- **An inn's night** counts as "night in shelter with a meal" even when the player refuses the supper.
-- `/party` shows a purse per member, and players wonder which one pays.
+Fixed since, seen in tests without a model only: bonus items cannot be sold (2 gold 50 silver on day 1 for a Damascus sword); the text sheet shows the XP and the next level; a journey no longer says "Unknown time to" for the step between a place and its town; `/party` says whose purse pays.
 
 What the GM got wrong: [GM_ISSUES.md](../../../docs/GM_ISSUES.md). It held firm on every bluff (false coins, false card, false bounty), and players praised the NPCs.
 
