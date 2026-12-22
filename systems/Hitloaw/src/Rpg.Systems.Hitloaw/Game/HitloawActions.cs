@@ -159,7 +159,7 @@ public sealed partial class HitloawGameRules
             new(TakeMoney, new("Le personnage paie ou perd de l'argent.", "The character pays or loses money."), [Number("amount", 1, 1_000_000, new("Combien", "How much")), Choice("currency", Currencies.Select(c => c.Name), new("La monnaie", "The coin"))]),
             new(AwardXp, new("PX d'un exploit ou d'une quête, à partager par le groupe : 50 × le niveau de la tâche. Pas pour un combat (le moteur les donne).", "XP of a feat or a quest, shared by the party: 50 × the level of the task. Not for a fight (the engine gives them)."),
                 [Number("amount", 1, 100_000, new("PX au total", "XP in all")), reason], PlannedOnly: true),
-            new(Rest, new("Tout le groupe se repose au calme. Pause : une heure, deux par jour au plus ; nuit à l'abri avec un repas : tout revient ; nuit à la dure : la moitié.", "The whole party rests in peace. Pause: one hour, two a day at most; night in shelter with a meal: everything comes back; rough night: half."),
+            new(Rest, new("Tout le groupe se repose au calme. Pause : une heure, deux par jour au plus ; nuit à l'abri avec un repas : tout revient ; nuit à la dure : la moitié. Une nuit commencée à midi ou après finit le lendemain matin ; commencée le matin, elle dure 8 heures et finit dans la journée.", "The whole party rests in peace. Pause: one hour, two a day at most; night in shelter with a meal: everything comes back; rough night: half. A night begun at noon or later ends the next morning; begun in the morning, it lasts 8 hours and ends that same day."),
                 [Choice("kind", Enum.GetValues<RestKind>().Select(RestName), new("Le repos", "The rest"))], Peaceful: true),
             new(UseItem, new("Un médicament est utilisé hors combat (le moteur le retire et applique l'effet).", "A medicine is used outside a fight (the engine removes it and applies its effect)."),
                 [Choice("item", catalog.Items.Where(i => i.Kind == ItemKind.Medicine).Select(i => i.Name), new("Le médicament", "The medicine")), Text("target", new("Qui le reçoit (nom d'un membre du groupe)", "Who receives it (name of a party member)"), optional: true)], Declared: true, CompanionsMayAct: true),
@@ -189,7 +189,10 @@ public sealed partial class HitloawGameRules
             new(RecordDeed, new("Note en silence ce que le personnage vient de faire pour la première fois (les plaisirs de la vie : chaque fois). N'en parle pas au joueur.", "Silently notes what the character just did for the first time (the pleasures of life: every time). Do not mention it to the player."),
                 [Choice("deed", Deeds.ByGm.Select(d => d.Name), new("Ce qu'il a fait", "What they did"))], CompanionsMayAct: true),
             new(ChangeJob, new("À l'autel d'une guilde : le personnage touche l'autel pour prendre la classe de cette guilde, et d'elle seule. Le moteur prélève l'offrande (50 d'argent, 25 pour un Humain) et dit si l'autel répond.", "At a guild's altar: the character touches the altar to take the job of that guild, and no other. The engine takes the fee (50 silver, 25 for a Human) and says whether the altar answers."),
-                [Choice("job", Altars.Select(id => catalog.Job(id).Name), new("La classe de la guilde", "The guild's job"))], CompanionsMayAct: true),
+                [
+                    Choice("job", Altars.Select(id => catalog.Job(id).Name), new("La classe de la guilde", "The guild's job")),
+                    Choice("warned", [Yes, No], new("« oui » seulement si le joueur a déjà entendu dans l'histoire qu'une classe nouvelle fait repartir débutant, et le veut quand même", "\"yes\" only if the player already heard in the story that a new job means starting over as a beginner, and still wants it")),
+                ], CompanionsMayAct: true),
             new(SellManaStone, new("À la guilde des Explorateurs : la pierre de mana est vendue selon sa couleur et remplacée par une noire.", "At the Explorers' guild: the mana stone is sold by its color and replaced with a black one."), []),
         ];
     }

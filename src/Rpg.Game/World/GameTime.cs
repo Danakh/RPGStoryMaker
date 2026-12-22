@@ -28,6 +28,20 @@ public static partial class GameTime
     /// <summary>"The next dawn": 6 am, the moment things regained at dawn come back.</summary>
     public const int DawnMinutes = 6 * 60;
 
+    /// <summary>A night begun from this hour on waits for the evening: it ends at the next dawn, not some hours later in the day. Before it, one catches up on sleep and wakes the same day.</summary>
+    public const int NightWaitsFrom = 12 * 60;
+
+    /// <summary>
+    /// How long a night of <paramref name="sleep"/> minutes lasts when the party settles down at <paramref name="time"/>: the
+    /// sleep alone late at night or in the morning, else the rest of the day and the night, up to dawn. The systems' rest
+    /// actions tell the GM so.
+    /// </summary>
+    public static int NightMinutes(long time, int sleep)
+    {
+        int now = (int)(time % MinutesPerDay);
+        return now < NightWaitsFrom ? sleep : Math.Max(sleep, MinutesPerDay - now + DawnMinutes);
+    }
+
     /// <summary>How many dawns the clock passes going from <paramref name="from"/> to <paramref name="to"/> (dawn itself reached counts).</summary>
     public static int DawnsBetween(long from, long to) =>
         to <= from ? 0 : (int)(Math.Floor((to - DawnMinutes) / (double)MinutesPerDay) - Math.Floor((from - DawnMinutes) / (double)MinutesPerDay));

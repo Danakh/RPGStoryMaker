@@ -31,6 +31,34 @@ public sealed partial class GameEngine
     /// <summary>The value of npc_light's "light" parameter that puts the light out.</summary>
     private static string NoLight(Language l) => l.Pick("aucune", "none");
 
+    /// <summary>npc_follow's parameter saying how the NPC fights at the party's side, when the system knows how (<see cref="IGameRules.FollowerRoles"/>).</summary>
+    internal const string FightsAs = "fights_as";
+
+    /// <summary>The value of <see cref="FightsAs"/> for someone who keeps out of fights.</summary>
+    private static string NoFight(Language l) => l.Pick("ne se bat pas", "does not fight");
+
+    /// <summary>npc_follow with <see cref="FightsAs"/> when the system gives followers a role in fights; the other actions unchanged.</summary>
+    private GmActionDefinition WithFightRole(GmActionDefinition definition) =>
+        definition.Type != WorldActions.NpcFollow || _rules.FollowerRoles(Language) is not { Count: > 0 } roles ? definition
+        : definition with
+        {
+            Parameters = [.. definition.Parameters, new(FightsAs, GmSchema.Enum([.. roles, NoFight(Language)]),
+                new($"comment il se bat aux côtés du personnage, joué par le moteur (un chasseur, un garde, un mercenaire se bat ; un enfant, un porteur, un blessé : « {NoFight(Language.French)} »)",
+                    $"how they fight at the character's side, played by the engine (a hunter, a guard, a hired blade fights; a child, a porter, someone wounded: \"{NoFight(Language.English)}\")"))],
+        };
+
+    /// <summary>An NPC who just joined, or already follows, gets the creature of the role the GM gave them: the fights then include them.</summary>
+    private GmActionResult FightsAlong(GmAction action, GmActionApplied followed)
+    {
+        if (!WorldActions.Joins(action) || action.GetText(FightsAs) is not { } role || Session.World.FindNpc(action.GetText("name")!) is not { Companion: false, Creature: null } npc
+            || _rules.FollowerCreature(role, Character.Level ?? 1) is not { } creature)
+            return followed;
+        npc.Creature = creature;
+        Sync();
+        var note = LocalizedText.Create(l => l.Pick($"{npc.Name} se battra à ses côtés ({role})", $"{npc.Name} will fight at their side ({role})"));
+        return followed with { Note = followed.Note == LocalizedText.Empty ? note : LocalizedText.Create(l => $"{followed.Note[l]} ; {note[l]}") };
+    }
+
     /// <summary>
     /// The engine's own actions about the party: <see cref="NpcLight"/> when the system has light sources,
     /// <see cref="PassItem"/> when the hero has companions.

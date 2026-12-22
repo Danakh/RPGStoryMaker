@@ -49,7 +49,7 @@ public class JobSkillTests
             return (dwarf, played);
         }).First(f => f.dwarf.Sheet.Deeds.Contains(Deeds.DoubleHit) && !f.dwarf.IsDead);
         Assert.NotEqual(FightOutcome.None, fight.Outcome);
-        dorrik.Apply(GmAction.Create("change_job", new { job = "Forgeron" }));
+        dorrik.Apply(GmAction.Create("change_job", new { job = "Forgeron", warned = "oui" }));
         Assert.Equal("blacksmith", dorrik.Sheet.ActiveJob);
     }
 

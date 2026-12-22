@@ -137,7 +137,7 @@ A job is **unlocked** as soon as its condition is met, even if nobody notices: a
 - **A guild altar** gives **the job of its guild and no other**. If the condition is met, the job becomes active; otherwise nothing happens and the fee is lost. One need not join the guild. Fee: **50 silver**, more than most families can spare once the tax is paid, which is why most people keep one job for life. The keeper of a guarded job may ask for something else: service, oath, sponsor.
 - **The Oracle**, a single and distant temple, gives any unlocked job, those without a guild included. But **one does not choose**: the Oracle gives the job the person is most suited to (the GM decides from their deeds, a secret job first). The offering is 5 gold.
 
-HP, MP, Rank and Accuracy follow the new level: a level 30 Warrior who becomes a Knight is a beginner again.
+HP, MP, Rank and Accuracy follow the new level: a level 30 Warrior who becomes a Knight is a beginner again. Everyone knows it, and an altar's keeper says it before taking the fee.
 
 **Secret jobs for a native.** They have no guild, thus no altar: only the Oracle gives them. When the condition is met, the character has a strange dream, a clue and never the name. It is up to them to understand that the Oracle is waiting for them. Coming out of it with a job that nobody has ever seen has consequences.
 
@@ -201,7 +201,7 @@ A skill uses the Rank of its own job.
 
 | Skill | Cost | Effect |
 |---|---|---|
-| **Item Box** | 0, chanted | Magical space. An **Explorer of level N** has **N boxes of N identical items**; the other jobs have a fixed size (10, 30 or 50 boxes of as many items). Food does not spoil there. It is the only thing that shows a level: people judge an Explorer by it |
+| **Item Box** | 0, chanted | Magical space. An **Explorer of level N** has **N boxes of N identical items**; the other jobs have a fixed size (10, 30 or 50 boxes of as many items). It comes on top of the bag everyone has (5 kinds of item, 10 of each). Food does not spoil there. It is the only thing that shows a level: people judge an Explorer by it |
 | **Form Party** | 2 | See 7.1 |
 | **Labyrinth Walk** | 2 per person | A black gate in a wall: takes the party to the entrance or to a place already visited in **the same** labyrinth. Not in a fight, not into a boss room, nor where monsters stand. In a dead labyrinth, it only leads out |
 | **Field Walk** | 3 per person for a neighboring town, 6 beyond | The same gate, to a place already visited outdoors or in town. Never into or out of a labyrinth |
@@ -324,6 +324,8 @@ A spell needs no attack roll, and **ignores Defense**.
 ### 7.1 The party
 
 A **party** has **2 to 6 members**. It is a magical bond created by **Form Party**; only its members share XP and party effects, and go through the gates of a Walk. Once formed, it holds even if the Explorer changes job, until someone leaves it. Without this bond, people may fight side by side, but each earns XP only for the monsters they finish off.
+
+**Hired hands.** People paid to come along (a band, a guard) join the bond for the time of the job: they fight at the party's side, within its six places, and take their share of the XP; the loot stays with the party. They have no sheet, are never commanded, and a duel is fought without them.
 
 ### 7.2 Companions
 

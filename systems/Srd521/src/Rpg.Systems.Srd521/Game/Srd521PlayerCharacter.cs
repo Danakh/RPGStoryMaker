@@ -710,7 +710,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 {
                     var result = Rests.LongRest(stats);
                     Sheet = result.Sheet;
-                    return new GmActionApplied(Join(RestText(RestKind.Long, result), Group.Rest(RestKind.Long, null))) { Elapsed = LongRestMinutes };
+                    return new GmActionApplied(Join(RestText(RestKind.Long, result), Group.Rest(RestKind.Long, null))) { Elapsed = LongRestMinutes, UntilMorning = true };
                 }
                 // Hit Point Dice to roll (the character's or a companion's): the player confirms, like any roll.
                 if ((stats.RemainingHitDice > 0 && Sheet.CurrentHitPoints < stats.MaxHitPoints) || Group.CompanionsNeedHitDice)

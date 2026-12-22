@@ -684,8 +684,12 @@ public static class PlayCommands
             case "glossaire" or "glossary":
                 Console.Write(DescribeGlossary(Rpg.Game.World.CampaignGlossary.Of(engine.Session.World), l));
                 break;
-            case "monde" or "world":
+            // "/world gm": all the GM knows, secrets included, to test a game.
+            case "monde" or "world" when TextKeys.Words(input).Skip(1).FirstOrDefault() is "mj" or "gm":
                 Console.Write(GmPrompts.DescribeWorld(engine.Session.World, l));
+                break;
+            case "monde" or "world":
+                Console.Write(DescribeKnown(engine.Session, l));
                 if (engine.Adventure is { } adventure && engine.Session.Adventure is { } progress)
                 {
                     if (engine.Session.Setting?.CampaignPosition(adventure.Id) is { Count: > 1 } position)
@@ -771,6 +775,23 @@ public static class PlayCommands
     }
 
     /// <summary>"/glossaire": the places and NPCs the character knows of, as the player may see them.</summary>
+    /// <summary>What the player knows of the world (<see cref="PlayerKnowledge"/>): when it is, the places and NPCs of the glossary, the quests.</summary>
+    private static string DescribeKnown(GameSession session, Language l)
+    {
+        var journal = PlayerKnowledge.Journal(session);
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine(l.Pick("Date : ", "Time: ") + Rpg.Game.World.GameTime.Describe(journal.Time)[l]);
+        sb.Append(DescribeGlossary(journal.Glossary, l));
+        sb.AppendLine(l.Pick("Quêtes :", "Quests:") + (journal.Quests.Count == 0 ? l.Pick(" aucune", " none") : ""));
+        foreach (var quest in journal.Quests)
+        {
+            sb.AppendLine($"- {quest.Title} ({WorldActions.Label(quest.Status)[l]})");
+            foreach (var line in quest.Notes.Concat(quest.Facts))
+                sb.AppendLine($"    • {line}");
+        }
+        return sb.ToString();
+    }
+
     private static string DescribeGlossary(Rpg.Game.World.CampaignGlossary glossary, Language l)
     {
         var sb = new System.Text.StringBuilder();

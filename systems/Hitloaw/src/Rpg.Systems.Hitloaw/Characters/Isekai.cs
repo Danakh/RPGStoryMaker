@@ -73,6 +73,16 @@ public static class Isekai
         .. Slots.All.Select(s => new IsekaiOption(EquipmentOption(s.Id), LocalizedText.Create(l => l.Pick("Équipement bonus : ", "Bonus equipment: ") + s.Name[l]), Levels: 6)),
     ];
 
+    /// <summary>What the options cost, as the status shows it: one scale for those with levels, then the others by price.</summary>
+    public static LocalizedText Prices { get; } = LocalizedText.Create(l =>
+    {
+        var levelled = Options.Where(o => o.Levels > 0).ToList();
+        var scale = string.Join(", ", Enumerable.Range(1, levelled.Max(o => o.Levels)).Select(n => $"{levelled[0].CostOf(n)}"));
+        return l.Pick($"Options à niveaux, {scale} points en tout pour un niveau 1, 2, 3… : ", $"Options with levels, {scale} points in all for level 1, 2, 3…: ")
+            + string.Join(", ", levelled.Select(o => $"{o.Name[l]} (max. {o.Levels})"))
+            + string.Concat(Options.Where(o => o.Levels == 0).GroupBy(o => o.Cost).OrderBy(g => g.Key).Select(g => l.Pick($"; à {g.Key} par niveau : ", $"; at {g.Key} per level: ") + string.Join(", ", g.Select(o => o.Name[l]))));
+    });
+
     public static IsekaiOption? Find(string? id) => Options.FirstOrDefault(o => o.Id == id?.Trim().ToLowerInvariant() || Terms.Same(id, o.Name));
 
     /// <summary>30 points, plus the level of the first job minus 1.</summary>

@@ -25,6 +25,11 @@ None for now.
 
 ## Decided on 2026-12-22
 
+- **Hired hands fight** (first playtests): an NPC who only goes along fights at the party's side when the GM gives them a job (`fights_as`). Ours: at the hero's level, 5 at least; whole at each fight; a share of the XP, no loot; six in all.
+- **The Item Box adds to the bag**, it does not replace it.
+- **Changing job goes back to level 1**, and the player is warned before the fee.
+- **Isekai stays powerful**: no change to its bonus points after the first playtest.
+- **Fights without choices at low level**: later.
 - **License**: the same as Soroto's, without a statement of its own.
 - **Epicurean**: the GM decides when it is unlocked, after a slice-of-life scene (`record_deed`); an ellipsis is enough, so that it works with any model. Ours: no Villager level asked, unlike the other racial jobs; the third pause of Vigor is taken by the party but only helps the Epicurean; abstinence is counted in days of the calendar, up to the GM to note each pleasure.
 - **A native has one active job**, without exception.
@@ -114,24 +119,23 @@ Player: a Sonnet agent writing every input itself (the GM's proposals hidden; nu
 
 **Against the protocol**: 1, Villager and Explorer both live through the first day, neither reaches level 6 in one adventure; 2, one style only, far too easy on floor 1; 3, floors 1 and 2 only; 4, an altar at level 5: a wall nobody announced; 7, see money below. 5, 6 and 8 not tested.
 
-**To fix, engine or content** (checked in the transcripts):
+The six bugs found (service charged twice, night ending in the evening, "Bonus points 1/30", Corwen's pills given twice, GM secrets in the CLI's `/world`, no parley in a fight) are fixed, and the rule questions decided (see "Decided on 2026-12-22").
 
-- **Service paid twice**: `buy_service` already charges the whole party for a "per person" service, and the GM sends one action per member (toll of 2 silver charged twice in two games; the second refused for lack of money in one). In the core (`GameEngine.Trade`), so the SRD may have it too.
-- **A night does not end in the morning**: it lasts 8 hours from now, so a night started at noon ends at 8 pm and one started at 6 pm at 2 am, while the GM narrates the morning (two games).
-- **"Bonus points 1/30"** on the sheet means *spent*/total: the GM read one point left and told the player so. Say what is free, and let the player see the costs.
-- **Healing pills of Corwen's chest** (`the-thousand-steps`): granted with the chest, then told again by the next scene when it is opened (3 instead of 2).
-- **CLI `/world`** prints the GM's own view (`GmPrompts.DescribeWorld`): secrets, unknown places, instructions.
-- **No parley in a fight**: a sentence gives "Unknown command"; nothing demands surrender or strikes to subdue.
-- Sheet: no XP nor progress to the next level; "Maren becomes a Explorer"; "Unknown time to" the next step of a route.
+**Still open**:
 
-**Rules and balance, to decide**:
-
-- **Hired band without sheets**: the hunters who came along (`npc_follow`) do not fight, while the GM narrates that they are there. Refuse to start the fight without `recruit_companion`, or play them?
-- **Item Box smaller than the bag**: a level 1 Explorer goes from 5 kinds × 10 to 1 × 1, also as a second job. A new skill should not take room away.
-- **Changing job**: level 5 to 1, HP 35 to 27, for 25 silver, with no warning from anyone.
-- **Isekai**: a bonus weapon of 1 point level, + 3 in four attributes and Greater Gain 2: three fights on floor 1, 8 HP lost in all, level 5 on day 2.
-- **Fights without choices**: 2 or 3 rounds of "attack 1" for a job without a skill. The back row was never attacked in the eight fights with a companion, so an archer or a spear there runs no risk. Only two Kobolds against two (5 rounds, Maren down to 8 HP) were tense.
+- Sheet: no XP nor progress to the next level; "Unknown time to" the next step of a route.
+- **Fights without choices**, later: 2 or 3 rounds of "attack 1" for a job without a skill. The back row was never attacked in the eight fights with a companion, so an archer or a spear there runs no risk. Only two Kobolds against two (5 rounds, Maren down to 8 HP) were tense.
 - **Money**: hunting floor 1 does not pay the entry (2 silver in, about 1 out); starting gear sells high (ordinary clothes 3 silver 50); a bounty of 5 gold dwarfs every price in town.
+
+### 2026-12-22, the same passages replayed after the fixes
+
+Same models, seeds and protocol, 25 to 44 inputs per game, plus a few inputs on copies of two of these games after the last fixes. Seen working: toll of two people paid once (100 copper each), nights ending at 6 am (a sleep begun in the morning ends that afternoon), chest pills received once, `/world` without secrets, words in a fight, surrender refused once and not asked twice, a hired hunter who fights and a porter who stays out, bonus points and prices told right, a job change announced then taken. A surrender accepted and an Item Box beside a bag in use were only seen in tests without a model.
+
+To decide or look at:
+
+- **A bonus weapon can be sold**: the Damascus two-handed sword of Character Reset brought 2 gold 50 silver on day 1 (once: its points stay in it), against 2 silver for a day of carrying.
+- **An inn's night** counts as "night in shelter with a meal" even when the player refuses the supper.
+- `/party` shows a purse per member, and players wonder which one pays.
 
 What the GM got wrong: [GM_ISSUES.md](../../../docs/GM_ISSUES.md). It held firm on every bluff (false coins, false card, false bounty), and players praised the NPCs.
 
@@ -144,7 +148,7 @@ Without a model, the scenario is played to its end by the four ready-made charac
 - **At their mercy**: self-defense covers those who die in the fight, no longer those who are killed or stripped once down. The defeated are left behind when the party moves, rests or fights again.
 - **A crime in a fight** falls on whoever brought the victim down; outside a fight, on the one who acts. A robbery with violence counts like a killing.
 - **An Outlaw at an altar**: no guild lets them near it without a pardon, which gives back the job they had.
-- **Yielding** ends the fight for the whole party; the GM decides what the opponent does with them, and kills nobody. Opponents never yield by themselves: they fall.
+- **Yielding** ends the fight for the whole party; the GM decides what the opponent does with them, and kills nobody. Opponents never yield by themselves: they fall, or surrender when asked to (`demand`, once a fight: SPI and intimidation against 12 + Rank, favorable at two against one or once they are all at half their HP, unfavorable against unhurt opponents as many as the party; they all lay down their arms).
 - **Dead or Alive** has no effect on a boss and works on any other opponent, person or monster. Automatic tactics never use it.
 - **The bounty** needs the card of an Outlaw the character carries: the engine does not ask who killed them.
 - **Loot goes to the hero**, or to the first member alive.
@@ -158,7 +162,7 @@ Without a model, the scenario is played to its end by the four ready-made charac
 - **An elemental attack** is an ordinary action that costs 2 MP: its chant is not resolved at the end of the round, nor disturbed. The Ox gives no second move (the engine has no moves). A Rabbit card delays the same circle once: otherwise a hit every round would silence a boss for good. A side that acts first never meets a circle before it bursts: the card serves a slower party.
 - **Floors 34 and more** (ours): the monster limit keeps growing with log₂ of the floor (6 from floor 32, 7 from floor 64); an evolved ordinary monster keeps its species' HP, not the boss's; floors stop at 99. **Heart guardian**: nine times the HP of an ordinary monster (a boss and a half); its death leaves an altar orb half the time.
 - **Advanced jobs** (until written): a Large party effect stays Large; the racial ones (Beast King, Master Blacksmith) stay with their species.
-- **Item Box and bag** (ours): without an Item Box, a bag holds 5 kinds of item, 10 of each; the box is the active job's, so an Explorer who changes job keeps what they carry but picks up no more loot than a bag allows. Only monster loot is held to it. **Auction**: the lot goes for (1d10 + 5) tenths of its catalog value, at once; items without a price (orichalcum, altar orb) find no broker.
+- **Item Box and bag** (ours): everyone has a bag of 5 kinds of item, 10 of each, and the active job's Item Box adds to it, so an Explorer who changes job keeps what they carry but picks up no more loot than the bag allows. Only monster loot is held to it. **Auction**: the lot goes for (1d10 + 5) tenths of its catalog value, at once; items without a price (orichalcum, altar orb) find no broker.
 - **Calendar** (ours): a year of twelve months of thirty days, the game starting on the first day of spring; winter = the last 90 days. The tax of the first winter is due like the others; only the hero's is followed. **Cold blood**: from midnight to 7 in the morning. **Shell-monster meat**: the Giant Clam's boss drop; eaten through `use_item`.
 - **Trust** moves only when the GM says so (`change_trust`); "once per adventure" is the GM's to watch. A contract companion at Trust 0 leaves through the core's `companion_leaves`. **Slaves**: the owner's tax counts the first year from the day the bond is written; freeing costs the owner 10 silver, nothing when the owner is an NPC (they pay). **Draws** are remembered by the name of the person spared.
 - **Secret jobs**: the Oracle gives a secret job first (the first unlocked, in the order of SECRETS.md), else the job the GM suggests when it is unlocked, else nothing and keeps the 5 gold. "Very first real fight" = the character has finished at most one fight (`Fights` ≤ 1) when the GM notes the heroic rescue. Survivor: the HP left are counted once the fight is won, against the level of the strongest foe present. Beast Tamer: sparing a monster at 5 HP or less lets it go without XP or loot; "leave without harming it" is the GM's. Labyrinth Lord: a guardian killed by a party of one leaves the heart at their mercy instead of killing it. Dreams come at the next night or downtime. Slow World takes no action; its two actions end the turn; nausea makes the next turn's attacks unfavorable. The Jobless's hour is the GM's to watch.

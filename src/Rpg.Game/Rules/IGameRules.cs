@@ -107,6 +107,18 @@ public interface IGameRules
     /// </summary>
     IPlayerCharacter? CreateCompanion(Recruit recruit) => null;
 
+    /// <summary>
+    /// What an NPC who only goes along may fight as, named in <paramref name="language"/> (npc_follow's <c>fights_as</c>): the
+    /// system then plays them in the party's fights. Empty by default: only the followers the content gives a creature fight.
+    /// </summary>
+    IReadOnlyList<string> FollowerRoles(Language language) => [];
+
+    /// <summary>
+    /// The creature (<see cref="World.Npc.Creature"/>) of a follower fighting as <paramref name="role"/> (one of
+    /// <see cref="FollowerRoles"/>) beside a hero of <paramref name="heroLevel"/>; null when it is none: they do not fight.
+    /// </summary>
+    string? FollowerCreature(string role, int heroLevel) => null;
+
     /// <summary>Restores a player character saved with <see cref="IPlayerCharacter.Save"/>.</summary>
     IPlayerCharacter LoadCharacter(JsonElement state);
 

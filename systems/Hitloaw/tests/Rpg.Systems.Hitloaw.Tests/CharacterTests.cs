@@ -98,7 +98,10 @@ public class CharacterTests
                     foreach (var medicine in Catalog.Instance.Items.Where(i => i.Kind == ItemKind.Medicine))
                         character.Sheet = character.Sheet.Receive(medicine.Id, 1);
                     // A racial job's altar only receives its species, and remedies take an Herbalist and plants.
-                    if (definition.Type == HitloawGameRules.ChangeJob && Catalog.Instance.FindJob(value)!.Unlock.Species is { } species)
+                    // A new job is refused until the player is warned (PlaytestTests).
+                    if (definition.Type == HitloawGameRules.ChangeJob)
+                        parameters["warned"] = Language.English == language ? "yes" : "oui";
+                    if (definition.Type == HitloawGameRules.ChangeJob && Catalog.Instance.FindJob((string)parameters["job"])!.Unlock.Species is { } species)
                         character.Sheet = character.Sheet with { Species = species };
                     if (definition.Type == HitloawGameRules.MakeRemedy)
                         character.Sheet = character.Sheet.Receive(value, 1).ChangeJob(Catalog.Instance.Job("herbalist"));
@@ -181,14 +184,14 @@ public class CharacterTests
     {
         var hero = Character("Dorrik");
         hero.Sheet = hero.Sheet with { Money = 100 * Terms.CopperPerSilver, Deeds = [] };
-        var silent = Assert.IsType<GmActionApplied>(hero.Apply(Action("change_job", new { job = "Warrior" })));
+        var silent = Assert.IsType<GmActionApplied>(hero.Apply(Action("change_job", new { job = "Warrior", warned = "yes" })));
         Assert.Equal("villager", hero.Sheet.ActiveJob);
         Assert.Equal(50 * Terms.CopperPerSilver, hero.Sheet.Money);
         Assert.True(silent.NeedsFollowUp);
 
         // Whatever the condition is, the deeds and levels of a veteran meet it.
         hero.Sheet = hero.Sheet with { Deeds = [.. Deeds.All], Jobs = Catalog.Instance.Jobs.ToDictionary(j => j.Id, _ => new JobLevel(30)) };
-        hero.Apply(Action("change_job", new { job = "Guerrier" }));
+        hero.Apply(Action("change_job", new { job = "Guerrier", warned = "yes" }));
         Assert.Equal("warrior", hero.Sheet.ActiveJob);
     }
 

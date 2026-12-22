@@ -276,6 +276,9 @@ public sealed partial class Fight
             return;
         member.Back = back;
         Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} passe à {(back ? "l'arrière" : "l'avant")}.", $"{member.Name[l]} moves to the {(back ? "back" : "front")} row.")));
+        // The rows are only what stands in front: a back row alone is the front.
+        if (back && InFront(member))
+            Say(new("Plus personne ne tient l'avant : tout le groupe reste exposé.", "Nobody holds the front any more: the whole party stays exposed."));
     }
 
     /// <summary>Fleeing: the party's whole turn, on its slowest member's legs.</summary>
@@ -319,6 +322,8 @@ public sealed partial class Fight
         défendre : +3 en Esquive jusqu'au prochain tour
         avant, arrière : changer de rangée (déplacement, l'action reste)
         aider <nom> : la prochaine attaque de ce compagnon est favorable
+        exiger : exiger la reddition (contre des personnes, une fois par combat) ; une personne tombée à 0 PV est à terre, vivante le plus souvent
+        dire <paroles> : parler sans perdre son tour (une phrase entière suffit)
         fuir ; se rendre (contre des personnes) ; passer ; auto : jouer ce tour automatiquement
         """,
         """
@@ -337,6 +342,8 @@ public sealed partial class Fight
         defend: +3 Evasion until the next turn
         front, back: change row (a move, the action remains)
         help <name>: this companion's next attack is favorable
+        demand: demand surrender (of people, once a fight); a person brought to 0 HP is down, mostly alive
+        say <words>: speak without losing your turn (a whole sentence is enough)
         flee; yield (to people); pass; auto: play this turn automatically
         """);
 
@@ -446,6 +453,14 @@ public sealed partial class Fight
                 break;
             case "passer" or "pass" or "skip":
                 break;
+            case "exiger" or "sommer" or "demand":
+                Refuse(CannotDemand);
+                Demand(Hero);
+                break;
+            case "dire" or "parler" or "say" or "talk" when rest.Length > 0:
+                Speak(command.Trim()[(command.Trim().IndexOf(' ') + 1)..]);
+                turnOver = false;
+                break;
             case "ralentir" or "slow":
                 Hasten(Hero, overdrive: false);
                 turnOver = false;
@@ -477,6 +492,11 @@ public sealed partial class Fight
                 break;
             case "aide" or "help":
                 return false;
+            // A whole sentence is something said, not a mistyped command.
+            case var _ when words.Length >= SentenceWords:
+                Speak(command.Trim());
+                turnOver = false;
+                break;
             default:
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Commande inconnue : « {command} » (aide : la liste).", $"Unknown command: \"{command}\" (help: the list).")));
         }
@@ -492,6 +512,44 @@ public sealed partial class Fight
             Advance();
         }
         return true;
+    }
+
+    /// <summary>From how many words an unknown command is a sentence of the hero.</summary>
+    private const int SentenceWords = 4;
+
+    /// <summary>Words cost nothing and decide nothing: the GM tells how they are taken.</summary>
+    private void Speak(string words) => Say(
+        LocalizedText.Create(l => l.Pick($"{Hero.Name[l]} : {words} (paroles seulement, l'action reste)", $"{Hero.Name[l]}: {words} (words only, the action remains)")),
+        LocalizedText.Create(l => l.Pick(
+            $"{Hero.Name[l]} dit ou tente en plein combat : « {words} ». Raconte comment on lui répond en une ou deux phrases ; le combat continue, personne ne se rend, ne fuit ni n'est blessé pour autant (l'action « exiger » demande la reddition)",
+            $"{Hero.Name[l]} says or tries in the middle of the fight: \"{words}\". Tell in a sentence or two how they are answered; the fight goes on, nobody surrenders, flees or is hurt by it (the \"demand\" command asks for surrender)")));
+
+    public static readonly LocalizedText DemandRule = new(
+        "Esprit (intimidation) contre 12 + Rang, une fois par combat : tous déposent les armes, vivants. Favorable à deux contre un ou s'ils sont tous à moitié de leurs PV ; défavorable contre des adversaires indemnes aussi nombreux que vous",
+        "Spirit (intimidation) against 12 + Rank, once a fight: they all lay down their arms, alive. Favorable at two against one or if they are all down to half their HP; unfavorable against unhurt opponents as many as you");
+
+    /// <summary>Why the hero cannot demand surrender; null when they can.</summary>
+    public LocalizedText? CannotDemand => !AgainstPeople ? new("Un monstre ne se rend pas.", "A monster does not surrender.")
+        : _state.Demanded ? new("Ils ont déjà répondu : on n'exige la reddition qu'une fois par combat.", "They have already answered: surrender is demanded once a fight.") : null;
+
+    private void Demand(Fighter member)
+    {
+        _state.Demanded = true;
+        var (stats, against) = (StatsOf(member), Enemies);
+        int standing = Members.Count(m => m.Stands);
+        var bias = standing >= 2 * against.Count || against.All(e => e.HitPoints * 2 <= e.MaxHitPoints) ? RollBias.Favorable
+            : against.Count >= standing && against.All(e => e.HitPoints == e.MaxHitPoints) ? RollBias.Unfavorable : RollBias.Normal;
+        int difficulty = 12 + against.Max(e => StatsOf(e).Rank);
+        var roll = CheckRoll.Roll(_random, stats[Stat.Spi] + stats.Aptitude("intimidation"), bias);
+        bool yields = roll.Succeeds(difficulty);
+        Say(LocalizedText.Create(l => l.Pick(
+                $"{member.Name[l]} exige la reddition : Esprit {roll} contre {difficulty}, {(yields ? "ils déposent les armes" : "ils refusent")}.",
+                $"{member.Name[l]} demands surrender: Spirit {roll} against {difficulty}, {(yields ? "they lay down their arms" : "they refuse")}.")),
+            yields ? null : LocalizedText.Create(l => l.Pick($"{member.Name[l]} exige la reddition, les adversaires refusent et se battent encore", $"{member.Name[l]} demands surrender, the opponents refuse and fight on")));
+        if (!yields)
+            return;
+        foreach (var foe in against)
+            (foe.Down, foe.Surrendered, foe.Chant) = (true, true, null);
     }
 
     private Fighter Target(string[] words)
@@ -548,7 +606,7 @@ public sealed partial class Fight
                     LocalizedText.Create(l => l.Pick($"La carte d'âme de {criminal.Name[l]} porte désormais le crime", $"{criminal.Name[l]}'s Soul Card now bears the crime")));
             }
         }
-        if (outcome != FightOutcome.Victory || Members.FirstOrDefault(m => !m.Dead) is not { } first)
+        if (outcome != FightOutcome.Victory || Members.FirstOrDefault(m => m is { Dead: false, Ally: false }) is not { } first)
             return;
         var bearer = CharacterOf(first);
         var taken = new List<string>();
@@ -591,7 +649,9 @@ public sealed partial class Fight
 
         // People give no XP: only monsters do (RULES.md, 5).
         var defeated = Foes.Where(m => m is { IsMonster: true, Dead: true }).ToList();
-        var living = Members.Where(m => !m.Dead).ToList();
+        // Those going along take their share of the XP, which nobody follows; the loot stays with the party.
+        int sharers = Members.Count(m => !m.Dead);
+        var living = Members.Where(m => m is { Dead: false, Ally: false }).ToList();
         // The GM does not give these XP again, nor those of monsters that beat the party (FightExperienceGuard).
         var guard = _members[0].Character.FightExperience;
         if (outcome != FightOutcome.Victory)
@@ -604,7 +664,7 @@ public sealed partial class Fight
         {
             var character = CharacterOf(member);
             int level = character.Sheet.Level;
-            int share = Isekai.Gain(character.Sheet, CharacterOf(Hero).Sheet, Spoils.Share(level, defeated.Select(m => m.Monster), living.Count));
+            int share = Isekai.Gain(character.Sheet, CharacterOf(Hero).Sheet, Spoils.Share(level, defeated.Select(m => m.Monster), sharers));
             if (member == living[0])
                 ExperienceEach = share;
             character.Sheet = character.Sheet.Earn(share);

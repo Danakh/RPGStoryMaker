@@ -38,7 +38,7 @@ public sealed class Fighter
     public string? Member { get; init; }
     /// <summary>Id of the monster ("kobold-digger-2") or the person ("outlaw-8"); null for a member.</summary>
     public string? Creature { get; init; }
-    /// <summary>The sheet of a person who is a foe, as it stands; null for a monster or a member.</summary>
+    /// <summary>The sheet of a person who is a foe or goes along with the party, as it stands; null for a monster or a member.</summary>
     public CharacterSheet? Person { get => Character?.Sheet; init => Character = value is null ? null : new HitloawCharacter(value); }
     [JsonIgnore]
     public HitloawCharacter? Character { get; private init; }
@@ -90,8 +90,14 @@ public sealed class Fighter
     /// <summary>What a member did, for the deeds recorded at the end.</summary>
     public List<string> Deeds { get; init; } = [];
 
+    /// <summary>A person who laid down their arms when asked to: down for the fight, unhurt by it.</summary>
+    public bool Surrendered { get; set; }
+
     [JsonIgnore]
     public bool IsFoe => Creature is not null;
+    /// <summary>An NPC going along with the party: on its side, without a member's sheet.</summary>
+    [JsonIgnore]
+    public bool Ally => !IsFoe && Member is null;
     [JsonIgnore]
     public bool IsMonster => IsFoe && Character is null;
     [JsonIgnore]
@@ -121,6 +127,8 @@ public sealed class FightState
     public List<Rampart> Ramparts { get; init; } = [];
     /// <summary>Why people are fought; null when only monsters are.</summary>
     public FightCause? Cause { get; init; }
+    /// <summary>The hero already asked the opponents to surrender.</summary>
+    public bool Demanded { get; set; }
     public FightOutcome Outcome { get; set; }
 }
 
@@ -130,6 +138,9 @@ public sealed record FoeGroup(IFoe Foe, int Count, string? Npc = null)
     /// <summary>Null: monsters.</summary>
     public PersonFoe? Person => Foe as PersonFoe;
 }
+
+/// <summary>An NPC going along with the party who fights at its side: a person of a job, equipped as their Rank is.</summary>
+public sealed record FightAlly(string Name, PersonFoe Person);
 
 /// <summary>A member who fights, with the way a companion plays (<see cref="Tactics"/>).</summary>
 public sealed record FightMember(string Id, HitloawCharacter Character, string? Tactics = null);

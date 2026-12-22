@@ -253,7 +253,7 @@ public sealed partial class GameEngine
             Log(new ActionRejected(types, new("Prix de l'embauche, pris par le moteur avec recruit_companion : ignoré.", "The hire's price, taken by the engine with recruit_companion: ignored.")));
         }
         // A service bought (a night at the inn) brings its effect (the rest), given once the service is paid.
-        (answerActions, var servicePaidBy) = WithServiceEffects(answerActions);
+        (answerActions, var servicePaidBy) = WithServiceEffects(PaidOnce(answerActions));
         var paidServices = new HashSet<GmAction>(ReferenceEqualityComparer.Instance);
         // Closing the adventure's quest in its final scene, once the player has acted there (not when presenting it), concludes
         // the adventure, even when the "scene" field forgot it.
@@ -310,6 +310,8 @@ public sealed partial class GameEngine
                 : Done(actor, actor.Character.Apply(action));
             if (action.Type == BuyServiceAction && result is GmActionApplied)
                 paidServices.Add(action);
+            if (action.Type == WorldActions.NpcFollow && result is GmActionApplied followed)
+                result = FightsAlong(action, followed);
             if (result is GmActionApplied { ItemsGained.Count: > 0 } gained)
             {
                 WorldActions.ItemsGained(Session.World, gained.ItemsGained, Language);
@@ -353,10 +355,18 @@ public sealed partial class GameEngine
                         systemNotes.Add(applied.Note[Language]);
                     }
                     Log(new ActionApplied(action.Type, applied.Note) { Action = action });
-                    if (applied.Elapsed > 0 && PassTime(applied.Elapsed) is { } ended && ended != LocalizedText.Empty)
+                    int minutes = applied.UntilMorning ? GameTime.NightMinutes(Session.Story.Time, applied.Elapsed) : applied.Elapsed;
+                    if (minutes > 0 && PassTime(minutes) is { } ended && ended != LocalizedText.Empty)
                     {
                         answerOutputs.Add(new GameOutput(GameOutputKind.Note, ended));
                         reports.Add(ended[Language]);
+                    }
+                    if (applied.UntilMorning)
+                    {
+                        var woken = GameTime.Describe(Session.Story.Time);
+                        var waking = LocalizedText.Create(l => l.Pick($"Réveil : {woken[l]}.", $"Waking: {woken[l]}."));
+                        answerOutputs.Add(new GameOutput(GameOutputKind.Note, waking));
+                        reports.Add(waking[Language]);
                     }
                     if (journey is not null)
                     {

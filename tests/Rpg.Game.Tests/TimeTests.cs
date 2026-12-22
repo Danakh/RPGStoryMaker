@@ -39,6 +39,18 @@ public class TimeTests
     [InlineData("un moment")]
     public void Parse_GivesNothing_WithoutAUnit(string text) => Assert.Null(GameTime.Parse(text));
 
+    /// <summary>Slept by day, a night waits for the evening and ends at dawn; late at night or in the morning, it is the sleep alone.</summary>
+    [Theory]
+    [InlineData(12, 18)]
+    [InlineData(18, 12)]
+    [InlineData(22, 8)]
+    [InlineData(23, 8)]
+    [InlineData(2, 8)]
+    [InlineData(6, 8)]
+    [InlineData(10, 8)]
+    public void ANight_EndsInTheMorning(int bedtime, int hours) =>
+        Assert.Equal(hours * 60, GameTime.NightMinutes(3 * GameTime.MinutesPerDay + bedtime * 60, 8 * 60));
+
     [Fact]
     public void Parse_ACalendarDay_IsADay() => Assert.Equal(2 * 24 * 60, GameTime.Parse("2 jours"));
 

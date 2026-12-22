@@ -93,6 +93,12 @@ public sealed record GmActionApplied(LocalizedText Note, LocalizedText? GmReport
 
     /// <summary>Minutes of game time the action took (e.g. a rest), counted in the scene's duration; 0 by default.</summary>
     public int Elapsed { get; init; }
+
+    /// <summary>
+    /// The action was a night's sleep of <see cref="Elapsed"/> minutes at least: begun by day, it lasts until the next dawn
+    /// (<see cref="World.GameTime.NightMinutes"/>), and the engine says when the party wakes.
+    /// </summary>
+    public bool UntilMorning { get; init; }
 }
 
 /// <summary>A quantity of an item, named in both languages (story items: the same name).</summary>

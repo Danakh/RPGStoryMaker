@@ -31,7 +31,8 @@ public sealed partial class Fight
     /// Monsters left by a fight the party lost: when one of <paramref name="foes"/> is such a monster, it is the same fight going
     /// on — they come back with their wounds instead of the groups of their kind, the other groups join them. Else they are elsewhere.
     /// </param>
-    public static Fight Start(IReadOnlyList<FightMember> members, IReadOnlyList<FoeGroup> foes, IRandomSource random, Surprised? surprise = null, IReadOnlyList<Fighter>? survivors = null, bool labyrinth = false, FightCause? cause = null, string? area = null)
+    public static Fight Start(IReadOnlyList<FightMember> members, IReadOnlyList<FoeGroup> foes, IRandomSource random, Surprised? surprise = null, IReadOnlyList<Fighter>? survivors = null, bool labyrinth = false, FightCause? cause = null, string? area = null,
+        IReadOnlyList<FightAlly>? allies = null)
     {
         // Outside, a monster is always level 1.
         var state = new FightState
@@ -51,9 +52,25 @@ public sealed partial class Fight
                 MaxHitPoints = stats.MaxHitPoints,
                 HitPoints = stats.HitPoints,
                 Poison = member.Character.Sheet.Poison,
-                Back = members.Count > 1 && FightsFromTheBack(stats),
+                Back = members.Count + (allies?.Count ?? 0) > 1 && FightsFromTheBack(stats),
             });
         }
+        // Those going along come whole to each fight: nothing keeps their wounds.
+        state.Fighters.AddRange((allies ?? []).Select((ally, i) =>
+        {
+            var sheet = CharacterBuilder.Person(ally.Name, ally.Person);
+            var stats = new CharacterStats(sheet);
+            return new Fighter
+            {
+                Id = $"a{i + 1}",
+                Name = LocalizedText.Invariant(ally.Name),
+                Npc = ally.Name,
+                Person = sheet,
+                MaxHitPoints = stats.MaxHitPoints,
+                HitPoints = stats.MaxHitPoints,
+                Back = FightsFromTheBack(stats),
+            };
+        }).ToList());
         bool Survives(FoeGroup group) => survivors?.Any(s => s.Creature == group.Foe.Id) == true;
         if (foes.Any(Survives))
         {

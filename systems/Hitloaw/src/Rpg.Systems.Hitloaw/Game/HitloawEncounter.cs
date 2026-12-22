@@ -168,6 +168,8 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
                 others.Add(new(new("Passer à l'arrière", "Move to the back row"), "back", new("Déplacement : l'action reste", "A move: the action remains"), CommandColor.Yellow));
             if (!fight.HasBoss)
                 others.Add(new(new("Fuir", "Flee"), "flee", new("Tout le tour du groupe, sur les jambes du plus lent", "The party's whole turn, on its slowest member's legs"), CommandColor.Red));
+            if (fight.CannotDemand is null)
+                others.Add(new(new("Exiger la reddition", "Demand surrender"), "demand", Fight.DemandRule, CommandColor.Blue));
             if (fight.AgainstPeople)
                 others.Add(new(new("Se rendre", "Yield"), "yield", new("Déposer les armes : le combat s'arrête, l'adversaire décide de la suite", "Lay down your arms: the fight stops, the opponent decides what follows"), CommandColor.Red));
             others.Add(new(new("Tour automatique", "Automatic turn"), "auto"));
@@ -200,7 +202,7 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
         lines.AddRange(fight.Members.Select(m => m.Dead ? l.Pick($"{m.Name[l]} est mort : c'est définitif.", $"{m.Name[l]} is dead: it is final.")
             : $"{m.Name[l]} : {m.HitPoints}/{m.MaxHitPoints} {l.Pick("PV", "HP")}{(m.Poison > 0 ? l.Pick(", Empoisonné", ", Poisoned") : "")}."));
         foreach (var person in fight.Foes.Where(f => !f.IsMonster && !f.Stands))
-            lines.Add($"{person.Name[l]} : " + (person.Dead ? l.Pick("mort.", "dead.") : l.Pick("à terre, vivant, à la merci du groupe.", "down, alive, at the party's mercy.")));
+            lines.Add($"{person.Name[l]} : " + (person.Surrendered ? l.Pick("s'est rendu, vivant, à la merci du groupe.", "surrendered, alive, at the party's mercy.") : person.Dead ? l.Pick("mort.", "dead.") : l.Pick("à terre, vivant, à la merci du groupe.", "down, alive, at the party's mercy.")));
         if (fight.Outcome == FightOutcome.Victory && fight.Foes.Any(f => f is { IsMonster: false, Dead: false }))
             lines.Add(l.Pick("Demande au joueur ce qu'il fait des vaincus ; sa décision passe par decide_fate, jamais par ta seule narration. ", "Ask the player what they do with the defeated; their decision goes through decide_fate, never through your narration alone. ")
                 + HitloawCharacter.LawOn(fight.State.Cause)[l]);
@@ -215,6 +217,9 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
     });
 
     public IReadOnlyList<string> Defeated => [.. fight.Foes.Where(m => m.Dead && m.Npc is not null).Select(m => m.Npc!)];
+
+    /// <summary>Those going along who fought and died.</summary>
+    public IReadOnlyList<string> FallenFollowers => fight.IsOver ? [.. fight.Members.Where(m => m.Ally && m.Dead).Select(m => m.Npc!)] : [];
 
     public JsonElement? Survivors => fight.Outcome == FightOutcome.Defeat ? JsonSerializer.SerializeToElement(fight.Enemies, CharacterSheet.JsonOptions) : null;
 
