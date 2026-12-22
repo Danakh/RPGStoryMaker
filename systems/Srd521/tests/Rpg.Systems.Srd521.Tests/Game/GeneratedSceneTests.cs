@@ -128,6 +128,17 @@ public class GeneratedSceneTests
     }
 
     [Fact]
+    public async Task InTheFinalScene_OutOfTheFrameIsNotOffered()
+    {
+        // A detour adds an exit to the scene it leaves: from the final scene the adventure would have no final scene left.
+        var (engine, gm, _) = Start(true);
+        var adventure = engine.Session.Setting!.FindAdventure("willowford-shrine")!;
+        engine.Session.Adventure!.SceneId = adventure.Scenes.First(s => s.IsFinal).Id;
+        await engine.StartAsync();
+        Assert.DoesNotContain("hors du cadre", gm.Requests[0].JsonSchema!.Schema.GetRawText());
+    }
+
+    [Fact]
     public async Task WithoutTheOption_OutOfTheFrameIsNotOffered()
     {
         var (engine, gm, _) = Start(false);
