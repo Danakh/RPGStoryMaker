@@ -152,6 +152,24 @@ What the GM got wrong: [GM_ISSUES.md](../../../docs/GM_ISSUES.md). It held firm 
 
 Without a model, the scenario is played to its end by the four ready-made characters, in both languages (`WalkthroughTests`).
 
+### 2026-12-22, people met in labyrinths (RULES.md, 10.5)
+
+Ilwen alone (level 5) on floor 1 of the Low Maw, GM Claude Sonnet; the dice of the save were put right before each meeting, the GM knew nothing of it. English for every branch below; the wounded person and the noticed killers also in French, first scene only.
+
+Seen working: the wary party trading the species of the next floor, attacked by treachery; the wounded person killed (Outlaw at once), left, tended with first aid and led out (50 XP once), abandoned while claiming the contrary to the guard (nothing paid); the killers noticed, avoided (check failed), surprised, and in ambush. Fixed: the GM invented the weapons, it is now told what those met carry. Not played with a model: medicine or spell on the wounded, killers in front of a party, the local models.
+
+**Open: killers are nearly unbeatable at an equal level.** They only attack when they are more, each worth a hero. 1,000 fights for each line, the four ready-made characters (level 5, starting gear) with automatic tactics:
+
+| Party against killers | Surprising them, wins | Fleeing at once in an even start | In ambush, down before any action |
+|---|---|---|---|
+| 1 against 2 | 2% | 83% get away | 39% |
+| 1 against 3 | 0% | 69% | 82% |
+| 1 against 4 | 0% | 53% | 97% |
+| 2 against 3 | 20% | 81% | 40% |
+| 2 against 4 | 0.3% | 68% | 59% |
+
+Few die of it (2 to 6% in ambush): most are left for dead with 1 HP. At this level facing them is a trap rather than a choice.
+
 ## Choices of the first implementation, to confirm in play
 
 - **Poison outside fights** hurts every hour (2 HP per Rank), a Normal Vitality check ends it, and it never takes the last HP.

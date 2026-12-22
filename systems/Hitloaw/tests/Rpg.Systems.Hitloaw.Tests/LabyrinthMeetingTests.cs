@@ -142,6 +142,7 @@ public class LabyrinthMeetingTests
 
         (_, hero) = Group();
         var ambush = Meet(hero, Murderers, 3, 1, 2).GmReport[Language.English];
+        Assert.Contains("3 Outlaws (Copper axe, Leather jacket)", ambush);
         Assert.Contains("fight_people (job Outlaw, level 5, count 3, cause \"they are Outlaws\", surprise \"the party\")", ambush);
         Assert.IsType<GmEncounterRequired>(hero.Apply(GmAction.Create("fight_people", new { job = "Outlaw", level = 5, count = 3, cause = "they are Outlaws", surprise = "the party" })));
     }

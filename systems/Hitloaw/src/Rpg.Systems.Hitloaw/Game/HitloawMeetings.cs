@@ -23,6 +23,9 @@ public sealed partial class HitloawParty
     /// <summary>People who live off a floor are worth its monsters (RULES.md, 11).</summary>
     private static PersonFoe Delver(string job, int floor) => new(Catalog.Instance.Job(job), Math.Clamp(floor + 4, 5, PersonFoe.MaximumLevel));
 
+    /// <summary>What they carry, for the GM to show the weapons the fight or the loot will have.</summary>
+    private static string Gear(PersonFoe person, Language l) => string.Join(", ", CharacterBuilder.Equipment(person).Select(i => Catalog.Instance.Item(i).Name[l]));
+
     /// <summary>The meeting of a stretch that gained <paramref name="boxes"/>, or null. Nobody is met on a floor nobody ever reached.</summary>
     private Meeting? DrawMeeting(int floor, int boxes, IRandomSource random) =>
         boxes <= 0 || (Here is { } labyrinth && floor > labyrinth.Reached) || random.NextInt(1, MeetingOdds) > boxes ? null : (Meeting)(random.NextInt(1, 3) - 1);
@@ -42,7 +45,7 @@ public sealed partial class HitloawParty
         var below = Here is { } labyrinth && floor < labyrinth.Reached ? labyrinth.SpeciesOf(floor + 1).Name : null;
         return (new("un autre groupe", "another party"), LocalizedText.Create(l =>
         {
-            string jobs = string.Join(", ", people.GroupBy(p => p.Job).Select(g => $"{g.Count()} {g.Key.Name[l]}"));
+            string jobs = string.Join(", ", people.GroupBy(p => p.Job).Select(g => $"{g.Count()} {g.Key.Name[l]} ({Gear(g.First(), l)})"));
             return l.Pick(
                 $"Le groupe croise un autre groupe ({jobs} ; niveau {people[0].Level}, que personne ne voit), sans hostilité. Mais ici nul ne se fie à personne : pas de témoin, et le labyrinthe efface les corps dans l'heure. Montre-le : armes en main, distance gardée, dos au mur, personne ne dit combien il est blessé ni ce qu'il a trouvé. Ils ne veulent que passer ; bien abordés, ils échangent une nouvelle contre une autre"
                     + (below is null ? "." : $" (ils savent ce qui vit à l'étage {floor + 1} : {below[l]}).") + " Ils n'attaquent pas les premiers ; un combat ne vient que du joueur (fight_people, « sans raison légitime »). Laisse le joueur décider.",
@@ -56,8 +59,8 @@ public sealed partial class HitloawParty
         var person = Delver(DelverJobs[random.NextInt(1, DelverJobs.Count) - 1], floor);
         Hero.Sheet = Hero.Sheet with { Fallen = [.. Hero.Sheet.Fallen, new FallenPerson(person.Name, person.Id, FightCause.Unlawful, Found: true)] };
         return (new("un blessé, seul", "a wounded person, alone"), LocalizedText.Create(l => l.Pick(
-            $"Le groupe trouve une personne seule et gravement blessée ({person.Name[l]}), incapable de marcher ni de se défendre, qui craint autant le groupe que les monstres. Crée ce PNJ, adulte. Le joueur décide : soigner (tend_wounded), puis l'aider à sortir ; passer son chemin ; ou achever ou dépouiller (decide_fate, un crime même sans témoin : dis-le s'il y pense). Ne choisis pas pour lui.",
-            $"The party finds someone alone and badly wounded ({person.Name[l]}), unable to walk or defend themselves, who fears the party as much as the monsters. Create this NPC, an adult. The player decides: tend them (tend_wounded), then help them out; walk on; or kill or strip them (decide_fate, a crime even without a witness: say so if they consider it). Do not choose for them.")));
+            $"Le groupe trouve une personne seule et gravement blessée ({person.Name[l]} ; sur elle : {Gear(person, l)}), incapable de marcher ni de se défendre, qui craint autant le groupe que les monstres. Crée ce PNJ, adulte. Le joueur décide : soigner (tend_wounded), puis l'aider à sortir ; passer son chemin ; ou achever ou dépouiller (decide_fate, un crime même sans témoin : dis-le s'il y pense). Ne choisis pas pour lui.",
+            $"The party finds someone alone and badly wounded ({person.Name[l]}; on them: {Gear(person, l)}), unable to walk or defend themselves, who fears the party as much as the monsters. Create this NPC, an adult. The player decides: tend them (tend_wounded), then help them out; walk on; or kill or strip them (decide_fate, a crime even without a witness: say so if they consider it). Do not choose for them.")));
     }
 
     /// <summary>
@@ -75,18 +78,18 @@ public sealed partial class HitloawParty
         if (!strike)
             return noticed
                 ? (Seen(new("des gens qui suivent le groupe", "people following the party")), LocalizedText.Create(l => l.Pick(
-                    $"{count} Hors-la-loi qui tuent les gens isolés suivaient le groupe ; il les a vus, et ils le jugent trop nombreux : ils se retirent. Si le joueur les poursuit : {HitloawGameRules.PeopleOrder(foe, count, null, l)}.",
-                    $"{count} Outlaws who kill lone people were following the party; it saw them, and they find it too numerous: they draw back. If the player goes after them: {HitloawGameRules.PeopleOrder(foe, count, null, l)}.")))
+                    $"{count} Hors-la-loi ({Gear(foe, l)}) qui tuent les gens isolés suivaient le groupe ; il les a vus, et ils le jugent trop nombreux : ils se retirent. Si le joueur les poursuit : {HitloawGameRules.PeopleOrder(foe, count, null, l)}.",
+                    $"{count} Outlaws ({Gear(foe, l)}) who kill lone people were following the party; it saw them, and they find it too numerous: they draw back. If the player goes after them: {HitloawGameRules.PeopleOrder(foe, count, null, l)}.")))
                 : (Seen(new("l'impression d'être suivi", "a feeling of being followed")), new(
                     "Quelqu'un a suivi le groupe un moment, puis a renoncé : fais sentir un malaise (un pas de trop dans l'écho), sans dire qui c'était.",
                     "Someone followed the party for a while, then gave up: let an unease show (one step too many in the echo), without saying who it was."));
         return noticed
             ? (Seen(new("des tueurs à l'affût, repérés", "killers lying in wait, noticed")), LocalizedText.Create(l => l.Pick(
-                $"{count} Hors-la-loi qui tuent les gens isolés attendent le groupe ; il les a repérés avant et ils ne le savent pas. N'engage pas le combat : décris-les et demande au joueur s'il fuit ou s'il affronte. Il fuit ou les évite : request_check de groupe (Agilité, discrétion, Normal) ; réussi, ils perdent sa trace ; raté, {HitloawGameRules.PeopleOrder(foe, count, null, l)}. Il affronte : {HitloawGameRules.PeopleOrder(foe, count, Surprised.Foes, l)}.",
-                $"{count} Outlaws who kill lone people are waiting for the party; it noticed them first and they do not know. Do not start the fight: describe them and ask the player whether they flee or face them. They flee or avoid them: group request_check (Agility, stealth, Normal); passed, the killers lose the trail; failed, {HitloawGameRules.PeopleOrder(foe, count, null, l)}. They face them: {HitloawGameRules.PeopleOrder(foe, count, Surprised.Foes, l)}.")))
+                $"{count} Hors-la-loi ({Gear(foe, l)}) qui tuent les gens isolés attendent le groupe ; il les a repérés avant et ils ne le savent pas. N'engage pas le combat : décris-les et demande au joueur s'il fuit ou s'il affronte. Il fuit ou les évite : request_check de groupe (Agilité, discrétion, Normal) ; réussi, ils perdent sa trace ; raté, {HitloawGameRules.PeopleOrder(foe, count, null, l)}. Il affronte : {HitloawGameRules.PeopleOrder(foe, count, Surprised.Foes, l)}.",
+                $"{count} Outlaws ({Gear(foe, l)}) who kill lone people are waiting for the party; it noticed them first and they do not know. Do not start the fight: describe them and ask the player whether they flee or face them. They flee or avoid them: group request_check (Agility, stealth, Normal); passed, the killers lose the trail; failed, {HitloawGameRules.PeopleOrder(foe, count, null, l)}. They face them: {HitloawGameRules.PeopleOrder(foe, count, Surprised.Foes, l)}.")))
             : (Seen(new("des tueurs en embuscade", "killers in ambush")), LocalizedText.Create(l => l.Pick(
-                $"{count} Hors-la-loi qui tuent les gens isolés tombent sur le groupe, qui n'a rien vu venir. Maintenant : {HitloawGameRules.PeopleOrder(foe, count, Surprised.Character, l)}. On peut encore fuir pendant le combat.",
-                $"{count} Outlaws who kill lone people fall on the party, which saw nothing coming. Now: {HitloawGameRules.PeopleOrder(foe, count, Surprised.Character, l)}. One may still flee during the fight.")));
+                $"{count} Hors-la-loi ({Gear(foe, l)}) qui tuent les gens isolés tombent sur le groupe, qui n'a rien vu venir. Maintenant : {HitloawGameRules.PeopleOrder(foe, count, Surprised.Character, l)}. On peut encore fuir pendant le combat.",
+                $"{count} Outlaws ({Gear(foe, l)}) who kill lone people fall on the party, which saw nothing coming. Now: {HitloawGameRules.PeopleOrder(foe, count, Surprised.Character, l)}. One may still flee during the fight.")));
     }
 
     // ───── The wounded ─────
