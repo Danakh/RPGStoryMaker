@@ -193,7 +193,7 @@ public class OpenWorldTests
     }
 
     [Fact]
-    public async Task TheBoard_IsSuggestedInTown_UntilThePlayerLooksAtIt()
+    public async Task TheBoard_IsSuggestedInTown_ThenTakingItsFirstChoice()
     {
         var session = NewGame();
         var board = TownPrompts.LookAtBoard.French;
@@ -210,11 +210,9 @@ public class OpenWorldTests
         Assert.Equal([board, "flâner au marché"], opening.Suggestions);
         Assert.DoesNotContain("Le joueur a consulté le tableau", provider.Requests[0].Messages[^1].Content);
 
-        // Once looked at, it is no longer suggested, and the GM is asked to suggest taking a quest.
+        // Once looked at, it is no longer suggested: accepting the first choice is (the floor of the hero's level here).
         var looked = await engine.PlayAsync(board);
-        Assert.Equal(["boire un verre"], looked.Suggestions);
-        Assert.Contains("Le joueur a consulté le tableau de la guilde : ta première suggestion est d'accepter l'une des quêtes proposées",
-            provider.Requests[1].Messages[^1].Content);
+        Assert.Equal(["descendre au niveau 1 du donjon : « Les caves »", "boire un verre"], looked.Suggestions);
 
         // Never during an adventure.
         var delve = await engine.ForceProgressAsync("town:deep-1");

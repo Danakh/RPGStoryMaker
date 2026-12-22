@@ -79,7 +79,7 @@ public sealed partial class GameEngine
         TownPrompts.Opening(Language, TownName, TownChoiceTexts(), OpenWorld?.Life?[Language], first, recovered);
 
     /// <summary>The reminder in town, or null outside it.</summary>
-    private string? TownReminder() => InTown ? TownPrompts.Reminder(Language, TownName, TownChoiceTexts(), BoardLooked) : null;
+    private string? TownReminder() => InTown ? TownPrompts.Reminder(Language, TownName, TownChoiceTexts()) : null;
 
     /// <summary>The engine's suggestion in town (<see cref="TownPrompts.LookAtBoard"/>).</summary>
     private string BoardInput => TownPrompts.LookAtBoard[Language];
@@ -95,14 +95,16 @@ public sealed partial class GameEngine
     }
 
     /// <summary>
-    /// In town, with quests on the guild's board and none looked at yet since the character came back: looking at them is
-    /// suggested first, since models seldom suggest setting off.
+    /// In town, models seldom suggest setting off (Claude Haiku ignored a reminder asking for it): while the guild's board has
+    /// quests, looking at them is suggested first until the player does; then accepting the first choice
+    /// (<see cref="TownChoices"/>: the floor of the hero's level, else the board's best quest), which the GM takes through the
+    /// "scene" field.
     /// </summary>
     private void SuggestBoard()
     {
-        if (!InTown || !TownChoices.Any(c => c.Floor is null) || BoardLooked)
+        if (!InTown || !TownChoices.Any(c => c.Floor is null))
             return;
-        var input = BoardInput;
+        var input = BoardLooked ? TownPrompts.Accept(TownChoices[0].Adventure, TownChoices[0].Floor, Language) : BoardInput;
         Session.Suggestions.RemoveAll(s => WorldState.SameName(s, input));
         Session.Suggestions.Insert(0, input);
     }
