@@ -149,7 +149,8 @@ public static class ImageProviders
 /// <summary>
 /// The Stable Diffusion web UI API: <c>POST /sdapi/v1/txt2img</c> (answer: base64 images), <c>GET /sdapi/v1/sd-models</c>.
 /// AUTOMATIC1111 and Forge take <c>--api</c> (and <c>--cors-allow-origins</c> for the page); a model given is asked for through
-/// <c>override_settings.sd_model_checkpoint</c>.
+/// <c>override_settings.sd_model_checkpoint</c>. The guidance scale and the sampler are the server's own: a distilled model
+/// (Lightning, Turbo) needs a low CFG, set where the server starts (sd-server's <c>--cfg-scale</c>, the web UI's defaults).
 /// </summary>
 public sealed class StableDiffusionWebUiProvider(HttpClient http, ImageProviderOptions options) : IImageProvider
 {
@@ -167,7 +168,7 @@ public sealed class StableDiffusionWebUiProvider(HttpClient http, ImageProviderO
     public async Task<GeneratedImage> GenerateAsync(ImageRequest request, CancellationToken cancellationToken = default)
     {
         var body = new TextToImage(request.Prompt, request.NegativePrompt, request.Width, request.Height, Math.Clamp(options.Steps, 1, 150), request.Seed ?? -1,
-            CfgScale: 7, BatchSize: 1,
+            BatchSize: 1,
             OverrideSettings: string.IsNullOrWhiteSpace(options.Model) ? null : new Dictionary<string, string> { ["sd_model_checkpoint"] = options.Model.Trim() });
         using var message = new HttpRequestMessage(HttpMethod.Post, $"{Root}/sdapi/v1/txt2img") { Content = JsonContent.Create(body, options: ImageProviders.Json) };
         Authorize(message);
@@ -207,7 +208,6 @@ public sealed class StableDiffusionWebUiProvider(HttpClient http, ImageProviderO
         int Height,
         int Steps,
         long Seed,
-        [property: JsonPropertyName("cfg_scale")] double CfgScale,
         [property: JsonPropertyName("batch_size")] int BatchSize,
         [property: JsonPropertyName("override_settings")] Dictionary<string, string>? OverrideSettings);
 

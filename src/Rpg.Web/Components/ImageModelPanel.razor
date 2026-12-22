@@ -50,12 +50,17 @@
         <span class="muted">@T("Vide : celui que le serveur a chargé.", "Empty: the one the server has loaded.")</span>
     </div>
     <div class="field">
-        <label for="image-width">@T("Taille (largeur × hauteur)", "Size (width × height)")</label>
-        <input id="image-width" type="number" min="256" max="2048" step="64" @bind="_width" style="width: 6em" />
-        ×
-        <input id="image-height" type="number" min="256" max="2048" step="64" @bind="_height" style="width: 6em" aria-label="@T("Hauteur", "Height")" />
-        <label for="image-steps">@T("Étapes", "Steps")</label>
-        <input id="image-steps" type="number" min="1" max="150" @bind="_steps" style="width: 5em" />
+        <label for="image-width">@T("Taille (largeur × hauteur) et étapes", "Size (width × height) and steps")</label>
+        <div class="inline-fields">
+            <input id="image-width" type="number" min="256" max="2048" step="64" @bind="_width" aria-label="@T("Largeur", "Width")" />
+            <span>×</span>
+            <input id="image-height" type="number" min="256" max="2048" step="64" @bind="_height" aria-label="@T("Hauteur", "Height")" />
+            <span>,</span>
+            <input id="image-steps" type="number" min="1" max="150" @bind="_steps" aria-label="@T("Étapes", "Steps")" />
+            <span class="muted">@T("étapes", "steps")</span>
+        </div>
+        <span class="muted">@T("Un modèle SDXL « Lightning » : 768 × 960 et 6 étapes (son CFG bas se règle au lancement du serveur, --cfg-scale 2).",
+            "An SDXL “Lightning” model: 768 × 960 and 6 steps (its low CFG is set where the server starts, --cfg-scale 2).")</span>
     </div>
     <div class="field">
         <label for="image-style">@T("Style (facultatif, en anglais)", "Style (optional, in English)")</label>

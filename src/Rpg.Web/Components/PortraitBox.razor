@@ -16,10 +16,9 @@
         @if (_open)
         {
             <div class="field">
-                <label>@T("Apparence (facultatif)", "Appearance (optional)")
-                    <textarea rows="2" @bind="_appearance" maxlength="1000"
-                              placeholder="@T("cheveux roux tressés, cicatrice à la joue, manteau de voyage…", "braided red hair, a scar on the cheek, a travel cloak…")"></textarea>
-                </label>
+                <label for="@_id">@T("Apparence (facultatif)", "Appearance (optional)")</label>
+                <textarea id="@_id" rows="3" @bind="_appearance" maxlength="1000"
+                          placeholder="@T("cheveux roux tressés, cicatrice à la joue, manteau de voyage…", "braided red hair, a scar on the cheek, a travel cloak…")"></textarea>
             </div>
         }
         <p class="portrait-actions">
@@ -54,6 +53,7 @@
     [Parameter] public EventCallback<string?> OnDraw { get; set; }
 
     private bool _open;
+    private readonly string _id = "appearance-" + Guid.NewGuid().ToString("N")[..8];
     private string _appearance = "";
 
     private Task DrawAsync() => OnDraw.InvokeAsync(string.IsNullOrWhiteSpace(_appearance) ? null : _appearance.Trim());
