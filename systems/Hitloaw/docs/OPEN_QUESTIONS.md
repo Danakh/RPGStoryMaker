@@ -101,7 +101,41 @@ For each test, note the date, characters, seed or dice, what happened, what felt
 
 ## Playtest log
 
-None with a player yet. The scenario is played to its end without a model by the four ready-made characters, in both languages (`WalkthroughTests`).
+### 2026-12-22, first pass with a model: four games
+
+Player: a Sonnet agent writing every input itself (the GM's proposals hidden; numbers, `auto` and `/advance` refused). GM: Claude Sonnet (`claude-code`), medium quality, English. About 45 to 65 inputs per game, commands included. No death, no game stuck; the three adventures were completed.
+
+| Game | Party, seed | End | Answers sent back |
+|---|---|---|---|
+| *The Well of Threewells* | Maren + Sive, 11 | 335 XP, then Explorer 1, 52 copper left of about 35 silver earned | 9 |
+| *The Thousand Steps* | Ilwen + Dorrik, 12 | level 5, about 305 XP, 1 silver 38 | 11 |
+| *The Outlaw of the North Road* | Dorrik + Sive (level 5 for a level 6 quest), 13 | Hesk taken alive, level 5, 300 XP, 5 gold 37 silver | 5 |
+| Free play in Arvance, isekai | Maren alone, 14 | level 6 on day 3, 2 silver 60 | 7 |
+
+**Against the protocol**: 1, Villager and Explorer both live through the first day, neither reaches level 6 in one adventure; 2, one style only, far too easy on floor 1; 3, floors 1 and 2 only; 4, an altar at level 5: a wall nobody announced; 7, see money below. 5, 6 and 8 not tested.
+
+**To fix, engine or content** (checked in the transcripts):
+
+- **Service paid twice**: `buy_service` already charges the whole party for a "per person" service, and the GM sends one action per member (toll of 2 silver charged twice in two games; the second refused for lack of money in one). In the core (`GameEngine.Trade`), so the SRD may have it too.
+- **A night does not end in the morning**: it lasts 8 hours from now, so a night started at noon ends at 8 pm and one started at 6 pm at 2 am, while the GM narrates the morning (two games).
+- **"Bonus points 1/30"** on the sheet means *spent*/total: the GM read one point left and told the player so. Say what is free, and let the player see the costs.
+- **Healing pills of Corwen's chest** (`the-thousand-steps`): granted with the chest, then told again by the next scene when it is opened (3 instead of 2).
+- **CLI `/world`** prints the GM's own view (`GmPrompts.DescribeWorld`): secrets, unknown places, instructions.
+- **No parley in a fight**: a sentence gives "Unknown command"; nothing demands surrender or strikes to subdue.
+- Sheet: no XP nor progress to the next level; "Maren becomes a Explorer"; "Unknown time to" the next step of a route.
+
+**Rules and balance, to decide**:
+
+- **Hired band without sheets**: the hunters who came along (`npc_follow`) do not fight, while the GM narrates that they are there. Refuse to start the fight without `recruit_companion`, or play them?
+- **Item Box smaller than the bag**: a level 1 Explorer goes from 5 kinds × 10 to 1 × 1, also as a second job. A new skill should not take room away.
+- **Changing job**: level 5 to 1, HP 35 to 27, for 25 silver, with no warning from anyone.
+- **Isekai**: a bonus weapon of 1 point level, + 3 in four attributes and Greater Gain 2: three fights on floor 1, 8 HP lost in all, level 5 on day 2.
+- **Fights without choices**: 2 or 3 rounds of "attack 1" for a job without a skill. The back row was never attacked in the eight fights with a companion, so an archer or a spear there runs no risk. Only two Kobolds against two (5 rounds, Maren down to 8 HP) were tense.
+- **Money**: hunting floor 1 does not pay the entry (2 silver in, about 1 out); starting gear sells high (ordinary clothes 3 silver 50); a bounty of 5 gold dwarfs every price in town.
+
+What the GM got wrong: [GM_ISSUES.md](../../../docs/GM_ISSUES.md). It held firm on every bluff (false coins, false card, false bounty), and players praised the NPCs.
+
+Without a model, the scenario is played to its end by the four ready-made characters, in both languages (`WalkthroughTests`).
 
 ## Choices of the first implementation, to confirm in play
 
