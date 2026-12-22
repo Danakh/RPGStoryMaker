@@ -562,7 +562,7 @@ On its last floor waits the **heart guardian**. When it is defeated, the labyrin
 
 ### 10.2 Exploring a floor
 
-**The monsters of floor N are level N.** Each floor adds one species to those of the three floors before it. For each group, roll 1d10: 1–6 the species of floor N, 7–8 of floor N − 1, 9 of N − 2, 10 of N − 3.
+**The monsters of floor N are level N.** Each floor adds one species to those of the three floors before it. For each monster, roll 1d10: 1–6 the species of floor N, 7–8 of floor N − 1, 9 of N − 2, 10 of N − 3; a group may thus mix several species. The game's difficulty option changes nothing in a labyrinth: it only adjusts the fights of the world outside.
 
 | Floor | 1 | 2–3 | 4–7 | 8–15 | 16–31 | 32–63 | 64+ |
 |---|---|---|---|---|---|---|---|

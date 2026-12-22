@@ -61,8 +61,11 @@ public sealed partial class HitloawParty : IPartyRules
             Hero.Sheet = options.Isekai ? Hero.Sheet.Arrive() : Hero.Sheet with { Isekai = false };
     }
 
-    /// <summary>The group as the game's difficulty makes it: never a named monster nor a boss. The limit of the floor comes after.</summary>
-    private FoeGroup Adjusted(FoeGroup group) => group.Npc is not null || group.Foe.Boss ? group
+    /// <summary>
+    /// The group as the game's difficulty makes it, outside labyrinths only: inside, how many monsters depends on the floor alone.
+    /// Never a named monster nor a boss. The limit of the floor comes after.
+    /// </summary>
+    private FoeGroup Adjusted(FoeGroup group) => group.Npc is not null || group.Foe.Boss || _inLabyrinth ? group
         : group with { Count = FoeGroups.Adjusted(group.Count, _difficulty) };
 
     public LocalizedText Perceive(Surroundings surroundings)

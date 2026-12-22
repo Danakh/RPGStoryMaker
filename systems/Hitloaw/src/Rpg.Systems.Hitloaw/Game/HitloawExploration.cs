@@ -101,19 +101,23 @@ public sealed partial class HitloawParty
 
     private static int Drawn(int floor, IRandomSource random) => random.NextInt(1, MonsterStats.MaximumInFight(floor));
 
-    /// <summary>A group of the floor: its own species on 1–6, those of the floors above on 7–10.</summary>
+    /// <summary>
+    /// A group of the floor, each monster drawn on its own: the floor's species on 1–6, those of the floors above on 7–10. A
+    /// group may thus mix several species (one start_combat action for each).
+    /// </summary>
     private LocalizedText Encounter(int floor, int count, bool surprise, IRandomSource random)
     {
-        int above = random.NextInt(1, 10) switch { <= 6 => 0, <= 8 => 1, 9 => 2, _ => 3 };
-        int home = Math.Max(1, floor - above);
+        var homes = Enumerable.Range(0, count).Select(_ => Math.Max(1, floor - random.NextInt(1, 10) switch { <= 6 => 0, <= 8 => 1, 9 => 2, _ => 3 }))
+            .GroupBy(h => h).OrderBy(g => -g.Key).Select(g => (Home: g.Key, Count: g.Count())).ToList();
         var surprised = new LocalizedText(surprise ? ", le groupe est surpris." : ".", surprise ? ", the party is surprised." : ".");
-        // A labyrinth the content describes names its monster; otherwise the GM finds the species in the world.
-        if (Here is { } labyrinth)
-        {
-            var species = labyrinth.SpeciesOf(home);
-            return LocalizedText.Create(l => l.Pick($"start_combat maintenant : monster {species.Name[l]}, level {floor}, count {count}", $"start_combat now: monster {species.Name[l]}, level {floor}, count {count}") + surprised[l]);
-        }
-        return LocalizedText.Create(l => l.Pick($"start_combat maintenant : count {count}, level {floor}, l'espèce qui vit à l'étage {home} de ce labyrinthe", $"start_combat now: count {count}, level {floor}, the species living on floor {home} of this labyrinth") + surprised[l]);
+        // A labyrinth the content describes names its monsters; otherwise the GM finds the species in the world.
+        var labyrinth = Here;
+        return LocalizedText.Create(l => l.Pick("start_combat maintenant : ", "start_combat now: ")
+            + (homes.Count > 1 ? l.Pick("une action par espèce, ", "one action per species, ") : "")
+            + string.Join(" ; ", homes.Select(h => labyrinth is not null
+                ? $"monster {labyrinth.SpeciesOf(h.Home).Name[l]}, level {floor}, count {h.Count}"
+                : l.Pick($"count {h.Count}, level {floor}, l'espèce qui vit à l'étage {h.Home} de ce labyrinthe", $"count {h.Count}, level {floor}, the species living on floor {h.Home} of this labyrinth")))
+            + surprised[l]);
     }
 
     /// <summary>What waits behind the boss's door, when the content describes the labyrinth.</summary>

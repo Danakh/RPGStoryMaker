@@ -109,6 +109,29 @@ public class LabyrinthTests
     }
 
     [Fact]
+    public void AGroup_MayMixTheSpeciesOfTheFloorAndOfTheThreeAbove()
+    {
+        var (_, hero) = Group(Arvance(), "thousand-steps");
+        // Failure on floor 4, three monsters drawn one by one: floor 4, floor 3, floor 1.
+        var roll = hero.Roll(GmAction.Create(HitloawGameRules.Explore, new { floor = 4 }), new ScriptedRandomSource(1, 2, 3, 1, 7, 10));
+        Assert.Contains("one action per species, monster Cave Ram, level 4, count 1 ; monster Cave Spider, level 4, count 1 ; monster Kobold Digger, level 4, count 1", roll.GmReport[Language.English]);
+    }
+
+    [Fact]
+    public void TheDifficultyOption_OnlyChangesFightsOutsideLabyrinths()
+    {
+        int Foes(HitloawParty party, GmAction action) => ((HitloawEncounter)party.StartEncounter([action], new SeededRandomSource(1))).Fight.Foes.Count();
+        var monsters = GmAction.Create("start_combat", new { monster = "Cave Ram", level = 4, count = 2 });
+        var people = GmAction.Create("fight_people", new { job = "Outlaw", level = 5, count = 2, cause = "Outlaws" });
+        var (party, _) = Group(Arvance(), "thousand-steps");
+        party.Configure(new Rpg.Game.GameOptions { Difficulty = Rpg.Game.GameDifficulty.Harder });
+        Assert.Equal(2, Foes(party, monsters));
+        Assert.Equal(2, Foes(party, people));
+        party.Perceive(new Surroundings("road", LightLevel.Bright, Terrain: "road"));
+        Assert.Equal(3, Foes(party, people));
+    }
+
+    [Fact]
     public void TheFirstToDefeatABoss_BelowTheDeepestFloorReached_EarnsTheLordsBounty()
     {
         IReadOnlyList<RuledPlace> young = [new("young", "The Young Pit", Data(3, 1, "walking-bramble", "kobold-digger", "cave-spider"))];
