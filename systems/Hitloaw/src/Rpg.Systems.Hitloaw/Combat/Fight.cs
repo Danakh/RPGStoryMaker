@@ -1001,7 +1001,7 @@ public sealed partial class Fight
             }
             case ChantKind.Purification when SideOf(caster).FirstOrDefault(m => !m.Gone && m.Id == chant.Target) is { } patient:
                 Cleanse(patient);
-                Say(LocalizedText.Create(l => l.Pick($"{patient.Name[l]} est purifié : plus aucun état.", $"{patient.Name[l]} is purified: no condition left.")));
+                Say(LocalizedText.Create(l => l.Pick($"{patient.Name[l]} est purifié : plus aucune altération.", $"{patient.Name[l]} is purified: no condition left.")));
                 break;
         }
     }

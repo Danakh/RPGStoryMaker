@@ -34,6 +34,15 @@ public sealed partial class HitloawGameRules : IGameRules
     public IReadOnlyList<Adventure> Adventures => _adventures.Value;
     public IReadOnlyList<WorldDefinition> Worlds => _worlds.Value;
 
+    private static readonly Lazy<IReadOnlyList<GlossaryCategory>> Categories = new(HitloawGlossary.Categories);
+    private static readonly Lazy<CompendiumIndex> Compendium = new(HitloawGlossary.Index);
+
+    public IReadOnlyList<GlossaryCategory> Glossary => Categories.Value;
+
+    public GlossaryArticle? GlossaryArticle(string category, string id) => HitloawGlossary.Article(category, id);
+
+    public IReadOnlyList<CompendiumLink> CompendiumLinks(LocalizedText text) => Compendium.Value.LinksIn(text);
+
     public LocalizedText GmGuidelines { get; } = new(
         """
         Règles (Hitloaw) :

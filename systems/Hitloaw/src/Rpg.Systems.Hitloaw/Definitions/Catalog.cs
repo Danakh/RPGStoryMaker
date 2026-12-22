@@ -21,6 +21,9 @@ public sealed class Catalog
     public IReadOnlyList<MonsterSpecies> Monsters { get; }
     public IReadOnlyList<CardDefinition> Cards { get; }
 
+    /// <summary>The rules as the player's glossary explains them.</summary>
+    public IReadOnlyList<RuleDefinition> Rules { get; }
+
     /// <summary>The species whose card only strengthens another one.</summary>
     public const string Kobold = "kobold-digger";
     public const string BlankCard = "monster-card", BlankCardPrefix = "blank-card-", CardPrefix = "card-", OutlawCardPrefix = "outlaw-card-";
@@ -39,6 +42,7 @@ public sealed class Catalog
         Items = Read<ItemDefinition>("items");
         Monsters = Read<MonsterSpecies>("monsters");
         Cards = Read<CardDefinition>("cards");
+        Rules = Read<RuleDefinition>("rules");
         _derivedNames = new(DerivedNames);
         Check();
     }
@@ -167,6 +171,7 @@ public sealed class Catalog
         Unique("skills", Skills.Select(s => s.Id));
         Unique("items", Items.Select(s => s.Id));
         Unique("monsters", Monsters.Select(s => s.Id));
+        Unique("rules", Rules.Select(s => s.Id));
         foreach (var job in Jobs)
         {
             errors.AddRange(job.Skills.Where(id => Skills.All(s => s.Id != id)).Select(id => $"{job.Id}: unknown skill \"{id}\"."));
