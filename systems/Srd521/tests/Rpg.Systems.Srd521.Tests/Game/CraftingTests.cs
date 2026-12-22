@@ -200,7 +200,24 @@ public class CraftingTests
         Assert.True(keeper.Sheet.HeroicInspiration);
     }
 
-    private static string Gm(string narration, params object[] actions) => System.Text.Json.JsonSerializer.Serialize(new { narration, actions });
+    /// <summary>A save may lay out the arguments of the action otherwise than the game master's answer did: the roll held for it is found, never rolled again.</summary>
+    [Fact]
+    public void AHeldRoll_IsFoundAgain_HoweverTheSaveLaysItOut()
+    {
+        var check = Check("Perception", 20);
+        var indented = System.Text.Json.JsonSerializer.Serialize(check.Arguments, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+        var again = new GmAction(check.Type, System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(indented));
+        var keeper = Character(SpellActionTests.Mira() with { HeroicInspiration = true, AskInspiration = true });
+        Assert.True(keeper.Roll(check, new ScriptedRandomSource([2])).Held);
+        var older = Character(keeper.Sheet with { HeldRoll = keeper.Sheet.HeldRoll! with { Action = $"{check.Type} {indented}" } });
+
+        // No die to roll: the first result stands.
+        Assert.False(keeper.Roll(again, new ScriptedRandomSource()).Held);
+        Assert.False(older.Roll(check, new ScriptedRandomSource()).Held);
+    }
+
+    private static string Gm(string narration, params object[] actions)
+ => System.Text.Json.JsonSerializer.Serialize(new { narration, actions });
 
     [Fact]
     public async Task TheEngine_WaitsForTheChoice_BeforeTheGmNarratesTheRoll()

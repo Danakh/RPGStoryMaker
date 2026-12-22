@@ -1278,7 +1278,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
         // A failed roll held for the player's choice: kept as it was, or rerolled with Heroic Inspiration.
         LocalizedText? first = null;
-        if (Sheet.HeldRoll is { } held && held.Action == HeldKey(action))
+        if (Sheet.HeldRoll is { } held && IsHeld(held, action))
         {
             Sheet = Sheet with { HeldRoll = null };
             if (held.Reroll != true || !Sheet.HeroicInspiration)
@@ -1471,13 +1471,17 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         return new GmActionApplied(LocalizedText.Empty);
     }
 
+    /// <summary>What identifies the action of a held roll: its type and arguments.</summary>
+    private static string HeldKey(GmAction action) => action.Type + " " + JsonSerializer.Serialize(action.Arguments);
+
+    /// <summary>The roll was held for this action, however the save they were read from laid out its arguments.</summary>
+    private static bool IsHeld(HeldRoll held, GmAction action) => held.Action.Split(' ', 2) is [var type, var arguments] && type == action.Type
+        && JsonElement.DeepEquals(JsonSerializer.Deserialize<JsonElement>(arguments), action.Arguments);
+
     /// <summary>
     /// Heroic Inspiration on a failed ability check or saving throw outside a fight: expended to reroll it, the new roll is kept.
     /// Returns the line to append to the roll's detail, or null.
     /// </summary>
-    /// <summary>What identifies the action of a held roll: its type and arguments.</summary>
-    private static string HeldKey(GmAction action) => action.Type + " " + action.Arguments.GetRawText();
-
     private LocalizedText? Inspire(ref D20TestResult result, IRandomSource random)
     {
         if (result.Success != false || result.AutoFailed || !Sheet.HeroicInspiration || Sheet.KeepInspiration)
