@@ -28,4 +28,5 @@ public sealed record CreationQuestionDto(
 public sealed record CreationStepDto(int AnswerIndex, CreationQuestionDto? Question, string? Error, CharacterViewDto? Preview);
 
 /// <summary>Every answer given so far, in order; each answer is a list of strings (option ids, text or numbers).</summary>
-public sealed record CreationRequest(IReadOnlyList<IReadOnlyList<string>> Answers);
+/// <param name="Portrait">On creation: the portrait drawn meanwhile, kept with the character; null: none.</param>
+public sealed record CreationRequest(IReadOnlyList<IReadOnlyList<string>> Answers, PortraitDto? Portrait = null);

@@ -86,6 +86,16 @@
     private const int SearchFrom = 12;
 
     private JournalDto? _journal;
+    /// <summary>The game's portraits (which NPCs have one, whether one can be drawn).</summary>
+    private GamePortraitsDto? _portraits;
+    /// <summary>The NPCs opened: their portrait is loaded then only.</summary>
+    private readonly HashSet<string> _openNpcs = [];
+
+    private void OpenNpc(string id)
+    {
+        if (!_openNpcs.Add(id))
+            _openNpcs.Remove(id);
+    }
     private WorldMapDto? _map;
     private string? _error;
     private bool _open;
@@ -118,6 +128,7 @@
             try
             {
                 _journal = await Api.GetAsync<JournalDto>($"api/systems/{SystemId}/games/{GameId}/journal");
+                _portraits ??= await Api.GetAsync<GamePortraitsDto>($"api/systems/{SystemId}/games/{GameId}/portraits");
                 _loadedRevision = Revision;
                 _error = null;
             }
@@ -311,7 +322,7 @@
             @foreach (var npc in npcs)
             {
                 <li class="@(npc.Alive ? "" : "gone")">
-                    <details>
+                    <details @ontoggle="() => OpenNpc(npc.Id)">
                         <summary>
                             <span class="name">@npc.Name</span>
                             <span class="tags">
@@ -325,6 +336,10 @@
                                 }
                             </span>
                         </summary>
+                        @if (_openNpcs.Contains(npc.Id) && _portraits is { } portraits)
+                        {
+                            <NpcPortrait SystemId="@SystemId" GameId="@GameId" NpcId="@npc.Id" Name="@npc.Name" Has="@portraits.Npcs.Contains(npc.Id)" CanDraw="@portraits.CanDraw" />
+                        }
                         <p>@npc.Description</p>
                         @if (npc.SeenAt is { } seenAt)
                         {

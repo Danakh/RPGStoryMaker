@@ -19,8 +19,9 @@ namespace Rpg.Hosting;
 /// so another player's game is simply unknown.
 /// </summary>
 /// <param name="traces">Where the recorded model calls go (administration); null: never recorded.</param>
+/// <param name="images">The image model (portraits); null: none, portraits cannot be drawn.</param>
 public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet models, IPlayerSpace space, GameEngineOptions? engineOptions = null,
-    LlmTraceStore? traces = null)
+    LlmTraceStore? traces = null, IImageModels? images = null)
 {
     /// <summary>One lock per game, shared by every instance (one per request).</summary>
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
@@ -85,6 +86,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
             request.Seed ?? (ulong)Random.Shared.NextInt64(), string.IsNullOrWhiteSpace(request.Premise) ? null : request.Premise.Trim(), adventure, setting, companions,
             GameOptions.With(request.Options ?? [], request.OptionsAttested));
         games.Save(session);
+        PortraitsOf(systemId).Copy(Rpg.Game.Images.PortraitStore.Character(request.CharacterId), Rpg.Game.Images.PortraitStore.GameHero(session.Id));
         return State(Engine(session, gameRules), requestLanguage, games);
     }
 
@@ -134,6 +136,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         var games = Games(systemId);
         games.Delete(games.Find(CheckId(id)));
         traces?.Clear(TraceScope(systemId), id);
+        PortraitsOf(systemId).DeleteGame(id);
     }
 
     /// <summary>The whole game as one JSON text (<see cref="GameRepository.Serialize"/>): a file to keep or move, a diagnostic.</summary>

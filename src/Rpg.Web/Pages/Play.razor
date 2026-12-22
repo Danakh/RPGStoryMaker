@@ -270,6 +270,7 @@
         }
         @if (_state is not null)
         {
+            <HeroPortraitPanel SystemId="@SystemId" GameId="@GameId" Name="@_state.CharacterName" />
             @if (_state.IsOver)
             {
                 <PartySheetsPanel Name="@_state.CharacterName" Sheet="_state.Sheet" SystemId="@SystemId" Companions="@(_state.Companions ?? [])" Tactics="_tactics" Busy="true" />

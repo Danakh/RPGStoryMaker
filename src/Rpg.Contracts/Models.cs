@@ -9,9 +9,11 @@ public sealed record ModelOptionDto(string Id, string Name, string Kind, string 
 /// The account's models: its bridge (connected or not), what it offers, Server Test Model when offered and loaded, the choice per role
 /// ("gm", "summarizer", "author", "key-moments"; null = default) and the module each role uses now (null = nothing available).
 /// <paramref name="Local"/>: local mode, the models are the server machine's own (no bridge; set up in the Soroto window).
+/// <paramref name="Images"/>: an image model is set up, portraits can be drawn.
 /// </summary>
 public sealed record ModelsDto(bool BridgeConnected, string? BridgeMachine, IReadOnlyList<ModelOptionDto> Options,
-    IReadOnlyDictionary<string, string?> Choices, IReadOnlyDictionary<string, string?> Effective, bool Local = false, bool SwitchLmStudio = false)
+    IReadOnlyDictionary<string, string?> Choices, IReadOnlyDictionary<string, string?> Effective, bool Local = false, bool SwitchLmStudio = false,
+    bool Images = false)
 {
     /// <summary>The game master has a model: games can be played.</summary>
     public bool Available => Effective.GetValueOrDefault("gm") is not null;
@@ -98,7 +100,8 @@ public sealed record PageModelDto(string Id, string Name, string Preset, string 
 /// <summary>The bridge the page uses: its local address, whether it answered, its machine, and why not.</summary>
 public sealed record PageBridgeDto(string Url, bool Connected, string? Machine, string? Problem);
 
-public sealed record PageModelsDto(IReadOnlyList<PageModelDto> Models, PageBridgeDto? Bridge);
+/// <param name="Images">The image model (portraits); null: none set up.</param>
+public sealed record PageModelsDto(IReadOnlyList<PageModelDto> Models, PageBridgeDto? Bridge, PageImageModelDto? Images = null);
 
 /// <summary>Adds (<paramref name="Id"/> null) or changes a model of the page; <paramref name="ApiKey"/> null keeps the saved key.</summary>
 public sealed record PageModelRequest(string? Id, string Name, string Preset, string BaseUrl, string Model, string? ApiKey = null, int? ContextTokens = null, bool AdultContent = false);

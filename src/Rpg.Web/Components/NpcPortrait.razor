@@ -1,0 +1,57 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+
+@* An NPC's portrait in the journal: loaded when the NPC is opened, drawn on demand when an image model is set up. *@
+@if (Has || CanDraw)
+{
+    <PortraitBox Portrait="_portrait" Name="@Name" CanDraw="CanDraw" Busy="_drawing" Error="@_error" Compact="true" OnDraw="DrawAsync" />
+}
+
+@code {
+    [Parameter, EditorRequired] public string SystemId { get; set; } = "";
+    [Parameter, EditorRequired] public string GameId { get; set; } = "";
+    [Parameter, EditorRequired] public string NpcId { get; set; } = "";
+    [Parameter] public string Name { get; set; } = "";
+    /// <summary>The NPC has a portrait.</summary>
+    [Parameter] public bool Has { get; set; }
+    [Parameter] public bool CanDraw { get; set; }
+
+    private PortraitDto? _portrait;
+    private bool _drawing, _loaded;
+    private string? _error;
+
+    private string Url => $"api/systems/{SystemId}/games/{Uri.EscapeDataString(GameId)}/portrait";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Has || _loaded)
+            return;
+        _loaded = true;
+        try
+        {
+            _portrait = await Api.GetAsync<PortraitDto?>($"{Url}?npc={Uri.EscapeDataString(NpcId)}");
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task DrawAsync(string? appearance)
+    {
+        _drawing = true;
+        _error = null;
+        try
+        {
+            _portrait = await Api.PostAsync<PortraitDto>(Url, new PortraitRequest(NpcId, appearance));
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _drawing = false;
+        }
+    }
+}

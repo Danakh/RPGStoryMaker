@@ -14,6 +14,8 @@ public sealed class BrowserStorage
     // "-3": IndexedDB; "-2": the localStorage copy of the earlier demo (games keeping their log as entries).
     private const string Prefix = "soroto-demo-3:";
     private const string LegacyPrefix = "soroto-demo-2:";
+    /// <summary>The portraits, apart from the saves: a turn copies the saves again, never the pictures.</summary>
+    private const string ImagesPrefix = "soroto-images-1:";
     private readonly Dictionary<string, string?> _loaded = [];
     private IJSRuntime? _js;
 
@@ -44,28 +46,33 @@ public sealed class BrowserStorage
             _models = null;
         }
         foreach (var system in systemIds)
-            try
-            {
-                _loaded[system] = await js.InvokeAsync<string?>("sorotoDemoStore.load", Prefix + system, LegacyPrefix + system);
-            }
-            catch (JSException)
-            {
-                _loaded[system] = null;
-            }
+            foreach (var (key, legacy) in new[] { (Prefix + system, LegacyPrefix + system), (ImagesPrefix + system, ImagesPrefix + system) })
+                try
+                {
+                    _loaded[key] = await js.InvokeAsync<string?>("sorotoDemoStore.load", key, legacy);
+                }
+                catch (JSException)
+                {
+                    _loaded[key] = null;
+                }
     }
 
-    public MemoryDocumentStore Open(string systemId)
+    public MemoryDocumentStore Open(string systemId) => OpenKey(Prefix + systemId);
+
+    /// <summary>The portraits of a rule system.</summary>
+    public MemoryDocumentStore OpenImages(string systemId) => OpenKey(ImagesPrefix + systemId);
+
+    private MemoryDocumentStore OpenKey(string key)
     {
         var store = new MemoryDocumentStore("navigateur");
         try
         {
-            store.Import(_loaded.GetValueOrDefault(systemId));
+            store.Import(_loaded.GetValueOrDefault(key));
         }
         catch (System.Text.Json.JsonException)
         {
             // A damaged copy: the demo starts empty rather than not at all.
         }
-        var key = Prefix + systemId;
         store.Changed += () =>
         {
             if (_js is null)

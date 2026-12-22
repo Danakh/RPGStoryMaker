@@ -1,0 +1,60 @@
+@inherits LocalizedComponent
+
+@* A portrait (hero or NPC): the picture when there is one, and, when an image model is set up, what to see and a button that
+   asks for it to be drawn (the author model writes the prompt, the image model draws it). *@
+<div class="portrait-box @(Compact ? "compact" : "")">
+    @if (Portrait is { } portrait)
+    {
+        <img class="portrait" src="data:@portrait.MediaType;base64,@portrait.Data" alt="@T($"Portrait de {Name}", $"Portrait of {Name}")" title="@portrait.Prompt" />
+    }
+    else if (Busy)
+    {
+        <div class="portrait placeholder">@T("Dessin en cours…", "Drawing…")</div>
+    }
+    @if (CanDraw)
+    {
+        @if (_open)
+        {
+            <div class="field">
+                <label>@T("Apparence (facultatif)", "Appearance (optional)")
+                    <textarea rows="2" @bind="_appearance" maxlength="1000"
+                              placeholder="@T("cheveux roux tressés, cicatrice à la joue, manteau de voyage…", "braided red hair, a scar on the cheek, a travel cloak…")"></textarea>
+                </label>
+            </div>
+        }
+        <p class="portrait-actions">
+            <button class="secondary small" disabled="@Busy" @onclick="DrawAsync">
+                @(Busy ? T("Dessin…", "Drawing…") : Portrait is null ? T("🖼 Dessiner un portrait", "🖼 Draw a portrait") : T("🖼 Redessiner", "🖼 Draw again"))
+            </button>
+            @if (!_open)
+            {
+                <button class="link small" disabled="@Busy" @onclick="() => _open = true">@T("décrire…", "describe…")</button>
+            }
+        </p>
+        @if (Busy)
+        {
+            <p class="muted small">@T("Une à quelques minutes : le modèle auteur écrit la consigne, puis le modèle d’image dessine (la partie attend s’ils partagent la carte graphique).",
+                "One to a few minutes: the author model writes the prompt, then the image model draws (the game waits if they share the graphics card).")</p>
+        }
+    }
+    @if (Error is not null)
+    {
+        <p class="error">@Error</p>
+    }
+</div>
+
+@code {
+    [Parameter] public PortraitDto? Portrait { get; set; }
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public bool CanDraw { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool Compact { get; set; }
+    [Parameter] public string? Error { get; set; }
+    /// <summary>Asks for a portrait: what the player wants to see (null: nothing said).</summary>
+    [Parameter] public EventCallback<string?> OnDraw { get; set; }
+
+    private bool _open;
+    private string _appearance = "";
+
+    private Task DrawAsync() => OnDraw.InvokeAsync(string.IsNullOrWhiteSpace(_appearance) ? null : _appearance.Trim());
+}

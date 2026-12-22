@@ -120,10 +120,12 @@ Done (2026-12-16): `ITradeRules` (system: prices, money and item actions), `Sett
 
 ### Image and sound
 
-- These are not `ILlmProvider`s: `IImageProvider`, `ISpeechProvider`, `ITranscriptionProvider` in `Rpg.AI`, matching `ModelRole` roles.
+Done (2026-12-22, portraits in the browser page): `IImageProvider` in `Rpg.AI` (`Images.cs`), `GpuGate` + `SharedGpuImageProvider` (`SharedGpu.cs`), `Rpg.Game.Images.Portraits` / `PortraitStore`, `GameHost.Portraits.cs`. **Deviations**: no image `ModelRole`: `GameHost` takes an optional `IImageModels` (the page's `PageModels`) beside its `IModelSet`. No `assets` table: the pictures are documents of the collection `portraits` in `IPlayerSpace.Images(system)` (by default the saves' store; the browser has a store of its own, copied to IndexedDB apart from the saves), base64 in JSON. Portraits are drawn on demand, not after the turn. What remains:
+- `ISpeechProvider`, `ITranscriptionProvider` in `Rpg.AI`.
 - Bridge protocol: capabilities per module (`chat`, `image`, `tts`, `stt`), new calls; version incremented.
-- Files go into `assets` (never into the game's JSON), referenced by id from `Npc.ImageId` / `Location.ImageId`.
+- Pictures are found by a fixed id (`game.<id>.npc.<npc id>`), not by `Npc.ImageId`. Places would use `game.<id>.place.<id>`. Move them to a binary `assets` table if the base64 weighs too much on the server.
 - Generation **after** the turn, without blocking it: a task queue per game (`IBackgroundTasks`), hub event `AssetReady`. A failure never breaks a turn.
+- The local Soroto and the server: an `IImageModels` from `models.json` / the bridge (an `image` module).
 
 ### Model per turn, budget (T7)
 

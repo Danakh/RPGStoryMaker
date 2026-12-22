@@ -79,6 +79,8 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Map(HttpMethod.Delete, "page/models/{id}", (m, r) => Task.FromResult<object?>(models.DeleteModel(Uri.UnescapeDataString(m.Groups["id"].Value), r.Language)));
         PostAsync("page/bridge", async (_, r) => await models.ConnectBridgeAsync(r.Read<PageBridgeRequest>(), r.Language, r.Cancellation));
         Map(HttpMethod.Delete, "page/bridge", (_, r) => Task.FromResult<object?>(models.DisconnectBridge(r.Language)));
+        PostAsync("page/images", async (_, r) => await models.SaveImagesAsync(r.Read<PageImageModelRequest>(), r.Language, r.Cancellation));
+        Map(HttpMethod.Delete, "page/images", (_, r) => Task.FromResult<object?>(models.DeleteImages(r.Language)));
 
         const string S = "systems/{system}/";
         static string Sys(Match m) => Uri.UnescapeDataString(m.Groups["system"].Value);
@@ -86,7 +88,10 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
 
         Get(S + "characters", (m, r) => host.Characters(Sys(m), r.Language));
         Post(S + "characters/creation", (m, r) => host.CreationStep(Sys(m), r.Read<CreationRequest>().Answers, r.Language));
-        Post(S + "characters", (m, r) => host.CreateCharacter(Sys(m), r.Read<CreationRequest>().Answers, r.Language));
+        Post(S + "characters", (m, r) => r.Read<CreationRequest>() is var creation ? host.CreateCharacter(Sys(m), creation.Answers, r.Language, creation.Portrait) : null);
+        PostAsync(S + "characters/creation/portrait", async (m, r) => await host.DrawCreationPortraitAsync(Sys(m), r.Read<CreationPortraitRequest>(), r.Language, r.Cancellation));
+        Get(S + "characters/{id}/portrait", (m, _) => (object?)host.CharacterPortrait(Sys(m), Id(m)) ?? new NoContent());
+        PostAsync(S + "characters/{id}/portrait", async (m, r) => await host.DrawCharacterPortraitAsync(Sys(m), Id(m), r.Read<PortraitRequest>(), r.Language, r.Cancellation));
         Get(S + "adventures", (m, r) => host.Adventures(Sys(m), r.Language));
         Get(S + "worlds", (m, r) => host.Worlds(Sys(m), r.Language));
         Get(S + "campaigns", (m, r) => host.Campaigns(Sys(m), r.Language));
@@ -129,6 +134,9 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Map(HttpMethod.Get, S + "games/{id}/journal", async (m, r) => await host.JournalAsync(Sys(m), Id(m), r.Language));
         PostAsync(S + "games/{id}/notes", async (m, r) => await host.WriteNoteAsync(Sys(m), Id(m), r.Read<PlayerNoteRequest>(), r.Language));
         Map(HttpMethod.Get, S + "games/{id}/map", async (m, r) => await host.MapAsync(Sys(m), Id(m), r.Language));
+        Map(HttpMethod.Get, S + "games/{id}/portraits", async (m, _) => await host.GamePortraitsAsync(Sys(m), Id(m)));
+        Map(HttpMethod.Get, S + "games/{id}/portrait", async (m, r) => (object?)await host.GamePortraitAsync(Sys(m), Id(m), r.Query.GetValueOrDefault("npc")) ?? new NoContent());
+        PostAsync(S + "games/{id}/portrait", async (m, r) => await host.DrawGamePortraitAsync(Sys(m), Id(m), r.Read<PortraitRequest>(), r.Cancellation));
         Map(HttpMethod.Get, S + "games/{id}/merchants", async (m, r) => await host.MerchantsAsync(Sys(m), Id(m)));
         Map(HttpMethod.Get, S + "games/{id}/story", async (m, r) => File(await host.StoryFileAsync(Sys(m), Id(m), !r.Flag("brief"),
             r.Query.TryGetValue("format", out var format) && string.Equals(format, "html", StringComparison.OrdinalIgnoreCase))));

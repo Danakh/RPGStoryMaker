@@ -37,6 +37,13 @@ On the page, **Tools** → **"Plug in your model"**. The page calls the model it
 
 Then choose the model of each role ("Game master", and if you wish a lighter one for "Summaries") at the top of the Tools page. If a model does not answer, its line says what to check (the key, CORS, the server started).
 
+**Portraits (optional, first version).** An image server can draw the portrait of your hero (during the character's creation, or in the game's sidebar) and of the NPCs (the journal's NPCs tab). The author model writes the picture's prompt, the image server draws it. Your portraits stay in your browser, apart from your games. In **Tools** → **"Image model (portraits)"**:
+- **AUTOMATIC1111, Forge or SD.Next**: start the web UI with `--api --cors-allow-origins=*`, choose "Stable Diffusion web UI", "Save and test".
+- **stable-diffusion.cpp** (its Vulkan build works on AMD cards): start `sd-server` with an SDXL or Flux model and `--listen-port 1235` (LM Studio already uses 1234), choose "stable-diffusion.cpp".
+- **OpenAI**: your API key and the model `gpt-image-1`. Each portrait costs money.
+
+With one graphics card, keep **"Free the graphics card while drawing"** ticked. Your LM Studio or Ollama model is then unloaded while the picture is drawn, then loaded again with the same context. The game waits meanwhile, so a portrait takes a minute or two.
+
 ## 3. Or: Soroto on your computer
 
 1. On the [latest release](https://github.com/Danakh/RPGStoryMaker/releases/latest), download `soroto-<version>-<platform>.zip`: `win-x64` (Windows), `linux-x64` (Linux), `osx-arm64` (Mac with Apple silicon), `osx-x64` (Intel Mac).
@@ -151,6 +158,13 @@ Dans la page, **Outils** → **« Brancher votre modèle »**. La page appelle l
   4. Dans la page, **Outils** → « Le pont Soroto » : collez la clé, « Connecter ». Si le navigateur demande l'accès aux appareils de votre réseau local, acceptez : c'est le pont (`http://localhost:5056`, sur cet ordinateur seulement). Gardez le pont ouvert pendant la partie.
 
 Choisissez ensuite le modèle de chaque rôle (« Maître du jeu », et si vous voulez un plus léger pour « Résumés ») en haut de la page Outils. Si un modèle ne répond pas, sa ligne dit quoi vérifier (la clé, le CORS, le serveur démarré).
+
+**Portraits (facultatif, première version).** Un serveur d'images peut dessiner le portrait de votre héros (pendant la création du personnage, ou dans la colonne de la partie) et ceux des PNJ (onglet PNJ du journal). Le modèle auteur écrit la consigne de l'image, le serveur d'images la dessine. Vos portraits restent dans votre navigateur, à part de vos parties. Dans **Outils** → **« Modèle d'image (portraits) »** :
+- **AUTOMATIC1111, Forge ou SD.Next** : lancez la web UI avec `--api --cors-allow-origins=*`, choisissez « Stable Diffusion web UI », « Enregistrer et tester ».
+- **stable-diffusion.cpp** (sa version Vulkan marche avec les cartes AMD) : lancez `sd-server` avec un modèle SDXL ou Flux et `--listen-port 1235` (LM Studio prend déjà le 1234), choisissez « stable-diffusion.cpp ».
+- **OpenAI** : votre clé d'API et le modèle `gpt-image-1`. Chaque portrait est payant.
+
+Avec une seule carte graphique, laissez cochée **« Libérer la carte graphique pendant l'image »**. Votre modèle de LM Studio ou d'Ollama est alors déchargé le temps du dessin, puis rechargé avec le même contexte. La partie attend pendant ce temps : comptez une à deux minutes par portrait.
 
 ### 3. Ou : Soroto sur votre ordinateur
 

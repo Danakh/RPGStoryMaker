@@ -17,15 +17,19 @@ namespace Rpg.Hosting;
 public sealed class DemoBackend
 {
     private readonly Dictionary<string, MemoryDocumentStore> _stores = [];
+    private readonly Dictionary<string, MemoryDocumentStore> _images = [];
     private readonly Func<string, MemoryDocumentStore> _newStore;
+    private readonly Func<string, MemoryDocumentStore> _newImageStore;
 
     /// <param name="models">The page's models (null: none set up, kept nowhere).</param>
+    /// <param name="newImageStore">The store of a rule system's portraits (null: in memory only).</param>
     public DemoBackend(IEnumerable<IGameRules> rules, RuleSystemRegistry systems, Func<string, MemoryDocumentStore>? newStore = null,
-        PageModels? models = null)
+        PageModels? models = null, Func<string, MemoryDocumentStore>? newImageStore = null)
     {
         _newStore = newStore ?? (_ => new MemoryDocumentStore("demo"));
+        _newImageStore = newImageStore ?? (_ => new MemoryDocumentStore("demo"));
         Models = models ?? new PageModels();
-        Host = new GameHost(rules, Models, new Space(this));
+        Host = new GameHost(rules, Models, new Space(this), images: Models);
         Api = new InProcessApi(Host, systems, new SessionDto(true), Models);
     }
 
@@ -60,11 +64,16 @@ public sealed class DemoBackend
     /// <summary>The documents of a rule system (created on first use).</summary>
     public MemoryDocumentStore Store(string systemId) => _stores.TryGetValue(systemId, out var store) ? store : _stores[systemId] = _newStore(systemId);
 
+    /// <summary>The portraits of a rule system (created on first use).</summary>
+    public MemoryDocumentStore Images(string systemId) => _images.TryGetValue(systemId, out var store) ? store : _images[systemId] = _newImageStore(systemId);
+
     private sealed class Space(DemoBackend owner) : IPlayerSpace
     {
         public string Id => "demo";
 
         public IDocumentStore Store(string systemId) => owner.Store(systemId);
+
+        public IDocumentStore Images(string systemId) => owner.Images(systemId);
 
         /// <summary>IndexedDB holds far more than the 5 MB of localStorage: a short game with its undo points weighs about 1 MB.</summary>
         public HostQuotas Quotas { get; } = new(Games: 20, Characters: 50, Contents: 50);

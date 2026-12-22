@@ -30,7 +30,20 @@ public static class Endpoints
         games.MapPost("/characters/creation", (string system, CreationRequest request, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.CreationStep(system, request.Answers, LanguageOf(context)))));
         games.MapPost("/characters", (string system, CreationRequest request, GameHost host, HttpContext context) =>
-            Run(context, () => Results.Ok(host.CreateCharacter(system, request.Answers, LanguageOf(context)))));
+            Run(context, () => Results.Ok(host.CreateCharacter(system, request.Answers, LanguageOf(context), request.Portrait))));
+        // Portraits: drawn by the image model (none on the server yet: refused with what to do), kept apart from the saves.
+        games.MapPost("/characters/creation/portrait", (string system, CreationPortraitRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+            RunAsync(context, async () => Results.Ok(await host.DrawCreationPortraitAsync(system, request, LanguageOf(context), ct)))).RequireRateLimiting(Security.GenerationPolicy);
+        games.MapGet("/characters/{id}/portrait", (string system, string id, GameHost host, HttpContext context) =>
+            Run(context, () => host.CharacterPortrait(system, id) is { } portrait ? Results.Ok(portrait) : Results.NoContent()));
+        games.MapPost("/characters/{id}/portrait", (string system, string id, PortraitRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+            RunAsync(context, async () => Results.Ok(await host.DrawCharacterPortraitAsync(system, id, request, LanguageOf(context), ct)))).RequireRateLimiting(Security.GenerationPolicy);
+        games.MapGet("/games/{id}/portraits", (string system, string id, GameHost host, HttpContext context) =>
+            RunAsync(context, async () => Results.Ok(await host.GamePortraitsAsync(system, id))));
+        games.MapGet("/games/{id}/portrait", (string system, string id, string? npc, GameHost host, HttpContext context) =>
+            RunAsync(context, async () => await host.GamePortraitAsync(system, id, npc) is { } portrait ? Results.Ok(portrait) : Results.NoContent()));
+        games.MapPost("/games/{id}/portrait", (string system, string id, PortraitRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+            RunAsync(context, async () => Results.Ok(await host.DrawGamePortraitAsync(system, id, request, ct)))).RequireRateLimiting(Security.GenerationPolicy);
         games.MapGet("/adventures", (string system, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.Adventures(system, LanguageOf(context)))));
         games.MapGet("/worlds", (string system, GameHost host, HttpContext context) =>

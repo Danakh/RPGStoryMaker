@@ -2,6 +2,7 @@
 @inherits LocalizedComponent
 @inject ApiClient Api
 @inject NavigationManager Navigation
+@inject ModelsService Models
 
 <PageTitle>Soroto — @T("Nouveau personnage", "New character")</PageTitle>
 
@@ -39,9 +40,13 @@
     </section>
 
     <aside class="sidebar">
+        @if (_portrait is not null || (Models.Current?.Images == true && _step?.Preview is not null))
+        {
+            <PortraitBox Portrait="_portrait" Name="@Name" CanDraw="@(Models.Current?.Images == true)" Busy="_drawing" Error="@_portraitError" OnDraw="DrawPortraitAsync" />
+        }
         @if (_step?.Preview is { } preview)
         {
-            <CharacterSheetPanel Name="@(_answers.FirstOrDefault()?.FirstOrDefault() ?? "")" Sheet="preview" />
+            <CharacterSheetPanel Name="@Name" Sheet="preview" />
         }
     </aside>
 </div>
@@ -53,10 +58,39 @@
     private CreationStepDto? _step;
     private bool _busy;
     private string? _error;
+    private PortraitDto? _portrait;
+    private bool _drawing;
+    private string? _portraitError;
+
+    private string Name => _answers.FirstOrDefault()?.FirstOrDefault() ?? "";
 
     private string Url => $"api/systems/{SystemId}/characters";
 
-    protected override Task OnParametersSetAsync() => RefreshAsync();
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Models.Current is null)
+            await Models.RefreshAsync();
+        await RefreshAsync();
+    }
+
+    /// <summary>The author writes the picture's prompt from the sheet so far, the image model draws it; kept once the character is created.</summary>
+    private async Task DrawPortraitAsync(string? appearance)
+    {
+        _drawing = true;
+        _portraitError = null;
+        try
+        {
+            _portrait = await Api.PostAsync<PortraitDto>($"{Url}/creation/portrait", new CreationPortraitRequest(_answers, appearance));
+        }
+        catch (ApiException ex)
+        {
+            _portraitError = ex.Message;
+        }
+        finally
+        {
+            _drawing = false;
+        }
+    }
 
     protected override Task OnLanguageChangedAsync() => RefreshAsync();
 
@@ -100,7 +134,7 @@
         _error = null;
         try
         {
-            var created = await Api.PostAsync<CharacterSummaryDto>(Url, new CreationRequest(_answers));
+            var created = await Api.PostAsync<CharacterSummaryDto>(Url, new CreationRequest(_answers, _portrait));
             Navigation.NavigateTo($"games?character={Uri.EscapeDataString(created.Id)}");
         }
         catch (ApiException ex)

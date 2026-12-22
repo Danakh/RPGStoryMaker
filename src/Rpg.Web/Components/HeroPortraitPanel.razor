@@ -1,0 +1,63 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+
+@* The hero's portrait in the play page's sidebar: the character's (copied into the game when it starts) or one drawn here.
+   Hidden while the game has none and no image model is set up. *@
+@if (_loaded && (_portrait is not null || _canDraw))
+{
+    <section class="panel hero-portrait">
+        <details open="@(_portrait is not null)">
+            <summary><strong>@T("Portrait", "Portrait")</strong></summary>
+            <PortraitBox Portrait="_portrait" Name="@Name" CanDraw="_canDraw" Busy="_drawing" Error="@_error" OnDraw="DrawAsync" />
+        </details>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public string SystemId { get; set; } = "";
+    [Parameter, EditorRequired] public string GameId { get; set; } = "";
+    [Parameter] public string Name { get; set; } = "";
+
+    private PortraitDto? _portrait;
+    private bool _canDraw, _drawing, _loaded;
+    private string? _error;
+    private string? _loadedFor;
+
+    private string Url => $"api/systems/{SystemId}/games/{Uri.EscapeDataString(GameId)}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == Url)
+            return;
+        _loadedFor = Url;
+        try
+        {
+            var portraits = await Api.GetAsync<GamePortraitsDto>($"{Url}/portraits");
+            _canDraw = portraits.CanDraw;
+            _portrait = portraits.Hero ? await Api.GetAsync<PortraitDto?>($"{Url}/portrait") : null;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        _loaded = true;
+    }
+
+    private async Task DrawAsync(string? appearance)
+    {
+        _drawing = true;
+        _error = null;
+        try
+        {
+            _portrait = await Api.PostAsync<PortraitDto>($"{Url}/portrait", new PortraitRequest(null, appearance));
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _drawing = false;
+        }
+    }
+}

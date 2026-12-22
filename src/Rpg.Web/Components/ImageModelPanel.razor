@@ -1,0 +1,162 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject ModelsService Models
+
+@* Soroto in the browser (routes /api/page/images, answered in the page): the image model that draws the portraits of the hero
+   and of the NPCs, called by the page itself and kept in this browser. *@
+<section class="panel" id="image-model">
+    <h2>@T("Modèle d’image (portraits)", "Image model (portraits)")</h2>
+    <p>@T("Facultatif : un serveur d’images de votre ordinateur (ou OpenAI) dessine les portraits du héros et des PNJ. Le modèle auteur écrit d’abord la consigne de l’image ; le portrait est gardé dans ce navigateur, à part des parties.",
+        "Optional: an image server on your computer (or OpenAI) draws the portraits of the hero and of the NPCs. The author model first writes the picture's prompt; the portrait is kept in this browser, apart from the games.")</p>
+
+    @if (_settings?.Images is { } images)
+    {
+        <p>
+            <span class="@(images.Ready ? "ok" : "error")">@(images.Ready ? "✔" : "✖")</span>
+            <b>@(Presets.FirstOrDefault(p => p.Id == images.Preset)?.Name ?? images.Preset)</b> <span class="muted">@images.BaseUrl @images.Model</span>
+            <button class="secondary" disabled="@_busy" @onclick="CheckAsync">@T("Tester à nouveau", "Test again")</button>
+            <button class="secondary" disabled="@_busy" @onclick="DeleteAsync">@T("Retirer", "Remove")</button>
+        </p>
+        @if (images.Problem is { } problem)
+        {
+            <p class="error">@problem</p>
+        }
+    }
+
+    <div class="field">
+        <label for="image-preset">@T("Type", "Type")</label>
+        <select id="image-preset" value="@_preset" @onchange="e => ChoosePreset((string)e.Value!)">
+            @foreach (var preset in Presets)
+            {
+                <option value="@preset.Id">@preset.Name</option>
+            }
+        </select>
+        <span class="muted">@Help(_preset)</span>
+    </div>
+    <div class="field">
+        <label for="image-url">@T("Adresse du serveur", "Server address")</label>
+        <input id="image-url" @bind="_url" />
+    </div>
+    @if (Current.NeedsKey)
+    {
+        <div class="field">
+            <label for="image-key">@T("Clé d’API", "API key")</label>
+            <input id="image-key" type="password" @bind="_key" placeholder="@(_settings?.Images?.HasKey == true ? T("(gardée : laissez vide pour ne pas la changer)", "(kept: leave empty to keep it)") : "")" />
+        </div>
+    }
+    <div class="field">
+        <label for="image-model-id">@T("Modèle (facultatif)", "Model (optional)")</label>
+        <input id="image-model-id" @bind="_model" placeholder="@Current.ModelExample" />
+        <span class="muted">@T("Vide : celui que le serveur a chargé.", "Empty: the one the server has loaded.")</span>
+    </div>
+    <div class="field">
+        <label for="image-width">@T("Taille (largeur × hauteur)", "Size (width × height)")</label>
+        <input id="image-width" type="number" min="256" max="2048" step="64" @bind="_width" style="width: 6em" />
+        ×
+        <input id="image-height" type="number" min="256" max="2048" step="64" @bind="_height" style="width: 6em" aria-label="@T("Hauteur", "Height")" />
+        <label for="image-steps">@T("Étapes", "Steps")</label>
+        <input id="image-steps" type="number" min="1" max="150" @bind="_steps" style="width: 5em" />
+    </div>
+    <div class="field">
+        <label for="image-style">@T("Style (facultatif, en anglais)", "Style (optional, in English)")</label>
+        <input id="image-style" @bind="_style" placeholder="@DefaultStyle" />
+    </div>
+    <div class="field">
+        <label><input type="checkbox" @bind="_freeGpu" /> @T("Libérer la carte graphique pendant l’image", "Free the graphics card while drawing")</label>
+        <span class="muted">@T("Les modèles de LM Studio et d’Ollama de cette page sont déchargés le temps du dessin, puis rechargés avec le même contexte ; la partie attend.",
+            "The LM Studio and Ollama models of this page are unloaded while the picture is drawn, then loaded again with the same context; the game waits.")</span>
+    </div>
+    <p><button disabled="@_busy" @onclick="SaveAsync">@(_busy ? T("Test…", "Testing…") : T("Enregistrer et tester", "Save and test"))</button></p>
+    @if (_error is not null)
+    {
+        <p class="error">@_error</p>
+    }
+</section>
+
+@code {
+    private sealed record Preset(string Id, string Name, string Url, bool NeedsKey, string ModelExample, int Width, int Height, int Steps);
+
+    /// <summary>The image servers (Rpg.AI's ImagePresets of the same ids).</summary>
+    private static readonly IReadOnlyList<Preset> Presets =
+    [
+        new("sd-webui", "Stable Diffusion web UI (AUTOMATIC1111, Forge, SD.Next)", "http://127.0.0.1:7860", false, "dreamshaperXL_v21", 512, 640, 20),
+        new("sd-cpp", "stable-diffusion.cpp (sd-server)", "http://127.0.0.1:1235", false, "", 512, 640, 20),
+        new("openai-images", "OpenAI-compatible images API (LocalAI…)", "http://127.0.0.1:8080/v1", false, "", 512, 640, 20),
+        new("openai", "OpenAI", "https://api.openai.com/v1", true, "gpt-image-1", 1024, 1536, 20),
+    ];
+
+    /// <summary>Rpg.Game.Images.Portraits.DefaultStyle.</summary>
+    private const string DefaultStyle = "fantasy character portrait, head and shoulders, painterly digital art, detailed face, soft dramatic lighting";
+
+    private PageModelsDto? _settings;
+    private bool _busy;
+    private string? _error;
+    private string _preset = "sd-webui", _url = "http://127.0.0.1:7860", _model = "", _key = "", _style = "";
+    private int _width = 512, _height = 640, _steps = 20;
+    private bool _freeGpu = true;
+
+    private Preset Current => Presets.FirstOrDefault(p => p.Id == _preset) ?? Presets[0];
+
+    private string Help(string preset) => preset switch
+    {
+        "sd-webui" => T("Lancez la web UI avec --api --cors-allow-origins=* : la page appelle /sdapi/v1/txt2img.",
+            "Start the web UI with --api --cors-allow-origins=*: the page calls /sdapi/v1/txt2img."),
+        "sd-cpp" => T("sd-server de stable-diffusion.cpp (Vulkan pour les cartes AMD), avec son modèle et --listen-port 1235 (LM Studio prend 1234).",
+            "stable-diffusion.cpp's sd-server (Vulkan for AMD cards), with its model and --listen-port 1235 (LM Studio takes 1234)."),
+        "openai" => T("Une clé d’API OpenAI ; chaque portrait est payant.", "An OpenAI API key; each portrait is paid for."),
+        _ => T("Le serveur doit parler l’API d’images d’OpenAI (/images/generations) et accepter les appels d’autres sites (CORS).",
+            "The server must speak OpenAI's images API (/images/generations) and accept calls from other sites (CORS)."),
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _settings = await Api.GetAsync<PageModelsDto>("api/page/models");
+            if (_settings.Images is { } images)
+                (_preset, _url, _model, _width, _height, _steps, _style, _freeGpu) =
+                    (images.Preset, images.BaseUrl, images.Model ?? "", images.Width, images.Height, images.Steps, images.Style ?? "", images.FreeGpu);
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void ChoosePreset(string id)
+    {
+        _preset = id;
+        (_url, _width, _height, _steps) = (Current.Url, Current.Width, Current.Height, Current.Steps);
+    }
+
+    private Task SaveAsync() => RunAsync(() => Api.PostAsync<PageModelsDto>("api/page/images",
+        new PageImageModelRequest(_preset, _url, _model, _key.Length == 0 ? null : _key, _width, _height, _steps, _style, _freeGpu)));
+
+    private Task CheckAsync() => RunAsync(async () =>
+    {
+        await Api.PostAsync<ModelsDto>("api/models/check");
+        return await Api.GetAsync<PageModelsDto>("api/page/models");
+    });
+
+    private Task DeleteAsync() => RunAsync(() => Api.DeleteAsync<PageModelsDto>("api/page/images"));
+
+    private async Task RunAsync(Func<Task<PageModelsDto>> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            _settings = await action();
+            _key = "";
+            await Models.RefreshAsync();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

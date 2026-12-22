@@ -51,6 +51,29 @@ public static class LmStudioApi
         await EnsureAsync(response, cancellationToken);
     }
 
+    /// <summary>The chat model instances loaded now, each with the context it was loaded with (null when LM Studio does not say).</summary>
+    public static async Task<IReadOnlyList<LoadedInstance>> LoadedAsync(HttpClient http, string baseUrl, CancellationToken cancellationToken = default) =>
+        [.. (await ListAsync(http, baseUrl, cancellationToken))
+            .SelectMany(m => (m.LoadedInstances ?? []).Where(i => !string.IsNullOrEmpty(i.Id)).Select(i => new LoadedInstance(m.Key!, i.Id!, i.Config?.ContextLength)))];
+
+    /// <summary>Unloads one instance (to free the graphics card).</summary>
+    public static async Task UnloadAsync(HttpClient http, string baseUrl, string instanceId, CancellationToken cancellationToken = default)
+    {
+        using var unloaded = await http.PostAsJsonAsync($"{Root(baseUrl)}/api/v1/models/unload", new { instance_id = instanceId }, cancellationToken);
+        await EnsureAsync(unloaded, cancellationToken);
+    }
+
+    /// <summary>Loads <paramref name="model"/> again, leaving the other models as they are (after <see cref="UnloadAsync"/>).</summary>
+    public static async Task ReloadAsync(HttpClient http, string baseUrl, string model, int? contextTokens, CancellationToken cancellationToken = default)
+    {
+        object body = contextTokens is { } context ? new { model, context_length = context } : new { model };
+        using var response = await http.PostAsJsonAsync($"{Root(baseUrl)}/api/v1/models/load", body, cancellationToken);
+        await EnsureAsync(response, cancellationToken);
+    }
+
+    /// <summary>A loaded instance of a model.</summary>
+    public sealed record LoadedInstance(string Model, string Id, int? ContextTokens);
+
     /// <summary>Starts downloading a model (catalog id, or Hugging Face link with its quantization): the job id, or null when it is already there.</summary>
     public static async Task<string?> DownloadAsync(HttpClient http, string baseUrl, string model, string? quantization, CancellationToken cancellationToken = default)
     {
@@ -106,7 +129,9 @@ public static class LmStudioApi
     private sealed record ModelEntry(string? Type, string? Key, [property: JsonPropertyName("loaded_instances")] List<Instance>? LoadedInstances,
         [property: JsonPropertyName("max_context_length")] int? MaxContextLength = null);
 
-    private sealed record Instance(string? Id);
+    private sealed record Instance(string? Id, InstanceConfig? Config = null);
+
+    private sealed record InstanceConfig([property: JsonPropertyName("context_length")] int? ContextLength);
 
     private sealed record DownloadJob(
         [property: JsonPropertyName("job_id")] string? JobId,
@@ -164,6 +189,21 @@ public static class OllamaApi
         using var response = await http.PostAsJsonAsync($"{Root(baseUrl)}/api/generate", new { model = tag, keep_alive = "30m" }, cancellationToken);
         if (!response.IsSuccessStatusCode)
             throw new LlmException($"Ollama n’a pas pu charger {tag} ({(int)response.StatusCode}).", $"Ollama could not load {tag} ({(int)response.StatusCode}).");
+    }
+
+    /// <summary>The models in memory now.</summary>
+    public static async Task<IReadOnlyList<string>> RunningAsync(HttpClient http, string baseUrl, CancellationToken cancellationToken = default)
+    {
+        var running = await http.GetFromJsonAsync<TagList>($"{Root(baseUrl)}/api/ps", Json, cancellationToken);
+        return [.. (running?.Models ?? []).Select(m => m.Name).OfType<string>()];
+    }
+
+    /// <summary>Takes <paramref name="tag"/> out of memory at once (keep_alive 0), to free the graphics card.</summary>
+    public static async Task UnloadAsync(HttpClient http, string baseUrl, string tag, CancellationToken cancellationToken = default)
+    {
+        using var response = await http.PostAsJsonAsync($"{Root(baseUrl)}/api/generate", new { model = tag, keep_alive = 0 }, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            throw new LlmException($"Ollama n’a pas pu décharger {tag} ({(int)response.StatusCode}).", $"Ollama could not unload {tag} ({(int)response.StatusCode}).");
     }
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
