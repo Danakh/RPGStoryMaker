@@ -17,6 +17,7 @@ public sealed partial class GameEngine
     public LocalizedText SetOption(string id, string value, bool attested = false)
     {
         var option = GameOptions.Find(id);
+        option.CheckFor(_rules);
         value = value.Trim();
         if (option.Kind == GameOptionKind.Toggle)
             value = World.WorldState.SameName(value, "true") || World.WorldState.SameName(value, "oui") || World.WorldState.SameName(value, "yes") || World.WorldState.SameName(value, "activé")

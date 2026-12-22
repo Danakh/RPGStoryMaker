@@ -52,10 +52,12 @@ public sealed partial class HitloawParty : IPartyRules
     public int MinuteOfDay { get; private set; } = (int)GameTime.StartMinutes;
 
     private GameDifficulty _difficulty;
+    private bool _formation;
 
     public void Configure(GameOptions options)
     {
         _difficulty = options.Difficulty;
+        _formation = options.FormationFights;
         // Part II exists only while the option is on: off, the hero's options are kept but do nothing.
         if (options.Isekai != Hero.Sheet.Isekai)
             Hero.Sheet = options.Isekai ? Hero.Sheet.Arrive() : Hero.Sheet with { Isekai = false };
@@ -310,7 +312,7 @@ public sealed partial class HitloawParty : IPartyRules
         // A duel is one against one: the hero, or the champion sent in their place.
         var champion = actions.Select(a => a.GetText("champion")).FirstOrDefault(c => c is not null);
         var duelist = FightMembers.FirstOrDefault(m => champion is not null && TextKeys.Same(champion, m.Character.Name)) ?? FightMembers[0];
-        return new HitloawEncounter(Fight.Start(cause == FightCause.Duel ? [duelist] : FightMembers, HitloawGameRules.WithinLimit(cause == FightCause.Duel ? [groups[0] with { Count = 1 }] : groups, left), random, surprise, left, _inLabyrinth, cause, _area, cause == FightCause.Duel ? null : FightAllies));
+        return new HitloawEncounter(Fight.Start(cause == FightCause.Duel ? [duelist] : FightMembers, HitloawGameRules.WithinLimit(cause == FightCause.Duel ? [groups[0] with { Count = 1 }] : groups, left), random, surprise, left, _inLabyrinth, cause, _area, cause == FightCause.Duel ? null : FightAllies, _formation));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>

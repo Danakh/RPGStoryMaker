@@ -11,6 +11,7 @@ dotnet run --project src/Rpg.Cli -- character list --system hitloaw          # f
 dotnet run --project src/Rpg.Cli -- character create --system hitloaw --lang fr
 dotnet run --project src/Rpg.Cli -- play new Maren --system hitloaw --adventure the-well-of-threewells --companions Sive --preset lmstudio
 dotnet run --project src/Rpg.Cli -- combat Maren,Sive --monsters "2 kobold-digger-2" --system hitloaw --seed 1
+dotnet run --project src/Rpg.Cli -- combat Maren,Sive --monsters "2 kobold-digger-2" --system hitloaw --formation   # JRPG formation, every member played; in a game: --options formation-fights
 dotnet run --project src/Rpg.Cli -- simulate all --system hitloaw             # balance, no model
 dotnet run --project src/Rpg.Cli -- play auto Maren --system hitloaw --adventure the-well-of-threewells --companions Sive --llm walkthrough   # no model
 ```

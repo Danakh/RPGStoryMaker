@@ -706,6 +706,42 @@ button.small {
             font-weight: 600;
         }
 
+/* A fight in formation: rows of three places, the foes above, the party below. */
+.formation .participants {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+    min-height: 1.5rem;
+    margin-bottom: 0.4rem;
+}
+
+    .formation .participants li {
+        border: 1px solid var(--border);
+        margin-bottom: 0;
+        overflow-wrap: anywhere;
+    }
+
+.formation .participant-name {
+    flex-wrap: wrap;
+}
+
+.formation-row.reserve {
+    opacity: 0.6;
+}
+
+.formation-row.party.front {
+    border-top: 2px solid var(--border);
+    padding-top: 0.4rem;
+}
+
+.encounter-menus {
+    margin-bottom: 0.6rem;
+}
+
+    .encounter-menus button.active {
+        outline: 2px solid var(--accent);
+    }
+
 .participant-name {
     display: flex;
     justify-content: space-between;

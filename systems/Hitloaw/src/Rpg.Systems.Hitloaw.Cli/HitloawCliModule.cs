@@ -17,16 +17,16 @@ public sealed class HitloawCliModule : ICliModule
 {
     public string SystemId => HitloawSystem.SystemId;
 
-    public IReadOnlySet<string> Flags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "auto", "save", "log" };
+    public IReadOnlySet<string> Flags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "auto", "save", "log", "formation" };
 
     public string Usage(Language language) => language.Pick(
         """
           rpg character create | list | show <nom> | delete <nom>
           rpg check <nom> <attribut> [--field <domaine>] [--difficulty <N>] [--adv | --dis] [--seed N]
               Test 2d10 + attribut + aptitude. Ex. : rpg check Maren agilité --field discrétion --difficulty 13 --system hitloaw
-          rpg combat <nom[,nom…]> --monsters "<n> <monstre>-<étage>, …" [--auto] [--save] [--seed N]
-              Combat ; le premier nommé est joué, les autres suivent leur tactique. Ex. : rpg combat Maren,Sive --monsters "2 kobold-digger-2" --system hitloaw
-          rpg simulate <aventure|all> [--characters Maren,Sive] [--seeds N] [--log]
+          rpg combat <nom[,nom…]> --monsters "<n> <monstre>-<étage>, …" [--auto] [--save] [--seed N] [--formation]
+              Combat ; le premier nommé est joué, les autres suivent leur tactique (--formation : combat en formation, tous sont joués). Ex. : rpg combat Maren,Sive --monsters "2 kobold-digger-2" --system hitloaw
+          rpg simulate <aventure|all> [--characters Maren,Sive] [--seeds N] [--log] [--formation]
           rpg simulate --monsters "<n> <monstre>-<étage>, …" [--characters Maren,Sive] [--seeds N] [--log]
               Équilibre : combats joués automatiquement (200 fois par défaut), au complet de PV et de PM. Sans modèle.
           rpg simulate economy [--days N]
@@ -36,9 +36,9 @@ public sealed class HitloawCliModule : ICliModule
           rpg character create | list | show <name> | delete <name>
           rpg check <name> <attribute> [--field <field>] [--difficulty <N>] [--adv | --dis] [--seed N]
               Check: 2d10 + attribute + aptitude. E.g.: rpg check Maren agility --field stealth --difficulty 13 --system hitloaw
-          rpg combat <name[,name…]> --monsters "<n> <monster>-<floor>, …" [--auto] [--save] [--seed N]
-              Fight; the first named is played, the others follow their tactics. E.g.: rpg combat Maren,Sive --monsters "2 kobold-digger-2" --system hitloaw
-          rpg simulate <adventure|all> [--characters Maren,Sive] [--seeds N] [--log]
+          rpg combat <name[,name…]> --monsters "<n> <monster>-<floor>, …" [--auto] [--save] [--seed N] [--formation]
+              Fight; the first named is played, the others follow their tactics (--formation: fight in formation, all are played). E.g.: rpg combat Maren,Sive --monsters "2 kobold-digger-2" --system hitloaw
+          rpg simulate <adventure|all> [--characters Maren,Sive] [--seeds N] [--log] [--formation]
           rpg simulate --monsters "<n> <monster>-<floor>, …" [--characters Maren,Sive] [--seeds N] [--log]
               Balance: fights played automatically (200 times by default), at full HP and MP. No model.
           rpg simulate economy [--days N]
@@ -158,7 +158,7 @@ public sealed class HitloawCliModule : ICliModule
     {
         var l = context.Language;
         var party = PartyOf(context, Required(context, 1, "nom du personnage", "character name"));
-        var fight = Fight.Start([.. party.Select((c, i) => new FightMember($"c{i}", c))], Monsters(context), CliOptions.Random(context.Args));
+        var fight = Fight.Start([.. party.Select((c, i) => new FightMember($"c{i}", c))], Monsters(context), CliOptions.Random(context.Args), formation: context.Args.HasFlag("formation"));
         var encounter = new HitloawEncounter(fight);
         var console = new ConsoleFight
         {
@@ -209,10 +209,10 @@ public sealed class HitloawCliModule : ICliModule
             Console.WriteLine($"{title} : {string.Join(", ", foes.Select(f => $"{f.Count} × {f.Foe.Name[l]} ({(f.Person is null ? l.Pick("étage", "floor") : l.Pick("niveau", "level"))} {f.Foe.Level})"))}");
             foreach (var party in parties)
             {
-                var result = Simulation.Run(party, foes, seeds);
+                var result = Simulation.Run(party, foes, seeds, formation: context.Args.HasFlag("formation"));
                 Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  {string.Join(" + ", party.Select(c => c.Name)),-24} {l.Pick("victoires", "wins")} {result.WinRate,4:P0}  rounds {result.Rounds,4:0.0}  {l.Pick("PV restants", "HP left")} {result.HitPoints,4:P0}  {l.Pick("combats avec un mort", "fights with a death")} {result.Deaths}"));
                 if (context.Args.HasFlag("log"))
-                    foreach (var line in Simulation.Play([.. party.Select(s => new HitloawCharacter(s))], foes, new Core.Dice.SeededRandomSource(1)).Log)
+                    foreach (var line in Simulation.Play([.. party.Select(s => new HitloawCharacter(s))], foes, new Core.Dice.SeededRandomSource(1), context.Args.HasFlag("formation")).Log)
                         Console.WriteLine($"      {line.Text[l]}");
             }
         }

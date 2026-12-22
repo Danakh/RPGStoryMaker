@@ -274,16 +274,20 @@ public sealed partial class Fight
     {
         if (member.Back == back)
             return;
-        member.Back = back;
+        Refuse(CannotMove(member, back));
+        (member.Back, member.Moved) = (back, true);
         Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} passe à {(back ? "l'arrière" : "l'avant")}.", $"{member.Name[l]} moves to the {(back ? "back" : "front")} row.")));
         // The rows are only what stands in front: a back row alone is the front.
         if (back && InFront(member))
             Say(new("Plus personne ne tient l'avant : tout le groupe reste exposé.", "Nobody holds the front any more: the whole party stays exposed."));
     }
 
-    /// <summary>Fleeing: the party's whole turn, on its slowest member's legs.</summary>
+    /// <summary>Fleeing: the party's whole turn, on its slowest member's legs; in formation, once a round, the turns of those who have not acted.</summary>
     private void Flee()
     {
+        if (Formation && _state.FledRound == _state.Round)
+            throw new LocalizedException("Le groupe a déjà tenté de fuir ce round.", "The party already tried to flee this round.");
+        var actor = Actor;
         if (HasBoss)
             throw new LocalizedException("On ne fuit pas une salle du boss : la porte est close.", "Nobody flees a boss room: the door is shut.");
         int agility = Members.Where(m => !m.Gone).Min(m => StatsOf(m)[Stat.Agi]), difficulty = 10 + Enemies.Max(AccuracyOf);
@@ -291,10 +295,11 @@ public sealed partial class Fight
         bool away = roll.Total >= difficulty;
         Say(LocalizedText.Create(l => l.Pick($"Le groupe tente de fuir : {roll} contre {difficulty}, {(away ? "il s'échappe" : "l'ennemi lui coupe la route")}.", $"The party tries to flee: {roll} against {difficulty}, {(away ? "it gets away" : "the enemy cuts it off")}.")),
             away ? new("Le groupe prend la fuite", "The party runs away") : null);
+        _state.FledRound = _state.Round;
         if (away)
             Finish(FightOutcome.Fled);
         else
-            _state.Queue.RemoveAll(id => id != Hero.Id && Members.Any(m => m.Id == id && !m.Down));
+            _state.Queue.RemoveAll(id => id != actor.Id && Members.Any(m => m.Id == id && !m.Down));
     }
 
     private static void Refuse(LocalizedText? reason)
@@ -347,7 +352,7 @@ public sealed partial class Fight
         flee; yield (to people); pass; auto: play this turn automatically
         """);
 
-    /// <summary>Runs a command of the hero; false when it only asked for help.</summary>
+    /// <summary>Runs a command of the hero, or of the member whose turn it is in formation (<see cref="Actor"/>); false when it only asked for help.</summary>
     public bool Act(string command)
     {
         if (IsOver)
@@ -359,91 +364,98 @@ public sealed partial class Fight
             return false;
         var rest = words.Skip(1).ToArray();
         bool turnOver = true;
+        var actor = Actor;
         switch (words[0])
         {
             case "a" or "attaquer" or "attaque" or "attack":
-                Attack(Hero, Target(rest));
+                Attack(actor, Target(rest));
                 break;
             case "frappe" or "strike" or "power":
-                Attack(Hero, Target(rest), "power-strike");
+                Attack(actor, Target(rest), "power-strike");
                 break;
             case "taillade" or "slash":
-                Attack(Hero, Target(rest), "slash");
+                Attack(actor, Target(rest), "slash");
                 break;
             case "sauvage" or "savage":
-                Attack(Hero, Target(rest), "savage-strike");
+                Attack(actor, Target(rest), "savage-strike");
                 break;
             case "contenue" or "pent":
-                Attack(Hero, Target(rest), "pent-up-strike");
+                Attack(actor, Target(rest), "pent-up-strike");
                 break;
             case "balayer" or "sweep":
             {
-                Refuse(CannotSweep(Hero));
+                Refuse(CannotSweep(actor));
                 var numbers = rest.Where(w => int.TryParse(w, out _)).ToArray();
                 var (first, second) = (Target(numbers.Take(1).ToArray()), Target(numbers.Skip(1).Take(1).ToArray()));
                 if (first == second)
                     throw new LocalizedException("Il faut deux ennemis différents.", "It takes two different enemies.");
-                Refuse(CannotReach(Hero, first) ?? CannotReach(Hero, second));
-                Sweep(Hero, first, second);
+                Refuse(CannotReach(actor, first) ?? CannotReach(actor, second));
+                Sweep(actor, first, second);
                 break;
             }
             case "element":
             {
                 var struck = Target(rest);
-                Refuse(CannotStrikeWithElement(Hero) ?? CannotReach(Hero, struck));
-                StrikeWithElement(Hero, struck);
+                Refuse(CannotStrikeWithElement(actor) ?? CannotReach(actor, struck));
+                StrikeWithElement(actor, struck);
                 break;
             }
             case "orbe" or "orb":
-                BreakOrb(Hero, Target(rest));
+                BreakOrb(actor, Target(rest));
                 break;
             case "mur" or "wall":
-                Cast(Hero, "wall", null, ElementIn(rest), Greater(rest));
+                Cast(actor, "wall", null, ElementIn(rest), Greater(rest));
                 break;
             case "placage" or "plating":
-                Plate(Hero, MemberIn(rest) is { Down: true } or null ? Hero : MemberIn(rest)!);
+                Plate(actor, MemberIn(rest) is { Down: true } or null ? actor : MemberIn(rest)!);
                 break;
             case "trait" or "bolt":
-                Cast(Hero, "bolt", Target(rest), ElementIn(rest), Greater(rest), Raw(rest));
+                Cast(actor, "bolt", Target(rest), ElementIn(rest), Greater(rest), Raw(rest));
                 break;
             case "tempete" or "storm":
-                Cast(Hero, "storm", null, ElementIn(rest), Greater(rest), Raw(rest));
+                Cast(actor, "storm", null, ElementIn(rest), Greater(rest), Raw(rest));
                 break;
             case "rempart" or "bulwark":
-                Bulwark(Hero);
+                Bulwark(actor);
                 break;
             case "soin" or "soigner" or "heal" when !(words[0] == "soin" && rest.Contains("groupe")):
-                Cast(Hero, "heal", MemberIn(rest) ?? Hero);
+                Cast(actor, "heal", MemberIn(rest) ?? actor);
                 break;
             case "soin" or "group" or "groupheal":
-                Cast(Hero, "group-heal");
+                Cast(actor, "group-heal");
                 break;
             case "objet" or "item" or "utiliser" or "use":
-                UseItem(Hero, MedicineIn(rest), MemberIn(rest) ?? Hero);
+                UseItem(actor, MedicineIn(rest), MemberIn(rest) ?? actor);
                 break;
             case "defendre" or "defend" or "defense":
-                Defend(Hero);
+                Defend(actor);
                 break;
             case "avant" or "front":
-                ChangeRow(Hero, back: false);
+                if (Formation && rest.Length > 0 && MemberIn(rest) is { } forward)
+                    Swap(actor, forward);
+                else
+                    ChangeRow(actor, back: false);
                 turnOver = false;
                 break;
             case "arriere" or "back":
                 if (Members.Count(m => m.Stands) < 2)
                     throw new LocalizedException("Seul, il n'y a pas d'arrière où se mettre.", "Alone, there is no back row to go to.");
-                ChangeRow(Hero, back: true);
+                if (Formation && rest.Length > 0 && MemberIn(rest) is { } behind)
+                    Swap(actor, behind);
+                else
+                    ChangeRow(actor, back: true);
                 turnOver = false;
                 break;
             case "aider" or "help" when rest.Length > 0:
-                var helped = MemberIn(rest) is { } m && m != Hero && m.Stands ? m : throw new LocalizedException("Aider qui ? Nommez un compagnon debout.", "Help whom? Name a companion on their feet.");
+                var helped = MemberIn(rest) is { } m && m != actor && m.Stands ? m : throw new LocalizedException("Aider qui ? Nommez un compagnon debout.", "Help whom? Name a companion on their feet.");
                 helped.Helped = true;
-                Say(LocalizedText.Create(l => l.Pick($"{Hero.Name[l]} aide {helped.Name[l]} : sa prochaine attaque est favorable.", $"{Hero.Name[l]} helps {helped.Name[l]}: their next attack is favorable.")));
+                Say(LocalizedText.Create(l => l.Pick($"{actor.Name[l]} aide {helped.Name[l]} : sa prochaine attaque est favorable.", $"{actor.Name[l]} helps {helped.Name[l]}: their next attack is favorable.")));
                 break;
             case "fuir" or "flee":
                 Flee();
                 break;
             case "mort" or "dead":
-                DeadOrAlive(Hero, Target(rest));
+                DeadOrAlive(actor, Target(rest));
                 break;
             case "rendre" or "rends" or "serendre" or "se" or "ceder" or "yield" or "surrender":
                 if (!AgainstPeople)
@@ -455,40 +467,48 @@ public sealed partial class Fight
                 break;
             case "exiger" or "sommer" or "demand":
                 Refuse(CannotDemand);
-                Demand(Hero);
+                Demand(actor);
                 break;
             case "dire" or "parler" or "say" or "talk" when rest.Length > 0:
                 Speak(command.Trim()[(command.Trim().IndexOf(' ') + 1)..]);
                 turnOver = false;
                 break;
             case "ralentir" or "slow":
-                Hasten(Hero, overdrive: false);
+                Hasten(actor, overdrive: false);
                 turnOver = false;
                 break;
             case "surregime" or "overdrive":
-                Hasten(Hero, overdrive: true);
+                Hasten(actor, overdrive: true);
                 turnOver = false;
                 break;
             case "etoiles" or "starfall":
-                CastBonus(Hero, Isekai.Starfall, null);
+                CastBonus(actor, Isekai.Starfall, null);
                 break;
             case "eclat" or "burst":
-                CastBonus(Hero, Isekai.StellarBurst, null);
+                CastBonus(actor, Isekai.StellarBurst, null);
                 break;
             case "liberation" or "release":
-                CastBonus(Hero, Isekai.TotalRelease, Target(rest));
+                CastBonus(actor, Isekai.TotalRelease, Target(rest));
                 break;
             case "loi" or "law":
-                CastBonus(Hero, Isekai.LawOf99, Target(rest));
+                CastBonus(actor, Isekai.LawOf99, Target(rest));
                 break;
             case "guigne" or "jinx":
-                Jinx(Hero, Target(rest));
+                Jinx(actor, Target(rest));
                 break;
             case "epargner" or "epargne" or "spare":
-                Spare(Hero, Target(rest));
+                Spare(actor, Target(rest));
                 break;
             case "auto":
-                Tactics.Play(this, Hero, null);
+                Tactics.Play(this, actor, actor == Hero ? null : TacticsOf(actor));
+                break;
+            case "deleguer" or "delegate":
+                Delegate(actor);
+                Tactics.Play(this, actor, TacticsOf(actor));
+                break;
+            case "reprendre" or "resume":
+                TakeBack(rest.Length > 0 ? MemberIn(rest) ?? throw new LocalizedException("Reprendre qui ? Nommez un compagnon.", "Take back whom? Name a companion.") : null);
+                turnOver = false;
                 break;
             case "aide" or "help":
                 return false;
@@ -500,15 +520,15 @@ public sealed partial class Fight
             default:
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Commande inconnue : « {command} » (aide : la liste).", $"Unknown command: \"{command}\" (help: the list).")));
         }
-        if (turnOver && Hero.Spare > 0 && !IsOver)
+        if (turnOver && actor.Spare > 0 && !IsOver)
         {
-            Hero.Spare--;
+            actor.Spare--;
             turnOver = false;
         }
         if (turnOver)
         {
             if (!IsOver)
-                EndTurn(Hero);
+                EndTurn(actor);
             Advance();
         }
         return true;
@@ -518,11 +538,16 @@ public sealed partial class Fight
     private const int SentenceWords = 4;
 
     /// <summary>Words cost nothing and decide nothing: the GM tells how they are taken.</summary>
-    private void Speak(string words) => Say(
-        LocalizedText.Create(l => l.Pick($"{Hero.Name[l]} : {words} (paroles seulement, l'action reste)", $"{Hero.Name[l]}: {words} (words only, the action remains)")),
-        LocalizedText.Create(l => l.Pick(
-            $"{Hero.Name[l]} dit ou tente en plein combat : « {words} ». Raconte comment on lui répond en une ou deux phrases ; le combat continue, personne ne se rend, ne fuit ni n'est blessé pour autant (l'action « exiger » demande la reddition)",
-            $"{Hero.Name[l]} says or tries in the middle of the fight: \"{words}\". Tell in a sentence or two how they are answered; the fight goes on, nobody surrenders, flees or is hurt by it (the \"demand\" command asks for surrender)")));
+    private void Speak(string words)
+    {
+        // The hero, or whoever plays when they no longer stand.
+        var speaker = Hero.Stands ? Hero : Actor;
+        Say(
+            LocalizedText.Create(l => l.Pick($"{speaker.Name[l]} : {words} (paroles seulement, l'action reste)", $"{speaker.Name[l]}: {words} (words only, the action remains)")),
+            LocalizedText.Create(l => l.Pick(
+                $"{speaker.Name[l]} dit ou tente en plein combat : « {words} ». Raconte comment on lui répond en une ou deux phrases ; le combat continue, personne ne se rend, ne fuit ni n'est blessé pour autant (l'action « exiger » demande la reddition)",
+                $"{speaker.Name[l]} says or tries in the middle of the fight: \"{words}\". Tell in a sentence or two how they are answered; the fight goes on, nobody surrenders, flees or is hurt by it (the \"demand\" command asks for surrender)")));
+    }
 
     public static readonly LocalizedText DemandRule = new(
         "Esprit (intimidation) contre 12 + Rang, une fois par combat : tous déposent les armes, vivants. Favorable à deux contre un ou s'ils sont tous à moitié de leurs PV ; défavorable contre des adversaires indemnes aussi nombreux que vous",
@@ -548,7 +573,7 @@ public sealed partial class Fight
             yields ? null : LocalizedText.Create(l => l.Pick($"{member.Name[l]} exige la reddition, les adversaires refusent et se battent encore", $"{member.Name[l]} demands surrender, the opponents refuse and fight on")));
         if (!yields)
             return;
-        foreach (var foe in against)
+        foreach (var foe in Remaining)
             (foe.Down, foe.Surrendered, foe.Chant) = (true, true, null);
     }
 
@@ -562,7 +587,7 @@ public sealed partial class Fight
             : throw new LocalizedException($"Quel ennemi ? Un numéro de 1 à {enemies.Count}.", $"Which enemy? A number from 1 to {enemies.Count}.");
     }
 
-    private Fighter? MemberIn(string[] words) => Members.Where(m => !m.Dead)
+    private Fighter? MemberIn(string[] words) => Members.Where(m => m is { Dead: false, Reserve: false })
         .FirstOrDefault(m => m.Name.French.Split(' ', '-').Select(TextKeys.Normalize).Any(words.Contains));
 
     private static bool Greater(string[] words) => words.Any(w => w is "superieur" or "superieure" or "greater");
@@ -574,7 +599,7 @@ public sealed partial class Fight
     private ItemDefinition MedicineIn(string[] words)
     {
         var text = string.Concat(words);
-        return CharacterOf(Hero).Sheet.Items.Keys.Select(Catalog.Instance.Item).Where(i => i.Kind == ItemKind.Medicine)
+        return CharacterOf(Actor).Sheet.Items.Keys.Select(Catalog.Instance.Item).Where(i => i.Kind == ItemKind.Medicine)
             .OrderByDescending(i => i.Name.French.Length)
             .FirstOrDefault(i => new[] { i.Id, i.Name.French, i.Name.English }.Any(n => text.StartsWith(TextKeys.Normalize(n), StringComparison.Ordinal)))
             ?? throw new LocalizedException("Aucun médicament de ce nom sur vous.", "You carry no medicine of that name.");
@@ -655,7 +680,7 @@ public sealed partial class Fight
         // The GM does not give these XP again, nor those of monsters that beat the party (FightExperienceGuard).
         var guard = _members[0].Character.FightExperience;
         if (outcome != FightOutcome.Victory)
-            guard.Lost([.. Enemies.Where(m => m.IsMonster).Select(m => m.Monster.Experience)]);
+            guard.Lost([.. Remaining.Where(m => m.IsMonster).Select(m => m.Monster.Experience)]);
         if (defeated.Count == 0 && Loot.Count > 0)
             Say(LocalizedText.Create(l => l.Pick("Pris aux morts : ", "Taken from the dead: ") + LootText(l) + "."));
         if (defeated.Count == 0 || living.Count == 0 || outcome is FightOutcome.Defeat or FightOutcome.Yielded)
@@ -779,7 +804,7 @@ public static class Tactics
             fight.UseItem(member, Catalog.Instance.Item(cure), member);
             return;
         }
-        if (tactics == Cautious && member.HitPoints * 2 < member.MaxHitPoints && side.Any(m => m != member && m.Stands && !m.Back))
+        if (tactics == Cautious && member.HitPoints * 2 < member.MaxHitPoints && side.Any(m => m != member && m.Stands && !m.Back) && fight.CannotMove(member, back: true) is null)
         {
             fight.ChangeRow(member, back: true);
             if (fight.CannotAttack(member) is not null)
@@ -807,7 +832,15 @@ public static class Tactics
             return;
         }
         if (fight.CannotAttack(member) is not null)
+        {
+            // In formation, the front row may have no place left.
+            if (fight.CannotMove(member, back: false) is not null)
+            {
+                fight.Defend(member);
+                return;
+            }
             fight.ChangeRow(member, back: false);
+        }
         if (fight.CannotReach(member, weakest) is not null)
             weakest = fight.Choose(member, [.. enemies.Where(e => fight.CannotReach(member, e) is null)]);
         var skill = Fight.Strikes.FirstOrDefault(Affords);

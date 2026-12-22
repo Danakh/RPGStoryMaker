@@ -261,6 +261,12 @@ public interface IGameRules
     /// </summary>
     IReadOnlyList<CompanionTacticsOption> CompanionTactics => [];
 
+    /// <summary>
+    /// Ids of the per-system options (<see cref="GameOptionDefinition.PerSystem"/>) this system plays: offered to the player in its games
+    /// only, told to its party by <see cref="IPartyRules.Configure"/>.
+    /// </summary>
+    IReadOnlyList<string> OwnOptions => [];
+
     /// <summary>Error in a companion's tactics (a preset id or the system's own format), or null when valid.</summary>
     LocalizedText? ValidateTactics(string tactics) => CompanionTactics.Any(t => t.Id == tactics)
         ? null

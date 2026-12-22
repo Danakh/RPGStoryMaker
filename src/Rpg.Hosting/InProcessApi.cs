@@ -157,7 +157,7 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         PostAsync(S + "games/{id}/choices/apply", async (m, r) => await host.ChooseAsync(Sys(m), Id(m), r.Read<CreationRequest>().Answers, r.Language));
         PostAsync(S + "games/{id}/command", async (m, r) => await host.CommandAsync(Sys(m), Id(m), Text(r, r.Read<PlayerInputRequest>().Text), r.Language));
         Get(S + "companion-tactics", (m, r) => host.CompanionTactics(Sys(m), r.Language));
-        Get(S + "game-options", (m, r) => GameHost.NewGameOptions(r.Language));
+        Get(S + "game-options", (m, r) => host.NewGameOptions(Sys(m), r.Language));
         PostAsync(S + "games/{id}/options", async (m, r) => await host.SetOptionAsync(Sys(m), Id(m), r.Read<GameOptionRequest>(), r.Language));
         PostAsync(S + "games/{id}/companions/{companion}/tactics", async (m, r) =>
             await host.SetCompanionTacticsAsync(Sys(m), Id(m), Id(m, "companion"), r.Read<CompanionTacticsRequest>().Tactics, r.Language));

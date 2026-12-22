@@ -51,6 +51,11 @@ public sealed class Fighter
     public int HitPoints { get; set; }
     /// <summary>In the back row.</summary>
     public bool Back { get; set; }
+    /// <summary>In formation (<see cref="FightState.Formation"/>): waits out of play for a free place; own initiative; already changed rows this turn; left to their tactics by the player.</summary>
+    public bool Reserve { get; set; }
+    public int Initiative { get; set; }
+    public bool Moved { get; set; }
+    public bool Delegated { get; set; }
     /// <summary>A member at 0 HP.</summary>
     public bool Down { get; set; }
     public int Successes { get; set; }
@@ -104,9 +109,9 @@ public sealed class Fighter
     public bool IsMonster => IsFoe && Character is null;
     [JsonIgnore]
     public bool Gone => Dead || Fled;
-    /// <summary>In the fight and on their feet.</summary>
+    /// <summary>In the fight and on their feet, not waiting in reserve.</summary>
     [JsonIgnore]
-    public bool Stands => !Gone && !Down;
+    public bool Stands => !Gone && !Down && !Reserve;
     [JsonIgnore]
     public MonsterStats Monster => Catalog.Instance.FindCreature(Creature ?? "") as MonsterStats ?? throw new InvalidOperationException($"\"{Creature}\" is not a monster.");
 }
@@ -121,6 +126,10 @@ public sealed class FightState
     /// <summary>The first of the queue has begun its turn.</summary>
     public bool Started { get; set; }
     public bool PartyFirst { get; set; }
+    /// <summary>Rows of three, a turn each, every member commanded (RULES.md, 6.7). Set at the start: a fight does not change mode.</summary>
+    public bool Formation { get; init; }
+    /// <summary>In formation: the last round the party tried to flee.</summary>
+    public int FledRound { get; set; }
     /// <summary>Fought inside a labyrinth.</summary>
     public bool Labyrinth { get; set; }
     /// <summary>The labyrinth's place (<see cref="Rpg.Game.World.Surroundings.Area"/>): the bosses defeated are recorded for it; null outside one.</summary>

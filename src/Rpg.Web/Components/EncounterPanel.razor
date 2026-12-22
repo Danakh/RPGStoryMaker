@@ -1,21 +1,40 @@
 @inherits LocalizedComponent
-@* An encounter in progress: participants in turn order, the player's resources and the available commands as buttons. *@
+@* An encounter in progress: participants in turn order (or face to face in rows, for a fight in formation), the player's resources and
+   the available commands as buttons (menus opened one at a time when the system asks for it). *@
 
 <section class="panel encounter">
     <h2>@Encounter.Title</h2>
 
-    <ul class="participants">
-        @foreach (var p in Encounter.Participants)
-        {
-            <li class="@(p.IsActive ? "active" : "") @(p.IsDown ? "down" : "") @(p.IsPlayer ? "player" : "")">
-                <div class="participant-name"><span>@(p.IsActive ? "▶ " : "")<CompendiumText Text="@p.Name" Links="p.Links" SystemId="@SystemId" /></span><span class="muted">@p.HitPoints/@p.MaxHitPoints</span></div>
-                <div class="gauge-track small">
-                    <div class="gauge-fill @(p.IsPlayer ? "" : "enemy")" style="width: @(p.MaxHitPoints <= 0 ? 0 : Math.Clamp(p.HitPoints * 100 / p.MaxHitPoints, 0, 100))%"></div>
-                </div>
-                <div class="muted participant-state">@p.State</div>
-            </li>
-        }
-    </ul>
+    @if (Encounter.Participants.Any(p => p.Row is not null))
+    {
+        <div class="formation">
+            @foreach (var (player, row) in Ranks)
+            {
+                var standing = Encounter.Participants.Where(p => p.IsPlayer == player && p.Row == row).ToList();
+                @if (standing.Count > 0 || row != "reserve")
+                {
+                    <div class="formation-row @(player ? "party" : "foes") @row">
+                        <div class="command-title">@RankName(player, row)</div>
+                        <ul class="participants">
+                            @foreach (var p in standing)
+                            {
+                                @Participant(p)
+                            }
+                        </ul>
+                    </div>
+                }
+            }
+        </div>
+    }
+    else
+    {
+        <ul class="participants">
+            @foreach (var p in Encounter.Participants)
+            {
+                @Participant(p)
+            }
+        </ul>
+    }
 
     @if (Encounter.Resources.Count > 0)
     {
@@ -27,7 +46,17 @@
         </div>
     }
 
-    @foreach (var group in Encounter.Commands)
+    @if (Encounter.Menus && Encounter.Commands.Count > 0)
+    {
+        <div class="row encounter-menus" role="group" aria-label="@T("Actions", "Actions")">
+            @foreach (var group in Encounter.Commands)
+            {
+                <button class="secondary small @(group == Open ? "active" : "")" aria-pressed="@(group == Open ? "true" : "false")" @onclick="() => _menu = group.Title">@group.Title</button>
+            }
+        </div>
+    }
+
+    @foreach (var group in Encounter.Commands.Where(g => !Encounter.Menus || g == Open))
     {
         <div class="command-group">
             <div class="command-title">@group.Title</div>
@@ -47,6 +76,31 @@
 </section>
 
 @code {
+    /// <summary>From the back of the foes to the back of the party, as they face each other.</summary>
+    private static readonly (bool Player, string Row)[] Ranks =
+        [(false, "reserve"), (false, "back"), (false, "front"), (true, "front"), (true, "back"), (true, "reserve")];
+
+    private string RankName(bool player, string row) => row switch
+    {
+        "reserve" => player ? T("Votre réserve", "Your reserve") : T("Réserve ennemie", "Enemy reserve"),
+        "back" => player ? T("Votre rangée arrière", "Your back row") : T("Arrière ennemi", "Enemy back row"),
+        _ => player ? T("Votre rangée avant", "Your front row") : T("Avant ennemi", "Enemy front row"),
+    };
+
+    /// <summary>The menu last opened, kept from turn to turn while it exists.</summary>
+    private string? _menu;
+
+    private EncounterCommandGroupDto? Open => Encounter.Commands.FirstOrDefault(g => g.Title == _menu) ?? Encounter.Commands.FirstOrDefault();
+
+    private RenderFragment Participant(EncounterParticipantDto p) =>
+    @<li class="@(p.IsActive ? "active" : "") @(p.IsDown ? "down" : "") @(p.IsPlayer ? "player" : "")">
+        <div class="participant-name"><span>@(p.IsActive ? "▶ " : "")<CompendiumText Text="@p.Name" Links="p.Links" SystemId="@SystemId" /></span><span class="muted">@p.HitPoints/@p.MaxHitPoints</span></div>
+        <div class="gauge-track small">
+            <div class="gauge-fill @(p.IsPlayer ? "" : "enemy")" style="width: @(p.MaxHitPoints <= 0 ? 0 : Math.Clamp(p.HitPoints * 100 / p.MaxHitPoints, 0, 100))%"></div>
+        </div>
+        <div class="muted participant-state">@p.State</div>
+    </li>;
+
     [Parameter, EditorRequired] public EncounterDto Encounter { get; set; } = null!;
     [Parameter] public string SystemId { get; set; } = "";
     [Parameter] public bool Busy { get; set; }
