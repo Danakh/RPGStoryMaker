@@ -10,7 +10,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Documentation
 
-- `docs/ROADMAP.md`: what remains (state, SRD coverage, milestones). When completing work, remove the finished item (its detail goes in the relevant `CLAUDE.md` and the commit message), rewrite what is left, keep the tables up to date.
+- `docs/ROADMAP.md`: what remains (state, order of work, milestones). When completing work, remove the finished item (its detail goes in the relevant `CLAUDE.md` and the commit message), rewrite what is left, keep the tables up to date; a feature only a model or a browser can judge goes to its list "Finished, never tried for real".
+- `systems/Srd521/docs/COVERAGE.md`: what is missing from the SRD and what the game simplifies.
 - `docs/ARCHITECTURE.md`: planned refactorings per milestone; read it before starting a milestone, remove finished items.
 - `docs/GM_ISSUES.md`: what the LLM game master gets wrong, per model.
 - `docs/SERVER.md` (public server, accounts, `soroto-bridge`, `soroto-server`), `docs/DEPLOYMENT.md`, `docs/GETTING_STARTED.md` (players, EN then FR), `docs/RULE_SYSTEMS.md` (adding a system).
@@ -22,7 +23,7 @@ When a feature is finished (built, tests pass, docs updated) and there is nothin
 
 ## Rule systems — isolation rules
 
-- `src/` is the **generic core**: it must never reference a rule system. Only the applications `Rpg.Cli` and `Rpg.Server` reference systems, to ship and register them. Enforced by `tests/Rpg.Core.Tests/Systems/IsolationTests.cs`.
+- `src/` is the **generic core**: it must never reference a rule system. Only the applications (`Rpg.Cli`, `Rpg.Server`, `Rpg.Local`, `Rpg.Web.Demo`) may reference systems, to ship and register them. Enforced by `tests/Rpg.Core.Tests/Systems/IsolationTests.cs`.
 - Everything system-specific (rules, content, terminology, units, reference PDFs, license text, CLI commands, tests) lives in `systems/<Name>/`. The SRD 5.2.1 is in `systems/Srd521/` (id `srd-5.2.1`, the default system), Hitloaw in `systems/Hitloaw/` (id `hitloaw`; not on the browser page yet: to be played with a model first).
 - A generic feature that needs system behavior defines an interface in the core and each system implements it. Main contracts: `IRuleSystem` + `RuleSystemRegistry` (`Rpg.Core.Systems`), `IGameRules` + `IPlayerCharacter` + `IPartyRules` (`Rpg.Game.Rules`), `ICliModule` (`Rpg.Cli.Abstractions`). Anything that depends on the situation of the party asks `IPartyRules`, not the hero.
 - What two systems have in common goes to the core as a building block the systems call (list in `docs/RULE_SYSTEMS.md`), never from one system to the other. **A bug fixed in one system that another could have**: fix it in the shared block, and test it in `tests/Rpg.RuleSystem.Contract` (`RuleSystemContract`, inherited by every system's tests).

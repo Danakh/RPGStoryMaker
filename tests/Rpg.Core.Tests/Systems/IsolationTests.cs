@@ -4,7 +4,7 @@ namespace Rpg.Core.Tests.Systems;
 
 /// <summary>
 /// Guards the architecture: generic projects (src/) must not depend on any rule system (systems/).
-/// Only the applications that ship systems (CLI, server) may reference them.
+/// Only the applications that ship systems (CLI, server, downloaded Soroto, page in the browser) may reference them.
 /// </summary>
 public class IsolationTests
 {

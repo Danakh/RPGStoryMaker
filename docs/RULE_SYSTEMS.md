@@ -17,7 +17,7 @@ A way of playing that only some systems have (Hitloaw's fights in formation) is 
 | `IRuleSystem` abstraction, `RuleSystemRegistry` (`Rpg.Core.Systems`) | Implementation of `IRuleSystem` (identity, description, attribution, documents) |
 | LLM (`Rpg.AI`), server, web, CLI | Content (JSON), character sheets, CLI module (`ICliModule`) |
 
-Tests (`tests/Rpg.Core.Tests/Systems/IsolationTests.cs`) check that no generic project references a system, and that no system uses another; only the applications (`Rpg.Cli`, `Rpg.Server`) reference them, to ship them.
+Tests (`tests/Rpg.Core.Tests/Systems/IsolationTests.cs`) check that no generic project references a system, and that no system uses another; only the applications (`Rpg.Cli`, `Rpg.Server`, `Rpg.Local`, `Rpg.Web.Demo`) may reference them, to ship them.
 
 ## Current contracts
 
@@ -56,5 +56,5 @@ The contracts say what a system must answer; these classes of the core do the pa
 4. For the CLI: create `Rpg.Systems.<Name>.Cli` implementing `ICliModule`.
 5. To play with the GM: implement `IGameRules` and `IPlayerCharacter`, and expose them through `ICliModule.GameRules`. Provide a scripted scenario (`systems/<Name>/scenarios/`) and a test that plays it end to end. Optional: written adventures (`IGameRules.Adventures`, `ValidateFoe`, `DescribeFoe`), worlds and campaigns (`IGameRules.Worlds` / `Campaigns`, embedded bilingual content; a world's NPCs may carry a creature of the system, checked by `ValidateFoe`; a place may carry the system's own data, `"rules"`, checked by `ValidatePlace` and told to `IPartyRules.Survey`).
    In the system's tests, derive `RuleSystemContract` (`tests/Rpg.RuleSystem.Contract`): it needs the rules, a character and the rest action.
-6. Register the system in the applications: `Rpg.Cli/Program.cs` (registry + module) and `Rpg.Server/Program.cs` (registry), and reference its projects in their `.csproj`.
+6. Register the system in the applications, and reference its projects in their `.csproj`: `Rpg.Cli/Program.cs` (registry + module), `Rpg.Server/ServerApplication.cs` (registry + `IGameRules`; the downloaded Soroto runs this server) and, once it has been played with a model, `Rpg.Web.Demo/Program.cs` (the page).
 7. Add the projects to `Rpg.slnx` in a solution folder `/systems/<Name>/`.
