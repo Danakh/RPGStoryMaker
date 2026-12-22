@@ -15,9 +15,9 @@ public sealed partial class Fight
     /// <summary>Commands that are an action other than a spell: refused while a second spell is awaited.</summary>
     private static readonly IReadOnlySet<string> OtherActions = new HashSet<string>
     {
-        "a", "attaquer", "attaque", "attack", "frappe", "strike", "power", "taillade", "slash", "sauvage", "savage", "contenue", "pent", "balayer", "sweep", "element", "orbe", "orb",
+        "a", "attaquer", "attaque", "attack", "frappe", "strike", "power", "taillade", "slash", "sauvage", "savage", "royale", "royal", "contenue", "pent", "balayer", "sweep", "element", "orbe", "orb",
         "placage", "plating", "rempart", "bulwark", "objet", "item", "utiliser", "use", "defendre", "defend", "defense", "aider", "fuir", "flee", "mort", "dead", "exiger", "sommer", "demand",
-        "guigne", "jinx", "epargner", "epargne", "spare", "lier", "bond", "reset", "reinitialiser", "remise",
+        "guigne", "jinx", "epargner", "epargne", "spare", "lier", "bond", "appeler", "appel", "call", "reset", "reinitialiser", "remise",
     };
 
     /// <summary>Whether these words of a command (normalized) are an action that is not a spell.</summary>
@@ -27,7 +27,7 @@ public sealed partial class Fight
     internal bool CanChantAgain(Fighter member)
     {
         var stats = StatsOf(member);
-        return stats.Has("double-chant") && (new[] { "bolt", "storm", "wall", "heal", "group-heal" }.Any(s => CannotUse(member, s) is null)
+        return stats.Has("double-chant") && (new[] { "bolt", "storm", "wall", "heal", "group-heal", "purification" }.Any(s => CannotUse(member, s) is null)
             || new[] { Isekai.Starfall, Isekai.StellarBurst, Isekai.TotalRelease, Isekai.LawOf99 }.Any(s => stats.Sheet.Level(s) > 0 && stats.MagicPoints >= Math.Max(1, Isekai.SpellCost(s, stats.Rank) ?? 1)));
     }
 
@@ -60,7 +60,7 @@ public sealed partial class Fight
     {
         Refuse(CannotBond(member, target));
         Pay(member, Catalog.Instance.Skill("bond"));
-        foreach (var former in Members.Where(m => m is { IsMonster: true, Gone: false }).ToList())
+        foreach (var former in Members.Where(m => m is { IsMonster: true, Called: false, Gone: false }).ToList())
         {
             former.Fled = true;
             Say(LocalizedText.Create(l => l.Pick($"{former.Name[l]} est libéré de son lien et s'en va.", $"{former.Name[l]} is freed from its bond and goes away.")));
@@ -75,6 +75,40 @@ public sealed partial class Fight
         character.Sheet = character.Sheet with { Beast = new BondedBeast(stats.Species.Id, stats.Level, character.Sheet.Level) };
         Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} pose la main sur {target.Name[l]}, qui se range à ses côtés.", $"{member.Name[l]} lays a hand on {target.Name[l]}, which comes to their side.")),
             LocalizedText.Create(l => l.Pick($"{target.Name[l]} devient l'allié de {member.Name[l]}", $"{target.Name[l]} becomes {member.Name[l]}'s ally")));
+    }
+
+    // ───── Domain ─────
+
+    /// <summary>Why a member cannot call a monster of their labyrinth; null when they can.</summary>
+    public LocalizedText? CannotCall(Fighter member) => !StatsOf(member).Has("domain") || !_state.Domain ? new($"Rien ici ne répond à {member.Name.French}.", $"Nothing here answers {member.Name.English}.")
+        : _state.Call is null ? new("Un monstre a déjà répondu aujourd'hui.", "A monster already answered today.")
+        : Members.Count(m => !m.Gone) >= MaximumInParty ? new("Le groupe est complet : six membres.", "The party is full: six members.") : null;
+
+    /// <summary>Call (docs/SECRETS.md, Domain): an ordinary monster of the labyrinth fights at its Lord's side, for this fight.</summary>
+    private void Call(Fighter member)
+    {
+        Refuse(CannotCall(member));
+        var call = _state.Call!;
+        _state.Call = null;
+        var character = CharacterOf(member);
+        character.Sheet = character.Sheet with { Domain = character.Sheet.Domain! with { CallDay = call.Day } };
+        var monster = Tamed(call.Species, call.Level, null, _state.Fighters.Count(f => f.Beast is not null) + 1, called: true);
+        _state.Fighters.Add(monster);
+        if (Formation)
+            Place(monster, PrefersBack(monster));
+        Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} sort d'un mur à l'appel de {member.Name[l]} et se range à ses côtés.", $"{monster.Name[l]} comes out of a wall at {member.Name[l]}'s call and stands at their side.")),
+            LocalizedText.Create(l => l.Pick($"Le labyrinthe répond à {member.Name[l]} : {monster.Name[l]} se bat pour le groupe", $"The labyrinth answers {member.Name[l]}: {monster.Name[l]} fights for the party")));
+    }
+
+    /// <summary>The heart of this labyrinth dies: its Lord loses the Domain and falls to 1 HP.</summary>
+    private void BreakDomain()
+    {
+        foreach (var lord in Members.Where(m => m is { IsMonster: false, Dead: false } && CharacterOf(m).Sheet.Domain is { } domain && domain.Area == _state.Area))
+        {
+            CharacterOf(lord).LoseDomain();
+            lord.HitPoints = 1;
+            Say(LocalizedText.Create(l => l.Pick($"{lord.Name[l]} s'effondre avec le cœur : 1 PV, et plus de Domaine.", $"{lord.Name[l]} collapses with the heart: 1 HP, and no Domain any more.")));
+        }
     }
 
     // ───── Character Reset ─────

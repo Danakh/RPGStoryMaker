@@ -48,9 +48,11 @@ public sealed partial class HitloawParty
         // What the player sees, and what the GM is asked to do about it.
         var seen = new List<LocalizedText> { new($"étage {floor} exploré : {after.Boxes}/{FloorTrack.Complete}", $"floor {floor} explored: {after.Boxes}/{FloorTrack.Complete}") };
         var told = new List<LocalizedText>();
+        // In the labyrinth of a member, no monster attacks.
+        bool peace = InDomain;
         // People met take the place of the monsters of this stretch.
         var meeting = DrawMeeting(floor, after.Boxes - before.Boxes, random);
-        if (roll.IsCriticalSuccess && meeting is null && random.NextInt(1, 10) == 1)
+        if (roll.IsCriticalSuccess && meeting is null && !peace && random.NextInt(1, 10) == 1)
         {
             seen.Add(new("un coffre… qui bouge", "a chest… that moves"));
             told.Add(Encounter(floor, 1, surprise: false, random));
@@ -69,7 +71,7 @@ public sealed partial class HitloawParty
         if (after.Mapped)
         {
             seen.Add(new("la porte du boss", "the boss's door"));
-            told.Add(LocalizedText.Create(l => l.Pick("Le groupe trouve la porte de la salle du boss : l'étage est exploré en entier. Il décide d'entrer ou non.", "The party finds the door of the boss room: the floor is explored in full. They decide whether to go in.") + BossRoom(floor)[l]));
+            told.Add(LocalizedText.Create(l => l.Pick("Le groupe trouve la porte de la salle du boss : l'étage est exploré en entier. Il décide d'entrer ou non.", "The party finds the door of the boss room: the floor is explored in full. They decide whether to go in.") + BossRoom(floor)[l] + (peace ? l.Pick(" Le boss les laisse passer.", " The boss lets them pass.") : "")));
         }
         if (meeting is { } met)
         {
@@ -79,7 +81,7 @@ public sealed partial class HitloawParty
         }
         else if (roll.IsCriticalFailure)
         {
-            switch (random.NextInt(1, 3))
+            switch (peace ? 1 : random.NextInt(1, 3))
             {
                 case 1:
                     seen.Add(new("un piège", "a trap"));
@@ -95,11 +97,13 @@ public sealed partial class HitloawParty
                     break;
             }
         }
-        else if (!roll.IsCriticalSuccess && (!success || random.NextInt(1, 10) <= 4))
+        else if (!peace && !roll.IsCriticalSuccess && (!success || random.NextInt(1, 10) <= 4))
         {
             seen.Add(new("une rencontre", "an encounter"));
             told.Add(Encounter(floor, Drawn(floor, random), surprise: false, random));
         }
+        if (told.Count == 0 && peace)
+            told.Add(new("Les monstres s'écartent sur le passage du groupe, aucun ne l'attaque : décris l'étage et laisse le joueur décider.", "The monsters draw aside as the party passes, none attacks: describe the floor and let the player decide."));
         if (told.Count == 0)
             told.Add(new("Rien ne se montre : décris l'étage et laisse le joueur décider.", "Nothing shows up: describe the floor and let the player decide."));
 
@@ -150,6 +154,8 @@ public sealed partial class HitloawParty
     {
         if (_area is null)
             return NotInLabyrinth;
+        if (InDomain)
+            return new("Les monstres de ce labyrinthe ne laissent rien à qui le possède : ni PX, ni butin, ni charge. On n'y chasse pas.", "The monsters of this labyrinth leave nothing to whoever owns it: neither XP, loot nor charges. No hunting there.");
         if (!TrackOf(floor).Mapped)
             return new($"L'étage {floor} n'est pas exploré en entier : on n'y chasse pas encore (explore_labyrinth).", $"Floor {floor} is not explored in full: no hunting there yet (explore_labyrinth).");
         if (Here is { } labyrinth && !labyrinth.SpeciesMetOn(floor).Contains(prey))

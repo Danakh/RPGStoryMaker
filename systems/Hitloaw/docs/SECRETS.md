@@ -40,7 +40,19 @@ The first four come from the reference work, the last four are this system's own
 | Sage | **Double Chant** (–): two spells in the same turn, both paid for, without resonance between them. **Raw Magic** (–): your spells may be without element, which nothing resists |
 | Beast Tamer | **Bond** (10): a monster of your level or lower, at 5 HP or less, becomes an ally; one at a time; it counts as a party member and fights as a monster of its own level, which rises with yours. **Shared Senses** (2): see and hear through it for an hour |
 | Survivor | **Last Stand** (–): below a quarter of your HP, your attacks are favorable. **Refusal** (–): once per fight, a blow that would bring you to 0 leaves you at 1 |
-| Labyrinth Lord | **Kinship** (–): in a labyrinth, exploration checks are favorable and monsters attack you last. **Domain** (–): to be written: the spared heart becomes yours, with its floors, its monsters and its hunger |
+| Labyrinth Lord | **Kinship** (–): in a labyrinth, exploration checks are favorable and monsters attack you last. **Domain** (–): the labyrinth whose heart you spared is yours, see below |
+
+### Domain
+
+The labyrinth whose heart was spared belongs to its Lord. One labyrinth at a time: sparing another heart leaves the first to itself. It is a refuge and a debt, not a source of money.
+
+- **Peace.** Its monsters and bosses do not attack the party. If the party attacks them, they defend themselves, and leave neither XP, loot nor charges; there is no hunting there. People still come and go in it, and nothing holds them back.
+- **Passage.** Labyrinth Walk leads to any of its floors, without passing the bosses again.
+- **Call.** Once a day, in this labyrinth, an ordinary monster of it, of your level at most, comes to fight at your side for one fight. Calling it is an action, and it takes one of the six places.
+- **Hunger.** Each season (90 days) from the day you hold the job, the heart claims **200 mana stone charges per floor** (1 gold for 50 floors), poured on the spot, in as many times as you like. Fed, it takes nobody and does not overflow. Unfed for a season, it helps itself: people disappear nearby. Unfed for a second one, it overflows. Feeding it in full calms it at once.
+- **Danger.** If the heart is destroyed, the Domain is lost and you drop to 1 HP, wherever you are. A noble who learns of it has every reason to have it destroyed: the orb is worth a war.
+
+Peace, Passage and Call last as long as the job is active. The hunger does not wait: whoever changes job still owes it.
 
 ## Traces in the world
 

@@ -9,7 +9,7 @@ namespace Rpg.Systems.Hitloaw.Combat;
 public sealed partial class Fight
 {
     /// <summary>The skills that are a weapon attack, the hardest first.</summary>
-    internal static readonly IReadOnlyList<string> Strikes = ["savage-strike", "slash", "power-strike", "pent-up-strike"];
+    internal static readonly IReadOnlyList<string> Strikes = ["royal-strike", "savage-strike", "slash", "power-strike", "pent-up-strike"];
 
     // ───── Actions of a member (checked, then done) ─────
 
@@ -44,7 +44,7 @@ public sealed partial class Fight
     internal void Cast(Fighter member, string skillId, Fighter? target = null, Element? element = null, bool greater = false, bool raw = false)
     {
         Refuse(CannotUse(member, skillId));
-        var kind = skillId switch { "bolt" => ChantKind.Bolt, "storm" => ChantKind.Storm, "heal" => ChantKind.Heal, "wall" => ChantKind.Wall, _ => ChantKind.GroupHeal };
+        var kind = skillId switch { "bolt" => ChantKind.Bolt, "storm" => ChantKind.Storm, "heal" => ChantKind.Heal, "wall" => ChantKind.Wall, "purification" => ChantKind.Purification, _ => ChantKind.GroupHeal };
         if (raw)
         {
             if (!StatsOf(member).Has("raw-magic") || kind is not (ChantKind.Bolt or ChantKind.Storm))
@@ -53,8 +53,21 @@ public sealed partial class Fight
             return;
         }
         bool elemental = kind is ChantKind.Bolt or ChantKind.Storm or ChantKind.Wall;
-        Refuse(elemental ? CannotChant(member, skillId, element ?? Element.Fire, greater) : greater ? new("Seuls Trait, Tempête et Mur ont un sort supérieur.", "Only Bolt, Storm and Wall have a Greater spell.") : null);
+        Refuse(elemental ? CannotChant(member, skillId, element ?? Element.Fire, greater) : greater ? CannotHealMore(member, kind) : null);
         Declare(member, kind, target, elemental ? element ?? Element.Fire : null, Catalog.Instance.Skill(skillId), greater);
+    }
+
+    /// <summary>Why a member cannot cast a Greater healing spell: only a Group Heal has one, for a High Priest; null when they can.</summary>
+    public LocalizedText? CannotHealMore(Fighter member, ChantKind kind = ChantKind.GroupHeal)
+    {
+        var stats = StatsOf(member);
+        var skill = Catalog.Instance.Skill("greater-group-heal");
+        if (kind != ChantKind.GroupHeal)
+            return new("Seuls Trait, Tempête, Mur et Soin de groupe ont un sort supérieur.", "Only Bolt, Storm, Wall and Group Heal have a Greater spell.");
+        if (!stats.Has(skill.Id))
+            return LocalizedText.Create(l => l.Pick($"{member.Name[l]} n'a pas la compétence {skill.Name[l]}.", $"{member.Name[l]} does not have the skill {skill.Name[l]}."));
+        int cost = SpellCost(Catalog.Instance.Skill("group-heal"), stats.Rank, true);
+        return stats.MagicPoints < cost ? LocalizedText.Create(l => l.Pick($"{skill.Name[l]} coûte {cost} PM, il en reste {stats.MagicPoints}.", $"{skill.Name[l]} costs {cost} MP, {stats.MagicPoints} left.")) : null;
     }
 
     /// <summary>Why a member cannot chant this spell in this element, Greater or not; null when they can (RULES.md, 4.6 and 6.3).</summary>
@@ -74,16 +87,16 @@ public sealed partial class Fight
         return stats.MagicPoints < cost ? LocalizedText.Create(l => l.Pick($"{skill.Name[l]} supérieur coûte {cost} PM, il en reste {stats.MagicPoints}.", $"Greater {skill.Name[l]} costs {cost} MP, {stats.MagicPoints} left.")) : null;
     }
 
-    /// <summary>Bulwark (RULES.md, 4.6): Defense + Rank for the whole side, this round and the two next.</summary>
-    internal void Bulwark(Fighter member)
+    /// <summary>Bulwark (RULES.md, 4.6): Defense + Rank for the whole side, this round and the two next; Sacred, spells and circles lose the Rank too.</summary>
+    internal void Bulwark(Fighter member, bool sacred = false)
     {
-        var skill = Catalog.Instance.Skill("bulwark");
+        var skill = Catalog.Instance.Skill(sacred ? "sacred-bulwark" : "bulwark");
         Refuse(CannotUse(member, skill.Id));
         Pay(member, skill);
         int rank = StatsOf(member).Rank;
         _state.Ramparts.RemoveAll(r => r.Until < _state.Round);
-        _state.Ramparts.Add(new Rampart(member.IsFoe, rank, _state.Round + 2));
-        Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} lève un rempart ({skill.Name[l]}) : +{rank} en Défense pour tout {(member.IsFoe ? "son camp" : "le groupe")}, trois rounds.", $"{member.Name[l]} raises a bulwark ({skill.Name[l]}): +{rank} Defense for the whole {(member.IsFoe ? "side" : "party")}, three rounds.")));
+        _state.Ramparts.Add(new Rampart(member.IsFoe, rank, _state.Round + 2, sacred));
+        Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} lève un rempart ({skill.Name[l]}) : +{rank} en Défense pour tout {(member.IsFoe ? "son camp" : "le groupe")}{(sacred ? $", −{rank} aux dégâts des sorts et des cercles" : "")}, trois rounds.", $"{member.Name[l]} raises a bulwark ({skill.Name[l]}): +{rank} Defense for the whole {(member.IsFoe ? "side" : "party")}{(sacred ? $", −{rank} to the damage of spells and circles" : "")}, three rounds.")));
     }
 
     /// <summary>Slow World (two actions, +4 Evasion, then nausea) or Overdrive (the same two turns in a row, more weapon dice, no nausea): takes no action.</summary>
@@ -150,8 +163,8 @@ public sealed partial class Fight
 
     public const int SparedAt = 5, TamerKills = 100;
 
-    /// <summary>A Bulwark already stands over this member's side.</summary>
-    public bool Sheltered(Fighter member) => _state.Ramparts.Any(r => r.Foes == member.IsFoe && r.Until >= _state.Round);
+    /// <summary>A Bulwark (a Sacred one, when asked) already stands over this member's side.</summary>
+    public bool Sheltered(Fighter member, bool sacred = false) => _state.Ramparts.Any(r => r.Foes == member.IsFoe && r.Until >= _state.Round && (r.Sacred || !sacred));
 
     internal void Plate(Fighter member, Fighter target)
     {
@@ -239,17 +252,19 @@ public sealed partial class Fight
             target.Paralyzed = false;
         if (item.Restores)
         {
-            target.Asleep = false;
+            Cleanse(target);
             Restore(target, target.MaxHitPoints);
         }
         if (item.Restores && !target.IsMonster)
         {
             CharacterOf(target).Sheet = CharacterOf(target).Sheet with { MissingMagicPoints = 0 };
         }
-        if (item.Remedies is { } from && (target.Poison > 0 || target.Helpless) && _random.NextInt(1, 10) >= from)
+        if (item.Remedies is { } from && (target.Poison > 0 || target.Helpless || target.Stone) && _random.NextInt(1, 10) >= from)
         {
             // One condition only, the worst first.
-            if (target.Paralyzed || target.Asleep)
+            if (target.Stone)
+                Soften(target);
+            else if (target.Paralyzed || target.Asleep)
                 (target.Paralyzed, target.Asleep) = (false, target.Paralyzed && target.Asleep);
             else
                 target.Poison = 0;
@@ -318,6 +333,9 @@ public sealed partial class Fight
         """
         attaquer N (a N) : attaquer l'ennemi N avec l'arme en main
         frappe N, taillade N, sauvage N, contenue N : Frappe puissante, Taillade, Frappe sauvage, Frappe contenue
+        royale N : la Frappe royale d'un Roi-fauve
+        rempart [sacré] : Défense + Rang pour tout le groupe, trois rounds
+        purifier [nom] : ôte tous ses états à un allié, à la fin du round
         balayer N M : au marteau ou au gourdin, deux ennemis d'un coup (−4 en Précision, moitié des dégâts)
         trait N [feu|eau|vent|terre], tempête [élément] : sorts d'attaque, à la fin du round
         mur [élément] : blesse qui attaque en mêlée, jusqu'à la fin du round suivant
@@ -339,6 +357,9 @@ public sealed partial class Fight
         """
         attack N (a N): attack enemy N with the weapon in hand
         strike N, slash N, savage N, pent N: Power Strike, Slash, Savage Strike, Pent-up Strike
+        royal N: a Beast King's Royal Strike
+        bulwark [sacred]: Defense + Rank for the whole party, three rounds
+        purify [name]: takes all their conditions from an ally, at the end of the round
         sweep N M: with a hammer or a club, two enemies in one swing (−4 Accuracy, half damage)
         bolt N [fire|water|wind|earth], storm [element]: attack spells, at the end of the round
         wall [element]: hurts whoever attacks in melee, until the end of the next round
@@ -388,6 +409,9 @@ public sealed partial class Fight
             case "sauvage" or "savage":
                 Attack(actor, Target(rest), "savage-strike");
                 break;
+            case "royale" or "royal":
+                Attack(actor, Target(rest), "royal-strike");
+                break;
             case "contenue" or "pent":
                 Attack(actor, Target(rest), "pent-up-strike");
                 break;
@@ -425,13 +449,16 @@ public sealed partial class Fight
                 Cast(actor, "storm", null, ElementIn(rest), Greater(rest), Raw(rest));
                 break;
             case "rempart" or "bulwark":
-                Bulwark(actor);
+                Bulwark(actor, rest.Any(w => w is "sacre" or "sacred"));
+                break;
+            case "purifier" or "purification" or "purify":
+                Cast(actor, "purification", MemberIn(rest) ?? actor);
                 break;
             case "soin" or "soigner" or "heal" when !(words[0] == "soin" && rest.Contains("groupe")):
                 Cast(actor, "heal", MemberIn(rest) ?? actor);
                 break;
             case "soin" or "group" or "groupheal":
-                Cast(actor, "group-heal");
+                Cast(actor, "group-heal", greater: Greater(rest));
                 break;
             case "objet" or "item" or "utiliser" or "use":
                 UseItem(actor, MedicineIn(rest), MemberIn(rest) ?? actor);
@@ -510,6 +537,9 @@ public sealed partial class Fight
                 break;
             case "lier" or "bond":
                 Bond(actor, Target(rest));
+                break;
+            case "appeler" or "appel" or "call":
+                Call(actor);
                 break;
             case "reset" or "reinitialiser" or "remise":
                 turnOver = ResetPoints(actor, command);
@@ -692,7 +722,7 @@ public sealed partial class Fight
                 member.Deeds.Add(Deeds.Labyrinth);
         }
         SaveMembers();
-        if (Members.Any(m => m is { IsMonster: true, Gone: true }) && !Members.Any(m => m is { IsMonster: true, Gone: false }) && Tamer is { } tamer)
+        if (Members.Any(m => m is { IsMonster: true, Called: false, Gone: true }) && !Members.Any(m => m is { IsMonster: true, Called: false, Gone: false }) && Tamer is { } tamer)
             tamer.Sheet = tamer.Sheet with { Beast = null };
         Count(narrow);
         SettleDeaths(outcome);
@@ -706,6 +736,19 @@ public sealed partial class Fight
         var guard = _members[0].Character.FightExperience;
         if (outcome != FightOutcome.Victory)
             guard.Lost([.. Remaining.Where(m => m.IsMonster).Select(m => m.Monster.Experience)]);
+        // In their own labyrinth, what the party kills gives nothing, and the GM does not make up for it.
+        if (_state.Domain && Foes.Any(f => f.IsMonster))
+        {
+            guard.Won([.. defeated.Select(f => f.Monster.Experience), defeated.Sum(f => f.Monster.Experience)]);
+            if (defeated.Count > 0 && outcome is FightOutcome.Victory or FightOutcome.Fled)
+                Say(new("Les monstres de ce labyrinthe ne laissent rien : ni PX, ni butin, ni charge.", "The monsters of this labyrinth leave nothing: neither XP, loot nor charges."));
+            if (defeated.Any(m => m.Monster.Guardian))
+            {
+                Say(new("Le cœur du labyrinthe cesse de battre : il est mort, plus aucun monstre n'y naîtra.", "The heart of the labyrinth stops beating: it is dead, no monster will be born there again."), new("Le cœur du labyrinthe cesse de battre", "The heart of the labyrinth stops beating"));
+                BreakDomain();
+            }
+            return;
+        }
         if (defeated.Count == 0 && Loot.Count > 0)
             Say(LocalizedText.Create(l => l.Pick("Pris aux morts : ", "Taken from the dead: ") + LootText(l) + "."));
         if (defeated.Count == 0 || living.Count == 0 || outcome is FightOutcome.Defeat or FightOutcome.Yielded)
@@ -836,10 +879,10 @@ public static class Tactics
             && stats.MagicPoints > Catalog.Instance.Skill(skill).CostAt(stats.Rank);
 
         var side = fight.SideOf(member).ToList();
-        var inDanger = side.Where(m => !m.Dead && (m.Down || m.HitPoints * 3 < m.MaxHitPoints)).OrderBy(m => !m.Down).ThenBy(m => m.HitPoints).ToList();
+        var inDanger = side.Where(m => m is { Dead: false, Stone: false } && (m.Down || m.HitPoints * 3 < m.MaxHitPoints)).OrderBy(m => !m.Down).ThenBy(m => m.HitPoints).ToList();
         if (inDanger.Count > 1 && Affords("group-heal"))
         {
-            fight.Cast(member, "group-heal");
+            fight.Cast(member, "group-heal", greater: fight.CannotHealMore(member) is null && stats.MagicPoints > Fight.SpellCost(Catalog.Instance.Skill("group-heal"), stats.Rank, true));
             return;
         }
         if (inDanger.Count > 0)
@@ -856,6 +899,12 @@ public static class Tactics
                 return;
             }
         }
+        // Someone out of play, or eaten by a poison no medicine at hand cures.
+        if (side.Where(m => !m.Gone && (m.Stone || m.Helpless || m is { Poison: > 0, Down: false } && m.HitPoints * 2 < m.MaxHitPoints) && !side.Any(c => c.Chant is { Kind: ChantKind.Purification } chant && chant.Target == m.Id)).OrderBy(m => !m.Stone).ThenBy(m => !m.Helpless).FirstOrDefault() is { } sick && Affords("purification"))
+        {
+            fight.Cast(member, "purification", sick);
+            return;
+        }
         if (member.Poison > 0 && new[] { "antidote-leaf", "antidote" }.FirstOrDefault(i => stats.Sheet.Count(i) > 0) is { } cure)
         {
             fight.UseItem(member, Catalog.Instance.Item(cure), member);
@@ -871,6 +920,11 @@ public static class Tactics
             }
         }
 
+        if (Affords("sacred-bulwark") && !fight.Sheltered(member) && fight.OpponentsOf(member).Count >= 2)
+        {
+            fight.Bulwark(member, sacred: true);
+            return;
+        }
         if (Affords("bulwark") && !fight.Sheltered(member) && fight.OpponentsOf(member).Count >= 2)
         {
             fight.Bulwark(member);

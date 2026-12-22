@@ -127,6 +127,12 @@ public class CharacterTests
                         character.Sheet = character.Sheet with { Resident = HitloawGameRules.ParseResident(value) == false };
                     if (definition.Type == HitloawGameRules.MonsterAlly)
                         character.Sheet = character.Sheet with { ActiveJob = "beast-tamer", Jobs = new Dictionary<string, JobLevel> { ["beast-tamer"] = new(20) }, Beast = new BondedBeast("cave-ram", 12, 20) };
+                    // A labyrinth of their own, and charges for its heart.
+                    if (definition.Type == HitloawGameRules.OwnLabyrinth)
+                    {
+                        character.Sheet = character.Sheet with { ActiveJob = "labyrinth-lord", Jobs = new Dictionary<string, JobLevel> { ["labyrinth-lord"] = new(20) }, Domain = new Domain("x", 5), ManaStone = 100 };
+                        new HitloawParty(new Party(character)).Perceive(new Surroundings("x", LightLevel.Dim, Terrain: HitloawGameRules.LabyrinthTerrain));
+                    }
                     // Hunting takes a labyrinth explored in full, far below the party.
                     if (definition.Type == HitloawGameRules.Hunt)
                     {

@@ -32,13 +32,17 @@ public sealed partial class Fight
     /// on — they come back with their wounds instead of the groups of their kind, the other groups join them. Else they are elsewhere.
     /// </param>
     /// <param name="formation">Fought in formation (RULES.md, 6.7).</param>
+    /// <param name="domain">In the labyrinth of a member (docs/SECRETS.md, Domain): its monsters give nothing.</param>
+    /// <param name="call">The monster this member may call there today; null: none.</param>
     public static Fight Start(IReadOnlyList<FightMember> members, IReadOnlyList<FoeGroup> foes, IRandomSource random, Surprised? surprise = null, IReadOnlyList<Fighter>? survivors = null, bool labyrinth = false, FightCause? cause = null, string? area = null,
-        IReadOnlyList<FightAlly>? allies = null, bool formation = false, BondedBeast? beast = null)
+        IReadOnlyList<FightAlly>? allies = null, bool formation = false, BondedBeast? beast = null, bool domain = false, DomainCall? call = null)
     {
         // Outside, a monster is always level 1.
         var state = new FightState
         {
             Formation = formation,
+            Domain = domain,
+            Call = call,
             Area = labyrinth ? area : null,
             Labyrinth = labyrinth || foes.Any(g => g.Person is null && g.Foe.Level > 1),
             Cause = foes.Any(g => g.Person is not null) ? cause ?? DefaultCause(foes) : null,
@@ -115,10 +119,10 @@ public sealed partial class Fight
     }
 
     /// <summary>A tamed monster on the party's side: an ordinary monster of its level, whole unless it was just bonded.</summary>
-    private static Fighter Tamed(string species, int level, int? hitPoints = null, int number = 1)
+    private static Fighter Tamed(string species, int level, int? hitPoints = null, int number = 1, bool called = false)
     {
         var stats = new MonsterStats(Catalog.Instance.Monsters.First(m => m.Id == species), level, false);
-        return new Fighter { Id = $"b{number}", Name = stats.Name, Beast = species, BeastLevel = level, MaxHitPoints = stats.HitPoints, HitPoints = hitPoints ?? stats.HitPoints };
+        return new Fighter { Id = $"b{number}", Name = stats.Name, Beast = species, BeastLevel = level, Called = called, MaxHitPoints = stats.HitPoints, HitPoints = hitPoints ?? stats.HitPoints };
     }
 
     private static FightCause DefaultCause(IReadOnlyList<FoeGroup> foes) => foes.Any(g => g.Person?.Job.Id == "outlaw") ? FightCause.Outlaws : FightCause.SelfDefense;
@@ -382,6 +386,29 @@ public sealed partial class Fight
     /// <summary>What a Bulwark standing over this one's side adds to Defense.</summary>
     private int RampartOf(Fighter fighter) => _state.Ramparts.Where(r => r.Foes == fighter.IsFoe && r.Until >= _state.Round).Select(r => r.Rank).DefaultIfEmpty(0).Max();
 
+    /// <summary>What a Sacred Bulwark standing over this one's side leaves of a spell or a circle.</summary>
+    private int Warded(Fighter fighter, int damage) =>
+        Math.Max(1, damage - _state.Ramparts.Where(r => r.Sacred && r.Foes == fighter.IsFoe && r.Until >= _state.Round).Select(r => r.Rank).DefaultIfEmpty(0).Max());
+
+    /// <summary>
+    /// Interposition (RULES.md, 4.6): who really takes a blow that hits. Once a round, someone with the skill and more HP left takes
+    /// it when it would leave an ally below half their HP.
+    /// </summary>
+    /// <param name="harm">What the blow would do to its target.</param>
+    private Fighter Interposed(Fighter target, int harm)
+    {
+        if ((target.HitPoints - harm) * 2 >= target.MaxHitPoints || target.Petrified > 0)
+            return target;
+        var shield = SideOf(target).Where(f => f != target && f is { IsMonster: false, Stands: true, Helpless: false } && f.Interposed < _state.Round && f.HitPoints > target.HitPoints && StatsOf(f).Has("interposition"))
+            .MaxBy(f => f.HitPoints);
+        if (shield is null)
+            return target;
+        shield.Interposed = _state.Round;
+        Say(LocalizedText.Create(l => l.Pick($"{shield.Name[l]} s'interpose et prend le coup destiné à {target.Name[l]}.", $"{shield.Name[l]} steps in and takes the blow meant for {target.Name[l]}.")),
+            LocalizedText.Create(l => l.Pick($"{shield.Name[l]} prend un coup à la place de {target.Name[l]}", $"{shield.Name[l]} takes a blow in {target.Name[l]}'s place")));
+        return shield;
+    }
+
     /// <summary>Hardened (RULES.md, 4.6).</summary>
     private bool Hardened(Fighter fighter) => !fighter.IsMonster && StatsOf(fighter).Has("hardened");
 
@@ -418,7 +445,7 @@ public sealed partial class Fight
     private List<Fighter> KinLast(List<Fighter> targets) => _state.Labyrinth && targets.Where(t => t.IsMonster || !StatsOf(t).Has("kinship")).ToList() is { Count: > 0 } others && others.Count < targets.Count ? others : targets;
 
     /// <summary>A member's action with their weapon: one blow, or one of each hand with Double Grip.</summary>
-    /// <param name="skill">Power Strike, Slash (half as many dice again) or Savage Strike (twice as many): a single blow.</param>
+    /// <param name="skill">Power Strike, Slash (half as many dice again), Savage Strike (twice as many) or Royal Strike (three times): a single blow.</param>
     internal void Strike(Fighter attacker, Fighter target, SkillDefinition? skill = null)
     {
         var stats = StatsOf(attacker);
@@ -494,12 +521,14 @@ public sealed partial class Fight
             Say(LocalizedText.Create(l => l.Pick($"{attacker.Name[l]} → {target.Name[l]} ({how[l]}) : {roll} contre {evasion}, manqué.", $"{attacker.Name[l]} → {target.Name[l]} ({how[l]}): {roll} against {evasion}, miss.")));
             return;
         }
-        int dice = stats.WeaponDice(skill?.Id switch { null or "pent-up-strike" => 0, "savage-strike" => 2, _ => 1 } + (attacker.Overdrive > 0 ? 1 : 0), KindOf(target));
+        int dice = stats.WeaponDice(skill?.Id switch { null or "pent-up-strike" => 0, "savage-strike" => 2, "royal-strike" => 4, _ => 1 } + (attacker.Overdrive > 0 ? 1 : 0), KindOf(target));
         if (mighty > 0)
             dice *= mighty == 5 ? 5 : 9;
         if (critical)
             dice *= CriticalDice(target);
-        int rolled = _random.Roll(dice, stats.WeaponDie), defense = mighty > 0 ? 0 : DefenseOf(target);
+        int rolled = _random.Roll(dice, stats.WeaponDie);
+        target = Interposed(target, OnFlesh(target, Math.Max(1, rolled + stats.DamageBonus - (mighty > 0 ? 0 : DefenseOf(target)))));
+        int defense = mighty > 0 ? 0 : DefenseOf(target);
         if (mighty > 0)
             Mend(attacker, stats, mighty, target);
         CountHit(attacker, target);
@@ -587,8 +616,8 @@ public sealed partial class Fight
                 default:
                     if (!target.IsMonster)
                     {
-                        // Out of play, but alive: an elixir would bring them back.
-                        (target.Down, target.Successes, target.FelledBy) = (true, 2, attacker.Id);
+                        // Out of play, but alive: an elixir or Purification brings them back.
+                        (target.Down, target.Stone, target.Successes, target.FelledBy) = (true, true, 2, attacker.Id);
                         CheckOver();
                     }
                     else if (target.Monster.Boss)
@@ -634,6 +663,11 @@ public sealed partial class Fight
     /// <param name="blow">An ordinary attack, not magic.</param>
     private int Endured(Fighter target, int damage, Fighter source, Element? element = null, bool blow = false)
     {
+        if (!blow && Warded(target, damage) is var warded && warded != damage)
+        {
+            damage = warded;
+            Say(LocalizedText.Create(l => l.Pick($"Le rempart sacré en retient une part : {warded}.", $"The sacred bulwark holds back a part of it: {warded}.")));
+        }
         // A monster has no cards nor skills of a person: only a coat halves the blow.
         if (target.IsMonster)
         {
@@ -880,7 +914,7 @@ public sealed partial class Fight
                 int power = _random.Roll(5 * rank + 5, 6);
                 Say(LocalizedText.Create(l => l.Pick($"Un éclat aveuglant part de {caster.Name[l]} : {power} dégâts sans élément à chaque ennemi.", $"A blinding flash bursts from {caster.Name[l]}: {power} damage without element to every enemy.")));
                 foreach (var target in enemies.TakeWhile(_ => !IsOver))
-                    LoseHitPoints(target, target.IsMonster ? power : Endured(target, power, caster, null), caster);
+                    LoseHitPoints(target, target.IsMonster ? Warded(target, power) : Endured(target, power, caster, null), caster);
                 break;
             }
             case ChantKind.TotalRelease when (enemies.FirstOrDefault(e => e.Id == chant.Target) ?? enemies.FirstOrDefault()) is { } target:
@@ -943,7 +977,7 @@ public sealed partial class Fight
                     if (chant.Raw)
                     {
                         Say(LocalizedText.Create(l => l.Pick($"Le sort brut de {caster.Name[l]} frappe {target.Name[l]} : {dealt} dégâts.", $"{caster.Name[l]}'s raw spell strikes {target.Name[l]}: {dealt} damage.")));
-                        LoseHitPoints(target, target.IsMonster ? dealt : Endured(target, dealt, caster, null), caster);
+                        LoseHitPoints(target, target.IsMonster ? Warded(target, dealt) : Endured(target, dealt, caster, null), caster);
                     }
                     else
                         Burn(caster, target, dealt, chant.Element ?? Element.Fire);
@@ -959,12 +993,16 @@ public sealed partial class Fight
             }
             case ChantKind.Heal or ChantKind.GroupHeal:
             {
-                int power = _random.Roll(stats.Rank, 6) + stats[Stat.Spi] + stats.StaffTier;
-                var targets = SideOf(caster).Where(m => !m.Gone && (chant.Kind == ChantKind.GroupHeal || m.Id == chant.Target));
+                int power = _random.Roll(SpellDice(stats.Rank, chant), 6) + stats[Stat.Spi] + stats.StaffTier;
+                var targets = SideOf(caster).Where(m => m is { Gone: false, Stone: false } && (chant.Kind == ChantKind.GroupHeal || m.Id == chant.Target));
                 foreach (var target in targets.ToList())
                     Restore(target, chant.Kind == ChantKind.GroupHeal ? Math.Max(1, power / 2) : power);
                 break;
             }
+            case ChantKind.Purification when SideOf(caster).FirstOrDefault(m => !m.Gone && m.Id == chant.Target) is { } patient:
+                Cleanse(patient);
+                Say(LocalizedText.Create(l => l.Pick($"{patient.Name[l]} est purifié : plus aucun état.", $"{patient.Name[l]} is purified: no condition left.")));
+                break;
         }
     }
 
@@ -986,12 +1024,36 @@ public sealed partial class Fight
             (target.Paralyzed, target.Chant) = (true, null);
             Say(LocalizedText.Create(l => l.Pick($"La foudre fige {target.Name[l]} : Paralysé.", $"The thunder freezes {target.Name[l]}: Paralyzed.")));
         }
-        LoseHitPoints(target, target.IsMonster ? damage : Endured(target, damage, caster, element), caster);
+        LoseHitPoints(target, target.IsMonster ? Warded(target, damage) : Endured(target, damage, caster, element), caster);
+    }
+
+    /// <summary>Whether a Purification would do something for this one.</summary>
+    internal static bool Afflicted(Fighter fighter) => fighter.Poison > 0 || fighter.Helpless || fighter.Webbed || fighter.Stone || fighter.Jinxed || fighter.Nausea > 0;
+
+    /// <summary>Ends every condition; a person of stone gets back on their feet with the HP they had.</summary>
+    private void Cleanse(Fighter fighter)
+    {
+        (fighter.Poison, fighter.PoisonedBy, fighter.Asleep, fighter.Paralyzed, fighter.Petrified) = (0, null, false, false, 0);
+        (fighter.Webbed, fighter.Jinxed, fighter.Nausea) = (false, false, 0);
+        if (fighter.Stone)
+            Soften(fighter);
+    }
+
+    /// <summary>A person of stone is flesh again, on their feet.</summary>
+    private void Soften(Fighter fighter)
+    {
+        fighter.Stone = false;
+        Restore(fighter, 0);
     }
 
     /// <summary>Gives HP back; someone down stands up again.</summary>
     internal void Restore(Fighter member, int amount)
     {
+        if (member.Stone)
+        {
+            Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} est de pierre : rien n'y fait.", $"{member.Name[l]} is stone: it does nothing.")));
+            return;
+        }
         int before = member.HitPoints;
         member.HitPoints = Math.Min(member.MaxHitPoints, member.HitPoints + amount);
         bool up = member.Down;
@@ -1101,6 +1163,7 @@ public sealed partial class Fight
             return;
         }
         int dice = stats.Dice * (critical ? 2 : 1), rolled = _random.Roll(dice, 6);
+        target = Interposed(target, Math.Max(1, rolled + stats.DamageBonus - DefenseOf(target)));
         int defense = DefenseOf(target), damage = Math.Max(1, rolled + stats.DamageBonus - defense);
         Say(LocalizedText.Create(l => l.Pick(
             $"{monster.Name[l]} → {target.Name[l]} : {roll} contre {evasion}, {(critical ? "coup critique" : "touché")} : {dice}d6 ({rolled}) + {stats.DamageBonus} − {defense} = {damage} dégâts.",

@@ -58,8 +58,8 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
     private static readonly IReadOnlyList<(LocalizedText Title, string[] Words)> Menus =
     [
         (new("Attaquer", "Attack"), ["attack", "element", "sweep"]),
-        (new("Compétences", "Skills"), ["strike", "slash", "savage", "pent", "dead", "bulwark", "plating", "jinx", "slow", "overdrive", "bond"]),
-        (new("Magie", "Magic"), ["bolt", "storm", "wall", "heal", "group", "starfall", "burst", "release", "law"]),
+        (new("Compétences", "Skills"), ["strike", "slash", "savage", "royal", "pent", "dead", "bulwark", "plating", "jinx", "slow", "overdrive", "bond", "call"]),
+        (new("Magie", "Magic"), ["bolt", "storm", "wall", "heal", "group", "purify", "starfall", "burst", "release", "law"]),
         (new("Objets", "Items"), ["item", "orb"]),
         (new("Tactique", "Tactics"), []),
     ];
@@ -91,6 +91,8 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
         var parts = new List<string>();
         if (fighter.Dead)
             return l.Pick("mort", "dead");
+        if (fighter.Stone)
+            return l.Pick("Pétrifié, hors de combat", "Petrified, out of the fight");
         if (fighter.Down)
             return l.Pick($"à terre ({fighter.Successes}✓ {fighter.Failures}✗)", $"down ({fighter.Successes}✓ {fighter.Failures}✗)");
         if (fighter.Reserve)
@@ -150,7 +152,7 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
                 if (within)
                     commands.Add(new(new("Attaquer", "Attack"), $"attack {i + 1}", LocalizedText.Create(l =>
                         $"2d10 + {stats.Accuracy} ; {stats.CombatRank}d{stats.WeaponDie} + {stats.DamageBonus}"), CommandColor.Orange));
-                foreach (var (id, word) in new[] { ("power-strike", "strike"), ("slash", "slash"), ("savage-strike", "savage"), ("pent-up-strike", "pent") }.Where(s => within && Can(s.Item1)))
+                foreach (var (id, word) in new[] { ("power-strike", "strike"), ("slash", "slash"), ("savage-strike", "savage"), ("royal-strike", "royal"), ("pent-up-strike", "pent") }.Where(s => within && Can(s.Item1)))
                     commands.Add(Skill(id, $"{word} {i + 1}", CommandColor.Blue));
                 if (Can("dead-or-alive") && enemies[i] is not { IsMonster: true, Monster.Boss: true })
                     commands.Add(Skill("dead-or-alive", $"dead {i + 1}", CommandColor.Purple));
@@ -184,8 +186,15 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
                     others.Add(new(ChantName(spell, chant), $"{spell} {ChantWords(chant)}", skills.Skill(spell).Description, CommandColor.Purple));
             if (Can("bulwark") && !fight.Sheltered(hero))
                 others.Add(Skill("bulwark", "bulwark", CommandColor.Orange));
+            if (fight.CannotCall(hero) is null && fight.State.Call is { } answer)
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Appeler : {skills.Monsters.First(m => m.Id == answer.Species).Name[l]}", $"Call: {skills.Monsters.First(m => m.Id == answer.Species).Name[l]}")), "call",
+                    new("Un monstre de votre labyrinthe se bat à vos côtés jusqu'à la fin du combat, une fois par jour", "A monster of your labyrinth fights at your side until the end of the fight, once a day"), CommandColor.Green));
+            if (Can("sacred-bulwark") && !fight.Sheltered(hero, sacred: true))
+                others.Add(Skill("sacred-bulwark", "bulwark sacred", CommandColor.Orange));
             if (Can("group-heal"))
                 others.Add(Skill("group-heal", "group heal", CommandColor.Green));
+            if (Can("group-heal") && fight.CannotHealMore(hero) is null)
+                others.Add(new(LocalizedText.Create(l => $"{skills.Skill("greater-group-heal").Name[l]} ({Fight.SpellCost(skills.Skill("group-heal"), stats.Rank, true)} {l.Pick("PM", "MP")})"), "group heal greater", skills.Skill("greater-group-heal").Description, CommandColor.Green));
             var medicines = stats.Sheet.Items.Keys.Select(skills.Item).Where(i => i.Kind == ItemKind.Medicine).ToList();
             foreach (var member in fight.Members.Where(m => m is { Dead: false, Reserve: false }))
             {
@@ -194,6 +203,8 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
                     others.Add(new(LocalizedText.Create(l => $"{skills.Skill("heal").Name[l]} → {name}"), $"heal {name}", skills.Skill("heal").Description, CommandColor.Green));
                 foreach (var item in medicines.Where(i => (i.Hp is not null && member.HitPoints < member.MaxHitPoints) || (i.Cures && member.Poison > 0) || (i.Mp is not null && !member.IsMonster && fight.StatsOf(member) is var s && s.MagicPoints < s.MaxMagicPoints)))
                     others.Add(new(LocalizedText.Create(l => $"{item.Name[l]} → {name} (× {stats.Sheet.Count(item.Id)})"), $"item {item.Id} {name}", null, CommandColor.Green));
+                if (Can("purification") && Fight.Afflicted(member))
+                    others.Add(new(LocalizedText.Create(l => $"{skills.Skill("purification").Name[l]} → {name}"), $"purify {name}", skills.Skill("purification").Description, CommandColor.Green));
                 if (Can("plating") && member.Stands && !member.Plated)
                     others.Add(new(LocalizedText.Create(l => $"{skills.Skill("plating").Name[l]} → {name}"), $"plating {name}", skills.Skill("plating").Description, CommandColor.Green));
                 if (member != hero && member.Stands)

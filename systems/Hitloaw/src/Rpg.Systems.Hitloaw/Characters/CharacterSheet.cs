@@ -63,6 +63,32 @@ public sealed record LabyrinthMap(string Area, int ToFloor);
 /// <summary>A boss the party defeated, by labyrinth and floor; <paramref name="Claimed"/>: its first-defeat bounty is paid.</summary>
 public sealed record BossRecord(string Area, int Floor, bool Claimed = false);
 
+/// <summary>The labyrinth of a Labyrinth Lord (docs/SECRETS.md, Domain): the one whose heart they spared, before they hold the job.</summary>
+/// <param name="Area">Its place in the game (<see cref="Rpg.Game.World.Surroundings.Area"/>).</param>
+/// <param name="SeasonEnd">The day the current season of its hunger ends; null: they have not held the job yet, nothing is told nor counted.</param>
+/// <param name="Eaten">Charges given to the heart for this season.</param>
+/// <param name="Hunger">Seasons in a row it went unfed: at 1 it takes people, from 2 it overflows.</param>
+/// <param name="CallDay">The day of the last call.</param>
+/// <param name="News">The hunger changed and the player has not been told.</param>
+public sealed record Domain(string Area, int Floors, long? SeasonEnd = null, int Eaten = 0, int Hunger = 0, long? CallDay = null, bool News = false)
+{
+    public const int ChargesPerFloor = 200, SeasonDays = 90;
+    [JsonIgnore]
+    public int Meal => Floors * ChargesPerFloor;
+    /// <summary>Charges still owed for this season.</summary>
+    [JsonIgnore]
+    public int Owed => Math.Max(0, Meal - Eaten);
+
+    /// <summary>The seasons gone by on <paramref name="day"/>: each one ended unfed is one more of hunger.</summary>
+    public Domain On(long day)
+    {
+        var domain = this;
+        while (domain.SeasonEnd is { } end && day >= end)
+            domain = domain with { SeasonEnd = end + SeasonDays, Eaten = 0, Hunger = domain.Owed == 0 ? 0 : domain.Hunger + 1, News = domain.News || domain.Owed > 0 };
+        return domain;
+    }
+}
+
 /// <summary>
 /// What a character is and has, as saved: choices and state, never a derived number (<see cref="CharacterStats"/> computes
 /// them). HP and MP are kept as what is missing, so that a level or a party effect needs no adjustment.
@@ -121,6 +147,8 @@ public sealed record CharacterSheet
     public BondedBeast? Beast { get; init; }
     /// <summary>The ally as it is now: null when the skill is not active (another job).</summary>
     public BondedBeast? BeastBeside(CharacterStats stats) => stats.Has("bond") && Beast is { } beast ? beast with { LevelNow = Math.Clamp(beast.Level + Math.Max(0, Level - beast.Since), 1, 99) } : null;
+    /// <summary>The labyrinth whose heart they spared.</summary>
+    public Domain? Domain { get; init; }
     /// <summary>Resident instead of Free (RULES.md, 9.2): bound to a territory, 3 gold of tax, no duel.</summary>
     public bool Resident { get; init; }
     /// <summary>A companion's Trust in the hero, 0 to 5 (RULES.md, 7.2).</summary>

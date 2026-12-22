@@ -12,7 +12,7 @@ public enum FightOutcome { None, Victory, Defeat, Fled, Yielded }
 /// <summary>Double Chant in a turn: not used, a first spell declared and a second one to choose, over.</summary>
 public enum DoubleChant { None, SecondSpell, Done }
 
-public enum ChantKind { Bolt, Storm, Heal, GroupHeal, Wall, Starfall, StellarBurst, TotalRelease, LawOf99 }
+public enum ChantKind { Bolt, Storm, Heal, GroupHeal, Wall, Starfall, StellarBurst, TotalRelease, LawOf99, Purification }
 
 /// <summary>A spell declared, or a monster's circle: it takes effect at the end of the round.</summary>
 /// <param name="Delay">Rounds it is put off (Rabbit card).</param>
@@ -23,7 +23,12 @@ public enum ChantKind { Bolt, Storm, Heal, GroupHeal, Wall, Starfall, StellarBur
 public sealed record Chant(ChantKind Kind, string? Target, Element? Element, int Delay = 0, bool Delayed = false, bool Greater = false, int Spent = 0, bool Raw = false);
 
 /// <summary>Bulwark: Defense + Rank for one side, until the end of round <paramref name="Until"/>.</summary>
-public sealed record Rampart(bool Foes, int Rank, int Until);
+/// <param name="Sacred">Sacred Bulwark: spells and circles lose as much.</param>
+public sealed record Rampart(bool Foes, int Rank, int Until, bool Sacred = false);
+
+/// <summary>A monster of their labyrinth that answers its Lord, once a day (docs/SECRETS.md, Domain).</summary>
+/// <param name="Day">The day of the call.</param>
+public sealed record DomainCall(string Species, int Level, long Day);
 
 /// <summary>A Wall that stands: whoever attacks its caster's side in melee takes (Rank)d6.</summary>
 /// <param name="Until">The round at the end of which it falls.</param>
@@ -50,6 +55,8 @@ public sealed class Fighter
     /// <summary>A Beast Tamer's ally (docs/SECRETS.md, Bond): the species of a monster that fights on the party's side, and its level.</summary>
     public string? Beast { get; init; }
     public int BeastLevel { get; init; }
+    /// <summary>That monster was only called for this fight (Domain): nobody's ally.</summary>
+    public bool Called { get; init; }
     /// <summary>The NPC of the world this monster is, when it is one.</summary>
     public string? Npc { get; init; }
 
@@ -79,6 +86,10 @@ public sealed class Fighter
     public bool Webbed { get; set; }
     public bool Defending { get; set; }
     public bool Helped { get; set; }
+    /// <summary>A person turned to stone: out of play, alive; only an elixir or Purification brings them back.</summary>
+    public bool Stone { get; set; }
+    /// <summary>The last round this one took a blow in place of another (Interposition).</summary>
+    public int Interposed { get; set; }
     /// <summary>Refusal was used this fight.</summary>
     public bool Refused { get; set; }
     /// <summary>Under a Jinx: conditions happen on two more results of the die.</summary>
@@ -156,6 +167,10 @@ public sealed class FightState
     public bool Labyrinth { get; set; }
     /// <summary>The labyrinth's place (<see cref="Rpg.Game.World.Surroundings.Area"/>): the bosses defeated are recorded for it; null outside one.</summary>
     public string? Area { get; set; }
+    /// <summary>Fought in a member's own labyrinth: its monsters give neither XP, loot nor charges.</summary>
+    public bool Domain { get; init; }
+    /// <summary>The monster its Lord may still call; null: none, or already called today.</summary>
+    public DomainCall? Call { get; set; }
     public List<StandingWall> Walls { get; init; } = [];
     public List<Rampart> Ramparts { get; init; } = [];
     /// <summary>Why people are fought; null when only monsters are.</summary>

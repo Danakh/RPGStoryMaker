@@ -36,6 +36,7 @@ None for now.
 - **Fights without choices at low level** are accepted: a job without a skill has 2 or 3 rounds of "attack 1".
 - **New clothes and cloaks keep the reference's prices** (dearer than a copper sword) and sell back at a quarter, like any goods. Ours: a hero starts in worn clothes, worth 20 copper, so that the first day is not paid by selling them.
 - **Rules made playable last**, where the text left room; ours, and free to change. *Bond*: never a boss; the ally joins with the HP it has left, is whole at the next fight, stays out of duels, takes a share of the XP and one of the six places, is lost for good if it falls, and only follows while its tamer is in that job; one per party. *Character Reset in a fight*: Greater Gain, Lower Need, Crystallization and Party Sharing count at the lowest level held during the fight. *Double Chant*: a wound that breaks concentration loses both spells. *Resident*: a lord records the standing at the hero's request, never while a tax is owed. *Two moves per turn* (Ox card, boots) only matter in formation.
+- **Powers of the advanced jobs, and the Domain** (approved by the author; ours, the reference only names these jobs, or says of the Beast King that its attack is stronger). "High cards" that only a Master Blacksmith could fuse stay a rumor. Checked by simulation: a Beast King ends its fights about 10% sooner than a Beast Warrior of the same level, with the same losses; Renown adds about 3% to the savings of careful natives over eight years, since a labyrinth mostly pays in charges. Settled while coding: Interposition is automatic, and only for a blow that would leave a worse-off ally below half their HP; the Master Blacksmith's Item Box never goes below the Blacksmith's 10; the heart's hunger goes on when the Lord changes job, otherwise a reset would erase the debt.
 - **License**: the same as Soroto's, without a statement of its own.
 - **Epicurean**: the GM decides when it is unlocked, after a slice-of-life scene (`record_deed`); an ellipsis is enough, so that it works with any model. Ours: no Villager level asked, unlike the other racial jobs; the third pause of Vigor is taken by the party but only helps the Epicurean; abstinence is counted in days of the calendar, up to the GM to note each pleasure.
 - **A native has one active job**, without exception.
@@ -57,12 +58,11 @@ None for now.
 
 ## Holes
 
-- **Advanced jobs** to write: Paladin, Beast King, Master Blacksmith (alone able to fuse high-ranked cards?), High Priest, Hermit, Wealthy Merchant; what comes after Grand Mage.
+- **What comes after Grand Mage**, if anything.
 - **Bonus options** of the reference whose effect is unknown: lifting the "level limit" and the "damage limit", 1 point each.
-- **Domain** of the Labyrinth Lord.
 - **Monsters**: names of the bosses; the bosses of floors 34 and more; unknown weaknesses; intelligent enemies (use the character rules, as people do).
 - **Crafting** of Tiers 5 and 6: where mithril and orichalcum come from; list of accessories (only a thread bracelet so far); powers of the unknown cards.
-- **Travel and wilderness**: nothing yet outside labyrinths. Overflow: no rule yet.
+- **Travel and wilderness**: nothing yet outside labyrinths. Overflow: no rule yet, a starved Domain only tells the GM that it happens.
 - **Traps**, falls, hunger, cold, light.
 - **Society**: titles, names of kingdoms, religion, property.
 - **Quests**: XP and money rewards are untested.
@@ -191,7 +191,7 @@ Few die of it (2 to 6% in ambush): most are left for dead with 1 HP. At this lev
 - **Card slots** are drawn at the fusion, not when the item is found: nobody can tell the difference before Appraisal exists (part II), which will have to fix them earlier. An item that already has powers is drawn among those with at least as many slots.
 - **An elemental attack** is an ordinary action that costs 2 MP: its chant is not resolved at the end of the round, nor disturbed. The Ox gives no second move (the engine has no moves). A Rabbit card delays the same circle once: otherwise a hit every round would silence a boss for good. A side that acts first never meets a circle before it bursts: the card serves a slower party.
 - **Floors 34 and more** (ours): the monster limit keeps growing with log₂ of the floor (6 from floor 32, 7 from floor 64); an evolved ordinary monster keeps its species' HP, not the boss's; floors stop at 99. **Heart guardian**: nine times the HP of an ordinary monster (a boss and a half); its death leaves an altar orb half the time.
-- **Advanced jobs** (until written): a Large party effect stays Large; the racial ones (Beast King, Master Blacksmith) stay with their species.
+- **Advanced jobs**: a Large party effect stays Large; the racial ones (Beast King, Master Blacksmith) stay with their species.
 - **Item Box and bag** (ours): everyone has a bag of 5 kinds of item, 10 of each, and the active job's Item Box adds to it, so an Explorer who changes job keeps what they carry but picks up no more loot than the bag allows. Only monster loot is held to it. **Auction**: the lot goes for (1d10 + 5) tenths of its catalog value, at once; items without a price (orichalcum, altar orb) find no broker.
 - **Calendar** (ours): a year of twelve months of thirty days, the game starting on the first day of spring; winter = the last 90 days. The tax of the first winter is due like the others; only the hero's is followed. **Cold blood**: from midnight to 7 in the morning. **Shell-monster meat**: the Giant Clam's boss drop; eaten through `use_item`.
 - **Trust** moves only when the GM says so (`change_trust`); "once per adventure" is the GM's to watch. A contract companion at Trust 0 leaves through the core's `companion_leaves`. **Slaves**: the owner's tax counts the first year from the day the bond is written; freeing costs the owner 10 silver, nothing when the owner is an NPC (they pay). **Draws** are remembered by the name of the person spared.

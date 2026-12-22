@@ -37,6 +37,10 @@ public sealed record JobDefinition(string Id, LocalizedText Name, IReadOnlyList<
     public bool HeavyArmor { get; init; }
     /// <summary>The fixed size of its Item Box: so many boxes of so many identical items. The Explorer's follows the level.</summary>
     public int? ItemBox { get; init; }
+    /// <summary>Its Item Box follows the level like the Explorer's, never below <see cref="ItemBox"/> (the Master Blacksmith).</summary>
+    public bool ItemBoxGrows { get; init; }
+    /// <summary>The size of its Item Box at this level.</summary>
+    public int ItemBoxAt(int level) => ItemBox is not { } size ? level : ItemBoxGrows ? Math.Max(size, level) : size;
     /// <summary>A secret job (docs/SECRETS.md): never in a list, a prompt or an error shown to the player; only the Oracle gives it.</summary>
     public bool Secret { get; init; }
     /// <summary>What a native dreams when its condition is met: a clue, never the name.</summary>

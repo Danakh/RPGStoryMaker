@@ -134,7 +134,7 @@ public sealed partial class GameEngine
         }
         if (HaggleError(action, out bool haggled) is { } badHaggle)
             return new(badHaggle);
-        long price = buying ? Rpg.Game.Rules.Trade.BuyingPrice(item, quantity, haggled) : Rpg.Game.Rules.Trade.SellingPrice(item, quantity, haggled);
+        long price = buying ? Rpg.Game.Rules.Trade.BuyingPrice(item, quantity, haggled) : Rpg.Game.Rules.Trade.SellingPrice(item, quantity, haggled, PartyRules.SellingBonusPercent);
         var check = buying ? trade.MoneyAction(price, gain: false) : trade.ItemAction(item, quantity, gain: false);
         if (Character.Validate(check) is { } cannot)
             return new(LocalizedText.Create(l => l.Pick(

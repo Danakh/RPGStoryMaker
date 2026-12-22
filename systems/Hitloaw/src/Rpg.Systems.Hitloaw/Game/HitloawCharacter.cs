@@ -64,6 +64,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             lines.Add(l.Pick("Résident : protégé par le seigneur du lieu et tenu de rester sur ses terres, sans droit au duel", "Resident: protected by the lord of the place and bound to stay on their land, without the right to a duel"));
         if (DescribeBeast() is { } beast)
             lines.Add(beast[l]);
+        if (DescribeDomain() is { } domain)
+            lines.Add(domain[l]);
         if (DescribeBond() is { } bond)
             lines.Add(bond[l]);
         if (DescribeIsekai() is { } isekai)
@@ -101,8 +103,12 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             [
                 .. Sheet.Jobs.OrderBy(j => j.Key != Sheet.ActiveJob).Select(j => new SheetEntry(Content.Job(j.Key).Name,
                     LocalizedText.Create(l => $"{l.Pick("niveau", "level")} {j.Value.Level}" + (j.Key == Sheet.ActiveJob ? $" ({j.Value.Experience}/{Ranks.ExperienceToNext(j.Value.Level)} {l.Pick("PX", "XP")})" : l.Pick(" (mise de côté)", " (set aside)"))))),
-                .. stats.Skills.Select(Content.Skill).Select(s => new SheetEntry(s.Name, s.Cost is null ? new("compétence", "skill") : LocalizedText.Create(l => $"{s.CostAt(stats.Rank)} {l.Pick("PM", "MP")}"), s.Description)),
+                .. stats.Skills.Select(Content.Skill).Select(s => new SheetEntry(s.Name, s.Cost is null ? new("compétence", "skill") : LocalizedText.Create(l => $"{s.CostAt(stats.Rank)} {l.Pick("PM", "MP")}"), s.Description)
+                {
+                    Commands = s.Id == "purification" && CannotPurify() is null ? [new(new("Purifier l'empoisonné", "Purify the poisoned"), "purify")] : [],
+                }),
                 .. Sheet.BeastBeside(stats) is { } beast ? [new SheetEntry(new("Allié monstre", "Monster ally"), LocalizedText.Create(l => $"{beast.Name[l]}, {l.Pick("niveau", "level")} {beast.LevelNow}"))] : Array.Empty<SheetEntry>(),
+                .. DescribeDomain() is { } own ? [new SheetEntry(Content.Skill("domain").Name, own)] : Array.Empty<SheetEntry>(),
                 new(new("Domaines", "Fields"), LocalizedText.Create(l => string.Join(", ", Fields().Select(f => f.Name[l])))),
                 new(new("Trait", "Trait"), Content.FindSpecies(Sheet.Species).Trait),
             ]),
@@ -170,6 +176,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
     public LocalizedText Command(string command, IRandomSource random)
     {
         var parts = command.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1 && TextKeys.Normalize(parts[0]) is "purify" or "purifier")
+            return CannotPurify() is { } reason ? throw new LocalizedException(reason) : Purify();
         var item = parts.Length < 2 ? null : Sheet.Find(parts[1]);
         if (item is null)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Commande inconnue : « {command} » (équiper, ranger, utiliser, préparer, forger <objet>).", $"Unknown command: \"{command}\" (equip, unequip, use, prepare, forge <item>).")));
@@ -186,12 +194,26 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             case "forge" or "forger":
                 return CannotForge(item) is { } beyond ? throw new LocalizedException(beyond) : ForgeItem(item);
             case "use" or "utiliser":
-                if (CannotUse(item, this) is { } reason)
-                    throw new LocalizedException(reason);
+                if (CannotUse(item, this) is { } useless)
+                    throw new LocalizedException(useless);
                 return UseMedicine(item, this, random);
             default:
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Commande inconnue : « {command} ».", $"Unknown command: \"{command}\".")));
         }
+    }
+
+    /// <summary>The member whom poison eats the most, outside a fight: the other conditions end with it.</summary>
+    private HitloawCharacter? Poisoned => (Group?.Living ?? [this]).Where(m => m.Sheet.Poison > 0).MaxBy(m => m.Sheet.Poison);
+
+    /// <summary>Why this character cannot purify anyone now; null when they can.</summary>
+    private LocalizedText? CannotPurify() => CannotWork("purification") ?? (Poisoned is null ? new("Personne n'est empoisonné.", "Nobody is poisoned.") : null);
+
+    private LocalizedText Purify()
+    {
+        var target = Poisoned!;
+        Work("purification");
+        target.Sheet = target.Sheet with { Poison = 0, PoisonMinutes = 0 };
+        return new($"{Name} purifie {target.Name}, qui n'est plus Empoisonné.", $"{Name} purifies {target.Name}, who is no longer Poisoned.");
     }
 
     private LocalizedText? CannotUse(ItemDefinition item, HitloawCharacter target) =>
@@ -376,6 +398,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return ValidateBond(action);
             case HitloawGameRules.ConsultOracle or HitloawGameRules.ChooseSetting or HitloawGameRules.MonsterAlly:
                 return ValidateSecret(action);
+            case HitloawGameRules.OwnLabyrinth:
+                return CannotTendHeart(action);
             case HitloawGameRules.BuyLabyrinthMap:
                 return action.GetInt("to_floor") is null ? Missing("to_floor") : (Group ?? new HitloawParty(new Party(this))).CannotBuyMap(action, this);
             case HitloawGameRules.ClaimFloorReward:
@@ -437,6 +461,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             }
             case HitloawGameRules.RecordDeed:
                 Sheet = Sheet.With(HitloawGameRules.ParseDeed(action)!);
+                if (HitloawGameRules.ParseDeed(action) == Deeds.SparedHeart && Group?.SparedLabyrinth is var (area, floors) && Sheet.Domain?.Area != area)
+                    Sheet = Sheet with { Domain = new Domain(area, floors) };
                 // The Hero's condition: heroism in their very first real fight.
                 if (HitloawGameRules.ParseDeed(action) == Deeds.HeroicRescue && Sheet.Fights <= 1)
                     Sheet = Sheet.With(Deeds.HeroicFirstFight);
@@ -470,6 +496,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return ApplyBond(action);
             case HitloawGameRules.ConsultOracle or HitloawGameRules.ChooseSetting or HitloawGameRules.MonsterAlly:
                 return ApplySecret(action);
+            case HitloawGameRules.OwnLabyrinth:
+                return TendHeart(action);
             case HitloawGameRules.BuyLabyrinthMap:
                 return Group!.BuyMap(action, this);
             case HitloawGameRules.ClaimFloorReward:

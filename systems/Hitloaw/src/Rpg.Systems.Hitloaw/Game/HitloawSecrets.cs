@@ -29,6 +29,7 @@ public sealed partial class HitloawGameRules
         new(MonsterAlly, new("Seulement si la fiche d'un personnage nomme un allié monstre : le personnage voit et entend par lui pendant une heure (2 PM), ou lui rend sa liberté.",
                 "Only when a character's sheet names a monster ally: the character sees and hears through it for an hour (2 MP), or lets it go."),
             [new("what", GmSchema.Enum([SeeThrough[l], LetGo[l]]), new("Ce que fait le personnage", "What the character does"))], CompanionsMayAct: true),
+        OwnLabyrinthAction(l),
     ];
 }
 

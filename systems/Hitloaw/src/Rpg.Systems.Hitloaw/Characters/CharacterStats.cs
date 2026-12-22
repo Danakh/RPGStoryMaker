@@ -78,8 +78,8 @@ public sealed class CharacterStats
     public int HitPoints => Sheet.Dead ? 0 : Math.Max(1, MaxHitPoints - Sheet.MissingHitPoints);
     public int MagicPoints => Math.Max(0, MaxMagicPoints - Sheet.MissingMagicPoints);
 
-    /// <summary>Black despair: at exactly 0 MP, every attack and check is unfavorable.</summary>
-    public bool Despairs => MagicPoints == 0;
+    /// <summary>Black despair: at exactly 0 MP, every attack and check is unfavorable, but for a Hermit's Serenity.</summary>
+    public bool Despairs => MagicPoints == 0 && !Has("serenity");
 
     public int Accuracy => this[Stat.Dex] + CombatRank + (Sheet.Weapon?.Accuracy ?? 0);
 
@@ -105,10 +105,15 @@ public sealed class CharacterStats
     public CharacterStats? OffHandWeapon(IEnumerable<CharacterSheet>? party) => Sheet.Worn(Slots.OffHand) is { Kind: ItemKind.Weapon } second
         ? new(Sheet with { Equipped = new Dictionary<string, string> { [Slots.Weapon] = second.Id } }, party) : null;
 
-    /// <summary>Weapon die: bare hands are worth a d4.</summary>
-    public int WeaponDie => Sheet.Weapon?.Die ?? 4;
+    /// <summary>A Hermit's Empty Hand: bare hands are a weapon.</summary>
+    private bool EmptyHand => Sheet.Weapon is null && Has("empty-hand");
 
-    public int DamageBonus => this[Sheet.Weapon is { Ranged: true } ? Stat.Dex : Stat.Str] + 2 * (Sheet.Weapon?.Tier ?? 0) + Rank * Power("cyclops")
+    /// <summary>Weapon die: bare hands are worth a d4, a d8 with Empty Hand.</summary>
+    public int WeaponDie => Sheet.Weapon?.Die ?? (EmptyHand ? 8 : 4);
+
+    private int WeaponTier => Sheet.Weapon?.Tier ?? (EmptyHand ? (Rank + 1) / 2 : 0);
+
+    public int DamageBonus => this[Sheet.Weapon is { Ranged: true } ? Stat.Dex : Stat.Str] + 2 * WeaponTier + Rank * Power("cyclops")
         + (Sheet.Worn(Slots.Accessory)?.Id == Isekai.BonusRing ? Rank : 0);
 
     /// <summary>Taken off a weapon's or a monster's blow by a Slime card: 1 per 2 Ranks, rounded up, twice as much with a Kobold card.</summary>
@@ -151,7 +156,7 @@ public sealed class CharacterStats
     /// with an Item Box its fixed size, the others none (0, 0).
     /// </summary>
     public (int Boxes, int PerBox) ItemBox => !Has("item-box") ? (0, 0)
-        : Sheet.ActiveJobIds.Where(id => Catalog.Instance.Job(id).Skills.Contains("item-box")).Select(id => Catalog.Instance.Job(id).ItemBox ?? Sheet.Jobs[id].Level).Max() is var size ? (size, size) : default;
+        : Sheet.ActiveJobIds.Where(id => Catalog.Instance.Job(id).Skills.Contains("item-box")).Select(id => Catalog.Instance.Job(id).ItemBoxAt(Sheet.Jobs[id].Level)).Max() is var size ? (size, size) : default;
 
     /// <summary>
     /// Places taken in the bag and in the Item Box by what the character carries and does not wear. More than <see cref="BagBoxes"/>

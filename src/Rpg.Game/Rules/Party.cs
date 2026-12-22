@@ -258,6 +258,12 @@ public interface IPartyRules
     LocalizedText TimePasses(int minutes, bool uncertain = false, Core.Dice.IRandomSource? random = null) => LocalizedText.Empty;
 
     /// <summary>
+    /// How much more merchants pay this party for what it sells, in percent of their usual price (a skill of one of its members).
+    /// 0 by default.
+    /// </summary>
+    int SellingBonusPercent => 0;
+
+    /// <summary>
     /// The clock passed dawn (<see cref="World.GameTime.DawnMinutes"/>): what is regained "at dawn" (SRD: magic items' charges).
     /// Returns what changed, for the player and the GM; empty by default.
     /// </summary>

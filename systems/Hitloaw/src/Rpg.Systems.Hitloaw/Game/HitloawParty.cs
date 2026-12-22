@@ -94,6 +94,7 @@ public sealed partial class HitloawParty : IPartyRules
         if (Keeper.Sheet.Fallen.Any(f => f.Place != surroundings.Place))
             Keeper.Sheet = Keeper.Sheet with { Fallen = [.. Keeper.Sheet.Fallen.Where(f => f.Place is null || f.Place == surroundings.Place).Select(f => f with { Place = surroundings.Place })] };
         _area = _inLabyrinth ? surroundings.Area ?? surroundings.Place : null;
+        FollowHunger();
         if (_inLabyrinth)
             foreach (var member in Living)
                 member.Sheet = member.Sheet.With(Deeds.Labyrinth);
@@ -219,12 +220,20 @@ public sealed partial class HitloawParty : IPartyRules
     /// <summary>A hero from our world sees the jobs they unlock; a native is told nothing, but for the dreams of secret jobs.</summary>
     public LocalizedText TakeNews()
     {
+        var hunger = HungerNews();
         var jobs = Hero.Sheet.JobsToAnnounce.ToList();
         if (jobs.Count == 0)
-            return LocalizedText.Empty;
+            return hunger;
         Hero.Sheet = Hero.Sheet with { Announced = [.. Hero.Sheet.Announced, .. jobs.Select(j => j.Id)] };
-        return LocalizedText.Create(l => (jobs.Count == 1 ? l.Pick("Classe débloquée : ", "Job unlocked: ") : l.Pick("Classes débloquées : ", "Jobs unlocked: ")) + string.Join(", ", jobs.Select(j => j.Name[l])) + ".");
+        return LocalizedText.Create(l => (jobs.Count == 1 ? l.Pick("Classe débloquée : ", "Job unlocked: ") : l.Pick("Classes débloquées : ", "Jobs unlocked: ")) + string.Join(", ", jobs.Select(j => j.Name[l])) + "." + (hunger == LocalizedText.Empty ? "" : " " + hunger[l]));
     }
+
+    /// <summary>What a Wealthy Merchant's Renown adds to the party's sales, in percent (RULES.md, 4.6).</summary>
+    public const int RenownPercent = 20;
+
+    public bool Renowned => Living.Any(m => m.Stats.Has("renown"));
+
+    public int SellingBonusPercent => Renowned ? RenownPercent : 0;
 
     public IReadOnlyList<LocalizedText> SuggestedInputs => Living.Any(c => c.Stats.HitPoints * 2 < c.Stats.MaxHitPoints) && CanPause
         ? [new("Je fais une pause d'une heure pour souffler et panser les blessures.", "I take a one-hour pause to catch my breath and tend the wounds.")] : [];
@@ -315,7 +324,7 @@ public sealed partial class HitloawParty : IPartyRules
         // A duel is one against one: the hero, or the champion sent in their place.
         var champion = actions.Select(a => a.GetText("champion")).FirstOrDefault(c => c is not null);
         var duelist = FightMembers.FirstOrDefault(m => champion is not null && TextKeys.Same(champion, m.Character.Name)) ?? FightMembers[0];
-        return new HitloawEncounter(Fight.Start(cause == FightCause.Duel ? [duelist] : FightMembers, HitloawGameRules.WithinLimit(cause == FightCause.Duel ? [groups[0] with { Count = 1 }] : groups, left), random, surprise, left, _inLabyrinth, cause, _area, cause == FightCause.Duel ? null : FightAllies, _formation, cause == FightCause.Duel ? null : FightMembers.Count < MaximumInParty ? Beast : null));
+        return new HitloawEncounter(Fight.Start(cause == FightCause.Duel ? [duelist] : FightMembers, HitloawGameRules.WithinLimit(cause == FightCause.Duel ? [groups[0] with { Count = 1 }] : groups, left), random, surprise, left, _inLabyrinth, cause, _area, cause == FightCause.Duel ? null : FightAllies, _formation, cause == FightCause.Duel ? null : FightMembers.Count < MaximumInParty ? Beast : null, domain: InDomain, call: cause == FightCause.Duel ? null : OnCall));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>
