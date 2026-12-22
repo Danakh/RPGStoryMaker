@@ -31,8 +31,8 @@ public sealed class LlmTraceTurn(long id, string kind, string? input)
             _calls.Add(call);
     }
 
-    /// <summary>Wraps a model so that its calls are recorded in this turn.</summary>
-    public ILlmProvider Record(ILlmProvider model, string source) => new RecordingProvider(model, source, Add);
+    /// <summary>The same models, their calls recorded in this turn.</summary>
+    public IModelSet Record(IModelSet models) => new RecordedModelSet(models, Add);
 
     public LlmTraceTurnDto ToDto(Language language)
     {

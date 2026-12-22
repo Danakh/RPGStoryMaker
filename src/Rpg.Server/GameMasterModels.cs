@@ -10,7 +10,7 @@ public interface IAccountModels
 }
 
 /// <summary>
-/// The models of an account, role by role ("gm", "summarizer", "author", "key-moments"). The game master: the account's choice
+/// The models of an account, role by role (<see cref="ModelRoles.Chosen"/>). The game master: the account's choice
 /// (<see cref="AccountService.ModelChoices"/>: Server Test Model, or a module of its bridge), else the first ready module of its
 /// connected bridge, else Server Test Model when Soroto Server offers it; nothing → a clear <see cref="LlmException"/> before any
 /// call. The summarizer and the author use their own choice, else the game master's model. No model runs on the server except
@@ -19,13 +19,6 @@ public interface IAccountModels
 public sealed class AccountModels(AccountService accounts, IModelModules modules,
     IHttpClientFactory httpClients, IConfiguration configuration, ServerSettingsService serverSettings) : IAccountModels
 {
-    public const string GameMasterRole = "gm";
-    public const string SummarizerRole = "summarizer";
-    public const string AuthorRole = "author";
-    public const string KeyMomentsRole = "key-moments";
-
-    public static readonly IReadOnlyList<string> Roles = [GameMasterRole, SummarizerRole, AuthorRole, KeyMomentsRole];
-
     /// <summary>Server Test Model is offered: turned on in Soroto Server, never in local mode (the models are the machine's own).</summary>
     public bool OffersServerTestModel => !modules.Local && serverSettings.ServerTestModel().Enabled;
 
@@ -41,8 +34,8 @@ public sealed class AccountModels(AccountService accounts, IModelModules modules
     public IReadOnlyDictionary<string, string?> Effective(int accountId)
     {
         var choices = accounts.ModelChoices(accountId);
-        var gm = choices.GetValueOrDefault(GameMasterRole) ?? DefaultModule(accountId);
-        return Roles.ToDictionary(r => r, r => r == GameMasterRole ? gm : choices.GetValueOrDefault(r) ?? gm);
+        var gm = choices.GetValueOrDefault(ModelRole.GameMaster.Name()) ?? DefaultModule(accountId);
+        return ModelRoles.Chosen.ToDictionary(r => r, r => r == ModelRole.GameMaster.Name() ? gm : choices.GetValueOrDefault(r) ?? gm);
     }
 
     /// <summary>Without a choice: the first ready module of the bridge (else its first one), else Server Test Model if offered.</summary>
@@ -82,15 +75,6 @@ public sealed class AccountModels(AccountService accounts, IModelModules modules
         return modules.Provider(accountId, module);
     }
 
-    /// <summary>The name of a role in the account's choices and in the API.</summary>
-    public static string RoleName(ModelRole role) => role switch
-    {
-        ModelRole.Summarizer => SummarizerRole,
-        ModelRole.Author => AuthorRole,
-        ModelRole.KeyMoments => KeyMomentsRole,
-        _ => GameMasterRole,
-    };
-
     /// <summary>One provider per module: roles sharing a module share the provider (the same instance).</summary>
     private sealed class Models(AccountModels owner, int accountId) : IModelSet
     {
@@ -99,7 +83,7 @@ public sealed class AccountModels(AccountService accounts, IModelModules modules
 
         public ILlmProvider For(ModelRole role)
         {
-            var module = _effective[RoleName(role)];
+            var module = role.In(_effective);
             if (!_providers.TryGetValue(module ?? "", out var provider))
                 _providers[module ?? ""] = provider = new DeferredProvider(() => owner.Provider(accountId, module));
             return provider;

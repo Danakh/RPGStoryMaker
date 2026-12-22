@@ -30,7 +30,6 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 | T4 | **`Play.razor` is the whole game page**: story, streaming, input, oracle, engine commands, choices, traces and the client of a turn | 937 lines (600 on 2026-11-24): journal, map, points and memory were added before it was split | The page on a phone, the installable app (3bis), the map of a fight (4.7) |
 | T5 | **The page writes all its saves at each change**: the store of a system is exported whole into one IndexedDB value, several times per turn | One value for every game, chronicle, character and undo point of the system | Long campaigns and the world chronicle, in what is now the main way to play |
 | T6 | **The API is written twice**, in `Endpoints` (server) and `InProcessApi` (browser), and nothing checks that they agree | 66 shared routes | Every new route: one forgotten in the page only shows when a player clicks |
-| T7 | **Sets of models rebuilt by hand**: a role forgotten there falls back to the game master's model without a word | Recorded turns forget the author and the judge; the bench these two and the key moments; `rpg play` the author and the judge | Model per role: bench of a pair of models, author in `rpg play` |
 | T10 | **Several vocabularies of effects**: the primitives exist (`Definitions/Effects.cs`), the data is still written with each family's own fields | — | New content, when it is written |
 | T11 | **The whole catalog in the GM's schema and prompt**, but for `start_combat`, filtered by context | 330 monsters (filtered), every item | Small models under grammar |
 | T13 | **`GameHost` is a single class** (characters, content, games, views, portraits, stories) | ≈ 1,000 lines in 6 files | Pictures after the turn, budgets (3bis): give each a class of its own (`GameHost` asks it), not a seventh file |
@@ -49,7 +48,6 @@ T3 IBattlefield, LineField ──▶ 4.1 Rpg.Tactics ──▶ 4.3 GridField ─
 T4 game page in components ──▶ M3b phone, PWA ──▶ 4.7 map of the fight
 T5 saves written per document ──▶ M3b long campaigns in the page, chronicle
 T6 one list of routes ──▶ every new route
-T7 sets of models ──▶ M3b bench of a pair, author in rpg play, budgets
 ```
 
 ## 2. The engine in classes (T1, T2)
@@ -120,7 +118,7 @@ A dossier of a place and its people (`WorldChronicle.Places` / `People`, within 
 
 ### Models: roles, budgets, cost
 
-- A set of models is wrapped as a whole (record, count, limit): every role is kept, whatever is added to `ModelRole` (T7). The bench and the automatic player take a set of models, not one model.
+- A set of models is wrapped as a whole, like `RecordedModelSet`: every role is kept, whatever is added to `ModelRole`.
 - Budgets: `LlmUsage` is already in the answers. A wrapper counts it per game and per day in a `usage` collection; `GameHost` checks it with the existing quotas.
 
 ### Stories told in play

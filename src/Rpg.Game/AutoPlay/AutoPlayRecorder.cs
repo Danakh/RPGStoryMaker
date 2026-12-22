@@ -21,8 +21,11 @@ public sealed class AutoPlayRecorder(AutoPlayReport report, int maxCorrections =
     /// <summary>Number of player inputs sent so far (calls and events are attached to it).</summary>
     public int Input { get; set; } = report.Inputs.Count;
 
-    /// <summary>The provider, measured: give the engine this one.</summary>
-    /// <param name="source">"gm", "summarizer" or "key-moments" (the role of each call is read from its request).</param>
+    /// <summary>The models, measured: give the engine these.</summary>
+    public IModelSet Record(IModelSet models) => new RecordedModelSet(models, OnCall);
+
+    /// <summary>One provider, measured.</summary>
+    /// <param name="source">Its role's name (<see cref="ModelRoles.Name"/>); what each call is for is read from its request.</param>
     public ILlmProvider Record(ILlmProvider inner, string source) => new RecordingProvider(inner, source, OnCall);
 
     private void OnCall(LlmCallRecord record)

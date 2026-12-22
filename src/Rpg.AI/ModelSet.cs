@@ -18,6 +18,28 @@ public enum ModelRole
     KeyMoments,
 }
 
+/// <summary>The roles by name, the same in the settings, the saved choices, the API and the recorded calls.</summary>
+public static class ModelRoles
+{
+    public static string Name(this ModelRole role) => role switch
+    {
+        ModelRole.GameMaster => "gm",
+        ModelRole.Summarizer => "summarizer",
+        ModelRole.Author => "author",
+        ModelRole.Judge => "judge",
+        ModelRole.KeyMoments => "key-moments",
+        _ => throw new ArgumentOutOfRangeException(nameof(role), role, null),
+    };
+
+    /// <summary>The roles a player may give a model to; the judge's uses the game master's (<see cref="In"/>).</summary>
+    public static IReadOnlyList<string> Chosen { get; } =
+        [ModelRole.GameMaster.Name(), ModelRole.Summarizer.Name(), ModelRole.Author.Name(), ModelRole.KeyMoments.Name()];
+
+    /// <summary>What a player's settings give for a role: its own entry, else the game master's.</summary>
+    public static T In<T>(this ModelRole role, IReadOnlyDictionary<string, T> byRole) =>
+        byRole.TryGetValue(role.Name(), out var own) ? own : byRole[ModelRole.GameMaster.Name()];
+}
+
 /// <summary>
 /// The models of a game, role by role. A role without a model of its own answers with the game master's, so every role
 /// always has a provider. Applications build it from their own settings (command line, the player's choices on the server).
@@ -39,4 +61,27 @@ public sealed class ModelSet(ILlmProvider gameMaster, ILlmProvider? summarizer =
         ModelRole.KeyMoments => keyMoments ?? gameMaster,
         _ => gameMaster,
     };
+}
+
+/// <summary>
+/// The models of another set, whatever their role, with every call reported (<see cref="RecordingProvider"/>). A model shared by
+/// several roles is reported under the first of them: the game master's, for a role without a model of its own.
+/// </summary>
+public sealed class RecordedModelSet : IModelSet
+{
+    private readonly Dictionary<ModelRole, ILlmProvider> _recorded = [];
+
+    public RecordedModelSet(IModelSet models, Action<LlmCallRecord> record)
+    {
+        var known = new Dictionary<ILlmProvider, ILlmProvider>(ReferenceEqualityComparer.Instance);
+        foreach (var role in Enum.GetValues<ModelRole>())
+        {
+            var model = models.For(role);
+            if (!known.TryGetValue(model, out var recorded))
+                known[model] = recorded = new RecordingProvider(model, role.Name(), record);
+            _recorded[role] = recorded;
+        }
+    }
+
+    public ILlmProvider For(ModelRole role) => _recorded[role];
 }

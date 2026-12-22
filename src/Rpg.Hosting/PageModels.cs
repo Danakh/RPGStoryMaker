@@ -95,15 +95,7 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
 
     private void Save() => save?.Invoke(JsonSerializer.Serialize(_saved, Json));
 
-    private static readonly string[] Roles = ["gm", "summarizer", "author", "key-moments"];
-
-    private static string RoleName(ModelRole role) => role switch
-    {
-        ModelRole.Summarizer => "summarizer",
-        ModelRole.Author => "author",
-        ModelRole.KeyMoments => "key-moments",
-        _ => "gm",
-    };
+    private static string GameMaster => ModelRole.GameMaster.Name();
 
     // ---- What the interface sees ----
 
@@ -126,16 +118,16 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
     private Dictionary<string, string?> Effective(IReadOnlyList<ModelOptionDto> options)
     {
         string? Known(string? id) => id is not null && options.Any(o => o.Id == id) ? id : null;
-        var gm = Known(_saved.Choices.GetValueOrDefault("gm"))
+        var gm = Known(_saved.Choices.GetValueOrDefault(GameMaster))
             ?? options.FirstOrDefault(o => o.Ready)?.Id;
-        return Roles.ToDictionary(r => r, string? (r) => r == "gm" ? gm : Known(_saved.Choices.GetValueOrDefault(r)) ?? gm);
+        return ModelRoles.Chosen.ToDictionary(r => r, string? (r) => r == GameMaster ? gm : Known(_saved.Choices.GetValueOrDefault(r)) ?? gm);
     }
 
     public ModelsDto View(Language language)
     {
         var options = Options(language).ToList();
         return new ModelsDto(_bridge is not null, _bridge?.MachineName, options,
-            Roles.ToDictionary(r => r, r => _saved.Choices.GetValueOrDefault(r)), Effective(options), Images: Images.View(language));
+            ModelRoles.Chosen.ToDictionary(r => r, r => _saved.Choices.GetValueOrDefault(r)), Effective(options), Images: Images.View(language));
     }
 
     public PageModelsDto Settings(Language language) => new(
@@ -146,7 +138,7 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
 
     public ModelsDto Choose(ModelChoiceRequest request, Language language)
     {
-        if (!Roles.Contains(request.Role))
+        if (!ModelRoles.Chosen.Contains(request.Role))
             throw new LocalizedException($"Rôle inconnu : {request.Role}.", $"Unknown role: {request.Role}.");
         if (request.Module is { } module && Options(language).All(o => o.Id != module))
             throw new LocalizedException($"Modèle inconnu : {module}.", $"Unknown model: {module}.");
@@ -197,7 +189,7 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
     {
         _saved.Models.RemoveAll(m => m.Id == id);
         _problems.Remove(id);
-        foreach (var role in Roles)
+        foreach (var role in ModelRoles.Chosen)
             if (_saved.Choices.GetValueOrDefault(role) == PagePrefix + id)
                 _saved.Choices[role] = null;
         Save();
@@ -219,7 +211,7 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
     public PageModelsDto DisconnectBridge(Language language)
     {
         (_saved.BridgeUrl, _saved.BridgeKey, _bridge, _bridgeProblem) = (null, null, null, null);
-        foreach (var role in Roles)
+        foreach (var role in ModelRoles.Chosen)
             if (_saved.Choices.GetValueOrDefault(role)?.StartsWith(BridgePrefix, StringComparison.Ordinal) == true)
                 _saved.Choices[role] = null;
         Save();
@@ -340,7 +332,7 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
     }
 
     /// <summary>The model a role uses now; null when no model is set up.</summary>
-    public string? EffectiveModel(ModelRole role) => Effective(Options(Languages.Default).ToList())[RoleName(role)];
+    public string? EffectiveModel(ModelRole role) => role.In(Effective(Options(Languages.Default).ToList()));
 
     /// <summary>One provider per role, resolved at each call: a model chosen in the Tools page is used by the next call.</summary>
     public ILlmProvider For(ModelRole role) => new RoleProvider(this, role);

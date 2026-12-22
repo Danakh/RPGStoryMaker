@@ -343,7 +343,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         try
         {
             var games = Games(systemId);
-            return Task.FromResult(read(NewEngine(games.Find(CheckId(id)), Rules(systemId), null), games));
+            return Task.FromResult(read(NewEngine(games.Find(CheckId(id)), Rules(systemId)), games));
         }
         catch (Exception ex)
         {
@@ -393,18 +393,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         return engine;
     }
 
-    private GameEngine NewEngine(GameSession session, IGameRules gameRules, LlmTraceTurn? trace)
-    {
-        if (trace is null)
-            return new(session, gameRules, models, _engineOptions);
-        // A role sharing the game master's model is the same provider: its calls are traced with the game master's.
-        var gm = models.For(ModelRole.GameMaster);
-        var summarizer = models.For(ModelRole.Summarizer);
-        var keyMoments = models.For(ModelRole.KeyMoments);
-        return new(session, gameRules,
-            new ModelSet(trace.Record(gm, "gm"), ReferenceEquals(summarizer, gm) ? null : trace.Record(summarizer, "summarizer"),
-                keyMoments: ReferenceEquals(keyMoments, gm) ? null : trace.Record(keyMoments, "key-moments")), _engineOptions);
-    }
+    private GameEngine NewEngine(GameSession session, IGameRules gameRules, LlmTraceTurn? trace = null) =>
+        new(session, gameRules, trace?.Record(models) ?? models, _engineOptions);
 
     /// <summary>Game ids are slugs: anything else could reach files outside the saves directory.</summary>
     private static string CheckId(string id) => IdPattern().IsMatch(id)

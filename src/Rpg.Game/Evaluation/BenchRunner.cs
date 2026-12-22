@@ -62,7 +62,7 @@ public sealed class BenchRunner(IGameRules rules, IDocumentStore store)
 
     public GameEngineOptions EngineOptions { get; init; } = new();
 
-    /// <param name="models">The game master's and summarizer's models; the judge's (<see cref="ModelRole.Judge"/>) only when <paramref name="judge"/>.</param>
+    /// <param name="models">The models that play the game; the judge's (<see cref="ModelRole.Judge"/>) only when <paramref name="judge"/>.</param>
     /// <param name="modelLabel">How the result names the model ("qwen3-14b @ lmstudio").</param>
     /// <param name="judge">Has the judge model grade the game.</param>
     /// <param name="judgeLabel">How the result names the judge model.</param>
@@ -92,7 +92,9 @@ public sealed class BenchRunner(IGameRules rules, IDocumentStore store)
         };
         var options = bench.GenerateScenes ? EngineOptions with { GenerateScenes = true } : EngineOptions;
         var recorder = new AutoPlayRecorder(report, options.MaxCorrections);
-        var recorded = new ModelSet(recorder.Record(models.For(ModelRole.GameMaster), "gm"), recorder.Record(models.For(ModelRole.Summarizer), "summarizer"));
+        // The judge grades the game, it does not play it: what the game has judged (GameOptions.JudgeChecks) is read by its own model.
+        var recorded = recorder.Record(new ModelSet(models.For(ModelRole.GameMaster), models.For(ModelRole.Summarizer), models.For(ModelRole.Author),
+            keyMoments: models.For(ModelRole.KeyMoments)));
         if (bench.Setup.Count > 0)
         {
             var preparing = new GameEngine(session, rules, models, options);

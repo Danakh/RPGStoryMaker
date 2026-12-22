@@ -32,7 +32,7 @@ public static class PlayerModels
             ServerSettingsService serverSettings, IHttpClientFactory httpClients, IConfiguration configuration, CancellationToken ct) =>
         {
             var language = Endpoints.LanguageOf(context);
-            if (!AccountModels.Roles.Contains(request.Role))
+            if (!ModelRoles.Chosen.Contains(request.Role))
                 return Results.BadRequest(new ErrorResponse(language.Pick($"Rôle inconnu : {request.Role}.", $"Unknown role: {request.Role}.")));
             if (request.Module is { Length: > 100 })
                 return Results.BadRequest(new ErrorResponse(language.Pick("Identifiant de modèle trop long.", "Model id too long.")));
@@ -69,7 +69,7 @@ public static class PlayerModels
         bool testUsable = options.Any(o => o.ServerTest);
         var effective = models.Effective(accountId).ToDictionary(e => e.Key, e => e.Value == ModelChoice.ServerTestModule && !testUsable ? null : e.Value);
         return new ModelsDto(host is not null, host?.MachineName, options,
-            AccountModels.Roles.ToDictionary(r => r, r => choices.GetValueOrDefault(r)), effective, models.Modules.Local,
+            ModelRoles.Chosen.ToDictionary(r => r, r => choices.GetValueOrDefault(r)), effective, models.Modules.Local,
             models.Modules is LocalModules { SwitchLmStudio: true }, images);
     }
 
