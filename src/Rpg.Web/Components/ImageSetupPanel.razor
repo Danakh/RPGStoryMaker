@@ -1,0 +1,362 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject ModelsService Models
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@* The image assistant (portraits): the image model set up, the models its server offers to choose from, the connection test, and how
+   to install stable-diffusion.cpp with the recommended models. Routes /api/images/*: answered in the page (Soroto in the browser)
+   or by local Soroto. Open while no image model is set up. *@
+<section class="panel" id="image-model">
+    <details open="@(_setup is { Model: null })">
+        <summary><h2 class="inline">@T("Assistant : modèle d’image (portraits)", "Assistant: image model (portraits)")</h2></summary>
+        <p>@T("Facultatif : un serveur d’images de votre ordinateur (ou OpenAI) dessine les portraits du héros et des PNJ. Le modèle auteur écrit d’abord la consigne de l’image.",
+            "Optional: an image server on your computer (or OpenAI) draws the portraits of the hero and of the NPCs. The author model first writes the picture's prompt.")</p>
+
+        @if (_setup?.Model is { } current)
+        {
+            <h3>@T("Modèle choisi", "Model chosen")</h3>
+            <p>
+                <span class="@(current.Ready ? "ok" : "error")">@(current.Ready ? "✔" : "✖")</span>
+                <b>@(current.ModelName ?? T("le modèle chargé par le serveur", "the model the server has loaded"))</b>
+                <span class="muted">@PresetName(current.Preset), @current.BaseUrl</span>
+            </p>
+            @if (current.Problem is { } problem)
+            {
+                <p class="error">@problem</p>
+            }
+            <p>
+                <button class="secondary" disabled="@_busy" @onclick="CheckAsync">@T("Vérifier la connexion", "Check the connection")</button>
+                <button class="secondary" disabled="@_busy" @onclick="DeleteAsync">@T("Retirer", "Remove")</button>
+            </p>
+        }
+
+        <h3>@(_setup?.Model is null ? T("Brancher un serveur d’images", "Plug in an image server") : T("Changer de serveur ou de modèle", "Change the server or the model"))</h3>
+        <div class="field">
+            <label for="image-preset">@T("Type", "Type")</label>
+            <select id="image-preset" value="@_preset" @onchange="e => ChoosePresetAsync((string)e.Value!)">
+                @foreach (var preset in Presets)
+                {
+                    <option value="@preset.Id">@preset.Name</option>
+                }
+            </select>
+            <span class="muted">@Help(_preset)</span>
+        </div>
+        <div class="field">
+            <label for="image-url">@T("Adresse du serveur", "Server address")</label>
+            <input id="image-url" value="@_url" @onchange="e => ChangeAddressAsync(e.Value as string ?? string.Empty)" />
+        </div>
+        @if (Current.NeedsKey)
+        {
+            <div class="field">
+                <label for="image-key">@T("Clé d’API", "API key")</label>
+                <input id="image-key" type="password" value="@_key" @onchange="e => ChangeKeyAsync(e.Value as string ?? string.Empty)"
+                       placeholder="@(_setup?.Model?.HasKey == true ? T("(gardée : laissez vide pour ne pas la changer)", "(kept: leave empty to keep it)") : "")" />
+            </div>
+        }
+
+        <div class="field">
+            <span class="field-label">@T("Modèles de ce serveur", "This server's models")</span>
+            @if (_scanning)
+            {
+                <span class="muted">@T("Je demande au serveur…", "Asking the server…")</span>
+            }
+            else if (_scan?.Problem is { } scanProblem)
+            {
+                <span class="error">@scanProblem</span>
+                <button class="secondary" @onclick="ScanAsync">@T("Réessayer", "Try again")</button>
+            }
+            else if (_scan is { Models.Count: > 0 } scan)
+            {
+                <ul class="model-list image-models">
+                    <li>
+                        <label>
+                            <input type="radio" name="image-model" checked="@(_model.Length == 0)" @onchange="() => ChooseModel(null)" />
+                            <b>@T("Celui que le serveur a chargé", "The one the server has loaded")</b>
+                            @if (scan.Current is { } loaded)
+                            {
+                                <span class="muted">(@(scan.Models.FirstOrDefault(m => m.Id == loaded)?.Name ?? loaded))</span>
+                            }
+                        </label>
+                    </li>
+                    @foreach (var model in scan.Models)
+                    {
+                        <li>
+                            <label>
+                                <input type="radio" name="image-model" checked="@(_model == model.Id)" @onchange="() => ChooseModel(model)" />
+                                <b>@model.Name</b>
+                                @if (model.Id == scan.Current)
+                                {
+                                    <span class="ok">@T("chargé", "loaded")</span>
+                                }
+                                @if (model.Steps is { } steps)
+                                {
+                                    <span class="muted">@T($"{steps} étapes", $"{steps} steps")@(model.Width is { } w && model.Height is { } h ? $", {w} × {h}" : "")</span>
+                                }
+                            </label>
+                            @if (model.Description is { } description)
+                            {
+                                <div class="muted">@description</div>
+                            }
+                        </li>
+                    }
+                </ul>
+                <button class="link" @onclick="ScanAsync">@T("Actualiser la liste", "Refresh the list")</button>
+            }
+            else if (_scan is not null)
+            {
+                <span class="muted">@(_preset == "sd-cpp"
+                    ? T("Le serveur répond mais ne propose aucun modèle prêt : ajoutez une recette (voir « Installer » ci-dessous), ou lancez-le avec son modèle.",
+                        "The server answers but offers no model ready: add a recipe (see \"Install\" below), or start it with its model.")
+                    : T("Le serveur répond mais ne liste pas ses modèles : écrivez le nom ci-dessous, ou laissez vide pour le sien.",
+                        "The server answers but does not list its models: type the name below, or leave it empty for its own."))</span>
+            }
+            @if (_scan is not { Models.Count: > 0 })
+            {
+                <input id="image-model-id" @bind="_model" placeholder="@Current.ModelExample" aria-label="@T("Modèle (facultatif)", "Model (optional)")" />
+            }
+        </div>
+
+        <div class="field">
+            <label for="image-width">@T("Taille (largeur × hauteur) et étapes", "Size (width × height) and steps")</label>
+            <div class="inline-fields">
+                <input id="image-width" type="number" min="256" max="2048" step="64" @bind="_width" aria-label="@T("Largeur", "Width")" />
+                <span>×</span>
+                <input id="image-height" type="number" min="256" max="2048" step="64" @bind="_height" aria-label="@T("Hauteur", "Height")" />
+                <span>,</span>
+                <input id="image-steps" type="number" min="1" max="150" @bind="_steps" aria-label="@T("Étapes", "Steps")" placeholder="@T("auto", "auto")" />
+                <span class="muted">@T("étapes", "steps")</span>
+            </div>
+            <span class="muted">@T("Étapes vides : celles du modèle (les recettes de stable-diffusion.cpp portent aussi leur CFG et leur échantillonneur).",
+                "Steps left empty: the model's own (stable-diffusion.cpp's recipes also carry their CFG and sampler).")</span>
+        </div>
+        <div class="field">
+            <label for="image-style">@T("Style (facultatif, en anglais)", "Style (optional, in English)")</label>
+            <input id="image-style" @bind="_style" placeholder="@DefaultStyle" />
+        </div>
+        <div class="field">
+            <label><input type="checkbox" @bind="_freeGpu" /> @T("Libérer la carte graphique pendant l’image", "Free the graphics card while drawing")</label>
+            <span class="muted">@T("Les modèles de LM Studio et d’Ollama sont déchargés le temps du dessin, puis rechargés avec le même contexte ; la partie attend.",
+                "The LM Studio and Ollama models are unloaded while the picture is drawn, then loaded again with the same context; the game waits.")</span>
+        </div>
+        <p><button disabled="@_busy" @onclick="SaveAsync">@(_busy ? T("Test…", "Testing…") : T("Enregistrer et tester", "Save and test"))</button></p>
+        @if (_error is not null)
+        {
+            <p class="error">@_error</p>
+        }
+
+        @if (_setup is { } setup)
+        {
+            <details class="install-guide">
+                <summary><h3 class="inline">@T("Installer un serveur d’images sur cet ordinateur", "Install an image server on this computer")</h3></summary>
+                <p>@T("stable-diffusion.cpp tourne sur les cartes AMD, Intel et NVIDIA, sans Python. Avec 16 Go de mémoire graphique, chacun des modèles ci-dessous dessine un portrait en 6 à 15 secondes une fois chargé (le premier dessin après un changement de modèle attend son chargement, 30 à 90 secondes).",
+                    "stable-diffusion.cpp runs on AMD, Intel and NVIDIA cards, without Python. With 16 GB of graphics memory, each model below draws a portrait in 6 to 15 seconds once loaded (the first picture after a change of model waits for its loading, 30 to 90 seconds).")</p>
+                <ol class="install-steps">
+                    <li>@T("Téléchargez la dernière version : ", "Download the latest release: ")<a href="@setup.ReleasesUrl" target="_blank" rel="noopener">stable-diffusion.cpp</a>
+                        @T("(Windows : sd-…-bin-win-vulkan-x64.zip ; cuda12 pour une carte NVIDIA). Dézippez-la dans un dossier, par exemple C:\\sd.cpp, avec un sous-dossier models.",
+                            "(Windows: sd-…-bin-win-vulkan-x64.zip; cuda12 for an NVIDIA card). Unzip it in a folder, for example C:\\sd.cpp, with a models subfolder.")</li>
+                    <li>@T("Choisissez un ou plusieurs modèles, téléchargez leurs fichiers aux chemins indiqués sous models, et enregistrez leur recette dans models\\recipes :",
+                        "Choose one or more models, download their files to the paths shown under models, and save their recipe in models\\recipes:")
+                        <ul class="model-list">
+                            @foreach (var model in setup.Recommended)
+                            {
+                                <li>
+                                    <b>@model.Name</b> <span class="muted">@($"{model.SizeGb:0.#}") @T("Go", "GB"), @model.License, @T($"{model.Steps} étapes", $"{model.Steps} steps")</span>
+                                    @if (_scan?.Models.Any(m => m.Id == model.Id) == true)
+                                    {
+                                        @(" ")<span class="ok">✔ @T("prêt sur le serveur", "ready on the server")</span>
+                                    }
+                                    <div>@model.Description <a href="@model.Link" target="_blank" rel="noopener">@T("page du modèle", "model page")</a></div>
+                                    <ul>
+                                        @foreach (var file in model.Files)
+                                        {
+                                            <li><code>models/@file.Path</code> <a href="@file.Url" target="_blank" rel="noopener">@T("télécharger", "download")</a> <span class="muted">@($"{file.SizeGb:0.#}") @T("Go", "GB")</span></li>
+                                        }
+                                        <li>
+                                            <code>models/recipes/@(model.Id).json</code>
+                                            <button class="link" @onclick="() => CopyAsync(model.Recipe, model.Id)">@(_copied == model.Id ? T("copié ✔", "copied ✔") : T("copier la recette", "copy the recipe"))</button>
+                                        </li>
+                                    </ul>
+                                </li>
+                            }
+                        </ul>
+                    </li>
+                    <li>@T("Lancez le serveur depuis ce dossier (un fichier start-soroto.bat qui contient cette ligne évite de la retaper) :",
+                        "Start the server from that folder (a start-soroto.bat file holding this line saves typing it again):")
+                        <pre class="command">@Command</pre>
+                        <button class="link" @onclick="() => CopyAsync(Command, Command)">@(_copied == Command ? T("copié ✔", "copied ✔") : T("copier la commande", "copy the command"))</button>
+                        <div class="muted">@T("Le port 1235 laisse le 1234 à LM Studio ; --cors-origins laisse cette page appeler le serveur. Le serveur démarre sans modèle : Soroto nomme la recette à chaque dessin.",
+                            "Port 1235 leaves 1234 to LM Studio; --cors-origins lets this page call the server. The server starts without a model: Soroto names the recipe in each drawing.")</div>
+                    </li>
+                    <li>@T("Ci-dessus, choisissez « stable-diffusion.cpp » : la liste des modèles de ce serveur apparaît ; choisissez-en un, puis « Enregistrer et tester ».",
+                        "Above, choose \"stable-diffusion.cpp\": the list of this server's models appears; pick one, then \"Save and test\".")</li>
+                </ol>
+                <p class="muted">@T("Déjà une web UI Stable Diffusion (AUTOMATIC1111, Forge) ? Lancez-la avec --api --cors-allow-origins et choisissez son type. OpenAI dessine aussi, en payant chaque image.",
+                    "Already a Stable Diffusion web UI (AUTOMATIC1111, Forge)? Start it with --api --cors-allow-origins and choose its type. OpenAI draws too, each picture paid for.")</p>
+            </details>
+        }
+    </details>
+</section>
+
+@code {
+    private sealed record Preset(string Id, string Name, string Url, bool NeedsKey, string ModelExample, int Width, int Height, int? Steps);
+
+    /// <summary>The image servers (Rpg.AI's ImagePresets of the same ids).</summary>
+    private static readonly IReadOnlyList<Preset> Presets =
+    [
+        new("sd-cpp", "stable-diffusion.cpp (sd-server)", "http://127.0.0.1:1235", false, "", 768, 960, null),
+        new("sd-webui", "Stable Diffusion web UI (AUTOMATIC1111, Forge, SD.Next)", "http://127.0.0.1:7860", false, "dreamshaperXL_v21", 512, 640, 20),
+        new("openai-images", "OpenAI-compatible images API (LocalAI…)", "http://127.0.0.1:8080/v1", false, "", 512, 640, 20),
+        new("openai", "OpenAI", "https://api.openai.com/v1", true, "gpt-image-1", 1024, 1536, 20),
+    ];
+
+    public static string PresetName(string id) => Presets.FirstOrDefault(p => p.Id == id)?.Name ?? id;
+
+    /// <summary>Rpg.Game.Images.Portraits.DefaultStyle.</summary>
+    private const string DefaultStyle = "fantasy character portrait, head and shoulders, painterly digital art, detailed face, soft dramatic lighting";
+
+    private ImageSetupDto? _setup;
+    private ImageModelScanDto? _scan;
+    private bool _busy, _scanning;
+    private string? _error, _copied;
+    private string _preset = "sd-cpp", _url = "http://127.0.0.1:1235", _model = "", _key = "", _style = "";
+    private int _width = 768, _height = 960;
+    private int? _steps;
+    private bool _freeGpu = true;
+    private int _scanNumber;
+
+    private Preset Current => Presets.FirstOrDefault(p => p.Id == _preset) ?? Presets[0];
+
+    /// <summary>The address of this page, which the image server must accept calls from.</summary>
+    private string Origin => new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority);
+
+    private string Command =>
+        $"bin\\sd-server.exe --model-dir models --listen-port 1235 --cors-origins {Origin}";
+
+    private string Help(string preset) => preset switch
+    {
+        "sd-webui" => T("Lancez la web UI avec --api --cors-allow-origins=* : la page appelle /sdapi/v1/txt2img.",
+            "Start the web UI with --api --cors-allow-origins=*: the page calls /sdapi/v1/txt2img."),
+        "sd-cpp" => T("sd-server de stable-diffusion.cpp (Vulkan pour les cartes AMD), lancé avec --model-dir et --listen-port 1235 (LM Studio prend 1234) : ses recettes sont les modèles à choisir.",
+            "stable-diffusion.cpp's sd-server (Vulkan for AMD cards), started with --model-dir and --listen-port 1235 (LM Studio takes 1234): its recipes are the models to choose from."),
+        "openai" => T("Une clé d’API OpenAI ; chaque portrait est payant.", "An OpenAI API key; each portrait is paid for."),
+        _ => T("Le serveur doit parler l’API d’images d’OpenAI (/images/generations) et accepter les appels d’autres sites (CORS).",
+            "The server must speak OpenAI's images API (/images/generations) and accept calls from other sites (CORS)."),
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _setup = await Api.GetAsync<ImageSetupDto>("api/images/model");
+            if (_setup.Model is { } model)
+            {
+                (_preset, _url, _model, _width, _height, _steps, _style, _freeGpu) =
+                    (model.Preset, model.BaseUrl, model.Model ?? "", model.Width, model.Height, model.Steps, model.Style ?? "", model.FreeGpu);
+                if (model.Models.Count > 0)
+                    _scan = new ImageModelScanDto(model.Models, model.Current, null);
+            }
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        if (_scan is null && !Current.NeedsKey)
+            await ScanAsync();
+    }
+
+    private async Task ChoosePresetAsync(string id)
+    {
+        _preset = id;
+        (_url, _width, _height, _steps, _model) = (Current.Url, Current.Width, Current.Height, Current.Steps, "");
+        await ScanAsync();
+    }
+
+    private async Task ChangeAddressAsync(string url)
+    {
+        _url = url;
+        await ScanAsync();
+    }
+
+    private async Task ChangeKeyAsync(string key)
+    {
+        _key = key;
+        await ScanAsync();
+    }
+
+    /// <summary>Asks the server for its models (nothing saved); the last request wins when several overlap.</summary>
+    private async Task ScanAsync()
+    {
+        var number = ++_scanNumber;
+        _scanning = true;
+        StateHasChanged();
+        try
+        {
+            var scan = await Api.PostAsync<ImageModelScanDto>("api/images/scan", new ImageModelScanRequest(_preset, _url, _key.Length == 0 ? null : _key));
+            if (number == _scanNumber)
+                _scan = scan;
+        }
+        catch (ApiException ex)
+        {
+            if (number == _scanNumber)
+                _scan = new ImageModelScanDto([], null, ex.Message);
+        }
+        finally
+        {
+            if (number == _scanNumber)
+                _scanning = false;
+        }
+    }
+
+    private void ChooseModel(ImageModelOptionDto? model)
+    {
+        _model = model?.Id ?? "";
+        if (model is null)
+            return;
+        // The model's own size and steps.
+        (_width, _height) = (model.Width ?? _width, model.Height ?? _height);
+        _steps = model.Steps is null ? _steps : null;
+    }
+
+    private Task SaveAsync() => RunAsync(() => Api.PostAsync<ImageSetupDto>("api/images/model",
+        new ImageModelRequest(_preset, _url, _model, _key.Length == 0 ? null : _key, _width, _height, _steps, _style, _freeGpu)));
+
+    private Task CheckAsync() => RunAsync(() => Api.PostAsync<ImageSetupDto>("api/images/model/check"));
+
+    private Task DeleteAsync() => RunAsync(() => Api.DeleteAsync<ImageSetupDto>("api/images/model"));
+
+    private async Task RunAsync(Func<Task<ImageSetupDto>> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            _setup = await action();
+            _key = "";
+            if (_setup.Model is { Models.Count: > 0 } model)
+                _scan = new ImageModelScanDto(model.Models, model.Current, null);
+            await Models.RefreshAsync();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task CopyAsync(string text, string id)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("rpg.copy", text);
+            _copied = id;
+        }
+        catch (JSException)
+        {
+            _error = T("Le navigateur a refusé la copie : sélectionnez le texte à la main.", "The browser refused to copy: select the text by hand.");
+        }
+    }
+}

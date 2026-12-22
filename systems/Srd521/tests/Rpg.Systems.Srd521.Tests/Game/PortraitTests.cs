@@ -95,15 +95,16 @@ public class PortraitTests
         await Read<PageModelsDto>(await client.PostAsJsonAsync("api/page/models", new PageModelRequest(null, "", "lmstudio", "", "qwen4")));
 
         // Without an image model, nothing is drawn and the player is sent to the Tools.
-        Assert.False((await client.GetFromJsonAsync<ModelsDto>("api/models"))!.Images);
+        Assert.Null((await client.GetFromJsonAsync<ModelsDto>("api/models"))!.Images);
         var refused = await client.PostAsJsonAsync($"api/systems/{System}/characters/creation/portrait", new CreationPortraitRequest([["Ayla"]]));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("Tools", (await refused.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
 
-        var settings = await Read<PageModelsDto>(await client.PostAsJsonAsync("api/page/images", new PageImageModelRequest("sd-webui", null, "portraits-xl", Steps: 15)));
-        Assert.True(settings.Images!.Ready, settings.Images.Problem);
-        Assert.Equal((512, 640, 15), (settings.Images.Width, settings.Images.Height, settings.Images.Steps));
-        Assert.True((await client.GetFromJsonAsync<ModelsDto>("api/models"))!.Images);
+        var setup = await Read<ImageSetupDto>(await client.PostAsJsonAsync("api/images/model", new ImageModelRequest("sd-webui", null, "portraits-xl", Steps: 15)));
+        Assert.True(setup.Model!.Ready, setup.Model.Problem);
+        Assert.Equal((512, 640, 15), (setup.Model.Width, setup.Model.Height, setup.Model.Steps));
+        Assert.Equal("portraits-xl", (await client.GetFromJsonAsync<ModelsDto>("api/models"))!.Images?.ModelName);
+        Assert.NotEmpty(setup.Recommended);
 
         // Drawn from the sheet so far and what the player asked; the chat model gave the card up, then came back.
         var answers = await CreateAsync(client);
@@ -151,7 +152,7 @@ public class PortraitTests
 
         // The browser keeps the image model; removing it stops the portraits.
         Assert.Contains("portraits-xl", browser);
-        await client.DeleteAsync("api/page/images");
-        Assert.False((await client.GetFromJsonAsync<ModelsDto>("api/models"))!.Images);
+        await client.DeleteAsync("api/images/model");
+        Assert.Null((await client.GetFromJsonAsync<ModelsDto>("api/models"))!.Images);
     }
 }

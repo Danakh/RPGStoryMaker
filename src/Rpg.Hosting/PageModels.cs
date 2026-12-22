@@ -42,23 +42,10 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
         public bool AdultContent { get; set; }
     }
 
-    private sealed class ImageEntry
-    {
-        public string Preset { get; set; } = "";
-        public string BaseUrl { get; set; } = "";
-        public string? Model { get; set; }
-        public string? ApiKey { get; set; }
-        public int Width { get; set; }
-        public int Height { get; set; }
-        public int Steps { get; set; }
-        public string? Style { get; set; }
-        public bool FreeGpu { get; set; } = true;
-    }
-
     private sealed class Saved
     {
         public List<Entry> Models { get; set; } = [];
-        public ImageEntry? Images { get; set; }
+        public ImageModelSettings? Images { get; set; }
         public string? BridgeUrl { get; set; }
         public string? BridgeKey { get; set; }
         public Dictionary<string, string?> Choices { get; set; } = [];
@@ -70,10 +57,27 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
     private Saved _saved => _loaded ??= Load(load);
     private readonly HttpClient _http = http ?? new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
     private readonly Dictionary<string, LocalizedText?> _problems = [];
-    private LocalizedText? _imageProblem;
 
     /// <summary>The graphics card shared by the page's chat calls and its pictures.</summary>
     public GpuGate Gpu { get; } = new();
+
+    private ImageModelSetup? _images;
+
+    /// <summary>The page's image model (portraits): it frees the graphics card of the page's LM Studio and Ollama models.</summary>
+    public ImageModelSetup Images => _images ??= new(() => _saved.Images, settings => { _saved.Images = settings; Save(); }, _http, LocalRuntimes, Gpu);
+
+    /// <summary>The LM Studio and Ollama servers of the page's models.</summary>
+    private IReadOnlyList<LocalChatRuntime> LocalRuntimes() => [.. _saved.Models
+        .Select(m => m.Preset switch
+        {
+            "lmstudio" => new LocalChatRuntime(LocalRuntimeKind.LmStudio, m.BaseUrl),
+            "ollama" => new LocalChatRuntime(LocalRuntimeKind.Ollama, m.BaseUrl),
+            _ => null,
+        })
+        .OfType<LocalChatRuntime>()
+        .DistinctBy(r => (r.Kind, LmStudioApi.Root(r.BaseUrl)))];
+
+    public ImageModelChoice? Current => Images.Current;
     private BridgePageInfoDto? _bridge;
     private LocalizedText? _bridgeProblem;
 
@@ -131,14 +135,12 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
     {
         var options = Options(language).ToList();
         return new ModelsDto(_bridge is not null, _bridge?.MachineName, options,
-            Roles.ToDictionary(r => r, r => _saved.Choices.GetValueOrDefault(r)), Effective(options), Images: _saved.Images is not null);
+            Roles.ToDictionary(r => r, r => _saved.Choices.GetValueOrDefault(r)), Effective(options), Images: Images.View(language));
     }
 
     public PageModelsDto Settings(Language language) => new(
         [.. _saved.Models.Select(m => new PageModelDto(m.Id, m.Name, m.Preset, m.BaseUrl, m.Model, !string.IsNullOrEmpty(m.ApiKey), m.ContextTokens, m.AdultContent))],
-        _saved.BridgeUrl is { } url ? new PageBridgeDto(url, _bridge is not null, _bridge?.MachineName, _bridgeProblem?[language]) : null,
-        _saved.Images is { } images ? new PageImageModelDto(images.Preset, images.BaseUrl, images.Model, !string.IsNullOrEmpty(images.ApiKey),
-            images.Width, images.Height, images.Steps, images.Style, images.FreeGpu, _imageProblem is null, _imageProblem?[language]) : null);
+        _saved.BridgeUrl is { } url ? new PageBridgeDto(url, _bridge is not null, _bridge?.MachineName, _bridgeProblem?[language]) : null);
 
     // ---- Changes ----
 
@@ -224,115 +226,11 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
         return Settings(language);
     }
 
-    /// <summary>Sets the image model (portraits), then tests it.</summary>
-    public async Task<PageModelsDto> SaveImagesAsync(PageImageModelRequest request, Language language, CancellationToken cancellationToken = default)
-    {
-        var preset = ImagePresets.Find(request.Preset) ?? throw new LocalizedException(
-            $"Type de modèle d’image inconnu : {request.Preset}.", $"Unknown image model type: {request.Preset}.");
-        var url = (string.IsNullOrWhiteSpace(request.BaseUrl) ? preset.BaseUrl : request.BaseUrl).Trim().TrimEnd('/');
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
-            throw new LocalizedException("Adresse du serveur invalide (http:// ou https://).", "Invalid server address (http:// or https://).");
-        static int Size(int? value, int fallback) => value is { } v ? Math.Clamp(v / 64 * 64, 256, 2048) : fallback;
-        var entry = _saved.Images ?? new ImageEntry();
-        var key = request.ApiKey is null ? entry.ApiKey : string.IsNullOrWhiteSpace(request.ApiKey) ? null : request.ApiKey.Trim();
-        if (preset.RequiresApiKey && key is null)
-            throw new LocalizedException($"{preset.DisplayName} demande une clé d’API.", $"{preset.DisplayName} needs an API key.");
-        if (request.Style?.Length > Rpg.Game.Images.Portraits.MaxTextLength)
-            throw new LocalizedException("Style trop long.", "Style too long.");
-        entry.Preset = preset.Id;
-        entry.BaseUrl = url;
-        entry.Model = string.IsNullOrWhiteSpace(request.Model) ? null : request.Model.Trim();
-        entry.ApiKey = key;
-        entry.Width = Size(request.Width, preset.Width);
-        entry.Height = Size(request.Height, preset.Height);
-        entry.Steps = Math.Clamp(request.Steps ?? preset.Steps, 1, 150);
-        entry.Style = string.IsNullOrWhiteSpace(request.Style) ? null : request.Style.Trim();
-        entry.FreeGpu = request.FreeGpu;
-        _saved.Images = entry;
-        Save();
-        await CheckImagesAsync(cancellationToken);
-        return Settings(language);
-    }
-
-    public PageModelsDto DeleteImages(Language language)
-    {
-        _saved.Images = null;
-        _imageProblem = null;
-        Save();
-        return Settings(language);
-    }
-
-    private async Task CheckImagesAsync(CancellationToken cancellationToken)
-    {
-        if (_saved.Images is not { } entry)
-            return;
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(15));
-        try
-        {
-            var models = await ImageProvider(entry).ListModelsAsync(timeout.Token);
-            _imageProblem = entry.Model is { } model && models.Count > 0 && !models.Any(m => m.Contains(model, StringComparison.OrdinalIgnoreCase))
-                ? new LocalizedText($"Le serveur d’images ne propose pas « {model} ».", $"The image server does not offer \"{model}\".")
-                : null;
-        }
-        catch (Exception ex) when (ex is LlmException or HttpRequestException or OperationCanceledException or JsonException or NotSupportedException)
-        {
-            var text = ex is LlmException model ? model.Text : LocalizedText.Invariant(ex.Message);
-            _imageProblem = LocalizedText.Create(l => $"{text[l]} {ImageHint(entry.Preset)[l]}".Trim());
-        }
-    }
-
-    /// <summary>What a browser needs from a local image server: its API, and calls from other sites (CORS).</summary>
-    public static LocalizedText ImageHint(string preset) => preset switch
-    {
-        "sd-webui" => new("Lancez la web UI avec --api --cors-allow-origins=* (ou l’adresse de la page).",
-            "Start the web UI with --api --cors-allow-origins=* (or the page's address)."),
-        "sd-cpp" => new("Lancez sd-server avec son modèle et un port libre (--listen-port 1235 : LM Studio prend 1234).",
-            "Start sd-server with its model and a free port (--listen-port 1235: LM Studio takes 1234)."),
-        "openai" => new("Vérifiez la clé d’API et le nom du modèle (gpt-image-1…).", "Check the API key and the model's name (gpt-image-1…)."),
-        _ => new("Le serveur doit accepter les appels d’autres sites (CORS).", "The server must accept calls from other sites (CORS)."),
-    };
-
-    private IImageProvider ImageProvider(ImageEntry entry)
-    {
-        var preset = ImagePresets.Find(entry.Preset) ?? ImagePresets.StableDiffusionWebUi;
-        return ImageProviders.Create(new ImageProviderOptions(preset.Kind, entry.BaseUrl, entry.Model, entry.ApiKey, entry.Steps), _http);
-    }
-
-    /// <summary>
-    /// The image model as set up now, sharing the graphics card with the page's LM Studio and Ollama models when asked
-    /// (unloaded while a picture is drawn, then loaded again).
-    /// </summary>
-    public ImageModelChoice? Current
-    {
-        get
-        {
-            if (_saved.Images is not { } entry)
-                return null;
-            IImageProvider provider = ImageProvider(entry);
-            if (entry.FreeGpu)
-            {
-                var runtimes = _saved.Models
-                    .Select(m => m.Preset switch
-                    {
-                        "lmstudio" => new LocalChatRuntime(LocalRuntimeKind.LmStudio, m.BaseUrl),
-                        "ollama" => new LocalChatRuntime(LocalRuntimeKind.Ollama, m.BaseUrl),
-                        _ => null,
-                    })
-                    .OfType<LocalChatRuntime>()
-                    .DistinctBy(r => (r.Kind, LmStudioApi.Root(r.BaseUrl)))
-                    .ToList();
-                provider = new SharedGpuImageProvider(provider, Gpu, runtimes, _http);
-            }
-            return new ImageModelChoice(provider, entry.Style, entry.Width, entry.Height);
-        }
-    }
-
     // ---- Tests ----
 
     /// <summary>Tests every model and asks the bridge for its modules (at start-up, and on demand).</summary>
     public async Task CheckAsync(CancellationToken cancellationToken = default) =>
-        await Task.WhenAll([.. _saved.Models.Select(m => CheckAsync(m, cancellationToken)), CheckBridgeAsync(cancellationToken), CheckImagesAsync(cancellationToken)]);
+        await Task.WhenAll([.. _saved.Models.Select(m => CheckAsync(m, cancellationToken)), CheckBridgeAsync(cancellationToken), Images.CheckAsync(cancellationToken)]);
 
     private async Task CheckAsync(Entry entry, CancellationToken cancellationToken)
     {

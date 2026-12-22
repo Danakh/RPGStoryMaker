@@ -64,10 +64,16 @@ public static class LocalMode
             new JsonFile<LocalModelSettings>(configuration["LocalModels"] is { Length: > 0 } file ? file : Path.Combine(folder, "models.json")),
             new SecretProtector(folder, SystemKeychain.ForThisSystem())));
         builder.Services.AddSingleton<IModelModules>(provider => provider.GetRequiredService<LocalModules>());
+        // The machine's image model (portraits), in images.json; it unloads LM Studio and Ollama while drawing.
+        builder.Services.AddSingleton(provider => new LocalImages(new JsonFile<LocalImageFile>(Path.Combine(folder, "images.json")),
+            new SecretProtector(folder, SystemKeychain.ForThisSystem()), provider.GetRequiredService<LocalModules>().Gpu,
+            [new(LocalRuntimeKind.LmStudio, RuntimeAddress(configuration, "LmStudio", LlmPresets.LmStudio.BaseUrl)),
+             new(LocalRuntimeKind.Ollama, RuntimeAddress(configuration, "Ollama", LlmPresets.Ollama.BaseUrl))]));
+        builder.Services.AddSingleton<Rpg.Hosting.IImageModels>(provider => provider.GetRequiredService<LocalImages>().Images);
         // The assistant's downloads and loads: LM Studio and Ollama at their usual addresses (configuration "LocalRuntimes:*" for tests).
         builder.Services.AddSingleton(provider => new LocalInstalls(LocalModules.RuntimeControl,
-            configuration["LocalRuntimes:LmStudio"] is { Length: > 0 } lmStudio ? lmStudio : LlmPresets.LmStudio.BaseUrl,
-            configuration["LocalRuntimes:Ollama"] is { Length: > 0 } ollama ? ollama : LlmPresets.Ollama.BaseUrl,
+            RuntimeAddress(configuration, "LmStudio", LlmPresets.LmStudio.BaseUrl),
+            RuntimeAddress(configuration, "Ollama", LlmPresets.Ollama.BaseUrl),
             provider.GetRequiredService<LocalModules>()));
         // The daily look for a newer GitHub Release (configuration "Repository", set by soroto; none: no check).
         if (configuration["Repository"] is { Length: > 0 } repository)
@@ -81,6 +87,10 @@ public static class LocalMode
             options.DefaultChallengeScheme = Scheme;
         });
     }
+
+    /// <summary>Configuration "LocalRuntimes:LmStudio|Ollama" (tests), else the usual address.</summary>
+    private static string RuntimeAddress(IConfiguration configuration, string runtime, string fallback) =>
+        configuration[$"LocalRuntimes:{runtime}"] is { Length: > 0 } address ? address : fallback;
 
     /// <summary>Creates or updates the database, then the local account; looks for the machine's models on a first start.</summary>
     public static void PrepareLocalMode(this WebApplication app)
@@ -167,6 +177,9 @@ public sealed class LocalModules(JsonFile<LocalModelSettings> file, SecretProtec
 
     public bool Local => true;
 
+    /// <summary>The graphics card shared by the machine's chat models and its image model (<see cref="LocalImages"/>).</summary>
+    public GpuGate Gpu { get; } = new();
+
     /// <summary>The local account (the only one to which these models belong).</summary>
     public int AccountId { get; set; }
 
@@ -252,8 +265,9 @@ public sealed class LocalModules(JsonFile<LocalModelSettings> file, SecretProtec
             $"Le modèle « {module} » n’existe plus : choisissez-en un autre dans les Outils.",
             $"The model \"{module}\" no longer exists: choose another one in the Tools.", failure: LlmFailure.NotFound);
         var provider = LlmProviderFactory.Create(settings.ToOptions(secrets), _http?.CreateClient() ?? new HttpClient());
-        return SwitchLmStudio && settings.Preset == LlmPresets.LmStudio.Id
-            ? new LmStudioSwitchingProvider(provider, RuntimeControl, settings.BaseUrl, settings.Model, settings.ContextTokens)
-            : provider;
+        if (SwitchLmStudio && settings.Preset == LlmPresets.LmStudio.Id)
+            provider = new LmStudioSwitchingProvider(provider, RuntimeControl, settings.BaseUrl, settings.Model, settings.ContextTokens);
+        // A portrait being drawn holds the graphics card: the chat calls wait for it (LocalImages).
+        return new GpuGatedProvider(provider, Gpu);
     }
 }

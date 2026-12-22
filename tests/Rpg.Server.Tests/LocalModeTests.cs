@@ -106,6 +106,36 @@ public sealed class LocalModeTests : IDisposable
     }
 
     [Fact]
+    public async Task TheImageAssistant_KeepsTheMachinesImageModel_WithItsKeyProtected()
+    {
+        using var factory = Factory();
+        using var client = factory.CreateClient();
+        var empty = await client.GetFromJsonAsync<ImageSetupDto>("api/images/model");
+        Assert.Null(empty!.Model);
+        Assert.Contains(empty.Recommended, m => m.Id == "soroto-z-image-turbo" && m.Recipe.Contains("diffusion_models/", StringComparison.Ordinal));
+
+        // Nothing answers on port 1: saved all the same, with the reason.
+        var scan = await (await client.PostAsJsonAsync("api/images/scan", new ImageModelScanRequest("sd-cpp", "http://127.0.0.1:1"))).Content.ReadFromJsonAsync<ImageModelScanDto>();
+        Assert.NotNull(scan!.Problem);
+        var saved = await client.PostAsJsonAsync("api/images/model", new ImageModelRequest("openai-images", "http://127.0.0.1:1/v1", ApiKey: "sk-secret-image-key", Width: 768, Height: 960));
+        var setup = await saved.Content.ReadFromJsonAsync<ImageSetupDto>();
+        Assert.False(setup!.Model!.Ready);
+        Assert.True(setup.Model.HasKey);
+        Assert.Null(setup.Model.Steps);
+        Assert.Equal("openai-images", (await client.GetFromJsonAsync<ModelsDto>("api/models"))!.Images?.Preset);
+        var file = await File.ReadAllTextAsync(Path.Combine(_folder, "images.json"));
+        Assert.Contains("openai-images", file);
+        Assert.DoesNotContain("sk-secret-image-key", file);
+
+        // The games can draw now (the image model is the machine's).
+        var game = await (await client.PostAsJsonAsync($"api/systems/{System}/games", new NewGameRequest("pregen-thorin"))).Content.ReadFromJsonAsync<GameStateDto>();
+        Assert.True((await client.GetFromJsonAsync<GamePortraitsDto>($"api/systems/{System}/games/{game!.Id}/portraits"))!.CanDraw);
+
+        await client.DeleteAsync("api/images/model");
+        Assert.Null((await client.GetFromJsonAsync<ModelsDto>("api/models"))!.Images);
+    }
+
+    [Fact]
     public async Task ARequestFromElsewhere_GetsNothing()
     {
         using var factory = Factory(IPAddress.Parse("192.168.1.20"));
@@ -121,6 +151,8 @@ public sealed class LocalModeTests : IDisposable
         TestAccounts.Prepare(Path.Combine(_folder, "public.db"));
         using var factory = Factory(local: false);
         Assert.Null(factory.Services.GetService<LocalModules>());
+        Assert.Null(factory.Services.GetService<LocalImages>());
+        Assert.Null(factory.Services.GetService<Rpg.Hosting.IImageModels>());
         Assert.IsType<BridgeModules>(factory.Services.GetRequiredService<IModelModules>());
         var schemes = await factory.Services.GetRequiredService<IAuthenticationSchemeProvider>().GetAllSchemesAsync();
         Assert.DoesNotContain(schemes, s => s.Name == LocalMode.Scheme);
@@ -332,7 +364,8 @@ public sealed class LocalModeTests : IDisposable
         Assert.True((await client.GetFromJsonAsync<ModelsDto>("api/models"))!.SwitchLmStudio);
 
         var modules = factory.Services.GetRequiredService<LocalModules>();
-        Assert.IsType<Rpg.AI.LmStudioSwitchingProvider>(modules.Provider(modules.AccountId, "lm"));
+        // Inside the wait for the graphics card a portrait may hold.
+        Assert.IsType<Rpg.AI.LmStudioSwitchingProvider>(Assert.IsType<Rpg.AI.GpuGatedProvider>(modules.Provider(modules.AccountId, "lm")).Inner);
         // Saving the models from the Soroto window keeps the setting.
         await modules.SaveAsync(modules.Settings);
         Assert.True(new JsonFile<LocalModelSettings>(Path.Combine(_folder, "models.json")).Load().SwitchLmStudio);

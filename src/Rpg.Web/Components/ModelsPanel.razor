@@ -105,6 +105,24 @@
                 <p class="error">@_error</p>
             }
         }
+        @if (Features.Demo || models.Local)
+        {
+            @* The image model, set up in the image assistant below. *@
+            <p class="image-model-line">
+                <span class="field-label">@T("Portraits", "Portraits")</span>
+                @if (models.Images is { } images)
+                {
+                    <span class="@(images.Ready ? "ok" : "error")">@(images.Ready ? "✔" : "✖")</span>
+                    <b>@(images.ModelName ?? T("le modèle chargé par le serveur", "the model the server has loaded"))</b>
+                    <span class="muted">@ImagePresetName(images.Preset), @images.BaseUrl</span>
+                }
+                else
+                {
+                    <span class="muted">@T("aucun modèle d’image", "no image model")</span>
+                }
+                <a href="tools#image-model">@(models.Images is null ? T("En installer un", "Set one up") : T("Changer", "Change"))</a>
+            </p>
+        }
     }
 </section>
 
@@ -146,6 +164,8 @@
     private NavigationManager Navigation { get; set; } = null!;
 
     private List<BridgeDownloadDto> _downloads = [];
+    private static string ImagePresetName(string preset) => ImageSetupPanel.PresetName(preset);
+
     /// <summary>Local mode: the newer release found by the daily check.</summary>
     private UpdateDto? _update;
     private string? _error;

@@ -26,7 +26,7 @@ public static class PlayerModels
         var api = app.MapGroup("/api");
         api.MapGet("/models", (HttpContext context, AccountModels models, AccountService accounts,
                 ServerSettingsService serverSettings, IHttpClientFactory httpClients, IConfiguration configuration, CancellationToken ct) =>
-            DescribeAsync(Accounts.AccountIdOf(context.User)!.Value, models, accounts, serverSettings, httpClients, configuration, ct));
+            DescribeAsync(Accounts.AccountIdOf(context.User)!.Value, models, accounts, serverSettings, httpClients, configuration, ct, ImagesOf(context)));
 
         api.MapPost("/models/choice", async (ModelChoiceRequest request, HttpContext context, AccountModels models, AccountService accounts,
             ServerSettingsService serverSettings, IHttpClientFactory httpClients, IConfiguration configuration, CancellationToken ct) =>
@@ -38,7 +38,7 @@ public static class PlayerModels
                 return Results.BadRequest(new ErrorResponse(language.Pick("Identifiant de modèle trop long.", "Model id too long.")));
             var accountId = Accounts.AccountIdOf(context.User)!.Value;
             accounts.SetModelChoice(accountId, request.Role, request.Module);
-            return Results.Ok(await DescribeAsync(accountId, models, accounts, serverSettings, httpClients, configuration, ct));
+            return Results.Ok(await DescribeAsync(accountId, models, accounts, serverSettings, httpClients, configuration, ct, ImagesOf(context)));
         });
 
         api.MapGet("/bridge/downloads", (IConfiguration configuration, IHostEnvironment environment) => Downloads(DownloadsFolder(configuration, environment)));
@@ -58,7 +58,7 @@ public static class PlayerModels
             .Select(p => new BridgeDownloadDto(p.platform, p.file.Name, p.file.Length))];
 
     internal static async Task<ModelsDto> DescribeAsync(int accountId, AccountModels models, AccountService accounts,
-        ServerSettingsService serverSettings, IHttpClientFactory httpClients, IConfiguration configuration, CancellationToken ct)
+        ServerSettingsService serverSettings, IHttpClientFactory httpClients, IConfiguration configuration, CancellationToken ct, ImageModelDto? images = null)
     {
         var host = models.Modules.Find(accountId);
         var options = (host?.Modules ?? []).Select(m => new ModelOptionDto(m.Id, m.Name, m.Kind, m.Model, m.Ready, m.Problem)).ToList();
@@ -70,8 +70,12 @@ public static class PlayerModels
         var effective = models.Effective(accountId).ToDictionary(e => e.Key, e => e.Value == ModelChoice.ServerTestModule && !testUsable ? null : e.Value);
         return new ModelsDto(host is not null, host?.MachineName, options,
             AccountModels.Roles.ToDictionary(r => r, r => choices.GetValueOrDefault(r)), effective, models.Modules.Local,
-            models.Modules is LocalModules { SwitchLmStudio: true });
+            models.Modules is LocalModules { SwitchLmStudio: true }, images);
     }
+
+    /// <summary>Local mode: the machine's image model (none on the public server).</summary>
+    private static ImageModelDto? ImagesOf(HttpContext context) =>
+        context.RequestServices.GetService<LocalImages>()?.Images.View(Endpoints.LanguageOf(context));
 
     private static async Task<string?> LoadedServerTestModelAsync(IHttpClientFactory httpClients, string url, CancellationToken ct)
     {

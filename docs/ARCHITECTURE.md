@@ -125,7 +125,7 @@ Done (2026-12-22, portraits in the browser page): `IImageProvider` in `Rpg.AI` (
 - Bridge protocol: capabilities per module (`chat`, `image`, `tts`, `stt`), new calls; version incremented.
 - Pictures are found by a fixed id (`game.<id>.npc.<npc id>`), not by `Npc.ImageId`. Places would use `game.<id>.place.<id>`. Move them to a binary `assets` table if the base64 weighs too much on the server.
 - Generation **after** the turn, without blocking it: a task queue per game (`IBackgroundTasks`), hub event `AssetReady`. A failure never breaks a turn.
-- The local Soroto and the server: an `IImageModels` from `models.json` / the bridge (an `image` module).
+- The public server: an `IImageModels` from the bridge (an `image` module). The local Soroto has its own (`LocalImages`, `images.json`).
 
 ### Model per turn, budget (T7)
 

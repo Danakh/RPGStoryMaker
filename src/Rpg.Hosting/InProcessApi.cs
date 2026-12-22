@@ -79,8 +79,16 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Map(HttpMethod.Delete, "page/models/{id}", (m, r) => Task.FromResult<object?>(models.DeleteModel(Uri.UnescapeDataString(m.Groups["id"].Value), r.Language)));
         PostAsync("page/bridge", async (_, r) => await models.ConnectBridgeAsync(r.Read<PageBridgeRequest>(), r.Language, r.Cancellation));
         Map(HttpMethod.Delete, "page/bridge", (_, r) => Task.FromResult<object?>(models.DisconnectBridge(r.Language)));
-        PostAsync("page/images", async (_, r) => await models.SaveImagesAsync(r.Read<PageImageModelRequest>(), r.Language, r.Cancellation));
-        Map(HttpMethod.Delete, "page/images", (_, r) => Task.FromResult<object?>(models.DeleteImages(r.Language)));
+        // The image model (portraits): the same routes as local Soroto's (Rpg.Server LocalImages).
+        Get("images/model", (_, r) => models.Images.Setup(r.Language));
+        PostAsync("images/model", async (_, r) => await models.Images.SaveAsync(r.Read<ImageModelRequest>(), r.Language, r.Cancellation));
+        Map(HttpMethod.Delete, "images/model", (_, r) => Task.FromResult<object?>(models.Images.Delete(r.Language)));
+        PostAsync("images/model/check", async (_, r) =>
+        {
+            await models.Images.CheckAsync(r.Cancellation);
+            return models.Images.Setup(r.Language);
+        });
+        PostAsync("images/scan", async (_, r) => await models.Images.ScanAsync(r.Read<ImageModelScanRequest>(), r.Language, r.Cancellation));
 
         const string S = "systems/{system}/";
         static string Sys(Match m) => Uri.UnescapeDataString(m.Groups["system"].Value);

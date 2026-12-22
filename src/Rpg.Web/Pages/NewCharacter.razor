@@ -40,9 +40,9 @@
     </section>
 
     <aside class="sidebar">
-        @if (_portrait is not null || (Models.Current?.Images == true && _step?.Preview is not null))
+        @if (_portrait is not null || (Models.Current?.Images is not null && _step?.Preview is not null))
         {
-            <PortraitBox Portrait="_portrait" Name="@Name" CanDraw="@(Models.Current?.Images == true)" Busy="_drawing" Error="@_portraitError" OnDraw="DrawPortraitAsync" />
+            <PortraitBox Portrait="_portrait" Name="@Name" CanDraw="@(Models.Current?.Images is not null)" Busy="_drawing" Error="@_portraitError" OnDraw="DrawPortraitAsync" />
         }
         @if (_step?.Preview is { } preview)
         {

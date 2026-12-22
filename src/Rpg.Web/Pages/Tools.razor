@@ -11,11 +11,15 @@
     @if (Features.Demo)
     {
         <PageModelsPanel />
-        <ImageModelPanel />
     }
     @if (Models.Current is { Local: true })
     {
         <ModelSetupPanel />
+    }
+    @if (Features.Demo || Models.Current is { Local: true })
+    {
+        @* The image model of the page, or of this computer (local Soroto). *@
+        <ImageSetupPanel />
     }
 </div>
 

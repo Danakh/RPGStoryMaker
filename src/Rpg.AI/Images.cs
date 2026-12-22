@@ -24,7 +24,17 @@ public interface IImageProvider
 
     /// <summary>The models the server offers (also the connectivity check); empty when it cannot say.</summary>
     Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The models the server offers with what is known of them, and the one it has loaded now (also the connectivity check).</summary>
+    async Task<ImageServerInfo> DescribeAsync(CancellationToken cancellationToken = default) =>
+        new([.. (await ListModelsAsync(cancellationToken)).Select(id => new ImageModelInfo(id, id))], null);
 }
+
+/// <summary>A model an image server can draw with: its id (what to ask for), a name, and the size and steps it draws best at.</summary>
+public sealed record ImageModelInfo(string Id, string Name, string? Description = null, int? Width = null, int? Height = null, int? Steps = null, string? Link = null);
+
+/// <summary>What an image server offers: its ready models, and the one loaded now (null: none, or it cannot say).</summary>
+public sealed record ImageServerInfo(IReadOnlyList<ImageModelInfo> Models, string? Current);
 
 /// <summary>The kinds of image server Soroto can call.</summary>
 public enum ImageProviderKind
@@ -33,16 +43,19 @@ public enum ImageProviderKind
     StableDiffusionWebUi,
     /// <summary>The OpenAI images API (<c>/v1/images/generations</c>): OpenAI, LocalAI, stable-diffusion.cpp's server…</summary>
     OpenAiImages,
+    /// <summary>stable-diffusion.cpp's own API (<c>/sdcpp/v1</c>): its recipes are the models to choose from, each with its own settings.</summary>
+    StableDiffusionCpp,
 }
 
 /// <summary>An image server offered in the interfaces: its default address, whether it needs a key, how large it draws by default.</summary>
-public sealed record ImagePreset(string Id, string DisplayName, ImageProviderKind Kind, string BaseUrl, bool RequiresApiKey = false, int Width = 512, int Height = 640, int Steps = 20);
+/// <param name="Steps">Null: the model's own (stable-diffusion.cpp's recipes).</param>
+public sealed record ImagePreset(string Id, string DisplayName, ImageProviderKind Kind, string BaseUrl, bool RequiresApiKey = false, int Width = 512, int Height = 640, int? Steps = 20);
 
 public static class ImagePresets
 {
     public static ImagePreset StableDiffusionWebUi { get; } = new("sd-webui", "Stable Diffusion web UI (AUTOMATIC1111, Forge, SD.Next)", ImageProviderKind.StableDiffusionWebUi, "http://127.0.0.1:7860");
 
-    public static ImagePreset StableDiffusionCpp { get; } = new("sd-cpp", "stable-diffusion.cpp (sd-server)", ImageProviderKind.StableDiffusionWebUi, "http://127.0.0.1:1235");
+    public static ImagePreset StableDiffusionCpp { get; } = new("sd-cpp", "stable-diffusion.cpp (sd-server)", ImageProviderKind.StableDiffusionCpp, "http://127.0.0.1:1235", Width: 768, Height: 960, Steps: null);
 
     public static ImagePreset OpenAiCompatible { get; } = new("openai-images", "OpenAI-compatible images API (LocalAI…)", ImageProviderKind.OpenAiImages, "http://127.0.0.1:8080/v1");
 
@@ -53,14 +66,15 @@ public static class ImagePresets
     public static ImagePreset? Find(string? id) => All.FirstOrDefault(p => p.Id == id);
 }
 
-/// <summary>What an image server needs: address, model (empty: the server's own), key, number of steps.</summary>
-public sealed record ImageProviderOptions(ImageProviderKind Kind, string BaseUrl, string? Model = null, string? ApiKey = null, int Steps = 20);
+/// <summary>What an image server needs: address, model (empty: the server's own), key, number of steps (null: the server's or the model's own).</summary>
+public sealed record ImageProviderOptions(ImageProviderKind Kind, string BaseUrl, string? Model = null, string? ApiKey = null, int? Steps = null);
 
 public static class ImageProviders
 {
     public static IImageProvider Create(ImageProviderOptions options, HttpClient http) => options.Kind switch
     {
         ImageProviderKind.OpenAiImages => new OpenAiImageProvider(http, options),
+        ImageProviderKind.StableDiffusionCpp => new StableDiffusionCppProvider(http, options),
         _ => new StableDiffusionWebUiProvider(http, options),
     };
 
@@ -167,7 +181,7 @@ public sealed class StableDiffusionWebUiProvider(HttpClient http, ImageProviderO
 
     public async Task<GeneratedImage> GenerateAsync(ImageRequest request, CancellationToken cancellationToken = default)
     {
-        var body = new TextToImage(request.Prompt, request.NegativePrompt, request.Width, request.Height, Math.Clamp(options.Steps, 1, 150), request.Seed ?? -1,
+        var body = new TextToImage(request.Prompt, request.NegativePrompt, request.Width, request.Height, options.Steps is { } steps ? Math.Clamp(steps, 1, 150) : null, request.Seed ?? -1,
             BatchSize: 1,
             OverrideSettings: string.IsNullOrWhiteSpace(options.Model) ? null : new Dictionary<string, string> { ["sd_model_checkpoint"] = options.Model.Trim() });
         using var message = new HttpRequestMessage(HttpMethod.Post, $"{Root}/sdapi/v1/txt2img") { Content = JsonContent.Create(body, options: ImageProviders.Json) };
@@ -206,7 +220,7 @@ public sealed class StableDiffusionWebUiProvider(HttpClient http, ImageProviderO
         [property: JsonPropertyName("negative_prompt")] string? NegativePrompt,
         int Width,
         int Height,
-        int Steps,
+        int? Steps,
         long Seed,
         [property: JsonPropertyName("batch_size")] int BatchSize,
         [property: JsonPropertyName("override_settings")] Dictionary<string, string>? OverrideSettings);

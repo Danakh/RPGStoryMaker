@@ -28,7 +28,7 @@ public sealed class AccountSpace(int accountId, string saves, Func<AccountQuotas
 
 /// <summary>Creates the <see cref="GameHost"/> of an account (registered scoped for the signed-in account of a request).</summary>
 public sealed class GameHostFactory(IEnumerable<IGameRules> rules, IAccountModels models, IConfiguration configuration, ServerSettingsService serverSettings,
-    AdminSettingsStore admin, LlmTraceStore traces, RecentErrors errors)
+    AdminSettingsStore admin, LlmTraceStore traces, RecentErrors errors, IImageModels? images = null)
 {
     /// <summary>Configuration "Saves", else RPG_SAVES_DIR, else "saves" (relative to the working directory, like the CLI).</summary>
     public static string SavesOf(IConfiguration configuration) =>
@@ -47,5 +47,5 @@ public sealed class GameHostFactory(IEnumerable<IGameRules> rules, IAccountModel
     };
 
     public GameHost For(int accountId) => new(rules, models.For(accountId),
-        new AccountSpace(accountId, SavesOf(configuration), serverSettings.Quotas, () => admin.Current.ShowLlmTrace, errors), _engineOptions, traces);
+        new AccountSpace(accountId, SavesOf(configuration), serverSettings.Quotas, () => admin.Current.ShowLlmTrace, errors), _engineOptions, traces, images);
 }

@@ -164,4 +164,32 @@ public sealed class SharedGpuImageProvider(IImageProvider inner, GpuGate gate, I
     }
 
     public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => inner.ListModelsAsync(cancellationToken);
+
+    public Task<ImageServerInfo> DescribeAsync(CancellationToken cancellationToken = default) => inner.DescribeAsync(cancellationToken);
+}
+
+/// <summary>A chat model whose calls wait while a picture holds the graphics card (<see cref="GpuGate"/>), stream included.</summary>
+public sealed class GpuGatedProvider(ILlmProvider inner, GpuGate gate) : ILlmProvider
+{
+    /// <summary>The model called once the graphics card is free.</summary>
+    public ILlmProvider Inner => inner;
+
+    public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
+    {
+        using var lease = await gate.ChatAsync(cancellationToken);
+        return await inner.CompleteAsync(request, cancellationToken);
+    }
+
+    public async IAsyncEnumerable<string> StreamAsync(LlmRequest request, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        using var lease = await gate.ChatAsync(cancellationToken);
+        await foreach (var chunk in inner.StreamAsync(request, cancellationToken).WithCancellation(cancellationToken))
+            yield return chunk;
+    }
+
+    public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => inner.ListModelsAsync(cancellationToken);
+
+    public Task<int?> ContextTokensAsync(CancellationToken cancellationToken = default) => inner.ContextTokensAsync(cancellationToken);
+
+    public bool AllowsAdultContent => inner.AllowsAdultContent;
 }

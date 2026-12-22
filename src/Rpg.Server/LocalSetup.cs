@@ -18,6 +18,7 @@ public static class LocalSetup
     {
         if (!LocalMode.IsOn(app.Configuration))
             return;
+        LocalImages.Map(app);
         var api = app.MapGroup("/api/local");
         api.MapGet("/setup", (HttpContext context, IConfiguration configuration) => Describe(Memory.Value, Endpoints.LanguageOf(context), DemoUrl(configuration), CodexModels.Listed()));
         api.MapGet("/update", (IServiceProvider services, IConfiguration configuration) => services.GetService<UpdateCheck>() is { } updates
