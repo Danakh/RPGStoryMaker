@@ -676,6 +676,13 @@ public sealed partial class GameEngine
     private TurnOutcome Finish(TurnOutputs outputs)
     {
         TraceScene();
+        // What the rules have to tell the player themselves; a fight in progress keeps its news for its end.
+        if (Encounter is null && !IsOver && PartyRules.TakeNews() is var news && news != LocalizedText.Empty)
+        {
+            Log(new NewsTold(news));
+            outputs.Add(new GameOutput(GameOutputKind.Note, news));
+            Sync();
+        }
         // The system's suggestions first (lighting a lamp in the dark…), unless the GM already made them.
         if (AwaitsPlayer)
         {

@@ -96,6 +96,8 @@ public sealed record CharacterSheet
     public int NarrowWins { get; init; }
     /// <summary>Secret jobs whose dream they had.</summary>
     public IReadOnlyList<string> Dreamt { get; init; } = [];
+    /// <summary>Isekai: the unlocked jobs the player was told of (<see cref="JobsToAnnounce"/>).</summary>
+    public IReadOnlyList<string> Announced { get; init; } = [];
     /// <summary>The Jobless: the party effect chosen, "job:effect", and the skill chosen.</summary>
     public string? ChosenEffect { get; init; }
     public string? ChosenSkill { get; init; }
@@ -319,6 +321,10 @@ public sealed record CharacterSheet
     /// <summary>The secret jobs unlocked and never held: those the Oracle gives first, and those a dream announces.</summary>
     public IEnumerable<JobDefinition> SecretsUnlocked => Catalog.Instance.Jobs.Where(j => j.Secret && !Jobs.ContainsKey(j.Id) && HasUnlocked(j));
 
+    /// <summary>Isekai: the jobs unlocked, secret ones included, that the hero neither held nor was told of; none for a native.</summary>
+    public IEnumerable<JobDefinition> JobsToAnnounce => !Isekai ? []
+        : Catalog.Instance.Jobs.Where(j => j.Id != "outlaw" && !Jobs.ContainsKey(j.Id) && !Announced.Contains(j.Id) && HasUnlocked(j));
+
     /// <summary>
     /// The game's Isekai option comes on (RULES.md, 12): a hero who never fought wakes up as a level 1 Villager with a club and 3 silver;
     /// one who already lived here keeps what they have and only gains the bonus points.
@@ -330,6 +336,8 @@ public sealed record CharacterSheet
         var fresh = this with
         {
             Isekai = true, Arrived = true, ActiveJob = "villager", Jobs = new Dictionary<string, JobLevel> { ["villager"] = new(1) },
+            // What they did as an inhabitant never happened: it unlocks nothing.
+            Deeds = [],
             Money = 3 * Terms.CopperPerSilver, Items = new Dictionary<string, int>(), Equipped = new Dictionary<string, string>(), MissingHitPoints = 0, MissingMagicPoints = 0,
         };
         return fresh.Receive("club", 1);

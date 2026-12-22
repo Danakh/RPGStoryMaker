@@ -83,10 +83,10 @@ public sealed partial class HitloawCharacter
         Sheet.SecretsUnlocked.FirstOrDefault()
         ?? (suggested is not null && suggested.Id != Sheet.ActiveJob && suggested.Id != "outlaw" && Sheet.HasUnlocked(suggested) ? suggested : null);
 
-    /// <summary>The dreams of secret jobs unlocked since the last night: a clue, never the name.</summary>
+    /// <summary>The dreams of secret jobs unlocked since the last night: a clue, never the name. None in isekai mode, where the hero is told the job itself (<see cref="HitloawParty.TakeNews"/>).</summary>
     internal LocalizedText Dream()
     {
-        var dreams = Sheet.SecretsUnlocked.Where(j => !Sheet.Dreamt.Contains(j.Id) && j.Dream is not null).ToList();
+        var dreams = Sheet.Isekai ? [] : Sheet.SecretsUnlocked.Where(j => !Sheet.Dreamt.Contains(j.Id) && j.Dream is not null).ToList();
         if (dreams.Count == 0)
             return LocalizedText.Empty;
         Sheet = Sheet with { Dreamt = [.. Sheet.Dreamt, .. dreams.Select(j => j.Id)] };

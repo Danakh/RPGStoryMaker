@@ -91,7 +91,7 @@ Two different species have no children together.
 
 ### 4.1 One job, one level
 
-A person has **one active job**. **Each job has its own level**, from 1 to 99. A new job starts at level 1; nothing carries over from one job to another. A job that is set aside keeps its level but gives nothing until it is active again.
+A person has **one active job**, and a native never has more. **Each job has its own level**, from 1 to 99. A new job starts at level 1; nothing carries over from one job to another. A job that is set aside keeps its level but gives nothing until it is active again.
 
 A job is not a trade: the village smith may well be a Villager, and most clerks and servants are.
 
@@ -132,7 +132,7 @@ The conditions of secret jobs are in [SECRETS.md](SECRETS.md), which is not for 
 
 ### 4.3 Unlocking and changing a job
 
-A job is **unlocked** as soon as its condition is met, even if nobody notices. There are two ways to change:
+A job is **unlocked** as soon as its condition is met, even if nobody notices: a native is never told (a hero from another world is, see 12). There are two ways to change:
 
 - **A guild altar** gives **the job of its guild and no other**. If the condition is met, the job becomes active; otherwise nothing happens and the fee is lost. One need not join the guild. Fee: **50 silver**, more than most families can spare once the tax is paid, which is why most people keep one job for life. The keeper of a guarded job may ask for something else: service, oath, sponsor.
 - **The Oracle**, a single and distant temple, gives any unlocked job, those without a guild included. But **one does not choose**: the Oracle gives the job the person is most suited to (the GM decides from their deeds, a secret job first). The offering is 5 gold.
@@ -241,9 +241,9 @@ A skill uses the Rank of its own job.
 - A monster 10 levels or more below the character gives them half; 20 or more, nothing.
 - Going from level L to L + 1 costs **L × (50 + L²) XP**: 51 at level 1, 1,500 at level 10, 28,500 at level 30, 127,500 at level 50.
 - The active job receives the XP. Quests and feats: 50 XP × the level of the task, for the party to share.
-- **Living is enough to progress.** A full year of practicing one's active job, without a fight, is worth about **one level** for an adult, up to level 30 in a civilian job and level 10 in another. Beyond that, it takes fights or feats. During play, count one level per full year of downtime.
+- **Living is enough to progress.** Two full years of practicing one's active job, without a fight, are worth about **one level** for an adult, up to level 30 in a civilian job and level 10 in another. Beyond that, it takes fights or feats. During play, count one level per two full years of downtime.
 
-*What it means for the world: a young adult is level 5, a farmer of 40 is easily a level 30 Villager without having fought once. In a labyrinth, everything goes faster and people die: a full-time hunter in a party of four goes from level 5 to 10 in two weeks, reaches 30 in seven months, 50 in two and a half years and 99 in eighteen, without a wound or a day off. Real hunters take far longer.*
+*What it means for the world: a young adult is level 5, a farmer who never fought is about level 13 at 30, 17 at 40 and 27 at 60. The high civilian levels belong to those who also go down into labyrinths. In a labyrinth, everything goes faster and people die: a full-time hunter in a party of four goes from level 5 to 10 in two weeks, reaches 30 in seven months, 50 in two and a half years and 99 in eighteen, without a wound or a day off. Real hunters take far longer.*
 
 ## 6. Combat
 
@@ -308,7 +308,7 @@ A spell needs no attack roll, and **ignores Defense**.
 ### 6.5 Fleeing, falling, dying
 
 - **Fleeing** is the party's whole turn: 2d10 + AGI of its slowest member against 10 + the enemies' best Accuracy. On a failure, the turn is lost. Nobody flees a boss room.
-- **0 HP**: the character is **down**. At the end of each of their turns, Normal VIT check. The second success stabilizes them; the third failure is death. Any healing puts them back up.
+- **0 HP**: the character is **down**. At the end of each of their turns, Normal VIT check. The second success stabilizes them; the third failure is death, unless the game's lethality option spares the hero, who then survives with 1 HP. Any healing puts them back up.
 - The dead do not come back. A body left in a labyrinth is absorbed within the hour.
 
 ### 6.6 Rest
@@ -705,6 +705,8 @@ At level 1, a labyrinth kills. Their bonus points (13) are what makes the differ
 Everything in part I applies to them: death, crime, taxes, chanting, racial jobs. The exceptions are below, and only below.
 
 **They see their own status** by thinking of it: level, attributes, skills, points. No inhabitant can.
+
+**They are told when they unlock a job**, by its name and secret ones included, but not which condition was met. Changing to it still takes an altar, the Oracle or Job Setting (13).
 
 ## 13. Bonus points and Character Reset
 

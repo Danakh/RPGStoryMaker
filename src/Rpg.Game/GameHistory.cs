@@ -80,6 +80,9 @@ public static class GameHistory
                 case HeroSpared spared:
                     outputs.Add(new(GameOutputKind.Note, spared.Note));
                     break;
+                case NewsTold told:
+                    outputs.Add(new(GameOutputKind.Note, told.Note));
+                    break;
                 case OptionChanged changed:
                     outputs.Add(new(GameOutputKind.Note, changed.Note));
                     break;

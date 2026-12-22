@@ -24,13 +24,16 @@ The reference gives a job its skills at once, and few of them. The skills of lev
 
 | # | Question | In v0.2 | Alternatives |
 |---|---|---|---|
-| 4 | Can a native ever have two jobs? | No | A very rare artifact |
-| 6 | Death | Final, after three failed checks | Handled by the game's lethality option, like the SRD system |
-| 7 | How the player learns that an ordinary job is unlocked, in native mode | They are not told: they must try at the altar, for 50 silver | A discreet mention |
 | 8 | License of the text and attribution statement | Undecided | |
-| 9 | How well does a high-level civilian fight? | Combat Rank halved: a level 30 farmer with a club beats a floor 10 monster 9 times out of 10 | A quarter of the Rank; always 1 |
-| 10 | How far does life alone lead? | Level 30 in a civilian job, 10 in another. In the reference, the highest civilian levels (44 to 53 around 40 years old) belong to people who also visit labyrinths, and a merchant of 31 is only level 6 | A lower limit |
 | 12 | How does a human unlock the Epicurean job? | Bonuses and skills written, condition left open: nobody can have it yet. The version of the reference is of a sexual nature; ours is about all pleasures | To be written |
+
+## Decided on 2026-12-22
+
+- **A native has one active job**, without exception.
+- **Death** follows the game's lethality option, like the SRD system.
+- **Unlocked jobs**: an isekai hero is told their name at once, secret ones included; a native never (only the dreams of secret jobs).
+- **Civilians in a fight**: Combat Rank stays halved. The reference has no civilian jobs and gives no figure; its high-level Villagers do fight.
+- **Ordinary life**: one level per two years, up to 30 in a civilian job and 10 in another. In the reference, people who are not said to fight are around level 12 at 31, and the highest civilian levels (44 to 53 around 40) belong to people who go to the labyrinth every three days.
 
 ## Decided on 2026-12-21
 
@@ -39,7 +42,7 @@ The reference gives a job its skills at once, and few of them. The skills of lev
 - **A slave is a distant goal**: 15 to 30 gold for a fighter, 60 and more for an exceptional one, against a few hundred copper a day at level 1. The low end went down from 5 to 3 gold with the reference.
 - **Isekai bonus points**: 30 on arrival, for now (the hero of the reference has 99, after many re-rolls); its costs are used as they are.
 - **One skill per fighting job, or few**: we stay faithful to the reference for now; variety comes from equipment, cards and the mix of jobs.
-- **Levels also come from ordinary life** (a farmer of 40 is easily Villager 30). Natives start at level 5, Villager or Explorer; that is worth a monster of floor 1. A level 1 Villager does not survive a labyrinth.
+- **Levels also come from ordinary life** (slowed down on 2026-12-22). Natives start at level 5, Villager or Explorer; that is worth a monster of floor 1. A level 1 Villager does not survive a labyrinth.
 - **Changing job may lower power**, advanced jobs included: Explorer 50 to Adventurer starts at level 1.
 - **Hitloaw** is the public name, `hitloaw` the id.
 

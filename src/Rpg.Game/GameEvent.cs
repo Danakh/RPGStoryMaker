@@ -40,6 +40,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(RandomEventDrawn), "randomEventDrawn")]
 [JsonDerivedType(typeof(OptionChanged), "optionChanged")]
 [JsonDerivedType(typeof(HeroSpared), "heroSpared")]
+[JsonDerivedType(typeof(NewsTold), "newsTold")]
 [JsonDerivedType(typeof(NarrationReplaced), "narrationReplaced")]
 [JsonDerivedType(typeof(ThreatCreated), "threatCreated")]
 [JsonDerivedType(typeof(ThreatAdvanced), "threatAdvanced")]
@@ -203,6 +204,9 @@ public sealed record OptionChanged(string Option, bool Enabled, LocalizedText No
 
 /// <summary>The hero died and the game's lethality spared them (<see cref="GameOptions.Lethality"/>).</summary>
 public sealed record HeroSpared(GameLethality Lethality, LocalizedText Note) : GameEvent;
+
+/// <summary>The rules told the player something by themselves (<see cref="Rules.IPartyRules.TakeNews"/>).</summary>
+public sealed record NewsTold(LocalizedText Note) : GameEvent;
 
 /// <summary>
 /// The GM's last narration was told again (<see cref="GameEngine.RewriteNarrationAsync"/>): <see cref="Narration"/> takes its

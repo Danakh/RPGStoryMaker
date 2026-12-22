@@ -10,6 +10,9 @@ public static class Calendar
 {
     public const int DaysPerYear = 360, WinterStart = 270;
 
+    /// <summary>Days of ordinary life worth a level: two years.</summary>
+    public const int DaysPerLevel = 2 * DaysPerYear;
+
     /// <summary>Winters begun since the game started, on day <paramref name="day"/> (0 is the first).</summary>
     public static int WintersBegun(long day) => day < WinterStart ? 0 : (int)((day - WinterStart) / DaysPerYear) + 1;
 
@@ -19,7 +22,7 @@ public static class Calendar
     /// <summary>The yearly tax of a Free person, in copper (RULES.md, 9.2).</summary>
     public const long FreeTax = 10L * Terms.CopperPerGold;
 
-    /// <summary>Levels a year of ordinary life still gives: up to 30 in a civilian job, 10 in another.</summary>
+    /// <summary>Levels ordinary life still gives: up to 30 in a civilian job, 10 in another.</summary>
     public static int DowntimeCap(CharacterSheet sheet) => sheet.Job.Civilian ? 30 : 10;
 
     /// <summary>Dragonkin: days without shell-monster meat before they weaken.</summary>
@@ -33,8 +36,8 @@ public sealed partial class HitloawGameRules
     private static IEnumerable<GmActionDefinition> LifeActions() =>
     [
         new(PayTax, new("Le personnage paie l'impôt d'hiver au seigneur du lieu (10 d'or pour une personne libre) ; seulement quand le moteur le dit dû.", "The character pays the winter tax to the lord of the place (10 gold for a Free person); only when the engine says it is due."), []),
-        new(SpendDowntime, new("Le groupe vit sa vie ordinaire des jours ou des années, sans combattre : le temps passe, et chaque année pleine vaut un niveau dans la classe active (jusqu'au niveau 30 pour une classe civile, 10 pour une autre).",
-                "The party lives its ordinary life for days or years, without fighting: time passes, and each full year is worth a level in the active job (up to level 30 for a civilian job, 10 for another)."),
+        new(SpendDowntime, new("Le groupe vit sa vie ordinaire des jours ou des années, sans combattre : le temps passe, et deux années pleines valent un niveau dans la classe active (jusqu'au niveau 30 pour une classe civile, 10 pour une autre).",
+                "The party lives its ordinary life for days or years, without fighting: time passes, and every two full years are worth a level in the active job (up to level 30 for a civilian job, 10 for another)."),
             [new("days", GmSchema.Integer(1, 10 * Calendar.DaysPerYear), new("Combien de jours", "How many days"))]),
     ];
 }
@@ -62,16 +65,16 @@ public sealed partial class HitloawCharacter
         return new(LocalizedText.Create(l => l.Pick($"{Name} paie l'impôt d'hiver : {Terms.Money(due)[l]}.", $"{Name} pays the winter tax: {Terms.Money(due)[l]}.")));
     }
 
-    /// <summary>Ordinary life: time passes, and every full year a level, for each member of the party.</summary>
+    /// <summary>Ordinary life: time passes, and every two full years a level, for each member of the party.</summary>
     private GmActionApplied LiveOrdinaryLife(int days)
     {
         var lines = new List<LocalizedText>();
         foreach (var member in Group?.Living ?? [this])
         {
             var sheet = member.Sheet;
-            int years = (sheet.DowntimeDays + days) / Calendar.DaysPerYear, gained = 0;
-            sheet = sheet with { DowntimeDays = (sheet.DowntimeDays + days) % Calendar.DaysPerYear };
-            for (; gained < years && sheet.EarnedLevel < Calendar.DowntimeCap(sheet); gained++)
+            int levels = (sheet.DowntimeDays + days) / Calendar.DaysPerLevel, gained = 0;
+            sheet = sheet with { DowntimeDays = (sheet.DowntimeDays + days) % Calendar.DaysPerLevel };
+            for (; gained < levels && sheet.EarnedLevel < Calendar.DowntimeCap(sheet); gained++)
                 sheet = sheet with { Jobs = new Dictionary<string, JobLevel>(sheet.Jobs) { [sheet.ActiveJob] = sheet.Jobs[sheet.ActiveJob] with { Level = sheet.Level + 1 } } };
             member.Sheet = sheet;
             if (gained > 0)

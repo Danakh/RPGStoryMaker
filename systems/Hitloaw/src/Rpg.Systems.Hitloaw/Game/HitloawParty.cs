@@ -201,6 +201,16 @@ public sealed partial class HitloawParty : IPartyRules
 
     // ───── For the GM and the player ─────
 
+    /// <summary>A hero from our world sees the jobs they unlock; a native is told nothing, but for the dreams of secret jobs.</summary>
+    public LocalizedText TakeNews()
+    {
+        var jobs = Hero.Sheet.JobsToAnnounce.ToList();
+        if (jobs.Count == 0)
+            return LocalizedText.Empty;
+        Hero.Sheet = Hero.Sheet with { Announced = [.. Hero.Sheet.Announced, .. jobs.Select(j => j.Id)] };
+        return LocalizedText.Create(l => (jobs.Count == 1 ? l.Pick("Classe débloquée : ", "Job unlocked: ") : l.Pick("Classes débloquées : ", "Jobs unlocked: ")) + string.Join(", ", jobs.Select(j => j.Name[l])) + ".");
+    }
+
     public IReadOnlyList<LocalizedText> SuggestedInputs => Living.Any(c => c.Stats.HitPoints * 2 < c.Stats.MaxHitPoints) && CanPause
         ? [new("Je fais une pause d'une heure pour souffler et panser les blessures.", "I take a one-hour pause to catch my breath and tend the wounds.")] : [];
 

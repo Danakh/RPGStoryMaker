@@ -1,3 +1,4 @@
+using Rpg.AI;
 using Rpg.Core.Dice;
 using Rpg.Game;
 using Rpg.Game.Adventures;
@@ -93,6 +94,46 @@ public class IsekaiTests
         Assert.Equal("survivor", hero.Sheet.ActiveJob);
         Assert.Contains("Survivor", hero.Describe()[Language.English]);
         Assert.Equal(3L * Terms.CopperPerSilver, hero.Sheet.Money);
+    }
+
+    [Fact]
+    public void AHeroFromOurWorld_IsToldEachUnlockedJobOnce_SecretOnesIncluded_ANativeNever()
+    {
+        var (party, hero) = Arrived();
+        Assert.Equal(LocalizedText.Empty, party.TakeNews());
+        hero.Sheet = hero.Sheet.With(Deeds.Labyrinth).With(Deeds.ThreeNarrowWins);
+        // The name is told at once: no dream.
+        Assert.DoesNotContain("dream", party.Rest(RestKind.Night)[Language.English]);
+        var news = party.TakeNews()[Language.English];
+        Assert.StartsWith("Jobs unlocked: ", news);
+        Assert.Contains("Explorer", news);
+        Assert.Contains("Survivor", news);
+        Assert.Equal(LocalizedText.Empty, party.TakeNews());
+        Assert.Contains("Survivor", hero.Describe()[Language.English]);
+
+        var native = new HitloawCharacter(CharacterBuilder.Recruit("Maud", Content.FindSpecies("human"), Content.Job("villager"), 5));
+        native.Sheet = native.Sheet.With(Deeds.Labyrinth).With(Deeds.ThreeNarrowWins);
+        Assert.Equal(LocalizedText.Empty, new HitloawParty(new Party(native)).TakeNews());
+    }
+
+    [Fact]
+    public async Task AnUnlockedJob_IsShownAtTheEndOfTheTurn_AndKeptInTheHistory()
+    {
+        var hero = new HitloawCharacter(CharacterBuilder.Recruit("Ren", Content.FindSpecies("human"), Content.Job("villager"), 5));
+        hero.Sheet = hero.Sheet.With(Deeds.Labyrinth) with { Fights = 1 };
+        var session = GameSession.Create("news", "News", HitloawGameRules.Instance, hero, Language.English, 1, "A town.", options: new GameOptions { Isekai = true });
+        var engine = new GameEngine(session, HitloawGameRules.Instance, new ScriptedProvider(
+        [
+            """{ "narration": "You wake up in a field.", "actions": [] }""",
+            """{ "narration": "You walk.", "actions": [] }""",
+        ]));
+
+        var first = await engine.StartAsync();
+        var second = await engine.PlayAsync("I walk.");
+
+        Assert.Contains(first.Outputs, o => o.Text.English == "Jobs unlocked: Explorer, Warrior.");
+        Assert.DoesNotContain(second.Outputs, o => o.Text.English.StartsWith("Jobs unlocked", StringComparison.Ordinal));
+        Assert.Contains(GameHistory.Replay(engine.Session), o => o.Text.English == "Jobs unlocked: Explorer, Warrior.");
     }
 
     private static Fight Start(HitloawCharacter hero, string foe, int count, ulong seed = 1) =>

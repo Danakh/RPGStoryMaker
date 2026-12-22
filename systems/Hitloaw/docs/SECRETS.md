@@ -6,7 +6,7 @@
 
 - The engine counts the conditions silently from the first day, in both modes.
 - **Native hero**: when a condition is met, only the *dream* is told. No guild altar gives these jobs: the character must find and reach the Oracle ([RULES.md](RULES.md), 4.3), which gives a secret job before any other.
-- **Isekai hero with Job Setting**: the job appears in their list, with its name and skills, but not the condition that was met. Without Job Setting, nothing happens until they take it.
+- **Isekai hero**: the name of the job is told as soon as it is unlocked, but not the condition that was met; no dream. With Job Setting, they can also take it at once.
 - The conditions apply to everyone. An inhabitant may have unlocked a secret job without ever knowing it. Several conditions ask for two jobs or more at a high level: with one active job at a time, almost nobody meets them.
 - The GM is not told the conditions of jobs that are still locked, so that it cannot let them slip.
 

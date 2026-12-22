@@ -180,6 +180,12 @@ public interface IPartyRules
     IReadOnlyList<LocalizedText> SuggestedInputs => [];
 
     /// <summary>
+    /// What the player must learn now that no action told (e.g. a job just unlocked): asked at the end of each turn outside an
+    /// encounter, always shown, so that the system may count it as told. Empty by default.
+    /// </summary>
+    LocalizedText TakeNews() => LocalizedText.Empty;
+
+    /// <summary>
     /// A short note on the party's situation for the end of the GM conversation (e.g. "nobody sees anything: darkness"), where
     /// small models heed it; empty when there is nothing to stress. Empty by default.
     /// </summary>

@@ -140,6 +140,8 @@ public sealed partial class HitloawCharacter
     private LocalizedText? DescribeIsekai() => !Sheet.Isekai ? null : LocalizedText.Create(l =>
         l.Pick($"Venu de notre monde : {Name} voit son propre statut en y pensant (niveau, attributs, compétences, points), et lui seul. Points bonus {Isekai.Spent(Sheet.Bonus)}/{Isekai.Points(Sheet)} : {Isekai.Describe(Sheet.Bonus)[l]}. Rumeur {Sheet.Rumor}.",
             $"From our world: {Name} sees their own status by thinking of it (level, attributes, skills, points), and nobody else does. Bonus points {Isekai.Spent(Sheet.Bonus)}/{Isekai.Points(Sheet)}: {Isekai.Describe(Sheet.Bonus)[l]}. Rumor {Sheet.Rumor}.")
-        + (Sheet.Level(Isekai.JobSetting) > 0 ? l.Pick(" Classes qu'il voit : ", " Jobs they see: ") + string.Join(", ", Catalog.Instance.Jobs.Where(j => j.Id != "outlaw" && Sheet.HasUnlocked(j)).Select(j => j.Name[l])) + "." : "")
+        + (Sheet.Level(Isekai.JobSetting) > 0 || Sheet.Announced.Count > 0 ? l.Pick(" Classes débloquées qu'il voit : ", " Unlocked jobs they see: ")
+            + string.Join(", ", Catalog.Instance.Jobs.Where(j => j.Id != "outlaw" && Sheet.HasUnlocked(j) && (Sheet.Level(Isekai.JobSetting) > 0 || Sheet.Jobs.ContainsKey(j.Id) || Sheet.Announced.Contains(j.Id))).Select(j => j.Name[l]))
+            + (Sheet.Level(Isekai.JobSetting) > 0 ? "." : l.Pick(" (en changer demande un autel, l'Oracle ou l'option Réglage de classe).", " (changing takes an altar, the Oracle or the Job Setting option).")) : "")
         + (Isekai.Discount(Sheet) + Isekai.SellingPercent(Sheet) > 0 ? l.Pick($" Avec un marchand qui use de Calcul : {Isekai.Discount(Sheet)} % de remise à l'achat, {Isekai.SellingPercent(Sheet)} % de prime à la vente.", $" With a merchant who uses Reckoning: {Isekai.Discount(Sheet)}% off purchases, {Isekai.SellingPercent(Sheet)}% more for sales.") : ""));
 }

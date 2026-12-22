@@ -43,16 +43,16 @@ public class LifeTests
     }
 
     [Fact]
-    public void AYearOfOrdinaryLife_IsWorthALevel_UpToThirtyForACivilianJob()
+    public void TwoYearsOfOrdinaryLife_AreWorthALevel_UpToThirtyForACivilianJob()
     {
         var (_, villager) = Alone("villager", 29);
-        var result = Assert.IsType<GmActionApplied>(villager.Apply(GmAction.Create(HitloawGameRules.SpendDowntime, new { days = 3 * Calendar.DaysPerYear - 10 })));
+        var result = Assert.IsType<GmActionApplied>(villager.Apply(GmAction.Create(HitloawGameRules.SpendDowntime, new { days = 3 * Calendar.DaysPerLevel - 10 })));
         Assert.Equal(30, villager.Sheet.Level);
-        Assert.Equal((3 * Calendar.DaysPerYear - 10) * GameTime.MinutesPerDay, result.Elapsed);
+        Assert.Equal((3 * Calendar.DaysPerLevel - 10) * GameTime.MinutesPerDay, result.Elapsed);
         var (_, warrior) = Alone("warrior", 9);
-        warrior.Apply(GmAction.Create(HitloawGameRules.SpendDowntime, new { days = 200 }));
+        warrior.Apply(GmAction.Create(HitloawGameRules.SpendDowntime, new { days = 400 }));
         Assert.Equal(9, warrior.Sheet.Level);
-        warrior.Apply(GmAction.Create(HitloawGameRules.SpendDowntime, new { days = 200 }));
+        warrior.Apply(GmAction.Create(HitloawGameRules.SpendDowntime, new { days = 360 }));
         Assert.Equal(10, warrior.Sheet.Level);
         Assert.Equal(40, warrior.Sheet.DowntimeDays);
     }
