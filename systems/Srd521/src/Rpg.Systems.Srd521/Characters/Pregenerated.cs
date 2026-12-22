@@ -1,3 +1,4 @@
+using Rpg.AI;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Content;
@@ -249,7 +250,7 @@ public static class Pregenerated
         ];
     });
 
-    /// <summary>The pregenerated characters: Fighter, Wizard, Rogue, Cleric.</summary>
+    /// <summary>The pregenerated characters, one per class.</summary>
     public static IReadOnlyList<CharacterSheet> All => Sheets.Value;
 
     public static bool IsPregenerated(string id) => id.StartsWith(IdPrefix, StringComparison.Ordinal);
@@ -262,6 +263,57 @@ public static class Pregenerated
     /// </summary>
     public static CharacterSheet CompanionFor(CharacterSheet hero) =>
         All.First(p => p.Id == (hero.ClassId == "fighter" ? BarbarianId : FighterId));
+
+    /// <summary>
+    /// Who each pregenerated character is, beyond its sheet (for its portrait): all of them young adults (never children), on
+    /// the road for a few weeks only. Each matches the portrait shipped with it (<see cref="Portrait"/>).
+    /// </summary>
+    private static readonly Dictionary<string, LocalizedText> Descriptions = new()
+    {
+        [FighterId] = new("Jeune nain tout juste adulte, courte barbe cuivrée tressée, recrue qui a quitté sa garnison il y a quelques semaines pour courir l’aventure.",
+            "Young adult dwarf, short braided copper beard, a raw recruit who left his garrison a few weeks ago to seek adventure."),
+        [WizardId] = new("Jeune elfe tout juste adulte aux cheveux blond pâle, apprentie sortie depuis peu de la bibliothèque de son maître, son grimoire serré contre elle.",
+            "Young adult elf with pale golden hair, an apprentice who only just left her master’s library, her spellbook held close."),
+        [RogueId] = new("Jeune halfelin tout juste adulte aux boucles rousses et au sourire effronté, voleur des ruelles parti chercher mieux que les bourses des passants.",
+            "Young adult halfling with red curls and a cheeky grin, an alley thief who set out to find better than passers-by’s purses."),
+        [ClericId] = new("Jeune femme tout juste adulte, d’une vingtaine d’années, tresse brune, visage doux et sérieux, acolyte envoyée par son temple sur les routes pour la première fois.",
+            "Young adult woman of about twenty, brown braid, kind and earnest face, an acolyte sent on the roads by her temple for the first time."),
+        [BarbarianId] = new("Jeune nain tout juste adulte aux cheveux roux en bataille et à la barbe encore courte, peintures de guerre, à peine descendu de ses montagnes.",
+            "Young adult dwarf with wild red hair and a beard still short, war paint, barely down from his mountains."),
+        [BardId] = new("Jeune halfeline tout juste adulte aux boucles auburn et aux taches de rousseur, toque à plume, qui a quitté sa première taverne avec son luth.",
+            "Young adult halfling with auburn curls and freckles, feathered cap, who left her first tavern with her lute."),
+        [DruidId] = new("Jeune halfelin tout juste adulte aux boucles brunes semées de feuilles, au sourire tranquille, sorti de sa forêt depuis quelques semaines.",
+            "Young adult halfling with brown curls strewn with leaves and a quiet smile, out of his forest for a few weeks."),
+        [MonkId] = new("Jeune halfelin tout juste adulte au crâne rasé, robe safran, regard calme, qui vient de quitter son monastère des montagnes.",
+            "Young adult halfling with a shaved head, saffron robe and calm eyes, who just left his mountain monastery."),
+        [PaladinId] = new("Jeune naine tout juste adulte aux épaisses tresses blondes, visage résolu, qui vient de prononcer son serment et part le tenir.",
+            "Young adult dwarf with thick blonde braids and a resolute face, who just swore her oath and sets out to keep it."),
+        [RangerId] = new("Jeune halfeline tout juste adulte aux courtes boucles brunes, cape verte à capuchon, qui s’éloigne pour la première fois des bois de son enfance.",
+            "Young adult halfling with short dark curls and a green hooded cloak, for the first time away from the woods of her childhood."),
+        [SorcererId] = new("Jeune halfelin tout juste adulte aux boucles noires ébouriffées et aux yeux ambrés, dont la magie s’est éveillée il y a peu, sourire espiègle.",
+            "Young adult halfling with tousled black curls and amber eyes, whose magic woke only lately, mischievous smile."),
+        [WarlockId] = new("Jeune halfeline tout juste adulte aux longs cheveux sombres et aux yeux violets, pâle, qui a conclu son pacte il y a quelques semaines avec un vieux grimoire.",
+            "Young adult halfling with long dark hair and violet eyes, pale, who made her pact a few weeks ago through an old tome."),
+    };
+
+    /// <summary>Who a pregenerated character is, beyond its sheet (young, on the road for a short while); null for any other id.</summary>
+    public static LocalizedText? Description(string id) => Descriptions.GetValueOrDefault(id);
+
+    /// <summary>
+    /// The portrait shipped with a pregenerated character (embedded <c>Characters/Portraits/&lt;name&gt;.jpg</c>, drawn from its
+    /// <see cref="Description"/>); null for any other id. Copied into each game it starts.
+    /// </summary>
+    public static GeneratedImage? Portrait(string id)
+    {
+        if (!IsPregenerated(id))
+            return null;
+        using var stream = typeof(Pregenerated).Assembly.GetManifestResourceStream($"Rpg.Systems.Srd521.Portraits.{id[IdPrefix.Length..]}.jpg");
+        if (stream is null)
+            return null;
+        using var bytes = new MemoryStream();
+        stream.CopyTo(bytes);
+        return new GeneratedImage(bytes.ToArray(), "image/jpeg");
+    }
 
     /// <summary>The pregenerated character of a class (by class id), or null.</summary>
     public static CharacterSheet? OfClass(string classId) => All.FirstOrDefault(p => p.ClassId == classId);

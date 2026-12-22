@@ -74,8 +74,21 @@ public sealed partial class GameHost
         return created;
     }
 
-    /// <summary>The portrait of a character of the player; null: none.</summary>
-    public PortraitDto? CharacterPortrait(string systemId, string characterId) => View(PortraitsOf(systemId).Read(PortraitStore.Character(characterId)));
+    /// <summary>The portrait of a character: the player's, else the one shipped with a pregenerated character; null: none.</summary>
+    public PortraitDto? CharacterPortrait(string systemId, string characterId) => View(CharacterPortraitOf(systemId, characterId));
+
+    private PortraitStore.Saved? CharacterPortraitOf(string systemId, string characterId) =>
+        PortraitsOf(systemId).Read(PortraitStore.Character(characterId))
+        ?? (Rules(systemId).Characters(Store(systemId)).ShippedPortrait(characterId) is { } shipped
+            ? new PortraitStore.Saved(shipped.MediaType, Convert.ToBase64String(shipped.Bytes), null, DateTimeOffset.UtcNow)
+            : null);
+
+    /// <summary>A new game gets its hero's portrait (<see cref="CharacterPortraitOf"/>).</summary>
+    private void CopyHeroPortrait(string systemId, string characterId, string gameId)
+    {
+        if (CharacterPortraitOf(systemId, characterId) is { } portrait)
+            PortraitsOf(systemId).Write(PortraitStore.GameHero(gameId), portrait);
+    }
 
     /// <summary>Draws the portrait of a character of the player again, and keeps it.</summary>
     public async Task<PortraitDto> DrawCharacterPortraitAsync(string systemId, string characterId, PortraitRequest request, Language l, CancellationToken ct)

@@ -155,4 +155,22 @@ public class PortraitTests
         await client.DeleteAsync("api/images/model");
         Assert.Null((await client.GetFromJsonAsync<ModelsDto>("api/models"))!.Images);
     }
+
+    [Fact]
+    public async Task EachPregeneratedCharacter_HasItsPortrait_CopiedIntoItsGames_WithoutAnyImageModel()
+    {
+        var backend = new DemoBackend([Srd521GameRules.Instance], new RuleSystemRegistry().Register(Srd521System.Instance));
+        var client = new HttpClient(backend.Api) { BaseAddress = new Uri("https://example.github.io/soroto/") };
+        foreach (var sheet in Rpg.Systems.Srd521.Characters.Pregenerated.All)
+        {
+            var portrait = await Read<PortraitDto>(await client.GetAsync($"api/systems/{System}/characters/{sheet.Id}/portrait"));
+            Assert.Equal("image/jpeg", portrait.MediaType);
+        }
+
+        var games = $"api/systems/{System}/games";
+        var game = await Read<GameStateDto>(await client.PostAsJsonAsync(games, new NewGameRequest("pregen-thorin", Premise: "A stone bridge.")));
+        Assert.True((await Read<GamePortraitsDto>(await client.GetAsync($"{games}/{game.Id}/portraits"))).Hero);
+        Assert.Equal(Convert.ToBase64String(Rpg.Systems.Srd521.Characters.Pregenerated.Portrait("pregen-thorin")!.Bytes),
+            (await Read<PortraitDto>(await client.GetAsync($"{games}/{game.Id}/portrait"))).Data);
+    }
 }

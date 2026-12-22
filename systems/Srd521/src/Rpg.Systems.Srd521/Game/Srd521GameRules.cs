@@ -814,6 +814,8 @@ public sealed class Srd521GameRules : IGameRules
 
         public ICharacterCreator Creator => new Srd521CharacterCreator(rules, repository);
 
+        public Rpg.AI.GeneratedImage? ShippedPortrait(string id) => Pregenerated.Portrait(id);
+
         private LocalizedText Summary(CharacterSheet sheet)
         {
             var species = rules.Catalog.Species.GetValueOrDefault(sheet.SpeciesId)?.Name ?? LocalizedText.Invariant(sheet.SpeciesId);

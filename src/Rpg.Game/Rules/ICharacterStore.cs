@@ -28,4 +28,7 @@ public interface ICharacterStore
     /// <c>--companions auto</c>); empty by default.
     /// </summary>
     IReadOnlyList<string> SuggestedCompanions(string heroId) => [];
+
+    /// <summary>The portrait shipped with a pregenerated character, copied into the games it starts; null: none.</summary>
+    Rpg.AI.GeneratedImage? ShippedPortrait(string id) => null;
 }

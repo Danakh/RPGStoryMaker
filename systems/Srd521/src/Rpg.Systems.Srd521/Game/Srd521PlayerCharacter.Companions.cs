@@ -73,9 +73,10 @@ public sealed partial class Srd521PlayerCharacter
         get
         {
             var stats = Stats();
+            var description = Pregenerated.Description(Sheet.Id);
             return LocalizedText.Create(l => l.Pick(
                 $"{stats.Species.Name[l]}, {stats.ClassLabel[l]} niveau {Sheet.Level}",
-                $"{stats.Species.Name[l]}, level {Sheet.Level} {stats.ClassLabel[l]}"));
+                $"{stats.Species.Name[l]}, level {Sheet.Level} {stats.ClassLabel[l]}") + (description is null ? "" : $". {description[l]}"));
         }
     }
 

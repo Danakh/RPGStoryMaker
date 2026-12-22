@@ -36,6 +36,29 @@ public sealed class PregeneratedTests : IDisposable
     }
 
     [Fact]
+    public void ThePregeneratedCharacters_AreYoung_AndHaveTheirPortrait()
+    {
+        foreach (var sheet in Pregenerated.All)
+        {
+            var description = Pregenerated.Description(sheet.Id);
+            Assert.NotNull(description);
+            Assert.StartsWith("Young adult ", description[Language.English]);
+            Assert.Contains("tout juste adulte", description[Language.French]);
+            var portrait = Pregenerated.Portrait(sheet.Id);
+            Assert.NotNull(portrait);
+            Assert.Equal("image/jpeg", Rpg.AI.ImageProviders.MediaType(portrait.Bytes));
+            Assert.InRange(portrait.Bytes.Length, 10_000, 120_000); // shipped in the browser page: kept light
+            // What the portraits are drawn from in a game.
+            Assert.Contains(description[Language.English], Srd521GameRules.Instance.CreateCharacter(sheet).Portrait[Language.English]);
+        }
+        Assert.Null(Pregenerated.Description("thorin"));
+        Assert.Null(Pregenerated.Portrait("thorin"));
+        // A recruit made from a pregenerated sheet is someone else.
+        var recruit = Pregenerated.All[0] with { Id = "recruit-bram", Name = "Bram" };
+        Assert.Equal("Dwarf, level 1 Fighter", Srd521GameRules.Instance.CreateCharacter(recruit).Portrait[Language.English]);
+    }
+
+    [Fact]
     public void ThePregeneratedCharacters_ComeAfterThePlayers_AndCannotBeChangedNorDeleted()
     {
         var repository = new CharacterRepository(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1"));

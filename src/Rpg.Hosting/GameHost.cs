@@ -86,7 +86,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
             request.Seed ?? (ulong)Random.Shared.NextInt64(), string.IsNullOrWhiteSpace(request.Premise) ? null : request.Premise.Trim(), adventure, setting, companions,
             GameOptions.With(request.Options ?? [], request.OptionsAttested));
         games.Save(session);
-        PortraitsOf(systemId).Copy(Rpg.Game.Images.PortraitStore.Character(request.CharacterId), Rpg.Game.Images.PortraitStore.GameHero(session.Id));
+        CopyHeroPortrait(systemId, request.CharacterId, session.Id);
         return State(Engine(session, gameRules), requestLanguage, games);
     }
 
