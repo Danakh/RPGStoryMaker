@@ -87,6 +87,8 @@ public sealed class Fighter
     public int Streak { get; set; }
     [JsonIgnore]
     public bool Helpless => Asleep || Paralyzed || Petrified > 0;
+    /// <summary>Mana charges of the monsters a member finished off (Crystallization).</summary>
+    public int Charges { get; set; }
     /// <summary>What a member did, for the deeds recorded at the end.</summary>
     public List<string> Deeds { get; init; } = [];
 

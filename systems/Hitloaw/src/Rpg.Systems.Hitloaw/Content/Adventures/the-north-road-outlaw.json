@@ -1,16 +1,17 @@
-// A quest of Arvance: two level 6 characters against an Outlaw and his accomplices, about an evening of play.
-// Fight: Hesk (Outlaw 7) alone, his accomplices run; people and not monsters: no XP from the fight, a bounty instead.
+// A quest of Arvance: three level 6 characters against an Outlaw and his accomplices, about an evening of play.
+// Fight: Hesk (Outlaw 7) and one accomplice (Outlaw 5), the other runs: safe at three, lost two times out of three at two, and the yard says so.
+// People and not monsters: no XP from the fight, a bounty instead, a fortune because it is dangerous.
 // Below Rank 2 a person of level 2 fights almost like one of level 6: two against two is a coin toss, keep people outnumbered.
 {
   "id": "the-north-road-outlaw",
   "title": { "fr": "Le Hors-la-loi de la route du nord", "en": "The Outlaw of the North Road" },
   "world": "arvance",
   "summary": {
-    "fr": "Hesk, un Hors-la-loi, rançonne les charrettes entre Trois-Puits et Corvelle. La cour des Guerriers offre une prime. Un scénario pour deux personnages de niveau 6.",
-    "en": "Hesk, an Outlaw, robs the carts between Threewells and Corvelle. The Warriors' yard offers a bounty. A scenario for two level 6 characters."
+    "fr": "Hesk, un Hors-la-loi, rançonne les charrettes entre Trois-Puits et Corvelle. La cour des Guerriers offre une prime. Un scénario dangereux pour trois personnages de niveau 6.",
+    "en": "Hesk, an Outlaw, robs the carts between Threewells and Corvelle. The Warriors' yard offers a bounty. A dangerous scenario for three level 6 characters."
   },
   "level": 6,
-  "partySize": 2,
+  "partySize": 3,
   "hook": {
     "fr": "Dans la cour des Guerriers de Corvelle, Halvard cloue une affiche sur le poteau : « Hesk, Hors-la-loi, trois charrettes pillées sur la route du nord. Prime : 5 d'or, vivant ou mort. » Il regarde le personnage. « Sa carte d'âme le dit. Aucune loi ne le protège. »",
     "en": "In Corvelle's Warriors' yard, Halvard nails a poster on the post: \"Hesk, Outlaw, three carts robbed on the north road. Bounty: 5 gold, alive or dead.\" He looks at the character. \"His Soul Card says so. No law protects him.\""
@@ -31,8 +32,8 @@
       "goal": { "fr": "Accepter la prime et apprendre où chercher.", "en": "Accept the bounty and learn where to look." },
       "place": "warriors-guild",
       "notes": {
-        "fr": "Halvard explique : tuer ou dépouiller un Hors-la-loi n'est pas un crime ; le ramener vivant rapporte la même prime, et le tribunal en décide. Les charretiers parlent d'une bergerie au bord des champs du nord, et de trois hommes, dont un qui boite.",
-        "en": "Halvard explains: killing or stripping an Outlaw is no crime; bringing him back alive brings the same bounty, and the court decides. The carters speak of a sheepfold at the edge of the north fields, and of three men, one of whom limps."
+        "fr": "Halvard explique : tuer ou dépouiller un Hors-la-loi n'est pas un crime ; le ramener vivant rapporte la même prime, et le tribunal en décide. Les charretiers parlent d'une bergerie au bord des champs du nord, et de trois hommes, dont un qui boite. Halvard prévient : une telle somme se mérite, les deux derniers qui y sont allés ne sont pas revenus ; il ne faut pas y aller à moins de trois, et un chasseur se loue à la guilde.",
+        "en": "Halvard explains: killing or stripping an Outlaw is no crime; bringing him back alive brings the same bounty, and the court decides. The carters speak of a sheepfold at the edge of the north fields, and of three men, one of whom limps. Halvard warns: such a sum has to be earned, the last two who went did not come back; nobody should go with fewer than three, and a hunter can be hired at the guild."
       },
       "npcs": ["halvard"],
       "checks": [
@@ -50,8 +51,8 @@
       "goal": { "fr": "Vaincre Hesk et ses complices.", "en": "Defeat Hesk and his accomplices." },
       "place": "north-fields",
       "notes": {
-        "fr": "Une bergerie de pierre sèche au toit crevé, un feu éteint, des ballots volés. Dès que le groupe se montre, les deux complices de Hesk détalent à travers champs : ce sont des porteurs ruinés, pas des tueurs. Hesk se bat seul, et se rend quand il est à terre ; c'est au groupe de décider de son sort (decide_fate). Une embuscade au fossé, si on connaît leur chemin, donne l'avantage de la surprise.",
-        "en": "A dry-stone sheepfold with a caved-in roof, a dead fire, stolen bales. As soon as the party shows itself, Hesk's two accomplices bolt across the fields: they are ruined porters, not killers. Hesk fights alone, and yields once down; it is up to the party to decide his fate (decide_fate). An ambush at the ditch, if their path is known, gives the advantage of surprise."
+        "fr": "Une bergerie de pierre sèche au toit crevé, un feu éteint, des ballots volés. Dès que le groupe se montre, un complice de Hesk détale à travers champs : c'est un porteur ruiné, pas un tueur. L'autre, celui qui boite, reste. Hesk et lui se battent, et se rendent quand ils sont à terre ; c'est au groupe de décider de leur sort (decide_fate). Une embuscade au fossé, si on connaît leur chemin, donne l'avantage de la surprise.",
+        "en": "A dry-stone sheepfold with a caved-in roof, a dead fire, stolen bales. As soon as the party shows itself, one of Hesk's accomplices bolts across the fields: a ruined porter, not a killer. The other, the one who limps, stays. He and Hesk fight, and yield once down; it is up to the party to decide their fate (decide_fate). An ambush at the ditch, if their path is known, gives the advantage of surprise."
       },
       "npcs": ["hesk"],
       "checks": [
@@ -61,9 +62,9 @@
           "failure": { "fr": "un complice voit les ombres et donne l'alerte", "en": "an accomplice sees the shadows and raises the alarm" } }
       ],
       "encounters": [
-        { "name": { "fr": "Combat contre Hesk et ses complices", "en": "Fight against Hesk and his accomplices" },
-          "description": { "fr": "Hesk (Hors-la-loi 7), seul : ses complices ont fui.", "en": "Hesk (Outlaw 7), alone: his accomplices fled." },
-          "foes": [ { "creature": "outlaw-7", "count": 1, "distance": "near", "npc": "hesk" } ] }
+        { "name": { "fr": "Combat contre Hesk et son complice", "en": "Fight against Hesk and his accomplice" },
+          "description": { "fr": "Hesk (Hors-la-loi 7) et le boiteux (Hors-la-loi 5) ; le troisième a fui.", "en": "Hesk (Outlaw 7) and the one who limps (Outlaw 5); the third fled." },
+          "foes": [ { "creature": "outlaw-7", "count": 1, "distance": "near", "npc": "hesk" }, { "creature": "outlaw-5", "count": 1, "distance": "near" } ] }
       ],
       "items": [ { "id": "stolen-bales", "name": { "fr": "Ballots volés", "en": "Stolen bales" }, "spot": { "fr": "entassés au fond de la bergerie", "en": "piled at the back of the sheepfold" }, "quantity": 3 } ],
       "plannedRewards": [

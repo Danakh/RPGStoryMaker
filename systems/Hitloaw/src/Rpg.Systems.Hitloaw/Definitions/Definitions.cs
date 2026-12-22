@@ -310,6 +310,9 @@ public sealed record MonsterStats(MonsterSpecies Species, int Level, bool Boss, 
     public bool Flees => Species.Flees && Traits is not { StaysPut: true };
     public string? Drop => Traits?.Drop ?? Species.Drop;
 
+    /// <summary>Charges left in the mana stone: half the square of the level, one at least, ten times as much for a boss.</summary>
+    public int Charges => Math.Max(1, Level * Level / 2) * (Boss ? 10 : 1);
+
     /// <summary>10 × (level + 4), ten times as much for a boss.</summary>
     public int Experience => 10 * (Level + 4) * (Boss ? 10 : 1);
 

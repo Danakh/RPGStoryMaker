@@ -1,4 +1,5 @@
 using System.Globalization;
+using Calendar = Rpg.Systems.Hitloaw.Game.Calendar;
 using Rpg.Cli.Abstractions;
 using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
@@ -28,6 +29,8 @@ public sealed class HitloawCliModule : ICliModule
           rpg simulate <aventure|all> [--characters Maren,Sive] [--seeds N] [--log]
           rpg simulate --monsters "<n> <monstre>-<étage>, …" [--characters Maren,Sive] [--seeds N] [--log]
               Équilibre : combats joués automatiquement (200 fois par défaut), au complet de PV et de PM. Sans modèle.
+          rpg simulate economy [--days N]
+              Économie : ce que paient et risquent les labyrinthes, pour des natifs et pour un héros isekai, et les bandits. Sans modèle, moins d'une minute.
         """,
         """
           rpg character create | list | show <name> | delete <name>
@@ -38,6 +41,8 @@ public sealed class HitloawCliModule : ICliModule
           rpg simulate <adventure|all> [--characters Maren,Sive] [--seeds N] [--log]
           rpg simulate --monsters "<n> <monster>-<floor>, …" [--characters Maren,Sive] [--seeds N] [--log]
               Balance: fights played automatically (200 times by default), at full HP and MP. No model.
+          rpg simulate economy [--days N]
+              Economy: what labyrinths pay and risk, for natives and for an isekai hero, and bandits. No model, under a minute.
         """);
 
     public IGameRules GameRules => HitloawGameRules.Instance;
@@ -53,6 +58,7 @@ public sealed class HitloawCliModule : ICliModule
             ("character", "delete") => Delete(context),
             ("check", _) => Check(context),
             ("combat", _) => Combat(context),
+            ("simulate", "economy") => Economy(context),
             ("simulate", _) => Simulate(context),
             _ => null,
         };
@@ -212,4 +218,55 @@ public sealed class HitloawCliModule : ICliModule
         }
         return 0;
     }
+
+    /// <summary>What a labyrinth pays and risks (<see cref="Livelihood"/>): natives of several levels, then two careers.</summary>
+    private static int Economy(CliContext context)
+    {
+        var l = context.Language;
+        int days = context.Args.GetInt("days", 12);
+        if (days is < 1 or > 10_000)
+            throw new LocalizedException("--days : de 1 à 10 000.", "--days: from 1 to 10,000.");
+        var labyrinth = Livelihood.Shipped("thousand-steps");
+        string Silver(double copper) => (copper / Terms.CopperPerSilver).ToString("0.0", CultureInfo.InvariantCulture);
+        string Gold(double copper) => (copper / Terms.CopperPerGold).ToString("0.0", CultureInfo.InvariantCulture);
+
+        Console.WriteLine(l.Pick("Quatre natifs, une journée d'exploration (argent par personne, avant dépenses) :", "Four natives, a day of exploration (silver per head, before expenses):"));
+        var cases = new[] { 5, 10, 20, 30, 40 }.SelectMany(level => new[] { level / 4, level / 2, level * 3 / 4, level }.Distinct().Select(floor => (level, floor: Math.Max(1, floor)))).ToList();
+        var results = cases.Select(c => Livelihood.Days(Livelihood.Natives(c.level), labyrinth, c.floor, days));
+        foreach (var ((level, floor), result) in cases.Zip(results))
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  {l.Pick("niveau", "level")} {level,2}  {l.Pick("étage", "floor")} {floor,2}  {Silver(result.Income / 4),6}  {result.Kills,5:0.0} {l.Pick("monstres", "monsters")}  {l.Pick("journées perdues", "days lost")} {result.Lost,6:P1}"));
+
+
+        Console.WriteLine(l.Pick("Chasse aux bandits (Hors-la-loi) : victoires, combats avec un mort", "Hunting bandits (Outlaws): wins, fights with a death"));
+        IReadOnlyList<CharacterSheet> Hero(int level, bool mighty) => [Livelihood.Spend(Livelihood.Isekai() with { Jobs = new Dictionary<string, JobLevel> { [CharacterBuilder.Villager] = new(level) } }, 99, mighty)];
+        foreach (var (name, party) in new (string, IReadOnlyList<CharacterSheet>)[]
+        {
+            (l.Pick("deux natifs, niveau 6", "two natives, level 6"), [.. Livelihood.Natives(6).Take(2)]), (l.Pick("quatre natifs, niveau 10", "four natives, level 10"), Livelihood.Natives(10)),
+            (l.Pick("isekai seul, niveau 1", "isekai alone, level 1"), Hero(1, false)), (l.Pick("isekai seul, niveau 5, arme de Palier 5", "isekai alone, level 5, Tier 5 weapon"), Hero(5, true)),
+            (l.Pick("isekai seul, niveau 12, arme de Palier 5", "isekai alone, level 12, Tier 5 weapon"), Hero(12, true)),
+        })
+            Console.WriteLine($"  {name,-42} " + string.Join("  ", new[] { (5, 1), (5, 2), (10, 2), (10, 4) }.Select(f =>
+            {
+                var result = Simulation.Run(party, [new FoeGroup(Catalog.Instance.FindCreature($"outlaw-{f.Item1}")!, f.Item2)], 60);
+                return string.Create(CultureInfo.InvariantCulture, $"{f.Item2} × {l.Pick("niv.", "lvl")} {f.Item1}: {result.WinRate:P0} / {(double)result.Deaths / result.Fights:P0}");
+            })));
+        const int RichFrom = 12;
+        var careers = new (string Title, Func<IReadOnlyList<CareerPoint>> Run)[]
+        {
+            (l.Pick("Quatre natifs prudents, un jour sur deux au labyrinthe, 8 ans", "Four careful natives, one day in two in the labyrinth, 8 years"),
+                () => Livelihood.Career(Livelihood.Natives(5), labyrinth, 8 * Calendar.DaysPerYear, Livelihood.ResidentCost, 5, 0.5, Calendar.DaysPerYear)),
+            (l.Pick("Héros isekai seul, tous les jours, 40 jours", "Isekai hero alone, every day, 40 days"),
+                () => Livelihood.Career([Livelihood.Isekai()], labyrinth, 40, Livelihood.TravelerCost, 0, 1, 4, s => Livelihood.Spend(s, RichFrom))),
+            (l.Pick("Le même, avec l'arme de Palier 5 dès le niveau 3", "The same, with the Tier 5 weapon from level 3"),
+                () => Livelihood.Career([Livelihood.Isekai()], labyrinth, 40, Livelihood.TravelerCost, 0, 1, 4, s => Livelihood.Spend(s, RichFrom, mighty: true))),
+        };
+        foreach (var career in careers)
+        {
+            Console.WriteLine($"{career.Title}{l.Pick(" (économies en or, par personne, impôt payé) :", " (savings in gold, per head, tax paid):")}");
+            foreach (var p in career.Run())
+                Console.WriteLine($"  {l.Pick("jour", "day")} {p.Day,4}  {l.Pick("niveau", "level")} {p.Level,2}  {l.Pick("étage", "floor")} {p.Floor,2}  {Gold(p.Savings),7}");
+        }
+        return 0;
+    }
+
 }

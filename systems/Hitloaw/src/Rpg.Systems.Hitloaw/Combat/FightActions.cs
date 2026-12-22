@@ -691,8 +691,8 @@ public sealed partial class Fight
         var bearer = CharacterOf(living[0]);
         bearer.Sheet = Spoils.Charge(bearer.Sheet, monsters);
         // Crystallization: more charges for the monsters the hero finished off.
-        if (Isekai.CrystalFactor(CharacterOf(Hero).Sheet) is > 1 and var crystal && Hero.Deeds.Count(d => d.StartsWith(KillPrefix, StringComparison.Ordinal)) is > 0 and var finished)
-            bearer.Sheet = bearer.Sheet.ManaStone is { } stone ? bearer.Sheet with { ManaStone = stone + finished * (crystal - 1) } : bearer.Sheet;
+        if (Isekai.CrystalFactor(CharacterOf(Hero).Sheet) is > 1 and var crystal)
+            bearer.Sheet = bearer.Sheet.ManaStone is { } stone ? bearer.Sheet with { ManaStone = stone + Hero.Charges * (crystal - 1) } : bearer.Sheet;
         var found = Spoils.Draw(monsters, _random, living.Any(m => StatsOf(m).Has("fine-butchery")));
         // Each picks up what their Item Box or bag still holds, the first standing first.
         Left = Spoils.Stow([.. living.Select(CharacterOf)], found);

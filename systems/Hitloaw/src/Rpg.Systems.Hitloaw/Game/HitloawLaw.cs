@@ -58,8 +58,8 @@ public sealed partial class HitloawGameRules
                     "Outside a fight, the character just killed or violently robbed an inhabitant without lawful reason: they become an Outlaw, witness or not. Never for a simple theft, nor against an Outlaw."),
                 [Choice("crime", [Killing, Robbery], new("Le crime", "The crime"))], CompanionsMayAct: true),
             new(Pardon, new("Un noble ou le temple pardonne le personnage : il n'est plus Hors-la-loi et retrouve sa classe.", "A noble or the temple pardons the character: they are no longer an Outlaw and have their job back."), [], CompanionsMayAct: true),
-            new(ClaimBounty, new("Aux Chevaliers : le personnage remet les cartes d'âme des Hors-la-loi morts, le moteur paie la prime (5 d'argent par Rang). Pour un criminel célèbre, ajoute give_money.",
-                    "To the Knights: the character hands over the Soul Cards of dead Outlaws, the engine pays the bounty (5 silver per Rank). For a famous criminal, add give_money."), [], CompanionsMayAct: true),
+            new(ClaimBounty, new("Aux Chevaliers : le personnage remet les cartes d'âme des Hors-la-loi morts, le moteur paie la prime (50 d'argent par Rang). Pour un criminel célèbre, ajoute give_money.",
+                    "To the Knights: the character hands over the Soul Cards of dead Outlaws, the engine pays the bounty (50 silver per Rank). For a famous criminal, add give_money."), [], CompanionsMayAct: true),
         ];
     }
 
@@ -92,7 +92,7 @@ public sealed partial class HitloawGameRules
 public sealed partial class HitloawCharacter
 {
     /// <summary>In copper, for each Rank of a dead Outlaw.</summary>
-    public const int BountyPerRank = 5 * Terms.CopperPerSilver;
+    public const int BountyPerRank = 50 * Terms.CopperPerSilver;
 
     /// <summary>What may be done with the defeated, for the GM to say before the player chooses.</summary>
     internal static LocalizedText LawOn(FightCause? cause) => cause switch

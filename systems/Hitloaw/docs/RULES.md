@@ -343,7 +343,7 @@ Slavery is legal and ordinary in this world. The rules describe the institution 
 
 **Becoming a slave.** By selling oneself, most often to pay a family's tax or debts, and always by consent; by sentence, for theft or worse; or by birth, to two enslaved parents, without being sold before adulthood. The bond is written on the Soul Card (**Bond Writing**), which from then on names the **owner**. Without this inscription, holding someone is a kidnapping, thus a crime (9.3).
 
-**Buying.** A slave is a distant goal: hunting on the first floors brings in a few hundred copper a day, and 1 gold is 10,000 copper. Usual prices, before haggling:
+**Buying.** A slave is a distant goal: for a native, several years of labyrinth once the tax is paid (8.4). Usual prices, before haggling:
 
 | Slave | Price |
 |---|---|
@@ -390,8 +390,8 @@ It usually starts at 1, or 0 after bad treatment. It moves as in 7.2, and good t
 A defeated monster turns into smoke. It leaves:
 
 - its **ordinary drop**, always: wood, hide, salt, herb, ore… worth 8 + 2 × its level in copper;
-- on a d100: on 1, its **monster card**; on 2–11, its **rare drop**, worth five times as much;
-- one charge in the party's **mana stone**; ten for a boss.
+- on a d100: on 2–11, its **rare drop**, worth five times as much; on 1, roll 1d10, and on 1 again it leaves its **monster card** (one monster in a thousand: a stroke of luck that may be worth months of work);
+- charges in the party's **mana stone**: **half the square of its level**, one at least (1 on floor 1, 12 on floor 5, 50 on floor 10, 200 on floor 20, 450 on floor 30); ten times as many for a boss.
 
 **Mana stones** absorb the magic of defeated monsters; their color shows the charges. Altars, tools and lamps run on them. An empty one costs 10 copper at the Explorers' guild, which buys the others **1 copper per charge**:
 
@@ -494,6 +494,12 @@ Rank here is the wearer's. The powers of the other species' cards are unknown.
 | Entry to a great library | 1 silver, and a deposit of 1 gold |
 | Fusion by a Blacksmith, no refund | 10 silver |
 
+**The world is harsh for those born in it.** A laborer earns some 7 gold a year, less than a Free person's tax. The first floors do not even pay for the entry; a labyrinth feeds its hunters from about floor 15 on, after years of practice. A careful party of four who never suffer a wound put aside the price of a slave able to fight (15 gold) in about three years; real ones take longer, and many die first. There are only three ways to go fast:
+
+- **danger**: bandits (9.3), floors too deep for oneself;
+- **luck**: a monster card, or a campaign that offers a first companion without paying;
+- **another world**: the bonus points of part II. Money and fights are balanced for the fast progress of an isekai hero, not for a native's.
+
 ### 8.5 Medicines
 
 An Herbalist prepares the first four from the drop in brackets, one plant per dose.
@@ -533,7 +539,7 @@ Whoever travels and explores labyrinths is Free, the hero included: they have un
 
 ### 9.3 Crime
 
-Whoever kills or robs an inhabitant with violence and without lawful reason, with a witness or not, becomes an **Outlaw**: this job is forced on them, at level 1 or at the level they already had in it, and their card says so. A theft without violence only unlocks the Thief job; if it is discovered, it is punished by slavery. An Outlaw has no protection: anyone may kill them, and take their card and equipment. The Knights pay for the card: at least 5 silver per Rank, much more for a famous one. Self-defense, war, a duel and killing an Outlaw are lawful. Only the pardon of a noble or of the temple cleanses an Outlaw.
+Whoever kills or robs an inhabitant with violence and without lawful reason, with a witness or not, becomes an **Outlaw**: this job is forced on them, at level 1 or at the level they already had in it, and their card says so. A theft without violence only unlocks the Thief job; if it is discovered, it is punished by slavery. An Outlaw has no protection: anyone may kill them, and take their card and equipment. The Knights pay for the card: at least 50 silver per Rank, much more for a famous one. It is a lot of money because bandits are dangerous: at equal strength and number, a fight can go either way. Self-defense, war, a duel and killing an Outlaw are lawful. Only the pardon of a noble or of the temple cleanses an Outlaw.
 
 ### 9.4 Duels
 
@@ -605,7 +611,7 @@ A **boss** is the evolved form of the floor's species, and guards the way to the
 | 23–33 | The boss and 2 monsters of the floor |
 | 34 and more | **2 bosses** |
 
-**First-defeat bounties.** To push exploration deeper, the lord of the land pays the first party to defeat the boss of a floor nobody had reached: **1 gold × the floor × its Rank** (6 gold for floor 6, 24 for floor 12, 205 for floor 41), claimed from the lord's people, and the party's name goes up on the guild's board.
+**First-defeat bounties.** To push exploration deeper, the lord of the land pays the first party to defeat the boss of a floor nobody had reached: **1 gold × the floor × its Rank** (6 gold for floor 6, 24 for floor 12, 205 for floor 41), claimed from the lord's people, and the party's name goes up on the guild's board. For the people of this world it almost never happens: a floor nobody reached is one where the best parties die. It is there for a player's party, in a campaign that has such a floor within reach.
 
 Only one party enters at a time; the others wait at the door. The boss returns an hour after its defeat. A party going down on foot must beat it again; Labyrinth Walk avoids it. The **heart guardian** has the numbers of a boss with half as many HP again, and **each of its critical hits destroys an item** worn by its target.
 
@@ -737,11 +743,11 @@ The hero has **30 bonus points** on arrival, **plus the level of their first job
 | **Critical Edge**: critical hit on | 17+ | 16+ | 15+ | 14+ | 13+ | – |
 | **Buying Discount** | 10% | 15% | 20% | 25% | 30% | 35% |
 | **Selling Bonus** | 10% | 15% | 20% | 25% | 30% | 35% |
-| **Crystallization**: charges per monster | × 2 | × 4 | × 8 | × 16 | × 32 | × 64 |
+| **Crystallization**: charges of each monster | × 2 | × 4 | × 8 | × 16 | × 32 | × 64 |
 
 - Gain and Need multiply each other. The companions benefit from Greater Gain only with Party Sharing, and never from Lower Need.
 - Discount and Bonus act on the **Reckoning** skill: only on a seller or buyer who uses it. Someone who counts by themselves is not affected, and a witness who can count sees that the sum is wrong.
-- Crystallization only counts monsters that the hero finishes off.
+- Crystallization only counts monsters that the hero finishes off; in a hunt, their share of them. The deeper, the more it brings: it is an isekai hero's surest way to money.
 
 ### 13.2 Options at a fixed cost
 

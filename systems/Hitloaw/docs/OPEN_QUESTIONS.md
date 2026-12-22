@@ -25,6 +25,7 @@ None for now.
 
 ## Decided on 2026-12-22
 
+- **The world is harsh for natives, and balance is made for an isekai hero** (decided by the author). A native takes years of labyrinth to buy a slave, bandits are dangerous, first-defeat bounties concern the player only, where a campaign has a floor within reach. Going fast takes great risks, a rare stroke of luck planned by a campaign, or the isekai bonuses. Ours, to get there: charges worth half the square of the monster's level (they were one per monster: nobody lived off a labyrinth, and Crystallization brought next to nothing); a monster card once in a thousand (once in a hundred, cards made nearly all the income: coral cards of 5 gold on floor 1 of the Saltgrave); 50 silver per Rank for an Outlaw (5 before); Hesk keeps an accomplice, for three characters (99% of wins at two before, for 5 gold; about one in three now). That the first floors do not pay for the entry is intended.
 - **Hired hands fight** (first playtests): an NPC who only goes along fights at the party's side when the GM gives them a job (`fights_as`). Ours: at the hero's level, 5 at least; whole at each fight; a share of the XP, no loot; six in all.
 - **The Item Box adds to the bag**, it does not replace it.
 - **Changing job goes back to level 1**, and the player is warned before the fee.
@@ -44,7 +45,7 @@ None for now.
 
 - **The reference is authoritative for the rules** (v0.2). It settled question 5: Accelerated Growth is split in two, and the party benefits from the first half only, with Party Sharing.
 - **Slavery exists**, written in RULES.md 7.3. The rules are amoral about it: making it an evil to fight is up to the campaign. No absolute rule on obedience: the GM decides, Trust guides them, good treatment pays, revolts are very rare. Every companion is an adult, and so is anyone sold. A slave may refuse any order and bears the consequences, up to death. Without a will, slaves die with their owner. The hero can become a slave.
-- **A slave is a distant goal**: 15 to 30 gold for a fighter, 60 and more for an exceptional one, against a few hundred copper a day at level 1. The low end went down from 5 to 3 gold with the reference.
+- **A slave is a distant goal**: 15 to 30 gold for a fighter, 60 and more for an exceptional one. The low end went down from 5 to 3 gold with the reference.
 - **Isekai bonus points**: 30 on arrival, for now (the hero of the reference has 99, after many re-rolls); its costs are used as they are.
 - **One skill per fighting job, or few**: we stay faithful to the reference for now; variety comes from equipment, cards and the mix of jobs.
 - **Levels also come from ordinary life** (slowed down on 2026-12-22). Natives start at level 5, Villager or Explorer; that is worth a monster of floor 1. A level 1 Villager does not survive a labyrinth.
@@ -87,9 +88,21 @@ A throwaway simulation of the numbers of v0.2 (4,000 fights per case; basic atta
 | The same, floors 35 / 50 / 70 (two bosses) | 17 / 10 / 9% | 10 to 12 | 97 to 99% |
 | The same, ten levels above the floor, floors 35 / 50 / 70 | 99 / 94 / 77% | 8 to 10 | 53 to 75% |
 
-What this says: floor 1 is a duel without equipment, and two monsters kill a lone beginner; a second person changes everything. From floor 34 on, a full party is needed, and a lead of about ten levels to pass a boss room: this matches the reference, where these floors take years. The level 5 bonus weapon kills almost anything of floors 1 to 10 in one or two blows, but does not protect its bearer. **Floor 99 has no lead to take**: six level 99 Warriors win 2% of the time against its boss room, so the end of the greatest labyrinth will depend on conditions, magic and cards. **Not simulated**: magic, skills, conditions, cards, resonance, bonus spells, exploration, hunting, the economy.
+What this says: floor 1 is a duel without equipment, and two monsters kill a lone beginner; a second person changes everything. From floor 34 on, a full party is needed, and a lead of about ten levels to pass a boss room: this matches the reference, where these floors take years. The level 5 bonus weapon kills almost anything of floors 1 to 10 in one or two blows, but does not protect its bearer. **Floor 99 has no lead to take**: six level 99 Warriors win 2% of the time against its boss room, so the end of the greatest labyrinth will depend on conditions, magic and cards. **Not simulated**: magic, skills, conditions, cards, resonance, bonus spells, hunting.
 
 **The engine gives the same figures** (`rpg simulate --system hitloaw`, 200 to 400 fights, tactics on): level 5 with a short sword and a leather jacket against one monster of floor 1, 97% in 3.8 rounds; two level 5 against one of floor 1, 100% in 2.2 rounds with 88% of HP left; against two of floor 2, 100% in 3.8 rounds with 65% left; four against the boss of floor 1, 100% in 5.7 rounds.
+
+**The economy** (`rpg simulate economy --system hitloaw`: days of eight hours really fought in the Thousand Steps, few days per case, so orders of magnitude; loot at its average value; tactics on):
+
+| Case | Result |
+|---|---|
+| Four natives, silver per head and per day before expenses, level 5 floor 1 / 10 floor 5 / 20 floor 15 / 30 floor 22 | 0.6 / 1.9 / 6.1 / 13.7 |
+| The same party's career, one day in two, never hurt, tax paid | 3 gold in debt after a year, 5 gold saved after two, 18 after three |
+| Isekai hero alone, Tier 5 weapon from level 3, Crystallization from level 12, careful | level 20 and floor 7 in a month, 6 gold on day 40 |
+| Bandits: two natives of level 6 against one / two of level 5 | 98% / 72% of wins |
+| Isekai alone, level 5, Tier 5 weapon, against two of level 5 / two of level 10 | 67% / 23% of wins |
+
+An isekai hero alone is held back by the number of monsters (two from floor 2, three from floor 4), not by their strength: the first companion changes everything. **Not simulated**: hunting, deaths over a career, selling skills, forged and fused items.
 
 ## Playtests to run
 
@@ -101,7 +114,7 @@ The engine can now run tests 3 and 7, and the native half of 1, with *The Well o
 4. **Changing job** at level 10: is starting over interesting or just painful? Is 50 silver a goal or a wall?
 5. **A secret job** in native mode: can the clue and the Oracle be followed without help?
 6. **Reset in a fight**: is losing the action enough of a price?
-7. **Economy**: one week of hunting at levels 1, 10 and 30; income against equipment prices, and against the winter tax of 10 gold.
+7. **Economy** in a real game: `rpg simulate economy` gives the figures without a model (see below); left to see is whether an isekai hero feels the progress, and a native the harshness.
 8. **Conditions**: an Assassin with a petrifying weapon against a boss. Does 3 in 10 per hit make bosses trivial?
 
 For each test, note the date, characters, seed or dice, what happened, what felt wrong, and the rule to change.
@@ -126,7 +139,7 @@ The six bugs found (service charged twice, night ending in the evening, "Bonus p
 **Still open**:
 
 - **Fights without choices**, later: 2 or 3 rounds of "attack 1" for a job without a skill. The back row was never attacked in the eight fights with a companion, so an archer or a spear there runs no risk. Only two Kobolds against two (5 rounds, Maren down to 8 HP) were tense.
-- **Money**: hunting floor 1 does not pay the entry (2 silver in, about 1 out); starting gear sells high (ordinary clothes 3 silver 50); a bounty of 5 gold dwarfs every price in town.
+- **Starting gear sells high**: ordinary clothes bring 3 silver 50, more than three days of a beginner in the labyrinth.
 
 ### 2026-12-22, the same passages replayed after the fixes
 

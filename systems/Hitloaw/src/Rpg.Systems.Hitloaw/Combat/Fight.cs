@@ -658,6 +658,7 @@ public sealed partial class Fight
             {
                 source.Deeds.AddRange(KillDeeds(target.Monster.Species.Kind));
                 source.Deeds.Add(KillPrefix + target.Monster.Species.Id);
+                source.Charges += target.Monster.Charges;
                 if (target.Monster.Guardian && Members.Count() == 1)
                     source.Deeds.Add(Deeds.GuardianAlone);
             }
