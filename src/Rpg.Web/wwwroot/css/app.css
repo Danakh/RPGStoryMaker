@@ -187,10 +187,28 @@ body {
     gap: 1rem;
 }
 
-/* Panels across the whole row (the two model assistants of the Tools page, one under the other). */
-.panels > #setup,
-.panels > #image-model {
-    grid-column: 1 / -1;
+/* Tools page: the models in one column, the two assistants in the other two, one under the other. */
+.tools-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.tools-column {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    min-width: 0;
+}
+
+/* No assistant (the public server): the models alone, as the other pages' panels. */
+.tools-layout:not(:has(.tools-assistants)) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 60rem) {
+    .tools-layout { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Sign-in, invitation and account pages: one column. */

@@ -5,21 +5,26 @@
 
 <PageTitle>Soroto — @T("Outils", "Tools")</PageTitle>
 
-<div class="panels">
-    @* The player's models come from their Soroto bridge (or Server Test Model): no model settings on the server; in the browser, the page's own. *@
-    <ModelsPanel />
-    @if (Features.Demo)
-    {
-        <PageModelsPanel />
-    }
-    @if (Models.Current is { Local: true })
-    {
-        <ModelSetupPanel />
-    }
+@* One column for the models, two for the assistants (text model, then image model), one under the other. *@
+<div class="tools-layout">
+    <div class="tools-column">
+        @* The player's models come from their Soroto bridge (or Server Test Model): no model settings on the server; in the browser, the page's own. *@
+        <ModelsPanel />
+        @if (Features.Demo)
+        {
+            <PageModelsPanel />
+        }
+    </div>
     @if (Features.Demo || Models.Current is { Local: true })
     {
-        @* The image model of the page, or of this computer (local Soroto). *@
-        <ImageSetupPanel />
+        <div class="tools-column tools-assistants">
+            @if (Models.Current is { Local: true })
+            {
+                <ModelSetupPanel />
+            }
+            @* The image model of the page, or of this computer (local Soroto). *@
+            <ImageSetupPanel />
+        </div>
     }
 </div>
 
