@@ -442,7 +442,10 @@
             _characterId = _characters.FirstOrDefault(c => c.Id == Character)?.Id ?? _characters.FirstOrDefault()?.Id ?? "";
             _companions.Clear();
             _tactics = await Api.GetAsync<List<CompanionTacticsDto>>($"api/systems/{_systemId}/companion-tactics");
-            _options ??= await Api.GetAsync<List<GameOptionDto>>($"api/systems/{_systemId}/game-options");
+            // Each system has its options: what was chosen for another one is kept where it exists here too.
+            var chosen = _options;
+            _options = [.. (await Api.GetAsync<List<GameOptionDto>>($"api/systems/{_systemId}/game-options"))
+                .Select(o => chosen?.FirstOrDefault(c => c.Id == o.Id) is { } same ? o with { Enabled = same.Enabled, Value = same.Value } : o)];
             _adventures = await Api.GetAsync<List<AdventureSummaryDto>>($"api/systems/{_systemId}/adventures");
             _worlds = await Api.GetAsync<List<WorldSummaryDto>>($"api/systems/{_systemId}/worlds");
             if (_worlds.All(w => w.Id != _worldId))

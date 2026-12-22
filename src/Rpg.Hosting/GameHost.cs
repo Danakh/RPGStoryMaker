@@ -236,8 +236,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     public IReadOnlyList<CompanionTacticsDto> CompanionTactics(string systemId, Language language) =>
         Rules(systemId).CompanionTactics.Select(t => new CompanionTacticsDto(t.Id, t.Name[language], t.Description[language])).ToList();
 
-    /// <summary>The options a new game may turn on (all off), for the new game form.</summary>
-    public static IReadOnlyList<GameOptionDto> NewGameOptions(Language language) => OptionViews(new GameOptions(), language);
+    /// <summary>The options a new game of this system may turn on (all off), for the new game form.</summary>
+    public IReadOnlyList<GameOptionDto> NewGameOptions(string systemId, Language language) => OptionViews(new GameOptions(), Rules(systemId), language);
 
     /// <summary>Turns an option of the game on or off (no GM call, no undo point: it is logged and can be changed back).</summary>
     public Task<GameStateDto> SetOptionAsync(string systemId, string id, GameOptionRequest request, Language language) =>

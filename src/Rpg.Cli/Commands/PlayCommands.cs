@@ -924,7 +924,7 @@ public static class PlayCommands
             }
             return;
         }
-        foreach (var group in GameOptions.Definitions.GroupBy(o => o.Group[l]))
+        foreach (var group in GameOptions.For(engine.Rules).GroupBy(o => o.Group[l]))
         {
             Console.WriteLine(group.Key);
             foreach (var option in group)

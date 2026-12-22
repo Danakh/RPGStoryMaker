@@ -121,6 +121,8 @@ public sealed partial class HitloawGameRules : IGameRules
     public string? FollowerCreature(string role, int heroLevel) => RecruitJobs.Select(Catalog.Instance.Job).FirstOrDefault(j => Terms.Same(role, j.Name)) is { } job
         ? $"{job.Id}-{Math.Clamp(heroLevel, 5, PersonFoe.MaximumLevel)}" : null;
 
+    public IReadOnlyList<string> OwnOptions { get; } = [Rpg.Game.GameOptions.FormationFightsId];
+
     public IReadOnlyList<CompanionTacticsOption> CompanionTactics { get; } =
     [
         new(Tactics.Balanced, new("Équilibré", "Balanced"), new("Soigne qui est en danger, frappe avec ses compétences sans vider ses PM", "Heals who is in danger, strikes with skills without running out of MP")),

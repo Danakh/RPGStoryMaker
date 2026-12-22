@@ -31,12 +31,14 @@ public sealed partial class Fight
     /// Monsters left by a fight the party lost: when one of <paramref name="foes"/> is such a monster, it is the same fight going
     /// on — they come back with their wounds instead of the groups of their kind, the other groups join them. Else they are elsewhere.
     /// </param>
+    /// <param name="formation">Fought in formation (RULES.md, 6.7).</param>
     public static Fight Start(IReadOnlyList<FightMember> members, IReadOnlyList<FoeGroup> foes, IRandomSource random, Surprised? surprise = null, IReadOnlyList<Fighter>? survivors = null, bool labyrinth = false, FightCause? cause = null, string? area = null,
-        IReadOnlyList<FightAlly>? allies = null)
+        IReadOnlyList<FightAlly>? allies = null, bool formation = false)
     {
         // Outside, a monster is always level 1.
         var state = new FightState
         {
+            Formation = formation,
             Area = labyrinth ? area : null,
             Labyrinth = labyrinth || foes.Any(g => g.Person is null && g.Foe.Level > 1),
             Cause = foes.Any(g => g.Person is not null) ? cause ?? DefaultCause(foes) : null,
@@ -74,6 +76,9 @@ public sealed partial class Fight
         bool Survives(FoeGroup group) => survivors?.Any(s => s.Creature == group.Foe.Id) == true;
         if (foes.Any(Survives))
         {
+            // The lost fight may have been in formation, this one not: monsters then keep no rows.
+            foreach (var survivor in survivors!)
+                (survivor.Reserve, survivor.Back) = (false, survivor.Back && !survivor.IsMonster);
             state.Fighters.AddRange(survivors!);
             foes = [.. foes.Where(g => !Survives(g))];
         }
@@ -99,6 +104,8 @@ public sealed partial class Fight
         }).ToList());
         var fight = new Fight(state, members, random);
         fight.Say(LocalizedText.Create(l => l.Pick("Combat contre : ", "Fight against: ") + string.Join(", ", fight.Foes.Select(m => m.Name[l])) + "."));
+        if (formation)
+            fight.Deploy();
         fight.RollInitiative(surprise);
         fight.BeginRound(surprise);
         fight.Advance();
@@ -116,8 +123,8 @@ public sealed partial class Fight
     public FightOutcome Outcome => _state.Outcome;
     public int Round => _state.Round;
 
-    /// <summary>The hero's turn, with a choice to make.</summary>
-    public bool AwaitsHero => !IsOver && _state.Queue.Count > 0 && _state.Queue[0] == Hero.Id && _state.Started;
+    /// <summary>The turn of someone the player commands (<see cref="Actor"/>), with a choice to make.</summary>
+    public bool AwaitsHero => !IsOver && _state.Started && _state.Queue.Count > 0 && Commanded(_state.Fighters.First(f => f.Id == _state.Queue[0]));
 
     public Fighter Hero => _state.Fighters[0];
     public IEnumerable<Fighter> Members => _state.Fighters.Where(f => !f.IsFoe);
@@ -128,8 +135,8 @@ public sealed partial class Fight
     /// <summary>Only people on the other side: one can yield to them.</summary>
     public bool AgainstPeople => Foes.All(f => !f.IsMonster);
 
-    /// <summary>Those of the same side, the fighter included; those against them who still fight.</summary>
-    internal IEnumerable<Fighter> SideOf(Fighter fighter) => _state.Fighters.Where(f => f.IsFoe == fighter.IsFoe);
+    /// <summary>Those of the same side in play, the fighter included; those against them who still fight.</summary>
+    internal IEnumerable<Fighter> SideOf(Fighter fighter) => _state.Fighters.Where(f => f.IsFoe == fighter.IsFoe && !f.Reserve);
     internal IReadOnlyList<Fighter> OpponentsOf(Fighter fighter) => [.. _state.Fighters.Where(f => f.IsFoe != fighter.IsFoe && f.Stands)];
 
     /// <summary>The sheet of a member or of a person who is a foe.</summary>
@@ -153,6 +160,8 @@ public sealed partial class Fight
 
     private void RollInitiative(Surprised? surprise)
     {
+        if (Formation)
+            RollOrder();
         if (surprise is { } side)
         {
             _state.PartyFirst = side == Surprised.Foes;
@@ -161,6 +170,8 @@ public sealed partial class Fight
                 : new("Le groupe est surpris : il perd son premier tour.", "The party is surprised: it loses its first turn."));
             return;
         }
+        if (Formation)
+            return;
         var party = CheckRoll.Roll(_random, Members.Max(m => StatsOf(m).Swiftness));
         var monsters = CheckRoll.Roll(_random, Foes.Max(m => m.IsMonster ? m.Monster.CheckBonus : StatsOf(m).Swiftness));
         _state.PartyFirst = party.Total >= monsters.Total;
@@ -173,9 +184,12 @@ public sealed partial class Fight
     {
         _state.Round++;
         _state.Queue.Clear();
-        var party = surprise == Surprised.Character ? [] : Members.Where(m => !m.Gone).Select(m => m.Id);
-        var monsters = surprise == Surprised.Foes ? [] : Foes.Where(m => !m.Gone).Select(m => m.Id);
-        _state.Queue.AddRange(_state.PartyFirst ? [.. party, .. monsters] : [.. monsters, .. party]);
+        var party = surprise == Surprised.Character ? [] : Members.Where(m => m is { Gone: false, Reserve: false }).Select(m => m.Id);
+        var monsters = surprise == Surprised.Foes ? [] : Foes.Where(m => m is { Gone: false, Reserve: false }).Select(m => m.Id);
+        if (Formation)
+            _state.Queue.AddRange(InOrder(_state.Fighters.Where(f => party.Concat(monsters).Contains(f.Id))).Select(f => f.Id));
+        else
+            _state.Queue.AddRange(_state.PartyFirst ? [.. party, .. monsters] : [.. monsters, .. party]);
         _state.Started = false;
     }
 
@@ -192,7 +206,7 @@ public sealed partial class Fight
                 continue;
             }
             var fighter = _state.Fighters.First(f => f.Id == _state.Queue[0]);
-            if (fighter.Gone)
+            if (fighter.Gone || fighter.Reserve)
             {
                 _state.Queue.RemoveAt(0);
                 _state.Started = false;
@@ -218,7 +232,7 @@ public sealed partial class Fight
                 EndTurn(fighter);
                 continue;
             }
-            if (fighter == Hero)
+            if (Commanded(fighter))
                 return;
             // Its circle or chant was put off: it holds it instead of acting.
             if (fighter is { IsFoe: true, Chant: not null })
@@ -229,7 +243,7 @@ public sealed partial class Fight
             if (fighter.IsMonster)
                 PlayMonster(fighter);
             else
-                Tactics.Play(this, fighter, _members.FirstOrDefault(m => m.Id == fighter.Member)?.Tactics);
+                Tactics.Play(this, fighter, TacticsOf(fighter));
             if (!IsOver)
                 EndTurn(fighter);
         }
@@ -238,6 +252,7 @@ public sealed partial class Fight
     /// <summary>Slow World's nausea and Overdrive's second turn.</summary>
     private static void StartTurn(Fighter fighter)
     {
+        fighter.Moved = false;
         if (fighter.Nausea > 0)
             fighter.Nausea--;
         if (fighter.Overdrive > 0)
@@ -299,6 +314,8 @@ public sealed partial class Fight
     {
         if (IsOver)
             return;
+        if (Formation)
+            CallReserve();
         if (!Foes.Any(m => m.Stands))
             Finish(FightOutcome.Victory);
         else if (!Members.Any(m => m.Stands))
@@ -940,6 +957,9 @@ public sealed partial class Fight
         member.HitPoints = Math.Min(member.MaxHitPoints, member.HitPoints + amount);
         bool up = member.Down;
         (member.Down, member.Successes, member.Failures) = (false, 0, 0);
+        // Their place may have been taken while they lay there.
+        if (Formation && up)
+            Place(member, member.Back);
         Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} récupère {member.HitPoints - before} PV{(up ? " et se relève" : "")}.", $"{member.Name[l]} recovers {member.HitPoints - before} HP{(up ? " and gets back up" : "")}.")));
     }
 
@@ -957,6 +977,8 @@ public sealed partial class Fight
         // Rolled only by those who have something to use.
         int roll10 = stats.Skill is not null || stats.Level >= MonsterStats.AreaFloor ? _random.NextInt(1, 10) : 10;
         var used = stats.Skill is { } own && roll10 <= stats.SkillOn ? own : stats.Level >= MonsterStats.AreaFloor && roll10 == 5 ? new MonsterSkill(MonsterSkillKind.Area) : null;
+        if (!ActsFromBehind(monster, ref used))
+            return;
         if (used is { } skill && Members.Where(m => m.Stands).ToList() is { Count: > 0 } all)
         {
             if (skill.Kind == MonsterSkillKind.Area)

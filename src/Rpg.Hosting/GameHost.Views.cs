@@ -52,14 +52,14 @@ public sealed partial class GameHost
             earlier,
             engine.ProgressOptions.Select(o => new ProgressOptionDto(o.Id, o.Label[language], o.Hint?[language])).ToList(),
             games.CanUndo(session),
-            OptionViews(session.Options, language),
+            OptionViews(session.Options, engine.Rules, language),
             engine.CanRewriteNarration,
             engine.CanStrikeNarration);
     }
 
-    /// <summary>Every option of a game, on or off, in the language asked.</summary>
-    public static IReadOnlyList<GameOptionDto> OptionViews(GameOptions options, Language language) =>
-        [.. GameOptions.Definitions.Select(d => new GameOptionDto(d.Id, d.Name[language], d.Description[language], d.IsOn(options),
+    /// <summary>Every option of a game of these rules, on or off, in the language asked.</summary>
+    public static IReadOnlyList<GameOptionDto> OptionViews(GameOptions options, IGameRules rules, Language language) =>
+        [.. GameOptions.For(rules).Select(d => new GameOptionDto(d.Id, d.Name[language], d.Description[language], d.IsOn(options),
             d.Kind.ToString().ToLowerInvariant(), d.Get(options), d.Kind == GameOptionKind.Choice ? [.. d.Choices.Select(c => new GameOptionChoiceDto(c.Id, c.Name[language]))] : null,
             d.Group[language], d.OneWay, d.RequiresAttestation))];
 
@@ -103,10 +103,11 @@ public sealed partial class GameHost
             encounter.Help[l],
             view.Title[l],
             view.Participants.Select(p => new EncounterParticipantDto(p.Name[l], p.IsPlayer, p.HitPoints, p.MaxHitPoints, p.State[l], p.IsActive, p.IsDown,
-                Links(rules, l, p.Name, p.State))).ToList(),
+                Links(rules, l, p.Name, p.State), p.Row == EncounterRow.None ? null : p.Row.ToString().ToLowerInvariant())).ToList(),
             Entries(view.Resources, l, rules),
             view.Commands.Select(g => new EncounterCommandGroupDto(g.Title[l],
-                g.Commands.Select(c => new EncounterCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color))).ToList())).ToList());
+                g.Commands.Select(c => new EncounterCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color))).ToList())).ToList(),
+            view.Menus);
     }
 
     private static string? ColorName(CommandColor color) => color == CommandColor.None ? null : color.ToString().ToLowerInvariant();

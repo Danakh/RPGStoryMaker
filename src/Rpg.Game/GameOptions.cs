@@ -82,13 +82,19 @@ public sealed class GameOptions
     /// <summary>Isekai campaign: the character comes from the modern world, with its knowledge and without its objects.</summary>
     public bool Isekai { get; set; }
 
+    /// <summary>
+    /// Fights in formation: two rows of three a side, each fighter in turn, the player commanding every member of the party. Only with a
+    /// rule system that plays it (<see cref="GameOptionDefinition.PerSystem"/>). A fight in progress does not change mode.
+    /// </summary>
+    public bool FormationFights { get; set; }
+
     /// <summary>Adult content: the player attested their majority; only with a model declared to allow it.</summary>
     public bool Adult { get; set; }
 
     public const string OracleId = "oracle", GmLikelihoodId = "gm-likelihood", RandomEventsId = "random-events", ThreatsId = "threats",
         ToneId = "tone", PaceId = "pace", LinesId = "lines", VeilsId = "veils", LethalityId = "lethality", DifficultyId = "difficulty",
         XCardId = "x-card", JudgeChecksId = "judge-checks", MemoryEditingId = "memory-editing", BranchesId = "branches", IronModeId = "iron-mode",
-        IsekaiId = "isekai", AdultId = "adult";
+        IsekaiId = "isekai", FormationFightsId = "formation-fights", AdultId = "adult";
 
     /// <summary>The values of a toggle.</summary>
     public const string On = "on", Off = "off";
@@ -97,6 +103,7 @@ public sealed class GameOptions
     private static readonly LocalizedText SessionZero = new("Session zéro", "Session zero");
     private static readonly LocalizedText World = new("Monde vivant", "Living world");
     private static readonly LocalizedText Control = new("Contrôle de la partie", "Control of the game");
+    private static readonly LocalizedText Fights = new("Combats", "Fights");
     private static readonly LocalizedText Campaign = new("Options de campagne", "Campaign options");
 
     /// <summary>
@@ -106,6 +113,17 @@ public sealed class GameOptions
     public static IReadOnlyList<GameOptionDefinition> Definitions => _offered ??= [.. All.Where(d => !d.Hidden)];
 
     private static IReadOnlyList<GameOptionDefinition>? _offered;
+
+    /// <summary>The options offered in a game of <paramref name="rules"/>: those of every game, and the per-system ones it plays (<see cref="Rules.IGameRules.OwnOptions"/>).</summary>
+    public static IReadOnlyList<GameOptionDefinition> For(Rules.IGameRules rules) => [.. Definitions.Where(d => d.IsPlayedBy(rules))];
+
+    /// <summary>These options are all played by <paramref name="rules"/>.</summary>
+    /// <exception cref="LocalizedException">An option is on that this rule system does not have.</exception>
+    public void CheckFor(Rules.IGameRules rules)
+    {
+        foreach (var definition in Definitions.Where(d => d.IsOn(this)))
+            definition.CheckFor(rules);
+    }
 
     /// <summary>Every option, hidden ones included, in the order shown to the player.</summary>
     private static IReadOnlyList<GameOptionDefinition> All { get; } =
@@ -176,6 +194,10 @@ public sealed class GameOptions
             new("Le personnage vient du monde moderne : il en a les connaissances (sciences, techniques, histoire) mais aucun objet ; son arrivée ouvre la partie.",
                 "The character comes from the modern world: they have its knowledge (sciences, techniques, history) but none of its objects; their arrival opens the game."),
             o => o.Isekai, (o, on) => o.Isekai = on),
+        Toggle(FormationFightsId, Fights, new("Combats en formation (JRPG)", "Fights in formation (JRPG)"),
+            new("Chaque camp aligne une rangée avant et une rangée arrière de trois places ; au-delà, on attend en réserve qu'une place se libère. Chacun agit à son tour, et vous commandez tous les membres du groupe. Un combat en cours ne change pas de mode.",
+                "Each side has a front row and a back row of three places; beyond that, fighters wait in reserve for a free place. Everyone acts in turn, and you command every member of the party. A fight in progress does not change mode."),
+            o => o.FormationFights, (o, on) => o.FormationFights = on) with { PerSystem = true },
         Toggle(AdultId, Campaign, new("Contenu adulte", "Adult content"),
             new("Réservé aux joueurs majeurs, avec un modèle déclaré compatible dans ses réglages. Les lignes et voiles restent appliqués, et les interdits absolus aussi (aucun mineur, rien de non consenti).",
                 "For adult players only, with a model declared compatible in its settings. Lines and veils still apply, and so do the absolute prohibitions (no minor, nothing non-consensual)."),
@@ -231,13 +253,13 @@ public sealed class GameOptions
         return this;
     }
 
-    /// <summary>Why content cannot ask for <paramref name="entry"/> (developer-facing): unknown, a bad value, or an option the player alone turns on (adult content, iron mode).</summary>
+    /// <summary>Why content cannot ask for <paramref name="entry"/> (developer-facing): unknown, a bad value, or an option the player alone turns on (adult content, iron mode, a system's way of playing fights).</summary>
     public static string? ContentError(string entry)
     {
         try
         {
             var (definition, value) = Parse(entry.Trim());
-            if (definition.RequiresAttestation || definition.OneWay)
+            if (definition.RequiresAttestation || definition.OneWay || definition.PerSystem)
                 return $"option \"{definition.Id}\" is the player's alone";
             definition.Check(value, attested: false);
             return null;
@@ -294,6 +316,21 @@ public sealed record GameOptionDefinition(string Id, LocalizedText Group, Locali
 
     /// <summary>Not offered for now (adult content, until milestone 7): the engine keeps its code, players cannot turn it on.</summary>
     public bool Hidden { get; init; }
+
+    /// <summary>Offered only with the rule systems that play it (<see cref="Rules.IGameRules.OwnOptions"/>).</summary>
+    public bool PerSystem { get; init; }
+
+    /// <summary>Whether the option exists in a game of <paramref name="rules"/>.</summary>
+    public bool IsPlayedBy(Rules.IGameRules rules) => !PerSystem || rules.OwnOptions.Contains(Id);
+
+    /// <exception cref="LocalizedException">The rule system does not have this option.</exception>
+    public void CheckFor(Rules.IGameRules rules)
+    {
+        if (!IsPlayedBy(rules))
+            throw new LocalizedException(
+                $"L'option « {Name.French} » n'existe pas avec ce système de règles ({rules.Name.French}).",
+                $"The option \"{Name.English}\" does not exist with this rule system ({rules.Name.English}).");
+    }
 
     /// <summary>Whether the option is not off.</summary>
     public bool IsOn(GameOptions options) => Get(options) != Default;

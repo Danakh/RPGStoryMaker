@@ -77,8 +77,9 @@ public sealed record SheetSectionDto(string Title, IReadOnlyList<SheetEntryDto> 
 /// <summary>Structured character sheet (see Rpg.Game.Rules.CharacterView).</summary>
 public sealed record CharacterViewDto(string Subtitle, IReadOnlyList<GaugeDto> Gauges, IReadOnlyList<SheetEntryDto> Stats, IReadOnlyList<SheetSectionDto> Sections);
 
+/// <param name="Row">"front", "back" or "reserve" in a fight in formation; null: no rows.</param>
 public sealed record EncounterParticipantDto(string Name, bool IsPlayer, int HitPoints, int MaxHitPoints, string State, bool IsActive, bool IsDown,
-    IReadOnlyList<CompendiumLinkDto>? Links = null);
+    IReadOnlyList<CompendiumLinkDto>? Links = null, string? Row = null);
 
 /// <param name="Command">Text sent as the player's input when the button is clicked.</param>
 /// <param name="Color">Color chosen by the rule system ("red", "orange", "yellow", "green", "blue", "purple"); null = none.</param>
@@ -89,6 +90,7 @@ public sealed record EncounterCommandGroupDto(string Title, IReadOnlyList<Encoun
 /// <summary>An encounter in progress (a fight): the player's inputs are commands.</summary>
 /// <param name="Status">Situation and options, as text.</param>
 /// <param name="Help">List of the commands, as text.</param>
+/// <param name="Menus">The groups of buttons are menus, opened one at a time.</param>
 /// <param name="Commands">Buttons available now (empty when it is not the player's turn, or for systems without them).</param>
 public sealed record EncounterDto(
     string Status,
@@ -96,7 +98,8 @@ public sealed record EncounterDto(
     string Title,
     IReadOnlyList<EncounterParticipantDto> Participants,
     IReadOnlyList<SheetEntryDto> Resources,
-    IReadOnlyList<EncounterCommandGroupDto> Commands);
+    IReadOnlyList<EncounterCommandGroupDto> Commands,
+    bool Menus = false);
 
 /// <summary>A game as shown to the player. Texts are in the request's language, except the GM's narration (game language).</summary>
 /// <param name="Character">Character sheet, as text.</param>

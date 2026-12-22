@@ -319,6 +319,19 @@ A spell needs no attack roll, and **ignores Defense**.
 | **Night**: 8 hours in shelter, with a meal | All HP and MP |
 | **Rough night**: outdoors, or without food | Half of the maximum HP and MP |
 
+### 6.7 Fights in formation (option)
+
+A game option, off by default ("Fights in formation (JRPG)"). Attacks, magic, conditions and death are those above; what changes:
+
+- **Places**: each row has **three places**. Whoever finds their row full takes a place in the other; when both are full, they wait **in reserve**: they do nothing and nothing reaches them. As soon as someone of their side falls or leaves, one from the reserve takes the place, and acts from the next round. Someone down leaves their place, and takes one again when they get back up.
+- **Monsters keep rows too**: those with a skill that works from afar stand behind, the others in front, bosses first. Behind others, a monster uses that skill every time; without one, it steps forward if there is room, or waits (+3 Evasion). A Cave Bat still flies over the front row.
+- **Turns**: everyone rolls their own initiative (2d10 + AGI) once, at the start of the fight, and acts in that order each round, the two sides mixed; on a tie, the party first. Chants and circles still take effect at the end of the round. A surprised side loses its first round.
+- **The player commands every member** of the party on their turn. A companion may be left to their tactics for one turn or for the rest of the fight. Those going along without a sheet always play by themselves.
+- **Moving**: one change of row a turn. When the other row is full, one swaps places with an ally standing there.
+- **Fleeing**: one attempt a round, by whoever acts; on a failure, those of the party who have not acted yet lose their turn.
+
+The number of monsters does not change, and with everyone automatic large fights cost about as much in both modes.
+
 ## 7. Parties and companions
 
 ### 7.1 The party

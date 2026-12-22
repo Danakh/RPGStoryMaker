@@ -180,7 +180,9 @@ public class DemoTests
         var (_, client) = Demo("en");
         var games = $"api/systems/{System}/games";
         var offered = await client.GetFromJsonAsync<List<GameOptionDto>>($"api/systems/{System}/game-options") ?? [];
-        Assert.Equal(global::Rpg.Game.GameOptions.Definitions.Select(d => d.Id), offered.Select(o => o.Id));
+        // Another system's way of playing is not offered here, nor accepted.
+        Assert.Equal(global::Rpg.Game.GameOptions.Definitions.Where(d => !d.PerSystem).Select(d => d.Id), offered.Select(o => o.Id));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(games, new NewGameRequest("pregen-pip", AdventureId: "willowford-shrine", Options: ["formation-fights"]))).StatusCode);
         Assert.All(offered, o => Assert.False(o.Enabled));
         Assert.Equal("Random events", offered.Single(o => o.Id == "random-events").Name);
         var tone = offered.Single(o => o.Id == "tone");

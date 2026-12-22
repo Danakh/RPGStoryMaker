@@ -38,7 +38,12 @@ public sealed record CharacterView(LocalizedText Subtitle, IReadOnlyList<Gauge> 
 /// <param name="State">Distance, conditions… ("melee, Prone").</param>
 /// <param name="IsActive">Whose turn it is.</param>
 /// <param name="IsDown">Dead or out of the fight.</param>
-public sealed record EncounterParticipant(LocalizedText Name, bool IsPlayer, int HitPoints, int MaxHitPoints, LocalizedText State, bool IsActive, bool IsDown);
+/// <param name="Row">The place held in a fight in formation: with it, interfaces draw the two sides face to face instead of a list.</param>
+public sealed record EncounterParticipant(LocalizedText Name, bool IsPlayer, int HitPoints, int MaxHitPoints, LocalizedText State, bool IsActive, bool IsDown,
+    EncounterRow Row = EncounterRow.None);
+
+/// <summary>Place of a participant in a formation; <see cref="Reserve"/>: waiting for a free place, out of play.</summary>
+public enum EncounterRow { None, Front, Back, Reserve }
 
 /// <summary>
 /// Colors a rule system may give to encounter buttons. Their meaning belongs to the system (SRD: what the button
@@ -52,8 +57,10 @@ public sealed record EncounterCommand(LocalizedText Label, string Command, Local
 public sealed record EncounterCommandGroup(LocalizedText Title, IReadOnlyList<EncounterCommand> Commands);
 
 /// <param name="Title">E.g. "Round 2 — your turn".</param>
+/// <param name="Menus">The groups of commands are menus, opened one at a time (Attack, Magic, Items…).</param>
 /// <param name="Resources">The player's resources for this turn: action, bonus action, movement…</param>
-public sealed record EncounterView(LocalizedText Title, IReadOnlyList<EncounterParticipant> Participants, IReadOnlyList<SheetEntry> Resources, IReadOnlyList<EncounterCommandGroup> Commands)
+public sealed record EncounterView(LocalizedText Title, IReadOnlyList<EncounterParticipant> Participants, IReadOnlyList<SheetEntry> Resources, IReadOnlyList<EncounterCommandGroup> Commands,
+    bool Menus = false)
 {
     /// <summary>Fallback for systems without a structured view: the status text, no buttons.</summary>
     public static EncounterView FromText(LocalizedText status) => new(status, [], [], []);

@@ -160,6 +160,7 @@ public sealed class GameSession
         GameOptions? options = null)
     {
         companions ??= [];
+        options?.CheckFor(rules);
         if (companions.Count > MaxCompanions)
             throw new LocalizedException($"{MaxCompanions} compagnons au plus.", $"{MaxCompanions} companions at most.");
         if (companions.Count > 0 && rules.CompanionTactics.Count == 0)

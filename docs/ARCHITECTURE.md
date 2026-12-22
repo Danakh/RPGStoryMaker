@@ -175,8 +175,8 @@ public interface IBattlefield
 - **Plugging into combat**: `GridField : IBattlefield`. Attacks, spells, conditions, abilities only see the interface; areas of effect go through `InArea` with the templates of `Rpg.Tactics`. If a rule of grid mode requires changing `Fight` anywhere other than in the battlefield, the interface is to be completed rather than worked around.
 - **Content** (4.2): `TacticalMapDefinition` in `Rpg.Game/Settings`, carried by `SettingLocation.Map` and `AdventureEncounter.Map`; goes through import, the author schema and the editor like the rest.
 - **Views**: `EncounterView.Map` (`TacticalMapView`: squares, tokens, reachable and visible squares, template preview) → `EncounterDto.Map`; the `EncounterUpdated` hub event is enough. Commands stay text (`move e5`): CLI, web and automatic player keep the same way in.
-- **Party control** (4.5): `Combatant.Control` (`Player`, `Tactics`) and the sheets per member (`PartySheetsPanel`); delegating a companion is a game option (`GameOptions`).
-- **Game engine** (4.6): `GameEngine.Encounters` becomes `EncounterRunner` (T1). The game's mode is the first option kept per game: this is the moment to introduce `GameOptions` (T8, details in milestone 5).
+- **Party control** (4.5): `Combatant.Control` (`Player`, `Tactics`) and the sheets per member (`PartySheetsPanel`); delegating a companion is a game option (`GameOptions`). Hitloaw's fights in formation already do both inside its `Fight` (`Commanded`, `Delegated`): compare before writing it for the SRD, and share what is the same.
+- **Game engine** (4.6): `GameEngine.Encounters` becomes `EncounterRunner` (T1). The game's mode is a per-system option (`GameOptionDefinition.PerSystem`, `IGameRules.OwnOptions`).
 
 ## 6. Milestone 5 — Solo play tools
 
