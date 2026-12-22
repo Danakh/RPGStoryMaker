@@ -91,6 +91,8 @@ Loaded with the root `CLAUDE.md` when working in this folder. Keep it to what is
 
 `Combat/FightSimulation.cs` (CLI `rpg simulate`, `Rpg.Systems.Srd521.Cli/Commands/SimulateCommands.cs`): each planned fight of an adventure resolved by `CombatTactics.AutoResolve` over N seeds per class (`Builds.AtLevel`), with companions, allies, scene light. Tests: `FightSimulationTests`.
 
+- **Suggested companion** (`Pregenerated.CompanionFor`, chosen on 2026-12-03 with 40 seeds, the 12 classes and 6 candidates): Thorin, Korga for a Fighter. The Fighter companion is the strongest for almost every class; the Cleric companion falls far behind from level 9 on (its Constitution gives in to stuns and poisons). Left tight on purpose: spellcasters at levels 16–20 often end `veiled-wood` and `stormwall-bastion` under 20 % of their Hit Points, and the Warlock may reach the Fire Elemental of `mount-cinder` hurt (no rest is forced before the Ember Halls: the player chooses). `highcairn-guild` (2026-12-22): every planned fight won 83 % of the time or more.
+
 ## Demo scenarios
 
 `systems/Srd521/scenarios/`: `cave-fr.json`, `embuscade-fr.json` (fight), `sanctuaire-fr.json` (adventure), `sanctuaire-{guerrier,roublard,clerc,magicien}-fr.json` played end to end by `ClassScenarioTests` with a fixed seed (fight commands depend on seed and sheet). To write one: `RPG_SCENARIO_DUMP=<dir> RPG_SCENARIO_SEEDS=<file>:1-40 dotnet test … --filter ClassScenarioTests.Explore`.
