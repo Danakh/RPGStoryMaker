@@ -1,5 +1,5 @@
 // The Briarpit, floors 12 and 13: three level 16 characters, about an evening of play.
-// Fights: two Pitcher Plants of floor 12, two Tusked Boars of floor 13 (the second avoidable). XP: 50 × the level of the task, shared.
+// Fights: three Pitcher Plants of floor 12, two Tusked Boars of floor 13 (the second avoidable). XP: 50 × the level of the task, shared.
 {
   "id": "the-briarpit",
   "title": { "fr": "Le fils du charbonnier", "en": "The Charcoal Burner's Son" },
@@ -48,8 +48,8 @@
       "goal": { "fr": "Franchir l'étage 12.", "en": "Get through floor 12." },
       "place": "briarpit",
       "notes": {
-        "fr": "Des racines percent la voûte et pendent comme des cordes. Deux Plantes-outres bordent l'unique couloir vers l'escalier, leurs urnes pleines d'un suc qui ronge le cuir.",
-        "en": "Roots pierce the vault and hang like ropes. Two Pitcher Plants line the only corridor to the stair, their urns full of a juice that eats leather."
+        "fr": "Des racines percent la voûte et pendent comme des cordes. Trois Plantes-outres bordent l'unique couloir vers l'escalier, leurs urnes pleines d'un suc qui ronge le cuir.",
+        "en": "Roots pierce the vault and hang like ropes. Three Pitcher Plants line the only corridor to the stair, their urns full of a juice that eats leather."
       },
       "checks": [
         { "action": { "fr": "Repérer les urnes cachées dans les racines", "en": "Spotting the urns hidden in the roots" }, "check": { "fr": "Intelligence (remarquer), Normal", "en": "Intelligence (noticing), Normal" },
@@ -60,8 +60,8 @@
       ],
       "encounters": [
         { "name": { "fr": "Combat contre les Plantes-outres", "en": "Fight against the Pitcher Plants" },
-          "description": { "fr": "Deux Plantes-outres d'étage 12.", "en": "Two Pitcher Plants of floor 12." },
-          "foes": [ { "creature": "pitcher-plant-12", "count": 2, "distance": "near" } ] }
+          "description": { "fr": "Trois Plantes-outres d'étage 12.", "en": "Three Pitcher Plants of floor 12." },
+          "foes": [ { "creature": "pitcher-plant-12", "count": 3, "distance": "near" } ] }
       ],
       "plannedRewards": [
         { "label": { "fr": "L'étage 12 franchi", "en": "Floor 12 crossed" }, "grants": [ { "type": "award_xp", "amount": 400 } ] }

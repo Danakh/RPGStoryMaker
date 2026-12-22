@@ -35,12 +35,24 @@ public class FightTests
         Assert.True(Simulation.Run([Sheet("Maren")], [Foes("walking-bramble-1", 3)], 400).WinRate < 0.3);
     }
 
+    /// <summary>
+    /// The planned fights outside labyrinths, by the party each adventure advises. Labyrinths are never balanced: how many
+    /// monsters depends on the floor only, and the player finds out where they can go (maps, the guild's board).
+    /// </summary>
     [Fact]
-    public void TheAdventuresFights_AreWonByTwo()
+    public void TheAdventuresFights_OutsideLabyrinths_AreWonByTheAdvisedParty()
     {
+        var places = HitloawGameRules.Instance.Worlds.SelectMany(w => w.Locations).ToDictionary(l => l.Id);
+        bool InLabyrinth(string? place)
+        {
+            for (int depth = 0; depth < 16 && place is not null && places.TryGetValue(place, out var location); depth++, place = location.Parent)
+                if (location.Terrain is { } terrain)
+                    return terrain == HitloawGameRules.LabyrinthTerrain;
+            return false;
+        }
         var tooHard = new List<string>();
         foreach (var adventure in HitloawGameRules.Instance.Adventures)
-            foreach (var encounter in adventure.Scenes.SelectMany(s => s.Encounters))
+            foreach (var encounter in adventure.Scenes.Where(s => !InLabyrinth(s.Place)).SelectMany(s => s.Encounters))
             {
                 var foes = encounter.Foes.Select(f => Foes(f.Creature, f.Count)).ToList();
                 foreach (var pregenerated in Pregenerated.All)

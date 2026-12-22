@@ -1,5 +1,5 @@
 // The Saltgrave, floors 12 and 13: three level 16 characters, about an evening of play.
-// Fights: three Walking Carps of floor 12, two Snaptraps of floor 13 (the second avoidable). XP: 50 × the level of the task, shared.
+// Fights: three Walking Carps of floor 12, three Snaptraps of floor 13 (the second avoidable). XP: 50 × the level of the task, shared.
 {
   "id": "the-saltgrave",
   "title": { "fr": "La marée de la Tombe-de-Sel", "en": "The Tide of the Saltgrave" },
@@ -75,8 +75,8 @@
       "goal": { "fr": "Chasser l'étage 13, ou trouver d'où vient l'eau.", "en": "Hunt floor 13, or find where the water comes from." },
       "place": "saltgrave",
       "notes": {
-        "fr": "Une grande salle creusée de fosses où dorment deux Gobe-mouches géants, gueules ouvertes vers le plafond. Au fond, une fissure dans le sel crache l'eau en continu. Par la corniche (si on la connaît), on peut atteindre la fissure et la colmater de sel tassé sans réveiller les fosses ; sinon, il faut traverser.",
-        "en": "A great hall dug with pits where two Snaptraps sleep, jaws open toward the ceiling. At the far end, a crack in the salt spits water without pause. By the ledge (if known), the crack can be reached and packed with salt without waking the pits; otherwise, the hall must be crossed."
+        "fr": "Une grande salle creusée de fosses où dorment trois Gobe-mouches géants, gueules ouvertes vers le plafond. Au fond, une fissure dans le sel crache l'eau en continu. Par la corniche (si on la connaît), on peut atteindre la fissure et la colmater de sel tassé sans réveiller les fosses ; sinon, il faut traverser.",
+        "en": "A great hall dug with pits where three Snaptraps sleep, jaws open toward the ceiling. At the far end, a crack in the salt spits water without pause. By the ledge (if known), the crack can be reached and packed with salt without waking the pits; otherwise, the hall must be crossed."
       },
       "checks": [
         { "action": { "fr": "Longer la corniche jusqu'à la fissure", "en": "Following the ledge to the crack" }, "check": { "fr": "Agilité (acrobaties), Difficile", "en": "Agility (acrobatics), Hard" },
@@ -86,8 +86,8 @@
       ],
       "encounters": [
         { "name": { "fr": "Combat contre les Gobe-mouches", "en": "Fight against the Snaptraps" },
-          "description": { "fr": "Deux Gobe-mouches géants d'étage 13.", "en": "Two Snaptraps of floor 13." },
-          "foes": [ { "creature": "snaptrap-13", "count": 2, "distance": "near" } ] }
+          "description": { "fr": "Trois Gobe-mouches géants d'étage 13.", "en": "Three Snaptraps of floor 13." },
+          "foes": [ { "creature": "snaptrap-13", "count": 3, "distance": "near" } ] }
       ],
       "plannedRewards": [
         { "label": { "fr": "Fissure colmatée sans combat", "en": "Crack packed without a fight" }, "grants": [ { "type": "award_xp", "amount": 400 } ], "avoids": "Combat contre les Gobe-mouches" },
