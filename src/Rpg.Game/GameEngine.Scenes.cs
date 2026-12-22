@@ -12,11 +12,13 @@ public sealed partial class GameEngine
 {
     /// <summary>
     /// A scene may be written now: the option is on, a written adventure is being followed from the game's own copy, and
-    /// fewer than <see cref="GameEngineOptions.MaxGeneratedScenes"/> were written for it.
+    /// fewer than <see cref="GameEngineOptions.MaxGeneratedScenes"/> were written for it, and the current scene is not the final
+    /// one (a detour adds an exit to the scene it leaves: the adventure would have no final scene left).
     /// </summary>
     private bool CanGenerateScene =>
         _options.GenerateScenes && Adventure is not null && Session.Adventure is { Completed: false } progress
         && Session.Setting?.FindAdventure(progress.AdventureId) is { } copy
+        && copy.FindScene(progress.SceneId) is { IsFinal: false }
         && copy.Scenes.Count(s => s.Id.StartsWith(AdventureActions.GeneratedScenePrefix, StringComparison.Ordinal)) < _options.MaxGeneratedScenes;
 
     /// <summary>
