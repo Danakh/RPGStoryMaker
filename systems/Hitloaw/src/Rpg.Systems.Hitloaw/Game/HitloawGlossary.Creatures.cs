@@ -224,6 +224,8 @@ public static partial class HitloawGlossary
                 + string.Join(", ", recipe.Select(r => $"{Content.Item(r.Key).Name[l]} × {r.Value}")) + "."))]));
         if (Sources(item) is { Count: > 0 } sources)
             sections.Add(new(L("Laissé par", "Left by"), [Line(Join(sources))]));
+        if (SecretsOf(item) is { Count: > 0 } secrets)
+            sections.Add(new(Unknown, secrets));
         return new(item.Name, Name(item.Kind), facts, null, sections);
     }
 
@@ -266,7 +268,7 @@ public static partial class HitloawGlossary
     {
         "altar-orb" => L("Laissé par un gardien du cœur vaincu, il fonde un autel de guilde. Les nobles se le disputent.", "Left by a defeated heart guardian, it founds a guild altar. Nobles fight over it."),
         Catalog.BlankCard => L("Un autel de guilde dit de quelle espèce elle vient, et donc quel pouvoir elle porte.", "A guild altar tells which species it comes from, and so which power it holds."),
-        "ruin-orb" => L("Brisé en combat, libère une magie d'attaque : 10 dégâts par niveau de l'utilisateur, sur une cible. Ceux qui en vendent parlent peu du reste.", "Broken in a fight, it releases attack magic: 10 damage per level of the user, on one target. Those who sell it say little of the rest."),
+        "ruin-orb" => L("Brisé en combat, libère une magie d'attaque : 10 dégâts par niveau de l'utilisateur, sur une cible. Qui le brise en meurt.", "Broken in a fight, it releases attack magic: 10 damage per level of the user, on one target. Whoever breaks it dies of it."),
         "shell-monster-meat" => L("Un Drakéide doit en manger tous les dix jours.", "A Dragonkin must eat some every ten days."),
         "travel-food" => L("De quoi manger un jour : une nuit sans repas est une mauvaise nuit.", "Food for one day: a night without a meal is a rough night."),
         _ => null,

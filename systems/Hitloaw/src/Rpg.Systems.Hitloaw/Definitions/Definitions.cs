@@ -61,7 +61,9 @@ public sealed record SkillDefinition(string Id, LocalizedText Name, LocalizedTex
 public enum RuleGroup { Checks, Character, Jobs, Combat, Magic, Conditions, Party, Loot, Society, Labyrinths, Isekai }
 
 /// <summary>A term of the rules explained to the player (the glossary page; docs/GLOSSARY.md and RULES.md). The engine reads nothing in it.</summary>
-public sealed record RuleDefinition(string Id, RuleGroup Group, LocalizedText Name, LocalizedText Description);
+/// <param name="Unknown">What no inhabitant knows of it, shown apart.</param>
+/// <param name="Secret">Nobody in the world knows of the whole.</param>
+public sealed record RuleDefinition(string Id, RuleGroup Group, LocalizedText Name, LocalizedText Description, LocalizedText? Unknown = null, bool Secret = false);
 
 public enum ItemKind { Weapon, Armor, Extremity, Shield, Accessory, Medicine, Goods }
 

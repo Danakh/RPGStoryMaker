@@ -1,5 +1,5 @@
 // The rules as the player's glossary explains them, in the terms of docs/GLOSSARY.md; the figures are those of RULES.md. The engine reads nothing here.
-// Shown to the player: no secret job, no condition of a job, nothing about why a fusion fails nor what the ruin orb does to its user.
+// Shown to the player, who may read every secret here: "unknown" is what no inhabitant knows of it, "secret": true an entry nobody in the world knows of (all of isekai mode is).
 // "group": checks, character, jobs, combat, magic, conditions (the only ones linked from the lines of a fight), party, loot, society, labyrinths, isekai.
 [
   { "id": "check", "group": "checks", "name": { "fr": "Test", "en": "Check" }, "description": {
@@ -53,7 +53,9 @@
     "en": "A role the world recognizes, with its own level. One has a single active job; a new one starts at level 1, and the one set aside keeps its level but gives nothing. It is not a trade: the village smith may well be a Villager." } },
   { "id": "level", "group": "jobs", "name": { "fr": "Niveau", "en": "Level" }, "description": {
     "fr": "De 1 à 99, pour chaque classe. Le niveau du personnage est celui de sa classe active. Personne ne peut voir un niveau, ni le sien ni celui d'un autre ; seul le Coffre d'un Explorateur trahit le sien.",
-    "en": "From 1 to 99, for each job. The character level is that of the active job. Nobody can see a level, neither their own nor anyone's; only an Explorer's Item Box gives theirs away." } },
+    "en": "From 1 to 99, for each job. The character level is that of the active job. Nobody can see a level, neither their own nor anyone's; only an Explorer's Item Box gives theirs away." }, "unknown": {
+    "fr": "Toutes les classes ont un niveau : on ne le sait que des Explorateurs et des Aventuriers, et l'on parle d'expérience pour les autres.",
+    "en": "Every job has a level: it is known only of Explorers and Adventurers, and people speak of experience for the others." } },
   { "id": "rank", "group": "jobs", "name": { "fr": "Rang", "en": "Rank" }, "description": { "fr": "1 + niveau ÷ 10 : Rang 1 du niveau 1 à 9, Rang 2 de 10 à 19, jusqu'au Rang 10 à partir de 90.", "en": "1 + level ÷ 10: Rank 1 from level 1 to 9, Rank 2 from 10 to 19, up to Rank 10 from 90." } },
   { "id": "combat-rank", "group": "jobs", "name": { "fr": "Rang de combat", "en": "Combat Rank" }, "description": {
     "fr": "Ce que la classe vaut en combat : Précision, Esquive et nombre de dés d'arme. C'est le Rang, ou sa moitié arrondie au-dessus pour une classe civile.",
@@ -69,13 +71,25 @@
     "en": "An ability given by the active job, from level 1. Passive ones always act; active ones cost MP and are chanted aloud, in the High Tongue." } },
   { "id": "unlocking", "group": "jobs", "name": { "fr": "Débloquer une classe", "en": "Unlocking a job" }, "description": {
     "fr": "Une classe s'ouvre quand sa condition est remplie, sans que rien ne l'annonce à un natif. Personne ne connaît les conditions exactes : on en parle, parfois à tort.",
-    "en": "A job opens when its condition is met, and nothing tells a native so. Nobody knows the exact conditions: people talk about them, sometimes wrongly." } },
+    "en": "A job opens when its condition is met, and nothing tells a native so. Nobody knows the exact conditions: people talk about them, sometimes wrongly." }, "unknown": {
+    "fr": "La condition de chaque classe, telle que l'article de la classe la donne. Elle se remplit une fois pour toutes, en silence. Il existe aussi des classes secrètes, que personne ne sait nommer.",
+    "en": "The condition of each job, as its article gives it. It is met once and for all, silently. There are also secret jobs, which nobody can name." } },
   { "id": "guild-altar", "group": "jobs", "name": { "fr": "Autel de guilde", "en": "Guild altar" }, "description": {
     "fr": "Donne la classe de sa guilde, et aucune autre, pour 50 d'argent. Si la condition n'est pas remplie, rien ne se passe et l'offrande est perdue. Un autel nomme aussi les cartes de monstre vierges.",
-    "en": "Gives the job of its guild, and no other, for 50 silver. If the condition is not met, nothing happens and the fee is lost. An altar also names blank monster cards." } },
+    "en": "Gives the job of its guild, and no other, for 50 silver. If the condition is not met, nothing happens and the fee is lost. An altar also names blank monster cards." }, "unknown": {
+    "fr": "Aucun autel ne donne une classe secrète.",
+    "en": "No altar gives a secret job." } },
   { "id": "oracle", "group": "jobs", "name": { "fr": "Oracle", "en": "Oracle" }, "description": {
     "fr": "Un temple unique et lointain, qui donne la classe à laquelle la personne convient le mieux. On n'y choisit pas. L'offrande est de 5 d'or.",
-    "en": "A single and distant temple, which gives the job the person is most suited to. One does not choose there. The offering is 5 gold." } },
+    "en": "A single and distant temple, which gives the job the person is most suited to. One does not choose there. The offering is 5 gold." }, "unknown": {
+    "fr": "Il donne d'abord une classe secrète, si une condition est remplie ; sinon celle que suggèrent vos actes, si elle est débloquée ; sinon il se tait et garde l'offrande.",
+    "en": "It gives a secret job first, if a condition is met; else the one your deeds point to, if it is unlocked; else it stays silent and keeps the offering." } },
+  { "id": "secret-job", "group": "jobs", "secret": true, "name": { "fr": "Classe secrète", "en": "Secret job" }, "description": {
+    "fr": "Huit classes que personne ne connaît, sinon par des légendes qu'on prend pour des contes. Elles n'ont ni guilde ni autel. Leurs conditions valent pour tous, et un habitant peut en remplir une sans jamais le savoir. En porter une se voit sur la carte d'âme, et étonne qui la lit.",
+    "en": "Eight jobs nobody knows of, except through legends taken for tales. They have neither guild nor altar. Their conditions apply to everyone, and an inhabitant may meet one without ever knowing. Bearing one shows on the Soul Card, and astonishes whoever reads it." } },
+  { "id": "dream", "group": "jobs", "secret": true, "name": { "fr": "Rêve étrange", "en": "Strange dream" }, "description": {
+    "fr": "La nuit après avoir rempli la condition d'une classe secrète, un natif fait un rêve : un indice, jamais le nom. L'Oracle l'attend.",
+    "en": "The night after meeting the condition of a secret job, a native has a dream: a clue, never the name. The Oracle is waiting for them." } },
   { "id": "experience", "group": "jobs", "name": { "fr": "Expérience (PX)", "en": "Experience (XP)" }, "description": {
     "fr": "Un monstre donne 10 × (son niveau + 4) PX, dix fois plus pour un boss, partagés entre les membres vivants du groupe. La moitié s'il a 10 niveaux de moins que le personnage, rien à partir de 20. Passer du niveau N au suivant coûte N × (50 + N²) PX. Vivre suffit aussi, lentement : environ un niveau en deux ans.",
     "en": "A monster gives 10 × (its level + 4) XP, ten times as much for a boss, shared among the living members of the party. Half if it is 10 levels below the character, nothing from 20. Going from level N to the next costs N × (50 + N²) XP. Living is enough too, slowly: about one level in two years." } },
@@ -157,13 +171,22 @@
     "en": "Absorbs the charges of defeated monsters: half the square of their level, ten times as much for a boss. Its color tells its value: black, red (10), purple (100), blue (1,000), green (10,000), yellow (100,000), white (1,000,000). The Explorers' guild pays 1 copper per charge, for the color reached only." } },
   { "id": "monster-card", "group": "loot", "name": { "fr": "Carte de monstre", "en": "Monster card" }, "description": {
     "fr": "Porte un pouvoir à fondre dans un objet. Elle est vierge à l'œil : un autel de guilde la nomme pour 10 de cuivre. Les cartes se vendent aux enchères.",
-    "en": "Holds a power to fuse into an item. It is blank to the eye: a guild altar names it for 10 copper. Cards are sold at auction." } },
+    "en": "Holds a power to fuse into an item. It is blank to the eye: a guild altar names it for 10 copper. Cards are sold at auction." }, "unknown": {
+    "fr": "Seules les cartes de l'onglet Cartes de monstre ont un pouvoir : celles des autres espèces font échouer toute fusion.",
+    "en": "Only the cards of the Monster cards tab have a power: those of the other species make any fusion fail." } },
   { "id": "card-fusion-rule", "group": "loot", "name": { "fr": "Fusion", "en": "Fusion" }, "description": {
     "fr": "Un Forgeron fond une carte de monstre dans un objet, qui en prend le pouvoir et change de nom. Ratée, l'objet et la carte sont perdus. L'échec est fréquent, et on l'attribue à la chance. Le même pouvoir porté deux fois ne s'additionne pas.",
-    "en": "A Blacksmith melts a monster card into an item, which takes its power and a new name. When it fails, both the item and the card are lost. Failure is frequent, and people put it down to luck. The same power worn twice does not add up." } },
+    "en": "A Blacksmith melts a monster card into an item, which takes its power and a new name. When it fails, both the item and the card are lost. Failure is frequent, and people put it down to luck. The same power worn twice does not add up." }, "unknown": {
+    "fr": "La chance n'y est pour rien : la fusion réussit toujours si l'objet a un emplacement de carte libre et si la carte a un pouvoir pour cette sorte d'objet, qu'il n'a pas déjà. Sinon elle échoue toujours. À l'aveugle, sur un objet sans pouvoir, c'est six échecs sur dix.",
+    "en": "Luck has nothing to do with it: fusion always succeeds if the item has a free card slot and the card has a power for that kind of item, which it does not have yet. Otherwise it always fails. Done blindly, on an item without a power, it fails six times out of ten." } },
+  { "id": "card-slot", "group": "loot", "secret": true, "name": { "fr": "Emplacement de carte", "en": "Card slot" }, "description": {
+    "fr": "La place invisible où une carte de monstre se fond. Six objets sur dix n'en ont aucune ; les autres en ont une ou plus, sans dépasser leur Palier, et cinq au plus. Même un Forgeron ne peut la voir ; seule l'Évaluation d'un héros venu d'ailleurs la montre.",
+    "en": "The invisible place where a monster card melts. Six items out of ten have none; the others have one or more, never more than their Tier, and five at most. Not even a Blacksmith can see it; only the Appraisal of a hero from elsewhere shows it." } },
   { "id": "sacrifice-charm", "group": "loot", "name": { "fr": "Amulette de sacrifice", "en": "Sacrifice charm" }, "description": {
     "fr": "Un accessoire où l'on a fondu une carte de Chenille : il se brise à la place de son porteur quand un coup le mettrait à 0 PV. Les nobles en portent toujours une.",
-    "en": "An accessory fused with a Caterpillar card: it breaks instead of its wearer when a blow would bring them to 0 HP. Nobles always wear one." } },
+    "en": "An accessory fused with a Caterpillar card: it breaks instead of its wearer when a blow would bring them to 0 HP. Nobles always wear one." }, "unknown": {
+    "fr": "Elle sauve aussi qui brise un orbe de ruine : c'est la voie d'un adulte vers la classe de Mage.",
+    "en": "It also saves whoever breaks a ruin orb: it is an adult's way to the Mage job." } },
   { "id": "tier", "group": "loot", "name": { "fr": "Palier", "en": "Tier" }, "description": {
     "fr": "La qualité de l'équipement, de 1 à 6 : cuivre, fer, acier, acier damassé, mithril, orichalque. L'orichalque ne se vend pas.",
     "en": "The quality of equipment, from 1 to 6: copper, iron, steel, Damascus steel, mithril, orichalcum. Orichalcum is not for sale." } },
@@ -175,7 +198,9 @@
 
   { "id": "soul-card", "group": "society", "name": { "fr": "Carte d'âme", "en": "Soul Card" }, "description": {
     "fr": "L'identité, tirée du corps par la compétence Lecture de carte. Elle montre le nom, l'âge, la classe active, le statut légal et les liens d'esclavage ; ni le niveau, ni les compétences. Elle ne se falsifie pas.",
-    "en": "Identity, drawn from the body by the Card Reading skill. It shows name, age, active job, legal standing and slave bonds; neither level nor skills. It cannot be forged." } },
+    "en": "Identity, drawn from the body by the Card Reading skill. It shows name, age, active job, legal standing and slave bonds; neither level nor skills. It cannot be forged." }, "unknown": {
+    "fr": "Elle ne dit rien de quelqu'un qui aurait plusieurs classes actives : seule la première s'y lit.",
+    "en": "It says nothing of someone who would have several active jobs: only the first can be read." } },
   { "id": "legal-standing", "group": "society", "name": { "fr": "Statut légal", "en": "Legal standing" }, "description": {
     "fr": "Libre, Résident, Esclave ou Hors-la-loi. Une personne Libre va où elle veut et peut se battre en duel ; un Résident est attaché à une terre et protégé par son seigneur ; un Hors-la-loi n'a aucun droit.",
     "en": "Free, Resident, Slave or Outlaw. A Free person goes where they please and may duel; a Resident is bound to a land and protected by its lord; an Outlaw has no rights." } },
@@ -217,7 +242,9 @@
     "fr": "La forme évoluée d'une espèce, qui garde le passage vers l'étage suivant, à la 6e case de la jauge : six fois plus de PV, et plusieurs attaques par tour. Il est seul jusqu'à l'étage 11, accompagné ensuite, et ils sont deux à partir du 34. On ne fuit pas sa salle, et il revient une heure après sa défaite.",
     "en": "The evolved form of a species, which guards the way to the next floor, at the 6th box of the track: six times as many HP, and several attacks per turn. It is alone down to floor 11, accompanied below, and there are two from floor 34. Nobody flees its room, and it returns an hour after its defeat." } },
   { "id": "elder", "group": "labyrinths", "name": { "fr": "Ancien", "en": "Elder" }, "description": { "fr": "À partir de l'étage 34, les espèces des premiers étages reviennent comme monstres ordinaires, avec les particularités de leur boss mais non ses PV.", "en": "From floor 34, the species of the first floors come back as ordinary monsters, with the peculiarities of their boss but not its HP." } },
-  { "id": "heart-guardian", "group": "labyrinths", "name": { "fr": "Gardien du cœur", "en": "Heart guardian" }, "description": { "fr": "Le boss du dernier étage, avec moitié plus de PV encore ; ses coups critiques détruisent un objet porté. Quand il est vaincu, le labyrinthe meurt.", "en": "The boss of the last floor, with half as many HP again; its critical hits destroy an item worn. When it is defeated, the labyrinth dies." } },
+  { "id": "heart-guardian", "group": "labyrinths", "name": { "fr": "Gardien du cœur", "en": "Heart guardian" }, "description": { "fr": "Le boss du dernier étage, avec moitié plus de PV encore ; ses coups critiques détruisent un objet porté. Quand il est vaincu, le labyrinthe meurt.", "en": "The boss of the last floor, with half as many HP again; its critical hits destroy an item worn. When it is defeated, the labyrinth dies." }, "unknown": {
+    "fr": "Le cœur, derrière lui, peut être épargné. Qui a vaincu le gardien seul et l'épargne ouvre la classe de Seigneur du labyrinthe.",
+    "en": "The heart, behind it, can be spared. Whoever defeated the guardian alone and spares it opens the Labyrinth Lord job." } },
   { "id": "first-defeat-bounty", "group": "labyrinths", "name": { "fr": "Prime de première victoire", "en": "First-defeat bounty" }, "description": { "fr": "Le premier groupe à vaincre le boss d'un étage que personne n'avait atteint reçoit du seigneur 1 d'or × l'étage × son Rang.", "en": "The first party to defeat the boss of a floor nobody had reached receives from the lord 1 gold × the floor × its Rank." } },
   { "id": "hunt", "group": "labyrinths", "name": { "fr": "Chasse", "en": "Hunt" }, "description": {
     "fr": "Une demi-journée sur un étage exploré, d'au moins 5 niveaux sous le plus faible du groupe, réglée par un seul test. Deux par jour au plus ; chacun doit avoir plus de la moitié de ses PV pour la commencer.",

@@ -6,7 +6,7 @@ using Rpg.Systems.Hitloaw.Game;
 
 namespace Rpg.Systems.Hitloaw.Tests;
 
-/// <summary>The content as the player browses it, and what it must not tell them.</summary>
+/// <summary>The content as the player browses it, secrets included: what no inhabitant knows is marked as such.</summary>
 public class GlossaryTests
 {
     private static readonly HitloawGameRules Rules = HitloawGameRules.Instance;
@@ -46,48 +46,76 @@ public class GlossaryTests
     }
 
     [Fact]
-    public void EverythingTheContentHolds_IsListed_ButTheSecretJobs()
+    public void EverythingTheContentHolds_IsListed()
     {
         var entries = Rules.Glossary.ToDictionary(c => c.Id, c => c.Entries.Select(e => e.Id).ToHashSet());
-        Assert.Equal(Content.KnownJobs.Select(j => j.Id).ToHashSet(), entries["jobs"]);
+        Assert.Equal(Content.Jobs.Select(j => j.Id).ToHashSet(), entries["jobs"]);
+        Assert.Equal(Content.Skills.Select(s => s.Id).ToHashSet(), entries["skills"]);
         Assert.Equal(Content.Monsters.Select(m => m.Id).ToHashSet(), entries["monsters"]);
         Assert.Equal(Content.Cards.Select(c => c.Id).Append(Catalog.Kobold).ToHashSet(), entries["cards"]);
         Assert.Equal(Content.Items.Select(i => i.Id).Where(i => i != Isekai.BonusRing).ToHashSet(), entries["items"]);
         Assert.Equal(Isekai.Options.Select(o => o.Id).ToHashSet(), entries["isekai"]);
+    }
 
-        var secret = Content.Jobs.Where(j => j.Secret).ToList();
-        var secretSkills = secret.SelectMany(j => j.Skills).Except(Content.KnownJobs.SelectMany(j => j.Skills)).ToList();
-        Assert.Contains("domain", secretSkills);
-        Assert.All(secret, j => Assert.Null(Rules.GlossaryArticle("jobs", j.Id)));
-        Assert.All(secretSkills, s => Assert.Null(Rules.GlossaryArticle("skills", s)));
+    /// <summary>Whether the entry as a whole is unknown to the inhabitants: its filter and its subtitle say so.</summary>
+    private static bool IsHidden(GlossaryEntry entry, GlossaryArticle article)
+    {
+        bool hidden = entry.Tags?.Contains(HitloawGlossary.Unknown) == true;
+        Assert.Equal(hidden, article.Subtitle.English.EndsWith("unknown to the inhabitants", StringComparison.Ordinal));
+        return hidden;
     }
 
     [Fact]
-    public void NothingSecret_IsWrittenAnywhere()
+    public void WhatNoInhabitantKnows_IsAlwaysMarked()
     {
-        // "Hero", "Sage", "Gambler" and "Domain" in French are also ordinary words.
-        var names = Content.Jobs.Where(j => j.Secret).Select(j => j.Name)
-            .Concat(Content.Skills.Where(s => Rules.GlossaryArticle("skills", s.Id) is null).Select(s => s.Name)).ToList();
+        Assert.All(Content.Jobs, j => Assert.Equal(j.Secret, IsHidden(Rules.Glossary.Single(c => c.Id == "jobs").Entries.Single(e => e.Id == j.Id), Article("jobs", j.Id))));
+        Assert.All(Rules.Glossary.Single(c => c.Id == "isekai").Entries, e => Assert.True(IsHidden(e, Article("isekai", e.Id))));
+
+        // A secret name stands only in an entry unknown as a whole, or under the heading that says so. (Ordinary words left out.)
+        var secretSkills = Content.Skills.Where(s => Content.KnownJobs.All(j => !j.Skills.Contains(s.Id))).ToList();
+        var names = Content.Jobs.Where(j => j.Secret).Select(j => j.Name).Concat(secretSkills.Select(s => s.Name)).ToList();
         foreach (var l in Languages)
         {
-            var all = string.Join("\n", Rules.Glossary.SelectMany(c => c.Entries.SelectMany(e => Texts(e, Article(c.Id, e.Id), l))));
-            Assert.All(names.Select(n => n[l]).Where(n => n is not ("Hero" or "Héros" or "Sage" or "Joueur" or "Lien" or "Bond" or "Refus" or "Domaine")), n => Assert.DoesNotContain(n, all));
-            Assert.DoesNotContain(l.Pick("classe secrète", "secret job"), all, StringComparison.OrdinalIgnoreCase);
+            var told = string.Join("\n", from c in Rules.Glossary
+                                         from e in c.Entries
+                                         let article = Article(c.Id, e.Id)
+                                         where !IsHidden(e, article)
+                                         from text in Texts(e, article with { Sections = [.. article.Sections.Where(s => s.Title != HitloawGlossary.Unknown)] }, l)
+                                         select text);
+            Assert.All(names.Select(n => n[l]).Where(n => n is not ("Hero" or "Héros" or "Sage" or "Joueur" or "Lien" or "Bond" or "Refus" or "Domaine")), n => Assert.DoesNotContain(n, told));
         }
-        // Killer Instinct is also a Gambler's: only the job people know is named.
-        Assert.Equal("Dragon Knight", Article("skills", "killer-instinct").Sections.Single().Items.Single().Text.English);
-        Assert.Empty(Links("Labyrinth Lord, Jinx, Slow World"));
+        // No link points at a secret in the middle of a game.
+        Assert.Empty(Links("Labyrinth Lord, Jinx, Slow World, Hero"));
     }
 
     [Fact]
-    public void AJob_SaysWhatItGives_AndOnlyWhatPeopleSayOfItsCondition()
+    public void TheSecrets_AreTold()
+    {
+        static string Told(string category, string id) => string.Join("\n", Article(category, id).Sections.Where(s => s.Title == HitloawGlossary.Unknown).SelectMany(s => s.Items).Select(i => i.Text.English));
+        // Every job but the three whose condition everyone knows.
+        Assert.All(Content.Jobs.Where(j => j.Id is not ("villager" or "outlaw" or "village-chief")), j => Assert.Contains(Article("jobs", j.Id).Sections.Single(s => s.Title == HitloawGlossary.Unknown).Items, i => i.Name.English == "Exact condition"));
+        Assert.StartsWith("Mage level 30; Priest level 30.", Told("jobs", "sage"));
+        Assert.Contains(Content.Job("sage").Dream!.English, Told("jobs", "sage"));
+        Assert.StartsWith("Having unlocked 20 different jobs.", Told("jobs", "jobless"));
+        Assert.Equal("Gambler", Told("skills", "killer-instinct"));
+        Assert.Contains(Article("skills", "domain").Sections.Single(s => s.Title.English == "The Domain").Items, i => i.Name.English == "Hunger");
+        Assert.Equal("2 at most. Out of ten items: 6 with none, 2 with 1, 2 with 2.", Told("items", "iron-long-sword"));
+        Assert.Equal("None, ever: every fusion fails.", Told("items", "club"));
+        Assert.Contains("sacrifice charm", Told("items", "ruin-orb"));
+        Assert.Contains("always succeeds", Told("rules", "card-fusion-rule"));
+    }
+
+    [Fact]
+    public void AJob_SaysWhatItGives_WhatPeopleSay_AndItsExactCondition()
     {
         var warrior = Article("jobs", "warrior");
         Assert.Equal("Common job", warrior.Subtitle.English);
         Assert.Contains(warrior.Sections.Single(s => s.Title.English == "Party effects").Items, i => i.Name.English == "Vitality (small)" && i.Text.English == "+1 at Ranks 1–3, +2 at Ranks 4–6, +3 at Ranks 7–10");
         Assert.Contains(warrior.Sections.Single(s => s.Title.English == "Party effects").Items, i => i.Name.French == "PV maximum (infime)" && i.Text.French == "+5 aux Rangs 1–3, +5 aux Rangs 4–6, +10 aux Rangs 7–10");
         Assert.Contains(warrior.Sections.Single(s => s.Title.English == "Skills").Items, i => i.Text.English.EndsWith("(2 + Rank MP)", StringComparison.Ordinal));
-        Assert.Equal(Content.Job("warrior").Hearsay, warrior.Sections[^1].Items.Single().Text);
+        Assert.Equal(Content.Job("warrior").Hearsay, warrior.Sections[^2].Items.Single().Text);
+        Assert.Equal(("Inconnu des habitants", "Villageois de niveau 5 ; s'être battu."), (warrior.Sections[^1].Title.French, warrior.Sections[^1].Items.Single().Text.French));
+        Assert.DoesNotContain(Article("jobs", "outlaw").Sections, s => s.Title == HitloawGlossary.Unknown);
         Assert.Equal("Racial job", Article("jobs", "blacksmith").Subtitle.English);
         Assert.Equal("Advanced job", Article("jobs", "beast-king").Subtitle.English);
     }

@@ -128,7 +128,7 @@ An effect on maximum HP or MP is worth **five times** these numbers.
 
 **Nobody knows the exact conditions**, only what is said about them, sometimes wrongly. Dwarves, for example, believe that one becomes a Blacksmith by reaching Explorer 10, and give up when nothing comes. Likewise, **only Explorers and Adventurers are known to have levels**, because their Item Box shows it; for the other jobs, people speak of experience.
 
-The conditions of secret jobs are in [SECRETS.md](SECRETS.md), which is not for the player.
+The conditions of secret jobs are in [SECRETS.md](SECRETS.md), and in the player's glossary, marked as unknown to the inhabitants.
 
 ### 4.3 Unlocking and changing a job
 

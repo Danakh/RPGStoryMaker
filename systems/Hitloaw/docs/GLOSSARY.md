@@ -234,7 +234,7 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Starfall, Stellar Burst, Total Release, Law of 99 | Chute d'étoiles, Éclat stellaire, Libération totale, Loi des 99 | Bonus spells |
 | Rumor | Rumeur | What the world begins to suspect |
 
-## Secret jobs (spoilers, not for the player)
+## Secret jobs (spoilers, unknown to the inhabitants)
 
 | English | Français |
 |---|---|
