@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Rpg.Game.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Rpg.Core\Rpg.Core.csproj" />
     <ProjectReference Include="..\Rpg.AI\Rpg.AI.csproj" />
   </ItemGroup>

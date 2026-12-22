@@ -90,41 +90,52 @@ public sealed record CampaignGlossary(IReadOnlyList<GlossaryPlace> Places, IRead
     /// Changes nothing.
     /// </summary>
     public static (IReadOnlyList<Location> Places, IReadOnlyList<Npc> Npcs) NamedIn(WorldState world, string? text,
-        Func<Location, bool>? places = null, Func<Npc, bool>? npcs = null)
+        Func<Location, bool>? places = null, Func<Npc, bool>? npcs = null) => new Names(world).In(text, places, npcs);
+
+    /// <summary>The names of a world, cut into words once to be looked for in several texts (<see cref="NamedIn"/>).</summary>
+    internal sealed class Names(WorldState world)
     {
-        if (string.IsNullOrWhiteSpace(text))
-            return ([], []);
-        var tokens = Regex.Matches(text, @"[\p{L}\p{N}]+").Select(m => (Word: TextKeys.Normalize(m.Value), Capital: char.IsUpper(m.Value[0])))
-            .Where(t => t.Word.Length > 0).ToList();
-        var capitalized = tokens.Where(t => t.Capital).Select(t => t.Word).ToHashSet(StringComparer.Ordinal);
-        if (capitalized.Count == 0)
-            return ([], []);
+        private readonly List<(Location Place, List<string> Words)> _places = [.. world.Locations.Select(p => (p, WorldState.NameWords(p.Name).ToList()))];
+        private readonly List<(Npc Npc, List<string> Words)> _npcs = [.. world.Npcs.Select(n => (n, WorldState.NameWords(n.Name).ToList()))];
+        private Dictionary<string, int>? _owners;
 
-        // How many names hold each word: a word shared by two names tells neither apart.
-        var names = world.Locations.Select(p => p.Name).Concat(world.Npcs.Select(n => n.Name)).ToList();
-        var owners = names.SelectMany(n => WorldState.NameWords(n).Distinct()).GroupBy(w => w, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        /// <summary>How many names hold each word: a word shared by two names tells neither apart.</summary>
+        private Dictionary<string, int> Owners => _owners ??= _places.Select(p => p.Words).Concat(_npcs.Select(n => n.Words))
+            .SelectMany(words => words.Distinct()).GroupBy(w => w, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
 
-        bool Named(string name)
+        public (IReadOnlyList<Location> Places, IReadOnlyList<Npc> Npcs) In(string? text, Func<Location, bool>? places = null, Func<Npc, bool>? npcs = null)
         {
-            var words = WorldState.NameWords(name).ToList();
-            if (words.Count == 0)
-                return false;
-            for (int start = 0; start + words.Count <= tokens.Count; start++)
-            {
-                if (!words.Select((w, i) => tokens[start + i].Word == w).All(same => same))
-                    continue;
-                // The first word of the name that is not an article or a title must be written with a capital letter.
-                int first = words.FindIndex(w => !GmPrompts.CommonWords.Contains(w));
-                if (tokens[start + Math.Max(first, 0)].Capital)
-                    return true;
-            }
-            return words.Any(w => w.Length >= MinDistinctiveWord && !w.All(char.IsAsciiDigit) && !GmPrompts.CommonWords.Contains(w)
-                && owners.GetValueOrDefault(w) == 1 && capitalized.Contains(w));
-        }
+            if (string.IsNullOrWhiteSpace(text))
+                return ([], []);
+            var tokens = Regex.Matches(text, @"[\p{L}\p{N}]+").Select(m => (Word: TextKeys.Normalize(m.Value), Capital: char.IsUpper(m.Value[0])))
+                .Where(t => t.Word.Length > 0).ToList();
+            var capitalized = tokens.Where(t => t.Capital).Select(t => t.Word).ToHashSet(StringComparer.Ordinal);
+            if (capitalized.Count == 0)
+                return ([], []);
 
-        return ([.. world.Locations.Where(p => (places?.Invoke(p) ?? true) && Named(p.Name))],
-            [.. world.Npcs.Where(n => (npcs?.Invoke(n) ?? true) && Named(n.Name))]);
+            bool Named(List<string> words)
+            {
+                if (words.Count == 0)
+                    return false;
+                for (int start = 0; start + words.Count <= tokens.Count; start++)
+                {
+                    int same = 0;
+                    while (same < words.Count && tokens[start + same].Word == words[same])
+                        same++;
+                    if (same < words.Count)
+                        continue;
+                    // The first word of the name that is not an article or a title must be written with a capital letter.
+                    int first = words.FindIndex(w => !GmPrompts.CommonWords.Contains(w));
+                    if (tokens[start + Math.Max(first, 0)].Capital)
+                        return true;
+                }
+                return words.Any(w => w.Length >= MinDistinctiveWord && !w.All(char.IsAsciiDigit) && !GmPrompts.CommonWords.Contains(w)
+                    && Owners.GetValueOrDefault(w) == 1 && capitalized.Contains(w));
+            }
+
+            return ([.. _places.Where(p => (places?.Invoke(p.Place) ?? true) && Named(p.Words)).Select(p => p.Place)],
+                [.. _npcs.Where(n => (npcs?.Invoke(n.Npc) ?? true) && Named(n.Words)).Select(n => n.Npc)]);
+        }
     }
 
     /// <summary>The note telling the player what entered the glossary.</summary>

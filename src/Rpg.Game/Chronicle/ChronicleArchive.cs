@@ -17,19 +17,19 @@ public sealed record ArchivedGame(GameChronicle Chronicle, bool Deleted, DateTim
 public sealed record ChronicleWorld(string Key, string? Title, int Games, int Scenes);
 
 /// <summary>
-/// The world chronicles of a player's space: every game writes its <see cref="GameChronicle"/> into the <c>chronicles</c>
-/// collection each time it is saved (<see cref="GameRepository"/>), as the document "&lt;game id&gt;.&lt;seed&gt;", and the
-/// chronicle stays when the game is deleted: the archive of all that was played in a world. One game's story is never the
-/// truth of another: each entry says which game it comes from. Games saved before the archive existed are read from their
-/// saves (<see cref="Load"/>) until they are saved again. Read-only for the readers (the MCP tools): only saving a game writes.
+/// The world chronicles of a player's space: the archive of all that was played in a world, each game told by its
+/// <see cref="GameChronicle"/>. A saved game's is made from its save when it is read; when the game is deleted
+/// (<see cref="GameRepository.Delete"/>) it is kept in the <c>chronicles</c> collection, as the document
+/// "&lt;game id&gt;.&lt;seed&gt;". One game's story is never the truth of another: each entry says which game it comes from.
+/// Read-only for the readers (the MCP tools): only deleting a game writes.
 /// </summary>
 public sealed class ChronicleArchive(IDocumentStore store)
 {
     /// <summary>The document of a game's chronicle: its id and its seed, so that a new game reusing a deleted game's id never overwrites its chronicle.</summary>
     public static string DocumentId(GameSession session) => $"{session.Id}.{session.Seed:x16}";
 
-    /// <summary>Writes the chronicle of <paramref name="session"/> as it is now.</summary>
-    public void Write(GameSession session)
+    /// <summary>Keeps the chronicle of a game about to be deleted.</summary>
+    internal void Keep(GameSession session)
     {
         var chronicle = GameChronicle.Of(session);
         var header = new ChronicleHeader(chronicle.World, session.Id, session.Seed, session.Title, session.Turn, session.Story.SceneCount);
@@ -59,9 +59,23 @@ public sealed class ChronicleArchive(IDocumentStore store)
 
     private List<ArchivedGame> LoadAll()
     {
-        var saved = store.List(Collections.Games).ToDictionary(g => g.Id, StringComparer.Ordinal);
         var games = new List<ArchivedGame>();
-        var archived = new HashSet<string>(StringComparer.Ordinal);
+        // The seeds of the saved games by id; null for a save that cannot be read.
+        var saved = new Dictionary<string, ulong?>(StringComparer.Ordinal);
+        var repository = new GameRepository(store);
+        foreach (var info in store.List(Collections.Games))
+        {
+            saved[info.Id] = null;
+            try
+            {
+                var session = repository.Load(info.Id);
+                saved[info.Id] = session.Seed;
+                games.Add(new ArchivedGame(GameChronicle.Of(session), false, info.Updated));
+            }
+            catch (Exception e) when (e is JsonException or InvalidDataException or LocalizedException or NotSupportedException)
+            {
+            }
+        }
         foreach (var info in store.List(Collections.Chronicles))
         {
             if (store.Read(Collections.Chronicles, info.Id) is not { } json)
@@ -78,52 +92,11 @@ public sealed class ChronicleArchive(IDocumentStore store)
             if (chronicle is null)
                 continue;
             var header = info.Header is { } h ? JsonSerializer.Deserialize<ChronicleHeader>(h, GameRepository.JsonOptions) : null;
-            // The game is still saved when a game of that id is there with the same seed (written by the same save).
-            bool live = saved.ContainsKey(chronicle.GameId) && header is not null && IsSameGame(chronicle.GameId, header.Seed);
-            if (live)
-                archived.Add(chronicle.GameId);
-            games.Add(new ArchivedGame(chronicle, !live, info.Updated));
-        }
-        // Games saved before the archive: read from their saves.
-        var repository = new GameRepository(store);
-        foreach (var (id, info) in saved.Where(s => !archived.Contains(s.Key)))
-        {
-            GameSession session;
-            try
-            {
-                session = repository.Load(id);
-            }
-            catch (Exception e) when (e is JsonException or InvalidDataException or LocalizedException or NotSupportedException)
-            {
-                continue;
-            }
-            games.Add(new ArchivedGame(GameChronicle.Of(session), false, info.Updated));
+            // Earlier versions wrote the chronicle at each save: a game still saved (same id, same seed) speaks for itself.
+            bool live = header is not null && saved.TryGetValue(chronicle.GameId, out var seed) && (seed is null || seed == header.Seed);
+            if (!live || saved[chronicle.GameId] is null)
+                games.Add(new ArchivedGame(chronicle, !live, info.Updated));
         }
         return games;
-    }
-
-    private readonly Dictionary<string, ulong?> _seeds = new(StringComparer.Ordinal);
-
-    /// <summary>The saved game <paramref name="id"/> has the seed <paramref name="seed"/> (read from its state once).</summary>
-    private bool IsSameGame(string id, ulong seed)
-    {
-        if (!_seeds.TryGetValue(id, out var known))
-        {
-            known = null;
-            if (store.Read(Collections.Games, id) is { } json)
-            {
-                try
-                {
-                    using var document = JsonDocument.Parse(json);
-                    if (document.RootElement.TryGetProperty("seed", out var value) && value.TryGetUInt64(out var s))
-                        known = s;
-                }
-                catch (JsonException)
-                {
-                }
-            }
-            _seeds[id] = known;
-        }
-        return known == seed;
     }
 }

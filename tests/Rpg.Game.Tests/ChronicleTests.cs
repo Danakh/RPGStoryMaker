@@ -8,7 +8,7 @@ using Rpg.Localization;
 
 namespace Rpg.Game.Tests;
 
-/// <summary>The world chronicle: scenes traced by the engine, each game's chronicle archived on save, the links across games.</summary>
+/// <summary>The world chronicle: scenes traced by the engine, each game's chronicle, archived when it is deleted, the links across games.</summary>
 public class ChronicleTests
 {
     private static readonly FakeRules Rules = new();
@@ -45,7 +45,7 @@ public class ChronicleTests
     }
 
     [Fact]
-    public void SavingAGame_ArchivesItsChronicle_WhichOutlivesTheGame()
+    public void AGamesChronicle_OutlivesTheGame()
     {
         var store = new MemoryDocumentStore();
         var repository = new GameRepository(store);
@@ -72,16 +72,20 @@ public class ChronicleTests
     }
 
     [Fact]
-    public void AGameSavedBeforeTheArchive_IsReadFromItsSave()
+    public void ASavedGame_IsReadFromItsSave_NotFromAChronicleKeptBefore()
     {
         var store = new MemoryDocumentStore();
         var session = NewSession("g");
-        new GameRepository(store).Save(session);
-        store.Delete(Collections.Chronicles, ChronicleArchive.DocumentId(session));
+        var repository = new GameRepository(store);
+        repository.Save(session);
+        // Earlier versions wrote the chronicle of a game at each save: deleting the game writes the same document.
+        repository.Delete(session);
+        session.Turn = 3;
+        repository.Save(session);
 
         var game = Assert.Single(new ChronicleArchive(store).Load("free")!.Games);
 
-        Assert.Equal("g", game.Chronicle.GameId);
+        Assert.Equal(("g", 3), (game.Chronicle.GameId, game.Chronicle.Turn));
         Assert.False(game.Deleted);
     }
 

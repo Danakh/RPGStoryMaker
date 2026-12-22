@@ -17,17 +17,17 @@ public sealed record GameHeader(string Title, Language Language, int Turn, int S
 /// <summary>A saved game in a list: its id, header and when it was last saved (UTC).</summary>
 public sealed record SavedGame(string Id, GameHeader Header, DateTime Updated);
 
-/// <summary>A game's state before a turn (without its log) and the length of its log then, to undo the turn (<see cref="GameRepository.Save(GameSession, GameCheckpoint)"/>).</summary>
-public sealed record GameCheckpoint(string State, int Events);
+/// <summary>A game as it was stored before a turn — its state, how many entries it had, how many of them events of its log — to undo the turn (<see cref="GameRepository.Save(GameSession, GameCheckpoint)"/>).</summary>
+public sealed record GameCheckpoint(string State, int Entries, int Events);
 
 /// <summary>A named save point of a game (option branches): the game whole as it was, to branch from.</summary>
 public sealed record SavePoint(int Number, string Name, int Turn, string? Location, DateTime Created);
 
 /// <summary>
-/// Stores games in the "games" collection of a <see cref="IDocumentStore"/>: the state of a game is one document (without its
-/// log), its log the document's entries, one per event, appended as the game goes on — saving a turn writes the state and the
-/// new events, never the whole log again. <see cref="Serialize"/> / <see cref="Deserialize"/> give a whole game as one JSON
-/// text (bench, exchange).
+/// Stores games in the "games" collection of a <see cref="IDocumentStore"/>: the state of a game is one document; its log, its
+/// content and the exchanges of its past scenes are the document's entries, appended as the game goes on
+/// (<see cref="GameLayout"/>) — saving a turn writes the state and what is new, never the whole game again.
+/// <see cref="Serialize"/> / <see cref="Deserialize"/> give a whole game as one JSON text (bench, exchange).
 /// </summary>
 public sealed class GameRepository(IDocumentStore store)
 {
@@ -37,25 +37,17 @@ public sealed class GameRepository(IDocumentStore store)
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { WithoutComputed } },
     };
 
-    /// <summary>The same, compact, for what the store keeps (events, headers).</summary>
-    private static readonly JsonSerializerOptions CompactOptions = new(JsonOptions) { WriteIndented = false };
-
-    /// <summary>A game without its log: the state document.</summary>
-    private static readonly JsonSerializerOptions StateOptions = new(CompactOptions)
+    /// <summary>
+    /// A property computed from the others (the current chapter, scene, place…) is not written: it would not be read back, and
+    /// would repeat what it shows.
+    /// </summary>
+    internal static void WithoutComputed(JsonTypeInfo info)
     {
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { WithoutLog } },
-    };
-
-    private const string LogProperty = "log";
-
-    private static void WithoutLog(JsonTypeInfo info)
-    {
-        if (info.Type != typeof(GameSession))
-            return;
         for (int i = info.Properties.Count - 1; i >= 0; i--)
-            if (info.Properties[i].Name == LogProperty)
+            if (info.Properties[i] is { Set: null, AssociatedParameter: null })
                 info.Properties.RemoveAt(i);
     }
 
@@ -72,7 +64,7 @@ public sealed class GameRepository(IDocumentStore store)
             return null;
         try
         {
-            return JsonSerializer.Deserialize<GameHeader>(header, CompactOptions);
+            return JsonSerializer.Deserialize<GameHeader>(header, GameLayout.Compact);
         }
         catch (JsonException)
         {
@@ -99,25 +91,34 @@ public sealed class GameRepository(IDocumentStore store)
     }
 
     /// <summary>
-    /// Saves the game: its state, its header and the events of its log the store does not have yet. The events already stored
-    /// are those of the game as it was loaded: the engine only appends to the log of a turn being saved.
+    /// Saves the game: its state, its header and the entries the store does not have yet. The entries already stored are those
+    /// of the game as it was read: the engine only adds to a game. A game the store does not have as this session read it (a
+    /// new one, one of an older format, one saved by another process since) is written whole, and its undo points, which count
+    /// on the entries it had, are dropped.
     /// </summary>
     public void Save(GameSession session)
     {
-        int stored = Math.Min(store.CountEntries(Collections.Games, session.Id), session.Log.Count);
-        Write(session, stored, session.Log.Skip(stored));
+        var stored = IsStored(session) ? session.Stored! : StoredGame.Nothing(store);
+        var (entries, after) = GameLayout.Additions(session, stored);
+        store.Write(Collections.Games, session.Id, GameLayout.State(session), Header(session), stored.Entries, entries);
+        session.Stored = after;
+        if (stored.Entries == 0)
+            DropUndoPoints(session.Id);
     }
 
-    private void Write(GameSession session, int entriesKept, IEnumerable<GameEvent> appended)
+    /// <summary>The store holds the game as this session read it or last saved it: only what is new is to write.</summary>
+    private bool IsStored(GameSession session) => session.Stored is { } stored && ReferenceEquals(stored.Store, store)
+        && stored.Entries == store.CountEntries(Collections.Games, session.Id) && stored.Events <= session.Log.Count;
+
+    private static string Header(GameSession session) => JsonSerializer.Serialize(HeaderOf(session), GameLayout.Compact);
+
+    /// <summary>The game as stored before a turn, to undo the turn once played; it is saved first when the store does not have it so.</summary>
+    public GameCheckpoint Checkpoint(GameSession session)
     {
-        store.Write(Collections.Games, session.Id, SerializeState(session), JsonSerializer.Serialize(HeaderOf(session), CompactOptions),
-            entriesKept, [.. appended.Select(e => JsonSerializer.Serialize(e, CompactOptions))]);
-        // Its world's chronicle follows the game (an undone turn leaves it too); it stays when the game is deleted.
-        new Chronicle.ChronicleArchive(store).Write(session);
+        if (!IsStored(session))
+            Save(session);
+        return new(store.Read(Collections.Games, session.Id)!, session.Stored!.Entries, session.Log.Count);
     }
-
-    /// <summary>The game as it is before a turn, to undo the turn once played.</summary>
-    public static GameCheckpoint Checkpoint(GameSession session) => new(SerializeState(session), session.Log.Count);
 
     /// <summary>
     /// Saves the game after a turn, keeping its state from before it (<paramref name="before"/>) so that the turn can be undone
@@ -126,15 +127,15 @@ public sealed class GameRepository(IDocumentStore store)
     /// </summary>
     public void Save(GameSession session, GameCheckpoint before)
     {
-        if (session.Log.Count != before.Events)
-        {
-            var points = UndoPoints(session.Id);
-            int sequence = points.Count == 0 ? 1 : points[^1].Sequence + 1;
-            store.Write(Collections.Undo, $"{session.Id}.{sequence:D6}.{before.Events}.{session.Log.Count}", before.State);
-            foreach (var old in points.Take(Math.Max(0, points.Count + 1 - MaxUndo)))
-                store.Delete(Collections.Undo, old.DocumentId);
-        }
+        bool undoable = session.Log.Count != before.Events && IsStored(session) && session.Stored!.Entries == before.Entries;
         Save(session);
+        if (!undoable)
+            return;
+        var points = UndoPoints(session.Id);
+        int sequence = points.Count == 0 ? 1 : points[^1].Sequence + 1;
+        store.Write(Collections.Undo, $"{session.Id}.{sequence:D6}.{before.Entries}.{session.Stored!.Entries}", before.State);
+        foreach (var old in points.Take(Math.Max(0, points.Count + 1 - MaxUndo)))
+            store.Delete(Collections.Undo, old.DocumentId);
     }
 
     /// <summary>Turns that can be undone at most.</summary>
@@ -144,7 +145,8 @@ public sealed class GameRepository(IDocumentStore store)
     /// Whether the game's last turn can be undone: an undo point was kept after it (a game played elsewhere since, by the CLI,
     /// leaves none).
     /// </summary>
-    public bool CanUndo(GameSession session) => !session.Options.IronMode && UndoPoints(session.Id) is { Count: > 0 } points && points[^1].EventsAfter == session.Log.Count;
+    public bool CanUndo(GameSession session) => !session.Options.IronMode && UndoPoints(session.Id) is { Count: > 0 } points
+        && points[^1].EntriesAfter == store.CountEntries(Collections.Games, session.Id);
 
     /// <summary>
     /// Puts the game back as it was before its last turn (state, dice, memory, log) and saves it; null when there is nothing to
@@ -159,26 +161,33 @@ public sealed class GameRepository(IDocumentStore store)
         if (points.Count == 0)
             return null;
         var last = points[^1];
-        if (last.EventsAfter != current.Log.Count || last.EventsBefore > current.Log.Count)
+        var entries = store.ReadEntries(Collections.Games, id);
+        if (last.EntriesAfter != entries.Count || last.EntriesBefore > entries.Count)
         {
             // The game went on without undo points (played by the CLI): they no longer lead back to the turn before.
-            foreach (var stale in points)
-                store.Delete(Collections.Undo, stale.DocumentId);
+            DropUndoPoints(id);
             return null;
         }
         var state = store.Read(Collections.Undo, last.DocumentId) ?? throw new InvalidDataException($"Undo point lost: {last.DocumentId}.");
-        var restored = Assemble(state, current.Log.Take(last.EventsBefore).Select(e => JsonSerializer.SerializeToNode(e, CompactOptions)));
-        Write(restored, last.EventsBefore, []);
+        // The state goes back as it was written, with the entries it had: nothing to write again, whatever its format.
+        var restored = GameLayout.Read(store, id, state, [.. entries.Take(last.EntriesBefore)]);
+        store.Write(Collections.Games, id, state, Header(restored), last.EntriesBefore, []);
         store.Delete(Collections.Undo, last.DocumentId);
-        var input = current.Log.Skip(last.EventsBefore).OfType<PlayerActed>().FirstOrDefault()?.Text;
+        var input = current.Log.Skip(restored.Log.Count).OfType<PlayerActed>().FirstOrDefault()?.Text;
         return (restored, input);
     }
 
+    private void DropUndoPoints(string id)
+    {
+        foreach (var point in UndoPoints(id))
+            store.Delete(Collections.Undo, point.DocumentId);
+    }
+
     /// <summary>
-    /// Undo points of a game, oldest first: documents "&lt;game id&gt;.&lt;sequence&gt;.&lt;events before the turn&gt;.&lt;events after it&gt;"
+    /// Undo points of a game, oldest first: documents "&lt;game id&gt;.&lt;sequence&gt;.&lt;entries before the turn&gt;.&lt;entries after it&gt;"
     /// holding the state before the turn.
     /// </summary>
-    private List<(string DocumentId, int Sequence, int EventsBefore, int EventsAfter)> UndoPoints(string id) =>
+    private List<(string DocumentId, int Sequence, int EntriesBefore, int EntriesAfter)> UndoPoints(string id) =>
         store.List(Collections.Undo)
             .Select(d => d.Id.Split('.'))
             .Where(p => p.Length == 4 && p[0] == id && int.TryParse(p[1], out _) && int.TryParse(p[2], out _) && int.TryParse(p[3], out _))
@@ -186,11 +195,12 @@ public sealed class GameRepository(IDocumentStore store)
             .OrderBy(p => p.Item2)
             .ToList();
 
+    /// <summary>Deletes a game and its points; its chronicle stays, for the archive of its world (<see cref="Chronicle.ChronicleArchive"/>).</summary>
     public void Delete(GameSession session)
     {
+        new Chronicle.ChronicleArchive(store).Keep(session);
         store.Delete(Collections.Games, session.Id);
-        foreach (var point in UndoPoints(session.Id))
-            store.Delete(Collections.Undo, point.DocumentId);
+        DropUndoPoints(session.Id);
         foreach (var point in SavePointIds(session.Id))
             store.Delete(Collections.Points, point.DocumentId);
     }
@@ -301,9 +311,6 @@ public sealed class GameRepository(IDocumentStore store)
     /// <summary>The whole game, log included, as one JSON text.</summary>
     public static string Serialize(GameSession session) => JsonSerializer.Serialize(session, JsonOptions);
 
-    /// <summary>The game without its log (the state document).</summary>
-    private static string SerializeState(GameSession session) => JsonSerializer.Serialize(session, StateOptions);
-
     /// <summary>
     /// Adds a whole game exported as one JSON text (<see cref="Serialize"/>, any format) under a new id taken from its title, so
     /// that it never replaces a game of the store; its undo points stay behind.
@@ -343,21 +350,12 @@ public sealed class GameRepository(IDocumentStore store)
     public static GameSession Deserialize(string json) =>
         FromNode(JsonNode.Parse(json) as JsonObject ?? throw new InvalidDataException("Empty game file."));
 
-    private static GameSession FromNode(JsonObject save)
+    internal static GameSession FromNode(JsonObject save)
     {
         SaveMigrations.Upgrade(save);
         return save.Deserialize<GameSession>(JsonOptions) ?? throw new InvalidDataException("Empty game file.");
     }
 
-    /// <summary>A game from its state document and its events.</summary>
-    private static GameSession Assemble(string state, IEnumerable<JsonNode?> events)
-    {
-        var save = JsonNode.Parse(state) as JsonObject ?? throw new InvalidDataException("Empty game file.");
-        save[LogProperty] = new JsonArray([.. events]);
-        return FromNode(save);
-    }
-
-    internal GameSession Load(string id) => Assemble(
-        store.Read(Collections.Games, id) ?? throw new InvalidDataException($"Game not found: {id}."),
-        store.ReadEntries(Collections.Games, id).Select(e => JsonNode.Parse(e)));
+    internal GameSession Load(string id) => GameLayout.Read(store, id,
+        store.Read(Collections.Games, id) ?? throw new InvalidDataException($"Game not found: {id}."), store.ReadEntries(Collections.Games, id));
 }

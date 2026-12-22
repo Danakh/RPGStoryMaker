@@ -102,9 +102,10 @@ public sealed record GameChronicle(
         var facts = world.Facts.Select(f => new ChronicleFact(f.Text, [.. f.Subjects], f.Chapter)).ToList();
         var quests = world.Quests.Select(q => new ChronicleQuest(q.Id, q.Title, q.Status, [.. q.Notes])).ToList();
 
+        var names = new CampaignGlossary.Names(world);
         var scenes = session.Story.Chapters.SelectMany(c => c.Scenes.Select(s =>
         {
-            var named = CampaignGlossary.NamedIn(world, $"{s.Title}. {s.Summary}");
+            var named = names.In($"{s.Title}. {s.Summary}");
             return new ChronicleScene(c.Number, c.Title, s.Number, s.Title, s.Summary, s.StartedAt, s.AdventureId,
                 [.. s.Places], [.. s.People],
                 [.. named.Places.Select(p => p.Id).Except(s.Places)], [.. named.Npcs.Select(n => n.Id).Except(s.People)]);

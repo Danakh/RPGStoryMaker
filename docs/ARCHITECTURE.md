@@ -210,7 +210,7 @@ Validated on 2026-11-11 and since; all applied. Kept for the alternatives they r
 | Decision | Choice made | Alternative ruled out |
 |---|---|---|
 | Ability registry | Two contexts (in fights, outside fights), abilities written against `IRulesContext` | One method per ability in `Fight` |
-| Saves | JSON documents with a header, entries appended (a game's log); the world chronicle is one more collection, its links computed when read | Relational model of the world (tables of places, NPCs, scenes) |
+| Saves | JSON documents with a header, entries appended (a game's log, its content, its past scenes: a turn writes little); the world chronicle is one more collection, its links computed when read | Relational model of the world (tables of places, NPCs, scenes) |
 | Main way to play | The page (Soroto's site and GitHub Pages), engine in the browser, the visitor's own model; the downloaded Soroto as the alternative | Hosted server with accounts (cost, abuse); game master without a model (it gave a false idea of the game); Blazor Hybrid application |
 | Local Soroto | A mode of `Rpg.Server` with a launcher, in portable zips attached to the GitHub Releases | The bridge shipped with a local server (two processes, a token to exchange); an installer (later, with signing) |
 | Releases | The tag `v*` builds the packages and the GitHub page; `deploy/deploy-ovh.ps1` uploads the page alone to Soroto's site | Everything on the site (480 MB of packages for a 100 MB hosting); everything on GitHub (the site is the author's address) |

@@ -13,7 +13,7 @@ public static class SaveMigrations
     public const string FormatProperty = "format";
 
     /// <summary>Steps[i] turns a save of format i + 1 into format i + 2.</summary>
-    private static readonly IReadOnlyList<Action<JsonObject>> Steps = [PartyOfMembers, KnownPlaces];
+    private static readonly IReadOnlyList<Action<JsonObject>> Steps = [PartyOfMembers, KnownPlaces, ContentApart];
 
     /// <summary>
     /// Format 2: the player character ("character") and the companions ("companions") become one list of members ("party"),
@@ -54,7 +54,17 @@ public static class SaveMigrations
         }
     }
 
+    /// <summary>
+    /// Format 4: a store keeps the content of a game and the exchanges of its past scenes apart from its state
+    /// (<see cref="GameLayout"/>). A whole game is written as before: the number only keeps an older version, which would not
+    /// find them, from playing on without them.
+    /// </summary>
+    private static void ContentApart(JsonObject save)
+    {
+    }
+
     /// <summary>Format written by this version.</summary>
+
     public static int Current => Steps.Count + 1;
 
     /// <summary>Brings a save to the current format, in place.</summary>

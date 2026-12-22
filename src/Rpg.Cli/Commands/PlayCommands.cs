@@ -276,7 +276,7 @@ public static class PlayCommands
         {
             // Saved before the first GM call: the world tools read the save.
             repository.Save(session);
-            var unstarted = GameRepository.Checkpoint(session);
+            var unstarted = repository.Checkpoint(session);
             if (!await StepAsync(() => engine.StartAsync(), l))
                 return 1;
             repository.Save(session, unstarted);
@@ -327,7 +327,7 @@ public static class PlayCommands
                     if (answer is null || IsQuit(answer))
                         break;
                 }
-                var beforeRoll = GameRepository.Checkpoint(session);
+                var beforeRoll = repository.Checkpoint(session);
                 if (!await StepAsync(() => engine.RollAsync(), l))
                     return 1;
                 repository.Save(session, beforeRoll);
@@ -397,7 +397,7 @@ public static class PlayCommands
                 continue;
             }
             // The save before this turn, to undo it.
-            var before = GameRepository.Checkpoint(session);
+            var before = repository.Checkpoint(session);
             if (input.StartsWith('/') && TextKeys.Normalize(input) is "x" or "autre" or "another")
             {
                 // "/x": the X card strikes the last narration; "/autre": another telling of it.

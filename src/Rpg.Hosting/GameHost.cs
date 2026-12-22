@@ -308,7 +308,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         {
             engine.Observer = observer;
             // The save before the turn, kept to undo it.
-            var before = GameRepository.Checkpoint(engine.Session);
+            var before = games.Checkpoint(engine.Session);
             TurnOutcome outcome;
             try
             {

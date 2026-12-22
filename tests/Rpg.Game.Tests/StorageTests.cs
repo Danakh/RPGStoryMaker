@@ -129,7 +129,7 @@ public sealed class StorageTests : IDisposable
         }
     }
 
-    /// <summary>A game is its state and its log as entries: saving a turn appends its events; a list reads the headers only.</summary>
+    /// <summary>A game is its state and its log as entries (<see cref="GameLayoutTests"/>): saving a turn appends its events; a list reads the headers only.</summary>
     [Fact]
     public void AGame_IsSavedAsItsStateAndItsEvents()
     {
@@ -261,7 +261,7 @@ public sealed class StorageTests : IDisposable
         async Task Turn(Func<GameEngine, Task> play)
         {
             var current = games.Find(session.Id);
-            var before = GameRepository.Checkpoint(current);
+            var before = games.Checkpoint(current);
             var engine = new GameEngine(current, rules, provider);
             await play(engine);
             games.Save(engine.Session, before);
@@ -293,13 +293,13 @@ public sealed class StorageTests : IDisposable
         var session = NewSession();
         for (int i = 0; i < GameRepository.MaxUndo + 3; i++)
         {
-            var before = GameRepository.Checkpoint(session);
+            var before = games.Checkpoint(session);
             session.Log.Add(new PlayerActed($"Action {i}"));
             games.Save(session, before);
         }
         Assert.Equal(GameRepository.MaxUndo, Store("sqlite").List(Collections.Undo).Count);
         // A turn that logged nothing keeps no undo point.
-        games.Save(session, GameRepository.Checkpoint(session));
+        games.Save(session, games.Checkpoint(session));
         Assert.Equal(GameRepository.MaxUndo, Store("sqlite").List(Collections.Undo).Count);
 
         session.Log.Add(new PlayerActed("Joué ailleurs"));
@@ -315,7 +315,7 @@ public sealed class StorageTests : IDisposable
     {
         var games = new GameRepository(Store("sqlite"));
         var session = NewSession();
-        var before = GameRepository.Checkpoint(session);
+        var before = games.Checkpoint(session);
         session.Log.Add(new PlayerActed("Action"));
         games.Save(session, before);
         games.Delete(session);

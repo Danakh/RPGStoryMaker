@@ -158,7 +158,7 @@ public class GameOptionValueTests
         var games = new GameRepository(new MemoryDocumentStore());
         var session = NewSession(GameOptions.With([GameOptions.IronModeId]));
         games.Save(session);
-        var before = GameRepository.Checkpoint(session);
+        var before = games.Checkpoint(session);
         session.Log.Add(new PlayerActed("Un"));
         games.Save(session, before);
 

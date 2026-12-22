@@ -128,7 +128,11 @@ public sealed class GameSession
     /// Frozen copy of the world, campaign and adventures the game was created with; null for free play without a world
     /// (and for games saved before worlds existed, whose adventure is found in the rule system).
     /// </summary>
-    public GameSetting? Setting { get; init; }
+    [JsonInclude]
+    public GameSetting? Setting { get; internal set; }
+
+    /// <summary>What the store this game was read from, or last saved to, holds of it (<see cref="GameRepository"/>); null for a game never saved.</summary>
+    internal StoredGame? Stored { get; set; }
 
     /// <summary>
     /// What the GM's latest answer left for later in the player's last input (<see cref="GameMaster.GmResponse.Remaining"/>),

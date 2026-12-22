@@ -38,16 +38,19 @@ internal sealed record Walkthrough(AutoPlayStop Stop, AutoPlayReport Report, Gam
             : [];
         var session = GameSession.Create("walk", "Walk", Rules, Rules.CreateCharacter(hero), language, seed, adventure: start, setting: setting,
             companions: companions);
-        var save = GameRepository.Serialize(session);
+        // Saved after each step as an interface does, each save adding to the one before.
+        var games = new GameRepository(new MemoryDocumentStore());
+        games.Save(session);
         var gm = new WalkthroughGameMaster { Fights = fights };
         var report = new AutoPlayReport { GameId = session.Id, Language = language };
         var recorder = new AutoPlayRecorder(report);
         var recorded = recorder.Record(gm, "gm");
         var player = new AutoPlayer(
-            () => gm.Engine = new GameEngine(GameRepository.Deserialize(save), Rules, recorded, options: new GameEngineOptions { NarrateEncounterHighlights = false }),
-            s => save = GameRepository.Serialize(s), new SuggestionPolicy(seed), recorder, new AutoPlayerOptions { MaxConsecutiveFailures = 1, MaxInputs = maxInputs });
+            () => gm.Engine = new GameEngine(games.Find(session.Id), Rules, recorded, options: new GameEngineOptions { NarrateEncounterHighlights = false }),
+            games.Save, new SuggestionPolicy(seed), recorder, new AutoPlayerOptions { MaxConsecutiveFailures = 1, MaxInputs = maxInputs });
         var stop = await player.RunAsync();
-        return new Walkthrough(stop, report, gm.Engine!);
+        Assert.Equal(GameRepository.Serialize(gm.Engine!.Session), GameRepository.Serialize(games.Find(session.Id)));
+        return new Walkthrough(stop, report, gm.Engine);
     }
 
     /// <summary>Answers are only sent back by nets (a reward that needs an item put down, a request to a companion the walk ignores), never for their format or their actions.</summary>
