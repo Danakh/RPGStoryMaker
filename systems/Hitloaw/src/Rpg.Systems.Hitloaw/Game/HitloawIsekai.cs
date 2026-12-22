@@ -8,7 +8,7 @@ namespace Rpg.Systems.Hitloaw.Game;
 /// <summary>Part II, isekai mode (RULES.md, 12 to 14): Character Reset and Rumor. Offered only to a hero from our world.</summary>
 public sealed partial class HitloawGameRules
 {
-    public const string CharacterReset = "character_reset", RaiseRumor = "raise_rumor";
+    public const string CharacterReset = "character_reset", RaiseRumor = "raise_rumor", SetPartyJob = "set_party_job";
 
     private static readonly LocalizedText Witnesses = new("témoins", "witnesses"), Crowd = new("foule", "crowd");
 
@@ -21,6 +21,12 @@ public sealed partial class HitloawGameRules
                 new("job", GmSchema.String(), new("Avec Réglage de classe : la classe prise", "With Job Setting: the job taken"), Optional: true),
                 new("extra_jobs", GmSchema.String(), new("Avec Classes supplémentaires : les autres classes actives, séparées par des virgules ; la carte d'âme ne montre que la première", "With Additional Jobs: the other active jobs, separated by commas; the Soul Card shows only the first"), Optional: true),
                 new("shape", GmSchema.String(), new("Avec une arme bonus : sa forme (dagger, short-sword, spear, long-sword, hammer, axe, two-handed-sword, bow, staff)", "With a bonus weapon: its shape (dagger, short-sword, spear, long-sword, hammer, axe, two-handed-sword, bow, staff)"), Optional: true),
+            ]),
+        new(SetPartyJob, new("Héros venu de notre monde, avec Réglage de classe du groupe : il change la classe d'un compagnon parmi celles que ce compagnon a débloquées, sans autel ni offrande, hors combat. Le compagnon ne le remarque pas de lui-même.",
+                "Hero from our world, with Party Job Setting: they change a companion's job among those this companion unlocked, without altar or fee, out of a fight. The companion does not notice by themselves."),
+            [
+                new("companion", GmSchema.String(), new("Le compagnon", "The companion")),
+                new("job", GmSchema.String(), new("La classe prise", "The job taken")),
             ]),
         new(RaiseRumor, new("Des témoins ont compris ce qu'ils ont vu du héros venu d'ailleurs (arme apparue, sort sans incantation, classe changée sans autel) : la Rumeur monte de 1, de 3 devant une foule. Un compagnon à qui le héros a confié la vérité ne compte pas.",
                 "Witnesses understood what they saw of the hero from elsewhere (a weapon appearing, a spell without a chant, a job changed without an altar): Rumor rises by 1, by 3 before a crowd. A companion the hero told the truth does not count."),
@@ -39,6 +45,13 @@ public sealed partial class HitloawCharacter
     {
         if (!Sheet.Isekai || Group is { } group && group.Hero != this)
             return NotFromElsewhere;
+        if (action.Type == HitloawGameRules.SetPartyJob)
+            return Sheet.Level(Isekai.PartyJobSetting) == 0 ? new($"{Name} n'a pas pris le Réglage de classe du groupe.", $"{Name} did not take Party Job Setting.")
+                : Member(action.GetText("companion")) is not { } companion ? NotAMember(action.GetText("companion"))
+                : companion == this ? new("Sa propre classe se change par une Remise à zéro (character_reset).", "Their own job changes with a Character Reset (character_reset).")
+                : companion.Sheet.Outlaw ? new($"{companion.Name} est Hors-la-loi : cette classe ne se retire que par un pardon.", $"{companion.Name} is an Outlaw: only a pardon takes this job away.")
+                : companion.SeenJob(action.GetText("job") ?? "") is not { } taken ? new($"« {action.GetText("job")} » n'est pas une classe que {companion.Name} a débloquée.", $"\"{action.GetText("job")}\" is not a job {companion.Name} unlocked.")
+                : taken.Id == companion.Sheet.ActiveJob ? new($"{companion.Name} a déjà cette classe.", $"{companion.Name} already has this job.") : null;
         if (action.Type == HitloawGameRules.RaiseRumor)
             return HitloawGameRules.IsCrowd(action.GetText("seen_by")) || HitloawGameRules.IsWitnesses(action.GetText("seen_by")) ? null : Missing("seen_by");
         var (options, error) = Isekai.Parse(action.GetText("options"), Isekai.Points(Sheet));
@@ -118,8 +131,27 @@ public sealed partial class HitloawCharacter
     /// <summary>With Job Setting the hero sees every job they unlocked, secret ones included.</summary>
     private JobDefinition? SeenJob(string name) => Catalog.Instance.Jobs.FirstOrDefault(j => (j.Id == name.Trim().ToLowerInvariant() || Terms.Same(name, j.Name)) && j.Id != "outlaw" && Sheet.HasUnlocked(j));
 
+    /// <summary>A companion's job changed by the hero: as a reset, it gives back no HP nor MP.</summary>
+    private static GmActionApplied SetJobOf(HitloawCharacter companion, JobDefinition job)
+    {
+        var before = companion.Stats;
+        companion.Sheet = companion.Sheet.ChangeJob(job);
+        var after = companion.Stats;
+        companion.Sheet = companion.Sheet with
+        {
+            MissingHitPoints = after.MaxHitPoints - Math.Min(before.HitPoints, after.MaxHitPoints), MissingMagicPoints = after.MaxMagicPoints - Math.Min(before.MagicPoints, after.MaxMagicPoints),
+        };
+        var note = LocalizedText.Create(l => l.Pick($"Classe de {companion.Name} : {job.Name[l]}, niveau {companion.Sheet.Level}.", $"{companion.Name}'s job: {job.Name[l]}, level {companion.Sheet.Level}."));
+        return new GmActionApplied(note, LocalizedText.Create(l => note[l] + l.Pick($" {companion.Name} ne le remarque pas de soi-même ; s'il l'apprend sans qu'on le lui ait dit : change_trust, baisse.", $" {companion.Name} does not notice by themselves; if they learn it without having been told: change_trust, fall.")));
+    }
+
     private GmActionApplied ApplyIsekai(GmAction action)
     {
+        if (action.Type == HitloawGameRules.SetPartyJob)
+        {
+            var companion = Member(action.GetText("companion"))!;
+            return SetJobOf(companion, companion.SeenJob(action.GetText("job")!)!);
+        }
         if (action.Type == HitloawGameRules.RaiseRumor)
         {
             int rumor = Sheet.Rumor;
@@ -164,5 +196,8 @@ public sealed partial class HitloawCharacter
         + (Sheet.Level(Isekai.JobSetting) > 0 || Sheet.Announced.Count > 0 ? l.Pick(" Classes débloquées qu'il voit : ", " Unlocked jobs they see: ")
             + string.Join(", ", Catalog.Instance.Jobs.Where(j => j.Id != "outlaw" && Sheet.HasUnlocked(j) && (Sheet.Level(Isekai.JobSetting) > 0 || Sheet.Jobs.ContainsKey(j.Id) || Sheet.Announced.Contains(j.Id))).Select(j => j.Name[l]))
             + (Sheet.Level(Isekai.JobSetting) > 0 ? "." : l.Pick(" (en changer demande un autel, l'Oracle ou l'option Réglage de classe).", " (changing takes an altar, the Oracle or the Job Setting option).")) : "")
-        + (Isekai.Discount(Sheet) + Isekai.SellingPercent(Sheet) > 0 ? l.Pick($" Avec un marchand qui use de Calcul : {Isekai.Discount(Sheet)} % de remise à l'achat, {Isekai.SellingPercent(Sheet)} % de prime à la vente.", $" With a merchant who uses Reckoning: {Isekai.Discount(Sheet)}% off purchases, {Isekai.SellingPercent(Sheet)}% more for sales.") : ""));
+        + (Sheet.Level(Isekai.PartyJobSetting) > 0 && Group is { } party && party.Living.Any(m => m != this) ? l.Pick(" Classes débloquées de ses compagnons, qu'il voit aussi (set_party_job) : ", " Unlocked jobs of their companions, which they see too (set_party_job): ")
+            + string.Join(" ; ", party.Living.Where(m => m != this).Select(m => $"{m.Name}, {string.Join(", ", Catalog.Instance.Jobs.Where(j => j.Id != "outlaw" && m.Sheet.HasUnlocked(j)).Select(j => j.Name[l]))}")) + "." : "")
+        + (Isekai.Discount(Sheet) + Isekai.SellingPercent(Sheet) > 0 ? l.Pick($" Avec un marchand qui use de Calcul : {Isekai.Discount(Sheet)} % de remise à l'achat, {Isekai.SellingPercent(Sheet)} % de prime à la vente.", $" With a merchant who uses Reckoning: {Isekai.Discount(Sheet)}% off purchases, {Isekai.SellingPercent(Sheet)}% more for sales.")
+            + (Isekai.SellingPercent(Sheet) > 0 && Group is { Renowned: true } ? l.Pick($" Le Renom du groupe, {HitloawParty.RenownPercent} %, est déjà dans les prix du moteur et ne s'y ajoute pas : seul le meilleur des deux compte.", $" The party's Renown, {HitloawParty.RenownPercent}%, is already in the engine's prices and does not add to it: only the better of the two counts.") : "") : ""));
 }

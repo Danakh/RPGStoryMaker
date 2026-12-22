@@ -117,7 +117,9 @@ public class GuardedJobTests
         foreach (var (advanced, before) in new[] { ("paladin", "knight"), ("beast-king", "beast-warrior"), ("master-blacksmith", "blacksmith"), ("high-priest", "priest"), ("hermit", "monk"), ("wealthy-merchant", "merchant") })
         {
             var (a, b) = (Content.Job(advanced), Content.Job(before));
-            Assert.Equal(b.Skills.Where(s => s != "item-box"), a.Skills.Where(s => s != "item-box"));
+            Assert.Empty(b.Skills.Except(a.Skills));
+            // And something of its own (RULES.md, 4.6).
+            Assert.NotEmpty(a.Skills.Except(b.Skills));
             Assert.Equal(b.Growth, a.Growth);
             Assert.All(b.Effects, e => Assert.Equal((EffectSize)Math.Min((int)e.Value + 1, (int)EffectSize.Large), a.Effects[e.Key]));
             Assert.Equal(b.Unlock.Species, a.Unlock.Species);

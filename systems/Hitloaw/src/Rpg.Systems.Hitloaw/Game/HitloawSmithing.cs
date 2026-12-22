@@ -71,7 +71,7 @@ public sealed partial class HitloawCharacter
 
     /// <summary>
     /// Card Fusion: works whenever the item has a free slot and the card a power for it; else the item falls back into raw
-    /// materials and the card is lost. The slots nobody sees are drawn now — the item keeps no trace of them, so that identical
+    /// materials and the card is lost, unless a Master Blacksmith of the party holds it (Sure Hand). The slots nobody sees are drawn now — the item keeps no trace of them, so that identical
     /// items stay identical —, knowing that an item with powers has at least as many.
     /// </summary>
     private GmRollResolution Fuse(GmAction action, IRandomSource random)
@@ -79,10 +79,16 @@ public sealed partial class HitloawCharacter
         var item = Sheet.Find(action.GetText("item"))!;
         var card = Sheet.FindCard(action.GetText("card"))!;
         bool kobold = HitloawGameRules.ParseYesNo(action.GetText("kobold")) == true;
+        // Sure Hand: a Master Blacksmith of the party saves the cards of a failed fusion.
+        bool sure = false;
         if (HitloawGameRules.ParseHiredSmith(action.GetText("smith")) == true)
             Sheet = Sheet with { Money = Sheet.Money - FusionFee };
         else
-            PartySmith!.Work("card-fusion");
+        {
+            var smith = PartySmith!;
+            sure = smith.Stats.Has("sure-hand");
+            smith.Work("card-fusion");
+        }
 
         var species = card.CardOf ?? Content.Monsters[random.NextInt(0, Content.Monsters.Count - 1)].Id;
         var power = Content.Cards.FirstOrDefault(c => c.Id == species);
@@ -93,24 +99,29 @@ public sealed partial class HitloawCharacter
         // The hero's bonus item stays one with its power (never sold, gone with its points); it leaves no materials.
         var owner = Group?.Hero ?? this;
         bool bonus = owner.Sheet.BonusItems.Contains(item.Id) && CountOwn(item.Id) < 1;
-        var sheet = Sheet.Remove(card.Id, 1).Remove(item.Id, 1);
-        if (kobold)
-            sheet = sheet.Remove(Catalog.CardPrefix + Catalog.Kobold, 1);
-        if (free && power is not null && Catalog.Accepts(item, power))
+        bool succeeds = free && power is not null && Catalog.Accepts(item, power);
+        var sheet = Sheet.Remove(item.Id, 1);
+        if (succeeds || !sure)
         {
-            var fused = Content.Fused(item, power, kobold);
+            sheet = sheet.Remove(card.Id, 1);
+            if (kobold)
+                sheet = sheet.Remove(Catalog.CardPrefix + Catalog.Kobold, 1);
+        }
+        if (succeeds)
+        {
+            var fused = Content.Fused(item, power!, kobold);
             sheet = sheet.Receive(fused.Id, 1);
             Sheet = worn && sheet.CountWorn(fused.Id) == 0 ? sheet.Equip(fused) : sheet;
             if (bonus)
                 owner.Sheet = owner.Sheet with { BonusItems = [.. owner.Sheet.BonusItems.Select(i => i == item.Id ? fused.Id : i)] };
-            var done = LocalizedText.Create(l => l.Pick($"La carte se fond dans l'objet : {fused.Name[l]}. {power.Description[l]}.", $"The card melts into the item: {fused.Name[l]}. {power.Description[l]}."));
+            var done = LocalizedText.Create(l => l.Pick($"La carte se fond dans l'objet : {fused.Name[l]}. {power!.Description[l]}.", $"The card melts into the item: {fused.Name[l]}. {power!.Description[l]}."));
             return new GmRollResolution(done, done, true);
         }
         var materials = (bonus ? null : Content.Item(item.Id.Split(Catalog.PowerSeparator)[0]).Recipe) ?? new Dictionary<string, int>();
         foreach (var (material, quantity) in materials)
             sheet = sheet.Receive(material, quantity);
         Sheet = sheet;
-        var lost = LocalizedText.Create(l => l.Pick($"La fusion échoue : {item.Name[l]} retombe en matériaux ({List(materials, l)}), la carte est perdue.", $"The fusion fails: {item.Name[l]} falls back into raw materials ({List(materials, l)}), the card is lost."));
+        var lost = LocalizedText.Create(l => l.Pick($"La fusion échoue : {item.Name[l]} retombe en matériaux ({List(materials, l)}), {(sure ? "mais une main sûre a sauvé la carte" : "la carte est perdue")}.", $"The fusion fails: {item.Name[l]} falls back into raw materials ({List(materials, l)}), {(sure ? "but a sure hand saved the card" : "the card is lost")}."));
         return new GmRollResolution(lost, LocalizedText.Create(l => lost[l] + l.Pick(" Personne ne sait pourquoi : on dit que c'est la chance, ou que le Forgeron est un escroc.", " Nobody knows why: people say it is luck, or that the Blacksmith is a swindler.")), false);
     }
 

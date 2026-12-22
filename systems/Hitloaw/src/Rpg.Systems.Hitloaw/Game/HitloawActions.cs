@@ -137,7 +137,7 @@ public sealed partial class HitloawGameRules
                 ]),
             .. LawActions(l),
             AuctionAction(l),
-            .. LifeActions(),
+            .. LifeActions(l),
             .. BondActions(l),
             .. SecretActions(l),
             .. LabyrinthActions(l),

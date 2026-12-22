@@ -91,7 +91,7 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Forest Ranger | Garde forestier | Elves: plants and insects |
 | Innkeeper | Aubergiste | Wayfolk: inns |
 | Epicurean | Épicurien | Humans: lives for pleasures |
-| High Priest, Hermit, Wealthy Merchant | Grand prêtre, Ermite, Négociant | Advanced jobs still to be written |
+| High Priest, Hermit, Wealthy Merchant | Grand prêtre, Ermite, Négociant | Advanced Priest, Monk and Merchant |
 
 ## Skills and spells
 
@@ -114,6 +114,12 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Sea Hunter, Forest Hunter | Chasseur des eaux, Chasseur des bois |
 | Double Grip, Killer Instinct, Dragon Hide | Double poigne, Instinct de tueur, Peau de dragon |
 | Vigor, Pent-up Strike | Vigueur, Frappe contenue |
+| Sacred Bulwark, Interposition | Rempart sacré, Interposition |
+| Royal Strike | Frappe royale |
+| Sure Hand | Main sûre |
+| Greater Group Heal, Purification | Soin de groupe supérieur, Purification |
+| Empty Hand, Serenity | Main vide, Sérénité |
+| Renown | Renom |
 
 ## Combat and magic
 
@@ -240,5 +246,6 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Beast Tamer: Bond, Shared Senses | Dompteur : Lien, Sens partagés |
 | Survivor: Last Stand, Refusal | Survivant : Baroud d'honneur, Refus |
 | Labyrinth Lord: Kinship, Domain | Seigneur du labyrinthe : Parenté, Domaine |
+| Domain: Peace, Passage, Call, Hunger | Domaine : Paix, Passage, Appel, Faim |
 
 The player character is called "the hero" (« le héros ») in these documents; the job **Hero** always has a capital letter.

@@ -148,6 +148,8 @@ public class SecretJobTests
         var fight = Start(sage, "drake-33", 1, new SeededRandomSource(4));
         fight.Enemies[0].HitPoints = 1_000;
         fight.Act("bolt 1 raw");
+        // Double Chant: no second spell.
+        fight.Act("pass");
         for (int i = 0; i < 5 && !LogOf(fight).Contains("raw spell", StringComparison.Ordinal); i++)
             fight.Act("defend");
         Assert.Contains("raw spell strikes", LogOf(fight));

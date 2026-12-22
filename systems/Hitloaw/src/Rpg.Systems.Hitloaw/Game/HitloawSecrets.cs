@@ -8,7 +8,12 @@ namespace Rpg.Systems.Hitloaw.Game;
 /// <summary>The Oracle, dreams and the Jobless's settings (RULES.md, 4.3; docs/SECRETS.md). Nothing here names a secret job before a character holds it.</summary>
 public sealed partial class HitloawGameRules
 {
-    public const string ConsultOracle = "consult_oracle", ChooseSetting = "choose_setting";
+    public const string ConsultOracle = "consult_oracle", ChooseSetting = "choose_setting", MonsterAlly = "monster_ally";
+
+    private static readonly LocalizedText SeeThrough = new("voir et entendre par lui", "see and hear through it"), LetGo = new("lui rendre sa liberté", "let it go");
+
+    /// <summary>True: Shared Senses; false: the ally goes free; null: unreadable.</summary>
+    public static bool? ParseSenses(string? text) => Terms.Same(text, SeeThrough) ? true : Terms.Same(text, LetGo) ? false : null;
 
     private static IEnumerable<GmActionDefinition> SecretActions(Language l) =>
     [
@@ -21,6 +26,10 @@ public sealed partial class HitloawGameRules
                 new("effect", GmSchema.String(), new("« classe:effet », ou rien", "\"job:effect\", or nothing"), Optional: true),
                 new("skill", GmSchema.String(), new("L'identifiant de la compétence, ou rien", "The skill's id, or nothing"), Optional: true),
             ], CompanionsMayAct: true),
+        new(MonsterAlly, new("Seulement si la fiche d'un personnage nomme un allié monstre : le personnage voit et entend par lui pendant une heure (2 PM), ou lui rend sa liberté.",
+                "Only when a character's sheet names a monster ally: the character sees and hears through it for an hour (2 MP), or lets it go."),
+            [new("what", GmSchema.Enum([SeeThrough[l], LetGo[l]]), new("Ce que fait le personnage", "What the character does"))], CompanionsMayAct: true),
+        OwnLabyrinthAction(l),
     ];
 }
 
@@ -29,10 +38,18 @@ public sealed partial class HitloawCharacter
     /// <summary>The Oracle's offering, in copper.</summary>
     public const int OracleFee = 5 * Terms.CopperPerGold;
 
+    /// <summary>MP of Shared Senses.</summary>
+    public const int SensesCost = 2;
+
     private LocalizedText? ValidateSecret(GmAction action)
     {
         switch (action.Type)
         {
+            case HitloawGameRules.MonsterAlly:
+                return HitloawGameRules.ParseSenses(action.GetText("what")) is not { } senses ? Missing("what")
+                    : Sheet.BeastBeside(Stats) is null ? new($"{Name} n'a pas d'allié monstre.", $"{Name} has no monster ally.")
+                    : senses && !Stats.Has("shared-senses") ? new($"{Name} n'a pas cette compétence.", $"{Name} does not have this skill.")
+                    : senses && Stats.MagicPoints < SensesCost ? new($"Il faut {SensesCost} PM, il en reste {Stats.MagicPoints}.", $"It takes {SensesCost} MP, {Stats.MagicPoints} left.") : null;
             case HitloawGameRules.ConsultOracle:
                 if (action.GetText("job") is { Length: > 0 } named && Content.FindJob(named) is null)
                     return Missing("job");
@@ -59,6 +76,18 @@ public sealed partial class HitloawCharacter
 
     private GmActionApplied ApplySecret(GmAction action)
     {
+        if (action.Type == HitloawGameRules.MonsterAlly)
+        {
+            var beast = Sheet.Beast!.Name;
+            if (HitloawGameRules.ParseSenses(action.GetText("what")) == false)
+            {
+                Sheet = Sheet with { Beast = null };
+                return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{Name} rend sa liberté à son allié ({beast[l]}).", $"{Name} lets their ally go ({beast[l]}).")));
+            }
+            Sheet = Sheet with { MissingMagicPoints = Sheet.MissingMagicPoints + SensesCost };
+            var note = LocalizedText.Create(l => l.Pick($"{Name} voit et entend par son allié ({beast[l]}) pendant une heure ({SensesCost} PM).", $"{Name} sees and hears through their ally ({beast[l]}) for an hour ({SensesCost} MP)."));
+            return new GmActionApplied(note, LocalizedText.Create(l => note[l] + l.Pick(" Envoyé en avant, il montre ce qu'il perçoit : décris-le.", " Sent ahead, it shows what it perceives: describe it.")), NeedsFollowUp: true);
+        }
         if (action.Type == HitloawGameRules.ChooseSetting)
         {
             Sheet = Sheet with { ChosenEffect = action.GetText("effect") is { Length: > 0 } e ? e : Sheet.ChosenEffect, ChosenSkill = action.GetText("skill") is { Length: > 0 } s ? s : Sheet.ChosenSkill };
@@ -82,6 +111,11 @@ public sealed partial class HitloawCharacter
     private JobDefinition? OracleChoice(JobDefinition? suggested) =>
         Sheet.SecretsUnlocked.FirstOrDefault()
         ?? (suggested is not null && suggested.Id != Sheet.ActiveJob && suggested.Id != "outlaw" && Sheet.HasUnlocked(suggested) ? suggested : null);
+
+    /// <summary>The monster ally, for the GM and the player; null: none.</summary>
+    private LocalizedText? DescribeBeast() => Sheet.BeastBeside(Stats) is not { } beast ? null : LocalizedText.Create(l => l.Pick(
+        $"Allié monstre : {beast.Name[l]} (niveau {beast.LevelNow}), un vrai monstre aux yeux des gens ; il suit {Name}, le moteur le joue en combat (monster_ally pour voir par lui ou lui rendre sa liberté)",
+        $"Monster ally: {beast.Name[l]} (level {beast.LevelNow}), a real monster in people's eyes; it follows {Name}, the engine plays it in fights (monster_ally to see through it or let it go)"));
 
     /// <summary>The dreams of secret jobs unlocked since the last night: a clue, never the name. None in isekai mode, where the hero is told the job itself (<see cref="HitloawParty.TakeNews"/>).</summary>
     internal LocalizedText Dream()

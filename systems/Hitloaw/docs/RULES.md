@@ -85,7 +85,7 @@ Two different species have no children together.
 | **Villager 5** | The "Villager 5" part of the conditions of other jobs is already met; 10 **silver** instead of 5; a roof and people who know them in the home village |
 | **Explorer 5** | A porter or guide's apprentice, who has followed parties without fighting: Form Party, Item Box, Labyrinth Walk, aptitude in labyrinths. Their Villager job stayed at level 3 |
 
-6. **Equipment.** Club, ordinary clothes, 5 **silver**. A native also has a black **mana stone** and three days of food.
+6. **Equipment.** Club, worn clothes (20 copper at a shop), 5 **silver**. A native also has a black **mana stone** and three days of food.
 
 ## 4. Jobs
 
@@ -191,7 +191,18 @@ The Epicurean is frowned upon, by humans first: those who bear this job keep it 
 
 **Sweep**: to hit two monsters with one swing, declare it before attacking: −4 Accuracy, one roll compared with the Evasion of two monsters of the front row, damage halved. Anyone may try it with a hammer or a club.
 
-**Advanced jobs.** People also speak of **Paladin** (Knight 50), **Beast King** (Beast Warrior 50), **Master Blacksmith** (Blacksmith 50), **High Priest** (Priest 50), **Hermit** (Monk 50) and **Wealthy Merchant** (Merchant 50). Until they are written, they keep the growth, skills and fields of the job before them, and each of its party effects goes up one size.
+**Advanced jobs.** People also speak of **Paladin** (Knight 50), **Beast King** (Beast Warrior 50), **Master Blacksmith** (Blacksmith 50), **High Priest** (Priest 50), **Hermit** (Monk 50) and **Wealthy Merchant** (Merchant 50). They keep the growth, skills and fields of the job before them, each of its party effects goes up one size, and they gain skills of their own (4.6):
+
+| Job | Skills it adds |
+|---|---|
+| **Paladin** | Sacred Bulwark, Interposition |
+| **Beast King** | Royal Strike |
+| **Master Blacksmith** (c) | Sure Hand; its Item Box follows the level, as an Explorer's, never below 10 |
+| **High Priest** | Greater Group Heal, Purification |
+| **Hermit** | Empty Hand, Serenity |
+| **Wealthy Merchant** (c) | Renown |
+
+People say that only a Master Blacksmith can fuse the cards of the strongest monsters: it is a rumor, and it is false.
 
 ### 4.6 Skills
 
@@ -208,9 +219,12 @@ A skill uses the Rank of its own job.
 | **Power Strike** | 2 + Rank | Attack with half as many weapon dice again, rounded up |
 | **Slash** | 2 + Rank | The same, with a sword, and +1 Accuracy |
 | **Savage Strike** | 3 + 2 × Rank | Attack with twice the weapon dice |
+| **Royal Strike** | 5 + 3 × Rank | Attack with three times the weapon dice |
 | **Heal** | 2 + Rank | One ally, see 6.3. Closes light wounds, does not grow back a limb |
 | **Group Heal** | 4 + 2 × Rank | The whole party, see 6.3 |
 | **Bolt**, **Storm**, **Wall** | 2 + Rank, 4 + 2 × Rank, 4 + Rank | See 6.3 |
+| **Greater Group Heal** | One and a half times the cost of Group Heal | Group Heal with half as many dice again, rounded up |
+| **Purification** | 4 + Rank | A spell (6.3): one ally loses all their conditions, petrification included |
 | **Greater** spells | One and a half times the cost | Bolt, Storm and Wall in the first four elements, with half as many dice again, rounded up |
 | **Reckoning** | – | Any sum is known at once |
 | **Make Remedy** | 2 | Turns a plant into the matching medicine (8.5) |
@@ -221,11 +235,17 @@ A skill uses the Rank of its own job.
 | **Bond Writing** | 4 | Writes, transfers or erases a slave bond (7.3). The agreement of the current owner is needed, if there is one |
 | **Appointment** | 4 | Makes a consenting person a Village Chief; the job replaces theirs |
 | **Bulwark** | 4 + Rank | For 3 rounds, Defense + Rank for the whole party |
+| **Sacred Bulwark** | 6 + 2 × Rank | The same, and each spell or circle deals Rank less damage to them (1 at least). Two bulwarks do not add up |
+| **Interposition** | – | Once per round, when a blow that hits would leave an ally below half their HP, you take it in their place, with your own Defense, if you have more HP left than they do. Not a sweep, a spell or a circle |
 | **Dead or Alive** | 4 + Rank | Roll 1d100: on 1–3, the target dies. No effect on a boss |
 | **Baneful Hand** | – | The conditions your weapon inflicts happen on two more results of the die (6.4) |
 | **Hardened** | – | Checks against conditions are favorable; a condition that allows none gives you a Normal VIT check |
 | **Forge** | 4 | Turns materials into equipment, up to the Tier usual at your Rank |
 | **Card Fusion** | 6 | See 8.3 |
+| **Sure Hand** | – | When your fusion fails, the item is lost but the cards are saved. Nobody learns more about the reason |
+| **Empty Hand** | – | Bare-handed, your weapon die is a d8, with a Tier equal to half your Rank, rounded up |
+| **Serenity** | – | No black despair at 0 MP (6.3) |
+| **Renown** | – | The party resells a fifth dearer, at auction too, and no broker charges it a fee. It does not add to the Selling Bonus (13.1): only the better counts |
 | **Sea Hunter** / **Forest Hunter** | – | Half as many weapon dice again, rounded up, against aquatic monsters / plants and insects |
 | **Double Grip** | – | A two-handed weapon in each hand (two attacks per turn, −2 Accuracy), or one with a tower shield, or two tower shields |
 | **Killer Instinct** | – | Critical hit on 17 or more |
@@ -289,7 +309,7 @@ A spell needs no attack roll, and **ignores Defense**.
 
 **Monsters do not speak**: when they prepare a skill, a **circle** of light appears, whose color gives away the element (red, blue, yellow, green; orange without element). It follows the same rules as a chant.
 
-**Out of MP.** At exactly 0 MP, black despair falls on the character: all their attacks and checks are unfavorable until they have MP again.
+**Out of MP.** At exactly 0 MP, black despair falls on the character: all their attacks and checks are unfavorable until they have MP again. A Hermit's Serenity spares them that.
 
 ### 6.4 Conditions
 
@@ -301,7 +321,7 @@ A spell needs no attack roll, and **ignores Defense**.
 | **Silenced** | No chant, thus no active skill (except with Silent Casting) | End of the fight |
 | **Blinded** | Attacks unfavorable | One turn, unless stated |
 | **Frightened** | Attacks unfavorable, cannot move to the front row | One turn, unless stated |
-| **Petrified** | Out of play. A petrified ordinary monster can be finished off without a roll; hits against a petrified boss always land, with double dice, for three rounds | For a person: elixir, or all-purpose pill |
+| **Petrified** | Out of play. A petrified ordinary monster can be finished off without a roll; hits against a petrified boss always land, with double dice, for three rounds | For a person: elixir, Purification, or all-purpose pill |
 
 **Weapons that inflict a condition** (8.3) roll 1d10 on each hit: on 10, the target suffers it. A monster's skill says how it inflicts its own.
 
@@ -456,7 +476,7 @@ A shop buys equipment at half price, and other goods at a quarter. The drops of 
 Some items have **card slots**, which hold **monster cards** and give the item their power. **Nobody can see an empty slot**, not even a Blacksmith: people believe that fusion is a matter of luck.
 
 - When an item is made or found, the GM secretly rolls 1d10: 1–6 no slot, 7–8 one, 9 two, 10 three (the maximum of the Tier, from Tier 4 on). Never more than the Tier allows.
-- **Card Fusion**: if the item has a free slot and the card has a power for this kind of item, it **always** succeeds. **Otherwise the item falls back into raw materials and the card is lost.** Blind fusion therefore fails six times out of ten; Blacksmiths ruin themselves at it, and pass for swindlers.
+- **Card Fusion**: if the item has a free slot and the card has a power for this kind of item, it **always** succeeds. **Otherwise the item falls back into raw materials and the card is lost** (a Master Blacksmith saves it: Sure Hand). Blind fusion therefore fails six times out of ten; Blacksmiths ruin themselves at it, and pass for swindlers.
 - A monster card is blank: only a guild altar can say what it is (10 copper). Cards are sold at **auction**, through a broker (5 silver per order).
 - The **Kobold** card does nothing alone. Fused **with** another one, in the same slot, it gives the stronger effect.
 - An altar reads a card for 10 copper; a Blacksmith takes 10 silver for a fusion, 6 MP when they are of the party.

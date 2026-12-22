@@ -87,7 +87,7 @@ public sealed partial class HitloawCharacter
             {
                 var person = Member(action.GetText("person"))!;
                 bool ownedByHero = TextKeys.Same(action.GetText("owner"), Leader.Name);
-                person.Sheet = person.Sheet with { Owner = ownedByHero ? Party.HeroId : action.GetText("owner")!.Trim(), BondDay = Group?.Day ?? 0 };
+                person.Sheet = person.Sheet with { Owner = ownedByHero ? Party.HeroId : action.GetText("owner")!.Trim(), Resident = false, BondDay = Group?.Day ?? 0 };
                 return new(LocalizedText.Create(l => l.Pick($"La carte d'âme de {person.Name} nomme désormais son maître : {(ownedByHero ? Leader.Name : person.Sheet.Owner)}.", $"{person.Name}'s Soul Card now names their owner: {(ownedByHero ? Leader.Name : person.Sheet.Owner)}.")));
             }
             case HitloawGameRules.FreeSlave:

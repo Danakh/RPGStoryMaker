@@ -1,6 +1,6 @@
 // RULES.md, 8.2 and 8.5 (Tiers 1 copper and leather, 2 iron, 3 steel, 4 Damascus steel, 5 mithril, 6 orichalcum; price 0: not for sale). Prices in copper, what a shop asks. "kind": weapon (die, tier), armor (weight: light, medium, heavy), extremity
 // (head, hands, feet: +1 Defense in all), shield, accessory, medicine, goods. "recipe": what a Blacksmith forges it from. The core's shops buy at half the price: goods (which the rules buy at
-// a quarter, or at 8 + 2 × level for a drop) are priced at twice what they sell for on floor 2, 12 copper; a rare drop, five times that.
+// a quarter, or at 8 + 2 × level for a drop) are priced at twice what they sell for on floor 2, 12 copper; a rare drop, five times that. "salePercent": 25 for the goods written at their full price (clothes, cloak).
 [
   { "id": "club", "kind": "weapon", "name": { "fr": "Gourdin", "en": "Club" }, "price": 200, "die": 4, "weapon": "club", "recipe": { "planks": 1 } },
   { "id": "copper-dagger", "kind": "weapon", "name": { "fr": "Dague en cuivre", "en": "Copper dagger" }, "price": 500, "tier": 1, "die": 4, "weapon": "dagger", "accuracy": 1, "recipe": { "copper-ingot": 2 } },
@@ -128,8 +128,9 @@
   { "id": "healing-pill", "kind": "medicine", "name": { "fr": "Pilule de soin", "en": "Healing pill" }, "price": 60, "hp": "1d6+3" },
   { "id": "mana-pill", "kind": "medicine", "name": { "fr": "Pilule de mana", "en": "Mana pill" }, "price": 60, "mp": "1d6+3" },
 
-  { "id": "ordinary-clothes", "kind": "goods", "name": { "fr": "Vêtements ordinaires", "en": "Ordinary clothes" }, "price": 700 },
-  { "id": "cloak", "kind": "goods", "name": { "fr": "Cape", "en": "Cloak" }, "price": 4000 },
+  { "id": "ordinary-clothes", "kind": "goods", "name": { "fr": "Vêtements ordinaires", "en": "Ordinary clothes" }, "price": 700, "salePercent": 25 },
+  { "id": "worn-clothes", "kind": "goods", "name": { "fr": "Vêtements usés", "en": "Worn clothes" }, "price": 80, "salePercent": 25 },
+  { "id": "cloak", "kind": "goods", "name": { "fr": "Cape", "en": "Cloak" }, "price": 4000, "salePercent": 25 },
   { "id": "travel-food", "kind": "goods", "name": { "fr": "Vivres (1 jour)", "en": "Travel food (1 day)" }, "price": 40, "food": true },
   { "id": "monster-card", "kind": "goods", "name": { "fr": "Carte de monstre vierge", "en": "Blank monster card" }, "price": 200 },
   { "id": "ruin-orb", "kind": "goods", "name": { "fr": "Orbe de ruine", "en": "Ruin orb" }, "price": 50000 },
