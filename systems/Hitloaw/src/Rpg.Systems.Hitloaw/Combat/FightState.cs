@@ -9,6 +9,9 @@ namespace Rpg.Systems.Hitloaw.Combat;
 /// <summary>Yielded: the hero gave up against people.</summary>
 public enum FightOutcome { None, Victory, Defeat, Fled, Yielded }
 
+/// <summary>Double Chant in a turn: not used, a first spell declared and a second one to choose, over.</summary>
+public enum DoubleChant { None, SecondSpell, Done }
+
 public enum ChantKind { Bolt, Storm, Heal, GroupHeal, Wall, Starfall, StellarBurst, TotalRelease, LawOf99 }
 
 /// <summary>A spell declared, or a monster's circle: it takes effect at the end of the round.</summary>
@@ -44,10 +47,13 @@ public sealed class Fighter
     public HitloawCharacter? Character { get; private init; }
     /// <summary>Who brought this one down.</summary>
     public string? FelledBy { get; set; }
+    /// <summary>A Beast Tamer's ally (docs/SECRETS.md, Bond): the species of a monster that fights on the party's side, and its level.</summary>
+    public string? Beast { get; init; }
+    public int BeastLevel { get; init; }
     /// <summary>The NPC of the world this monster is, when it is one.</summary>
     public string? Npc { get; init; }
 
-    public required int MaxHitPoints { get; init; }
+    public required int MaxHitPoints { get; set; }
     public int HitPoints { get; set; }
     /// <summary>In the back row.</summary>
     public bool Back { get; set; }
@@ -55,6 +61,8 @@ public sealed class Fighter
     public bool Reserve { get; set; }
     public int Initiative { get; set; }
     public bool Moved { get; set; }
+    /// <summary>A second change of row left this turn (Ox card, bonus boots).</summary>
+    public bool SecondMove { get; set; }
     public bool Delegated { get; set; }
     /// <summary>A member at 0 HP.</summary>
     public bool Down { get; set; }
@@ -80,7 +88,21 @@ public sealed class Fighter
     public int Overdrive { get; set; }
     public bool Quickened { get; set; }
     public int Nausea { get; set; }
-    public Chant? Chant { get; set; }
+    public Chant? Chant
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value is null)
+                Also = [];
+        }
+    }
+    /// <summary>The other spells declared in the same turn (Double Chant): held, delayed and lost with <see cref="Chant"/>.</summary>
+    public IReadOnlyList<Chant> Also { get; set; } = [];
+    /// <summary>Spells declared this turn; where Double Chant stands this turn.</summary>
+    public int Spells { get; set; }
+    public DoubleChant Double { get; set; }
     /// <summary>Plating: the next attack that hits deals half damage.</summary>
     public bool Plated { get; set; }
     /// <summary>No action until a VIT check at the end of a turn.</summary>
@@ -102,18 +124,18 @@ public sealed class Fighter
 
     [JsonIgnore]
     public bool IsFoe => Creature is not null;
-    /// <summary>An NPC going along with the party: on its side, without a member's sheet.</summary>
+    /// <summary>An NPC or a tamed monster going along with the party: on its side, without a member's sheet.</summary>
     [JsonIgnore]
     public bool Ally => !IsFoe && Member is null;
     [JsonIgnore]
-    public bool IsMonster => IsFoe && Character is null;
+    public bool IsMonster => Beast is not null || IsFoe && Character is null;
     [JsonIgnore]
     public bool Gone => Dead || Fled;
     /// <summary>In the fight and on their feet, not waiting in reserve.</summary>
     [JsonIgnore]
     public bool Stands => !Gone && !Down && !Reserve;
     [JsonIgnore]
-    public MonsterStats Monster => Catalog.Instance.FindCreature(Creature ?? "") as MonsterStats ?? throw new InvalidOperationException($"\"{Creature}\" is not a monster.");
+    public MonsterStats Monster => Beast is { } tamed ? new MonsterStats(Catalog.Instance.Monsters.First(m => m.Id == tamed), BeastLevel, false) : Catalog.Instance.FindCreature(Creature ?? "") as MonsterStats ?? throw new InvalidOperationException($"\"{Creature}\" is not a monster.");
 }
 
 /// <summary>A fight as saved.</summary>
@@ -138,6 +160,11 @@ public sealed class FightState
     public List<Rampart> Ramparts { get; init; } = [];
     /// <summary>Why people are fought; null when only monsters are.</summary>
     public FightCause? Cause { get; init; }
+    /// <summary>
+    /// After a Character Reset in this fight: the lowest level each growth option had since it began, the only one that counts at its
+    /// end (RULES.md, 13.5). Null: no reset.
+    /// </summary>
+    public IReadOnlyDictionary<string, int>? Growth { get; set; }
     /// <summary>The hero already asked the opponents to surrender.</summary>
     public bool Demanded { get; set; }
     public FightOutcome Outcome { get; set; }

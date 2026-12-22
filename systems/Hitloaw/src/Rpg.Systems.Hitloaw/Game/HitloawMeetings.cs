@@ -71,7 +71,7 @@ public sealed partial class HitloawParty
     {
         int count = random.NextInt(2, 4), difficulty = 12 + Ranks.Of(floor);
         var rolls = Living.Select(m => (m.Name, Result: m.RollCheck(Stat.Int, "noticing", difficulty, RollBias.Normal, random))).ToList();
-        bool noticed = rolls.Any(r => r.Result.Success), strike = count > Living.Count() + FightAllies.Count;
+        bool noticed = rolls.Any(r => r.Result.Success), strike = count > Living.Count() + FightAllies.Count + (Beast is null ? 0 : 1);
         var foe = Delver("outlaw", floor);
         LocalizedText Seen(LocalizedText what) => LocalizedText.Create(l => what[l] + l.Pick(" (remarquer, contre ", " (noticing, against ") + $"{difficulty} : "
             + string.Join(" ; ", rolls.Select(r => $"{r.Name} {r.Result.Roll}, {HitloawCharacter.Result(r.Result.Roll, r.Result.Success)[l]}")) + ")");

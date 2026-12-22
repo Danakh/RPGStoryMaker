@@ -132,6 +132,7 @@ public sealed partial class HitloawCharacter
     private LocalizedText? ValidateDuel(string? champion) =>
         Leader.Sheet.Outlaw ? new($"{Leader.Name} est Hors-la-loi : personne ne lui doit un duel.", $"{Leader.Name} is an Outlaw: nobody owes them a duel.")
         : Leader.IsSlave ? new($"{Leader.Name} est esclave : on ne défie pas un esclave, mais son maître peut l'envoyer se battre pour lui.", $"{Leader.Name} is a slave: a slave is not challenged, but their owner may send them to fight in their place.")
+        : Leader.Sheet.Resident ? new($"{Leader.Name} est résident : seules les personnes libres et les nobles se battent en duel.", $"{Leader.Name} is a Resident: only Free people and nobles fight duels.")
         : champion is not null && Member(champion) is null ? NotAMember(champion) : null;
 
     private IReadOnlyList<(ItemDefinition Card, int Quantity)> Bounties => [.. Sheet.Items.Select(i => (Card: Content.Item(i.Key), Quantity: i.Value)).Where(i => i.Card.BountyRank > 0)];

@@ -128,7 +128,7 @@ public sealed partial class Fight
         if (sheet.Jobs.GetValueOrDefault("villager")?.Level >= 5)
             member.Deeds.Add(Deeds.AttackMagic);
         var kind = spell switch { Isekai.Starfall => ChantKind.Starfall, Isekai.StellarBurst => ChantKind.StellarBurst, Isekai.TotalRelease => ChantKind.TotalRelease, _ => ChantKind.LawOf99 };
-        member.Chant = new Chant(kind, target?.Id, null, Spent: cost);
+        Begin(member, new Chant(kind, target?.Id, null, Spent: cost));
         if (ShortChant(member, name, null, target))
             return;
         Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} commence à chanter : {name[l]}{(target is null ? "" : $" → {target.Name[l]}")}.", $"{member.Name[l]} begins to chant: {name[l]}{(target is null ? "" : $" → {target.Name[l]}")}.")));
@@ -241,6 +241,9 @@ public sealed partial class Fight
         {
             target.Asleep = false;
             Restore(target, target.MaxHitPoints);
+        }
+        if (item.Restores && !target.IsMonster)
+        {
             CharacterOf(target).Sheet = CharacterOf(target).Sheet with { MissingMagicPoints = 0 };
         }
         if (item.Remedies is { } from && (target.Poison > 0 || target.Helpless) && _random.NextInt(1, 10) >= from)
@@ -254,7 +257,7 @@ public sealed partial class Fight
         }
         if (item.Hp is { } hp)
             Restore(target, _random.Roll(hp));
-        if (item.Mp is { } mp)
+        if (item.Mp is { } mp && !target.IsMonster)
         {
             var receiver = CharacterOf(target);
             receiver.Sheet = receiver.Sheet with { MissingMagicPoints = Math.Max(0, receiver.Sheet.MissingMagicPoints - _random.Roll(mp)) };
@@ -275,7 +278,8 @@ public sealed partial class Fight
         if (member.Back == back)
             return;
         Refuse(CannotMove(member, back));
-        (member.Back, member.Moved) = (back, true);
+        member.Back = back;
+        Step(member);
         Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} passe à {(back ? "l'arrière" : "l'avant")}.", $"{member.Name[l]} moves to the {(back ? "back" : "front")} row.")));
         // The rows are only what stands in front: a back row alone is the front.
         if (back && InFront(member))
@@ -290,7 +294,7 @@ public sealed partial class Fight
         var actor = Actor;
         if (HasBoss)
             throw new LocalizedException("On ne fuit pas une salle du boss : la porte est close.", "Nobody flees a boss room: the door is shut.");
-        int agility = Members.Where(m => !m.Gone).Min(m => StatsOf(m)[Stat.Agi]), difficulty = 10 + Enemies.Max(AccuracyOf);
+        int agility = Members.Where(m => m is { Gone: false, IsMonster: false }).Min(m => StatsOf(m)[Stat.Agi]), difficulty = 10 + Enemies.Max(AccuracyOf);
         var roll = CheckRoll.Roll(_random, agility, StatsOf(Hero).Despairs ? RollBias.Unfavorable : RollBias.Normal);
         bool away = roll.Total >= difficulty;
         Say(LocalizedText.Create(l => l.Pick($"Le groupe tente de fuir : {roll} contre {difficulty}, {(away ? "il s'échappe" : "l'ennemi lui coupe la route")}.", $"The party tries to flee: {roll} against {difficulty}, {(away ? "it gets away" : "the enemy cuts it off")}.")),
@@ -329,6 +333,7 @@ public sealed partial class Fight
         aider <nom> : la prochaine attaque de ce compagnon est favorable
         exiger : exiger la reddition (contre des personnes, une fois par combat) ; une personne tombée à 0 PV est à terre, vivante le plus souvent
         dire <paroles> : parler sans perdre son tour (une phrase entière suffit)
+        remise <options> [/ classe <classe>] [/ autres <classes>] [/ forme <arme>] : la Remise à zéro d'un héros venu d'ailleurs, son action (« remise » seul : ce qu'il a)
         fuir ; se rendre (contre des personnes) ; passer ; auto : jouer ce tour automatiquement
         """,
         """
@@ -349,6 +354,7 @@ public sealed partial class Fight
         help <name>: this companion's next attack is favorable
         demand: demand surrender (of people, once a fight); a person brought to 0 HP is down, mostly alive
         say <words>: speak without losing your turn (a whole sentence is enough)
+        reset <options> [/ job <job>] [/ extra <jobs>] [/ shape <weapon>]: Character Reset of a hero from elsewhere, their action ("reset" alone: what they have)
         flee; yield (to people); pass; auto: play this turn automatically
         """);
 
@@ -365,6 +371,9 @@ public sealed partial class Fight
         var rest = words.Skip(1).ToArray();
         bool turnOver = true;
         var actor = Actor;
+        if (actor.Double == DoubleChant.SecondSpell && NotASpell(words))
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{actor.Name[l]} a déjà agi : un second sort, ou « passer ».", $"{actor.Name[l]} has already acted: a second spell, or \"pass\".")));
+        int spells = actor.Spells;
         switch (words[0])
         {
             case "a" or "attaquer" or "attaque" or "attack":
@@ -499,6 +508,12 @@ public sealed partial class Fight
             case "epargner" or "epargne" or "spare":
                 Spare(actor, Target(rest));
                 break;
+            case "lier" or "bond":
+                Bond(actor, Target(rest));
+                break;
+            case "reset" or "reinitialiser" or "remise":
+                turnOver = ResetPoints(actor, command);
+                break;
             case "auto":
                 Tactics.Play(this, actor, actor == Hero ? null : TacticsOf(actor));
                 break;
@@ -520,6 +535,14 @@ public sealed partial class Fight
             default:
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Commande inconnue : « {command} » (aide : la liste).", $"Unknown command: \"{command}\" (help: the list).")));
         }
+        if (turnOver && !IsOver && actor.Spells > spells && actor.Double == DoubleChant.None && CanChantAgain(actor))
+        {
+            actor.Double = DoubleChant.SecondSpell;
+            Say(LocalizedText.Create(l => l.Pick($"{actor.Name[l]} peut lancer un second sort ce tour (ou « passer »).", $"{actor.Name[l]} may cast a second spell this turn (or \"pass\").")));
+            return true;
+        }
+        if (actor.Double == DoubleChant.SecondSpell && turnOver)
+            actor.Double = DoubleChant.Done;
         if (turnOver && actor.Spare > 0 && !IsOver)
         {
             actor.Spare--;
@@ -588,7 +611,7 @@ public sealed partial class Fight
     }
 
     private Fighter? MemberIn(string[] words) => Members.Where(m => m is { Dead: false, Reserve: false })
-        .FirstOrDefault(m => m.Name.French.Split(' ', '-').Select(TextKeys.Normalize).Any(words.Contains));
+        .FirstOrDefault(m => $"{m.Name.French} {m.Name.English}".Split(' ', '-').Select(TextKeys.Normalize).Any(words.Contains));
 
     private static bool Greater(string[] words) => words.Any(w => w is "superieur" or "superieure" or "greater");
 
@@ -622,7 +645,7 @@ public sealed partial class Fight
         var dead = Foes.Where(f => f is { IsMonster: false, Dead: true }).Select(f => (Fighter: f, Fate: Fallen(f))).ToList();
         if (_state.Cause == FightCause.Unlawful)
         {
-            Criminals = [.. dead.Where(d => !d.Fate.Outlawed).Select(d => Members.FirstOrDefault(m => m.Id == d.Fighter.FelledBy) ?? Hero).Distinct()];
+            Criminals = [.. dead.Where(d => !d.Fate.Outlawed).Select(d => Members.FirstOrDefault(m => m.Id == d.Fighter.FelledBy && !m.IsMonster) ?? Hero).Distinct()];
             foreach (var criminal in Criminals)
             {
                 var character = CharacterOf(criminal);
@@ -658,7 +681,7 @@ public sealed partial class Fight
                     FallCheck(member);
         // Survivor: won with 1 to 3 HP left, against someone of their level or higher.
         var narrow = outcome == FightOutcome.Victory
-            ? Members.Where(m => m is { Down: false, Dead: false, HitPoints: >= 1 and <= 3 } && Foes.Any(f => (Catalog.Instance.FindCreature(f.Creature ?? "")?.Level ?? 0) >= StatsOf(m).Sheet.Level)).ToHashSet()
+            ? Members.Where(m => m is { Down: false, Dead: false, IsMonster: false, HitPoints: >= 1 and <= 3 } && Foes.Any(f => (Catalog.Instance.FindCreature(f.Creature ?? "")?.Level ?? 0) >= StatsOf(m).Sheet.Level)).ToHashSet()
             : [];
         foreach (var member in Members)
         {
@@ -669,6 +692,8 @@ public sealed partial class Fight
                 member.Deeds.Add(Deeds.Labyrinth);
         }
         SaveMembers();
+        if (Members.Any(m => m is { IsMonster: true, Gone: true }) && !Members.Any(m => m is { IsMonster: true, Gone: false }) && Tamer is { } tamer)
+            tamer.Sheet = tamer.Sheet with { Beast = null };
         Count(narrow);
         SettleDeaths(outcome);
 
@@ -689,10 +714,10 @@ public sealed partial class Fight
         {
             var character = CharacterOf(member);
             int level = character.Sheet.Level;
-            int share = Isekai.Gain(character.Sheet, CharacterOf(Hero).Sheet, Spoils.Share(level, defeated.Select(m => m.Monster), sharers));
+            int share = Isekai.Gain(Grown(character.Sheet), Grown(CharacterOf(Hero).Sheet), Spoils.Share(level, defeated.Select(m => m.Monster), sharers));
             if (member == living[0])
                 ExperienceEach = share;
-            character.Sheet = character.Sheet.Earn(share);
+            character.Sheet = Grown(character.Sheet).Earn(share) with { Bonus = character.Sheet.Bonus };
             Say(LocalizedText.Create(l => $"{member.Name[l]} : +{share} {l.Pick("PX", "XP")}" + (character.Sheet.Level > level ? l.Pick($", niveau {character.Sheet.Level} !", $", level {character.Sheet.Level}!") : ".")));
         }
 
@@ -716,7 +741,7 @@ public sealed partial class Fight
         var bearer = CharacterOf(living[0]);
         bearer.Sheet = Spoils.Charge(bearer.Sheet, monsters);
         // Crystallization: more charges for the monsters the hero finished off.
-        if (Isekai.CrystalFactor(CharacterOf(Hero).Sheet) is > 1 and var crystal)
+        if (Isekai.CrystalFactor(Grown(CharacterOf(Hero).Sheet)) is > 1 and var crystal)
             bearer.Sheet = bearer.Sheet.ManaStone is { } stone ? bearer.Sheet with { ManaStone = stone + Hero.Charges * (crystal - 1) } : bearer.Sheet;
         var found = Spoils.Draw(monsters, _random, living.Any(m => StatsOf(m).Has("fine-butchery")));
         // Each picks up what their Item Box or bag still holds, the first standing first.
@@ -733,7 +758,7 @@ public sealed partial class Fight
     /// <summary>What the secret jobs count, silently (docs/SECRETS.md): fights, kills by species, narrow wins.</summary>
     private void Count(HashSet<Fighter> narrow)
     {
-        foreach (var member in Members)
+        foreach (var member in Members.Where(m => !m.IsMonster))
         {
             var character = CharacterOf(member);
             var kills = new Dictionary<string, int>(character.Sheet.Kills);
@@ -751,7 +776,7 @@ public sealed partial class Fight
     /// <summary>The sheets follow the fight: HP, poison, and once it is over deaths and deeds.</summary>
     internal void SaveMembers()
     {
-        foreach (var member in Members)
+        foreach (var member in Members.Where(m => !m.IsMonster))
         {
             var character = CharacterOf(member);
             character.Sheet = (character.Sheet with
@@ -772,6 +797,38 @@ public static class Tactics
     public const string Balanced = "balanced", Cautious = "cautious", Thrifty = "thrifty";
 
     internal static void Play(Fight fight, Fighter member, string? tactics)
+    {
+        if (member.Double != DoubleChant.SecondSpell)
+        {
+            int before = member.Spells;
+            Act(fight, member, tactics);
+            if (member.Spells == before || member.Double != DoubleChant.None || fight.IsOver || !member.Stands || !fight.CanChantAgain(member))
+                return;
+        }
+        member.Double = DoubleChant.Done;
+        SecondSpell(fight, member, tactics);
+    }
+
+    /// <summary>Double Chant: whoever is in danger first, else an attack spell, else nothing.</summary>
+    private static void SecondSpell(Fight fight, Fighter member, string? tactics)
+    {
+        var stats = fight.StatsOf(member);
+        bool Affords(string skill) => tactics != Thrifty && fight.CannotUse(member, skill) is null
+            && stats.MagicPoints > Catalog.Instance.Skill(skill).CostAt(stats.Rank);
+        var enemies = fight.OpponentsOf(member);
+        var healed = member.Also.Prepend(member.Chant).OfType<Chant>().Where(c => c.Kind == ChantKind.Heal).Select(c => c.Target).ToList();
+        if (fight.SideOf(member).Where(m => !m.Dead && (m.Down || m.HitPoints * 3 < m.MaxHitPoints) && !healed.Contains(m.Id)).MinBy(m => m.HitPoints) is { } patient && Affords("heal"))
+            fight.Cast(member, "heal", patient);
+        else if (enemies.Count > 0 && fight.Choose(member, enemies) is var weakest)
+        {
+            if (Affords("storm") && enemies.Count(e => e.IsMonster) >= 3)
+                fight.Cast(member, "storm", null, BestElement(fight, member, weakest));
+            else if (Affords("bolt"))
+                fight.Cast(member, "bolt", weakest, BestElement(fight, member, weakest));
+        }
+    }
+
+    private static void Act(Fight fight, Fighter member, string? tactics)
     {
         var stats = fight.StatsOf(member);
         // Never down to 0 MP by choice: despair costs more than the skill gives.

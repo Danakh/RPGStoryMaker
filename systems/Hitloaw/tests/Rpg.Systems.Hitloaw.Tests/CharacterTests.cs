@@ -122,6 +122,11 @@ public class CharacterTests
                     // Someone wounded, before a Priest who knows Group Heal; someone led out.
                     if (definition.Type is HitloawGameRules.TendWounded or HitloawGameRules.EndEscort)
                         character.Sheet = character.Sheet with { ActiveJob = "priest", Jobs = new Dictionary<string, JobLevel> { ["priest"] = new(20) }, Fallen = [new FallenPerson(new("x", "x"), "warrior-5", FightCause.Unlawful, Found: true)], Escorted = [new EscortedPerson(new("x", "x"), 1)] };
+                    // The other standing than the one asked for; a monster ally beside a Beast Tamer.
+                    if (definition.Type == HitloawGameRules.ChangeStanding)
+                        character.Sheet = character.Sheet with { Resident = HitloawGameRules.ParseResident(value) == false };
+                    if (definition.Type == HitloawGameRules.MonsterAlly)
+                        character.Sheet = character.Sheet with { ActiveJob = "beast-tamer", Jobs = new Dictionary<string, JobLevel> { ["beast-tamer"] = new(20) }, Beast = new BondedBeast("cave-ram", 12, 20) };
                     // Hunting takes a labyrinth explored in full, far below the party.
                     if (definition.Type == HitloawGameRules.Hunt)
                     {

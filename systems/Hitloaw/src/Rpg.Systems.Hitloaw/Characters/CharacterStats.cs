@@ -53,6 +53,11 @@ public sealed class CharacterStats
     /// <summary>The accessory that breaks in its wearer's place; null: none.</summary>
     public ItemDefinition? SacrificeCharm => Sheet.Worn(Slots.Accessory) is { } worn && worn.Powers.Any(p => p.Card.Id == "green-caterpillar") ? worn : null;
 
+    /// <summary>Two changes of row a turn (in formation, the only fights where moves are counted): the Ox card, bonus boots of level 3.</summary>
+    public bool MovesTwice => Power("shaggy-ox") > 0 || BonusBoots;
+
+    private bool BonusBoots => Sheet.Worn(Slots.Feet) is { } boots && Sheet.BonusItems.Contains(boots.Id) && Sheet.Level(Isekai.EquipmentOption(Slots.Feet)) == 3;
+
     /// <summary>Added to the initiative roll.</summary>
     public int Swiftness => this[Stat.Agi] + 2 * Power("shaggy-ox");
 
@@ -80,7 +85,7 @@ public sealed class CharacterStats
 
     public int Evasion => 8 + this[Stat.Agi] + CombatRank + (Sheet.Worn(Slots.OffHand) is { Kind: ItemKind.Shield } ? 1 : 0) + Power("cave-bat") + (Power("shaggy-ox") == 2 ? 1 : 0)
         - (Sheet.Worn(Slots.Body)?.Weight switch { ArmorWeight.Medium => 1, ArmorWeight.Heavy => 3, _ => 0 })
-        + (Sheet.Worn(Slots.Feet) is { } boots && Sheet.BonusItems.Contains(boots.Id) && Sheet.Level(Isekai.EquipmentOption(Slots.Feet)) == 3 ? 2 : 0);
+        + (BonusBoots ? 2 : 0);
 
     public int Defense => (Sheet.Worn(Slots.Body) is { } armor ? armor.Tier * (1 + (int)armor.Weight) : 0)
         + (new[] { Slots.Head, Slots.Hands, Slots.Feet }.Any(s => Sheet.Worn(s) is not null) ? 1 : 0)

@@ -86,9 +86,13 @@ public sealed partial class Fight
             Refuse(CannotMove(member, !member.Back));
         if (other == member || !other.Stands || other.Back == member.Back)
             throw new LocalizedException("On n'échange sa place qu'avec un allié debout de l'autre rangée.", "One only swaps places with an ally on their feet in the other row.");
-        (member.Back, other.Back, member.Moved) = (other.Back, member.Back, true);
+        (member.Back, other.Back) = (other.Back, member.Back);
+        Step(member);
         Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} échange sa place avec {other.Name[l]} et passe à {(member.Back ? "l'arrière" : "l'avant")}.", $"{member.Name[l]} swaps places with {other.Name[l]} and moves to the {(member.Back ? "back" : "front")} row.")));
     }
+
+    /// <summary>One change of row used; the Ox card and bonus boots leave a second.</summary>
+    private static void Step(Fighter fighter) => (fighter.Moved, fighter.SecondMove) = (!fighter.SecondMove, false);
 
     // ───── Turns ─────
 
@@ -96,7 +100,7 @@ public sealed partial class Fight
     private void RollOrder()
     {
         foreach (var fighter in _state.Fighters.Where(f => !f.Gone))
-            fighter.Initiative = CheckRoll.Roll(_random, fighter.IsMonster ? fighter.Monster.CheckBonus : StatsOf(fighter).Swiftness).Total;
+            fighter.Initiative = CheckRoll.Roll(_random, SwiftnessOf(fighter)).Total;
         var order = InOrder(_state.Fighters.Where(f => f.Stands)).ToList();
         Say(LocalizedText.Create(l => l.Pick("Ordre des tours : ", "Turn order: ") + string.Join(", ", order.Select(f => $"{f.Name[l]} ({f.Initiative})")) + "."));
     }

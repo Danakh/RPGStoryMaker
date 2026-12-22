@@ -36,6 +36,17 @@ public sealed record FallenPerson(LocalizedText Name, string Creature, FightCaus
 /// <summary>A wounded person the party tended and helps out of a labyrinth; <paramref name="Floor"/>: where they were found.</summary>
 public sealed record EscortedPerson(LocalizedText Name, int Floor);
 
+/// <summary>A monster bonded by a Beast Tamer (docs/SECRETS.md): its level rises with theirs.</summary>
+/// <param name="Level">Its level when bonded.</param>
+/// <param name="Since">The tamer's level then.</param>
+public sealed record BondedBeast(string Species, int Level, int Since)
+{
+    [JsonIgnore]
+    public int LevelNow { get; init; } = Level;
+    [JsonIgnore]
+    public LocalizedText Name => Catalog.Instance.Monsters.First(m => m.Id == Species).Name;
+}
+
 /// <summary>How far a floor of a labyrinth is explored (RULES.md, 10.2).</summary>
 /// <param name="Area">The place that is the floor (<see cref="Rpg.Game.World.Surroundings"/>).</param>
 /// <param name="Boxes">Of the progress track: the calm room at 3, the boss room at 6 — the floor is then mapped.</param>
@@ -106,8 +117,12 @@ public sealed record CharacterSheet
     /// <summary>The Jobless: the party effect chosen, "job:effect", and the skill chosen.</summary>
     public string? ChosenEffect { get; init; }
     public string? ChosenSkill { get; init; }
-    /// <summary>The Beast Tamer's monster ally, a creature id.</summary>
-    public string? Beast { get; init; }
+    /// <summary>The Beast Tamer's monster ally.</summary>
+    public BondedBeast? Beast { get; init; }
+    /// <summary>The ally as it is now: null when the skill is not active (another job).</summary>
+    public BondedBeast? BeastBeside(CharacterStats stats) => stats.Has("bond") && Beast is { } beast ? beast with { LevelNow = Math.Clamp(beast.Level + Math.Max(0, Level - beast.Since), 1, 99) } : null;
+    /// <summary>Resident instead of Free (RULES.md, 9.2): bound to a territory, 3 gold of tax, no duel.</summary>
+    public bool Resident { get; init; }
     /// <summary>A companion's Trust in the hero, 0 to 5 (RULES.md, 7.2).</summary>
     public int Trust { get; init; } = 1;
     /// <summary>The owner the slave bond on the Soul Card names (<see cref="Rpg.Game.Rules.Party.HeroId"/>: the hero); null: not a slave.</summary>

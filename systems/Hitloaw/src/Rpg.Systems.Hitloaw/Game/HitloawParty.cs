@@ -276,7 +276,10 @@ public sealed partial class HitloawParty : IPartyRules
 
     /// <summary>The NPCs going along who fight, as far as a party of six has room for them.</summary>
     private IReadOnlyList<FightAlly> FightAllies => [.. Party.Followers.Select(f => f.Creature is { } id && Catalog.Instance.FindCreature(id) is PersonFoe person ? new FightAlly(f.Name, person) : null)
-        .OfType<FightAlly>().Take(Math.Max(0, MaximumInParty - FightMembers.Count))];
+        .OfType<FightAlly>().Take(Math.Max(0, MaximumInParty - FightMembers.Count - (Beast is null ? 0 : 1)))];
+
+    /// <summary>The monster a Beast Tamer of the party bonded, when it fights at their side; null: none.</summary>
+    private BondedBeast? Beast => Living.Select(m => m.Sheet.BeastBeside(m.Stats)).FirstOrDefault(b => b is not null);
 
     /// <summary>A party of RULES.md, 7: six people.</summary>
     private const int MaximumInParty = 6;
@@ -312,7 +315,7 @@ public sealed partial class HitloawParty : IPartyRules
         // A duel is one against one: the hero, or the champion sent in their place.
         var champion = actions.Select(a => a.GetText("champion")).FirstOrDefault(c => c is not null);
         var duelist = FightMembers.FirstOrDefault(m => champion is not null && TextKeys.Same(champion, m.Character.Name)) ?? FightMembers[0];
-        return new HitloawEncounter(Fight.Start(cause == FightCause.Duel ? [duelist] : FightMembers, HitloawGameRules.WithinLimit(cause == FightCause.Duel ? [groups[0] with { Count = 1 }] : groups, left), random, surprise, left, _inLabyrinth, cause, _area, cause == FightCause.Duel ? null : FightAllies, _formation));
+        return new HitloawEncounter(Fight.Start(cause == FightCause.Duel ? [duelist] : FightMembers, HitloawGameRules.WithinLimit(cause == FightCause.Duel ? [groups[0] with { Count = 1 }] : groups, left), random, surprise, left, _inLabyrinth, cause, _area, cause == FightCause.Duel ? null : FightAllies, _formation, cause == FightCause.Duel ? null : FightMembers.Count < MaximumInParty ? Beast : null));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>

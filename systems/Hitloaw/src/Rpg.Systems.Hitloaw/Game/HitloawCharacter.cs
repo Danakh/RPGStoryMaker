@@ -60,6 +60,10 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             + (Sheet.ManaStone is { } charges ? l.Pick($" ; pierre de mana {Terms.ManaStoneColor(charges).Name[l]}", $"; {Terms.ManaStoneColor(charges).Name[l]} mana stone") : ""));
         if (Sheet.Outlaw)
             lines.Add(l.Pick("Hors-la-loi : sa carte d'âme le dit, aucune loi ne le protège, seul le pardon d'un noble ou du temple l'en lave", "Outlaw: their Soul Card says so, no law protects them, only the pardon of a noble or of the temple cleanses it"));
+        if (Sheet.Resident)
+            lines.Add(l.Pick("Résident : protégé par le seigneur du lieu et tenu de rester sur ses terres, sans droit au duel", "Resident: protected by the lord of the place and bound to stay on their land, without the right to a duel"));
+        if (DescribeBeast() is { } beast)
+            lines.Add(beast[l]);
         if (DescribeBond() is { } bond)
             lines.Add(bond[l]);
         if (DescribeIsekai() is { } isekai)
@@ -98,6 +102,7 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 .. Sheet.Jobs.OrderBy(j => j.Key != Sheet.ActiveJob).Select(j => new SheetEntry(Content.Job(j.Key).Name,
                     LocalizedText.Create(l => $"{l.Pick("niveau", "level")} {j.Value.Level}" + (j.Key == Sheet.ActiveJob ? $" ({j.Value.Experience}/{Ranks.ExperienceToNext(j.Value.Level)} {l.Pick("PX", "XP")})" : l.Pick(" (mise de côté)", " (set aside)"))))),
                 .. stats.Skills.Select(Content.Skill).Select(s => new SheetEntry(s.Name, s.Cost is null ? new("compétence", "skill") : LocalizedText.Create(l => $"{s.CostAt(stats.Rank)} {l.Pick("PM", "MP")}"), s.Description)),
+                .. Sheet.BeastBeside(stats) is { } beast ? [new SheetEntry(new("Allié monstre", "Monster ally"), LocalizedText.Create(l => $"{beast.Name[l]}, {l.Pick("niveau", "level")} {beast.LevelNow}"))] : Array.Empty<SheetEntry>(),
                 new(new("Domaines", "Fields"), LocalizedText.Create(l => string.Join(", ", Fields().Select(f => f.Name[l])))),
                 new(new("Trait", "Trait"), Content.FindSpecies(Sheet.Species).Trait),
             ]),
@@ -365,15 +370,17 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return CannotAuction(action);
             case HitloawGameRules.PayTax:
                 return CannotPayTax();
+            case HitloawGameRules.ChangeStanding:
+                return CannotChangeStanding(action);
             case HitloawGameRules.ChangeTrust or HitloawGameRules.WriteBond or HitloawGameRules.FreeSlave or HitloawGameRules.WriteWill:
                 return ValidateBond(action);
-            case HitloawGameRules.ConsultOracle or HitloawGameRules.ChooseSetting:
+            case HitloawGameRules.ConsultOracle or HitloawGameRules.ChooseSetting or HitloawGameRules.MonsterAlly:
                 return ValidateSecret(action);
             case HitloawGameRules.BuyLabyrinthMap:
                 return action.GetInt("to_floor") is null ? Missing("to_floor") : (Group ?? new HitloawParty(new Party(this))).CannotBuyMap(action, this);
             case HitloawGameRules.ClaimFloorReward:
                 return (Group ?? new HitloawParty(new Party(this))).CannotClaimFloorReward();
-            case HitloawGameRules.CharacterReset or HitloawGameRules.RaiseRumor:
+            case HitloawGameRules.CharacterReset or HitloawGameRules.RaiseRumor or HitloawGameRules.SetPartyJob:
                 return ValidateIsekai(action);
             case HitloawGameRules.SpendDowntime:
                 return action.GetInt("days") is >= 1 and <= 10 * Calendar.DaysPerYear ? null : Missing("days");
@@ -457,9 +464,11 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return new GmRollRequired(new LocalizedText("Une vente aux enchères", "A sale at auction"));
             case HitloawGameRules.PayTax:
                 return PayTheTax();
+            case HitloawGameRules.ChangeStanding:
+                return ChangeTheStanding(action);
             case HitloawGameRules.ChangeTrust or HitloawGameRules.WriteBond or HitloawGameRules.FreeSlave or HitloawGameRules.WriteWill:
                 return ApplyBond(action);
-            case HitloawGameRules.ConsultOracle or HitloawGameRules.ChooseSetting:
+            case HitloawGameRules.ConsultOracle or HitloawGameRules.ChooseSetting or HitloawGameRules.MonsterAlly:
                 return ApplySecret(action);
             case HitloawGameRules.BuyLabyrinthMap:
                 return Group!.BuyMap(action, this);
@@ -467,7 +476,7 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return Group!.ClaimFloorReward();
             case HitloawGameRules.TendWounded or HitloawGameRules.EndEscort:
                 return ApplyWounded(action);
-            case HitloawGameRules.CharacterReset or HitloawGameRules.RaiseRumor:
+            case HitloawGameRules.CharacterReset or HitloawGameRules.RaiseRumor or HitloawGameRules.SetPartyJob:
                 return ApplyIsekai(action);
             case HitloawGameRules.SpendDowntime:
                 return LiveOrdinaryLife(action.GetInt("days")!.Value);
