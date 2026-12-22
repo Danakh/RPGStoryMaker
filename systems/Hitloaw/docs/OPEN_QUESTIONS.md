@@ -26,7 +26,7 @@ None for now.
 ## Decided on 2026-12-22
 
 - **The world is harsh for natives, and balance is made for an isekai hero** (decided by the author). A native takes years of labyrinth to buy a slave, bandits are dangerous, first-defeat bounties concern the player only, where a campaign has a floor within reach. Going fast takes great risks, a rare stroke of luck planned by a campaign, or the isekai bonuses. Ours, to get there: charges worth half the square of the monster's level (they were one per monster: nobody lived off a labyrinth, and Crystallization brought next to nothing); a monster card once in a thousand (once in a hundred, cards made nearly all the income: coral cards of 5 gold on floor 1 of the Saltgrave); 50 silver per Rank for an Outlaw (5 before); Hesk keeps an accomplice, for three characters (99% of wins at two before, for 5 gold; about one in three now). That the first floors do not pay for the entry is intended.
-- **People met in labyrinths** (asked by the author): another party, a wounded person, killers; about 5% for a floor searched in full. Ours: equal odds of the three, their numbers and level (floor + 4), one try at first aid, the XP of a rescue, killers who leave alone a party as numerous as them.
+- **People met in labyrinths** (asked by the author): another party, a wounded person, killers; about 5% for a floor searched in full. Ours: equal odds of the three, their numbers and level (floor + 4), one try at first aid, the XP of a rescue, killers who leave alone a party as numerous as them. Killers stay nearly unbeatable at an equal level (decided by the author after the playtest): one flees them.
 - **Hired hands fight** (first playtests): an NPC who only goes along fights at the party's side when the GM gives them a job (`fights_as`). Ours: at the hero's level, 5 at least; whole at each fight; a share of the XP, no loot; six in all.
 - **The Item Box adds to the bag**, it does not replace it.
 - **Changing job goes back to level 1**, and the player is warned before the fee.
@@ -158,7 +158,7 @@ Ilwen alone (level 5) on floor 1 of the Low Maw, GM Claude Sonnet; the dice of t
 
 Seen working: the wary party trading the species of the next floor, attacked by treachery; the wounded person killed (Outlaw at once), left, tended with first aid and led out (50 XP once), abandoned while claiming the contrary to the guard (nothing paid); the killers noticed, avoided (check failed), surprised, and in ambush. Fixed: the GM invented the weapons, it is now told what those met carry. Not played with a model: medicine or spell on the wounded, killers in front of a party, the local models.
 
-**Open: killers are nearly unbeatable at an equal level.** They only attack when they are more, each worth a hero. 1,000 fights for each line, the four ready-made characters (level 5, starting gear) with automatic tactics:
+**Killers are nearly unbeatable at an equal level, and stay so** (decided by the author). They only attack when they are more, each worth a hero. 1,000 fights for each line, the four ready-made characters (level 5, starting gear) with automatic tactics:
 
 | Party against killers | Surprising them, wins | Fleeing at once in an even start | In ambush, down before any action |
 |---|---|---|---|
@@ -168,7 +168,7 @@ Seen working: the wary party trading the species of the next floor, attacked by 
 | 2 against 3 | 20% | 81% | 40% |
 | 2 against 4 | 0.3% | 68% | 59% |
 
-Few die of it (2 to 6% in ambush): most are left for dead with 1 HP. At this level facing them is a trap rather than a choice.
+Few die of it (2 to 6% in ambush): most are left for dead with 1 HP. At this level the right choice is to flee.
 
 ## Choices of the first implementation, to confirm in play
 
