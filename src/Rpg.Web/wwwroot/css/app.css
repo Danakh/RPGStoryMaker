@@ -187,7 +187,12 @@ body {
     gap: 1rem;
 }
 
-/* A panel across the whole row (the model assistant of the Tools page). */
+/* Panels across the whole row (the two model assistants of the Tools page, one under the other). */
+.panels > #setup,
+.panels > #image-model {
+    grid-column: 1 / -1;
+}
+
 /* Sign-in, invitation and account pages: one column. */
 .panels.narrow {
     grid-template-columns: minmax(0, 28rem);
