@@ -40,15 +40,29 @@ public sealed class FakeRules : IGameRules
 
     public IPlayerCharacter LoadCharacter(JsonElement state) => new FakeCharacter(state.Deserialize<FakeCharacter.State>()!);
 
-    public IPartyRules Party(Party party) => new FakeParty(party, Challenge);
+    public IPartyRules Party(Party party) => new FakeParty(party, Challenge, Surveyed);
+
+    /// <summary>Accepts places' own data (<see cref="IGameRules.ValidatePlace"/>) when set; refused otherwise, as by default.</summary>
+    public bool ReadsPlaces { get; init; }
+
+    /// <summary>The places told to the party's rules (<see cref="IPartyRules.Survey"/>), the last time.</summary>
+    public List<RuledPlace> Surveyed { get; } = [];
+
+    public LocalizedText? ValidatePlace(JsonElement data) => ReadsPlaces ? null : new("Pas de données de lieu.", "This system reads no data of its own on places.");
 
     /// <summary>How hard an adventure is for the party (<see cref="IPartyRules.ChallengeOf"/>); null: unknown.</summary>
     public Func<Party, Rpg.Game.Adventures.Adventure, Challenge?>? Challenge { get; init; }
 
     /// <summary>The party of a <see cref="FakeCharacter"/>: everything is asked of the hero.</summary>
-    private sealed class FakeParty(Party party, Func<Party, Rpg.Game.Adventures.Adventure, Challenge?>? challenge) : IPartyRules
+    private sealed class FakeParty(Party party, Func<Party, Rpg.Game.Adventures.Adventure, Challenge?>? challenge, List<RuledPlace> surveyed) : IPartyRules
     {
         public Party Party => party;
+
+        public void Survey(IReadOnlyList<RuledPlace> places)
+        {
+            surveyed.Clear();
+            surveyed.AddRange(places);
+        }
 
         public Challenge? ChallengeOf(Rpg.Game.Adventures.Adventure adventure) => challenge?.Invoke(party, adventure);
 

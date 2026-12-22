@@ -153,6 +153,12 @@ public interface IPartyRules
     void Configure(GameOptions options) { }
 
     /// <summary>
+    /// The places of the game that carry data of the rule system (<see cref="Settings.SettingLocation.Rules"/>), told whenever
+    /// these rules are built: what the system needs to know of places other than the current one. Nothing by default.
+    /// </summary>
+    void Survey(IReadOnlyList<RuledPlace> places) { }
+
+    /// <summary>
     /// The hero died but the game's lethality spares them (<see cref="GameOptions.Lethality"/>: captured, left for dead, story
     /// mode): the system brings them back to the edge of life (e.g. 1 hit point, conscious) and says so. Null: it cannot (the
     /// default, and a hero lost for good) — the system's own rule then applies.
@@ -271,3 +277,9 @@ public sealed class SoloPartyRules(Party party) : IPartyRules
 {
     public Party Party { get; } = party;
 }
+
+/// <summary>A place of the game with the rule system's own data (<see cref="IPartyRules.Survey"/>).</summary>
+/// <param name="Id">The place's id in the game (that of <see cref="World.Surroundings.Area"/> and <see cref="World.Surroundings.Place"/>).</param>
+/// <param name="Name">Its name in the game's language.</param>
+/// <param name="Data">The system's data, as the content wrote it.</param>
+public sealed record RuledPlace(string Id, string Name, System.Text.Json.JsonElement Data);

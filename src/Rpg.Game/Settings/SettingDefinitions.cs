@@ -53,6 +53,12 @@ public sealed record SettingLocation
     /// places that have one.
     /// </summary>
     public MapPosition? MapPosition { get; init; }
+    /// <summary>
+    /// The rule system's own data about the place, which only it reads (Hitloaw: a labyrinth's species and depth); checked by
+    /// <see cref="IGameRules.ValidatePlace"/>, copied into the game (<see cref="World.Location.Rules"/>) and told to the party's
+    /// rules (<see cref="IPartyRules.Survey"/>). Null: none.
+    /// </summary>
+    public JsonElement? Rules { get; init; }
 }
 
 /// <summary>
@@ -456,6 +462,8 @@ public sealed class ResolvedSetting
                 else if (HasCycle(location))
                     errors.Add($"{where}: the parent places form a cycle.");
             }
+            if (location.Rules is { } data && rules is not null && rules.ValidatePlace(data) is { } placeError)
+                errors.Add($"{where}: {placeError.English}");
             foreach (var link in location.Links)
             {
                 if (link.To == location.Id)

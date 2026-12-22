@@ -270,6 +270,7 @@ public sealed partial class GameEngine
         Party = new Party(Character, _companions, followers);
         PartyRules = _rules.Party(Party);
         PartyRules.Configure(Session.Options);
+        PartyRules.Survey([.. Session.World.Locations.Where(l => l.Rules is not null).Select(l => new RuledPlace(l.Id, l.Name, l.Rules!.Value))]);
     }
 
     /// <summary>

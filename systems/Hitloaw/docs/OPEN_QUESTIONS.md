@@ -136,6 +136,8 @@ None with a player yet. The scenario is played to its end without a model by the
 - **Forge**: every recipe (Tiers 3 and 4 included: steel from iron, Damascus steel from the Stone Golem's boss), the price of a copper ingot (1 silver), and forging that always succeeds are ours; bought materials sell back, once forged, for a little more than they cost. The prices of powers other than those of 8.3 are ours.
 - **Cards of Slime, Lizard and Cyclops** wait for these monsters. A card without a known power sells at 2.5 silver and is lost in a fusion.
 - **Automatic tactics** never spend the last MP, because of the despair at 0.
+- **Labyrinths are not balanced** (decided by the author): the number of monsters depends on the floor only, and the player finds out where to go. Ours: a guild map costs 10 copper × the floor, gives the species of that floor and a favorable exploration check there (it does not count the floor as explored, so exploring still brings encounters); maps are sold down to 9/10 of the deepest floor reached (rounded down), the deeper ones not at all; the first-defeat bounty is 1 gold × the floor × its Rank. A party's own progress (floors visited, bosses defeated) pushes the deepest floor reached. Another party getting there first is not modeled.
+- **Two people against two** is close to a coin toss below Rank 2: levels inside a Rank change little. A scenario keeps people outnumbered by the party.
 
 ## For the implementation
 

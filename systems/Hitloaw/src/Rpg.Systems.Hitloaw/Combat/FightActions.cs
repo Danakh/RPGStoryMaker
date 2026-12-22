@@ -612,6 +612,16 @@ public sealed partial class Fight
         else if (defeated.Any(m => m.Monster.Guardian))
             Say(new("Le cœur du labyrinthe cesse de battre : il est mort, plus aucun monstre n'y naîtra.", "The heart of the labyrinth stops beating: it is dead, no monster will be born there again."), new("Le cœur du labyrinthe cesse de battre", "The heart of the labyrinth stops beating"));
 
+        // The bosses defeated in a labyrinth, once each: the first to beat one below the deepest floor reached earns the lord's bounty.
+        if (_state.Area is { } area)
+        {
+            var hero = CharacterOf(Hero);
+            var beaten = defeated.Where(m => m.Monster.Boss).Select(m => m.Monster.Level).Distinct()
+                .Where(floor => !hero.Sheet.Bosses.Any(b => b.Area == area && b.Floor == floor)).Select(floor => new BossRecord(area, floor)).ToList();
+            if (beaten.Count > 0)
+                hero.Sheet = hero.Sheet with { Bosses = [.. hero.Sheet.Bosses, .. beaten] };
+        }
+
         var monsters = defeated.Select(m => m.Monster).ToList();
         var bearer = CharacterOf(living[0]);
         bearer.Sheet = Spoils.Charge(bearer.Sheet, monsters);

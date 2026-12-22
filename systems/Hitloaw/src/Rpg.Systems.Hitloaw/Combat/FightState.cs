@@ -115,6 +115,8 @@ public sealed class FightState
     public bool PartyFirst { get; set; }
     /// <summary>Fought inside a labyrinth.</summary>
     public bool Labyrinth { get; set; }
+    /// <summary>The labyrinth's place (<see cref="Rpg.Game.World.Surroundings.Area"/>): the bosses defeated are recorded for it; null outside one.</summary>
+    public string? Area { get; set; }
     public List<StandingWall> Walls { get; init; } = [];
     public List<Rampart> Ramparts { get; init; } = [];
     /// <summary>Why people are fought; null when only monsters are.</summary>

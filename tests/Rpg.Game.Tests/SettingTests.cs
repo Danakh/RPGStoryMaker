@@ -178,6 +178,32 @@ public sealed class SettingTests : IDisposable
     }
 
     [Fact]
+    public void APlacesOwnData_IsCheckedByTheSystem_KeptInTheGame_AndToldToTheParty()
+    {
+        var data = JsonSerializer.SerializeToElement(new { depth = 3 });
+        var world = new WorldDefinition
+        {
+            Id = "vale", Title = new("Le Val", "The Vale"), Summary = new("Une vallée.", "A valley."), Description = new("Paisible.", "Quiet."),
+            Locations =
+            [
+                new SettingLocation { Id = "vale", Name = new("Le Val", "The Vale"), Description = new("Une vallée.", "A valley."), Kind = LocationKind.Region },
+                new SettingLocation { Id = "pit", Name = new("La Fosse", "The Pit"), Description = new("Un trou.", "A hole."), Parent = "vale", Rules = data },
+            ],
+        };
+        Assert.Contains(world.Validate(new FakeRules()), e => e.Contains("reads no data", StringComparison.Ordinal));
+        var rules = new FakeRules { ReadsPlaces = true };
+        Assert.Empty(world.Validate(rules));
+
+        var session = GameSession.Create("test", "Test", rules, rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.English,
+            seed: 7, setting: new GameSetting { World = world });
+        var loaded = GameRepository.Deserialize(GameRepository.Serialize(session));
+        Assert.Equal(3, loaded.World.LocationById("pit")!.Rules!.Value.GetProperty("depth").GetInt32());
+        _ = new GameEngine(loaded, rules, new ScriptedProvider([]));
+        var surveyed = Assert.Single(rules.Surveyed);
+        Assert.Equal(("pit", "The Pit", 3), (surveyed.Id, surveyed.Name, surveyed.Data.GetProperty("depth").GetInt32()));
+    }
+
+    [Fact]
     public void NewGame_KeepsAFrozenCopy_ThatSurvivesTheContentsRemoval()
     {
         var loaded = GameRepository.Deserialize(GameRepository.Serialize(NewGame(Language.English)));

@@ -221,7 +221,7 @@ public sealed partial class HitloawParty : IPartyRules
         };
     }
 
-    public LocalizedText Describe() => LocalizedText.Create(l => string.Join("\n", new[] { DescribeCompanions()[l], DescribeFloor()[l], DescribeFallen()[l], DescribeTax()[l], DescribeDraws()[l] }.Where(t => t.Length > 0)));
+    public LocalizedText Describe() => LocalizedText.Create(l => string.Join("\n", new[] { DescribeCompanions()[l], DescribeFloor()[l], DescribeLabyrinth()[l], DescribeFallen()[l], DescribeTax()[l], DescribeDraws()[l] }.Where(t => t.Length > 0)));
 
     private LocalizedText DescribeDraws() => Hero.Sheet.Draws.Count == 0 ? LocalizedText.Empty : LocalizedText.Create(l => l.Pick(
         $"Duels finis en match nul : {string.Join(", ", Hero.Sheet.Draws)} (leur camp peut défier de nouveau, et il faut répondre).", $"Duels ended in a draw: {string.Join(", ", Hero.Sheet.Draws)} (their side may challenge again, and must be answered)."));
@@ -271,7 +271,7 @@ public sealed partial class HitloawParty : IPartyRules
         // A duel is one against one: the hero, or the champion sent in their place.
         var champion = actions.Select(a => a.GetText("champion")).FirstOrDefault(c => c is not null);
         var duelist = FightMembers.FirstOrDefault(m => champion is not null && TextKeys.Same(champion, m.Character.Name)) ?? FightMembers[0];
-        return new HitloawEncounter(Fight.Start(cause == FightCause.Duel ? [duelist] : FightMembers, HitloawGameRules.WithinLimit(cause == FightCause.Duel ? [groups[0] with { Count = 1 }] : groups, left), random, surprise, left, _inLabyrinth, cause));
+        return new HitloawEncounter(Fight.Start(cause == FightCause.Duel ? [duelist] : FightMembers, HitloawGameRules.WithinLimit(cause == FightCause.Duel ? [groups[0] with { Count = 1 }] : groups, left), random, surprise, left, _inLabyrinth, cause, _area));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>

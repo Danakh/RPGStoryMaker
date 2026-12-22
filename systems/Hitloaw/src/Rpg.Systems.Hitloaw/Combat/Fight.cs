@@ -31,11 +31,12 @@ public sealed partial class Fight
     /// Monsters left by a fight the party lost: when one of <paramref name="foes"/> is such a monster, it is the same fight going
     /// on — they come back with their wounds instead of the groups of their kind, the other groups join them. Else they are elsewhere.
     /// </param>
-    public static Fight Start(IReadOnlyList<FightMember> members, IReadOnlyList<FoeGroup> foes, IRandomSource random, Surprised? surprise = null, IReadOnlyList<Fighter>? survivors = null, bool labyrinth = false, FightCause? cause = null)
+    public static Fight Start(IReadOnlyList<FightMember> members, IReadOnlyList<FoeGroup> foes, IRandomSource random, Surprised? surprise = null, IReadOnlyList<Fighter>? survivors = null, bool labyrinth = false, FightCause? cause = null, string? area = null)
     {
         // Outside, a monster is always level 1.
         var state = new FightState
         {
+            Area = labyrinth ? area : null,
             Labyrinth = labyrinth || foes.Any(g => g.Person is null && g.Foe.Level > 1),
             Cause = foes.Any(g => g.Person is not null) ? cause ?? DefaultCause(foes) : null,
         };

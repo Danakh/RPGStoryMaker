@@ -33,13 +33,14 @@ public sealed partial class HitloawParty
     // ───── Exploring ─────
 
     internal LocalizedText? CannotExplore(int floor) => _area is null ? NotInLabyrinth
+        : Here is { } labyrinth && floor > labyrinth.Floors ? new($"Ce labyrinthe n'a pas d'étage {floor} : il s'arrête au {labyrinth.Floors}, celui du cœur.", $"This labyrinth has no floor {floor}: it stops at the {labyrinth.Floors}th, the heart's.")
         : TrackOf(floor).Mapped ? new($"L'étage {floor} est exploré en entier : la salle du boss est trouvée, il n'y a plus rien à chercher.", $"Floor {floor} is explored in full: the boss room is found, there is nothing left to look for.") : null;
 
     /// <summary>One stretch, led by <paramref name="guide"/>.</summary>
     internal GmRollResolution Explore(HitloawCharacter guide, int floor, IRandomSource random)
     {
         var before = TrackOf(floor);
-        var (roll, success, difficulty) = guide.FindTheWay(floor, random);
+        var (roll, success, difficulty) = guide.FindTheWay(floor, random, HasMap(floor));
         int gained = roll.IsCriticalSuccess ? 3 : !success ? 0 : roll.Total >= difficulty + 5 ? 2 : 1;
         var after = before with { Boxes = Math.Min(FloorTrack.Complete, before.Boxes + gained) };
         Hero.Sheet = Hero.Sheet with { Floors = [.. Hero.Sheet.Floors.Where(f => f != before), after] };
@@ -66,7 +67,7 @@ public sealed partial class HitloawParty
         if (after.Mapped)
         {
             seen.Add(new("la porte du boss", "the boss's door"));
-            told.Add(new("Le groupe trouve la porte de la salle du boss : l'étage est exploré en entier. Il décide d'entrer ou non.", "The party finds the door of the boss room: the floor is explored in full. They decide whether to go in."));
+            told.Add(LocalizedText.Create(l => l.Pick("Le groupe trouve la porte de la salle du boss : l'étage est exploré en entier. Il décide d'entrer ou non.", "The party finds the door of the boss room: the floor is explored in full. They decide whether to go in.") + BossRoom(floor)[l]));
         }
         if (roll.IsCriticalFailure)
         {
@@ -101,13 +102,35 @@ public sealed partial class HitloawParty
     private static int Drawn(int floor, IRandomSource random) => random.NextInt(1, MonsterStats.MaximumInFight(floor));
 
     /// <summary>A group of the floor: its own species on 1–6, those of the floors above on 7–10.</summary>
-    private static LocalizedText Encounter(int floor, int count, bool surprise, IRandomSource random)
+    private LocalizedText Encounter(int floor, int count, bool surprise, IRandomSource random)
     {
         int above = random.NextInt(1, 10) switch { <= 6 => 0, <= 8 => 1, 9 => 2, _ => 3 };
         int home = Math.Max(1, floor - above);
-        return LocalizedText.Create(l => l.Pick($"start_combat maintenant : count {count}, level {floor}, l'espèce qui vit à l'étage {home} de ce labyrinthe", $"start_combat now: count {count}, level {floor}, the species living on floor {home} of this labyrinth")
-            + (surprise ? l.Pick(", le groupe est surpris.", ", the party is surprised.") : "."));
+        var surprised = new LocalizedText(surprise ? ", le groupe est surpris." : ".", surprise ? ", the party is surprised." : ".");
+        // A labyrinth the content describes names its monster; otherwise the GM finds the species in the world.
+        if (Here is { } labyrinth)
+        {
+            var species = labyrinth.SpeciesOf(home);
+            return LocalizedText.Create(l => l.Pick($"start_combat maintenant : monster {species.Name[l]}, level {floor}, count {count}", $"start_combat now: monster {species.Name[l]}, level {floor}, count {count}") + surprised[l]);
+        }
+        return LocalizedText.Create(l => l.Pick($"start_combat maintenant : count {count}, level {floor}, l'espèce qui vit à l'étage {home} de ce labyrinthe", $"start_combat now: count {count}, level {floor}, the species living on floor {home} of this labyrinth") + surprised[l]);
     }
+
+    /// <summary>What waits behind the boss's door, when the content describes the labyrinth.</summary>
+    private LocalizedText BossRoom(int floor) => Here is not { } labyrinth ? LocalizedText.Empty : LocalizedText.Create(l =>
+    {
+        var boss = labyrinth.Boss(floor);
+        string name = boss.Species.Name[l];
+        string escort = floor switch
+        {
+            >= MonsterStats.ElderFloor => l.Pick(", deux boss", ", two bosses"),
+            > 2 * MonsterStats.FloorsPerBand => l.Pick($", avec 2 {name} ordinaires", $", with 2 ordinary {name}"),
+            > MonsterStats.FloorsPerBand => l.Pick($", avec 1 {name} ordinaire", $", with 1 ordinary {name}"),
+            _ => "",
+        };
+        return l.Pick($" Derrière : {name}, level {floor}, kind {(boss.Guardian ? "gardien du cœur" : "boss")}{escort}.", $" Behind it: {name}, level {floor}, kind {(boss.Guardian ? "heart guardian" : "boss")}{escort}.")
+            + (boss.Guardian ? l.Pick(" C'est le dernier étage : le cœur bat derrière son gardien.", " It is the last floor: the heart beats behind its guardian.") : "");
+    });
 
     // ───── Hunting ─────
 
@@ -117,6 +140,9 @@ public sealed partial class HitloawParty
             return NotInLabyrinth;
         if (!TrackOf(floor).Mapped)
             return new($"L'étage {floor} n'est pas exploré en entier : on n'y chasse pas encore (explore_labyrinth).", $"Floor {floor} is not explored in full: no hunting there yet (explore_labyrinth).");
+        if (Here is { } labyrinth && !labyrinth.SpeciesMetOn(floor).Contains(prey))
+            return LocalizedText.Create(l => l.Pick($"{prey.Name[l]} ne vit pas à l'étage {floor} de ce labyrinthe : ", $"{prey.Name[l]} does not live on floor {floor} of this labyrinth: ")
+                + string.Join(", ", labyrinth.SpeciesMetOn(floor).Select(s => s.Name[l])) + ".");
         if (MonsterStats.CycleOf(prey, floor) is null)
             return LocalizedText.Create(l => l.Pick($"{prey.Name[l]} : étages {prey.FirstFloor} à {prey.LastFloor}.", $"{prey.Name[l]}: floors {prey.FirstFloor} to {prey.LastFloor}."));
         if (Living.FirstOrDefault(c => c.Sheet.Level < floor + HuntMargin) is { } weak)

@@ -185,6 +185,13 @@ public interface IGameRules
     LocalizedText? ValidateConsequence(GmAction consequence) =>
         new($"Ce système ne prévoit pas de conséquence d'échec ({consequence.Type}).", $"This system has no consequence on failure ({consequence.Type}).");
 
+    /// <summary>
+    /// Error in a place's own data for this system (<see cref="Settings.SettingLocation.Rules"/>). Null when valid; by default
+    /// a system reads no such data, and refuses it.
+    /// </summary>
+    LocalizedText? ValidatePlace(JsonElement data) =>
+        new("Ce système ne lit pas de données propres aux lieux (« rules »).", "This system reads no data of its own on places (\"rules\").");
+
     /// <summary>Error when an adventure's foe does not exist in this system (unknown creature, invalid distance). Null when valid.</summary>
     LocalizedText? ValidateFoe(AdventureFoe foe) => null;
 

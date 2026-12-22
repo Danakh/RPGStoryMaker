@@ -40,6 +40,13 @@ public sealed record FloorTrack(string Area, int Floor, int Boxes)
     public bool Mapped => Boxes >= Complete;
 }
 
+/// <summary>The guild's maps of a labyrinth held by the party: the species of floors 1 to <paramref name="ToFloor"/>.</summary>
+/// <param name="Area">The labyrinth's place in the game (<see cref="Rpg.Game.World.Surroundings.Area"/>).</param>
+public sealed record LabyrinthMap(string Area, int ToFloor);
+
+/// <summary>A boss the party defeated, by labyrinth and floor; <paramref name="Claimed"/>: its first-defeat bounty is paid.</summary>
+public sealed record BossRecord(string Area, int Floor, bool Claimed = false);
+
 /// <summary>
 /// What a character is and has, as saved: choices and state, never a derived number (<see cref="CharacterStats"/> computes
 /// them). HP and MP are kept as what is missing, so that a level or a party effect needs no adjustment.
@@ -115,6 +122,10 @@ public sealed record CharacterSheet
     public bool Hungry { get; init; }
     /// <summary>The hero's: the floors the party explored.</summary>
     public IReadOnlyList<FloorTrack> Floors { get; init; } = [];
+    /// <summary>The hero's: the guild maps the party bought, by labyrinth.</summary>
+    public IReadOnlyList<LabyrinthMap> Maps { get; init; } = [];
+    /// <summary>The hero's: the bosses the party defeated in a labyrinth, once each (first-defeat bounties, RULES.md 10.3).</summary>
+    public IReadOnlyList<BossRecord> Bosses { get; init; } = [];
 
     /// <summary>Legal standing (RULES.md, 9.3): the Outlaw job is forced on them until a noble or the temple pardons them.</summary>
     public bool Outlaw { get; init; }

@@ -353,6 +353,10 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return ValidateBond(action);
             case HitloawGameRules.ConsultOracle or HitloawGameRules.ChooseSetting:
                 return ValidateSecret(action);
+            case HitloawGameRules.BuyLabyrinthMap:
+                return action.GetInt("to_floor") is null ? Missing("to_floor") : (Group ?? new HitloawParty(new Party(this))).CannotBuyMap(action, this);
+            case HitloawGameRules.ClaimFloorReward:
+                return (Group ?? new HitloawParty(new Party(this))).CannotClaimFloorReward();
             case HitloawGameRules.CharacterReset or HitloawGameRules.RaiseRumor:
                 return ValidateIsekai(action);
             case HitloawGameRules.SpendDowntime:
@@ -439,6 +443,10 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return ApplyBond(action);
             case HitloawGameRules.ConsultOracle or HitloawGameRules.ChooseSetting:
                 return ApplySecret(action);
+            case HitloawGameRules.BuyLabyrinthMap:
+                return Group!.BuyMap(action, this);
+            case HitloawGameRules.ClaimFloorReward:
+                return Group!.ClaimFloorReward();
             case HitloawGameRules.CharacterReset or HitloawGameRules.RaiseRumor:
                 return ApplyIsekai(action);
             case HitloawGameRules.SpendDowntime:
@@ -532,11 +540,12 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
     }
 
     /// <summary>The check of a stretch or a hunt: the better of INT and AGI, against 12 + Rank of the floor.</summary>
-    internal (CheckRoll Roll, bool Success, int Difficulty) FindTheWay(int floor, IRandomSource random)
+    /// <param name="mapped">The party has the guild's map of the floor: favorable.</param>
+    internal (CheckRoll Roll, bool Success, int Difficulty) FindTheWay(int floor, IRandomSource random, bool mapped = false)
     {
         int difficulty = 12 + Ranks.Of(floor);
         var stat = Stats[Stat.Int] >= Stats[Stat.Agi] ? Stat.Int : Stat.Agi;
-        var (roll, success) = RollCheck(stat, "labyrinths", difficulty, Stats.Has("kinship") ? RollBias.Favorable : RollBias.Normal, random);
+        var (roll, success) = RollCheck(stat, "labyrinths", difficulty, Stats.Has("kinship") || mapped ? RollBias.Favorable : RollBias.Normal, random);
         return (roll, success, difficulty);
     }
 

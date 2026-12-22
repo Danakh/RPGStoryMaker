@@ -222,6 +222,7 @@ public sealed class WorldState
                 Light = l.Light,
                 ParentId = l.Parent,
                 Terrain = l.Terrain,
+                Rules = l.Rules,
                 Links = [.. l.Links.Select(k => new LocationLink(k.To, k.Travel[language], k.Terrain))],
                 Secret = l.Secret?[language],
                 Visited = false,
@@ -373,6 +374,8 @@ public sealed class Location
     public string? Terrain { get; set; }
     /// <summary>Items lying there (from the content, or left by the character with leave_item), until taken: shown to the GM.</summary>
     public List<PlacedItem> Items { get; init; } = [];
+    /// <summary>The rule system's own data about the place (<see cref="Settings.SettingLocation.Rules"/>); null: none.</summary>
+    public System.Text.Json.JsonElement? Rules { get; init; }
     /// <summary>The content listed the notable items of this place: the GM is told not to invent others.</summary>
     public bool Furnished { get; set; }
 

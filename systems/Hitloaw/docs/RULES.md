@@ -590,6 +590,8 @@ A floor has a **progress track** of 6 boxes. Exploring advances in **stretches**
 
 After a success, roll 1d10: on 1–4, an encounter. At the 3rd box the party finds the **calm room**, which no monster enters; at the 6th, the **boss room**. A completed floor stays mapped; the guild sells the maps of the floors already explored.
 
+**Labyrinths are never fitted to a party.** How many monsters a fight holds depends on the floor only. Whoever goes down must find out first and pick their labyrinth: in an old labyrinth, the Explorers sell maps of the first floors cheaply (**10 copper × the floor**, for each floor), with the species that live there; a party holding the map of a floor explores it with a **favorable** check. Maps are sold down to **nine tenths of the deepest floor ever reached** (the guild's board); the deepest tenth is known only to the few who went there. A young labyrinth has few maps, or none.
+
 ### 10.3 Bosses
 
 A **boss** is the evolved form of the floor's species, and guards the way to the next floor.
@@ -600,6 +602,8 @@ A **boss** is the evolved form of the floor's species, and guards the way to the
 | 12–22 | The boss and 1 monster of the floor |
 | 23–33 | The boss and 2 monsters of the floor |
 | 34 and more | **2 bosses** |
+
+**First-defeat bounties.** To push exploration deeper, the lord of the land pays the first party to defeat the boss of a floor nobody had reached: **1 gold × the floor × its Rank** (6 gold for floor 6, 24 for floor 12, 205 for floor 41), claimed from the lord's people, and the party's name goes up on the guild's board.
 
 Only one party enters at a time; the others wait at the door. The boss returns an hour after its defeat. A party going down on foot must beat it again; Labyrinth Walk avoids it. The **heart guardian** has the numbers of a boss with half as many HP again, and **each of its critical hits destroys an item** worn by its target.
 
