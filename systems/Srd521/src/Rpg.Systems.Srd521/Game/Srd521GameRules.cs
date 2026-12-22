@@ -52,9 +52,9 @@ public sealed class Srd521GameRules : IGameRules
 
     public GlossaryArticle? GlossaryArticle(string category, string id) => GlossaryContent.Article(category, id);
 
-    private Srd521Compendium? _compendium;
+    private CompendiumIndex? _compendium;
 
-    public IReadOnlyList<CompendiumLink> CompendiumLinks(LocalizedText text) => (_compendium ??= new(Catalog)).LinksIn(text);
+    public IReadOnlyList<CompendiumLink> CompendiumLinks(LocalizedText text) => (_compendium ??= Srd521Compendium.Index(Catalog)).LinksIn(text);
 
     public LocalizedText? ValidateRoll(GmAction roll) => Srd521PlayerCharacter.ValidatePlannedRoll(roll);
 

@@ -40,6 +40,7 @@ The contracts say what a system must answer; these classes of the core do the pa
 | Saved characters: list, find, save, delete, new id, pregenerated ones read-only | `SheetRepository<TSheet>` (`Rpg.Game/Storage`) |
 | Creation and level choices replayed from their answers | `CreationReplay<TSheet>` (`Rpg.Game/Rules`) |
 | Names of the actions the engine's texts mention | `GmActionNames` |
+| Glossary terms a text names, as links to their articles | `CompendiumIndex` (`Rpg.Game/Rules`; the system gives its terms, without the ordinary words nor what the player must not learn) |
 | A foe that is an NPC, the difficulty option | `FoeGroups` |
 | A rest the player announced and the GM forgot, or a night taken as a break | `RestIntent` (the system words the remark and says what a break gives back) |
 | XP given twice after a fight; XP or money given as an item | `FightExperienceGuard`, `NotAnItem` |

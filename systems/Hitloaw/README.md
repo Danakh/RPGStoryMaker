@@ -19,7 +19,7 @@ dotnet run --project src/Rpg.Cli -- play auto Maren --system hitloaw --adventure
 | Document | Role | Who reads it |
 |---|---|---|
 | [docs/RULES.md](docs/RULES.md) | The rules: part I applies to everyone, part II only to games with the Isekai option | Players, GM |
-| [docs/SECRETS.md](docs/SECRETS.md) | Secret jobs, their conditions and skills | GM and engine only (**spoilers**) |
+| [docs/SECRETS.md](docs/SECRETS.md) | Secret jobs, their conditions and skills | Engine, and players who accept **spoilers** (the glossary page tells them too) |
 | [docs/GLOSSARY.md](docs/GLOSSARY.md) | Official terms in English and French, with their definition | Everyone; authoritative for wording |
 | [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Decisions to make, known holes, playtest protocol and log | Designers |
 

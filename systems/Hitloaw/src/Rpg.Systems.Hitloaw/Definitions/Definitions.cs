@@ -57,6 +57,14 @@ public sealed record SkillDefinition(string Id, LocalizedText Name, LocalizedTex
     public int CostAt(int rank) => Cost is null ? 0 : Cost[0] + Cost[1] * rank;
 }
 
+/// <summary>The headings of the rules in the player's glossary, in their order.</summary>
+public enum RuleGroup { Checks, Character, Jobs, Combat, Magic, Conditions, Party, Loot, Society, Labyrinths, Isekai }
+
+/// <summary>A term of the rules explained to the player (the glossary page; docs/GLOSSARY.md and RULES.md). The engine reads nothing in it.</summary>
+/// <param name="Unknown">What no inhabitant knows of it, shown apart.</param>
+/// <param name="Secret">Nobody in the world knows of the whole.</param>
+public sealed record RuleDefinition(string Id, RuleGroup Group, LocalizedText Name, LocalizedText Description, LocalizedText? Unknown = null, bool Secret = false);
+
 public enum ItemKind { Weapon, Armor, Extremity, Shield, Accessory, Medicine, Goods }
 
 /// <summary>What a monster card gives a power to (RULES.md, 8.3).</summary>

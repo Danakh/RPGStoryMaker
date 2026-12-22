@@ -1,6 +1,6 @@
 # Hitloaw: secret jobs, v0.2
 
-**Spoilers: for the GM and the engine only.** Nothing here may be shown to the player before their character unlocks it, nor said by an inhabitant.
+**Spoilers.** During a game, nothing here may be shown to the player before their character unlocks it, nor said by an inhabitant. The glossary page alone tells it all to a player who opens it, marked as unknown to the inhabitants.
 
 ## How the secret is kept
 

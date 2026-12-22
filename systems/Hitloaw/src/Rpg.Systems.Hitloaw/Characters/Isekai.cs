@@ -105,6 +105,28 @@ public static class Isekai
     public static int Discount(CharacterSheet sheet) => Percent[sheet.Level(BuyingDiscount)];
     public static int SellingPercent(CharacterSheet sheet) => Percent[sheet.Level(SellingBonus)];
 
+    /// <summary>What a level of an option on the scale is worth, for the glossary; null: nothing (no item of that Tier for the slot).</summary>
+    public static LocalizedText? EffectAt(IsekaiOption option, int level) => option.Id switch
+    {
+        AdditionalJobs => new($"{level + 1} classes actives", $"{level + 1} active jobs"),
+        GreaterGain => new($"PX reçus × {Factors[level]}", $"XP received × {Factors[level]}"),
+        LowerNeed => new($"PX demandés ÷ {Factors[level]}", $"XP needed ÷ {Factors[level]}"),
+        ManaFlow => new($"PM d'une pause × {Factors[level]} ; {FlowPerTurn[level]} PM à la fin de chacun de vos tours de combat", $"MP of a pause × {Factors[level]}; {FlowPerTurn[level]} MP at the end of each of your turns in a fight"),
+        CriticalEdge => new($"Coup critique à partir de {18 - level}", $"Critical hit on {18 - level} or more"),
+        BuyingDiscount or SellingBonus => new($"{Percent[level]} %", $"{Percent[level]}%"),
+        Crystallization => LocalizedText.Invariant($"Charges × {1 << level}"),
+        _ when SlotOf(option.Id) is { } slot => (slot, level) switch
+        {
+            (Slots.Weapon, <= 4) => new($"Une arme de Palier {level}, de la forme voulue", $"A weapon of Tier {level}, of the shape you want"),
+            (Slots.Weapon, 5) => new("Une arme de Palier 5, cinq fois plus de dés d'arme ; ignore la Défense et l'écart de niveau ; chaque coup rend 1 PV par Rang et interrompt les incantations", "A weapon of Tier 5, five times the weapon dice; ignores Defense and the level gap; each hit recovers 1 HP per Rank and interrupts chants"),
+            (Slots.Weapon, _) => new("La même, de Palier 6, avec neuf fois plus de dés ; chaque coup rend aussi 1 PM par Rang", "The same, of Tier 6, with nine times the dice; each hit also recovers 1 MP per Rank"),
+            (Slots.Accessory, 2) => LocalizedText.Create(l => Catalog.Instance.Item(BonusRing).Name[l] + l.Pick(" : + Rang aux dégâts, +1 en Force", ": + Rank to damage, +1 Strength")),
+            (Slots.Feet, 3) => LocalizedText.Create(l => EquipmentItem(slot, level, null)!.Name[l] + l.Pick(" : +2 en Esquive et deux mouvements par tour, en combat seulement", ": +2 Evasion and two moves per turn, in a fight only")),
+            _ => EquipmentItem(slot, level, null)?.Name,
+        },
+        _ => null,
+    };
+
     /// <summary>"greater-gain 4, appraisal, attribute-str 2": the options and their levels, or why not.</summary>
     public static (IReadOnlyDictionary<string, int>? Options, LocalizedText? Error) Parse(string? text, int points)
     {

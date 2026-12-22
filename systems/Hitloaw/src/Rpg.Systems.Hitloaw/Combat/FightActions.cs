@@ -335,7 +335,7 @@ public sealed partial class Fight
         frappe N, taillade N, sauvage N, contenue N : Frappe puissante, Taillade, Frappe sauvage, Frappe contenue
         royale N : la Frappe royale d'un Roi-fauve
         rempart [sacré] : Défense + Rang pour tout le groupe, trois rounds
-        purifier [nom] : ôte tous ses états à un allié, à la fin du round
+        purifier [nom] : ôte toutes ses altérations à un allié, à la fin du round
         balayer N M : au marteau ou au gourdin, deux ennemis d'un coup (−4 en Précision, moitié des dégâts)
         trait N [feu|eau|vent|terre], tempête [élément] : sorts d'attaque, à la fin du round
         mur [élément] : blesse qui attaque en mêlée, jusqu'à la fin du round suivant

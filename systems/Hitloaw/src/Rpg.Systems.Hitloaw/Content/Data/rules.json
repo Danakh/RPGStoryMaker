@@ -1,0 +1,269 @@
+// The rules as the player's glossary explains them, in the terms of docs/GLOSSARY.md; the figures are those of RULES.md. The engine reads nothing here.
+// Shown to the player, who may read every secret here: "unknown" is what no inhabitant knows of it, "secret": true an entry nobody in the world knows of (all of isekai mode is).
+// "group": checks, character, jobs, combat, magic, conditions (the only ones linked from the lines of a fight), party, loot, society, labyrinths, isekai.
+[
+  { "id": "check", "group": "checks", "name": { "fr": "Test", "en": "Check" }, "description": {
+    "fr": "2d10 + attribut + aptitude, contre une Difficulté : il faut l'atteindre ou la dépasser. On n'en fait un que si l'issue est incertaine et qu'elle compte.",
+    "en": "2d10 + attribute + aptitude, against a Difficulty: the total must reach it. One is made only when the outcome is uncertain and matters." } },
+  { "id": "difficulty", "group": "checks", "name": { "fr": "Difficulté", "en": "Difficulty" }, "description": {
+    "fr": "Le total qu'un test doit atteindre. Facile 10, Normal 13, Difficile 16, Très difficile 20, Héroïque 25, Légendaire 30.",
+    "en": "The total a check must reach. Easy 10, Normal 13, Hard 16, Very hard 20, Heroic 25, Legendary 30." } },
+  { "id": "aptitude", "group": "checks", "name": { "fr": "Aptitude", "en": "Aptitude" }, "description": {
+    "fr": "Rang + 2, ajoutés à un test quand la classe active couvre la tâche ; 0 sinon. Chaque classe a ses domaines ; un Villageois a aussi son métier.",
+    "en": "Rank + 2, added to a check when the active job covers the task; 0 otherwise. Each job has its fields; a Villager also has their trade." } },
+  { "id": "favorable", "group": "checks", "name": { "fr": "Favorable, défavorable", "en": "Favorable, unfavorable" }, "description": {
+    "fr": "On lance 3d10 et on garde les deux meilleurs, ou les deux pires. Les deux s'annulent, et aucun ne se cumule avec lui-même.",
+    "en": "Roll 3d10 and keep the two best, or the two worst. The two cancel out, and neither stacks with itself." } },
+  { "id": "critical-check", "group": "checks", "name": { "fr": "Réussite et échec critiques", "en": "Critical success and failure" }, "description": {
+    "fr": "Un double 10 réussit toujours, avec un effet en plus ; un double 1 échoue toujours, avec une complication.",
+    "en": "A double 10 always succeeds, with a bonus effect; a double 1 always fails, with a complication." } },
+  { "id": "opposed-check", "group": "checks", "name": { "fr": "Test d'opposition", "en": "Opposed check" }, "description": {
+    "fr": "Les deux côtés lancent les dés et le plus haut total l'emporte ; à égalité, celui qui se défend.",
+    "en": "Both sides roll and the higher total wins; on a tie, the defender." } },
+  { "id": "group-check", "group": "checks", "name": { "fr": "Test de groupe", "en": "Group check" }, "description": {
+    "fr": "Chacun lance les dés ; le groupe réussit si la moitié au moins de ses membres réussit.",
+    "en": "Everyone rolls; the group succeeds if at least half of its members do." } },
+
+  { "id": "attributes", "group": "character", "name": { "fr": "Attributs", "en": "Attributes" }, "description": {
+    "fr": "Force, Vitalité, Agilité, Dextérité, Intelligence et Esprit. 3 est un adulte ordinaire, 5 est remarquable, 10 et plus tiennent de la légende.",
+    "en": "Strength, Vitality, Agility, Dexterity, Intelligence and Spirit. 3 is an ordinary adult, 5 is remarkable, 10 and more is the stuff of legend." } },
+  { "id": "strength", "group": "character", "name": { "fr": "Force (FOR)", "en": "Strength (STR)" }, "description": { "fr": "Dégâts des armes, soulever, forcer.", "en": "Weapon damage, lifting, forcing." } },
+  { "id": "vitality", "group": "character", "name": { "fr": "Vitalité (VIT)", "en": "Vitality (VIT)" }, "description": { "fr": "PV, résister au poison, à la maladie et à la fatigue.", "en": "HP, resisting poison, disease and fatigue." } },
+  { "id": "agility", "group": "character", "name": { "fr": "Agilité (AGI)", "en": "Agility (AGI)" }, "description": { "fr": "Esquive, initiative, discrétion, acrobaties.", "en": "Evasion, initiative, stealth, acrobatics." } },
+  { "id": "dexterity", "group": "character", "name": { "fr": "Dextérité (DEX)", "en": "Dexterity (DEX)" }, "description": { "fr": "Précision, dégâts des arcs, artisanat, serrures et pièges.", "en": "Accuracy, damage of bows, crafting, locks and traps." } },
+  { "id": "intelligence", "group": "character", "name": { "fr": "Intelligence (INT)", "en": "Intelligence (INT)" }, "description": { "fr": "Dégâts de la magie, savoir, remarquer, raisonner.", "en": "Magic damage, knowledge, noticing, reasoning." } },
+  { "id": "spirit", "group": "character", "name": { "fr": "Esprit (ESP)", "en": "Spirit (SPI)" }, "description": { "fr": "PM, récupération, soins, volonté, rapports avec les gens.", "en": "MP, recovery, healing, willpower, dealing with people." } },
+  { "id": "hit-points", "group": "character", "name": { "fr": "Points de vie (PV)", "en": "Hit points (HP)" }, "description": {
+    "fr": "10 + 3 × Vitalité + 2 × niveau au maximum, plus les effets de groupe. À 0, le personnage est à terre.",
+    "en": "10 + 3 × Vitality + 2 × level at most, plus party effects. At 0, the character is down." } },
+  { "id": "magic-points", "group": "character", "name": { "fr": "Points de magie (PM)", "en": "Magic points (MP)" }, "description": {
+    "fr": "5 + 2 × Esprit + niveau au maximum, plus les effets de groupe. Les compétences et les sorts en dépensent. À 0 exactement, c'est le désespoir.",
+    "en": "5 + 2 × Spirit + level at most, plus party effects. Skills and spells spend them. At exactly 0, black despair falls." } },
+  { "id": "accuracy", "group": "character", "name": { "fr": "Précision", "en": "Accuracy" }, "description": { "fr": "Dextérité + Rang de combat, ajoutés au jet d'attaque.", "en": "Dexterity + Combat Rank, added to the attack roll." } },
+  { "id": "evasion", "group": "character", "name": { "fr": "Esquive", "en": "Evasion" }, "description": {
+    "fr": "8 + Agilité + Rang de combat : ce qu'une attaque doit atteindre pour toucher. Un bouclier l'augmente, une armure moyenne ou lourde la baisse.",
+    "en": "8 + Agility + Combat Rank: what an attack must reach to hit. A shield raises it, medium or heavy armor lowers it." } },
+  { "id": "defense", "group": "character", "name": { "fr": "Défense", "en": "Defense" }, "description": { "fr": "Ce que l'armure ôte aux dégâts d'une arme ou d'un coup. Elle ne sert à rien contre un sort.", "en": "What armor takes off the damage of a weapon or a blow. It is useless against a spell." } },
+  { "id": "high-tongue", "group": "character", "name": { "fr": "Haute Langue", "en": "High Tongue" }, "description": {
+    "fr": "La langue des nobles, des affaires et des incantations. Sans elle, aucune compétence active ; la plupart des villageois ne la parlent pas.",
+    "en": "The language of nobles, business and chants. Without it, no active skill; most villagers do not speak it." } },
+
+  { "id": "job", "group": "jobs", "name": { "fr": "Classe", "en": "Job" }, "description": {
+    "fr": "Un rôle que le monde reconnaît, avec son propre niveau. On n'a qu'une classe active ; une nouvelle commence au niveau 1, et celle qu'on quitte garde son niveau sans rien donner. Ce n'est pas un métier : le forgeron du village est peut-être un Villageois.",
+    "en": "A role the world recognizes, with its own level. One has a single active job; a new one starts at level 1, and the one set aside keeps its level but gives nothing. It is not a trade: the village smith may well be a Villager." } },
+  { "id": "level", "group": "jobs", "name": { "fr": "Niveau", "en": "Level" }, "description": {
+    "fr": "De 1 à 99, pour chaque classe. Le niveau du personnage est celui de sa classe active. Personne ne peut voir un niveau, ni le sien ni celui d'un autre ; seul le Coffre d'un Explorateur trahit le sien.",
+    "en": "From 1 to 99, for each job. The character level is that of the active job. Nobody can see a level, neither their own nor anyone's; only an Explorer's Item Box gives theirs away." }, "unknown": {
+    "fr": "Toutes les classes ont un niveau : on ne le sait que des Explorateurs et des Aventuriers, et l'on parle d'expérience pour les autres.",
+    "en": "Every job has a level: it is known only of Explorers and Adventurers, and people speak of experience for the others." } },
+  { "id": "rank", "group": "jobs", "name": { "fr": "Rang", "en": "Rank" }, "description": { "fr": "1 + niveau ÷ 10 : Rang 1 du niveau 1 à 9, Rang 2 de 10 à 19, jusqu'au Rang 10 à partir de 90.", "en": "1 + level ÷ 10: Rank 1 from level 1 to 9, Rank 2 from 10 to 19, up to Rank 10 from 90." } },
+  { "id": "combat-rank", "group": "jobs", "name": { "fr": "Rang de combat", "en": "Combat Rank" }, "description": {
+    "fr": "Ce que la classe vaut en combat : Précision, Esquive et nombre de dés d'arme. C'est le Rang, ou sa moitié arrondie au-dessus pour une classe civile.",
+    "en": "What the job is worth in a fight: Accuracy, Evasion and number of weapon dice. It is the Rank, or half of it rounded up for a civilian job." } },
+  { "id": "growth", "group": "jobs", "name": { "fr": "Croissance", "en": "Growth" }, "description": {
+    "fr": "Les deux attributs qu'une classe fait monter. Le premier gagne +1 à chaque Rang après le premier, le second +1 aux Rangs 3, 5, 7 et 9.",
+    "en": "The two attributes a job raises. The first gains +1 at each Rank after the first, the second +1 at Ranks 3, 5, 7 and 9." } },
+  { "id": "party-effect", "group": "jobs", "name": { "fr": "Effet de groupe", "en": "Party effect" }, "description": {
+    "fr": "Un bonus que la classe donne à tout le groupe, soi compris, même seul. Infime, faible, moyen ou fort, il grandit avec le Rang. Pour chaque attribut, seul le meilleur du groupe compte : un groupe varié est plus fort.",
+    "en": "A bonus the job gives to the whole party, oneself included, even alone. Slight, small, medium or large, it grows with the Rank. For each attribute, only the best in the party counts: a mixed party is stronger." } },
+  { "id": "skill", "group": "jobs", "name": { "fr": "Compétence", "en": "Skill" }, "description": {
+    "fr": "Une capacité donnée par la classe active, dès le niveau 1. Les passives agissent toujours ; les actives coûtent des PM et s'incantent à voix haute, en Haute Langue.",
+    "en": "An ability given by the active job, from level 1. Passive ones always act; active ones cost MP and are chanted aloud, in the High Tongue." } },
+  { "id": "unlocking", "group": "jobs", "name": { "fr": "Débloquer une classe", "en": "Unlocking a job" }, "description": {
+    "fr": "Une classe s'ouvre quand sa condition est remplie, sans que rien ne l'annonce à un natif. Personne ne connaît les conditions exactes : on en parle, parfois à tort.",
+    "en": "A job opens when its condition is met, and nothing tells a native so. Nobody knows the exact conditions: people talk about them, sometimes wrongly." }, "unknown": {
+    "fr": "La condition de chaque classe, telle que l'article de la classe la donne. Elle se remplit une fois pour toutes, en silence. Il existe aussi des classes secrètes, que personne ne sait nommer.",
+    "en": "The condition of each job, as its article gives it. It is met once and for all, silently. There are also secret jobs, which nobody can name." } },
+  { "id": "guild-altar", "group": "jobs", "name": { "fr": "Autel de guilde", "en": "Guild altar" }, "description": {
+    "fr": "Donne la classe de sa guilde, et aucune autre, pour 50 d'argent. Si la condition n'est pas remplie, rien ne se passe et l'offrande est perdue. Un autel nomme aussi les cartes de monstre vierges.",
+    "en": "Gives the job of its guild, and no other, for 50 silver. If the condition is not met, nothing happens and the fee is lost. An altar also names blank monster cards." }, "unknown": {
+    "fr": "Aucun autel ne donne une classe secrète.",
+    "en": "No altar gives a secret job." } },
+  { "id": "oracle", "group": "jobs", "name": { "fr": "Oracle", "en": "Oracle" }, "description": {
+    "fr": "Un temple unique et lointain, qui donne la classe à laquelle la personne convient le mieux. On n'y choisit pas. L'offrande est de 5 d'or.",
+    "en": "A single and distant temple, which gives the job the person is most suited to. One does not choose there. The offering is 5 gold." }, "unknown": {
+    "fr": "Il donne d'abord une classe secrète, si une condition est remplie ; sinon celle que suggèrent vos actes, si elle est débloquée ; sinon il se tait et garde l'offrande.",
+    "en": "It gives a secret job first, if a condition is met; else the one your deeds point to, if it is unlocked; else it stays silent and keeps the offering." } },
+  { "id": "secret-job", "group": "jobs", "secret": true, "name": { "fr": "Classe secrète", "en": "Secret job" }, "description": {
+    "fr": "Huit classes que personne ne connaît, sinon par des légendes qu'on prend pour des contes. Elles n'ont ni guilde ni autel. Leurs conditions valent pour tous, et un habitant peut en remplir une sans jamais le savoir. En porter une se voit sur la carte d'âme, et étonne qui la lit.",
+    "en": "Eight jobs nobody knows of, except through legends taken for tales. They have neither guild nor altar. Their conditions apply to everyone, and an inhabitant may meet one without ever knowing. Bearing one shows on the Soul Card, and astonishes whoever reads it." } },
+  { "id": "dream", "group": "jobs", "secret": true, "name": { "fr": "Rêve étrange", "en": "Strange dream" }, "description": {
+    "fr": "La nuit après avoir rempli la condition d'une classe secrète, un natif fait un rêve : un indice, jamais le nom. L'Oracle l'attend.",
+    "en": "The night after meeting the condition of a secret job, a native has a dream: a clue, never the name. The Oracle is waiting for them." } },
+  { "id": "experience", "group": "jobs", "name": { "fr": "Expérience (PX)", "en": "Experience (XP)" }, "description": {
+    "fr": "Un monstre donne 10 × (son niveau + 4) PX, dix fois plus pour un boss, partagés entre les membres vivants du groupe. La moitié s'il a 10 niveaux de moins que le personnage, rien à partir de 20. Passer du niveau N au suivant coûte N × (50 + N²) PX. Vivre suffit aussi, lentement : environ un niveau en deux ans.",
+    "en": "A monster gives 10 × (its level + 4) XP, ten times as much for a boss, shared among the living members of the party. Half if it is 10 levels below the character, nothing from 20. Going from level N to the next costs N × (50 + N²) XP. Living is enough too, slowly: about one level in two years." } },
+
+  { "id": "round", "group": "combat", "name": { "fr": "Round et tour", "en": "Round and turn" }, "description": {
+    "fr": "Pendant un round, chaque camp agit une fois, celui qui a gagné l'initiative d'abord. À son tour, chacun a une action et un mouvement. Un camp surpris perd son premier tour.",
+    "en": "During a round, each side acts once, the one that won initiative first. On their turn, everyone has one action and one move. A surprised side loses its first turn." } },
+  { "id": "initiative", "group": "combat", "name": { "fr": "Initiative", "en": "Initiative" }, "description": { "fr": "2d10 + Agilité, avec la meilleure de chaque camp : le total le plus haut agit d'abord.", "en": "2d10 + Agility, with the best of each side: the higher total acts first." } },
+  { "id": "rows", "group": "combat", "name": { "fr": "Première ligne et arrière", "en": "Front row and back row" }, "description": {
+    "fr": "Les armes de mêlée frappent de la première ligne à la première ligne ; les lances frappent aussi de l'arrière ; les armes à distance et la magie atteignent tout le monde. Si la première ligne est vide, l'arrière la remplace.",
+    "en": "Melee weapons strike from the front row at the front row; spears also strike from the back row; ranged weapons and magic reach everyone. If a front row is empty, its back row takes its place." } },
+  { "id": "attack", "group": "combat", "name": { "fr": "Attaque", "en": "Attack" }, "description": {
+    "fr": "2d10 + Précision contre l'Esquive de la cible. Un 2 naturel manque toujours. Dégâts : autant de dés d'arme que le Rang de combat, + Force (Dextérité pour un arc), + 2 × le Palier de l'arme, − la Défense de la cible ; 1 au moins.",
+    "en": "2d10 + Accuracy against the target's Evasion. A natural 2 always misses. Damage: as many weapon dice as the Combat Rank, + Strength (Dexterity for a bow), + 2 × the Tier of the weapon, − the target's Defense; at least 1." } },
+  { "id": "critical-hit", "group": "combat", "name": { "fr": "Coup critique", "en": "Critical hit" }, "description": { "fr": "18 ou plus aux dés, sans les bonus : le coup touche toujours et double le nombre de dés.", "en": "18 or more on the dice, without bonuses: the blow always hits and doubles the number of dice." } },
+  { "id": "sweep", "group": "combat", "name": { "fr": "Balayage", "en": "Sweep" }, "description": {
+    "fr": "D'un seul coup de marteau ou de gourdin, frapper deux ennemis de la première ligne : −4 en Précision, un seul jet, dégâts réduits de moitié.",
+    "en": "With one swing of a hammer or a club, hitting two enemies of the front row: −4 Accuracy, a single roll, damage halved." } },
+  { "id": "defend", "group": "combat", "name": { "fr": "Se défendre", "en": "Defend" }, "description": { "fr": "Une action : +3 en Esquive jusqu'à votre prochain tour.", "en": "An action: +3 Evasion until your next turn." } },
+  { "id": "help", "group": "combat", "name": { "fr": "Aider", "en": "Help" }, "description": { "fr": "Une action : la prochaine attaque d'un allié est favorable.", "en": "An action: an ally's next attack is favorable." } },
+  { "id": "flee", "group": "combat", "name": { "fr": "Fuir", "en": "Flee" }, "description": {
+    "fr": "Prend le tour de tout le groupe : 2d10 + l'Agilité du plus lent, contre 10 + la meilleure Précision ennemie. Raté, le tour est perdu. On ne fuit pas une salle du boss.",
+    "en": "Takes the whole party's turn: 2d10 + the Agility of its slowest member, against 10 + the enemies' best Accuracy. On a failure, the turn is lost. Nobody flees a boss room." } },
+  { "id": "down", "group": "combat", "name": { "fr": "À terre", "en": "Down" }, "description": {
+    "fr": "À 0 PV. À la fin de chacun de ses tours, test de Vitalité normal : le deuxième succès stabilise, le troisième échec tue. Tout soin remet debout. Les morts ne reviennent pas.",
+    "en": "At 0 HP. At the end of each of their turns, a Normal Vitality check: the second success stabilizes, the third failure kills. Any healing puts them back up. The dead do not come back." } },
+  { "id": "surrender", "group": "combat", "name": { "fr": "Se rendre, épargner", "en": "Yield, spare" }, "description": {
+    "fr": "Un combat entre personnes peut finir sans mort : on peut exiger la reddition, une fois par combat, et le vaincu est à terre, vivant le plus souvent. C'est au vainqueur de décider de son sort, et la loi le regarde.",
+    "en": "A fight between people may end without a death: surrender may be demanded, once a fight, and the defeated are down, mostly alive. The winner decides their fate, and the law is watching." } },
+  { "id": "formation", "group": "combat", "name": { "fr": "Combat en formation", "en": "Fight in formation" }, "description": {
+    "fr": "Une option de partie : deux rangées de trois places par camp, le surplus attend en réserve. Chacun lance sa propre initiative, le joueur commande tous les membres du groupe, et l'on change de rangée une fois par tour.",
+    "en": "An option of the game: two rows of three places a side, the others wait in reserve. Everyone rolls their own initiative, the player commands every member of the party, and one changes row once a turn." } },
+  { "id": "rest", "group": "combat", "name": { "fr": "Repos", "en": "Rest" }, "description": {
+    "fr": "Pause : 1 heure au calme, deux fois par jour au plus ; un quart du maximum + Esprit, en PV et en PM. Nuit : 8 heures à l'abri, avec un repas ; tout. Mauvaise nuit : dehors ou sans manger ; la moitié du maximum.",
+    "en": "Pause: 1 hour in a calm place, twice a day at most; a quarter of the maximum + Spirit, in HP and in MP. Night: 8 hours in shelter, with a meal; everything. Rough night: outdoors or without food; half of the maximum." } },
+
+  { "id": "chant", "group": "magic", "name": { "fr": "Incantation", "en": "Chant" }, "description": {
+    "fr": "Toute compétence active se dit à voix haute. Un sort se déclare à son tour et agit à la fin du round ; un lanceur blessé entre-temps fait un test d'Esprit contre 12 + le Rang de l'attaquant, ou perd le sort et ses PM.",
+    "en": "Every active skill is said aloud. A spell is declared on one's turn and takes effect at the end of the round; a caster hurt in the meantime makes a Spirit check against 12 + the Rank of the attacker, or loses the spell and its MP." } },
+  { "id": "circle", "group": "magic", "name": { "fr": "Cercle", "en": "Circle" }, "description": {
+    "fr": "Les monstres ne parlent pas : un cercle de lumière annonce leur magie. Sa couleur trahit l'élément : rouge pour le Feu, bleu pour l'Eau, jaune pour le Vent, vert pour la Terre, orange sans élément. On peut le troubler comme une incantation.",
+    "en": "Monsters do not speak: a circle of light announces their magic. Its color gives away the element: red for Fire, blue for Water, yellow for Wind, green for Earth, orange without element. It can be disturbed like a chant." } },
+  { "id": "delay", "group": "magic", "name": { "fr": "Retarder, interrompre", "en": "Delay, interrupt" }, "description": { "fr": "Repousser une incantation ou un cercle d'un round, ou l'annuler tout à fait. Certaines armes à pouvoir le font.", "en": "Putting off a chant or a circle by a round, or cancelling it altogether. Some weapons with a power do it." } },
+  { "id": "resonance", "group": "magic", "name": { "fr": "Résonance", "en": "Resonance" }, "description": {
+    "fr": "Les sorts incantés dans le même round par un même camp se gênent : chaque lanceur réussit un test d'Esprit normal, ou perd le sien. Cela vaut aussi pour les cercles.",
+    "en": "Spells chanted in the same round by the same side disturb each other: each caster passes a Normal Spirit check, or loses theirs. Circles do the same." } },
+  { "id": "elements", "group": "magic", "name": { "fr": "Éléments", "en": "Elements" }, "description": {
+    "fr": "Feu, Eau, Vent et Terre, puis Foudre et Glace pour les grands mages. Une faiblesse multiplie les dégâts par 1,5, une résistance les réduit de moitié, une immunité les annule.",
+    "en": "Fire, Water, Wind and Earth, then Thunder and Ice for grand mages. A weakness multiplies damage by 1.5, a resistance halves it, an immunity cancels it." } },
+  { "id": "despair", "group": "magic", "name": { "fr": "Désespoir", "en": "Black despair" }, "description": { "fr": "À 0 PM exactement, toutes les attaques et tous les tests sont défavorables, jusqu'à en retrouver.", "en": "At exactly 0 MP, all attacks and checks are unfavorable, until some come back." } },
+
+  { "id": "poisoned", "group": "conditions", "name": { "fr": "Empoisonné", "en": "Poisoned" }, "description": {
+    "fr": "Perd 2 PV × le Rang de la source à la fin de chaque tour ; hors combat, à chaque heure. Prend fin avec un antidote, ou un test de Vitalité normal, un par heure.",
+    "en": "Loses 2 HP × the Rank of the source at the end of each turn; outside a fight, each hour. Ends with an antidote, or a Normal Vitality check, one per hour." } },
+  { "id": "paralyzed", "group": "conditions", "name": { "fr": "Paralysé", "en": "Paralyzed" }, "description": { "fr": "Aucune action, et les attaques contre lui sont favorables. Test de Vitalité normal à la fin de chaque tour pour en sortir.", "en": "No action, and attacks against them are favorable. A Normal Vitality check at the end of each turn ends it." } },
+  { "id": "asleep", "group": "conditions", "name": { "fr": "Endormi", "en": "Asleep" }, "description": { "fr": "Comme Paralysé, jusqu'à recevoir des dégâts ou être réveillé par l'action d'un allié.", "en": "As Paralyzed, until damage or an ally's action wakes them." } },
+  { "id": "silenced", "group": "conditions", "name": { "fr": "Réduit au silence", "en": "Silenced" }, "description": { "fr": "Aucune incantation, donc aucune compétence active, jusqu'à la fin du combat.", "en": "No chant, thus no active skill, until the end of the fight." } },
+  { "id": "blinded", "group": "conditions", "name": { "fr": "Aveuglé", "en": "Blinded" }, "description": { "fr": "Attaques défavorables, un tour sauf mention contraire.", "en": "Attacks are unfavorable, for one turn unless stated." } },
+  { "id": "frightened", "group": "conditions", "name": { "fr": "Effrayé", "en": "Frightened" }, "description": { "fr": "Attaques défavorables, et impossible de passer en première ligne, un tour sauf mention contraire.", "en": "Attacks are unfavorable, and moving to the front row is impossible, for one turn unless stated." } },
+  { "id": "petrified", "group": "conditions", "name": { "fr": "Pétrifié", "en": "Petrified" }, "description": {
+    "fr": "Hors de combat. Un monstre ordinaire pétrifié s'achève sans jet ; un boss l'est pour trois rounds, où chaque coup touche avec deux fois plus de dés. Une personne en sort par un élixir, une Purification ou une pilule universelle.",
+    "en": "Out of play. A petrified ordinary monster is finished off without a roll; a boss is petrified for three rounds, during which every blow hits with double dice. A person is freed by an elixir, Purification or an all-purpose pill." } },
+
+  { "id": "party", "group": "party", "name": { "fr": "Groupe", "en": "Party" }, "description": {
+    "fr": "Le lien magique de 2 à 6 membres, créé par la compétence Formation de groupe. Seuls ses membres partagent les PX et les effets de groupe, et passent les portes d'une Marche.",
+    "en": "The magical bond of 2 to 6 members, created by the Form Party skill. Only its members share XP and party effects, and go through the gates of a Walk." } },
+  { "id": "companion", "group": "party", "name": { "fr": "Compagnon", "en": "Companion" }, "description": {
+    "fr": "Un personnage complet qui a rejoint le héros, par contrat (une part du butin, un salaire, un but commun) ou comme esclave. Il a un but et une limite qu'il ne franchira pas.",
+    "en": "A full character who joined the hero, by contract (a share of the loot, a wage, a common goal) or as a slave. They have a goal and a limit they will not cross." } },
+  { "id": "trust", "group": "party", "name": { "fr": "Confiance", "en": "Trust" }, "description": {
+    "fr": "De 0 à 5, 1 au départ : comment un compagnon voit le héros. Elle monte avec une promesse tenue, un secours, un pas vers son but ; elle baisse avec un danger caché, un partage injuste, une limite franchie. À 0, un compagnon sous contrat s'en va.",
+    "en": "From 0 to 5, 1 at first: how a companion sees the hero. It rises with a promise kept, a rescue, a step toward their goal; it falls with a hidden danger, an unfair share, a limit crossed. At 0, a companion under contract leaves." } },
+
+  { "id": "drop", "group": "loot", "name": { "fr": "Butin", "en": "Drop" }, "description": {
+    "fr": "Un monstre vaincu se change en fumée et laisse toujours son butin ordinaire s'il en a un, parfois son butin rare, et une fois sur mille sa carte.",
+    "en": "A defeated monster turns into smoke and always leaves its ordinary drop if it has one, sometimes its rare drop, and once in a thousand its card." } },
+  { "id": "mana-stone", "group": "loot", "name": { "fr": "Pierre de mana", "en": "Mana stone" }, "description": {
+    "fr": "Absorbe les charges des monstres vaincus : la moitié du carré de leur niveau, dix fois plus pour un boss. Sa couleur dit sa valeur : noire, rouge (10), violette (100), bleue (1 000), verte (10 000), jaune (100 000), blanche (1 000 000). La guilde des Explorateurs paie 1 cuivre par charge, à la couleur atteinte seulement.",
+    "en": "Absorbs the charges of defeated monsters: half the square of their level, ten times as much for a boss. Its color tells its value: black, red (10), purple (100), blue (1,000), green (10,000), yellow (100,000), white (1,000,000). The Explorers' guild pays 1 copper per charge, for the color reached only." } },
+  { "id": "monster-card", "group": "loot", "name": { "fr": "Carte de monstre", "en": "Monster card" }, "description": {
+    "fr": "Porte un pouvoir à fondre dans un objet. Elle est vierge à l'œil : un autel de guilde la nomme pour 10 de cuivre. Les cartes se vendent aux enchères.",
+    "en": "Holds a power to fuse into an item. It is blank to the eye: a guild altar names it for 10 copper. Cards are sold at auction." }, "unknown": {
+    "fr": "Seules les cartes de l'onglet Cartes de monstre ont un pouvoir : celles des autres espèces font échouer toute fusion.",
+    "en": "Only the cards of the Monster cards tab have a power: those of the other species make any fusion fail." } },
+  { "id": "card-fusion-rule", "group": "loot", "name": { "fr": "Fusion", "en": "Fusion" }, "description": {
+    "fr": "Un Forgeron fond une carte de monstre dans un objet, qui en prend le pouvoir et change de nom. Ratée, l'objet et la carte sont perdus. L'échec est fréquent, et on l'attribue à la chance. Le même pouvoir porté deux fois ne s'additionne pas.",
+    "en": "A Blacksmith melts a monster card into an item, which takes its power and a new name. When it fails, both the item and the card are lost. Failure is frequent, and people put it down to luck. The same power worn twice does not add up." }, "unknown": {
+    "fr": "La chance n'y est pour rien : la fusion réussit toujours si l'objet a un emplacement de carte libre et si la carte a un pouvoir pour cette sorte d'objet, qu'il n'a pas déjà. Sinon elle échoue toujours. À l'aveugle, sur un objet sans pouvoir, c'est six échecs sur dix.",
+    "en": "Luck has nothing to do with it: fusion always succeeds if the item has a free card slot and the card has a power for that kind of item, which it does not have yet. Otherwise it always fails. Done blindly, on an item without a power, it fails six times out of ten." } },
+  { "id": "card-slot", "group": "loot", "secret": true, "name": { "fr": "Emplacement de carte", "en": "Card slot" }, "description": {
+    "fr": "La place invisible où une carte de monstre se fond. Six objets sur dix n'en ont aucune ; les autres en ont une ou plus, sans dépasser leur Palier, et cinq au plus. Même un Forgeron ne peut la voir ; seule l'Évaluation d'un héros venu d'ailleurs la montre.",
+    "en": "The invisible place where a monster card melts. Six items out of ten have none; the others have one or more, never more than their Tier, and five at most. Not even a Blacksmith can see it; only the Appraisal of a hero from elsewhere shows it." } },
+  { "id": "sacrifice-charm", "group": "loot", "name": { "fr": "Amulette de sacrifice", "en": "Sacrifice charm" }, "description": {
+    "fr": "Un accessoire où l'on a fondu une carte de Chenille : il se brise à la place de son porteur quand un coup le mettrait à 0 PV. Les nobles en portent toujours une.",
+    "en": "An accessory fused with a Caterpillar card: it breaks instead of its wearer when a blow would bring them to 0 HP. Nobles always wear one." }, "unknown": {
+    "fr": "Elle sauve aussi qui brise un orbe de ruine : c'est la voie d'un adulte vers la classe de Mage.",
+    "en": "It also saves whoever breaks a ruin orb: it is an adult's way to the Mage job." } },
+  { "id": "tier", "group": "loot", "name": { "fr": "Palier", "en": "Tier" }, "description": {
+    "fr": "La qualité de l'équipement, de 1 à 6 : cuivre, fer, acier, acier damassé, mithril, orichalque. L'orichalque ne se vend pas.",
+    "en": "The quality of equipment, from 1 to 6: copper, iron, steel, Damascus steel, mithril, orichalcum. Orichalcum is not for sale." } },
+  { "id": "bag", "group": "loot", "name": { "fr": "Sac", "en": "Bag" }, "description": { "fr": "Chacun porte 5 sortes d'objets, 10 de chaque. Le Coffre d'objets de certaines classes s'y ajoute.", "en": "Everyone carries 5 kinds of item, 10 of each. The Item Box of some jobs comes on top." } },
+  { "id": "money", "group": "loot", "name": { "fr": "Monnaie", "en": "Money" }, "description": {
+    "fr": "1 or = 100 argent, 1 argent = 100 cuivre ; pour les grandes sommes, l'or blanc vaut 100 or. Une journée de travail rapporte 2 d'argent, un pain coûte 8 de cuivre.",
+    "en": "1 gold = 100 silver, 1 silver = 100 copper; for great sums, white gold is worth 100 gold. A day's work earns 2 silver, a loaf of bread costs 8 copper." } },
+  { "id": "auction", "group": "loot", "name": { "fr": "Enchères", "en": "Auction" }, "description": { "fr": "Là où se vendent les cartes et les objets rares, par l'entremise d'un courtier.", "en": "Where cards and rare items are sold, through a broker." } },
+
+  { "id": "soul-card", "group": "society", "name": { "fr": "Carte d'âme", "en": "Soul Card" }, "description": {
+    "fr": "L'identité, tirée du corps par la compétence Lecture de carte. Elle montre le nom, l'âge, la classe active, le statut légal et les liens d'esclavage ; ni le niveau, ni les compétences. Elle ne se falsifie pas.",
+    "en": "Identity, drawn from the body by the Card Reading skill. It shows name, age, active job, legal standing and slave bonds; neither level nor skills. It cannot be forged." }, "unknown": {
+    "fr": "Elle ne dit rien de quelqu'un qui aurait plusieurs classes actives : seule la première s'y lit.",
+    "en": "It says nothing of someone who would have several active jobs: only the first can be read." } },
+  { "id": "legal-standing", "group": "society", "name": { "fr": "Statut légal", "en": "Legal standing" }, "description": {
+    "fr": "Libre, Résident, Esclave ou Hors-la-loi. Une personne Libre va où elle veut et peut se battre en duel ; un Résident est attaché à une terre et protégé par son seigneur ; un Hors-la-loi n'a aucun droit.",
+    "en": "Free, Resident, Slave or Outlaw. A Free person goes where they please and may duel; a Resident is bound to a land and protected by its lord; an Outlaw has no rights." } },
+  { "id": "winter-tax", "group": "society", "name": { "fr": "Impôt d'hiver", "en": "Winter tax" }, "description": {
+    "fr": "Dû chaque hiver au seigneur du lieu : 10 d'or pour une personne Libre, 3 pour un Résident. Pour un esclave, le maître paie 3 d'or la première année, puis 1. Qui ne paie pas risque l'esclavage.",
+    "en": "Due every winter to the lord of the place: 10 gold for a Free person, 3 for a Resident. For a slave, the owner pays 3 gold the first year, then 1. Whoever does not pay risks slavery." } },
+  { "id": "slave-bond", "group": "society", "name": { "fr": "Lien d'esclavage", "en": "Slave bond" }, "description": {
+    "fr": "Une inscription sur la carte d'âme, qui nomme le maître. Elle ne force pas à obéir. Le maître doit nourriture, abri et soins, et perd le lien s'il y manque. Quand il meurt sans testament, ses esclaves meurent avec lui.",
+    "en": "An inscription on the Soul Card, which names the owner. It does not force obedience. The owner owes food, shelter and care, and loses the bond by failing to give them. When they die without a will, their slaves die with them." } },
+  { "id": "will", "group": "society", "name": { "fr": "Testament", "en": "Will" }, "description": { "fr": "Gardé sur la carte d'âme, il décide si les esclaves d'une personne sont affranchis ou légués à sa mort. Un Marchand d'esclaves l'écrit pour 3 d'argent.", "en": "Kept on the Soul Card, it decides whether a person's slaves are freed or bequeathed at their death. A Slave Merchant writes it for 3 silver." } },
+  { "id": "crime", "group": "society", "name": { "fr": "Crime", "en": "Crime" }, "description": {
+    "fr": "Tuer ou dépouiller un habitant avec violence et sans raison légitime fait de vous un Hors-la-loi, témoin ou non : la carte d'âme le dit, et plus rien ne vous protège. La légitime défense, la guerre, le duel et la mort d'un Hors-la-loi sont permis.",
+    "en": "Killing or violently robbing an inhabitant without lawful reason makes you an Outlaw, witness or not: the Soul Card says so, and nothing protects you any more. Self-defense, war, a duel and killing an Outlaw are lawful." } },
+  { "id": "pardon", "group": "society", "name": { "fr": "Pardon", "en": "Pardon" }, "description": { "fr": "D'un noble ou du temple : la seule chose qui lave un Hors-la-loi.", "en": "Of a noble or of the temple: the only thing that cleanses an Outlaw." } },
+  { "id": "bounty", "group": "society", "name": { "fr": "Prime", "en": "Bounty" }, "description": { "fr": "Ce que les Chevaliers paient pour la carte d'âme d'un Hors-la-loi mort : au moins 50 d'argent par Rang.", "en": "What the Knights pay for the Soul Card of a dead Outlaw: at least 50 silver per Rank." } },
+  { "id": "duel", "group": "society", "name": { "fr": "Duel", "en": "Duel" }, "description": {
+    "fr": "Un combat légal entre personnes Libres, à un contre un, sous les yeux des Chevaliers. Chacun peut envoyer quelqu'un à sa place. Il finit quand l'un meurt ou se rend ; si le perdant est épargné, c'est un match nul.",
+    "en": "A lawful fight between Free people, one against one, under the eyes of the Knights. Each may send someone in their place. It ends when one dies or yields; if the loser is spared, it is a draw." } },
+  { "id": "sealed-wall", "group": "society", "name": { "fr": "Mur scellé", "en": "Sealed wall" }, "description": { "fr": "Un enduit qui arrête la Marche des plaines et la Marche du labyrinthe. Les palais, les coffres et les maisons prudentes en ont.", "en": "A coating that stops Field Walk and Labyrinth Walk. Palaces, vaults and cautious people's houses have it." } },
+
+  { "id": "labyrinth", "group": "labyrinths", "name": { "fr": "Labyrinthe", "en": "Labyrinth" }, "description": {
+    "fr": "Un être vivant, souterrain, qui attire les vivants par ses trésors et les digère : un corps y disparaît dans l'heure. Il gagne des étages avec les années. Aucun n'est à la mesure d'un groupe : renseignez-vous avant de descendre, et choisissez le vôtre.",
+    "en": "A living being, underground, which lures the living with its treasures and digests them: a body is gone within the hour. It gains floors as years go by. None is fitted to a party: find out before going down, and pick yours." } },
+  { "id": "floor", "group": "labyrinths", "name": { "fr": "Étage", "en": "Floor" }, "description": {
+    "fr": "Les monstres de l'étage N sont de niveau N. Un combat en compte 1 à l'étage 1, 2 au plus aux étages 2 et 3, 3 aux étages 4 à 7, 4 aux étages 8 à 15, 5 aux étages 16 à 31, 6 aux étages 32 à 63, 7 ensuite.",
+    "en": "The monsters of floor N are level N. A fight has 1 on floor 1, at most 2 on floors 2 and 3, 3 on floors 4 to 7, 4 on floors 8 to 15, 5 on floors 16 to 31, 6 on floors 32 to 63, then 7." } },
+  { "id": "band", "group": "labyrinths", "name": { "fr": "Tranche", "en": "Band" }, "description": {
+    "fr": "Onze étages : 1 à 11, 12 à 22, 23 à 33. Chacune a ses onze espèces, dans un ordre propre à chaque labyrinthe. À partir de l'étage 12, beaucoup de monstres frappent de loin ; à partir du 23, tous peuvent frapper le groupe entier.",
+    "en": "Eleven floors: 1 to 11, 12 to 22, 23 to 33. Each has its eleven species, in an order of each labyrinth's own. From floor 12, many monsters strike from afar; from floor 23, all of them can strike the whole party." } },
+  { "id": "exploration", "group": "labyrinths", "name": { "fr": "Exploration", "en": "Exploration" }, "description": {
+    "fr": "Un étage s'explore par tronçons d'environ 30 minutes : un test d'Intelligence ou d'Agilité, domaine Labyrinthes, contre 12 + le Rang de l'étage. Une réussite remplit une case ou plus d'une jauge de 6 ; un échec amène une rencontre, un échec critique bien pire.",
+    "en": "A floor is explored in stretches of about 30 minutes: an Intelligence or Agility check, field Labyrinths, against 12 + the Rank of the floor. A success fills one box or more of a track of 6; a failure brings an encounter, a critical failure much worse." } },
+  { "id": "labyrinth-map", "group": "labyrinths", "name": { "fr": "Carte d'étage", "en": "Floor map" }, "description": {
+    "fr": "La guilde des Explorateurs vend celles des étages connus, 10 de cuivre × l'étage, avec les espèces qui y vivent. Avec elle, les tests d'exploration de cet étage sont favorables. Les étages les plus profonds jamais atteints n'en ont pas.",
+    "en": "The Explorers' guild sells those of the known floors, 10 copper × the floor, with the species that live there. With one, exploration checks on that floor are favorable. The deepest floors ever reached have none." } },
+  { "id": "calm-room", "group": "labyrinths", "name": { "fr": "Salle calme", "en": "Calm room" }, "description": { "fr": "À mi-chemin d'un étage, à la 3e case de la jauge : aucun monstre n'y entre. On peut s'y reposer.", "en": "Halfway through a floor, at the 3rd box of the track: no monster enters it. One can rest there." } },
+  { "id": "monster-room", "group": "labyrinths", "name": { "fr": "Salle aux monstres", "en": "Monster room" }, "description": { "fr": "Autant de monstres que l'étage peut en réunir, tous à la fois.", "en": "As many monsters as the floor can gather, all at once." } },
+  { "id": "boss", "group": "labyrinths", "name": { "fr": "Boss", "en": "Boss" }, "description": {
+    "fr": "La forme évoluée d'une espèce, qui garde le passage vers l'étage suivant, à la 6e case de la jauge : six fois plus de PV, et plusieurs attaques par tour. Il est seul jusqu'à l'étage 11, accompagné ensuite, et ils sont deux à partir du 34. On ne fuit pas sa salle, et il revient une heure après sa défaite.",
+    "en": "The evolved form of a species, which guards the way to the next floor, at the 6th box of the track: six times as many HP, and several attacks per turn. It is alone down to floor 11, accompanied below, and there are two from floor 34. Nobody flees its room, and it returns an hour after its defeat." } },
+  { "id": "elder", "group": "labyrinths", "name": { "fr": "Ancien", "en": "Elder" }, "description": { "fr": "À partir de l'étage 34, les espèces des premiers étages reviennent comme monstres ordinaires, avec les particularités de leur boss mais non ses PV.", "en": "From floor 34, the species of the first floors come back as ordinary monsters, with the peculiarities of their boss but not its HP." } },
+  { "id": "heart-guardian", "group": "labyrinths", "name": { "fr": "Gardien du cœur", "en": "Heart guardian" }, "description": { "fr": "Le boss du dernier étage, avec moitié plus de PV encore ; ses coups critiques détruisent un objet porté. Quand il est vaincu, le labyrinthe meurt.", "en": "The boss of the last floor, with half as many HP again; its critical hits destroy an item worn. When it is defeated, the labyrinth dies." }, "unknown": {
+    "fr": "Le cœur, derrière lui, peut être épargné. Qui a vaincu le gardien seul et l'épargne ouvre la classe de Seigneur du labyrinthe.",
+    "en": "The heart, behind it, can be spared. Whoever defeated the guardian alone and spares it opens the Labyrinth Lord job." } },
+  { "id": "first-defeat-bounty", "group": "labyrinths", "name": { "fr": "Prime de première victoire", "en": "First-defeat bounty" }, "description": { "fr": "Le premier groupe à vaincre le boss d'un étage que personne n'avait atteint reçoit du seigneur 1 d'or × l'étage × son Rang.", "en": "The first party to defeat the boss of a floor nobody had reached receives from the lord 1 gold × the floor × its Rank." } },
+  { "id": "hunt", "group": "labyrinths", "name": { "fr": "Chasse", "en": "Hunt" }, "description": {
+    "fr": "Une demi-journée sur un étage exploré, d'au moins 5 niveaux sous le plus faible du groupe, réglée par un seul test. Deux par jour au plus ; chacun doit avoir plus de la moitié de ses PV pour la commencer.",
+    "en": "Half a day on an explored floor, at least 5 levels below the weakest of the party, solved in one check. Two a day at most; everyone must have more than half their HP to start it." } },
+  { "id": "overflow", "group": "labyrinths", "name": { "fr": "Débordement", "en": "Overflow" }, "description": { "fr": "Un labyrinthe négligé laisse sortir ses monstres. Dehors, un monstre est toujours de niveau 1, et n'attaque pas le premier sauf quand un labyrinthe déborde.", "en": "A neglected labyrinth lets its monsters out. Outside, a monster is always level 1, and does not attack first except when a labyrinth overflows." } },
+  { "id": "strangers", "group": "labyrinths", "name": { "fr": "Inconnus dans un labyrinthe", "en": "Strangers in a labyrinth" }, "description": { "fr": "On y croise rarement d'autres gens, et personne ne s'y fie : ni témoin, ni corps. Certains y vivent de tuer les gens isolés ; d'autres y sont blessés, et attendent.", "en": "Other people are rarely met there, and nobody trusts them: neither witness nor body. Some live there off killing lone people; others are wounded, and wait." } },
+
+  { "id": "isekai-mode", "group": "isekai", "name": { "fr": "Mode Isekai", "en": "Isekai mode" }, "description": {
+    "fr": "Une option de partie : le héros vient de notre monde. Il s'éveille Villageois de niveau 1, humain, avec un gourdin et 3 d'argent, parle la Haute Langue sans savoir la lire, voit son propre statut et reçoit des points bonus. Pour tout le reste, les lois du monde valent pour lui.",
+    "en": "An option of the game: the hero comes from our world. They wake up as a level 1 Villager, human, with a club and 3 silver, speak the High Tongue without being able to read it, see their own status and receive bonus points. For all the rest, the laws of the world apply to them." } },
+  { "id": "status", "group": "isekai", "name": { "fr": "Statut", "en": "Status" }, "description": { "fr": "La fiche du héros, qu'il voit en y pensant et que lui seul voit. Il apprend aussi le nom d'une classe quand il la débloque.", "en": "The hero's own sheet, which they see by thinking of it and which only they see. They also learn the name of a job when they unlock it." } },
+  { "id": "bonus-points", "group": "isekai", "name": { "fr": "Points bonus", "en": "Bonus points" }, "description": {
+    "fr": "30 à l'arrivée, plus le niveau de la première classe, moins 1. La Réinitialisation du personnage en prend un. Le premier niveau d'une option coûte 1 point, et chaque niveau suivant deux fois plus que le précédent : 1, 3, 7, 15, 31, 63 en tout.",
+    "en": "30 on arrival, plus the level of the first job, minus 1. Character Reset takes one. The first level of an option costs 1 point, and each next level twice as much as the one before: 1, 3, 7, 15, 31, 63 in all." } },
+  { "id": "character-reset", "group": "isekai", "name": { "fr": "Réinitialisation du personnage", "en": "Character Reset" }, "description": {
+    "fr": "Reprendre ses points bonus et les répartir autrement. Une minute hors combat, autant de fois qu'on veut ; en combat, c'est l'action du tour. Elle ne rend ni PV ni PM.",
+    "en": "Taking the bonus points back and distributing them again. One minute outside a fight, as often as one likes; in a fight, it is the action of the turn. It restores neither HP nor MP." } },
+  { "id": "first-job", "group": "isekai", "name": { "fr": "Première classe", "en": "First job" }, "description": { "fr": "Celle que montre la carte d'âme quand le héros en a plusieurs. Son niveau compte dans les points bonus.", "en": "The one the Soul Card shows when the hero has several. Its level counts in the bonus points." } },
+  { "id": "rumor", "group": "isekai", "name": { "fr": "Rumeur", "en": "Rumor" }, "description": {
+    "fr": "Ce que le monde commence à soupçonner. Elle monte de 1 quand un témoin comprend ce qu'il a vu, de 3 devant une foule, et ne redescend pas d'elle-même. À 3, on pose des questions ; à 6, on veut le héros à son service ; à 10, le temple doit trancher.",
+    "en": "What the world begins to suspect. It rises by 1 when a witness understands what they saw, by 3 in front of a crowd, and does not go down by itself. At 3, questions are asked; at 6, someone wants the hero in their service; at 10, the temple must decide." } }
+]
