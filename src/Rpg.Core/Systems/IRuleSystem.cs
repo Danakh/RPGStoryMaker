@@ -25,7 +25,7 @@ public interface IRuleSystem
     /// <summary>Short description shown when choosing a system.</summary>
     LocalizedText Description { get; }
 
-    /// <summary>License statement that must be displayed wherever the system's content is used.</summary>
+    /// <summary>License statement that must be displayed wherever the system's content is used; empty when it is under Soroto's own license.</summary>
     LocalizedText Attribution { get; }
 
     IReadOnlyList<ReferenceDocument> Documents { get; }

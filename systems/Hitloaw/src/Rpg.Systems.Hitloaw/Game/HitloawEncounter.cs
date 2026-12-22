@@ -114,7 +114,7 @@ public sealed class HitloawEncounter(Fight fight) : IEncounter
                 if (within)
                     commands.Add(new(new("Attaquer", "Attack"), $"attack {i + 1}", LocalizedText.Create(l =>
                         $"2d10 + {stats.Accuracy} ; {stats.CombatRank}d{stats.WeaponDie} + {stats.DamageBonus}"), CommandColor.Orange));
-                foreach (var (id, word) in new[] { ("power-strike", "strike"), ("slash", "slash"), ("savage-strike", "savage") }.Where(s => within && Can(s.Item1)))
+                foreach (var (id, word) in new[] { ("power-strike", "strike"), ("slash", "slash"), ("savage-strike", "savage"), ("pent-up-strike", "pent") }.Where(s => within && Can(s.Item1)))
                     commands.Add(Skill(id, $"{word} {i + 1}", CommandColor.Blue));
                 if (Can("dead-or-alive") && enemies[i] is not { IsMonster: true, Monster.Boss: true })
                     commands.Add(Skill("dead-or-alive", $"dead {i + 1}", CommandColor.Purple));

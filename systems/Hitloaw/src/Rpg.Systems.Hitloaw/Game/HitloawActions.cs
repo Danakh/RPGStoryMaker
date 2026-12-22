@@ -18,7 +18,7 @@ public sealed partial class HitloawGameRules
 
     /// <summary>Jobs whose guild has an altar in the cities of the first floors.</summary>
     public static readonly IReadOnlyList<string> Altars = ["explorer", "warrior", "swordsman", "merchant", "herbalist", "alchemist", "farmer", "monk",
-        "blacksmith", "beast-warrior", "fisher", "dragon-knight", "forest-ranger", "innkeeper", "mage", "bounty-hunter"];
+        "blacksmith", "beast-warrior", "fisher", "dragon-knight", "forest-ranger", "innkeeper", "epicurean", "mage", "bounty-hunter"];
 
     private static readonly LocalizedText None = new("aucun", "none"), Ordinary = new("ordinaire", "ordinary"), Boss = new("boss", "boss"), HeartGuardian = new("gardien du cœur", "heart guardian"),
         FoesSurprised = new("les monstres", "the monsters"), PartySurprised = new("le groupe", "the party"), Poisoned = new("Empoisonné", "Poisoned");
@@ -186,7 +186,7 @@ public sealed partial class HitloawGameRules
                     Choice("condition", [None, Poisoned], new("L'état subi", "The condition suffered"), optional: true),
                     reason,
                 ], CompanionsMayAct: true),
-            new(RecordDeed, new("Note en silence ce que le personnage vient de faire pour la première fois. N'en parle pas au joueur.", "Silently notes what the character just did for the first time. Do not mention it to the player."),
+            new(RecordDeed, new("Note en silence ce que le personnage vient de faire pour la première fois (les plaisirs de la vie : chaque fois). N'en parle pas au joueur.", "Silently notes what the character just did for the first time (the pleasures of life: every time). Do not mention it to the player."),
                 [Choice("deed", Deeds.ByGm.Select(d => d.Name), new("Ce qu'il a fait", "What they did"))], CompanionsMayAct: true),
             new(ChangeJob, new("À l'autel d'une guilde : le personnage touche l'autel pour prendre la classe de cette guilde, et d'elle seule. Le moteur prélève l'offrande (50 d'argent, 25 pour un Humain) et dit si l'autel répond.", "At a guild's altar: the character touches the altar to take the job of that guild, and no other. The engine takes the fee (50 silver, 25 for a Human) and says whether the altar answers."),
                 [Choice("job", Altars.Select(id => catalog.Job(id).Name), new("La classe de la guilde", "The guild's job"))], CompanionsMayAct: true),

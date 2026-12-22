@@ -61,6 +61,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             lines.Add(isekai[l]);
         if (Sheet.Hungry)
             lines.Add(l.Pick("Affamé de viande de monstre à coquille : −2 en Force et en Vitalité jusqu'à ce qu'il en mange", "Starved of shell-monster meat: −2 STR and −2 VIT until they eat some"));
+        if (stats.Has("pent-up-strike"))
+            lines.Add(l.Pick($"Jours pleins sans aucun plaisir : {Sheet.Abstinence} (la Frappe contenue en tire sa force, {CharacterSheet.MaximumAbstinence} au plus)", $"Full days without any pleasure: {Sheet.Abstinence} (Pent-up Strike draws its strength from them, {CharacterSheet.MaximumAbstinence} at most)"));
         if (Sheet.Poison > 0)
             lines.Add(l.Pick("Empoisonné (antidote, ou un test de Vitalité chaque heure)", "Poisoned (antidote, or a Vitality check each hour)"));
         if (stats.Despairs)
@@ -417,6 +419,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 // The Hero's condition: heroism in their very first real fight.
                 if (HitloawGameRules.ParseDeed(action) == Deeds.HeroicRescue && Sheet.Fights <= 1)
                     Sheet = Sheet.With(Deeds.HeroicFirstFight);
+                if (HitloawGameRules.ParseDeed(action) == Deeds.Pleasures)
+                    Sheet = Sheet with { PleasureDay = Group?.Day, Abstinence = 0 };
                 return new GmActionApplied(LocalizedText.Empty);
             case HitloawGameRules.Rest:
             {

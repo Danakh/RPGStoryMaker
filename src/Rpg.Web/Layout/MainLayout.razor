@@ -84,8 +84,8 @@
     }
 </main>
 <footer class="app-footer">
-    @* Each rule system brings its own mandatory license statement. *@
-    @foreach (var system in _systems)
+    @* Each rule system brings its own license statement, if it needs one. *@
+    @foreach (var system in _systems.Where(s => s.Attribution.Length > 0))
     {
         <p>@system.Attribution</p>
     }

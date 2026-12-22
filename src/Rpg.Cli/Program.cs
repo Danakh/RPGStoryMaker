@@ -229,7 +229,8 @@ int ListSystems(Language lang)
         Console.WriteLine($"  {system.Description[lang]}");
         foreach (var document in system.Documents)
             Console.WriteLine($"  [{document.Language.Code()}] {document.Title[lang]} : {document.Path}");
-        Console.WriteLine($"  {system.Attribution[lang]}");
+        if (system.Attribution[lang].Length > 0)
+            Console.WriteLine($"  {system.Attribution[lang]}");
     }
     return 0;
 }

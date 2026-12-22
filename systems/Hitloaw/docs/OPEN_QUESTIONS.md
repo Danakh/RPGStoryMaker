@@ -13,7 +13,6 @@ The reference work is authoritative for the rules. Where it is silent, vague or 
 - "–" in the bestiary: weakness or drop unknown. The third band (floors 23–33) is the least known, and not in the engine yet.
 - The Earth power of the Boar card is only suspected in the reference.
 - Fees (altar, Oracle), wages, the prices of medicines above 1 silver and of the ruin orb.
-- What the two skills of the Epicurean do, in numbers.
 - Secret jobs Sage, Beast Tamer, Survivor and Labyrinth Lord.
 
 ## Dropped from v0.1
@@ -22,13 +21,12 @@ The reference gives a job its skills at once, and few of them. The skills of lev
 
 ## Decisions to make
 
-| # | Question | In v0.2 | Alternatives |
-|---|---|---|---|
-| 8 | License of the text and attribution statement | Undecided | |
-| 12 | How does a human unlock the Epicurean job? | Bonuses and skills written, condition left open: nobody can have it yet. The version of the reference is of a sexual nature; ours is about all pleasures | To be written |
+None for now.
 
 ## Decided on 2026-12-22
 
+- **License**: the same as Soroto's, without a statement of its own.
+- **Epicurean**: the GM decides when it is unlocked, after a slice-of-life scene (`record_deed`); an ellipsis is enough, so that it works with any model. Ours: no Villager level asked, unlike the other racial jobs; the third pause of Vigor is taken by the party but only helps the Epicurean; abstinence is counted in days of the calendar, up to the GM to note each pleasure.
 - **A native has one active job**, without exception.
 - **Death** follows the game's lethality option, like the SRD system.
 - **Unlocked jobs**: an isekai hero is told their name at once, secret ones included; a native never (only the dreams of secret jobs).

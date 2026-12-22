@@ -185,9 +185,9 @@ HP, MP, Rank and Accuracy follow the new level: a level 30 Warrior who becomes a
 | **Dragon Knight** | Dragonkin, Villager 5, kill a monster alone | VIT, STR | VIT large | Double Grip, Killer Instinct, Dragon Hide | War, protection |
 | **Forest Ranger** | Elf, Villager 5, kill a plant or an insect monster | DEX, AGI | DEX small, AGI slight | Forest Hunter | Bows, tracking, noticing |
 | **Innkeeper** (c) | Wayfolk, Villager 5, run an inn for a season | SPI, VIT | SPI slight | Card Reading, Reckoning | Hospitality, rumors |
-| **Epicurean** | Human; condition still to be written, so nobody can unlock it yet | SPI, INT | SPI medium, INT small, MP small | Vigor, Pent-up Strike | Pleasures, good company, celebrations |
+| **Epicurean** | Human, give oneself up to the pleasures of life (the GM decides) | SPI, INT | SPI medium, INT small, MP small | Vigor, Pent-up Strike | Pleasures, good company, celebrations |
 
-The Epicurean is frowned upon, by humans first: those who bear this job keep it quiet, and their guild is a discreet one.
+The Epicurean is frowned upon, by humans first: those who bear this job keep it quiet, and their guild is a discreet one. **The GM decides when it is unlocked**, after a slice-of-life scene in which the character truly let themselves go: a feast, drunkenness, a celebration until dawn, a night in amorous company. How much of the scene is told depends on the game's settings and on the model that plays the GM; what is left unsaid counts just as much.
 
 **Sweep**: to hit two monsters with one swing, declare it before attacking: −4 Accuracy, one roll compared with the Evasion of two monsters of the front row, damage halved. Anyone may try it with a hammer or a club.
 
@@ -230,8 +230,8 @@ A skill uses the Rank of its own job.
 | **Double Grip** | – | A two-handed weapon in each hand (two attacks per turn, −2 Accuracy), or one with a tower shield, or two tower shields |
 | **Killer Instinct** | – | Critical hit on 17 or more |
 | **Dragon Hide** | – | All damage taken, magic included, is reduced by your Rank |
-| **Vigor** | – | A third pause per day; a rough night counts as a night |
-| **Pent-up Strike** | 2 + Rank | Attack with + Rank to damage per full day of abstinence from all pleasures (feasts, drink, company…), up to 5 days. The count then goes back to zero |
+| **Vigor** | – | A third pause per day, which does nothing for the others; a rough night counts as a night |
+| **Pent-up Strike** | 2 + Rank | Attack with + Rank to damage per full day of abstinence from all pleasures (feasts, drink, company…), up to 5 days, one at least. The count then goes back to zero, hit or miss |
 
 **Resonance.** Chants disturb each other, and so do circles: when several allies (or several monsters) chant a spell in the same round, each of them must pass a Normal SPI check (with aptitude) or lose the spell and its MP.
 

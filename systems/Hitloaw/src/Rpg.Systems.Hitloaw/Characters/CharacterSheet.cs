@@ -122,6 +122,11 @@ public sealed record CharacterSheet
     public long? ShellMealDay { get; init; }
     /// <summary>A Dragonkin who has gone ten days without shell-monster meat: −2 STR and −2 VIT.</summary>
     public bool Hungry { get; init; }
+    /// <summary>The day of their last pleasure (<see cref="Deeds.Pleasures"/>, or a Pent-up Strike); null: counted from the next day seen.</summary>
+    public long? PleasureDay { get; init; }
+    /// <summary>Full days without any pleasure, up to <see cref="MaximumAbstinence"/>: the strength of an Epicurean's Pent-up Strike.</summary>
+    public int Abstinence { get; init; }
+    public const int MaximumAbstinence = 5;
     /// <summary>The hero's: the floors the party explored.</summary>
     public IReadOnlyList<FloorTrack> Floors { get; init; } = [];
     /// <summary>The hero's: the guild maps the party bought, by labyrinth.</summary>
@@ -364,13 +369,13 @@ public static class Deeds
         DoubleHit = "double-hit", LabyrinthKill = "labyrinth-kill", LoneKill = "lone-kill", ForestKill = "forest-kill", AquaticKill = "aquatic-kill", InnSeason = "inn-season",
         Crime = "crime", Bounty = "bounty", PoisonKill = "poison-kill", Appointed = "appointed",
         HeroicRescue = "heroic-rescue", HeroicFirstFight = "heroic-first-fight", TamerMercy = "tamer-mercy", ThreeNarrowWins = "three-narrow-wins",
-        GuardianAlone = "guardian-alone", SparedHeart = "spared-heart";
+        GuardianAlone = "guardian-alone", SparedHeart = "spared-heart", Pleasures = "pleasures";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>
     {
         Labyrinth, Fight, SwordFight, BarehandedKill, Sale, Harvest, RemedyPlant, Combination, StolenItem, AttackMagic, Enlightenment,
         DoubleHit, LabyrinthKill, LoneKill, ForestKill, AquaticKill, InnSeason, Crime, Bounty, PoisonKill, Appointed,
-        HeroicRescue, HeroicFirstFight, TamerMercy, ThreeNarrowWins, GuardianAlone, SparedHeart,
+        HeroicRescue, HeroicFirstFight, TamerMercy, ThreeNarrowWins, GuardianAlone, SparedHeart, Pleasures,
     };
 
     /// <summary>What the GM records, in neutral words: things anyone may tell, without a word about jobs.</summary>
@@ -385,5 +390,7 @@ public static class Deeds
         (Appointed, new("recevoir d'un Chevalier la charge d'un village", "receiving the charge of a village from a Knight")),
         (HeroicRescue, new("risquer sa vie pour sauver des gens sans défense", "risking one's life to save people who cannot defend themselves")),
         (SparedHeart, new("épargner le cœur d'un labyrinthe", "sparing the heart of a labyrinth")),
+        // The game master decides: the only condition they are told of (GmGuidelines).
+        (Pleasures, new("s'abandonner aux plaisirs de la vie", "giving oneself up to the pleasures of life")),
     ];
 }

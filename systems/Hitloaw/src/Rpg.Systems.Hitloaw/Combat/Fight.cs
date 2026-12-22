@@ -430,6 +430,13 @@ public sealed partial class Fight
         if (weapon is { Weapon: "sword" })
             attacker.Deeds.Add(Deeds.SwordFight);
         var roll = CheckRoll.Roll(_random, stats.Accuracy + accuracy, BiasOf(attacker, target));
+        // Pent-up Strike: the days of abstinence are spent, hit or miss.
+        int pentUp = 0;
+        if (skill?.Id == "pent-up-strike" && CharacterOf(attacker) is var self)
+        {
+            pentUp = self.Sheet.Abstinence * stats.Rank;
+            self.Sheet = self.Sheet with { Abstinence = 0, PleasureDay = null };
+        }
         // A bonus weapon of level 5 or 6 counts every Evasion at Rank 1 and ignores Defense.
         int mighty = Isekai.MightyWeapon(stats.Sheet);
         int evasion = EvasionOf(target) - (mighty > 0 ? RankOf(target) - 1 : 0);
@@ -441,7 +448,7 @@ public sealed partial class Fight
             Say(LocalizedText.Create(l => l.Pick($"{attacker.Name[l]} → {target.Name[l]} ({how[l]}) : {roll} contre {evasion}, manqué.", $"{attacker.Name[l]} → {target.Name[l]} ({how[l]}): {roll} against {evasion}, miss.")));
             return;
         }
-        int dice = stats.WeaponDice(skill?.Id switch { null => 0, "savage-strike" => 2, _ => 1 } + (attacker.Overdrive > 0 ? 1 : 0), KindOf(target));
+        int dice = stats.WeaponDice(skill?.Id switch { null or "pent-up-strike" => 0, "savage-strike" => 2, _ => 1 } + (attacker.Overdrive > 0 ? 1 : 0), KindOf(target));
         if (mighty > 0)
             dice *= mighty == 5 ? 5 : 9;
         if (critical)
@@ -450,7 +457,7 @@ public sealed partial class Fight
         if (mighty > 0)
             Mend(attacker, stats, mighty, target);
         CountHit(attacker, target);
-        int bonus = stats.DamageBonus + StreakBonus(attacker, target, stats.Power("needle-bee", weapon: true), stats.Rank) + (imbued?.Power ?? 0) * stats.Rank;
+        int bonus = stats.DamageBonus + StreakBonus(attacker, target, stats.Power("needle-bee", weapon: true), stats.Rank) + (imbued?.Power ?? 0) * stats.Rank + pentUp;
         int damage = OnFlesh(target, Math.Max(1, rolled + bonus - defense));
         LocalizedText nature = target is { IsMonster: true, Monster.Species.SoftBody: true } ? new(" (corps mou)", " (soft body)") : LocalizedText.Empty;
         if (imbued is { } charge)

@@ -9,7 +9,7 @@ namespace Rpg.Systems.Hitloaw.Combat;
 public sealed partial class Fight
 {
     /// <summary>The skills that are a weapon attack, the hardest first.</summary>
-    internal static readonly IReadOnlyList<string> Strikes = ["savage-strike", "slash", "power-strike"];
+    internal static readonly IReadOnlyList<string> Strikes = ["savage-strike", "slash", "power-strike", "pent-up-strike"];
 
     // ───── Actions of a member (checked, then done) ─────
 
@@ -26,6 +26,8 @@ public sealed partial class Fight
             return LocalizedText.Create(l => l.Pick($"{skill.Name[l]} coûte {skill.CostAt(stats.Rank)} PM, il en reste {stats.MagicPoints}.", $"{skill.Name[l]} costs {skill.CostAt(stats.Rank)} MP, {stats.MagicPoints} left."));
         if (skillId == "slash" && stats.Sheet.Weapon is not { Weapon: "sword" })
             return LocalizedText.Create(l => l.Pick($"{skill.Name[l]} demande une épée.", $"{skill.Name[l]} asks for a sword."));
+        if (skillId == "pent-up-strike" && stats.Sheet.Abstinence == 0)
+            return LocalizedText.Create(l => l.Pick($"{skill.Name[l]} demande au moins un jour plein sans aucun plaisir.", $"{skill.Name[l]} asks for at least one full day without any pleasure."));
         if (skillId == "storm" && !OpponentsOf(member).Any(o => o.IsMonster))
             return LocalizedText.Create(l => l.Pick($"{skill.Name[l]} n'agit que sur les monstres.", $"{skill.Name[l]} only works on monsters."));
         return Strikes.Contains(skillId) ? CannotAttack(member) : null;
@@ -303,7 +305,7 @@ public sealed partial class Fight
     public static readonly LocalizedText Help = new(
         """
         attaquer N (a N) : attaquer l'ennemi N avec l'arme en main
-        frappe N, taillade N, sauvage N : Frappe puissante, Taillade, Frappe sauvage
+        frappe N, taillade N, sauvage N, contenue N : Frappe puissante, Taillade, Frappe sauvage, Frappe contenue
         balayer N M : au marteau ou au gourdin, deux ennemis d'un coup (−4 en Précision, moitié des dégâts)
         trait N [feu|eau|vent|terre], tempête [élément] : sorts d'attaque, à la fin du round
         mur [élément] : blesse qui attaque en mêlée, jusqu'à la fin du round suivant
@@ -321,7 +323,7 @@ public sealed partial class Fight
         """,
         """
         attack N (a N): attack enemy N with the weapon in hand
-        strike N, slash N, savage N: Power Strike, Slash, Savage Strike
+        strike N, slash N, savage N, pent N: Power Strike, Slash, Savage Strike, Pent-up Strike
         sweep N M: with a hammer or a club, two enemies in one swing (−4 Accuracy, half damage)
         bolt N [fire|water|wind|earth], storm [element]: attack spells, at the end of the round
         wall [element]: hurts whoever attacks in melee, until the end of the next round
@@ -363,6 +365,9 @@ public sealed partial class Fight
                 break;
             case "sauvage" or "savage":
                 Attack(Hero, Target(rest), "savage-strike");
+                break;
+            case "contenue" or "pent":
+                Attack(Hero, Target(rest), "pent-up-strike");
                 break;
             case "balayer" or "sweep":
             {

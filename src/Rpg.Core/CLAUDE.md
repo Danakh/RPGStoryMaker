@@ -12,5 +12,5 @@ Loaded with the root `CLAUDE.md` when working in this folder. Keep it to what is
 - `RandomTable<T>` (id, optional `Dice`, `Entries`) and `TableEntry<T>` (`Weight` in a weighted table, `From`..`To` in a table rolled with dice, `Value`, bilingual `Text`, `Table` = id of a sub-table drawn in its place); `RandomTableSet<T>` checks the tables once (unique ids, every die result given exactly once, weights ≥ 1, known sub-tables, no loop → `InvalidDataException` listing every problem) and `Draw(id, IRandomSource)` → `TableResult<T>` (value, text, every `TableRoll`). One format for travel encounters (SRD, below), later loot, random events and wandering monsters.
 
 ### Rule systems (`Rpg.Core/Systems`)
-- `IRuleSystem`: `Id`, `Name`, `Description`, `Attribution` (mandatory license text, shown by `rpg systems` and the web footer), `Documents`, `Initialize()` (load + validate content at startup). `RuleSystemRegistry`: registration order defines the default system.
+- `IRuleSystem`: `Id`, `Name`, `Description`, `Attribution` (license text, empty for content under Soroto's own license, shown by `rpg systems` and the web footer), `Documents`, `Initialize()` (load + validate content at startup). `RuleSystemRegistry`: registration order defines the default system.
 

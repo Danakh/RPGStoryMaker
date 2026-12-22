@@ -58,5 +58,7 @@
   { "id": "riding", "name": { "fr": "Équitation", "en": "Riding" } },
   { "id": "anatomy", "name": { "fr": "Anatomie", "en": "Anatomy" } },
   { "id": "wilderness", "name": { "fr": "Terres sauvages", "en": "Wilderness" } },
-  { "id": "pleasures", "name": { "fr": "Plaisirs", "en": "Pleasures" } }
+  { "id": "pleasures", "name": { "fr": "Plaisirs", "en": "Pleasures" } },
+  { "id": "company", "name": { "fr": "Bonne compagnie", "en": "Good company" } },
+  { "id": "celebrations", "name": { "fr": "Fêtes", "en": "Celebrations" } }
 ]

@@ -21,10 +21,8 @@ public sealed class HitloawSystem : IRuleSystem
         "Classes, niveaux et labyrinthes vivants sont des lois du monde. Première version jouable : étages 1 à 99, héros natif.",
         "Jobs, levels and living labyrinths are laws of the world. First playable version: floors 1 to 99, native hero.");
 
-    /// <summary>Provisional: the license of the rules is not decided (docs/OPEN_QUESTIONS.md).</summary>
-    public LocalizedText Attribution { get; } = new(
-        "Hitloaw : règles et monde originaux du projet Soroto, version de travail.",
-        "Hitloaw: original rules and world of the Soroto project, working version.");
+    /// <summary>None: Hitloaw is under the license of Soroto itself.</summary>
+    public LocalizedText Attribution => LocalizedText.Empty;
 
     public IReadOnlyList<ReferenceDocument> Documents { get; } =
         [new(Language.English, new("Règles de Hitloaw (anglais)", "Hitloaw rules"), "systems/Hitloaw/docs/RULES.md")];

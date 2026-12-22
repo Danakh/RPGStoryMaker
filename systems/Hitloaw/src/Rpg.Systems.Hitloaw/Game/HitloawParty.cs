@@ -81,6 +81,12 @@ public sealed partial class HitloawParty : IPartyRules
             long since = member.Sheet.ShellMealDay ?? _day;
             member.Sheet = member.Sheet with { ShellMealDay = since, Hungry = _day - since > Calendar.ShellMealEvery };
         }
+        // Epicureans count the full days since their last pleasure.
+        foreach (var member in Living.Where(m => m.Stats.Has("pent-up-strike")))
+        {
+            long since = member.Sheet.PleasureDay ?? _day;
+            member.Sheet = member.Sheet with { PleasureDay = since, Abstinence = (int)Math.Clamp(_day - since, 0, CharacterSheet.MaximumAbstinence) };
+        }
         _inLabyrinth = surroundings.Terrain == HitloawGameRules.LabyrinthTerrain;
         // The defeated are left where they lie.
         if (Keeper.Sheet.Fallen.Any(f => f.Place != surroundings.Place))
@@ -103,7 +109,10 @@ public sealed partial class HitloawParty : IPartyRules
 
     // ───── Rest and time ─────
 
-    public bool CanPause => Hero.Sheet.PauseDay != _day || Hero.Sheet.Pauses < PausesPerDay;
+    /// <summary>One more pause for a party with an Epicurean (Vigor): it only does them good.</summary>
+    public bool CanPause => PausesTaken < PausesPerDay || (PausesTaken == PausesPerDay && Living.Any(m => m.Stats.Has("vigor")));
+
+    private int PausesTaken => Hero.Sheet.PauseDay == _day ? Hero.Sheet.Pauses : 0;
 
     private bool Worn => Living.Any(c => c.Sheet.MissingHitPoints > 0 || c.Sheet.MissingMagicPoints > 0);
 
@@ -115,8 +124,11 @@ public sealed partial class HitloawParty : IPartyRules
         foreach (var member in Living)
         {
             var stats = member.Stats;
+            bool vigor = stats.Has("vigor");
             int Back(int maximum, Stat stat, int factor = 1) => kind switch
             {
+                RestKind.Pause when PausesTaken >= PausesPerDay && !vigor => 0,
+                RestKind.RoughNight when vigor => maximum,
                 RestKind.Pause => (maximum / 4 + stats[stat]) * factor,
                 RestKind.RoughNight => (maximum + 1) / 2,
                 _ => maximum,
@@ -128,7 +140,7 @@ public sealed partial class HitloawParty : IPartyRules
             };
         }
         if (kind == RestKind.Pause)
-            Hero.Sheet = Hero.Sheet with { PauseDay = _day, Pauses = Hero.Sheet.PauseDay == _day ? Hero.Sheet.Pauses + 1 : 1 };
+            Hero.Sheet = Hero.Sheet with { PauseDay = _day, Pauses = PausesTaken + 1 };
         // A night brings the dreams of the secret jobs unlocked since the last.
         var dreams = kind == RestKind.Pause ? [] : Living.Select(c => c.Dream()).ToList();
         return LocalizedText.Create(l => string.Join(", ", Living.Select(c => $"{c.Name} {c.Stats.HitPoints}/{c.Stats.MaxHitPoints} {l.Pick("PV", "HP")} {c.Stats.MagicPoints}/{c.Stats.MaxMagicPoints} {l.Pick("PM", "MP")}"))

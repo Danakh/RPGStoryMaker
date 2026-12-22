@@ -1,6 +1,7 @@
 using Rpg.Core.Dice;
 using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
+using Rpg.Game.World;
 using Rpg.Localization;
 using Rpg.Systems.Hitloaw.Characters;
 using Rpg.Systems.Hitloaw.Combat;
@@ -12,6 +13,80 @@ namespace Rpg.Systems.Hitloaw.Tests;
 /// <summary>The guarded jobs of level 30 and more, the advanced jobs, and their skills.</summary>
 public class GuardedJobTests
 {
+    private static HitloawCharacter Epicurean(int level = 10)
+    {
+        var sheet = CharacterBuilder.Recruit("Hale", Catalog.Instance.FindSpecies("human"), Catalog.Instance.Job("epicurean"), level);
+        return new HitloawCharacter(sheet);
+    }
+
+    private static Surroundings Day(int day) => new("town", LightLevel.Bright, Time: day * GameTime.MinutesPerDay + 600);
+
+    [Fact]
+    public void TheEpicurean_IsUnlockedWhenTheGmSaysSo_ForAHumanOnly()
+    {
+        var job = Catalog.Instance.Job("epicurean");
+        foreach (var (species, unlocked) in new[] { ("human", true), ("elf", false) })
+        {
+            var someone = new HitloawCharacter(CharacterBuilder.Recruit("Hale", Catalog.Instance.FindSpecies(species), Catalog.Instance.Job("villager"), 5));
+            Assert.False(someone.Sheet.HasUnlocked(job));
+            var noted = Assert.IsType<GmActionApplied>(someone.Apply(GmAction.Create(HitloawGameRules.RecordDeed, new { deed = "giving oneself up to the pleasures of life" })));
+            Assert.Equal(LocalizedText.Empty, noted.Note);
+            Assert.Equal(unlocked, someone.Sheet.HasUnlocked(job));
+        }
+    }
+
+    [Fact]
+    public void Vigor_GivesAThirdPause_ToTheEpicureanAlone_AndAFullRoughNight()
+    {
+        var hero = Epicurean();
+        var friend = new HitloawCharacter(CharacterBuilder.Recruit("Maud", Catalog.Instance.FindSpecies("human"), Catalog.Instance.Job("warrior"), 10));
+        var party = new HitloawParty(new Party(hero, [new PartyMember("c1", friend)]));
+        party.Perceive(Day(1));
+        party.Rest(RestKind.Pause);
+        party.Rest(RestKind.Pause);
+        void Hurt()
+        {
+            foreach (var member in new[] { hero, friend })
+                member.Sheet = member.Sheet with { MissingHitPoints = member.Stats.MaxHitPoints - 1 };
+        }
+        Hurt();
+        Assert.True(party.CanPause);
+        party.Rest(RestKind.Pause);
+        Assert.True(hero.Stats.HitPoints > 1);
+        Assert.Equal(1, friend.Stats.HitPoints);
+        Assert.False(party.CanPause);
+        Hurt();
+        party.Rest(RestKind.RoughNight);
+        Assert.Equal(0, hero.Sheet.MissingHitPoints);
+        Assert.True(friend.Sheet.MissingHitPoints > 0);
+    }
+
+    [Fact]
+    public void PentUpStrike_SpendsTheDaysOfAbstinence_WhichAPleasureEnds()
+    {
+        var hero = Epicurean();
+        var party = new HitloawParty(new Party(hero));
+        party.Perceive(Day(1));
+        Assert.Equal(0, hero.Sheet.Abstinence);
+        party.Perceive(Day(4));
+        Assert.Equal(3, hero.Sheet.Abstinence);
+        hero.Apply(GmAction.Create(HitloawGameRules.RecordDeed, new { deed = Deeds.Pleasures }));
+        Assert.Equal(0, hero.Sheet.Abstinence);
+        party.Perceive(Day(30));
+        Assert.Equal(CharacterSheet.MaximumAbstinence, hero.Sheet.Abstinence);
+
+        var fight = Fight.Start([new FightMember("c0", hero, Tactics.Thrifty)], [new(Catalog.Instance.FindCreature("horned-rabbit-1")!, 1)], new SeededRandomSource(1), Surprised.Foes);
+        fight.Enemies[0].HitPoints = 1_000;
+        int magic = hero.Stats.MagicPoints, rank = hero.Stats.Rank;
+        fight.Act("pent 1");
+        Assert.Equal(magic - 2 - rank, hero.Stats.MagicPoints);
+        Assert.Equal(0, hero.Sheet.Abstinence);
+        Assert.Throws<LocalizedException>(() => fight.Act("pent 1"));
+        party.Perceive(Day(30));
+        party.Perceive(Day(31));
+        Assert.Equal(1, hero.Sheet.Abstinence);
+    }
+
     private static readonly Catalog Content = Catalog.Instance;
 
     private static HitloawCharacter As(string job, int level = 30) =>

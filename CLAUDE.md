@@ -23,7 +23,7 @@ When a feature is finished (built, tests pass, docs updated) and there is nothin
 ## Rule systems — isolation rules
 
 - `src/` is the **generic core**: it must never reference a rule system. Only the applications `Rpg.Cli` and `Rpg.Server` reference systems, to ship and register them. Enforced by `tests/Rpg.Core.Tests/Systems/IsolationTests.cs`.
-- Everything system-specific (rules, content, terminology, units, reference PDFs, license text, CLI commands, tests) lives in `systems/<Name>/`. The SRD 5.2.1 is in `systems/Srd521/` (id `srd-5.2.1`, the default system), Hitloaw in `systems/Hitloaw/` (id `hitloaw`; not on the browser page yet, its license is undecided).
+- Everything system-specific (rules, content, terminology, units, reference PDFs, license text, CLI commands, tests) lives in `systems/<Name>/`. The SRD 5.2.1 is in `systems/Srd521/` (id `srd-5.2.1`, the default system), Hitloaw in `systems/Hitloaw/` (id `hitloaw`; not on the browser page yet: to be played with a model first).
 - A generic feature that needs system behavior defines an interface in the core and each system implements it. Main contracts: `IRuleSystem` + `RuleSystemRegistry` (`Rpg.Core.Systems`), `IGameRules` + `IPlayerCharacter` + `IPartyRules` (`Rpg.Game.Rules`), `ICliModule` (`Rpg.Cli.Abstractions`). Anything that depends on the situation of the party asks `IPartyRules`, not the hero.
 - What two systems have in common goes to the core as a building block the systems call (list in `docs/RULE_SYSTEMS.md`), never from one system to the other. **A bug fixed in one system that another could have**: fix it in the shared block, and test it in `tests/Rpg.RuleSystem.Contract` (`RuleSystemContract`, inherited by every system's tests).
 - System ids are stored in saves: never rename them. Saves are per system: space `<system id>` of the saves database `<saves>/saves.db` (`Rpg.Storage`), files in `<saves>/<system id>/`.
@@ -124,7 +124,7 @@ The CLI character wizard reads answers line by line: it can be scripted by pipin
 
 ## Content licensing
 
-Each system's content must respect its license and display its attribution (`IRuleSystem.Attribution`). SRD 5.2.1: CC-BY-4.0, official attribution statement in both languages (system README, web footer, `rpg systems`); never use the "D&D" trademark in product naming; "compatible 5E" is acceptable.
+Each system's content must respect its license and display its attribution (`IRuleSystem.Attribution`, empty for Hitloaw, which is under Soroto's own license). SRD 5.2.1: CC-BY-4.0, official attribution statement in both languages (system README, web footer, `rpg systems`); never use the "D&D" trademark in product naming; "compatible 5E" is acceptable.
 
 ## Local models
 
