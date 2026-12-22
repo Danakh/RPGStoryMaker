@@ -131,6 +131,8 @@ public sealed record Adventure
     private IReadOnlyList<string> Validate(IGameRules? rules, ResolvedSetting? setting, bool worldsGiven)
     {
         var errors = new List<string>();
+        // The system's actions, for the planned rolls, consequences and rewards: listed once (they carry every name of the catalog).
+        var actions = new Lazy<IReadOnlyList<GmActionDefinition>>(() => rules?.Actions(Rpg.Localization.Language.English) ?? []);
         errors.AddRange(Options.Select(GameOptions.ContentError).OfType<string>().Select(e => $"{Id}: {e}."));
         if (World is not null)
         {
@@ -227,7 +229,7 @@ public sealed record Adventure
                 }
                 if (rules is null)
                     continue;
-                var definition = rules.Actions(Rpg.Localization.Language.English).FirstOrDefault(a => a.Type == type.GetString());
+                var definition = actions.Value.FirstOrDefault(a => a.Type == type.GetString());
                 if (definition is null)
                     errors.Add($"{where}: unknown roll action \"{type.GetString()}\" for \"{check.Action.English}\".");
                 else
@@ -252,7 +254,7 @@ public sealed record Adventure
                     }
                     if (rules is null)
                         continue;
-                    var definition = rules.Actions(Rpg.Localization.Language.English).FirstOrDefault(a => a.Type == type.GetString());
+                    var definition = actions.Value.FirstOrDefault(a => a.Type == type.GetString());
                     if (definition is null)
                     {
                         errors.Add($"{where}: unknown consequence action \"{type.GetString()}\" for \"{check.Action.English}\".");
@@ -289,7 +291,7 @@ public sealed record Adventure
             }
             SettingItem.Validate(scene.Items, where, items, errors,
                 [.. scene.Npcs, .. scene.Encounters.SelectMany(e => e.Foes).Select(f => f.Npc).OfType<string>()]);
-            ValidateRewards(scene, where, rules, setting, errors);
+            ValidateRewards(scene, where, rules, actions, setting, errors);
             foreach (var check in scene.Checks.Where(c => c.Reveals is { Count: > 0 }))
             {
                 if (check.Roll is null)
@@ -320,7 +322,7 @@ public sealed record Adventure
     }
 
     /// <summary>Errors of a scene's planned rewards: labels, grants (checked by the rules), item and fight references.</summary>
-    private void ValidateRewards(AdventureScene scene, string where, IGameRules? rules, ResolvedSetting? setting, List<string> errors)
+    private void ValidateRewards(AdventureScene scene, string where, IGameRules? rules, Lazy<IReadOnlyList<GmActionDefinition>> actions, ResolvedSetting? setting, List<string> errors)
     {
         foreach (var language in Languages.All.Where(Supports))
             foreach (var label in scene.PlannedRewards.Select(r => r.Label[language]).GroupBy(TextKeys.Normalize).Where(g => g.Count() > 1))
@@ -339,7 +341,7 @@ public sealed record Adventure
                 }
                 if (rules is null)
                     continue;
-                var definition = rules.Actions(Rpg.Localization.Language.English).FirstOrDefault(a => a.Type == type.GetString());
+                var definition = actions.Value.FirstOrDefault(a => a.Type == type.GetString());
                 if (definition is null || WorldActions.Types.Contains(type.GetString()!))
                     errors.Add($"{where}: \"{name}\" grants \"{type.GetString()}\", which is not an action of the rule system.");
                 else

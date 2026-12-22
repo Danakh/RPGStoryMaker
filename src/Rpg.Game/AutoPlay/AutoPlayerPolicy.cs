@@ -198,14 +198,18 @@ public static class AutoChoices
             if (step.Question is not { } question)
                 return step.Error is null ? answers : null;
             int attempt = attempts.GetValueOrDefault(index);
-            if (attempt > Math.Max(question.Options.Count, question.Maximum - question.Minimum + 1) + 1)
+            if (attempt > MaxAttempts(question))
                 return null;
             answers.Add(Pick(question, attempt + offset));
         }
         return null;
     }
 
-    private static IReadOnlyList<string> Pick(CreationQuestion question, int n)
+    /// <summary>How many answers are tried again on a question before giving up.</summary>
+    internal static int MaxAttempts(CreationQuestion question) => Math.Max(question.Options.Count, question.Maximum - question.Minimum + 1) + 1;
+
+    /// <summary>The <paramref name="n"/>th answer tried on a question.</summary>
+    internal static IReadOnlyList<string> Pick(CreationQuestion question, int n)
     {
         var options = question.Options;
         List<CreationOption> Rotated() => options.Count == 0 ? [] : [.. options.Skip(n % options.Count), .. options.Take(n % options.Count)];

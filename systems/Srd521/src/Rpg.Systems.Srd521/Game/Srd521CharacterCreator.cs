@@ -51,6 +51,9 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
     internal CharacterSheet ResolveChoices(CharacterSheet sheet, IReadOnlyList<IReadOnlyList<string>> answers) =>
         Replay.Complete(answers, replay => ResolveChoices(replay, sheet), T("Des choix restent à faire.", "Choices remain to be made."));
 
+    /// <summary>The character with every pending choice made without a player (the first option the rules accept); null when none is found.</summary>
+    internal CharacterSheet? ResolveChoices(CharacterSheet sheet) => Replay.Automatic(replay => ResolveChoices(replay, sheet));
+
     private CharacterView? Preview(CharacterSheet sheet, bool fullHitPoints = true)
     {
         try

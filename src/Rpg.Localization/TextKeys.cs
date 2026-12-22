@@ -1,10 +1,9 @@
 using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
 
 namespace Rpg.Localization;
 
-public static partial class TextKeys
+public static class TextKeys
 {
     /// <summary>
     /// Comparison key for user input in any language: lowercase, without accents, spaces, hyphens or apostrophes
@@ -33,9 +32,20 @@ public static partial class TextKeys
     /// The normalized words of a text, in order; punctuation and apostrophes separate them ("l'épée" gives "l", "epee"). Cut
     /// first, normalize after: <see cref="Normalize"/> removes the spaces, so splitting its result finds a single word.
     /// </summary>
-    public static IEnumerable<string> Words(string text) =>
-        WordSeparators().Split(text.Normalize(NormalizationForm.FormC)).Select(Normalize).Where(w => w.Length > 0);
-
-    [GeneratedRegex(@"[^\p{L}\p{N}]+")]
-    private static partial Regex WordSeparators();
+    public static IEnumerable<string> Words(string text)
+    {
+        // By hand rather than with a regular expression: every prompt looks for the names of the world in the whole story.
+        var composed = text.Normalize(NormalizationForm.FormC);
+        for (int start = 0; start < composed.Length; start++)
+        {
+            int end = start;
+            while (end < composed.Length && (char.IsLetter(composed[end]) || char.IsNumber(composed[end])))
+                end++;
+            if (end == start)
+                continue;
+            if (Normalize(composed[start..end]) is { Length: > 0 } word)
+                yield return word;
+            start = end;
+        }
+    }
 }

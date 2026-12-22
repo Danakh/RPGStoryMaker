@@ -259,10 +259,7 @@ public static class Builds
 
         if (CharacterEvaluator.Evaluate(sheet, catalog).PendingChoices.Count == 0)
             return sheet;
-        var creator = new Srd521CharacterCreator(new Srd521GameRules(catalog), null);
-        var current = sheet;
-        var answers = AutoChoices.Answer(given => creator.NextChoice(current, given))
+        return new Srd521CharacterCreator(new Srd521GameRules(catalog), null).ResolveChoices(sheet)
             ?? throw new InvalidOperationException($"No automatic choices found for {sheet.Name} ({sheet.ClassId}) at level {sheet.Level}.");
-        return creator.ResolveChoices(sheet, answers);
     }
 }

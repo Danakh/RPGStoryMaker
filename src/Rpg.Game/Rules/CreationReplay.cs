@@ -9,10 +9,11 @@ namespace Rpg.Game.Rules;
 /// <typeparam name="TSheet">The system's character sheet.</typeparam>
 public sealed class CreationReplay<TSheet> where TSheet : class
 {
-    private readonly IReadOnlyList<IReadOnlyList<string>> _answers;
+    // Null: the questions are answered without a player (Automatic).
+    private readonly IReadOnlyList<IReadOnlyList<string>>? _answers;
     private int _index;
 
-    private CreationReplay(IReadOnlyList<IReadOnlyList<string>> answers) => _answers = answers;
+    private CreationReplay(IReadOnlyList<IReadOnlyList<string>>? answers) => _answers = answers;
 
     /// <summary>Where the creation stands after <paramref name="answers"/>.</summary>
     /// <param name="preview">The character so far as shown to the player; it receives null while there is nothing to show.</param>
@@ -41,6 +42,23 @@ public sealed class CreationReplay<TSheet> where TSheet : class
         }
     }
 
+    /// <summary>
+    /// The character finished without a player, or null when a question refuses every answer: the picks of
+    /// <see cref="AutoPlay.AutoChoices.Answer"/>, but each question is asked once instead of the whole creation being replayed
+    /// for each answer (what a character of a high level, with a hundred choices, cannot afford).
+    /// </summary>
+    public static TSheet? Automatic(Func<CreationReplay<TSheet>, TSheet> build)
+    {
+        try
+        {
+            return build(new(null));
+        }
+        catch (AnswerNeeded)
+        {
+            return null;
+        }
+    }
+
     /// <param name="parse">The value of a valid answer, or null.</param>
     /// <param name="invalid">Message when <paramref name="parse"/> refuses the answer.</param>
     /// <param name="detail">A more precise message set by <paramref name="parse"/>, if any.</param>
@@ -48,6 +66,13 @@ public sealed class CreationReplay<TSheet> where TSheet : class
     public TValue Ask<TValue>(CreationQuestion question, Func<IReadOnlyList<string>, TValue?> parse,
         LocalizedText? invalid = null, Func<LocalizedText?>? detail = null, TSheet? sheet = null)
     {
+        if (_answers is null)
+        {
+            for (int attempt = 0; attempt <= AutoPlay.AutoChoices.MaxAttempts(question); attempt++)
+                if (parse(AutoPlay.AutoChoices.Pick(question, attempt)) is { } accepted)
+                    return accepted;
+            throw new AnswerNeeded(_index, question, null, sheet);
+        }
         if (_index >= _answers.Count)
             throw new AnswerNeeded(_index, question, null, sheet);
         var value = parse(_answers[_index]);

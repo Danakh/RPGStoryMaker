@@ -69,11 +69,12 @@ public static class StoryMemory
     {
         if (subjects.Count == 0)
             return [];
+        var names = new GmPrompts.WorldNames(world);
         var current = story.CurrentChapter;
         var candidates = story.Chapters.Where(c => c.IsEnded).SelectMany(c => c.Scenes.Where(s => s.IsEnded).Select(s => (Chapter: c, Scene: s)))
             .Concat(current.IsEnded ? [] : current.Scenes.Take(current.DigestedScenes).Where(s => s.IsEnded).Select(s => (Chapter: current, Scene: s)));
         return candidates
-            .Select(x => (x.Chapter, x.Scene, Score: GmPrompts.Mentioned(world, [x.Scene.Title ?? "", x.Scene.Summary!]).Count(subjects.Contains)))
+            .Select(x => (x.Chapter, x.Scene, Score: names.In([x.Scene.Title ?? "", x.Scene.Summary!]).Count(subjects.Contains)))
             .Where(x => x.Score > 0)
             .OrderByDescending(x => x.Score).ThenByDescending(x => x.Scene.Number)
             .Take(MaxRecalled)

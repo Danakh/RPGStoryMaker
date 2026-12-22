@@ -31,7 +31,6 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 | T5 | **The page writes all its saves at each change**: the store of a system is exported whole into one IndexedDB value, several times per turn | One value for every game, chronicle, character and undo point of the system | Long campaigns and the world chronicle, in what is now the main way to play |
 | T6 | **The API is written twice**, in `Endpoints` (server) and `InProcessApi` (browser), and nothing checks that they agree | 66 shared routes | Every new route: one forgotten in the page only shows when a player clicks |
 | T7 | **Sets of models rebuilt by hand**: a role forgotten there falls back to the game master's model without a word | Recorded turns forget the author and the judge; the bench these two and the key moments; `rpg play` the author and the judge | Model per role: bench of a pair of models, author in `rpg play` |
-| T8 | **The SRD's tests take 9 minutes**, two classes alone keeping one core busy most of that time (xUnit runs the tests of a class one after the other) | `CampaignWalkthroughTests` ≈ 6 min, `FightSimulationTests` ≈ 5 min | Every change, every release |
 | T10 | **Several vocabularies of effects**: the primitives exist (`Definitions/Effects.cs`), the data is still written with each family's own fields | — | New content, when it is written |
 | T11 | **The whole catalog in the GM's schema and prompt**, but for `start_combat`, filtered by context | 330 monsters (filtered), every item | Small models under grammar |
 | T13 | **`GameHost` is a single class** (characters, content, games, views, portraits, stories) | ≈ 1,000 lines in 6 files | Pictures after the turn, budgets (3bis): give each a class of its own (`GameHost` asks it), not a seventh file |
@@ -70,12 +69,11 @@ T7 sets of models ──▶ M3b bench of a pair, author in rpg play, budgets
 
 Order: families and catalog first (they remove the duplicates), then the steps of `GmStepAsync`, then the classes one by one. Each step under unchanged outputs, in its own commit.
 
-## 3. The page, the server and the tests (T4, T5, T6, T8)
+## 3. The page and the server (T4, T5, T6)
 
 - **`Play.razor`** (T4): the story and its streaming, the player's input (oracle and choices included), the engine's commands and the trace become components; the client of a turn (hub, in-page or plain HTTP) becomes a service. What is left lays the panels out: the collapsible panels of the phone and the map of a fight then have a place to go.
 - **Saves of the page** (T5): one IndexedDB entry per document, written when that document changes; the value written today is read once and kept until every document is there.
 - **Routes** (T6): a test compares the routes of the server with those of `InProcessApi`; the ones that exist on one side only (accounts and administration on the server, models and pictures' server in the page) are listed on purpose.
-- **Tests** (T8): the campaigns walked and the fights simulated are cut into classes of their own, which xUnit runs side by side.
 
 ## 4. Milestone 2 — What is left of the content's architecture
 

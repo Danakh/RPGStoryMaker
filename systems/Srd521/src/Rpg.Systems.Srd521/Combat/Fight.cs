@@ -509,7 +509,20 @@ public sealed partial class Fight
     public CharacterStats Stats() => StatsOf(Actor);
 
     /// <summary>A party character's statistics with the fight's hit points and conditions.</summary>
-    public CharacterStats StatsOf(Combatant c) => Evaluate(c.Sheet.WithConditions(c.Conditions) with { CurrentHitPoints = c.HitPoints });
+    public CharacterStats StatsOf(Combatant c)
+    {
+        if (!_sheets.TryGetValue(c.Sheet, out var known) || !ReferenceEquals(known.Conditions, c.Conditions) || known.HitPoints != c.HitPoints)
+            _sheets.AddOrUpdate(c.Sheet, known = new(c.Conditions, c.HitPoints, c.Sheet.WithConditions(c.Conditions) with { CurrentHitPoints = c.HitPoints }));
+        return Evaluate(known.Sheet);
+    }
+
+    /// <summary>
+    /// The party's sheets with the fight's hit points and conditions, kept while these do not change: the same sheet is only
+    /// evaluated once (<see cref="CharacterEvaluator.Evaluate"/>).
+    /// </summary>
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<CharacterSheet, SheetInFight> _sheets = new();
+
+    private sealed record SheetInFight(ConditionState Conditions, int HitPoints, CharacterSheet Sheet);
 
     private CharacterStats Evaluate(CharacterSheet sheet)
     {

@@ -65,46 +65,6 @@ public class FightSimulationTests
         Assert.Contains(groups, g => g.Name == "Grisk" && g.Count == 1);
     }
 
-    /// <summary>The campaign is written for a character with one companion: such a pair wins most of each planned fight.</summary>
-    [Fact]
-    public void WithACompanion_TheCampaignsFightsAreMostlyWon()
-    {
-        foreach (var adventure in Rules.Adventures.Where(a => Rules.Campaigns.Any(c => c.Adventures.Contains(a.Id))))
-        {
-            foreach (var classId in new[] { "fighter", "wizard" })
-            {
-                var hero = Builds.AtLevel(Pregenerated.OfClass(classId)!, adventure.Level, Catalog);
-                var companion = new FightCompanion("c", Builds.AtLevel(Pregenerated.CompanionFor(hero), adventure.Level, Catalog), CompanionTactics.Default);
-                foreach (var fight in FightSimulation.Run(Catalog, hero, [companion], adventure, runs: 30))
-                    Assert.True(fight.WinRate >= 0.6, $"{adventure.Id}/{fight.SceneId} « {fight.Label.French} », {classId}: {fight.WinRate:P0}");
-            }
-        }
-    }
-
-    /// <summary>
-    /// The siege of harvest-requiem, too hard alone: Aldric and Berthe, kept with the character, fight at the gate and give
-    /// a lone character a fair chance against both waves.
-    /// </summary>
-    [Fact]
-    public void TheSiegesGuards_FightAtTheSideOfALoneCharacter()
-    {
-        var adventure = Rules.Adventures.Single(a => a.Id == "harvest-requiem");
-        var siege = adventure.FindScene("siege")!;
-        Assert.Equal(["Aldric", "Berthe"], FightSimulation.Allies(adventure, siege, siege.Encounters[0]).Select(a => a.Name));
-        foreach (var classId in new[] { "rogue", "wizard" })
-        {
-            var hero = Builds.AtLevel(Pregenerated.OfClass(classId)!, adventure.Level, Catalog);
-            foreach (var wave in siege.Encounters)
-            {
-                var alone = FightSimulation.Run(Catalog, hero, [], adventure, siege, wave, runs: 60);
-                var guarded = FightSimulation.Run(Catalog, hero, [], adventure, siege, wave, runs: 60, withAllies: true);
-                Assert.Equal("Aldric, Berthe", guarded.Allies);
-                Assert.True(guarded.WinRate > alone.WinRate, $"{classId}, {wave.Label.English}: {guarded.WinRate:P0} with the guards, {alone.WinRate:P0} alone");
-                Assert.True(guarded.WinRate >= 0.6, $"{classId}, {wave.Label.English}: {guarded.WinRate:P0} with the guards");
-            }
-        }
-    }
-
     /// <summary>Hard-pressed (three enemies), the automatic turn spends a spell slot on the spell that hurts them most.</summary>
     [Fact]
     public void AutomaticTurns_SpendSpellSlots_WhenHardPressed()

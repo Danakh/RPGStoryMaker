@@ -433,20 +433,27 @@ public static class GmPrompts
     /// The subjects (<see cref="Fact"/>: NPCs, places, quests) named in <paramref name="texts"/>: a word of their name
     /// (3 letters or more, not a common word) appears there, case and accents ignored.
     /// </summary>
-    public static HashSet<string> Mentioned(WorldState world, IEnumerable<string> texts)
-    {
-        var words = texts.SelectMany(NameWords).ToHashSet(StringComparer.Ordinal);
-        bool Named(string name) => NameWords(name).Where(w => w.Length >= 3 && !CommonWords.Contains(w)).Any(words.Contains);
-        return
-        [
-            .. world.Npcs.Where(n => Named(n.Name)).Select(n => Fact.NpcSubject(n.Id)),
-            .. world.Locations.Where(x => Named(x.Name)).Select(x => Fact.LocationSubject(x.Id)),
-            .. world.Quests.Where(q => Named(q.Title)).Select(q => Fact.QuestSubject(q.Id)),
-        ];
-    }
+    public static HashSet<string> Mentioned(WorldState world, IEnumerable<string> texts) => new WorldNames(world).In(texts);
 
-    private static IEnumerable<string> NameWords(string text) =>
-        TextKeys.Words(text);
+    /// <summary><see cref="Mentioned"/> for many texts: the names of the world are cut into words once.</summary>
+    public sealed class WorldNames(WorldState world)
+    {
+        private readonly (string Subject, string[] Words)[] _names =
+        [
+            .. world.Npcs.Select(n => (Fact.NpcSubject(n.Id), Distinctive(n.Name))),
+            .. world.Locations.Select(x => (Fact.LocationSubject(x.Id), Distinctive(x.Name))),
+            .. world.Quests.Select(q => (Fact.QuestSubject(q.Id), Distinctive(q.Title))),
+        ];
+
+        private static string[] Distinctive(string name) => [.. TextKeys.Words(name).Where(w => w.Length >= 3 && !CommonWords.Contains(w))];
+
+        /// <summary>The subjects named in <paramref name="texts"/>.</summary>
+        public HashSet<string> In(IEnumerable<string> texts)
+        {
+            var words = texts.SelectMany(TextKeys.Words).ToHashSet(StringComparer.Ordinal);
+            return [.. _names.Where(n => n.Words.Any(words.Contains)).Select(n => n.Subject)];
+        }
+    }
 
     public static string PlacedItemLabel(PlacedItem item) =>
         (item.Quantity > 1 ? $"{item.Name} ×{item.Quantity}" : item.Name) + (item.Spot is { } spot ? $" ({spot})" : "");

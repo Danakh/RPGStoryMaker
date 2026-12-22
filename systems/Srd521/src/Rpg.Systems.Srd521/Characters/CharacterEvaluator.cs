@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Checks;
@@ -34,6 +35,17 @@ public sealed record PendingChoice(
     IReadOnlyList<ChoiceOptionView> Options,
     LocalizedText Source);
 
+/// <summary>Options listed the first time they are read.</summary>
+internal sealed class LazyOptions(Func<List<ChoiceOptionView>> options) : IReadOnlyList<ChoiceOptionView>
+{
+    private readonly Lazy<List<ChoiceOptionView>> _options = new(options);
+
+    public ChoiceOptionView this[int index] => _options.Value[index];
+    public int Count => _options.Value.Count;
+    public IEnumerator<ChoiceOptionView> GetEnumerator() => _options.Value.GetEnumerator();
+    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+}
+
 public sealed class CharacterEvaluation
 {
     /// <summary>Null only when the sheet references unknown species / background / class.</summary>
@@ -65,7 +77,24 @@ public static class CharacterEvaluator
 
     private static LocalizedText L(string french, string english) => new(french, english);
 
+    /// <summary>
+    /// The evaluations already made, each for as long as its sheet lives: a sheet never changes (a change makes another one), nor
+    /// does what comes out of here, and a fight asks for the same statistics hundreds of times a turn.
+    /// </summary>
+    private static readonly ConditionalWeakTable<CharacterSheet, Known> Evaluations = new();
+
+    private sealed record Known(RulesCatalog Catalog, CharacterEvaluation Evaluation);
+
     public static CharacterEvaluation Evaluate(CharacterSheet sheet, RulesCatalog catalog)
+    {
+        if (Evaluations.TryGetValue(sheet, out var known) && ReferenceEquals(known.Catalog, catalog))
+            return known.Evaluation;
+        var evaluation = EvaluateSheet(sheet, catalog);
+        Evaluations.AddOrUpdate(sheet, new Known(catalog, evaluation));
+        return evaluation;
+    }
+
+    private static CharacterEvaluation EvaluateSheet(CharacterSheet sheet, RulesCatalog catalog)
     {
         var errors = new List<LocalizedText>();
         catalog.Species.TryGetValue(sheet.SpeciesId, out var species);
@@ -1475,6 +1504,8 @@ public static class CharacterEvaluator
 
         private PendingChoice ToPending(ChoiceGrant grant, LocalizedText source)
         {
+            if (grant is SpellChoiceGrant spells)
+                return new PendingChoice(grant.ChoiceId, PendingChoiceKind.Spells, grant.Prompt, grant.Count, SpellOptions(spells), source);
             (PendingChoiceKind kind, IEnumerable<ChoiceOptionView> options) = grant switch
             {
                 SkillChoiceGrant g => (PendingChoiceKind.Skills,
@@ -1507,15 +1538,24 @@ public static class CharacterEvaluator
                         .Select(a => new ChoiceOptionView(a.ToString(), RulesText.Name(a), LocalizedText.Invariant(Score(a).ToString())))),
                 SpellcastingAbilityChoiceGrant g => (PendingChoiceKind.SpellcastingAbility,
                     g.From.Select(a => new ChoiceOptionView(a.ToString(), RulesText.Name(a)))),
-                SpellChoiceGrant g => (PendingChoiceKind.Spells,
-                    catalog.Spells.Values.Where(g.Offers).OrderBy(s => s.Level).ThenBy(s => s.Name.English, StringComparer.Ordinal)
-                        .Where(s => g.FromChoice is not { } from || (sheet.Choices.GetValueOrDefault(from)?.Contains(s.Id) ?? false))
-                        .Where(s => !g.FromSpellbook || stats.Spellbook.Contains(s))
-                        .Where(s => g.Spellbook ? !stats.Spellbook.Contains(s) : !stats.Spells.Any(k => k.Spell == s))
-                        .Select(s => new ChoiceOptionView(s.Id, s.Name, SpellText.Summary(s)))),
                 _ => throw new NotSupportedException(grant.GetType().Name),
             };
             return new PendingChoice(grant.ChoiceId, kind, grant.Prompt, grant.Count, options.ToList(), source);
+        }
+
+        /// <summary>
+        /// The spells a choice offers, listed when they are read: a character raised by several levels at once has dozens of
+        /// these choices among the whole catalog, evaluated again after each answer, and only one of them is looked at.
+        /// </summary>
+        private LazyOptions SpellOptions(SpellChoiceGrant grant)
+        {
+            HashSet<string> spellbook = [.. stats.Spellbook.Select(s => s.Id)];
+            HashSet<string> known = grant.Spellbook ? spellbook : [.. stats.Spells.Select(s => s.Spell.Id)];
+            var among = grant.FromChoice is { } from ? sheet.Choices.GetValueOrDefault(from) ?? [] : null;
+            return new LazyOptions(() => [.. catalog.Spells.Values
+                .Where(s => grant.Offers(s) && among?.Contains(s.Id) != false && (!grant.FromSpellbook || spellbook.Contains(s.Id)) && !known.Contains(s.Id))
+                .OrderBy(s => s.Level).ThenBy(s => s.Name.English, StringComparer.Ordinal)
+                .Select(s => new ChoiceOptionView(s.Id, s.Name, SpellText.Summary(s)))]);
         }
     }
 }

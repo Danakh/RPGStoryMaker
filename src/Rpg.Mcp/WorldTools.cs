@@ -115,10 +115,11 @@ public sealed class WorldTools(Func<GameSession> load)
         var (session, l) = world;
         var w = session.World;
         var words = Words(query).Where(x => x.Length >= 3).ToHashSet(StringComparer.Ordinal);
-        var subjects = GmPrompts.Mentioned(w, [query]);
+        var names = new GmPrompts.WorldNames(w);
+        var subjects = names.In([query]);
         int Score(string? title, string summary) =>
             Words($"{title} {summary}").Where(words.Contains).Distinct().Count()
-            + GmPrompts.Mentioned(w, [title ?? "", summary]).Count(subjects.Contains);
+            + names.In([title ?? "", summary]).Count(subjects.Contains);
 
         var entries = new List<(double Order, int Score, string Text)>();
         foreach (var chapter in session.Story.Chapters)

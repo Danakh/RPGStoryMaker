@@ -40,7 +40,7 @@ Real games: the automatic player with Claude Haiku (medium quality, hero and com
 
 ## Order of work
 
-1. **Architecture first** (T1 to T8 of [ARCHITECTURE.md](ARCHITECTURE.md)): the engine and the game page grew by accumulation, and everything below plugs into them.
+1. **Architecture first** (T1 to T7 of [ARCHITECTURE.md](ARCHITECTURE.md)): the engine and the game page grew by accumulation, and everything below plugs into them.
 2. **Real tests**: much was finished without ever being played (list below). A feature counts once a model or a player has used it.
 3. **Milestone 3bis**, what is left of the complete application, the page first.
 4. **Milestone 4** (tactical grid), then **6** (structured exploration), which builds on its maps.

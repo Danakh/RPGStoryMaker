@@ -138,8 +138,9 @@ public static partial class ContinuityChecks
             .Select(world.FindNpc).OfType<Npc>().ToHashSet();
         // Each sentence with the NPCs it names (the prompt's rules: a word of the name, common words aside); what characters
         // say in the narration is no move ("Osric has told us where his trail goes", said by Mira).
+        var names = new GmPrompts.WorldNames(world);
         var sentences = SentenceSplit().Split(playerInput).Concat(SentenceSplit().Split(WithoutSpeech(answer.Narration)))
-            .Select(s => (Ordered: Words(s).ToList(), Npcs: GmPrompts.Mentioned(world, [s])))
+            .Select(s => (Ordered: Words(s).ToList(), Npcs: names.In([s])))
             .Where(s => s.Ordered.Count > 0)
             .Select(s => (s.Ordered, Words: s.Ordered.ToHashSet(StringComparer.Ordinal), s.Npcs))
             .ToList();
