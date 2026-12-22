@@ -690,6 +690,8 @@ public sealed partial class GameEngine
             foreach (var suggested in PartyRules.SuggestedInputs.Reverse())
                 if (!Session.Suggestions.Any(s => World.WorldState.SameName(s, suggested[Language])))
                     Session.Suggestions.Insert(0, suggested[Language]);
+            if (_options.SuggestActions)
+                SuggestBoard();
         }
         DropRefused();
         if (_remainingChanged && AwaitsPlayer && Session.Remaining.Count > 0)

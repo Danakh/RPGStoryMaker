@@ -43,13 +43,20 @@ public static class TownPrompts
     }
 
     /// <summary>Reminder while the character is in town: what is offered and how the "scene" field takes it.</summary>
-    public static string Reminder(Language l, string town, IReadOnlyList<string> choices)
+    /// <param name="boardLooked">The player looked at the guild's board (<see cref="LookAtBoard"/>) since coming back to town.</param>
+    public static string Reminder(Language l, string town, IReadOnlyList<string> choices, bool boardLooked = false)
     {
         var list = choices.Count == 0 ? l.Pick("rien pour l'instant", "nothing for now") : string.Join(l.Pick(" ; ", "; "), choices);
+        var board = !boardLooked ? "" : l.Pick(
+            " Le joueur a consulté le tableau de la guilde : ta première suggestion est d'accepter l'une des quêtes proposées, nommée par son titre.",
+            " The player looked at the guild's board: your first suggestion is to accept one of the quests offered, named by its title.");
         return l.Pick(
-            $"Entre deux aventures, à {town} : scène de vie libre (achats aux prix des règles, repos, rumeurs, rencontres), sans PX. Proposé en ce moment : {list}. « scene » = « {StayLabel[l]} » tant que le joueur reste en ville ; le titre d'une quête dès que le joueur l'accepte, ou celui du donjon dès qu'il s'y rend : le moteur la commence alors. Aucune autre quête n'existe.",
-            $"Between two adventures, in {town}: free slice of life (purchases at the rules' prices, rest, rumors, meetings), no XP. Offered right now: {list}. \"scene\" = \"{StayLabel[l]}\" while the player stays in town; the title of a quest as soon as the player accepts it, or the dungeon's as soon as they set off there: the engine then starts it. No other quest exists.");
+            $"Entre deux aventures, à {town} : scène de vie libre (achats aux prix des règles, repos, rumeurs, rencontres), sans PX. Proposé en ce moment : {list}. « scene » = « {StayLabel[l]} » tant que le joueur reste en ville ; le titre d'une quête dès que le joueur l'accepte, ou celui du donjon dès qu'il s'y rend : le moteur la commence alors. Aucune autre quête n'existe.{board}",
+            $"Between two adventures, in {town}: free slice of life (purchases at the rules' prices, rest, rumors, meetings), no XP. Offered right now: {list}. \"scene\" = \"{StayLabel[l]}\" while the player stays in town; the title of a quest as soon as the player accepts it, or the dungeon's as soon as they set off there: the engine then starts it. No other quest exists.{board}");
     }
+
+    /// <summary>The engine's suggestion in town while no adventure is in progress (<c>GameEngine.SuggestBoard</c>).</summary>
+    public static LocalizedText LookAtBoard { get; } = new("consulter les quêtes affichées au tableau de la guilde", "look at the quests posted on the guild's board");
 
     /// <summary>Engine message once the player took <paramref name="adventure"/> in town: the GM presents its first scene.</summary>
     public static string Departure(Adventure adventure, int? floor, Language l)

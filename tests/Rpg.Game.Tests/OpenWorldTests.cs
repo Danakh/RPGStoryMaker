@@ -193,6 +193,36 @@ public class OpenWorldTests
     }
 
     [Fact]
+    public async Task TheBoard_IsSuggestedInTown_UntilThePlayerLooksAtIt()
+    {
+        var session = NewGame();
+        var board = TownPrompts.LookAtBoard.French;
+        var provider = new ScriptedProvider([
+            JsonSerializer.Serialize(new { narration = "Moulinet s'éveille.", actions = Array.Empty<object>(), scene = "(rester en ville)", suggestions = new[] { "flâner au marché" } }),
+            JsonSerializer.Serialize(new { narration = "Deux contrats sont affichés.", actions = Array.Empty<object>(), scene = "(rester en ville)", suggestions = new[] { "boire un verre" } }),
+            "Résumé de la ville.",
+            "Résumé du chapitre en ville.",
+            GmIn("La cave", "La cave est sombre."),
+        ]);
+        var engine = new GameEngine(session, Rules, provider);
+
+        var opening = await engine.StartAsync();
+        Assert.Equal([board, "flâner au marché"], opening.Suggestions);
+        Assert.DoesNotContain("Le joueur a consulté le tableau", provider.Requests[0].Messages[^1].Content);
+
+        // Once looked at, it is no longer suggested, and the GM is asked to suggest taking a quest.
+        var looked = await engine.PlayAsync(board);
+        Assert.Equal(["boire un verre"], looked.Suggestions);
+        Assert.Contains("Le joueur a consulté le tableau de la guilde : ta première suggestion est d'accepter l'une des quêtes proposées",
+            provider.Requests[1].Messages[^1].Content);
+
+        // Never during an adventure.
+        var delve = await engine.ForceProgressAsync("town:deep-1");
+        Assert.False(engine.InTown);
+        Assert.DoesNotContain(board, delve.Suggestions ?? []);
+    }
+
+    [Fact]
     public async Task TheGmTakingAQuest_StartsItInANewChapter()
     {
         var session = NewGame();

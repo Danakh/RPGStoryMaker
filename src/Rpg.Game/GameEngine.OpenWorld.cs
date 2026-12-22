@@ -79,7 +79,33 @@ public sealed partial class GameEngine
         TownPrompts.Opening(Language, TownName, TownChoiceTexts(), OpenWorld?.Life?[Language], first, recovered);
 
     /// <summary>The reminder in town, or null outside it.</summary>
-    private string? TownReminder() => InTown ? TownPrompts.Reminder(Language, TownName, TownChoiceTexts()) : null;
+    private string? TownReminder() => InTown ? TownPrompts.Reminder(Language, TownName, TownChoiceTexts(), BoardLooked) : null;
+
+    /// <summary>The engine's suggestion in town (<see cref="TownPrompts.LookAtBoard"/>).</summary>
+    private string BoardInput => TownPrompts.LookAtBoard[Language];
+
+    /// <summary>The player looked at the board's quests since the character came back to town (or since the game started there).</summary>
+    private bool BoardLooked
+    {
+        get
+        {
+            int from = Session.Log.FindLastIndex(e => e is TownStarted) + 1;
+            return Session.Log.Skip(from).OfType<PlayerActed>().Any(p => WorldState.SameName(p.Text, BoardInput));
+        }
+    }
+
+    /// <summary>
+    /// In town, with quests on the guild's board and none looked at yet since the character came back: looking at them is
+    /// suggested first, since models seldom suggest setting off.
+    /// </summary>
+    private void SuggestBoard()
+    {
+        if (!InTown || !TownChoices.Any(c => c.Floor is null) || BoardLooked)
+            return;
+        var input = BoardInput;
+        Session.Suggestions.RemoveAll(s => WorldState.SameName(s, input));
+        Session.Suggestions.Insert(0, input);
+    }
 
     /// <summary>The way to take a choice in town as a <see cref="ProgressOption"/>.</summary>
     private const string TownOption = "town:";
