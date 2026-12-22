@@ -71,6 +71,22 @@ public sealed partial class HitloawCharacter
 
     private bool Holds(string item) => Sheet.Items.GetValueOrDefault(item) > 0;
 
+    /// <summary>
+    /// How many of the item this member has beside the bonus ones: the hero's own, or those the hero lent them (the copies the
+    /// hero no longer holds).
+    /// </summary>
+    private int CountOwn(string item)
+    {
+        var owner = Group?.Hero ?? this;
+        int bonus = owner.Sheet.BonusItems.Count(i => i == item), elsewhere = owner == this ? 0 : owner.Sheet.Items.GetValueOrDefault(item);
+        return Sheet.Items.GetValueOrDefault(item) - Math.Max(0, bonus - elsewhere);
+    }
+
+    /// <summary>A bonus item is never sold (decided on 2026-12-22): it is made of the hero's points.</summary>
+    private LocalizedText? CannotSell(string item, int quantity) =>
+        Sheet.Find(item) is not { } known || !(Group?.Hero ?? this).Sheet.BonusItems.Contains(known.Id) || CountOwn(known.Id) >= quantity ? null
+            : LocalizedText.Create(l => l.Pick($"{known.Name[l]} vient des points bonus du héros : cet objet ne se vend pas.", $"{known.Name[l]} comes from the hero's bonus points: it cannot be sold."));
+
     /// <summary>The bonus items vanish (those still held), the new ones appear, worn.</summary>
     private void Reequip(IReadOnlyDictionary<string, int> options, string? shape)
     {
@@ -89,7 +105,8 @@ public sealed partial class HitloawCharacter
         foreach (var (slot, level) in Equipment(options))
         {
             var item = Isekai.EquipmentItem(slot, level, shape)!;
-            if (kept.Contains(item.Id))
+            // Kept, with the power of a card or not.
+            if (kept.Any(k => Isekai.EquipmentOption(Catalog.Instance.Item(k).BodySlot ?? "") == Isekai.EquipmentOption(slot)))
                 continue;
             sheet = sheet.Receive(item.Id, 1);
             sheet = sheet.CountWorn(item.Id) > 0 ? sheet : sheet.Equip(item);
@@ -138,8 +155,12 @@ public sealed partial class HitloawCharacter
 
     /// <summary>What the GM knows of a hero from our world: they see their own status.</summary>
     private LocalizedText? DescribeIsekai() => !Sheet.Isekai ? null : LocalizedText.Create(l =>
-        l.Pick($"Venu de notre monde : {Name} voit son propre statut en y pensant (niveau, attributs, compétences, points), et lui seul. Points bonus {Isekai.Spent(Sheet.Bonus)}/{Isekai.Points(Sheet)} : {Isekai.Describe(Sheet.Bonus)[l]}. Rumeur {Sheet.Rumor}.",
-            $"From our world: {Name} sees their own status by thinking of it (level, attributes, skills, points), and nobody else does. Bonus points {Isekai.Spent(Sheet.Bonus)}/{Isekai.Points(Sheet)}: {Isekai.Describe(Sheet.Bonus)[l]}. Rumor {Sheet.Rumor}.")
+        l.Pick($"Venu de notre monde : {Name} voit son propre statut en y pensant (niveau, attributs, compétences, points), et lui seul. Points bonus : {Isekai.Points(Sheet) - Isekai.Spent(Sheet.Bonus)} libres sur {Isekai.Points(Sheet)} (la Réinitialisation elle-même en prend {Isekai.ResetCost}). Pris : {Isekai.Describe(Sheet.Bonus)[l]}. Rumeur {Sheet.Rumor}.",
+            $"From our world: {Name} sees their own status by thinking of it (level, attributes, skills, points), and nobody else does. Bonus points: {Isekai.Points(Sheet) - Isekai.Spent(Sheet.Bonus)} free out of {Isekai.Points(Sheet)} (Character Reset itself takes {Isekai.ResetCost}). Taken: {Isekai.Describe(Sheet.Bonus)[l]}. Rumor {Sheet.Rumor}.")
+        + (Isekai.Points(Sheet) > Isekai.Spent(Sheet.Bonus) ? l.Pick(" Prix, qu'il voit aussi. ", " Prices, which they see too. ") + Isekai.Prices[l] + "." : "")
+        + (Sheet.BonusItems.Count > 0 ? l.Pick(" Objets nés de ces points, qui ne se vendent jamais : ", " Items born of these points, never sold: ") + string.Join(", ", Sheet.BonusItems.Select(i => Catalog.Instance.Item(i).Name[l])) + "." : "")
+        // Without a word on it, the GM lets them pay altar after altar that cannot answer.
+        + (Sheet.Level(Isekai.JobSetting) == 0 && Sheet.Announced.Count == 0 ? l.Pick(" Son statut ne montre aucune autre classe débloquée : il sait qu'aucun autel ne lui répondrait encore.", " Their status shows no other unlocked job: they know that no altar would answer them yet.") : "")
         + (Sheet.Level(Isekai.JobSetting) > 0 || Sheet.Announced.Count > 0 ? l.Pick(" Classes débloquées qu'il voit : ", " Unlocked jobs they see: ")
             + string.Join(", ", Catalog.Instance.Jobs.Where(j => j.Id != "outlaw" && Sheet.HasUnlocked(j) && (Sheet.Level(Isekai.JobSetting) > 0 || Sheet.Jobs.ContainsKey(j.Id) || Sheet.Announced.Contains(j.Id))).Select(j => j.Name[l]))
             + (Sheet.Level(Isekai.JobSetting) > 0 ? "." : l.Pick(" (en changer demande un autel, l'Oracle ou l'option Réglage de classe).", " (changing takes an altar, the Oracle or the Job Setting option).")) : "")

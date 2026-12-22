@@ -90,6 +90,9 @@ public sealed partial class HitloawCharacter
         bool free = slots.Length > 0 && slots[random.NextInt(1, slots.Length) - 1] > item.Powers.Count;
 
         bool worn = Sheet.CountWorn(item.Id) == Sheet.Count(item.Id);
+        // The hero's bonus item stays one with its power (never sold, gone with its points); it leaves no materials.
+        var owner = Group?.Hero ?? this;
+        bool bonus = owner.Sheet.BonusItems.Contains(item.Id) && CountOwn(item.Id) < 1;
         var sheet = Sheet.Remove(card.Id, 1).Remove(item.Id, 1);
         if (kobold)
             sheet = sheet.Remove(Catalog.CardPrefix + Catalog.Kobold, 1);
@@ -98,10 +101,12 @@ public sealed partial class HitloawCharacter
             var fused = Content.Fused(item, power, kobold);
             sheet = sheet.Receive(fused.Id, 1);
             Sheet = worn && sheet.CountWorn(fused.Id) == 0 ? sheet.Equip(fused) : sheet;
+            if (bonus)
+                owner.Sheet = owner.Sheet with { BonusItems = [.. owner.Sheet.BonusItems.Select(i => i == item.Id ? fused.Id : i)] };
             var done = LocalizedText.Create(l => l.Pick($"La carte se fond dans l'objet : {fused.Name[l]}. {power.Description[l]}.", $"The card melts into the item: {fused.Name[l]}. {power.Description[l]}."));
             return new GmRollResolution(done, done, true);
         }
-        var materials = Content.Item(item.Id.Split(Catalog.PowerSeparator)[0]).Recipe ?? new Dictionary<string, int>();
+        var materials = (bonus ? null : Content.Item(item.Id.Split(Catalog.PowerSeparator)[0]).Recipe) ?? new Dictionary<string, int>();
         foreach (var (material, quantity) in materials)
             sheet = sheet.Receive(material, quantity);
         Sheet = sheet;

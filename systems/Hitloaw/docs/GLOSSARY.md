@@ -157,7 +157,7 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Card slot | Emplacement de carte | Invisible place for a card in an item |
 | Caterpillar, Rabbit, Goat, Cyclops, Bat, Slime, Bee, Ant, Sheep, Shrub, Coral, Pitcher Plant, Snaptrap, Lizard, Siren, Butterfly, Boar, Ox, Kobold | Chenille, Lapin, Chèvre, Cyclope, Chauve-souris, Slime, Abeille, Fourmi, Mouton, Buisson, Corail, Plante-outre, Gobe-mouche, Lézard, Sirène, Papillon, Sanglier, Bœuf, Kobold | Monster cards |
 | Sacrifice, sacrifice charm | Sacrifice, amulette de sacrifice | Breaks in place of its wearer |
-| Mana stone | Pierre de mana | Stores one charge per monster; color = value |
+| Mana stone | Pierre de mana | Stores the charges of defeated monsters, more the deeper they live; color = value |
 | Charge | Charge | Unit of a mana stone, worth 1 copper |
 | Black, Red, Purple, Blue, Green, Yellow, White | Noire, Rouge, Violette, Bleue, Verte, Jaune, Blanche | Colors of a mana stone, rising |
 | Heart guardian | Gardien du cœur | The boss of a labyrinth's last floor; the labyrinth dies with it |

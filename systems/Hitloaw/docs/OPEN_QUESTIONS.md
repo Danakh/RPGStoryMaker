@@ -25,6 +25,14 @@ None for now.
 
 ## Decided on 2026-12-22
 
+- **The world is harsh for natives, and balance is made for an isekai hero** (decided by the author). A native takes years of labyrinth to buy a slave, bandits are dangerous, first-defeat bounties concern the player only, where a campaign has a floor within reach. Going fast takes great risks, a rare stroke of luck planned by a campaign, or the isekai bonuses. Ours, to get there: charges worth half the square of the monster's level (they were one per monster: nobody lived off a labyrinth, and Crystallization brought next to nothing); a monster card once in a thousand (once in a hundred, cards made nearly all the income: coral cards of 5 gold on floor 1 of the Saltgrave); 50 silver per Rank for an Outlaw (5 before); Hesk keeps an accomplice, for three characters (99% of wins at two before, for 5 gold; about one in three now). That the first floors do not pay for the entry is intended.
+- **Hired hands fight** (first playtests): an NPC who only goes along fights at the party's side when the GM gives them a job (`fights_as`). Ours: at the hero's level, 5 at least; whole at each fight; a share of the XP, no loot; six in all.
+- **The Item Box adds to the bag**, it does not replace it.
+- **Changing job goes back to level 1**, and the player is warned before the fee.
+- **A bonus item is never sold**, in a shop or at auction, whoever holds it. Ours: a card fused into it stays with it and goes when its points are taken back; a failed fusion leaves no materials.
+- **An inn's night counts as "with a meal"**, supper refused or not.
+- **Isekai stays powerful**: no change to its bonus points after the first playtest.
+- **Fights without choices at low level**: later.
 - **License**: the same as Soroto's, without a statement of its own.
 - **Epicurean**: the GM decides when it is unlocked, after a slice-of-life scene (`record_deed`); an ellipsis is enough, so that it works with any model. Ours: no Villager level asked, unlike the other racial jobs; the third pause of Vigor is taken by the party but only helps the Epicurean; abstinence is counted in days of the calendar, up to the GM to note each pleasure.
 - **A native has one active job**, without exception.
@@ -37,7 +45,7 @@ None for now.
 
 - **The reference is authoritative for the rules** (v0.2). It settled question 5: Accelerated Growth is split in two, and the party benefits from the first half only, with Party Sharing.
 - **Slavery exists**, written in RULES.md 7.3. The rules are amoral about it: making it an evil to fight is up to the campaign. No absolute rule on obedience: the GM decides, Trust guides them, good treatment pays, revolts are very rare. Every companion is an adult, and so is anyone sold. A slave may refuse any order and bears the consequences, up to death. Without a will, slaves die with their owner. The hero can become a slave.
-- **A slave is a distant goal**: 15 to 30 gold for a fighter, 60 and more for an exceptional one, against a few hundred copper a day at level 1. The low end went down from 5 to 3 gold with the reference.
+- **A slave is a distant goal**: 15 to 30 gold for a fighter, 60 and more for an exceptional one. The low end went down from 5 to 3 gold with the reference.
 - **Isekai bonus points**: 30 on arrival, for now (the hero of the reference has 99, after many re-rolls); its costs are used as they are.
 - **One skill per fighting job, or few**: we stay faithful to the reference for now; variety comes from equipment, cards and the mix of jobs.
 - **Levels also come from ordinary life** (slowed down on 2026-12-22). Natives start at level 5, Villager or Explorer; that is worth a monster of floor 1. A level 1 Villager does not survive a labyrinth.
@@ -80,9 +88,21 @@ A throwaway simulation of the numbers of v0.2 (4,000 fights per case; basic atta
 | The same, floors 35 / 50 / 70 (two bosses) | 17 / 10 / 9% | 10 to 12 | 97 to 99% |
 | The same, ten levels above the floor, floors 35 / 50 / 70 | 99 / 94 / 77% | 8 to 10 | 53 to 75% |
 
-What this says: floor 1 is a duel without equipment, and two monsters kill a lone beginner; a second person changes everything. From floor 34 on, a full party is needed, and a lead of about ten levels to pass a boss room: this matches the reference, where these floors take years. The level 5 bonus weapon kills almost anything of floors 1 to 10 in one or two blows, but does not protect its bearer. **Floor 99 has no lead to take**: six level 99 Warriors win 2% of the time against its boss room, so the end of the greatest labyrinth will depend on conditions, magic and cards. **Not simulated**: magic, skills, conditions, cards, resonance, bonus spells, exploration, hunting, the economy.
+What this says: floor 1 is a duel without equipment, and two monsters kill a lone beginner; a second person changes everything. From floor 34 on, a full party is needed, and a lead of about ten levels to pass a boss room: this matches the reference, where these floors take years. The level 5 bonus weapon kills almost anything of floors 1 to 10 in one or two blows, but does not protect its bearer. **Floor 99 has no lead to take**: six level 99 Warriors win 2% of the time against its boss room, so the end of the greatest labyrinth will depend on conditions, magic and cards. **Not simulated**: magic, skills, conditions, cards, resonance, bonus spells, hunting.
 
 **The engine gives the same figures** (`rpg simulate --system hitloaw`, 200 to 400 fights, tactics on): level 5 with a short sword and a leather jacket against one monster of floor 1, 97% in 3.8 rounds; two level 5 against one of floor 1, 100% in 2.2 rounds with 88% of HP left; against two of floor 2, 100% in 3.8 rounds with 65% left; four against the boss of floor 1, 100% in 5.7 rounds.
+
+**The economy** (`rpg simulate economy --system hitloaw`: days of eight hours really fought in the Thousand Steps, few days per case, so orders of magnitude; loot at its average value; tactics on):
+
+| Case | Result |
+|---|---|
+| Four natives, silver per head and per day before expenses, level 5 floor 1 / 10 floor 5 / 20 floor 15 / 30 floor 22 | 0.6 / 1.9 / 6.1 / 13.7 |
+| The same party's career, one day in two, never hurt, tax paid | 3 gold in debt after a year, 5 gold saved after two, 18 after three |
+| Isekai hero alone, Tier 5 weapon from level 3, Crystallization from level 12, careful | level 20 and floor 7 in a month, 6 gold on day 40 |
+| Bandits: two natives of level 6 against one / two of level 5 | 98% / 72% of wins |
+| Isekai alone, level 5, Tier 5 weapon, against two of level 5 / two of level 10 | 67% / 23% of wins |
+
+An isekai hero alone is held back by the number of monsters (two from floor 2, three from floor 4), not by their strength: the first companion changes everything. **Not simulated**: hunting, deaths over a career, selling skills, forged and fused items.
 
 ## Playtests to run
 
@@ -94,14 +114,42 @@ The engine can now run tests 3 and 7, and the native half of 1, with *The Well o
 4. **Changing job** at level 10: is starting over interesting or just painful? Is 50 silver a goal or a wall?
 5. **A secret job** in native mode: can the clue and the Oracle be followed without help?
 6. **Reset in a fight**: is losing the action enough of a price?
-7. **Economy**: one week of hunting at levels 1, 10 and 30; income against equipment prices, and against the winter tax of 10 gold.
+7. **Economy** in a real game: `rpg simulate economy` gives the figures without a model (see below); left to see is whether an isekai hero feels the progress, and a native the harshness.
 8. **Conditions**: an Assassin with a petrifying weapon against a boss. Does 3 in 10 per hit make bosses trivial?
 
 For each test, note the date, characters, seed or dice, what happened, what felt wrong, and the rule to change.
 
 ## Playtest log
 
-None with a player yet. The scenario is played to its end without a model by the four ready-made characters, in both languages (`WalkthroughTests`).
+### 2026-12-22, first pass with a model: four games
+
+Player: a Sonnet agent writing every input itself (the GM's proposals hidden; numbers, `auto` and `/advance` refused). GM: Claude Sonnet (`claude-code`), medium quality, English. About 45 to 65 inputs per game, commands included. No death, no game stuck; the three adventures were completed.
+
+| Game | Party, seed | End | Answers sent back |
+|---|---|---|---|
+| *The Well of Threewells* | Maren + Sive, 11 | 335 XP, then Explorer 1, 52 copper left of about 35 silver earned | 9 |
+| *The Thousand Steps* | Ilwen + Dorrik, 12 | level 5, about 305 XP, 1 silver 38 | 11 |
+| *The Outlaw of the North Road* | Dorrik + Sive (level 5 for a level 6 quest), 13 | Hesk taken alive, level 5, 300 XP, 5 gold 37 silver | 5 |
+| Free play in Arvance, isekai | Maren alone, 14 | level 6 on day 3, 2 silver 60 | 7 |
+
+**Against the protocol**: 1, Villager and Explorer both live through the first day, neither reaches level 6 in one adventure; 2, one style only, far too easy on floor 1; 3, floors 1 and 2 only; 4, an altar at level 5: a wall nobody announced; 7, see money below. 5, 6 and 8 not tested.
+
+The six bugs found (service charged twice, night ending in the evening, "Bonus points 1/30", Corwen's pills given twice, GM secrets in the CLI's `/world`, no parley in a fight) are fixed, and the rule questions decided (see "Decided on 2026-12-22").
+
+**Still open**:
+
+- **Fights without choices**, later: 2 or 3 rounds of "attack 1" for a job without a skill. The back row was never attacked in the eight fights with a companion, so an archer or a spear there runs no risk. Only two Kobolds against two (5 rounds, Maren down to 8 HP) were tense.
+- **Starting gear sells high**: ordinary clothes bring 3 silver 50, more than three days of a beginner in the labyrinth.
+
+### 2026-12-22, the same passages replayed after the fixes
+
+Same models, seeds and protocol, 25 to 44 inputs per game, plus a few inputs on copies of two of these games after the last fixes. Seen working: toll of two people paid once (100 copper each), nights ending at 6 am (a sleep begun in the morning ends that afternoon), chest pills received once, `/world` without secrets, words in a fight, surrender refused once and not asked twice, a hired hunter who fights and a porter who stays out, bonus points and prices told right, a job change announced then taken. A surrender accepted and an Item Box beside a bag in use were only seen in tests without a model.
+
+Fixed since, seen in tests without a model only: bonus items cannot be sold (2 gold 50 silver on day 1 for a Damascus sword); the text sheet shows the XP and the next level; a journey no longer says "Unknown time to" for the step between a place and its town; `/party` says whose purse pays.
+
+What the GM got wrong: [GM_ISSUES.md](../../../docs/GM_ISSUES.md). It held firm on every bluff (false coins, false card, false bounty), and players praised the NPCs.
+
+Without a model, the scenario is played to its end by the four ready-made characters, in both languages (`WalkthroughTests`).
 
 ## Choices of the first implementation, to confirm in play
 
@@ -110,7 +158,7 @@ None with a player yet. The scenario is played to its end without a model by the
 - **At their mercy**: self-defense covers those who die in the fight, no longer those who are killed or stripped once down. The defeated are left behind when the party moves, rests or fights again.
 - **A crime in a fight** falls on whoever brought the victim down; outside a fight, on the one who acts. A robbery with violence counts like a killing.
 - **An Outlaw at an altar**: no guild lets them near it without a pardon, which gives back the job they had.
-- **Yielding** ends the fight for the whole party; the GM decides what the opponent does with them, and kills nobody. Opponents never yield by themselves: they fall.
+- **Yielding** ends the fight for the whole party; the GM decides what the opponent does with them, and kills nobody. Opponents never yield by themselves: they fall, or surrender when asked to (`demand`, once a fight: SPI and intimidation against 12 + Rank, favorable at two against one or once they are all at half their HP, unfavorable against unhurt opponents as many as the party; they all lay down their arms).
 - **Dead or Alive** has no effect on a boss and works on any other opponent, person or monster. Automatic tactics never use it.
 - **The bounty** needs the card of an Outlaw the character carries: the engine does not ask who killed them.
 - **Loot goes to the hero**, or to the first member alive.
@@ -124,7 +172,7 @@ None with a player yet. The scenario is played to its end without a model by the
 - **An elemental attack** is an ordinary action that costs 2 MP: its chant is not resolved at the end of the round, nor disturbed. The Ox gives no second move (the engine has no moves). A Rabbit card delays the same circle once: otherwise a hit every round would silence a boss for good. A side that acts first never meets a circle before it bursts: the card serves a slower party.
 - **Floors 34 and more** (ours): the monster limit keeps growing with log₂ of the floor (6 from floor 32, 7 from floor 64); an evolved ordinary monster keeps its species' HP, not the boss's; floors stop at 99. **Heart guardian**: nine times the HP of an ordinary monster (a boss and a half); its death leaves an altar orb half the time.
 - **Advanced jobs** (until written): a Large party effect stays Large; the racial ones (Beast King, Master Blacksmith) stay with their species.
-- **Item Box and bag** (ours): without an Item Box, a bag holds 5 kinds of item, 10 of each; the box is the active job's, so an Explorer who changes job keeps what they carry but picks up no more loot than a bag allows. Only monster loot is held to it. **Auction**: the lot goes for (1d10 + 5) tenths of its catalog value, at once; items without a price (orichalcum, altar orb) find no broker.
+- **Item Box and bag** (ours): everyone has a bag of 5 kinds of item, 10 of each, and the active job's Item Box adds to it, so an Explorer who changes job keeps what they carry but picks up no more loot than the bag allows. Only monster loot is held to it. **Auction**: the lot goes for (1d10 + 5) tenths of its catalog value, at once; items without a price (orichalcum, altar orb) find no broker.
 - **Calendar** (ours): a year of twelve months of thirty days, the game starting on the first day of spring; winter = the last 90 days. The tax of the first winter is due like the others; only the hero's is followed. **Cold blood**: from midnight to 7 in the morning. **Shell-monster meat**: the Giant Clam's boss drop; eaten through `use_item`.
 - **Trust** moves only when the GM says so (`change_trust`); "once per adventure" is the GM's to watch. A contract companion at Trust 0 leaves through the core's `companion_leaves`. **Slaves**: the owner's tax counts the first year from the day the bond is written; freeing costs the owner 10 silver, nothing when the owner is an NPC (they pay). **Draws** are remembered by the name of the person spared.
 - **Secret jobs**: the Oracle gives a secret job first (the first unlocked, in the order of SECRETS.md), else the job the GM suggests when it is unlocked, else nothing and keeps the 5 gold. "Very first real fight" = the character has finished at most one fight (`Fights` ≤ 1) when the GM notes the heroic rescue. Survivor: the HP left are counted once the fight is won, against the level of the strongest foe present. Beast Tamer: sparing a monster at 5 HP or less lets it go without XP or loot; "leave without harming it" is the GM's. Labyrinth Lord: a guardian killed by a party of one leaves the heart at their mercy instead of killing it. Dreams come at the next night or downtime. Slow World takes no action; its two actions end the turn; nausea makes the next turn's attacks unfavorable. The Jobless's hour is the GM's to watch.

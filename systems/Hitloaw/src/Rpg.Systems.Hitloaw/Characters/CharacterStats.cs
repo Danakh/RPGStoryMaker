@@ -138,18 +138,42 @@ public sealed class CharacterStats
         return Ranks.Effect(size, Ranks.Of(member.Jobs.TryGetValue(job, out var held) ? held.Level : 1));
     }
 
-    /// <summary>Without an Item Box, what a bag holds (ours): so many kinds of item, so many of each.</summary>
+    /// <summary>What everyone's bag holds (ours): so many kinds of item, so many of each.</summary>
     public const int BagBoxes = 5, BagPerBox = 10;
 
     /// <summary>
-    /// Where the character keeps what they carry (RULES.md, 4.6): an Explorer of level N has N boxes of N identical items, the other
-    /// jobs with an Item Box its fixed size, the others a bag.
+    /// The Item Box, on top of the bag (RULES.md, 4.6): an Explorer of level N has N boxes of N identical items, the other jobs
+    /// with an Item Box its fixed size, the others none (0, 0).
     /// </summary>
-    public (int Boxes, int PerBox) ItemBox => !Has("item-box") ? (BagBoxes, BagPerBox)
+    public (int Boxes, int PerBox) ItemBox => !Has("item-box") ? (0, 0)
         : Sheet.ActiveJobIds.Where(id => Catalog.Instance.Job(id).Skills.Contains("item-box")).Select(id => Catalog.Instance.Job(id).ItemBox ?? Sheet.Jobs[id].Level).Max() is var size ? (size, size) : default;
 
-    /// <summary>Boxes taken by what the character carries and does not wear.</summary>
-    public int BoxesUsed => Carried.Sum(i => (i.Value + ItemBox.PerBox - 1) / ItemBox.PerBox);
+    /// <summary>
+    /// Places taken in the bag and in the Item Box by what the character carries and does not wear. More than <see cref="BagBoxes"/>
+    /// in the bag: too loaded (gifts and purchases are never refused).
+    /// </summary>
+    public (int Bag, int Box) PlacesUsed => Pack(Carried.Select(i => i.Value));
+
+    /// <summary>
+    /// Fills the bag first, then moves to the Item Box, box by box, what frees the most of the bag (as much as possible of a pile
+    /// when no box frees a place).
+    /// </summary>
+    private (int Bag, int Box) Pack(IEnumerable<int> quantities)
+    {
+        var (boxes, perBox) = ItemBox;
+        var piles = quantities.ToList();
+        static int Places(int quantity) => (quantity + BagPerBox - 1) / BagPerBox;
+        int used = 0;
+        while (used < boxes && piles.Sum(Places) > BagBoxes)
+        {
+            // The boxes it takes to free one place of the bag, the fewest first.
+            var best = piles.Select((quantity, i) => (i, Boxes: (quantity - (Places(quantity) - 1) * BagPerBox + perBox - 1) / perBox, Quantity: quantity)).Where(p => p.Quantity > 0).MinBy(p => p.Boxes);
+            int taken = Math.Min(best.Boxes, boxes - used);
+            piles[best.i] = Math.Max(0, piles[best.i] - taken * perBox);
+            used += taken;
+        }
+        return (piles.Sum(Places), used);
+    }
 
     private IEnumerable<KeyValuePair<string, int>> Carried => Sheet.Items.Select(i => KeyValuePair.Create(i.Key, i.Value - Sheet.CountWorn(i.Key))).Where(i => i.Value > 0);
 
@@ -157,8 +181,19 @@ public sealed class CharacterStats
     public int Room(string item)
     {
         var (boxes, perBox) = ItemBox;
-        int had = Carried.Where(i => i.Key == item).Sum(i => i.Value), others = BoxesUsed - (had + perBox - 1) / perBox;
-        return Math.Max(0, (boxes - others) * perBox - had);
+        int had = Carried.Where(i => i.Key == item).Sum(i => i.Value);
+        var others = Carried.Where(i => i.Key != item).Select(i => i.Value).ToList();
+        // The more of it, the more places it takes: the largest quantity that still fits.
+        int low = 0, high = BagBoxes * BagPerBox + boxes * perBox;
+        while (low < high)
+        {
+            int middle = (low + high + 1) / 2;
+            if (Pack([.. others, had + middle]).Bag <= BagBoxes)
+                low = middle;
+            else
+                high = middle - 1;
+        }
+        return low;
     }
 
     public CharacterSheet WithHitPoints(int value) => Sheet with { MissingHitPoints = Math.Max(0, MaxHitPoints - value) };

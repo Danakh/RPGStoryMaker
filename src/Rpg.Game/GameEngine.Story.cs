@@ -248,7 +248,7 @@ public sealed partial class GameEngine
             terrains.Add(Session.World.TerrainBetween(from, place));
             from = place;
         }
-        return Journey.Plan(stages, PaceOf(action), terrains, _rules.Terrains, _paces) with { Departure = Session.Story.Time };
+        return Journey.Plan(stages, PaceOf(action), terrains, _rules.Terrains, _paces, here) with { Departure = Session.Story.Time };
     }
 
     /// <summary>The pace of a travel action as the party goes (riding its mounts: <see cref="IPartyRules.Ride"/>).</summary>

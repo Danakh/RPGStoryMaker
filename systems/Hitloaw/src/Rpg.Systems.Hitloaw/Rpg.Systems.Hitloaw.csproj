@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Rpg.Systems.Hitloaw.Tests" />
+    <InternalsVisibleTo Include="Rpg.Systems.Hitloaw.Cli" />
   </ItemGroup>
 
   <ItemGroup>

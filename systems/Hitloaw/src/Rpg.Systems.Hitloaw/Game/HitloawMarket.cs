@@ -32,6 +32,8 @@ public sealed partial class HitloawCharacter
         int quantity = action.GetInt("quantity") ?? 1;
         if (Sheet.Count(item.Id) < quantity)
             return Lacks(item, quantity);
+        if (CannotSell(item.Id, quantity) is { } bonus)
+            return bonus;
         if (item.Price <= 0)
             return LocalizedText.Create(l => l.Pick($"Aucun courtier ne sait estimer {item.Name[l]} : seul un grand acheteur, que le récit amène, en donnerait un prix.", $"No broker knows how to value {item.Name[l]}: only a great buyer, whom the story brings, would put a price on it."));
         return CannotPay(BrokerFee);

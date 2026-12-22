@@ -153,8 +153,9 @@ public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elaps
     /// <param name="terrains">The land crossed by each stage (<see cref="WorldState.TerrainBetween"/>), in order; null when unknown.</param>
     /// <param name="lands">The system's terrains (<see cref="IGameRules.Terrains"/>), for the pace each allows (<see cref="Terrain.MaxPace"/>).</param>
     /// <param name="paces">The paces the <see cref="Terrain.MaxPace"/> ids name.</param>
+    /// <param name="from">Where the journey starts; null when unknown.</param>
     public static Journey Plan(IReadOnlyList<(Location Place, string Travel)> stages, TravelPace pace, IReadOnlyList<string?>? terrains = null,
-        IReadOnlyList<Terrain>? lands = null, IReadOnlyList<TravelPace>? paces = null)
+        IReadOnlyList<Terrain>? lands = null, IReadOnlyList<TravelPace>? paces = null, Location? from = null)
     {
         var unknown = new List<string>();
         var planned = new List<JourneyStage>();
@@ -166,7 +167,8 @@ public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elaps
             bool aboard = land?.Aboard == true;
             // Aboard, a day written on the link is a whole day of sailing; on foot, a day on the road.
             int? minutes = GameTime.Parse(travel, aboard ? GameTime.MinutesPerDay : GameTime.TravelDayMinutes);
-            if (minutes is null)
+            // Between a place and the one containing it (the inn and its town), no time is written because there is none to speak of.
+            if (minutes is null && !(travel.Length == 0 && Nested(i == 0 ? from : stages[i - 1].Place, place)))
                 unknown.Add(place.Name);
             var stagePace = aboard ? pace : PaceAcross(pace, land, paces);
             planned.Add(new JourneyStage(place.Id, place.Name, (int)Math.Round((minutes ?? 0) * (aboard ? pace.AboardFactor : stagePace.TimeFactor)), terrain)
@@ -178,6 +180,10 @@ public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elaps
         }
         return Build(pace, planned, unknown);
     }
+
+    /// <summary>Whether one place is inside the other, a region apart (an area, not a place one steps out of).</summary>
+    private static bool Nested(Location? one, Location other) => one is not null
+        && (one.ParentId == other.Id && other.Kind != Settings.LocationKind.Region || other.ParentId == one.Id && one.Kind != Settings.LocationKind.Region);
 
     /// <summary><paramref name="pace"/>, or the land's fastest pace when that one is slower (a longer time on the road).</summary>
     public static TravelPace PaceAcross(TravelPace pace, Terrain? land, IReadOnlyList<TravelPace>? paces) =>

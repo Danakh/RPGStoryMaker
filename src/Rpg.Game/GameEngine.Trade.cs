@@ -64,8 +64,8 @@ public sealed partial class GameEngine
         if (!_servicesInCatalog)
             yield break;
         yield return new GmActionDefinition(BuyServiceAction,
-            new("Le personnage paie un service de la liste d'un PNJ présent (nuit à l'auberge, repas, sort lancé contre paiement) : le moteur prend le prix (par membre du groupe pour l'auberge et les repas) et applique l'effet — la nuit à l'auberge est le repos long du groupe (« rest » : aucun), le sort soigne ou met fin à l'état (n'ajoute ni take_money, ni rest, ni heal, ni end_condition).",
-                "The character pays for a service of the list of an NPC who is here (a night at the inn, a meal, a spell cast for pay): the engine takes the price (per member of the party for the inn and meals) and applies the effect — the night at the inn is the party's long rest (\"rest\": none), the spell heals or ends the condition (add neither take_money, nor rest, nor heal, nor end_condition)."),
+            new("Le personnage paie un service de la liste d'un PNJ présent (nuit à l'auberge, repas, sort lancé contre paiement) : le moteur prend le prix (une seule action pour tout le groupe : un prix « par personne » est compté pour chaque membre) et applique l'effet — la nuit à l'auberge est le repos long du groupe (« rest » : aucun), le sort soigne ou met fin à l'état (n'ajoute ni take_money, ni rest, ni heal, ni end_condition).",
+                "The character pays for a service of the list of an NPC who is here (a night at the inn, a meal, a spell cast for pay): the engine takes the price (one action for the whole party: a price \"per person\" is counted for every member) and applies the effect — the night at the inn is the party's long rest (\"rest\": none), the spell heals or ends the condition (add neither take_money, nor rest, nor heal, nor end_condition)."),
             [
                 new("service", GmSchema.String(), new("nom exact du service", "exact name of the service")),
                 new("merchant", GmSchema.String(), new("nom exact du PNJ qui le rend", "exact name of the NPC providing it")),
@@ -378,6 +378,19 @@ public sealed partial class GameEngine
 
     private static string ServiceList(NpcShop? shop, Language l) =>
         (shop?.Offers ?? []).Select(o => o.Label ?? o.Service).DefaultIfEmpty(l.Pick("aucun", "none")).Aggregate((a, b) => $"{a}, {b}");
+
+    /// <summary>
+    /// A service sold per person is bought once for the whole party: the same one asked again in the same answer (one action per
+    /// member, the toll of a labyrinth for each of two hunters) is the same purchase, not a second one.
+    /// </summary>
+    private IReadOnlyList<GmAction> PaidOnce(IReadOnlyList<GmAction> actions)
+    {
+        if (_rules.Trade is not { } trade)
+            return actions;
+        var bought = new HashSet<(string Merchant, string Service, string? Detail)>();
+        return [.. actions.Where(a => a.Type != BuyServiceAction || a.GetText("service") is not { } named || trade.FindService(named) is not { PerMember: true } service
+            || bought.Add((TextKeys.Normalize(a.GetText("merchant") ?? ""), service.Id, a.GetText("detail"))))];
+    }
 
     /// <summary>
     /// The effects of the answer's buy_service actions, each right after its purchase, keyed by the effect (reference) with the

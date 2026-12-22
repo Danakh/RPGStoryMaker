@@ -26,35 +26,43 @@ public class ItemBoxTests
     }
 
     [Fact]
-    public void TheItemBox_FollowsTheExplorersLevel_OrTheJobsSize_ElseABag()
+    public void TheItemBox_FollowsTheExplorersLevel_OrTheJobsSize_ElseNone()
     {
         Assert.Equal((7, 7), As("explorer", 7).Stats.ItemBox);
         Assert.Equal((30, 30), As("cook", 3).Stats.ItemBox);
         Assert.Equal((10, 10), As("blacksmith", 40).Stats.ItemBox);
-        Assert.Equal((CharacterStats.BagBoxes, CharacterStats.BagPerBox), As("warrior", 40).Stats.ItemBox);
+        Assert.Equal((0, 0), As("warrior", 40).Stats.ItemBox);
+        Assert.Equal(50, Bare("warrior", 40).Stats.Room("firewood"));
     }
 
     [Fact]
-    public void Room_CountsBoxes_NotWhatIsWorn()
+    public void Room_AddsTheBagAndTheItemBox_NotWhatIsWorn()
     {
         var explorer = Bare("explorer", 3);
-        // Worn: a spear and a jacket, outside the box.
-        Assert.Equal(0, explorer.Stats.BoxesUsed);
+        // Worn: a spear and a jacket, outside both. The bag holds five kinds of 10, the Item Box three boxes of 3.
+        Assert.Equal((0, 0), explorer.Stats.PlacesUsed);
+        Assert.Equal(50 + 9, explorer.Stats.Room("firewood"));
         explorer.Receive("firewood", 4);
-        Assert.Equal(2, explorer.Stats.BoxesUsed);
-        Assert.Equal(5, explorer.Stats.Room("firewood"));
-        Assert.Equal(3, explorer.Stats.Room("salt"));
+        Assert.Equal((1, 0), explorer.Stats.PlacesUsed);
+        Assert.Equal(55, explorer.Stats.Room("firewood"));
+        // The firewood moves to two boxes: the whole bag is left, and one box.
+        Assert.Equal(50 + 3, explorer.Stats.Room("salt"));
+        explorer.Receive("salt", 53);
+        Assert.Equal((5, 3), explorer.Stats.PlacesUsed);
+        Assert.Equal(0, explorer.Stats.Room("salt"));
+        Assert.Equal(2, explorer.Stats.Room("firewood"));
+        Assert.Equal(0, explorer.Stats.Room("healing-pill"));
     }
 
     [Fact]
     public void Loot_GoesToWhoeverHasRoom_AndTheRestIsLeftBehind()
     {
         var (first, second) = (Bare("explorer", 2), Bare("explorer", 2));
-        // Two boxes of two each.
-        var left = Spoils.Stow([first, second], [(Content.Item("firewood"), 5), (Content.Item("salt"), 3)]);
-        Assert.Equal(4, first.Sheet.Count("firewood"));
+        // A bag of 50 and two boxes of two each.
+        var left = Spoils.Stow([first, second], [(Content.Item("firewood"), 55), (Content.Item("salt"), 53)]);
+        Assert.Equal(54, first.Sheet.Count("firewood"));
         Assert.Equal(1, second.Sheet.Count("firewood"));
-        Assert.Equal(2, second.Sheet.Count("salt"));
+        Assert.Equal(52, second.Sheet.Count("salt"));
         Assert.Equal([(Content.Item("salt"), 1)], left);
     }
 

@@ -188,7 +188,7 @@ public sealed partial class GameEngine
     /// Built again when a companion joins (<see cref="RecruitCompanion"/>).
     /// </summary>
     private IReadOnlyList<GmActionDefinition> BuildActions() =>
-        [.. WorldActions.Definitions(Session.Language, _paces, _rules.Terrains).Select(WithActor), .. _rules.Actions(Session.Language, _context).Select(WithActor),
+        [.. WorldActions.Definitions(Session.Language, _paces, _rules.Terrains).Select(WithFightRole).Select(WithActor), .. _rules.Actions(Session.Language, _context).Select(WithActor),
             .. PartyActions(), .. ThreatActions(), .. TradeActions()];
 
     /// <summary>What the system's catalog is narrowed to now (<see cref="GmContext"/>): the party's levels, the creatures the content in play names.</summary>

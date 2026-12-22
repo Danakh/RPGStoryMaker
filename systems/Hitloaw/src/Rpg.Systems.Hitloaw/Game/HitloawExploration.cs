@@ -176,6 +176,9 @@ public sealed partial class HitloawParty
                 + (member.Sheet.Level > level ? l.Pick($", niveau {member.Sheet.Level} !", $", level {member.Sheet.Level}!") : "")));
         }
         Hero.Sheet = Spoils.Charge(Hero.Sheet with { HuntDay = _day, Hunts = Hero.Sheet.HuntDay == _day ? Hero.Sheet.Hunts + 1 : 1 }, defeated);
+        // Crystallization: the hero finishes off their share of the prey.
+        if (Hero.Sheet.ManaStone is { } stone && Isekai.CrystalFactor(Hero.Sheet) is > 1 and var crystal)
+            Hero.Sheet = Hero.Sheet with { ManaStone = stone + defeated.Sum(m => m.Charges) / living.Count * (crystal - 1) };
         var found = Spoils.Draw(defeated, random, living.Any(m => m.Stats.Has("fine-butchery")));
         var left = Spoils.Stow(living, found);
         var loot = found.Select(f => (f.Item, Quantity: f.Quantity - left.Where(x => x.Item == f.Item).Sum(x => x.Quantity))).Where(f => f.Quantity > 0).ToList();

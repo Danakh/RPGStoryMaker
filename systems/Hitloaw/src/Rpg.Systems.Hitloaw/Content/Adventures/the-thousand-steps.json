@@ -93,7 +93,7 @@
       "items": [ { "id": "corwen-chest", "name": { "fr": "Coffre de Corwen", "en": "Corwen's chest" }, "spot": { "fr": "au fond de la rotonde", "en": "at the back of the rotunda" } } ],
       "plannedRewards": [
         { "label": { "fr": "Coffre tiré sans réveiller la salle", "en": "Chest dragged out without waking the room" }, "grants": [ { "type": "award_xp", "amount": 100 } ], "avoids": "Combat contre les Arbres à huile" },
-        { "label": { "fr": "Le coffre de Corwen", "en": "Corwen's chest" }, "grants": [ { "type": "give_item", "item": "healing-pill", "quantity": 2 }, { "type": "award_xp", "amount": 100 } ] }
+        { "label": { "fr": "Le coffre de Corwen", "en": "Corwen's chest" }, "grants": [ { "type": "award_xp", "amount": 100 } ] }
       ],
       "exits": [ { "scene": "return", "when": { "fr": "Le groupe remonte avec le coffre.", "en": "The party goes back up with the chest." } } ]
     },
@@ -103,12 +103,12 @@
       "goal": { "fr": "Rendre le coffre et toucher la prime.", "en": "Hand over the chest and collect the reward." },
       "place": "aubrel-hall",
       "notes": {
-        "fr": "Ysolde ouvre le coffre devant témoins : des cordes, des vivres, deux pilules, une bourse. Elle paie 4 d'argent et la moitié de la bourse, puis efface à la craie les trois noms du tableau et écrit dessous celui du personnage.",
-        "en": "Ysolde opens the chest before witnesses: ropes, food, two pills, a purse. She pays 4 silver and half the purse, then wipes the three names off the board and writes the character's below."
+        "fr": "Ysolde ouvre le coffre devant témoins : des cordes, des vivres, une bourse, et deux pilules qu'elle laisse au groupe (la récompense les donne : rien d'autre à ajouter). Elle paie 4 d'argent et la moitié de la bourse, puis efface à la craie les trois noms du tableau et écrit dessous celui du personnage.",
+        "en": "Ysolde opens the chest before witnesses: ropes, food, a purse, and two pills she leaves to the party (the reward gives them: nothing more to add). She pays 4 silver and half the purse, then wipes the three names off the board and writes the character's below."
       },
       "npcs": ["ysolde"],
       "plannedRewards": [
-        { "label": { "fr": "Le coffre rendu à la halle", "en": "The chest handed to the hall" }, "grants": [ { "type": "give_money", "amount": 6, "currency": "silver" }, { "type": "award_xp", "amount": 100 } ], "item": "corwen-chest" }
+        { "label": { "fr": "Le coffre rendu à la halle", "en": "The chest handed to the hall" }, "grants": [ { "type": "give_money", "amount": 6, "currency": "silver" }, { "type": "give_item", "item": "healing-pill", "quantity": 2 }, { "type": "award_xp", "amount": 100 } ], "item": "corwen-chest" }
       ],
       "rewards": { "fr": "Quête « Le coffre de Corwen » accomplie (update_quest).", "en": "Quest \"Corwen's chest\" completed (update_quest)." }
     }

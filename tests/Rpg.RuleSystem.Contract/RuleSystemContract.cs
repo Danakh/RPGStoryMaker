@@ -77,6 +77,15 @@ public abstract class RuleSystemContract
         Assert.NotNull(hero.Validate(Action(GmActionNames.TakeItem, new { item = "old key", quantity = 3 })));
     }
 
+    /// <summary>A night begun by day ends in the morning, a short break after its hour (<see cref="GmActionApplied.UntilMorning"/>).</summary>
+    [Fact]
+    public void ANightsSleep_LastsUntilTheMorning_AShortBreakDoesNot()
+    {
+        var night = Assert.IsType<GmActionApplied>(Hero(hurt: false).Apply(RestAction(night: true)));
+        Assert.True(night is { UntilMorning: true, Elapsed: 8 * 60 });
+        Assert.False(Assert.IsType<GmActionApplied>(Hero(hurt: false).Apply(RestAction(night: false))).UntilMorning);
+    }
+
     // ───── Rests announced by the player ─────
 
     [Theory]

@@ -45,11 +45,16 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             string.Join(", ", Enum.GetValues<Stat>().Select(s => $"{Terms.Short(s)[l]} {stats[s]}")),
             l.Pick("Domaines d'aptitude : ", "Fields of aptitude: ") + string.Join(", ", Fields().Select(f => f.Name[l])),
         };
+        if (Sheet.Jobs[Sheet.ActiveJob] is var job && job.Level < 99)
+            lines.Insert(1, l.Pick($"PX {job.Experience}/{Ranks.ExperienceToNext(job.Level)} vers le niveau {job.Level + 1}", $"XP {job.Experience}/{Ranks.ExperienceToNext(job.Level)} to level {job.Level + 1}"));
         if (stats.Skills.Any())
             lines.Add(l.Pick("Compétences : ", "Skills: ") + string.Join(", ", stats.Skills.Select(s => Content.Skill(s).Name[l])));
         lines.Add(l.Pick("Équipé : ", "Equipped: ") + (Sheet.Equipped.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", Sheet.Equipped.Values.Select(i => Content.Item(i).Name[l]))));
         var (boxes, perBox) = stats.ItemBox;
-        lines.Add((stats.Has("item-box") ? l.Pick($"Coffre d'objets ({stats.BoxesUsed}/{boxes} cases de {perBox}) : ", $"Item Box ({stats.BoxesUsed}/{boxes} boxes of {perBox}): ") : l.Pick($"Sac ({stats.BoxesUsed}/{boxes} sortes, {perBox} de chaque) : ", $"Bag ({stats.BoxesUsed}/{boxes} kinds, {perBox} of each): "))
+        var (bag, box) = stats.PlacesUsed;
+        lines.Add(l.Pick($"Sac ({bag}/{CharacterStats.BagBoxes} sortes, {CharacterStats.BagPerBox} de chaque)", $"Bag ({bag}/{CharacterStats.BagBoxes} kinds, {CharacterStats.BagPerBox} of each)")
+            + (boxes > 0 ? l.Pick($" et Coffre d'objets ({box}/{boxes} cases de {perBox})", $" and Item Box ({box}/{boxes} boxes of {perBox})") : "")
+            + (bag > CharacterStats.BagBoxes ? l.Pick(", trop chargé pour ramasser du butin", ", too loaded to pick up loot") : "") + l.Pick(" : ", ": ")
             + string.Join(", ", Bag().Select(i => i.Quantity > 1 ? $"{i.Name[l]} × {i.Quantity}" : i.Name[l])));
         lines.Add(l.Pick("Argent : ", "Money: ") + Terms.Money(Sheet.Money)[l]
             + (Sheet.ManaStone is { } charges ? l.Pick($" ; pierre de mana {Terms.ManaStoneColor(charges).Name[l]}", $"; {Terms.ManaStoneColor(charges).Name[l]} mana stone") : ""));
@@ -71,6 +76,9 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             lines.Add(l.Pick("Origine : ", "Origin: ") + origin);
         return string.Join("\n", lines);
     });
+
+    /// <summary>"a Warrior", "an Explorer".</summary>
+    private static string Article(string name) => "AEIOU".Contains(char.ToUpperInvariant(name[0])) ? "an" : "a";
 
     private IEnumerable<FieldDefinition> Fields() => Content.Fields.Where(f => Stats.Aptitude(f.Id) > 0);
 
@@ -287,7 +295,7 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                     : Content.FindItem(given) is null ? NotAnItem.Check(given, HitloawGameRules.CoinNames) : null;
             case HitloawGameRules.TakeItem:
                 return action.GetText("item") is not { } taken ? Missing("item") : action.GetInt("quantity") is < 1 ? Missing("quantity")
-                    : CanRelease(taken, action.GetInt("quantity") ?? 1);
+                    : CanRelease(taken, action.GetInt("quantity") ?? 1) ?? (action.GetText(HitloawTrade.SaleMark) is not null ? CannotSell(taken, action.GetInt("quantity") ?? 1) : null);
             case HitloawGameRules.GiveMoney or HitloawGameRules.TakeMoney:
             {
                 if (HitloawGameRules.ParseMoney(action) is not { } amount)
@@ -332,7 +340,11 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 if (Content.FindJob(action.GetText("job")) is not { } job || !HitloawGameRules.Altars.Contains(job.Id))
                     return Missing("job");
                 if (job.Id == Sheet.ActiveJob)
-                    return LocalizedText.Create(l => l.Pick($"{Name} est déjà {job.Name[l]}.", $"{Name} is already a {job.Name[l]}."));
+                    return LocalizedText.Create(l => l.Pick($"{Name} est déjà {job.Name[l]}.", $"{Name} is already {Article(job.Name[l])} {job.Name[l]}."));
+                if (HitloawGameRules.ParseYesNo(action.GetText("warned")) != true && !Sheet.Jobs.ContainsKey(job.Id))
+                    return LocalizedText.Create(l => l.Pick(
+                        $"Prendre une classe nouvelle fait repartir de zéro ({Name} : niveau {Sheet.Level} → 1, PV et PM en baisse) et le joueur ne le sait pas. Ne prends pas l'offrande : fais-le dire par le gardien de l'autel (on redevient débutant, l'ancienne classe garde son acquis pour qui y revient), puis laisse le joueur décider.",
+                        $"Taking a new job means starting over ({Name}: level {Sheet.Level} → 1, fewer HP and MP) and the player does not know. Do not take the fee: have the altar's keeper say it (one is a beginner again, the old job keeps what it learned for whoever comes back to it), then let the player decide."));
                 if (Sheet.Outlaw)
                     return new($"{Name} est Hors-la-loi : aucune guilde ne laisse approcher son autel sans pardon.", $"{Name} is an Outlaw: no guild lets them near its altar without a pardon.");
                 // Everyone knows it: the keeper turns the character away before the fee is paid.
@@ -427,7 +439,7 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 var kind = HitloawGameRules.ParseRest(action.GetText("kind"))!.Value;
                 var group = Group ?? new HitloawParty(new Party(this));
                 var gained = group.Rest(kind);
-                return new GmActionApplied(LocalizedText.Create(l => $"{HitloawGameRules.RestName(kind)[l]} : {gained[l]}")) { Elapsed = kind == RestKind.Pause ? 60 : 480 };
+                return new GmActionApplied(LocalizedText.Create(l => $"{HitloawGameRules.RestName(kind)[l]} : {gained[l]}")) { Elapsed = kind == RestKind.Pause ? 60 : 480, UntilMorning = kind != RestKind.Pause };
             }
             case HitloawGameRules.UseItem:
                 return new GmRollRequired(LocalizedText.Create(l => $"{Content.FindItem(action.GetText("item"))!.Name[l]} → {Target(action).Name}"));
@@ -476,10 +488,13 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 var job = Content.FindJob(action.GetText("job"))!;
                 Sheet = Sheet with { Money = Sheet.Money - AltarFee };
                 if (!Sheet.HasUnlocked(job))
-                    return new GmActionApplied(LocalizedText.Create(l => l.Pick($"L'autel reste muet : {Name} ne devient pas {job.Name[l]}. L'offrande est perdue.", $"The altar stays silent: {Name} does not become a {job.Name[l]}. The fee is lost.")),
+                    return new GmActionApplied(LocalizedText.Create(l => l.Pick($"L'autel reste muet : {Name} ne devient pas {job.Name[l]}. L'offrande est perdue.", $"The altar stays silent: {Name} does not become {Article(job.Name[l])} {job.Name[l]}. The fee is lost.")),
                         LocalizedText.Create(l => l.Pick($"L'autel ne répond pas à {Name}, l'offrande est perdue. Personne ne sait dire pourquoi : rapporte ce qu'on raconte (« {job.Hearsay[l]} »), sans rien affirmer.", $"The altar does not answer {Name}, the fee is lost. Nobody can say why: tell what people say (\"{job.Hearsay[l]}\"), without asserting anything.")), NeedsFollowUp: true);
+                var (left, reached) = (Sheet.Job, Sheet.Level);
                 Sheet = Sheet.ChangeJob(job);
-                return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{Name} devient {job.Name[l]} (niveau {Sheet.Level}).", $"{Name} becomes a {job.Name[l]} (level {Sheet.Level}).")));
+                return new GmActionApplied(LocalizedText.Create(l => l.Pick(
+                    $"{Name} devient {job.Name[l]}, niveau {Sheet.Level} : {Stats.HitPoints}/{Stats.MaxHitPoints} PV. Le niveau {reached} de {left.Name[l]} est gardé pour qui y revient.",
+                    $"{Name} is now {Article(job.Name[l])} {job.Name[l]}, level {Sheet.Level}: {Stats.HitPoints}/{Stats.MaxHitPoints} HP. Level {reached} as {left.Name[l]} is kept for whoever comes back to it.")));
             }
             case HitloawGameRules.SellManaStone:
             {

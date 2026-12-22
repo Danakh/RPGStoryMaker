@@ -246,7 +246,7 @@ public sealed partial class HitloawParty : IPartyRules
         };
     }
 
-    public LocalizedText Describe() => LocalizedText.Create(l => string.Join("\n", new[] { DescribeCompanions()[l], DescribeFloor()[l], DescribeLabyrinth()[l], DescribeFallen()[l], DescribeTax()[l], DescribeDraws()[l] }.Where(t => t.Length > 0)));
+    public LocalizedText Describe() => LocalizedText.Create(l => string.Join("\n", new[] { DescribeCompanions()[l], DescribeFollowers()[l], DescribeFloor()[l], DescribeLabyrinth()[l], DescribeFallen()[l], DescribeTax()[l], DescribeDraws()[l] }.Where(t => t.Length > 0)));
 
     private LocalizedText DescribeDraws() => Hero.Sheet.Draws.Count == 0 ? LocalizedText.Empty : LocalizedText.Create(l => l.Pick(
         $"Duels finis en match nul : {string.Join(", ", Hero.Sheet.Draws)} (leur camp peut défier de nouveau, et il faut répondre).", $"Duels ended in a draw: {string.Join(", ", Hero.Sheet.Draws)} (their side may challenge again, and must be answered)."));
@@ -264,6 +264,17 @@ public sealed partial class HitloawParty : IPartyRules
     private LocalizedText DescribeCompanions() => _members.Count == 1 ? LocalizedText.Empty : LocalizedText.Create(l =>
         l.Pick("Compagnons (chacun a sa fiche, ses combats sont joués par le moteur) :", "Companions (each has a sheet, their fights are played by the engine):") + "\n"
         + string.Join("\n", _members.Skip(1).Where(m => !m.Character.Sheet.Dead).Select(m => "- " + m.Character.Describe()[l].ReplaceLineEndings(" ; "))));
+
+    private LocalizedText DescribeFollowers() => Party.Followers.Count == 0 ? LocalizedText.Empty : LocalizedText.Create(l =>
+        l.Pick("Accompagnants (PNJ sans fiche ; ceux qui se battent sont joués par le moteur dans chaque combat) : ", "Going along (NPCs without a sheet; those who fight are played by the engine in every fight): ")
+        + string.Join(", ", Party.Followers.Select(f => $"{f.Name} ({(f.Creature is { } id && Catalog.Instance.FindCreature(id) is PersonFoe person ? person.Name[l] : l.Pick("ne se bat pas", "does not fight"))})")) + ".");
+
+    /// <summary>The NPCs going along who fight, as far as a party of six has room for them.</summary>
+    private IReadOnlyList<FightAlly> FightAllies => [.. Party.Followers.Select(f => f.Creature is { } id && Catalog.Instance.FindCreature(id) is PersonFoe person ? new FightAlly(f.Name, person) : null)
+        .OfType<FightAlly>().Take(Math.Max(0, MaximumInParty - FightMembers.Count))];
+
+    /// <summary>A party of RULES.md, 7: six people.</summary>
+    private const int MaximumInParty = 6;
 
     /// <summary>The hardest planned fight, by its XP against what one level 5 member can face.</summary>
     public Challenge? ChallengeOf(Adventure adventure)
@@ -296,7 +307,7 @@ public sealed partial class HitloawParty : IPartyRules
         // A duel is one against one: the hero, or the champion sent in their place.
         var champion = actions.Select(a => a.GetText("champion")).FirstOrDefault(c => c is not null);
         var duelist = FightMembers.FirstOrDefault(m => champion is not null && TextKeys.Same(champion, m.Character.Name)) ?? FightMembers[0];
-        return new HitloawEncounter(Fight.Start(cause == FightCause.Duel ? [duelist] : FightMembers, HitloawGameRules.WithinLimit(cause == FightCause.Duel ? [groups[0] with { Count = 1 }] : groups, left), random, surprise, left, _inLabyrinth, cause, _area));
+        return new HitloawEncounter(Fight.Start(cause == FightCause.Duel ? [duelist] : FightMembers, HitloawGameRules.WithinLimit(cause == FightCause.Duel ? [groups[0] with { Count = 1 }] : groups, left), random, surprise, left, _inLabyrinth, cause, _area, cause == FightCause.Duel ? null : FightAllies));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>

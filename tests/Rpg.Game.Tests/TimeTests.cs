@@ -39,6 +39,18 @@ public class TimeTests
     [InlineData("un moment")]
     public void Parse_GivesNothing_WithoutAUnit(string text) => Assert.Null(GameTime.Parse(text));
 
+    /// <summary>Slept by day, a night waits for the evening and ends at dawn; late at night or in the morning, it is the sleep alone.</summary>
+    [Theory]
+    [InlineData(12, 18)]
+    [InlineData(18, 12)]
+    [InlineData(22, 8)]
+    [InlineData(23, 8)]
+    [InlineData(2, 8)]
+    [InlineData(6, 8)]
+    [InlineData(10, 8)]
+    public void ANight_EndsInTheMorning(int bedtime, int hours) =>
+        Assert.Equal(hours * 60, GameTime.NightMinutes(3 * GameTime.MinutesPerDay + bedtime * 60, 8 * 60));
+
     [Fact]
     public void Parse_ACalendarDay_IsADay() => Assert.Equal(2 * 24 * 60, GameTime.Parse("2 jours"));
 
@@ -53,6 +65,28 @@ public class TimeTests
     }
 
     private static Location Place(string name) => new() { Id = name.ToLowerInvariant(), Name = name, Description = "" };
+
+    /// <summary>From an inn to its town, there is no time to speak of; a region is not such a place.</summary>
+    [Fact]
+    public void Journey_OutOfAPlaceIntoTheOneContainingIt_IsNotOfUnknownDuration()
+    {
+        var town = Place("Town");
+        var inn = new Location { Id = "inn", Name = "Inn", Description = "", ParentId = town.Id };
+        var region = new Location { Id = "region", Name = "Region", Description = "", Kind = Rpg.Game.Settings.LocationKind.Region };
+        town.ParentId = region.Id;
+        Assert.Empty(Journey.Plan([(town, ""), (Place("Mill"), "two hours")], TravelPace.Normal, from: inn).Unknown);
+        Assert.Empty(Journey.Plan([(town, "two hours"), (inn, "")], TravelPace.Normal, from: Place("Mill")).Unknown);
+        Assert.Equal(["Region"], Journey.Plan([(region, "")], TravelPace.Normal, from: town).Unknown);
+        Assert.Equal(["Town"], Journey.Plan([(town, "")], TravelPace.Normal, from: Place("Mill")).Unknown);
+    }
+
+    [Fact]
+    public void Parse_AFewSteps_IsAMinute()
+    {
+        Assert.Equal(1, GameTime.Parse("a few steps: through a cold black veil"));
+        Assert.Equal(1, GameTime.Parse("quelques pas : on franchit un voile"));
+        Assert.Null(GameTime.Parse("on ne sait pas"));
+    }
 
     [Fact]
     public void Journey_SplitsTheTimeOnTheRoadIntoDays_AtThePace()

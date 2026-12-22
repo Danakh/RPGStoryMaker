@@ -9,6 +9,9 @@ namespace Rpg.Systems.Hitloaw.Combat;
 /// <summary>What defeated monsters give (RULES.md, 5 and 8.1), in a fight or a hunt.</summary>
 public static class Spoils
 {
+    /// <summary>One monster in this many leaves its card.</summary>
+    public const int CardOdds = 1000;
+
     /// <summary>XP of one of <paramref name="members"/>: half for a monster 10 levels below them, nothing at 20.</summary>
     public static int Share(int level, IEnumerable<MonsterStats> defeated, int members) =>
         defeated.Sum(m => level - m.Level >= 20 ? 0 : level - m.Level >= 10 ? m.Experience / 2 : m.Experience) / members;
@@ -27,9 +30,9 @@ public static class Spoils
         return (Charge(bearer, defeated), loot);
     }
 
-    /// <summary>The mana stone takes a charge per monster, ten per boss.</summary>
+    /// <summary>The mana stone takes the charges of each monster (<see cref="MonsterStats.Charges"/>).</summary>
     public static CharacterSheet Charge(CharacterSheet bearer, IReadOnlyList<MonsterStats> defeated) =>
-        bearer.ManaStone is { } charges ? bearer with { ManaStone = charges + defeated.Sum(m => m.Boss ? 10 : 1) } : bearer;
+        bearer.ManaStone is { } charges ? bearer with { ManaStone = charges + defeated.Sum(m => m.Charges) } : bearer;
 
     /// <summary>What monsters leave, before anyone picks it up.</summary>
     public static IReadOnlyList<(ItemDefinition Item, int Quantity)> Draw(IReadOnlyList<MonsterStats> defeated, IRandomSource random, bool butchery = false)
@@ -43,9 +46,10 @@ public static class Spoils
             if (monster.Guardian && random.NextInt(1, 10) >= 6)
                 loot["altar-orb"] = 1;
             int luck = random.NextInt(1, 100);
-            if (luck == 1)
+            // A card falls once in CardOdds: on 1 of the d100, then on 1 of a second die.
+            if (luck == 1 && random.NextInt(1, CardOdds / 100) == 1)
                 loot[Catalog.BlankCardPrefix + monster.Species.Id] = loot.GetValueOrDefault(Catalog.BlankCardPrefix + monster.Species.Id) + 1;
-            else if (monster.Species.RareDrop is { } rare && luck <= monster.Species.RareUpTo * (butchery && Catalog.Instance.Item(rare).Food ? 2 : 1))
+            else if (luck > 1 && monster.Species.RareDrop is { } rare && luck <= monster.Species.RareUpTo * (butchery && Catalog.Instance.Item(rare).Food ? 2 : 1))
                 loot[rare] = loot.GetValueOrDefault(rare) + 1;
         }
         return [.. loot.Select(i => (Catalog.Instance.Item(i.Key), i.Value))];

@@ -7,7 +7,7 @@ namespace Rpg.Systems.Hitloaw.Game;
 /// <summary>Trade in copper (RULES.md, 8.2 to 8.5): the catalog's prices, and the services of 8.4.</summary>
 internal sealed class HitloawTrade : ITradeRules
 {
-    /// <summary>Set on the money of a sale made through the engine: selling is a deed.</summary>
+    /// <summary>Set on the money of a sale made through the engine (selling is a deed) and on what is sold (a bonus item is refused).</summary>
     public const string SaleMark = "sale";
 
     private static readonly IReadOnlyList<TradeService> Services =
@@ -28,7 +28,8 @@ internal sealed class HitloawTrade : ITradeRules
         : GmAction.Create(HitloawGameRules.TakeMoney, new { amount, currency = "copper" });
 
     public GmAction ItemAction(TradeItem item, int quantity, bool gain) =>
-        GmAction.Create(gain ? HitloawGameRules.GiveItem : HitloawGameRules.TakeItem, new { item = item.Id, quantity });
+        gain ? GmAction.Create(HitloawGameRules.GiveItem, new { item = item.Id, quantity })
+            : GmAction.Create(HitloawGameRules.TakeItem, new { item = item.Id, quantity, sale = "yes" });
 
     public TradeItem? ItemGained(GmAction action) => action.Type == HitloawGameRules.GiveItem && action.GetText("item") is { } item ? FindItem(item) : null;
 
