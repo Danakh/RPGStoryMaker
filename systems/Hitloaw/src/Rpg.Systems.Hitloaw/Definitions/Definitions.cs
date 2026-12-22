@@ -72,6 +72,8 @@ public enum ArmorWeight { Light, Medium, Heavy }
 /// <summary>An item of RULES.md, 8. Prices in copper, what a shop asks.</summary>
 public sealed record ItemDefinition(string Id, ItemKind Kind, LocalizedText Name, long Price)
 {
+    /// <summary>What a shop pays for it, in hundredths of its price.</summary>
+    public int SalePercent { get; init; } = Rpg.Game.Rules.Trade.SalePercent;
     public int Tier { get; init; }
     public int Die { get; init; }
     /// <summary>Kind of weapon ("sword", "staff"…): what skills and deeds look at.</summary>

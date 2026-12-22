@@ -33,7 +33,7 @@ public static class CharacterBuilder
             ManaStone = 0,
             Deeds = explorer ? [Deeds.Labyrinth] : [],
         };
-        return sheet.Receive("club", 1).Receive("ordinary-clothes", 1).Receive("travel-food", 3);
+        return sheet.Receive("club", 1).Receive("worn-clothes", 1).Receive("travel-food", 3);
     }
 
     /// <summary>A person of the world with a job at a level, equipped for it: a companion.</summary>

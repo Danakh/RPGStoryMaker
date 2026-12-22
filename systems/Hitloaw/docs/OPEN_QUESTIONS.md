@@ -33,7 +33,8 @@ None for now.
 - **A bonus item is never sold**, in a shop or at auction, whoever holds it. Ours: a card fused into it stays with it and goes when its points are taken back; a failed fusion leaves no materials.
 - **An inn's night counts as "with a meal"**, supper refused or not.
 - **Isekai stays powerful**: no change to its bonus points after the first playtest.
-- **Fights without choices at low level**: later.
+- **Fights without choices at low level** are accepted: a job without a skill has 2 or 3 rounds of "attack 1".
+- **New clothes and cloaks keep the reference's prices** (dearer than a copper sword) and sell back at a quarter, like any goods. Ours: a hero starts in worn clothes, worth 20 copper, so that the first day is not paid by selling them.
 - **License**: the same as Soroto's, without a statement of its own.
 - **Epicurean**: the GM decides when it is unlocked, after a slice-of-life scene (`record_deed`); an ellipsis is enough, so that it works with any model. Ours: no Villager level asked, unlike the other racial jobs; the third pause of Vigor is taken by the party but only helps the Epicurean; abstinence is counted in days of the calendar, up to the GM to note each pleasure.
 - **A native has one active job**, without exception.
@@ -139,8 +140,7 @@ The six bugs found (service charged twice, night ending in the evening, "Bonus p
 
 **Still open**:
 
-- **Fights without choices**, later: 2 or 3 rounds of "attack 1" for a job without a skill. The back row was never attacked in the eight fights with a companion, so an archer or a spear there runs no risk. Only two Kobolds against two (5 rounds, Maren down to 8 HP) were tense.
-- **Starting gear sells high**: ordinary clothes bring 3 silver 50, more than three days of a beginner in the labyrinth.
+- **The back row** was never attacked in the eight fights with a companion, so an archer or a spear there runs no risk. Only two Kobolds against two (5 rounds, Maren down to 8 HP) were tense.
 
 ### 2026-12-22, the same passages replayed after the fixes
 

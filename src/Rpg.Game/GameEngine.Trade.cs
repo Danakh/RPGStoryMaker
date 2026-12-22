@@ -87,8 +87,8 @@ public sealed partial class GameEngine
                 haggle,
             ]);
         yield return new GmActionDefinition(SellItemAction,
-            new("Le personnage vend un objet qu'il possède à un PNJ présent : le moteur lui retire l'objet et lui donne la moitié du prix du catalogue (n'ajoute ni take_item ni give_money).",
-                "The character sells an item they own to an NPC who is here: the engine takes the item and gives them half the catalog price (add neither take_item nor give_money)."),
+            new("Le personnage vend un objet qu'il possède à un PNJ présent : le moteur lui retire l'objet et lui donne le prix de reprise, la moitié du prix du catalogue au plus (n'ajoute ni take_item ni give_money).",
+                "The character sells an item they own to an NPC who is here: the engine takes the item and gives them the resale price, half the catalog price at most (add neither take_item nor give_money)."),
             [
                 new("item", GmSchema.String(), new("nom exact de l'objet possédé", "exact name of the owned item")),
                 new("quantity", GmSchema.Integer(1, 100), new("quantité", "quantity")),

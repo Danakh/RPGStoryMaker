@@ -85,7 +85,7 @@ Two different species have no children together.
 | **Villager 5** | The "Villager 5" part of the conditions of other jobs is already met; 10 **silver** instead of 5; a roof and people who know them in the home village |
 | **Explorer 5** | A porter or guide's apprentice, who has followed parties without fighting: Form Party, Item Box, Labyrinth Walk, aptitude in labyrinths. Their Villager job stayed at level 3 |
 
-6. **Equipment.** Club, ordinary clothes, 5 **silver**. A native also has a black **mana stone** and three days of food.
+6. **Equipment.** Club, worn clothes (20 copper at a shop), 5 **silver**. A native also has a black **mana stone** and three days of food.
 
 ## 4. Jobs
 

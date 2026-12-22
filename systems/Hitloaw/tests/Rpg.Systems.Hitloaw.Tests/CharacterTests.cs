@@ -236,6 +236,14 @@ public class CharacterTests
         Assert.Equal(1, hero.Sheet.Poison);
     }
 
+    [Theory]
+    [InlineData("copper-short-sword", 250)]
+    [InlineData("ordinary-clothes", 175)]
+    [InlineData("cloak", 1000)]
+    [InlineData("worn-clothes", 20)]
+    public void Trade_BuysEquipmentAtHalfPrice_AndClothesAtAQuarter(string item, long paid) =>
+        Assert.Equal(paid, Rpg.Game.Rules.Trade.SellingPrice(HitloawGameRules.Instance.Trade!.FindItem(item)!, 1, haggled: false));
+
     [Fact]
     public void Trade_KnowsItsItemsAndServices()
     {

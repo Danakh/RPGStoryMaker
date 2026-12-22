@@ -65,7 +65,11 @@ public sealed record TradeServiceEffect(GmAction? Action, LocalizedText? Error);
 
 /// <param name="Id">The item's id in the system's catalog.</param>
 /// <param name="Price">The list price of one, in the system's smallest coin (0: priceless, never sold).</param>
-public sealed record TradeItem(string Id, LocalizedText Name, long Price);
+public sealed record TradeItem(string Id, LocalizedText Name, long Price)
+{
+    /// <summary>What a merchant pays for it, in hundredths of its price, when the system's rules set another share than the usual one.</summary>
+    public int SalePercent { get; init; } = Trade.SalePercent;
+}
 
 /// <summary>The game's rules of trade, the same in every system (prices are the system's).</summary>
 public static class Trade
@@ -95,7 +99,7 @@ public static class Trade
 
     /// <summary>What a merchant pays for <paramref name="quantity"/> items sold, haggled or not.</summary>
     public static long SellingPrice(TradeItem item, int quantity, bool haggled) =>
-        Percent(item.Price * quantity, haggled ? SalePercent + HagglePercent : SalePercent);
+        Percent(item.Price * quantity, haggled ? item.SalePercent + HagglePercent : item.SalePercent);
 
     /// <summary>Rounded to the nearest coin, never below one coin for something that has a price.</summary>
     private static long Percent(long amount, int percent) => amount <= 0 ? 0 : Math.Max(1, (amount * percent + 50) / 100);
