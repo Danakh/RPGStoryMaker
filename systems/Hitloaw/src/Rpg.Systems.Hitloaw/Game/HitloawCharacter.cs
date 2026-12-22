@@ -333,6 +333,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             case HitloawGameRules.Heal:
                 return action.GetInt("hp") is not (>= 0 and <= 500) ? Missing("hp") : UnknownTarget(action)
                     ?? (Target(action) is { IsDead: true } dead ? new($"{dead.Name} est mort.", $"{dead.Name} is dead.") : null);
+            case HitloawGameRules.TendWounded or HitloawGameRules.EndEscort:
+                return ValidateWounded(action);
             case HitloawGameRules.Hazard:
                 return HitloawGameRules.HazardRequest.Parse(action, out _);
             case HitloawGameRules.ChangeJob:
@@ -463,6 +465,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return Group!.BuyMap(action, this);
             case HitloawGameRules.ClaimFloorReward:
                 return Group!.ClaimFloorReward();
+            case HitloawGameRules.TendWounded or HitloawGameRules.EndEscort:
+                return ApplyWounded(action);
             case HitloawGameRules.CharacterReset or HitloawGameRules.RaiseRumor:
                 return ApplyIsekai(action);
             case HitloawGameRules.SpendDowntime:
@@ -517,6 +521,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return Group!.Explore(this, action.GetInt("floor")!.Value, random);
             case HitloawGameRules.Hunt:
                 return Group!.Hunt(this, action.GetInt("floor")!.Value, Content.FindMonster(action.GetText("monster"))!, random);
+            case HitloawGameRules.TendWounded:
+                return ValidateWounded(action) is { } untended ? new GmRollResolution(untended, untended, null) : GiveFirstAid(random);
             case HitloawGameRules.IdentifyCard:
                 return CannotIdentify() is { } unread ? new GmRollResolution(unread, unread, null) : Identify(random);
             case HitloawGameRules.AuctionItem:

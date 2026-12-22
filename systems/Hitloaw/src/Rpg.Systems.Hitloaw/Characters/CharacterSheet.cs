@@ -15,11 +15,13 @@ public sealed record StoryItem(string Name, int Quantity);
 /// <summary>Why people are fought, which decides what the law allows (RULES.md, 9.3 and 9.4).</summary>
 public enum FightCause { Outlaws, SelfDefense, Duel, War, Unlawful }
 
-/// <summary>Someone brought down and alive after a fight.</summary>
+/// <summary>Someone at the party's mercy: brought down and alive after a fight, or found wounded in a labyrinth.</summary>
 /// <param name="Creature">Their job and level ("warrior-12").</param>
 /// <param name="Npc">The NPC of the world they are, when they are one.</param>
 /// <param name="Place">Where they lie: they are left behind when the party goes.</param>
-public sealed record FallenPerson(LocalizedText Name, string Creature, FightCause Cause, string? Npc = null, string? Place = null)
+/// <param name="Found">Found wounded and alone (RULES.md, 10.5): not an opponent.</param>
+/// <param name="FirstAidFailed">Found, and first aid did not help.</param>
+public sealed record FallenPerson(LocalizedText Name, string Creature, FightCause Cause, string? Npc = null, string? Place = null, bool Found = false, bool FirstAidFailed = false)
 {
     [JsonIgnore]
     public PersonFoe Person => (PersonFoe)Catalog.Instance.FindCreature(Creature)!;
@@ -30,6 +32,9 @@ public sealed record FallenPerson(LocalizedText Name, string Creature, FightCaus
     [JsonIgnore]
     public bool AtMercy => Outlawed || Cause is FightCause.Duel or FightCause.War;
 }
+
+/// <summary>A wounded person the party tended and helps out of a labyrinth; <paramref name="Floor"/>: where they were found.</summary>
+public sealed record EscortedPerson(LocalizedText Name, int Floor);
 
 /// <summary>How far a floor of a labyrinth is explored (RULES.md, 10.2).</summary>
 /// <param name="Area">The place that is the floor (<see cref="Rpg.Game.World.Surroundings"/>).</param>
@@ -140,6 +145,8 @@ public sealed record CharacterSheet
     public string? JobBefore { get; init; }
     /// <summary>The hero's: people the party brought down in its last fight, alive and at its mercy.</summary>
     public IReadOnlyList<FallenPerson> Fallen { get; init; } = [];
+    /// <summary>The hero's: wounded people the party is helping out of a labyrinth.</summary>
+    public IReadOnlyList<EscortedPerson> Escorted { get; init; } = [];
 
     /// <summary>Doses of the growth drug taken in a life: no effect after <see cref="MaximumDoses"/>.</summary>
     public int Doses { get; init; }

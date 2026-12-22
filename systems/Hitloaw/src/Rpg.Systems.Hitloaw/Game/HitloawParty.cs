@@ -119,8 +119,9 @@ public sealed partial class HitloawParty : IPartyRules
     /// <summary>The whole party rests.</summary>
     internal LocalizedText Rest(RestKind kind)
     {
+        // A pause may be taken beside a wounded person; they do not last a night untended.
         foreach (var member in Living)
-            member.Sheet = member.Sheet with { Fallen = [] };
+            member.Sheet = member.Sheet with { Fallen = kind == RestKind.Pause ? [.. member.Sheet.Fallen.Where(f => f.Found)] : [] };
         foreach (var member in Living)
         {
             var stats = member.Stats;
@@ -246,7 +247,7 @@ public sealed partial class HitloawParty : IPartyRules
         };
     }
 
-    public LocalizedText Describe() => LocalizedText.Create(l => string.Join("\n", new[] { DescribeCompanions()[l], DescribeFollowers()[l], DescribeFloor()[l], DescribeLabyrinth()[l], DescribeFallen()[l], DescribeTax()[l], DescribeDraws()[l] }.Where(t => t.Length > 0)));
+    public LocalizedText Describe() => LocalizedText.Create(l => string.Join("\n", new[] { DescribeCompanions()[l], DescribeFollowers()[l], DescribeFloor()[l], DescribeLabyrinth()[l], DescribeFallen()[l], DescribeWounded()[l], DescribeTax()[l], DescribeDraws()[l] }.Where(t => t.Length > 0)));
 
     private LocalizedText DescribeDraws() => Hero.Sheet.Draws.Count == 0 ? LocalizedText.Empty : LocalizedText.Create(l => l.Pick(
         $"Duels finis en match nul : {string.Join(", ", Hero.Sheet.Draws)} (leur camp peut défier de nouveau, et il faut répondre).", $"Duels ended in a draw: {string.Join(", ", Hero.Sheet.Draws)} (their side may challenge again, and must be answered)."));
@@ -257,9 +258,11 @@ public sealed partial class HitloawParty : IPartyRules
         : Hero.TaxesOwed > 0 ? LocalizedText.Create(l => l.Pick($"C'est l'hiver : {Hero.Name} doit l'impôt au seigneur du lieu, {Terms.Money(Hero.TaxDue)[l]}, avant la fin de l'hiver (pay_tax).", $"It is winter: {Hero.Name} owes the tax to the lord of the place, {Terms.Money(Hero.TaxDue)[l]}, before the end of winter (pay_tax)."))
         : LocalizedText.Empty;
 
-    private LocalizedText DescribeFallen() => Keeper.Sheet.Fallen.Count == 0 ? LocalizedText.Empty : LocalizedText.Create(l =>
-        l.Pick("Vaincus à terre, à la merci du groupe (decide_fate selon le choix du joueur) : ", "Defeated and down, at the party's mercy (decide_fate as the player chooses): ") + string.Join(", ", Keeper.Sheet.Fallen.Select(f => f.Name[l]))
-        + ". " + HitloawCharacter.LawOn(Keeper.Sheet.Fallen.All(f => f.Outlawed) ? FightCause.Outlaws : Keeper.Sheet.Fallen[0].Cause)[l]);
+    private IReadOnlyList<FallenPerson> Defeated => [.. Keeper.Sheet.Fallen.Where(f => !f.Found)];
+
+    private LocalizedText DescribeFallen() => Defeated.Count == 0 ? LocalizedText.Empty : LocalizedText.Create(l =>
+        l.Pick("Vaincus à terre, à la merci du groupe (decide_fate selon le choix du joueur) : ", "Defeated and down, at the party's mercy (decide_fate as the player chooses): ") + string.Join(", ", Defeated.Select(f => f.Name[l]))
+        + ". " + HitloawCharacter.LawOn(Defeated.All(f => f.Outlawed) ? FightCause.Outlaws : Defeated[0].Cause)[l]);
 
     private LocalizedText DescribeCompanions() => _members.Count == 1 ? LocalizedText.Empty : LocalizedText.Create(l =>
         l.Pick("Compagnons (chacun a sa fiche, ses combats sont joués par le moteur) :", "Companions (each has a sheet, their fights are played by the engine):") + "\n"
@@ -302,7 +305,7 @@ public sealed partial class HitloawParty : IPartyRules
         var surprise = actions.Select(a => HitloawGameRules.ParseSurprise(a.GetText("surprise"))).FirstOrDefault(s => s is not null);
         var cause = actions.Select(a => HitloawGameRules.ParseCause(a.GetText("cause"))).FirstOrDefault(c => c is not null);
         foreach (var member in Living)
-            member.Sheet = member.Sheet with { Fallen = [] };
+            member.Sheet = member.Sheet with { Fallen = [.. member.Sheet.Fallen.Where(f => f.Found)] };
         var left = survivors?.Deserialize<List<Fighter>>(CharacterSheet.JsonOptions);
         // A duel is one against one: the hero, or the champion sent in their place.
         var champion = actions.Select(a => a.GetText("champion")).FirstOrDefault(c => c is not null);

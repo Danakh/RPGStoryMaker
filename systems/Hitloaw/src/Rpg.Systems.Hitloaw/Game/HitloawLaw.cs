@@ -48,8 +48,8 @@ public sealed partial class HitloawGameRules
                     new("champion", GmSchema.String(), new("Duel seulement : le compagnon (esclave compris) qui se bat à la place du personnage", "Duel only: the companion (slave included) who fights in the character's place"), true),
                     Choice("surprise", [None, FoesSurprised, PartySurprised], new("Qui est pris au dépourvu et perd son premier tour", "Who is caught unawares and loses their first turn"), optional: true),
                 ]),
-            new(DecideFate, new("Après un combat gagné contre des personnes : ce que le joueur a clairement décidé de faire des vaincus à terre. Le moteur donne l'équipement pris et applique la loi.",
-                    "After a fight won against people: what the player clearly decided to do with the defeated. The engine gives the equipment taken and applies the law."),
+            new(DecideFate, new("Après un combat gagné contre des personnes, ou devant un blessé trouvé sans défense : ce que le joueur a clairement décidé de faire des vaincus à terre. Le moteur donne l'équipement pris et applique la loi.",
+                    "After a fight won against people, or before a wounded person found defenseless: what the player clearly decided to do with them. The engine gives the equipment taken and applies the law."),
                 [
                     Choice("fate", Fates.Select(f => f.Name), new("Épargner (laisser partir, remettre aux Chevaliers), dépouiller (prendre leur équipement, vivants) ou achever", "Spare (let go, hand over to the Knights), strip (take their equipment, alive) or kill")),
                     new("person", GmSchema.String(), new("Le nom d'un seul vaincu ; sans ce champ : tous", "The name of one of the defeated; without this field: all"), true),
@@ -109,7 +109,9 @@ public sealed partial class HitloawCharacter
     /// <summary>Whose sheet holds the defeated: the first to fight, the hero or their champion.</summary>
     private HitloawCharacter Keeper => Group?.Living.FirstOrDefault(m => m.Sheet.Fallen.Count > 0) ?? Leader;
 
-    private IReadOnlyList<FallenPerson> Concerned(GmAction action) => action.GetText("person") is not { } name ? Keeper.Sheet.Fallen
+    private IReadOnlyList<FallenPerson> Concerned(GmAction action) => action.GetText("person") is not { } name
+        // Without a name: the defeated of the last fight, before someone found wounded.
+        ? Keeper.Sheet.Fallen.Any(f => !f.Found) ? [.. Keeper.Sheet.Fallen.Where(f => !f.Found)] : Keeper.Sheet.Fallen
         : [.. Keeper.Sheet.Fallen.Where(f => TextKeys.Same(name, f.Name))];
 
     private static LocalizedText OutlawAlready(string name) => new($"{name} est déjà Hors-la-loi.", $"{name} is already an Outlaw.");

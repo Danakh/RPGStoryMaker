@@ -48,7 +48,9 @@ public sealed partial class HitloawParty
         // What the player sees, and what the GM is asked to do about it.
         var seen = new List<LocalizedText> { new($"étage {floor} exploré : {after.Boxes}/{FloorTrack.Complete}", $"floor {floor} explored: {after.Boxes}/{FloorTrack.Complete}") };
         var told = new List<LocalizedText>();
-        if (roll.IsCriticalSuccess && random.NextInt(1, 10) == 1)
+        // People met take the place of the monsters of this stretch.
+        var meeting = DrawMeeting(floor, after.Boxes - before.Boxes, random);
+        if (roll.IsCriticalSuccess && meeting is null && random.NextInt(1, 10) == 1)
         {
             seen.Add(new("un coffre… qui bouge", "a chest… that moves"));
             told.Add(Encounter(floor, 1, surprise: false, random));
@@ -69,7 +71,13 @@ public sealed partial class HitloawParty
             seen.Add(new("la porte du boss", "the boss's door"));
             told.Add(LocalizedText.Create(l => l.Pick("Le groupe trouve la porte de la salle du boss : l'étage est exploré en entier. Il décide d'entrer ou non.", "The party finds the door of the boss room: the floor is explored in full. They decide whether to go in.") + BossRoom(floor)[l]));
         }
-        if (roll.IsCriticalFailure)
+        if (meeting is { } met)
+        {
+            var (sight, order) = Meet(met, floor, random);
+            seen.Add(sight);
+            told.Add(order);
+        }
+        else if (roll.IsCriticalFailure)
         {
             switch (random.NextInt(1, 3))
             {

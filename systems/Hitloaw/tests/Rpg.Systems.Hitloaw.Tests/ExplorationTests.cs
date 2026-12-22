@@ -42,7 +42,7 @@ public class ExplorationTests
     {
         var (party, hero) = Group();
         // Critical success: 3 boxes, a chest (not a monster), the calm room.
-        var roll = hero.Roll(Explore(), new ScriptedRandomSource(10, 10, 5));
+        var roll = hero.Roll(Explore(), new ScriptedRandomSource(10, 10, 120, 5));
         Assert.Equal(3, Boxes(hero));
         Assert.Equal(30, roll.Elapsed);
         Assert.Contains("calm room", roll.Detail[Language.English]);
@@ -56,7 +56,7 @@ public class ExplorationTests
         Assert.Equal(3, Boxes(hero));
         Assert.Contains("start_combat now: count 1, level 1, the species living on floor 1", roll.GmReport[Language.English]);
 
-        roll = hero.Roll(Explore(), new ScriptedRandomSource(10, 10, 5));
+        roll = hero.Roll(Explore(), new ScriptedRandomSource(10, 10, 120, 5));
         Assert.Contains("boss", roll.Detail[Language.English]);
         Assert.IsType<GmActionRejected>(hero.Apply(Explore()));
         // Another labyrinth, another track.

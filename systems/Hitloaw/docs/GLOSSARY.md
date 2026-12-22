@@ -192,6 +192,8 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Heart, heart guardian | Cœur, gardien du cœur | Life of the labyrinth, and its last boss |
 | Overflow | Débordement | Monsters leaving a neglected labyrinth |
 | Hunt | Chasse | Half a day on a mapped floor, solved in one check |
+| Killers of lone people | Tueurs de gens isolés | Outlaws who live off small parties in labyrinths |
+| First aid | Premiers secours | Tending a wounded person with bare hands, one try |
 | Plant, insect, humanoid, aquatic, mineral | Plante, insecte, humanoïde, aquatique, minéral | Kinds of monsters |
 | Walking Bramble, Green Caterpillar, Kobold Digger, Shaggy Ox | Ronce marcheuse, Chenille verte, Kobold fouisseur, Bœuf hirsute | Floors 1–11 |
 | Cave Ram, Oil Tree, Runaway Goat, Hopping Coral | Bélier des cavernes, Arbre à huile, Chèvre fuyarde, Corail sauteur | |

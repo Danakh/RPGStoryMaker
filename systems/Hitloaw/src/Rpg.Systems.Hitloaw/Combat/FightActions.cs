@@ -615,7 +615,7 @@ public sealed partial class Fight
         foreach (var item in taken)
             bearer.Receive(item, 1);
         Loot = [.. taken.GroupBy(i => i).Select(g => (Catalog.Instance.Item(g.Key), g.Count()))];
-        CharacterOf(Hero).Sheet = CharacterOf(Hero).Sheet with { Fallen = [.. Foes.Where(f => f is { IsMonster: false, Gone: false, Down: true }).Select(Fallen)] };
+        CharacterOf(Hero).Sheet = CharacterOf(Hero).Sheet with { Fallen = [.. CharacterOf(Hero).Sheet.Fallen.Where(f => f.Found), .. Foes.Where(f => f is { IsMonster: false, Gone: false, Down: true }).Select(Fallen)] };
     }
 
     private FallenPerson Fallen(Fighter person) => new(person.Name, person.Creature!, _state.Cause ?? FightCause.SelfDefense, person.Npc);

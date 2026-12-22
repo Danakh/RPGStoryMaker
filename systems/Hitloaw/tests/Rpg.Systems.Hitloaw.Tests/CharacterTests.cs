@@ -119,6 +119,9 @@ public class CharacterTests
                         parameters.Remove("person");
                         character.Sheet = character.Sheet with { Fallen = [new FallenPerson(new("x", "x"), "warrior-5", FightCause.War)] };
                     }
+                    // Someone wounded, before a Priest who knows Group Heal; someone led out.
+                    if (definition.Type is HitloawGameRules.TendWounded or HitloawGameRules.EndEscort)
+                        character.Sheet = character.Sheet with { ActiveJob = "priest", Jobs = new Dictionary<string, JobLevel> { ["priest"] = new(20) }, Fallen = [new FallenPerson(new("x", "x"), "warrior-5", FightCause.Unlawful, Found: true)], Escorted = [new EscortedPerson(new("x", "x"), 1)] };
                     // Hunting takes a labyrinth explored in full, far below the party.
                     if (definition.Type == HitloawGameRules.Hunt)
                     {

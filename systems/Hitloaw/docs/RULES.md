@@ -628,6 +628,16 @@ On a mapped floor whose level is at least 5 below that of its weakest member, a 
 
 XP and loot as usual. A party can only start a hunt if every member has more HP than half their maximum.
 
+### 10.5 People met in a labyrinth
+
+Other people go down too, but floors are large: **a floor searched in full holds a meeting about one time in twenty**. For each box gained, 1 chance in 120; the meeting takes the place of the stretch's monsters. Nobody is met on a floor nobody ever reached. Roll 1d3; those met have the level of the floor + 4 (5 at least):
+
+| 1d3 | Meeting |
+|---|---|
+| 1 | **Another party**, 2 to 5 people, not hostile. But nobody trusts anyone down there: no witness, and the labyrinth takes the bodies within the hour. Weapons stay in hand, wounds and finds are hidden. Well approached, they trade news, such as what lives on the next floor |
+| 2 | **A wounded person, alone**, who can neither walk nor fight. Killing or stripping them is easy, and a crime (9.3), witness or not. They can be **tended**: a medicine that gives back HP, a healing spell (Heal or Group Heal, at its cost), or first aid (Normal SPI check, field: care, one try only). Then they stand, and can be led out, without fighting: out alive, the feat is worth 50 XP × the floor, shared by the party. Untended, they do not last the night |
+| 3 | **Killers of lone people**: 2 to 4 Outlaws. Each member makes an INT check (field: noticing) against 12 + Rank of the floor; one success is enough. Noticed, the party chooses: slip away (group AGI check, Normal, field: stealth) or face them, and they are surprised. Unnoticed, they strike by surprise. They only attack a party smaller than their band; otherwise they follow it for a while and give up |
+
 ## 11. Monsters
 
 A monster of level N is worth about a person of level N + 4: on floor 1, a level 5 adult with a club wins two duels out of three, and comes out of them nearly dead. **A level 1 Villager does not survive a labyrinth.** Even a level 1 monster in the woods is a matter for several villagers.
