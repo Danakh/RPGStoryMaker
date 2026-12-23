@@ -78,6 +78,7 @@ public sealed class MainWindow : Window
             if (closing)
                 return; // the application's shutdown closes the window a second time
             closing = true;
+            _timer.Stop(); // a closed window reads the database no more
             // Why Soroto Server closes, in the server log (window closed, "Quit", Windows session ending…).
             _server.Note($"[Soroto Server] Closing ({e.CloseReason}{(e.IsProgrammatic ? ", programmatic" : "")}): the server stops.");
             SaveFields();

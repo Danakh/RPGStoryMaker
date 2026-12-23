@@ -100,6 +100,10 @@ public static class ServerBackups
         if (zip.GetEntry(DatabaseEntry) is { } entry)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(database.Path)!);
+            // The journal of the replaced database goes first: a server stopped by force leaves one, which SQLite would play again
+            // over the restored database.
+            foreach (var journal in new[] { "-wal", "-shm" })
+                Retry(() => File.Delete(database.Path + journal));
             Retry(() => entry.ExtractToFile(database.Path, overwrite: true));
         }
         if (Directory.Exists(savesFolder))

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rpg.Contracts;
 using Rpg.Server.Data;
@@ -186,6 +187,36 @@ public sealed class ServerManagementTests : IDisposable
         for (int i = 0; i < ServerBackups.KeptAutomatic + 2; i++)
             ServerBackups.Create(_database, saves, folder, "update", new DateTime(2026, 11, 9, 0, 0, i));
         Assert.Equal(ServerBackups.KeptAutomatic, ServerBackups.List(folder).Count(b => b.Reason == "update"));
+    }
+
+    /// <summary>
+    /// Soroto Server stops the server by force: its last changes are left in SQLite's journal, beside the database. A restored
+    /// backup is the backup, without them; they are in the safety backup.
+    /// </summary>
+    [Fact]
+    public void ABackup_IsRestored_WithoutTheJournalOfAServerStoppedByForce()
+    {
+        var stopped = new SorotoDatabase(Path.Combine(_saves, "stopped", SorotoDatabase.FileName));
+        var (saves, folder) = (Path.Combine(_saves, "stopped", "saves"), Path.Combine(_saves, "stopped", "backups"));
+        var backup = ServerBackups.Create(_database, saves, folder, "manual", new DateTime(2026, 11, 8, 10, 0, 0));
+        using (var server = _database.CreateContext())
+        {
+            // The files as they are while the server runs: a connection that has read the database keeps its journal, where the
+            // invitation is.
+            server.Database.OpenConnection();
+            Assert.Single(server.Accounts);
+            _accounts.Invite("apres@example.com");
+            foreach (var file in new[] { "", "-wal" })
+                File.Copy(_database.Path + file, stopped.Path + file);
+        }
+
+        var safety = ServerBackups.Restore(backup, stopped, saves, folder);
+
+        Assert.DoesNotContain(new AccountService(stopped).Invitations(), i => i.Email == "apres@example.com");
+        Assert.Equal("ok", DatabaseMaintenance.IntegrityCheck(stopped));
+        var before = new SorotoDatabase(Path.Combine(_saves, "before", SorotoDatabase.FileName));
+        ServerBackups.Restore(safety, before, Path.Combine(_saves, "before", "saves"), Path.Combine(_saves, "before", "backups"));
+        Assert.Contains(new AccountService(before).Invitations(), i => i.Email == "apres@example.com");
     }
 
     [Fact]

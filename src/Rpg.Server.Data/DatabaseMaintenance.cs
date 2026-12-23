@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Rpg.Storage;
 
 namespace Rpg.Server.Data;
 
@@ -45,8 +46,8 @@ public static class DatabaseMaintenance
     }
 
     /// <summary>
-    /// A consistent copy of the database next to it: "soroto.db" → "backups/soroto-2026-11-08-093000.db" (SQLite backup API, safe
-    /// while the server runs). Returns the copy's path.
+    /// A consistent copy of the database next to it: "soroto.db" → "backups/soroto-2026-11-08-093000.db" (<see cref="SqliteCopy"/>:
+    /// safe while the server runs). Returns the copy's path.
     /// </summary>
     public static string Backup(SorotoDatabase database, DateTime? now = null)
     {
@@ -54,13 +55,9 @@ public static class DatabaseMaintenance
         Directory.CreateDirectory(folder);
         var stamp = (now ?? DateTime.Now).ToString("yyyy-MM-dd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
         var target = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(database.Path)}-{stamp}{Path.GetExtension(database.Path)}");
-        using (var source = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = database.Path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString()))
-        using (var destination = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = target, Pooling = false }.ToString()))
-        {
-            source.Open();
-            destination.Open();
-            source.BackupDatabase(destination);
-        }
+        using var source = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = database.Path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+        source.Open();
+        SqliteCopy.To(source, target);
         return target;
     }
 

@@ -163,13 +163,11 @@ public sealed class SavesDatabase
         transaction.Commit();
     }
 
-    /// <summary>A consistent copy of the database into <paramref name="destination"/> (SQLite backup API), even while it is used.</summary>
+    /// <summary>A consistent copy of the database into <paramref name="destination"/>, even while it is used (<see cref="SqliteCopy"/>).</summary>
     public void Backup(string destination)
     {
         using var source = Open();
-        using var target = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = destination, Pooling = false }.ToString());
-        target.Open();
-        source.BackupDatabase(target);
+        SqliteCopy.To(source, destination);
     }
 
     internal static SqliteCommand Command(SqliteConnection connection, string sql, params (string Name, object? Value)[] parameters)
