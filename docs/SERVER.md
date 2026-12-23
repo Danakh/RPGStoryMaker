@@ -6,7 +6,7 @@ The CLI is not concerned: it keeps every provider local (LM Studio, Ollama, Clau
 
 **Deferred**: since 2026-12-06, Soroto is played without an account (the page, the downloaded Soroto, the CLI). This server keeps working, but its development (accounts, Server Test Model, Soroto Server) waits for milestone 7 of the [roadmap](ROADMAP.md).
 
-Setup: [DEPLOYMENT.md](DEPLOYMENT.md). Done in phases S0 to S8 on 2026-11-08 (details in the git history of `docs/SERVER_ROADMAP.md`); what remains is in [ROADMAP.md](ROADMAP.md), milestone 7.
+Setup: [DEPLOYMENT.md](DEPLOYMENT.md). What remains to do is in [ROADMAP.md](ROADMAP.md), milestone 7.
 
 ## Decisions (validated on 2026-11-08)
 
@@ -52,7 +52,7 @@ git pull + dotnet publish ─▶ soroto-server (same machine) ──publishes / 
 | Remembered credentials stolen from the player's machine | Encrypted by the system for the user's Windows session (DPAPI); option off by default; tokens revocable in Soroto Server |
 | Invitation link intercepted | Single use, short expiry, code stored hashed, can be resent, which cancels the old one |
 | Bridge closed or machine asleep in the middle of a turn | Turn cancelled, save intact, "bridge disconnected" banner; automatic reconnection of the bridge |
-| An account runs Server Test Model continuously | Rate limiting and quotas per account (S7); Server Test Model can be disabled in Soroto Server |
+| An account runs Server Test Model continuously | Rate limiting and quotas per account; Server Test Model can be disabled in Soroto Server |
 | Bridge and server versions out of sync | Protocol version announced, minimum bridge version published by the server |
 | Corrupted database or failed migration | Dated copy before each migration and each update, integrity check when Soroto Server opens |
-| Every player's data exposed by a forgotten route | Test that walks every route (S7) and isolation tests between accounts (S2) |
+| Every player's data exposed by a forgotten route | Test that walks every route and isolation tests between accounts |

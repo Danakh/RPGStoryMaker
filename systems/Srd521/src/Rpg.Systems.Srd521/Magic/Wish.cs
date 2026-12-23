@@ -3,7 +3,7 @@ using Rpg.Systems.Srd521.Characters;
 namespace Rpg.Systems.Srd521.Magic;
 
 /// <summary>
-/// Wish (milestone 2c). The SRD's "simplest use" — duplicating a spell of level 8 or lower, free of its normal requirements
+/// Wish. The SRD's "simplest use" — duplicating a spell of level 8 or lower, free of its normal requirements
 /// including costly components — goes through the normal casting path (<see cref="Combat.Fight.CastWishSpell"/>), limited by
 /// the game's rule to a spell with no costly component and a combat effect the engine plays. Every other use (object creation,
 /// instant health, resistance, spell immunity, feat swap, roll redo, reshape reality) is cast plainly and narrated by the GM

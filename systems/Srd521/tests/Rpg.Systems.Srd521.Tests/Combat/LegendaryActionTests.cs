@@ -7,7 +7,7 @@ using Rpg.Systems.Srd521.Definitions;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// Legendary Actions (SRD 5.2.1, milestone 2b): the aboleth (Lash, Psychic Drain) and the unicorn (Charging Horn,
+/// Legendary Actions (SRD 5.2.1): the aboleth (Lash, Psychic Drain) and the unicorn (Charging Horn,
 /// Shimmering Shield), and the lair variant (more uses, more Legendary Resistance uses a day, more victory XP; the
 /// SRD 5.2.1 has no separate lair actions).
 /// </summary>

@@ -8,8 +8,8 @@ using Rpg.Systems.Srd521.Definitions;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// Level 4 spells. No character reaches level 7 yet (cap 5): they are read from Spell Scrolls (an ability check, 10 + the
-/// level, rolled first) by level 5 characters with scripted dice. Elora: Wizard INT 18 (DC 15).
+/// Level 4 spells, read from Spell Scrolls (an ability check, 10 + the level, rolled first) with scripted dice by level 5
+/// characters, who have no slot of that level. Elora: Wizard INT 18 (DC 15).
 /// </summary>
 public class Level4SpellTests
 {

@@ -7,7 +7,7 @@ using Rpg.Systems.Srd521.Definitions;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// The stat blocks of Challenge Rating 14 (milestone 2b): the adult black and copper dragons, and the ice devil.
+/// The stat blocks of Challenge Rating 14: the adult black and copper dragons, and the ice devil.
 /// </summary>
 public class Cr14MonsterTests
 {

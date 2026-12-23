@@ -161,7 +161,7 @@ public sealed record SpellRaysEffect(int Count, string Damage, DamageType Damage
 /// "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility",
 /// "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door", "mislead", "dispel-evil-and-good", "greater-restoration", "summon-dragon", "animate-objects", "revive", "raise-dead", "reincarnate", "gentle-repose",
 /// "animal-shapes", "antimagic-field", "holy-aura", "mind-blank", "earthquake", "maze", "power-word-stun",
-/// "foresight", "mass-heal", "power-word-heal", "power-word-kill", "true-resurrection", "wish" (level 9, milestone 2c; "gate", "imprisonment",
+/// "foresight", "mass-heal", "power-word-heal", "power-word-kill", "true-resurrection", "wish" (level 9; "gate", "imprisonment",
 /// "prismatic-wall", "shapechange", "storm-of-vengeance", "time-stop", "true-polymorph" and "astral-projection" are purely narrative: no effect field, like Polymorph).
 /// </summary>
 public sealed record SpellSpecialEffect(string Id) : SpellEffect;

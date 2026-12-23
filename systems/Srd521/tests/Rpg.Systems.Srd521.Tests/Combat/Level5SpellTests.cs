@@ -10,8 +10,8 @@ using Rpg.Systems.Srd521.Magic;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// Level 5 spells. No character reaches a level 5 spell slot yet (level cap 5): they are cast from scrolls, with the ability
-/// check a scroll of a spell beyond the reader's slots asks (DC 15, the first die after the initiative rolls: a 20).
+/// Level 5 spells, cast from scrolls by characters who have no slot of that level: the ability check it asks of the reader
+/// (DC 15) is the first die after the initiative rolls, a 20.
 /// Elora: Wizard INT 18 (spell attack +7, DC 15). Mira: Cleric WIS 18 (spell attack +7, DC 15).
 /// </summary>
 public class Level5SpellTests

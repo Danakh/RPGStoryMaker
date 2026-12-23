@@ -10,8 +10,8 @@ namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
 /// The stat blocks of Challenge Rating 21, 22, 23, 24 and 30 (no CR 25–29 exists in the SRD): dragons, the lich, the
-/// solar, the kraken and the tarrasque, using the Legendary Actions already brought by milestone 2b/2c (CR 11 and up,
-/// <see cref="MonsterLegendaryActions"/>, <c>Combat/FightLegendaryActions.cs</c>).
+/// solar, the kraken and the tarrasque, with their Legendary Actions (<see cref="MonsterLegendaryActions"/>,
+/// <c>Combat/FightLegendaryActions.cs</c>).
 /// </summary>
 public class Cr21PlusMonsterTests
 {

@@ -8,7 +8,7 @@ using Rpg.Systems.Srd521.Definitions;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// The stat blocks of Challenge Rating 11 and 12 (milestone 2b): data-driven Legendary Actions (the sphinx of lore), the
+/// The stat blocks of Challenge Rating 11 and 12: data-driven Legendary Actions (the sphinx of lore), the
 /// first monster experience table entries past CR 10, and the mechanisms these seven CR 11 and two CR 12 monsters brought
 /// (a save-forced grapple without an attack roll, a damage aura, a repeated-save Restrained).
 /// </summary>

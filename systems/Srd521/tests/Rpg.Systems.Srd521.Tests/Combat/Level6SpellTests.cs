@@ -14,9 +14,9 @@ using Rpg.Systems.Srd521.Tests.Classes;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// Level 6 spells. No character reaches a level 6 spell slot yet (level cap 10, highest slots at 9): they are cast from
-/// Spell Scrolls, with the ability check a scroll of a spell beyond the reader's slots asks (DC 16, the first die after
-/// the initiative rolls: a 20). Elora: Wizard INT 18 (spell attack +7, DC 15). Mira: Cleric WIS 18 (spell attack +7, DC 15).
+/// Level 6 spells, cast from Spell Scrolls by characters who have no slot of that level: the ability check it asks of the
+/// reader (DC 16) is the first die after the initiative rolls, a 20.
+/// Elora: Wizard INT 18 (spell attack +7, DC 15). Mira: Cleric WIS 18 (spell attack +7, DC 15).
 /// Brin: Druid WIS 17 (DC 14). Ogre: STR 19, DEX 8 (-1), CON 16 (+3), WIS 7 (-2), no saving throw proficiencies.
 /// </summary>
 public class Level6SpellTests

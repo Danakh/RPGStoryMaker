@@ -51,7 +51,7 @@ What is left of milestones 1, 2 and 5 depends almost only on the core and moves 
 
 | With | To try |
 |---|---|
-| A game master | Trade (a night at the inn, a haggle, a priest's care, a passage, a resurrection paid); oracle, random events and likelihood judged by the GM; the judge's check of the narrations; threats, their clocks and reputation; session zero, lethality, X card; memory corrected by the player; Hitloaw's fights in formation, the Labyrinth Lord's Domain, the powers of the advanced jobs |
+| A game master | First of all, a whole game: the engine and the play page were restructured on 2026-12-23 and have played only scripted answers and a fake model since. Trade (a night at the inn, a haggle, a priest's care, a passage, a resurrection paid); oracle, random events and likelihood judged by the GM; the judge's check of the narrations; threats, their clocks and reputation; session zero, lethality, X card; memory corrected by the player; Hitloaw's fights in formation, the Labyrinth Lord's Domain, the powers of the advanced jobs |
 | Two models | The key moments model beside an everyday one |
 | An author model | The story maker's prompt; the portraits' prompts (Qwen4), LM Studio's model being unloaded while drawing |
 | An MCP client | The tools of the world chronicle (`chronicle_*`) |

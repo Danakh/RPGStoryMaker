@@ -7,7 +7,7 @@ using Rpg.Systems.Srd521.Definitions;
 namespace Rpg.Systems.Srd521.Magic;
 
 /// <summary>
-/// Bringing the dead back (reversible death, milestone 2a): the windows of Revivify, Raise Dead, Reincarnate and the level 7
+/// Bringing the dead back (reversible death): the windows of Revivify, Raise Dead, Reincarnate and the level 7
 /// Resurrection, what they do to a dead sheet, the time a body has been dead on the game clock, and the cost of the costly
 /// components.
 /// <para>

@@ -4,7 +4,7 @@ using Rpg.Server.Data;
 namespace Rpg.Server;
 
 /// <summary>
-/// Administration commands of the server executable, run on the server's machine before Soroto Server exists (S5):
+/// Administration commands of the server executable, run on the server's machine (Soroto Server does the same in its window):
 /// <c>Rpg.Server db status|migrate</c>, <c>Rpg.Server invite &lt;email&gt; [--BaseUrl http://host:port] [--Days 7]</c>,
 /// <c>Rpg.Server accounts</c>, <c>Rpg.Server attach-saves &lt;email&gt;</c>. The database is the server's (configuration "Database", e.g. <c>--Database path</c>).
 /// </summary>

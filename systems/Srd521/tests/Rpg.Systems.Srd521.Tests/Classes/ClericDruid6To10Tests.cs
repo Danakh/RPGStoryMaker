@@ -52,7 +52,7 @@ public class ClericDruid6To10Tests
             sheet = Builds.AtLevel(raised, level, Catalog);
             Stats(sheet);
         }
-        // The cap is 20 since milestone 2c (levels 16 to 20): see Classes/ClericDruid16To20Tests.cs.
+        // The class goes on to level 20: see ClericDruid11To15Tests and ClericDruid16To20Tests.
         Assert.Equal(20, Advancement.LevelCap(Catalog.Classes[classId]));
     }
 

@@ -10,9 +10,8 @@ using Rpg.Systems.Srd521.Magic;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// Level 7 spells. No character reaches a level 7 spell slot yet (classes cap at level 10, but full casters only have slots up
-/// to level 5 so far): they are cast from Spell Scrolls, with the ability check a scroll of a spell beyond the reader's slots
-/// asks (DC 17 = 10 + the spell's level, the first die after the initiative rolls: a 20).
+/// Level 7 spells, cast from Spell Scrolls by characters who have no slot of that level: the ability check it asks of the
+/// reader (DC 17 = 10 + the spell's level) is the first die after the initiative rolls, a 20.
 /// Elora: Wizard INT 18 (spell attack +7, DC 15). Mira: Cleric WIS 18 (spell attack +7, DC 15).
 /// </summary>
 public class Level7SpellTests

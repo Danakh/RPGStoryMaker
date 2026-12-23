@@ -15,7 +15,7 @@ using Rpg.Systems.Srd521.Tests.Combat;
 
 namespace Rpg.Systems.Srd521.Tests.Game;
 
-/// <summary>Reversible death (milestone 2a): Revivify, Raise Dead, Reincarnate, Gentle Repose, the end of the game and the GM's action.</summary>
+/// <summary>Reversible death: Revivify, Raise Dead, Reincarnate, Gentle Repose, the end of the game and the GM's action.</summary>
 public class ResurrectionTests
 {
     private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();

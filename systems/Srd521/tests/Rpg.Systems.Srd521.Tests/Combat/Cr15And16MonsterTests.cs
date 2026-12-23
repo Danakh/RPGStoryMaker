@@ -10,7 +10,7 @@ using Rpg.Systems.Srd521.Tests.Game;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// The stat blocks of Challenge Rating 15 and 16 (milestone 2b): the four adult dragons' Legendary Actions and their
+/// The stat blocks of Challenge Rating 15 and 16: the four adult dragons' Legendary Actions and their
 /// Spellcasting replace options (Repulsion Breath, Mind Spike, Shatter, Ice Knife, Paralyzing Breath, Guiding Light, Mind
 /// Invasion, Sonic Boom, Chill, Cold Gale, Pounce, Thunderclap, Noxious Miasma, Tail Swipe), Mummy Lord's curse, Dreadful
 /// Glare and Legendary Actions, Purple Worm's grapple and Swallow, Iron Golem's Fire Absorption, Marilith's Constrict and

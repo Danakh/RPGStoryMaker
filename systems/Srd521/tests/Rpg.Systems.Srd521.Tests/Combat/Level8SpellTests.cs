@@ -12,9 +12,8 @@ using Rpg.Systems.Srd521.Tests.Classes;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// Level 8 spells. No character reaches a level 8 spell slot yet (level cap 10, slots of that level come at character
-/// level 15): they are cast from scrolls, with the ability check a scroll of a spell beyond the reader's slots asks (DC
-/// 18, the first die after the initiative rolls and before the spell's own saves: a 20).
+/// Level 8 spells, cast from scrolls by characters who have no slot of that level: the ability check it asks of the reader
+/// (DC 18) is the first die after the initiative rolls and before the spell's own saves, a 20.
 /// Elora: Wizard INT 18 (spell attack +7, DC 15). Mira: Cleric WIS 18 (spell attack +7, DC 15).
 /// Brin (<see cref="DruidTests"/>) at level 5: Druid WIS 17 (DC 14), for the two Druid-only spells.
 /// </summary>

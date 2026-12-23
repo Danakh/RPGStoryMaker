@@ -15,9 +15,8 @@ using Rpg.Systems.Srd521.Tests.Game;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// Level 9 spells (milestone 2c). No character reaches a level 9 spell slot yet (level cap 10): they are cast from scrolls,
-/// with the ability check a scroll of a spell beyond the reader's slots asks (DC 19). Elora: Wizard INT 18 (spell attack +7,
-/// DC 15). Mira: Cleric WIS 18 (spell attack +7, DC 15).
+/// Level 9 spells, cast from scrolls by characters who have no slot of that level, with the ability check it asks of the
+/// reader (DC 19). Elora: Wizard INT 18 (spell attack +7, DC 15). Mira: Cleric WIS 18 (spell attack +7, DC 15).
 /// </summary>
 public class Level9SpellTests
 {

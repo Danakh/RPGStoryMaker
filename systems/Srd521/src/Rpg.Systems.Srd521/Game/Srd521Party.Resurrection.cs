@@ -10,7 +10,7 @@ using Rpg.Systems.Srd521.Magic;
 namespace Rpg.Systems.Srd521.Game;
 
 /// <summary>
-/// Reversible death (milestone 2a): what can bring a dead member of the party back, who decides that the game is over, and the
+/// Reversible death: what can bring a dead member of the party back, who decides that the game is over, and the
 /// resurrection itself — cast by a living member (slot, costly component paid from the party's purses), or by an NPC priest
 /// (the GM's resurrect action) at the SRD's "Spellcasting Services" price: the cost of the spell's level plus its component
 /// (Raise Dead 2,500 GP, Reincarnate 3,000 GP, Resurrection 21,000 GP, True Resurrection 125,000 GP). The rules are in

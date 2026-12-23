@@ -311,7 +311,7 @@ public static class ContentValidator
          "chain-lightning", "flesh-to-stone", "globe-of-invulnerability", "harm", "heal", "irresistible-dance", "true-seeing",
          "animal-shapes", "antimagic-field", "holy-aura", "mind-blank", "earthquake", "maze", "power-word-stun",
          "conjure-celestial", "divine-word", "etherealness", "forcecage", "prismatic-spray", "resurrection",
-         // Level 9 (milestone 2c).
+         // Level 9.
          "foresight", "mass-heal", "power-word-heal", "power-word-kill", "true-resurrection", "wish"];
 
     private static void CheckSpell(SpellDefinition spell, List<string> errors)
