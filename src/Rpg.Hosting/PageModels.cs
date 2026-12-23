@@ -161,10 +161,12 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
         var entry = request.Id is { } id
             ? _saved.Models.FirstOrDefault(m => m.Id == id) ?? throw new LocalizedException($"Modèle inconnu : {id}.", $"Unknown model: {id}.")
             : new Entry { Id = NewId() };
+        // The form sends back the name it shows: one made from the model follows the model, only a name the player typed is kept.
+        bool automaticName = string.IsNullOrWhiteSpace(request.Name) || (request.Id is not null && request.Name.Trim() == AutomaticName(entry));
         entry.Preset = request.Preset;
         entry.BaseUrl = url;
         entry.Model = request.Model.Trim();
-        entry.Name = string.IsNullOrWhiteSpace(request.Name) ? $"{preset?.DisplayName ?? uri.Host} — {entry.Model}" : request.Name.Trim();
+        entry.Name = automaticName ? AutomaticName(entry) : request.Name!.Trim();
         entry.ContextTokens = request.ContextTokens is > 0 ? request.ContextTokens : null;
         entry.AdultContent = request.AdultContent;
         if (request.ApiKey is not null)
@@ -177,6 +179,9 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
         await CheckAsync(entry, cancellationToken);
         return Settings(language);
     }
+
+    private static string AutomaticName(Entry entry) =>
+        $"{Presets.FirstOrDefault(p => p.Id == entry.Preset)?.DisplayName ?? new Uri(entry.BaseUrl).Host} — {entry.Model}";
 
     private string NewId()
     {

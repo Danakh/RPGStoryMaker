@@ -81,7 +81,7 @@ public sealed class ModelsService(HttpClient http, NavigationManager navigation,
             Changed?.Invoke();
             return null;
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException)
         {
             return ex.Message;
         }
