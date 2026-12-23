@@ -29,6 +29,13 @@ internal sealed class Journeys(GameEngine engine) : EnginePart(engine)
     /// </summary>
     public Trip? Plan(GmAction action)
     {
+        // The journey asked from the map: what its way holds was drawn when the player set out, and the GM told of it.
+        if (Asked is not null && _drawn is { } drawn && drawn.Way.Departure == Session.Story.Time && _from == Session.World.CurrentLocationId
+            && action.Type == WorldActions.Travel && SameJourney(action, Asked))
+        {
+            _drawn = null;
+            return drawn;
+        }
         var journey = action.Type == WorldActions.Travel ? PlanJourney(action) : action.Type == WorldActions.ChangeLocation ? PlanLeap(action) : null;
         if (journey is null)
             return null;
@@ -44,6 +51,24 @@ internal sealed class Journeys(GameEngine engine) : EnginePart(engine)
         return new Trip(WorldActions.TravelTo(action, journey.Stages[^1].Place), journey, events, ambush, destination);
     }
 
+    private bool SameJourney(GmAction action, GmAction asked) =>
+        action.GetText("to") is { } to && Session.World.FindLocation(to) is { } target && target == Session.World.FindLocation(asked.GetText("to")!)
+        && PaceOf(action).Id == PaceOf(asked).Id;
+
+    /// <summary>
+    /// The places that contain the adventure scene the character is in (the hamlet of the scene's inn): the scene goes on there, and
+    /// "travelling" to them would only take the character out of it on paper. Empty when they are elsewhere, or outside adventures.
+    /// </summary>
+    private IReadOnlyList<Location> AroundScene(Location here)
+    {
+        var world = Session.World;
+        if (Adventure is null || Session.Adventure is not { Completed: false } progress || Adventure.FindScene(progress.SceneId) is not { } scene)
+            return [];
+        var place = scene.Place is { } id ? world.LocationById(id) : scene.Location is { } own ? world.FindLocation(own.Name[Language]) : null;
+        place ??= here;
+        return place == here || world.Ancestors(here).Contains(place) ? [.. world.Ancestors(place)] : [];
+    }
+
     /// <summary>
     /// The journeys the player may set out on from their map: to every place they know and a known way leads to, at each pace
     /// that makes a difference. Nothing is drawn: what the way holds stays unknown, and so do the places on it the player never
@@ -56,7 +81,8 @@ internal sealed class Journeys(GameEngine engine) : EnginePart(engine)
             return [];
         var offers = new List<JourneyOffer>();
         var routes = world.Routes(here);
-        foreach (var place in world.Locations.Where(p => p.InGlossary && !p.Destroyed && p != here && p.Kind != Settings.LocationKind.Region))
+        var around = AroundScene(here);
+        foreach (var place in world.Locations.Where(p => p.InGlossary && !p.Destroyed && p != here && p.Kind != Settings.LocationKind.Region && !around.Contains(p)))
         {
             if (!routes.TryGetValue(place.Id, out var stages))
                 continue;
@@ -83,6 +109,10 @@ internal sealed class Journeys(GameEngine engine) : EnginePart(engine)
     /// </summary>
     public GmAction? Asked { get; private set; }
 
+    /// <summary>The journey asked, with what its way holds, until the GM's action makes it; and where it leaves from.</summary>
+    private Trip? _drawn;
+    private string? _from;
+
     /// <summary>The player sets out on an offered journey: what they say, and what the GM is told before.</summary>
     /// <exception cref="LocalizedException">The journey is not offered (any more).</exception>
     public (string Input, string ForGm) Ask(string offerId)
@@ -95,32 +125,58 @@ internal sealed class Journeys(GameEngine engine) : EnginePart(engine)
         if (Paces.Count > 1)
             arguments[WorldActions.PaceParameter] = pace;
         Asked = new GmAction(WorldActions.Travel, System.Text.Json.JsonSerializer.SerializeToElement(arguments));
+        // Drawn now, so that the GM narrates the whole way: up to the arrival, or to what stops it.
+        _drawn = Plan(Asked);
+        _from = Session.World.CurrentLocationId;
         bool usual = offer.Pace == Paces[0].Name;
         var duration = offer.Duration[Language];
         return (
             Language.Pick($"Je me rends à {name}{(usual ? "" : $" ({pace})")}.", $"I travel to {name}{(usual ? "" : $" ({pace})")}."),
             $"{GmPrompts.EngineTag(Language)} " + Language.Pick(
-                $"Le joueur part en voyage depuis sa carte{(duration.Length > 0 ? $" ({duration})" : "")} : {AskedAction}. Si rien ne retient le personnage, donne cette action telle quelle et raconte le départ",
-                $"The player sets out from their map{(duration.Length > 0 ? $" ({duration})" : "")}: {AskedAction}. If nothing holds the character back, give this action as is and narrate the departure")
-            + (Adventure is null ? "" : Language.Pick(" (ou change de scène si une sortie de la scène mène là)", " (or change scene if an exit of the scene leads there)"))
-            + Language.Pick(" ; sinon, raconte ce qui l'empêche de partir.", "; otherwise, narrate what keeps them from leaving."));
+                $"Le joueur part en voyage depuis sa carte{(duration.Length > 0 ? $" ({duration})" : "")} : {AskedAction}. Si rien ne retient le personnage, mets « journey » à « {GmResponse.JourneyChoices(Language)[0]} », donne cette action telle quelle et raconte tout le trajet{HowFar()}",
+                $"The player sets out from their map{(duration.Length > 0 ? $" ({duration})" : "")}: {AskedAction}. If nothing holds the character back, set \"journey\" to \"{GmResponse.JourneyChoices(Language)[0]}\", give this action as is and narrate the whole way{HowFar()}")
+            + (Adventure is null ? "" : Language.Pick(" Si une sortie de la scène mène là, change plutôt de scène. Quand ta réponse change de scène, ne raconte que le départ : la scène suivante raconte l'arrivée.", " If an exit of the scene leads there, change scene instead. When your answer changes scene, narrate only the departure: the next scene tells the arrival."))
+            + Language.Pick($" Si quelque chose le retient (attaché, enfermé, gardé…), mets « journey » à « {GmResponse.JourneyChoices(Language)[1]} », sans cette action, et raconte ce qui l'empêche de partir : ne le libère pas pour l'occasion.",
+                $" If something holds them back (tied up, locked in, guarded…), set \"journey\" to \"{GmResponse.JourneyChoices(Language)[1]}\", without this action, and narrate what keeps them from leaving: do not free them for the occasion."));
+    }
+
+    /// <summary>For the GM: how far the narration of the journey asked goes, with what happens on the way.</summary>
+    private string HowFar()
+    {
+        if (_drawn is not { } trip)
+            return Language.Pick(" jusqu'à l'arrivée ; les suites possibles se passent là-bas.", " up to the arrival; what comes next happens there.");
+        var place = trip.Way.Stages[^1].Place;
+        var when = trip.Way.Elapsed > 0 ? $" ({GameTime.Describe(Session.Story.Time + trip.Way.Elapsed)[Language]})" : "";
+        var met = string.Concat(trip.Events.Where(e => e.Stage < trip.Way.Stages.Count).Select(e => Language.Pick(
+            $" En chemin vers {trip.Way.Stages[e.Stage].Place} : {e.Description[Language]}", $" On the way to {trip.Way.Stages[e.Stage].Place}: {e.Description[Language]}")));
+        return trip.Ambush is null
+            ? Language.Pick($" jusqu'à l'arrivée à {place}{when} : à la fin de ta narration le personnage y est, et ce que tu proposes se fait là-bas.",
+                $" up to the arrival at {place}{when}: at the end of your narration the character is there, and what you suggest is done there.") + met
+            : Language.Pick(" jusqu'à ce qui l'interrompt, sans arriver à destination ni raconter la suite de la rencontre.",
+                " up to what interrupts it, without reaching the destination nor narrating how the encounter turns out.") + met;
     }
 
     /// <summary>The turn that asked for a journey is over, made or not.</summary>
-    public void Forget() => Asked = null;
+    public void Forget()
+    {
+        Asked = null;
+        _drawn = null;
+        _from = null;
+    }
 
     /// <summary>The asked action as the GM writes it.</summary>
     private string AskedAction => $"{WorldActions.Travel} " + string.Join(", ", Asked!.Arguments.EnumerateObject().Select(p => $"{p.Name}: \"{p.Value.GetString()}\""));
 
     /// <summary>
     /// One-shot net: the player set out from the map and the answer neither moves the character nor asks for a roll or a fight.
-    /// The GM may send it back unchanged when something holds them back.
+    /// An answer that says the character is held back ("journey" field) is taken at its word: asked again, Claude Haiku freed a
+    /// character tied to a chair twice out of three (2026-12-23).
     /// </summary>
     public string? Missed(GmResponse answer) =>
-        Asked is null || Reader.Leaves(answer) || Reader.DerivedActions(answer).Any(a => Director.PlannedTypes.Contains(a.Type) || !WorldActions.Types.Contains(a.Type) && Catalog.Find(a.Type) is { Declared: false }) ? null
+        Asked is null || answer.HeldBack(Language) || Reader.Leaves(answer) || Reader.DerivedActions(answer).Any(a => Director.PlannedTypes.Contains(a.Type) || !WorldActions.Types.Contains(a.Type) && Catalog.Find(a.Type) is { Declared: false }) ? null
             : Language.Pick(
-                $"le joueur est parti en voyage depuis sa carte, mais ta réponse ne déplace pas le personnage : ajoute l'action {AskedAction}. Si quelque chose l'empêche de partir, raconte-le et renvoie ta réponse telle quelle.",
-                $"the player set out from their map, but your answer does not move the character: add the action {AskedAction}. If something keeps them from leaving, narrate it and send your answer again unchanged.");
+                $"le joueur est parti en voyage depuis sa carte, mais ta réponse ne déplace pas le personnage : ajoute l'action {AskedAction}. Si quelque chose l'empêche de partir, renvoie ta réponse avec « journey » à « {GmResponse.JourneyChoices(Language)[1]} ».",
+                $"the player set out from their map, but your answer does not move the character: add the action {AskedAction}. If something keeps them from leaving, send your answer again with \"journey\" set to \"{GmResponse.JourneyChoices(Language)[1]}\".");
 
     /// <summary>The party goes: what the way took and cost, then what happened on it, for the player and the GM.</summary>
     public IReadOnlyList<LocalizedText> Make(Trip trip) => [.. Travel(trip.Way), .. TravelEvents(trip.Way, trip.Events, trip.Destination)];

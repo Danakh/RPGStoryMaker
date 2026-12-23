@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Rpg.AI;
 using Rpg.Game.GameMaster;
+using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Game.World;
 using Rpg.Localization;
@@ -113,9 +114,11 @@ public sealed class WorldMapTests : IDisposable
 
     private static string Gm(string narration, params object[] actions) => JsonSerializer.Serialize(new { narration, actions });
 
-    private static (GameSession Session, GameEngine Engine, ScriptedProvider Gm) Game(params string[] answers)
+    private static (GameSession Session, GameEngine Engine, ScriptedProvider Gm) Game(params string[] answers) => Game(Rules, answers);
+
+    private static (GameSession Session, GameEngine Engine, ScriptedProvider Gm) Game(FakeRules rules, params string[] answers)
     {
-        var session = GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.English, seed: 7);
+        var session = GameSession.Create("test", "Test", rules, rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.English, seed: 7);
         var world = session.World;
         world.Locations.Clear();
         world.Locations.Add(new Location { Id = "town", Name = "Millby", Description = "A town.", Links = [new("pass", "an hour"), new("inn", "")] });
@@ -125,7 +128,7 @@ public sealed class WorldMapTests : IDisposable
         world.Locations.Add(new Location { Id = "isle", Name = "Far Isle", Description = "Far.", Visited = false, Known = true });
         world.CurrentLocationId = "town";
         var provider = new ScriptedProvider([.. answers]);
-        return (session, new GameEngine(session, Rules, provider), provider);
+        return (session, new GameEngine(session, rules, provider), provider);
     }
 
     [Fact]
@@ -179,6 +182,69 @@ public sealed class WorldMapTests : IDisposable
         // Said by hand, nothing is asked of the GM.
         await engine.PlayAsync("I wait.");
         Assert.Equal(2, session.Log.OfType<GmAnswerRejected>().Count());
+    }
+
+    private static string Transcript(GameSession session) =>
+        string.Join("\n", session.Story.Chapters.SelectMany(c => c.Scenes).SelectMany(s => s.Transcript).Select(e => e.Content));
+
+    [Fact]
+    public async Task AnAnswerThatSaysTheCharacterIsHeldBack_IsNotSentBack()
+    {
+        var (session, engine, gm) = Game(JsonSerializer.Serialize(new { journey = "held back", narration = "The ropes hold.", actions = Array.Empty<object>() }), Gm("You wait."));
+
+        await engine.TravelAsync("tower@normal");
+
+        Assert.Equal("town", session.World.CurrentLocationId);
+        Assert.Empty(session.Log.OfType<GmAnswerRejected>());
+        Assert.Contains("\"journey\"", gm.Requests[0].JsonSchema!.Schema.GetRawText(), StringComparison.Ordinal);
+        // Only that answer has the field.
+        await engine.PlayAsync("I wait.");
+        Assert.DoesNotContain("\"journey\"", gm.Requests[1].JsonSchema!.Schema.GetRawText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheGmIsTold_HowFarTheJourneyGoes()
+    {
+        var leave = Gm("You go.", new { type = "travel", to = "Fog Tower", pace = "normal pace" });
+        var (session, engine, _) = Game(leave);
+        await engine.TravelAsync("tower@normal");
+        Assert.Contains("up to the arrival at Fog Tower (day 1", Transcript(session), StringComparison.Ordinal);
+
+        // Something stops the party at the first stage: told before the GM narrates, and that is what happens.
+        var rules = new FakeRules { WithTime = true, OnTheWay = [new TravelEvent(0, new("Un pont coupé.", "A broken bridge.")) { Halts = true }] };
+        (session, engine, _) = Game(rules, leave);
+        await engine.TravelAsync("tower@normal");
+        var told = Transcript(session);
+        Assert.Contains("without reaching the destination", told, StringComparison.Ordinal);
+        Assert.True(told.IndexOf("A broken bridge.", StringComparison.Ordinal) < told.IndexOf("I travel to Fog Tower", StringComparison.Ordinal));
+        Assert.Equal("pass", session.World.CurrentLocationId);
+    }
+
+    [Theory]
+    [InlineData("town", false)] // the scene's inn, in the town
+    [InlineData("town", true)] // the adventure is over
+    [InlineData("tower", false)] // the scene is elsewhere
+    public void DuringAScene_ThePlaceAroundIt_IsNoJourney(string scenePlace, bool completed)
+    {
+        var adventure = Adventures.Adventure.Parse("""
+            { "id": "rat", "title": { "fr": "Le rat", "en": "The rat" }, "summary": { "fr": "Un rat.", "en": "A rat." }, "hook": { "fr": "A.", "en": "H." }, "background": { "fr": "F.", "en": "B." },
+              "scenes": [ { "id": "a", "title": { "fr": "A", "en": "A" }, "goal": { "fr": "But.", "en": "Goal." }, "notes": { "fr": "N.", "en": "N." },
+                "location": { "name": { "fr": "PLACE", "en": "PLACE" }, "description": { "fr": "D.", "en": "D." } } } ] }
+            """.Replace("PLACE", scenePlace == "town" ? "The Inn" : "Fog Tower", StringComparison.Ordinal));
+        var rules = new FakeRules { WithTime = true, Adventures = [adventure] };
+        var session = GameSession.Create("test", "Test", rules, rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.English, seed: 7, adventure: adventure);
+        session.World.Locations.Clear();
+        session.World.Locations.Add(new Location { Id = "town", Name = "Millby", Description = "A town.", Links = [new("tower", "an hour")] });
+        session.World.Locations.Add(new Location { Id = "inn", Name = "The Inn", Description = "Warm.", ParentId = "town" });
+        session.World.Locations.Add(new Location { Id = "tower", Name = "Fog Tower", Description = "Tall." });
+        session.World.CurrentLocationId = "inn";
+        session.Adventure!.Completed = completed;
+
+        var places = new GameEngine(session, rules, new ScriptedProvider([])).JourneyOffers.Select(o => o.To).Distinct().ToList();
+
+        Assert.Contains("tower", places);
+        // Kept when the scene is elsewhere, or nothing is played here any more.
+        Assert.Equal(completed || scenePlace == "tower", places.Contains("town"));
     }
 
     [Fact]
