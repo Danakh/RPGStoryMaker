@@ -124,6 +124,9 @@ public sealed class GameSession
     /// </summary>
     public string? BoardParty { get; set; }
 
+    /// <summary>The written events that began in this game (<see cref="SettingEvent"/>); none in older saves.</summary>
+    public EventState Events { get; init; } = new();
+
     /// <summary>
     /// Frozen copy of the world, campaign and adventures the game was created with; null for free play without a world
     /// (and for games saved before worlds existed, whose adventure is found in the rule system).

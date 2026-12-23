@@ -355,6 +355,8 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
         if (Medium && Options.SuggestActions && Adventure is not null
             && AdventureActions.OpenGoals(Adventure, Session.Adventure!, Language, Director.AdventureSceneInputs()) is { Length: > 0 } goals)
             reminder += " " + goals;
+        if (Events.Reminder() is { } happening)
+            reminder += " " + happening;
         if (DepartureRewards() is { } departure)
             reminder += " " + departure;
         if (Detours.CanGenerateScene)

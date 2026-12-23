@@ -34,11 +34,12 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
             if (!InTown || OpenWorld is not { } open || Session.Setting is not { } setting)
                 return [];
             int level = Character.Level ?? 1;
-            var quests = Session.Board.Select(setting.FindAdventure).OfType<Adventure>().Select(a => new TownChoice(a, null)).ToList();
+            var asked = Events.OfferedQuest is { } offered && setting.FindAdventure(offered) is { } promised ? new[] { new TownChoice(promised, null, Asked: true) } : [];
+            var quests = asked.Concat(Session.Board.Select(setting.FindAdventure).OfType<Adventure>().Select(a => new TownChoice(a, null))).ToList();
             if (open.NextFloor(setting, Session.CompletedAdventures) is not { } floor)
                 return quests;
             var delve = new TownChoice(floor, open.FloorNumber(floor.Id));
-            return floor.Level <= level && PartyRules.ChallengeOf(floor) != Challenge.Deadly ? [delve, .. quests] : [.. quests, delve];
+            return asked.Length == 0 && floor.Level <= level && PartyRules.ChallengeOf(floor) != Challenge.Deadly ? [delve, .. quests] : [.. quests, delve];
         }
     }
 
@@ -58,7 +59,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
     public string TownName => OpenWorld is { } open && Session.World.LocationById(open.Hub) is { } hub ? hub.Name
         : Session.World.CurrentLocation?.Name ?? Language.Pick("la ville", "town");
 
-    private IReadOnlyList<string> TownChoiceTexts() => [.. TownChoices.Select(c => TownPrompts.Choice(c.Adventure, c.Floor, Language, PartyRules.ChallengeOf(c.Adventure)))];
+    private IReadOnlyList<string> TownChoiceTexts() => [.. TownChoices.Select(c => TownPrompts.Choice(c.Adventure, c.Floor, Language, PartyRules.ChallengeOf(c.Adventure), c.Asked))];
 
     /// <summary>The living party as a key (members and levels): the board is drawn again when it changes in town.</summary>
     private string PartyKey => string.Join(",", Party.Living.Select(m => $"{m.Id}:{m.Character.Level}"));
@@ -86,7 +87,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
     {
         if (!InTown || !TownChoices.Any(c => c.Floor is null))
             return;
-        var input = BoardLooked ? TownPrompts.Accept(TownChoices[0].Adventure, TownChoices[0].Floor, Language) : BoardInput;
+        var input = BoardLooked || TownChoices[0].Asked ? TownPrompts.Accept(TownChoices[0].Adventure, TownChoices[0].Floor, Language) : BoardInput;
         Session.Suggestions.RemoveAll(s => WorldState.SameName(s, input));
         Session.Suggestions.Insert(0, input);
     }
@@ -106,6 +107,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
             var challenge = PartyRules.ChallengeOf(c.Adventure);
             var label = c.Floor is { } floor
                 ? LocalizedText.Create(l => l.Pick($"Donjon, niveau {floor} : {title[l]}", $"Dungeon, floor {floor}: {title[l]}"))
+                : c.Asked ? LocalizedText.Create(l => l.Pick($"Appel à l'aide : {title[l]}", $"Call for help: {title[l]}"))
                 : LocalizedText.Create(l => (guild ?? l.Pick("Guilde", "Guild")) + l.Pick(" : ", ": ") + title[l]);
             var hint = LocalizedText.Create(l => $"{summary[l]} " + l.Pick($"Niveau conseillé : {recommended}.", $"Recommended level: {recommended}.")
                 + (challenge is { } fit ? l.Pick($" Difficulté pour le groupe : {fit.Name()[l]}.", $" Challenge for the party: {fit.Name()[l]}.")
@@ -157,6 +159,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>The adventure is over: its chapter ends, the party goes back to town, rests a few days, and the GM opens the town scene.</summary>
     private async Task ReturnToTownAsync(TurnOutputs outputs, CancellationToken cancellationToken)
     {
+        Events.Settle(outputs, leaving: true);
         await Keeper.EndChapterAsync(outputs, Adventure?.Title[Language], cancellationToken);
         Director.LeaveAdventureCompanions(outputs);
         Session.Adventure = null;
@@ -182,6 +185,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
         DrawBoard();
         AnnounceBoard(outputs);
         TellGm(TownOpening(first: false, recovered));
+        Events.Reach(EventMoment.Town, outputs);
         await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NextAdventure), cancellationToken);
     }
 
@@ -214,6 +218,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>The player takes <paramref name="choice"/>: the town's chapter ends and the adventure starts, presented by the GM.</summary>
     private async Task LeaveTownAsync(TurnOutputs outputs, TownChoice choice, CancellationToken cancellationToken)
     {
+        Events.Settle(outputs, leaving: true);
         await Keeper.EndChapterAsync(outputs, TownName, cancellationToken);
         Session.Board.Clear();
         Director.BeginAdventure(outputs, choice.Adventure);

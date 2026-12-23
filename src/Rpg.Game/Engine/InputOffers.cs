@@ -62,6 +62,13 @@ internal sealed class InputOffers(GameEngine engine) : EnginePart(engine)
                     Session.Suggestions.Insert(0, suggested[Language]);
             if (Options.SuggestActions)
                 Town.SuggestBoard();
+            // What settles the event under way comes first: it does not wait.
+            if (Options.SuggestActions)
+                foreach (var input in Events.Suggested.Reverse())
+                {
+                    Session.Suggestions.RemoveAll(s => WorldState.SameName(s, input));
+                    Session.Suggestions.Insert(0, input);
+                }
         }
         DropRefused();
         if (_remainingChanged && AwaitsPlayer && Session.Remaining.Count > 0)

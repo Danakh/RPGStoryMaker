@@ -6,11 +6,12 @@
 // 2 — the-hollow-pack, escort-to-mistmere, the-drowned-well, the-standing-stones ; 3 — the-ogre-of-the-mill, the-gnoll-raids,
 // the-false-coin, the-spider-wood ; 4 — the-harpy-cliffs, the-rat-king, ravens-band, the-cursed-orchard ;
 // 5 — the-quarry-ettin, the-haunted-manor, the-wolf-moon, the-abbey-gargoyles.
+// Offerte par un événement, jamais au tableau : the-hawthorn-chapel.
 // PX : deux quêtes et le niveau du donjon de chaque niveau suffisent pour passer au suivant ; le dernier niveau du Sous-Cairn
 // conclut la campagne (le jeu continue ensuite en ville avec les quêtes restantes).
 {
   "id": "highcairn-guild",
-  "version": "1.0",
+  "version": "1.1",
   "world": "sunreach-lands",
   "worldVersion": "2.1",
   "title": { "fr": "La Guilde de Hautcairn", "en": "The Highcairn Guild" },
@@ -30,12 +31,93 @@
     "fr": "Le fort de la colline était Haute-Garde, une forteresse de Sunreach. À la chute de l'empire, le castellan Aldric Vorne refusa de rendre la place ; il fit sceller ses soldats dans les niveaux profonds et jura que la garnison tiendrait « jusqu'au retour de l'empereur ». Ce serment tient encore : au cœur du Cairn, Vorne est devenu un Nécronte qui ne connaît plus que son devoir, et sa volonté réveille les morts et chasse vers la surface les créatures des cavernes. Plus on descend, plus son emprise se sent (vieux ordres gravés, soldats morts qui montent la garde, insignes au faucon de Sunreach). Le vaincre, ou le délivrer de son serment, rend le Sous-Cairn au calme.",
     "en": "The hill fort was Highward, a fortress of Sunreach. When the empire fell, Castellan Aldric Vorne refused to give it up; he had his soldiers sealed in the deep levels and swore the garrison would hold \"until the emperor returns\". That oath still holds: at the heart of the Cairn, Vorne has become a Wight who knows only his duty, and his will wakes the dead and drives the cavern creatures up toward the surface. The deeper one goes, the more his hold is felt (old orders carved in stone, dead soldiers standing guard, badges with Sunreach's falcon). Defeating him, or releasing him from his oath, brings the Undercairn back to quiet."
   },
+  "options": ["story-events"],
+  // Gens que les événements (« events ») font entrer en scène : absents du monde avant leur étape.
+  "npcs": [
+    { "id": "ysane-ashford", "name": { "fr": "Ysane Cendregué", "en": "Ysane Ashford" }, "attitude": "friendly", "creature": "guard",
+      "description": { "fr": "Une écuyère de vingt-trois ans, grande et raide, les cheveux coupés au couteau, qui porte les couleurs passées d'un vieux chevalier.", "en": "A squire of twenty-three, tall and stiff, her hair cut with a knife, wearing an old knight's faded colors." },
+      "secret": { "fr": "Son maître, Ser Halden, lui a ordonné de fuir et elle a obéi ; elle n'en parle pas sans qu'on l'y invite.", "en": "Her master, Ser Halden, ordered her to flee and she obeyed; she does not speak of it unless invited to." },
+      "recruit": { "class": { "fr": "Paladin", "en": "Paladin" }, "terms": { "fr": "une cause qui vaille un serment", "en": "a cause worth an oath" }, "options": { "species": { "fr": "Humain", "en": "Human" } } } },
+    { "id": "pim-bramblecoat", "name": { "fr": "Pim Mantelronce", "en": "Pim Bramblecoat" }, "attitude": "friendly",
+      "description": { "fr": "Un halfelin d'une trentaine d'années, couvert de poussière, une corde trop courte à l'épaule et la plaisanterie facile quand il a peur.", "en": "A halfling in his thirties, covered in dust, a rope too short on his shoulder and quick to joke when he is afraid." },
+      "secret": { "fr": "Ses deux associés l'ont laissé derrière avec sa part du butin en moins ; il a honte de s'être laissé berner.", "en": "His two partners left him behind, his share of the loot gone with them; he is ashamed of having been fooled." },
+      "recruit": { "class": { "fr": "Roublard", "en": "Rogue" }, "terms": { "fr": "une part égale, et des gens qui attendent au bout de la corde", "en": "an equal share, and people who wait at the end of the rope" }, "options": { "species": { "fr": "Halfelin", "en": "Halfling" } } } },
+    { "id": "oriel-larksong", "name": { "fr": "Oriel Chantelune", "en": "Oriel Larksong" }, "attitude": "friendly",
+      "description": { "fr": "Une elfe voyageuse au luth recollé, cent vingt ans et l'air d'en avoir vingt, qui connaît une chanson pour chaque auberge du val.", "en": "A travelling elf with a mended lute, a hundred and twenty years old and looking twenty, who knows a song for every inn of the vale." },
+      "secret": { "fr": "Elle a vu qui a vraiment pris la bourse, mais c'est un enfant affamé et elle refuse de le dénoncer devant la foule.", "en": "She saw who really took the purse, but it is a hungry child and she refuses to denounce them before the crowd." },
+      "recruit": { "class": { "fr": "Barde", "en": "Bard" }, "terms": { "fr": "des histoires vraies à chanter", "en": "true stories to sing" }, "options": { "species": { "fr": "Elfe", "en": "Elf" } } } }
+  ],
+  // Événements (option « story-events ») : chacun peut donner son premier compagnon à un héros seul.
+  "events": [
+    { "id": "the-wounded-stranger", "purpose": "companion", "weight": 2, "maxLevel": 4,
+      "title": { "fr": "L'inconnue blessée", "en": "The Wounded Stranger" },
+      "steps": [
+        { "id": "found", "moments": ["quest", "dungeon"], "npcs": ["ysane-ashford"],
+          "text": {
+            "fr": "En chemin, le personnage découvre Ysane Cendregué, une écuyère blessée d'une flèche au flanc, adossée à l'écart, l'épée courte encore à la main. Elle a marché tant qu'elle a pu et ne tiendra pas la nuit sans aide. Elle ne dit d'elle que son nom et qu'elle a échoué. La soigner ou la bander suffit (sans jet difficile) ; ensuite des gens de passage peuvent la ramener à Hautcairn pendant que le personnage poursuit sa tâche : elle ne le suit pas. Aucun ennemi ne vient avec elle.",
+            "en": "On the way, the character comes upon Ysane Ashford, a squire with an arrow wound in her side, propped up out of the way, her short sword still in hand. She walked as far as she could and will not last the night without help. All she says of herself is her name, and that she failed. Tending or bandaging her is enough (no hard roll); people passing by can then take her back to Highcairn while the character goes on with their task: she does not follow them. No enemy comes with her." },
+          "outcomes": [
+            { "label": { "fr": "le personnage la secourt et la fait mettre à l'abri", "en": "the character helps her and has her taken to safety" }, "input": { "fr": "secourir l'inconnue blessée et la faire mettre à l'abri à Hautcairn", "en": "help the wounded stranger and have her taken to safety in Highcairn" }, "next": "healed" },
+            { "label": { "fr": "le personnage passe son chemin", "en": "the character passes her by" } }
+          ] },
+        { "id": "healed", "moments": ["town"], "npcs": ["ysane-ashford"],
+          "text": {
+            "fr": "Ysane Cendregué, que le personnage a secourue, est sur pied, pâle, le flanc bandé. Elle le cherche en ville pour le remercier, et lui raconte : son maître, Ser Halden, voulait que son épée revienne à la chapelle aux Aubépines ; des gobelins l'ont tué et ont pris la lame. Elle ne peut y retourner seule. Elle n'a pas de quoi payer et le dit. Elle demande son aide, sans insister ; elle l'accompagnerait et se battrait à ses côtés.",
+            "en": "Ysane Ashford, whom the character helped, is back on her feet, pale, her side bandaged. She looks for them in town to thank them, and tells her story: her master, Ser Halden, wanted his sword to return to the Hawthorn Chapel; goblins killed him and took the blade. She cannot go back alone. She has nothing to pay with, and says so. She asks for their help, without insisting; she would go with them and fight at their side." },
+          "outcomes": [
+            { "label": { "fr": "le personnage promet de l'aider", "en": "the character promises to help her" }, "input": { "fr": "promettre à Ysane de reprendre avec elle l'épée de son maître", "en": "promise Ysane to win back her master's sword with her" }, "quest": "the-hawthorn-chapel", "follows": "ysane-ashford", "next": "pledge" },
+            { "label": { "fr": "le personnage refuse", "en": "the character refuses" } }
+          ] },
+        { "id": "pledge", "moments": ["town"], "npcs": ["ysane-ashford"],
+          "text": {
+            "fr": "Le vœu de Ser Halden est accompli. De retour en ville, Ysane Cendregué n'a plus de maître ni de route. Elle a compris en chemin ce qu'elle cherchait : non un ordre, mais quelqu'un à côté de qui tenir. Elle propose au personnage de voyager avec lui pour de bon, en égale, une part de chaque prime contre son épée. S'il hésite, elle ne supplie pas.",
+            "en": "Ser Halden's wish is fulfilled. Back in town, Ysane Ashford has neither master nor road left. On the way she understood what she was looking for: not an order, but someone to stand beside. She offers to travel with the character for good, as an equal, a share of every bounty for her sword. If they hesitate, she does not beg." },
+          "outcomes": [
+            { "label": { "fr": "Ysane devient la compagne d'aventure du personnage", "en": "Ysane becomes the character's companion" }, "input": { "fr": "accepter qu'Ysane devienne ma compagne d'aventure", "en": "accept Ysane as my companion" }, "joins": "ysane-ashford" },
+            { "label": { "fr": "leurs chemins se séparent", "en": "they go their separate ways" } }
+          ] }
+      ] },
+    { "id": "the-voice-below", "purpose": "companion", "weight": 2, "maxLevel": 5,
+      "title": { "fr": "La voix sous les pierres", "en": "The Voice Beneath the Stones" },
+      "steps": [
+        { "id": "trapped", "moments": ["dungeon"], "npcs": ["pim-bramblecoat"],
+          "text": {
+            "fr": "Une voix étouffée chante faux derrière un éboulis : Pim Mantelronce, un halfelin explorateur, est coincé depuis deux jours dans un réduit, une cheville foulée, sans lumière. Ses associés ont remonté la corde sans lui. Dégager les pierres demande du temps ou de l'astuce, pas de combat (échec : du bruit et de la poussière, on recommence autrement). Une fois libre, il boit, plaisante, puis remonte à la surface par le chemin que le personnage a ouvert, en promettant de payer sa dette en ville.",
+            "en": "A muffled voice sings off-key behind a rockfall: Pim Bramblecoat, a halfling delver, has been stuck for two days in a cubbyhole, his ankle sprained, without a light. His partners pulled the rope up without him. Clearing the stones takes time or wits, not a fight (on a failure: noise and dust, try another way). Once free, he drinks, jokes, then climbs back to the surface by the way the character opened, promising to pay his debt in town." },
+          "outcomes": [
+            { "label": { "fr": "le personnage le dégage", "en": "the character digs him out" }, "input": { "fr": "dégager les pierres pour libérer celui qui appelle", "en": "clear the stones to free whoever is calling" }, "next": "debt" },
+            { "label": { "fr": "le personnage le laisse là", "en": "the character leaves him there" } }
+          ] },
+        { "id": "debt", "moments": ["town"], "npcs": ["pim-bramblecoat"],
+          "text": {
+            "fr": "Pim Mantelronce, la cheville bandée, attend le personnage en ville avec une chope payée d'avance. Il n'a pas d'or, mais il a ses doigts, son œil pour les pièges et une idée : le personnage est remonté pour lui, ses associés non. Il propose de l'accompagner désormais, à parts égales.",
+            "en": "Pim Bramblecoat, his ankle bandaged, waits for the character in town with a mug paid in advance. He has no gold, but he has his fingers, his eye for traps and an idea: the character came for him, his partners did not. He offers to go with them from now on, in equal shares." },
+          "outcomes": [
+            { "label": { "fr": "Pim devient le compagnon du personnage", "en": "Pim becomes the character's companion" }, "input": { "fr": "proposer à Pim de faire équipe pour de bon", "en": "offer Pim to team up for good" }, "joins": "pim-bramblecoat" },
+            { "label": { "fr": "ils se quittent bons amis", "en": "they part as good friends" } }
+          ] }
+      ] },
+    { "id": "the-stolen-purse", "purpose": "companion", "maxLevel": 4,
+      "title": { "fr": "La bourse du drapier", "en": "The Draper's Purse" },
+      "steps": [
+        { "id": "accused", "moments": ["town"], "npcs": ["oriel-larksong"],
+          "text": {
+            "fr": "Au marché du Cairn, un drapier furieux tient par le bras Oriel Chantelune, une musicienne de passage, qu'il accuse d'avoir pris sa bourse ; la foule gronde et l'on parle d'appeler la garde. Elle jure que non, et regarde un instant de trop un enfant maigre près de la fontaine. Observer, parler à l'enfant, calmer le drapier ou répondre d'elle : tout cela peut la tirer de là, sans combat. Disculpée, elle remercie le personnage, avoue qu'elle en a assez de chanter les exploits des autres et demande à l'accompagner.",
+            "en": "At the Cairn Market, a furious draper holds Oriel Larksong, a passing musician, by the arm and accuses her of having taken his purse; the crowd grumbles and there is talk of calling the watch. She swears she did not, and looks a moment too long at a thin child by the fountain. Observing, talking to the child, calming the draper or vouching for her: any of these can get her out of it, without a fight. Cleared, she thanks the character, admits she is tired of singing other people's deeds and asks to go with them." },
+          "outcomes": [
+            { "label": { "fr": "disculpée, Oriel devient la compagne du personnage", "en": "cleared, Oriel becomes the character's companion" }, "input": { "fr": "prendre la défense de la musicienne et lui proposer de m'accompagner", "en": "stand up for the musician and invite her to come with me" }, "joins": "oriel-larksong" },
+            { "label": { "fr": "disculpée, Oriel reprend sa route", "en": "cleared, Oriel goes on her way" } },
+            { "label": { "fr": "le personnage ne s'en mêle pas", "en": "the character stays out of it" } }
+          ] }
+      ] }
+  ],
   "adventures": [
     "undercairn-1", "rats-in-the-granary", "the-missing-shepherdess", "the-bridge-toll", "stirges-in-the-belfry", "the-mushroom-cave",
     "undercairn-2", "the-hollow-pack", "escort-to-mistmere", "the-drowned-well", "the-standing-stones",
     "undercairn-3", "the-ogre-of-the-mill", "the-gnoll-raids", "the-false-coin", "the-spider-wood",
     "undercairn-4", "the-harpy-cliffs", "the-rat-king", "ravens-band", "the-cursed-orchard",
-    "undercairn-5", "the-quarry-ettin", "the-haunted-manor", "the-wolf-moon", "the-abbey-gargoyles"
+    "undercairn-5", "the-quarry-ettin", "the-haunted-manor", "the-wolf-moon", "the-abbey-gargoyles",
+    "the-hawthorn-chapel"
   ],
   "openWorld": {
     "hub": "highcairn",

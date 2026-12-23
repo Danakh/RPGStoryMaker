@@ -14,14 +14,14 @@ public static class TownPrompts
     public static LocalizedText StayLabel { get; } = new("(rester en ville)", "(stay in town)");
 
     /// <summary>One adventure the player may take next, for the GM: its title, its kind, its level, its pitch.</summary>
-    public static string Choice(Adventure adventure, int? floor, Language l, Challenge? challenge = null)
+    public static string Choice(Adventure adventure, int? floor, Language l, Challenge? challenge = null, bool asked = false)
     {
         var fit = challenge is { } c ? l.Pick($", {c.Name()[l]} pour le groupe", $", {c.Name()[l]} for the party") : "";
         return floor is { } number
             ? l.Pick($"« {adventure.Title[l]} » (le donjon, niveau {number} ; niveau conseillé {adventure.Level}{fit} : {adventure.Summary[l]})",
                 $"\"{adventure.Title[l]}\" (the dungeon, floor {number}; recommended level {adventure.Level}{fit}: {adventure.Summary[l]})")
-            : l.Pick($"« {adventure.Title[l]} » (quête de la guilde, niveau conseillé {adventure.Level}{fit} : {adventure.Summary[l]})",
-                $"\"{adventure.Title[l]}\" (guild quest, recommended level {adventure.Level}{fit}: {adventure.Summary[l]})");
+            : l.Pick($"« {adventure.Title[l]} » ({(asked ? "l'aide promise à quelqu'un" : "quête de la guilde")}, niveau conseillé {adventure.Level}{fit} : {adventure.Summary[l]})",
+                $"\"{adventure.Title[l]}\" ({(asked ? "help someone asked for" : "guild quest")}, recommended level {adventure.Level}{fit}: {adventure.Summary[l]})");
     }
 
     /// <summary>

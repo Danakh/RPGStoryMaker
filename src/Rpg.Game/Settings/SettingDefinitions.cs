@@ -172,8 +172,15 @@ public sealed record SettingNpc
 /// <c>{ "type": "take_money", "amount": 10, "currency": "gp" }</c>, checked by <see cref="Rules.IGameRules.ValidateHire"/>).
 /// The engine takes it when they join (recruit_companion) and refuses the recruit when the hero cannot pay. Null: no price.
 /// </param>
-public sealed record SettingRecruit(LocalizedText Class, LocalizedText? Terms = null, JsonElement? Cost = null)
+/// <param name="Options">
+/// What else is settled of their sheet: the system's own parameters of a recruit, by name (<see cref="IGameRules.RecruitParameters"/>:
+/// a species, a bond), whatever the GM writes. Null: the GM chooses.
+/// </param>
+public sealed record SettingRecruit(LocalizedText Class, LocalizedText? Terms = null, JsonElement? Cost = null, IReadOnlyDictionary<string, LocalizedText>? Options = null)
 {
+    /// <summary>The <see cref="Options"/> in <paramref name="language"/>, or null.</summary>
+    public Dictionary<string, string>? OptionsIn(Language language) => Options?.ToDictionary(o => o.Key, o => o.Value[language]);
+
     /// <summary>The price as the system's action (<see cref="Cost"/>), or null.</summary>
     public GmAction? Price() => Cost is { ValueKind: JsonValueKind.Object } cost && cost.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String
         ? new GmAction(type.GetString()!, cost)
@@ -188,6 +195,13 @@ public sealed record SettingRecruit(LocalizedText Class, LocalizedText? Terms = 
         foreach (var language in languages)
             if (!rules.RecruitClasses(language).Any(c => WorldState.SameName(c, Class[language])))
                 yield return $"{where}: unknown recruit class \"{Class[language]}\" ({language}): {string.Join(", ", rules.RecruitClasses(language))}.";
+        foreach (var language in languages)
+        {
+            foreach (var option in (Options ?? new Dictionary<string, LocalizedText>()).Keys.Where(o => !rules.RecruitParameters(language).Any(p => p.Name == o)))
+                yield return $"{where}: unknown recruit option \"{option}\" ({string.Join(", ", rules.RecruitParameters(language).Select(p => p.Name))}).";
+            if (OptionsIn(language) is { } options && rules.ValidateRecruit(new Recruit(where, Class[language], 1, "", options)) is { } invalid)
+                yield return $"{where}: {invalid.English}";
+        }
         if (Cost is not null && Price() is null)
             yield return $"{where}: a recruit's \"cost\" must be an object with a \"type\".";
         else if (Price() is { } price && rules.ValidateHire(price) is { } error)
@@ -256,6 +270,8 @@ public abstract record SettingLayer
     public IReadOnlyList<SettingLocation> Locations { get; init; } = [];
     public IReadOnlyList<SettingFaction> Factions { get; init; } = [];
     public IReadOnlyList<SettingNpc> Npcs { get; init; } = [];
+    /// <summary>What may befall the hero, played with the option <see cref="GameOptions.StoryEvents"/>.</summary>
+    public IReadOnlyList<SettingEvent> Events { get; init; } = [];
     /// <summary>Canon facts the GM must stay consistent with.</summary>
     public IReadOnlyList<LocalizedText> Facts { get; init; } = [];
     /// <summary>
@@ -273,7 +289,7 @@ public abstract record SettingLayer
     {
         if (!SettingIds.IsSlug(Id))
             errors.Add($"{kind} id \"{Id}\" must be a lowercase slug (letters, digits, hyphens).");
-        foreach (var (ids, what) in new[] { (Locations.Select(x => x.Id), "place"), (Factions.Select(x => x.Id), "faction"), (Npcs.Select(x => x.Id), "NPC") })
+        foreach (var (ids, what) in new[] { (Locations.Select(x => x.Id), "place"), (Factions.Select(x => x.Id), "faction"), (Npcs.Select(x => x.Id), "NPC"), (Events.Select(x => x.Id), "event") })
         {
             foreach (var id in ids.Where(i => !SettingIds.IsSlug(i)))
                 errors.Add($"{Id}: {what} id \"{id}\" must be a lowercase slug.");
@@ -413,6 +429,7 @@ public sealed class ResolvedSetting
         Locations = Merge(world.Locations, campaign?.Locations, l => l.Id);
         Factions = Merge(world.Factions, campaign?.Factions, f => f.Id);
         Npcs = Merge(world.Npcs, campaign?.Npcs, n => n.Id);
+        Events = Merge(world.Events, campaign?.Events, e => e.Id);
         Facts = [.. world.Facts, .. campaign?.Facts ?? []];
         Known = [.. world.Known.Concat(campaign?.Known ?? []).Distinct()];
     }
@@ -422,6 +439,7 @@ public sealed class ResolvedSetting
     public IReadOnlyList<SettingLocation> Locations { get; }
     public IReadOnlyList<SettingFaction> Factions { get; }
     public IReadOnlyList<SettingNpc> Npcs { get; }
+    public IReadOnlyList<SettingEvent> Events { get; }
     public IReadOnlyList<LocalizedText> Facts { get; }
     /// <summary>The world's and the campaign's <see cref="SettingLayer.Known"/>.</summary>
     public IReadOnlyList<string> Known { get; }
@@ -501,6 +519,8 @@ public sealed class ResolvedSetting
                     errors.Add($"{where}: relation with unknown NPC \"{relation.Npc}\".");
             }
         }
+        foreach (var written in Events)
+            errors.AddRange(written.Errors(this, rules));
         foreach (var layer in new SettingLayer?[] { World, Campaign }.OfType<SettingLayer>())
         {
             foreach (var id in layer.Known.Where(id => FindLocation(id) is null && FindNpc(id) is null))

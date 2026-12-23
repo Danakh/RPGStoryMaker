@@ -40,6 +40,51 @@ public class WalkthroughTests
     [InlineData("the-pilgrims-road", "Maren", Language.French, 18)]
     public Task EveryAdventure_IsPlayedToItsEnd(string adventure, string name, Language language, int seed) => Walk(adventure, name, language, seed);
 
+    [Theory]
+    [InlineData("the-siege-of-threewells", "Maren", Language.French, 19)]
+    [InlineData("the-siege-of-threewells", "Ilwen", Language.English, 20)]
+    public Task TheAdventureOfAnEvent_IsPlayedToItsEnd(string adventure, string name, Language language, int seed) => Walk(adventure, name, language, seed);
+
+    /// <summary>The open world, by a hero alone: an event gives them a first companion, a slave of theirs or a partner by contract, before long.</summary>
+    [Theory]
+    [InlineData("Maren", Language.French, 1)]
+    [InlineData("Sive", Language.English, 2)]
+    [InlineData("Dorrik", Language.French, 3)]
+    [InlineData("Ilwen", Language.English, 4)]
+    [InlineData("Maren", Language.English, 5)]
+    [InlineData("Sive", Language.French, 6)]
+    public async Task ALoneHero_GetsAFirstCompanion_InTheOpenWorld(string name, Language language, int seed)
+    {
+        var (setting, start) = new SettingLibrary(Rules, new MemoryDocumentStore()).Setup(null, "arvance-hunters", null);
+        var session = GameSession.Create("walk", "Walk", Rules, new HitloawCharacter(Pregenerated.All.Single(c => c.Name == name)), language, (ulong)seed, adventure: start, setting: setting);
+        Assert.True(session.Options.StoryEvents);
+        Assert.DoesNotContain(session.World.Npcs, n => n.SourceId is "sanna" or "ivo" or "elswyth");
+        var save = GameRepository.Serialize(session);
+        // Without the fights: the labyrinths are not made for one.
+        var gm = new WalkthroughGameMaster { Fights = false };
+        var report = new AutoPlayReport { GameId = session.Id, Language = language };
+        var recorder = new AutoPlayRecorder(report);
+        var recorded = recorder.Record(gm, "gm");
+        using var found = new CancellationTokenSource();
+        var player = new AutoPlayer(
+            () => gm.Engine = new GameEngine(GameRepository.Deserialize(save), Rules, recorded, options: new GameEngineOptions { NarrateEncounterHighlights = false }),
+            s =>
+            {
+                save = GameRepository.Serialize(s);
+                if (s.Party.Count > 1)
+                    found.Cancel();
+            }, new SuggestionPolicy((ulong)seed), recorder, new AutoPlayerOptions { MaxConsecutiveFailures = 1, MaxInputs = 120 });
+
+        var stop = await player.RunAsync(found.Token);
+
+        var described = $"{stop.Reason} {stop.Detail}\n" + AutoPlayReportWriter.Markdown(report, gm.Engine!.Session);
+        Assert.True(gm.Engine.Session.Party.Count > 1, described);
+        var companion = ((HitloawCharacter)gm.Engine.Party.Members[1].Character).Sheet;
+        Assert.True(companion.Level >= 5, described);
+        // Slave or partner, as the content says, whatever the GM writes.
+        Assert.Equal(companion.Name == "Elswyth" ? null : Rpg.Game.Rules.Party.HeroId, companion.Owner);
+    }
+
     private static CharacterSheet AtLevel(CharacterSheet sheet, int level) =>
         sheet.Level >= level ? sheet : sheet with { Jobs = new Dictionary<string, JobLevel>(sheet.Jobs) { [sheet.ActiveJob] = new(level) }, Money = Math.Max(sheet.Money, level * Terms.CopperPerGold) };
 

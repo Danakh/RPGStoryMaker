@@ -1,0 +1,132 @@
+// Quête offerte par l'événement « the-wounded-stranger » de « highcairn-guild » (jamais au tableau) : 5 scènes, un personnage de niveau 1 ou plus et Ysane,
+// PNJ de la campagne qui l'accompagne (créature « guard ») puis devient sa compagne une fois la quête finie (étape « pledge »).
+// L'aventure se joue aussi sans elle : ses notes disent « si Ysane est là ».
+// Rencontres (budget SRD au niveau 1 pour deux : Faible 100, Modérée 150, Élevée 200 PX) : 2 gobelins combattants 100.
+// PX : 100 (combat gagné ou évité) + 50 (l'épée rendue) = 150 PX. Trésor : 15 po du tronc de la chapelle.
+{
+  "id": "the-hawthorn-chapel",
+  "title": { "fr": "La chapelle aux Aubépines", "en": "The Hawthorn Chapel" },
+  "world": "sunreach-lands",
+  "summary": {
+    "fr": "Une vieille épée doit reposer dans une chapelle des collines, mais des gobelins l'ont volée en chemin et y ont fait leur nid. Une courte quête pour un personnage de niveau 1 et un allié.",
+    "en": "An old sword must be laid to rest in a hill chapel, but goblins stole it on the way and made their nest there. A short quest for a level 1 character and an ally."
+  },
+  "level": 1,
+  "partySize": 2,
+  "hook": {
+    "fr": "Ser Halden, un vieux chevalier, voulait que son épée soit rendue à la chapelle aux Aubépines, où il avait prêté serment. Il est mort en route, sous les flèches de gobelins qui ont pris la lame. Le personnage a promis d'aller la reprendre et d'accomplir ce dernier vœu. Il part de Hautcairn le matin, par le sentier des collines.",
+    "en": "Ser Halden, an old knight, wanted his sword returned to the Hawthorn Chapel, where he had sworn his oath. He died on the way, under the arrows of goblins who took the blade. The character promised to win it back and fulfill that last wish. They leave Highcairn in the morning, by the hill path."
+  },
+  "background": {
+    "fr": "La chapelle aux Aubépines, abandonnée depuis dix ans, sert d'abri à deux gobelins, Skrit et Nabe, chassés de leur bande pour couardise. Ils ont tiré sur Ser Halden et son écuyère par peur plus que par avidité, et l'épée, trop grande pour eux, leur sert de broche à rôtir. Ils tiennent surtout à leur toit et à leur peau : nourris, effrayés ou assurés qu'on les laissera partir, ils rendent la lame. Ysane, l'écuyère, a survécu ; elle se reproche d'avoir fui quand son maître le lui a ordonné.",
+    "en": "The Hawthorn Chapel, abandoned for ten years, shelters two goblins, Skrit and Nabe, driven out of their band for cowardice. They shot at Ser Halden and his squire out of fear more than greed, and the sword, too big for them, serves them as a roasting spit. They care above all for their roof and their skins: fed, frightened or sure of being let go, they give the blade back. Ysane, the squire, survived; she blames herself for having fled when her master ordered her to."
+  },
+  "quest": {
+    "title": { "fr": "Le dernier vœu de Ser Halden", "en": "Ser Halden's Last Wish" },
+    "goal": { "fr": "Reprendre l'épée de Ser Halden aux gobelins et la déposer sur l'autel de la chapelle aux Aubépines.", "en": "Win Ser Halden's sword back from the goblins and lay it on the altar of the Hawthorn Chapel." }
+  },
+  "scenes": [
+    {
+      "id": "setting-out",
+      "title": { "fr": "Avant de partir", "en": "Before Setting Out" },
+      "goal": { "fr": "Se préparer et quitter Hautcairn par la porte des collines.", "en": "Get ready and leave Highcairn by the hill gate." },
+      "place": "highcairn",
+      "notes": {
+        "fr": "Un matin clair à la porte des collines. Le personnage peut s'équiper, manger un morceau, interroger les bergers qui descendent au marché. Si Ysane est là, elle attend déjà, trop tôt, son paquetage refait trois fois. Scène courte, pas de combat : dès que le joueur veut partir, il part.",
+        "en": "A clear morning at the hill gate. The character can gear up, eat something, question the shepherds coming down to market. If Ysane is there, she is already waiting, too early, her pack done over three times. Short scene, no fight: as soon as the player wants to leave, they leave."
+      },
+      "checks": [
+        { "action": { "fr": "Interroger les bergers sur la chapelle", "en": "Asking the shepherds about the chapel" }, "check": { "fr": "Persuasion, DD 10", "en": "Persuasion, DC 10" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 10, "mode": "normal" },
+          "success": { "fr": "la chapelle fume depuis deux semaines, et il y manque des lapins, jamais des moutons : ceux qui y logent sont peu nombreux et peureux", "en": "the chapel has been smoking for two weeks, and rabbits go missing, never sheep: whoever lives there is few and fearful" },
+          "failure": { "fr": "on n'y monte plus, voilà tout ce qu'ils disent", "en": "nobody goes up there anymore, that is all they say" } }
+      ],
+      "exits": [ { "scene": "cairn-path", "when": { "fr": "Le personnage prend le sentier des collines.", "en": "The character takes the hill path." } } ]
+    },
+    {
+      "id": "cairn-path",
+      "title": { "fr": "La tombe au bord du sentier", "en": "The Grave by the Path" },
+      "goal": { "fr": "Retrouver l'endroit de l'embuscade et la piste des gobelins.", "en": "Find the place of the ambush and the goblins' trail." },
+      "location": {
+        "name": { "fr": "Le sentier des collines", "en": "The hill path" },
+        "description": { "fr": "Un sentier de moutons entre des murets écroulés et des aubépines en fleur ; un tas de pierres fraîches au bord du chemin.", "en": "A sheep path between crumbled walls and hawthorns in bloom; a fresh heap of stones beside the way." }
+      },
+      "notes": {
+        "fr": "À deux heures de Hautcairn, une tombe de pierres hâtive : c'est là que Ser Halden repose. Si Ysane est là, elle s'y arrête, se tait longtemps, puis raconte : il lui a crié de courir, et elle a couru. Laisse au joueur l'occasion de lui parler. Des flèches grossières et de petites empreintes nues montent vers la crête, où pointe un clocheton. Pas de combat ici.",
+        "en": "Two hours from Highcairn, a hasty grave of stones: Ser Halden lies there. If Ysane is there, she stops, says nothing for a long while, then tells: he shouted at her to run, and she ran. Give the player the chance to talk to her. Crude arrows and small bare footprints climb toward the ridge, where a little steeple points. No fight here."
+      },
+      "checks": [
+        { "action": { "fr": "Lire les traces autour de la tombe", "en": "Reading the tracks around the grave" }, "check": { "fr": "Survie, DD 10", "en": "Survival, DC 10" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 10, "mode": "normal" },
+          "success": { "fr": "deux gobelins seulement, dont un qui traînait quelque chose de long et lourd ; ils ont pris vers la chapelle par le ravin, d'où l'on peut approcher sans être vu", "en": "only two goblins, one of them dragging something long and heavy; they went toward the chapel through the ravine, from which one can come near unseen" },
+          "failure": { "fr": "la piste monte vers la chapelle, sans qu'on sache combien ils sont", "en": "the trail climbs toward the chapel, without telling how many they are" } }
+      ],
+      "clues": [ { "fr": "Les gobelins ne sont que deux et se sont installés dans la chapelle.", "en": "There are only two goblins, and they have settled in the chapel." } ],
+      "exits": [ { "scene": "chapel", "when": { "fr": "Le personnage monte à la chapelle.", "en": "The character climbs to the chapel." } } ]
+    },
+    {
+      "id": "chapel",
+      "title": { "fr": "Les hôtes de la chapelle", "en": "The Chapel's Guests" },
+      "goal": { "fr": "Reprendre l'épée aux deux gobelins.", "en": "Win the sword back from the two goblins." },
+      "location": {
+        "name": { "fr": "La chapelle aux Aubépines", "en": "The Hawthorn Chapel" },
+        "description": { "fr": "Une petite nef de pierre au toit à demi effondré, noyée d'aubépines ; de la fumée et une odeur de lapin rôti en sortent.", "en": "A small stone nave with a half-collapsed roof, drowned in hawthorns; smoke and a smell of roast rabbit come out of it." }
+      },
+      "notes": {
+        "fr": "Skrit et Nabe font tourner un lapin sur l'épée de Ser Halden. Surpris ou menacés, ils bandent leurs arcs. Ils ne parlent qu'un commun haché, mais comprennent la nourriture, la peur et la promesse d'une fuite. Si Ysane est là, elle tremble de colère et attend un signe du personnage : c'est lui qui décide s'ils meurent, s'enfuient ou restent. Une fois les gobelins vaincus ou partis, l'épée est au personnage.",
+        "en": "Skrit and Nabe are turning a rabbit on Ser Halden's sword. Surprised or threatened, they draw their bows. They speak only broken Common, but they understand food, fear and the promise of a way out. If Ysane is there, she shakes with anger and waits for a sign from the character: they decide whether the goblins die, flee or stay. Once the goblins are beaten or gone, the sword is the character's."
+      },
+      "checks": [
+        { "action": { "fr": "Approcher par le ravin sans se faire voir", "en": "Coming near through the ravine unseen" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" }, "surprise": "foes", "distance": "near",
+          "success": { "fr": "les gobelins ne quittent pas leur lapin des yeux : ils sont à portée de voix sans se douter de rien", "en": "the goblins never take their eyes off their rabbit: they are within earshot and suspect nothing" },
+          "failure": { "fr": "une pierre roule : Nabe glapit et saisit son arc", "en": "a stone rolls: Nabe yelps and grabs his bow" } },
+        { "action": { "fr": "Convaincre les gobelins de rendre l'épée et de partir", "en": "Convincing the goblins to give the sword back and leave" }, "check": { "fr": "Persuasion, DD 12", "en": "Persuasion, DC 12" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal" },
+          "success": { "fr": "Skrit tend la lame, manche en avant, et les deux filent sans demander leur reste (récompense « Les gobelins partis sans combat » atteinte)", "en": "Skrit holds out the blade, hilt first, and the two scurry off without asking for more (reward \"Goblins gone without a fight\" reached)" },
+          "failure": { "fr": "« Piège ! » glapit Nabe : les flèches partent (start_combat)", "en": "\"Trap!\" yelps Nabe: the arrows fly (start_combat)" } }
+      ],
+      "encounters": [
+        { "name": { "fr": "Combat contre Skrit et Nabe", "en": "Fight against Skrit and Nabe" },
+          "description": { "fr": "Deux gobelins combattants, si on les attaque ou si on les effraie sans leur laisser d'issue. Blessés, ils se rendent.", "en": "Two Goblin Warriors, if attacked or frightened without a way out. Wounded, they surrender." },
+          "foes": [ { "creature": "goblin-warrior", "count": 2, "distance": "near" } ] }
+      ],
+      "items": [
+        { "id": "halden-sword", "name": { "fr": "Épée de Ser Halden", "en": "Ser Halden's Sword" }, "spot": { "fr": "au-dessus du feu des gobelins", "en": "over the goblins' fire" } }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Les gobelins partis sans combat", "en": "Goblins gone without a fight" }, "grants": [ { "type": "award_xp", "amount": 100 } ], "avoids": "Combat contre Skrit et Nabe" }
+      ],
+      "exits": [ { "scene": "altar", "when": { "fr": "La chapelle est libre et le personnage a l'épée.", "en": "The chapel is free and the character has the sword." } } ]
+    },
+    {
+      "id": "altar",
+      "title": { "fr": "Le serment rendu", "en": "The Oath Returned" },
+      "goal": { "fr": "Déposer l'épée sur l'autel.", "en": "Lay the sword on the altar." },
+      "location": {
+        "name": { "fr": "Le chœur de la chapelle", "en": "The chapel's choir" },
+        "description": { "fr": "Un autel de pierre nue sous le ciel, une encoche à la mesure d'une lame, des noms de chevaliers effacés par la pluie.", "en": "An altar of bare stone under the sky, a groove the size of a blade, knights' names worn away by rain." }
+      },
+      "notes": {
+        "fr": "Sur l'autel, une encoche attend l'épée ; dessous, le vieux tronc de la chapelle contient encore 15 po, que Ser Halden destinait à qui l'accompagnerait (Ysane le sait, une lettre dans le tronc le dit aussi). Garder l'épée est possible, mais trahit la promesse. Si Ysane est là, elle dit les mots du serment, la voix cassée, puis remercie le personnage.",
+        "en": "On the altar, a groove awaits the sword; beneath it, the chapel's old offering box still holds 15 GP, which Ser Halden meant for whoever went with him (Ysane knows it, and a letter in the box says so too). Keeping the sword is possible, but betrays the promise. If Ysane is there, she says the words of the oath, her voice breaking, then thanks the character."
+      },
+      "plannedRewards": [
+        { "label": { "fr": "L'épée rendue à la chapelle", "en": "The sword returned to the chapel" }, "grants": [ { "type": "award_xp", "amount": 50 }, { "type": "give_money", "amount": 15, "currency": "gp" } ], "item": "halden-sword" }
+      ],
+      "exits": [ { "scene": "return", "when": { "fr": "Le personnage rentre à Hautcairn.", "en": "The character goes back to Highcairn." } } ]
+    },
+    {
+      "id": "return",
+      "title": { "fr": "Un verre pour Halden", "en": "A Drink for Halden" },
+      "goal": { "fr": "Rentrer à Hautcairn.", "en": "Return to Highcairn." },
+      "place": "stone-kettle-inn",
+      "notes": {
+        "fr": "Le soir, à la Bouilloire de pierre, on lève un verre à un vieux chevalier que personne ici ne connaissait. Court épilogue. Si Ysane est là, elle a encore quelque chose à demander au personnage, mais plus tard : ne la fais pas rejoindre le groupe ici.",
+        "en": "In the evening, at the Stone Kettle, a glass is raised to an old knight nobody here knew. Short epilogue. If Ysane is there, she still has something to ask the character, but later: do not have her join the party here."
+      },
+      "rewards": { "fr": "Quête « Le dernier vœu de Ser Halden » accomplie (update_quest).", "en": "Quest \"Ser Halden's Last Wish\" completed (update_quest)." }
+    }
+
+  ]
+}

@@ -38,6 +38,8 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(PromptTruncated), "promptTruncated")]
 [JsonDerivedType(typeof(OracleAnswered), "oracleAnswered")]
 [JsonDerivedType(typeof(RandomEventDrawn), "randomEventDrawn")]
+[JsonDerivedType(typeof(StoryEventBegun), "storyEventBegun")]
+[JsonDerivedType(typeof(StoryEventClosed), "storyEventClosed")]
 [JsonDerivedType(typeof(OptionChanged), "optionChanged")]
 [JsonDerivedType(typeof(HeroSpared), "heroSpared")]
 [JsonDerivedType(typeof(NewsTold), "newsTold")]
@@ -196,6 +198,12 @@ public sealed record OracleAnswered(string Question, Story.OracleLikelihood Like
 
 /// <summary>A random event the engine drew at the start of a scene (<see cref="GameOptions.RandomEvents"/>), for the GM to weave in.</summary>
 public sealed record RandomEventDrawn(LocalizedText Note) : GameEvent;
+
+/// <summary>A step of a written event began (<see cref="GameOptions.StoryEvents"/>).</summary>
+public sealed record StoryEventBegun(string EventId, string Step, LocalizedText Note) : GameEvent;
+
+/// <summary>A step of a written event is over, with its outcome; null: it was left without one.</summary>
+public sealed record StoryEventClosed(string EventId, string Step, LocalizedText? Outcome) : GameEvent;
 
 /// <summary>The player turned an option of the game on or off (<see cref="GameOptions"/>).</summary>
 public sealed record OptionChanged(string Option, bool Enabled, LocalizedText Note) : GameEvent

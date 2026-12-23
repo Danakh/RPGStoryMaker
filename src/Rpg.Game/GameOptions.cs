@@ -47,6 +47,9 @@ public sealed class GameOptions
     /// </summary>
     public bool RandomEvents { get; set; }
 
+    /// <summary>The events written in the world and the campaign (<see cref="Settings.SettingEvent"/>): people met who may become a hero alone's first companion.</summary>
+    public bool StoryEvents { get; set; }
+
     /// <summary>Threats of the world whose clocks advance with time and the character's failures, and the reputation with factions.</summary>
     public bool Threats { get; set; }
 
@@ -91,7 +94,7 @@ public sealed class GameOptions
     /// <summary>Adult content: the player attested their majority; only with a model declared to allow it.</summary>
     public bool Adult { get; set; }
 
-    public const string OracleId = "oracle", GmLikelihoodId = "gm-likelihood", RandomEventsId = "random-events", ThreatsId = "threats",
+    public const string OracleId = "oracle", GmLikelihoodId = "gm-likelihood", RandomEventsId = "random-events", StoryEventsId = "story-events", ThreatsId = "threats",
         ToneId = "tone", PaceId = "pace", LinesId = "lines", VeilsId = "veils", LethalityId = "lethality", DifficultyId = "difficulty",
         XCardId = "x-card", JudgeChecksId = "judge-checks", MemoryEditingId = "memory-editing", BranchesId = "branches", IronModeId = "iron-mode",
         IsekaiId = "isekai", FormationFightsId = "formation-fights", AdultId = "adult";
@@ -140,6 +143,10 @@ public sealed class GameOptions
             new("Le moteur tire des événements imprévus (un PNJ agit, une menace approche, un rebondissement…) au début des scènes et sur les doubles de l'oracle ; le MJ doit les faire survenir. Plus tout réussit au personnage, plus ils sont fréquents (facteur de chaos).",
                 "The engine draws unforeseen events (an NPC acts, a threat draws near, a twist…) at the start of scenes and on the oracle's doubles; the GM must make them happen. The more everything succeeds for the character, the more often they come (chaos factor)."),
             o => o.RandomEvents, (o, on) => o.RandomEvents = on),
+        Toggle(StoryEventsId, World, new("Événements scénarisés", "Story events"),
+            new("Les événements écrits dans le monde ou la campagne surviennent en ville, pendant une quête ou au donjon : une rencontre, un appel à l'aide, et leurs suites plus tard. Un héros seul rencontre ainsi, surtout à ses débuts, quelqu'un qui peut devenir son compagnon.",
+                "The events written in the world or the campaign happen in town, during a quest or in the dungeon: a meeting, a call for help, and what comes of them later. A hero alone thus meets, early on above all, someone who may become their companion."),
+            o => o.StoryEvents, (o, on) => o.StoryEvents = on),
         Toggle(ThreatsId, World, new("Menaces et réputation", "Threats and reputation"),
             new("Les factions du monde poursuivent leurs buts : leurs horloges avancent avec le temps et les échecs du personnage, et chaque étape atteinte change le monde. Le MJ tient la réputation du personnage auprès de chaque faction.",
                 "The world's factions pursue their goals: their clocks advance with time and the character's failures, and each step reached changes the world. The GM keeps the character's reputation with each faction."),

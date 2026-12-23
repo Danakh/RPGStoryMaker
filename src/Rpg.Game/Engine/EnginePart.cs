@@ -45,6 +45,7 @@ internal abstract class EnginePart(GameEngine engine)
     protected Recruits Recruits => Engine.Recruits;
     protected TradeFamily Trading => Engine.Trading;
     protected ThreatFamily Threats => Engine.Threats;
+    protected StoryEventFamily Events => Engine.Events;
     protected GmDialogue Dialogue => Engine.Dialogue;
     protected AnswerReader Reader => Engine.Reader;
     protected AnswerNets Nets => Engine.Nets;
