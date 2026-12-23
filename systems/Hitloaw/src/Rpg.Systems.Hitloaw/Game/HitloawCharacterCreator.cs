@@ -57,17 +57,9 @@ public sealed class HitloawCharacterCreator(CharacterRepository repository) : IC
 
         var speciesAnswer = replay.Answer(new(T("Espèce", "Species"), T("Quelle est son espèce ?", "What is their species?"), CreationInputKind.Choice)
             {
-                Options = [.. catalog.Species.Select(s => new CreationOption(s.Id, s.Name, LocalizedText.Create(l => (s.FreePoint ? l.Pick("+1 à un attribut au choix", "+1 to one attribute of your choice")
-                    : string.Join(", ", s.Attributes.Select(a => $"{(a.Value > 0 ? "+" : "−")}{Math.Abs(a.Value)} {Terms.Short(a.Key)[l]}"))) + ". " + s.Trait[l])))],
+                Options = [.. catalog.Species.Select(s => new CreationOption(s.Id, s.Name, LocalizedText.Create(l => string.Join(", ", s.Attributes.Select(a => $"{(a.Value > 0 ? "+" : "−")}{Math.Abs(a.Value)} {Terms.Short(a.Key)[l]}")) + ". " + s.Trait[l])))],
             });
         var species = catalog.FindSpecies(speciesAnswer[0]);
-
-        Stat? free = null;
-        if (species.FreePoint)
-        {
-            var freeAnswer = replay.Answer(new(T("Espèce", "Species"), T("À quel attribut va le +1 des Humains ?", "Which attribute gets the Humans' +1?"), CreationInputKind.Choice) { Options = statOptions });
-            free = Enum.Parse<Stat>(freeAnswer[0], ignoreCase: true);
-        }
 
         var points = replay.Answer(new(T("Attributs", "Attributes"), T("Répartissez 3 points, 2 au plus dans un attribut", "Spread 3 points, at most 2 in one attribute"), CreationInputKind.Numbers)
             {
@@ -75,7 +67,7 @@ public sealed class HitloawCharacterCreator(CharacterRepository repository) : IC
                 Minimum = 0,
                 Maximum = CharacterBuilder.MaximumPerAttribute,
                 Total = CharacterBuilder.Points,
-                Help = LocalizedText.Create(l => l.Pick("Avant ces points : ", "Before these points: ") + string.Join(", ", CharacterBuilder.Attributes(species, new Dictionary<Stat, int>(), free).Select(a => $"{Terms.Short(a.Key)[l]} {a.Value}"))),
+                Help = LocalizedText.Create(l => l.Pick("Avant ces points : ", "Before these points: ") + string.Join(", ", CharacterBuilder.Attributes(species, new Dictionary<Stat, int>()).Select(a => $"{Terms.Short(a.Key)[l]} {a.Value}"))),
             });
         var added = stats.Select((s, i) => (s, int.Parse(points[i]))).ToDictionary(p => p.s, p => p.Item2);
 
@@ -96,7 +88,7 @@ public sealed class HitloawCharacterCreator(CharacterRepository repository) : IC
 
         var origin = replay.Answer(new(T("Origine", "Origin"), T("Son village, sa famille et la personne qui compte pour lui", "Their village, their family and the person who matters to them"), CreationInputKind.Text));
 
-        return CharacterBuilder.Native("new", name[0].Trim(), species, CharacterBuilder.Attributes(species, added, free), start[0], trade[0], origin[0].Trim());
+        return CharacterBuilder.Native("new", name[0].Trim(), species, CharacterBuilder.Attributes(species, added), start[0], trade[0], origin[0].Trim());
     }
 
     private static LocalizedText StatRole(Stat stat) => stat switch

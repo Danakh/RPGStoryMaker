@@ -192,8 +192,7 @@ public static partial class HitloawGlossary
 
     // ───── Species ─────
 
-    private static LocalizedText Attributes(SpeciesDefinition species) => LocalizedText.Create(l => species.FreePoint ? l.Pick("+1 à un attribut au choix", "+1 to one attribute of your choice")
-        : string.Join(", ", species.Attributes.Select(a => $"{(a.Value > 0 ? "+" : "−")}{Math.Abs(a.Value)} {Terms.Name(a.Key)[l]}")));
+    private static LocalizedText Attributes(SpeciesDefinition species) => LocalizedText.Create(l => string.Join(", ", species.Attributes.Select(a => $"{(a.Value > 0 ? "+" : "−")}{Math.Abs(a.Value)} {Terms.Name(a.Key)[l]}")));
 
     private static GlossaryEntry SpeciesEntry(SpeciesDefinition species) => new(species.Id, species.Name, Attributes(species));
 

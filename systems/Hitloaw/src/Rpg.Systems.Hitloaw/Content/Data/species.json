@@ -1,6 +1,6 @@
-// RULES.md, 3: attributes start at 3. "trait" is told to the GM; the engine plays the elf's (noticing), the human's (altar fee) and the dragonkin's (cold blood, shell-monster meat).
+// RULES.md, 3: attributes start at 3. "trait" is told to the GM; the engine plays the elf's (noticing) and the dragonkin's (cold blood, shell-monster meat).
 [
-  { "id": "human", "name": { "fr": "Humain", "en": "Human" }, "attributes": {}, "freePoint": true, "trait": { "fr": "Polyvalent : changer de classe coûte moitié prix", "en": "Versatile: changing job costs half the fee" } },
+  { "id": "human", "name": { "fr": "Humain", "en": "Human" }, "attributes": { "spi": 1 }, "trait": { "fr": "Chez eux partout : l'espèce la plus nombreuse, un humain passe inaperçu dans les villes et les villages", "en": "At home everywhere: the most numerous species, a human goes unnoticed in towns and villages" } },
   { "id": "elf", "name": { "fr": "Elfe", "en": "Elf" }, "attributes": { "int": 1, "dex": 1, "vit": -1 }, "trait": { "fr": "Œil perçant : les tests pour remarquer sont favorables", "en": "Keen eyes: checks to notice are favorable" } },
   { "id": "dwarf", "name": { "fr": "Nain", "en": "Dwarf" }, "attributes": { "str": 1, "vit": 1, "agi": -1 }, "trait": { "fr": "Estomac de fer : les tests contre l'alcool et le poison avalé sont favorables", "en": "Iron stomach: checks against alcohol and swallowed poison are favorable" } },
   { "id": "wolfkin", "name": { "fr": "Homme-loup", "en": "Wolfkin" }, "attributes": { "agi": 1, "str": 1, "int": -1 }, "trait": { "fr": "Flair : nomme les monstres à venir avant de les voir", "en": "Scent: names the monsters ahead before they are seen" } },

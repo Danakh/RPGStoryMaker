@@ -415,8 +415,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
         }
     }
 
-    /// <summary>50 silver, half for a Human (Versatile).</summary>
-    public int AltarFee => (Sheet.Species == "human" ? 25 : 50) * Terms.CopperPerSilver;
+    /// <summary>50 silver, whoever touches the altar.</summary>
+    public const int AltarFee = 50 * Terms.CopperPerSilver;
 
     /// <summary>An empty mana stone.</summary>
     public const int ManaStonePrice = 10;

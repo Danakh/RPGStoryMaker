@@ -171,7 +171,11 @@ public class PlaytestTests
         var won = fights.Where(f => f.Foes.All(x => x.Surrendered)).ToList();
         Assert.NotEmpty(won);
         Assert.All(won, f => Assert.Equal((FightOutcome.Victory, false), (f.Outcome, f.Foes.Single().Dead)));
-        var refused = fights.First(f => !f.IsOver && f.AwaitsHero);
+        // Stronger ones, who outlive the round after they refuse.
+        var harder = Enumerable.Range(1, 60).Select(seed => AgainstOutlaws((ulong)seed, count: 2, level: 20)).ToList();
+        foreach (var fight in harder)
+            fight.Act("demand");
+        var refused = harder.First(f => !f.IsOver && f.AwaitsHero);
         Assert.Contains("once a fight", Assert.Throws<LocalizedException>(() => refused.Act("demand")).Text.English);
     }
 

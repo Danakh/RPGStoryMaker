@@ -32,7 +32,7 @@ public class CharacterTests
     {
         var store = new CharacterStore(new MemoryDocumentStore());
         var answers = new List<IReadOnlyList<string>>();
-        string[][] given = [["Élise"], ["human"], ["str"], ["0", "1", "1", "1", "0", "0"], ["villager"], ["farming"], ["Trois-Puits, sa mère Elke"]];
+        string[][] given = [["Élise"], ["human"], ["0", "1", "1", "1", "0", "0"], ["villager"], ["farming"], ["Trois-Puits, sa mère Elke"]];
         foreach (var answer in given)
         {
             Assert.NotNull(store.Creator.Next(answers).Question);
@@ -45,8 +45,9 @@ public class CharacterTests
         var created = store.Creator.Create(answers);
         var sheet = store.Repository.Find("elise");
         Assert.Equal(created.Id, sheet.Id);
-        // Every attribute starts at 3 (RULES.md, 3): +1 Human, +1 per point.
-        Assert.Equal(4, sheet.Attributes[Stat.Str]);
+        // Every attribute starts at 3 (RULES.md, 3): +1 SPI for a Human, +1 per point.
+        Assert.Equal(3, sheet.Attributes[Stat.Str]);
+        Assert.Equal(4, sheet.Attributes[Stat.Spi]);
         Assert.Equal(4, sheet.Attributes[Stat.Vit]);
         Assert.Equal(3, sheet.Attributes[Stat.Int]);
         Assert.Equal(10 * Terms.CopperPerSilver, sheet.Money);

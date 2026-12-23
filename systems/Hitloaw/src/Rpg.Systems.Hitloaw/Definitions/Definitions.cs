@@ -14,8 +14,7 @@ public enum EffectSize { Slight, Small, Medium, Large }
 /// <summary>Kinds of monsters: what hunters' skills and some conditions look at. Beast: none of the kinds of RULES.md.</summary>
 public enum MonsterKind { Beast, Plant, Insect, Humanoid, Aquatic, Mineral }
 
-/// <param name="FreePoint">The Human's +1 to one attribute of the player's choice.</param>
-public sealed record SpeciesDefinition(string Id, LocalizedText Name, IReadOnlyDictionary<Stat, int> Attributes, LocalizedText Trait, bool FreePoint = false);
+public sealed record SpeciesDefinition(string Id, LocalizedText Name, IReadOnlyDictionary<Stat, int> Attributes, LocalizedText Trait);
 
 /// <param name="Trade">May be the trade of a native hero.</param>
 public sealed record FieldDefinition(string Id, LocalizedText Name, bool Trade = false);

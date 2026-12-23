@@ -65,7 +65,7 @@ Every hero is an adult. A **native** starts at **level 5**, as a **Villager** or
 
 | Species | Attributes (base 3) | Trait | Racial job |
 |---|---|---|---|
-| **Human** | +1 to one attribute | Versatile: changing job costs half the fee | Epicurean |
+| **Human** | +1 SPI | At home everywhere: the most numerous species, a human goes unnoticed in towns and villages | Epicurean |
 | **Elf** | +1 INT, +1 DEX, −1 VIT | Keen eyes: checks to notice are favorable | Forest Ranger |
 | **Dwarf** | +1 STR, +1 VIT, −1 AGI | Iron stomach: checks against alcohol and swallowed poison are favorable | Blacksmith |
 | **Wolfkin** | +1 AGI, +1 STR, −1 INT | Scent: names the monsters ahead before they are seen | Beast Warrior |
@@ -876,8 +876,8 @@ An idea from our world never works by itself: it needs materials, a check, and o
 
 # Appendix: a first fight
 
-*Kael, native human, level 5 Villager: STR 4 (human), VIT 4, AGI 4, DEX 4 (three points), INT 3, SPI 3; his job gives him +1 VIT. HP 10 + 15 + 10 = 35, Accuracy +5, Evasion 13. His 10 silver bought a copper short sword (d6, Tier 1) and light armor (Defense 1).*
+*Kael, native human, level 5 Villager: STR 4, VIT 4, DEX 4 (three points), AGI 3, INT 3, SPI 4 (human); his job gives him +1 VIT. HP 10 + 15 + 10 = 35, Accuracy +5, Evasion 12. His 10 silver bought a copper short sword (d6, Tier 1) and light armor (Defense 1).*
 
 He enters floor 1. This unlocks the Explorer job; he feels nothing, but he had heard about it at the guild.
 
-A Walking Bramble: 26 HP, Accuracy +5, Evasion 11, Defense 1. Kael attacks: 12 on the dice + 5 = 17, a hit. Damage: 1d6 (4) + 4 + 2 − 1 = 9. The bramble strikes back: 10 + 5 = 15 against 13, a hit; 1d6 (3) + 4 − 1 = 6. He needs three hits to finish it, and leaves about half his HP there. He gains 50 XP out of the 375 that lead to level 6, firewood worth 10 copper, and one charge in the stone. He goes to rest: a second one would have killed him.
+A Walking Bramble: 26 HP, Accuracy +5, Evasion 11, Defense 1. Kael attacks: 12 on the dice + 5 = 17, a hit. Damage: 1d6 (4) + 4 + 2 − 1 = 9. The bramble strikes back: 10 + 5 = 15 against 12, a hit; 1d6 (3) + 4 − 1 = 6. He needs three hits to finish it, and leaves about half his HP there. He gains 50 XP out of the 375 that lead to level 6, firewood worth 10 copper, and one charge in the stone. He goes to rest: a second one would have killed him.

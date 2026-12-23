@@ -13,6 +13,7 @@ The reference work is authoritative for the rules. Where it is silent, vague or 
 - "–" in the bestiary: weakness or drop unknown. The third band (floors 23–33) is the least known, and not in the engine yet.
 - The Earth power of the Boar card is only suspected in the reference.
 - Fees (altar, Oracle), wages, the prices of medicines above 1 silver and of the ruin orb.
+- The attributes and traits of the species where the reference gives no number. Humans (decided by the author on 2026-12-23): +1 SPI and "At home everywhere", told by the GM without a bonus; the full altar fee like everyone.
 - Secret jobs Sage, Beast Tamer, Survivor and Labyrinth Lord.
 
 ## Dropped from v0.1
@@ -100,11 +101,11 @@ What this says: floor 1 is a duel without equipment, and two monsters kill a lon
 
 | Case | Result |
 |---|---|
-| Four natives, silver per head and per day before expenses, level 5 floor 1 / 10 floor 5 / 20 floor 15 / 30 floor 22 | 0.6 / 1.9 / 6.1 / 13.7 |
-| The same party's career, one day in two, never hurt, tax paid | 3 gold in debt after a year, 5 gold saved after two, 18 after three |
-| Isekai hero alone, Tier 5 weapon from level 3, Crystallization from level 12, careful | level 20 and floor 7 in a month, 6 gold on day 40 |
-| Bandits: two natives of level 6 against one / two of level 5 | 98% / 72% of wins |
-| Isekai alone, level 5, Tier 5 weapon, against two of level 5 / two of level 10 | 67% / 23% of wins |
+| Four natives, silver per head and per day before expenses, level 5 floor 1 / 10 floor 5 / 20 floor 15 / 30 floor 22 | 0.6 / 1.8 / 6.7 / 11.9 |
+| The same party's career, one day in two, never hurt, tax paid | 5 gold in debt after a year, 2 gold saved after two, 13 after three |
+| Isekai hero alone, Tier 5 weapon from level 3, Crystallization from level 12, careful | level 20 and floor 7 in a month, 5 gold on day 40 |
+| Bandits: two natives of level 6 against one / two of level 5 | 100% / 67% of wins |
+| Isekai alone, level 5, Tier 5 weapon, against two of level 5 / two of level 10 | 75% / 33% of wins |
 
 An isekai hero alone is held back by the number of monsters (two from floor 2, three from floor 4), not by their strength: the first companion changes everything. **Not simulated**: hunting, deaths over a career, selling skills, forged and fused items.
 
