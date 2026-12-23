@@ -1,0 +1,89 @@
+using System.Text.Json.Serialization;
+
+namespace Rpg.Tactics;
+
+/// <summary>What fills a square.</summary>
+public enum Terrain
+{
+    Open,
+    /// <summary>Undergrowth, rubble, a slope: crossed at a higher cost.</summary>
+    Difficult,
+    /// <summary>Water deep enough to swim or wade in.</summary>
+    Water,
+    /// <summary>A boulder, a table, a tree trunk: nobody walks through it, but it is seen over; it hides part of who stands behind.</summary>
+    Obstacle,
+    /// <summary>Rock, masonry: neither crossed nor seen through.</summary>
+    Wall,
+    /// <summary>A closed door: a wall until it is opened.</summary>
+    ClosedDoor,
+    OpenDoor,
+}
+
+/// <summary>A light set on the map (a fire, a torch on a wall): how far it shines brightly, then dimly, in squares.</summary>
+public sealed record MapLight(Cell Cell, int Bright, int Dim);
+
+/// <summary>
+/// The ground of a fight, in squares. Knows nothing of any rule system: what a square costs, who may pass and how large a creature
+/// is are given to the algorithms (<see cref="GridPaths"/>). Never changes; saved as rows of characters (<see cref="Rows"/>).
+/// </summary>
+public sealed record TacticalMap
+{
+    /// <summary>The largest side of a map, in squares.</summary>
+    public const int MaxSide = 30;
+
+    /// <summary>The characters of <see cref="Rows"/>.</summary>
+    public const string Legend = ".,~o#+/";
+
+    /// <summary>The kind of place drawn (<see cref="MapThemes"/>), for the interfaces' colors.</summary>
+    public required string Theme { get; init; }
+
+    /// <summary>
+    /// One string per row, one character per square: "." open, "," difficult, "~" water, "o" obstacle, "#" wall, "+" closed door,
+    /// "/" open door.
+    /// </summary>
+    public required IReadOnlyList<string> Rows { get; init; }
+
+    /// <summary>Where the party starts: the others are placed from there.</summary>
+    public required Cell Start { get; init; }
+
+    public IReadOnlyList<MapLight> Lights { get; init; } = [];
+
+    [JsonIgnore] public int Width => Rows.Count == 0 ? 0 : Rows[0].Length;
+    [JsonIgnore] public int Height => Rows.Count;
+
+    /// <summary>The terrain of a square; outside the map, a wall.</summary>
+    [JsonIgnore]
+    public Terrain this[Cell cell] => Contains(cell) ? (Terrain)Legend.IndexOf(Rows[cell.Y][cell.X]) : Terrain.Wall;
+
+    public bool Contains(Cell cell) => cell.X >= 0 && cell.Y >= 0 && cell.Y < Height && cell.X < Width;
+
+    public bool OnEdge(Cell cell) => Contains(cell) && (cell.X == 0 || cell.Y == 0 || cell.X == Width - 1 || cell.Y == Height - 1);
+
+    /// <summary>Nobody enters it, whoever they are.</summary>
+    public bool Blocks(Cell cell) => this[cell] is Terrain.Wall or Terrain.ClosedDoor or Terrain.Obstacle;
+
+    /// <summary>Nothing is seen through it.</summary>
+    public bool Opaque(Cell cell) => this[cell] is Terrain.Wall or Terrain.ClosedDoor;
+
+    public IEnumerable<Cell> Cells()
+    {
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+                yield return new(x, y);
+    }
+
+    /// <summary>What is wrong with this map, in English (content validation); empty when it can be played.</summary>
+    public IReadOnlyList<string> Problems()
+    {
+        var problems = new List<string>();
+        if (Height is 0 or > MaxSide || Width is 0 or > MaxSide)
+            problems.Add($"a map has 1 to {MaxSide} rows and columns, this one {Width}×{Height}");
+        if (Rows.Any(r => r.Length != Width))
+            problems.Add("every row must have the same length");
+        else if (Rows.SelectMany(r => r).Where(c => !Legend.Contains(c)).Distinct().ToList() is { Count: > 0 } unknown)
+            problems.Add($"unknown characters: {string.Join(" ", unknown)} (known: {Legend})");
+        else if (!Contains(Start) || Blocks(Start))
+            problems.Add($"the party cannot start at {Start}");
+        return problems;
+    }
+}

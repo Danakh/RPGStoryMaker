@@ -18,6 +18,7 @@
     <Project Path="src/Rpg.Server/Rpg.Server.csproj" />
     <Project Path="src/Rpg.ServerManager/Rpg.ServerManager.csproj" />
     <Project Path="src/Rpg.Storage/Rpg.Storage.csproj" />
+    <Project Path="src/Rpg.Tactics/Rpg.Tactics.csproj" />
     <Project Path="src/Rpg.Web.Client/Rpg.Web.Client.csproj" />
     <Project Path="src/Rpg.Web.Demo/Rpg.Web.Demo.csproj" />
     <Project Path="src/Rpg.Web/Rpg.Web.csproj" />
@@ -33,6 +34,7 @@
     <Project Path="tests/Rpg.RuleSystem.Contract/Rpg.RuleSystem.Contract.csproj" />
     <Project Path="tests/Rpg.Server.Tests/Rpg.Server.Tests.csproj" />
     <Project Path="tests/Rpg.ServerManager.Tests/Rpg.ServerManager.Tests.csproj" />
+    <Project Path="tests/Rpg.Tactics.Tests/Rpg.Tactics.Tests.csproj" />
   </Folder>
   <Folder Name="/systems/" />
   <Folder Name="/systems/Hitloaw/">
