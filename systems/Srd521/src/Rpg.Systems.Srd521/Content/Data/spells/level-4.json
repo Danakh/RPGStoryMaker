@@ -1025,7 +1025,7 @@
       "halfOnSuccess": true,
       "extraDamage": "5d4",
       "extraDamageType": "acid",
-      "extraOnFailOnly": true
+      "extraLater": true
     }
   },
   {

@@ -1178,7 +1178,9 @@
       "type": "attack",
       "melee": false,
       "damage": "4d4",
-      "damageType": "acid"
+      "damageType": "acid",
+      "halfOnMiss": true,
+      "laterDamage": "2d4"
     }
   },
   {

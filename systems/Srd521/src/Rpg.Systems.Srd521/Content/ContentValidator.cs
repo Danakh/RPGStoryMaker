@@ -107,6 +107,20 @@ public static class ContentValidator
                 errors.Add($"Item {item.Id}: {ex.Message}");
             }
 
+            foreach (var effect in item.OnHit)
+            {
+                if (item is not (WeaponDefinition or GearDefinition { Pieces: > 0 }))
+                    errors.Add($"Item {item.Id}: only a weapon or ammunition has an effect on a hit.");
+                foreach (var dice in new[] { effect.Damage?.Dice, effect.Save?.Damage?.Dice }.OfType<string>().Where(d => !DiceExpression.TryParse(d, out _)))
+                    errors.Add($"Item {item.Id}: invalid damage on a hit \"{dice}\".");
+                if ((effect.MaxCharges > 0 || effect.ChargePerKill) && item.Charges < Math.Max(1, effect.MaxCharges))
+                    errors.Add($"Item {item.Id}: an effect spending charges needs an item with charges.");
+                if (effect.DrainsLife && effect.Damage is null)
+                    errors.Add($"Item {item.Id}: an effect that drains life needs damage.");
+                if (effect is { Damage: null, Save: null, Destroys: false, Exhaustion: 0, Aftermath: null })
+                    errors.Add($"Item {item.Id}: an effect on a hit does something.");
+            }
+
             switch (item)
             {
                 case WeaponDefinition weapon:
@@ -184,6 +198,10 @@ public static class ContentValidator
                 if (use is SaveItemUse save && (save.Dc <= 0 || save.RangeFeet <= 0 || save.SingleTarget && save.Everyone
                     || save.ConeCharges is { } cone && (cone > gear.Charges || save.SingleTarget is false)))
                     errors.Add($"Item {gear.Id}: a save item needs a DC and a range, one target or an area, and a Cone only as a second use costing at most its charges.");
+                if (use is SaveItemUse outcome && (outcome.Damage is null && outcome.Condition is null || outcome.HalfOnSuccess && outcome.Damage is null
+                    || outcome.Reusable && gear.Charges > 0 || outcome.ExplosionPercent > 0 != (outcome.ExplosionDamage is not null)
+                    || new[] { outcome.Damage, outcome.ExplosionDamage }.OfType<DamageEffect>().Any(d => !DiceExpression.TryParse(d.Dice, out _))))
+                    errors.Add($"Item {gear.Id}: a save item deals valid damage or gives a condition, and is either reusable or has charges.");
                 if (use is SummonItemUse summon && (summon.Creatures.Count == 0 || summon.Creatures.Any(m => !catalog.Monsters.ContainsKey(m))))
                     errors.Add($"Item {gear.Id}: a summoning item needs creatures of the catalog.");
                 if (use is CallItemUse call && (!catalog.Monsters.ContainsKey(call.Creature) || call.Indifferent.Any(m => !catalog.Monsters.ContainsKey(m))
@@ -333,6 +351,10 @@ public static class ContentValidator
                 TryParseDice(e.Damage, context, errors);
                 if (e.Rider is not (null or "advantageNextAttack" or "noOpportunityAttacks" or "slow10" or "spiritualWeapon" or "vampiricTouch" or "chromatic"))
                     errors.Add($"{context}: unknown attack rider \"{e.Rider}\".");
+                if (e.LaterDamage is { } later)
+                    TryParseDice(later, context, errors);
+                if (e.Burst is { } burst)
+                    TryParseDice(burst.Damage, context, errors);
                 break;
             case SpellSaveEffect e:
                 if (e.Damage is { } damage)

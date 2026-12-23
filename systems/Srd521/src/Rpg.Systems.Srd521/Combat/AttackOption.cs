@@ -178,6 +178,8 @@ public static class AttackOptions
     {
         var current = stats();
         var options = new List<AttackOption>();
+        // Special ammunition, listed last: the weapon's ordinary attack keeps its number.
+        var chosen = new List<AttackOption>();
         var inHand = Equipment.WeaponsInHand(current.Sheet, catalog);
         var weapons = inHand.DistinctBy(w => w.Id);
         bool otherHand = current.EquippedShield is not null || inHand.Count > 1;
@@ -186,6 +188,9 @@ public static class AttackOptions
         {
             if (weapon.Ranged)
             {
+                foreach (var special in Ammunition.Special(current.Sheet, catalog, weapon))
+                    chosen.Add(WeaponOption(weapon, melee: false, $"{weapon.Id}-{special.Id}", LocalizedText.Create(l => $"{weapon.Name[l]} ({special.Name[l]})"), stats, current, otherHand, special)
+                        with { AmmunitionId = special.Id });
                 // The piece nocked: the best magic ammunition carried for this weapon, else the ordinary one (none: no attack).
                 var loaded = weapon.AmmunitionId is null ? null : Ammunition.Loaded(current.Sheet, catalog, weapon);
                 if (weapon.AmmunitionId is not null && loaded is null)
@@ -216,6 +221,7 @@ public static class AttackOptions
             AbilityModifier = unarmedModifier,
             ProficiencyBonus = current.ProficiencyBonus,
         });
+        options.AddRange(chosen);
         return options;
     }
 

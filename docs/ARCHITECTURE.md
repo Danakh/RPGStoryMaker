@@ -24,7 +24,7 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 
 | # | Finding | Measure | Hinders |
 |---|---|---|---|
-| T10 | **Several vocabularies of effects**: the primitives exist (`Definitions/Effects.cs`), the data is still written with each family's own fields | — | New content, when it is written |
+| T10 | **Several vocabularies of effects**: magic weapons' hits are written with the primitives (`Definitions/Effects.cs`), item uses and monster actions still with each family's own fields, turned into a `SaveEffect` by a property | — | New content, when it is written |
 | T11 | **The whole catalog in the GM's schema and prompt**, but for `start_combat`, filtered by context | 330 monsters (filtered), every item | Small models under grammar |
 | T13 | **`GameHost` is a single class** (characters, content, games, views, portraits, stories) | ≈ 1,000 lines in 6 files | Pictures after the turn, budgets (3bis): give each a class of its own (`GameHost` asks it), not a seventh file |
 | T14 | **The SRD's `Fight` is a single class**: partial files over one shared state (its geometry left it on 2026-12-23) | ≈ 13,900 lines in 58 files | Nothing planned, by itself. What the grid brings (areas from templates, the member the player commands) gets classes of its own, given the fight, as in the game engine |
@@ -49,7 +49,7 @@ No new architecture: this is done when a piece of content needs it.
 ### Effects as data (T10)
 
 - `Push` (Thunderwave's only) and `Recharge` (monster save actions' only) wait for a second user; Divine Spark keeps its own roll (one roll for healing or damage).
-- Content written with the primitives themselves (an item use or a monster action whose effect is just a `SaveEffect`) instead of a new `ItemUse` kind or new fields on `MonsterSaveAttackDefinition`. The hazard stays a `HazardSpec` (no save, Exhaustion, a damage type without dice are its own) that exposes its `SaveEffect`.
+- Content written with the primitives themselves, as `HitEffect` does, instead of new fields on `SaveItemUse` or `MonsterSaveAttackDefinition`: when one of them needs what `SaveEffect` already has. The hazard stays a `HazardSpec` (no save, Exhaustion, a damage type without dice are its own) that exposes its `SaveEffect`.
 - **`CompanionTactics`** still calls Second Wind and Lay on Hands through their `Fight` wrappers; to be plugged into `Tactic` when its rules change.
 - **`special` spells**: the sheet's evaluator still reads a few ids of lasting effects (Mage Armor, Barkskin, Aid); to go through the handlers (`SpecialSpell`) when a new effect needs it.
 - **Targets**: a `TargetSpec` on spell and ability effects (self, ally, foe, creature; number; range) when a spell needs more than `Spellcasting.AllyEffects`; commands then accept a target by number whatever its side, and `FightCommands.TrailingAlly` goes away. The grid's templates (§4) are the likely moment.

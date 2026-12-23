@@ -445,7 +445,7 @@ public sealed partial class Fight
                 return setup;
             },
             // Eldritch Blast: more beams, not more dice.
-            DamageDice = spell.Effect is SpellRaysEffect { Beams: true } ? DiceExpression.Parse(attack.Damage) : ScaledDice(spell, SpellUpcast.AddDice(attack.Damage, spell.Upcast?.Dice, extraLevels)),
+            DamageDice = spell.Effect is SpellRaysEffect { Beams: true } ? DiceExpression.Parse(attack.Damage) : ScaledDice(spell, attack.Burst is null ? SpellUpcast.AddDice(attack.Damage, spell.Upcast?.Dice, extraLevels) : attack.Damage),
             // Elemental Affinity, Empowered Evocation: one damage roll (a ray of several is handled by Rays).
             DamageBonus = (attack.AddModifier ? Stats().AbilityModifier(known.Ability) : 0) + PotentSpellcastingBonus(known)
                 + (spell.Effect is SpellAttackEffect ? SpellExtraDamage(known, attack.DamageType) : 0),
@@ -582,6 +582,7 @@ public sealed partial class Fight
             option = option with { DamageType = BestElement(target, option.DamageType) };
         int before = target.HitPoints;
         bool hit = ResolveAttack(pc, option, target, AttackKind.Normal);
+        AfterSpellAttack(pc, option, attack, target, hit, Stats().SpellSaveDc(known.Ability) + (InnateFor(known) ? 1 : 0), plan.Dice);
         if (hit && attack.Rider == "vampiricTouch")
         {
             DrainLife(pc, known.Spell, before - target.HitPoints);

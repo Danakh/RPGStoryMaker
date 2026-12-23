@@ -156,6 +156,11 @@ public sealed partial class Srd521Glossary
                         + (extra.Ranged ? l.Pick(", à distance", ", ranged only") : "")),
                         extra.CreatureTypes.Count == 0 ? null
                             : LocalizedText.Create(l => string.Join(l.Pick(" ou ", " or "), extra.CreatureTypes.Select(t => Consumables.CreatureType(t)[l]))));
+                if (weapon.BonusAgainst is { } against)
+                    yield return new(L("Bonus renforcé", "Higher bonus"), LocalizedText.Invariant($"+{weapon.MagicBonus + against.Bonus}"),
+                        LocalizedText.Create(l => string.Join(l.Pick(" ou ", " or "), against.CreatureTypes.Select(t => Consumables.CreatureType(t)[l]))));
+                foreach (var effect in weapon.OnHit)
+                    yield return new(L("Au toucher", "On a hit"), HitEffectText.Describe(effect), HitEffectText.When(effect));
                 break;
             case ArmorDefinition armor:
                 yield return new(L("Classe d’armure", "Armor Class"), LocalizedText.Create(l => (armor.Category == ArmorCategory.Shield ? "+" : "") + armor.ArmorClass
@@ -174,6 +179,8 @@ public sealed partial class Srd521Glossary
             case GearDefinition gear:
                 if (gear.Pieces > 0)
                     yield return new(L("Pièces", "Pieces"), LocalizedText.Invariant(gear.Pieces.ToString()));
+                foreach (var effect in gear.OnHit)
+                    yield return new(L("Au toucher", "On a hit"), HitEffectText.Describe(effect), HitEffectText.When(effect));
                 if (gear.Hands > 0)
                     yield return new(L("Mains", "Hands"), LocalizedText.Invariant(gear.Hands.ToString()));
                 if (gear.Light is { } light)

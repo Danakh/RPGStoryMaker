@@ -31,6 +31,12 @@ public sealed partial class Fight
     private int SaveDamage(Combatant source, AttackOption option, Combatant target, SaveEffect save, (int Value, string Text) rolled, DamageType type,
         bool failed, bool extra = false, bool halfOnSuccess = false)
     {
+        if (extra && save.ExtraLater)
+        {
+            if (failed)
+                DealLater(source, target, rolled, type, option.Name);
+            return 0;
+        }
         var evasion = EvasionOf(target);
         if (!extra && evasion is not null && save.Evaded(true))
             Say(LocalizedText.Create(l => $"  {target.Name[l]} — {evasion[l]}"));

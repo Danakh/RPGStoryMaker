@@ -77,13 +77,14 @@ public class Level4SpellTests
     }
 
     [Fact]
-    public void VitriolicSphere_AddsItsSecondDamage_OnAFailedSaveOnly()
+    public void VitriolicSphere_HurtsAgainAtTheEndOfTheNextTurn_OnAFailedSaveOnly()
     {
-        var fight = Start(Elora("vitriolic-sphere"), "goblin-warrior", 2, CombatRange.Far,
+        var fight = Start(Elora("vitriolic-sphere"), "ogre", 2, CombatRange.Far,
             new Dice([20, 1, 1, 15, /* 10d4 */ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, /* 5d4 */ 1, 1, 1, 1, 1, /* saves */ 2, 19]));
         fight.CastSpell("vitriolic-sphere", fight.Enemies[0].Id, scroll: true);
-        Assert.True(fight.Enemies[0].Dead);
-        Assert.Equal(10 - 5, fight.Enemies[1].HitPoints);
+        Assert.Equal([10, 5], fight.Enemies.Select(e => e.MaxHitPoints - e.HitPoints));
+        fight.EndTurn();
+        Assert.Equal([15, 5], fight.Enemies.Select(e => e.MaxHitPoints - e.HitPoints));
     }
 
     [Fact]

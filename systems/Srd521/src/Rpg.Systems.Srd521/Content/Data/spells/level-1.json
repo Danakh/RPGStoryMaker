@@ -1619,11 +1619,15 @@
       "en": "You create a shard of ice and fling it at one creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Piercing damage. Hit or miss, the shard then explodes. The target and each creature within 5 feet of it must succeed on a Dexterity saving throw or take 2d6 Cold damage. Using a Higher-Level Spell Slot. The Cold damage increases by 1d6 for each spell slot level above 1.",
       "fr": "Vous créez un fragment de glace que vous lancez sur une créature à portée. Effectuez une attaque de sort à distance contre la cible. Si l’attaque touche, la cible subit 1d10 dégâts perforants. Que l’attaque touche ou rate, le fragment explose alors. La cible et toutes les créatures situées dans un rayon de 1,50 m d’elle doivent réussir un jet de sauvegarde de Dextérité, sous peine de subir 2d6 dégâts de froid Emplacement de niveau supérieur. Les dégâts de froid augmentent de 1d6 par niveau d’emplacement au-delà du 1er."
     },
+    "upcast": {
+      "dice": "1d6"
+    },
     "effect": {
       "type": "attack",
       "melee": false,
       "damage": "1d10",
-      "damageType": "piercing"
+      "damageType": "piercing",
+      "burst": { "ability": "dexterity", "damage": "2d6", "damageType": "cold" }
     }
   },
   {

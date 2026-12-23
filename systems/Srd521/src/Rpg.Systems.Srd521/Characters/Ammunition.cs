@@ -34,9 +34,18 @@ public static partial class Ammunition
         if (weapon.AmmunitionId is not { } id)
             return null;
         return sheet.Inventory.Select(e => catalog.Items.GetValueOrDefault(e.ItemId)).OfType<GearDefinition>()
-            .Where(a => (a.Id == id || a.AmmunitionFor == id) && Left(sheet, a) > 0)
+            .Where(a => (a.Id == id || a.AmmunitionFor == id) && a.OnHit.Count == 0 && Left(sheet, a) > 0)
             .OrderByDescending(a => a.MagicBonus).ThenBy(a => a.Id, StringComparer.Ordinal).FirstOrDefault();
     }
+
+    /// <summary>
+    /// The pieces carried for <paramref name="weapon"/> that do more than a bonus (Ammunition of Slaying): never nocked by
+    /// themselves (<see cref="Loaded"/>), each is an attack of its own that the archer chooses.
+    /// </summary>
+    public static IReadOnlyList<GearDefinition> Special(CharacterSheet sheet, RulesCatalog catalog, WeaponDefinition weapon) =>
+        weapon.AmmunitionId is not { } id ? []
+        : [.. sheet.Inventory.Select(e => catalog.Items.GetValueOrDefault(e.ItemId)).OfType<GearDefinition>().Distinct()
+            .Where(a => a.AmmunitionFor == id && a.OnHit.Count > 0 && Left(sheet, a) > 0)];
 
     /// <summary>
     /// How many pieces a quantity named in the story means: "Flèches (20)" ×1 (the item's full name) is a bundle of 20,

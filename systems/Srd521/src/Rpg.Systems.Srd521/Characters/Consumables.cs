@@ -80,7 +80,7 @@ public static class Consumables
         if (item.Charges > 0)
             return MagicItems.SpendCharge(sheet, item.Id);
         // An item used at will (Broom of Flying) stays as it is.
-        if (item.Use is LastingItemUse { Magic: true })
+        if (item.Use is LastingItemUse { Magic: true } or SaveItemUse { Reusable: true })
             return sheet;
         int uses = item.Use?.Uses ?? 1;
         int spent = sheet.ItemUsesSpent.GetValueOrDefault(item.Id) + 1;
@@ -90,6 +90,13 @@ public static class Consumables
             spentUses[item.Id] = spent;
             return sheet with { ItemUsesSpent = spentUses };
         }
+        return Remove(sheet, item);
+    }
+
+    /// <summary>One <paramref name="item"/> leaves the inventory (used up, destroyed), one not equipped first.</summary>
+    public static CharacterSheet Remove(CharacterSheet sheet, ItemDefinition item)
+    {
+        var spentUses = new Dictionary<string, int>(sheet.ItemUsesSpent);
         spentUses.Remove(item.Id);
         var inventory = sheet.Inventory.ToList();
         var entry = inventory.Where(e => e.ItemId == item.Id).OrderBy(e => e.Equipped).First();
@@ -135,7 +142,9 @@ public static class Consumables
     public static LocalizedText? CannotUse(CharacterStats stats, ItemDefinition item)
     {
         if (item.Charges > 0 && MagicItems.ChargesLeft(stats.Sheet, item) == 0)
-            return LocalizedText.Create(l => l.Pick($"{item.Name[l]} n’a plus de charge (elle revient à l’aube).", $"{item.Name[l]} has no charge left (it returns at dawn)."));
+            return item.ChargesRegain is null
+                ? LocalizedText.Create(l => l.Pick($"{item.Name[l]} n’a plus de charge.", $"{item.Name[l]} has no charge left."))
+                : LocalizedText.Create(l => l.Pick($"{item.Name[l]} n’a plus de charge (elle revient à l’aube).", $"{item.Name[l]} has no charge left (it returns at dawn)."));
         if (item.Attunement && !stats.Attuned.Contains(item))
             return LocalizedText.Create(l => l.Pick($"{item.Name[l]} demande d’être équipé et harmonisé.", $"{item.Name[l]} must be equipped and attuned."));
         return null;
@@ -272,14 +281,31 @@ public static class Consumables
     {
         var action = save.Utilize ? l.Pick("Action Utilisation", "Utilize action") : l.Pick("Action Magie", "Magic action");
         var cost = cone ? l.Pick($", {save.ConeCharges} charges", $", {save.ConeCharges} charges") : item.Charges > 0 ? l.Pick(", une charge", ", one charge") : "";
-        var who = cone ? l.Pick($"chaque adversaire dans un cône de {RulesText.Distance(save.ConeFeet, l)}", $"each enemy in a {RulesText.Distance(save.ConeFeet, l)} Cone")
+        int length = cone ? save.ConeFeet : save.RangeFeet;
+        var who = cone || save.Cone ? l.Pick($"chaque adversaire dans un cône de {RulesText.Distance(length, l)}", $"each enemy in a {RulesText.Distance(length, l)} Cone")
             : save.SingleTarget ? l.Pick($"une créature visible à {RulesText.Distance(save.RangeFeet, l)} au plus", $"one creature you can see within {RulesText.Distance(save.RangeFeet, l)}")
             : save.Everyone ? l.Pick($"vous et chaque créature à {RulesText.Distance(save.RangeFeet, l)} au plus, alliés compris", $"you and every creature within {RulesText.Distance(save.RangeFeet, l)}, allies included")
             : l.Pick($"chaque adversaire à {RulesText.Distance(save.RangeFeet, l)} au plus", $"each enemy within {RulesText.Distance(save.RangeFeet, l)}");
-        var condition = RulesText.Name(save.Condition)[l] + (save.Choking ? l.Pick(" et s’asphyxie", " and choking") : "");
-        return l.Pick($"{action}{cost} : {who}, JS de {RulesText.Name(save.Ability)[l]} DD {save.Dc} ou {condition} (JS répété à la fin de chacun de ses tours)",
-            $"{action}{cost}: {who}, DC {save.Dc} {RulesText.Name(save.Ability)[l]} save or {condition} (save repeated at the end of each of its turns)");
+        var notes = new List<string>();
+        if (save.HalfOnSuccess)
+            notes.Add(l.Pick("réussite : la moitié des dégâts", "success: half the damage"));
+        if (save.Repeats)
+            notes.Add(l.Pick("JS répété à la fin de chacun de ses tours", "save repeated at the end of each of its turns"));
+        if (save.Until == ConditionEnd.SourceTurnEnd)
+            notes.Add(l.Pick("jusqu’à la fin de votre prochain tour", "until the end of your next turn"));
+        if (save.ExplosionDamage is { } explosion)
+            notes.Add(l.Pick($"{save.ExplosionPercent} % de chances d’exploser : {explosion.Dice} {RulesText.DamageOf(explosion.Type, l)} à l’utilisateur, objet détruit",
+                $"{save.ExplosionPercent}% chance to explode: {explosion.Dice} {RulesText.DamageOf(explosion.Type, l)} to the user, item destroyed"));
+        return l.Pick($"{action}{cost} : {who}, JS de {RulesText.Name(save.Ability)[l]} DD {save.Dc} ou ", $"{action}{cost}: {who}, DC {save.Dc} {RulesText.Name(save.Ability)[l]} save or ")
+            + SaveFailure(save, l) + (save.Choking ? l.Pick(" et s’asphyxie", " and choking") : "") + (notes.Count > 0 ? $" ({string.Join(l.Pick(" ; ", "; "), notes)})" : "");
     }
+
+    /// <summary>What a failed save brings: "5d8 Thunder damage and Deafened".</summary>
+    internal static string SaveFailure(SaveItemUse save, Language l) => string.Join(l.Pick(" et ", " and "), new[]
+    {
+        save.Damage is { } damage ? $"{damage.Dice} {RulesText.DamageOf(damage.Type, l)}" : null,
+        save.Condition is { } condition ? RulesText.Name(condition)[l] : null,
+    }.OfType<string>());
 
     private static string SummonText(ItemDefinition item, SummonItemUse summon, Language l)
     {

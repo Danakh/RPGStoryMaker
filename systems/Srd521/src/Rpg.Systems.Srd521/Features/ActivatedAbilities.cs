@@ -597,6 +597,7 @@ public static class ActivatedAbilities
             },
         },
         .. FightAbilities.All,
+        WeaponChargeAbility.Definition,
         .. MartialAbilities.All,
         .. Martial11To15Abilities.All,
         .. Martial16To20Abilities.All,

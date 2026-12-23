@@ -91,6 +91,9 @@ public abstract record ItemDefinition
     /// </summary>
     public int MagicBonus { get; init; }
 
+    /// <summary>What a hit with it does besides its damage (a magic weapon, a piece of magic ammunition); empty for other items.</summary>
+    public IReadOnlyList<HitEffect> OnHit { get; init; } = [];
+
     /// <summary>Charges of the item (a wand: 7); spent ones in <c>CharacterSheet.ItemUsesSpent</c>; 0 for an item without.</summary>
     public int Charges { get; init; }
 
@@ -341,12 +344,28 @@ public sealed record SpellSlotItemUse(int MaxLevel) : ItemUse;
 
 /// <summary>
 /// An action (Magic, or Utilize for <see cref="Utilize"/>) forcing a saving throw (Pipes of Haunting, Gem of Brightness, Dust of
-/// Sneezing and Choking): each creature affected makes a <paramref name="Ability"/> save against <paramref name="Dc"/> or has
-/// <paramref name="Condition"/> for 1 minute, repeating the save at the end of each of its turns (a fight lasts less than that).
-/// An item with charges spends one, another is used up.
+/// Sneezing and Choking): each creature affected makes a <paramref name="Ability"/> save against <paramref name="Dc"/> or takes
+/// <see cref="Damage"/> (Horn of Blasting, Javelin of Lightning) and has <paramref name="Condition"/>, for 1 minute, repeating
+/// the save at the end of each of its turns (a fight lasts less than that) unless the item says otherwise.
+/// An item with charges spends one, another is used up unless it is <see cref="Reusable"/>.
 /// </summary>
-public sealed record SaveItemUse(Abilities.Ability Ability, int Dc, Conditions.Condition Condition) : ItemUse
+public sealed record SaveItemUse(Abilities.Ability Ability, int Dc, Conditions.Condition? Condition = null) : ItemUse
 {
+    public DamageEffect? Damage { get; init; }
+    /// <summary>"Success: half as much damage only."</summary>
+    public bool HalfOnSuccess { get; init; }
+    /// <summary>When the condition ends by itself (Robe of Scintillating Colors), instead of the repeated save.</summary>
+    public ConditionEnd? Until { get; init; }
+    /// <summary>The condition has no repeated save (Prone, or the Horn of Blasting's Deafened for 1 minute: the rest of the fight).</summary>
+    public bool NoRepeat { get; init; }
+    /// <summary>The effect is a Cone of <see cref="RangeFeet"/>, not an Emanation (the game: every enemy within that distance either way).</summary>
+    public bool Cone { get; init; }
+    /// <summary>Used at will: the item has no charges and stays (Horn of Blasting, Thunderous Greatclub).</summary>
+    public bool Reusable { get; init; }
+    /// <summary>Chance out of 100 that the item explodes when used, dealing <see cref="ExplosionDamage"/> to the user (Horn of Blasting: 20).</summary>
+    public int ExplosionPercent { get; init; }
+    public DamageEffect? ExplosionDamage { get; init; }
+
     /// <summary>How far it reaches from the user, in feet (an Emanation, or the range of the single target).</summary>
     public int RangeFeet { get; init; } = 30;
     /// <summary>One creature the user can see (the Gem of Brightness's beam); otherwise every creature of the user's choice in range: the enemies.</summary>
@@ -369,9 +388,18 @@ public sealed record SaveItemUse(Abilities.Ability Ability, int Dc, Conditions.C
     /// <summary>The Cone's length in feet.</summary>
     public int ConeFeet { get; init; } = 30;
 
-    /// <summary>This use's save as the common primitive: the condition, ended by the save repeated at the end of each turn.</summary>
+    /// <summary>Whether a save repeated at the end of each turn ends the condition.</summary>
+    [JsonIgnore] public bool Repeats => Condition is not null && Until is null && !NoRepeat;
+
+    /// <summary>This use's save as the common primitive.</summary>
     [JsonIgnore]
-    public SaveEffect Save => new(Ability, Dc) { Condition = new(Condition) { RepeatSave = true }, Magical = true };
+    public SaveEffect Save => new(Ability, Dc)
+    {
+        Damage = Damage,
+        HalfOnSuccess = HalfOnSuccess,
+        Condition = Condition is { } condition ? new(condition) { Until = Until, RepeatSave = Repeats } : null,
+        Magical = true,
+    };
 }
 
 /// <summary>
@@ -490,6 +518,9 @@ public sealed record WeaponDefinition : ItemDefinition
     /// </summary>
     public IReadOnlyList<WeaponExtraDamage> ExtraDamage { get; init; } = [];
 
+    /// <summary>A higher bonus against some creature types (Mace of Smiting: +2 more against a Construct); null for none.</summary>
+    public WeaponBonusAgainst? BonusAgainst { get; init; }
+
     [JsonIgnore]
     public string Kind => WeaponKind ?? Id;
 
@@ -498,6 +529,9 @@ public sealed record WeaponDefinition : ItemDefinition
     [JsonIgnore]
     public DiceExpression DamageExpression => DiceExpression.Parse(Damage);
 }
+
+/// <summary>What a magic weapon adds to its <see cref="ItemDefinition.MagicBonus"/> against creatures of <paramref name="CreatureTypes"/>.</summary>
+public sealed record WeaponBonusAgainst(IReadOnlyList<string> CreatureTypes, int Bonus);
 
 /// <summary>
 /// Extra damage of a magic weapon on a hit (Flame Tongue: 2d6 Fire; Dragon Slayer: 3d6 of the weapon's own type against a

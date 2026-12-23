@@ -655,10 +655,10 @@ public sealed record MonsterSaveAttackDefinition
     public DamageType? ConditionDamageType { get; init; }
     /// <summary>The damage dice <see cref="MonsterHindrance.Weakened"/> subtracts from the target's damage rolls (default 1d4; the young gold dragon: 1d6).</summary>
     public string? HindranceDice { get; init; }
-    /// <summary>A second damage of another type from the same action (Flame Strike: Fire and Radiant); half on a success unless <see cref="ExtraOnFailOnly"/>.</summary>
+    /// <summary>A second damage of another type from the same action (Flame Strike: Fire and Radiant); half on a success unless <see cref="ExtraLater"/>.</summary>
     public string? ExtraDamage { get; init; }
     public DamageType? ExtraDamageType { get; init; }
-    public bool ExtraOnFailOnly { get; init; }
+    public bool ExtraLater { get; init; }
     /// <summary>A failed save leaves the target confused (Confusion): <see cref="Combat.Combatant.ConfusedDc"/>, a Wisdom save repeated at the end of its turns.</summary>
     public bool Confuses { get; init; }
     /// <summary>The Charmed condition is a domination (Dominate Person, Dominate Mind): the target obeys the monster and loses its turns (<see cref="Combat.Combatant.Dominated"/>).</summary>
@@ -685,7 +685,7 @@ public sealed record MonsterSaveAttackDefinition
         Damage = Damage is { } damage && DamageType is { } type ? new(damage, type) : null,
         HalfOnSuccess = HalfOnSuccess,
         ExtraDamage = ExtraDamage is { } extra && ExtraDamageType is { } extraType ? new(extra, extraType) : null,
-        ExtraOnFailOnly = ExtraOnFailOnly,
+        ExtraLater = ExtraLater,
         Condition = Condition is { } condition ? new(condition) { Until = Until, RepeatSave = RepeatSave, Worsens = Worsens, Lasting = Lasting } : null,
         Magical = Magical,
     };

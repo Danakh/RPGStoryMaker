@@ -180,6 +180,10 @@ public sealed record CombatantState
     public string? SearingDice { get; init; }
     public int SearingDc { get; init; }
     public bool Shining { get; init; }
+    public string? ReadiedHit { get; init; }
+    public int WoundDc { get; init; }
+    public bool Withered { get; init; }
+    public IReadOnlyList<DelayedDamage>? DelayedDamage { get; init; }
     public bool Burning { get; init; }
     public int OiledUntilRound { get; init; }
     public bool SacredWeapon { get; init; }
@@ -253,7 +257,7 @@ public sealed record CombatantState
         FreeRetreatTurn = c.FreeRetreatTurn, CunningStrike = c.CunningStrike, CunningStrike2 = c.CunningStrike2, SteadyAimSpeedZero = c.SteadyAimSpeedZero,
         Raging = c.Raging, RageKeptTurn = c.RageKeptTurn, Reckless = c.Reckless, FrenzyTurn = c.FrenzyTurn, BrutalStrike = c.BrutalStrike, BrutalStrike2 = c.BrutalStrike2, BrutalStrikeTurn = c.BrutalStrikeTurn, TacticalMaster = c.TacticalMaster, HamstrungBy = c.HamstrungBy,
         QuiveringPalmPending = c.QuiveringPalmPending, QuiveringPalmTargetId = c.QuiveringPalmTargetId, MonkSuperiorDefenseUntilRound = c.MonkSuperiorDefenseUntilRound,
-        PendingSmite = c.PendingSmite, PendingSmiteSlot = c.PendingSmiteSlot, SearingDice = c.SearingDice, SearingDc = c.SearingDc, Shining = c.Shining, Burning = c.Burning, OiledUntilRound = c.OiledUntilRound, SacredWeapon = c.SacredWeapon,
+        PendingSmite = c.PendingSmite, PendingSmiteSlot = c.PendingSmiteSlot, SearingDice = c.SearingDice, SearingDc = c.SearingDc, Shining = c.Shining, ReadiedHit = c.ReadiedHit, WoundDc = c.WoundDc, Withered = c.Withered, DelayedDamage = c.DelayedDamage.Count == 0 ? null : c.DelayedDamage, Burning = c.Burning, OiledUntilRound = c.OiledUntilRound, SacredWeapon = c.SacredWeapon,
         Marked = c.Marked, Hexed = c.Hexed, EnsnaredDice = c.EnsnaredDice, ColossusTurn = c.ColossusTurn, HordeTurn = c.HordeTurn,
         StunPending = c.StunPending, StunTurn = c.StunTurn, PendingHurl = c.PendingHurl, HurlTurn = c.HurlTurn, StunnedBy = c.StunnedBy, ConcentrationBy = c.ConcentrationBy, Staggered = c.Staggered,
         InnateSorcery = c.InnateSorcery, WildShapeForm = c.WildShapeForm, ExtendedConcentration = c.ExtendedConcentration, Fleeing = c.Fleeing,
@@ -290,7 +294,7 @@ public sealed record CombatantState
         FreeRetreatTurn = FreeRetreatTurn, CunningStrike = CunningStrike, CunningStrike2 = CunningStrike2, SteadyAimSpeedZero = SteadyAimSpeedZero,
         Raging = Raging, RageKeptTurn = RageKeptTurn, Reckless = Reckless, FrenzyTurn = FrenzyTurn, BrutalStrike = BrutalStrike, BrutalStrike2 = BrutalStrike2, BrutalStrikeTurn = BrutalStrikeTurn, TacticalMaster = TacticalMaster, HamstrungBy = HamstrungBy,
         QuiveringPalmPending = QuiveringPalmPending, QuiveringPalmTargetId = QuiveringPalmTargetId, MonkSuperiorDefenseUntilRound = MonkSuperiorDefenseUntilRound,
-        PendingSmite = PendingSmite, PendingSmiteSlot = PendingSmiteSlot, SearingDice = SearingDice, SearingDc = SearingDc, Shining = Shining, Burning = Burning, OiledUntilRound = OiledUntilRound, SacredWeapon = SacredWeapon,
+        PendingSmite = PendingSmite, PendingSmiteSlot = PendingSmiteSlot, SearingDice = SearingDice, SearingDc = SearingDc, Shining = Shining, ReadiedHit = ReadiedHit, WoundDc = WoundDc, Withered = Withered, DelayedDamage = DelayedDamage ?? [], Burning = Burning, OiledUntilRound = OiledUntilRound, SacredWeapon = SacredWeapon,
         Marked = Marked, Hexed = Hexed, EnsnaredDice = EnsnaredDice, ColossusTurn = ColossusTurn, HordeTurn = HordeTurn,
         StunPending = StunPending, StunTurn = StunTurn, PendingHurl = PendingHurl, HurlTurn = HurlTurn, StunnedBy = StunnedBy ?? (StunnedByPlayer ? Fight.HeroId : null), ConcentrationBy = ConcentrationBy, Staggered = Staggered,
         InnateSorcery = InnateSorcery, WildShapeForm = WildShapeForm, ExtendedConcentration = ExtendedConcentration, Fleeing = Fleeing,

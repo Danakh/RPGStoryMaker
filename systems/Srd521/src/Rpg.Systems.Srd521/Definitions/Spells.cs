@@ -105,7 +105,20 @@ public enum SpellArea
 public sealed record SpellAttackEffect(bool Melee, string Damage, DamageType DamageType, bool Scaling = false, string? Rider = null, bool AddModifier = false) : SpellEffect
 {
     [JsonIgnore] public DiceExpression Dice => DiceExpression.Parse(Damage);
+
+    /// <summary>A miss deals half the damage (Acid Arrow).</summary>
+    public bool HalfOnMiss { get; init; }
+    /// <summary>On a hit, these dice of the same type again at the end of the target's next turn (Acid Arrow).</summary>
+    public string? LaterDamage { get; init; }
+    /// <summary>
+    /// Hit or miss, the target and each creature within 5 feet of it save or take this damage (Ice Knife). The dice a higher
+    /// slot adds are then the burst's, not the attack's.
+    /// </summary>
+    public SpellBurst? Burst { get; init; }
 }
+
+/// <summary>The burst of a spell attack (Ice Knife): <see cref="Damage"/> dice of <see cref="DamageType"/> on a failed save, nothing on a success.</summary>
+public sealed record SpellBurst(Ability Ability, string Damage, DamageType DamageType);
 
 /// <summary>A saving throw against the caster's spell save DC: damage (half on a success if <see cref="HalfOnSuccess"/>) and/or a condition on a failure.</summary>
 /// <param name="Push">Thunderwave: creatures failing the save are pushed away (melee → near).</param>
@@ -119,14 +132,14 @@ public sealed record SpellAttackEffect(bool Melee, string Damage, DamageType Dam
 /// <param name="Outline">A creature failing the save is outlined: attack rolls against it have Advantage while the spell lasts (Faerie Fire).</param>
 /// <param name="Lingers">The area stays on the ground (Grease, Black Tentacles) or on the spot (Wall of Fire): an enemy ending its turn there saves again (<c>Combat.LingeringArea</c>), taking the damage again when the spell has some (Cloudkill, Insect Plague: for as long as the Concentration lasts).</param>
 /// <param name="ExtraDamage">A second damage roll of another type dealt by the same spell (Ice Storm's Cold with its Bludgeoning), halved on a success like the first when <see cref="HalfOnSuccess"/>.</param>
-/// <param name="ExtraOnFailOnly">The extra damage is dealt on a failed save only (Vitriolic Sphere: the game deals its later 5d4 at once).</param>
+/// <param name="ExtraLater">The extra damage is dealt on a failed save only, at the end of the target's next turn (Vitriolic Sphere).</param>
 /// <param name="RecurringDamage">A failed save: the damage again at the end of each of the target's turns while its repeated save fails (Phantasmal Killer, same dice as <see cref="Damage"/> unless <see cref="RecurringDamageDice"/> says otherwise); a successful first save ends the spell.</param>
 /// <param name="RecurringDamageDice">The recurring damage's own dice, when they differ from the first failed save's (Weird: 10d10 then 5d10); null reuses <see cref="Damage"/> (Phantasmal Killer).</param>
 /// <param name="Confuse">A creature failing the save is confused (Confusion): on its turns it does nothing on a 1d10 of 1 to 6, until a repeated save succeeds.</param>
 public sealed record SpellSaveEffect(Ability Ability, SpellArea Area = SpellArea.Single, string? Damage = null, DamageType? DamageType = null,
     bool HalfOnSuccess = false, bool Scaling = false, Condition? Condition = null, bool Push = false, string? CreatureType = null, bool RepeatSave = false,
     bool FightAdvantage = false, int? ReachFeet = null, bool Flee = false, bool Sap = false, bool Outline = false, bool Lingers = false, string? ExtraDamage = null, DamageType? ExtraDamageType = null,
-    bool ExtraOnFailOnly = false, bool RecurringDamage = false, string? RecurringDamageDice = null, bool Confuse = false) : SpellEffect
+    bool ExtraLater = false, bool RecurringDamage = false, string? RecurringDamageDice = null, bool Confuse = false) : SpellEffect
 {
     /// <summary>The spell's save as the common primitive, at the caster's <paramref name="dc"/> with its damage dice as cast (upcast, scaled).</summary>
     public SaveEffect AsSave(int dc, string? damage, string? extraDamage) => new(Ability, dc)
@@ -134,7 +147,7 @@ public sealed record SpellSaveEffect(Ability Ability, SpellArea Area = SpellArea
         Damage = damage is not null && DamageType is { } type ? new(damage, type) : null,
         HalfOnSuccess = HalfOnSuccess,
         ExtraDamage = extraDamage is not null && ExtraDamageType is { } extraType ? new(extraDamage, extraType) : null,
-        ExtraOnFailOnly = ExtraOnFailOnly,
+        ExtraLater = ExtraLater,
         Condition = Condition is { } condition ? new(condition) { RepeatSave = RepeatSave } : null,
         Magical = true,
     };

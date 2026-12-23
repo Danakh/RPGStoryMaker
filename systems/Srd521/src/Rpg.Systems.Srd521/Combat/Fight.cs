@@ -723,6 +723,9 @@ public sealed partial class Fight
             DamageAuras(c);
         EndTurnSpells(c);
         LingeringAtTurnEnd(c);
+        c.ReadiedHit = null;
+        DelayedDamageAtTurnEnd(c);
+        WoundAtTurnEnd(c);
         PipesAtTurnEnd(c);
         ExpireConditions(c, atEnd: true);
         EndHindrances(c);
@@ -1355,6 +1358,11 @@ public sealed partial class Fight
                 $"  {c.Name[l]} can’t regain Hit Points ({Curses.Name(Curses.MummyRot)[l]}).")));
             return 0;
         }
+        if (c.WoundDc > 0 && amount > 0)
+        {
+            Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} ne peut pas récupérer de points de vie (plaie magique).", $"  {c.Name[l]} can’t regain Hit Points (magic wound).")));
+            return 0;
+        }
         int before = c.HitPoints;
         c.HitPoints = Math.Min(c.MaxHitPoints, c.HitPoints + amount);
         if (c.HitPoints > before)
@@ -1643,6 +1651,7 @@ public sealed partial class Fight
         // A magic weapon's extra damage against this target (Dragon Slayer, Flame Tongue): weighed like the attack's own.
         if (MagicWeaponExtra(option, target) is { } magic)
             damage += AttackOption.Average(magic.Entry.Expression) * DefenseFactor(target, magic.Type);
+        damage += ExpectedHitSaveDamage(option, target);
         // An attack that only grapples (the roper's Tentacle): the Grappled condition and the ones it brings, 5 each.
         if (option.NoDamage && option.Grapple is { } grapple && target.GrappledBy is null && Size(target) <= grapple.MaxSize
             && PartySide.Count(x => x.GrappledBy == attacker.Id) < grapple.Limit)
@@ -1656,11 +1665,19 @@ public sealed partial class Fight
         return p * damage;
     }
 
-    /// <summary>The attack as it is made against <paramref name="target"/>: its damage against a target the monster grapples (the mimic's Bite).</summary>
-    private static AttackOption AgainstTarget(Combatant attacker, AttackOption option, Combatant target) =>
-        option.DamageIfGrappled is { } grappled && target.GrappledBy == attacker.Id
-            ? option with { DamageDice = grappled.Dice, DamageBonus = grappled.Bonus }
-            : option;
+    /// <summary>
+    /// The attack as it is made against <paramref name="target"/>: its damage against a target the monster grapples (the
+    /// mimic's Bite), a magic weapon's higher bonus against its type (Mace of Smiting).
+    /// </summary>
+    private AttackOption AgainstTarget(Combatant attacker, AttackOption option, Combatant target)
+    {
+        if (option.DamageIfGrappled is { } grappled && target.GrappledBy == attacker.Id)
+            return option with { DamageDice = grappled.Dice, DamageBonus = grappled.Bonus };
+        if (option is { ItemId: { } item, SpellId: null } && _catalog.Items.GetValueOrDefault(item) is WeaponDefinition { BonusAgainst: { } against } weapon
+            && against.CreatureTypes.Any(type => target.Monster?.IsOfType(type) == true))
+            return option with { DamageBonus = option.DamageBonus + against.Bonus, BuildTest = () => option.BuildTest().AddModifier(weapon.Name, against.Bonus) };
+        return option;
+    }
 
     /// <summary>Resolves one attack roll and its damage. Returns whether it hit.</summary>
     private bool ResolveAttack(Combatant attacker, AttackOption option, Combatant target, AttackKind kind)
@@ -1958,6 +1975,7 @@ public sealed partial class Fight
                 ApplyBrutalStrike(attacker, target, brutalEffect);
         if (!target.Dead)
             MagicWeaponDamage(attacker, option, target, critical);
+        HitEffects(attacker, option, target, critical, result.Natural == 20, dealt);
         if (attacker.IsPlayer && !target.Dead && option.SpellId is null)
             ExtraWeaponDamage(attacker, option, target, critical, wasHurt);
         if (attacker.IsPlayer && !target.Dead)

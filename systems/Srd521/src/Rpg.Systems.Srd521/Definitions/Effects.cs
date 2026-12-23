@@ -43,10 +43,10 @@ public sealed record SaveEffect(Ability Ability, int Dc)
     public DamageEffect? Damage { get; init; }
     /// <summary>"Success: Half damage."</summary>
     public bool HalfOnSuccess { get; init; }
-    /// <summary>A second damage of another type (Ice Storm's Cold, Flame Strike's Radiant), halved like the first unless <see cref="ExtraOnFailOnly"/>.</summary>
+    /// <summary>A second damage of another type (Ice Storm's Cold, Flame Strike's Radiant), halved like the first unless <see cref="ExtraLater"/>.</summary>
     public DamageEffect? ExtraDamage { get; init; }
-    /// <summary>The extra damage is dealt on a failed save only (Vitriolic Sphere).</summary>
-    public bool ExtraOnFailOnly { get; init; }
+    /// <summary>The extra damage is dealt on a failed save only, at the end of the target's next turn (Vitriolic Sphere).</summary>
+    public bool ExtraLater { get; init; }
     public ConditionEffect? Condition { get; init; }
     /// <summary>A magical effect (a spell, a magic item): Magic Resistance and the like apply to the save.</summary>
     public bool Magical { get; init; }
@@ -60,7 +60,7 @@ public sealed record SaveEffect(Ability Ability, int Dc)
     /// <summary>The damage a target takes of <see cref="ExtraDamage"/> rolled as <paramref name="rolled"/>.</summary>
     public int ExtraDamageTaken(int rolled, bool failed, bool evasion)
     {
-        bool half = HalfOnSuccess && !ExtraOnFailOnly;
+        bool half = HalfOnSuccess && !ExtraLater;
         return Taken(rolled, failed, half, evasion && Evadable(half));
     }
 
@@ -113,4 +113,56 @@ public sealed record TemporaryHitPointsEffect(string Dice)
     /// wants, so the higher (<paramref name="current"/> or <paramref name="gained"/>).
     /// </summary>
     public static int Keep(int current, int gained) => Math.Max(current, gained);
+}
+
+/// <summary>What a <see cref="HitEffect"/> leaves on the creature for 1 hour (the game: the rest of the fight).</summary>
+public enum HitAftermath
+{
+    /// <summary>It can't regain Hit Points, until a save repeated at the end of its turns succeeds (Sword of Wounding).</summary>
+    Wounded,
+    /// <summary>Disadvantage on ability checks and saving throws using Strength or Constitution (Staff of Withering).</summary>
+    Withered,
+}
+
+/// <summary>
+/// What a magic weapon or a piece of magic ammunition does to the creature it hits, besides its plain extra damage
+/// (<see cref="WeaponExtraDamage"/>). Its conditions first (a natural 20, a creature type, charges the wielder readied), then
+/// <see cref="Damage"/>, then, if the creature still stands, <see cref="Save"/> (none: it "fails") and what a failure brings.
+/// Resolved in <c>Combat/FightHitEffects.cs</c>.
+/// </summary>
+public sealed record HitEffect
+{
+    /// <summary>Only when the d20 of the attack roll shows 20.</summary>
+    public bool Natural20 { get; init; }
+    /// <summary>Creature types it affects; empty = every creature.</summary>
+    public IReadOnlyList<string> CreatureTypes { get; init; } = [];
+    /// <summary>Creature types it does not affect.</summary>
+    public IReadOnlyList<string> ExceptTypes { get; init; } = [];
+
+    /// <summary>The most charges of the item one hit can spend, <see cref="Damage"/> being rolled once for each (Staff of Striking: 3); 0: it spends none.</summary>
+    public int MaxCharges { get; init; }
+    /// <summary>A property used once until the next dawn, by the word that readies it ("lightning"); null: not one of those.</summary>
+    public string? Daily { get; init; }
+    /// <summary>Using it takes the turn's Bonus Action (Thunder and Lightning together).</summary>
+    public bool BonusAction { get; init; }
+    /// <summary>The wielder chooses to use it: readied before the attack, spent by the next hit of the turn.</summary>
+    [JsonIgnore] public bool Readied => MaxCharges > 0 || Daily is not null;
+
+    /// <summary>Extra damage of the attack: its dice are doubled on a Critical Hit.</summary>
+    public DamageEffect? Damage { get; init; }
+    /// <summary>The wielder gains as many Temporary Hit Points as <see cref="Damage"/> dealt (Sword of Life Stealing).</summary>
+    public bool DrainsLife { get; init; }
+
+    /// <summary>What follows <see cref="Damage"/> only happens to a creature with at most this many Hit Points left; null: to any.</summary>
+    public int? AtMostHitPoints { get; init; }
+    public SaveEffect? Save { get; init; }
+    /// <summary>A condition a successful <see cref="Save"/> gives instead (Mace of Disruption: Frightened).</summary>
+    public ConditionEffect? OnSuccess { get; init; }
+    /// <summary>The creature is destroyed.</summary>
+    public bool Destroys { get; init; }
+    /// <summary>The item loses one of its charges when it destroys a creature, and the property with the last one (Nine Lives Stealer).</summary>
+    public bool ChargePerKill { get; init; }
+    /// <summary>Exhaustion levels the creature gains.</summary>
+    public int Exhaustion { get; init; }
+    public HitAftermath? Aftermath { get; init; }
 }

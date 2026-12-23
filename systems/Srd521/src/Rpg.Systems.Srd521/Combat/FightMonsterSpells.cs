@@ -214,7 +214,7 @@ public sealed partial class Fight
             SpellLevel = spell.Level,
             ExtraDamage = save.ExtraDamage,
             ExtraDamageType = save.ExtraDamageType,
-            ExtraOnFailOnly = save.ExtraOnFailOnly,
+            ExtraLater = save.ExtraLater,
             Confuses = save.Confuse,
             Dominates = spell.Spell.StartsWith("dominate-", StringComparison.Ordinal),
             TargetAdvantage = save.FightAdvantage,
@@ -228,7 +228,7 @@ public sealed partial class Fight
     private AttackOption SpellAttackOf(Combatant monster, MonsterSpellDefinition spell, SpellDefinition definition)
     {
         var attack = (SpellAttackEffect)definition.Effect!;
-        var dice = SpellUpcast.AddDice(attack.Damage, definition.Upcast?.Dice, spell.Level - definition.Level);
+        var dice = attack.Burst is null ? SpellUpcast.AddDice(attack.Damage, definition.Upcast?.Dice, spell.Level - definition.Level) : attack.Damage;
         return SpellAttackOption(monster, spell, definition, attack.Melee, dice, attack.DamageType, attack.AddModifier);
     }
 
@@ -287,7 +287,10 @@ public sealed partial class Fight
         {
             case SpellAttackEffect attack:
             {
-                bool hit = ResolveAttack(monster, SpellAttackOf(monster, spell, definition), target, AttackKind.Normal);
+                var spellAttack = SpellAttackOf(monster, spell, definition);
+                bool hit = ResolveAttack(monster, spellAttack, target, AttackKind.Normal);
+                AfterSpellAttack(monster, spellAttack, attack, target, hit, SpellDc(monster, spell),
+                    dice => SpellUpcast.AddDice(dice, definition.Upcast?.Dice, spell.Level - definition.Level));
                 if (attack.Rider == "spiritualWeapon" && !monster.Dead)
                 {
                     monster.Concentration = spell.Spell;

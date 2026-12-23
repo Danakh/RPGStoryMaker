@@ -383,6 +383,7 @@ public static class FightCommands
         if (pc.Reckless) flags.Add(l.Pick("Témérité", "Reckless Attack"));
         if (pc.PendingSmite is { } smite && fight.Stats().Spells.FirstOrDefault(s => s.Spell.Id == smite) is { } readied)
             flags.Add(readied.Spell.Name[l] + l.Pick(" prêt", " readied"));
+        if (pc.ReadiedHit is { } readiedHit) flags.Add(Fight.HitOptionName(readiedHit)[l] + l.Pick(" prêt", " readied"));
         if (fight.LayOnHandsPool > 0) flags.Add(l.Pick($"Imposition des mains {fight.LayOnHandsPool} PV", $"Lay On Hands {fight.LayOnHandsPool} HP"));
         if (pc.CunningStrike is { } strike) flags.Add(Fight.CunningStrikeEffects.Concat(Fight.DeviousStrikeEffects).First(e => e.Id == strike).Name[l] + l.Pick(" prévu", " planned"));
         if (pc.CunningStrike2 is { } strike2) flags.Add(Fight.CunningStrikeEffects.Concat(Fight.DeviousStrikeEffects).First(e => e.Id == strike2).Name[l] + l.Pick(" prévu", " planned"));
@@ -480,6 +481,7 @@ public static class FightCommands
           innée : Sorcellerie innée ; convertir N / emplacement N : Réserve arcanique ; souffle : Souffle du dragon
           sort <nom> … accéléré|renforcé|intensifié|chercheur|ample|jumeau|étendu|transmuté|subtil|prévenant : Métamagie
           sort châtiment divin [niveau N] : prépare le châtiment, lancé au prochain coup au corps à corps qui touche
+          charge [N|foudre|tonnerre|deux] : l’arme magique en main dépense ses charges (ou sa propriété du jour) au prochain coup qui touche
           lutte <adversaire> : à la place d’une attaque, JS de Force ou Dextérité ou Agrippé (main libre) ; lâcher
           bousculade <adversaire> [repousser] : à la place d’une attaque, À terre (ou repoussé hors d’allonge)
           soutien <adversaire> (aide <adversaire>) : action, Avantage à la prochaine attaque d’un allié contre lui
@@ -529,6 +531,7 @@ public static class FightCommands
           cast <name> … quickened|empowered|heightened|seeking|distant|twinned|extended|transmuted|subtle|careful: Metamagic
           cast divine smite [level N]: readies the smite, cast on the next melee hit
           cast wish <name> [enemy]: Wish duplicates another spell of level 8 or lower (free, no stress); plain "cast wish": narrated, with its stress
+          charge [N|lightning|thunder|both]: the magic weapon in hand spends charges (or its daily property) on the next hit
           grapple <enemy>: in place of one attack, Strength or Dexterity save or Grappled (free hand); release
           shove <enemy> [push]: in place of one attack, Prone (or pushed out of reach)
           help <enemy>: action, an ally’s next attack against it has Advantage

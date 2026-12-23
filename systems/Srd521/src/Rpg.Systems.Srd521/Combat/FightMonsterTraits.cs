@@ -149,7 +149,7 @@ public sealed partial class Fight
     {
         if (c.Dead || c.Monster?.Traits.OfType<RegenerationTrait>().FirstOrDefault() is not { } regeneration)
             return;
-        bool stopped = c.RegenerationStopped;
+        bool stopped = c.RegenerationStopped || c.WoundDc > 0;
         c.RegenerationStopped = false;
         if (stopped)
         {
@@ -349,7 +349,7 @@ public sealed partial class Fight
         AddSunlightSensitivity(setup, attacker);
         AddLightSensitivity(setup, attacker);
         if (option.SpellId is null && option.Ability is { } ability)
-            AddWeakness(setup, attacker, ability);
+            AddWeakness(setup, attacker, ability, attack: true);
         if (target.Monster?.Traits.OfType<BlurredFormTrait>().FirstOrDefault() is { } blurred && !target.Incapacitated)
             setup.AddAdvantage(blurred.Name, RollMode.Disadvantage);
     }

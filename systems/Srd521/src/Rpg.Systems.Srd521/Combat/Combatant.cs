@@ -299,6 +299,14 @@ public sealed partial class Combatant
     internal int SearingDc { get; set; }
     /// <summary>Shining Smite: attack rolls against this creature have Advantage (while the spell lasts).</summary>
     internal bool Shining { get; set; }
+    /// <summary>What the next hit of this turn spends of the magic weapon in hand, "item id:option" (a number of charges, a daily property: <see cref="Fight.ReadiedHits"/>).</summary>
+    internal string? ReadiedHit { get; set; }
+    /// <summary>Sword of Wounding: it can't regain Hit Points until a Constitution save against this DC, repeated at the end of its turns, succeeds (0 = not wounded).</summary>
+    public int WoundDc { get; internal set; }
+    /// <summary>Staff of Withering: Disadvantage on ability checks and saving throws using Strength or Constitution for the rest of the fight.</summary>
+    public bool Withered { get; internal set; }
+    /// <summary>Damage it takes at the end of its next turn (Acid Arrow, Vitriolic Sphere).</summary>
+    internal IReadOnlyList<DelayedDamage> DelayedDamage { get; set; } = [];
     /// <summary>Burning (Alchemist's Fire): 1d4 Fire damage at the start of each of its turns until put out.</summary>
     public bool Burning { get; internal set; }
     /// <summary>Covered in oil until the end of this round (0 = not): the next Fire damage deals 5 Fire damage more.</summary>

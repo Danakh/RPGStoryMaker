@@ -68,9 +68,11 @@ public sealed partial class Fight
         }
     }
 
-    /// <summary>Weakening Breath: Disadvantage on a Strength-based D20 Test.</summary>
-    private void AddWeakness(D20TestSetup setup, Combatant c, Ability ability)
+    /// <summary>Weakening Breath: Disadvantage on a Strength-based D20 Test; Staff of Withering: on a Strength or Constitution check or save.</summary>
+    private void AddWeakness(D20TestSetup setup, Combatant c, Ability ability, bool attack = false)
     {
+        if (c.Withered && !attack && ability is Ability.Strength or Ability.Constitution)
+            setup.AddAdvantage(new("Flétrissement", "Withering"), RollMode.Disadvantage);
         if (c.Weakened && ability == Ability.Strength)
             setup.AddAdvantage(HindranceName(c, MonsterHindrance.Weakened), RollMode.Disadvantage);
     }
