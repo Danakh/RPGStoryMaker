@@ -462,6 +462,47 @@ public class PlannedRewardTests
     }
 
     [Fact]
+    public async Task AGiftJustReceived_IsNotGivenAgain_ByAnotherNpc()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("Le camp", "La prêtresse vous tend un ballot.", null, new { type = "gain_item", item = "Rations (3 jours)" }),
+            Gm("Le camp", "Le colporteur dépose un ballot à vos pieds.", null, new { type = "gain_item", item = "Rations (3)" }),
+            Gm("Le camp", "Le colporteur vous salue."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("J'accepte le ballot.");
+        await engine.PlayAsync("Au revoir au colporteur.");
+
+        var sentBack = provider.Requests[^1].Messages[^1].Content;
+        Assert.Contains("a déjà reçu cet objet il y a peu", sentBack);
+        Assert.Contains("quand le joueur a dit « J'accepte le ballot. »", sentBack);
+        Assert.Equal([GmAnswerRejected.Continuity], Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>()).Nets);
+        Assert.Equal(["Rations (3 jours)"], Ana(engine).Items);
+    }
+
+    [Fact]
+    public async Task MoreOfAnItemJustReceived_IsGiven_WhenTheGmInsists()
+    {
+        var more = Gm("Le camp", "Vous cueillez d'autres herbes.", null, new { type = "gain_item", item = "Herbes" });
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("Le camp", "Vous cueillez des herbes.", null, new { type = "gain_item", item = "Herbes" }),
+            more,
+            more,
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je cueille des herbes.");
+        await engine.PlayAsync("J'en cueille d'autres.");
+
+        Assert.Equal(["Herbes", "Herbes"], Ana(engine).Items);
+    }
+
+    [Fact]
     public void TheReminder_SaysWhenEveryRewardIsGiven()
     {
         var progress = AdventureProgress.Start(Sample);

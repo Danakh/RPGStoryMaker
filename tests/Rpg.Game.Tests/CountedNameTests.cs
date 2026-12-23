@@ -28,4 +28,12 @@ public sealed class CountedNameTests
     [InlineData("Rations (0)", 1, "Rations (0)", 1)]
     public void TheCountInAName_IsAQuantity(string name, int quantity, string item, int count) =>
         Assert.Equal((item, count), CountedName.Resolve(name, quantity, Known));
+
+    [Theory]
+    [InlineData("Rations (3 jours)", "Rations (3)", true)]
+    [InlineData("Ration", "3 rations", true)]
+    [InlineData("Huile", "huile", true)]
+    [InlineData("Corde (15 m)", "Corde", false)]
+    [InlineData("Lampe", "Huile", false)]
+    public void SameItem_IgnoresTheCount(string a, string b, bool same) => Assert.Equal(same, CountedName.SameItem(a, b));
 }

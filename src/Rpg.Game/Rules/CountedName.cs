@@ -32,6 +32,12 @@ public static partial class CountedName
         return (name, quantity);
     }
 
+    /// <summary>Whether two names mean the same item, whatever count they hold and in the singular or the plural ("Rations (3 jours)", "Ration").</summary>
+    public static bool SameItem(string a, string b) => Key(a) == Key(b);
+
+    private static string Key(string name) =>
+        TextKeys.Normalize(Resolve(name, 1, n => n != name).Name).TrimEnd('s');
+
     /// <summary>
     /// The name of what was moved, in the unit of <paramref name="quantity"/>: the item's own when it counts the same, else the
     /// name told ("Ration (3 jours)" ×1), so that a place or another member gets as many as were given up.

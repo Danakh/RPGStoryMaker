@@ -61,6 +61,8 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         new(GmAnswerRejected.RecruitFollow, c => c.NarrationOnly ? null : RecruitFollowing(c.Answer)),
         new(GmAnswerRejected.PaidHire, c => c.NarrationOnly ? null : PaidHire(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.NarrationOnly ? null : ItemAlreadyHeld(c.Answer)),
+        new(GmAnswerRejected.Continuity, c => c.NarrationOnly ? null : RepeatedGift(c.Answer)),
+        new(GmAnswerRejected.QuestPaid, c => c.NarrationOnly ? null : QuestPaid(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.PlayerInput is null ? null
             : ContinuityChecks.Missed(c.PlayerInput, c.Answer, Reader.DerivedActions(c.Answer), Session.World, PartyCarriedItems, Reader.Leaves(c.Answer))?[Language]),
         // A planned check the player attempts, narrated without its roll (medium quality: one more call when it fires).
@@ -297,6 +299,71 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
                     $"{action.Type}: the character already has \"{item}\", a unique item of the story: remove this action (they do not get it a second time). {action.Type} gives an item to the character: if they hand it over or give it to someone, it is the reverse, the rules' action that takes an item from them. If they really receive another one, send your answer back unchanged.");
         }
         return null;
+    }
+
+    /// <summary>
+    /// One-shot net, outside adventures (there the engine ends the quest and parts with the adventure's followers): the answer
+    /// pays the sum an active quest's notes name, or closes a quest, and leaves something of it behind — the quest still active,
+    /// or an NPC still following whom nothing says to leave or stay. The peddler escorted to Brumelac paid the 8 GP of the
+    /// contract, then followed the hero for days, the quest still in progress.
+    /// </summary>
+    private string? QuestPaid(GmResponse response)
+    {
+        if (Adventure is not null)
+            return null;
+        var active = Session.World.Quests.Where(q => q.Status == QuestStatus.Active).ToList();
+        var closed = active.Where(q => response.Actions.Any(a => WorldActions.ClosesQuest(a, q.Title))).ToList();
+        // Sums paid by the answer; a quest it closes already is not asked about again.
+        var sums = response.Actions.Where(a => a.Type == GmActionNames.GiveMoney).Select(a => a.GetInt("amount")).OfType<int>().ToList();
+        var paid = closed.Count > 0 ? null : active.LastOrDefault(q => sums.Any(sum => q.Notes.Any(n => Regex.IsMatch(n, $@"(?<![\d.,]){sum}(?![\d]|[.,]\d)"))));
+        if ((paid ?? closed.FirstOrDefault()) is not { } quest)
+            return null;
+        var followers = Session.World.Npcs.Where(n => n.Following && !n.Companion && n.Status == NpcStatus.Alive
+            && !response.Actions.Any(a => a.Type == WorldActions.NpcFollow && a.GetText("name") is { } name && Session.World.FindNpc(name) == n)).Select(n => n.Name).ToList();
+        if (paid is null && followers.Count == 0)
+            return null;
+        var names = string.Join(", ", followers);
+        var close = paid is null ? "" : Language.Pick(
+            $" Si cet argent est sa récompense, termine-la avec {WorldActions.UpdateQuest} (« {quest.Title} », accomplie).",
+            $" If this money is its reward, close it with {WorldActions.UpdateQuest} (\"{quest.Title}\", completed).");
+        var part = followers.Count == 0 ? "" : Language.Pick(
+            $" {names} accompagne encore le personnage : qui n'était là que pour cette quête s'en va maintenant, ajoute {WorldActions.NpcFollow} (« quitte le personnage ») et raconte son départ.",
+            $" Still going along with the character: {names}. Whoever was there only for this quest leaves now: add {WorldActions.NpcFollow} (\"leaves the character\") and narrate the parting.");
+        return Language.Pick(
+            $"la quête « {quest.Title} » {(paid is null ? "se termine" : "est encore en cours, et tu verses la somme qu'elle annonce")}.{close}{part} Sinon, renvoie ta réponse telle quelle.",
+            $"the quest \"{quest.Title}\" {(paid is null ? "ends" : "is still active, and you pay the sum it names")}.{close}{part} Otherwise, send your answer back unchanged.");
+    }
+
+    /// <summary>How many player inputs back <see cref="RepeatedGift"/> looks for the same gift.</summary>
+    private const int RecentGiftInputs = 5;
+
+    /// <summary>
+    /// One-shot net: an action giving an item the party received a few inputs ago and still carries. Once a scene has ended, the
+    /// GM only has its summary: the supplies the priestess handed over were given again by the peddler waiting outside. Not an
+    /// item lying at the current place: that one is another. A net: more of the same may really be received.
+    /// </summary>
+    private string? RepeatedGift(GmResponse response)
+    {
+        var recent = Session.Log.OfType<ActionApplied>().Where(e => Session.Turn - e.Turn <= RecentGiftInputs && Gives(e.Action)).ToList();
+        if (recent.Count == 0)
+            return null;
+        var carried = PartyCarriedItems;
+        foreach (var action in response.Actions.Where(Gives))
+        {
+            var item = action.GetText("item")!;
+            if (recent.LastOrDefault(e => CountedName.SameItem(e.Action!.GetText("item")!, item)) is not { } earlier
+                || !carried.Any(c => Languages.All.Any(l => CountedName.SameItem(c[l], item)))
+                || Session.World.CurrentLocation?.Items.Any(i => CountedName.SameItem(i.Name, item)) == true)
+                continue;
+            var input = Session.Log.OfType<PlayerActed>().LastOrDefault(e => e.Turn == earlier.Turn)?.Text;
+            var when = input is null ? "" : Language.Pick($", quand le joueur a dit « {input} »", $", when the player said \"{input}\"");
+            return Language.Pick(
+                $"{action.Type} « {item} » : le personnage a déjà reçu cet objet il y a peu ({earlier.Note[Language]}{when}) et le porte toujours. Si c'est le même don, il a déjà eu lieu : retire cette action et celles qui s'y rapportent, et ne raconte pas ce don une seconde fois, ni de la part d'un autre PNJ. S'il en reçoit vraiment d'autres, renvoie ta réponse telle quelle.",
+                $"{action.Type} \"{item}\": the character already received this item a short while ago ({earlier.Note[Language]}{when}) and still carries it. If it is the same gift, it has already happened: remove this action and those that go with it, and do not narrate the gift a second time, nor from another NPC. If they really receive more, send your answer back unchanged.");
+        }
+        return null;
+
+        bool Gives(GmAction? action) => action?.GetText("item") is not null && Catalog.Actions.Any(d => d.Type == action.Type && d.GrantsItem);
     }
 
     /// <summary>

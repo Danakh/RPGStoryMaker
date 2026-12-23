@@ -13,7 +13,7 @@ public class IntroductionTests
     private static readonly HeroOrigin Summoned = new(HeroOriginKind.Summoned, "une prêtresse, contre la peste");
 
     private static readonly string Opening =
-        JsonSerializer.Serialize(new { narration = "Tout commence.", actions = Array.Empty<object>(), remaining = Array.Empty<string>(), suggestions = Array.Empty<string>() });
+        JsonSerializer.Serialize(new { narration = "Tout commence.", actions = Array.Empty<object>(), remaining = Array.Empty<string>(), suggestions = new[] { "Regarder autour de moi" } });
 
     private static object Person(string name, string tie, string place = "", bool alive = true, string secret = "") =>
         new { name, tie, description = "Des mains calleuses.", attitude = "amical", place, alive, secret };
