@@ -94,7 +94,7 @@ public class PartyGameTests
         var gm = new QueueGm(
             """{ "narration": "Mira te tend sa lampe.", "actions": [ { "type": "pass_item", "from": "Mira", "to": "Thorin", "item": "Lampe", "quantity": 1 } ] }""");
         var engine = new GameEngine(session, Rules, gm);
-        Assert.Contains(engine.Actions, a => a.Type == GameEngine.PassItem);
+        Assert.Contains(engine.Actions, a => a.Type == EngineActions.PassItem);
 
         var outputs = (await engine.PlayAsync("Mira, passe-moi ta lampe.")).Outputs.Select(o => o.Text.French).ToList();
 
@@ -124,7 +124,7 @@ public class PartyGameTests
     {
         var session = GameSession.Create("solo", "Seul", Rules, Rules.CreateCharacter(FightTests.Thorin()), Language.French, 3);
         var engine = new GameEngine(session, Rules, new QueueGm());
-        Assert.DoesNotContain(engine.Actions, a => a.Type == GameEngine.PassItem);
+        Assert.DoesNotContain(engine.Actions, a => a.Type == EngineActions.PassItem);
         Assert.DoesNotContain(engine.Actions.Single(a => a.Type == WorldActions.LeaveItem).Parameters, p => p.Name == GmAction.ActorParameter);
     }
 
@@ -192,7 +192,7 @@ public class PartyGameTests
         var gm = new QueueGm("""{ "narration": "Tobie allume sa torche.", "actions": [ { "type": "npc_light", "name": "Tobie", "light": "Torche" } ] }""");
         var engine = new GameEngine(session, Rules, gm);
         Assert.Contains("Mira est dans les Ténèbres", engine.PartyRules.Situation.French);
-        Assert.Contains("Torche", engine.Actions.Single(a => a.Type == GameEngine.NpcLight).Parameters[1].Schema.ToJsonString());
+        Assert.Contains("Torche", engine.Actions.Single(a => a.Type == EngineActions.NpcLight).Parameters[1].Schema.ToJsonString());
         Assert.Equal(["Tobie", "Varek"], engine.Party.Followers.Select(f => f.Name));
 
         var outputs = (await engine.PlayAsync("Tobie, allume ta torche.")).Outputs.Select(o => o.Text.French).ToList();

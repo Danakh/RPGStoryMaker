@@ -119,7 +119,7 @@ public sealed class GameSession
     public List<string> Board { get; init; } = [];
 
     /// <summary>
-    /// The living party the <see cref="Board"/> was drawn for (members and levels, <c>GameEngine.PartyKey</c>): a recruit joining
+    /// The living party the <see cref="Board"/> was drawn for (members and levels, <see cref="Engine.TownDirector.PartyKey"/>): a recruit joining
     /// in town, a companion lost or a level gained there draws the board again for the party as it now stands. Null: not drawn yet.
     /// </summary>
     public string? BoardParty { get; set; }

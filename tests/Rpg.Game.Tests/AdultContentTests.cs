@@ -46,7 +46,7 @@ public class AdultContentTests
         Assert.False(engine.AdultContentActive);
         Assert.Contains("stay suitable for all audiences", provider.Requests[0].Messages[0].Content);
         Assert.DoesNotContain("Adult content: the player is an adult", provider.Requests[0].Messages[0].Content);
-        Assert.Contains(outcome.Outputs, o => o.Kind == GameOutputKind.Warning && o.Text == GameEngine.AdultModelMissing);
+        Assert.Contains(outcome.Outputs, o => o.Kind == GameOutputKind.Warning && o.Text == SessionZero.AdultModelMissing);
         Assert.Single(provider.Requests);
     }
 

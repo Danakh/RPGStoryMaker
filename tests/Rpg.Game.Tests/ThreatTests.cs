@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Rpg.AI;
+using Rpg.Game.GameMaster;
 using Rpg.Game.World;
 using Rpg.Localization;
 
@@ -39,7 +40,7 @@ public class ThreatTests
         await engine.RollAsync();
 
         Assert.Equal(59, engine.Session.World.Factions[0].Threat!.Progress);
-        Assert.DoesNotContain(GameEngine.CreateThreat, provider.Requests[0].JsonSchema!.Schema.GetRawText());
+        Assert.DoesNotContain(EngineActions.CreateThreat, provider.Requests[0].JsonSchema!.Schema.GetRawText());
         Assert.DoesNotContain("Menace (MJ)", provider.Requests[0].Messages[0].Content);
     }
 
@@ -57,7 +58,7 @@ public class ThreatTests
 
         var threat = engine.Session.World.Factions[0].Threat!;
         Assert.Equal(1, threat.Reached);
-        Assert.Equal(50 + 60 / GameEngine.FailureShare - 60, threat.Progress);
+        Assert.Equal(50 + 60 / Threat.FailureShare - 60, threat.Progress);
         var advanced = Assert.Single(engine.Session.Log.OfType<ThreatAdvanced>());
         Assert.Equal("Un navire s'échoue.", advanced.Step);
         Assert.Contains(provider.Requests[2].Messages, m => m.Content.Contains("Menace (MJ seulement) : La Cour de Cendre — Payer l'éveil, étape 1/3 atteinte : Un navire s'échoue."));
@@ -72,9 +73,9 @@ public class ThreatTests
         var provider = new ScriptedProvider([
             Gm("Un quai."),
             Gm("Veyra vous remercie.",
-                new { type = GameEngine.FactionReputation, faction = "La Cour de Cendre", change = "+1", reason = "le personnage a sauvé un de leurs messagers" },
-                new { type = GameEngine.CreateThreat, faction = "La Cour de Cendre", name = "Noyer le port", steps = "Des feux trompeurs | Un naufrage | Le port est à eux", days = 3 }),
-            Gm("Elle sourit encore.", new { type = GameEngine.FactionReputation, faction = "La Cour de Cendre", change = "+1", reason = "encore" }),
+                new { type = EngineActions.FactionReputation, faction = "La Cour de Cendre", change = "+1", reason = "le personnage a sauvé un de leurs messagers" },
+                new { type = EngineActions.CreateThreat, faction = "La Cour de Cendre", name = "Noyer le port", steps = "Des feux trompeurs | Un naufrage | Le port est à eux", days = 3 }),
+            Gm("Elle sourit encore.", new { type = EngineActions.FactionReputation, faction = "La Cour de Cendre", change = "+1", reason = "encore" }),
             Gm("Elle sourit encore."),
             Gm("Rien.")]);
         var engine = new GameEngine(NewSession(GameOptions.With([GameOptions.ThreatsId])), Rules, provider);
@@ -99,9 +100,9 @@ public class ThreatTests
     [Fact]
     public void TheReputation_IsBounded_AndNamed()
     {
-        Assert.Equal("ennemi juré", GameEngine.ReputationLabel(Threat.MinReputation).French);
-        Assert.Equal("devoted", GameEngine.ReputationLabel(Threat.MaxReputation).English);
-        Assert.Equal("neutre", GameEngine.ReputationLabel(0).French);
+        Assert.Equal("ennemi juré", Threat.ReputationLabel(Threat.MinReputation).French);
+        Assert.Equal("devoted", Threat.ReputationLabel(Threat.MaxReputation).English);
+        Assert.Equal("neutre", Threat.ReputationLabel(0).French);
     }
 
     [Fact]

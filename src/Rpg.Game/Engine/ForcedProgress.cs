@@ -1,22 +1,18 @@
+using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Story;
+using Rpg.Game.World;
 using Rpg.Localization;
 
-namespace Rpg.Game;
+namespace Rpg.Game.Engine;
 
 /// <summary>
-/// A way the engine offers to move a stalled adventure scene on (<see cref="GameEngine.ProgressOptions"/>): start one of its
-/// planned fights, take one of its exits, or conclude the adventure in its final scene.
+/// Forced progress: when the GM keeps the story in a scene for too long, the player may ask the engine to move it on.
 /// </summary>
-/// <param name="Id">What to send back to <see cref="GameEngine.ForceProgressAsync"/>.</param>
-/// <param name="Hint">What it means for the story (an exit's condition, rewards left behind), shown on demand.</param>
-public sealed record ProgressOption(string Id, LocalizedText Label, LocalizedText? Hint = null);
-
-// Forced progress: when the GM keeps the story in a scene for too long, the player may ask the engine to move it on.
-public sealed partial class GameEngine
+internal sealed class ForcedProgress(GameEngine engine) : EnginePart(engine)
 {
     /// <summary>Player inputs since the current adventure scene started (forced progress is offered past <see cref="AdventureActions.ForcedProgressAfter"/>).</summary>
-    public int SceneInputs => AdventureSceneInputs();
+    public int SceneInputs => Director.AdventureSceneInputs();
 
     private const string FightOption = "fight:";
     private const string ExitOption = "exit:";
@@ -32,18 +28,18 @@ public sealed partial class GameEngine
         get
         {
             // In the town of an open world: the quests of the board and the dungeon, whenever the player wants.
-            if (InTown)
-                return AwaitsPlayer && Session.IsStarted && !IsOver ? TownOptions() : [];
+            if (Town.InTown)
+                return AwaitsPlayer && Session.IsStarted && !IsOver ? Town.TownOptions() : [];
             if (!AwaitsPlayer || !Session.IsStarted || Adventure is null || Session.Adventure is not { Completed: false } progress)
                 return [];
             var scene = Adventure.FindScene(progress.SceneId)!;
-            if (AdventureSceneInputs() < AdventureActions.ForcedProgressAfter(scene))
+            if (Director.AdventureSceneInputs() < AdventureActions.ForcedProgressAfter(scene))
                 return [];
             var options = new List<ProgressOption>();
-            var fights = AdventureActions.FightChoices(Adventure, progress, _rules, Language, Session.World)?.Skip(1) ?? [];
+            var fights = AdventureActions.FightChoices(Adventure, progress, Rules, Language, Session.World)?.Skip(1) ?? [];
             foreach (var fight in fights)
             {
-                int index = scene.Encounters.ToList().FindIndex(e => World.WorldState.SameName(e.Label[Language], fight));
+                int index = scene.Encounters.ToList().FindIndex(e => WorldState.SameName(e.Label[Language], fight));
                 if (index < 0)
                     continue;
                 var label = scene.Encounters[index].Label;
@@ -76,9 +72,9 @@ public sealed partial class GameEngine
     /// <exception cref="LocalizedException">The option is not offered (any more).</exception>
     public async Task<TurnOutcome> ForceProgressAsync(string optionId, CancellationToken cancellationToken = default)
     {
-        ThrowIfOver();
-        if (InTown)
-            return await TakeTownOptionAsync(ProgressOptions.FirstOrDefault(o => o.Id == optionId)?.Id
+        Fate.ThrowIfOver();
+        if (Town.InTown)
+            return await Town.TakeTownOptionAsync(ProgressOptions.FirstOrDefault(o => o.Id == optionId)?.Id
                 ?? throw new LocalizedException("Ce choix n'est plus proposé.", "This choice is not offered any more."), cancellationToken);
         var option = ProgressOptions.FirstOrDefault(o => o.Id == optionId)
             ?? throw new LocalizedException("Cette façon d'avancer n'est plus proposée.", "This way to move on is not offered any more.");
@@ -105,10 +101,7 @@ public sealed partial class GameEngine
                 $"the character leaves this scene for \"{next.Title[Language]}\".");
         }
 
-        Session.Turn++;
-        Session.Remaining.Clear();
-        _previousSuggestions = [.. Session.Suggestions];
-        Session.Suggestions.Clear();
+        Engine.OpenTurn();
         var note = LocalizedText.Create(l => l.Pick($"Le moteur fait avancer l'histoire — {option.Label[l]}", $"The engine moves the story on — {option.Label[l]}"));
         Log(new ProgressForced(optionId, note));
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, Language.Pick(
@@ -116,10 +109,10 @@ public sealed partial class GameEngine
             $"{GmPrompts.EngineTag(Language)} The scene was going round in circles: at the player's request, the engine moves the story on; {what}")));
         var outputs = new TurnOutputs(Observer);
         outputs.Add(new GameOutput(GameOutputKind.Note, note));
-        await GmStepAsync(outputs, 0, cancellationToken, forced);
-        if (await DiedByActionAsync(outputs, cancellationToken))
-            return Finish(outputs);
-        await ContinueCampaignAsync(outputs, cancellationToken);
-        return Finish(outputs);
+        await Applier.GmStepAsync(outputs, new GmCall(), cancellationToken, forced);
+        if (await Fate.DiedByActionAsync(outputs, cancellationToken))
+            return Engine.Finish(outputs);
+        await Director.ContinueCampaignAsync(outputs, cancellationToken);
+        return Engine.Finish(outputs);
     }
 }

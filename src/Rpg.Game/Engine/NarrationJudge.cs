@@ -3,16 +3,17 @@ using System.Text.Json.Nodes;
 using Rpg.AI;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Story;
+using Rpg.Game.World;
 using Rpg.Localization;
 
-namespace Rpg.Game;
+namespace Rpg.Game.Engine;
 
 /// <summary>
 /// The judge's checks (option <see cref="GameOptions.JudgeChecks"/>): what the rules cannot check — does the narration keep the
 /// oracle's answer, does it stay clear of the player's lines and keep the veils off screen — is read by the judge model
 /// (<see cref="ModelRole.Judge"/>, the GM's model unless another is chosen), once per GM call, never as a word list.
 /// </summary>
-public sealed partial class GameEngine
+internal sealed class NarrationJudge(GameEngine engine) : EnginePart(engine)
 {
     private static readonly LlmJsonSchema JudgeSchema = new("narration_check", JsonSerializer.SerializeToElement(new JsonObject
     {
@@ -27,7 +28,7 @@ public sealed partial class GameEngine
     }));
 
     /// <summary>What the narration of this turn must respect, in the game's language; empty when there is nothing to check.</summary>
-    internal IReadOnlyList<string> NarrationConstraints()
+    public IReadOnlyList<string> NarrationConstraints()
     {
         var constraints = new List<string>();
         // The oracle's answers of this turn: the events since the player's last input.
@@ -42,7 +43,7 @@ public sealed partial class GameEngine
         foreach (var struck in Session.Story.XCards)
             constraints.Add(Language.Pick($"Sujet écarté par la carte X (ne revient jamais) : « {struck} »", $"Subject set aside by the X card (never comes back): \"{struck}\""));
         if (options.Adult)
-            constraints.Add(GameMaster.SessionZero.AbsoluteProhibitions(Language));
+            constraints.Add(SessionZero.AbsoluteProhibitions(Language));
         return constraints;
     }
 
@@ -50,7 +51,7 @@ public sealed partial class GameEngine
     /// Has the judge model read the narration against <see cref="NarrationConstraints"/>: the problem to send back to the GM, or
     /// null (respected, nothing to check, or the judge failed — a check never blocks the game).
     /// </summary>
-    private async Task<string?> JudgeNarrationAsync(string narration, CancellationToken cancellationToken)
+    public async Task<string?> JudgeNarrationAsync(string narration, CancellationToken cancellationToken)
     {
         var constraints = NarrationConstraints();
         if (constraints.Count == 0)
@@ -65,7 +66,7 @@ public sealed partial class GameEngine
         };
         try
         {
-            var content = (await _models.For(ModelRole.Judge).CompleteAsync(new LlmRequest(messages)
+            var content = (await Models.For(ModelRole.Judge).CompleteAsync(new LlmRequest(messages)
             {
                 JsonSchema = JudgeSchema,
                 Temperature = 0,

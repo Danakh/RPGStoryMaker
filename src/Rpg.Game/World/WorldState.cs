@@ -448,6 +448,9 @@ public sealed class Threat
 {
     public const int MaxDays = 60, MinReputation = -3, MaxReputation = 3;
 
+    /// <summary>The share of a step a failed roll of the character adds to each threat.</summary>
+    public const int FailureShare = 4;
+
     public required string Name { get; init; }
     public required List<string> Steps { get; init; }
     public int MinutesPerStep { get; init; } = 7 * GameTime.MinutesPerDay;
@@ -455,6 +458,18 @@ public sealed class Threat
     public int Reached { get; set; }
     public long Progress { get; set; }
     public bool Done => Reached >= Steps.Count;
+
+    /// <summary>The name of a reputation with a faction (<see cref="Faction.Reputation"/>), from sworn enemy (−3) to devoted (+3).</summary>
+    public static LocalizedText ReputationLabel(int reputation) => reputation switch
+    {
+        <= -3 => new("ennemi juré", "sworn enemy"),
+        -2 => new("hostile", "hostile"),
+        -1 => new("méfiant", "wary"),
+        0 => new("neutre", "neutral"),
+        1 => new("bien vu", "well regarded"),
+        2 => new("allié", "ally"),
+        _ => new("dévoué", "devoted"),
+    };
 }
 
 /// <summary>Whether a nonplayer character is still part of the story.</summary>

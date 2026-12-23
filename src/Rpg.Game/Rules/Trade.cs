@@ -5,7 +5,7 @@ namespace Rpg.Game.Rules;
 /// <summary>
 /// What a rule system says of trade (<see cref="IGameRules.Trade"/>): the price of an item of its catalog and the actions by
 /// which a member pays, is paid, gets or gives up items. Prices belong to the system, shops to the world
-/// (<see cref="World.NpcShop"/>); the engine's buy_item and sell_item actions (<c>GameEngine.Trade.cs</c>) put them together.
+/// (<see cref="World.NpcShop"/>); the engine's buy_item and sell_item actions (<see cref="Engine.TradeFamily"/>) put them together.
 /// </summary>
 public interface ITradeRules
 {
@@ -23,7 +23,7 @@ public interface ITradeRules
 
     /// <summary>
     /// The catalog item one of the system's actions gives a member (its item action with a gain), null for any other action:
-    /// lets the engine spot a purchase made by hand (<c>GameEngine.HandPurchase</c>).
+    /// lets the engine spot a purchase made by hand (<see cref="Engine.TradeFamily.HandPurchase"/>).
     /// </summary>
     TradeItem? ItemGained(GmAction action) => null;
 

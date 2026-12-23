@@ -367,7 +367,7 @@ public class AdventureTests
     [InlineData("Bandits écartés sans combat", "Morts évités ou repoussés sans combat", false)]
     [InlineData("Enquête menée (Aldric a parlé ou les traces du moulin sont lues)", "Passe des Hérons atteinte à travers la Vasière", false)]
     public void SameReason_MatchesRewordedRewardsOnly(string first, string second, bool same) =>
-        Assert.Equal(same, GameEngine.SameReason(first, second));
+        Assert.Equal(same, Likeness.SameReason(first, second));
 
     [Fact]
     public async Task SystemActionsGivenWithAPlannedCheck_WaitForTheResult()
@@ -1012,7 +1012,7 @@ public class AdventureTests
     public async Task AFinalSceneThatDragsOn_IsConcludedByTheEngine()
     {
         var responses = new List<string> { Gm("Le moulin grince."), GmIn("La grotte", "Vous filez droit vers la grotte."), "Résumé du village.", GmIn("La grotte", "La grotte est humide.") };
-        for (int i = 0; i < GameEngine.FinalSceneLimit; i++)
+        for (int i = 0; i < AdventureActions.FinalSceneLimit; i++)
             responses.Add(GmIn("La grotte", "Rien ne bouge."));
         responses.AddRange([Gm("Épilogue : le meunier vous remercie."), "Résumé de la grotte.", "Résumé du chapitre.", "Résumé.", "Résumé."]);
         var provider = new ScriptedProvider(responses);
@@ -1020,14 +1020,14 @@ public class AdventureTests
         await engine.StartAsync();
         await engine.PlayAsync("Je vais droit à la grotte.");
 
-        for (int i = 1; i < GameEngine.FinalSceneLimit; i++)
+        for (int i = 1; i < AdventureActions.FinalSceneLimit; i++)
             await engine.PlayAsync("J'attends.");
         Assert.False(engine.Session.Adventure!.Completed);
 
         var outcome = await engine.PlayAsync("J'attends encore.");
         Assert.True(engine.Session.Adventure!.Completed);
         Assert.Contains(outcome.Outputs, o => o.Text.French == "La dernière scène s'achève : l'aventure se conclut.");
-        Assert.Contains(engine.Session.Log.OfType<ActionApplied>(), a => a.Type == GameEngine.FinalSceneType);
+        Assert.Contains(engine.Session.Log.OfType<ActionApplied>(), a => a.Type == EngineActions.FinalScene);
     }
 
     [Fact]

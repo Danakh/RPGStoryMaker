@@ -24,8 +24,7 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 
 | # | Finding | Measure | Hinders |
 |---|---|---|---|
-| T1 | **`GameEngine` does everything**: dialogue with the GM and corrections, safety nets, applying actions, adventure, town, memory and summaries, time, encounters, party, trade, threats, oracle, options. Split into partial files, but **a single class** with some 25 private fields that every part reads and writes | ≈ 5,200 lines in 17 files (2,900 in 10 on 2026-11-24) | Everything that adds an action, a phase of the turn or a line of the prompt: stories told in play (3bis), party control and grid (4), marching order and dungeons (6) |
-| T2 | **An action of the engine is declared in five places**: its definition (`BuildActions`), whether it is offered (`RefreshCatalog` and flags set while building), its check (an `if` chain in `ValidateAll`), its application (another chain in `GmStepAsync`), and the schema rebuilt by hand wherever the party or an option changes | 9 actions of the engine in 3 families; 5 copies of the rebuild | Same as T1; forgetting one place is only seen in a game |
+| T1 | **What an answer of the GM does is one method** (`AnswerApplier.GmStepAsync`): planned rolls and fights, rewards, services, every action, the narration kept or dropped, what comes next. The rest of the engine is in classes since 2026-12-23 | ≈ 340 lines | Everything that adds a phase to the turn: stories told in play (3bis), party control and grid (4), marching order and dungeons (6) |
 | T3 | **Combat geometry inside the SRD's `Fight`**: positions per creature (line of zones) read and written directly by the attacks, spells, conditions and tactics | `Range` / `Advance` / `RangeBetween` in some 40 files; `Fight` alone is a partial class of ≈ 14,000 lines | Milestone 4 (grid), then 6 (marching order) |
 | T4 | **`Play.razor` is the whole game page**: story, streaming, input, oracle, engine commands, choices, traces and the client of a turn | 937 lines (600 on 2026-11-24): journal, map, points and memory were added before it was split | The page on a phone, the installable app (3bis), the map of a fight (4.7) |
 | T6 | **The API is written twice**, in `Endpoints` (server) and `InProcessApi` (browser), and nothing checks that they agree | 66 shared routes | Every new route: one forgotten in the page only shows when a player clicks |
@@ -35,35 +34,22 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 
 ### What the review of 2026-12-22 changes in the plan
 
-- **"A partial file becomes a class when a milestone needs to plug into it" did not work.** Trade, oracle, threats, options, memory, open world and judge were each added as one more partial file, because extracting first was always the longer way. The engine is now split first (§2), and a new feature of the engine is a class.
+- **"A partial file becomes a class when a milestone needs to plug into it" did not work.** Trade, oracle, threats, options, memory, open world and judge were each added as one more partial file, because extracting first was always the longer way. The engine was split into classes first (`src/Rpg.Game/CLAUDE.md`), and a new feature of the engine is one more class.
 - **`GameSession.Directives` and a public `IAnswerCheck` are dropped.** They were to carry what the engine imposes on the GM (oracle, events, threats, X card). These features are there without them: an engine entry of the transcript says what is true, the session zero section keeps what lasts, the judge's check verifies it. Nothing planned needs more.
 - **No `assets` nor `usage` table in SQLite**: the page has no SQLite. What a new feature stores is a collection of documents, like the portraits.
 
 ### Dependency map between pieces of work
 
 ```
-T1, T2 engine in classes ──▶ M3b stories told in play ──▶ M5 what is left ──▶ M6 marching order, dungeon actions
+T1 steps of an answer ──▶ M3b stories told in play ──▶ M5 what is left ──▶ M6 marching order, dungeon actions
 T3 IBattlefield, LineField ──▶ 4.1 Rpg.Tactics ──▶ 4.3 GridField ──▶ 4.5 party control, 4.6 ──▶ M6 dungeons, regions
 T4 game page in components ──▶ M3b phone, PWA ──▶ 4.7 map of the fight
 T6 one list of routes ──▶ every new route
 ```
 
-## 2. The engine in classes (T1, T2)
+## 2. The steps of an answer (T1)
 
-`GameEngine` stays the facade: the entry points (`StartAsync`, `PlayAsync`, `RollAsync`, `ActAsync`…), the order of a turn, and the game in play (session, hero, party, adventure, encounter) kept in step with the session. Each part becomes a class of the engine's folder with its own private state; parts read the game through the engine and call each other by name. No generic pipeline of "turn modules": named classes are enough.
-
-| Class | Takes over |
-|---|---|
-| `ActionCatalog` | The GM's actions and the answer schema, built in **one** place from an ordered list of families |
-| Families of actions (`IGmActionFamily`: `Definitions`, `Handles`, `Validate(action, world)`, `Apply(action)`) | World, rule system, trade, party, threats. **A new action is one class added to the list** |
-| `GmDialogue` | Prompt, schema of a call, correction loop, streaming, prompt budget, model of the call |
-| `AnswerChecks` | The nets, in order |
-| `AnswerApplier` | What a valid answer does, in named steps (planned rolls and fights, rewards, services, actions, narration kept or dropped, what comes next) |
-| `EncounterRunner` | The player's commands in a fight, what the GM tells of it, its end |
-| `StoryKeeper` | Ends of scenes and chapters, summaries, time and journeys, threats' clocks, chaos factor |
-| `AdventureDirector` | Scenes, rewards, forced progress, detour scenes, next adventure, town of an open world |
-
-Order: families and catalog first (they remove the duplicates), then the steps of `GmStepAsync`, then the classes one by one. Each step under unchanged outputs, in its own commit.
+`GmStepAsync` becomes a short method that names its steps — the planned roll or fight, the actions in order, the narration kept or dropped, the fight that starts, what comes next —, each a method working on the answer being applied (what it did, what the GM and the player are told of it). Under unchanged outputs.
 
 ## 3. The page and the server (T4, T6)
 

@@ -26,7 +26,11 @@ public sealed class FakeRules : IGameRules
             : Array.Empty<GmActionDefinition>(),
         .. WithTime ? [new GmActionDefinition("nap", new("Le personnage fait une sieste de deux heures.", "The character naps for two hours."), [], Peaceful: true)]
             : Array.Empty<GmActionDefinition>(),
+        .. ActionNamed is { } name ? [new GmActionDefinition(name, new("Autre action.", "Another action."), [])] : Array.Empty<GmActionDefinition>(),
     ];
+
+    /// <summary>Adds an action without parameters of that name.</summary>
+    public string? ActionNamed { get; init; }
 
     /// <summary>Adds "nap" (two hours of game time) and a second travel pace, "allure rapide" (half the time).</summary>
     public bool WithTime { get; init; }

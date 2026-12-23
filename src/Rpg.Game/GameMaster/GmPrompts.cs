@@ -560,7 +560,7 @@ public static class GmPrompts
     /// <summary>A faction's threat and the character's reputation with it, for the GM (option threats).</summary>
     private static string ThreatState(Faction faction, Language l)
     {
-        var reputation = l.Pick($" Réputation du personnage : {GameEngine.ReputationLabel(faction.Reputation)[l]}.", $" The character's reputation: {GameEngine.ReputationLabel(faction.Reputation)[l]}.");
+        var reputation = l.Pick($" Réputation du personnage : {Threat.ReputationLabel(faction.Reputation)[l]}.", $" The character's reputation: {Threat.ReputationLabel(faction.Reputation)[l]}.");
         if (faction.Threat is not { } threat)
             return reputation;
         var state = threat.Done
@@ -588,7 +588,7 @@ public static class GmPrompts
         var status = npc.Status == NpcStatus.Alive ? "" : $"{WorldActions.Label(npc.Status)[l]}, ";
         // With the threats option, the character's reputation with the NPC's factions colours how they receive them.
         var factions = npc.Factions.Select(f => world.Factions.FirstOrDefault(x => x.Id == f)).OfType<Faction>()
-            .Select(f => world.ThreatsShown && f.Reputation != 0 ? $"{f.Name} ({l.Pick("réputation", "reputation")} : {GameEngine.ReputationLabel(f.Reputation)[l]})" : f.Name).ToList();
+            .Select(f => world.ThreatsShown && f.Reputation != 0 ? $"{f.Name} ({l.Pick("réputation", "reputation")} : {Threat.ReputationLabel(f.Reputation)[l]})" : f.Name).ToList();
         var member = factions.Count > 0 ? l.Pick($" Membre de : {string.Join(", ", factions)}.", $" Member of: {string.Join(", ", factions)}.") : "";
         var secret = npc.Secret is { } hidden ? l.Pick($" Secret (MJ) : {hidden}", $" Secret (GM): {hidden}") : "";
         var recruit = npc.RecruitClass is { } recruitClass && !npc.Companion && npc.Status == NpcStatus.Alive

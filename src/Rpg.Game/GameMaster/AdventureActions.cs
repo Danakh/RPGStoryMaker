@@ -1010,6 +1010,13 @@ public static class AdventureActions
     public const int FinalSceneNudge = 5;
 
     /// <summary>
+    /// Player inputs in the final scene past which the engine concludes the adventure itself: Claude Haiku stayed in it for
+    /// 70 to 85 inputs (questions to every NPC, a new wolf invented around the mill, the search for Toby started again) in
+    /// spite of the reminder from <see cref="FinalSceneNudge"/> on; the campaign then goes on.
+    /// </summary>
+    public const int FinalSceneLimit = 3 * FinalSceneNudge;
+
+    /// <summary>
     /// Player inputs in another scene past which the reminder brings the GM back to its goal and exits: small models drift,
     /// inventing new mysteries and offering only actions that keep the character there.
     /// </summary>

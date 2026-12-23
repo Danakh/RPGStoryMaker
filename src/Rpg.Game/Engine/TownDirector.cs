@@ -6,20 +6,16 @@ using Rpg.Game.Story;
 using Rpg.Game.World;
 using Rpg.Localization;
 
-namespace Rpg.Game;
+namespace Rpg.Game.Engine;
 
 /// <summary>
-/// What the player may take next in the town of an open-world campaign (<see cref="GameEngine.TownChoices"/>): a quest of the
-/// guild's board, or the next floor of the dungeon (<paramref name="Floor"/>, its number).
+/// Open-world campaigns (<see cref="OpenWorldDefinition"/>): between two adventures the character lives in town, a slice-of-life
+/// scene the GM plays freely, and the player takes a quest of the guild's board or the next floor of the dungeon (the "scene"
+/// field, or the engine's choices through <see cref="ForcedProgress"/>).
 /// </summary>
-public sealed record TownChoice(Adventure Adventure, int? Floor);
-
-// Open-world campaigns (OpenWorldDefinition): between two adventures the character lives in town, a slice-of-life scene the GM
-// plays freely, and the player takes a quest of the guild's board or the next floor of the dungeon (the "scene" field, or the
-// engine's choices through ProgressOptions).
-public sealed partial class GameEngine
+internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
 {
-    private OpenWorldDefinition? OpenWorld => Session.Setting?.Campaign?.OpenWorld;
+    public OpenWorldDefinition? OpenWorld => Session.Setting?.Campaign?.OpenWorld;
 
     /// <summary>An adventure the GM's answer took in town ("scene" field), started once the turn leaves the player free.</summary>
     private Adventure? _townPick;
@@ -66,7 +62,7 @@ public sealed partial class GameEngine
     /// <summary>Values of the "scene" field in town: staying, then the title of each choice.</summary>
     public IReadOnlyList<string> TownSceneChoices => [TownPrompts.StayLabel[Language], .. TownChoices.Select(c => c.Adventure.Title[Language])];
 
-    private string TownName => OpenWorld is { } open && Session.World.LocationById(open.Hub) is { } hub ? hub.Name
+    public string TownName => OpenWorld is { } open && Session.World.LocationById(open.Hub) is { } hub ? hub.Name
         : Session.World.CurrentLocation?.Name ?? Language.Pick("la ville", "town");
 
     private IReadOnlyList<string> TownChoiceTexts() => [.. TownChoices.Select(c => TownPrompts.Choice(c.Adventure, c.Floor, Language, PartyRules.ChallengeOf(c.Adventure)))];
@@ -75,11 +71,11 @@ public sealed partial class GameEngine
     private string PartyKey => string.Join(",", Party.Living.Select(m => $"{m.Id}:{m.Character.Level}"));
 
     /// <summary>The engine message opening the town scene (<paramref name="first"/>: the game starts there).</summary>
-    private string TownOpening(bool first, string? recovered = null) =>
+    public string TownOpening(bool first, string? recovered = null) =>
         TownPrompts.Opening(Language, TownName, TownChoiceTexts(), OpenWorld?.Life?[Language], first, recovered);
 
     /// <summary>The reminder in town, or null outside it.</summary>
-    private string? TownReminder() => InTown ? TownPrompts.Reminder(Language, TownName, TownChoiceTexts()) : null;
+    public string? TownReminder() => InTown ? TownPrompts.Reminder(Language, TownName, TownChoiceTexts()) : null;
 
     /// <summary>The engine's suggestion in town (<see cref="TownPrompts.LookAtBoard"/>).</summary>
     private string BoardInput => TownPrompts.LookAtBoard[Language];
@@ -100,7 +96,7 @@ public sealed partial class GameEngine
     /// (<see cref="TownChoices"/>: the floor of the hero's level, else the board's best quest), which the GM takes through the
     /// "scene" field.
     /// </summary>
-    private void SuggestBoard()
+    public void SuggestBoard()
     {
         if (!InTown || !TownChoices.Any(c => c.Floor is null))
             return;
@@ -112,7 +108,7 @@ public sealed partial class GameEngine
     /// <summary>The way to take a choice in town as a <see cref="ProgressOption"/>.</summary>
     private const string TownOption = "town:";
 
-    private IReadOnlyList<ProgressOption> TownOptions()
+    public IReadOnlyList<ProgressOption> TownOptions()
     {
         int level = Character.Level ?? 1;
         var guild = OpenWorld?.Guild is { } id ? Session.World.LocationById(id)?.Name : null;
@@ -133,7 +129,7 @@ public sealed partial class GameEngine
     }
 
     /// <summary>The GM's answer in town named a choice in its "scene" field: it starts once the turn leaves the player free.</summary>
-    private void TakeTownPick(GmResponse response)
+    public void TakeTownPick(GmResponse response)
     {
         if (!InTown || response.Scene is not { } scene || WorldState.SameName(scene, TownPrompts.StayLabel[Language]))
             return;
@@ -144,7 +140,7 @@ public sealed partial class GameEngine
     /// After a turn of an open-world campaign: an adventure just completed sends the character back to town (a slice-of-life
     /// scene, the board drawn again); in town, the adventure the GM's answer took starts.
     /// </summary>
-    private async Task ContinueOpenWorldAsync(TurnOutputs outputs, CancellationToken cancellationToken)
+    public async Task ContinueOpenWorldAsync(TurnOutputs outputs, CancellationToken cancellationToken)
     {
         if (!AwaitsPlayer)
             return;
@@ -175,11 +171,10 @@ public sealed partial class GameEngine
     /// <summary>The adventure is over: its chapter ends, the party goes back to town, rests a few days, and the GM opens the town scene.</summary>
     private async Task ReturnToTownAsync(TurnOutputs outputs, CancellationToken cancellationToken)
     {
-        await EndChapterAsync(outputs, Adventure?.Title[Language], cancellationToken);
-        LeaveAdventureCompanions(outputs);
+        await Keeper.EndChapterAsync(outputs, Adventure?.Title[Language], cancellationToken);
+        Director.LeaveAdventureCompanions(outputs);
         Session.Adventure = null;
-        Adventure = null;
-        _plannedTypes = PlannedTypes(null);
+        Engine.Adventure = null;
         Session.Remaining.Clear();
         Session.Suggestions.Clear();
         if (OpenWorld is { } open && Session.World.LocationById(open.Hub) is { } hub)
@@ -189,23 +184,23 @@ public sealed partial class GameEngine
             foreach (var npc in Session.World.Party)
                 npc.LocationId = hub.Id;
         }
-        PassTime(GameTime.MinutesPerDay, inScene: false);
+        Clock.PassTime(GameTime.MinutesPerDay, inScene: false);
         string? recovered = null;
         if (PartyRules.Downtime() is { } downtime && downtime[Language].Length > 0)
         {
             Sync();
             outputs.Add(new GameOutput(GameOutputKind.Note, downtime));
-            Log(new ActionApplied(DowntimeType, downtime));
+            Log(new ActionApplied(EngineActions.Downtime, downtime));
             recovered = downtime[Language];
         }
         DrawBoard();
         AnnounceBoard(outputs);
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, TownOpening(first: false, recovered)));
-        await OpeningStepAsync(outputs, Opening.NextAdventure, cancellationToken);
+        await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NextAdventure), cancellationToken);
     }
 
     /// <summary>The quests of the board are drawn for the hero's level (<see cref="OpenWorldDefinition.DrawBoard"/>) and told to the player.</summary>
-    private void DrawBoard()
+    public void DrawBoard()
     {
         if (OpenWorld is not { } open || Session.Setting is not { } setting)
             return;
@@ -228,39 +223,36 @@ public sealed partial class GameEngine
                         + (PartyRules.ChallengeOf(c.Adventure) is { } fit ? l.Pick($", {fit.Name()[l]} pour le groupe)", $", {fit.Name()[l]} for the party)") : ")")))));
     }
 
-    private void AnnounceBoard(TurnOutputs outputs) => outputs.Add(new GameOutput(GameOutputKind.Note, BoardNote()));
+    public void AnnounceBoard(TurnOutputs outputs) => outputs.Add(new GameOutput(GameOutputKind.Note, BoardNote()));
 
     /// <summary>The player takes <paramref name="choice"/>: the town's chapter ends and the adventure starts, presented by the GM.</summary>
     private async Task LeaveTownAsync(TurnOutputs outputs, TownChoice choice, CancellationToken cancellationToken)
     {
-        await EndChapterAsync(outputs, TownName, cancellationToken);
+        await Keeper.EndChapterAsync(outputs, TownName, cancellationToken);
         Session.Board.Clear();
-        BeginAdventure(outputs, choice.Adventure);
+        Director.BeginAdventure(outputs, choice.Adventure);
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, TownPrompts.Departure(choice.Adventure, choice.Floor, Language)));
-        await OpeningStepAsync(outputs, Opening.NextAdventure, cancellationToken);
+        await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NextAdventure), cancellationToken);
     }
 
     /// <summary>
-    /// The player takes a choice of the town through the engine (<see cref="ProgressOptions"/>, id <c>town:&lt;adventure&gt;</c>)
+    /// The player takes a choice of the town through the engine (<see cref="ForcedProgress.ProgressOptions"/>, id <c>town:&lt;adventure&gt;</c>)
     /// instead of telling the GM: the adventure starts at once.
     /// </summary>
-    private async Task<TurnOutcome> TakeTownOptionAsync(string optionId, CancellationToken cancellationToken)
+    public async Task<TurnOutcome> TakeTownOptionAsync(string optionId, CancellationToken cancellationToken)
     {
         var choice = optionId.StartsWith(TownOption, StringComparison.Ordinal)
             ? TownChoices.FirstOrDefault(c => c.Adventure.Id == optionId[TownOption.Length..])
             : null;
         if (choice is null)
             throw new LocalizedException("Ce choix n'est plus proposé.", "This choice is not offered any more.");
-        Session.Turn++;
-        Session.Remaining.Clear();
-        _previousSuggestions = [.. Session.Suggestions];
-        Session.Suggestions.Clear();
+        Engine.OpenTurn();
         var label = TownOptions().First(o => o.Id == optionId).Label;
         var note = LocalizedText.Create(l => l.Pick($"Le personnage quitte la ville — {label[l]}", $"The character leaves town — {label[l]}"));
         Log(new ProgressForced(optionId, note));
         var outputs = new TurnOutputs(Observer);
         outputs.Add(new GameOutput(GameOutputKind.Note, note));
         await LeaveTownAsync(outputs, choice, cancellationToken);
-        return Finish(outputs);
+        return Engine.Finish(outputs);
     }
 }

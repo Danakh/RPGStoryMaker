@@ -1,32 +1,27 @@
 using Rpg.Game.GameMaster;
 using Rpg.Game.Rules;
+using Rpg.Game.Settings;
 using Rpg.Game.Story;
 using Rpg.Game.World;
 using Rpg.Localization;
 
-namespace Rpg.Game;
+namespace Rpg.Game.Engine;
 
 /// <summary>
 /// Threats and reputation (option <see cref="GameOptions.Threats"/>): the factions' goals advance whether the player acts or
 /// not — with game time, and a share of a step per failed roll of the character —; each step reached is told to the GM alone
-/// (the player learns it in the story). The GM may give a faction a new threat (<see cref="CreateThreat"/>) and move the
-/// character's reputation with it (<see cref="FactionReputation"/>, one step per faction and scene, bounded); the faction's NPCs
+/// (the player learns it in the story). The GM may give a faction a new threat (<see cref="EngineActions.CreateThreat"/>) and move the
+/// character's reputation with it (<see cref="EngineActions.FactionReputation"/>, one step per faction and scene, bounded); the faction's NPCs
 /// read it. Off, nothing moves and the GM has neither the actions nor the clocks.
 /// </summary>
-public sealed partial class GameEngine
+internal sealed class ThreatFamily(GameEngine engine) : ActionFamily(engine)
 {
-    public const string CreateThreat = "create_threat", FactionReputation = "faction_reputation";
-
-    /// <summary>The share of a step a failed roll of the character adds to each threat.</summary>
-    public const int FailureShare = 4;
-
-    /// <summary>The GM's threat actions, while the option is on and the world has factions.</summary>
-    private IEnumerable<GmActionDefinition> ThreatActions()
+    public override IEnumerable<GmActionDefinition> Definitions()
     {
         if (!Session.Options.Threats || Session.World.Factions.Count == 0)
             yield break;
         var factions = GmSchema.Enum([.. Session.World.Factions.Select(f => f.Name)]);
-        yield return new GmActionDefinition(CreateThreat,
+        yield return new GmActionDefinition(EngineActions.CreateThreat,
             new("Une faction se met à poursuivre un but menaçant (seulement quand l'histoire le révèle, et pour une faction sans menace en cours) : le moteur fait avancer son horloge avec le temps et les échecs du personnage, et te dit chaque étape atteinte.",
                 "A faction starts pursuing a threatening goal (only when the story reveals it, and for a faction with no threat under way): the engine advances its clock with time and the character's failures, and tells you each step reached."),
             [
@@ -35,7 +30,7 @@ public sealed partial class GameEngine
                 new("steps", GmSchema.String(), new("2 à 5 étapes dans l'ordre, séparées par « | », la dernière = le but atteint", "2 to 5 steps in order, separated by \"|\", the last = the goal reached")),
                 new("days", GmSchema.Integer(1, Threat.MaxDays), new($"jours de jeu par étape (1 à {Threat.MaxDays})", $"game days per step (1 to {Threat.MaxDays})")),
             ]);
-        yield return new GmActionDefinition(FactionReputation,
+        yield return new GmActionDefinition(EngineActions.FactionReputation,
             new("Ce que le personnage vient de faire change sa réputation auprès d'une faction (une fois par faction et par scène) : ses membres le traiteront en conséquence.",
                 "What the character just did changes their reputation with a faction (once per faction and scene): its members will treat them accordingly."),
             [
@@ -45,15 +40,14 @@ public sealed partial class GameEngine
             ]);
     }
 
-    private static bool IsThreatAction(string type) => type is CreateThreat or FactionReputation;
+    public override string Offer => Session.Options.Threats ? "threats" : "";
 
-    private LocalizedText? ValidateThreatAction(GmAction action, WorldState? world = null)
+    public override LocalizedText? Validate(GmAction action, WorldState world)
     {
-        world ??= Session.World;
         var name = action.GetText("faction") ?? "";
         if (world.Factions.FirstOrDefault(f => WorldState.SameName(f.Name, name)) is not { } faction)
             return LocalizedText.Create(l => l.Pick($"faction inconnue « {name} »", $"unknown faction \"{name}\""));
-        if (action.Type == CreateThreat)
+        if (action.Type == EngineActions.CreateThreat)
         {
             if (faction.Threat is { Done: false } current)
                 return LocalizedText.Create(l => l.Pick($"{faction.Name} poursuit déjà : {current.Name}", $"{faction.Name} already pursues: {current.Name}"));
@@ -73,12 +67,12 @@ public sealed partial class GameEngine
     private static List<string> Steps(GmAction action) =>
         [.. (action.GetText("steps") ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 
-    private GmActionResult ApplyThreatAction(GmAction action)
+    public override GmActionResult Apply(GmAction action)
     {
-        if (ValidateThreatAction(action) is { } error)
+        if (Validate(action, Session.World) is { } error)
             return new GmActionRejected(error);
         var faction = Session.World.Factions.First(f => WorldState.SameName(f.Name, action.GetText("faction")!));
-        if (action.Type == CreateThreat)
+        if (action.Type == EngineActions.CreateThreat)
         {
             faction.Threat = new Threat
             {
@@ -96,29 +90,17 @@ public sealed partial class GameEngine
             return new GmActionApplied(LocalizedText.Empty);
         faction.Reputation = reputation;
         var note = LocalizedText.Create(l => l.Pick(
-            $"Réputation auprès de {faction.Name} : {ReputationLabel(reputation)[l]} ({action.GetText("reason")}).",
-            $"Reputation with {faction.Name}: {ReputationLabel(reputation)[l]} ({action.GetText("reason")})."));
+            $"Réputation auprès de {faction.Name} : {Threat.ReputationLabel(reputation)[l]} ({action.GetText("reason")}).",
+            $"Reputation with {faction.Name}: {Threat.ReputationLabel(reputation)[l]} ({action.GetText("reason")})."));
         Log(new ReputationChanged(faction.Id, reputation, Session.Story.CurrentChapter.Number, Scene.Number, note));
         return new GmActionApplied(note);
     }
-
-    /// <summary>The name of a reputation, from sworn enemy (−3) to devoted (+3).</summary>
-    public static LocalizedText ReputationLabel(int reputation) => reputation switch
-    {
-        <= -3 => new("ennemi juré", "sworn enemy"),
-        -2 => new("hostile", "hostile"),
-        -1 => new("méfiant", "wary"),
-        0 => new("neutre", "neutral"),
-        1 => new("bien vu", "well regarded"),
-        2 => new("allié", "ally"),
-        _ => new("dévoué", "devoted"),
-    };
 
     /// <summary>
     /// The threats' clocks move on (option on): <paramref name="minutes"/> of game time, or a failed roll's share of a step
     /// (<paramref name="failure"/>). Each step reached is logged and told to the GM in an engine entry, not shown to the player.
     /// </summary>
-    private void AdvanceThreats(long minutes, bool failure = false)
+    public void AdvanceThreats(long minutes, bool failure = false)
     {
         if (!Session.Options.Threats)
             return;
@@ -126,7 +108,7 @@ public sealed partial class GameEngine
         {
             if (faction.Threat is not { Done: false } threat)
                 continue;
-            threat.Progress += failure ? threat.MinutesPerStep / FailureShare : minutes;
+            threat.Progress += failure ? threat.MinutesPerStep / Threat.FailureShare : minutes;
             while (threat.Progress >= threat.MinutesPerStep && !threat.Done)
             {
                 threat.Progress -= threat.MinutesPerStep;
@@ -143,14 +125,14 @@ public sealed partial class GameEngine
     }
 
     /// <summary>The option changed (or the game is loaded): the world shows the threats to the GM, and content threats are set up.</summary>
-    private void SyncThreats()
+    public void SyncThreats()
     {
         Session.World.ThreatsShown = Session.Options.Threats;
         if (!Session.Options.Threats || Session.Setting?.World is null)
             return;
         // Factions of the content whose threat the world does not have yet (a game created before the option was turned on).
         foreach (var faction in Session.World.Factions.Where(f => f.Threat is null && f.SourceId is not null))
-            if (new Settings.ResolvedSetting(Session.Setting.World, Session.Setting.Campaign).Factions.FirstOrDefault(s => s.Id == faction.SourceId)?.Threat is { } threat)
+            if (new ResolvedSetting(Session.Setting.World, Session.Setting.Campaign).Factions.FirstOrDefault(s => s.Id == faction.SourceId)?.Threat is { } threat)
                 faction.Threat = new Threat
                 {
                     Name = threat.Name[Language],

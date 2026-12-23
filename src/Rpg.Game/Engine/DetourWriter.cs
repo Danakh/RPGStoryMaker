@@ -1,25 +1,28 @@
 using Rpg.AI;
 using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
+using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Game.Story;
 using Rpg.Localization;
 
-namespace Rpg.Game;
+namespace Rpg.Game.Engine;
 
-// Scenes written during a game when the player leaves the adventure's frame (GameEngineOptions.GenerateScenes).
-public sealed partial class GameEngine
+/// <summary>
+/// Scenes written during a game when the player leaves the adventure's frame (<see cref="GameEngineOptions.GenerateScenes"/>).
+/// </summary>
+internal sealed class DetourWriter(GameEngine engine) : EnginePart(engine)
 {
     /// <summary>
     /// A scene may be written now: the option is on, a written adventure is being followed from the game's own copy, and
     /// fewer than <see cref="GameEngineOptions.MaxGeneratedScenes"/> were written for it, and the current scene is not the final
     /// one (a detour adds an exit to the scene it leaves: the adventure would have no final scene left).
     /// </summary>
-    private bool CanGenerateScene =>
-        _options.GenerateScenes && Adventure is not null && Session.Adventure is { Completed: false } progress
+    public bool CanGenerateScene =>
+        Options.GenerateScenes && Adventure is not null && Session.Adventure is { Completed: false } progress
         && Session.Setting?.FindAdventure(progress.AdventureId) is { } copy
         && copy.FindScene(progress.SceneId) is { IsFinal: false }
-        && copy.Scenes.Count(s => s.Id.StartsWith(AdventureActions.GeneratedScenePrefix, StringComparison.Ordinal)) < _options.MaxGeneratedScenes;
+        && copy.Scenes.Count(s => s.Id.StartsWith(AdventureActions.GeneratedScenePrefix, StringComparison.Ordinal)) < Options.MaxGeneratedScenes;
 
     /// <summary>
     /// The GM answered "out of the frame" in its "scene" field: the author model writes a scene for where the player goes
@@ -27,7 +30,7 @@ public sealed partial class GameEngine
     /// answer moves there like through any exit. When no scene could be written, the character stays in the current scene
     /// and the GM improvises there.
     /// </summary>
-    private async Task<GmResponse> GenerateSceneIfAskedAsync(GmResponse response, List<GameOutput> warnings, CancellationToken cancellationToken)
+    public async Task<GmResponse> GenerateSceneIfAskedAsync(GmResponse response, List<GameOutput> warnings, CancellationToken cancellationToken)
     {
         if (!AdventureActions.IsOffScript(response.Scene) || Adventure is null)
             return response;
@@ -46,7 +49,7 @@ public sealed partial class GameEngine
         SceneGeneration generation;
         try
         {
-            generation = await SceneGenerator.GenerateAsync(_models.For(ModelRole.Author), request, _rules, cancellationToken: cancellationToken);
+            generation = await SceneGenerator.GenerateAsync(Models.For(ModelRole.Author), request, Rules, cancellationToken: cancellationToken);
         }
         catch (LlmException ex)
         {
@@ -57,8 +60,7 @@ public sealed partial class GameEngine
         {
             int index = Session.Setting.Adventures.FindIndex(a => a.Id == source.Id);
             Session.Setting.Adventures[index] = written;
-            Adventure = written.Bind(Session.Setting.Resolve() ?? WorldOf(written.Id));
-            _plannedTypes = PlannedTypes(Adventure);
+            Engine.Adventure = written.Bind(Session.Setting.Resolve() ?? Engine.WorldOf(written.Id));
             Log(new SceneGenerated(written.Id, scene.Id, scene.Title[Language], intent));
             return response with { Scene = scene.Title[Language] };
         }

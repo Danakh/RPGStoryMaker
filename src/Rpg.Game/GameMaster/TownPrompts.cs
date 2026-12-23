@@ -51,12 +51,12 @@ public static class TownPrompts
             $"Between two adventures, in {town}: free slice of life (purchases at the rules' prices, rest, rumors, meetings), no XP. Offered right now: {list}. \"scene\" = \"{StayLabel[l]}\" while the player stays in town; the title of a quest as soon as the player accepts it, or the dungeon's as soon as they set off there: the engine then starts it. No other quest exists.");
     }
 
-    /// <summary>The engine's suggestion in town once the board was looked at: taking <paramref name="adventure"/> (<c>GameEngine.SuggestBoard</c>).</summary>
+    /// <summary>The engine's suggestion in town once the board was looked at: taking <paramref name="adventure"/> (<see cref="Engine.TownDirector.SuggestBoard"/>).</summary>
     public static string Accept(Adventure adventure, int? floor, Language l) => floor is { } number
         ? l.Pick($"descendre au niveau {number} du donjon : « {adventure.Title[l]} »", $"go down to floor {number} of the dungeon: \"{adventure.Title[l]}\"")
         : l.Pick($"accepter la quête « {adventure.Title[l]} »", $"accept the quest \"{adventure.Title[l]}\"");
 
-    /// <summary>The engine's suggestion in town while no adventure is in progress (<c>GameEngine.SuggestBoard</c>).</summary>
+    /// <summary>The engine's suggestion in town while no adventure is in progress (<see cref="Engine.TownDirector.SuggestBoard"/>).</summary>
     public static LocalizedText LookAtBoard { get; } = new("consulter les quêtes affichées au tableau de la guilde", "look at the quests posted on the guild's board");
 
     /// <summary>Engine message once the player took <paramref name="adventure"/> in town: the GM presents its first scene.</summary>

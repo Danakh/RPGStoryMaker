@@ -1,8 +1,3 @@
-using System.Text;
-using System.Text.RegularExpressions;
-using System.Text.Json;
-using Rpg.AI;
-using Rpg.Core.Dice;
 using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Rules;
@@ -10,10 +5,12 @@ using Rpg.Game.Story;
 using Rpg.Game.World;
 using Rpg.Localization;
 
-namespace Rpg.Game;
+namespace Rpg.Game.Engine;
 
-// Encounters (fights): the player's commands, decisive moments narrated by the GM, the end and its consequences.
-public sealed partial class GameEngine
+/// <summary>
+/// Encounters (fights): the player's commands, decisive moments narrated by the GM, the end and its consequences.
+/// </summary>
+internal sealed class EncounterRunner(GameEngine engine) : EnginePart(engine)
 {
     /// <summary>
     /// A command of the player during an encounter, resolved by the rule system without the GM.
@@ -34,13 +31,13 @@ public sealed partial class GameEngine
             if (!Encounter.Act(command))
             {
                 outputs.Add(new GameOutput(GameOutputKind.Note, Encounter.Help));
-                return Finish(outputs);
+                return Engine.Finish(outputs);
             }
         }
         catch (LocalizedException ex)
         {
             outputs.Add(new GameOutput(GameOutputKind.Warning, ex.Text));
-            return Finish(outputs);
+            return Engine.Finish(outputs);
         }
 
         Session.Turn++;
@@ -48,30 +45,30 @@ public sealed partial class GameEngine
         outputs.AddRange(lines.Select(line => new GameOutput(GameOutputKind.Encounter, line.Text)));
         Log(new EncounterActed(command, [.. lines.Select(line => line.Text)]));
         await AfterEncounterLinesAsync(outputs, lines, cancellationToken);
-        await ContinueCampaignAsync(outputs, cancellationToken);
-        return Finish(outputs);
+        await Director.ContinueCampaignAsync(outputs, cancellationToken);
+        return Engine.Finish(outputs);
     }
 
     /// <summary>
     /// The most recent lines of the fight shown to the GM when it ends; a long fight keeps its last ones (the decisive blows
     /// are at its end).
     /// </summary>
-    internal const int MaxCourseLines = 40;
+    private const int MaxCourseLines = 40;
 
     /// <summary>
     /// The encounter has just started: the GM tells what happens up to the player's first turn (who is faster, what the foes
     /// acting first do), when encounter narration is enabled; else, or when it is already over, as after any command.
     /// </summary>
-    private async Task EncounterStartedAsync(TurnOutputs outputs, IReadOnlyList<EncounterLine> lines, CancellationToken cancellationToken)
+    public async Task EncounterStartedAsync(TurnOutputs outputs, IReadOnlyList<EncounterLine> lines, CancellationToken cancellationToken)
     {
-        if (Encounter!.IsOver || !_options.NarrateEncounterHighlights)
+        if (Encounter!.IsOver || !Options.NarrateEncounterHighlights)
         {
             await AfterEncounterLinesAsync(outputs, lines, cancellationToken);
             return;
         }
         Sync();
         Observer?.EncounterUpdated(Encounter, Character);
-        await NarrateOnlyAsync(outputs, GmPrompts.EncounterOpening(Language, lines.Select(line => line.Text[Language])), GmTurnKind.Fight, cancellationToken);
+        await Dialogue.NarrateOnlyAsync(outputs, GmPrompts.EncounterOpening(Language, lines.Select(line => line.Text[Language])), GmTurnKind.Fight, cancellationToken);
     }
 
     /// <summary>The engine's lines of the encounter in progress (from its start), the last <see cref="MaxCourseLines"/> of them.</summary>
@@ -96,11 +93,11 @@ public sealed partial class GameEngine
         var highlights = lines.Where(line => line.Highlight is not null).Select(line => line.Highlight![Language]).ToList();
         if (Encounter!.IsOver)
         {
-            await EndEncounterAsync(outputs, _options.NarrateEncounterHighlights ? highlights : [], cancellationToken);
+            await EndEncounterAsync(outputs, Options.NarrateEncounterHighlights ? highlights : [], cancellationToken);
             return;
         }
         Sync();
-        if (_options.NarrateEncounterHighlights && highlights.Count > 0)
+        if (Options.NarrateEncounterHighlights && highlights.Count > 0)
         {
             Observer?.EncounterUpdated(Encounter, Character);
             await NarrateHighlightsAsync(outputs, highlights, cancellationToken);
@@ -109,7 +106,7 @@ public sealed partial class GameEngine
 
     /// <summary>A short narration of decisive moments, without actions: the encounter goes on.</summary>
     private Task NarrateHighlightsAsync(TurnOutputs outputs, IReadOnlyList<string> highlights, CancellationToken cancellationToken) =>
-        NarrateOnlyAsync(outputs, GmPrompts.EncounterHighlights(Language, highlights), GmTurnKind.Fight, cancellationToken);
+        Dialogue.NarrateOnlyAsync(outputs, GmPrompts.EncounterHighlights(Language, highlights), GmTurnKind.Fight, cancellationToken);
 
     private async Task EndEncounterAsync(TurnOutputs outputs, IReadOnlyList<string> highlights, CancellationToken cancellationToken)
     {
@@ -117,17 +114,17 @@ public sealed partial class GameEngine
         var report = ended.Report;
         RecordDeaths(ended.Defeated);
         foreach (var name in ended.FallenFollowers)
-            if (Session.World.FindNpc(name) is { Status: World.NpcStatus.Alive, Companion: false } fallen)
+            if (Session.World.FindNpc(name) is { Status: NpcStatus.Alive, Companion: false } fallen)
             {
-                fallen.Status = World.NpcStatus.Dead;
+                fallen.Status = NpcStatus.Dead;
                 fallen.Following = false;
                 fallen.Light = null;
             }
         foreach (var summoned in ended.Summoned)
-            Summon(summoned);
+            Engine.Summon(summoned);
         var survivors = ended.Survivors;
         var course = EncounterCourse();
-        Encounter = null;
+        Engine.Encounter = null;
         Log(new EncounterEnded(report));
         Sync();
         // The display shows the fight's last state (the last foe down) while the GM narrates the outcome.
@@ -135,19 +132,18 @@ public sealed partial class GameEngine
         Session.LostEncounter = survivors is { } standing && !Character.IsDead
             ? new LostEncounter(Session.Story.CurrentChapter.Number, Scene.Number, Session.World.CurrentLocationId, standing)
             : null;
-        SpareHero(outputs);
+        Fate.SpareHero(outputs);
         if (IsOver)
         {
-            await NarrateDeathAsync(outputs, report[Language], cancellationToken);
+            await Fate.NarrateDeathAsync(outputs, report[Language], cancellationToken);
             return;
         }
         var over = GmPrompts.EncounterOver(Language, report[Language], highlights, course.Lines, course.Omitted);
         if (Adventure is not null && Session.Adventure is { Completed: false } progress
-            && AdventureActions.FightChoices(Adventure, progress, _rules, Language, Session.World) is null)
+            && AdventureActions.FightChoices(Adventure, progress, Rules, Language, Session.World) is null)
             over += AdventureActions.ExitsAfterFights(Adventure, progress, Language);
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, over));
-        _nextKind = GmTurnKind.Fight;
-        await GmStepAsync(outputs, 0, cancellationToken);
+        await Applier.GmStepAsync(outputs, new GmCall(GmTurnKind.Fight), cancellationToken);
     }
 
     /// <summary>The NPCs the encounter killed (foes of a planned fight that are NPCs) are dead in the world.</summary>
@@ -156,9 +152,9 @@ public sealed partial class GameEngine
         foreach (var name in names)
         {
             var npc = Adventure is not null ? AdventureActions.NpcState(Adventure, Session.World, name) : Session.World.FindNpc(name);
-            if (npc is null || npc.Status == World.NpcStatus.Dead)
+            if (npc is null || npc.Status == NpcStatus.Dead)
                 continue;
-            npc.Status = World.NpcStatus.Dead;
+            npc.Status = NpcStatus.Dead;
             npc.Met = true;
         }
     }

@@ -143,7 +143,7 @@ public class CampaignTests
         Assert.Equal(1, ((FakeCharacter)engine.Character).Current.Downtimes);
         Assert.Contains("Entre les deux aventures, le personnage a récupéré : Ana se repose.", opening.Messages[^1].Content);
         Assert.Contains(outcome.Outputs, o => o.Text.French == "Ana se repose.");
-        Assert.Contains(engine.Session.Log.OfType<ActionApplied>(), e => e.Type == GameEngine.DowntimeType);
+        Assert.Contains(engine.Session.Log.OfType<ActionApplied>(), e => e.Type == EngineActions.Downtime);
         Assert.Contains("Aventures de la campagne : 1. Le rat (terminée) ; 2. Le loup (en cours) ; 3. Le dragon (à venir)", opening.Messages[0].Content);
         Assert.Contains("La for", opening.JsonSchema!.Schema.GetRawText()); // "ê" is escaped
         Assert.DoesNotContain("Le moulin", opening.JsonSchema.Schema.GetRawText());
@@ -181,7 +181,7 @@ public class CampaignTests
         Assert.Contains($"\"{OpeningConditions.TimeField}\"", provider.Requests[^1].JsonSchema!.Schema.GetRawText());
         // A day of downtime, then on to the next nightfall: day 2 at 8 pm.
         Assert.Equal(GameTime.MinutesPerDay + 20 * 60, engine.Session.Story.Time);
-        Assert.Contains(engine.Session.Log.OfType<ActionApplied>(), e => e.Type == GameEngine.OpeningType && e.Note.French.StartsWith("Moment : jour 2, soir (vers 20 h)."));
+        Assert.Contains(engine.Session.Log.OfType<ActionApplied>(), e => e.Type == EngineActions.Opening && e.Note.French.StartsWith("Moment : jour 2, soir (vers 20 h)."));
         Assert.Equal(engine.Session.Story.Time, GameRepository.Deserialize(GameRepository.Serialize(engine.Session)).Story.Time);
     }
 

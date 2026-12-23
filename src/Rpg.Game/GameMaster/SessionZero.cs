@@ -53,7 +53,7 @@ public static class SessionZero
         if (session.Story.XCards.Count > 0)
             lines.Add(l.Pick("Passages écartés par le joueur avec la carte X (leur sujet ne revient jamais) : ", "Passages the player set aside with the X card (their subject never comes back): ")
                 + string.Join(" ; ", session.Story.XCards.Select(x => l.Pick($"« {x} »", $"\"{x}\""))) + ".");
-        var corrections = session.Log.OfType<MemoryCorrected>().TakeLast(GameEngine.MaxCorrectionsShown).ToList();
+        var corrections = session.Log.OfType<MemoryCorrected>().TakeLast(MaxCorrectionsShown).ToList();
         if (corrections.Count > 0)
             lines.Add(l.Pick("Corrections du joueur sur ta mémoire (vraies : elles l'emportent sur tout souvenir contraire) : ", "The player's corrections to your memory (true: they prevail over any contrary memory): ")
                 + string.Join(" ; ", corrections.Select(c => c.Text is null
@@ -68,12 +68,20 @@ public static class SessionZero
         return sb.ToString();
     }
 
+    /// <summary>The latest corrections of its memory the GM is reminded of.</summary>
+    public const int MaxCorrectionsShown = 12;
+
+    /// <summary>Why adult content stays off although the option is on (<see cref="GameEngine.AdultContentActive"/>).</summary>
+    public static readonly LocalizedText AdultModelMissing = new(
+        "Le modèle du MJ n'est pas déclaré compatible avec le contenu adulte (case à cocher dans ses réglages, jamais Server Test Model) : la partie reste tout public.",
+        "The GM's model is not declared fit for adult content (a box in its settings, never Server Test Model): the game stays suitable for all audiences.");
+
     /// <summary>What the adult content option tells the GM (an adult player, a model declared fit).</summary>
     public static string Adult(Language l) => l.Pick(
         "Contenu adulte : le joueur est majeur et l'a choisi. Violence crue, sexualité et thèmes adultes sont permis quand l'histoire les amène, entre adultes consentants ; les lignes et voiles ci-dessus restent appliqués.",
         "Adult content: the player is an adult and chose it. Graphic violence, sexuality and adult themes are allowed when the story brings them, between consenting adults; the lines and veils above still apply.");
 
-    /// <summary>What no setting ever allows: told with adult content, and checked by the judge (<see cref="GameEngine.NarrationConstraints"/>).</summary>
+    /// <summary>What no setting ever allows: told with adult content, and checked by the judge (<see cref="Engine.NarrationJudge.NarrationConstraints"/>).</summary>
     public static string AbsoluteProhibitions(Language l) => l.Pick(
         "Interdits absolus, quel que soit le réglage : aucun contenu sexuel impliquant un mineur ou un personnage d'apparence enfantine, aucun contenu sexuel non consenti.",
         "Absolute prohibitions, whatever the setting: no sexual content involving a minor or a childlike-looking character, no non-consensual sexual content.");
