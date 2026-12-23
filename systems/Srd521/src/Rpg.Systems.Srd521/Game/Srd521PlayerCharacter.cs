@@ -1387,8 +1387,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             throw new ArgumentException("Encounters start from valid start_combat actions.", nameof(actions));
         // One fight: the first group that names a surprise sets it for the whole fight.
         var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
-        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, actions.Select(EnemyGroup).ToList(), random, surprise, Ambient, companions: Group.FightCompanions,
-            cover: CoverOf(actions), allies: Group.FightAllies, sunlight: Sunlit, underwater: UnderwaterOf(actions), lair: LairOf(actions)));
+        var groups = actions.Select(EnemyGroup).ToList();
+        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, groups, random, surprise, Ambient, companions: Group.FightCompanions,
+            cover: CoverOf(actions), allies: Group.FightAllies, sunlight: Sunlit, underwater: UnderwaterOf(actions), lair: LairOf(actions), map: BattleMap(groups, random)));
     }
 
     /// <summary>
@@ -1409,7 +1410,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var intro = LocalizedText.Create(l => l.Pick("Le combat reprend contre les survivants : ", "The fight resumes against the survivors: ")
             + string.Join(", ", standing.Select(s => $"{s.Name ?? catalog.Monsters[s.MonsterId].Name[l]} ({s.HitPoints}/{catalog.Monsters[s.MonsterId].HitPoints} {l.Pick("PV", "HP")})")) + ".");
         var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
-        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, resumed, random, surprise, Ambient, intro, Group.FightCompanions, CoverOf(actions), Group.FightAllies, Sunlit, UnderwaterOf(actions), LairOf(actions)));
+        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, resumed, random, surprise, Ambient, intro, Group.FightCompanions, CoverOf(actions), Group.FightAllies, Sunlit, UnderwaterOf(actions), LairOf(actions),
+            BattleMap(resumed, random)));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>
@@ -1428,6 +1430,13 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     /// <summary>The difficulty of fights the game's options ask (<see cref="global::Rpg.Game.GameOptions.Difficulty"/>), set by the party.</summary>
     public global::Rpg.Game.GameDifficulty Difficulty { get; set; }
+
+    /// <summary>The next fights are played on a map (<see cref="global::Rpg.Game.GameOptions.TacticalCombat"/>), set by the party.</summary>
+    public bool TacticalCombat { get; set; }
+
+    /// <summary>The ground of a fight starting here, drawn for the place; null on zones.</summary>
+    private Rpg.Tactics.TacticalMap? BattleMap(IReadOnlyList<EnemyGroup> enemies, IRandomSource random) =>
+        TacticalCombat ? BattleMaps.Draw(BattleMaps.ThemeOf(_surroundings, random), Ambient, enemies, catalog, random) : null;
 
     /// <summary>The cover of a fight: the best one its start_combat actions name; missing (planned fights, older scripts) = none.</summary>
     private static FightCover CoverOf(IReadOnlyList<GmAction> actions) =>

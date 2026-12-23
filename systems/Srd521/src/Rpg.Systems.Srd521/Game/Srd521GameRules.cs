@@ -28,6 +28,8 @@ public sealed class Srd521GameRules : IGameRules
         _campaigns = new(() => content.Campaigns(this));
     }
 
+    public IReadOnlyList<string> OwnOptions { get; } = [Rpg.Game.GameOptions.TacticalCombatId];
+
     private readonly Lazy<IReadOnlyList<Adventure>> _adventures;
     private readonly Lazy<IReadOnlyList<WorldDefinition>> _worlds;
     private readonly Lazy<IReadOnlyList<CampaignDefinition>> _campaigns;

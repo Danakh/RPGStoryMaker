@@ -320,11 +320,13 @@ public sealed partial class Fight
         },
         new("misty-step")
         {
-            Check = (fight, _, _) => fight.Enemies.Where(e => !e.Dead).All(e => fight.DistanceTo(e) >= Far)
+            Check = (fight, _, _) => fight.Grid is null && fight.Enemies.Where(e => !e.Dead).All(e => fight.DistanceTo(e) >= Far)
                 ? new LocalizedText("Tous les adversaires sont déjà loin.", "Every enemy is already far away.") : null,
             // A 30-foot teleport: farther from every enemy, without Opportunity Attacks.
             Cast = (fight, cast) =>
             {
+                if (fight.Teleport(fight.Actor, 30))
+                    return;
                 foreach (var enemy in fight.Enemies.Where(e => !e.Dead))
                     fight.Field.Push(fight.Actor, enemy);
                 fight.Say(cast.Line($"téléportation à {RulesText.Distance(30, Language.French)}, plus loin de chaque adversaire (sans attaque d’Opportunité).",

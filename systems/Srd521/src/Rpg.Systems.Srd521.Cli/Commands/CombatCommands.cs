@@ -46,7 +46,17 @@ public static class CombatCommands
 
         bool underwater = cli.HasFlag("underwater") || cli.HasFlag("sous-leau");
         bool lair = cli.HasFlag("lair") || cli.HasFlag("antre");
-        var fight = Fight.Start(catalog, sheet, groups, CliOptions.Random(cli), light: light, companions: companions, sunlight: sunlight, underwater: underwater, lair: lair);
+        // --map [theme]: on a map drawn at random, every member of the party commanded in turn.
+        var random = CliOptions.Random(cli);
+        Rpg.Tactics.TacticalMap? map = null;
+        if (cli.HasFlag("map") || cli.HasFlag("carte") || cli.Get("map") is not null || cli.Get("carte") is not null)
+        {
+            var theme = cli.Get("map") ?? cli.Get("carte") ?? Rpg.Tactics.MapThemes.Clearing;
+            if (!Rpg.Tactics.MapThemes.All.Contains(theme))
+                throw new LocalizedException($"--map : {string.Join(", ", Rpg.Tactics.MapThemes.All)}.", $"--map: {string.Join(", ", Rpg.Tactics.MapThemes.All)}.");
+            map = Rpg.Systems.Srd521.Game.BattleMaps.Draw(theme, light, groups, catalog, random);
+        }
+        var fight = Fight.Start(catalog, sheet, groups, random, light: light, companions: companions, sunlight: sunlight, underwater: underwater, lair: lair, map: map);
         int printed = 0;
         var console = new ConsoleFight
         {

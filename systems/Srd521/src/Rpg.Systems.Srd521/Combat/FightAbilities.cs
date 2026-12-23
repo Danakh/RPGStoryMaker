@@ -268,6 +268,8 @@ public sealed partial class Fight
 
         public void MoveAwayFromEnemies()
         {
+            if (fight.Teleport(c, 30))
+                return;
             foreach (var enemy in fight.Enemies.Where(e => !e.Dead))
                 fight.Field.Push(c, enemy);
         }

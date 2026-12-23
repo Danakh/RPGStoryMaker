@@ -48,7 +48,7 @@ public sealed partial class Fight
         .Select(x => new CarriedLight(LocalizedText.Create(l => $"{x.Gear.Name[l]} ({x.Holder})"), x.Gear.Light!, false));
 
     /// <summary>The light where <paramref name="c"/> stands.</summary>
-    public LightLevel LightAt(Combatant c) => Light == LightLevel.Bright ? LightLevel.Bright : Vision.LightAt(Light, Lights, FromLights(c));
+    public LightLevel LightAt(Combatant c) => Light == LightLevel.Bright ? LightLevel.Bright : Grid is not null ? LightOnMap(c) : Vision.LightAt(Light, Lights, FromLights(c));
 
     /// <summary>How far <paramref name="c"/> stands from the party's lights, which are with the player character: 0 for those of the party around them.</summary>
     private int FromLights(Combatant c) => c.OnPartySide && !Apart(c) ? 0 : Distance(Player, c);
@@ -68,13 +68,15 @@ public sealed partial class Fight
     /// <param name="feet">How far apart they are, when it is not where they are now (planning a move).</param>
     public bool CanSee(Combatant viewer, Combatant target, int? feet = null)
     {
+        if (Grid is not null && !Grid.Sees(viewer, target))
+            return false;
         if (Light == LightLevel.Bright || viewer == target || viewer.OnPartySide == target.OnPartySide)
             return true;
         int distance = feet ?? Distance(viewer, target);
         // Feral Senses (Ranger level 18): Blindsight 30 feet, independent of light.
         if (viewer.IsPlayer && StatsOf(viewer).FeralSensesSource is not null && distance <= 30)
             return true;
-        var light = target.OnPartySide ? LightAt(target) : Vision.LightAt(Light, Lights, distance);
+        var light = target.OnPartySide || Grid is not null ? LightAt(target) : Vision.LightAt(Light, Lights, distance);
         return Vision.CanSee(light, DarkvisionOf(viewer), distance);
     }
 
@@ -93,6 +95,8 @@ public sealed partial class Fight
     /// <summary>Whether <paramref name="c"/> stands in the Bright Light of a light revealing Invisible creatures (the party's lights).</summary>
     public bool Revealed(Combatant c)
     {
+        if (Grid is not null)
+            return LightsByHolder().Any(x => x.Lights.Any(light => light.Light.RevealsInvisible && Distance(x.Holder, c) <= light.Light.Bright) && Grid.Sees(x.Holder, c));
         int feet = FromLights(c);
         return Lights.Any(x => x.Light.RevealsInvisible && feet <= x.Light.Bright);
     }

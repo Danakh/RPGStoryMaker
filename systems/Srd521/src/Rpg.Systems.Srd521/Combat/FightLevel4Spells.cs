@@ -194,10 +194,12 @@ public sealed partial class Fight
         // A 500-foot teleport: every enemy as far as the battlefield goes, without Opportunity Attacks.
         new("dimension-door")
         {
-            Check = (fight, _, _) => fight.Enemies.Where(e => !e.Dead).All(e => fight.DistanceTo(e) >= Far)
+            Check = (fight, _, _) => fight.Grid is null && fight.Enemies.Where(e => !e.Dead).All(e => fight.DistanceTo(e) >= Far)
                 ? new LocalizedText("Tous les adversaires sont déjà loin.", "Every enemy is already far away.") : null,
             Cast = (fight, cast) =>
             {
+                if (fight.Teleport(fight.Actor, 500))
+                    return;
                 foreach (var enemy in fight.Enemies.Where(e => !e.Dead))
                 {
                     fight.Field.Push(fight.Actor, enemy);

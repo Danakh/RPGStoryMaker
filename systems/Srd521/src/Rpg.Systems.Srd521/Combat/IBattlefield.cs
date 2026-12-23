@@ -46,8 +46,8 @@ internal interface IBattlefield
     /// <summary><paramref name="mover"/> takes the step of <see cref="Away"/>, if there is one.</summary>
     void StepAway(Combatant mover, IReadOnlyCollection<Combatant> others);
 
-    /// <summary><paramref name="target"/> is pushed away from <paramref name="from"/>: out of its reach, unless there is nowhere to go.</summary>
-    void Push(Combatant from, Combatant target);
+    /// <summary><paramref name="target"/> is pushed <paramref name="feet"/> feet away from <paramref name="from"/>: out of its reach, unless there is nowhere to go.</summary>
+    void Push(Combatant from, Combatant target, int feet = 10);
 }
 
 /// <summary>A stretch of movement taken in one go: from one band to the next on a line, a square on a grid.</summary>

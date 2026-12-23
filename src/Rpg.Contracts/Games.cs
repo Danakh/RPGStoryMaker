@@ -83,14 +83,31 @@ public sealed record EncounterParticipantDto(string Name, bool IsPlayer, int Hit
 
 /// <param name="Command">Text sent as the player's input when the button is clicked.</param>
 /// <param name="Color">Color chosen by the rule system ("red", "orange", "yellow", "green", "blue", "purple"); null = none.</param>
-public sealed record EncounterCommandDto(string Label, string Command, string? Hint, string? Color = null);
+/// <param name="Cells">Squares of the map it can be aimed at ("e5"): the one chosen is added to the command.</param>
+public sealed record EncounterCommandDto(string Label, string Command, string? Hint, string? Color = null, IReadOnlyList<string>? Cells = null);
 
-public sealed record EncounterCommandGroupDto(string Title, IReadOnlyList<EncounterCommandDto> Commands);
+/// <param name="Token">On a map, the token these commands are about.</param>
+public sealed record EncounterCommandGroupDto(string Title, IReadOnlyList<EncounterCommandDto> Commands, string? Token = null);
+
+/// <summary>A fight on a map (see Rpg.Game.Rules.EncounterMap); positions are 0-based, a square's name is "e5".</summary>
+public sealed record EncounterMapDto(IReadOnlyList<string> Rows, IReadOnlyList<EncounterTokenDto> Tokens, IReadOnlyList<EncounterMoveDto> Moves,
+    IReadOnlyList<EncounterSquareDto> Lights, IReadOnlyList<EncounterSquareDto> Areas)
+{
+    [System.Text.Json.Serialization.JsonIgnore] public int Height => Rows.Count;
+    [System.Text.Json.Serialization.JsonIgnore] public int Width => Rows.Count == 0 ? 0 : Rows[0].Length;
+}
+
+public sealed record EncounterSquareDto(int X, int Y);
+
+public sealed record EncounterTokenDto(string Id, string Name, string Mark, int X, int Y, int Side, bool IsPlayer, bool IsActive, bool IsDown, int HitPoints, int MaxHitPoints);
+
+public sealed record EncounterMoveDto(string Cell, string Cost, IReadOnlyList<string> Path, IReadOnlyList<string> Warnings, string Command);
 
 /// <summary>An encounter in progress (a fight): the player's inputs are commands.</summary>
 /// <param name="Status">Situation and options, as text.</param>
 /// <param name="Help">List of the commands, as text.</param>
 /// <param name="Menus">The groups of buttons are menus, opened one at a time.</param>
+/// <param name="Map">The map, for a fight played on one.</param>
 /// <param name="Commands">Buttons available now (empty when it is not the player's turn, or for systems without them).</param>
 public sealed record EncounterDto(
     string Status,
@@ -99,7 +116,8 @@ public sealed record EncounterDto(
     IReadOnlyList<EncounterParticipantDto> Participants,
     IReadOnlyList<SheetEntryDto> Resources,
     IReadOnlyList<EncounterCommandGroupDto> Commands,
-    bool Menus = false);
+    bool Menus = false,
+    EncounterMapDto? Map = null);
 
 /// <summary>A game as shown to the player. Texts are in the request's language, except the GM's narration (game language).</summary>
 /// <param name="Character">Character sheet, as text.</param>

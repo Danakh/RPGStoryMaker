@@ -53,7 +53,7 @@ public sealed partial class Combatant
     /// <summary>For a creature summoned to the party's side: id of the combatant who summoned it; null otherwise.</summary>
     public string? SummonedBy { get; internal init; }
     /// <summary>What summoned it, the same for its replacement ("find-steed:thorin", <see cref="Rpg.Game.Rules.SummonedFollower.Key"/>); null otherwise.</summary>
-    public string? SummonKey { get; internal init; }
+    public string? SummonKey { get; internal set; }
     /// <summary>The Concentration spell that keeps a summoned creature here: it vanishes when the summoner's Concentration ends; null: until 0 HP.</summary>
     public string? SummonSpell { get; internal init; }
     /// <summary>The magic item that summoned it (<see cref="Definitions.SummonItemUse"/>): it leaves with the fight, never a follower; null otherwise.</summary>
@@ -130,6 +130,8 @@ public sealed partial class Combatant
     public bool BonusActionUsed { get => _bonusActionUsed || (OneActionOnly && _actionUsed); internal set => _bonusActionUsed = value; }
     public bool ReactionUsed { get => _reactionUsed || Slowed; internal set => _reactionUsed = value; }
     public int MovementLeft { get; internal set; }
+    /// <summary>On a map: the player leaves its turns to its tactics (<see cref="Fight.Commanded"/>).</summary>
+    public bool Delegated { get; internal set; }
     public bool Disengaged { get; internal set; }
     /// <summary>Dodge action: lasts until the start of the creature's next turn.</summary>
     public bool Dodging { get; internal set; }

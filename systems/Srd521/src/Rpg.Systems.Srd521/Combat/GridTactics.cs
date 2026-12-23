@@ -1,0 +1,68 @@
+using Rpg.Tactics;
+
+namespace Rpg.Systems.Srd521.Combat;
+
+/// <summary>
+/// Where to attack from, on a map: for each attack and each target, from the square one stands on, else from the nearest square within
+/// reach or range and in sight. A shooter with an enemy next to it looks for a square nobody threatens; what the way there provokes
+/// counts against the plan.
+/// </summary>
+public static partial class CombatTactics
+{
+    /// <summary>What each Opportunity Attack on the way takes off a plan's worth.</summary>
+    private const double ProvokedPenalty = 0.15;
+
+    private static Plan? BestGridPlan(Fight fight, Combatant attacker, IReadOnlyList<Combatant> targets, Combatant? preferred)
+    {
+        var grid = fight.Grid!;
+        var options = OptionsOf(fight, attacker).ToList();
+        bool moves = fight.Speed(attacker) > 0 && !attacker.SteadyAimSpeedZero && attacker.MovementLeft > 0 && attacker.SwallowedBy is null;
+        var here = grid.At(attacker);
+        int side = grid.Side(attacker);
+        var reach = moves ? fight.Reachable(attacker) : null;
+        var squares = reach?.Cells.Where(x => x.Value.CanStop && x.Key != here).OrderBy(x => x.Value.Cost).ThenBy(x => x.Key.Y).ThenBy(x => x.Key.X).ToList() ?? [];
+        var foes = fight.Opponents(attacker).Where(o => !o.IsDown && !o.Incapacitated).ToList();
+        bool pressed = foes.Any(o => fight.InMelee(attacker, o));
+        bool slips = pressed && !attacker.Disengaged && !attacker.BonusActionUsed && fight.CanDisengageAsBonus(attacker);
+        Plan? best = null;
+        foreach (var target in targets)
+        {
+            var goal = grid.Space(target);
+            foreach (var option in options)
+            {
+                if (option.CanReach(fight.Distance(attacker, target)) && grid.Sees(attacker, target))
+                {
+                    Consider(option, target, here, 0, false);
+                    if (option.Melee || !pressed)
+                        continue;
+                }
+                bool Good(Cell cell)
+                {
+                    var space = new Footprint(cell, side);
+                    return option.CanReach(Math.Max(GridField.Feet, GridField.Feet * space.Distance(goal))) && grid.Sees(space, goal)
+                        && (option.Melee || foes.All(o => space.Distance(grid.Space(o)) > 1));
+                }
+                foreach (var (cell, reached) in squares)
+                    if (Good(cell))
+                    {
+                        Consider(option, target, cell, reached.Cost, slips && !option.Melee);
+                        break;
+                    }
+            }
+        }
+        return best;
+
+        void Consider(AttackOption option, Combatant target, Cell from, int cost, bool disengage)
+        {
+            double score = from == here ? fight.ExpectedDamage(attacker, option, target, fight.Distance(attacker, target))
+                : grid.From(attacker, from, () => fight.ExpectedDamage(attacker, option, target, fight.Distance(attacker, target)));
+            if (preferred is not null && target == preferred && targets.Count > 1)
+                score *= 1.25;
+            if (from != here && !disengage)
+                score *= Math.Max(0.25, 1 - ProvokedPenalty * fight.Provoked(attacker, cost, reach!.PathTo(from)).Count);
+            var plan = new Plan(option, target, from != here, disengage, score) { To = from == here ? null : from };
+            if (score > 0 && (best is null || score > best.Score + 1e-9 || Math.Abs(score - best.Score) <= 1e-9 && Moves(plan) < Moves(best)))
+                best = plan;
+        }
+    }
+}

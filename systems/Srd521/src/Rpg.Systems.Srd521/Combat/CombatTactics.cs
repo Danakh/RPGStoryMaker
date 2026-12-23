@@ -9,10 +9,14 @@ namespace Rpg.Systems.Srd521.Combat;
 /// Every decision maximizes the expected damage (hit chance × average damage) of the turn; ties keep the simplest plan
 /// (no movement), then the first target or attack in order. The same situation always gives the same decisions.
 /// </summary>
-public static class CombatTactics
+public static partial class CombatTactics
 {
     /// <summary>A planned attack: from where it stands or after one step closer, with what, against whom.</summary>
-    private sealed record Plan(AttackOption Option, Combatant Target, bool Approach, bool Disengage, double Score);
+    private sealed record Plan(AttackOption Option, Combatant Target, bool Approach, bool Disengage, double Score)
+    {
+        /// <summary>On a map, the square to attack from; null: from where it stands.</summary>
+        public Rpg.Tactics.Cell? To { get; init; }
+    }
 
     /// <summary>
     /// A monster's turn against the party characters still standing (downed ones are no longer a threat: monsters leave
@@ -182,8 +186,13 @@ public static class CombatTactics
     public static void PlayPlayerTurn(Fight fight)
     {
         // A character put to sleep or paralyzed during their own turn (a restored fight) can only end it.
-        if (!fight.Current.Incapacitated)
-            PlayCharacterTurn(fight, fight.Current, CompanionTarget.Best);
+        var c = fight.Current;
+        if (c.IsAlly)
+            PlayAllyTurn(fight, c);
+        else if (c is { IsCompanion: true, Incapacitated: false })
+            CompanionTactics.PlayTurn(fight, c);
+        else if (!c.Incapacitated)
+            PlayCharacterTurn(fight, c, CompanionTarget.Best);
         if (!fight.IsOver)
             fight.EndTurn();
     }
@@ -405,6 +414,9 @@ public static class CombatTactics
                 break;
             }
             Execute(fight, pc, plan);
+            // Struck down or stunned on the way: the turn stops there.
+            if (pc.IsDown || pc.Incapacitated)
+                break;
         }
 
         // Haste: one more weapon attack without moving.
@@ -448,6 +460,8 @@ public static class CombatTactics
     /// <param name="preferred">A target whose expected damage counts a quarter more (monsters spreading their attacks).</param>
     private static Plan? BestPlan(Fight fight, Combatant attacker, IReadOnlyList<Combatant> targets, Combatant? preferred = null)
     {
+        if (fight.Grid is not null)
+            return BestGridPlan(fight, attacker, targets, preferred);
         Plan? best = null;
         bool canStillMove = fight.Speed(attacker) > 0;
         foreach (var target in targets)
@@ -544,7 +558,13 @@ public static class CombatTactics
 
     private static void Execute(Fight fight, Combatant attacker, Plan plan)
     {
-        if (plan.Disengage)
+        if (plan.To is { } square)
+        {
+            if (plan.Disengage)
+                fight.Disengage(bonusAction: true);
+            fight.MoveTo(square);
+        }
+        else if (plan.Disengage)
         {
             fight.Disengage(bonusAction: true);
             fight.Retreat();

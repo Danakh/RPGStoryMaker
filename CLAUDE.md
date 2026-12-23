@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `docs/ARCHITECTURE.md`: planned refactorings per milestone; read it before starting a milestone, remove finished items.
 - `docs/GM_ISSUES.md`: what the LLM game master gets wrong, per model.
 - `docs/SERVER.md` (public server, accounts, `soroto-bridge`, `soroto-server`), `docs/DEPLOYMENT.md`, `docs/GETTING_STARTED.md` (players, EN then FR), `docs/RULE_SYSTEMS.md` (adding a system).
-- **Per-project `CLAUDE.md`** (component details, loaded when working in that folder): `src/Rpg.Core`, `src/Rpg.AI`, `src/Rpg.Game`, `src/Rpg.Server` (+ Server.Data, Web), `src/Rpg.Mcp`, `src/Rpg.Desktop`, `src/Rpg.Bridge`, `src/Rpg.Local`, `src/Rpg.ServerManager`, `systems/Srd521`, `systems/Hitloaw`. Document new components there, not here.
+- **Per-project `CLAUDE.md`** (component details, loaded when working in that folder): `src/Rpg.Core`, `src/Rpg.Tactics`, `src/Rpg.AI`, `src/Rpg.Game`, `src/Rpg.Server` (+ Server.Data, Web), `src/Rpg.Mcp`, `src/Rpg.Desktop`, `src/Rpg.Bridge`, `src/Rpg.Local`, `src/Rpg.ServerManager`, `systems/Srd521`, `systems/Hitloaw`. Document new components there, not here.
 
 ## Commits
 
@@ -43,6 +43,7 @@ When a feature is finished (built, tests pass, docs updated) and there is nothin
 |---|---|
 | `src/Rpg.Localization` | `Language`, `LocalizedText`, `LocalizedException`, `TextKeys.Normalize`; no dependencies |
 | `src/Rpg.Core` | Dice, random tables, rule system abstraction |
+| `src/Rpg.Tactics` | Fights on a grid without any rule: map, paths, sight and cover, areas, procedural maps |
 | `src/Rpg.AI` | `ILlmProvider` and providers without heavy dependencies (OpenAI-compatible, Claude Code, Codex, Server Test Model, scripted), `IModelSet` / `ModelRole` |
 | `src/Rpg.AI.Providers` | `LlmProviderFactory`, `LlmDiagnostics` and the Anthropic provider with its SDK: kept out of the browser demo |
 | `src/Rpg.AI.Configuration` | Model settings kept on a player's machine (`ModelSettings`, `ModelDetection`, `SecretProtector`, `JsonFile<T>`), no UI |
@@ -111,7 +112,7 @@ dotnet run --project src/Rpg.Cli -- play auto Thorin --campaign willow-vale-chro
 dotnet run --project src/Rpg.Cli -- play auto continue thorinauto
 
 # Fight against SRD monsters (turn by turn, or --auto; --save writes HP/uses/XP back)
-dotnet run --project src/Rpg.Cli -- combat Thorin --monsters "2 goblin-warrior, wolf:far" --seed 1 [--auto] [--save] [--light ténèbres]
+dotnet run --project src/Rpg.Cli -- combat Thorin --monsters "2 goblin-warrior, wolf:far" --seed 1 [--auto] [--save] [--light ténèbres] [--map [theme]]
 
 # Release: the tag makes GitHub build the packages (GitHub Release) and the page (GitHub Pages); then the page on Soroto's site over SFTP (deploy/secret.ini)
 git tag v0.1.1; git push origin v0.1.1

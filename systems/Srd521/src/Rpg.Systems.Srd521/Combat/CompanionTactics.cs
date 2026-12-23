@@ -266,7 +266,7 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
             if (TryHeal(fight, healer, patient))
                 return;
         // Gone ahead, nothing reaches the wounded from there: go back to them, and try again.
-        if (!fight.Apart(healer) || patients.FirstOrDefault(p => p != healer && !fight.InMelee(healer, p)) is not { } far)
+        if ((fight.Grid is null && !fight.Apart(healer)) || patients.FirstOrDefault(p => p != healer && !fight.InMelee(healer, p)) is not { } far)
             return;
         while (fight.Speed(healer) > 0 && fight.NextStep(healer, far) is { } step && healer.MovementLeft >= step.Cost)
         {

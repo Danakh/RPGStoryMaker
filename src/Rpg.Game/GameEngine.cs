@@ -583,7 +583,7 @@ public sealed class GameEngine
             && Rules.AmbientLight(Session.Story.Time) == LightLevel.Bright;
         var land = Session.World.TerrainOf(Session.World.CurrentLocation);
         var surroundings = new Surroundings(Session.World.CurrentLocationId, light, sunlight, Session.Story.Time, land,
-            Session.World.AreaOf(Session.World.CurrentLocation)?.Id);
+            Session.World.AreaOf(Session.World.CurrentLocation)?.Id, Session.World.CurrentLocation?.Kind ?? default);
         Session.World.CurrentLight = surroundings.Light;
         Session.World.CurrentTerrain = Rules.Terrains.FirstOrDefault(t => t.Id == land);
         return PartyRules.Perceive(surroundings);

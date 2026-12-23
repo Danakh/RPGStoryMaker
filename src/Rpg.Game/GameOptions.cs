@@ -91,13 +91,19 @@ public sealed class GameOptions
     /// </summary>
     public bool FormationFights { get; set; }
 
+    /// <summary>
+    /// Fights on a map, square by square, the player commanding every member of the party. Only with a rule system that plays it
+    /// (<see cref="GameOptionDefinition.PerSystem"/>). A fight in progress does not change mode.
+    /// </summary>
+    public bool TacticalCombat { get; set; }
+
     /// <summary>Adult content: the player attested their majority; only with a model declared to allow it.</summary>
     public bool Adult { get; set; }
 
     public const string OracleId = "oracle", GmLikelihoodId = "gm-likelihood", RandomEventsId = "random-events", StoryEventsId = "story-events", ThreatsId = "threats",
         ToneId = "tone", PaceId = "pace", LinesId = "lines", VeilsId = "veils", LethalityId = "lethality", DifficultyId = "difficulty",
         XCardId = "x-card", JudgeChecksId = "judge-checks", MemoryEditingId = "memory-editing", BranchesId = "branches", IronModeId = "iron-mode",
-        IsekaiId = "isekai", FormationFightsId = "formation-fights", AdultId = "adult";
+        IsekaiId = "isekai", FormationFightsId = "formation-fights", TacticalCombatId = "tactical-combat", AdultId = "adult";
 
     /// <summary>The values of a toggle.</summary>
     public const string On = "on", Off = "off";
@@ -205,6 +211,10 @@ public sealed class GameOptions
             new("Chaque camp aligne une rangée avant et une rangée arrière de trois places ; au-delà, on attend en réserve qu'une place se libère. Chacun agit à son tour, et vous commandez tous les membres du groupe. Un combat en cours ne change pas de mode.",
                 "Each side has a front row and a back row of three places; beyond that, fighters wait in reserve for a free place. Everyone acts in turn, and you command every member of the party. A fight in progress does not change mode."),
             o => o.FormationFights, (o, on) => o.FormationFights = on) with { PerSystem = true },
+        Toggle(TacticalCombatId, Fights, new("Combat tactique sur carte", "Tactical combat on a map"),
+            new("Les combats se jouent sur une carte quadrillée, comme un jeu de figurines : déplacements case par case, murs, abris et terrain difficile, et vous commandez tous les membres du groupe et leurs créatures invoquées. Un combat en cours ne change pas de mode.",
+                "Fights are played on a gridded map, like a miniatures game: moves square by square, walls, cover and difficult terrain, and you command every member of the party and the creatures they summon. A fight in progress does not change mode."),
+            o => o.TacticalCombat, (o, on) => o.TacticalCombat = on) with { PerSystem = true },
         Toggle(AdultId, Campaign, new("Contenu adulte", "Adult content"),
             new("Réservé aux joueurs majeurs, avec un modèle déclaré compatible dans ses réglages. Les lignes et voiles restent appliqués, et les interdits absolus aussi (aucun mineur, rien de non consenti).",
                 "For adult players only, with a model declared compatible in its settings. Lines and veils still apply, and so do the absolute prohibitions (no minor, nothing non-consensual)."),

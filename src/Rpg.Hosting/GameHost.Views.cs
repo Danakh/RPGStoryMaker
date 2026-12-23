@@ -106,8 +106,19 @@ public sealed partial class GameHost
                 Links(rules, l, p.Name, p.State), p.Row == EncounterRow.None ? null : p.Row.ToString().ToLowerInvariant())).ToList(),
             Entries(view.Resources, l, rules),
             view.Commands.Select(g => new EncounterCommandGroupDto(g.Title[l],
-                g.Commands.Select(c => new EncounterCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color))).ToList())).ToList(),
-            view.Menus);
+                g.Commands.Select(c => new EncounterCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color), c.Cells)).ToList(), g.Token)).ToList(),
+            view.Menus,
+            view.Map is { } map ? Map(map, l) : null);
+    }
+
+    private static EncounterMapDto Map(EncounterMap map, Language l)
+    {
+        static EncounterSquareDto At(string text) => Rpg.Tactics.Cell.TryParse(text, out var cell) ? new(cell.X, cell.Y) : throw new FormatException($"Not a square: \"{text}\".");
+        return new(map.Rows,
+            [.. map.Tokens.Select(t => (Token: t, Square: At(t.Cell))).Select(t => new EncounterTokenDto(t.Token.Id, t.Token.Name[l], t.Token.Mark, t.Square.X, t.Square.Y, t.Token.Side,
+                t.Token.IsPlayer, t.Token.IsActive, t.Token.IsDown, t.Token.HitPoints, t.Token.MaxHitPoints))],
+            [.. map.Moves.Select(m => new EncounterMoveDto(m.Cell, m.Cost[l], m.Path, [.. m.Warnings.Select(w => w[l])], m.Command))],
+            [.. map.Lights.Select(At)], [.. map.Areas.Select(At)]);
     }
 
     private static string? ColorName(CommandColor color) => color == CommandColor.None ? null : color.ToString().ToLowerInvariant();

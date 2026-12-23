@@ -2188,3 +2188,207 @@ pre.command {
     border-radius: 0.3rem;
     font-size: 0.85rem;
 }
+
+/* A fight on a map, in the wide column: the map, what can be done, then everyone's state. */
+.encounter.on-map {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0.8rem;
+}
+
+    .encounter.on-map > .participants {
+        order: 1;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+        gap: 0.3rem 0.8rem;
+    }
+
+    .encounter.on-map > details {
+        order: 2;
+    }
+
+/* The map of a fight (BattleMap.razor): a unit is a square. */
+.battle-map-frame {
+    overflow: auto;
+    max-height: 75vh;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.battle-map {
+    display: block;
+    width: 100%;
+    min-width: 34rem;
+    height: auto;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+    .battle-map .ground {
+        fill: var(--bg);
+    }
+
+    .battle-map .grid {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 0.02;
+        opacity: 0.25;
+        pointer-events: none;
+    }
+
+    .battle-map .difficult {
+        fill: #8a9a5b;
+        fill-opacity: 0.4;
+    }
+
+    .battle-map .water {
+        fill: #3b82c4;
+        fill-opacity: 0.45;
+    }
+
+    .battle-map .obstacle {
+        fill: #8b6b47;
+        fill-opacity: 0.85;
+    }
+
+    .battle-map .wall {
+        fill: #5b5b63;
+    }
+
+    .battle-map .door {
+        fill: #b07a3c;
+        fill-opacity: 0.35;
+    }
+
+        .battle-map .door.closed {
+            fill-opacity: 1;
+        }
+
+    .battle-map .fire {
+        fill: #f59e0b;
+    }
+
+    .battle-map .area {
+        fill: #a855f7;
+        fill-opacity: 0.25;
+        pointer-events: none;
+    }
+
+    .battle-map .square {
+        fill: #22a06b;
+        fill-opacity: 0.2;
+        cursor: pointer;
+        outline: none;
+    }
+
+        .battle-map .square.risky {
+            fill: #e07a1f;
+            fill-opacity: 0.25;
+        }
+
+        .battle-map .square.aim {
+            fill: #6366f1;
+            fill-opacity: 0.3;
+        }
+
+        .battle-map .square:hover, .battle-map .square:focus-visible, .battle-map .square.chosen {
+            fill-opacity: 0.6;
+        }
+
+    .battle-map .path {
+        fill: none;
+        stroke: #22a06b;
+        stroke-width: 0.14;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        pointer-events: none;
+    }
+
+        .battle-map .path.risky {
+            stroke: #e07a1f;
+        }
+
+    .battle-map .token {
+        cursor: pointer;
+        outline: none;
+    }
+
+        .battle-map .token .body {
+            fill: #2563eb;
+            stroke: var(--bg);
+            stroke-width: 0.06;
+        }
+
+        .battle-map .token.foe .body {
+            fill: #b91c1c;
+        }
+
+        .battle-map .token.active .body {
+            stroke: #facc15;
+            stroke-width: 0.14;
+        }
+
+        .battle-map .token.selected .body, .battle-map .token:focus-visible .body {
+            stroke: var(--ink);
+            stroke-width: 0.14;
+        }
+
+        .battle-map .token.down {
+            opacity: 0.35;
+        }
+
+        .battle-map .token text {
+            fill: #fff;
+            font-size: 0.5px;
+            font-weight: 700;
+            text-anchor: middle;
+            pointer-events: none;
+        }
+
+        .battle-map .token .hp-track {
+            fill: #000;
+            fill-opacity: 0.55;
+        }
+
+        .battle-map .token .hp {
+            fill: #4ade80;
+        }
+
+.battle-map-hint {
+    min-height: 2.2rem;
+    margin: 0.4rem 0;
+}
+
+.battle-map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+    margin: 0 0 0.6rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85rem;
+}
+
+    .battle-map-legend i {
+        display: inline-block;
+        width: 0.8rem;
+        height: 0.8rem;
+        vertical-align: -0.1rem;
+        border: 1px solid var(--border);
+    }
+
+        .battle-map-legend i.difficult {
+            background: rgba(138, 154, 91, 0.4);
+        }
+
+        .battle-map-legend i.water {
+            background: rgba(59, 130, 196, 0.45);
+        }
+
+        .battle-map-legend i.obstacle {
+            background: #8b6b47;
+        }
+
+        .battle-map-legend i.wall {
+            background: #5b5b63;
+        }

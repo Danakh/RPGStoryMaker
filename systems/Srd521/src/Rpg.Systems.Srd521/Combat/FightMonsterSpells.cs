@@ -334,7 +334,7 @@ public sealed partial class Fight
                     monster.Concentration = spell.Spell;
                     AddLingering(new LingeringArea(CombatRanges.Of(Distance(monster, target)), save.Ability, SpellDc(monster, spell), save.Condition, definition.Name,
                         SpellUpcast.AddDice(lingering, definition.Upcast?.Dice, spell.Level - definition.Level), save.DamageType, save.HalfOnSuccess,
-                        spell.Spell, Concentration: true, CasterId: monster.Id));
+                        spell.Spell, Concentration: true, CasterId: monster.Id) { Squares = SquaresAround(target, 2) });
                 }
                 break;
             case SpellMissilesEffect missiles:
@@ -423,7 +423,7 @@ public sealed partial class Fight
             }
             // Misty Step: a 30-foot teleport out of melee, farther from the party (no Opportunity Attacks).
             case SpellSpecialEffect { Id: MistyStepId }:
-                if (PartySide.FirstOrDefault(p => !p.Dead && InMelee(monster, p)) is { } close)
+                if (!Teleport(monster, 30) && PartySide.FirstOrDefault(p => !p.Dead && InMelee(monster, p)) is { } close)
                     Field.Push(close, monster);
                 var distance = Field.Describe(Player, monster);
                 Say(LocalizedText.Create(l => l.Pick($"  {monster.Name[l]} se téléporte ({RulesText.Distance(30, l)}) : {distance[l]}.",

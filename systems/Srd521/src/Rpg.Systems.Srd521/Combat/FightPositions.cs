@@ -17,7 +17,7 @@ public sealed partial class Fight
     internal const int Far = 60;
 
     /// <summary>Where everyone stands.</summary>
-    internal IBattlefield Field { get; } = new LineField();
+    internal IBattlefield Field { get; private set; } = new LineField();
 
     // ───────────── Distances ─────────────
 
@@ -57,7 +57,7 @@ public sealed partial class Fight
     internal IEnumerable<FieldStep> StepsToward(Combatant mover, Combatant target)
     {
         foreach (var step in Field.Toward(mover, target))
-            yield return mover.IsEnemy ? step with { Cost = step.Cost + Hindrance(mover, target, step.Distance) } : step;
+            yield return mover.IsEnemy && Grid is null ? step with { Cost = step.Cost + Hindrance(mover, target, step.Distance) } : step;
     }
 
     /// <summary>
@@ -77,6 +77,8 @@ public sealed partial class Fight
     /// <summary>The next step of <paramref name="mover"/> toward <paramref name="target"/> (<see cref="StepsToward"/>); null when they are in melee.</summary>
     internal FieldStep? NextStep(Combatant mover, Combatant target)
     {
+        if (Grid is not null)
+            return Stretch(mover, target);
         foreach (var step in StepsToward(mover, target))
             return step;
         return null;
@@ -97,9 +99,9 @@ public sealed partial class Fight
     }
 
     /// <summary>The <see cref="Actor"/> pushes <paramref name="target"/> out of its reach; returns what to tell, without a full stop.</summary>
-    private LocalizedText Push(Combatant target)
+    private LocalizedText Push(Combatant target, int feet = 10)
     {
-        Field.Push(Actor, target);
+        Field.Push(Actor, target, feet);
         var distance = Field.Describe(Actor, target);
         return InMelee(target)
             ? LocalizedText.Create(l => l.Pick($"{target.Name[l]} n’a nulle part où reculer", $"{target.Name[l]} has nowhere left to go"))
@@ -115,7 +117,15 @@ public sealed partial class Fight
         if (target.Dead || target == mover || (mover.IsEnemy && target.IsEnemy))
             throw new LocalizedException("Cible invalide.", "Invalid target.");
         if (NextStep(mover, target) is not { } step)
-            throw new LocalizedException(AlreadyInMelee(target));
+            throw new LocalizedException(InMelee(mover, target) ? AlreadyInMelee(target)
+                : LocalizedText.Create(l => l.Pick($"{mover.Name[l]} ne peut pas s’approcher davantage de {target.Name[l]}.", $"{mover.Name[l]} cannot get any closer to {target.Name[l]}.")));
+        if (Grid is not null)
+        {
+            if (mover.MovementLeft < step.Cost)
+                Spend(mover, step.Cost);
+            WalkToward(mover, target);
+            return;
+        }
         Spend(mover, step.Cost);
         var inMelee = Opponents(mover).Where(o => InMelee(mover, o)).ToList();
         // Whoever stands in melee with the mover and will not any more takes its chance.
@@ -136,7 +146,15 @@ public sealed partial class Fight
             : mover.OnPartySide
                 ? l.Pick($"{mover.Name[l]} s’avance vers {target.Name[l]} ({distance[l]}).", $"{mover.Name[l]} moves toward {target.Name[l]} ({distance[l]}).")
                 : l.Pick($"{mover.Name[l]} s’approche de {target.Name[l]} ({distance[l]}).", $"{mover.Name[l]} moves toward {target.Name[l]} ({distance[l]}).")));
-        // Arriving in melee of opponents: they are found, Spirit Guardians strike, a readied attack goes off.
+        Arrive(mover, inMelee);
+    }
+
+    /// <summary>
+    /// <paramref name="mover"/> just came into melee of opponents (those of <paramref name="inMelee"/> it was with already): they are found,
+    /// Spirit Guardians strike, a readied attack goes off.
+    /// </summary>
+    private void Arrive(Combatant mover, IReadOnlyCollection<Combatant> inMelee)
+    {
         foreach (var opponent in Opponents(mover).Where(o => InMelee(mover, o)).ToList())
         {
             var enemy = mover.IsEnemy ? mover : opponent;
@@ -162,7 +180,7 @@ public sealed partial class Fight
     // ───────────── Apart from the party ─────────────
 
     /// <summary>Whether a companion or an ally stands apart from the party (it went ahead on its own).</summary>
-    public bool Apart(Combatant c) => c.OnPartySide && !InMelee(Player, c);
+    public bool Apart(Combatant c) => Grid is null && c.OnPartySide && !InMelee(Player, c);
 
     /// <summary>
     /// The player character retreats or flees: companions and allies who went ahead come back with the party (those in melee

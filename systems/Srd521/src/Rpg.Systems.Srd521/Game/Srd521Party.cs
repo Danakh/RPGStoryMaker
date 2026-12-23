@@ -153,8 +153,12 @@ public sealed partial class Srd521Party : IPartyRules
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) => Hero.LoadEncounter(state, random);
 
-    /// <summary>The difficulty of fights: the hero's encounters adjust the number of foes (<see cref="Srd521PlayerCharacter.Difficulty"/>).</summary>
-    public void Configure(global::Rpg.Game.GameOptions options) => Hero.Difficulty = options.Difficulty;
+    /// <summary>The difficulty of fights: the hero's encounters adjust the number of foes (<see cref="Srd521PlayerCharacter.Difficulty"/>) and are played on a map or not.</summary>
+    public void Configure(global::Rpg.Game.GameOptions options)
+    {
+        Hero.Difficulty = options.Difficulty;
+        Hero.TacticalCombat = options.TacticalCombat;
+    }
 
     /// <summary>
     /// The lethality option spares the hero: back to life with 1 Hit Point, conscious, death saving throws and the time dead

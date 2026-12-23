@@ -75,7 +75,7 @@ public sealed class Srd521Encounter : IEncounter
         {
             case "flee":
                 return CommandColor.Red;
-            case "approach" or "retreat" or "mount" or "dismount":
+            case "approach" or "retreat" or "move" or "mount" or "dismount":
                 return CommandColor.Yellow;
             case "attack" or "dodge" or "wake" or "touch" or "spark" or "turn" or "lands" or "breath" or "preserve" or "throw"
                 or "grapple" or "shove" or "help" or "influence" or "study" or "ready" or "search" or "escape" or "pull":
@@ -85,9 +85,9 @@ public sealed class Srd521Encounter : IEncounter
             case "bonus":
             {
                 // The Nick mastery makes the Light weapon's extra attack part of the Attack action.
-                var attacks = Fight.AttacksOf(Fight.Player);
+                var attacks = Fight.AttacksOf(Fight.Active);
                 bool nick = int.TryParse(words.ElementAtOrDefault(2), out int j) && j >= 1 && j <= attacks.Count
-                    && attacks[j - 1].Mastery == Definitions.WeaponMastery.Nick && !Fight.Player.NickUsed;
+                    && attacks[j - 1].Mastery == Definitions.WeaponMastery.Nick && !Fight.Active.NickUsed;
                 return nick ? CommandColor.Orange : CommandColor.Green;
             }
             case "cast":
@@ -116,9 +116,10 @@ public sealed class Srd521Encounter : IEncounter
     {
         get
         {
-            var pc = Fight.Player;
+            var pc = Fight.Active;
             bool playerTurn = !Fight.IsOver && Fight.Current == pc && !pc.IsDown;
-            var title = LocalizedText.Create(l => $"Round {Fight.Round}" + (playerTurn ? l.Pick(" — à vous de jouer", " — your turn") : ""));
+            var title = LocalizedText.Create(l => $"Round {Fight.Round}" + (!playerTurn ? "" : Fight.Grid is null ? l.Pick(" — à vous de jouer", " — your turn")
+                : l.Pick($" — à vous de jouer : {pc.Name[l]}", $" — your turn: {pc.Name[l]}")));
 
             var participants = Fight.Order.Select(c => new EncounterParticipant(
                 c.DisplayName, c.OnPartySide, c.HitPoints, c.MaxHitPoints,
@@ -130,11 +131,11 @@ public sealed class Srd521Encounter : IEncounter
                     if (c.HideDc > 0)
                         parts.Add(l.Pick($"caché (DD {c.HideDc})", $"hidden (DC {c.HideDc})"));
                     if (c.IsCompanion)
-                        parts.Add(l.Pick("compagnon", "companion") + (c.Tactics is { } tactics ? $" ({tactics.Describe()[l]})" : ""));
+                        parts.Add(l.Pick("compagnon", "companion") + (c.Tactics is { } tactics && !Fight.Commanded(c) ? $" ({tactics.Describe()[l]})" : ""));
                     if (c.IsAlly)
                         parts.Add(l.Pick("accompagnant", "follower"));
                     if (c.IsEnemy)
-                        parts.Add(Fight.Field.Describe(pc, c)[l]);
+                        parts.Add(Fight.WhereFrom(pc, c)[l]);
                     // Gone ahead of the party: how far from the character, and who it is in melee with.
                     if (Fight.Apart(c))
                     {
@@ -142,9 +143,9 @@ public sealed class Srd521Encounter : IEncounter
                         parts.Add(l.Pick($"en avant ({Fight.Field.Describe(pc, c)[l]} du personnage)", $"ahead ({Fight.Field.Describe(pc, c)[l]} from the character)")
                             + (engaged.Count == 0 ? "" : l.Pick(", au contact de ", ", in melee with ") + string.Join(", ", engaged)));
                     }
-                    if (c.IsEnemy && !Fight.CanSee(pc, c))
+                    if (c.IsEnemy && Fight.InSight(pc, c) && !Fight.CanSee(pc, c))
                         parts.Add(l.Pick("invisible dans les Ténèbres", "unseen in Darkness"));
-                    if (c.IsEnemy && !Fight.CanSee(c, pc))
+                    if (c.IsEnemy && Fight.InSight(pc, c) && !Fight.CanSee(c, pc))
                         parts.Add(l.Pick("ne vous voit pas", "can't see you"));
                     parts.Add(l.Pick($"CA {c.ArmorClass}", $"AC {c.ArmorClass}"));
                     if (c.TemporaryHitPoints > 0)
@@ -159,7 +160,7 @@ public sealed class Srd521Encounter : IEncounter
                 IsDown: c.IsDown)).ToList();
 
             if (!playerTurn)
-                return new EncounterView(title, participants, [], []);
+                return new EncounterView(title, participants, [], [], Map: MapView(pc, playerTurn));
 
             static LocalizedText T(string fr, string en) => new(fr, en);
             // Every hint starts with what the command spends.
@@ -177,10 +178,13 @@ public sealed class Srd521Encounter : IEncounter
                 new(T("Déplacement", "Movement"), LocalizedText.Create(l => RulesText.Distance(pc.MovementLeft, l))),
             };
 
+            if (pc.IsAlly)
+                return new EncounterView(title, participants, resources, AllyCommands(pc), Map: MapView(pc, playerTurn));
+
             var groups = new List<EncounterCommandGroup>();
             var attacks = Fight.AttacksOf(pc);
             var living = Fight.Enemies.Where(e => !e.Dead).ToList();
-            bool canRetreat = pc.MovementLeft > 0 && pc.MovementLeft >= Fight.RetreatCost && Fight.PartySide.All(p => (p.Dead || p.SwallowedBy is null) && (p.IsDown || Fight.GrapplerOf(p) is null));
+            bool canRetreat = Fight.Grid is null && pc.MovementLeft > 0 && pc.MovementLeft >= Fight.RetreatCost && Fight.PartySide.All(p => (p.Dead || p.SwallowedBy is null) && (p.IsDown || Fight.GrapplerOf(p) is null));
             bool allFar = living.All(e => Fight.Distance(pc, e) >= Fight.Far);
             LocalizedText MoveHint(int feet) => LocalizedText.Create(l => l.Pick($"Déplacement : {RulesText.Distance(feet, l)}", $"Movement: {RulesText.Distance(feet, l)}"));
             // Retreating moves away from every enemy: offered next to each of them, before or after attacking.
@@ -194,7 +198,7 @@ public sealed class Srd521Encounter : IEncounter
             for (int i = 0; i < Fight.Enemies.Count; i++)
             {
                 var enemy = Fight.Enemies[i];
-                if (enemy.Dead || Fight.Absent(enemy))
+                if (enemy.Dead || Fight.Absent(enemy) || !Fight.Spotted(enemy))
                     continue;
                 var commands = new List<EncounterCommand>();
                 for (int j = 0; j < attacks.Count; j++)
@@ -246,7 +250,7 @@ public sealed class Srd521Encounter : IEncounter
                 if (Fight.CanShove(enemy.Id, prone: false) is null)
                     commands.Add(new(T("Bousculade : repousser", "Shove: push"), $"shove {i + 1} push", LocalizedText.Create(l => Costs(attackCost, LocalizedText.Create(lang => lang.Pick(
                         $"à la place d’une attaque, JS de Force ou de Dextérité DD {dc} ou repoussé hors d’allonge", $"in place of one attack, Strength or Dexterity save DC {dc} or pushed out of reach")))[l])));
-                if (Fight.Companions.Any(m => !m.IsDown) && Fight.CanHelp(enemy.Id) is null)
+                if (Fight.Party.Any(m => m != pc && !m.IsDown) && Fight.CanHelp(enemy.Id) is null)
                     commands.Add(new(T("Soutien", "Help"), $"help {i + 1}",
                         T("Action : la prochaine attaque d’un compagnon contre lui a l’Avantage", "Action: a companion’s next attack against it has Advantage")));
                 if (Fight.CanInfluence(enemy.Id) is null)
@@ -268,12 +272,12 @@ public sealed class Srd521Encounter : IEncounter
                     if (Fight.CanReadySpell(known.Spell.Id, enemy.Id) is null)
                         commands.Add(new(LocalizedText.Create(l => l.Pick("Intention : ", "Ready: ") + known.Spell.Name[l]), $"ready cast {known.Spell.Id} {i + 1}",
                             T("Action : le sort est retenu (Concentration) et libéré par la Réaction s’il s’approche ou attaque", "Action: the spell is held (Concentration) and released by the Reaction if it comes close or attacks")));
-                if (!Fight.InMelee(pc, enemy) && pc.MovementLeft >= Fight.ApproachCost(enemy))
-                    commands.Add(new(T("S’approcher", "Approach"), $"approach {i + 1}", MoveHint(Fight.ApproachCost(enemy))));
+                if (!Fight.InMelee(pc, enemy) && Fight.ApproachCost(enemy) is var approach && (Fight.Grid is null || approach > 0) && pc.MovementLeft >= approach)
+                    commands.Add(new(T("S’approcher", "Approach"), $"approach {i + 1}", MoveHint(approach)));
                 if (canRetreat)
                     commands.Add(retreat);
                 if (commands.Count > 0)
-                    groups.Add(new(LocalizedText.Create(l => $"{enemy.DisplayName[l]} ({Fight.Field.Describe(pc, enemy)[l]})"), commands));
+                    groups.Add(new(LocalizedText.Create(l => $"{enemy.DisplayName[l]} ({Fight.Field.Describe(pc, enemy)[l]})"), commands, Fight.Grid is null ? null : enemy.Id));
             }
 
             // A member of the party a ghost possesses: struck down to 0 Hit Points to free them.
@@ -291,12 +295,15 @@ public sealed class Srd521Encounter : IEncounter
                     groups.Add(new(LocalizedText.Create(l => l.Pick($"{body.Name[l]} (possédé par {Fight.Find(body.PossessedBy!).Name[l]})", $"{body.Name[l]} (possessed by {Fight.Find(body.PossessedBy!).Name[l]})")), strikes));
             }
 
-            var spells = Fight.CombatSpells().Where(s => !Fight.NeedsTarget(s.Spell)).SelectMany(s => SpellCommands(s, null, null)).ToList();
+            var spells = Fight.CombatSpells().Where(s => !Fight.NeedsTarget(s.Spell)).SelectMany(s => SpellCommands(s, null, null))
+                // On a map, a teleport is aimed at a square.
+                .Select(c => Fight.Grid is not null && Fight.TeleportRange(c.Command.Split(' ')[1]) is { } far ? c with { Cells = [.. Fight.TeleportSquares(pc, far).Select(s => s.ToString())] } : c)
+                .ToList();
             if (spells.Count > 0)
                 groups.Add(new(T("Sorts", "Spells"), spells));
 
             // Companions wounded or dying: healing them (spells, Lay On Hands, a potion given, the Healer's Kit).
-            foreach (var ally in Fight.Companions.Where(c => !c.Dead && c.HitPoints < c.MaxHitPoints))
+            foreach (var ally in Fight.Party.Where(c => c != pc && !c.Dead && c.HitPoints < c.MaxHitPoints))
             {
                 var name = ally.Name[Language.French];
                 var care = new List<EncounterCommand>();
@@ -321,7 +328,7 @@ public sealed class Srd521Encounter : IEncounter
             }
 
             // Companions fallen within the last minute: Revivify.
-            foreach (var fallen in Fight.Fallen.Where(f => !f.IsHero))
+            foreach (var fallen in Fight.Fallen.Where(f => f != pc))
             {
                 var name = fallen.Name[Language.French];
                 var revive = new List<EncounterCommand>();
@@ -388,7 +395,8 @@ public sealed class Srd521Encounter : IEncounter
                 ? new(T("Frapper pour tuer", "Strike to kill"), "knockout off", T("Gratuit : vos coups au corps à corps tuent de nouveau", "Free: your melee blows kill again"))
                 : new(T("Assommer", "Knock out"), "knockout", T("Gratuit : un adversaire réduit à 0 PV au corps à corps tombe Inconscient à 1 PV au lieu de mourir", "Free: an enemy reduced to 0 HP in melee falls Unconscious at 1 HP instead of dying")));
             if (Fight.CanFlee() is null)
-                others.Add(new(T("Fuir", "Flee"), "flee",
+                others.Add(Fight.Grid is not null ? new(T("Quitter le combat", "Leave the fight"), "flee", T("Tout le groupe est au bord de la carte : il s’échappe", "The whole party is at the edge of the map: it escapes"))
+                    : new(T("Fuir", "Flee"), "flee",
                     T("Pointe, puis courir loin de tous (attaques d’Opportunité au contact) ; s’échappe si le déplacement suffit ; fin du tour",
                         "Dash, then run away from everyone (Opportunity Attacks in melee); escapes if the movement allows; ends the turn")));
             // Mounted combat: in the saddle of an ally large enough within reach, and the controlled mount's action.
@@ -409,13 +417,75 @@ public sealed class Srd521Encounter : IEncounter
                         others.Add(new(LocalizedText.Create(l => l.Pick($"Monture : {label[l]}", $"Mount: {label[l]}")), $"steed {word}",
                             LocalizedText.Create(l => l.Pick("Action de la monture : ", "The mount's action: ") + hint[l])));
             }
+            others.AddRange(Delegation(pc));
             others.Add(new(T("Fin du tour", "End turn"), "end"));
             others.Add(new(T("Tour automatique", "Automatic turn"), "auto", T("Le moteur joue ce tour pour vous", "The engine plays this turn for you")));
             groups.Add(new(T("Autres actions", "Other actions"), others));
 
             groups = groups.Select(g => g with { Commands = g.Commands.Select(c => c with { Color = ColorOf(c.Command) }).ToList() }).ToList();
-            return new EncounterView(title, participants, resources, groups);
+            return new EncounterView(title, participants, resources, groups, Map: MapView(pc, playerTurn));
         }
+    }
+
+    /// <summary>On a map: leave the one playing to its tactics, take the others back.</summary>
+    private IEnumerable<EncounterCommand> Delegation(Combatant pc)
+    {
+        if (Fight.Commandable(pc))
+            yield return new(new("Confier à sa tactique", "Leave to their tactics"), $"delegate {pc.Id}",
+                new("Le moteur joue ce tour et les suivants, jusqu’à ce que vous repreniez la main", "The engine plays this turn and the next ones, until you take over again"));
+        foreach (var other in Fight.PartySide.Where(c => c.Delegated && !c.Dead && Fight.Commandable(c)))
+            yield return new(LocalizedText.Create(l => l.Pick($"Reprendre {other.Name[l]}", $"Take over {other.Name[l]}")), $"command {other.Id}",
+                new("Vous jouerez de nouveau ses tours", "You will play their turns again"));
+    }
+
+    /// <summary>The buttons of a creature the player commands: its attacks, its moves.</summary>
+    private List<EncounterCommandGroup> AllyCommands(Combatant ally)
+    {
+        var groups = new List<EncounterCommandGroup>();
+        var attacks = Fight.AttacksOf(ally);
+        for (int i = 0; i < Fight.Enemies.Count; i++)
+        {
+            var enemy = Fight.Enemies[i];
+            if (enemy.Dead || Fight.Absent(enemy) || !Fight.Spotted(enemy))
+                continue;
+            var commands = new List<EncounterCommand>();
+            if (!ally.ActionUsed || ally.AttacksLeft > 0)
+                for (int j = 0; j < attacks.Count; j++)
+                    if (Fight.CheckAttack(ally, attacks[j], enemy) is null)
+                        commands.Add(new(attacks[j].Name, $"attack {i + 1} {j + 1}", attacks[j].Describe(), CommandColor.Orange));
+            if (!Fight.InMelee(ally, enemy) && Fight.ApproachCost(enemy) is > 0 and var cost && ally.MovementLeft >= cost)
+                commands.Add(new(new("S’approcher", "Approach"), $"approach {i + 1}", null, CommandColor.Yellow));
+            if (commands.Count > 0)
+                groups.Add(new(LocalizedText.Create(l => $"{enemy.DisplayName[l]} ({Fight.Field.Describe(ally, enemy)[l]})"), commands, enemy.Id));
+        }
+        var others = new List<EncounterCommand>();
+        if (!ally.ActionUsed)
+        {
+            others.Add(new(new("Pointe", "Dash"), "dash", null, CommandColor.Orange));
+            others.Add(new(new("Désengagement", "Disengage"), "disengage", null, CommandColor.Orange));
+            others.Add(new(new("Esquive", "Dodge"), "dodge", null, CommandColor.Orange));
+        }
+        others.AddRange(Delegation(ally));
+        others.Add(new(new("Fin du tour", "End turn"), "end"));
+        others.Add(new(new("Tour automatique", "Automatic turn"), "auto", new("Le moteur joue ce tour pour vous", "The engine plays this turn for you")));
+        groups.Add(new(new("Autres actions", "Other actions"), others));
+        return groups;
+    }
+
+    /// <summary>The map with those the party sees, and where the one playing can go; null on zones.</summary>
+    private EncounterMap? MapView(Combatant pc, bool playerTurn)
+    {
+        if (Fight.Map is not { } map)
+            return null;
+        var tokens = Fight.Order.Distinct()
+            .Where(c => (!c.Dead || c.IsPlayer) && c.SwallowedBy is null && !Fight.Absent(c) && Fight.RiderOf(c) is null && Fight.Spotted(c))
+            .Select(c => new EncounterToken(c.Id, c.DisplayName, FightCommands.Mark(Fight, c), Fight.SpaceOf(c)!.Value.Anchor.ToString(), Fight.SpaceOf(c)!.Value.Side,
+                c.OnPartySide, !Fight.IsOver && Fight.Current == c, c.IsDown, c.HitPoints, c.MaxHitPoints)).ToList();
+        var moves = !playerTurn ? [] : Fight.Moves(pc).Select(m => new EncounterMove(m.Cell.ToString(), LocalizedText.Create(l => RulesText.Distance(m.Cost, l)), [.. m.Path.Select(p => p.ToString())],
+            // An enemy nobody sees gives no warning.
+            [.. m.Provokes.Where(Fight.Spotted).Select(o => LocalizedText.Create(l => l.Pick($"attaque d’Opportunité : {o.DisplayName[l]}", $"Opportunity Attack: {o.DisplayName[l]}")))],
+            $"move {m.Cell}")).ToList();
+        return new(map.Rows, tokens, moves, [.. map.Lights.Select(x => x.Cell.ToString())], [.. Fight.LingeringAreas.SelectMany(a => a.Squares ?? []).Distinct()]);
     }
 
     public IReadOnlyList<EncounterLine> TakeNewLines()

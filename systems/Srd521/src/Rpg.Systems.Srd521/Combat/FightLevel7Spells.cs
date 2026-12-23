@@ -172,6 +172,8 @@ public sealed partial class Fight
         {
             Cast = (fight, cast) =>
             {
+                if (fight.Teleport(fight.Actor, 500))
+                    return;
                 foreach (var enemy in fight.Enemies.Where(e => !e.Dead).ToList())
                 {
                     fight.Field.Push(fight.Actor, enemy);

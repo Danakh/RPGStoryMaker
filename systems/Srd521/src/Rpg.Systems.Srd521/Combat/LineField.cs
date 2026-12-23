@@ -65,8 +65,8 @@ internal sealed class LineField : IBattlefield
             _bands[c] = Math.Min(Last, At(c) + 1);
     }
 
-    /// <summary>A band farther from <paramref name="from"/>, on the side where <paramref name="target"/> stands; at the end of the line there is nowhere to go.</summary>
-    public void Push(Combatant from, Combatant target)
+    /// <summary>A band farther from <paramref name="from"/>, on the side where <paramref name="target"/> stands; at the end of the line there is nowhere to go. Whatever the feet: a band is the least there is.</summary>
+    public void Push(Combatant from, Combatant target, int feet = 10)
     {
         int band = At(target);
         _bands[target] = Math.Clamp(band >= At(from) ? band + 1 : band - 1, 0, Last);

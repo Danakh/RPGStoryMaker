@@ -33,6 +33,12 @@
             <a class="back" href="games">@T("← Parties", "← Games")</a>
         </header>
 
+        @* A fight on a map takes the wide column, above the story. *@
+        @if (State?.Encounter is { Map: not null } battle)
+        {
+            <EncounterPanel Encounter="battle" SystemId="@SystemId" Busy="_game.Busy" OnCommand="_game.CommandAsync" />
+        }
+
         @* A log for screen readers: lines added are read once the turn is over (aria-busy), not the streamed narration. *@
         <div class="story-log" id="@LogId" role="log" aria-live="polite" aria-relevant="additions" aria-busy="@(_game.Busy ? "true" : "false")"
              aria-label="@T("Récit de la partie", "The game's story")">
@@ -53,7 +59,7 @@
         {
             <ChoicesPanel @key="_game.Undone" Game="_game" />
         }
-        @if (State?.Encounter is { } encounter)
+        @if (State?.Encounter is { Map: null } encounter)
         {
             <EncounterPanel Encounter="encounter" SystemId="@SystemId" Busy="_game.Busy" OnCommand="_game.CommandAsync" />
         }

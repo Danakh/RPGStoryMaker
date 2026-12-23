@@ -8,6 +8,7 @@ using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Tactics;
 
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
@@ -33,20 +34,26 @@ public class RandomFightsTests
     /// where to write a line per fight: a change that should leave every fight as it was writes the same file before and after.
     /// </summary>
     [Fact]
-    public void EveryMonster_FightsAnyParty_WithoutAnError()
+    public void EveryMonster_FightsAnyParty_WithoutAnError() => PlayAll(onMap: false);
+
+    /// <summary>The same fights on a map drawn at random, every member of the party played by its automatic turn.</summary>
+    [Fact]
+    public void EveryMonster_FightsAnyParty_OnAMap_WithoutAnError() => PlayAll(onMap: true);
+
+    private static void PlayAll(bool onMap)
     {
         var seeds = (Environment.GetEnvironmentVariable("RPG_RANDOM_FIGHTS") is { Length: > 0 } spec ? spec : "1").Split('-').Select(int.Parse).ToArray();
         var fights = from seed in Enumerable.Range(seeds[0], seeds[^1] - seeds[0] + 1) from index in Enumerable.Range(0, Monsters.Count) select (index, seed);
 
-        var played = fights.AsParallel().AsOrdered().Select(f => Play(f.index, f.seed)).ToList();
+        var played = fights.AsParallel().AsOrdered().Select(f => Play(f.index, f.seed, onMap)).ToList();
 
         if (Environment.GetEnvironmentVariable("RPG_RANDOM_FIGHTS_FILE") is { Length: > 0 } file)
-            File.WriteAllLines(file, played.Select(p => p.Line));
+            File.WriteAllLines(onMap ? file + ".map" : file, played.Select(p => p.Line));
         var stopped = played.Where(p => p.Error is not null).ToList();
         Assert.True(stopped.Count == 0, $"{stopped.Count} of {played.Count} fights stopped on an error:\n" + string.Join("\n\n", stopped.Take(5).Select(p => $"{p.Line}\n{p.Error}")));
     }
 
-    private static Played Play(int index, int seed)
+    private static Played Play(int index, int seed, bool onMap)
     {
         var monster = Monsters[index];
         var random = new SeededRandomSource((ulong)(seed * 1000 + index));
@@ -69,10 +76,15 @@ public class RandomFightsTests
                 Any<FightSurprise>([FightSurprise.None, FightSurprise.Player, FightSurprise.Enemies]), OneIn(4) ? LightLevel.Darkness : LightLevel.Bright,
                 companions: [new FightCompanion("second", Someone(), Any(CompanionTactics.Presets).Tactics), new FightCompanion("third", Someone(), Any(CompanionTactics.Presets).Tactics)],
                 cover: Any(Enum.GetValues<FightCover>()), allies: OneIn(2) ? [new FightAlly("Varek", "guard"), new FightAlly("Croc", "wolf")] : null,
-                underwater: OneIn(10), lair: OneIn(5));
-            for (int turn = 1; turn <= 15 && !fight.IsOver; turn++)
+                underwater: OneIn(10), lair: OneIn(5),
+                map: onMap ? MapGenerator.Generate(Any(MapThemes.All), random, monster.Size switch { Size.Large => 2, Size.Huge => 3, Size.Gargantuan => 4, _ => 1 }, lit: OneIn(2)) : null);
+            if (onMap)
+                CheckMap(fight);
+            for (int turn = 1; turn <= (onMap ? 45 : 15) && !fight.IsOver; turn++)
             {
                 CombatTactics.PlayPlayerTurn(fight);
+                if (onMap)
+                    CheckMap(fight);
                 if (turn % 3 == 0 && !fight.IsOver)
                 {
                     Tell(told, fight);
@@ -92,6 +104,19 @@ public class RandomFightsTests
             told.Append(Saved(fight));
         }
         return new($"{monster.Id}, seed {seed}, {range}, level {level}: {Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(told.ToString())))[..16]} {end}", error);
+    }
+
+    /// <summary>Everyone stands on ground of their own, nobody in a wall nor in someone else's space.</summary>
+    private static void CheckMap(Fight fight)
+    {
+        var standing = fight.Order.Distinct().Where(c => !c.Dead && c.SwallowedBy is null && !Fight.Absent(c) && c.MountId is null).ToList();
+        foreach (var c in standing)
+            if (fight.SpaceOf(c)!.Value.Cells().Any(cell => fight.Map!.Blocks(cell)))
+                throw new InvalidOperationException($"{c.Id} stands in a wall at {fight.SpaceOf(c)!.Value.Anchor}.");
+        for (int i = 0; i < standing.Count; i++)
+            for (int j = i + 1; j < standing.Count; j++)
+                if (!standing[i].IsDown && !standing[j].IsDown && fight.SpaceOf(standing[i])!.Value.Overlaps(fight.SpaceOf(standing[j])!.Value))
+                    throw new InvalidOperationException($"{standing[i].Id} and {standing[j].Id} share the space {fight.SpaceOf(standing[i])!.Value.Anchor}.");
     }
 
     private static string Saved(Fight fight) => JsonSerializer.Serialize(fight.Save(), CharacterSheetJson.Options);

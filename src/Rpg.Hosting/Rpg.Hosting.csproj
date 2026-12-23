@@ -5,6 +5,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Rpg.Game\Rpg.Game.csproj" />
     <ProjectReference Include="..\Rpg.Contracts\Rpg.Contracts.csproj" />
+    <!-- Not passed on to whoever references this project: the namespace would hide the Tactics class of a system. -->
+    <ProjectReference Include="..\Rpg.Tactics\Rpg.Tactics.csproj" PrivateAssets="compile" />
   </ItemGroup>
 
 </Project>

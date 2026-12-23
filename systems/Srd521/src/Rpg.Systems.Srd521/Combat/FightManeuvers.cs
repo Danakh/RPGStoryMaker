@@ -55,7 +55,10 @@ public sealed partial class Fight
     private int CoverAgainst(int feet) => feet <= Reach ? 0 : CoverBonus(Cover);
 
     /// <summary>Total Cover hides <paramref name="target"/> from a direct attack or spell coming from out of melee.</summary>
-    internal LocalizedText? BehindTotalCover(Combatant target, int feet) => Cover == FightCover.Total && feet > Reach
+    internal LocalizedText? BehindTotalCover(Combatant target, int feet, Combatant? from = null) => Grid is not null
+        ? Grid.Sees(from ?? Actor, target) ? null
+            : LocalizedText.Create(l => l.Pick($"{target.Name[l]} est hors de vue de {(from ?? Actor).Name[l]}.", $"{target.Name[l]} is out of sight of {(from ?? Actor).Name[l]}."))
+        : Cover == FightCover.Total && feet > Reach
         ? LocalizedText.Create(l => l.Pick($"{target.Name[l]} est derrière un Abri total : on ne peut le viser qu’au contact.",
             $"{target.Name[l]} is behind Total Cover: it can only be targeted in melee."))
         : null;
@@ -212,7 +215,7 @@ public sealed partial class Fight
                 Inflict(target, Condition.Prone, name);
             else
             {
-                var pushed = Push(target);
+                var pushed = Push(target, 5);
                 Say(LocalizedText.Create(l => $"{pushed[l]}."));
             }
         }

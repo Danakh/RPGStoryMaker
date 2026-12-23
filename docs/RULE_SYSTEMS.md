@@ -6,7 +6,7 @@ Available system: [`systems/Srd521`](../systems/Srd521/README.md) — SRD 5.2.1,
 
 [`systems/Hitloaw`](../systems/Hitloaw/README.md) — classic isekai, original: a first playable slice, a smaller example than the SRD of what a system must provide.
 
-A way of playing that only some systems have (Hitloaw's fights in formation) is a **per-system game option**: a `GameOptions` entry marked `PerSystem`, listed by the system in `IGameRules.OwnOptions` and read in `IPartyRules.Configure`. It is offered in that system's games only.
+A way of playing that only some systems have (Hitloaw's fights in formation, the SRD's tactical combat on a map) is a **per-system game option**: a `GameOptions` entry marked `PerSystem`, listed by the system in `IGameRules.OwnOptions` and read in `IPartyRules.Configure`. It is offered in that system's games only. A system that plays on a map builds on `src/Rpg.Tactics` and fills `EncounterView.Map`: the web draws it as it is.
 
 ## What is generic (core) / what belongs to the system
 

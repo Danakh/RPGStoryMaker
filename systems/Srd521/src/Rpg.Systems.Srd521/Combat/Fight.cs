@@ -141,7 +141,7 @@ public sealed partial class Fight
             InitiativeModifier = monster.Initiative,
             Initiative = summoner.Initiative,
         };
-        Field.PlaceWith(ally, Player);
+        Field.PlaceWith(ally, Grid is null ? Player : summoner);
         _monsterOptions[ally.Id] = AttackOptions.ForMonster(monster, () => ally.Conditions);
         int at = _order.IndexOf(summoner) + 1;
         _order.Insert(at, ally);
@@ -248,12 +248,19 @@ public sealed partial class Fight
     /// <summary>Creates the combatants, rolls initiative and plays the monsters (and companions) acting before the player character.</summary>
     /// <param name="companions">The player character's companions (one at 0 Hit Points stays out of the fight).</param>
     /// <param name="allies">NPCs following the hero who fight at the party's side (<see cref="FightAlly"/>).</param>
+    /// <param name="map">The ground the fight is played on, square by square; null: on zones.</param>
     public static Fight Start(RulesCatalog catalog, CharacterSheet sheet, IEnumerable<EnemyGroup> enemies, IRandomSource random,
         FightSurprise surprise = FightSurprise.None, LightLevel light = LightLevel.Bright, LocalizedText? intro = null,
         IReadOnlyList<FightCompanion>? companions = null, FightCover cover = FightCover.None, IReadOnlyList<FightAlly>? allies = null,
-        bool sunlight = false, bool underwater = false, bool lair = false)
+        bool sunlight = false, bool underwater = false, bool lair = false, Rpg.Tactics.TacticalMap? map = null)
     {
-        var combat = new Fight(catalog, random) { Light = light, Sunlight = sunlight && light == LightLevel.Bright && !underwater, Underwater = underwater, Lair = lair, Cover = cover };
+        // On a map, cover is what stands between two squares.
+        var combat = new Fight(catalog, random)
+        {
+            Light = light, Sunlight = sunlight && light == LightLevel.Bright && !underwater, Underwater = underwater, Lair = lair, Cover = map is null ? cover : FightCover.None,
+        };
+        if (map is not null)
+            combat.Field = new GridField(map, combat);
         combat.Setup(Equipment.Upgrade(sheet, catalog), companions ?? [], enemies.ToList(), surprise, intro, allies ?? []);
         return combat;
     }
@@ -275,6 +282,9 @@ public sealed partial class Fight
             Cover = state.Cover,
         };
         fight._lingering.AddRange(state.LingeringAreas ?? []);
+        var grid = state.Grid is { } ground ? new GridField(ground.Map, fight) : null;
+        if (grid is not null)
+            fight.Field = grid;
         int index = 0;
         foreach (var saved in state.Combatants)
         {
@@ -290,7 +300,10 @@ public sealed partial class Fight
                 : null;
             var combatant = saved.ToCombatant(monster);
             fight._order.Add(combatant);
-            fight.Field.Place(combatant, saved.Band);
+            if (grid is null)
+                fight.Field.Place(combatant, saved.Band);
+            else
+                grid.Put(combatant, state.Grid!.Squares.TryGetValue(combatant.Id, out var square) && Rpg.Tactics.Cell.TryParse(square, out var cell) ? cell : state.Grid.Map.Start);
             if (monster is not null)
                 fight._monsterOptions[combatant.Id] = AttackOptions.ForMonster(monster, () => combatant.Conditions);
             if (combatant.IsHero)
@@ -329,6 +342,7 @@ public sealed partial class Fight
         Lair = Lair,
         Cover = Cover,
         LingeringAreas = _lingering.Count == 0 ? null : _lingering.ToList(),
+        Grid = Grid is { } grid ? new(grid.Map, _order.Distinct().Where(c => grid.Own(c) is not null).ToDictionary(c => c.Id, c => grid.Own(c)!.Value.ToString())) : null,
     };
 
     /// <summary>A party character's combatant from its sheet (its state at the start of the fight).</summary>
@@ -407,6 +421,7 @@ public sealed partial class Fight
                     InitiativeModifier = monster.Initiative,
                 };
                 Field.Place(enemy, group.Range);
+                Placed.Add(enemy);
                 foreach (var innate in monster.Traits.OfType<InnateConditionTrait>())
                     enemy.Conditions = enemy.Conditions.With(innate.Condition);
                 _monsterOptions[enemy.Id] = AttackOptions.ForMonster(monster, () => enemy.Conditions);
@@ -609,6 +624,8 @@ public sealed partial class Fight
     {
         var c = Current;
         _turnCounter++;
+        // Whoever grew, or was let go among others, finds room before anything else.
+        Grid?.Settle(c);
         c.ActionUsed = c.BonusActionUsed = c.ReactionUsed = c.Disengaged = c.Dodging = false;
         // Boon of the Night Spirit, Merge with Shadows: Invisible until the start of this turn (the game's rule).
         if (c.NightSpiritHiding)
@@ -808,6 +825,9 @@ public sealed partial class Fight
                 FinishTurn();
                 continue;
             }
+            // On a map, the player commands the companions and the summoned creatures too.
+            if (Commanded(c) && !c.Dead && !c.IsDown && !c.Incapacitated && !c.SkipTurn)
+                return;
             if (c.IsPlayer)
             {
                 if (!c.IsDown && c.Incapacitated)
@@ -1048,7 +1068,7 @@ public sealed partial class Fight
     {
         EnsureCanMove();
         var c = Current;
-        if (!c.IsHero)
+        if (!c.IsHero || Grid is not null)
         {
             Step(c, targetId is null ? (c.IsEnemy ? Player : throw new LocalizedException("Cible manquante.", "Missing target.")) : Find(targetId));
             return;
@@ -1087,7 +1107,7 @@ public sealed partial class Fight
     public int RetreatCost => PlayerRetreatCost(Player, Enemies.Where(e => !e.Dead).ToList());
 
     /// <summary>Movement the player character's <see cref="Approach"/> toward this enemy costs (0 when already in melee).</summary>
-    public int ApproachCost(Combatant enemy) => NextStep(Player, enemy)?.Cost ?? 0;
+    public int ApproachCost(Combatant enemy) => NextStep(Active, enemy)?.Cost ?? 0;
 
     // A free move (Tactical Shift, Withdraw…) gets the character out of reach: no movement spent, no Opportunity Attacks.
     private bool FreeRetreat(Combatant c, List<Combatant> living) =>
@@ -1105,6 +1125,14 @@ public sealed partial class Fight
     {
         EnsureCanMove();
         var c = Current;
+        if (Grid is not null)
+        {
+            var reach = Reachable(c);
+            var away = Grid.Farthest(c, [.. Opponents(c).Where(o => !o.IsDown)], reach)
+                ?? throw new LocalizedException("Impossible de s’éloigner davantage.", "Cannot move farther away.");
+            Walk(c, reach, reach.PathTo(away));
+            return;
+        }
         if (c.IsCompanion)
             throw new LocalizedException("Seul le personnage mène le groupe : les compagnons restent à ses côtés.", "Only the character leads the party: companions stay at their side.");
         if (c.IsPlayer)
@@ -1165,7 +1193,10 @@ public sealed partial class Fight
     {
         try
         {
-            FleeDash();
+            if (Grid is not null)
+                CheckLeave();
+            else
+                FleeDash();
             return null;
         }
         catch (LocalizedException ex)
@@ -1198,6 +1229,11 @@ public sealed partial class Fight
     /// </summary>
     public void Flee()
     {
+        if (Grid is not null)
+        {
+            Leave();
+            return;
+        }
         bool bonus = FleeDash();
         var c = Current;
         Dash(bonus);
@@ -1395,7 +1431,7 @@ public sealed partial class Fight
                 : l.Pick($"{target.Name[l]} est hors de portée de {option.Name[l]}.", $"{target.Name[l]} is out of range of {option.Name[l]}."));
         if (SwallowBlocks(attacker, target) is { } swallowed)
             return swallowed;
-        if (!option.Melee && BehindTotalCover(target, feet) is { } hidden)
+        if ((!option.Melee || Grid is not null) && BehindTotalCover(target, feet, attacker) is { } hidden)
             return hidden;
         return null;
     }
@@ -1481,7 +1517,8 @@ public sealed partial class Fight
             || IndifferentTo(attacker, target) || attacker.StaggeringBlowBy is not null
             || target.Monster?.Has<NoOpportunityAttacksTrait>() == true)
             return;
-        var option = AttacksOf(attacker).Where(o => o.Melee).MaxBy(o => ExpectedDamage(attacker, o, target, Reach));
+        int feet = Grid is null ? Reach : Distance(attacker, target);
+        var option = AttacksOf(attacker).Where(o => o.Melee && o.CanReach(feet)).MaxBy(o => ExpectedDamage(attacker, o, target, feet));
         if (option is null)
             return;
         attacker.ReactionUsed = true;
@@ -1606,10 +1643,11 @@ public sealed partial class Fight
         {
             int sanctuaryCover = NaturesSanctuaryCovers(target) ? 2 : 0;
             int smiteCover = SmiteOfProtectionCovers(target) ? 2 : 0;
-            int sceneCover = CoverAgainst(feet);
+            var ground = Grid is null || feet <= Reach ? Cover : Grid.Cover(attacker, target);
+            int sceneCover = Grid is null ? CoverAgainst(feet) : CoverBonus(ground);
             int cover = Math.Max(sanctuaryCover, Math.Max(smiteCover, sceneCover));
             if (cover > 0)
-                setup.AddModifier(LocalizedText.Create(l => (sanctuaryCover == cover ? NaturesSanctuaryCoverName : smiteCover == cover ? SmiteOfProtectionCoverName : CoverName(Cover))[l] + l.Pick(" de la cible", " of the target")), -cover);
+                setup.AddModifier(LocalizedText.Create(l => (sanctuaryCover == cover ? NaturesSanctuaryCoverName : smiteCover == cover ? SmiteOfProtectionCoverName : CoverName(ground))[l] + l.Pick(" de la cible", " of the target")), -cover);
         }
         AddMonsterTraitModifiers(setup, attacker, option, target);
         AddLightModifiers(setup, attacker, target, feet);
@@ -2526,7 +2564,7 @@ public sealed partial class Fight
         if (c.IsPlayer && against == Condition.Poisoned && Consumables.HasEffect(ActorSheet, Consumables.AntitoxinEffect))
             setup.AddAdvantage(new("Antidote", "Antitoxin"), RollMode.Advantage);
         // Cover: an enemy out of melee is behind it against the party's effects.
-        if (ability == Ability.Dexterity && c.IsEnemy && CoverAgainst(DistanceTo(c)) is > 0 and var cover)
+        if (Grid is null && ability == Ability.Dexterity && c.IsEnemy && CoverAgainst(DistanceTo(c)) is > 0 and var cover)
             setup.AddModifier(CoverName(Cover), cover);
         if (AuraOfProtectionFor(c) is { } aura)
             setup.AddModifier(aura.Source, aura.Bonus);

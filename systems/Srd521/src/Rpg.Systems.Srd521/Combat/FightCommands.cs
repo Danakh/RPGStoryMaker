@@ -24,6 +24,12 @@ public static class FightCommands
         // "pointe bonus" / "dash bonus": the Bonus Action version (Cunning Action).
         bool bonus = rest.Length > 0 && RulesText.Normalize(rest[^1]) == "bonus";
 
+        // A creature the player commands has its attacks and its moves, nothing of a character's.
+        if (fight.Current.IsAlly && !AllyCommands.Contains(command))
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"{fight.Current.Name[l]} : attaque, approche, aller, recule, pointe, désengagement, esquive, auto ou fin.",
+                $"{fight.Current.Name[l]}: attack, approach, move, retreat, dash, disengage, dodge, auto or end.")));
+
         // Class abilities come from the registry: the definition gives the words naming it and how to read what follows
         // ("imposition 5 Mira", "forme loup", "frappe repli", "patience credo").
         if (Features.ActivatedAbilities.ByCommand(command) is { } ability)
@@ -43,6 +49,9 @@ public static class FightCommands
             fight.UseAbility(ability.Id, new Features.AbilityUse(ally is null || ally == fight.Current ? null : ally.Id, amount, ability.ParseOption?.Invoke(abilityWords)) { EnemyId = enemy });
             return true;
         }
+
+        if (fight.Grid is not null && MapCommand(fight, command, rest))
+            return true;
 
         switch (command)
         {
@@ -221,6 +230,13 @@ public static class FightCommands
                         rest = [.. rest[..k], .. rest[(k + 1)..]];
                         break;
                     }
+                // On a map, a teleport is aimed at a square: "sort pas brumeux e5" / "cast misty step e5".
+                Rpg.Tactics.Cell? aimed = null;
+                if (fight.Grid is not null && rest.Length > 1 && Rpg.Tactics.Cell.TryParse(rest[^1], out var square))
+                {
+                    aimed = square;
+                    rest = rest[..^1];
+                }
                 string? targetId = null;
                 // "sort soins Mira": a character of the party.
                 if (TrailingAlly(fight, rest) is ({ Length: > 0 } spellWords, { } healed))
@@ -245,7 +261,15 @@ public static class FightCommands
                 var spellName = string.Join(' ', rest);
                 if (targetId is null && fight.Enemies.Count(e => !e.Dead) == 1)
                     targetId = fight.Enemies.First(e => !e.Dead).Id;
-                fight.CastSpell(spellName, targetId, slotLevel, metamagic, scroll, overchannel);
+                fight.Aimed = aimed;
+                try
+                {
+                    fight.CastSpell(spellName, targetId, slotLevel, metamagic, scroll, overchannel);
+                }
+                finally
+                {
+                    fight.Aimed = null;
+                }
                 return true;
             }
             case "aide" or "help" or "h" or "?":
@@ -372,13 +396,81 @@ public static class FightCommands
         }
     }
 
+    /// <summary>What a creature the player commands can be told (the words of the commands, normalized).</summary>
+    private static readonly HashSet<string> AllyCommands =
+    [
+        "a", "attaque", "attaquer", "attack", "ap", "approche", "approcher", "approach", "r", "recule", "reculer", "retreat", "p", "pointe", "dash",
+        "d", "desengagement", "disengage", "e", "esquive", "dodge", "f", "fin", "end", "auto", "aide", "help", "h", "?", "aller", "va", "deplacer", "move", "go",
+        "confier", "delegate", "reprendre", "command",
+    ];
+
+    /// <summary>The commands a map adds: walking to a square, leaving someone to their tactics or taking them back.</summary>
+    private static bool MapCommand(Fight fight, string command, string[] rest)
+    {
+        switch (command)
+        {
+            case "aller" or "va" or "deplacer" or "move" or "go":
+                fight.MoveTo(Rpg.Tactics.Cell.TryParse(rest.LastOrDefault() ?? "", out var cell) ? cell
+                    : throw new LocalizedException("Précisez la case : aller e5.", "Specify the square: move e5."));
+                return true;
+            case "confier" or "delegate":
+                fight.Delegate(Commandable(fight, string.Join(' ', rest)), true);
+                return true;
+            case "reprendre" or "command":
+                fight.Delegate(Commandable(fight, string.Join(' ', rest)), false);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static Combatant Commandable(Fight fight, string text)
+    {
+        if (text.Length == 0)
+            return fight.Current;
+        var key = RulesText.Normalize(text);
+        return fight.PartySide.Where(fight.Commandable).FirstOrDefault(c => c.Id == text || RulesText.Normalize(c.Name.French) == key || RulesText.Normalize(c.Name.English) == key
+                || RulesText.Normalize(c.Name.French.Split(' ')[0]) == key)
+            ?? throw new LocalizedException($"Personne à commander ne s’appelle « {text} ».", $"Nobody to command is called \"{text}\".");
+    }
+
+    /// <summary>The map in characters: the ground, the party by initial, the enemies by number, "@" for the one playing.</summary>
+    private static IEnumerable<string> MapLines(Fight fight, Language l)
+    {
+        var map = fight.Map!;
+        var rows = map.Rows.Select(r => r.ToCharArray()).ToList();
+        foreach (var c in fight.Order.Distinct().Where(c => !c.Dead && c.SwallowedBy is null && !Fight.Absent(c) && c.MountId is null && fight.Spotted(c)))
+            foreach (var cell in fight.SpaceOf(c)!.Value.Cells().Where(map.Contains))
+                rows[cell.Y][cell.X] = c == fight.Current ? '@' : Mark(fight, c)[^1];
+        yield return "    " + string.Concat(Enumerable.Range(0, map.Width).Select(x => Rpg.Tactics.Cell.Column(x)[^1]));
+        for (int y = 0; y < rows.Count; y++)
+            yield return $"{y + 1,3} {new string(rows[y])}";
+        yield return l.Pick("    @ : qui joue ; , terrain difficile ; ~ eau ; o obstacle ; # mur ; / porte ; colonnes au-delà de z : aa, ab…",
+            "    @: who plays; , Difficult Terrain; ~ water; o obstacle; # wall; / door; columns past z: aa, ab…");
+    }
+
+    /// <summary>What stands for someone on the map: an enemy's number in the list, else the first letter of the name.</summary>
+    internal static string Mark(Fight fight, Combatant c) => c.IsEnemy ? (fight.Enemies.ToList().IndexOf(c) + 1).ToString() : c.Name.English[..1].ToUpperInvariant();
+
     /// <summary>Header of the player's turn: hit points, movement, available actions; then enemies and attacks, numbered.</summary>
     public static LocalizedText Status(Fight fight) => LocalizedText.Create(l =>
     {
-        var pc = fight.Player;
+        var pc = fight.Active;
         var flags = new List<string>();
         if (!pc.ActionUsed || pc.AttacksLeft > 0) flags.Add(l.Pick("Action", "Action"));
         if (fight.CanUseHasteAction) flags.Add(l.Pick("action de Hâte", "Haste action"));
+        if (pc.IsAlly)
+        {
+            var told = new List<string>
+            {
+                $"— Round {fight.Round} — {pc.Name[l]}{l.Pick(" : ", ": ")}{pc.HitPoints}/{pc.MaxHitPoints} {l.Pick("PV", "HP")}, {l.Pick("CA", "AC")} {pc.ArmorClass}, "
+                + l.Pick("déplacement ", "movement ") + RulesText.Distance(pc.MovementLeft, l) + (flags.Count > 0 ? $" — {string.Join(", ", flags)}" : ""),
+            };
+            told.AddRange(MapLines(fight, l));
+            told.AddRange(fight.Enemies.Select((e, n) => $"  {n + 1}. {e.DisplayName[l]} — {(e.Dead ? Fight.OutOfFightName(e)[l] : fight.WhereFrom(pc, e)[l])}"));
+            told.AddRange(fight.AttacksOf(pc).Select((o, n) => $"  {n + 1}. {o.Describe()[l]}"));
+            return string.Join("\n", told);
+        }
         if (pc.Raging) flags.Add(l.Pick("en Rage", "raging"));
         if (pc.Reckless) flags.Add(l.Pick("Témérité", "Reckless Attack"));
         if (pc.PendingSmite is { } smite && fight.Stats().Spells.FirstOrDefault(s => s.Spell.Id == smite) is { } readied)
@@ -415,12 +507,14 @@ public static class FightCommands
             lines.Insert(1, lighting[l]);
         if (fight.Cover != FightCover.None)
             lines.Insert(1, l.Pick("Abris : ", "Cover: ") + Fight.CoverName(fight.Cover)[l] + l.Pick(" hors du contact", " out of melee"));
+        if (fight.Grid is not null)
+            lines.InsertRange(1, MapLines(fight, l));
         int i = 1;
         foreach (var enemy in fight.Enemies)
         {
             var state = enemy.Dead
                 ? Fight.OutOfFightName(enemy)[l]
-                : $"{enemy.HitPoints}/{enemy.MaxHitPoints} {l.Pick("PV", "HP")}, {l.Pick("CA", "AC")} {enemy.ArmorClass}, {fight.Field.Describe(fight.Player, enemy)[l]}"
+                : $"{enemy.HitPoints}/{enemy.MaxHitPoints} {l.Pick("PV", "HP")}, {l.Pick("CA", "AC")} {enemy.ArmorClass}, {fight.WhereFrom(pc, enemy)[l]}"
                   + (enemy.Form is not null && Fight.FormOf(enemy) is { } form ? ", " + form.Name[l] : "")
                   + string.Concat(enemy.Conditions.Active.Select(c => ", " + RulesText.Name(c)[l]))
                   + (enemy.HideDc > 0 ? l.Pick($", caché (DD {enemy.HideDc} pour le trouver)", $", hidden (DC {enemy.HideDc} to find it)") : "");
@@ -467,6 +561,7 @@ public static class FightCommands
           … <compagnon>                        soigner un compagnon : sort soins Mira, utiliser potion Mira, imposition Mira
           jeter <objet> <adversaire>           à la place d’une attaque : acide, feu grégeois, eau bénite, huile (main libre)
           utiliser <objet> [adversaire|cône]   objet magique : flûte terrifiante, gemme d’illumination 2, gemme cône, poudre à éternuer, flûte des égouts 2 (charges)
+          sur une carte : aller <case> (aller e5), sort pas brumeux <case> ; confier [nom] à sa tactique, reprendre [nom]
           pointe (p), désengagement (d), esquive (e), second souffle (s), fougue
           pointe bonus, désengagement bonus : par une action Bonus (Ruse)
           étincelle <adversaire> | étincelle soins, renvoi : Conduit divin (Étincelle divine, Renvoi des morts-vivants)
@@ -516,6 +611,7 @@ public static class FightCommands
           … <companion>                        heal a companion: cast cure wounds Mira, use potion Mira, lay on hands Mira
           throw <item> <enemy>                 in place of one attack: acid, alchemist’s fire, holy water, oil (free hand)
           use <item> [enemy|cone]              magic item: pipes of haunting, gem of brightness 2, gem cone, dust of sneezing, pipes of the sewers 2 (charges)
+          on a map: move <square> (move e5), cast misty step <square>; delegate [name] to their tactics, command [name]
           dash (p), disengage (d), dodge (e), second wind (s), action surge
           dash bonus, disengage bonus: as a Bonus Action (Cunning Action)
           spark <enemy> | spark heal, turn undead: Channel Divinity (Divine Spark, Turn Undead)
@@ -644,7 +740,7 @@ public static class FightCommands
     /// </summary>
     private static (AttackOption Option, bool Draw) Weapon(Fight fight, string? text, Combatant target, bool extra, bool drawOnly = false)
     {
-        var pc = fight.Player;
+        var pc = fight.Active;
         IReadOnlyList<AttackOption> options = drawOnly ? [] : fight.AttacksOf(pc);
         IReadOnlyList<AttackOption> drawable = extra ? [] : fight.DrawableAttacksOf(pc);
         if (text is not null)

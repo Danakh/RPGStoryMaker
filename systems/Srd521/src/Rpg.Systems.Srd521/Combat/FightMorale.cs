@@ -65,6 +65,11 @@ public sealed partial class Fight
     {
         if (!enemy.BonusActionUsed && CanDisengageAsBonus(enemy) && Opponents(enemy).Any(o => InMelee(o, enemy)))
             Disengage(bonusAction: true);
+        if (Grid is not null)
+        {
+            RoutOnMap(enemy);
+            return;
+        }
         if (Distance(Player, enemy) < Far)
         {
             bool dashed = false;
@@ -85,6 +90,12 @@ public sealed partial class Fight
         // Far from the party, it gets away — from someone gone after it too.
         if (IsOver || enemy.IsDown || Distance(Player, enemy) < Far)
             return;
+        LeaveRouted(enemy);
+    }
+
+    /// <summary>A routed enemy leaves the fight, struck by those still in melee with it.</summary>
+    private void LeaveRouted(Combatant enemy)
+    {
         LeaveReach(enemy);
         if (IsOver || enemy.Incapacitated)
             return;

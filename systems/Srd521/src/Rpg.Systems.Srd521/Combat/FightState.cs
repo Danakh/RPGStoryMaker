@@ -36,6 +36,9 @@ public sealed record FightState
     public FightCover Cover { get; init; }
     /// <summary>Areas left on the ground (Grease, an oil poured); null without.</summary>
     public IReadOnlyList<LingeringArea>? LingeringAreas { get; init; }
+    /// <summary>The map and where everyone stands; null for a fight on zones (<see cref="CombatantState.Range"/>).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public GridState? Grid { get; init; }
 }
 
 public sealed record CombatantState
@@ -73,6 +76,9 @@ public sealed record CombatantState
     public CombatRange Range { get; init; }
     /// <summary>The band where it stands, whatever its side.</summary>
     internal CombatRange Band => Side == CombatSide.Enemy ? Range : (CombatRange)Advance;
+    /// <summary>Left to its tactics by the player (<see cref="Combatant.Delegated"/>).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Delegated { get; init; }
     public bool Dead { get; init; }
     public bool KnockedOut { get; init; }
     public bool Surrendered { get; init; }
@@ -248,7 +254,7 @@ public sealed record CombatantState
         Initiative = c.Initiative, InitiativeModifier = c.InitiativeModifier,
         HitPoints = c.HitPoints, MaxHitPoints = c.MaxHitPoints, TemporaryHitPoints = c.TemporaryHitPoints, ArmorClass = c.ArmorClass,
         Conditions = c.Conditions.Active.Order().ToList(), ExhaustionLevel = c.Conditions.ExhaustionLevel,
-        Range = c.IsEnemy ? band : CombatRange.Near, Advance = c.IsEnemy ? 0 : (int)band, MountId = c.MountId, MountActionUsed = c.MountActionUsed, Dead = c.Dead, Stable = c.Stable, DeathSaveSuccesses = c.DeathSaveSuccesses, DeathSaveFailures = c.DeathSaveFailures,
+        Range = c.IsEnemy ? band : CombatRange.Near, Advance = c.IsEnemy ? 0 : (int)band, MountId = c.MountId, MountActionUsed = c.MountActionUsed, Delegated = c.Delegated, Dead = c.Dead, Stable = c.Stable, DeathSaveSuccesses = c.DeathSaveSuccesses, DeathSaveFailures = c.DeathSaveFailures,
         ActionUsed = c.ActionUsed, BonusActionUsed = c.BonusActionUsed, ReactionUsed = c.ReactionUsed, MovementLeft = c.MovementLeft,
         Disengaged = c.Disengaged, Dodging = c.Dodging, AttacksLeft = c.AttacksLeft, AttacksMade = c.AttacksMade, SneakAttackTurn = c.SneakAttackTurn, SavageAttackerTurn = c.SavageAttackerTurn, GiantBoonTurn = c.GiantBoonTurn, LifedrinkerTurn = c.LifedrinkerTurn,
         GuidedUntilTurn = c.GuidedUntilTurn, SleepStage = c.SleepStage, SleepDc = c.SleepDc, PoisonSleep = c.PoisonSleep, HoldDc = c.HoldDc, HoldCondition = c.HoldCondition, HoldAbility = c.HoldAbility, HoldWorsens = c.HoldWorsens, TimedConditions = c.TimedConditions, LastingConditions = c.LastingConditions, ImmuneTo = c.ImmuneTo, RegenerationStopped = c.RegenerationStopped, Hindrances = c.Hindrances, Choking = c.Choking, ChokingExhaustion = c.ChokingExhaustion, Shrink = c.Shrink, SplitFrom = c.SplitFrom, BecameMonster = c.BecameMonster, LimbDamage = c.LimbDamage, SeveredLimbs = c.SeveredLimbs, Possessing = c.Possessing, PossessedBy = c.PossessedBy, Form = c.Form, SteadyAimTurn = c.SteadyAimTurn, SkipTurn = c.SkipTurn, CharmedBy = c.CharmedBy, CharmBreak = c.CharmBreak, Dominated = c.Dominated, TurnedUntilRound = c.TurnedUntilRound, SpellConditions = c.SpellConditions, SpellsCast = c.SpellsCast, Concentration = c.Concentration, BlessedBy = c.BlessedBy, SanctuaryDc = c.SanctuaryDc, ItemInvisible = c.ItemInvisible, PlayedPipes = c.PlayedPipes, DisplacementSuppressed = c.DisplacementSuppressed, ThreatenedBy = c.ThreatenedBy.Count == 0 ? null : c.ThreatenedBy,
@@ -285,7 +291,7 @@ public sealed record CombatantState
         Initiative = Initiative, InitiativeModifier = InitiativeModifier,
         HitPoints = HitPoints, MaxHitPoints = MaxHitPoints, TemporaryHitPoints = TemporaryHitPoints, ArmorClass = ArmorClass,
         Conditions = new ConditionState { Active = Conditions.ToHashSet(), ExhaustionLevel = ExhaustionLevel },
-        MountId = MountId, MountActionUsed = MountActionUsed, Dead = Dead, Stable = Stable, DeathSaveSuccesses = DeathSaveSuccesses, DeathSaveFailures = DeathSaveFailures,
+        MountId = MountId, MountActionUsed = MountActionUsed, Delegated = Delegated, Dead = Dead, Stable = Stable, DeathSaveSuccesses = DeathSaveSuccesses, DeathSaveFailures = DeathSaveFailures,
         ActionUsed = ActionUsed, BonusActionUsed = BonusActionUsed, ReactionUsed = ReactionUsed, MovementLeft = MovementLeft,
         Disengaged = Disengaged, Dodging = Dodging, AttacksLeft = AttacksLeft, AttacksMade = AttacksMade, SneakAttackTurn = SneakAttackTurn, SavageAttackerTurn = SavageAttackerTurn, GiantBoonTurn = GiantBoonTurn, LifedrinkerTurn = LifedrinkerTurn,
         GuidedUntilTurn = GuidedUntilTurn, SleepStage = SleepStage, SleepDc = SleepDc, PoisonSleep = PoisonSleep, HoldDc = HoldDc, HoldCondition = HoldCondition, HoldAbility = HoldAbility, HoldWorsens = HoldWorsens, TimedConditions = TimedConditions, LastingConditions = LastingConditions, ImmuneTo = ImmuneTo, RegenerationStopped = RegenerationStopped, Hindrances = Hindrances, Choking = Choking, ChokingExhaustion = ChokingExhaustion, Shrink = Shrink, SplitFrom = SplitFrom, BecameMonster = BecameMonster, LimbDamage = LimbDamage, SeveredLimbs = SeveredLimbs, Possessing = Possessing, PossessedBy = PossessedBy, Form = Form, SteadyAimTurn = SteadyAimTurn, SkipTurn = SkipTurn, CharmedBy = CharmedBy, CharmBreak = CharmBreak, Dominated = Dominated, TurnedUntilRound = TurnedUntilRound, SpellConditions = SpellConditions, SpellsCast = SpellsCast, Concentration = Concentration, BlessedBy = BlessedBy, SanctuaryDc = SanctuaryDc, ItemInvisible = ItemInvisible, PlayedPipes = PlayedPipes, DisplacementSuppressed = DisplacementSuppressed, ThreatenedBy = ThreatenedBy ?? [],

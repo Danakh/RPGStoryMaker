@@ -28,6 +28,10 @@ public sealed record LingeringArea(CombatRange Band, Ability Ability, int Dc, Co
     string? Damage = null, DamageType? DamageType = null, bool HalfOnSuccess = false, string? SpellId = null, bool Concentration = false,
     string? CasterId = null)
 {
+    /// <summary>On a map, the squares it covers ("e5"); null on zones, where it is a <see cref="Band"/>.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? Squares { get; init; }
+
     /// <summary>The area's save as the common primitive.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public SaveEffect Save => new(Ability, Dc)
@@ -49,7 +53,7 @@ public sealed partial class Fight
     /// <summary>An area stays on the ground (a new one at the same distance with the same condition replaces it).</summary>
     internal void AddLingering(LingeringArea area)
     {
-        _lingering.RemoveAll(a => a.Band == area.Band && a.Condition == area.Condition && a.SpellId == area.SpellId && a.CasterId == area.CasterId);
+        _lingering.RemoveAll(a => a.Squares is null && a.Band == area.Band && a.Condition == area.Condition && a.SpellId == area.SpellId && a.CasterId == area.CasterId);
         _lingering.Add(area);
         if (area.CasterId is not null && CasterOf(area) is { } caster)
         {
@@ -80,7 +84,9 @@ public sealed partial class Fight
     private Combatant? CasterOf(LingeringArea area) => area.CasterId is { } id ? _order.FirstOrDefault(c => c.Id == id && !c.Dead) : null;
 
     /// <summary>Whether <paramref name="c"/> stands in <paramref name="area"/>: an enemy at its distance from the player character, or a creature of the party's side at its distance from the monster that laid it.</summary>
-    private bool InArea(LingeringArea area, Combatant c) => area.CasterId is null
+    private bool InArea(LingeringArea area, Combatant c) => area.Squares is { } squares
+        ? c.IsEnemy == area.CasterId is null && Grid!.Space(c).Cells().Any(cell => squares.Contains(cell.ToString()))
+        : area.CasterId is null
         ? c.IsEnemy && Distance(Player, c) == area.Band.Feet()
         : c.OnPartySide && CasterOf(area) is { } caster && Distance(caster, c) == area.Band.Feet();
 
@@ -148,6 +154,6 @@ public sealed partial class Fight
         var save = (SpellSaveEffect)spell.Effect!;
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} verse {gear.Name[l]} au sol (action Magie) : l’effet de {spell.Name[l].ToLowerInvariant()}.",
             $"{c.Name[l]} pours {gear.Name[l]} on the ground (Magic action): the effect of {spell.Name[l]}.")));
-        LayArea(new LingeringArea(CombatRange.Melee, save.Ability, Consumables.ThrowDc(Stats()), save.Condition!.Value, gear.Name));
+        LayArea(new LingeringArea(CombatRange.Melee, save.Ability, Consumables.ThrowDc(Stats()), save.Condition!.Value, gear.Name) { Squares = SquaresAround(c, 1) });
     }
 }

@@ -52,15 +52,35 @@ public enum EncounterRow { None, Front, Back, Reserve }
 public enum CommandColor { None, Red, Orange, Yellow, Green, Blue, Purple }
 
 /// <summary>A button of the encounter: <see cref="Command"/> is sent as the player's input (<see cref="IEncounter.Act"/>).</summary>
-public sealed record EncounterCommand(LocalizedText Label, string Command, LocalizedText? Hint = null, CommandColor Color = CommandColor.None);
+/// <param name="Cells">On a map, the squares it can be aimed at: interfaces have the player choose one and send the command followed by it.</param>
+public sealed record EncounterCommand(LocalizedText Label, string Command, LocalizedText? Hint = null, CommandColor Color = CommandColor.None, IReadOnlyList<string>? Cells = null);
 
-public sealed record EncounterCommandGroup(LocalizedText Title, IReadOnlyList<EncounterCommand> Commands);
+/// <param name="Token">On a map, the token these commands are about (<see cref="EncounterToken.Id"/>): shown when it is chosen.</param>
+public sealed record EncounterCommandGroup(LocalizedText Title, IReadOnlyList<EncounterCommand> Commands, string? Token = null);
+
+/// <summary>A fight on a map. A square is written "e5": the column's letters, then the row from the top.</summary>
+/// <param name="Rows">The ground, a character per square: <c>.</c> open, <c>,</c> difficult, <c>~</c> water, <c>o</c> obstacle, <c>#</c> wall, <c>+</c> closed door, <c>/</c> open door.</param>
+/// <param name="Moves">Where the one playing can walk now.</param>
+/// <param name="Lights">The squares of the map's own lights.</param>
+/// <param name="Areas">The squares under a lasting effect.</param>
+public sealed record EncounterMap(IReadOnlyList<string> Rows, IReadOnlyList<EncounterToken> Tokens, IReadOnlyList<EncounterMove> Moves, IReadOnlyList<string> Lights, IReadOnlyList<string> Areas);
+
+/// <summary>Someone on the map; an enemy nobody in the party sees has no token.</summary>
+/// <param name="Cell">The top left square of its space.</param>
+/// <param name="Side">The side of its space, in squares.</param>
+/// <param name="Mark">What is written on it: an enemy's number, a name's first letter.</param>
+public sealed record EncounterToken(string Id, LocalizedText Name, string Mark, string Cell, int Side, bool IsPlayer, bool IsActive, bool IsDown, int HitPoints, int MaxHitPoints);
+
+/// <param name="Path">The squares walked, the last one being <paramref name="Cell"/>.</param>
+/// <param name="Warnings">What the way brings about (an attack on leaving someone's reach).</param>
+public sealed record EncounterMove(string Cell, LocalizedText Cost, IReadOnlyList<string> Path, IReadOnlyList<LocalizedText> Warnings, string Command);
 
 /// <param name="Title">E.g. "Round 2 — your turn".</param>
 /// <param name="Menus">The groups of commands are menus, opened one at a time (Attack, Magic, Items…).</param>
+/// <param name="Map">The ground, when the fight is played on a map; null otherwise.</param>
 /// <param name="Resources">The player's resources for this turn: action, bonus action, movement…</param>
 public sealed record EncounterView(LocalizedText Title, IReadOnlyList<EncounterParticipant> Participants, IReadOnlyList<SheetEntry> Resources, IReadOnlyList<EncounterCommandGroup> Commands,
-    bool Menus = false)
+    bool Menus = false, EncounterMap? Map = null)
 {
     /// <summary>Fallback for systems without a structured view: the status text, no buttons.</summary>
     public static EncounterView FromText(LocalizedText status) => new(status, [], [], []);

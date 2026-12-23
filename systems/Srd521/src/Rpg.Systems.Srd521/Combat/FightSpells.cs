@@ -143,6 +143,16 @@ public sealed partial class Fight
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{plan.Spell.Source[l]} ne lance {spell.Name[l]} que sur son porteur.", $"{plan.Spell.Source[l]} casts {spell.Name[l]} only on its wearer.")));
             if (target is null && spell.Effect is SpellSpecialEffect { Id: "warding-bond" })
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} se lance sur un autre membre du groupe.", $"{spell.Name[l]} is cast on another member of the party.")));
+            // On a map, the ally must be within the spell's range and in sight.
+            if (Grid is not null && target is not null)
+            {
+                int reach = Math.Max(Reach, (spell.RangeFeet ?? 0) is > 5 and var far ? Uses(meta, "distant") ? 2 * far : far : Uses(meta, "distant") ? 30 : Reach);
+                if (Distance(pc, target) > reach)
+                    throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                        $"{target.Name[l]} est hors de portée de {spell.Name[l]} ({SpellText.Range(spell)[l]}).", $"{target.Name[l]} is out of range of {spell.Name[l]} ({SpellText.Range(spell)[l]}).")));
+                if (BehindTotalCover(target, Distance(pc, target), pc) is { } unseen)
+                    throw new LocalizedException(unseen);
+            }
             if (SpecialOf(spell)?.Check?.Invoke(this, target ?? pc, spell) is { } cannot)
                 throw new LocalizedException(cannot);
         }
@@ -685,7 +695,7 @@ public sealed partial class Fight
         // Grease: the area on the ground at the target's distance, then for the rest of the fight.
         if (save.Lingers && save.Condition is { } lingering && save.Damage is null)
         {
-            LayArea(new LingeringArea(BandOf(target!), save.Ability, dc, lingering, spell.Name));
+            LayArea(new LingeringArea(BandOf(target!), save.Ability, dc, lingering, spell.Name) { Squares = SquaresAround(target!, 1) });
             return;
         }
         var targets = save.Area switch
@@ -778,7 +788,7 @@ public sealed partial class Fight
         // Wall of Fire, Black Tentacles, Cloudkill, Insect Plague: the area stays where it was cast (until the Concentration ends).
         if (save.Lingers && save.Damage is not null && target is not null && !IsOver)
             AddLingering(new LingeringArea(BandOf(target), save.Ability, dc, save.Condition, spell.Name, plan.Dice(save.Damage), save.DamageType, save.HalfOnSuccess,
-                spell.Id, spell.Concentration));
+                spell.Id, spell.Concentration) { Squares = SquaresAround(target, 2) });
     }
 
     /// <summary>

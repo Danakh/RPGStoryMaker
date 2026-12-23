@@ -1,0 +1,167 @@
+@inherits LocalizedComponent
+@* The map of a fight, square by square: the ground, who stands where, the squares the one playing can walk to. Choosing a square walks
+   there at once, or asks again when an enemy would strike on the way; choosing a creature shows what can be done to it (EncounterPanel).
+   With a command waiting for a square (Aiming: a teleport), the squares it can reach are shown instead. *@
+
+<div class="battle-map-frame">
+    <svg class="battle-map" viewBox="0 0 @Map.Width @Map.Height" role="group" aria-label="@T("Carte du combat", "Map of the fight")" @onmouseleave="() => _over = null">
+        <rect class="ground" width="@Map.Width" height="@Map.Height" />
+        @for (int y = 0; y < Map.Height; y++)
+        {
+            for (int x = 0; x < Map.Width; x++)
+            {
+                if (Ground(Map.Rows[y][x]) is { } kind)
+                {
+                    <rect class="@kind" x="@x" y="@y" width="1" height="1" />
+                }
+            }
+        }
+        <path class="grid" d="@Lines" />
+        @foreach (var light in Map.Lights)
+        {
+            <circle class="fire" cx="@F(light.X + 0.5)" cy="@F(light.Y + 0.5)" r="0.2"><title>@T("Lumière", "Light")</title></circle>
+        }
+        @foreach (var cell in Map.Areas)
+        {
+            <rect class="area" x="@cell.X" y="@cell.Y" width="1" height="1" />
+        }
+        @if (Aiming is not null)
+        {
+            @foreach (var cell in Aiming)
+            {
+                var (x, y) = At(cell);
+                <rect class="square aim" x="@x" y="@y" width="1" height="1" role="button" tabindex="0" aria-label="@cell" @onclick="() => Aim(cell)" @onkeydown="e => Key(e, () => Aim(cell))"><title>@cell</title></rect>
+            }
+        }
+        else
+        {
+            @foreach (var move in Map.Moves)
+            {
+                var (x, y) = At(move.Cell);
+                <rect class="square @(move.Warnings.Count > 0 ? "risky" : null) @(move == Shown ? "chosen" : null)" x="@x" y="@y" width="1" height="1" role="button" tabindex="0"
+                      aria-label="@Label(move)" @onmouseover="() => _over = move" @onfocus="() => _over = move" @onclick="() => Choose(move)" @onkeydown="e => Key(e, () => Choose(move))"><title>@Label(move)</title></rect>
+            }
+        }
+        @if (Aiming is null && Shown is { } shown && Map.Tokens.FirstOrDefault(t => t.IsActive) is { } mover)
+        {
+            <polyline class="path @(shown.Warnings.Count > 0 ? "risky" : null)" points="@Points(mover, shown)" />
+        }
+        @foreach (var token in Map.Tokens.OrderBy(t => t.IsDown ? 0 : 1))
+        {
+            <g class="token @(token.IsPlayer ? "party" : "foe") @(token.IsActive ? "active" : null) @(token.IsDown ? "down" : null) @(token.Id == Selected ? "selected" : null)"
+               transform="translate(@token.X @token.Y)" role="button" tabindex="0" aria-label="@Label(token)" aria-pressed="@(token.Id == Selected ? "true" : "false")"
+               @onclick="() => OnSelect.InvokeAsync(token.Id)" @onkeydown="e => Key(e, () => OnSelect.InvokeAsync(token.Id))">
+                <title>@Label(token)</title>
+                <circle class="body" cx="@F(token.Side / 2.0)" cy="@F(token.Side / 2.0)" r="@F(token.Side / 2.0 - 0.08)" />
+                <text x="@F(token.Side / 2.0)" y="@F(token.Side / 2.0 + 0.17)">@token.Mark</text>
+                @if (!token.IsDown)
+                {
+                    <rect class="hp-track" x="0.12" y="@F(token.Side - 0.16)" width="@F(token.Side - 0.24)" height="0.12" />
+                    <rect class="hp" x="0.12" y="@F(token.Side - 0.16)" width="@F((token.Side - 0.24) * Math.Clamp((double)token.HitPoints / Math.Max(1, token.MaxHitPoints), 0, 1))" height="0.12" />
+                }
+            </g>
+        }
+    </svg>
+</div>
+<p class="battle-map-hint" aria-live="polite">
+    @if (Aiming is not null)
+    {
+        @T("Choisissez une case d’arrivée.", "Choose the square to arrive at.")
+        <button class="secondary small" @onclick="() => OnAim.InvokeAsync(null)">@T("Annuler", "Cancel")</button>
+    }
+    else if (_risky is { } risky && Map.Moves.Contains(risky))
+    {
+        <strong>@risky.Cell</strong> @:(@risky.Cost) — @string.Join(", ", risky.Warnings)
+        <button class="small" disabled="@Busy" @onclick="() => Walk(risky)">@T("Y aller quand même", "Go anyway")</button>
+        <button class="secondary small" @onclick="() => _risky = null">@T("Annuler", "Cancel")</button>
+    }
+    else if (_over is { } over && Map.Moves.Contains(over))
+    {
+        @Label(over)
+    }
+    else if (Map.Moves.Count > 0)
+    {
+        <span class="muted">@T("Choisissez une case pour vous y déplacer, un pion pour voir ce que vous pouvez lui faire.", "Choose a square to move there, a token to see what you can do to it.")</span>
+    }
+</p>
+<ul class="battle-map-legend muted">
+    <li><i class="difficult"></i> @T("terrain difficile", "Difficult Terrain")</li>
+    <li><i class="water"></i> @T("eau", "water")</li>
+    <li><i class="obstacle"></i> @T("obstacle (abri)", "obstacle (cover)")</li>
+    <li><i class="wall"></i> @T("mur", "wall")</li>
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public EncounterMapDto Map { get; set; } = null!;
+    /// <summary>Id of the token whose commands are shown.</summary>
+    [Parameter] public string? Selected { get; set; }
+    /// <summary>The squares a waiting command can be aimed at; null: none waits.</summary>
+    [Parameter] public IReadOnlyList<string>? Aiming { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<string> OnCommand { get; set; }
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+    /// <summary>The square aimed at, or null when the player gives up.</summary>
+    [Parameter] public EventCallback<string?> OnAim { get; set; }
+
+    private EncounterMoveDto? _over, _risky;
+
+    private EncounterMoveDto? Shown => _risky is not null && Map.Moves.Contains(_risky) ? _risky : _over is not null && Map.Moves.Contains(_over) ? _over : null;
+
+    protected override void OnParametersSet()
+    {
+        // Another turn, other squares.
+        if (_over is not null && !Map.Moves.Contains(_over))
+            _over = null;
+        if (_risky is not null && !Map.Moves.Contains(_risky))
+            _risky = null;
+    }
+
+    private static string? Ground(char terrain) => terrain switch
+    {
+        ',' => "difficult", '~' => "water", 'o' => "obstacle", '#' => "wall", '+' => "door closed", '/' => "door", _ => null,
+    };
+
+    private string Lines => string.Concat(Enumerable.Range(1, Map.Width - 1).Select(x => $"M{x} 0V{Map.Height}")) + string.Concat(Enumerable.Range(1, Map.Height - 1).Select(y => $"M0 {y}H{Map.Width}"));
+
+    /// <summary>"e5": the column's letters, then the row's number.</summary>
+    private static (int X, int Y) At(string cell)
+    {
+        int letters = cell.TakeWhile(char.IsAsciiLetter).Count(), column = 0;
+        foreach (char c in cell[..letters])
+            column = column * 26 + (c - 'a' + 1);
+        return (column - 1, int.Parse(cell[letters..], System.Globalization.CultureInfo.InvariantCulture) - 1);
+    }
+
+    private static string Points(EncounterTokenDto mover, EncounterMoveDto move)
+    {
+        double half = mover.Side / 2.0;
+        return string.Join(' ', move.Path.Select(At).Prepend((mover.X, mover.Y)).Select(p => $"{F(p.Item1 + half)},{F(p.Item2 + half)}"));
+    }
+
+    private static string F(double value) => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string Label(EncounterMoveDto move) => $"{move.Cell} ({move.Cost})" + (move.Warnings.Count == 0 ? "" : " — " + string.Join(", ", move.Warnings));
+
+    private static string Label(EncounterTokenDto token) => $"{token.Name} — {token.HitPoints}/{token.MaxHitPoints}";
+
+    private async Task Choose(EncounterMoveDto move)
+    {
+        if (Busy)
+            return;
+        // An enemy would strike on the way: said first, walked only when confirmed.
+        if (move.Warnings.Count > 0 && _risky != move)
+            _risky = move;
+        else
+            await Walk(move);
+    }
+
+    private Task Walk(EncounterMoveDto move)
+    {
+        _risky = _over = null;
+        return OnCommand.InvokeAsync(move.Command);
+    }
+
+    private Task Aim(string cell) => Busy ? Task.CompletedTask : OnAim.InvokeAsync(cell);
+
+    private static Task Key(KeyboardEventArgs e, Func<Task> action) => e.Key is "Enter" or " " ? action() : Task.CompletedTask;
+}

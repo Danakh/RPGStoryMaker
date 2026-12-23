@@ -2,8 +2,13 @@
 @* An encounter in progress: participants in turn order (or face to face in rows, for a fight in formation), the player's resources and
    the available commands as buttons (menus opened one at a time when the system asks for it). *@
 
-<section class="panel encounter">
+<section class="@(Encounter.Map is null ? "panel encounter" : "encounter on-map")">
     <h2>@Encounter.Title</h2>
+
+    @if (Encounter.Map is { } map)
+    {
+        <BattleMap Map="map" Selected="@Token" Aiming="_aiming?.Cells" Busy="Busy" OnCommand="OnCommand" OnSelect="id => _token = id" OnAim="AimAsync" />
+    }
 
     @if (Encounter.Participants.Any(p => p.Row is not null))
     {
@@ -56,14 +61,14 @@
         </div>
     }
 
-    @foreach (var group in Encounter.Commands.Where(g => !Encounter.Menus || g == Open))
+    @foreach (var group in Encounter.Commands.Where(g => (!Encounter.Menus || g == Open) && (g.Token is null || g.Token == Token)))
     {
         <div class="command-group">
             <div class="command-title">@group.Title</div>
             <div class="row">
                 @foreach (var command in group.Commands)
                 {
-                    <button class="secondary small @(command.Color is null ? "" : $"colored color-{command.Color}")" title="@command.Hint" disabled="@Busy" @onclick="() => OnCommand.InvokeAsync(command.Command)">@command.Label</button>
+                    <button class="secondary small @(command.Color is null ? "" : $"colored color-{command.Color}")" title="@command.Hint" disabled="@Busy" @onclick="() => RunAsync(command)">@command.Label</button>
                 }
             </div>
         </div>
@@ -86,6 +91,34 @@
         "back" => player ? T("Votre rangée arrière", "Your back row") : T("Arrière ennemi", "Enemy back row"),
         _ => player ? T("Votre rangée avant", "Your front row") : T("Avant ennemi", "Enemy front row"),
     };
+
+    /// <summary>The token last chosen on the map: its commands are the ones shown; the one most can be done to otherwise.</summary>
+    private string? _token;
+
+    private string? Token => Encounter.Commands.Any(g => g.Token is not null && g.Token == _token) ? _token
+        : Encounter.Commands.Where(g => g.Token is not null).MaxBy(g => g.Commands.Count)?.Token;
+
+    /// <summary>A command waiting for a square of the map.</summary>
+    private EncounterCommandDto? _aiming;
+
+    protected override void OnParametersSet()
+    {
+        if (_aiming is not null && !Encounter.Commands.Any(g => g.Commands.Any(c => c.Command == _aiming.Command && c.Cells is not null)))
+            _aiming = null;
+    }
+
+    private Task RunAsync(EncounterCommandDto command)
+    {
+        _aiming = command.Cells is null ? null : command;
+        return command.Cells is null ? OnCommand.InvokeAsync(command.Command) : Task.CompletedTask;
+    }
+
+    private Task AimAsync(string? cell)
+    {
+        var command = _aiming;
+        _aiming = null;
+        return command is null || cell is null ? Task.CompletedTask : OnCommand.InvokeAsync($"{command.Command} {cell}");
+    }
 
     /// <summary>The menu last opened, kept from turn to turn while it exists.</summary>
     private string? _menu;
