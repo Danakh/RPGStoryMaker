@@ -24,6 +24,48 @@ window.rpg = {
             });
         }, { passive: false });
     },
+    // The map dragged with the mouse, a pen or a finger, once zoomed in (class "zoomed"; else a finger scrolls the page).
+    mapDrag: (map, component) => {
+        let last = null, dragged = false, dx = 0, dy = 0, waiting = false;
+        map.addEventListener("pointerdown", e => {
+            if (!e.isPrimary || e.button !== 0) return;
+            dragged = false;
+            last = map.classList.contains("zoomed") ? { x: e.clientX, y: e.clientY } : null;
+        });
+        map.addEventListener("pointermove", e => {
+            if (!last || !e.isPrimary) return;
+            // Released out of the page before the drag began.
+            if (e.buttons === 0) { last = null; return; }
+            if (!dragged) {
+                // A click that trembles is still a click.
+                if (Math.hypot(e.clientX - last.x, e.clientY - last.y) < 5) return;
+                dragged = true;
+                map.setPointerCapture(e.pointerId);
+                map.classList.add("dragging");
+            }
+            const box = map.getBoundingClientRect();
+            dx += (e.clientX - last.x) / box.width;
+            dy += (e.clientY - last.y) / box.height;
+            last = { x: e.clientX, y: e.clientY };
+            if (waiting) return;
+            waiting = true;
+            requestAnimationFrame(() => {
+                const x = dx, y = dy;
+                dx = dy = 0;
+                waiting = false;
+                component.invokeMethodAsync("PanBy", x, y).catch(() => { /* the map was closed meanwhile */ });
+            });
+        });
+        const end = e => {
+            if (!e.isPrimary) return;
+            last = null;
+            map.classList.remove("dragging");
+        };
+        map.addEventListener("pointerup", end);
+        map.addEventListener("pointercancel", end);
+        // The click that ends a drag chooses no place.
+        map.addEventListener("click", e => { if (dragged) { dragged = false; e.stopPropagation(); } }, true);
+    },
     // A text offered as a file to save (game export): works in the demo too, whose API answers inside the page.
     download: (fileName, text, type) => {
         const url = URL.createObjectURL(new Blob([text], { type: type || "application/json" }));

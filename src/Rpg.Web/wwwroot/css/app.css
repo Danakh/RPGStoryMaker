@@ -892,6 +892,18 @@ button.secondary.colored {
     border-radius: 6px;
 }
 
+    /* rpg.mapDrag: dragged once zoomed in, else a finger scrolls the page. */
+    .world-map.zoomed {
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .world-map.dragging, .world-map.dragging .place {
+        cursor: grabbing;
+    }
+
     .world-map .land {
         opacity: 0.22;
     }

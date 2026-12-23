@@ -17,7 +17,7 @@ else
     var namedSmall = Named(unit, Small);
     <div class="world-map-layout">
         <div class="world-map-frame">
-            <svg class="world-map" @ref="_svg" viewBox="@F(view.X) @F(view.Y) @F(view.Width) @F(view.Height)" role="group" aria-label="@T("Carte des lieux connus", "Map of the known places")">
+            <svg class="world-map @(_zoom > 1 ? "zoomed" : null)" @ref="_svg" viewBox="@F(view.X) @F(view.Y) @F(view.Width) @F(view.Height)" role="group" aria-label="@T("Carte des lieux connus", "Map of the known places")">
                 @foreach (var place in Drawn.Where(p => p.Color is not null && p.Kind != Region))
                 {
                     var (x, y) = _spots[place.Id];
@@ -198,7 +198,7 @@ else
     /// <summary>The pace chosen, kept from one place to the next; null: the usual one.</summary>
     private string? _pace;
     private double _zoom = 1;
-    /// <summary>The middle of what is shown once the wheel moved it; null: the place chosen, or the character.</summary>
+    /// <summary>The middle of what is shown once the wheel or a drag moved it; null: the place chosen, or the character.</summary>
     private (double X, double Y)? _middle;
 
     private ElementReference _svg;
@@ -344,6 +344,18 @@ else
         StateHasChanged();
     }
 
+    /// <summary>The map dragged (rpg.js), by this part of what is shown.</summary>
+    [JSInvokable]
+    public void PanBy(double x, double y)
+    {
+        if (_spots.Count == 0 || _zoom <= 1)
+            return;
+        // From what is shown, never past the edges: dragging back moves at once.
+        var view = View();
+        _middle = (view.X + (0.5 - x) * view.Width, view.Y + (0.5 - y) * view.Height);
+        StateHasChanged();
+    }
+
     protected override void OnDispose() => _self?.Dispose();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -353,6 +365,7 @@ else
             return;
         _self = DotNetObjectReference.Create(this);
         await JS.InvokeVoidAsync("rpg.mapWheel", _svg, _self);
+        await JS.InvokeVoidAsync("rpg.mapDrag", _svg, _self);
     }
 
     private Task TravelAsync(MapPlaceDto place, JourneyDto journey)
