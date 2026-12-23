@@ -29,9 +29,9 @@ internal sealed class HeroFate(GameEngine engine) : EnginePart(engine)
             return false;
         var lethality = Session.Options.Lethality;
         Log(new HeroSpared(lethality, note));
-        outputs.Add(new GameOutput(GameOutputKind.Note, note));
+        outputs.Note(note);
         Sync();
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, SessionZero.Spared(Language, Character.Name, lethality)));
+        TellGm(SessionZero.Spared(Language, Character.Name, lethality));
         return true;
     }
 
@@ -54,6 +54,6 @@ internal sealed class HeroFate(GameEngine engine) : EnginePart(engine)
     {
         await Dialogue.NarrateOnlyAsync(outputs, GmPrompts.CharacterDied(Language, report, Character.Name), GmTurnKind.Ending, cancellationToken);
         Log(new CharacterDied(Character.Name));
-        outputs.Add(new GameOutput(GameOutputKind.Note, GameOverText));
+        outputs.Note(GameOverText);
     }
 }

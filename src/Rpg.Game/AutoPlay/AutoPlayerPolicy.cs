@@ -1,3 +1,4 @@
+using Rpg.Game.Engine;
 using Rpg.Game.Rules;
 using Rpg.Localization;
 
@@ -102,8 +103,7 @@ public sealed class SuggestionPolicy(ulong seed, bool vary = false) : IAutoPlaye
         int count = log.OfType<PlayerActed>().Count();
         if (!InAdventure(engine))
             return Math.Max(0, count - RecentInputs);
-        int from = log.FindLastIndex(e => e is AdventureSceneStarted or AdventureStarted) + 1;
-        return count - log.Skip(from).OfType<PlayerActed>().Count();
+        return count - log.SinceAdventureScene().OfType<PlayerActed>().Count();
     }
 
     /// <summary>Normalized inputs already sent in the current adventure scene (else the last <see cref="RecentInputs"/>).</summary>

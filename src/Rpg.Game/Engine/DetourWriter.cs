@@ -70,9 +70,9 @@ internal sealed class DetourWriter(GameEngine engine) : EnginePart(engine)
             $"No scene could be written outside the adventure's frame ({string.Join("; ", generation.Errors.Take(3))}): the GM improvises in the current scene.");
         warnings.Add(new GameOutput(GameOutputKind.Warning, reason));
         Log(new ActionRejected("scene", reason));
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, Language.Pick(
+        TellGm(Language.Pick(
             $"{GmPrompts.EngineTag(Language)} Pas de nouvelle scène : improvise ce que cherche le joueur dans la scène « {current.Title[Language]} », sans y résoudre l'intrigue, puis ramène-le vers ses sorties.",
-            $"{GmPrompts.EngineTag(Language)} No new scene: improvise what the player is looking for within the scene \"{current.Title[Language]}\", without solving the plot there, then lead them back to its exits.")));
+            $"{GmPrompts.EngineTag(Language)} No new scene: improvise what the player is looking for within the scene \"{current.Title[Language]}\", without solving the plot there, then lead them back to its exits."));
         return response with { Scene = current.Title[Language] };
     }
 }

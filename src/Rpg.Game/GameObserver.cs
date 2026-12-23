@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Rpg.Game.Rules;
+using Rpg.Localization;
 
 namespace Rpg.Game;
 
@@ -44,6 +45,12 @@ public interface IGameObserver
 /// <summary>The outputs of a turn, forwarded to the observer as they are added.</summary>
 internal sealed class TurnOutputs(IGameObserver? observer) : Collection<GameOutput>
 {
+    /// <summary>What the engine tells the player it did.</summary>
+    public void Note(LocalizedText text) => Add(new GameOutput(GameOutputKind.Note, text));
+
+    /// <summary>What the player should know went wrong.</summary>
+    public void Warn(LocalizedText text) => Add(new GameOutput(GameOutputKind.Warning, text));
+
     protected override void InsertItem(int index, GameOutput item)
     {
         base.InsertItem(index, item);

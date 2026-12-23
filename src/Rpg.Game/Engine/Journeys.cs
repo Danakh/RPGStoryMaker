@@ -5,6 +5,14 @@ using Rpg.Localization;
 
 namespace Rpg.Game.Engine;
 
+/// <summary>A move about to be made, once the dice said what the way holds: an encounter stops the party at its stage.</summary>
+/// <param name="Move">The action to apply: the GM's, or the move to the stage where the encounter waits.</param>
+/// <param name="Way">The way the party really covers.</param>
+/// <param name="Events">What happens on the way (<see cref="IPartyRules.TravelEvents"/>).</param>
+/// <param name="Ambush">The one that stops the journey, if any.</param>
+/// <param name="Destination">Where the party was going, when it stops before.</param>
+internal sealed record Trip(GmAction Move, Journey Way, IReadOnlyList<TravelEvent> Events, TravelEvent? Ambush, string? Destination);
+
 /// <summary>
 /// Journeys: planned along the known way before the character moves, then made — what they cost, what happens on the way, when
 /// the party arrives.
@@ -15,8 +23,32 @@ internal sealed class Journeys(GameEngine engine) : EnginePart(engine)
     public IReadOnlyList<TravelPace> Paces { get; } =
         [.. engine.Rules.TravelPaces.Count > 0 ? engine.Rules.TravelPaces : [TravelPace.Normal], .. engine.PartyRules.TravelPaces];
 
+    /// <summary>
+    /// The journey a move of the character is, planned from the known way before they move along it; null when the action moves
+    /// nobody, or takes no way. What the way holds is drawn now.
+    /// </summary>
+    public Trip? Plan(GmAction action)
+    {
+        var journey = action.Type == WorldActions.Travel ? PlanJourney(action) : action.Type == WorldActions.ChangeLocation ? PlanLeap(action) : null;
+        if (journey is null)
+            return null;
+        IReadOnlyList<TravelEvent> events = journey.Elapsed == 0 ? [] : PartyRules.TravelEvents(journey, Random);
+        // A party that lost its way takes longer on that stage.
+        foreach (var lost in events.Where(e => e.Delay > 0))
+            journey = journey.Delayed(lost.Stage, lost.Delay);
+        var ambush = events.FirstOrDefault(e => e.Halts);
+        if (ambush is null || ambush.Stage >= journey.Stages.Count - 1)
+            return new Trip(action, journey, events, ambush, null);
+        var destination = journey.Stages[^1].Place;
+        journey = journey.Until(ambush.Stage);
+        return new Trip(WorldActions.TravelTo(action, journey.Stages[^1].Place), journey, events, ambush, destination);
+    }
+
+    /// <summary>The party goes: what the way took and cost, then what happened on it, for the player and the GM.</summary>
+    public IReadOnlyList<LocalizedText> Make(Trip trip) => [.. Travel(trip.Way), .. TravelEvents(trip.Way, trip.Events, trip.Destination)];
+
     /// <summary>The journey of a travel action, planned along the known way from the current place (before the move).</summary>
-    public Journey? PlanJourney(GmAction action)
+    private Journey? PlanJourney(GmAction action)
     {
         if (Session.World.CurrentLocation is not { } here || action.GetText("to") is not { } to || Session.World.FindLocation(to) is not { } target
             || Session.World.Route(here, target) is not { } stages)
@@ -38,7 +70,7 @@ internal sealed class Journeys(GameEngine engine) : EnginePart(engine)
     /// The journey of a change_location to a place no known way leads to, when the GM gives how long the way takes
     /// (<see cref="WorldActions.LeapTravel"/>): one stage at the system's first pace, across the land of the place reached.
     /// </summary>
-    public Journey? PlanLeap(GmAction action)
+    private Journey? PlanLeap(GmAction action)
     {
         var world = Session.World;
         if (WorldActions.LeapTravel(action, world) is not { } travel || WorldActions.Validate(action, world, terrains: Rules.Terrains) is not null)
@@ -54,7 +86,7 @@ internal sealed class Journeys(GameEngine engine) : EnginePart(engine)
     /// What happened on the way (<see cref="IPartyRules.TravelEvents"/>), for the player and the GM: each event with the
     /// stage it happened on, and the journey cut short by an encounter (<paramref name="destination"/>: where it was going).
     /// </summary>
-    public List<LocalizedText> TravelEvents(Journey journey, IReadOnlyList<TravelEvent> events, string? destination)
+    private List<LocalizedText> TravelEvents(Journey journey, IReadOnlyList<TravelEvent> events, string? destination)
     {
         var lines = new List<LocalizedText>();
         foreach (var happened in events.Where(e => e.Stage < journey.Stages.Count))
@@ -74,7 +106,7 @@ internal sealed class Journeys(GameEngine engine) : EnginePart(engine)
     /// The character made <paramref name="journey"/>: what it is (duration, pace), what it cost the party (the rule system's
     /// nights of rest, fatigue), then the clock moves. Returns the lines for the player and the GM.
     /// </summary>
-    public List<LocalizedText> Travel(Journey journey)
+    private List<LocalizedText> Travel(Journey journey)
     {
         var lines = new List<LocalizedText>();
         if (journey.Describe() is { } text && text[Language].Length > 0)

@@ -50,14 +50,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
         || InTown && TownChoices.Count == 0;
 
     /// <summary>Player inputs since the character came back to town (or since the game started there).</summary>
-    public int TownInputs
-    {
-        get
-        {
-            int from = Session.Log.FindLastIndex(e => e is TownStarted) + 1;
-            return Session.Log.Skip(from).Count(e => e is PlayerActed);
-        }
-    }
+    public int TownInputs => Session.Log.SinceTown().Count(e => e is PlayerActed);
 
     /// <summary>Values of the "scene" field in town: staying, then the title of each choice.</summary>
     public IReadOnlyList<string> TownSceneChoices => [TownPrompts.StayLabel[Language], .. TownChoices.Select(c => c.Adventure.Title[Language])];
@@ -81,14 +74,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
     private string BoardInput => TownPrompts.LookAtBoard[Language];
 
     /// <summary>The player looked at the board's quests since the character came back to town (or since the game started there).</summary>
-    private bool BoardLooked
-    {
-        get
-        {
-            int from = Session.Log.FindLastIndex(e => e is TownStarted) + 1;
-            return Session.Log.Skip(from).OfType<PlayerActed>().Any(p => WorldState.SameName(p.Text, BoardInput));
-        }
-    }
+    private bool BoardLooked => Session.Log.SinceTown().OfType<PlayerActed>().Any(p => WorldState.SameName(p.Text, BoardInput));
 
     /// <summary>
     /// In town, models seldom suggest setting off (Claude Haiku ignored a reminder asking for it): while the guild's board has
@@ -162,8 +148,8 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
         {
             // A recruit joined, a companion fell or a level was gained in town: the guild's board suits the party as it now stands.
             DrawBoard();
-            outputs.Add(new GameOutput(GameOutputKind.Note, new LocalizedText("Le groupe a changé : le tableau de la guilde est refait pour lui.",
-                "The party has changed: the guild's board is drawn again for it.")));
+            outputs.Note(new LocalizedText("Le groupe a changé : le tableau de la guilde est refait pour lui.",
+                "The party has changed: the guild's board is drawn again for it."));
             AnnounceBoard(outputs);
         }
     }
@@ -189,13 +175,13 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
         if (PartyRules.Downtime() is { } downtime && downtime[Language].Length > 0)
         {
             Sync();
-            outputs.Add(new GameOutput(GameOutputKind.Note, downtime));
+            outputs.Note(downtime);
             Log(new ActionApplied(EngineActions.Downtime, downtime));
             recovered = downtime[Language];
         }
         DrawBoard();
         AnnounceBoard(outputs);
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, TownOpening(first: false, recovered)));
+        TellGm(TownOpening(first: false, recovered));
         await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NextAdventure), cancellationToken);
     }
 
@@ -223,7 +209,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
                         + (PartyRules.ChallengeOf(c.Adventure) is { } fit ? l.Pick($", {fit.Name()[l]} pour le groupe)", $", {fit.Name()[l]} for the party)") : ")")))));
     }
 
-    public void AnnounceBoard(TurnOutputs outputs) => outputs.Add(new GameOutput(GameOutputKind.Note, BoardNote()));
+    public void AnnounceBoard(TurnOutputs outputs) => outputs.Note(BoardNote());
 
     /// <summary>The player takes <paramref name="choice"/>: the town's chapter ends and the adventure starts, presented by the GM.</summary>
     private async Task LeaveTownAsync(TurnOutputs outputs, TownChoice choice, CancellationToken cancellationToken)
@@ -231,7 +217,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
         await Keeper.EndChapterAsync(outputs, TownName, cancellationToken);
         Session.Board.Clear();
         Director.BeginAdventure(outputs, choice.Adventure);
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, TownPrompts.Departure(choice.Adventure, choice.Floor, Language)));
+        TellGm(TownPrompts.Departure(choice.Adventure, choice.Floor, Language));
         await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NextAdventure), cancellationToken);
     }
 
@@ -251,7 +237,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
         var note = LocalizedText.Create(l => l.Pick($"Le personnage quitte la ville — {label[l]}", $"The character leaves town — {label[l]}"));
         Log(new ProgressForced(optionId, note));
         var outputs = new TurnOutputs(Observer);
-        outputs.Add(new GameOutput(GameOutputKind.Note, note));
+        outputs.Note(note);
         await LeaveTownAsync(outputs, choice, cancellationToken);
         return Engine.Finish(outputs);
     }

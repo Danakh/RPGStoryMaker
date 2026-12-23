@@ -115,9 +115,9 @@ internal sealed class ThreatFamily(GameEngine engine) : ActionFamily(engine)
                 var step = threat.Steps[threat.Reached];
                 threat.Reached++;
                 Log(new ThreatAdvanced(faction.Id, threat.Name, threat.Reached, step));
-                Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, Language.Pick(
+                TellGm(Language.Pick(
                     $"{GmPrompts.EngineTag(Language)} Menace (MJ seulement) : {faction.Name} — {threat.Name}, étape {threat.Reached}/{threat.Steps.Count} atteinte : {step}.{(threat.Done ? " Le but est atteint." : "")} Le monde en porte les conséquences ; le personnage ne l'apprend que s'il peut le voir ou l'entendre dire.",
-                    $"{GmPrompts.EngineTag(Language)} Threat (GM only): {faction.Name} — {threat.Name}, step {threat.Reached}/{threat.Steps.Count} reached: {step}.{(threat.Done ? " The goal is reached." : "")} The world bears its consequences; the character learns of it only if they can see it or hear of it.")));
+                    $"{GmPrompts.EngineTag(Language)} Threat (GM only): {faction.Name} — {threat.Name}, step {threat.Reached}/{threat.Steps.Count} reached: {step}.{(threat.Done ? " The goal is reached." : "")} The world bears its consequences; the character learns of it only if they can see it or hear of it."));
             }
             if (threat.Done)
                 threat.Progress = 0;

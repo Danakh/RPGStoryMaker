@@ -66,7 +66,7 @@ internal sealed class InputOffers(GameEngine engine) : EnginePart(engine)
         DropRefused();
         if (_remainingChanged && AwaitsPlayer && Session.Remaining.Count > 0)
         {
-            outputs.Add(new GameOutput(GameOutputKind.Note, GmPrompts.Deferred(Session.Remaining)));
+            outputs.Note(GmPrompts.Deferred(Session.Remaining));
             Log(new InputDeferred([.. Session.Remaining]));
             _remainingChanged = false;
         }

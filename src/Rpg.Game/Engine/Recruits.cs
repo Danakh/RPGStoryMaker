@@ -122,34 +122,23 @@ internal sealed class Recruits(GameEngine engine) : EnginePart(engine)
     /// </summary>
     public bool HirePaidBefore(GmAction price)
     {
-        for (int i = Session.Log.Count - 1; i >= 0; i--)
-        {
-            switch (Session.Log[i])
+        foreach (var applied in Session.Log.SinceScene().OfType<ActionApplied>().Reverse())
+            switch (applied)
             {
-                case SceneEnded or ChapterEnded or AdventureSceneStarted:
-                    return false;
-                case ActionApplied { Type: EngineActions.RecruitCompanion, Action: { } hire }
+                case { Type: EngineActions.RecruitCompanion, Action: { } hire }
                     when hire.GetText("name") is { } name && Session.World.FindNpc(name) is { RecruitCost: { } other } && Likeness.SamePayment(other, price):
                     return false;
-                case ActionApplied { Action: { } paid } when Likeness.SamePayment(paid, price):
+                case { Action: { } paid } when Likeness.SamePayment(paid, price):
                     return true;
             }
-        }
         return false;
     }
 
-    /// <summary>The NPCs who joined the party in the current scene at a price (<see cref="Npc.RecruitCost"/>).</summary>
-    public IEnumerable<Npc> HiredThisScene()
-    {
-        for (int i = Session.Log.Count - 1; i >= 0; i--)
-        {
-            if (Session.Log[i] is SceneEnded or ChapterEnded or AdventureSceneStarted)
-                yield break;
-            if (Session.Log[i] is ActionApplied { Type: EngineActions.RecruitCompanion, Action: { } hire }
-                && hire.GetText("name") is { } name && Session.World.FindNpc(name) is { RecruitCost: not null } npc)
-                yield return npc;
-        }
-    }
+    /// <summary>The NPCs who joined the party in the current scene at a price (<see cref="Npc.RecruitCost"/>), the latest first.</summary>
+    public IEnumerable<Npc> HiredThisScene() => Session.Log.SinceScene().OfType<ActionApplied>().Reverse()
+        .Where(a => a.Type == EngineActions.RecruitCompanion)
+        .Select(a => a.Action?.GetText("name") is { } name ? Session.World.FindNpc(name) : null)
+        .OfType<Npc>().Where(npc => npc.RecruitCost is not null);
 
     /// <summary>
     /// The actions of an answer that pay the price of a recruit the same answer hires (recruit_companion, then or before

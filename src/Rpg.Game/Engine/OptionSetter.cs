@@ -55,7 +55,7 @@ internal sealed class OptionSetter(GameEngine engine) : EnginePart(engine)
         Log(new OptionChanged(option.Id, on, note) { Value = value });
         // The GM learns it at once: its prompt says the options in force (session zero), and a change in play is news.
         if (Session.IsStarted && SessionZeroChange(option) is { } told)
-            Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, told));
+            TellGm(told);
         return note;
     }
 

@@ -34,13 +34,13 @@ internal sealed class SoloOracle(GameEngine engine) : EnginePart(engine)
         outputs.Add(new GameOutput(GameOutputKind.Roll, note));
         var eventNote = drawn is null ? null : Oracle.EventNote(drawn);
         if (eventNote is not null)
-            outputs.Add(new GameOutput(GameOutputKind.Note, eventNote));
+            outputs.Note(eventNote);
         Log(new OracleAnswered(question.Question, question.Likelihood, roll, answer, note) { RandomEvent = eventNote });
 
         var fact = Oracle.Fact(Language, question.Question, answer);
         if (!Session.World.Facts.Any(f => WorldState.SameName(f.Text, fact)))
             Session.World.Facts.Add(new Fact(fact, [], Session.Story.CurrentChapter.Number));
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, Oracle.Instruction(Language, question, answer, drawn)));
+        TellGm(Oracle.Instruction(Language, question, answer, drawn));
     }
 
     /// <summary>
@@ -57,9 +57,9 @@ internal sealed class SoloOracle(GameEngine engine) : EnginePart(engine)
         if (drawn is null)
             return;
         var note = Oracle.EventNote(drawn);
-        outputs.Add(new GameOutput(GameOutputKind.Note, note));
+        outputs.Note(note);
         Log(new RandomEventDrawn(note));
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, Oracle.SceneEventInstruction(Language, drawn)));
+        TellGm(Oracle.SceneEventInstruction(Language, drawn));
     }
 
     /// <summary>
@@ -70,13 +70,8 @@ internal sealed class SoloOracle(GameEngine engine) : EnginePart(engine)
     {
         if (!UsesChaos)
             return;
-        int successes = 0, failures = 0;
-        for (int index = Session.Log.Count - 1; index >= 0 && Session.Log[index] is not (SceneEnded or ChapterEnded); index--)
-            if (Session.Log[index] is RollResolved { Success: { } success })
-            {
-                if (success) successes++; else failures++;
-            }
-        Session.Story.Chaos = Oracle.AdjustChaos(Session.Story.Chaos, successes, failures);
+        var rolls = Session.Log.Since(e => e is SceneEnded or ChapterEnded).OfType<RollResolved>().ToList();
+        Session.Story.Chaos = Oracle.AdjustChaos(Session.Story.Chaos, successes: rolls.Count(r => r.Success == true), failures: rolls.Count(r => r.Success == false));
     }
 
     /// <summary>The schema of the GM's likelihood: one field, among the likelihoods' labels in the game's language.</summary>
@@ -122,11 +117,11 @@ internal sealed class SoloOracle(GameEngine engine) : EnginePart(engine)
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or LlmException)
         {
-            outputs.Add(new GameOutput(GameOutputKind.Warning, new LocalizedText(
-                "Le MJ n'a pas estimé la probabilité : question incertaine.", "The GM did not judge the likelihood: an uncertain question.")));
+            outputs.Warn(new LocalizedText(
+                "Le MJ n'a pas estimé la probabilité : question incertaine.", "The GM did not judge the likelihood: an uncertain question."));
         }
-        outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick(
-            $"Le MJ estime la réponse {Oracle.Label(likelihood)[l]}.", $"The GM judges the answer {Oracle.Label(likelihood)[l]}."))));
+        outputs.Note(LocalizedText.Create(l => l.Pick(
+            $"Le MJ estime la réponse {Oracle.Label(likelihood)[l]}.", $"The GM judges the answer {Oracle.Label(likelihood)[l]}.")));
         return question with { Likelihood = likelihood, Stated = true };
     }
 }

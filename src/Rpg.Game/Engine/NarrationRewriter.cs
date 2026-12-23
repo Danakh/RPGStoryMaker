@@ -53,7 +53,7 @@ internal sealed class NarrationRewriter(GameEngine engine) : EnginePart(engine)
                 : $"{GmPrompts.EngineTag(Language)} The player asks for another telling of this moment: narrate again what just happened, differently, without changing any fact (what your previous narration established stays true).");
         if (!xCard)
             Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.GameMaster, removed.Content));
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, request));
+        TellGm(request);
         var warnings = new List<GameOutput>();
         GmResponse response;
         try

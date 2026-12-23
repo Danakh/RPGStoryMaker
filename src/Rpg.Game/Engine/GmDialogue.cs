@@ -38,7 +38,7 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
     /// <summary>Sends an engine message and has the GM answer with a narration only (actions are ignored).</summary>
     public async Task NarrateOnlyAsync(TurnOutputs outputs, string engineMessage, GmTurnKind kind, CancellationToken cancellationToken)
     {
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, engineMessage));
+        TellGm(engineMessage);
         var warnings = new List<GameOutput>();
         var response = await AskGmAsync(warnings, new GmCall(kind), narrationOnly: true, cancellationToken);
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.GameMaster, response.ToJson()));

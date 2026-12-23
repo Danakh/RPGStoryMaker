@@ -52,7 +52,7 @@ internal sealed class RollResolver(GameEngine engine) : EnginePart(engine)
             reports.Add(resolution.GmReport[Language]);
             if (resolution.Elapsed > 0 && Clock.PassTime(resolution.Elapsed) is { } ended && ended != LocalizedText.Empty)
             {
-                outputs.Add(new GameOutput(GameOutputKind.Note, ended));
+                outputs.Note(ended);
                 reports.Add(ended[Language]);
             }
             if (Adventure is not null
@@ -72,7 +72,7 @@ internal sealed class RollResolver(GameEngine engine) : EnginePart(engine)
                 reports.Add(Director.Reveal(revealed, Language.Pick(
                     "Le test réussi fait découvrir : {0}. Décris cette trouvaille ; le personnage ne l'a pas encore en main (pick_up_item quand le joueur la prend).",
                     "The successful check finds: {0}. Describe this find; the character does not hold it yet (pick_up_item when the player takes it).")));
-                outputs.Add(new GameOutput(GameOutputKind.Note, AdventureDirector.FoundNote(revealed)));
+                outputs.Note(AdventureDirector.FoundNote(revealed));
             }
             Log(new RollResolved(pending.Action.Type, resolution.Detail, resolution.Success) { Action = pending.Action });
             if (resolution.Success == false)
@@ -90,7 +90,7 @@ internal sealed class RollResolver(GameEngine engine) : EnginePart(engine)
 
         // What the player had announced, from the latest answer that listed it.
         var intents = Reader.AnswersSincePlayerInput().FirstOrDefault(a => a.Intents is { Count: > 0 })?.Intents;
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.RollResults(Language, reports, intents)));
+        TellGm(GmPrompts.RollResults(Language, reports, intents));
         try
         {
             await Applier.GmStepAsync(outputs, new GmCall(), cancellationToken);
@@ -130,7 +130,7 @@ internal sealed class RollResolver(GameEngine engine) : EnginePart(engine)
                 }
                 case GmActionApplied applied:
                     if (applied.Note[Language].Length > 0)
-                        outputs.Add(new GameOutput(GameOutputKind.Note, Done(companion, applied.Note)));
+                        outputs.Note(Done(companion, applied.Note));
                     reports.Add(Done(companion, applied.GmReport ?? applied.Note)[Language]);
                     Log(new ActionApplied(action.Type, applied.Note) { Action = action });
                     break;

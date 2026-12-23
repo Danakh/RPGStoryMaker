@@ -104,11 +104,11 @@ internal sealed class ForcedProgress(GameEngine engine) : EnginePart(engine)
         Engine.OpenTurn();
         var note = LocalizedText.Create(l => l.Pick($"Le moteur fait avancer l'histoire — {option.Label[l]}", $"The engine moves the story on — {option.Label[l]}"));
         Log(new ProgressForced(optionId, note));
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, Language.Pick(
+        TellGm(Language.Pick(
             $"{GmPrompts.EngineTag(Language)} La scène tournait en rond : à la demande du joueur, le moteur fait avancer l'histoire ; {what}",
-            $"{GmPrompts.EngineTag(Language)} The scene was going round in circles: at the player's request, the engine moves the story on; {what}")));
+            $"{GmPrompts.EngineTag(Language)} The scene was going round in circles: at the player's request, the engine moves the story on; {what}"));
         var outputs = new TurnOutputs(Observer);
-        outputs.Add(new GameOutput(GameOutputKind.Note, note));
+        outputs.Note(note);
         await Applier.GmStepAsync(outputs, new GmCall(), cancellationToken, forced);
         if (await Fate.DiedByActionAsync(outputs, cancellationToken))
             return Engine.Finish(outputs);

@@ -38,7 +38,7 @@ internal sealed class StoryKeeper(GameEngine engine) : EnginePart(engine)
             ended = Clock.PassTime((int)(start - now), inScene: false);
         var moment = LocalizedText.Create(l => l.Pick("Moment : ", "Time: ") + GameTime.Describe(start)[l] + ".");
         var note = ended == LocalizedText.Empty ? moment : LocalizedText.Create(l => moment[l] + "\n" + ended[l]);
-        outputs.Add(new GameOutput(GameOutputKind.Note, note));
+        outputs.Note(note);
         Log(new ActionApplied(EngineActions.Opening, note));
     }
 
@@ -65,7 +65,7 @@ internal sealed class StoryKeeper(GameEngine engine) : EnginePart(engine)
         var scene = Scene;
         int lasted = Math.Max(duration ?? GameTime.DefaultSceneMinutes, scene.Elapsed);
         if (lasted > scene.Elapsed && Clock.PassTime(lasted - scene.Elapsed, uncertain: true) is { } ended && ended != LocalizedText.Empty)
-            outputs.Add(new GameOutput(GameOutputKind.Note, ended));
+            outputs.Note(ended);
         // Without a title (a scene grown too long): the written adventure's current scene names it, else its number.
         if (string.IsNullOrWhiteSpace(title) && Adventure is not null && Session.Adventure is { Completed: false } progress)
             title = Adventure.FindScene(progress.SceneId)?.Title[Language];
@@ -74,7 +74,7 @@ internal sealed class StoryKeeper(GameEngine engine) : EnginePart(engine)
         scene.Summary = await SummarizeAsync(GmPrompts.SceneToSummarize(Language, scene, Character.Name), cancellationToken);
         SoloOracle.AdjustChaos();
         Log(new SceneEnded(scene.Number, scene.Title, scene.Summary));
-        outputs.Add(new GameOutput(GameOutputKind.Note, new($"Fin de la scène « {scene.Title} ».", $"End of scene \"{scene.Title}\".")));
+        outputs.Note(new($"Fin de la scène « {scene.Title} ».", $"End of scene \"{scene.Title}\"."));
 
         if (endChapter)
             await EndChapterOfEndedSceneAsync(outputs, Session.Story.CurrentChapter, scene.Title, cancellationToken);
@@ -92,7 +92,7 @@ internal sealed class StoryKeeper(GameEngine engine) : EnginePart(engine)
         chapter.Title = string.IsNullOrWhiteSpace(title) ? chapter.Scenes[^1].Title : title.Trim();
         chapter.Summary = await SummarizeAsync(GmPrompts.ChapterToSummarize(Language, chapter), cancellationToken);
         Log(new ChapterEnded(chapter.Number, chapter.Title!, chapter.Summary));
-        outputs.Add(new GameOutput(GameOutputKind.Note, new($"Fin du chapitre « {chapter.Title} ».", $"End of chapter \"{chapter.Title}\".")));
+        outputs.Note(new($"Fin du chapitre « {chapter.Title} ».", $"End of chapter \"{chapter.Title}\"."));
         Session.Story.StartChapter();
         SoloOracle.DrawSceneEvent(outputs);
         await CondenseChaptersAsync(cancellationToken);

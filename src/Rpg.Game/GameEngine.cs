@@ -206,15 +206,15 @@ public sealed class GameEngine
             // An open world starts in town: the board drawn again for the party as it starts (companions included).
             Town.DrawBoard();
             Town.AnnounceBoard(outputs);
-            Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, Town.TownOpening(first: true)));
+            TellGm(Town.TownOpening(first: true));
         }
         else
             Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine,
                 Adventure is not null ? AdventureActions.Opening(Adventure, Language) : GmPrompts.Opening(Session)));
         if (Session.Options.Isekai)
-            Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, SessionZero.IsekaiOpening(Language, Character.Name)));
+            TellGm(SessionZero.IsekaiOpening(Language, Character.Name));
         if (Session.Options.Adult && !AdultContentActive)
-            outputs.Add(new GameOutput(GameOutputKind.Warning, SessionZero.AdultModelMissing));
+            outputs.Warn(SessionZero.AdultModelMissing);
         await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NewGame), cancellationToken);
         return Finish(outputs);
     }
@@ -243,13 +243,13 @@ public sealed class GameEngine
             await SoloOracle.AnswerOracleAsync(question!, outputs, cancellationToken);
         var found = !asked && Session.World.CurrentLocation is { } here ? ContinuityChecks.Searched(text, here) : [];
         if (found.Count > 0)
-            Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, Director.Reveal(found, Language.Pick(
+            TellGm(Director.Reveal(found, Language.Pick(
                 "En fouillant, le personnage découvre : {0}. Décris cette trouvaille ; il ne l'a pas encore en main (pick_up_item quand le joueur la prend).",
-                "Searching, the character finds: {0}. Describe this find; they do not hold it yet (pick_up_item when the player takes it)."))));
+                "Searching, the character finds: {0}. Describe this find; they do not hold it yet (pick_up_item when the player takes it).")));
 
         await Applier.GmStepAsync(outputs, new GmCall(), cancellationToken);
         if (found.Count > 0)
-            outputs.Add(new GameOutput(GameOutputKind.Note, AdventureDirector.FoundNote(found)));
+            outputs.Note(AdventureDirector.FoundNote(found));
         if (await Fate.DiedByActionAsync(outputs, cancellationToken))
             return Finish(outputs);
         await Director.ConcludeLongFinalSceneAsync(outputs, cancellationToken);
@@ -297,7 +297,7 @@ public sealed class GameEngine
         Sync();
         Log(new ChoicesMade([.. answers.Select(a => (IReadOnlyList<string>)[.. a])], note));
         var outputs = new TurnOutputs(Observer);
-        outputs.Add(new GameOutput(GameOutputKind.Note, note));
+        outputs.Note(note);
         return Finish(outputs);
     }
 
@@ -316,7 +316,7 @@ public sealed class GameEngine
         Sync();
         Log(new CharacterCommanded(command, note));
         var outputs = new TurnOutputs(Observer);
-        outputs.Add(new GameOutput(GameOutputKind.Note, note));
+        outputs.Note(note);
         return Finish(outputs);
     }
 
@@ -453,13 +453,16 @@ public sealed class GameEngine
         if (Encounter is null && !IsOver && PartyRules.TakeNews() is var news && news != LocalizedText.Empty)
         {
             Log(new NewsTold(news));
-            outputs.Add(new GameOutput(GameOutputKind.Note, news));
+            outputs.Note(news);
             Sync();
         }
         Inputs.Complete(outputs);
         return new(outputs, [.. Session.PendingRolls], Encounter is not null, AwaitsPlayer ? [.. Session.Remaining] : [],
             AwaitsPlayer ? [.. Session.Suggestions] : []);
     }
+
+    /// <summary>An engine message of the current scene's transcript: what the GM is told, at its next answer.</summary>
+    internal void TellGm(string text) => Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, text));
 
     internal void Log(GameEvent gameEvent) => Session.Log.Add(gameEvent with { Turn = Session.Turn, Time = Session.Story.Time });
 

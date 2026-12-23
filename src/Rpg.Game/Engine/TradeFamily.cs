@@ -180,18 +180,8 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
     /// The successful rolls of the current scene, latest first, with what they rolled (the texts of the action that asked for
     /// them: a skill, an ability). Rolls logged before 2026-12-20 carry no action and are left out.
     /// </summary>
-    private IEnumerable<(RollResolved Roll, IReadOnlyList<string> Texts)> SuccessfulRollsOfScene()
-    {
-        for (int i = Session.Log.Count - 1; i >= 0; i--)
-            switch (Session.Log[i])
-            {
-                case SceneEnded or ChapterEnded or AdventureSceneStarted:
-                    yield break;
-                case RollResolved { Success: true, Action: { } asked } roll:
-                    yield return (roll, ActionTexts(asked));
-                    break;
-            }
-    }
+    private IEnumerable<IReadOnlyList<string>> SuccessfulRollsOfScene() => Session.Log.SinceScene().OfType<RollResolved>().Reverse()
+        .Where(r => r.Success == true).Select(r => r.Action).OfType<GmAction>().Select(ActionTexts);
 
     private static IReadOnlyList<string> ActionTexts(GmAction action) => action.Arguments.ValueKind != JsonValueKind.Object ? []
         : [.. action.Arguments.EnumerateObject().Where(p => p.Name != GmAction.ActorParameter && p.Value.ValueKind == JsonValueKind.String)
@@ -201,12 +191,12 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
     private bool HaggledInScene(string named)
     {
         var key = TextKeys.Normalize(named);
-        return key.Length > 0 && SuccessfulRollsOfScene().Any(r => r.Texts.Any(t => TextKeys.Normalize(t) is { Length: > 0 } text && (text.Contains(key) || text.Length >= 5 && key.Contains(text))));
+        return key.Length > 0 && SuccessfulRollsOfScene().Any(texts => texts.Any(t => TextKeys.Normalize(t) is { Length: > 0 } text && (text.Contains(key) || text.Length >= 5 && key.Contains(text))));
     }
 
     /// <summary>What the successful rolls of the scene rolled, for the GM's correction.</summary>
     private IReadOnlyList<string> SuccessfulChecksOfScene() =>
-        [.. SuccessfulRollsOfScene().Select(r => r.Texts.FirstOrDefault()).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
+        [.. SuccessfulRollsOfScene().Select(texts => texts.FirstOrDefault()).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
 
     private static string StockList(NpcShop shop, Language l) =>
         shop.Stock.Where(s => s.Quantity is null or > 0).Select(s => s.Label ?? s.Item).DefaultIfEmpty(l.Pick("plus rien", "nothing left")).Aggregate((a, b) => $"{a}, {b}");
@@ -442,10 +432,9 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
         string.Join(" ; ", merchants.Where(n => n.Shop!.Offers.Count > 0).Select(n => $"{n.Name}{Language.Pick(" : ", ": ")}{ServiceList(n.Shop, Language)}"));
 
     /// <summary>The payments made by hand since the scene began, oldest first, as the engine told them ("−2 SP (purse: …)").</summary>
-    private IEnumerable<string> PaidByHandInScene(ITradeRules trade) => Session.Log.AsEnumerable().Reverse()
-        .TakeWhile(e => e is not (SceneEnded or ChapterEnded or AdventureSceneStarted))
+    private IEnumerable<string> PaidByHandInScene(ITradeRules trade) => Session.Log.SinceScene()
         .OfType<ActionApplied>().Where(e => e.Action is { } action && trade.PaysMoney(action))
-        .Select(e => e.Note[Language]).Reverse();
+        .Select(e => e.Note[Language]);
 
     /// <summary>
     /// The services offered here (by id, with their merchant) whose own effect, with no detail, is an action the answer does

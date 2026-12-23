@@ -31,9 +31,8 @@ internal sealed class NarrationJudge(GameEngine engine) : EnginePart(engine)
     public IReadOnlyList<string> NarrationConstraints()
     {
         var constraints = new List<string>();
-        // The oracle's answers of this turn: the events since the player's last input.
-        int since = Session.Log.FindLastIndex(e => e is PlayerActed) + 1;
-        foreach (var answered in Session.Log.Skip(since).OfType<OracleAnswered>())
+        // The oracle's answers of this turn.
+        foreach (var answered in Session.Log.SinceInput().OfType<OracleAnswered>())
             constraints.Add(Language.Pick("Réponse de l'oracle, à tenir : ", "The oracle's answer, to keep: ") + Oracle.Fact(Language, answered.Question, answered.Answer));
         var options = Session.Options;
         if (options.Lines.Length > 0)

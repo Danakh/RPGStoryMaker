@@ -36,6 +36,7 @@ internal abstract class EnginePart(GameEngine engine)
     protected bool Medium => Options.Quality >= GmQuality.Medium;
 
     protected void Log(GameEvent gameEvent) => Engine.Log(gameEvent);
+    protected void TellGm(string text) => Engine.TellGm(text);
     protected void Sync() => Engine.Sync();
     protected LocalizedText Perceive() => Engine.Perceive();
 

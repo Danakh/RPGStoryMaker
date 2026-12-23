@@ -37,11 +37,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
         .ToHashSet(StringComparer.Ordinal);
 
     /// <summary>Player inputs since the current adventure scene started (or the adventure, for its first scene).</summary>
-    public int AdventureSceneInputs()
-    {
-        int from = Session.Log.FindLastIndex(e => e is AdventureSceneStarted or AdventureStarted) + 1;
-        return Session.Log.Skip(from).Count(e => e is PlayerActed);
-    }
+    public int AdventureSceneInputs() => Session.Log.SinceAdventureScene().Count(e => e is PlayerActed);
 
     /// <summary>
     /// Ends the current story scene (and the chapter if the GM ended it too), moves the adventure to <paramref name="next"/>
@@ -69,12 +65,12 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
             progress.Visited.Add(next.Id);
         Log(new AdventureSceneStarted(next.Id, next.Title));
         FurnishScene(atCurrentPlace: false);
-        outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Aventure : « {next.Title[l]} »", $"Adventure: \"{next.Title[l]}\""))));
+        outputs.Note(LocalizedText.Create(l => l.Pick($"Aventure : « {next.Title[l]} »", $"Adventure: \"{next.Title[l]}\"")));
 
         var start = AdventureActions.SceneStart(next, Language, applied ?? []);
         if (Session.Remaining.Count > 0)
             start += GmPrompts.StillWanted(Language, Session.Remaining);
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, start));
+        TellGm(start);
         if (followUp >= Options.MaxFollowUps)
             return;
         // Medium quality: the scene's text may say it starts later (« le matin », after a siege at night): the answer says when.
@@ -90,7 +86,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
         var rewards = Catalog.Actions.Where(a => !WorldActions.Types.Contains(a.Type) && !PlannedTypes.Contains(a.Type) && !a.Declared && !Catalog.PlannedOnly(a.Type)).ToList();
         if (rewards.Count == 0)
             return;
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.RewardsCheck(scene, Language, GainedInScene())));
+        TellGm(AdventureActions.RewardsCheck(scene, Language, GainedInScene()));
         var messages = Dialogue.BuildMessages("", await Dialogue.BudgetAsync(cancellationToken));
         for (int attempt = 1; attempt <= Options.MaxCorrections + 1; attempt++)
         {
@@ -118,14 +114,14 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
                     foreach (var action in actions)
                         if (Character.Apply(action) is GmActionApplied applied && applied.Note != LocalizedText.Empty)
                         {
-                            outputs.Add(new GameOutput(GameOutputKind.Note, applied.Note));
+                            outputs.Note(applied.Note);
                             notes.Add((applied.GmReport ?? applied.Note)[Language]);
                             Log(new ActionApplied(action.Type, applied.Note) { Action = action });
                         }
                     Sync();
                     Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.GameMaster, (parsed with { Narration = "", Actions = actions }).ToJson()));
                     if (notes.Count > 0)
-                        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.Results(Language, notes)));
+                        TellGm(GmPrompts.Results(Language, notes));
                     return;
                 }
             }
@@ -142,8 +138,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
     /// </summary>
     private IReadOnlyList<string> GainedInScene()
     {
-        int from = Session.Log.FindLastIndex(e => e is AdventureSceneStarted or AdventureStarted) + 1;
-        var events = Session.Log.Skip(from).ToList();
+        var events = Session.Log.SinceAdventureScene();
         var gained = events.OfType<ActionApplied>().Where(a => !WorldActions.Types.Contains(a.Type))
             .Select(a => a.Note[Language].Replace('\n', ' ').TrimEnd('.')).ToList();
         if (events.OfType<EncounterEnded>().Any())
@@ -180,7 +175,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
             await Dialogue.NarrateOnlyAsync(outputs, AdventureActions.Epilogue(Language), GmTurnKind.Ending, cancellationToken);
         else
         {
-            scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.Ending(final, Language, GainedInScene(), planned)));
+            TellGm(AdventureActions.Ending(final, Language, GainedInScene(), planned));
             Concluding = true;
             try
             {
@@ -205,7 +200,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
             || !AwaitsPlayer || AdventureSceneInputs() < AdventureActions.FinalSceneLimit)
             return;
         var note = LocalizedText.Create(l => l.Pick("La dernière scène s'achève : l'aventure se conclut.", "The last scene draws to a close: the adventure concludes."));
-        outputs.Add(new GameOutput(GameOutputKind.Note, note));
+        outputs.Note(note);
         Log(new ActionApplied(EngineActions.FinalScene, note));
         await ConcludeAdventureAsync(outputs, followUp: 0, rewardsGiven: false, cancellationToken);
     }
@@ -220,7 +215,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
             Session.CompletedAdventures.Add(progress.AdventureId);
         Log(new AdventureCompleted(progress.AdventureId));
         var title = Adventure.Title;
-        outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Aventure terminée : « {title[l]} »", $"Adventure completed: \"{title[l]}\""))));
+        outputs.Note(LocalizedText.Create(l => l.Pick($"Aventure terminée : « {title[l]} »", $"Adventure completed: \"{title[l]}\"")));
     }
 
     /// <summary>
@@ -248,11 +243,11 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
         if (PartyRules.Downtime() is { } recovered && recovered[Language].Length > 0)
         {
             Sync();
-            outputs.Add(new GameOutput(GameOutputKind.Note, recovered));
+            outputs.Note(recovered);
             Log(new ActionApplied(EngineActions.Downtime, recovered));
             opening += "\n" + Language.Pick($"Entre les deux aventures, le personnage a récupéré : {recovered[Language]}", $"Between the two adventures, the character recovered: {recovered[Language]}");
         }
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, opening));
+        TellGm(opening);
         await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NextAdventure), cancellationToken);
     }
 
@@ -270,7 +265,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
         Session.Remaining.Clear();
         Session.Suggestions.Clear();
         Log(new AdventureStarted(next.Id, next.Title));
-        outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Nouvelle aventure : « {next.Title[l]} »", $"New adventure: \"{next.Title[l]}\""))));
+        outputs.Note(LocalizedText.Create(l => l.Pick($"Nouvelle aventure : « {next.Title[l]} »", $"New adventure: \"{next.Title[l]}\"")));
     }
 
     /// <summary>
@@ -290,7 +285,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
             var where = Session.World.CurrentLocation?.Name;
             var note = new LocalizedText($"{npc.Name} quitte le personnage" + (where is null ? "" : $" (reste à : {where})"),
                 $"{npc.Name} leaves the character" + (where is null ? "" : $" (stays at: {where})"));
-            outputs.Add(new GameOutput(GameOutputKind.Note, note));
+            outputs.Note(note);
             Log(new ActionApplied(WorldActions.NpcFollow, note));
         }
     }

@@ -144,9 +144,8 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
     {
         if (Adventure is null || WorldActions.Types.Contains(action.Type) || action.GetText("reason") is not { } reason)
             return null;
-        int from = Session.Log.FindLastIndex(e => e is AdventureStarted) + 1;
         var same = Likeness.KeyOf(action);
-        var earlier = Session.Log.Skip(from).OfType<ActionApplied>().Select(a => a.Action)
+        var earlier = Session.Log.SinceAdventure().OfType<ActionApplied>().Select(a => a.Action)
             .FirstOrDefault(done => done is not null && (Likeness.KeyOf(done) == same
                 || done.Type == action.Type && done.GetText("reason") is { } doneReason && Likeness.SameReason(doneReason, reason)));
         if (earlier is null)
@@ -302,7 +301,7 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
     /// </summary>
     private string? InventedRoll(GmResponse response) =>
         response.DiceWritten is not { } dice || !DiceLines.TellsARoll(dice)
-            || Session.Log.AsEnumerable().Reverse().TakeWhile(e => e is not PlayerActed).Any(e => e is RollResolved)
+            || Session.Log.SinceInput().Any(e => e is RollResolved)
             ? null
             : Language.Pick(
                 $"ta narration annonce un jet que le moteur n'a pas lancé (« {dice.ReplaceLineEndings(" ")} ») : toi, tu ne lances jamais les dés. Si l'issue est incertaine, demande le jet par son action (« roll » : « {GmResponse.RollChoices(Language)[1]} ») et arrête ta narration avant le résultat ; sinon, raconte sans jet. N'écris aucune ligne de jet dans la narration : le moteur les affiche.",
