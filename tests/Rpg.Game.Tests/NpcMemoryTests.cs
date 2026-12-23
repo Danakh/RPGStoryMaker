@@ -106,7 +106,8 @@ public class NpcMemoryTests
 
         Assert.NotNull(WorldActions.Validate(Action(WorldActions.NpcLearns, new { name = "Personne", info = "x" }), world));
         Assert.NotNull(WorldActions.Validate(Action(WorldActions.NpcLearns, new { name = "Odile", info = "" }), world));
-        WorldActions.Apply(Action(WorldActions.NpcLearns, new { name = "Odile", info = "Ana enquête sur le vol." }), world);
+        var learned = WorldActions.Apply(Action(WorldActions.NpcLearns, new { name = "Odile", info = "Ana enquête sur le vol." }), world);
+        Assert.Equal("Ce que sait Odile : Ana enquête sur le vol.", Assert.IsType<GmActionApplied>(learned).Note.French);
         Assert.Equal(["Ana enquête sur le vol."], world.FindNpc("Odile")!.Knows);
 
         Assert.NotNull(WorldActions.Validate(Action(WorldActions.NpcRelation, new { name = "Odile", other = "Odile", relation = "elle-même" }), world));

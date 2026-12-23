@@ -223,10 +223,10 @@ public static class WorldActions
                 new("name", GmSchema.String(), new("nom exact du PNJ", "exact NPC name")),
                 new("info", GmSchema.String(), new("ce qu'il a dit, en une phrase", "what they said, in one sentence")),
             ]),
-            new(NpcLearns, new("Un PNJ apprend quelque chose (ce que le personnage lui confie, ce qu'il voit) : il pourra en parler ou agir en conséquence.", "An NPC learns something (what the character confides, what they witness): they may talk about it or act on it."),
+            new(NpcLearns, new("Un PNJ apprend quelque chose (ce que le personnage lui confie, ce qu'il voit) : il pourra en parler ou agir en conséquence. Ce qui lui arrive à lui (blessé, malade…) va dans la note d'update_npc.", "An NPC learns something (what the character confides, what they witness): they may talk about it or act on it. What happens to them (hurt, ill…) goes in the note of update_npc."),
             [
                 new("name", GmSchema.String(), new("nom exact du PNJ", "exact NPC name")),
-                new("info", GmSchema.String(), new("ce qu'il sait désormais, en une phrase", "what they now know, in one sentence")),
+                new("info", GmSchema.String(), new("ce qu'il a appris, en une phrase qui se comprend seule : nomme les personnes, pas « il » ni « elle »", "what they learned, in one sentence that stands on its own: name the people, not \"he\" or \"she\"")),
             ]),
             new(NpcRelation, new("Établit ou change le lien entre deux PNJ connus (parenté, amitié, rivalité, dette…).", "Sets or changes the link between two known NPCs (kinship, friendship, rivalry, debt…)."),
             [
@@ -707,7 +707,7 @@ public static class WorldActions
                 if (npc.Knows.Any(k => WorldState.SameName(k, info)))
                     return new GmActionApplied(LocalizedText.Empty);
                 npc.Knows.Add(info);
-                return new GmActionApplied(new($"{npc.Name} sait désormais : {info}", $"{npc.Name} now knows: {info}"));
+                return new GmActionApplied(new($"Ce que sait {npc.Name} : {info}", $"What {npc.Name} knows: {info}"));
             }
 
             case NpcRelation:
