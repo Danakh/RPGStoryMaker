@@ -127,7 +127,9 @@ public sealed class FakeRules : IGameRules
 public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
 {
     public sealed record State(string Name, int Gold, bool Focused = false, IReadOnlyList<string>? Items = null, int Downtimes = 0, int Xp = 0,
-        int Minutes = 0, int UncertainMinutes = 0, int Journeys = 0);
+        int Minutes = 0, int UncertainMinutes = 0, int Journeys = 0, HeroOrigin? Origin = null);
+
+    public HeroOrigin? Origin => Current.Origin;
 
     /// <summary>Counts the game time it was told about (and the end-of-scene part of it).</summary>
     public LocalizedText TimePasses(int minutes, bool uncertain = false, Rpg.Core.Dice.IRandomSource? random = null)

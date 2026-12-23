@@ -46,6 +46,12 @@ public sealed record GameEngineOptions
     /// (one more, longer call when the player leaves the frame; tried per model with the bench's <c>offscript-*</c> cases).
     /// </summary>
     public bool GenerateScenes { get; init; } = true;
+    /// <summary>
+    /// Before the opening, the author model writes the people of the hero's introduction (the family of a native or a reincarnated
+    /// hero, the summoner of a summoned one: <see cref="Settings.IntroductionGenerator"/>) as NPCs of the world. One more call
+    /// at the start of the game; none for a character whose origin was never asked, or transported here.
+    /// </summary>
+    public bool WriteIntroduction { get; init; } = true;
     /// <summary>Scenes written that way per adventure, at most.</summary>
     public int MaxGeneratedScenes { get; init; } = 3;
     /// <summary>

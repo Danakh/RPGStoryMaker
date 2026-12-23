@@ -115,14 +115,14 @@ public static class SessionZero
     public static string IsekaiOpening(Language l, string characterName, HeroOrigin origin) => GmPrompts.EngineTag(l) + " " + origin.Kind switch
     {
         HeroOriginKind.Reincarnated => l.Pick(
-            $"Isekai : {characterName} vit ici depuis sa naissance ; l'ouverture évoque sa vie d'avant dans notre monde (le dernier souvenir de là-bas) et les siens ici, sans raconter d'arrivée.",
-            $"Isekai: {characterName} has lived here since birth; the opening touches on their former life in our world (the last memory from there) and on their family here, without telling any arrival."),
+            $"Isekai : {characterName} vit ici depuis sa naissance ; l'ouverture évoque sa vie d'avant dans notre monde (un dernier souvenir de là-bas, concret : un lieu, un geste) et les siens ici, sans raconter d'arrivée.",
+            $"Isekai: {characterName} has lived here since birth; the opening touches on their former life in our world (one last memory from there, concrete: a place, a gesture) and on their family here, without telling any arrival."),
         HeroOriginKind.Summoned => l.Pick(
-            $"Isekai : l'ouverture raconte l'invocation de {characterName} depuis notre monde (le dernier souvenir de là-bas, qui l'appelle et pourquoi : « {origin.Detail} »), puis rejoint la situation de départ.",
-            $"Isekai: the opening tells how {characterName} was summoned from our world (the last memory from there, who calls them and why: \"{origin.Detail}\"), then joins the starting situation."),
+            $"Isekai : l'ouverture raconte l'invocation de {characterName} depuis notre monde (un dernier souvenir de là-bas, concret : un lieu, un geste, qui l'appelle et pourquoi : « {origin.Detail} »), puis rejoint la situation de départ.",
+            $"Isekai: the opening tells how {characterName} was summoned from our world (one last memory from there, concrete: a place, a gesture, who calls them and why: \"{origin.Detail}\"), then joins the starting situation."),
         _ => l.Pick(
-            $"Isekai : l'ouverture raconte l'arrivée de {characterName} depuis notre monde (le dernier souvenir de là-bas, le réveil ici).",
-            $"Isekai: the opening tells {characterName}'s arrival from our world (the last memory from there, the awakening here).")
+            $"Isekai : l'ouverture raconte l'arrivée de {characterName} depuis notre monde (un dernier souvenir de là-bas, concret : un lieu, un geste, le réveil ici).",
+            $"Isekai: the opening tells {characterName}'s arrival from our world (one last memory from there, concrete: a place, a gesture, the awakening here).")
             + (origin.Detail is { } place ? l.Pick(
                 $" Le réveil a lieu ici : « {place} » ; de là, rejoins la situation de départ.",
                 $" The awakening takes place here: \"{place}\"; from there, join the starting situation.") : ""),

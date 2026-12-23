@@ -37,12 +37,14 @@ public sealed class GameHostFactory(IEnumerable<IGameRules> rules, IAccountModel
     /// <summary>Configuration "Game:SuggestActions" (default true): the GM suggests 2 or 3 next actions in each answer;
     /// "Game:CheckSceneRewards" (default false): leaving an adventure scene, the GM applies its forgotten rewards;
     /// "Game:GenerateScenes" (default true): out of an adventure's frame, the author model writes a scene;
+    /// "Game:WriteIntroduction" (default true): at the start, the author model writes the hero's family or summoner;
     /// "Game:Quality" (low or medium, default medium): how much the engine asks of the GM model (<see cref="Rpg.Game.GmQuality"/>).</summary>
     private readonly Rpg.Game.GameEngineOptions _engineOptions = new()
     {
         SuggestActions = configuration.GetValue("Game:SuggestActions", true),
         CheckSceneRewards = configuration.GetValue("Game:CheckSceneRewards", false),
         GenerateScenes = configuration.GetValue("Game:GenerateScenes", true),
+        WriteIntroduction = configuration.GetValue("Game:WriteIntroduction", true),
         Quality = Rpg.Game.GmQualities.Parse(configuration.GetValue<string>("Game:Quality")) ?? Rpg.Game.GmQuality.Medium,
     };
 

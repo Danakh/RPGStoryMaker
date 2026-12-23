@@ -75,6 +75,7 @@ public sealed class GameEngine
         Director = new AdventureDirector(this);
         Progress = new ForcedProgress(this);
         Detours = new DetourWriter(this);
+        Introduction = new IntroductionWriter(this);
         Town = new TownDirector(this);
         SoloOracle = new SoloOracle(this);
         Recruits = new Recruits(this);
@@ -109,6 +110,7 @@ public sealed class GameEngine
     internal AdventureDirector Director { get; }
     internal ForcedProgress Progress { get; }
     internal DetourWriter Detours { get; }
+    internal IntroductionWriter Introduction { get; }
     internal TownDirector Town { get; }
     internal SoloOracle SoloOracle { get; }
     internal Recruits Recruits { get; }
@@ -213,6 +215,7 @@ public sealed class GameEngine
         else
             Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine,
                 Adventure is not null ? AdventureActions.Opening(Adventure, Language) : GmPrompts.Opening(Session)));
+        await Introduction.WriteAsync(outputs, cancellationToken);
         if (Character.Origin is { FromOurWorld: true } origin)
             TellGm(SessionZero.IsekaiOpening(Language, Character.Name, origin));
         if (Session.Options.Adult && !AdultContentActive)
