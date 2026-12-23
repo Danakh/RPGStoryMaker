@@ -75,7 +75,7 @@ public sealed class DemoBackend
 
         public IDocumentStore Images(string systemId) => owner.Images(systemId);
 
-        /// <summary>IndexedDB holds far more than the 5 MB of localStorage: a short game with its undo points weighs about 1 MB.</summary>
+        /// <summary>IndexedDB holds hundreds of megabytes: a long campaign with its undo points weighs 2 to 3.</summary>
         public HostQuotas Quotas { get; } = new(Games: 20, Characters: 50, Contents: 50);
 
         public bool RecordModelCalls => false;

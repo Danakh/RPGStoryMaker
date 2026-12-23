@@ -1,86 +1,44 @@
-using Microsoft.JSInterop;
 using Rpg.Game.Storage;
 
 namespace Rpg.Web.Demo;
 
 /// <summary>
-/// The demo's documents kept in the browser's IndexedDB (<c>wwwroot/js/storage.js</c>, one entry per rule system): read once
-/// before the interface starts (<see cref="LoadAsync"/>), written again after each change without waiting (the store in memory
-/// is the one played). IndexedDB holds hundreds of megabytes where localStorage held about 5; the copy an older demo left in
-/// localStorage is moved over on the first load. A refused storage only loses the copy, never the game being played.
+/// What the page keeps in the browser (IndexedDB: hundreds of megabytes): the visitor's documents, a store per rule system for
+/// the saves and one for the portraits, and the page's models. All read once before the interface starts
+/// (<see cref="LoadAsync"/>); then each change is copied record by record without waiting (<see cref="DocumentMirror"/>), the
+/// stores in memory being the ones played. A refused storage only loses the copy, never the game being played.
 /// </summary>
 public sealed class BrowserStorage
 {
-    // "-3": IndexedDB; "-2": the localStorage copy of the earlier demo (games keeping their log as entries).
-    private const string Prefix = "soroto-demo-3:";
-    private const string LegacyPrefix = "soroto-demo-2:";
-    /// <summary>The portraits, apart from the saves: a turn copies the saves again, never the pictures.</summary>
-    private const string ImagesPrefix = "soroto-images-1:";
-    private readonly Dictionary<string, string?> _loaded = [];
-    private IJSRuntime? _js;
+    // "-4" keeps a record per document and per entry; "-3" (up to version 0.2) kept each store whole in one, taken over once.
+    private const string Saves = "soroto-demo-4:", OlderSaves = "soroto-demo-3:";
+    private const string Pictures = "soroto-images-2:", OlderPictures = "soroto-images-1:";
 
-    /// <summary>The page's models (<see cref="Rpg.Hosting.PageModels"/>), read before the interface starts: API keys included, they never leave this browser.</summary>
+    /// <summary>The page's models (<see cref="Rpg.Hosting.PageModels"/>): API keys included, they never leave this browser.</summary>
     private const string ModelsKey = "soroto-models-1";
+
+    private readonly BrowserRecords _records = new();
+    private readonly Dictionary<string, MemoryDocumentStore> _stores = [];
     private string? _models;
 
     public string? Models() => _models;
 
-    public void SaveModels(string json)
-    {
-        if (_js is null)
-            return;
-        _ = _js.InvokeAsync<bool>("sorotoDemoStore.save", ModelsKey, json).AsTask()
-            .ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
-    }
+    public void SaveModels(string json) => _ = _records.WriteAsync([new RecordChange(ModelsKey, json)]);
 
-    /// <summary>Reads the saved documents of the systems (before any request of the interface).</summary>
-    public async Task LoadAsync(IJSRuntime js, IEnumerable<string> systemIds)
+    /// <summary>Reads what is kept for the systems (before any request of the interface).</summary>
+    public async Task LoadAsync(IEnumerable<string> systemIds)
     {
-        _js = js;
-        try
-        {
-            _models = await js.InvokeAsync<string?>("sorotoDemoStore.load", ModelsKey, ModelsKey);
-        }
-        catch (JSException)
-        {
-            _models = null;
-        }
+        _models = await _records.ReadAsync(ModelsKey, ModelsKey + "\0") is [var models] ? models.Value : null;
         foreach (var system in systemIds)
-            foreach (var (key, legacy) in new[] { (Prefix + system, LegacyPrefix + system), (ImagesPrefix + system, ImagesPrefix + system) })
-                try
-                {
-                    _loaded[key] = await js.InvokeAsync<string?>("sorotoDemoStore.load", key, legacy);
-                }
-                catch (JSException)
-                {
-                    _loaded[key] = null;
-                }
+            foreach (var (prefix, older) in new[] { (Saves, OlderSaves), (Pictures, OlderPictures) })
+                await DocumentMirror.OpenAsync(Store(prefix + system), _records, prefix + system, older + system);
     }
 
-    public MemoryDocumentStore Open(string systemId) => OpenKey(Prefix + systemId);
+    public MemoryDocumentStore Open(string systemId) => Store(Saves + systemId);
 
     /// <summary>The portraits of a rule system.</summary>
-    public MemoryDocumentStore OpenImages(string systemId) => OpenKey(ImagesPrefix + systemId);
+    public MemoryDocumentStore OpenImages(string systemId) => Store(Pictures + systemId);
 
-    private MemoryDocumentStore OpenKey(string key)
-    {
-        var store = new MemoryDocumentStore("navigateur");
-        try
-        {
-            store.Import(_loaded.GetValueOrDefault(key));
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            // A damaged copy: the demo starts empty rather than not at all.
-        }
-        store.Changed += () =>
-        {
-            if (_js is null)
-                return;
-            // Not awaited: the copy leaves while the game goes on; a refusal is answered false by the script.
-            _ = _js.InvokeAsync<bool>("sorotoDemoStore.save", key, store.Export()).AsTask()
-                .ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
-        };
-        return store;
-    }
+    private MemoryDocumentStore Store(string prefix) =>
+        _stores.TryGetValue(prefix, out var store) ? store : _stores[prefix] = new MemoryDocumentStore("navigateur");
 }

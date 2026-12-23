@@ -2,6 +2,11 @@
 
   <!-- Soroto in the browser (GitHub Pages): the interface of Rpg.Web with the engine running in the page, no server, no account;
        the visitor's own model (DemoBackend + PageModels). An application: it ships the rule systems. -->
+  <PropertyGroup>
+    <!-- The generated code of [JSImport] (BrowserRecords) -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />

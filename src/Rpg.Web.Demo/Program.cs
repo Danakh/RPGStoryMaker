@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-using Microsoft.JSInterop;
 using Rpg.Core.Systems;
 using Rpg.Hosting;
 using Rpg.Systems.Srd521;
@@ -21,7 +20,7 @@ var backend = new DemoBackend([Srd521GameRules.Instance], systems, storage.Open,
 builder.AddSorotoInterface(backend.Api, ClientFeatures.BrowserDemo with { Downloads = builder.Configuration["Downloads"] }, new DemoTurns(backend));
 
 var host = builder.Build();
-await storage.LoadAsync(host.Services.GetRequiredService<IJSRuntime>(), systems.All.Select(s => s.Id));
+await storage.LoadAsync(systems.All.Select(s => s.Id));
 // The models are tested while the interface starts (the Tools page shows the result; "Test again" asks once more).
 _ = backend.Models.CheckAsync();
 await host.RunAsync();

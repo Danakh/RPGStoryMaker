@@ -40,7 +40,7 @@ Real games: the automatic player with Claude Haiku (medium quality, hero and com
 
 ## Order of work
 
-1. **Architecture first** (T1 to T6 of [ARCHITECTURE.md](ARCHITECTURE.md)): the engine and the game page grew by accumulation, and everything below plugs into them.
+1. **Architecture first** (T1 to T4 and T6 of [ARCHITECTURE.md](ARCHITECTURE.md)): the engine and the game page grew by accumulation, and everything below plugs into them.
 2. **Real tests**: much was finished without ever being played (list below). A feature counts once a model or a player has used it.
 3. **Milestone 3bis**, what is left of the complete application, the page first.
 4. **Milestone 4** (tactical grid), then **6** (structured exploration), which builds on its maps.
@@ -73,6 +73,7 @@ Every step is done. What is left is architecture, when a piece of content needs 
 Everything here must work without an account: in the page, in the downloaded Soroto and in the CLI.
 
 - [ ] **Page on a phone**: collapsible panels, keyboard navigation through the fight buttons and the sheet, installable application (PWA)
+- [ ] **Saves of the page kept for good**: ask the browser to keep them (`navigator.storage.persist`: otherwise they go when the disk is full, and Safari drops those of a site not visited for a week); tell the player when it refuses to write them (`DocumentMirror` knows it, nobody is told), with the export of the game as the way out
 - [ ] **Stories told in play**: a slice-of-life scene of a game (the town of an open-world campaign) replaced by a story of the story maker, its summary going into the story memory and the chronicle; the brief version of a game's story as an option in the web
 - [ ] **World chronicle**: read by the author models (a dossier of the place and its people in their prompt, within the context budget); a page or a CLI command to browse it; deleting a world's chronicle (the page keeps it with no way to remove it)
 - [ ] **World tools (MCP) for Claude Code and Codex through the bridge**, for the page and the downloaded Soroto, chronicle included
@@ -154,7 +155,7 @@ Soroto is played without an account. The server with accounts by invitation, Sor
 | Solo play unbalances rules designed for a group | Party recommended by the adventure or campaign (`partySize`), the party's encounter budget, companions and allies in fights, balance simulations |
 | Prompt growing with the content | Context selection by the engine, hierarchical memory, query tools |
 | Latency and cost | Streaming, a model per role and per turn, budgets (milestone 3bis), GPU recommended |
-| Saves kept in the browser only | Export of a game; saves written one document at a time (T5) |
+| Saves kept in the browser only | Export of a game; a refusal of the browser told to the player (milestone 3bis) |
 | License | CC-BY-4.0 attribution, no "D&D" trademark, no content outside the SRD |
 
 ## Rules going forward
