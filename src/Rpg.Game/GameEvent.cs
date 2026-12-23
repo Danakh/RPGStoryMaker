@@ -33,6 +33,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(TravelEventHappened), "travelEvent")]
 [JsonDerivedType(typeof(RewardsForgone), "rewardsForgone")]
 [JsonDerivedType(typeof(SceneGenerated), "sceneGenerated")]
+[JsonDerivedType(typeof(IntroductionWritten), "introductionWritten")]
 [JsonDerivedType(typeof(ProgressForced), "progressForced")]
 [JsonDerivedType(typeof(PromptTrimmed), "promptTrimmed")]
 [JsonDerivedType(typeof(PromptTruncated), "promptTruncated")]
@@ -64,6 +65,9 @@ public sealed record ProgressForced(string Option, LocalizedText Note) : GameEve
 
 /// <summary>A scene written during the game for an input out of the adventure's frame, added to the game's copy of the adventure.</summary>
 public sealed record SceneGenerated(string AdventureId, string SceneId, string Title, string Intent) : GameEvent;
+
+/// <summary>The people of the hero's introduction were added to the world before the opening: each name, with their tie to the hero.</summary>
+public sealed record IntroductionWritten(IReadOnlyList<string> People) : GameEvent;
 
 public sealed record GmNarrated(string Narration) : GameEvent;
 

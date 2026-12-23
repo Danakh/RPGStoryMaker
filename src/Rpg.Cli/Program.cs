@@ -48,6 +48,7 @@ const string GenericUsageFr = """
           --summary-model <id> [--summary-url <url>] : modèle (plus léger) pour les résumés de scène ; par défaut celui du MJ
           --key-model <id> [--key-url <url>] : modèle (plus fort) pour les moments clés (début de scène, combat raconté, fin d'aventure) ; par défaut celui du MJ
           --no-generate-scenes : hors du cadre de l'aventure, pas de scène de détour écrite par le modèle (par défaut, il en écrit une, bornée : combats et récompenses modestes)
+          --no-introduction : au début, pas de fiches écrites par le modèle pour la famille du personnage ou qui l'a invoqué (par défaut, il les écrit : un appel de plus)
 
       rpg author prompt world|campaign|adventure [--request "<souhaits>"] [--world <id>] [--campaign <id>] [--revise <id>] [--no-example] [--out <fichier>]
           --revise <id> : modifier un contenu existant (« ajoute 5 villages à cette région ») ; l'import liste ce qui a changé
@@ -103,6 +104,7 @@ const string GenericUsageEn = """
           --summary-model <id> [--summary-url <url>]: (lighter) model for scene summaries; the GM's by default
           --key-model <id> [--key-url <url>]: (stronger) model for key moments (start of a scene, a fight told, the end of an adventure); the GM's by default
           --no-generate-scenes: out of the adventure's frame, no detour scene written by the model (by default it writes one, bounded: modest fights and rewards)
+          --no-introduction: at the start, no records written by the model for the character's family or summoner (by default it writes them: one more call)
 
       rpg author prompt world|campaign|adventure [--request "<wishes>"] [--world <id>] [--campaign <id>] [--revise <id>] [--no-example] [--out <file>]
           --revise <id>: change an existing content ("add 5 villages to this region"); the import lists what changed
