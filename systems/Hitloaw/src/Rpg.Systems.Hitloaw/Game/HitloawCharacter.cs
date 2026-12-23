@@ -159,20 +159,29 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
 
     public IReadOnlyList<LocalizedText> CarriedItems => [.. Sheet.Items.Keys.Select(i => Content.Item(i).Name), .. Sheet.StoryItems.Select(i => LocalizedText.Invariant(i.Name))];
 
-    public LocalizedText? CanRelease(string item, int quantity) => Sheet.Count(item) >= quantity ? null
-        : LocalizedText.Create(l => l.Pick($"{Name} n'a pas {quantity} × {ItemName(item)[l]}.", $"{Name} does not have {quantity} × {ItemName(item)[l]}."));
+    /// <summary>The item and quantity meant by a name that may hold a count ("Healing pill (x3)").</summary>
+    private (string Name, int Quantity) Counted(string item, int quantity) => CountedName.Resolve(item, quantity, n => Sheet.Find(n) is not null);
+
+    public LocalizedText? CanRelease(string item, int quantity)
+    {
+        (item, quantity) = Counted(item, quantity);
+        return Sheet.Count(item) >= quantity ? null
+            : LocalizedText.Create(l => l.Pick($"{Name} n'a pas {quantity} × {ItemName(item)[l]}.", $"{Name} does not have {quantity} × {ItemName(item)[l]}."));
+    }
 
     public LocalizedText Release(string item, int quantity)
     {
-        var name = ItemName(item);
-        Sheet = Sheet.Remove(item, quantity);
-        return name;
+        var (counted, count) = Counted(item, quantity);
+        var name = ItemName(counted);
+        Sheet = Sheet.Remove(counted, count);
+        return CountedName.InUnitOf(item, quantity, name, count);
     }
 
     public LocalizedText Receive(string item, int quantity)
     {
-        Sheet = Sheet.Receive(item, quantity);
-        return ItemName(item);
+        var (counted, count) = Counted(item, quantity);
+        Sheet = Sheet.Receive(counted, count);
+        return CountedName.InUnitOf(item, quantity, ItemName(counted), count);
     }
 
     private LocalizedText ItemName(string item) => Sheet.Find(item)?.Name ?? LocalizedText.Invariant(item.Trim());
@@ -441,8 +450,11 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return new GmRollRequired(check!.Describe());
             case HitloawGameRules.GiveItem:
             {
-                var name = Receive(action.GetText("item")!, quantity);
-                return new GmActionApplied(LocalizedText.Create(l => l.Pick("Obtenu : ", "Gained: ") + name[l] + (quantity > 1 ? $" × {quantity}" : ""))) { ItemsGained = [new ItemCount(name, quantity)] };
+                var given = action.GetText("item")!;
+                var (counted, count) = Counted(given, quantity);
+                var told = count == quantity ? null : new ItemCount(LocalizedText.Invariant(given), quantity);
+                var name = Receive(counted, count);
+                return new GmActionApplied(LocalizedText.Create(l => l.Pick("Obtenu : ", "Gained: ") + name[l] + (count > 1 ? $" × {count}" : ""))) { ItemsGained = [new ItemCount(name, count) { Told = told }] };
             }
             case HitloawGameRules.TakeItem:
             {

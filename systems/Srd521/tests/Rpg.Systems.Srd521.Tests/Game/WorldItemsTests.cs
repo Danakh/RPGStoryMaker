@@ -3,6 +3,7 @@ using Rpg.Game.Rules;
 using Rpg.Game.World;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Game;
 
 namespace Rpg.Systems.Srd521.Tests.Game;
@@ -47,5 +48,27 @@ public class WorldItemsTests
         WorldActions.ItemsGained(world, gained.ItemsGained, Language.French);
         Assert.Empty(world.CurrentLocation.Items);
         Assert.Contains(mira.Sheet.Inventory, e => e.ItemId == "mace");
+
+        // Left under a name that holds its count: gone from the place too.
+        world.CurrentLocation.Items.Add(new PlacedItem("Ration (3 jours)", 1, null));
+        var rations = Assert.IsType<GmActionApplied>(mira.Apply(GmAction.Create(Srd521GameRules.GiveItem, new { item = "Ration (3 jours)", quantity = 1 })));
+        Assert.Equal("Objet obtenu : Rations ×3", rations.Note.French);
+        WorldActions.ItemsGained(world, rations.ItemsGained, Language.French);
+        Assert.Empty(world.CurrentLocation.Items);
+    }
+
+    /// <summary>A save made before the count was read holds "Ration (3 jours)" beside its Rations: merged when loaded.</summary>
+    [Fact]
+    public void StoryItemsNamedWithTheirCount_AreMergedAtLoad()
+    {
+        var mira = SpellActionTests.Mira();
+        var sheet = ((Srd521PlayerCharacter)Srd521GameRules.Instance.CreateCharacter(mira with
+        {
+            Inventory = [new InventoryEntry("rations", 9)],
+            StoryItems = [new StoryItem("Ration (3 jours)", 1), new StoryItem("Flèches (12)", 1), new StoryItem("Lettre", 1)],
+        })).Sheet;
+        Assert.Equal(12, sheet.Inventory.Single(e => e.ItemId == "rations").Quantity);
+        Assert.Equal(12, Ammunition.Left(sheet, (GearDefinition)Srd521GameRules.Instance.Catalog.Items["arrows"]));
+        Assert.Equal("Lettre", Assert.Single(sheet.StoryItems).Name);
     }
 }

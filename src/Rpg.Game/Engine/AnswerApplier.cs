@@ -221,7 +221,7 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
                 continue;
             // Taking an item the answer already gave (give_item then pick_up_item, both for "I pick up the sling"): already done.
             if (action.Type == WorldActions.PickUpItem && action.GetText("item") is { } taken && Session.World.CurrentLocation?.FindItem(taken) is null
-                && gained.Any(g => Languages.All.Any(l => WorldState.SameName(g.Name[l], taken))))
+                && gained.Any(g => Languages.All.Any(l => WorldState.SameName(g.Name[l], taken) || (g.Told is { } told && WorldState.SameName(told.Name[l], taken)))))
                 continue;
             if (action.Type is WorldActions.EndScene or WorldActions.EndChapter)
             {

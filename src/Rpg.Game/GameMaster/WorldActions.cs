@@ -814,6 +814,11 @@ public static class WorldActions
             return;
         foreach (var item in gained)
         {
+            if (item.Told is { } told && here.Items.FirstOrDefault(i => WorldState.SameName(i.Name, told.Name[language])) is { } sameName)
+            {
+                TakeFromPlace(here, sameName, told.Quantity);
+                continue;
+            }
             var left = here.Items.FirstOrDefault(i => WorldState.SameName(i.Name, item.Name.French) || WorldState.SameName(i.Name, item.Name.English))
                 ?? here.FindItem(item.Name[language]);
             if (left is not null)

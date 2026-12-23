@@ -23,6 +23,9 @@ public abstract class RuleSystemContract
     /// <summary>The system's rest action: a night's sleep, or a short break.</summary>
     protected abstract GmAction RestAction(bool night);
 
+    /// <summary>An ordinary item of the system's catalog, carried by the piece.</summary>
+    protected abstract LocalizedText CommonItem { get; }
+
     private IPartyRules PartyOf(IPlayerCharacter hero) => Rules.Party(new Party(hero));
 
     private LocalizedText? Missed(IPlayerCharacter hero, string input, IReadOnlyList<GmAction>? actions = null, params string[] remaining) =>
@@ -75,6 +78,33 @@ public abstract class RuleSystemContract
         Assert.NotNull(hero.Validate(Action(GmActionNames.TakeItem, new { item = "Old Key", quantity })));
         Assert.Null(hero.Validate(Action(GmActionNames.TakeItem, new { item = "old key", quantity = 2 })));
         Assert.NotNull(hero.Validate(Action(GmActionNames.TakeItem, new { item = "old key", quantity = 3 })));
+    }
+
+    /// <summary>"Rations (x3)" adds three rations to those carried, not a new item; a place keeps the count it was left with.</summary>
+    [Fact]
+    public void ACountInTheNameOfAnItem_IsAQuantity()
+    {
+        var hero = Hero(false);
+        var item = CommonItem.English;
+        var counted = $"{item} (x3)";
+        hero.Receive(item, 1);
+        int had = Enumerable.Range(1, 200).Last(n => hero.CanRelease(item, n) is null);
+        int names = hero.CarriedItems.Count;
+
+        var given = Assert.IsType<GmActionApplied>(hero.Apply(Action(GmActionNames.GiveItem, new { item = counted, quantity = 1 })));
+        var gained = Assert.Single(given.ItemsGained);
+        Assert.Equal((CommonItem.English, 3), (gained.Name.English, gained.Quantity));
+        Assert.Equal((counted, 1), (gained.Told!.Name.English, gained.Told.Quantity));
+        Assert.Equal(names, hero.CarriedItems.Count);
+        Assert.Null(hero.CanRelease(item, had + 3));
+        Assert.NotNull(hero.CanRelease(item, had + 4));
+
+        // Given up and taken back under that name: the same three.
+        Assert.Equal(counted, hero.Release(counted, 1).English);
+        Assert.NotNull(hero.CanRelease(item, had + 1));
+        hero.Receive(counted, 1);
+        Assert.Null(hero.CanRelease(item, had + 3));
+        Assert.NotNull(hero.CanRelease(item, had + 4));
     }
 
     /// <summary>A night begun by day ends in the morning, a short break after its hour (<see cref="GmActionApplied.UntilMorning"/>).</summary>

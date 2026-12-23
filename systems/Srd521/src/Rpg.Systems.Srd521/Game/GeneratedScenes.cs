@@ -51,8 +51,8 @@ public static class GeneratedScenes
         var maxValue = Money.Gp(ItemValuePerLevelGp * top);
         foreach (var grant in grants.Where(g => g.Type == Srd521GameRules.GiveItem))
         {
-            var name = grant.GetText("item") ?? "";
-            if (grant.GetInt("quantity") > MaxItemQuantity)
+            var (name, quantity) = CountedName.Resolve(grant.GetText("item") ?? "", grant.GetInt("quantity") ?? 1, n => Consumables.FindInCatalog(catalog, n) is not null);
+            if (quantity > MaxItemQuantity)
                 errors.Add(LocalizedText.Create(l => l.Pick($"récompense « {name} » : {MaxItemQuantity} au plus", $"reward \"{name}\": {MaxItemQuantity} at most")));
             if (Consumables.FindInCatalog(catalog, name) is { } item && item.Price.CopperPieces > maxValue.CopperPieces)
                 errors.Add(LocalizedText.Create(l => l.Pick($"récompense « {item.Name[l]} » trop précieuse pour un détour ({item.Price.Format(l)} ; {maxValue.Format(l)} au plus)",

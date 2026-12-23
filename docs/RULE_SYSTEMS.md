@@ -45,6 +45,7 @@ The contracts say what a system must answer; these classes of the core do the pa
 | A foe that is an NPC, the difficulty option | `FoeGroups` |
 | A rest the player announced and the GM forgot, or a night taken as a break | `RestIntent` (the system words the remark and says what a break gives back) |
 | XP given twice after a fight; XP or money given as an item | `FightExperienceGuard`, `NotAnItem` |
+| A count written in an item's name ("Ration (3 jours)" = 3 Rations) | `CountedName` (`Rpg.Game/Rules`; the system says which names its catalog knows) |
 | The `combat` command of the CLI | `ConsoleFight` (`Rpg.Cli.Abstractions`) |
 
 **A mistake of the models, or a bug, found in one system is a question for all of them**: put the fix in a shared block and its test in `tests/Rpg.RuleSystem.Contract`. Each system's tests hold a class deriving from `RuleSystemContract`, which runs the same expectations on it; a new system that forgets one fails there.

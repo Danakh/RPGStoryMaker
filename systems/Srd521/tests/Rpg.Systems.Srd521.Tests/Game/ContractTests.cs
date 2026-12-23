@@ -1,4 +1,5 @@
 using Rpg.Game.Rules;
+using Rpg.Localization;
 using Rpg.RuleSystem.Contract;
 using Rpg.Systems.Srd521.Game;
 
@@ -14,6 +15,8 @@ public sealed class ContractTests : RuleSystemContract
         var mira = SpellActionTests.Mira();
         return Srd521GameRules.Instance.CreateCharacter(hurt ? mira with { CurrentHitPoints = 1 } : mira);
     }
+
+    protected override LocalizedText CommonItem => new("Rations", "Rations");
 
     protected override GmAction RestAction(bool night) => GmAction.Create(Srd521GameRules.Rest, new { kind = night ? "long" : "court" });
 }

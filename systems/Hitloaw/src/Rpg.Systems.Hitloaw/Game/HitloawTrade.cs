@@ -31,7 +31,8 @@ internal sealed class HitloawTrade : ITradeRules
         gain ? GmAction.Create(HitloawGameRules.GiveItem, new { item = item.Id, quantity })
             : GmAction.Create(HitloawGameRules.TakeItem, new { item = item.Id, quantity, sale = "yes" });
 
-    public TradeItem? ItemGained(GmAction action) => action.Type == HitloawGameRules.GiveItem && action.GetText("item") is { } item ? FindItem(item) : null;
+    public TradeItem? ItemGained(GmAction action) => action.Type == HitloawGameRules.GiveItem && action.GetText("item") is { } item
+        ? FindItem(CountedName.Resolve(item, 1, n => FindItem(n) is not null).Name) : null;
 
     public bool PaysMoney(GmAction action) => action.Type == HitloawGameRules.TakeMoney;
 

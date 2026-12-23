@@ -96,7 +96,7 @@ Loaded with the root `CLAUDE.md` when working in this folder. Keep it to what is
 
 ## Shared by the rule systems
 
-Blocks the systems call instead of writing their own: `Rules/RestIntent.cs`, `FoeGroups.cs`, `GmMistakes.cs` (`FightExperienceGuard`, `NotAnItem`), `GmActionNames.cs`, `CreationReplay.cs`, `Storage/SheetRepository.cs`, `Settings/EmbeddedContent.cs`; the list and the rule for bugs are in `docs/RULE_SYSTEMS.md`. Never split the result of `TextKeys.Normalize` (it has no spaces left): `TextKeys.Words`.
+Blocks the systems call instead of writing their own: `Rules/RestIntent.cs`, `FoeGroups.cs`, `GmMistakes.cs` (`FightExperienceGuard`, `NotAnItem`), `CountedName.cs` (a count in an item's name is a quantity; `ItemCount.Told` keeps the GM's name for places), `GmActionNames.cs`, `CreationReplay.cs`, `Storage/SheetRepository.cs`, `Settings/EmbeddedContent.cs`; the list and the rule for bugs are in `docs/RULE_SYSTEMS.md`. Never split the result of `TextKeys.Normalize` (it has no spaces left): `TextKeys.Words`.
 
 ## Party (`Rules/Party.cs`)
 

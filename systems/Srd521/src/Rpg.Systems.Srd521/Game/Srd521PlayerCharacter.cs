@@ -30,15 +30,18 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     /// <summary>
     /// Story items that are catalog items under another name (a "Potion de soins" given before potions were in the catalog)
-    /// become catalog items, with their rules.
+    /// become catalog items, with their rules; so do those whose name holds their count ("Ration (3 jours)": 3 Rations).
     /// </summary>
     private static CharacterSheet AdoptCatalogItems(CharacterSheet sheet, RulesCatalog catalog)
     {
-        var adopted = sheet.StoryItems.Select(i => (Story: i, Item: Consumables.FindInCatalog(catalog, i.Name))).Where(p => p.Item is not null && !p.Story.Equipped).ToList();
+        var adopted = sheet.StoryItems.Select(i => (Story: i, Named: Counted(catalog, i.Name, i.Quantity)))
+            .Select(i => (i.Story, i.Named.Quantity, Item: Consumables.FindInCatalog(catalog, i.Named.Name))).Where(p => p.Item is not null && !p.Story.Equipped).ToList();
         if (adopted.Count == 0)
             return sheet;
-        foreach (var (story, item) in adopted)
-            sheet = sheet with { Inventory = Add(sheet.Inventory, item!.Id, story.Quantity) };
+        foreach (var (story, quantity, item) in adopted)
+            sheet = Ammunition.Of(item) is { } ammunition
+                ? Ammunition.AddPieces(sheet, ammunition, Ammunition.PiecesNamed(ammunition, Counted(catalog, story.Name, story.Quantity).Name, quantity))
+                : sheet with { Inventory = Add(sheet.Inventory, item!.Id, quantity) };
         return sheet with { StoryItems = sheet.StoryItems.Except(adopted.Select(p => p.Story)).ToList() };
     }
 
@@ -477,6 +480,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                     return Missing("item");
                 if (action.GetInt("quantity") is not (>= 1 and var quantity))
                     return Invalid("quantity", action.GetInt("quantity")?.ToString());
+                (name, quantity) = Counted(catalog, name, quantity);
                 int owned = OwnedQuantity(name);
                 if (Ammunition.Of(FindCatalogItem(name)) is { } ammunition)
                     quantity = Ammunition.PiecesNamed(ammunition, name, quantity);
@@ -598,8 +602,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
             case GiveItem:
             {
-                var name = action.GetText("item")!;
-                var quantity = action.GetInt("quantity")!.Value;
+                ItemCount? told = new ItemCount(LocalizedText.Invariant(action.GetText("item")!), action.GetInt("quantity")!.Value);
+                var (name, quantity) = Counted(catalog, action.GetText("item")!, told.Quantity);
+                if (quantity == told.Quantity)
+                    told = null;
                 if (Ammunition.Of(FindCatalogItem(name)) is { } ammunition)
                 {
                     // Ammunition found or bought by the piece: as many arrows as named, not that many quivers.
@@ -610,7 +616,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                         + l.Pick($" ({Ammunition.Left(Sheet, ammunition)} en tout)", $" ({Ammunition.Left(Sheet, ammunition)} in all)")))
                     {
                         // In the unit the story named them (a place holds "Flèches (20)" ×1 or "Flèches" ×12).
-                        ItemsGained = [pieces == quantity ? new ItemCount(pieceName, pieces) : new ItemCount(ammunition.Name, quantity)],
+                        ItemsGained = [(pieces == quantity ? new ItemCount(pieceName, pieces) : new ItemCount(ammunition.Name, quantity)) with { Told = told }],
                     };
                 }
                 if (FindCatalogItem(name) is { } item)
@@ -618,7 +624,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                     Sheet = Sheet with { Inventory = Add(Sheet.Inventory, item.Id, quantity) };
                     return new GmActionApplied(LocalizedText.Create(l => l.Pick("Objet obtenu : ", "Item gained: ") + Quantity(item.Name[l], quantity)))
                     {
-                        ItemsGained = [new ItemCount(item.Name, quantity)],
+                        ItemsGained = [new ItemCount(item.Name, quantity) { Told = told }],
                     };
                 }
                 var stored = Sheet.StoryItems.FirstOrDefault(i => SameName(i.Name, name));
@@ -1658,6 +1664,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// <summary>Catalog item by id, name or alias in either language (case, accents and spacing ignored).</summary>
     private ItemDefinition? FindCatalogItem(string name) => Consumables.FindInCatalog(catalog, name);
 
+    /// <summary>The item and quantity meant by a name that may hold a count ("Ration (3 jours)").</summary>
+    private static (string Name, int Quantity) Counted(RulesCatalog catalog, string name, int quantity) =>
+        CountedName.Resolve(name, quantity, n => Consumables.FindInCatalog(catalog, n) is not null);
+
     private int OwnedQuantity(string name)
     {
         if (Ammunition.Of(FindCatalogItem(name)) is { } ammunition)
@@ -1685,6 +1695,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     public LocalizedText Receive(string item, int quantity)
     {
         Apply(GmAction.Create(GiveItem, new { item, quantity }));
+        var (name, count) = Counted(catalog, item, quantity);
+        if (count != quantity)
+            return LocalizedText.Invariant(item.Trim());
+        item = name;
         if (Ammunition.Of(FindCatalogItem(item)) is { } ammunition && Ammunition.PiecesNamed(ammunition, item, quantity) == quantity)
             return Ammunition.PieceName(ammunition);
         return FindCatalogItem(item)?.Name ?? LocalizedText.Invariant(item);
@@ -1692,6 +1706,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     /// <summary>Removes items (unequipped stacks first) and returns the item's name.</summary>
     private LocalizedText Remove(string name, int quantity)
+    {
+        var (counted, count) = Counted(catalog, name, quantity);
+        return CountedName.InUnitOf(name, quantity, RemoveCounted(counted, count), count);
+    }
+
+    private LocalizedText RemoveCounted(string name, int quantity)
     {
         if (Ammunition.Of(FindCatalogItem(name)) is { } ammunition)
         {

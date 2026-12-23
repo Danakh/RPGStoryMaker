@@ -102,7 +102,14 @@ public sealed record GmActionApplied(LocalizedText Note, LocalizedText? GmReport
 }
 
 /// <summary>A quantity of an item, named in both languages (story items: the same name).</summary>
-public sealed record ItemCount(LocalizedText Name, int Quantity);
+public sealed record ItemCount(LocalizedText Name, int Quantity)
+{
+    /// <summary>
+    /// The same items as the GM named them, when that name counts otherwise ("Ration (3 jours)" ×1 for "Rations" ×3): a place
+    /// may hold them under it. Null when the name is the item's.
+    /// </summary>
+    public ItemCount? Told { get; init; }
+}
 
 /// <summary>
 /// A creature an action summons to follow the party (SRD: Find Steed's steed): the engine makes it an NPC of the world who
