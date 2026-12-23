@@ -776,7 +776,6 @@ public static class PlayCommands
         }
     }
 
-    /// <summary>"/glossaire": the places and NPCs the character knows of, as the player may see them.</summary>
     /// <summary>What the player knows of the world (<see cref="PlayerKnowledge"/>): when it is, the places and NPCs of the glossary, the quests.</summary>
     private static string DescribeKnown(GameSession session, Language l)
     {
@@ -794,6 +793,7 @@ public static class PlayCommands
         return sb.ToString();
     }
 
+    /// <summary>"/glossaire": the places and NPCs the character knows of, as the player may see them.</summary>
     private static string DescribeGlossary(Rpg.Game.World.CampaignGlossary glossary, Language l)
     {
         var sb = new System.Text.StringBuilder();
@@ -834,7 +834,7 @@ public static class PlayCommands
         return sb.ToString();
     }
 
-    /// <summary>"/points", "/point <name>", "/branche [n] <title>" (option branches): save points and branches.</summary>
+    /// <summary>"/points", "/point &lt;name&gt;", "/branche [n] &lt;title&gt;" (option branches): save points and branches.</summary>
     private static void SavePoints(string[] words, GameSession session, GameRepository repository, Language l)
     {
         try
@@ -871,7 +871,7 @@ public static class PlayCommands
     }
 
     /// <summary>
-    /// "/memoire": what the GM remembers, numbered (option memory-editing); "/memoire <n> <text>" rewrites entry n, "/memoire <n> -"
+    /// "/memoire": what the GM remembers, numbered (option memory-editing); "/memoire &lt;n&gt; &lt;text&gt;" rewrites entry n, "/memoire &lt;n&gt; -"
     /// forgets a fact or a note.
     /// </summary>
     private static void Memory(string[] words, GameEngine engine, Language l)

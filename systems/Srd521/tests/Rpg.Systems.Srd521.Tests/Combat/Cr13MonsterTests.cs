@@ -10,7 +10,7 @@ namespace Rpg.Systems.Srd521.Tests.Combat;
 /// <summary>
 /// The stat blocks of Challenge Rating 13 (milestone 2b): the adult brass and white dragons, the nalfeshnee, the rakshasa,
 /// the storm giant and the vampire — the first monsters to carry Legendary Actions (<see cref="MonsterLegendaryActions"/>,
-/// <see cref="FightLegendaryActions"/>).
+/// <c>FightLegendaryActions.cs</c>).
 /// </summary>
 public class Cr13MonsterTests
 {

@@ -530,7 +530,6 @@ public static class CombatTactics
     private static bool HardPressed(Combatant pc, IReadOnlyList<Combatant> targets, double toBeat) =>
         pc.Bloodied || targets.Count >= 3 || targets.Sum(e => e.HitPoints) >= ToughEnemiesFactor * Math.Max(toBeat, 1);
 
-    /// <summary>The player character's most damaging spell of level 1 or more they can cast now (lowest slot left), and at whom.</summary>
     /// <summary>The damaging spells of the turn by decreasing damage; <c>Free</c> when the cast would spend no spell slot.</summary>
     private static IEnumerable<(string Spell, Combatant? Target, double Score, bool Free)> SlotSpells(Fight fight, IReadOnlyList<Combatant> targets) =>
         fight.CombatSpells()

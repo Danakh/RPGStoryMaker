@@ -5,7 +5,7 @@ using Rpg.Localization;
 namespace Rpg.Game.AutoPlay;
 
 /// <summary>
-/// Fills an <see cref="AutoPlayReport"/>: the models given to the engine are wrapped (<see cref="Record"/>) so that every call is
+/// Fills an <see cref="AutoPlayReport"/>: the models given to the engine are wrapped (<see cref="Record(IModelSet)"/>) so that every call is
 /// measured, and after each engine step (<see cref="EndStep"/>) the new events of the game log are read — rejected answers
 /// matched to their calls, refused actions, continuity nets, scenes, fights, levels.
 /// </summary>

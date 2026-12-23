@@ -367,12 +367,12 @@ public sealed record Adventure
     /// <summary>An item of the adventure's scenes, by id.</summary>
     public SettingItem? FindItem(string id) => Scenes.SelectMany(s => s.Items).FirstOrDefault(i => i.Id == id);
 
-    /// <summary>An NPC of the adventure, or of its world (assumed when the world was not given).</summary>
     /// <summary>An id <see cref="Known"/> may hold (the world's are not checked without the world).</summary>
     private bool KnowsAtStart(string id, ResolvedSetting? setting) =>
         FindNpc(id) is not null || FindScene(id) is { } scene && (scene.Location is not null || scene.Place is not null)
         || (World is not null && (setting is null || setting.FindNpc(id) is not null || setting.FindLocation(id) is not null));
 
+    /// <summary>An NPC of the adventure, or of its world (assumed when the world was not given).</summary>
     private bool KnowsNpc(string id, ResolvedSetting? setting) =>
         FindNpc(id) is not null || (World is not null && (setting is null || setting.FindNpc(id) is not null));
 

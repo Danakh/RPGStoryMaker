@@ -392,7 +392,6 @@ public sealed class MainWindow : Window
         return published;
     }
 
-    /// <summary>Adds a line to the log shown in the Server tab (from any thread).</summary>
     /// <summary>Adds a line to the log, on screen and on disk (any thread).</summary>
     public void Log(string line) => _server.Note(line);
 

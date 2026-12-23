@@ -100,7 +100,7 @@ public sealed record PageModelDto(string Id, string Name, string Preset, string 
 /// <summary>The bridge the page uses: its local address, whether it answered, its machine, and why not.</summary>
 public sealed record PageBridgeDto(string Url, bool Connected, string? Machine, string? Problem);
 
-/// <param name="Images">The image model (portraits); null: none set up.</param>
+/// <summary>The models set up in the page, and the visitor's bridge (null: none).</summary>
 public sealed record PageModelsDto(IReadOnlyList<PageModelDto> Models, PageBridgeDto? Bridge);
 
 /// <summary>Adds (<paramref name="Id"/> null) or changes a model of the page; <paramref name="ApiKey"/> null keeps the saved key.</summary>

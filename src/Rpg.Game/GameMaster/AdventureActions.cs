@@ -159,10 +159,11 @@ public static class AdventureActions
     /// The roll of the planned check named by the "check" field (its "reason" filled with the check's action),
     /// null for "none" or a missing field; an error for the GM when the label is unknown.
     /// </summary>
-    /// <param name="key">Key to add to <see cref="AdventureProgress.Used"/> once the roll is requested.</param>
     public static (GmAction? Roll, LocalizedText? Error) PlannedRoll(string? label, Adventure adventure, AdventureProgress progress, IReadOnlyList<GmActionDefinition> actions, Language l)
         => PlannedRoll(label, adventure, progress, actions, l, out _);
 
+    /// <summary>The same, with the check's key.</summary>
+    /// <param name="key">Key to add to <see cref="AdventureProgress.Used"/> once the roll is requested.</param>
     public static (GmAction? Roll, LocalizedText? Error) PlannedRoll(string? label, Adventure adventure, AdventureProgress progress, IReadOnlyList<GmActionDefinition> actions, Language l, out string? key)
     {
         key = null;

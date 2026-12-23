@@ -13,8 +13,6 @@ public static class GmPrompts
     /// <summary>Prefix of engine messages in the conversation, so the GM can tell them apart from the player.</summary>
     public static string EngineTag(Language l) => l.Pick("[Moteur]", "[Engine]");
 
-    /// <param name="adventure">The written adventure the game follows (<see cref="GameSession.Adventure"/>), if any.</param>
-    /// <param name="suggestions">The answer has a "suggestions" field (<see cref="GameEngineOptions.SuggestActions"/>).</param>
     /// <summary>
     /// Length of the start of a GM system prompt that does not change during a game (rules, action catalog, the system's
     /// guidelines): everything before the character sheet. Marked for providers with prompt caching.
@@ -25,6 +23,8 @@ public static class GmPrompts
         return index > 0 ? index : null;
     }
 
+    /// <param name="adventure">The written adventure the game follows (<see cref="GameSession.Adventure"/>), if any.</param>
+    /// <param name="suggestions">The answer has a "suggestions" field (<see cref="GameEngineOptions.SuggestActions"/>).</param>
     /// <param name="worldTools">The GM can call the read-only world tools (<c>rpg-world</c> MCP server): told how to use them.</param>
     /// <param name="party">What the rule system says of the party after the character's sheet (<see cref="IPartyRules.Describe"/>).</param>
     /// <param name="catalog">What the system's catalog is narrowed to (<see cref="IGameRules.Guidelines"/>); null: the whole catalog.</param>

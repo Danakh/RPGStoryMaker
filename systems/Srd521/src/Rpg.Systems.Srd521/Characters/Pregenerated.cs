@@ -8,9 +8,8 @@ namespace Rpg.Systems.Srd521.Characters;
 
 /// <summary>
 /// The characters shipped with the system, ready to play (level 1), one per class: first the Fighter, the Wizard, the Rogue
-/// and the Cleric, then the eight other classes. Listed after
-/// the player's own characters (<see cref="CharacterRepository.All"/>), they cannot be changed nor deleted; a game plays a
-/// copy, like any character. Their ids start with <see cref="IdPrefix"/>.
+/// and the Cleric, then the eight other classes. Listed after the player's own characters (<see cref="CharacterRepository"/>), they
+/// cannot be changed nor deleted; a game plays a copy, like any character. Their ids start with <see cref="IdPrefix"/>.
 /// </summary>
 public static class Pregenerated
 {

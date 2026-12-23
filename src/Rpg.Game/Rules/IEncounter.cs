@@ -7,10 +7,6 @@ using Rpg.Localization;
 
 namespace Rpg.Game.Rules;
 
-/// <summary>
-/// A mechanical sequence run by the rule system (a fight), during which the player's inputs are commands
-/// handled by the system instead of messages to the GM. When it is over, its <see cref="Report"/> is sent to the GM, who narrates.
-/// </summary>
 /// <summary>A line of an encounter's log.</summary>
 /// <param name="Highlight">
 /// Set on decisive moments (killing blow, critical hit, character down…): a short statement the GM narrates
@@ -18,6 +14,10 @@ namespace Rpg.Game.Rules;
 /// </param>
 public sealed record EncounterLine(LocalizedText Text, LocalizedText? Highlight = null);
 
+/// <summary>
+/// A mechanical sequence run by the rule system (a fight), during which the player's inputs are commands
+/// handled by the system instead of messages to the GM. When it is over, its <see cref="Report"/> is sent to the GM, who narrates.
+/// </summary>
 public interface IEncounter
 {
     bool IsOver { get; }

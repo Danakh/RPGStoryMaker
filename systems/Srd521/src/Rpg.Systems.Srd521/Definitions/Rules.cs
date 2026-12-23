@@ -16,8 +16,8 @@ public enum RuleTag
 /// One entry of the SRD's "Rules Glossary" (<c>Data/rules.json</c>): the term and its definition in both languages, as the
 /// player browses them in the compendium. Reference text only — the rules themselves live in the engine.
 /// </summary>
-/// <param name="Tag">The family it belongs to; null for a term that belongs to none.</param>
 public sealed record RuleDefinition(string Id, LocalizedText Name, LocalizedText Description)
 {
+    /// <summary>The family it belongs to; null for a term that belongs to none.</summary>
     public RuleTag? Tag { get; init; }
 }

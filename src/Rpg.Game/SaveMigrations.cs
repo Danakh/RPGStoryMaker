@@ -64,7 +64,6 @@ public static class SaveMigrations
     }
 
     /// <summary>Format written by this version.</summary>
-
     public static int Current => Steps.Count + 1;
 
     /// <summary>Brings a save to the current format, in place.</summary>

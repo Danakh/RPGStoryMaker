@@ -127,6 +127,4 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick($"  {defense[l]} : {attacker.Name[l]} a le Désavantage à ses autres jets d’attaque contre {target.Name[l]} ce tour-ci.",
             $"  {defense[l]}: {attacker.Name[l]} has Disadvantage on its other attack rolls against {target.Name[l]} this turn.")));
     }
-
-    /// <summary>Tireless: Temporary Hit Points of the combatant (kept if higher).</summary>
 }

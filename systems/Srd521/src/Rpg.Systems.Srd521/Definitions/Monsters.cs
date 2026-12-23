@@ -659,9 +659,9 @@ public sealed record MonsterSaveAttackDefinition
     public string? ExtraDamage { get; init; }
     public DamageType? ExtraDamageType { get; init; }
     public bool ExtraOnFailOnly { get; init; }
-    /// <summary>A failed save leaves the target confused (Confusion): <see cref="Combatant.ConfusedDc"/>, a Wisdom save repeated at the end of its turns.</summary>
+    /// <summary>A failed save leaves the target confused (Confusion): <see cref="Combat.Combatant.ConfusedDc"/>, a Wisdom save repeated at the end of its turns.</summary>
     public bool Confuses { get; init; }
-    /// <summary>The Charmed condition is a domination (Dominate Person, Dominate Mind): the target obeys the monster and loses its turns (<see cref="Combatant.Dominated"/>).</summary>
+    /// <summary>The Charmed condition is a domination (Dominate Person, Dominate Mind): the target obeys the monster and loses its turns (<see cref="Combat.Combatant.Dominated"/>).</summary>
     public bool Dominates { get; init; }
     /// <summary>The target has Advantage on the save because the caster is fighting it (Charm Person, Charm Monster).</summary>
     public bool TargetAdvantage { get; init; }

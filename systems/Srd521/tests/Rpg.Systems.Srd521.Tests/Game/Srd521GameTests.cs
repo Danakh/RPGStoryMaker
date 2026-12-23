@@ -344,7 +344,7 @@ public class Srd521GameTests
         Assert.Contains("Perception +5", restored.Describe().French);
     }
 
-    /// <summary>The GM's script for a fight against two goblins: narrations of decisive moments come from <see cref="Highlight"/>.</summary>
+    /// <summary>The GM's script for a fight against two goblins: narrations of decisive moments come from <paramref name="highlight"/>.</summary>
     private sealed class FightGm(string highlight) : ILlmProvider
     {
         private readonly Queue<string> _answers = new(

@@ -30,7 +30,7 @@ public sealed partial class Fight
 
     public void BonusUnarmedStrike(string? targetId = null) => UseAbility("martial-arts-strike", new Features.AbilityUse { EnemyId = targetId });
 
-    /// <summary>Flurry of Blows (1 Focus Point, Bonus Action): two Unarmed Strikes; with the Open Hand Technique, <paramref name="effect"/> on each hit (<see cref="Features.FightAbilities"/>).</summary>
+    /// <summary>Flurry of Blows (1 Focus Point, Bonus Action): two Unarmed Strikes; with the Open Hand Technique, an effect on each hit (<see cref="Features.FightAbilities"/>).</summary>
     public LocalizedText? CanFlurryOfBlows(string? targetId = null) => CanUseAbility("flurry-of-blows", new Features.AbilityUse { EnemyId = targetId });
 
     public void FlurryOfBlows(string? targetId = null, string? effect = null) => UseAbility("flurry-of-blows", new Features.AbilityUse(Option: effect) { EnemyId = targetId });

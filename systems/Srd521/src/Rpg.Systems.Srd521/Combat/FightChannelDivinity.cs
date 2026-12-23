@@ -36,7 +36,6 @@ public sealed partial class Fight
     /// <summary>Null when Turn Undead can be used now (an Undead enemy within 30 feet).</summary>
     public LocalizedText? CanTurnUndead() => CanUseAbility("turn-undead");
 
-
     /// <summary>
     /// Divine Spark: Radiant damage to the enemy <paramref name="targetId"/> (Constitution save for half), or healing for the
     /// character when null — its rules are the registry's (<see cref="Features.ActivatedAbilities.DivineSpark"/>).

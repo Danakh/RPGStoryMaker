@@ -10,7 +10,7 @@ namespace Rpg.Systems.Srd521.Tests.Combat;
 /// The stat blocks of Challenge Rating 17, 19 and 20 (milestones 2b and 2c): the dragon turtle, the adult gold and red
 /// dragons and the sphinx of valor (CR 17), the balor (CR 19), the pit fiend and the ancient brass and white dragons
 /// (CR 20). The SRD 5.2.1 has no CR 18 monster. Legendary actions reuse an attack or a save action of the stat block,
-/// never free text (<see cref="Definitions.LegendaryAction"/>); a spellcasting legendary action the engine cannot cast as
+/// never free text (<see cref="LegendaryAction"/>); a spellcasting legendary action the engine cannot cast as
 /// a monster spell (rays, Command, Fear) is approximated by a dedicated attack or save action instead, or left out.
 /// </summary>
 public class Cr17To20MonsterTests

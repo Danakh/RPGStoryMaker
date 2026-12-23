@@ -5,8 +5,7 @@ namespace Rpg.Systems.Hitloaw.Definitions;
 /// <summary>The six attributes (RULES.md, 2). Short names: the JSON content and the saves write them.</summary>
 public enum Stat { Str, Vit, Agi, Dex, Int, Spi }
 
-/// <summary>The four elements of the first floors' magic.</summary>
-/// <summary>Thunder and Ice: the Grand Mage's (RULES.md, 6.3).</summary>
+/// <summary>The elements of magic: four on the first floors, then the Grand Mage's Thunder and Ice (RULES.md, 6.3).</summary>
 public enum Element { Fire, Water, Wind, Earth, Thunder, Ice }
 
 /// <summary>The four sizes of a party effect.</summary>
@@ -195,8 +194,7 @@ public sealed record MonsterSkill(MonsterSkillKind Kind, Element? Element = null
 public sealed record BossTraits(MonsterSkill? Skill = null, string? Drop = null, int Evasion = 0, bool StaysPut = false, bool CriticalTriples = false,
     bool DodgesSpells = false, int? PoisonFrom = null, bool Grounded = false);
 
-/// <param name="PoisonFrom">Natural total from which its ordinary attacks poison; null: never.</param>
-/// <param name="RareUpTo">Highest d100 that leaves the rare drop (from 2: 1 is the monster card).</param>
+/// <summary>A species of monster: what it adds to the numbers any monster of its floor has (<see cref="MonsterStats"/>), and what only it does.</summary>
 public sealed record MonsterSpecies(string Id, LocalizedText Name)
 {
     public MonsterKind Kind { get; init; }
@@ -224,9 +222,11 @@ public sealed record MonsterSpecies(string Id, LocalizedText Name)
     public bool Crushes { get; init; }
     public bool Flees { get; init; }
     public MonsterSkill? Skill { get; init; }
+    /// <summary>Natural total from which its ordinary attacks poison; null: never.</summary>
     public int? PoisonFrom { get; init; }
     public string? Drop { get; init; }
     public string? RareDrop { get; init; }
+    /// <summary>Highest d100 that leaves the rare drop (from 2: 1 is the monster card).</summary>
     public int RareUpTo { get; init; } = 11;
     public BossTraits? Boss { get; init; }
 }

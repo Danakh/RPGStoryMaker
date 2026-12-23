@@ -10,7 +10,7 @@ public sealed record Gauge(LocalizedText Label, int Value, int Maximum);
 
 /// <summary>
 /// A button on a line of the sheet (equip an item…). Out of encounters <see cref="Command"/> goes to
-/// <see cref="IPlayerCharacter.Command"/> (<see cref="GameEngine.CharacterCommand"/>); during one, the system offers only
+/// <see cref="IPlayerCharacter.Command(string, Core.Dice.IRandomSource)"/> (<see cref="GameEngine.CharacterCommand"/>); during one, the system offers only
 /// encounter commands, sent as the player's input (<see cref="IEncounter.Act"/>), colored like the encounter's buttons.
 /// </summary>
 public sealed record SheetCommand(LocalizedText Label, string Command, LocalizedText? Hint = null, CommandColor Color = CommandColor.None);

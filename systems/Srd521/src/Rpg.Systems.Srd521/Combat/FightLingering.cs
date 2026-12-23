@@ -14,7 +14,7 @@ namespace Rpg.Systems.Srd521.Combat;
 /// ending its turn in <see cref="Band"/> makes the save again or has the condition. The game's reading on bands: the area
 /// stays at its distance from the party, and a creature that flies (a Fly Speed) does not touch the ground.
 /// An area that deals <paramref name="Damage"/> instead of a condition (Cloudkill, Insect Plague) is held by the Concentration of
-/// <paramref name="CasterId"/> on <paramref name="Spell"/>: it ends with it.
+/// <paramref name="CasterId"/> on <paramref name="SpellId"/>: it ends with it.
 /// </summary>
 /// <param name="Condition">The condition of a failed save; null for an area that only hurts (Wall of Fire).</param>
 /// <param name="Damage">Damage dice dealt at the end of an enemy's turn there (Wall of Fire, Black Tentacles), half on a success when <paramref name="HalfOnSuccess"/>.</param>

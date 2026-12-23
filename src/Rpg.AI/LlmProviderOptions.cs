@@ -45,7 +45,7 @@ public static class LlmPresets
     public const string AnthropicBaseUrl = "https://api.anthropic.com";
 
     public static readonly LlmPreset Ollama = new("ollama", "Ollama", "http://localhost:11434/v1", IsLocal: true, RequiresApiKey: false);
-    /// <summary>127.0.0.1 rather than localhost: see <see cref="PreferIpv4"/>.</summary>
+    /// <summary>127.0.0.1 rather than localhost: see <see cref="PreferIpv4(string)"/>.</summary>
     public static readonly LlmPreset LmStudio = new("lmstudio", "LM Studio", "http://127.0.0.1:1234/v1", IsLocal: true, RequiresApiKey: false);
     public static readonly LlmPreset LlamaCpp = new("llamacpp", "llama.cpp server", "http://localhost:8080/v1", IsLocal: true, RequiresApiKey: false);
     public static readonly LlmPreset OpenRouter = new("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", IsLocal: false, RequiresApiKey: true);
@@ -82,7 +82,7 @@ public static class LlmPresets
         return baseUrl!.Trim().EndsWith('/') ? ipv4 : ipv4.TrimEnd('/');
     }
 
-    /// <summary><see cref="PreferIpv4"/> applied to the options' URL (commands of Claude Code and Codex are left alone).</summary>
+    /// <summary><see cref="PreferIpv4(string)"/> applied to the options' URL (commands of Claude Code and Codex are left alone).</summary>
     public static LlmProviderOptions PreferIpv4(LlmProviderOptions options) =>
         options.Kind is LlmProviderKind.OpenAiCompatible or LlmProviderKind.ServerTestModel
             ? options with { BaseUrl = PreferIpv4(options.BaseUrl) }

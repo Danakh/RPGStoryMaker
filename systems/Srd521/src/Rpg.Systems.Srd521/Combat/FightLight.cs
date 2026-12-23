@@ -33,7 +33,7 @@ public sealed partial class Fight
     /// <summary>
     /// The fight happens in a legendary monster's lair: more Legendary Action uses and Legendary Resistance uses a day
     /// (<see cref="Definitions.MonsterLegendaryActions.UsesInLair"/>, <see cref="Definitions.LegendaryResistanceTrait.PerDayInLair"/>),
-    /// more XP on a victory (<see cref="ExperienceOf"/>). The SRD 5.2.1 has no separate lair actions.
+    /// more XP on a victory (<see cref="ExperienceOf(Combatant, bool)"/>). The SRD 5.2.1 has no separate lair actions.
     /// </summary>
     public bool Lair { get; private init; }
 
@@ -173,7 +173,6 @@ public sealed partial class Fight
     /// <summary>Whether the character can lower or raise a lantern's hood now: their turn, the Bonus Action unused.</summary>
     public bool CanHood => PlayerCanHandle && !Actor.BonusActionUsed;
 
-    /// <summary>Lowers (or raises) the hood of a lit Hooded Lantern: a Bonus Action.</summary>
     /// <summary>Pact of the Blade (Bonus Action): bonds with a melee weapon, or conjures one into the hand.</summary>
     public void BondPactWeapon(string weapon)
     {
@@ -186,6 +185,7 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} (action Bonus) : {note[l]}", $"{c.Name[l]} (Bonus Action): {note[l]}")));
     }
 
+    /// <summary>Lowers (or raises) the hood of a lit Hooded Lantern: a Bonus Action.</summary>
     public void Hood(string item)
     {
         var c = EnsureHandling();

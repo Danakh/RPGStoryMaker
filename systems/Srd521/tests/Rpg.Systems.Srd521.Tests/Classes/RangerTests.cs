@@ -12,10 +12,10 @@ public class RangerTests
 {
     private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();
 
-    /// <summary>Halfling Ranger (Criminal): DEX 17, WIS 14 (spell DC 12), studded leather (AC 15), longbow, scimitar, shortsword.</summary>
     /// <summary>The longbow in hand (the scimitar and shortsword put away).</summary>
     private static CharacterSheet Archer(CharacterSheet sheet) => Equipment.Equip(sheet, Catalog, "longbow").Sheet;
 
+    /// <summary>Halfling Ranger (Criminal): DEX 17, WIS 14 (spell DC 12), studded leather (AC 15), longbow, scimitar, shortsword.</summary>
     internal static CharacterSheet Lyra()
     {
         var sheet = new CharacterSheet

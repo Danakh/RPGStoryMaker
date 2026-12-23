@@ -74,7 +74,7 @@ public sealed partial class Fight
     internal const string SlumberId = "sleep";
 
     /// <summary>
-    /// <paramref name="condition"/> and the conditions a failed save adds (<see cref="MonsterSaveAttackDefinition.Also"/>,
+    /// The conditions a failed save adds to the first (<see cref="MonsterSaveAttackDefinition.Also"/>,
     /// <paramref name="failedBy"/>: how much the save missed by), each lasting as its data says.
     /// </summary>
     private void InflictAlso(Combatant target, IReadOnlyList<MonsterExtraCondition> also, int failedBy, LocalizedText source)
@@ -327,7 +327,6 @@ public sealed partial class Fight
 
     // ───────────── Attack rolls and saving throws ─────────────
 
-    /// <summary>The Advantage and Disadvantage a monster's traits give an attack roll (its own, or against it).</summary>
     /// <summary>Sunlight Sensitivity: Disadvantage on the monster's ability checks and attack rolls in sunlight.</summary>
     private void AddSunlightSensitivity(D20TestSetup setup, Combatant c)
     {
@@ -335,6 +334,7 @@ public sealed partial class Fight
             setup.AddAdvantage(sensitivity.Name, RollMode.Disadvantage);
     }
 
+    /// <summary>The Advantage and Disadvantage a monster's traits give an attack roll (its own, or against it).</summary>
     private void AddMonsterTraitModifiers(D20TestSetup setup, Combatant attacker, AttackOption option, Combatant target)
     {
         if (attacker.Monster is { } monster && !attacker.OnPartySide)

@@ -15,7 +15,7 @@ namespace Rpg.Systems.Srd521.Game;
 /// Used by the web wizard and the CLI one (<c>ConsoleCreationWizard</c>). The answers are replayed on each call; a random
 /// generation carries its seed in the chosen option's id, so replaying it gives the same dice.
 /// </summary>
-/// <param name="repository">Where <see cref="Create"/> saves; null when only <see cref="Build"/> is used.</param>
+/// <param name="repository">Where <see cref="Create"/> saves; null when only <see cref="Build(IReadOnlyList{IReadOnlyList{string}})"/> is used.</param>
 /// <param name="seeds">Seeds offered for a random generation of the ability scores (default: random), e.g. from the CLI's --seed.</param>
 public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepository? repository, Func<long>? seeds = null) : ICharacterCreator
 {

@@ -209,13 +209,9 @@ public sealed class Srd521GameRules : IGameRules
         "Combat: as soon as a fight starts (the player attacks, or a hostile creature attacks), use start_combat; never request_check or request_save for an attack.");
 
     /// <summary>
-    /// Required "rest" field: players announce rests in passing ("I sit down for an hour, then…") and small models forget
-    /// the rest action; a field imposed by the schema makes them decide every time.
-    /// </summary>
-    /// <summary>
     /// The SRD's travel paces ("Travel Pace", "Extended Travel"): Normal (the durations written on the links), Fast (a quarter
     /// faster: 4 miles an hour instead of 3), Slow (2 miles an hour) and a forced march (Normal pace, 12 hours a day: past 8
-    /// hours, a Constitution save each hour or 1 Exhaustion level, <see cref="Srd521PlayerCharacter.Travel"/>).
+    /// hours, a Constitution save each hour or 1 Exhaustion level, <see cref="Srd521PlayerCharacter.TravelFatigue"/>).
     /// </summary>
     public IReadOnlyList<TravelPace> TravelPaces { get; } =
     [
@@ -237,6 +233,10 @@ public sealed class Srd521GameRules : IGameRules
     /// <summary>Hours on the road per day of a forced march.</summary>
     public const int ForcedMarchHours = 12;
 
+    /// <summary>
+    /// Required "rest" field: players announce rests in passing ("I sit down for an hour, then…") and small models forget
+    /// the rest action; a field imposed by the schema makes them decide every time.
+    /// </summary>
     public IReadOnlyList<GmDecision> Decisions(Language language) =>
     [
         new("rest", language.Pick(

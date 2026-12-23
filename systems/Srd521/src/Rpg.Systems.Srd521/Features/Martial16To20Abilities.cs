@@ -7,7 +7,7 @@ namespace Rpg.Systems.Srd521.Features;
 /// Activated abilities of the martial classes at levels 16 to 20: Quivering Palm and ending it (Warrior of the Open Hand
 /// level 17), Superior Defense (Monk level 18). Indomitable Might, Improved Brutal Strike (greater), Thief's Reflexes,
 /// Elusive, Survivor and Stroke of Luck need no registry entry (automatic, or extensions of an existing one): see
-/// <see cref="Rpg.Systems.Srd521.Combat.FightMartial16To20"/>.
+/// <c>Combat/FightMartial16To20.cs</c>.
 /// </summary>
 internal static class Martial16To20Abilities
 {

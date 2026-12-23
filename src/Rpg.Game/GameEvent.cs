@@ -103,7 +103,7 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     public const string PeacefulNearFoe = "peacefulNearFoe";
     /// <summary>A catalog item bought by hand (an item given and money taken) while a merchant is here: buy_item does it.</summary>
     public const string HandPurchase = "handPurchase";
-    /// <summary>A planned check the player attempts, resolved without its roll (<see cref="GameMaster.AdventureActions.SkippedCheck"/>, medium quality).</summary>
+    /// <summary>A planned check the player attempts, resolved without its roll (<c>AdventureActions.SkippedCheck</c>, medium quality).</summary>
     public const string SkippedCheck = "skippedCheck";
     /// <summary>An NPC of an exit scene speaking or acting on the spot while the scene stays put (<see cref="GameMaster.AdventureActions.ElsewhereNpc"/>, medium quality).</summary>
     public const string ElsewhereNpc = "elsewhereNpc";
@@ -174,7 +174,7 @@ public sealed record InputDeferred(IReadOnlyList<string> Remaining) : GameEvent;
 /// <summary>The player made the character's pending choices (<see cref="Rules.IPlayerCharacter.PendingChoices"/>), e.g. after gaining a level.</summary>
 public sealed record ChoicesMade(IReadOnlyList<IReadOnlyList<string>> Answers, LocalizedText Note) : GameEvent;
 
-/// <summary>A command of the player on their character, without the GM (<see cref="Rules.IPlayerCharacter.Command"/>: equip an item…).</summary>
+/// <summary>A command of the player on their character, without the GM (<see cref="GameEngine.CharacterCommand"/>: equip an item…).</summary>
 public sealed record CharacterCommanded(string Command, LocalizedText Note) : GameEvent;
 
 /// <summary>Hidden items found (searching their spot, or a planned check).</summary>

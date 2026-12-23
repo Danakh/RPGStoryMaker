@@ -117,7 +117,7 @@ public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elaps
     /// <summary>The stages in order, each with its time on the road and the land crossed.</summary>
     public IReadOnlyList<JourneyStage> Stages { get; init; } = [];
 
-    /// <summary>The game time of the departure (<see cref="StoryState.Time"/>), set by the engine: the hour of each stage; null when unknown.</summary>
+    /// <summary>The game time of the departure (<see cref="Story.StoryState.Time"/>), set by the engine: the hour of each stage; null when unknown.</summary>
     public long? Departure { get; init; }
 
     /// <summary>The same journey stopped once the stage of index <paramref name="stage"/> is done (an encounter on the way).</summary>

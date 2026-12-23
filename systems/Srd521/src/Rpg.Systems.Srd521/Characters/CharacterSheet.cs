@@ -40,7 +40,7 @@ public enum EffectEnd
 /// "condition:&lt;Condition&gt;" for a condition inflicted outside fights or outlasting one, "light:&lt;item&gt;" for a burning
 /// light source), the game time left and what ends it otherwise.
 /// </summary>
-/// <param name="Minutes">Game time left (<see cref="Game.Srd521PlayerCharacter.TimePasses"/>); null: no time limit.</param>
+/// <param name="Minutes">Game time left (<see cref="Game.Srd521Party.TimePasses"/>); null: no time limit.</param>
 /// <param name="Started">Started since time last passed: the end of a scene counts half its time for it (maybe started at its very end).</param>
 /// <param name="Source">What caused it, for the texts (a monster, a trap); null when the id says it all.</param>
 public sealed record TimedEffect(string Id, EffectEnd EndsWith = EffectEnd.Timer, int? Minutes = null, bool Started = false, string? Source = null)
@@ -297,7 +297,7 @@ public sealed record CharacterSheet
     /// <summary>
     /// The character's single clock: every effect with a time limit or an end other than its subject's (active spells with a
     /// duration, consumables' effects, conditions inflicted outside fights or outlasting one, burning light sources). Counted
-    /// down as time passes (<see cref="Game.Srd521PlayerCharacter.TimePasses"/>) and ended by rests (<see cref="Rests"/>).
+    /// down as time passes (<see cref="Game.Srd521Party.TimePasses"/>) and ended by rests (<see cref="Rests"/>).
     /// What an entry is about lives in <see cref="ActiveSpells"/> / <see cref="ItemEffects"/> / <see cref="ActiveConditions"/>:
     /// an entry whose subject is gone is forgotten (<see cref="WithoutStaleEffects"/>).
     /// </summary>

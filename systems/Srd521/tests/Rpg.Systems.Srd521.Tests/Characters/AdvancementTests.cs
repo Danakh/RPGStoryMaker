@@ -57,7 +57,7 @@ public class AdvancementTests
     /// <summary>
     /// A class at its cap is not offered for the next level; with no other class able to take it, advancement stops.
     /// Every SRD class now caps at 20, the character level cap itself, so the rule is checked against an in-memory
-    /// catalog whose Fighter stops at level 15 (<see cref="ClassDefinition.MaxLevel"/> is what <see cref="Advancement.LevelCap"/> reads).
+    /// catalog whose Fighter stops at level 15 (<see cref="ClassDefinition.MaxLevel"/> is what <see cref="Advancement.LevelCap(ClassDefinition)"/> reads).
     /// </summary>
     [Fact]
     public void MulticlassingCharacter_CannotChooseAClassAtItsCap()

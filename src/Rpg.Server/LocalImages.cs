@@ -13,8 +13,8 @@ public sealed class LocalImageFile
 
 /// <summary>
 /// Local mode: the machine's image model (portraits), set from the Tools page's image assistant (routes <c>/api/images/*</c>, the
-/// same as the browser page's). While it draws, LM Studio and Ollama unload their chat models (<paramref name="runtimes"/>) and the
-/// chat calls of <see cref="LocalModules"/> wait (<paramref name="gpu"/>).
+/// same as the browser page's). While it draws, LM Studio and Ollama unload their chat models and the chat calls of
+/// <see cref="LocalModules"/> wait (<see cref="GpuGate"/>).
 /// </summary>
 public sealed class LocalImages
 {

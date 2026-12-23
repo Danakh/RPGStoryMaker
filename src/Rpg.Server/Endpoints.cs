@@ -278,7 +278,6 @@ public static class Endpoints
 
     private static bool FlagOf(HttpContext context, string name) => bool.TryParse(context.Request.Query[name], out var flag) && flag;
 
-    /// <summary>Model errors → 502, other user-facing errors (unknown game, invalid input…) → 400.</summary>
     private static IResult File((string FileName, string Json) file) =>
         Results.File(System.Text.Encoding.UTF8.GetBytes(file.Json), "application/json", file.FileName);
 
@@ -306,11 +305,10 @@ public static class Endpoints
         }
     }
 
+    /// <summary>Model errors → 502, other user-facing errors (unknown game, invalid input…) → 400.</summary>
     private static IResult Error(HttpContext context, LocalizedException ex) => Results.Json(
         new ErrorResponse((ex is LlmException model ? LlmErrors.Explain(model, viaBridge: true, inGame: context.Request.Path.Value?.Contains("/games/", StringComparison.Ordinal) == true) : ex.Text)[LanguageOf(context)]),
         statusCode: ex is LlmException ? StatusCodes.Status502BadGateway : StatusCodes.Status400BadRequest);
-
-
 
     /// <summary>
     /// URL of the LM Studio behind "Server Test Model": always on the server's machine (config "ServerTestModelUrl" — tests point it

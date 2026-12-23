@@ -8,7 +8,7 @@ namespace Rpg.Systems.Srd521.Combat;
 /// when Initiative is rolled, like Perfect Focus and Persistent Rage). Everything else of this slice is data: bigger spell
 /// slots and prepared spells (<c>spellcasting-17/18/19/20</c>), the Warlock's level 9 Mystic Arcanum and tenth Eldritch
 /// Invocation, Epic Boon at level 19 (the generic <c>featChoice</c> pattern), Words of Creation (<c>alwaysPreparedSpells</c>
-/// for Power Word Heal and Power Word Kill — already played by <see cref="FightLevel9Spells"/> — targeting a second creature
+/// for Power Word Heal and Power Word Kill — already played by <c>FightLevel9Spells.cs</c> — targeting a second creature
 /// within 10 feet stays told: this engine's spellcasting always resolves against a single target). The Warlock's Eldritch
 /// Master (level 20) upgrades Magical Cunning, which this engine never modeled mechanically (Jalon 2b): it stays told too.
 /// </summary>

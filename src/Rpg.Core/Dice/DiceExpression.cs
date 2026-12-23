@@ -201,7 +201,6 @@ public sealed class DiceExpression
 
     private static LocalizedText L(string french, string english) => new(french, english);
 
-    /// <summary>Canonical notation, e.g. "1d20+5" or "2d6-1".</summary>
     /// <summary>Lowest total the expression can give.</summary>
     public int Minimum => Terms.Sum(t => Extreme(t, low: true));
 
@@ -215,6 +214,7 @@ public sealed class DiceExpression
         _ => 0,
     };
 
+    /// <summary>Canonical notation, e.g. "1d20+5" or "2d6-1".</summary>
     public override string ToString()
     {
         var sb = new StringBuilder();

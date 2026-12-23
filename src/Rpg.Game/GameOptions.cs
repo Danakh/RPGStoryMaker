@@ -29,7 +29,7 @@ public enum GameDifficulty { Standard, Easier, Harder }
 
 /// <summary>
 /// The options of one game, kept in its save (<see cref="GameSession.Options"/>): chosen when the game is created, changed
-/// during play (<see cref="GameEngine.SetOption"/>, logged as <see cref="OptionChanged"/>). Every solo play tool is an option,
+/// during play (<see cref="GameEngine.SetOption(string, string, bool)"/>, logged as <see cref="OptionChanged"/>). Every solo play tool is an option,
 /// **off by default** (the first choice, an empty text): a game without options plays as before. A new option = a property +
 /// its <see cref="Definitions"/> entry.
 /// </summary>

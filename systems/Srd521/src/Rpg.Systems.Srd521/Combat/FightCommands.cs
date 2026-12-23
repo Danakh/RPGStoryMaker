@@ -583,7 +583,6 @@ public static class FightCommands
         return (rest, null);
     }
 
-    /// <summary>The ally named by <paramref name="text"/> (its id, its name or a part of it); the only one when empty.</summary>
     /// <summary>The member of the party's side caught in an Ooze Cube named by <paramref name="text"/> (id or name), or the only one.</summary>
     private static Combatant Caught(Fight fight, string text)
     {
@@ -610,6 +609,7 @@ public static class FightCommands
             ?? throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Personne d’endormi ne s’appelle « {text} ».", $"Nobody asleep is called \"{text}\".")));
     }
 
+    /// <summary>The ally named by <paramref name="text"/> (its id, its name or a part of it); the only one when empty.</summary>
     private static Combatant Ally(Fight fight, string text)
     {
         var allies = fight.Allies.Where(a => !a.Dead).ToList();

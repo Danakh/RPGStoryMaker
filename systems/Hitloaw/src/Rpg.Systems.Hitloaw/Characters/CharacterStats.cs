@@ -3,7 +3,7 @@ using Rpg.Systems.Hitloaw.Definitions;
 namespace Rpg.Systems.Hitloaw.Characters;
 
 /// <summary>
-/// Every derived number of a character (RULES.md, 2 and 4.1), with the party effects of <paramref name="Party"/>: the living
+/// Every derived number of a character (RULES.md, 2 and 4.1), with the party effects of the party: the living
 /// members, themselves included, of whom only the best effect counts for each attribute.
 /// </summary>
 public sealed class CharacterStats

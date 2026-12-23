@@ -13,7 +13,7 @@ namespace Rpg.Systems.Srd521.Combat;
 /// Spells of level 7 that need rules of their own: Conjure Celestial's choice of healing or Searing Light, Divine Word's
 /// Hit-Point-tiered save, Etherealness as an escape (like Dimension Door), Forcecage's automatic Restrained, Prismatic Spray's
 /// eight rays (handlers registered in <see cref="Fight.SpecialSpells"/> through <see cref="Level7Specials"/>). Resurrection is
-/// never used in a fight (<see cref="Magic.Resurrection"/>, <see cref="Game.Srd521Party.Resurrection"/>), like Raise Dead and
+/// never used in a fight (<see cref="Magic.Resurrection"/>, <c>Game/Srd521Party.Resurrection.cs</c>), like Raise Dead and
 /// Reincarnate.
 /// </summary>
 public sealed partial class Fight

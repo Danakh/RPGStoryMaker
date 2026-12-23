@@ -780,10 +780,6 @@ public sealed partial class Fight
 
     // ───────────── Knocking Out a Creature ─────────────
 
-    /// <summary>
-    /// Knocking Out a Creature: the current party character's melee attacks that would reduce an enemy to 0 Hit Points leave
-    /// it at 1 Hit Point and Unconscious instead (out of the fight, alive), or kill again (<paramref name="on"/> false). Free.
-    /// </summary>
     /// <summary>The player keeps the hero's Heroic Inspiration for later, or lets the engine spend it on the next failed saving throw (free).</summary>
     public void KeepInspiration(bool keep)
     {
@@ -792,6 +788,10 @@ public sealed partial class Fight
         Say(Inspiration.PreferenceNote(Player.Sheet));
     }
 
+    /// <summary>
+    /// Knocking Out a Creature: the current party character's melee attacks that would reduce an enemy to 0 Hit Points leave
+    /// it at 1 Hit Point and Unconscious instead (out of the fight, alive), or kill again (<paramref name="on"/> false). Free.
+    /// </summary>
     public void KnockOut(bool on)
     {
         EnsureNotOver();

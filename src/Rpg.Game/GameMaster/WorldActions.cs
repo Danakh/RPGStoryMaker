@@ -792,12 +792,12 @@ public static class WorldActions
         }
     }
 
-    /// <summary>Companions go where the character goes.</summary>
     /// <summary>A companion of the player character does not leave them, die or go missing through the GM's actions.</summary>
     private static LocalizedText CompanionStays(Npc npc) => new(
         $"{npc.Name} est un compagnon du personnage : il le suit toujours (ni départ, ni mort, ni disparition par tes actions ; seul un combat peut le tuer). Fais-le parler ou agir dans la narration sans rien décider à la place du joueur.",
         $"{npc.Name} is a companion of the character: they always follow them (no leaving, death or disappearance through your actions; only a fight can kill them). Have them speak or act in the narration without deciding anything for the player.");
 
+    /// <summary>Companions go where the character goes.</summary>
     private static void MoveParty(WorldState world)
     {
         foreach (var npc in world.Party)

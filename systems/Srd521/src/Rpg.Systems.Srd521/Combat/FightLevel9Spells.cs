@@ -12,9 +12,9 @@ namespace Rpg.Systems.Srd521.Combat;
 
 /// <summary>
 /// Spells of level 9 that need rules of their own: Foresight's Advantage (read directly from <c>ActiveSpells</c> in
-/// <see cref="CharacterStats.BuildTest"/> and <see cref="Fight.BuildAttack"/>, so only its narration lives here), Mass Heal,
+/// <see cref="CharacterStats.BuildTest(D20TestSpec, bool)"/> and <see cref="Fight.BuildAttack"/>, so only its narration lives here), Mass Heal,
 /// Power Word Heal, Power Word Kill, and Wish (handlers registered in <see cref="Fight.SpecialSpells"/> through
-/// <see cref="Level9Specials"/>). True Resurrection reuses <c>Magic.Resurrection</c> (<see cref="FightResurrection"/>), not
+/// <see cref="Level9Specials"/>). True Resurrection reuses <see cref="Magic.Resurrection"/> (<c>FightResurrection.cs</c>), not
 /// rewritten here. Meteor Swarm and Weird are plain <c>save</c> data, no handler. Astral Projection, Gate, Imprisonment,
 /// Prismatic Wall, Shapechange, Storm of Vengeance, Time Stop and True Polymorph are purely narrative (no <c>effect</c> field
 /// at all), like the SRD's own Polymorph: too arbitrary (an improvised creature, an alternate plane, a GM-adjudicated ward or

@@ -16,7 +16,7 @@ namespace Rpg.Systems.Srd521.Combat;
 /// Greater Divine Intervention (Cleric level 20, "Intervention divine suprême") is purely narrated: it only adds Wish as an
 /// option of the unchanged Divine Intervention feature (already in the registry, capped at Cleric spells of level 5 or
 /// lower) with a 2d4-Long-Rest cooldown instead of one. The engine has no multi-Long-Rest cooldown mechanism, and Wish's
-/// "reshape reality" use already requires the GM's narration (<see cref="FightLevel9Spells.AlterReality"/>) like a plain
+/// "reshape reality" use already requires the GM's narration (<see cref="AlterReality"/>) like a plain
 /// "cast wish" — adding a second, free-casting path for it through Divine Intervention would duplicate that narrated flow
 /// rather than reuse it.
 /// </para>

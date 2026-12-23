@@ -373,7 +373,7 @@ public sealed partial class Fight
 
     /// <summary>
     /// <paramref name="walkers"/> (the party's side) have just come within 5 feet of <paramref name="cube"/>: an unnoticed Ooze
-    /// Cube catches those who don't see it (<see cref="WalkIntoCube"/>), then it is noticed.
+    /// Cube catches those who don't see it (<see cref="WalkIntoCube(Combatant, Combatant)"/>), then it is noticed.
     /// </summary>
     private void WalkIntoCube(Combatant cube, IEnumerable<Combatant> walkers)
     {
