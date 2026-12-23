@@ -1,4 +1,5 @@
 @inherits LocalizedComponent
+@inject IJSRuntime JS
 @* A world map: the lands around the places, the ways between them, a sign per kind of place (filled once visited, hollow when only
    heard of), the names of the regions. Positions come from the engine (WorldCartographer). A place inside another (an inn, a crypt)
    has none: it is listed with the one containing it. Choosing a place shows what is known of it and, in a game, the journeys there. *@
@@ -16,7 +17,7 @@ else
     var namedSmall = Named(unit, Small);
     <div class="world-map-layout">
         <div class="world-map-frame">
-            <svg class="world-map" viewBox="@F(view.X) @F(view.Y) @F(view.Width) @F(view.Height)" role="group" aria-label="@T("Carte des lieux connus", "Map of the known places")">
+            <svg class="world-map" @ref="_svg" viewBox="@F(view.X) @F(view.Y) @F(view.Width) @F(view.Height)" role="group" aria-label="@T("Carte des lieux connus", "Map of the known places")">
                 @foreach (var place in Drawn.Where(p => p.Color is not null && p.Kind != Region))
                 {
                     var (x, y) = _spots[place.Id];
@@ -197,6 +198,11 @@ else
     /// <summary>The pace chosen, kept from one place to the next; null: the usual one.</summary>
     private string? _pace;
     private double _zoom = 1;
+    /// <summary>The middle of what is shown once the wheel moved it; null: the place chosen, or the character.</summary>
+    private (double X, double Y)? _middle;
+
+    private ElementReference _svg;
+    private DotNetObjectReference<WorldMap>? _self;
 
     private bool InGame => OnTravel.HasDelegate;
 
@@ -210,6 +216,7 @@ else
         if (ReferenceEquals(_laidOut, Map))
             return;
         _laidOut = Map;
+        _middle = null;
         _byId = Map.Places.DistinctBy(p => p.Id).ToDictionary(p => p.Id);
         _spots = _byId.Values.Where(p => p.X is not null && p.Y is not null)
             .ToDictionary(p => p.Id, p => (p.X!.Value / 100 * Width, p.Y!.Value / 100 * Height));
@@ -245,8 +252,12 @@ else
         (double X, double Y) middle = ((left + right) / 2, (top + bottom) / 2);
         if (_zoom > 1)
         {
-            middle = SpotOf(_chosen) ?? SpotOf(Map.Here) ?? middle;
+            var full = (Width: width, Height: width * Height / Width, Middle: middle);
             width /= _zoom;
+            middle = _middle ?? SpotOf(_chosen) ?? SpotOf(Map.Here) ?? middle;
+            // Never past the edges of the whole map.
+            double x = (full.Width - width) / 2, y = (full.Height - width * Height / Width) / 2;
+            middle = (Math.Clamp(middle.X, full.Middle.X - x, full.Middle.X + x), Math.Clamp(middle.Y, full.Middle.Y - y, full.Middle.Y + y));
         }
         double height = width * Height / Width;
         return (middle.X - width / 2, middle.Y - height / 2, width, height);
@@ -301,7 +312,14 @@ else
         "place", place.Visited ? "visited" : "heard", place.Destroyed ? "destroyed" : null, place.Id == SpotHolder(_chosen) ? "chosen" : null,
     }.Where(c => c is not null));
 
-    private void Choose(string id) => _chosen = id;
+    private void Choose(string id)
+    {
+        _chosen = id;
+        // Chosen from the card and out of the part shown: the map goes there.
+        var view = View();
+        if (SpotOf(id) is { } spot && (spot.X < view.X || spot.X > view.X + view.Width || spot.Y < view.Y || spot.Y > view.Y + view.Height))
+            _middle = null;
+    }
 
     private void Key(KeyboardEventArgs e, string id)
     {
@@ -310,6 +328,32 @@ else
     }
 
     private void ZoomBy(double factor) => _zoom = Math.Clamp(_zoom * factor, 1, MaxZoom);
+
+    /// <summary>The wheel (rpg.js): zooms around the pointer, what is under it stays there. <paramref name="x"/>, <paramref name="y"/>: 0 to 1.</summary>
+    [JSInvokable]
+    public void ZoomAt(double factor, double x, double y)
+    {
+        if (_spots.Count == 0)
+            return;
+        var before = View();
+        ZoomBy(factor);
+        var after = View();
+        _middle = _zoom > 1
+            ? (before.X + x * before.Width + (0.5 - x) * after.Width, before.Y + y * before.Height + (0.5 - y) * after.Height)
+            : null;
+        StateHasChanged();
+    }
+
+    protected override void OnDispose() => _self?.Dispose();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (_self is not null || _spots.Count == 0)
+            return;
+        _self = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("rpg.mapWheel", _svg, _self);
+    }
 
     private Task TravelAsync(MapPlaceDto place, JourneyDto journey)
     {

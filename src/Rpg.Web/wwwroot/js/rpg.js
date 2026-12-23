@@ -3,6 +3,27 @@ window.rpg = {
     scrollToEnd: id => { const e = document.getElementById(id); if (e) e.scrollTop = e.scrollHeight; },
     copy: text => navigator.clipboard.writeText(text),
     setLanguage: code => { document.documentElement.lang = code; },
+    // The wheel over the map zooms it instead of scrolling the page (Blazor's own wheel events cannot prevent that: passive listeners).
+    // One call a frame at most: the factor, and where the pointer is on the map (0 to 1).
+    mapWheel: (map, component) => {
+        let factor = 1, waiting = false, x = 0, y = 0;
+        map.addEventListener("wheel", e => {
+            e.preventDefault();
+            const box = map.getBoundingClientRect();
+            x = (e.clientX - box.left) / box.width;
+            y = (e.clientY - box.top) / box.height;
+            // deltaMode: pixels, lines (Firefox) or pages.
+            factor *= Math.exp(-e.deltaY * [1, 33, 400][e.deltaMode] * 0.002);
+            if (waiting) return;
+            waiting = true;
+            requestAnimationFrame(() => {
+                const turned = factor;
+                factor = 1;
+                waiting = false;
+                component.invokeMethodAsync("ZoomAt", turned, x, y).catch(() => { /* the map was closed meanwhile */ });
+            });
+        }, { passive: false });
+    },
     // A text offered as a file to save (game export): works in the demo too, whose API answers inside the page.
     download: (fileName, text, type) => {
         const url = URL.createObjectURL(new Blob([text], { type: type || "application/json" }));
