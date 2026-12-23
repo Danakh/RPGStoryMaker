@@ -178,8 +178,8 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => $"  {label[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(save, SaveLabel(target, Ability.Strength))[l]}"));
                 if (save.Success != true)
                 {
-                    var distance = Field.Push(Actor, target);
-                    Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} est repoussé ({distance[l]}).", $"  {target.Name[l]} is pushed away ({distance[l]}).")));
+                    var pushed = Push(target);
+                    Say(LocalizedText.Create(l => $"  {pushed[l]}."));
                 }
                 break;
             }

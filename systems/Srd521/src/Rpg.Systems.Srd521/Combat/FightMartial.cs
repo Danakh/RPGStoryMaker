@@ -161,7 +161,7 @@ public sealed partial class Fight
     /// <summary>The mastery the automatic turn swaps in, or null: only a weak mastery (Graze, Nick) of the best melee attack gives way, to Sap.</summary>
     internal string? TacticalMasterChoice(Combatant pc)
     {
-        if (pc.TacticalMaster is not null || Enemies.FirstOrDefault(e => !e.Dead && InMelee(Player, e)) is not { } target)
+        if (pc.TacticalMaster is not null || Enemies.FirstOrDefault(e => !e.Dead && InMelee(pc, e)) is not { } target)
             return null;
         var best = AttacksOf(pc).Where(o => o.Melee && o.Mastery is not null && CheckAttack(pc, o, target) is null)
             .MaxBy(o => ExpectedDamage(pc, o, target, Reach));

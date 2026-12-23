@@ -115,7 +115,7 @@ The rules of a fight count in feet and ask `IBattlefield` for every distance and
 | `InArea(shape, origin, target)`: who an area reaches | A number of feet, or `Together` (same distance from who aims), written in each rule. Allies suffer neither the monsters' areas nor their spells, whose targets are the party's characters: they will through `InArea` |
 | `CoverBetween(attacker, target)`, `LightAt(c)` | One cover for the whole fight (`Fight.Cover`); the hero's lights and the distance to them |
 | Where an area stays on the ground | `LingeringArea.Band` (Grease, Wall of Fire): whoever is at that distance from the hero, or from the monster that laid it |
-| How far to `Push` (5, 10, 15 feet), a square to go to | One zone, whatever the distance; a step toward or away from someone |
+| How far to `Push` (5, 10, 15 feet), a square to go or teleport to | One zone, whatever the distance; a step toward or away from someone; a teleport (Misty Step, Dimension Door, Etherealness, Cloud's Jaunt) pushes every enemy away instead of moving who casts it |
 | The reach of each creature, for Opportunity Attacks | `Fight.Reach`, 5 feet for everyone (an attack's own reach already counts in feet) |
 | `Save()`, `FightState.Field` polymorphic (`"kind"`, absent = the line) | A zone per combatant (`CombatantState.Range`, `Advance`). A fight in progress keeps its field: it does not change mode |
 

@@ -212,9 +212,8 @@ public sealed partial class Fight
                 Inflict(target, Condition.Prone, name);
             else
             {
-                var distance = Field.Push(Actor, target);
-                Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est repoussé de {RulesText.Distance(5, l)}, hors d’allonge ({distance[l]}).",
-                    $"{target.Name[l]} is pushed {RulesText.Distance(5, l)} away, out of reach ({distance[l]}).")));
+                var pushed = Push(target);
+                Say(LocalizedText.Create(l => $"{pushed[l]}."));
             }
         }
         CheckOutcome();

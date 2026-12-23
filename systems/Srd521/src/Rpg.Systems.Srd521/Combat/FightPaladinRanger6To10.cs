@@ -70,7 +70,7 @@ public sealed partial class Fight
         // Abjure Foes: Frightened, it can only move or act (an enemy within reach acts, one out of reach moves).
         if (c.IsEnemy && c.AbjuredUntilRound > 0 && !c.Incapacitated)
         {
-            if (InMelee(Player, c) || AttacksOf(c).Any(o => !o.Melee))
+            if (Opponents(c).Any(o => !o.IsDown && InMelee(c, o)) || AttacksOf(c).Any(o => !o.Melee))
                 c.MovementLeft = 0;
             else
                 c.ActionUsed = c.BonusActionUsed = true;

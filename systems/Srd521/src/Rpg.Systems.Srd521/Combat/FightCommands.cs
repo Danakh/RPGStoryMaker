@@ -506,8 +506,8 @@ public static class FightCommands
           pick up <torch>                      a manipulation (like drawing)
           hood                                 Bonus Action: lower or raise the lantern's hood
           bonus <enemy> [weapon]          (b)  extra attack with another Light weapon
-          approach <enemy>                (ap) move one band closer (melee ← near ← far)
-          retreat                         (r)  move one band away from everyone; escape when all are far
+          approach <enemy>                (ap) move one step closer (melee ← near ← far)
+          retreat                         (r)  move one step away from everyone; escape when all are far
           flee                                 Dash and run away from everyone (ends the turn); not after an attack
           cast <name> [enemy] [level N]        cast a spell (e.g. cast fire bolt 2, cast cure wounds level 2; "scroll": read from a spell scroll)
           drink <potion>, coat                 Bonus Action: Potion of Healing, Antitoxin; Basic Poison on the weapon

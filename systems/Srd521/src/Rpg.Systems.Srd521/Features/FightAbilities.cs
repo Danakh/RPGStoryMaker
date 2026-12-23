@@ -165,7 +165,7 @@ internal static class FightAbilities
             // When Bloodied or facing several Undead nearby.
             TacticPhase = AbilityTacticPhase.Channel,
             TacticRank = 0,
-            Tactic = (fight, pc) => pc.Bloodied || fight.Enemies.Count(e => !e.Dead && e.TurnedUntilRound == 0 && fight.Distance(fight.Player, e) <= 30
+            Tactic = (fight, pc) => pc.Bloodied || fight.Enemies.Count(e => !e.Dead && e.TurnedUntilRound == 0 && fight.Distance(pc, e) <= 30
                 && e.Monster?.IsOfType("Undead") == true) >= 2 ? new AbilityUse() : null,
         },
         new()
@@ -406,7 +406,7 @@ internal static class FightAbilities
             },
             // While Focus Points remain for Flurry of Blows too.
             TacticPhase = AbilityTacticPhase.Opening,
-            Tactic = (fight, _) => fight.RemainingFocus > 1 && fight.Enemies.Any(e => !e.Dead && fight.InMelee(fight.Player, e)) ? new AbilityUse() : null,
+            Tactic = (fight, pc) => fight.RemainingFocus > 1 && fight.Enemies.Any(e => !e.Dead && fight.InMelee(pc, e)) ? new AbilityUse() : null,
         },
         new()
         {
@@ -434,7 +434,7 @@ internal static class FightAbilities
                     $"{context.ActorName[l]} — {feature.Name[l]}, Sacred Weapon: +{bonus} to attack rolls with their melee weapons, which shed Bright Light (10 minutes).")));
             },
             TacticPhase = AbilityTacticPhase.Weapon,
-            Tactic = (fight, _) => fight.Enemies.Any(e => !e.Dead && fight.InMelee(fight.Player, e)) ? new AbilityUse() : null,
+            Tactic = (fight, pc) => fight.Enemies.Any(e => !e.Dead && fight.InMelee(pc, e)) ? new AbilityUse() : null,
         },
         new()
         {
@@ -498,7 +498,7 @@ internal static class FightAbilities
             // While not Bloodied, with an enemy a move away.
             TacticPhase = AbilityTacticPhase.Buff,
             TacticRank = 1,
-            Tactic = (fight, pc) => !pc.Bloodied && fight.Enemies.Any(e => !e.Dead && fight.Distance(fight.Player, e) < Fight.Far) ? new AbilityUse() : null,
+            Tactic = (fight, pc) => !pc.Bloodied && fight.Enemies.Any(e => !e.Dead && fight.Distance(pc, e) < Fight.Far) ? new AbilityUse() : null,
         },
         new()
         {
@@ -722,7 +722,7 @@ internal static class FightAbilities
             // To reach an enemy too far for one move.
             TacticPhase = AbilityTacticPhase.Buff,
             TacticRank = 5,
-            Tactic = (fight, _) => fight.Enemies.Where(e => !e.Dead).All(e => fight.DistanceTo(e) >= Fight.Far) ? new AbilityUse() : null,
+            Tactic = (fight, pc) => fight.Enemies.Where(e => !e.Dead).All(e => fight.Distance(pc, e) >= Fight.Far) ? new AbilityUse() : null,
         },
 
         // ───────────── Aimed at an enemy (a button in each enemy's group) ─────────────

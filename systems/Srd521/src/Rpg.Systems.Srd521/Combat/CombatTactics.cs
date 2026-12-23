@@ -362,8 +362,8 @@ public static class CombatTactics
                 fight.ThrowItem(thrown.Item, thrown.Target.Id);
                 continue;
             }
-            // Steady Aim before an attack made without moving (Advantage, hence Sneak Attack).
-            if (plan is { Approach: false, Disengage: false, Option.SpellId: null } && fight.CanSteadyAim() is null)
+            // Steady Aim before an attack made without moving (Advantage, hence Sneak Attack), unless it would take the action's place.
+            if (plan is { Approach: false, Disengage: false, Option.SpellId: null } && !pc.OneActionOnly && fight.CanSteadyAim() is null)
                 fight.SteadyAim();
             // A spell slot when its damage is well above what an attack or a cantrip would do: in a hard spot (Bloodied, or
             // three enemies or more) as soon as it does half as much again, otherwise only when it does several times more
@@ -424,6 +424,9 @@ public static class CombatTactics
     /// <summary>Attacks made with the Bonus Action (Light weapon, Martial Arts) and keeping the Rage going.</summary>
     private static void BonusAttacks(Fight fight, Combatant pc)
     {
+        // What the attacks brought about (a mephit's Death Burst…) may have felled the attacker.
+        if (pc.Incapacitated)
+            return;
         if (!fight.IsOver && pc.LightAttackItemId is not null)
         {
             var extra = fight.Enemies.Where(e => !e.Dead)
@@ -464,8 +467,8 @@ public static class CombatTactics
                 // Nimble Escape: disengage as a Bonus Action and step back to shoot without Disadvantage (not companions: they stay with the party).
                 if (attacker.IsEnemy && !attacker.ActionUsed && !option.Melee && feet <= Fight.Reach && !attacker.BonusActionUsed
                     && fight.CanDisengageAsBonus(attacker) && canStillMove
-                    && attacker.MovementLeft >= CombatRanges.StepCost(CombatRange.Melee, CombatRange.Near))
-                    Consider(new Plan(option, target, false, true, Weight(target) * fight.ExpectedDamage(attacker, option, target, CombatRange.Near.Feet())));
+                    && fight.Field.Away(attacker, targets) is { } back && back.Distance > Fight.Reach && attacker.MovementLeft >= back.Cost)
+                    Consider(new Plan(option, target, false, true, Weight(target) * fight.ExpectedDamage(attacker, option, target, back.Distance)));
             }
         }
         return best;

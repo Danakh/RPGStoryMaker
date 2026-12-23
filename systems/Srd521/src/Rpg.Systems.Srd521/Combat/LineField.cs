@@ -30,7 +30,7 @@ internal sealed class LineField : IBattlefield
     public IEnumerable<FieldStep> Toward(Combatant mover, Combatant target)
     {
         for (var range = Between(mover, target); range > CombatRange.Melee; range--)
-            yield return new(CombatRanges.StepCost(range, range - 1), (range - 1).Feet());
+            yield return new(StepCost(range, range - 1), (range - 1).Feet());
     }
 
     /// <summary>
@@ -44,7 +44,7 @@ internal sealed class LineField : IBattlefield
             return null;
         int to = At(mover) + 1;
         int nearest = others.Select(o => Math.Min(Last, mover.IsHero ? At(o) + 1 : Math.Abs(to - At(o)))).DefaultIfEmpty(Last).Min();
-        return new(bands.Max(band => CombatRanges.StepCost((CombatRange)band, (CombatRange)(band + 1))), ((CombatRange)nearest).Feet());
+        return new(bands.Max(band => StepCost((CombatRange)band, (CombatRange)(band + 1))), ((CombatRange)nearest).Feet());
     }
 
     /// <summary>A band is out of reach of the next one: all those who are in melee.</summary>
@@ -66,12 +66,14 @@ internal sealed class LineField : IBattlefield
     }
 
     /// <summary>A band farther from <paramref name="from"/>, on the side where <paramref name="target"/> stands; at the end of the line there is nowhere to go.</summary>
-    public LocalizedText Push(Combatant from, Combatant target)
+    public void Push(Combatant from, Combatant target)
     {
         int band = At(target);
         _bands[target] = Math.Clamp(band >= At(from) ? band + 1 : band - 1, 0, Last);
-        return CombatRange.Near.Name();
     }
+
+    /// <summary>The movement between two adjacent bands: 25 feet between melee and near, 30 feet between near and far.</summary>
+    private static int StepCost(CombatRange from, CombatRange to) => Math.Abs(from.Feet() - to.Feet());
 
     /// <summary>Those whose band changes when <paramref name="mover"/> goes away: the others when it is the player character.</summary>
     private static IEnumerable<Combatant> Moving(Combatant mover, IReadOnlyCollection<Combatant> others) => mover.IsHero ? others : [mover];

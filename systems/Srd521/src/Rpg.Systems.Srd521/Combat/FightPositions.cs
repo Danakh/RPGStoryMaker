@@ -51,19 +51,27 @@ public sealed partial class Fight
     // ───────────── Moves ─────────────
 
     /// <summary>
-    /// The steps that take <paramref name="mover"/> into melee with <paramref name="target"/>, at what they really cost. An enemy
-    /// pays 10 feet more to come into melee while Spirit Guardians are up (the last 10 feet are inside the 15-foot Emanation, where
-    /// its Speed is halved: the game's reading on bands), and 10 feet more to step on the ground where an area was left (Grease's
-    /// Difficult Terrain, a 10-foot square).
+    /// The steps that take <paramref name="mover"/> into melee with <paramref name="target"/>, at what they really cost: an enemy is
+    /// hindered by what the party set in its way (<see cref="Hindrance"/>).
     /// </summary>
     internal IEnumerable<FieldStep> StepsToward(Combatant mover, Combatant target)
     {
         foreach (var step in Field.Toward(mover, target))
-            yield return !mover.IsEnemy ? step : step with
-            {
-                Cost = step.Cost + (step.Distance <= Reach && SpiritGuardiansUp ? 10 : 0)
-                    + (_lingering.Any(a => a.CasterId is null && a.Band.Feet() == step.Distance) && OnTheGround(mover) ? 10 : 0),
-            };
+            yield return mover.IsEnemy ? step with { Cost = step.Cost + Hindrance(mover, target, step.Distance) } : step;
+    }
+
+    /// <summary>
+    /// The movement <paramref name="enemy"/> spends on top of a step that takes it <paramref name="distance"/> feet from
+    /// <paramref name="target"/>: 10 feet to come into melee inside Spirit Guardians (the last 10 feet of their 15-foot Emanation,
+    /// where its Speed is halved), 10 feet to walk where an area was left on the ground (Grease's Difficult Terrain, a 10-foot square).
+    /// </summary>
+    private int Hindrance(Combatant enemy, Combatant target, int distance)
+    {
+        bool inMelee = distance <= Reach;
+        // In melee with its target, it stands where they do.
+        int fromPlayer = inMelee ? Distance(Player, target) : distance;
+        return (inMelee && InSpiritGuardians(target) ? 10 : 0)
+            + (_lingering.Any(a => a.CasterId is null && a.Band.Feet() == fromPlayer) && OnTheGround(enemy) ? 10 : 0);
     }
 
     /// <summary>The next step of <paramref name="mover"/> toward <paramref name="target"/> (<see cref="StepsToward"/>); null when they are in melee.</summary>
@@ -76,6 +84,27 @@ public sealed partial class Fight
 
     private static LocalizedText AlreadyInMelee(Combatant target) =>
         LocalizedText.Create(l => l.Pick($"{target.Name[l]} est déjà au contact.", $"{target.Name[l]} is already in melee."));
+
+    /// <summary><paramref name="c"/> is about to go out of the reach of all those in melee with it: they make their Opportunity Attacks.</summary>
+    private void LeaveReach(Combatant c)
+    {
+        foreach (var opponent in Opponents(c).Where(o => InMelee(o, c)).ToList())
+        {
+            if (c.IsDown || IsOver)
+                return;
+            OpportunityAttack(opponent, c);
+        }
+    }
+
+    /// <summary>The <see cref="Actor"/> pushes <paramref name="target"/> out of its reach; returns what to tell, without a full stop.</summary>
+    private LocalizedText Push(Combatant target)
+    {
+        Field.Push(Actor, target);
+        var distance = Field.Describe(Actor, target);
+        return InMelee(target)
+            ? LocalizedText.Create(l => l.Pick($"{target.Name[l]} n’a nulle part où reculer", $"{target.Name[l]} has nowhere left to go"))
+            : LocalizedText.Create(l => l.Pick($"{target.Name[l]} est repoussé ({distance[l]})", $"{target.Name[l]} is pushed away ({distance[l]})"));
+    }
 
     /// <summary>
     /// <paramref name="mover"/> (not the player character) takes a step toward <paramref name="target"/>: enemies in melee
@@ -134,29 +163,6 @@ public sealed partial class Fight
 
     /// <summary>Whether a companion or an ally stands apart from the party (it went ahead on its own).</summary>
     public bool Apart(Combatant c) => c.OnPartySide && !InMelee(Player, c);
-
-    /// <summary>
-    /// The current companion or ally steps back toward the player character (to tend them, to stand with the party again).
-    /// Null when it can; else why not.
-    /// </summary>
-    public LocalizedText? CanRejoin()
-    {
-        var c = Current;
-        if (c.IsHero || c.IsEnemy)
-            return new("Seuls les compagnons et les alliés s’écartent du groupe.", "Only companions and allies move apart from the party.");
-        if (!Apart(c))
-            return LocalizedText.Create(l => l.Pick($"{c.Name[l]} est déjà avec le groupe.", $"{c.Name[l]} is already with the party."));
-        return null;
-    }
-
-    /// <summary>The current companion or ally steps back toward the player character (<see cref="CanRejoin"/>).</summary>
-    public void Rejoin()
-    {
-        if (CanRejoin() is { } reason)
-            throw new LocalizedException(reason);
-        EnsureCanMove();
-        Step(Current, Player);
-    }
 
     /// <summary>
     /// The player character retreats or flees: companions and allies who went ahead come back with the party (those in melee

@@ -188,8 +188,8 @@ public sealed class Srd521Encounter : IEncounter
                 LocalizedText.Create(l => (allFar
                     ? l.Pick("Tous sont loin : quitter le combat", "All are far: leave the fight")
                     : living.Count > 1
-                        ? l.Pick("S’éloigner d’un cran de tous les adversaires", "Move one band away from every enemy")
-                        : l.Pick("S’éloigner d’un cran", "Move one band away"))
+                        ? l.Pick("S’éloigner d’un cran de tous les adversaires", "Move one step away from every enemy")
+                        : l.Pick("S’éloigner d’un cran", "Move one step away"))
                     + " — " + MoveHint(Fight.RetreatCost)[l]));
             for (int i = 0; i < Fight.Enemies.Count; i++)
             {

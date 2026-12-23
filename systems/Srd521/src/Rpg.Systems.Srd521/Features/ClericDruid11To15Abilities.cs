@@ -17,10 +17,10 @@ internal static class ClericDruid11To15Abilities
             Scope = AbilityScope.Fight,
             Command = "sanctuaire nature",
             Aliases = ["sanctuairedamenature", "sanctuairenature", "naturessanctuary"],
-            Summary = T("Action Magie, Forme sauvage : Abri partiel et Résistance de Protégé de dame Nature pour le groupe dans sa bande, 1 minute",
-                "Magic action, Wild Shape: Half Cover and Nature's Ward's Resistance for the party in the Druid's band, 1 minute"),
+            Summary = T("Action Magie, Forme sauvage : Abri partiel et Résistance de Protégé de dame Nature pour soi et ses alliés à son contact, 1 minute",
+                "Magic action, Wild Shape: Half Cover and Nature's Ward's Resistance for yourself and the allies beside you, 1 minute"),
             Label = (fight, _) => LocalizedText.Create(l => l.Pick($"Sanctuaire de dame Nature (×{fight.RemainingWildShapes})", $"Nature's Sanctuary (×{fight.RemainingWildShapes})")),
-            Hint = (_, _) => T("Action Magie, Forme sauvage : Abri partiel et Résistance pour le groupe dans la bande, 1 minute", "Magic action, Wild Shape: Half Cover and Resistance for the party in the band, 1 minute"),
+            Hint = (_, _) => T("Action Magie, Forme sauvage : Abri partiel et Résistance pour soi et ses alliés à son contact, 1 minute", "Magic action, Wild Shape: Half Cover and Resistance for yourself and the allies beside you, 1 minute"),
             Owned = stats => stats.NaturesSanctuarySource is not null,
             Cost = AbilityCost.MagicAction,
             Check = (context, _, _) => WildShapeUses.CanSpend(context.Stats) ? null : T("Plus d’utilisation de Forme sauvage (repos nécessaire).", "No Wild Shape use left (rest needed)."),
@@ -33,8 +33,8 @@ internal static class ClericDruid11To15Abilities
                 context.Turn!.Actor.NaturesSanctuaryUntilRound = context.Turn.Round + 10;
                 var source = context.Stats.NaturesSanctuarySource!;
                 context.Say(LocalizedText.Create(l => l.Pick(
-                    $"{context.ActorName[l]} — {source[l]} (une utilisation de Forme sauvage) : {context.ActorName[l]} et ses alliés dans sa bande ont l’Abri partiel et la Résistance de Protégé de dame Nature pendant 1 minute.",
-                    $"{context.ActorName[l]} — {source[l]} (a use of Wild Shape): {context.ActorName[l]} and their allies in their band have Half Cover and Nature's Ward's Resistance for 1 minute.")));
+                    $"{context.ActorName[l]} — {source[l]} (une utilisation de Forme sauvage) : {context.ActorName[l]} et ses alliés à son contact ont l’Abri partiel et la Résistance de Protégé de dame Nature pendant 1 minute.",
+                    $"{context.ActorName[l]} — {source[l]} (a use of Wild Shape): {context.ActorName[l]} and their allies beside them have Half Cover and Nature's Ward's Resistance for 1 minute.")));
             },
             TacticPhase = AbilityTacticPhase.Magic,
             TacticRank = 1,

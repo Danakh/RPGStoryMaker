@@ -7,6 +7,7 @@ using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Tests.Characters;
+using Rpg.Systems.Srd521.Tests.Classes;
 
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
@@ -66,6 +67,21 @@ public class SubclassTests
         Assert.Contains(fight.BuildAttack(pc, shortbow, fight.Enemies[0], 30).AdvantageSources, s => s.Source.French == "Visée appliquée");
         Assert.NotNull(fight.CanSteadyAim());
         Assert.Equal(2, CharacterEvaluator.Evaluate(pip, Catalog).Stats!.SneakAttack!.Count);
+    }
+
+    /// <summary>With an action or a Bonus Action but not both, the automatic turn attacks rather than aims.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SteadyAim_DoesNotTakeThePlaceOfTheAttack_OfASlowedCharacter(bool slowed)
+    {
+        var pip = Equipment.Equip(Level3(FightTests.Pip(), "thief"), Catalog, "shortbow").Sheet;
+        var fight = Fight.Start(Catalog, pip, [new EnemyGroup("ogre", 1, CombatRange.Near)], new ThenTen(20, 1));
+        if (slowed)
+            fight.Player.Hindrances = [new Hindrance(MonsterHindrance.Slowed, "stone-golem", "slow", Ability.Wisdom, 17, 0)];
+        CombatTactics.PlayPlayerTurn(fight);
+        Assert.Contains("Pip → Ogre, Arc court", Text(fight));
+        Assert.Equal(!slowed, Text(fight).Contains("Visée appliquée"));
     }
 
     [Fact]

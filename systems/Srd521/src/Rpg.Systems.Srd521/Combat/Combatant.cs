@@ -123,10 +123,11 @@ public sealed partial class Combatant
         or Condition.Petrified or Condition.Stunned or Condition.Unconscious);
 
     // State of the current turn.
-    // Slowing Breath: an action or a Bonus Action, not both, and no Reactions.
     private bool _actionUsed, _bonusActionUsed, _reactionUsed;
-    public bool ActionUsed { get => _actionUsed || ((Slowed || Dazed) && _bonusActionUsed); internal set => _actionUsed = value; }
-    public bool BonusActionUsed { get => _bonusActionUsed || ((Slowed || Dazed) && _actionUsed); internal set => _bonusActionUsed = value; }
+    /// <summary>An action or a Bonus Action this turn, not both (Slowing Breath, which also leaves no Reaction; Devious Strikes' Daze).</summary>
+    internal bool OneActionOnly => Slowed || Dazed;
+    public bool ActionUsed { get => _actionUsed || (OneActionOnly && _bonusActionUsed); internal set => _actionUsed = value; }
+    public bool BonusActionUsed { get => _bonusActionUsed || (OneActionOnly && _actionUsed); internal set => _bonusActionUsed = value; }
     public bool ReactionUsed { get => _reactionUsed || Slowed; internal set => _reactionUsed = value; }
     public int MovementLeft { get; internal set; }
     public bool Disengaged { get; internal set; }

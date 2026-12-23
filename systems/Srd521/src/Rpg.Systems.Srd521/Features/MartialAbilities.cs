@@ -86,10 +86,10 @@ internal static class MartialAbilities
                     $"{context.ActorName[l]} — {source[l]} : {name[l]} sur la prochaine attaque de Force de ce tour, sans Avantage (+{dice}d10 dégâts si elle touche).",
                     $"{context.ActorName[l]} — {source[l]}: {name[l]} on this turn’s next Strength attack, forgoing Advantage (+{dice}d10 damage if it hits).")));
             },
-            // Once Reckless, with an enemy to hit: the Hamstring Blow (the Forceful Blow changes nothing on bands).
+            // Once Reckless, with an enemy to hit: the Hamstring Blow (the Forceful Blow leaves them where they are).
             TacticPhase = AbilityTacticPhase.Buff,
             TacticRank = 4,
-            Tactic = (fight, pc) => pc.Reckless && fight.Enemies.Any(e => !e.Dead && fight.InMelee(fight.Player, e)) ? new AbilityUse(Option: "hamstring") : null,
+            Tactic = (fight, pc) => pc.Reckless && fight.Enemies.Any(e => !e.Dead && fight.InMelee(pc, e)) ? new AbilityUse(Option: "hamstring") : null,
         },
         new()
         {

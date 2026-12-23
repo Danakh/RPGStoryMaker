@@ -63,10 +63,10 @@ public sealed partial class Fight
     /// </summary>
     private void Rout(Combatant enemy)
     {
+        if (!enemy.BonusActionUsed && CanDisengageAsBonus(enemy) && Opponents(enemy).Any(o => InMelee(o, enemy)))
+            Disengage(bonusAction: true);
         if (Distance(Player, enemy) < Far)
         {
-            if (InMelee(Player, enemy) && !enemy.BonusActionUsed && CanDisengageAsBonus(enemy))
-                Disengage(bonusAction: true);
             bool dashed = false;
             // A reaction on the way (an Opportunity Attack that Stuns…) may leave it Incapacitated: it stops there.
             while (!IsOver && !enemy.IsDown && !enemy.Incapacitated && Distance(Player, enemy) < Far && Speed(enemy) > 0)
@@ -82,8 +82,11 @@ public sealed partial class Fight
                 dashed = true;
             }
         }
-        // Far from the party, it gets away.
+        // Far from the party, it gets away — from someone gone after it too.
         if (IsOver || enemy.IsDown || Distance(Player, enemy) < Far)
+            return;
+        LeaveReach(enemy);
+        if (IsOver || enemy.Incapacitated)
             return;
         enemy.Dead = true;
         enemy.Fled = true;

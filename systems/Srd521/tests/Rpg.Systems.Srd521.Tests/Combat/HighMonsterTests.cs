@@ -55,8 +55,13 @@ public class HighMonsterTests
     [Fact]
     public void AnAssassinsPoison_EndsAtTheStartOfItsNextTurn()
     {
-        // The assassin (20) hits Thorin (19): 1d6 [1] + 4, 5d6 [1 × 5] Poison → Poisoned; its other attacks miss [1, 1].
-        var fight = Start(FightTests.Thorin(), "assassin", CombatRange.Melee, 1, 20, 19, 1, 1, 1, 1, 1, 1, 1, /* next turn */ 1, 1, 1, 1, 1, 1, 1, 1);
+        // Held by Thorin, the assassin cannot step back to shoot. It hits him (19): 1d6 [1] + 4, 5d6 [1 × 5] Poison → Poisoned;
+        // its other attacks miss [1, 1].
+        var fight = Start(FightTests.Thorin(), "assassin", CombatRange.Melee, 20, 1, 19, 1, 1, 1, 1, 1, 1, 1, 1, /* next turn */ 1, 1, 1);
+        var assassin = fight.Enemies[0];
+        assassin.Conditions = assassin.Conditions.With(Condition.Grappled);
+        assassin.GrappledBy = fight.Player.Id;
+        fight.EndTurn();
         Assert.True(fight.Player.Conditions.Has(Condition.Poisoned), Text(fight));
         fight.EndTurn();
         Assert.False(fight.Player.Conditions.Has(Condition.Poisoned), Text(fight));

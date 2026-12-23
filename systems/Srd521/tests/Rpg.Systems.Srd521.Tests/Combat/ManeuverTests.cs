@@ -85,7 +85,7 @@ public class ManeuverTests
         var push = Thorin(20, 1, /* save */ 3);
         push.Shove("goblin-warrior", prone: false);
         Assert.Equal(30, push.Distance(push.Player, push.Enemies[0]));
-        Assert.Contains("est repoussé de 1,50 m, hors d’allonge (proche", Text(push));
+        Assert.Contains("est repoussé (proche", Text(push));
 
         var saved = Thorin(20, 1, /* save */ 18);
         saved.Shove("goblin-warrior", prone: true);

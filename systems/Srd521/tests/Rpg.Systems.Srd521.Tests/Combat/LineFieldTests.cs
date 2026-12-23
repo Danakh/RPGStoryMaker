@@ -90,15 +90,16 @@ public class LineFieldTests
     public void APush_TakesOutOfReach_OnTheSideWhereItStands()
     {
         _field.PlaceWith(_wolf, _hero);
-        Assert.Equal("near (30 ft.)", _field.Push(_hero, _wolf).English);
+        _field.Push(_hero, _wolf);
         Assert.Equal(30, _field.Distance(_hero, _wolf));
         // By a companion gone ahead: beyond them, away from the party.
         _field.PlaceWith(_pip, _goblin);
         _field.Push(_pip, _goblin);
         Assert.Equal((30, 60), (_field.Distance(_pip, _goblin), _field.Distance(_hero, _goblin)));
-        // At the end of the line, it stays.
-        _field.Push(_hero, _goblin);
-        Assert.Equal(60, _field.Distance(_hero, _goblin));
+        // At the end of the line there is nowhere to go: it stays in melee.
+        _field.PlaceWith(_pip, _goblin);
+        _field.Push(_pip, _goblin);
+        Assert.Equal((5, 60), (_field.Distance(_pip, _goblin), _field.Distance(_hero, _goblin)));
     }
 
     [Fact]

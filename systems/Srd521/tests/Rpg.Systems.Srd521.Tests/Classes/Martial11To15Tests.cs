@@ -103,6 +103,28 @@ public class Martial11To15Tests
     }
 
     [Fact]
+    public void SunderingBlow_IsForTheNextAttackOfSomeoneElse_AndIsSpentByItAlone()
+    {
+        var fight = Fight.Start(Catalog, Korga(13), [new EnemyGroup("ogre", 1, CombatRange.Melee)], new ThenTen(20, 2, 3, 15),
+            companions: [new FightCompanion("pip", Combat.FightTests.Pip(), CompanionTactics.Parse("fighter"))]);
+        var (korga, pip, ogre) = (fight.Player, fight.Companions[0], fight.Enemies[0]);
+        fight.RecklessAttack();
+        fight.UseAbility("brutal-strike", new AbilityUse(Option: "sundering"));
+        fight.Attack("greataxe", ogre.Id);
+        Assert.Contains("Coup déchirant", Text(fight));
+
+        bool Sundered(Combatant attacker) => fight.BuildAttack(attacker, fight.AttacksOf(attacker).First(o => o.Melee), ogre, 5).Modifiers.Any(m => m.Source.English == "Sundering Blow");
+        Assert.False(Sundered(korga));
+        // Weighing an attack, or an attack of the Barbarian, leaves it for the others.
+        Assert.True(Sundered(pip));
+        fight.Attack("greataxe", ogre.Id);
+        Assert.True(Sundered(pip));
+        fight.EndTurn();
+        Assert.Contains(fight.Log, e => e.Text.French.StartsWith("Pip → Ogre", StringComparison.Ordinal) && e.Text.French.Contains("Coup déchirant", StringComparison.Ordinal));
+        Assert.False(Sundered(pip));
+    }
+
+    [Fact]
     public void IntimidatingPresence_FrightensEnemiesInReach()
     {
         var fight = Start(Korga(14), "gnoll-warrior", CombatRange.Melee, 20, 1, /* Wisdom save */ 1);

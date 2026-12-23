@@ -84,7 +84,7 @@ public class ClassDebtTests
         var fight = Fight.Start(Catalog, mira, [new EnemyGroup("goblin-warrior", 1, CombatRange.Near), new EnemyGroup("wolf", 1, CombatRange.Melee)], new ThenTen([20, 1, 1]));
         var goblin = fight.Enemies.First(e => e.Monster!.Id == "goblin-warrior");
         var wolf = fight.Enemies.First(e => e.Monster!.Id == "wolf");
-        Assert.True(fight.SpiritGuardiansUp);
+        Assert.True(fight.InSpiritGuardians(fight.Player));
         Assert.Equal(wolf.Monster!.Speed / 2, fight.Speed(wolf));
         Assert.Equal(goblin.Monster!.Speed, fight.Speed(goblin));
         // 25 feet to come into melee, and 10 more for the enemy who enters the Emanation.

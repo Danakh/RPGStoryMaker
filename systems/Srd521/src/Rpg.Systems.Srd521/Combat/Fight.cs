@@ -585,12 +585,9 @@ public sealed partial class Fight
         return Math.Max(0, speed);
     }
 
-    /// <summary>A party character's Spirit Guardians are up (their 15-foot Emanation reaches who is in melee with them).</summary>
-    public bool SpiritGuardiansUp => Party.Any(p => !p.Dead && HasEffect(p, SpiritGuardiansId));
-
-    /// <summary>Whether <paramref name="enemy"/> stands in the Emanation of a party character's Spirit Guardians (in melee with them).</summary>
-    public bool InSpiritGuardians(Combatant enemy) =>
-        Party.Any(p => !p.Dead && HasEffect(p, SpiritGuardiansId) && InMelee(p, enemy));
+    /// <summary>Whether <paramref name="c"/> stands in the 15-foot Emanation of a party character's Spirit Guardians (in melee with them).</summary>
+    public bool InSpiritGuardians(Combatant c) =>
+        Party.Any(p => !p.Dead && HasEffect(p, SpiritGuardiansId) && InMelee(p, c));
 
     private const string SpiritGuardiansId = "spirit-guardians";
 
@@ -1147,13 +1144,7 @@ public sealed partial class Fight
             throw new LocalizedException("Impossible de s’éloigner davantage.", "Cannot move farther away.");
         Spend(c, step.Cost);
         int before = Distance(Player, c);
-        if (InMelee(Player, c))
-            foreach (var member in Party.ToList())
-            {
-                if (c.IsDown)
-                    break;
-                OpportunityAttack(member, c);
-            }
+        LeaveReach(c);
         if (c.IsDown)
             return;
         // An attack that pushed it away already took it there.
@@ -1520,7 +1511,8 @@ public sealed partial class Fight
         {
             bool hostileAdjacent = attacker.OnPartySide
                 ? Enemies.Any(e => !e.Incapacitated && (e == target ? feet : Distance(attacker, e)) <= Reach)
-                : PartySide.Any(p => !p.Dead && !p.Incapacitated && InMelee(attacker, p));
+                // Weighed from farther than it stands: a monster that would step back first, out of the reach of them all.
+                : feet <= Distance(attacker, target) && PartySide.Any(p => !p.Dead && !p.Incapacitated && InMelee(attacker, p));
             if (hostileAdjacent)
                 setup.AddAdvantage(new("ennemi au contact", "enemy within 5 ft."), RollMode.Disadvantage);
             if (option.IsLongRange(feet))
@@ -1549,11 +1541,9 @@ public sealed partial class Fight
             setup.AddAdvantage(precise, RollMode.Advantage);
         if (attacker.StudiedTargetId == target.Id)
             setup.AddAdvantage(new("Attaques avisées", "Studied Attacks"), RollMode.Advantage);
-        if (target.SunderingBlowBy is not null)
-        {
+        // Improved Brutal Strike: for the next attack of anyone but the Barbarian (spent once the roll is made).
+        if (target.SunderingBlowBy is { } sunderer && sunderer != attacker.Id)
             setup.AddModifier(new("Coup déchirant", "Sundering Blow"), 5);
-            target.SunderingBlowBy = null;
-        }
         if (attacker.SteadyAimTurn == _turnCounter && attacker.IsPlayer && Stats().SteadyAimSource is { } aim)
             setup.AddAdvantage(aim, RollMode.Advantage);
         if (target.GuidedUntilTurn >= _turnCounter)
@@ -1702,6 +1692,8 @@ public sealed partial class Fight
             attacker.Sheet = Ammunition.Spend(attacker.Sheet, _catalog, option);
         target.GuidedUntilTurn = -1;
         target.Staggered = false;
+        if (target.SunderingBlowBy != attacker.Id)
+            target.SunderingBlowBy = null;
         // An attack roll against an enemy keeps the Rage going.
         if (attacker.Raging)
             attacker.RageKeptTurn = _turnCounter;
@@ -2025,8 +2017,8 @@ public sealed partial class Fight
                 break;
             case WeaponMastery.Push when target.IsEnemy && Size(target) <= Definitions.Size.Large && InMelee(target) && !target.IsDown:
             {
-                var distance = Field.Push(Actor, target);
-                Say(LocalizedText.Create(l => l.Pick($"{name[l]} : {target.Name[l]} est repoussé ({distance[l]}).", $"{name[l]}: {target.Name[l]} is pushed away ({distance[l]}).")));
+                var pushed = Push(target);
+                Say(LocalizedText.Create(l => $"{name[l]}{l.Pick(" : ", ": ")}{pushed[l]}."));
                 break;
             }
             case WeaponMastery.Topple when !target.IsDown && !target.Conditions.Has(Condition.Prone):

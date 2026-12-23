@@ -13,6 +13,21 @@ public class CompanionFightTests
 {
     private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();
 
+    /// <summary>The Death Burst of a mephit takes the last Hit Point of the one who kills it: their second dagger stays where it is.</summary>
+    [Fact]
+    public void ACharacterFelledByTheirOwnAttack_StopsThere()
+    {
+        int felled = 0;
+        for (ulong seed = 1; seed <= 60; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("steam-mephit", 3, CombatRange.Melee, HitPoints: 1)], new SeededRandomSource(seed),
+                companions: [new FightCompanion("pip", FightTests.Pip() with { CurrentHitPoints = 1 }, CompanionTactics.Parse("fighter"))]);
+            CombatTactics.AutoResolve(fight);
+            felled += fight.Companions[0].IsDown ? 1 : 0;
+        }
+        Assert.NotEqual(0, felled);
+    }
+
     private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text[Language.French]));
 
     private static Fight Start(CharacterSheet hero, IReadOnlyList<FightCompanion> companions, string enemies, ulong seed) =>

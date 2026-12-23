@@ -658,8 +658,8 @@ public sealed partial class Fight
             if (hit && rays.Beams && !target.Dead && Stats().RepellingBlastSource is { } repelling && InMelee(target)
                 && Size(target) <= Definitions.Size.Large)
             {
-                var distance = Field.Push(Actor, target);
-                Say(LocalizedText.Create(l => l.Pick($"  {repelling[l]} : {target.Name[l]} est repoussé ({distance[l]}).", $"  {repelling[l]}: {target.Name[l]} is pushed away ({distance[l]}).")));
+                var pushed = Push(target);
+                Say(LocalizedText.Create(l => $"  {repelling[l]}{l.Pick(" : ", ": ")}{pushed[l]}."));
             }
         }
     }
@@ -770,8 +770,8 @@ public sealed partial class Fight
             }
             if (save.Push && InMelee(t))
             {
-                var distance = Field.Push(Actor, t);
-                Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} est repoussé ({distance[l]}).", $"  {t.Name[l]} is pushed away ({distance[l]}).")));
+                var pushed = Push(t);
+                Say(LocalizedText.Create(l => $"  {pushed[l]}."));
             }
         }
         // Wall of Fire, Black Tentacles, Cloudkill, Insect Plague: the area stays where it was cast (until the Concentration ends).
@@ -935,7 +935,7 @@ public sealed partial class Fight
     /// <summary>End of a combatant's turn: an enemy in Spirit Guardians saves, a creature held by a condition (Hold Person…) repeats its save.</summary>
     internal void EndTurnSpells(Combatant c)
     {
-        if (c.IsEnemy && !c.Dead && InMelee(Player, c))
+        if (c.IsEnemy && !c.Dead)
             SpiritGuardians(c);
         if (c.OnPartySide && !c.Dead)
             foreach (var guarded in Enemies.Where(e => InMelee(e, c)).ToList())

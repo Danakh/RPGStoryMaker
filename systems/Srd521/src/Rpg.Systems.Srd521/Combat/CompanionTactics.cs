@@ -265,13 +265,15 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
         foreach (var patient in patients)
             if (TryHeal(fight, healer, patient))
                 return;
-        // Gone ahead, nothing reaches the wounded from there: step back toward them, and try again.
-        if (patients.FirstOrDefault(p => p != healer && !fight.InMelee(healer, p)) is { } far
-            && fight.CanRejoin() is null && fight.Speed(healer) > 0 && healer.MovementLeft >= CombatRanges.StepCost(CombatRange.Near, CombatRange.Melee))
+        // Gone ahead, nothing reaches the wounded from there: go back to them, and try again.
+        if (!fight.Apart(healer) || patients.FirstOrDefault(p => p != healer && !fight.InMelee(healer, p)) is not { } far)
+            return;
+        while (fight.Speed(healer) > 0 && fight.NextStep(healer, far) is { } step && healer.MovementLeft >= step.Cost)
         {
-            fight.Rejoin();
-            if (!fight.IsOver && !healer.IsDown)
-                TryHeal(fight, healer, far);
+            fight.Approach(far.Id);
+            // An Opportunity Attack on the way may have stopped them.
+            if (fight.IsOver || healer.Incapacitated || TryHeal(fight, healer, far))
+                return;
         }
     }
 

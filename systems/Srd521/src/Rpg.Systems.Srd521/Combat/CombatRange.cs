@@ -29,12 +29,6 @@ public static class CombatRanges
     /// <summary>The band a distance in feet falls in: melee within 5 feet, near up to 45, far beyond.</summary>
     public static CombatRange Of(int feet) => feet <= 5 ? CombatRange.Melee : feet <= 45 ? CombatRange.Near : CombatRange.Far;
 
-    /// <summary>Movement needed to go from a band to the adjacent one: 25 feet between Melee and Near, 30 feet between Near and Far.</summary>
-    public static int StepCost(CombatRange from, CombatRange to) =>
-        Math.Abs((int)from - (int)to) == 1
-            ? Math.Abs(from.Feet() - to.Feet())
-            : throw new ArgumentException("Only adjacent bands can be crossed in one step.");
-
     public static LocalizedText Name(this CombatRange range) => LocalizedText.Create(l => range switch
     {
         CombatRange.Melee => l.Pick("au contact", "in melee"),
