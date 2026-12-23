@@ -348,6 +348,12 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
     private async Task GoOnAsync(TurnOutputs outputs, Answer answer, GmCall call, CancellationToken cancellationToken)
     {
         var next = answer.Change?.Next;
+        // Nothing else will have the GM speak (a roll, a follow-up, the adventure's next scene or its conclusion): an answer
+        // that only acted is told now, before the scene it may end.
+        bool goesOn = answer.NeedsFollowUp && call.FollowUp < Options.MaxFollowUps;
+        if (answer.Response.Narration.Length == 0 && Session.PendingRolls.Count == 0 && !goesOn && next is null
+            && answer.Change is not { End: true } && !answer.QuestClosed)
+            await Dialogue.NarrateOnlyAsync(outputs, GmPrompts.SilentAnswer(Language), call.Kind ?? GmTurnKind.Ordinary, cancellationToken);
         if (Session.PendingRolls.Count > 0)
         {
             // Rolls are resolved in the current scene; a scene end requested along with them is dropped, and an adventure
@@ -355,7 +361,7 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
             if (next is not null)
                 Session.Adventure!.PendingScene = next.Id;
         }
-        else if (answer.NeedsFollowUp && call.FollowUp < Options.MaxFollowUps)
+        else if (goesOn)
             await GmStepAsync(outputs, new GmCall(FollowUp: call.FollowUp + 1), cancellationToken);
         else if (next is not null)
             await Director.NextAdventureSceneAsync(outputs, next, answer.End, call.FollowUp, cancellationToken, answer.SystemNotes);

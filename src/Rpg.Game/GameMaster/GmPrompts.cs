@@ -764,6 +764,14 @@ public static class GmPrompts
     public static string Results(Language l, IEnumerable<string> lines) =>
         $"{EngineTag(l)} " + string.Join("\n", lines);
 
+    /// <summary>
+    /// The answer did something (a journey, the end of the scene) without a word of narration: the GM tells it. Qwen4 answered
+    /// "set off for Brumelac" with travel and end_scene only: the player saw the scene change and nothing else.
+    /// </summary>
+    public static string SilentAnswer(Language l) => l.Pick(
+        $"{EngineTag(l)} Ta dernière réponse n'avait pas de narration : le joueur n'a rien lu. Ses actions acceptées sont déjà appliquées. Raconte maintenant ce qui suit le dernier message du joueur, selon ce que dit le moteur : le trajet et l'arrivée s'il y a eu un déplacement, le lieu où se trouve le personnage, ce qu'il y perçoit.",
+        $"{EngineTag(l)} Your last answer had no narration: the player read nothing. Its accepted actions are already applied. Narrate now what follows the player's last message, according to what the engine says: the way and the arrival if there was a move, the place where the character is, what they perceive there.");
+
     /// <param name="intents">What the player had announced (the intents of the answer that requested the rolls): the GM
     /// handles what comes after the rolls, or leaves it for later, instead of narrating it without its actions.</param>
     public static string RollResults(Language l, IEnumerable<string> lines, IReadOnlyList<string>? intents = null)
