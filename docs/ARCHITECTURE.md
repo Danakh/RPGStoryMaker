@@ -26,7 +26,6 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 |---|---|---|---|
 | T3 | **Combat geometry inside the SRD's `Fight`**: positions per creature (line of zones) read and written directly by the attacks, spells, conditions and tactics | `Range` / `Advance` / `RangeBetween` in some 40 files; `Fight` alone is a partial class of ≈ 14,000 lines | Milestone 4 (grid), then 6 (marching order) |
 | T4 | **`Play.razor` is the whole game page**: story, streaming, input, oracle, engine commands, choices, traces and the client of a turn | 937 lines (600 on 2026-11-24): journal, map, points and memory were added before it was split | The page on a phone, the installable app (3bis), the map of a fight (4.7) |
-| T6 | **The API is written twice**, in `Endpoints` (server) and `InProcessApi` (browser), and nothing checks that they agree | 66 shared routes | Every new route: one forgotten in the page only shows when a player clicks |
 | T10 | **Several vocabularies of effects**: the primitives exist (`Definitions/Effects.cs`), the data is still written with each family's own fields | — | New content, when it is written |
 | T11 | **The whole catalog in the GM's schema and prompt**, but for `start_combat`, filtered by context | 330 monsters (filtered), every item | Small models under grammar |
 | T13 | **`GameHost` is a single class** (characters, content, games, views, portraits, stories) | ≈ 1,000 lines in 6 files | Pictures after the turn, budgets (3bis): give each a class of its own (`GameHost` asks it), not a seventh file |
@@ -42,13 +41,11 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 ```
 T3 IBattlefield, LineField ──▶ 4.1 Rpg.Tactics ──▶ 4.3 GridField ──▶ 4.5 party control, 4.6 ──▶ M6 dungeons, regions
 T4 game page in components ──▶ M3b phone, PWA ──▶ 4.7 map of the fight
-T6 one list of routes ──▶ every new route
 ```
 
-## 2. The page and the server (T4, T6)
+## 2. The game page (T4)
 
 - **`Play.razor`** (T4): the story and its streaming, the player's input (oracle and choices included), the engine's commands and the trace become components; the client of a turn (hub, in-page or plain HTTP) becomes a service. What is left lays the panels out: the collapsible panels of the phone and the map of a fight then have a place to go.
-- **Routes** (T6): a test compares the routes of the server with those of `InProcessApi`; the ones that exist on one side only (accounts and administration on the server, models and pictures' server in the page) are listed on purpose.
 
 ## 3. Milestone 2 — What is left of the content's architecture
 

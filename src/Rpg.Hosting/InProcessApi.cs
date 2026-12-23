@@ -48,10 +48,16 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
     /// <summary>Lines sent as they come (a story being written): <c>Write</c> is given where to send each line and when to stop.</summary>
     private sealed record Streamed(string ContentType, Func<Func<string, Task>, CancellationToken, Task> Write);
 
-    private readonly List<(HttpMethod Method, Regex Pattern, Handler Handle)> _routes = [];
+    private readonly List<(HttpMethod Method, string Path, Regex Pattern, Handler Handle)> _routes = [];
 
-    private void Map(HttpMethod method, string pattern, Handler handle) =>
-        _routes.Add((method, new Regex("^" + Regex.Replace(pattern, @"\{(\w+)\}", "(?<$1>[^/]+)") + "$", RegexOptions.CultureInvariant), handle));
+    /// <summary>
+    /// The routes answered here, such as "GET systems/{system}/games/{id}": what the server's endpoints answer too, but for what
+    /// only one of the two has (checked by ApiRoutesTests).
+    /// </summary>
+    public IReadOnlyList<string> Routes => [.. MappedRoutes().Select(r => $"{r.Method} {r.Path}")];
+
+    private void Map(HttpMethod method, string path, Handler handle) =>
+        _routes.Add((method, path, new Regex("^" + Regex.Replace(path, @"\{(\w+)\}", "(?<$1>[^/]+)") + "$", RegexOptions.CultureInvariant), handle));
 
     private void Get(string pattern, Func<Match, Request, object?> handle) => Map(HttpMethod.Get, pattern, (m, r) => Task.FromResult(handle(m, r)));
 
@@ -59,7 +65,15 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
 
     private void PostAsync(string pattern, Func<Match, Request, Task<object?>> handle) => Map(HttpMethod.Post, pattern, (m, r) => handle(m, r));
 
-    private bool _mapped;
+    private IReadOnlyList<(HttpMethod Method, string Path, Regex Pattern, Handler Handle)> MappedRoutes()
+    {
+        lock (_routes)
+        {
+            if (_routes.Count == 0)
+                MapRoutes();
+        }
+        return _routes;
+    }
 
     private void MapRoutes()
     {
@@ -189,14 +203,6 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        lock (_routes)
-        {
-            if (!_mapped)
-            {
-                MapRoutes();
-                _mapped = true;
-            }
-        }
         var uri = request.RequestUri!;
         var path = uri.AbsolutePath;
         int api = path.IndexOf("/api/", StringComparison.Ordinal);
@@ -206,7 +212,7 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         var route = path[(api + "/api/".Length)..].TrimEnd('/');
         var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
         var call = new Request(body, Query(uri), language, cancellationToken);
-        foreach (var (method, pattern, handle) in _routes)
+        foreach (var (method, _, pattern, handle) in MappedRoutes())
         {
             if (method != request.Method || pattern.Match(route) is not { Success: true } match)
                 continue;
