@@ -21,7 +21,7 @@ public class GeneratedSceneTests
     private const string Inn = "L'auberge du Saule Penché";
 
     private static string Gm(string narration, string scene) =>
-        JsonSerializer.Serialize(new { narration, actions = Array.Empty<object>(), scene, check = "aucun", fight = "aucun", rewards = Array.Empty<string>(), intents = Array.Empty<string>(), remaining = Array.Empty<string>(), suggestions = Array.Empty<string>() });
+        JsonSerializer.Serialize(new { narration, actions = Array.Empty<object>(), scene, check = "aucun", fight = "aucun", rewards = Array.Empty<string>(), intents = Array.Empty<string>(), remaining = Array.Empty<string>(), suggestions = new[] { "regarder autour de soi" } });
 
     private static string Scene(int xp, string exit = "forest") => JsonSerializer.Serialize(new
     {

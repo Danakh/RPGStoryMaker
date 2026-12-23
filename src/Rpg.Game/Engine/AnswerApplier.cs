@@ -348,12 +348,18 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
     private async Task GoOnAsync(TurnOutputs outputs, Answer answer, GmCall call, CancellationToken cancellationToken)
     {
         var next = answer.Change?.Next;
-        // Nothing else will have the GM speak (a roll, a follow-up, the adventure's next scene or its conclusion): an answer
-        // that only acted is told now, before the scene it may end.
         bool goesOn = answer.NeedsFollowUp && call.FollowUp < Options.MaxFollowUps;
-        if (answer.Response.Narration.Length == 0 && Session.PendingRolls.Count == 0 && !goesOn && next is null
-            && answer.Change is not { End: true } && !answer.QuestClosed)
-            await Dialogue.NarrateOnlyAsync(outputs, GmPrompts.SilentAnswer(Language), call.Kind ?? GmTurnKind.Ordinary, cancellationToken);
+        // Nothing else will have the GM speak (a roll, a follow-up, the adventure's next scene or its conclusion): what the
+        // answer left empty is asked now, before the scene it may end.
+        if (Session.PendingRolls.Count == 0 && !goesOn && next is null && answer.Change is not { End: true } && !answer.QuestClosed)
+        {
+            if (answer.Response.Narration.Length == 0)
+                await Dialogue.NarrateOnlyAsync(outputs, GmPrompts.SilentAnswer(Language), call.Kind ?? GmTurnKind.Ordinary, cancellationToken);
+            // An empty list only: a model that does not write the field at all does not follow the schema.
+            // Nor in an epilogue: the adventure's chapter ends with it.
+            if (Options.SuggestActions && !Director.Concluding && answer.Response.Suggestions is { Count: 0 } && Session.Remaining.Count == 0 && !IsOver)
+                Inputs.Suggest(await Dialogue.AskSuggestionsAsync(cancellationToken));
+        }
         if (Session.PendingRolls.Count > 0)
         {
             // Rolls are resolved in the current scene; a scene end requested along with them is dropped, and an adventure

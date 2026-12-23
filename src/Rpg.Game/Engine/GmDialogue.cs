@@ -51,6 +51,32 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
         Applier.LearnNames(outputs, [response.Narration]);
     }
 
+    /// <summary>
+    /// Asks the GM for the suggestions its answer left empty while the player is about to act: a short call whose answer stays
+    /// out of the transcript. A comfort only: empty when the model fails, the turn is played.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> AskSuggestionsAsync(CancellationToken cancellationToken)
+    {
+        var reminder = GmPrompts.MissingSuggestions(Language);
+        if (Inputs.Previous.Count > 0)
+            reminder += " " + GmPrompts.PreviousSuggestions(Language, Inputs.Previous);
+        var messages = BuildMessages(reminder, await BudgetAsync(cancellationToken));
+        try
+        {
+            return GmResponse.SuggestionsOf(await CompleteGmAsync(new LlmRequest(messages)
+            {
+                JsonSchema = GmResponse.SuggestionsSchema,
+                Temperature = Options.GmTemperature,
+                MaxTokens = Options.GmMaxTokens,
+                StableSystemPrefix = GmPrompts.StablePrefixLength(messages[0].Content, Language),
+            }, cancellationToken));
+        }
+        catch (LlmException)
+        {
+            return [];
+        }
+    }
+
     /// <summary>Asks the GM, validating the answer and sending it back for correction when needed.</summary>
     /// <param name="narrationOnly">The answer must be a narration without actions (decisive moments of an encounter).</param>
     public async Task<GmResponse> AskGmAsync(List<GameOutput> warnings, GmCall call, bool narrationOnly, CancellationToken cancellationToken)

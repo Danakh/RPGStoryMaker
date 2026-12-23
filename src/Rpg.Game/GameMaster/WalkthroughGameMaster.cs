@@ -57,6 +57,9 @@ public sealed class WalkthroughGameMaster : ILlmProvider
         if (schema.Name == GmResponse.NarrationSchema.Name)
             return new JsonObject { ["narration"] = l.Pick("L'instant est décisif.", "A decisive moment.") }.ToJsonString(WriteOptions);
 
+        if (schema.Name == GmResponse.SuggestionsSchema.Name)
+            return new JsonObject { ["suggestions"] = new JsonArray() }.ToJsonString(WriteOptions);
+
         var answer = new JsonObject();
         var actions = new JsonArray();
         var suggestions = new JsonArray();

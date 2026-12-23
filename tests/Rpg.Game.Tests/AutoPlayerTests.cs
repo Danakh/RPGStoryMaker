@@ -229,7 +229,7 @@ public class AutoPlayerTests
         var harness = new Harness([
             Gm("Une porte.", suggestions: ["Ouvrir la porte"]),
             Gm("Elle s'ouvre.", suggestions: ["Entrer"]),
-            Gm("Une salle."),
+            Gm("Une salle.", suggestions: ["Fouiller"]),
         ], options: new AutoPlayerOptions { MaxInputs = 2 });
 
         var stop = await harness.RunAsync();
@@ -407,6 +407,7 @@ public class AutoPlayerTests
         Assert.Equal(AutoPlayRole.Summary, AutoPlayRecorder.RoleOf(new LlmRequest([LlmMessage.System(GmPrompts.SummarizerSystem(Language.French)), LlmMessage.User("x")])));
         Assert.Equal(AutoPlayRole.Condensation, AutoPlayRecorder.RoleOf(new LlmRequest([LlmMessage.System(GmPrompts.CondenseSystem(Language.English)), LlmMessage.User("x")])));
         Assert.Equal(AutoPlayRole.Narration, AutoPlayRecorder.RoleOf(new LlmRequest([]) { JsonSchema = GmResponse.NarrationSchema }));
+        Assert.Equal(AutoPlayRole.Suggestions, AutoPlayRecorder.RoleOf(new LlmRequest([]) { JsonSchema = GmResponse.SuggestionsSchema }));
         Assert.Equal(AutoPlayRole.Gm, AutoPlayRecorder.RoleOf(new LlmRequest([]) { JsonSchema = GmResponse.Schema([]) }));
     }
 }
