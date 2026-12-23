@@ -90,6 +90,13 @@ public static class TravelEncounters
         ["slow"] = new("lente", "Slow"),
     };
 
+    /// <summary>The colors of the lands on the player's map; under the ground, none. Before <see cref="Terrains"/>, which reads it.</summary>
+    private static readonly Dictionary<string, string> MapColors = new()
+    {
+        ["road"] = "#b59a6a", ["grassland"] = "#9bb45c", ["forest"] = "#4f8a4c", ["hill"] = "#b08a4e", ["mountain"] = "#8c8279", ["swamp"] = "#6f8464",
+        ["coast"] = "#5fa8b8", ["urban"] = "#b5765a", ["arctic"] = "#a9c6d9", ["desert"] = "#dcb765", ["water"] = "#4a86c5",
+    };
+
     /// <summary>The terrains the content may name: under the sky (lit by the hour) except underground; settlements have no table.</summary>
     public static IReadOnlyList<Terrain> Terrains { get; } =
     [
@@ -121,6 +128,7 @@ public static class TravelEncounters
         {
             MaxPace = rules.MaxPace,
             Aboard = rules.MaxPace is null,
+            Color = MapColors.GetValueOrDefault(id),
             Guidance = LocalizedText.Create(l => l.Pick(
                 $"{pace[l]} ; DD d’alimentation {rules.ForagingDc}, DD d’orientation {rules.NavigationDc} (Sagesse (Survie)), DD d’observation {rules.SearchDc} (Sagesse (Perception)).",
                 $"{pace[l]}; Foraging DC {rules.ForagingDc}, Navigation DC {rules.NavigationDc} (Wisdom (Survival)), Search DC {rules.SearchDc} (Wisdom (Perception)).")),

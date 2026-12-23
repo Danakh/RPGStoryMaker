@@ -70,7 +70,11 @@ public sealed record RelationViewDto(ContentRefDto Npc, string Relation);
 /// <param name="Version">Version number set by the author; null when unversioned.</param>
 public sealed record WorldDetailDto(string Id, string Title, string Summary, string? Language, bool Own, string Description,
     IReadOnlyList<LocationViewDto> Locations, IReadOnlyList<FactionViewDto> Factions, IReadOnlyList<NpcViewDto> Npcs, IReadOnlyList<string> Facts,
-    IReadOnlyList<ContentRefDto> Campaigns, IReadOnlyList<ContentRefDto> Adventures, string? Version = null);
+    IReadOnlyList<ContentRefDto> Campaigns, IReadOnlyList<ContentRefDto> Adventures, string? Version = null)
+{
+    /// <summary>The map of the whole world, as drawn by its author and the engine.</summary>
+    public WorldMapDto? Map { get; init; }
+}
 
 /// <param name="Locations">The campaign's own places, factions and NPCs (same id as one of the world's = replaces it: see <c>Replaces</c>).</param>
 /// <param name="Replaces">Ids of the world's entities the campaign replaces.</param>
@@ -83,7 +87,11 @@ public sealed record WorldDetailDto(string Id, string Title, string Summary, str
 public sealed record CampaignDetailDto(string Id, string Title, string Summary, string? Language, bool Own, ContentRefDto World, int Level,
     string? Hook, string? Background, ContentRefDto? Start, IReadOnlyList<LocationViewDto> Locations, IReadOnlyList<FactionViewDto> Factions,
     IReadOnlyList<NpcViewDto> Npcs, IReadOnlyList<string> Facts, IReadOnlyList<string> Replaces, IReadOnlyList<ContentRefDto> Adventures,
-    string? Version = null, string? WorldVersion = null, string? WorldVersionWarning = null, bool OwnWorld = false, int PartySize = 1);
+    string? Version = null, string? WorldVersion = null, string? WorldVersionWarning = null, bool OwnWorld = false, int PartySize = 1)
+{
+    /// <summary>The map of its world with the campaign's own places; null when the world is not installed or the campaign adds no place.</summary>
+    public WorldMapDto? Map { get; init; }
+}
 
 /// <param name="Hook">How the adventure starts (spoilers).</param>
 /// <param name="Scenes">Empty without spoilers (see <c>SceneCount</c>).</param>

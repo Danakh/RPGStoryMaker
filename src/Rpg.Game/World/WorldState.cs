@@ -63,33 +63,32 @@ public sealed class WorldState
     /// the travel to it ("" when unknown). Empty when they are the same place, null when no known way joins them.
     /// A region is an area, not a stage: a way never goes through one (it may start or end there).
     /// </summary>
-    public IReadOnlyList<(Location Place, string Travel)>? Route(Location from, Location to)
+    public IReadOnlyList<(Location Place, string Travel)>? Route(Location from, Location to) => Routes(from, to).GetValueOrDefault(to.Id);
+
+    /// <summary>
+    /// The <see cref="Route"/> from <paramref name="from"/> to every place a known way leads to, by id; with
+    /// <paramref name="to"/>, the search stops there.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<(Location Place, string Travel)>> Routes(Location from, Location? to = null)
     {
-        var previous = new Dictionary<string, (Location From, string Travel)>(StringComparer.Ordinal);
+        var reached = new Dictionary<string, IReadOnlyList<(Location Place, string Travel)>>(StringComparer.Ordinal) { [from.Id] = [] };
         var queue = new Queue<Location>([from]);
-        var seen = new HashSet<string>(StringComparer.Ordinal) { from.Id };
-        while (queue.TryDequeue(out var place) && place.Id != to.Id)
+        while (queue.TryDequeue(out var place) && place.Id != to?.Id)
         {
+            // An area is where a way ends, never a stage of it.
+            if (place.Kind == Settings.LocationKind.Region && place.Id != from.Id)
+                continue;
             var next = Nearby(place).Select(n => (n.Place, Travel: n.Travel ?? ""));
             if (LocationById(place.ParentId) is { } parent)
                 next = next.Append((parent, ""));
             foreach (var (other, travel) in next)
-            {
-                if (other.Id != to.Id && other.Kind == Settings.LocationKind.Region)
-                    continue;
-                if (seen.Add(other.Id))
+                if (!reached.ContainsKey(other.Id))
                 {
-                    previous[other.Id] = (place, travel);
+                    reached[other.Id] = [.. reached[place.Id], (other, travel)];
                     queue.Enqueue(other);
                 }
-            }
         }
-        if (!seen.Contains(to.Id))
-            return null;
-        var stages = new List<(Location, string)>();
-        for (var current = to; current.Id != from.Id; current = previous[current.Id].From)
-            stages.Insert(0, (current, previous[current.Id].Travel));
-        return stages;
+        return reached;
     }
 
     /// <summary>The land of a place (<see cref="Rules.Terrain"/> id): its own, else that of the nearest place containing it.</summary>

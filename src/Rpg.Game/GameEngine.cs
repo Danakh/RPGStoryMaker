@@ -220,19 +220,54 @@ public sealed class GameEngine
     }
 
     /// <summary>The player acts or speaks; the GM answers.</summary>
-    public async Task<TurnOutcome> PlayAsync(string text, CancellationToken cancellationToken = default)
+    public Task<TurnOutcome> PlayAsync(string text, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(text))
             throw new ArgumentException("The player's input is empty.", nameof(text));
+        ThrowUnlessFree();
+        return PlayAsync(text, null, cancellationToken);
+    }
+
+    /// <summary>
+    /// The player sets out on one of the <see cref="JourneyOffers"/>, from their map: a turn like any other, the GM being told
+    /// which travel action to give unless something holds the character back. The engine counts the journey and draws what the
+    /// way holds, as for any travel action.
+    /// </summary>
+    /// <exception cref="LocalizedException">The journey is not offered (any more).</exception>
+    public async Task<TurnOutcome> TravelAsync(string offerId, CancellationToken cancellationToken = default)
+    {
+        ThrowUnlessFree();
+        var (input, forGm) = Journeys.Ask(offerId);
+        try
+        {
+            return await PlayAsync(input, forGm, cancellationToken);
+        }
+        finally
+        {
+            Journeys.Forget();
+        }
+    }
+
+    /// <summary>The journeys the player may set out on from their map now: the places they know that a known way leads to, at each pace.</summary>
+    public IReadOnlyList<JourneyOffer> JourneyOffers => Journeys.Offers();
+
+    private void ThrowUnlessFree()
+    {
         if (Session.PendingRolls.Count > 0)
             throw new InvalidOperationException("Rolls are pending: call RollAsync first.");
         if (Encounter is not null)
             throw new InvalidOperationException("An encounter is in progress: call ActAsync.");
         Fate.ThrowIfOver();
+    }
 
+    /// <param name="forGm">What the engine tells the GM of this input, before it; null: nothing.</param>
+    private async Task<TurnOutcome> PlayAsync(string text, string? forGm, CancellationToken cancellationToken)
+    {
         OpenTurn();
         text = text.Trim();
         Log(new PlayerActed(text));
+        if (forGm is not null)
+            TellGm(forGm);
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Player, text));
         // The player acts in the scene: its items are where the character is, if no move put them elsewhere already.
         Director.FurnishScene(atCurrentPlace: true);

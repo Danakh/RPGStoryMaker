@@ -57,7 +57,22 @@ public sealed record Terrain(string Id, LocalizedText Name, bool Outdoors = true
     /// on the link whatever the pace, a day written there being a whole day — a crewed ship sails day and night.
     /// </summary>
     public bool Aboard { get; init; }
+
+    /// <summary>The color of this land on the player's map (CSS, "#7a9a5b"); null: left blank.</summary>
+    public string? Color { get; init; }
 }
+
+/// <summary>
+/// A journey the player may set out on from the map (<see cref="GameEngine.JourneyOffers"/>), planned as the engine would count
+/// it, without what may happen on the way.
+/// </summary>
+/// <param name="Id">What to send back to <see cref="GameEngine.TravelAsync"/>.</param>
+/// <param name="To">Id of the place.</param>
+/// <param name="Pace">The pace, in the system's words.</param>
+/// <param name="Duration">How long it takes, nights included; empty when no way says.</param>
+/// <param name="Effect">What the pace changes on the way; empty when nothing.</param>
+/// <param name="Through">Names of the known places on the way, the destination apart.</param>
+public sealed record JourneyOffer(string Id, string To, LocalizedText Pace, LocalizedText Duration, LocalizedText Effect, IReadOnlyList<string> Through);
 
 /// <summary>One stage of a journey: the place reached, the time on the road to it at the journey's pace and the land crossed.</summary>
 /// <param name="Minutes">Minutes on the road (0 when the link gives no duration).</param>

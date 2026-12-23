@@ -742,6 +742,32 @@ public sealed class GameApiTests : IDisposable
         Assert.Empty(shown);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheInterface_SetsOutFromTheMap(bool throughHub)
+    {
+        var limit = TimeSpan.FromSeconds(30);
+        var (game, _) = await OpenInTheInterfaceAsync(throughHub ? new Uri(_client.BaseAddress!, "hubs/game") : new Uri("http://127.0.0.1:1/hubs/game"));
+        _models.Answers.Enqueue("""
+            { "narration": "Millby.", "actions": [
+              { "type": "change_location", "location": "Millby", "description": "A town.", "light": "unchanged" },
+              { "type": "create_location", "name": "Fog Tower", "description": "Tall.", "inside": "", "near": "Millby", "travel": "ten minutes" } ] }
+            """);
+        await game.LoadAsync().WaitAsync(limit);
+        Assert.Null(game.Error);
+        var map = (await _client.GetFromJsonAsync<WorldMapDto>($"{Games}/{game.Id}/map"))!;
+        var tower = map.Places.Single(p => p.Name == "Fog Tower");
+        Assert.Equal("10 min", tower.Journeys[0].Duration);
+
+        _models.Answers.Enqueue("""{ "narration": "You walk.", "actions": [ { "type": "travel", "to": "Fog Tower", "pace": "normal pace" } ] }""");
+        await game.TravelAsync(tower.Journeys[0].Id, "I travel to Fog Tower.").WaitAsync(limit);
+
+        Assert.Equal((null, "Fog Tower"), (game.Error, game.State!.Location));
+        // In the game's language, whatever the interface's.
+        Assert.Equal("Je me rends à Fog Tower.", game.State.History.Last(o => o.Kind == "player").Text);
+    }
+
     [Fact]
     public async Task ACharacter_IsCreatedThroughTheApi()
     {

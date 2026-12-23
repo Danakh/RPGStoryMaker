@@ -26,6 +26,10 @@
                         : T($"{adventure.Title} — scène {adventure.Scene}/{adventure.SceneCount}", $"{adventure.Title} — scene {adventure.Scene}/{adventure.SceneCount}"))
                 </span>
             }
+            @if (State is not null)
+            {
+                <button type="button" class="small" @onclick="OpenMapAsync">@T("Carte", "Map")</button>
+            }
             <a class="back" href="games">@T("← Parties", "← Games")</a>
         </header>
 
@@ -86,10 +90,24 @@
                 <SavePointsPanel SystemId="@SystemId" GameId="@GameId" Title="@State.Title" Disabled="_game.Busy" />
             }
             <MerchantsPanel SystemId="@SystemId" GameId="@GameId" Revision="_game.Revision" Disabled="@OnlyLooking" OnAsk="text => _game.Draft = text" />
-            <JournalPanel SystemId="@SystemId" GameId="@GameId" Revision="_game.Revision" Disabled="@OnlyLooking" OnTravel="TravelTo" />
+            <JournalPanel SystemId="@SystemId" GameId="@GameId" Revision="_game.Revision" Disabled="@OnlyLooking" OnTravel="TravelAsync" OnAsk="AskWay" />
             <DiceLogPanel History="State.History" SystemId="@SystemId" />
         }
     </aside>
+
+    @if (_mapOpen && State is not null)
+    {
+        <div class="map-dialog" role="dialog" aria-modal="true" aria-label="@T("Carte", "Map")" tabindex="-1" @ref="_mapDialog"
+             @onkeydown="@(e => _mapOpen = e.Key != "Escape")">
+            <div class="panel">
+                <header>
+                    <h2>@T("Carte", "Map")</h2>
+                    <button type="button" class="small" @onclick="() => _mapOpen = false">@T("Fermer", "Close")</button>
+                </header>
+                <MapPanel SystemId="@SystemId" GameId="@GameId" Revision="_game.Revision" Disabled="@OnlyLooking" OnTravel="TravelAsync" OnAsk="AskWay" />
+            </div>
+        </div>
+    }
 </div>
 
 @code {
@@ -113,6 +131,7 @@
             if (_game.SystemId == SystemId && _game.Id == GameId)
                 return;
             Leave();
+            _mapOpen = false;
         }
         _game = Games.Open(SystemId, GameId);
         _game.Changed += OnGameChanged;
@@ -133,6 +152,30 @@
 
     protected override Task OnLanguageChangedAsync() => _game.ReloadAsync();
 
-    /// <summary>A place picked on the journal's map: the request to go there waits in the input, for the player to send or change.</summary>
-    private void TravelTo(string place) => _game.Draft = T($"Je me rends à {place}.", $"I travel to {place}.");
+    /// <summary>The map shown large, over the page.</summary>
+    private bool _mapOpen;
+    private ElementReference _mapDialog;
+
+    private async Task OpenMapAsync()
+    {
+        _mapOpen = true;
+        StateHasChanged();
+        await Task.Yield();
+        // The keyboard goes into the map: Escape closes it.
+        await _mapDialog.FocusAsync();
+    }
+
+    /// <summary>The player sets out from the map: a turn, whose story shows on the page.</summary>
+    private Task TravelAsync((string Journey, string Text) travel)
+    {
+        _mapOpen = false;
+        return _game.TravelAsync(travel.Journey, travel.Text);
+    }
+
+    /// <summary>A place no known way leads to: the request waits in the input, for the player to send or change.</summary>
+    private void AskWay(string place)
+    {
+        _mapOpen = false;
+        _game.Draft = T($"Je cherche comment me rendre à {place}.", $"I look for a way to {place}.");
+    }
 }

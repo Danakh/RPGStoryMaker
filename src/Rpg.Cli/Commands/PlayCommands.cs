@@ -449,6 +449,35 @@ public static class PlayCommands
                 repository.Save(session, before);
                 continue;
             }
+            if (input.StartsWith('/') && input[1..].Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is [var go, .. var goal]
+                && TextKeys.Normalize(go) is "voyager" or "voyage" or "travel")
+            {
+                // "/voyager": the journeys from here; "/voyager 3": sets out on the third.
+                var journeys = engine.AwaitsPlayer ? engine.JourneyOffers : [];
+                if (goal is not [var chosen] || !int.TryParse(chosen, out int pick) || pick < 1 || pick > journeys.Count)
+                {
+                    Console.WriteLine(journeys.Count == 0
+                        ? l.Pick("Aucun voyage possible d'ici pour l'instant.", "No journey possible from here for now.")
+                        : l.Pick("Voyages possibles (/voyager <n>) :", "Possible journeys (/travel <n>):"));
+                    for (int i = 0; i < journeys.Count; i++)
+                        Console.WriteLine($"{i + 1}. {session.World.LocationById(journeys[i].To)!.Name} — {journeys[i].Pace[l]}"
+                            + (journeys[i].Duration[l] is { Length: > 0 } duration ? $", {duration}" : "")
+                            + (journeys[i].Through.Count > 0 ? l.Pick(" par ", " via ") + string.Join(" → ", journeys[i].Through) : ""));
+                    Console.WriteLine();
+                    showStatus = false;
+                    continue;
+                }
+                if (!await StepAsync(() => engine.TravelAsync(journeys[pick - 1].Id), l))
+                {
+                    if (playerInputs is not null)
+                        return 1;
+                    session = repository.Find(session.Id);
+                    engine = new GameEngine(session, rules, models, engineOptions);
+                    continue;
+                }
+                repository.Save(session, before);
+                continue;
+            }
             // "2" sends the second proposal (what was left for later, then the GM's suggestions).
             if (engine.AwaitsPlayer && int.TryParse(input, out int choice) && Choices(session) is { } choices
                 && choice >= 1 && choice <= choices.Count)
@@ -701,8 +730,8 @@ public static class PlayCommands
                 break;
             default:
                 Console.WriteLine(l.Pick(
-                    "/fiche : fiche du personnage ; /groupe : fiches des compagnons et ce qui vaut pour le groupe ; /tactique <compagnon> <tactique> : comment un compagnon combat ; /monde : lieux, PNJ, quêtes et faits ; /glossaire : les lieux et PNJ que votre personnage connaît ; /journal : quêtes et récit ; /notes, /note <texte>, /note <n> [texte] : vos notes (le MJ ne les lit pas) ; /carte : les lieux connus et leurs chemins ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; /utiliser <objet> : boire une potion, un antidote, enduire son arme de poison (en combat : boire <potion>, jeter <fiole> <adversaire>) ; choix : choix en attente du personnage (nouveau niveau) ; /annuler : annule le dernier tour (état, dés et mémoire comme avant, 10 tours au plus ; pas en mode fer) ; /autre : le MJ raconte de nouveau sa dernière narration ; /x (option x-card) : carte X, le MJ réécrit sa dernière narration sans ce qui vous a gêné ; /avancer <n> : quand une scène s'éternise, le moteur fait avancer l'histoire (combat prévu, sortie, conclusion) ; /options, /option <id> <valeur> : outils de jeu solo, désactivés par défaut ; ? <question> (option oracle) : l'oracle répond à une question fermée par oui ou non aux dés, et le MJ raconte avec cette réponse (?+ probable, ?++ très probable, ?- improbable, ?-- très improbable, ?= incertain ; ? seul : le MJ estime avec l'option gm-likelihood) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
-                    "/sheet: character sheet; /party: the companions' sheets and what holds for the party; /tactics <companion> <tactics>: how a companion fights; /world: places, NPCs, quests and facts; /glossary: the places and NPCs your character knows of; /journal: quests and the story so far; /notes, /note <text>, /note <n> [text]: your notes (the GM does not read them); /map: the known places and their ways; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); /use <item>: drink a potion, Antitoxin, coat your weapon with poison (in a fight: drink <potion>, throw <flask> <enemy>); choices: the character's pending choices (new level); /undo: undoes the last turn (state, dice and memory as before, 10 turns at most; not in iron mode); /another: the GM tells its last narration again; /x (x-card option): X card, the GM rewrites its last narration without what bothered you; /advance <n>: when a scene drags on, the engine moves the story on (planned fight, exit, conclusion); /options, /option <id> <value>: solo play tools, off by default; ? <question> (oracle option): the oracle answers a closed question yes or no with the dice, and the GM narrates with that answer (?+ likely, ?++ very likely, ?- unlikely, ?-- very unlikely, ?= uncertain; a plain ?: judged by the GM with the gm-likelihood option); /quit: save and quit. Any other text is an action or a line of your character."));
+                    "/fiche : fiche du personnage ; /groupe : fiches des compagnons et ce qui vaut pour le groupe ; /tactique <compagnon> <tactique> : comment un compagnon combat ; /monde : lieux, PNJ, quêtes et faits ; /glossaire : les lieux et PNJ que votre personnage connaît ; /journal : quêtes et récit ; /notes, /note <texte>, /note <n> [texte] : vos notes (le MJ ne les lit pas) ; /carte : les lieux connus et leurs chemins ; /voyager : les voyages possibles d'ici, /voyager <n> : partir ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; /utiliser <objet> : boire une potion, un antidote, enduire son arme de poison (en combat : boire <potion>, jeter <fiole> <adversaire>) ; choix : choix en attente du personnage (nouveau niveau) ; /annuler : annule le dernier tour (état, dés et mémoire comme avant, 10 tours au plus ; pas en mode fer) ; /autre : le MJ raconte de nouveau sa dernière narration ; /x (option x-card) : carte X, le MJ réécrit sa dernière narration sans ce qui vous a gêné ; /avancer <n> : quand une scène s'éternise, le moteur fait avancer l'histoire (combat prévu, sortie, conclusion) ; /options, /option <id> <valeur> : outils de jeu solo, désactivés par défaut ; ? <question> (option oracle) : l'oracle répond à une question fermée par oui ou non aux dés, et le MJ raconte avec cette réponse (?+ probable, ?++ très probable, ?- improbable, ?-- très improbable, ?= incertain ; ? seul : le MJ estime avec l'option gm-likelihood) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
+                    "/sheet: character sheet; /party: the companions' sheets and what holds for the party; /tactics <companion> <tactics>: how a companion fights; /world: places, NPCs, quests and facts; /glossary: the places and NPCs your character knows of; /journal: quests and the story so far; /notes, /note <text>, /note <n> [text]: your notes (the GM does not read them); /map: the known places and their ways; /travel: the journeys possible from here, /travel <n>: set out; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); /use <item>: drink a potion, Antitoxin, coat your weapon with poison (in a fight: drink <potion>, throw <flask> <enemy>); choices: the character's pending choices (new level); /undo: undoes the last turn (state, dice and memory as before, 10 turns at most; not in iron mode); /another: the GM tells its last narration again; /x (x-card option): X card, the GM rewrites its last narration without what bothered you; /advance <n>: when a scene drags on, the engine moves the story on (planned fight, exit, conclusion); /options, /option <id> <value>: solo play tools, off by default; ? <question> (oracle option): the oracle answers a closed question yes or no with the dice, and the GM narrates with that answer (?+ likely, ?++ very likely, ?- unlikely, ?-- very unlikely, ?= uncertain; a plain ?: judged by the GM with the gm-likelihood option); /quit: save and quit. Any other text is an action or a line of your character."));
                 break;
         }
         Console.WriteLine();

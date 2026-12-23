@@ -147,8 +147,9 @@ public sealed partial class HitloawGameRules : IGameRules
         {
             Guidance = new("Parois tièdes qui luisent faiblement ; l'air bouge comme un souffle. Rien n'y vit que les monstres.", "Warm walls with a faint glow; the air moves like a breath. Nothing lives there but monsters."),
         },
-        new("road", new("route", "road")), new("fields", new("champs", "fields")), new("forest", new("forêt", "forest")), new("hills", new("collines", "hills")),
-        new("town", new("ville", "town")), new("indoors", new("intérieur", "indoors"), Outdoors: false),
+        new("road", new("route", "road")) { Color = "#b59a6a" }, new("fields", new("champs", "fields")) { Color = "#c3b254" },
+        new("forest", new("forêt", "forest")) { Color = "#4f8a4c" }, new("hills", new("collines", "hills")) { Color = "#b08a4e" },
+        new("town", new("ville", "town")) { Color = "#b5765a" }, new("indoors", new("intérieur", "indoors"), Outdoors: false),
     ];
 
     public IReadOnlyList<GmAction>? NameFoe(GmAction action, string creature, string name) =>

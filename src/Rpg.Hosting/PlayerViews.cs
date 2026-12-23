@@ -1,6 +1,8 @@
 using Rpg.Contracts;
 using Rpg.Game;
 using Rpg.Game.GameMaster;
+using Rpg.Game.Rules;
+using Rpg.Game.Settings;
 using Rpg.Game.World;
 using Rpg.Localization;
 
@@ -25,9 +27,48 @@ public static class PlayerViews
     public static IReadOnlyList<PlayerNoteDto> Notes(IReadOnlyList<Rpg.Game.Story.PlayerNote> notes, Language l) =>
         [.. notes.Select((n, i) => new PlayerNoteDto(i, n.Text, GameTime.Describe(n.Time)[l]))];
 
-    public static WorldMapDto Map(PlayerMap map, Language l) => new(
+    /// <summary>The player's map of a game, with the journeys they may set out on.</summary>
+    public static WorldMapDto Map(GameEngine engine, Language l)
+    {
+        var map = Map(PlayerKnowledge.Map(engine.Session), engine.Rules, l);
+        var journeys = engine.JourneyOffers.ToLookup(o => o.To);
+        return map with
+        {
+            Places = [.. map.Places.Select(p => journeys[p.Id].ToList() is not { Count: > 0 } offers ? p : p with
+            {
+                Journeys = [.. offers.Select(o => new JourneyDto(o.Id, o.Pace[l], NullIfEmpty(o.Duration[l]), NullIfEmpty(o.Effect[l])))],
+                Through = offers[0].Through,
+            })],
+        };
+    }
+
+    /// <summary>The map of a world's content, every place on it (library pages).</summary>
+    public static WorldMapDto Map(IReadOnlyList<SettingLocation> locations, IGameRules rules, Language l)
+    {
+        var positions = WorldCartographer.Draw(WorldCartographer.Chart(locations));
+        var byId = locations.DistinctBy(p => p.Id).ToDictionary(p => p.Id, StringComparer.Ordinal);
+        return Map(new PlayerMap(
+            [.. byId.Values.Select(p => new MapPlace(p.Id, p.Name[l], p.Kind, Visited: true, Here: false, Destroyed: false,
+                p.Parent is { } parent && byId.ContainsKey(parent) ? parent : null, positions.GetValueOrDefault(p.Id))
+            {
+                Description = p.Description[l],
+                Terrain = p.Terrain,
+            })],
+            [.. byId.Values.SelectMany(p => p.Links.Where(k => byId.ContainsKey(k.To)).Select(k => new MapWay(p.Id, k.To, k.Travel[l])))
+                .DistinctBy(w => string.CompareOrdinal(w.From, w.To) < 0 ? (w.From, w.To) : (w.To, w.From))],
+            Here: null), rules, l);
+    }
+
+    private static string? NullIfEmpty(string text) => text.Length == 0 ? null : text;
+
+    private static WorldMapDto Map(PlayerMap map, IGameRules rules, Language l) => new(
         [.. map.Places.Select(p => new MapPlaceDto(p.Id, p.Name, p.Kind.ToString().ToLowerInvariant(), ContentViews.KindLabel(p.Kind)[l], p.Visited, p.Here, p.Destroyed, p.Within,
-            p.Position?.X, p.Position?.Y))],
+            p.Position?.X, p.Position?.Y)
+        {
+            Description = p.Description,
+            Terrain = rules.Terrains.FirstOrDefault(t => t.Id == p.Terrain)?.Name[l],
+            Color = rules.Terrains.FirstOrDefault(t => t.Id == p.Terrain)?.Color,
+        })],
         [.. map.Ways.Select(w => new MapWayDto(w.From, w.To, w.Travel))],
         map.Here);
 

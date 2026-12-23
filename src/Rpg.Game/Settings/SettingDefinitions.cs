@@ -49,8 +49,8 @@ public sealed record SettingLocation
     /// <summary>Notable items lying there, visible or hidden.</summary>
     public IReadOnlyList<SettingItem> Items { get; init; } = [];
     /// <summary>
-    /// Where the place is drawn on the player's world map, written by the author; missing: laid out by the map around the
-    /// places that have one.
+    /// Where the place is drawn on the player's world map, written by the author; missing: drawn by the
+    /// <see cref="WorldCartographer"/> from its ways, which writes it when the player's content is imported.
     /// </summary>
     public MapPosition? MapPosition { get; init; }
     /// <summary>

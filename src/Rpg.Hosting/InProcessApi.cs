@@ -184,6 +184,7 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         PostAsync(S + "games/{id}/companions/{companion}/tactics", async (m, r) =>
             await host.SetCompanionTacticsAsync(Sys(m), Id(m), Id(m, "companion"), r.Read<CompanionTacticsRequest>().Tactics, r.Language));
         PostAsync(S + "games/{id}/progress", async (m, r) => await host.ProgressAsync(Sys(m), Id(m), r.Read<ProgressRequest>().Option ?? "", r.Language, r.Cancellation));
+        PostAsync(S + "games/{id}/travel", async (m, r) => await host.TravelAsync(Sys(m), Id(m), r.Read<TravelRequest>().Journey ?? "", r.Language, r.Cancellation));
         PostAsync(S + "games/{id}/rewrite", async (m, r) => await host.RewriteAsync(Sys(m), Id(m), r.Read<RewriteRequest>().XCard, r.Language, r.Cancellation));
         PostAsync(S + "games/{id}/undo", async (m, r) => await host.UndoAsync(Sys(m), Id(m), r.Language));
         PostAsync(S + "games/{id}/roll", async (m, r) => await host.RollAsync(Sys(m), Id(m), r.Language, r.Cancellation));

@@ -32,7 +32,7 @@ The LLM computes nothing and never changes the state: it answers a JSON `{ narra
 | Hitloaw | Rules v0.2 played by the engine, one country, five labyrinths, eight scenarios of levels 5 to 16. In the CLI, the server and the downloaded Soroto; not in the page yet |
 | Content | One world of four regions, four campaigns (levels 1 to 20) and an open world (levels 1 to 5, a guild's 21 quests); content written by a chatbot, an MCP client, an author model or a form, shared as packages |
 | GM | Constrained JSON answer, planned checks, fights and rewards, safety nets, two qualities of instructions, a scene that drags moved forward, detour scenes by the author model, a model for the key moments, evaluation bench and judge |
-| Memory | Structured world, scenes and chapters condensed, chronicle of each world across games, journal and map of the player, world MCP server |
+| Memory | Structured world, scenes and chapters condensed, chronicle of each world across games, journal of the player, map of each world to travel from, world MCP server |
 | Solo tools | Oracle and random events, threats and reputation, session zero, X card, another telling, going back, save points and branches, iron mode, correctable memory, isekai |
 | Applications | **The page** (https://www.ratzngodz.fr/soroto/ and GitHub Pages: engine in the browser, the visitor's own model, portraits), the main way to play; the downloaded `soroto` and `soroto-bridge`; `rpg` CLI (automatic player, simulation, bench); server with accounts and Soroto Server |
 
@@ -51,11 +51,11 @@ What is left of milestones 1, 2 and 5 depends almost only on the core and moves 
 
 | With | To try |
 |---|---|
-| A game master | First of all, a whole game: the engine and the play page were restructured on 2026-12-23 and have played only scripted answers and a fake model since. Trade (a night at the inn, a haggle, a priest's care, a passage, a resurrection paid); oracle, random events and likelihood judged by the GM; the judge's check of the narrations; threats, their clocks and reputation; session zero, lethality, X card; memory corrected by the player; Hitloaw's fights in formation, the Labyrinth Lord's Domain, the powers of the advanced jobs |
+| A game master | First of all, a whole game: the engine and the play page were restructured on 2026-12-23 and have played only scripted answers and a fake model since. Trade (a night at the inn, a haggle, a priest's care, a passage, a resurrection paid); oracle, random events and likelihood judged by the GM; the judge's check of the narrations; threats, their clocks and reputation; session zero, lethality, X card; memory corrected by the player; Hitloaw's fights in formation, the Labyrinth Lord's Domain, the powers of the advanced jobs; a journey set out on from the map |
 | Two models | The key moments model beside an everyday one |
-| An author model | The story maker's prompt; the portraits' prompts (Qwen4), LM Studio's model being unloaded while drawing |
+| An author model | The story maker's prompt; the portraits' prompts (Qwen4), LM Studio's model being unloaded while drawing; the map of a world it writes |
 | An MCP client | The tools of the world chronicle (`chronicle_*`) |
-| A browser | The world map drawn from the authors' positions; the content editor's reference lists; Firefox, Safari, Ollama's `OLLAMA_ORIGINS` and LM Studio's CORS (testers' reports) |
+| A browser | the content editor's reference lists; Firefox, Safari, Ollama's `OLLAMA_ORIGINS` and LM Studio's CORS (testers' reports) |
 | A screen reader | The story read at the end of each turn |
 
 ## Plan towards the complete application
@@ -82,7 +82,7 @@ Everything here must work without an account: in the page, in the downloaded Sor
 - [ ] **Local models (low quality)**: the problems of Qwen4 35B A3B in [GM_ISSUES.md](GM_ISSUES.md) (empty answers sent back, planned rewards forgone)
 - [ ] **Models on another machine of the network**: the page is served over HTTPS, so it cannot call an `http://` server other than `localhost`; say so in the Tools, with the ways around it (the downloaded Soroto, a tunnel)
 - [ ] **Content editor**: suggestions inside lists of plain ids (a campaign's `adventures`, a world's `known`, an NPC's `factions`), the catalog's items (shops, rewards), the recruits' classes; an unknown id said on the spot
-- [ ] **Generated content**: dungeons, SRD random tables (encounters, loot, NPCs, names); the positions an author model gives to the places checked against the travel times
+- [ ] **Generated content**: dungeons, SRD random tables (encounters, loot, NPCs, names)
 - [ ] **Hitloaw**: the playtests left and what they leave open ([OPEN_QUESTIONS.md](../systems/Hitloaw/docs/OPEN_QUESTIONS.md)), then the page; French version of the rules once they are stable
 - [ ] Later: converting a world from one rule system to another
 

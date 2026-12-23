@@ -107,6 +107,9 @@ public sealed class OpenGame : IAsyncDisposable
     /// <summary>The engine moves a stalled scene on (a planned fight, an exit, the conclusion), as the player asked.</summary>
     public Task ProgressAsync(string option) => PlayAsync(GameTurnKind.Progress, option);
 
+    /// <summary>Sets out on a journey of the map; <paramref name="text"/> says it meanwhile, and stays in the input if the turn fails.</summary>
+    public Task TravelAsync(string journey, string text) => PlayAsync(GameTurnKind.Travel, journey, typed: text);
+
     /// <summary>Sends the player's text (typed, or a suggested action); it comes back in the input when the turn fails.</summary>
     public async Task SendAsync(string text)
     {

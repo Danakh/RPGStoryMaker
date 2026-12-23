@@ -39,6 +39,8 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         new(GmAnswerRejected.InventedRoll, c => c.NarrationOnly ? null : InventedRoll(c.Answer)),
         // Before missedIntent: a night paid by hand is bought (buy_service brings the rest), not only completed with a rest.
         new(GmAnswerRejected.HandPurchase, c => c.NarrationOnly ? null : Trading.HandPurchase(c.Answer)),
+        // A journey the player set out on from the map, told or forgotten without its action.
+        new(GmAnswerRejected.MissedJourney, c => c.PlayerInput is null ? null : Journeys.Missed(c.Answer)),
         // A part of the player's input the rule system sees forgotten (a spell named, a rest announced…); what a service
         // bought in the answer gives (the inn's night) counts as done.
         new(GmAnswerRejected.MissedIntent, c => c.PlayerInput is null ? null

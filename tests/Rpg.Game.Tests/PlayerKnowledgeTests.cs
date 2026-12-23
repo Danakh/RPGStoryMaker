@@ -88,7 +88,8 @@ public class PlayerKnowledgeTests
         var map = PlayerKnowledge.Map(session);
 
         Assert.Equal(new MapPosition(20, 30), map.Places.Single(p => p.Id == "vale").Position);
-        Assert.Null(map.Places.Single(p => p.Id == "town").Position);
+        // Not drawn by the author: the engine does.
+        Assert.True(map.Places.Single(p => p.Id == "town").Position is { IsValid: true });
         var drawnOutside = world with { Locations = [world.Locations[0] with { MapPosition = new(120, 30) }] };
         Assert.Contains(drawnOutside.Validate(), e => e.Contains("map position", StringComparison.Ordinal));
         Assert.Empty(world.Validate());

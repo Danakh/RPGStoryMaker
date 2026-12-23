@@ -41,6 +41,13 @@ else
                 </p>
             }
         </section>
+        @if (world.Map is { Places.Count: > 0 } map)
+        {
+            <section class="panel library-section">
+                <h2>@T("Carte", "Map")</h2>
+                <WorldMap Map="map" />
+            </section>
+        }
         <SettingEntities Locations="world.Locations" Factions="world.Factions" Npcs="world.Npcs" Facts="world.Facts"
                          PlaceHref="@(id => Anchor("place-" + id))" NpcHref="@(id => Anchor("npc-" + id))" FactionHref="@(id => Anchor("faction-" + id))" />
     </div>

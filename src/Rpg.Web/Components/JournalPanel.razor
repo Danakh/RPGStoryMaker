@@ -56,14 +56,7 @@
                     @Notes()
                     break;
                 case Tab.Map:
-                    @if (_map is null)
-                    {
-                        <p class="muted">@T("Chargement…", "Loading…")</p>
-                    }
-                    else
-                    {
-                        <WorldMap Map="_map" Disabled="Disabled" OnTravel="OnTravel" />
-                    }
+                    <MapPanel SystemId="@SystemId" GameId="@GameId" Revision="Revision" Disabled="Disabled" OnTravel="OnTravel" OnAsk="OnAsk" />
                     break;
             }
         }
@@ -77,8 +70,10 @@
     [Parameter] public int Revision { get; set; }
     /// <summary>No turn may be sent now (a turn is running, the game is over): the map offers no journey.</summary>
     [Parameter] public bool Disabled { get; set; }
-    /// <summary>The player picked a known place on the map to go to: the play page puts the request in the input.</summary>
-    [Parameter] public EventCallback<string> OnTravel { get; set; }
+    /// <summary>The player sets out on a journey of the map (its id, what they say).</summary>
+    [Parameter] public EventCallback<(string Journey, string Text)> OnTravel { get; set; }
+    /// <summary>The player wants to go to a place no known way leads to: the play page puts the request in the input.</summary>
+    [Parameter] public EventCallback<string> OnAsk { get; set; }
 
     private enum Tab { Quests, Places, Npcs, Story, Notes, Map }
 
@@ -96,14 +91,12 @@
         if (!_openNpcs.Add(id))
             _openNpcs.Remove(id);
     }
-    private WorldMapDto? _map;
     private string? _error;
     private bool _open;
     private bool _busy;
     private Tab _tab;
     private string _search = "";
     private int _loadedRevision = -1;
-    private int _mapRevision = -1;
     private int? _editing;
     private string _draft = "";
     private string _newNote = "";
@@ -137,35 +130,11 @@
                 _error = ex.Message;
             }
         }
-        if (_tab == Tab.Map)
-            await LoadMapAsync();
-    }
-
-    private async Task LoadMapAsync()
-    {
-        if (_map is not null && _mapRevision == Revision)
-            return;
-        try
-        {
-            _map = await Api.GetAsync<WorldMapDto>($"api/systems/{SystemId}/games/{GameId}/map");
-            _mapRevision = Revision;
-        }
-        catch (ApiException ex)
-        {
-            _error = ex.Message;
-        }
-    }
-
-    private async Task SelectAsync(Tab tab)
-    {
-        _tab = tab;
-        if (tab == Tab.Map)
-            await LoadMapAsync();
     }
 
     private RenderFragment TabButton(Tab tab, string label, int? count) => __builder =>
     {
-        <button role="tab" class="@(_tab == tab ? "active" : "")" aria-selected="@(_tab == tab)" @onclick="() => SelectAsync(tab)">
+        <button role="tab" class="@(_tab == tab ? "active" : "")" aria-selected="@(_tab == tab)" @onclick="() => _tab = tab">
             @label
             @if (count is { } n)
             {

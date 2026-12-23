@@ -60,6 +60,23 @@ public class OpenGameTests
     }
 
     [Fact]
+    public async Task AJourneyOfTheMap_IsATurnOfItsOwn_AndItsTextComesBackWhenItFails()
+    {
+        var api = new FakeGame(started: true);
+        var game = await api.OpenAsync();
+        api.Next = (_, _) =>
+        {
+            Assert.Equal("I travel to Mistmere.", game.PendingInput);
+            throw new LocalizedException("Modèle injoignable.", "Model unreachable.");
+        };
+
+        await game.TravelAsync("mistmere@normal", "I travel to Mistmere.");
+
+        Assert.Equal([(GameTurnKind.Travel, "mistmere@normal")], api.Turns);
+        Assert.Equal(("Model unreachable.", "I travel to Mistmere."), (game.Error, game.Draft));
+    }
+
+    [Fact]
     public async Task AFailedTurn_GivesTheTextBack_AndTheFightItShowedDidNotHappen()
     {
         var api = new FakeGame(started: true);

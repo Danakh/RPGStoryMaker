@@ -109,12 +109,14 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     public const string ElsewhereNpc = "elsewhereNpc";
     /// <summary>An NPC waiting to join as a companion (<see cref="World.Npc.RecruitClass"/>) made to follow with npc_follow instead of recruit_companion.</summary>
     public const string RecruitFollow = "recruitFollow";
+    /// <summary>A journey the player set out on from the map (<see cref="GameEngine.TravelAsync"/>), answered without moving the character.</summary>
+    public const string MissedJourney = "missedJourney";
     /// <summary>The judge model found the narration contradicting the oracle's answer or the session zero's lines and veils (option judge-checks).</summary>
     public const string Judge = "judge";
 
     /// <summary>Every net name, for tables that list them all (zeros included).</summary>
     public static IReadOnlyList<string> AllNets { get; } =
-        [MissedIntent, Continuity, MissedSceneChange, RepeatedReward, MissedRewards, RepeatedFight, FightAhead, ForeignScript, InventedRoll, PeacefulNearFoe, HandPurchase, SkippedCheck, ElsewhereNpc, RecruitFollow, Judge];
+        [MissedIntent, Continuity, MissedSceneChange, RepeatedReward, MissedRewards, RepeatedFight, FightAhead, ForeignScript, InventedRoll, PeacefulNearFoe, HandPurchase, SkippedCheck, ElsewhereNpc, RecruitFollow, MissedJourney, Judge];
 
     /// <summary>Which engine checks caused the rejection, among the constants above (for reports); empty for other errors.</summary>
     public IReadOnlyList<string> Nets { get; init; } = [];

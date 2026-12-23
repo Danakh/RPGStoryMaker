@@ -878,65 +878,211 @@ button.secondary.colored {
     color: var(--muted);
 }
 
+.world-map-frame {
+    position: relative;
+    container-type: inline-size;
+}
+
 .world-map {
+    display: block;
     width: 100%;
     height: auto;
-    background: var(--panel);
+    background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 6px;
 }
 
+    .world-map .land {
+        opacity: 0.22;
+    }
+
     .world-map line.way {
         stroke: var(--ink);
-        stroke-width: 1.5;
-        opacity: 0.6;
+        opacity: 0.55;
     }
 
-    .world-map line.nesting {
-        stroke: var(--muted);
-        stroke-width: 1;
-        stroke-dasharray: 4 3;
+    .world-map .place {
+        cursor: pointer;
+        outline: none;
     }
 
-    .world-map .place circle {
+    .world-map .reach {
+        fill: transparent;
+    }
+
+    .world-map .sign {
         fill: var(--accent);
         stroke: var(--accent);
-        stroke-width: 2;
+        stroke-width: 1.8;
+        stroke-linejoin: round;
     }
 
-    .world-map .place.heard circle {
+    .world-map .place.heard .sign {
         fill: var(--panel);
     }
 
-    .world-map .place.here circle {
+    .world-map .here-ring {
+        fill: none;
         stroke: var(--ink);
-        stroke-width: 4;
+        stroke-width: 2.5;
     }
 
     .world-map .place.destroyed {
-        opacity: 0.4;
+        opacity: 0.45;
     }
 
-    .world-map .place.reachable {
-        cursor: pointer;
+    .world-map .place.chosen .sign, .world-map .place:hover .sign, .world-map .place:focus-visible .sign {
+        stroke: var(--ink);
     }
 
-        .world-map .place.reachable:hover circle, .world-map .place.reachable:focus circle {
-            stroke: var(--ink);
-        }
+    .world-map .place.chosen .reach, .world-map .place:focus-visible .reach {
+        fill: var(--accent);
+        fill-opacity: 0.18;
+    }
 
     .world-map text {
         font-size: 11px;
         text-anchor: middle;
         fill: var(--ink);
         paint-order: stroke;
-        stroke: var(--panel);
+        stroke: var(--bg);
         stroke-width: 3px;
     }
+
+        .world-map text.region-name {
+            font-size: 14px;
+            font-style: italic;
+            letter-spacing: 0.12em;
+            fill: var(--muted);
+        }
+
+    .world-map .place.chosen .region-name, .world-map .place:focus-visible .region-name {
+        fill: var(--ink);
+    }
+
+.world-map .small-only {
+    display: none;
+}
+
+/* Shown small (phone, journal): signs and names 1.8 times larger (WorldMap.Small), and the names that would then overlap left out. */
+@container (max-width: 480px) {
+    .world-map .sign, .world-map .here-ring, .world-map .reach {
+        transform: scale(1.8);
+    }
+
+    .world-map text {
+        font-size: 20px;
+        stroke-width: 5px;
+    }
+
+        .world-map text.region-name {
+            font-size: 17px;
+            letter-spacing: 0.03em;
+        }
+
+    .world-map .large-only {
+        display: none;
+    }
+
+    .world-map .small-only {
+        display: inline;
+    }
+}
+
+.world-map-zoom {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    display: flex;
+    gap: 0.25rem;
+}
 
 .world-map-legend {
     font-size: 0.8rem;
 }
+
+.world-map-place {
+    border-left: 3px solid var(--accent);
+    padding-left: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+    .world-map-place h4 {
+        margin: 0 0 0.3rem;
+    }
+
+        .world-map-place h4 .tag {
+            margin-right: 0.25rem;
+        }
+
+    .world-map-place p {
+        margin: 0.3rem 0;
+    }
+
+    .world-map-place button.link {
+        background: none;
+        border: none;
+        padding: 0;
+        color: var(--accent);
+        cursor: pointer;
+        font: inherit;
+    }
+
+        .world-map-place button.link:disabled {
+            color: var(--muted);
+            cursor: default;
+        }
+
+.world-map-journey {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+/* The map over the play page. */
+.map-dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    overflow: auto;
+    padding: 1rem;
+    background: rgba(0, 0, 0, 0.5);
+    outline: none;
+}
+
+    .map-dialog > .panel {
+        max-width: min(70rem, 130vh);
+        margin: 0 auto;
+    }
+
+/* Large enough: the card of the place next to the map, both on screen. */
+@media (min-width: 900px) {
+    .map-dialog .world-map-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 19rem;
+        gap: 0 1rem;
+        align-items: start;
+    }
+
+    .map-dialog .world-map-place {
+        margin-top: 0;
+    }
+
+    .map-dialog .world-map-legend {
+        grid-column: 1;
+    }
+}
+
+    .map-dialog header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+        .map-dialog header h2 {
+            margin: 0 0 0.5rem;
+        }
 
 /* --- Character creation --- */
 

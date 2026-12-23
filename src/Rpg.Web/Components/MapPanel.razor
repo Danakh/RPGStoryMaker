@@ -1,0 +1,56 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+@* The player's map of a game (WorldMap), read when shown and again after each turn. *@
+
+@if (_error is not null)
+{
+    <p class="error">@_error</p>
+}
+@if (_map is not null)
+{
+    <WorldMap Map="_map" Disabled="Disabled" OnTravel="OnTravel" OnAsk="OnAsk" />
+}
+else if (_error is null)
+{
+    <p class="muted">@T("Chargement…", "Loading…")</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public string SystemId { get; set; } = "";
+    [Parameter, EditorRequired] public string GameId { get; set; } = "";
+    /// <summary>Changes after each turn (and undo): the map is read again then.</summary>
+    [Parameter] public int Revision { get; set; }
+    /// <summary>No turn may be sent now (a turn is running, the game is over).</summary>
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>The player sets out on a journey (its id, what they say).</summary>
+    [Parameter] public EventCallback<(string Journey, string Text)> OnTravel { get; set; }
+    /// <summary>The player wants to go to a place no known way leads to.</summary>
+    [Parameter] public EventCallback<string> OnAsk { get; set; }
+
+    private WorldMapDto? _map;
+    private string? _error;
+    private int _revision = -1;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_revision == Revision)
+            return;
+        _revision = Revision;
+        await LoadAsync();
+    }
+
+    protected override Task OnLanguageChangedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _map = await Api.GetAsync<WorldMapDto>($"api/systems/{SystemId}/games/{GameId}/map");
+            _error = null;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

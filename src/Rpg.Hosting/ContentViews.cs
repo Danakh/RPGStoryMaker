@@ -28,7 +28,10 @@ public static class ContentViews
             [.. world.Facts.Select(f => f[l])],
             [.. library.Campaigns.Where(c => c.World == world.Id).Select(c => new ContentRefDto(c.Id, c.Title[l]))],
             [.. library.Adventures.Where(a => a.World == world.Id).Select(a => new ContentRefDto(a.Id, a.Title[l]))],
-            world.Version);
+            world.Version)
+        {
+            Map = PlayerViews.Map(world.Locations, rules, l),
+        };
     }
 
     public static CampaignDetailDto Campaign(SettingLibrary library, IGameRules rules, string id, Language l, bool spoilers)
@@ -51,7 +54,10 @@ public static class ContentViews
             [.. own.Where(worldIds.Contains)],
             [.. campaign.Adventures.Select(a => new ContentRefDto(a, library.Adventures.FirstOrDefault(x => x.Id == a)?.Title[l]))],
             campaign.Version, campaign.WorldVersion, world is null ? null : campaign.WorldVersionWarning(world)?[l],
-            IsOwn(library, ContentKind.World, campaign.World), campaign.PartySize);
+            IsOwn(library, ContentKind.World, campaign.World), campaign.PartySize)
+        {
+            Map = setting is null || campaign.Locations.Count == 0 ? null : PlayerViews.Map(setting.Locations, rules, l),
+        };
     }
 
     public static AdventureDetailDto Adventure(SettingLibrary library, IGameRules rules, string id, Language l, bool spoilers)

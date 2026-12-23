@@ -1,194 +1,319 @@
 @inherits LocalizedComponent
-@* The world map as the player knows it, drawn as a graph: known places (filled once visited, hollow when only heard of, regions
-   larger), the known ways between them (solid, travel time as a tooltip) and nesting (dashed). Places the content's author drew
-   (`mapPosition`) stay where they were drawn; the others are laid out here, deterministically (same map, same drawing). Clicking a place offers to go there: the play page puts the request in the input. *@
+@* A world map: the lands around the places, the ways between them, a sign per kind of place (filled once visited, hollow when only
+   heard of), the names of the regions. Positions come from the engine (WorldCartographer). A place inside another (an inn, a crypt)
+   has none: it is listed with the one containing it. Choosing a place shows what is known of it and, in a game, the journeys there. *@
 
-@if (Map.Places.Count == 0)
+@if (_spots.Count == 0)
 {
     <p class="muted">@T("Aucun lieu connu.", "No place known.")</p>
 }
 else
 {
-    var layout = _layout is { } cached && ReferenceEquals(_laidOut, Map) ? cached : (_layout = Layout());
-    _laidOut = Map;
-    <svg class="world-map" viewBox="0 0 @Width @Height" role="img" aria-label="@T("Carte des lieux connus", "Map of the known places")">
-        @foreach (var place in Map.Places.Where(p => p.Within is not null && layout.ContainsKey(p.Within)))
-        {
-            var (x1, y1) = layout[place.Id];
-            var (x2, y2) = layout[place.Within!];
-            <line class="nesting" x1="@F(x1)" y1="@F(y1)" x2="@F(x2)" y2="@F(y2)" />
-        }
-        @foreach (var way in Map.Ways)
-        {
-            var (x1, y1) = layout[way.From];
-            var (x2, y2) = layout[way.To];
-            <line class="way" x1="@F(x1)" y1="@F(y1)" x2="@F(x2)" y2="@F(y2)">
-                @if (way.Travel is { } travel)
+    var view = View();
+    var unit = view.Width / Width;
+    var named = Named(unit, 1);
+    // A map shown small (phone, journal) writes larger (app.css), so fewer names.
+    var namedSmall = Named(unit, Small);
+    <div class="world-map-layout">
+        <div class="world-map-frame">
+            <svg class="world-map" viewBox="@F(view.X) @F(view.Y) @F(view.Width) @F(view.Height)" role="group" aria-label="@T("Carte des lieux connus", "Map of the known places")">
+                @foreach (var place in Drawn.Where(p => p.Color is not null && p.Kind != Region))
                 {
-                    <title>@travel</title>
+                    var (x, y) = _spots[place.Id];
+                    <circle class="land" cx="@F(x)" cy="@F(y)" r="@F(LandRadius)" fill="@place.Color" />
                 }
-            </line>
-        }
-        @foreach (var place in Map.Places)
+                @foreach (var way in Map.Ways)
+                {
+                    if (SpotOf(way.From) is not { } from || SpotOf(way.To) is not { } to || from == to)
+                        continue;
+                    <line class="way" x1="@F(from.X)" y1="@F(from.Y)" x2="@F(to.X)" y2="@F(to.Y)" stroke-width="@F(1.6 * unit)" stroke-dasharray="@F(5 * unit) @F(3 * unit)">
+                        @if (way.Travel is { } travel)
+                        {
+                            <title>@travel</title>
+                        }
+                    </line>
+                }
+                @foreach (var place in Drawn.OrderBy(p => p.Kind == Region ? 0 : 1))
+                {
+                    var (x, y) = _spots[place.Id];
+                    <g class="@Classes(place)" transform="translate(@F(x) @F(y)) scale(@F(unit))" role="button" tabindex="0"
+                       aria-label="@Label(place)" aria-pressed="@(place.Id == _chosen ? "true" : "false")"
+                       @onclick="() => Choose(place.Id)" @onkeydown="e => Key(e, place.Id)">
+                        <title>@Label(place)</title>
+                        @if (place.Kind == Region)
+                        {
+                            <g><text class="region-name" x="@F(Inward(place, view, unit))">@place.Name</text></g>
+                        }
+                        else
+                        {
+                            <circle class="reach" r="13" />
+                            @if (HoldsHere(place))
+                            {
+                                <circle class="here-ring" r="12" />
+                            }
+                            @switch (place.Kind)
+                            {
+                                case "settlement":
+                                    <path class="sign" d="M-8 7 V-1 L-3 -6 L2 -1 V7 Z M2 7 V1 H8 V7 Z" />
+                                    break;
+                                case "route":
+                                    <path class="sign" d="M0 -5 L5 0 L0 5 L-5 0 Z" />
+                                    break;
+                                case "building" or "district":
+                                    <path class="sign" d="M-5 6 V-2 L0 -7 L5 -2 V6 Z" />
+                                    break;
+                                default:
+                                    <circle class="sign" r="5" />
+                                    break;
+                            }
+                            @if (named.TryGetValue(place.Id, out var line))
+                            {
+                                <g class="large-only"><text y="@F(line)">@place.Name</text></g>
+                            }
+                            @if (namedSmall.TryGetValue(place.Id, out var smallLine))
+                            {
+                                <g class="small-only"><text y="@F(smallLine)">@place.Name</text></g>
+                            }
+                        }
+                    </g>
+                }
+            </svg>
+            <div class="world-map-zoom">
+                <button type="button" class="small" @onclick="() => ZoomBy(1.6)" disabled="@(_zoom >= MaxZoom)" title="@T("Agrandir", "Zoom in")" aria-label="@T("Agrandir", "Zoom in")">+</button>
+                <button type="button" class="small" @onclick="() => ZoomBy(1 / 1.6)" disabled="@(_zoom <= 1)" title="@T("Réduire", "Zoom out")" aria-label="@T("Réduire", "Zoom out")">−</button>
+            </div>
+        </div>
+        @if (Chosen is { } chosen)
         {
-            var (x, y) = layout[place.Id];
-            var go = CanGo(place);
-            <g class="@Classes(place)" transform="translate(@F(x) @F(y))" role="@(go ? "button" : null)" tabindex="@(go ? "0" : null)"
-               @onclick="() => GoAsync(place)" @onkeydown="e => KeyAsync(e, place)">
-                <title>@place.Name (@place.KindLabel)@(place.Here ? T(" — vous êtes ici", " — you are here") : go ? T(" — cliquer pour y aller", " — click to go there") : "")</title>
-                <circle r="@(place.Kind == "region" ? 11 : 7)" />
-                <text y="-12">@place.Name</text>
-            </g>
+            <div class="world-map-place" aria-live="polite">
+                <h4>
+                    @chosen.Name <span class="tag">@chosen.KindLabel</span>
+                    @if (chosen.Terrain is { } terrain) { <span class="tag">@terrain</span> }
+                    @if (chosen.Destroyed) { <span class="tag dark">@T("détruit", "destroyed")</span> }
+                    @if (InGame && !chosen.Visited) { <span class="tag">@T("connu de nom", "heard of")</span> }
+                </h4>
+                @if (Holder(chosen) is { } holder)
+                {
+                    <p class="muted small">@T("Dans", "In")@Colon <button type="button" class="link" @onclick="() => Choose(holder.Id)">@holder.Name</button></p>
+                }
+                <p>@chosen.Description</p>
+                @if (Inside(chosen) is { Count: > 0 } inside)
+                {
+                    <p class="small">
+                        @(T("On y trouve", "Inside") + Colon + " ")
+                        @for (var i = 0; i < inside.Count; i++)
+                        {
+                            var held = inside[i];
+                            @(i > 0 ? ", " : "")
+                            <button type="button" class="link" @onclick="() => Choose(held.Id)">@held.Name</button>
+                        }
+                    </p>
+                }
+                @if (InGame && chosen.Here)
+                {
+                    <p class="muted">@T("Vous êtes ici.", "You are here.")</p>
+                }
+                else if (InGame && !chosen.Destroyed && chosen.Kind != Region)
+                {
+                    @if (Journey(chosen) is { } journey)
+                    {
+                        <div class="world-map-journey">
+                            @if (chosen.Journeys.Count > 1)
+                            {
+                                <label>
+                                    @T("Allure", "Pace")@Colon
+                                    <select value="@_pace" @onchange="e => _pace = e.Value as string">
+                                        @foreach (var option in chosen.Journeys)
+                                        {
+                                            <option value="@option.Pace">@option.Pace@(option.Duration is { } time ? $" — {time}" : "")</option>
+                                        }
+                                    </select>
+                                </label>
+                            }
+                            else if (journey.Duration is { } time)
+                            {
+                                <span>@T("Trajet", "Journey")@Colon @time</span>
+                            }
+                            <button type="button" disabled="@Disabled" @onclick="() => TravelAsync(chosen, journey)">@T("Partir", "Set out")</button>
+                        </div>
+                        @if (chosen.Through.Count > 0)
+                        {
+                            <p class="muted small">@T("Par", "Via")@Colon @string.Join(" → ", chosen.Through)</p>
+                        }
+                        @if (chosen.Journeys.Count > 1 && journey.Effect is { } effect)
+                        {
+                            <p class="muted small">@effect</p>
+                        }
+                    }
+                    else
+                    {
+                        <p class="muted">
+                            @T("Vous ne connaissez pas de chemin d'ici jusque-là.", "You know no way there from here.")
+                            <button type="button" class="link" disabled="@Disabled" @onclick="() => OnAsk.InvokeAsync(chosen.Name)">@T("Chercher comment y aller", "Look for a way there")</button>
+                        </p>
+                    }
+                }
+            </div>
         }
-    </svg>
-    <p class="muted world-map-legend">
-        ● @T("visité", "visited") · ○ @T("connu de nom", "heard of") · — @T("chemin connu", "known way") · ┄ @T("se trouve dans", "lies within")
-    </p>
+        <p class="muted world-map-legend">
+            @if (InGame)
+            {
+                @T("Plein : visité · vide : connu de nom · cerclé : vous êtes ici. Choisissez un lieu pour vous y rendre.", "Filled: visited · hollow: heard of · ringed: you are here. Choose a place to travel there.")
+            }
+            else
+            {
+                @T("Choisissez un lieu pour en savoir plus.", "Choose a place to learn more.")
+            }
+        </p>
+    </div>
 }
 
 @code {
     [Parameter, EditorRequired] public WorldMapDto Map { get; set; } = default!;
+    /// <summary>No turn may be sent now.</summary>
     [Parameter] public bool Disabled { get; set; }
-    [Parameter] public EventCallback<string> OnTravel { get; set; }
+    /// <summary>The player sets out: the journey's id, and what they say. Not given: a map to look at (library).</summary>
+    [Parameter] public EventCallback<(string Journey, string Text)> OnTravel { get; set; }
+    /// <summary>The player wants to go to a place no known way leads to: its name.</summary>
+    [Parameter] public EventCallback<string> OnAsk { get; set; }
 
-    private const double Width = 600, Height = 420, Margin = 40;
+    private const string Region = "region";
 
-    /// <summary>The distance between two linked places, in the drawing's frame (0 to 100), for the places laid out around drawn ones.</summary>
-    private const double MapScale = 8;
+    /// <summary>The whole drawing; the engine's positions go from 0 to 100 on both axes.</summary>
+    private const double Width = 600, Height = 420;
 
-    /// <summary>The drawing's frame: authors write positions from 0 to 100 on both axes.</summary>
-    private const double Drawing = 100;
+    /// <summary>Around the places shown, for their names; the least shown of the map, for a player who knows two places.</summary>
+    private const double Margin = 55, LeastWidth = 220;
 
-    private Dictionary<string, (double X, double Y)>? _layout;
+    private const double LandRadius = 34, MaxZoom = 6;
+
+    /// <summary>How much larger a small map writes: the same as in app.css.</summary>
+    private const double Small = 1.8;
+
     private WorldMapDto? _laidOut;
+    private Dictionary<string, (double X, double Y)> _spots = [];
+    private Dictionary<string, MapPlaceDto> _byId = [];
+    private string? _chosen;
+    /// <summary>The pace chosen, kept from one place to the next; null: the usual one.</summary>
+    private string? _pace;
+    private double _zoom = 1;
 
-    private static string F(double value) => value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    private bool InGame => OnTravel.HasDelegate;
+
+    private IEnumerable<MapPlaceDto> Drawn => Map.Places.Where(p => _spots.ContainsKey(p.Id));
+
+    /// <summary>The place whose card is shown: the one chosen, else, in a game, where the character is.</summary>
+    private MapPlaceDto? Chosen => (_chosen ?? (InGame ? Map.Here : null)) is { } id ? _byId.GetValueOrDefault(id) : null;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_laidOut, Map))
+            return;
+        _laidOut = Map;
+        _byId = Map.Places.DistinctBy(p => p.Id).ToDictionary(p => p.Id);
+        _spots = _byId.Values.Where(p => p.X is not null && p.Y is not null)
+            .ToDictionary(p => p.Id, p => (p.X!.Value / 100 * Width, p.Y!.Value / 100 * Height));
+    }
+
+    private static string F(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Where a place is on the drawing: its own spot, or that of the place containing it.</summary>
+    private (double X, double Y)? SpotOf(string? id) => SpotHolder(id) is { } holder ? _spots[holder] : null;
+
+    private string? SpotHolder(string? id)
+    {
+        for (int depth = 0; id is not null && depth < 16; depth++, id = _byId.GetValueOrDefault(id)?.Within)
+            if (_spots.ContainsKey(id))
+                return id;
+        return null;
+    }
+
+    private bool HoldsHere(MapPlaceDto place) => Map.Here is { } here && SpotHolder(here) == place.Id;
+
+    private MapPlaceDto? Holder(MapPlaceDto place) => place.Within is { } id ? _byId.GetValueOrDefault(id) : null;
+
+    private List<MapPlaceDto> Inside(MapPlaceDto place) => [.. Map.Places.Where(p => p.Within == place.Id && !_spots.ContainsKey(p.Id))];
+
+    private JourneyDto? Journey(MapPlaceDto place) => place.Journeys.FirstOrDefault(j => j.Pace == _pace) ?? place.Journeys.FirstOrDefault();
+
+    /// <summary>What is shown of the drawing: every known place at zoom 1, else nearer around the place chosen, or the character.</summary>
+    private (double X, double Y, double Width, double Height) View()
+    {
+        double left = _spots.Values.Min(s => s.X) - Margin, right = _spots.Values.Max(s => s.X) + Margin;
+        double top = _spots.Values.Min(s => s.Y) - Margin, bottom = _spots.Values.Max(s => s.Y) + Margin;
+        double width = Math.Max(LeastWidth, Math.Max(right - left, (bottom - top) * Width / Height));
+        (double X, double Y) middle = ((left + right) / 2, (top + bottom) / 2);
+        if (_zoom > 1)
+        {
+            middle = SpotOf(_chosen) ?? SpotOf(Map.Here) ?? middle;
+            width /= _zoom;
+        }
+        double height = width * Height / Width;
+        return (middle.X - width / 2, middle.Y - height / 2, width, height);
+    }
+
+    /// <summary>
+    /// The places whose name is written, above the sign or else below it (its line, in the sign's own scale), where it covers no other
+    /// sign or name: those that matter most first. The others keep their tooltip, and are written once zoomed in or chosen.
+    /// </summary>
+    private Dictionary<string, double> Named(double unit, double size)
+    {
+        var written = new List<(double Left, double Right, double Top, double Bottom)>();
+        var named = new Dictionary<string, double>();
+        double sign = 8 * size * unit;
+        foreach (var place in Drawn.Where(p => p.Kind != Region)
+            .OrderBy(p => p.Id == _chosen ? 0 : HoldsHere(p) ? 1 : p.Kind == "settlement" ? 2 : p.Visited ? 3 : 4))
+        {
+            var (x, y) = _spots[place.Id];
+            double half = place.Name.Length * 3 * size * unit;
+            double[] lines = [-14 * size + (size > 1 ? 3 : 0), 21 * size];
+            foreach (var line in lines)
+            {
+                var box = (Left: x - half, Right: x + half, Top: y + (line - 9 * size) * unit, Bottom: y + (line + 2 * size) * unit);
+                bool free = !written.Any(w => box.Left < w.Right && box.Right > w.Left && box.Top < w.Bottom && box.Bottom > w.Top)
+                    && !_spots.Any(s => s.Key != place.Id && _byId[s.Key].Kind != Region
+                        && box.Left < s.Value.X + sign && box.Right > s.Value.X - sign && box.Top < s.Value.Y + sign && box.Bottom > s.Value.Y - sign);
+                if (!free && place.Id != _chosen)
+                    continue;
+                written.Add(box);
+                named[place.Id] = line;
+                break;
+            }
+        }
+        return named;
+    }
+
+    /// <summary>How far to shift the name of a region so that the edge of the map does not cut it (in the sign's own scale).</summary>
+    private double Inward(MapPlaceDto place, (double X, double Y, double Width, double Height) view, double unit)
+    {
+        double x = _spots[place.Id].X, half = (place.Name.Length * 5.2 * 1.2 + 6) * unit;
+        // Out of the part shown: left there.
+        if (x < view.X || x > view.X + view.Width || half * 2 > view.Width)
+            return 0;
+        return (Math.Clamp(x, view.X + half, view.X + view.Width - half) - x) / unit;
+    }
+
+    private string Label(MapPlaceDto place) => $"{place.Name} ({place.KindLabel})"
+        + (HoldsHere(place) ? T(" — vous êtes ici", " — you are here") : !InGame || place.Visited ? "" : T(" — connu de nom", " — heard of"));
 
     private string Classes(MapPlaceDto place) => string.Join(' ', new[]
     {
-        "place", place.Visited ? "visited" : "heard", place.Here ? "here" : null, place.Destroyed ? "destroyed" : null,
-        CanGo(place) ? "reachable" : null,
+        "place", place.Visited ? "visited" : "heard", place.Destroyed ? "destroyed" : null, place.Id == SpotHolder(_chosen) ? "chosen" : null,
     }.Where(c => c is not null));
 
-    private bool CanGo(MapPlaceDto place) => !Disabled && !place.Here && !place.Destroyed && OnTravel.HasDelegate;
+    private void Choose(string id) => _chosen = id;
 
-    private async Task GoAsync(MapPlaceDto place)
+    private void Key(KeyboardEventArgs e, string id)
     {
-        if (CanGo(place))
-            await OnTravel.InvokeAsync(place.Name);
+        if (e.Key is "Enter" or " ")
+            Choose(id);
     }
 
-    private Task KeyAsync(KeyboardEventArgs e, MapPlaceDto place) => e.Key is "Enter" or " " ? GoAsync(place) : Task.CompletedTask;
+    private void ZoomBy(double factor) => _zoom = Math.Clamp(_zoom * factor, 1, MaxZoom);
 
-    /// <summary>
-    /// Force-directed layout (Fruchterman–Reingold): places repel each other, ways and nesting pull them together (a place
-    /// nearer to the one containing it). Places whose author drew them (<see cref="MapPlaceDto.X"/>) stay where they were
-    /// drawn, in the frame of the drawing (0 to 100 on both axes), and the others are laid out around them, starting near
-    /// their drawn neighbours. Without any drawn place the layout fills the map. Starting points come from the ids, so the
-    /// same map is always drawn the same way.
-    /// </summary>
-    private Dictionary<string, (double X, double Y)> Layout()
+    private Task TravelAsync(MapPlaceDto place, JourneyDto journey)
     {
-        var places = Map.Places;
-        int n = places.Count;
-        var index = places.Select((p, i) => (p.Id, i)).ToDictionary(t => t.Id, t => t.i);
-        var pinned = places.Select(p => p.X is not null && p.Y is not null).ToArray();
-        bool drawn = pinned.Any(p => p);
-        // The drawing's frame is 0 to 100; the free layout's is around the origin.
-        double scale = drawn ? MapScale : 1.0;
-        var x = new double[n];
-        var y = new double[n];
-        for (int i = 0; i < n; i++)
-        {
-            uint hash = 2166136261;
-            foreach (char c in places[i].Id)
-                hash = (hash ^ c) * 16777619;
-            double angle = hash % 3600 / 3600.0 * 2 * Math.PI;
-            double radius = 0.3 + hash / 3600 % 1000 / 1000.0 * 0.7;
-            x[i] = Math.Cos(angle) * radius * scale;
-            y[i] = Math.Sin(angle) * radius * scale;
-        }
-        var springs = Map.Ways.Where(w => index.ContainsKey(w.From) && index.ContainsKey(w.To))
-            .Select(w => (A: index[w.From], B: index[w.To], Length: 1.0))
-            .Concat(places.Where(p => p.Within is not null && index.ContainsKey(p.Within)).Select(p => (A: index[p.Id], B: index[p.Within!], Length: 0.6)))
-            .ToList();
-        if (drawn)
-        {
-            for (int i = 0; i < n; i++)
-                if (pinned[i])
-                    (x[i], y[i]) = (places[i].X!.Value, places[i].Y!.Value);
-            // A free place starts near its drawn neighbours (the hash spreads those sharing one), else anywhere on the drawing.
-            for (int i = 0; i < n; i++)
-            {
-                if (pinned[i])
-                    continue;
-                var anchors = springs.Where(s => s.A == i && pinned[s.B]).Select(s => s.B)
-                    .Concat(springs.Where(s => s.B == i && pinned[s.A]).Select(s => s.A)).ToList();
-                if (anchors.Count > 0)
-                    (x[i], y[i]) = (anchors.Average(a => x[a]) + x[i] / 3, anchors.Average(a => y[a]) + y[i] / 3);
-                else
-                    (x[i], y[i]) = (Drawing / 2 + x[i], Drawing / 2 + y[i]);
-            }
-        }
-        double k = scale;
-        double temperature = 0.3 * scale;
-        for (int step = 0; step < 300 && n > 1 && pinned.Any(p => !p); step++)
-        {
-            var dx = new double[n];
-            var dy = new double[n];
-            for (int i = 0; i < n; i++)
-                for (int j = i + 1; j < n; j++)
-                {
-                    double ex = x[i] - x[j], ey = y[i] - y[j];
-                    double d2 = Math.Max(ex * ex + ey * ey, 1e-4 * scale * scale);
-                    double force = k * k / d2;
-                    dx[i] += ex * force; dy[i] += ey * force;
-                    dx[j] -= ex * force; dy[j] -= ey * force;
-                }
-            foreach (var (a, b, length) in springs)
-            {
-                double ex = x[a] - x[b], ey = y[a] - y[b];
-                double d = Math.Max(Math.Sqrt(ex * ex + ey * ey), 1e-3 * scale);
-                double force = d / (k * length);
-                dx[a] -= ex * force; dy[a] -= ey * force;
-                dx[b] += ex * force; dy[b] += ey * force;
-            }
-            for (int i = 0; i < n; i++)
-            {
-                if (pinned[i])
-                    continue;
-                double d = Math.Max(Math.Sqrt(dx[i] * dx[i] + dy[i] * dy[i]), 1e-6);
-                double move = Math.Min(d, temperature);
-                x[i] += dx[i] / d * move;
-                y[i] += dy[i] / d * move;
-                if (drawn)
-                {
-                    // The drawing's frame holds every place.
-                    x[i] = Math.Clamp(x[i], 0, Drawing);
-                    y[i] = Math.Clamp(y[i], 0, Drawing);
-                }
-                else
-                {
-                    // A gentle pull to the middle keeps unlinked places from drifting away.
-                    x[i] *= 0.995; y[i] *= 0.995;
-                }
-            }
-            temperature = Math.Max(0.005 * scale, temperature * 0.985);
-        }
-        var result = new Dictionary<string, (double, double)>();
-        if (drawn)
-        {
-            for (int i = 0; i < n; i++)
-                result[places[i].Id] = (Margin + x[i] / Drawing * (Width - 2 * Margin), Margin + y[i] / Drawing * (Height - 2 * Margin));
-            return result;
-        }
-        double minX = x.DefaultIfEmpty(0).Min(), maxX = x.DefaultIfEmpty(0).Max();
-        double minY = y.DefaultIfEmpty(0).Min(), maxY = y.DefaultIfEmpty(0).Max();
-        double spanX = Math.Max(maxX - minX, 1e-6), spanY = Math.Max(maxY - minY, 1e-6);
-        for (int i = 0; i < n; i++)
-            result[places[i].Id] = n == 1
-                ? (Width / 2, Height / 2)
-                : (Margin + (x[i] - minX) / spanX * (Width - 2 * Margin), Margin + (y[i] - minY) / spanY * (Height - 2 * Margin));
-        return result;
+        var pace = journey == place.Journeys[0] ? "" : $" ({journey.Pace})";
+        return OnTravel.InvokeAsync((journey.Id, T($"Je me rends à {place.Name}{pace}.", $"I travel to {place.Name}{pace}.")));
     }
 }

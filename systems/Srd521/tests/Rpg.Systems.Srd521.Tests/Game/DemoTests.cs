@@ -251,6 +251,11 @@ public class DemoTests
         Assert.NotNull(await client.GetFromJsonAsync<List<MerchantDto>>($"{url}/merchants"));
         // Places of the world keep where its author drew them.
         Assert.Contains(map.Places, p => p.Id == "willowford" && p.X == 50 && p.Y == 59);
+        // Every place is on it, or inside one that is.
+        Assert.All(map.Places, p => Assert.True(p.X is not null || map.Places.Any(h => h.Id == p.Within), p.Id));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{url}/travel", new TravelRequest("nowhere@normal"))).StatusCode);
+        var world = await client.GetFromJsonAsync<WorldDetailDto>($"api/systems/{System}/worlds/sunreach-lands");
+        Assert.Contains(world!.Map!.Places, p => p.Id == "highcairn" && p.X == 60);
         var story = await client.GetStringAsync($"{url}/story");
         Assert.StartsWith("# ", story);
         Assert.Contains("System Reference Document 5.2.1", story);

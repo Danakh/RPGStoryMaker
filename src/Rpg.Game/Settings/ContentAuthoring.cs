@@ -428,6 +428,8 @@ public static class ContentAuthoring
         };
         if (others.Any(o => o.Id != id && (o.Language is null || o.Language == language) && TextKeys.Normalize(o.Title.Get(language)) == TextKeys.Normalize(title)))
             errors.Add($"Another {kind.ToString().ToLowerInvariant()} is already titled \"{title}\": choose a title that tells them apart.");
+        if (errors.Count == 0)
+            content = WithMap(content, replaces ? Find(kind, id, library) : null, library, warnings);
         return new ContentImport
         {
             Kind = kind,
@@ -437,6 +439,26 @@ public static class ContentAuthoring
             Replaces = replaces,
             Warnings = warnings,
             Changes = replaces && Find(kind, id, library) is { } before ? ContentDiff.Compare(Serialize(before, Adventure.PlayerJsonOptions), Serialize(content, Adventure.PlayerJsonOptions)) : [],
+        };
+    }
+
+    /// <summary>
+    /// A valid world or campaign with its map drawn: the places without a position take the one they had in the version
+    /// replaced, else the <see cref="WorldCartographer"/>'s; the author's positions the travel times contradict are told.
+    /// </summary>
+    private static object WithMap(object content, object? before, SettingLibrary library, List<LocalizedText> warnings)
+    {
+        if (content is not SettingLayer { Locations.Count: > 0 } layer)
+            return content;
+        var earlier = (before as SettingLayer)?.Locations.Where(l => l.MapPosition is not null).ToDictionary(l => l.Id, l => l.MapPosition, StringComparer.Ordinal);
+        IReadOnlyList<SettingLocation> own = [.. layer.Locations.Select(l => l.MapPosition is null && earlier?.GetValueOrDefault(l.Id) is { } kept ? l with { MapPosition = kept } : l)];
+        warnings.AddRange(WorldCartographer.Contradictions(own));
+        own = WorldCartographer.Complete(own, content is CampaignDefinition campaign ? library.Worlds.FirstOrDefault(w => w.Id == campaign.World)?.Locations : null);
+        return layer switch
+        {
+            WorldDefinition world => world with { Locations = own },
+            CampaignDefinition c => c with { Locations = own },
+            _ => content,
         };
     }
 
@@ -565,7 +587,7 @@ public static class ContentAuthoring
             """
             Un monde est le cadre de toutes les parties qui s'y déroulent : sa géographie, ses peuples, ses factions, son histoire et ses personnages notables. Il ne raconte pas d'intrigue (c'est le rôle des campagnes et des aventures), mais il en fournit la matière.
             - "description" : pour le MJ, le ton, les thèmes, l'histoire, la place de la magie et des dieux ; envoyée à chaque tour : quelques phrases denses.
-            - "locations" : les lieux, emboîtés par "parent" (région > localité > quartier > bâtiment ; "kind" : region, settlement, district, building, route, site, other) et reliés par "links" (lieu voisin + temps et moyen de trajet, valable dans les deux sens ; écris la durée à pied en clair, « deux heures de marche », « une demi-journée », « une journée » : le moteur en tire la durée des voyages). "secret" : ce que le MJ sait et que le personnage peut découvrir. "items" facultatif : objets notables qui s'y trouvent ("id", "name", "spot" = où exactement, "quantity", "hidden": true quand il faut fouiller "spot" pour le trouver, "holder" = id du PNJ du monde qui le porte). "mapPosition" facultatif : { "x", "y" } de 0 à 100 (x d'ouest en est, y du nord au sud), où le lieu se dessine sur la carte du joueur ; donne-la au moins aux régions et aux localités, en respectant les trajets : les lieux sans position se placent autour de leurs voisins.
+            - "locations" : les lieux, emboîtés par "parent" (région > localité > quartier > bâtiment ; "kind" : region, settlement, district, building, route, site, other) et reliés par "links" (lieu voisin + temps et moyen de trajet, valable dans les deux sens ; écris la durée à pied en clair, « deux heures de marche », « une demi-journée », « une journée » : le moteur en tire la durée des voyages). "secret" : ce que le MJ sait et que le personnage peut découvrir. "items" facultatif : objets notables qui s'y trouvent ("id", "name", "spot" = où exactement, "quantity", "hidden": true quand il faut fouiller "spot" pour le trouver, "holder" = id du PNJ du monde qui le porte). "mapPosition" : { "x", "y" } de 0 à 100 (x d'ouest en est, y du nord au sud), où le lieu se dessine sur la carte du joueur. Dessine la carte du monde : donne-la à chaque région (au milieu de ses lieux) et à chaque lieu où l'on se rend par une route ou un chemin, pas à ce qui est dans un autre lieu (bâtiment d'une localité, crypte d'une ruine). Écarte les lieux d'au moins 6, occupe toute la carte, dessine un long trajet plus long qu'un court et respecte les directions écrites (« vers le nord » : y plus petit).
             - "factions" : groupes qui agissent dans le monde (guildes, cultes, gardes…), avec leur "secret" éventuel et, pour celles qui menacent le monde, "threat" facultatif : { "name": leur but, "steps": 2 à 5 étapes dans l'ordre (la dernière = le but atteint), "days": jours de jeu par étape } (le moteur en fait avancer l'horloge quand le joueur active les menaces).
             - "npcs" : personnages notables, avec leur lieu habituel ("location"), leurs factions, leur attitude envers un inconnu ("friendly", "indifferent", "hostile"), leur "secret", leurs liens avec d'autres PNJ ("relations" : id du PNJ + ce qu'il est pour lui) et, s'ils peuvent combattre, une créature du système ("creature") pour leurs statistiques. Un PNJ d'auberge ou de village prêt à rejoindre un groupe porte "recruit" : { "class": la classe qu'il aurait (nom du système), "terms": ce qu'il demande ou pourquoi il viendrait, "cost" facultatif : le prix de l'embauche, une action du système que le moteur applique quand il rejoint le groupe (voir le guide du système) }. Un marchand (boutiquier, forgeron, aubergiste, herboriste) porte "shop" : { "stock": [ { "item": id ou nom exact d'un objet du catalogue du système, "quantity" facultatif : combien il en a (sans : autant qu'on veut) } ], "offers" facultatif : les services que le moteur vend pour lui, par leurs ids dans le système (une nuit à l'auberge, un repas, un sort lancé contre paiement : voir le guide du système), "services" facultatif : ce qu'il offre d'autre, avec son prix (une boisson, un passage) } ; le moteur vend et achète au prix du catalogue.
             - "facts" : faits établis que le MJ doit respecter (événements récents, coutumes, dangers connus).
@@ -574,7 +596,7 @@ public static class ContentAuthoring
             """
             A world is the setting of every game played in it: its geography, peoples, factions, history and notable characters. It tells no plot (that is the job of campaigns and adventures) but provides their material.
             - "description": for the GM, the tone, themes, history, the place of magic and gods; sent every turn: a few dense sentences.
-            - "locations": places, nested through "parent" (region > settlement > district > building; "kind": region, settlement, district, building, route, site, other) and connected by "links" (neighboring place + travel time and means, valid both ways; write the time on foot plainly, "a two-hour walk", "half a day", "a day": the engine reads journey times from it). "secret": what the GM knows and the character may discover. Optional "items": notable items lying there ("id", "name", "spot" = where exactly, "quantity", "hidden": true when "spot" must be searched to find it, "holder" = id of the world's NPC who carries it). Optional "mapPosition": { "x", "y" } from 0 to 100 (x from west to east, y from north to south), where the place is drawn on the player's map; give one at least to regions and settlements, consistent with the travel times: places without one are laid out around their neighbors.
+            - "locations": places, nested through "parent" (region > settlement > district > building; "kind": region, settlement, district, building, route, site, other) and connected by "links" (neighboring place + travel time and means, valid both ways; write the time on foot plainly, "a two-hour walk", "half a day", "a day": the engine reads journey times from it). "secret": what the GM knows and the character may discover. Optional "items": notable items lying there ("id", "name", "spot" = where exactly, "quantity", "hidden": true when "spot" must be searched to find it, "holder" = id of the world's NPC who carries it). "mapPosition": { "x", "y" } from 0 to 100 (x from west to east, y from north to south), where the place is drawn on the player's map. Draw the map of the world: give one to every region (in the middle of its places) and to every place reached by a road or a path, not to what lies inside another place (a settlement's building, a ruin's crypt). Keep places at least 6 apart, use the whole map, draw a long journey longer than a short one and follow the directions you write ("north": a smaller y).
             - "factions": groups acting in the world (guilds, cults, watches…), with their optional "secret" and, for those threatening the world, an optional "threat": { "name": their goal, "steps": 2 to 5 steps in order (the last = the goal reached), "days": game days per step } (the engine advances its clock when the player turns threats on).
             - "npcs": notable characters, with their usual place ("location"), factions, attitude toward a stranger ("friendly", "indifferent", "hostile"), "secret", their ties to other NPCs ("relations": the NPC's id + what they are to them) and, if they can fight, a creature of the system ("creature") for their statistics. An NPC of an inn or a village ready to join a party has "recruit": { "class": the class they would have (the system's name), "terms": what they ask or why they would come along, optional "cost": the price of the hire, a system action the engine applies when they join (see the system's guide) }. A merchant (shopkeeper, smith, innkeeper, herbalist) has "shop": { "stock": [ { "item": the id or exact name of an item of the system's catalog, optional "quantity": how many they have (without: as many as wanted) } ], optional "offers": the services the engine sells for them, by their ids in the system (a night at the inn, a meal, a spell cast for pay: see the system's guide), optional "services": what else they offer, with its price (a drink, a passage) }; the engine sells and buys at the catalog's price.
             - "facts": established facts the GM must respect (recent events, customs, known dangers).

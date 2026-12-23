@@ -152,6 +152,10 @@ public sealed record ProgressOptionDto(string Id, string Label, string? Hint);
 /// <summary>The player has the engine move the story on with one of <see cref="GameStateDto.ProgressOptions"/>.</summary>
 public sealed record ProgressRequest(string Option);
 
+/// <summary>The player sets out from the map on one of the journeys of <see cref="MapPlaceDto.Journeys"/>.</summary>
+/// <param name="Journey">Its <see cref="JourneyDto.Id"/>.</param>
+public sealed record TravelRequest(string Journey);
+
 /// <summary>The game after its last turn was undone.</summary>
 /// <param name="Input">What the player had typed for the undone turn (to put back in the input), or null.</param>
 public sealed record UndoResponse(GameStateDto State, string? Input);
@@ -169,6 +173,7 @@ public enum GameTurnKind
     Input,
     Roll,
     Progress,
+    Travel,
 }
 
 /// <summary>
@@ -258,18 +263,39 @@ public sealed record PlayerNoteRequest(int? Index, string? Text);
 
 /// <summary>
 /// The world map as the player knows it (<c>GET games/{id}/map</c>): known places, the ways between them, where the
-/// character is. The interface lays it out around the places whose author drew them (<see cref="MapPlaceDto.X"/>, <see cref="MapPlaceDto.Y"/>).
+/// character is. Positions are the engine's (<see cref="MapPlaceDto.X"/>, <see cref="MapPlaceDto.Y"/>).
 /// </summary>
 public sealed record WorldMapDto(IReadOnlyList<MapPlaceDto> Places, IReadOnlyList<MapWayDto> Ways, string? Here);
 
 /// <param name="Kind">Kind of place, as an id (region, settlement…), for the drawing.</param>
 /// <param name="KindLabel">The kind in words.</param>
 /// <param name="Visited">The character has been there; false: only heard of.</param>
-/// <param name="Within">Id of the known place containing it.</param>
-/// <param name="X">Where the content's author drew it, from west (0) to east (100); null with <paramref name="Y"/>: laid out by the interface.</param>
+/// <param name="Within">Id of the closest known place containing it.</param>
+/// <param name="X">Where it is on the map, from west (0) to east (100); null with <paramref name="Y"/>: inside <paramref name="Within"/>.</param>
 /// <param name="Y">From north (0) to south (100).</param>
 public sealed record MapPlaceDto(string Id, string Name, string Kind, string KindLabel, bool Visited, bool Here, bool Destroyed, string? Within,
-    double? X = null, double? Y = null);
+    double? X = null, double? Y = null)
+{
+    public string Description { get; init; } = "";
+
+    /// <summary>The land there, in the rule system's words; null when unknown.</summary>
+    public string? Terrain { get; init; }
+
+    /// <summary>The color of the land on the map (CSS); null: none.</summary>
+    public string? Color { get; init; }
+
+    /// <summary>The journeys there from where the character is, one per pace, the usual one first; empty: no known way.</summary>
+    public IReadOnlyList<JourneyDto> Journeys { get; init; } = [];
+
+    /// <summary>The known places on the way there, the destination apart.</summary>
+    public IReadOnlyList<string> Through { get; init; } = [];
+}
+
+/// <summary>A journey the player may set out on (<see cref="TravelRequest"/>).</summary>
+/// <param name="Pace">The pace, in the rule system's words.</param>
+/// <param name="Duration">How long it takes, nights included; null when no way says.</param>
+/// <param name="Effect">What the pace changes on the way.</param>
+public sealed record JourneyDto(string Id, string Pace, string? Duration, string? Effect);
 
 /// <param name="Travel">Travel time and means, when known.</param>
 public sealed record MapWayDto(string From, string To, string? Travel);

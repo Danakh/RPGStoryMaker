@@ -34,17 +34,22 @@ public static class PlayerKnowledge
     /// <summary>
     /// The world map as the player knows it: the places of the glossary, the ways between them (links and nesting), where
     /// the character is. Places only heard of are on it, marked; ways lead only between known places. A place of the content
-    /// keeps where its author drew it (<see cref="SettingLocation.MapPosition"/>, read from the game's copy of the content).
+    /// keeps where its author drew it (<see cref="SettingLocation.MapPosition"/>, read from the game's copy of the content),
+    /// the others are drawn by the <see cref="WorldCartographer"/> from the whole world, so that no place moves when the player
+    /// discovers another.
     /// </summary>
     public static PlayerMap Map(GameSession session)
     {
         var world = session.World;
-        var setting = session.Setting?.Resolve();
+        var positions = Positions(session);
         var known = world.Locations.Where(p => p.InGlossary).ToList();
         var ids = known.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
         var places = known.Select(p => new MapPlace(p.Id, p.Name, p.Kind, p.Visited, p.Id == world.CurrentLocationId, p.Destroyed,
-            p.ParentId is { } parent && ids.Contains(parent) ? parent : null,
-            p.SourceId is { } source && setting?.FindLocation(source)?.MapPosition is { IsValid: true } position ? position : null)).ToList();
+            world.Ancestors(p).FirstOrDefault(a => ids.Contains(a.Id))?.Id, PositionOf(p))
+        {
+            Description = p.Description,
+            Terrain = world.TerrainOf(p),
+        }).ToList();
         var ways = new List<MapWay>();
         var seen = new HashSet<(string, string)>();
         foreach (var place in known)
@@ -58,6 +63,25 @@ public static class PlayerKnowledge
                     ways.Add(new MapWay(key.Item1, key.Item2, string.IsNullOrEmpty(travel) ? null : travel));
             }
         return new PlayerMap(places, ways, world.CurrentLocationId is { } here && ids.Contains(here) ? here : null);
+
+        // A place inside another has no position: it is found through that one, unless the player never heard of it.
+        MapPosition? PositionOf(Location place)
+        {
+            if (positions.TryGetValue(place.Id, out var own))
+                return own;
+            foreach (var holder in world.Ancestors(place))
+                if (positions.TryGetValue(holder.Id, out var position))
+                    return holder.Kind != LocationKind.Region && ids.Contains(holder.Id) ? null : position;
+            return null;
+        }
+    }
+
+    /// <summary>Where every place of the game is on the map: the content's first, as its author would see it, then those created in play around them.</summary>
+    private static IReadOnlyDictionary<string, MapPosition> Positions(GameSession session)
+    {
+        var content = session.Setting?.Resolve() is { } setting ? WorldCartographer.Draw(WorldCartographer.Chart(setting.Locations)) : null;
+        return WorldCartographer.Draw([.. session.World.Locations.Select(p => new ChartedPlace(p.Id, p.Kind, p.ParentId,
+            p.SourceId is { } source ? content?.GetValueOrDefault(source) : null, [.. p.Links.Select(k => new ChartedWay(k.To, k.Travel))]))]);
     }
 
     /// <summary>
@@ -167,10 +191,16 @@ public sealed record JournalScene(int Number, string? Title, string? Summary, lo
 public sealed record PlayerMap(IReadOnlyList<MapPlace> Places, IReadOnlyList<MapWay> Ways, string? Here);
 
 /// <param name="Visited">The character has been there; false: only heard of.</param>
-/// <param name="Within">Id of the known place containing it.</param>
-/// <param name="Position">Where the content's author drew it; null: the map lays it out.</param>
+/// <param name="Within">Id of the closest known place containing it.</param>
+/// <param name="Position">Where it is on the map; null: inside the known place containing it.</param>
 public sealed record MapPlace(string Id, string Name, LocationKind Kind, bool Visited, bool Here, bool Destroyed, string? Within,
-    MapPosition? Position = null);
+    MapPosition? Position = null)
+{
+    public string Description { get; init; } = "";
+
+    /// <summary>Id of the land there (<see cref="Rules.Terrain"/>); null when unknown.</summary>
+    public string? Terrain { get; init; }
+}
 
 /// <summary>A known way between two known places (both directions), with its travel when known.</summary>
 public sealed record MapWay(string From, string To, string? Travel);
