@@ -46,7 +46,7 @@ public sealed partial class Fight
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{mount.Name[l]} ne peut pas servir de monture.", $"{mount.Name[l]} cannot be ridden.")));
         if (Size(mount) <= Size(rider))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{mount.Name[l]} est trop petit pour porter {rider.Name[l]}.", $"{mount.Name[l]} is too small to carry {rider.Name[l]}.")));
-        if (RangeBetween(rider, mount) != CombatRange.Melee)
+        if (!InMelee(rider, mount))
             throw new LocalizedException(OutOfReach(rider, mount));
         if (rider.MovementLeft < SaddleCost(rider))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
@@ -64,7 +64,7 @@ public sealed partial class Fight
         var rider = Current;
         int spent = Speed(rider) - rider.MovementLeft + SaddleCost(rider);
         rider.MountId = mount.Id;
-        mount.Advance = rider.Advance;
+        Field.PlaceWith(mount, rider);
         // The rest of this turn's movement is the mount's, less what the rider already spent.
         rider.MovementLeft = Math.Max(0, Speed(mount) - spent);
         rider.MountActionUsed = mount.ActionUsed;

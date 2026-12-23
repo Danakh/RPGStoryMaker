@@ -87,10 +87,10 @@ public sealed partial class Fight
             ArmorClass = monster.ArmorClass,
             InitiativeModifier = target.InitiativeModifier,
             Initiative = target.Initiative,
-            Range = (CombatRange)Math.Min((int)CombatRange.Far, target.Advance),
             // The game's rule: a former member of the party is worth no XP.
             SplitFrom = target.Id,
         };
+        Field.PlaceWith(turned, target);
         _monsterOptions[turned.Id] = AttackOptions.ForMonster(monster, () => turned.Conditions);
         int at = _order.IndexOf(target) + 1;
         _order.Insert(at, turned);

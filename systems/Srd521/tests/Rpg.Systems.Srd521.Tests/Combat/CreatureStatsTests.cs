@@ -118,7 +118,7 @@ public class CreatureStatsTests
         var fight = Start(FightTests.Thorin() with { D20Penalty = 4 }, "zombie");
         var zombie = fight.Enemies.Single();
         var option = fight.AttacksOf(fight.Player).First(o => o.Melee);
-        var setup = fight.BuildAttack(fight.Player, option, zombie, CombatRange.Melee);
+        var setup = fight.BuildAttack(fight.Player, option, zombie, 5);
         Assert.Single(setup.Modifiers, m => m.Value == -4);
         Assert.Equal(option.BuildTest().TotalModifier, setup.TotalModifier);
     }

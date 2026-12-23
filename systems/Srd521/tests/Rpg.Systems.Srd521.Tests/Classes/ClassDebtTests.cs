@@ -87,8 +87,9 @@ public class ClassDebtTests
         Assert.True(fight.SpiritGuardiansUp);
         Assert.Equal(wolf.Monster!.Speed / 2, fight.Speed(wolf));
         Assert.Equal(goblin.Monster!.Speed, fight.Speed(goblin));
-        Assert.Equal(CombatRanges.StepCost(CombatRange.Near, CombatRange.Melee) + 10, fight.StepCostFor(goblin, CombatRange.Near, CombatRange.Melee));
-        Assert.Equal(CombatRanges.StepCost(CombatRange.Near, CombatRange.Melee), fight.StepCostFor(fight.Player, CombatRange.Near, CombatRange.Melee));
+        // 25 feet to come into melee, and 10 more for the enemy who enters the Emanation.
+        Assert.Equal(35, fight.NextStep(goblin, fight.Player)!.Value.Cost);
+        Assert.Equal(25, fight.NextStep(fight.Player, goblin)!.Value.Cost);
     }
 
     [Fact]

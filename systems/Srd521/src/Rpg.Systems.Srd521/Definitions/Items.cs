@@ -363,7 +363,7 @@ public sealed record SaveItemUse(Abilities.Ability Ability, int Dc, Conditions.C
     public bool Utilize { get; init; }
     /// <summary>
     /// The item's other use against every enemy in a Cone of <see cref="RangeFeet"/> (the Gem of Brightness: 5 charges, a 30-foot
-    /// Cone, the enemies of the melee and near bands); null when it has none.
+    /// Cone); null when it has none.
     /// </summary>
     public int? ConeCharges { get; init; }
     /// <summary>The Cone's length in feet.</summary>
@@ -377,8 +377,8 @@ public sealed record SaveItemUse(Abilities.Ability Ability, int Dc, Conditions.C
 /// <summary>
 /// A Utilize action (Dust of Disappearance, used up): the user and each creature within <see cref="RadiusFeet"/> (an Emanation)
 /// have the Invisible condition for <see cref="Minutes"/> (rolled once, the same for all); it ends for a creature right after
-/// it makes an attack roll, deals damage or casts a spell. In a fight, the creatures in the user's band (melee: within 10 feet),
-/// enemies included; outside fights, the party. On a party character it is the item's effect on the sheet's clock.
+/// it makes an attack roll, deals damage or casts a spell. In a fight, the creatures in melee with the user, enemies included;
+/// outside fights, the party. On a party character it is the item's effect on the sheet's clock.
 /// </summary>
 public sealed record InvisibilityItemUse : ItemUse
 {

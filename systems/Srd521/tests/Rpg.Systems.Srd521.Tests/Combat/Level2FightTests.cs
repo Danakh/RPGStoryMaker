@@ -143,7 +143,7 @@ public class Level2FightTests
         Assert.NotNull(fight.CanTurnUndead()); // already turned
 
         fight.EndTurn();
-        Assert.Equal(CombatRange.Near, zombie.Range);
+        Assert.Equal(30, fight.Distance(fight.Player, zombie));
         Assert.Contains(fight.Log, e => e.Text.French == "Zombi, renvoyé, s’enfuit (proche (9 m)).");
         var restored = Fight.Restore(Catalog, fight.Save(), new ScriptedRandomSource([20, 6, 6, 6, 6]));
         Assert.True(restored.Enemies[0].Incapacitated);

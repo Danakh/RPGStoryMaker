@@ -25,7 +25,7 @@ public class AllyFightTests
         Assert.Equal("Varek", varek.Npc);
         Assert.Equal(Catalog.Monsters["guard"].HitPoints, varek.MaxHitPoints);
         Assert.Contains(varek, fight.Order);
-        Assert.Equal(CombatRange.Melee, Fight.RangeBetween(varek, fight.Player));
+        Assert.True(fight.InMelee(varek, fight.Player));
         Assert.DoesNotContain(varek, fight.Opponents(fight.Player));
         Assert.Contains(varek, fight.Opponents(fight.Enemies[0]));
         Assert.All(fight.Opponents(varek), e => Assert.True(e.IsEnemy));

@@ -116,7 +116,7 @@ public class Level2SpellTests
         var fight = Start(Elora3("misty-step", "web"), "goblin-warrior", 1, CombatRange.Melee, 20, 1);
         fight.CastSpell("Foulée brumeuse");
 
-        Assert.Equal(CombatRange.Near, fight.Enemies[0].Range);
+        Assert.Equal(30, fight.Distance(fight.Player, fight.Enemies[0]));
         Assert.True(fight.Player.BonusActionUsed);
         Assert.False(fight.Player.ActionUsed);
         Assert.DoesNotContain("attaque d’Opportunité)", Text(fight).Replace("(sans attaque d’Opportunité)", ""));

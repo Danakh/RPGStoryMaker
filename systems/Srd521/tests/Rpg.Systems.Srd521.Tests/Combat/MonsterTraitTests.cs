@@ -308,7 +308,7 @@ public class MonsterTraitTests
             // The tentacle hit dealt no damage: the line of the hit is followed by the grapple, not by damage.
             int hit = lines.FindIndex(line => line.StartsWith("Enlaceur → Thorin, Tentacule") && line.EndsWith("touché"));
             Assert.Contains("Agrippé", lines[hit + 1]);
-            Assert.True(fight.Enemies[0].Range == CombatRange.Melee || fight.Player.IsDown, turn);
+            Assert.True(fight.InMelee(fight.Player, fight.Enemies[0]) || fight.Player.IsDown, turn);
         }
         Assert.True(reeled > 0);
     }
@@ -325,7 +325,7 @@ public class MonsterTraitTests
             if (fight.IsOver || fight.Current != fight.Player)
                 continue;
             fight.EndTurn();
-            var held = fight.Party.FirstOrDefault(p => p.GrappledBy == fight.Enemies[0].Id && Fight.RangeBetween(p, fight.Enemies[0]) != CombatRange.Melee);
+            var held = fight.Party.FirstOrDefault(p => p.GrappledBy == fight.Enemies[0].Id && !fight.InMelee(p, fight.Enemies[0]));
             if (held is null || fight.IsOver)
                 continue;
             Assert.True(held.Conditions.Has(Condition.Grappled) && held.Conditions.Has(Condition.Poisoned), Text(fight));
@@ -466,9 +466,9 @@ public class MonsterTraitTests
             if (ghost.Possessing is not { } bodyId || fight.IsOver || fight.Current != fight.Player || bodyId == fight.Player.Id)
                 continue;
             var body = fight.Find(bodyId);
-            typeof(Combatant).GetProperty(nameof(Combatant.Advance))!.SetValue(body, (int)CombatRange.Near);
+            fight.Field.Place(body, CombatRange.Near);
             fight.Approach(body.Id);
-            Assert.Equal(CombatRange.Melee, Fight.RangeBetween(fight.Player, body));
+            Assert.True(fight.InMelee(fight.Player, body));
             Assert.Contains("Thorin s’approche de Pip", Text(fight));
             return;
         }
@@ -490,10 +490,10 @@ public class MonsterTraitTests
         var enemy = fight.Enemies[0];
         Assert.Equal(40, fight.Speed(enemy));
         var sword = fight.AttacksOf(fight.Player).First(o => o.Melee && o.DamageType == DamageType.Slashing);
-        Assert.Contains(fight.BuildAttack(fight.Player, sword, enemy, CombatRange.Melee).AdvantageSources, s => s.Source.French == "sous l’eau, sans Vitesse de nage");
+        Assert.Contains(fight.BuildAttack(fight.Player, sword, enemy, 5).AdvantageSources, s => s.Source.French == "sous l’eau, sans Vitesse de nage");
         // The sahuagin swims: its Claws are not impeded.
         var claw = fight.AttacksOf(enemy).First(o => o.Melee);
-        Assert.DoesNotContain(fight.BuildAttack(enemy, claw, fight.Player, CombatRange.Melee).AdvantageSources, s => s.Source.French.StartsWith("sous l’eau"));
+        Assert.DoesNotContain(fight.BuildAttack(enemy, claw, fight.Player, 5).AdvantageSources, s => s.Source.French.StartsWith("sous l’eau"));
         Assert.True(Restored(fight).Underwater);
 
         // A ranged weapon misses beyond its normal range; Fire Bolt (a spell) is not impeded, but the water resists its fire.
@@ -505,7 +505,7 @@ public class MonsterTraitTests
             if (elora.IsOver || elora.Current != elora.Player)
                 continue;
             if (elora.AttacksOf(elora.Player).FirstOrDefault(o => !o.Melee && o.SpellId is null && o.RangeNormal < 60) is { } shot)
-                Assert.NotEmpty(elora.BuildAttack(elora.Player, shot, elora.Enemies[0], CombatRange.Far).AutoFailSources);
+                Assert.NotEmpty(elora.BuildAttack(elora.Player, shot, elora.Enemies[0], 60).AutoFailSources);
             elora.CastSpell("fire-bolt", elora.Enemies[0].Id);
             if (Text(elora).Contains("sous l’eau)"))
                 burnt++;

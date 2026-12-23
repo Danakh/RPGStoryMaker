@@ -11,7 +11,7 @@ namespace Rpg.Systems.Srd521.Combat;
 /// </summary>
 public static class CombatTactics
 {
-    /// <summary>A planned attack: from where (current band, or after one step closer), with what, against whom.</summary>
+    /// <summary>A planned attack: from where it stands or after one step closer, with what, against whom.</summary>
     private sealed record Plan(AttackOption Option, Combatant Target, bool Approach, bool Disengage, double Score);
 
     /// <summary>
@@ -167,7 +167,7 @@ public static class CombatTactics
             var plan = BestPlan(fight, ally, targets);
             if (plan is null)
             {
-                MoveCloserOrDash(fight, ally, targets.OrderBy(e => Fight.RangeBetween(ally, e)).ThenBy(e => e.HitPoints).First());
+                MoveCloserOrDash(fight, ally, targets.OrderBy(e => fight.Distance(ally, e)).ThenBy(e => e.HitPoints).First());
                 break;
             }
             Execute(fight, ally, plan);
@@ -208,11 +208,11 @@ public static class CombatTactics
     }
 
     /// <summary>The enemy <paramref name="prefer"/> designates among <paramref name="targets"/>, or null for the best attack.</summary>
-    private static Combatant? Preferred(Combatant pc, IReadOnlyList<Combatant> targets, CompanionTarget prefer) => prefer switch
+    private static Combatant? Preferred(Fight fight, Combatant pc, IReadOnlyList<Combatant> targets, CompanionTarget prefer) => prefer switch
     {
-        CompanionTarget.Nearest => targets.OrderBy(e => Fight.RangeBetween(pc, e)).ThenBy(e => e.HitPoints).FirstOrDefault(),
-        CompanionTarget.Weakest => targets.OrderBy(e => e.HitPoints).ThenBy(e => Fight.RangeBetween(pc, e)).FirstOrDefault(),
-        CompanionTarget.Strongest => targets.OrderByDescending(e => e.HitPoints).ThenBy(e => Fight.RangeBetween(pc, e)).FirstOrDefault(),
+        CompanionTarget.Nearest => targets.OrderBy(e => fight.Distance(pc, e)).ThenBy(e => e.HitPoints).FirstOrDefault(),
+        CompanionTarget.Weakest => targets.OrderBy(e => e.HitPoints).ThenBy(e => fight.Distance(pc, e)).FirstOrDefault(),
+        CompanionTarget.Strongest => targets.OrderByDescending(e => e.HitPoints).ThenBy(e => fight.Distance(pc, e)).FirstOrDefault(),
         _ => null,
     };
 
@@ -281,7 +281,7 @@ public static class CombatTactics
         fight.UseTacticalAbilities(pc, AbilityTacticPhase.Opening);
         // Ranger: Hunter's Mark on the nearest enemy (Bonus Action).
         if (!pc.BonusActionUsed && !fight.HasEffect("hunters-mark")
-            && fight.Enemies.Where(e => !e.Dead).OrderBy(e => Fight.RangeBetween(pc, e)).ThenBy(e => e.HitPoints).FirstOrDefault() is { } prey
+            && fight.Enemies.Where(e => !e.Dead).OrderBy(e => fight.Distance(pc, e)).ThenBy(e => e.HitPoints).FirstOrDefault() is { } prey
             && fight.CombatSpells().Any(s => s.Spell.Id == "hunters-mark") && fight.CanCast("hunters-mark", prey.Id) is null)
             fight.CastSpell("hunters-mark", prey.Id);
         // Rage, Reckless Attack, Second Wind, Lay On Hands.
@@ -309,11 +309,11 @@ public static class CombatTactics
         for (int guard = 0; guard < 10 && !fight.IsOver && (!pc.ActionUsed || pc.AttacksLeft > 0); guard++)
         {
             // Swallowed: only the swallower can be struck.
-            var targets = fight.Enemies.Where(e => !e.Dead && !Fight.Absent(e) && (pc.SwallowedBy is null || e.Id == pc.SwallowedBy)).OrderBy(e => Fight.RangeBetween(pc, e)).ThenBy(e => e.HitPoints).ToList();
+            var targets = fight.Enemies.Where(e => !e.Dead && !Fight.Absent(e) && (pc.SwallowedBy is null || e.Id == pc.SwallowedBy)).OrderBy(e => fight.Distance(pc, e)).ThenBy(e => e.HitPoints).ToList();
             // Possession: with no enemy left to strike, the body a ghost hides in is beaten down to free it.
             if (targets.Count == 0)
                 targets = [.. fight.PartySide.Where(p => p != pc && !p.IsDown && p.PossessedBy is not null)];
-            var preferred = Preferred(pc, targets, prefer);
+            var preferred = Preferred(fight, pc, targets, prefer);
             if (preferred is not null && BestPlan(fight, pc, [preferred]) is not null)
                 targets = [preferred];
             var plan = BestPlan(fight, pc, targets);
@@ -412,7 +412,7 @@ public static class CombatTactics
         {
             var extra = fight.Enemies.Where(e => !e.Dead)
                 .SelectMany(target => fight.AttacksOf(pc).Where(o => fight.CheckAttack(pc, o, target) is null)
-                    .Select(o => (Option: o, Target: target, Score: fight.ExpectedDamage(pc, o, target, Fight.RangeBetween(pc, target)))))
+                    .Select(o => (Option: o, Target: target, Score: fight.ExpectedDamage(pc, o, target, fight.Distance(pc, target)))))
                 .Where(x => x.Score > 0)
                 .OrderByDescending(x => x.Score)
                 .FirstOrDefault();
@@ -429,7 +429,7 @@ public static class CombatTactics
             var extra = fight.Enemies.Where(e => !e.Dead)
                 .SelectMany(target => fight.AttacksOf(pc)
                     .Where(o => fight.CanLightExtraAttack(pc, o) is null && fight.CheckAttack(pc, o, target) is null)
-                    .Select(o => (Option: o, Target: target, Score: fight.ExpectedDamage(pc, o, target, Fight.RangeBetween(pc, target)))))
+                    .Select(o => (Option: o, Target: target, Score: fight.ExpectedDamage(pc, o, target, fight.Distance(pc, target)))))
                 .OrderByDescending(x => x.Score)
                 .FirstOrDefault();
             if (extra.Option is not null)
@@ -449,23 +449,23 @@ public static class CombatTactics
         bool canStillMove = fight.Speed(attacker) > 0;
         foreach (var target in targets)
         {
-            var range = Fight.RangeBetween(attacker, target);
+            int feet = fight.Distance(attacker, target);
+            var closer = fight.NextStep(attacker, target);
             foreach (var option in OptionsOf(fight, attacker))
             {
                 // From the current position.
-                if (option.CanReach(range))
-                    Consider(new Plan(option, target, false, false, Weight(target) * fight.ExpectedDamage(attacker, option, target, range)));
+                if (option.CanReach(feet))
+                    Consider(new Plan(option, target, false, false, Weight(target) * fight.ExpectedDamage(attacker, option, target, feet)));
 
                 // One step closer first (only before attacking: a Multiattack is not split around a move).
-                if (!attacker.ActionUsed && canStillMove && range != CombatRange.Melee
-                    && attacker.MovementLeft >= fight.StepCostFor(attacker, range, range - 1) && option.CanReach(range - 1))
-                    Consider(new Plan(option, target, true, false, Weight(target) * fight.ExpectedDamage(attacker, option, target, range - 1)));
+                if (!attacker.ActionUsed && canStillMove && closer is { } step && attacker.MovementLeft >= step.Cost && option.CanReach(step.Distance))
+                    Consider(new Plan(option, target, true, false, Weight(target) * fight.ExpectedDamage(attacker, option, target, step.Distance)));
 
                 // Nimble Escape: disengage as a Bonus Action and step back to shoot without Disadvantage (not companions: they stay with the party).
-                if (attacker.IsEnemy && !attacker.ActionUsed && !option.Melee && range == CombatRange.Melee && !attacker.BonusActionUsed
+                if (attacker.IsEnemy && !attacker.ActionUsed && !option.Melee && feet <= Fight.Reach && !attacker.BonusActionUsed
                     && fight.CanDisengageAsBonus(attacker) && canStillMove
                     && attacker.MovementLeft >= CombatRanges.StepCost(CombatRange.Melee, CombatRange.Near))
-                    Consider(new Plan(option, target, false, true, Weight(target) * fight.ExpectedDamage(attacker, option, target, CombatRange.Near)));
+                    Consider(new Plan(option, target, false, true, Weight(target) * fight.ExpectedDamage(attacker, option, target, CombatRange.Near.Feet())));
             }
         }
         return best;
@@ -572,8 +572,7 @@ public static class CombatTactics
     /// <summary>Moves toward <paramref name="toward"/> with the movement left, without dashing.</summary>
     private static void MoveCloser(Fight fight, Combatant mover, Combatant toward)
     {
-        while (fight.Speed(mover) > 0 && !fight.IsOver && !mover.IsDown && Fight.RangeBetween(mover, toward) is var range && range != CombatRange.Melee
-            && mover.MovementLeft >= fight.StepCostFor(mover, range, range - 1))
+        while (fight.Speed(mover) > 0 && !fight.IsOver && !mover.IsDown && fight.NextStep(mover, toward) is { } step && mover.MovementLeft >= step.Cost)
             fight.Approach(toward.Id);
     }
 
@@ -583,10 +582,9 @@ public static class CombatTactics
         if (fight.Speed(mover) == 0)
             return;
         bool dashed = false;
-        while (Fight.RangeBetween(mover, toward) != CombatRange.Melee && !fight.IsOver && !mover.IsDown)
+        while (!fight.IsOver && !mover.IsDown && fight.NextStep(mover, toward) is { } step)
         {
-            var range = Fight.RangeBetween(mover, toward);
-            if (mover.MovementLeft >= fight.StepCostFor(mover, range, range - 1))
+            if (mover.MovementLeft >= step.Cost)
             {
                 fight.Approach(toward.Id);
                 continue;
@@ -607,7 +605,7 @@ public static class CombatTactics
             // Arrived without attacking (e.g. after a Dash that was not needed): attack if possible now.
             var targets = mover.OnPartySide ? fight.Enemies.Where(e => !e.Dead && !Fight.Hidden(e)).ToList() : fight.PartySide.Where(p => !p.IsDown && !Fight.Hidden(p) && p.SwallowedBy is null).ToList();
             var plan = targets.SelectMany(t => fight.AttacksOf(mover).Where(o => fight.CheckAttack(mover, o, t) is null)
-                .Select(o => new Plan(o, t, false, false, fight.ExpectedDamage(mover, o, t, Fight.RangeBetween(mover, t)))))
+                .Select(o => new Plan(o, t, false, false, fight.ExpectedDamage(mover, o, t, fight.Distance(mover, t)))))
                 .Where(p => p.Score > 0)
                 .OrderByDescending(p => p.Score)
                 .FirstOrDefault();
@@ -655,9 +653,9 @@ public static class CombatTactics
                 case Definitions.AttackLegendaryAction attack when fight.AttacksOf(monster).FirstOrDefault(o => o.Id == attack.AttackId) is { } atkOption:
                     foreach (var target in fight.Opponents(monster).Where(o => !o.IsDown && !Fight.Hidden(o) && o.SwallowedBy is null))
                     {
-                        var range = Fight.RangeBetween(monster, target);
-                        if (atkOption.CanReach(range))
-                            Consider(option, target, fight.ExpectedDamage(monster, atkOption, target, range));
+                        int feet = fight.Distance(monster, target);
+                        if (atkOption.CanReach(feet))
+                            Consider(option, target, fight.ExpectedDamage(monster, atkOption, target, feet));
                     }
                     break;
                 case Definitions.SaveAttackLegendaryAction save when monster.Monster.SaveAttacks.FirstOrDefault(a => a.Id == save.SaveAttackId) is { } saveAction:

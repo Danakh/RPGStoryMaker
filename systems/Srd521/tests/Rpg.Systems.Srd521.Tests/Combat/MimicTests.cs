@@ -54,10 +54,10 @@ public class MimicTests
 
         // Its Bite has Advantage and deals 2d8 + 3 against the creature it holds.
         var bite = fight.AttacksOf(mimic).Single(o => o.Id == "bite");
-        Assert.Contains(fight.BuildAttack(mimic, bite, thorin, CombatRange.Melee).AdvantageSources,
+        Assert.Contains(fight.BuildAttack(mimic, bite, thorin, 5).AdvantageSources,
             s => s.Mode == RollMode.Advantage && s.Source.French == "cible Agrippée par Mimique");
         var pseudopod = fight.AttacksOf(mimic).Single(o => o.Id == "pseudopod");
-        Assert.True(fight.ExpectedDamage(mimic, bite, thorin, CombatRange.Melee) > fight.ExpectedDamage(mimic, pseudopod, thorin, CombatRange.Melee) + 3);
+        Assert.True(fight.ExpectedDamage(mimic, bite, thorin, 5) > fight.ExpectedDamage(mimic, pseudopod, thorin, 5) + 3);
 
         // Escaping on the next turn has Disadvantage (kept in the saved fight).
         var restored = Restored(fight.Save());

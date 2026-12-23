@@ -138,9 +138,6 @@ public static class TravelEncounters
     public static int EncounterFeet(string? terrain, IRandomSource random) =>
         new DiceRoller(random).Roll(terrain is not null && TerrainTable.TryGetValue(terrain, out var rules) ? rules.EncounterDistance : "6d6").Total * 10;
 
-    /// <summary>The fight's band for a distance in feet: melee within 5 feet, near up to 45, far beyond.</summary>
-    public static CombatRange BandOf(int feet) => feet <= 5 ? CombatRange.Melee : feet <= 45 ? CombatRange.Near : CombatRange.Far;
-
     private static readonly Lazy<RandomTableSet<TravelEncounter>> Loaded = new(Load);
 
     public static RandomTableSet<TravelEncounter> Tables => Loaded.Value;
@@ -314,7 +311,7 @@ public static class TravelEncounters
             : l.Pick($"Discrétion du groupe contre Perception passive {lookout} : ", $"party's Stealth against Passive Perception {lookout}: ") + rolls[l]);
 
         int feet = EncounterFeet(terrain, random);
-        var band = BandOf(feet);
+        var band = CombatRanges.Of(feet);
         var label = Srd521GameRules.Distances.First(d => d.Range == band).Label;
         // Seen first and unseen: the player chooses to slip past or to strike first.
         if (sneaked)

@@ -8,22 +8,22 @@ using Rpg.Systems.Srd521.Text;
 namespace Rpg.Systems.Srd521.Combat;
 
 /// <summary>
-/// Paladin and Ranger features of levels 6 to 10 in fights. The Paladin's auras (game's rule on the bands: the aura reaches the
-/// members of the party's side standing in the Paladin's own band, that is the 10-foot Emanation; it is inactive while the
-/// Paladin is Incapacitated) and Abjure Foes; the Hunter's Defensive Tactics (Escape the Horde, Multiattack Defense).
+/// Paladin and Ranger features of levels 6 to 10 in fights. The Paladin's auras (a 10-foot Emanation reaching the party's side,
+/// inactive while the Paladin is Incapacitated) and Abjure Foes; the Hunter's Defensive Tactics (Escape the Horde, Multiattack
+/// Defense).
 /// </summary>
 public sealed partial class Fight
 {
     // ───────────── Auras ─────────────
 
     /// <summary>
-    /// Whether <paramref name="c"/> stands within <paramref name="paladin"/>'s Aura of Protection band: the Paladin's own
-    /// band (10-foot Emanation), or also the next one after Aura Expansion (level 18, 30-foot Emanation).
+    /// Whether <paramref name="c"/> stands within <paramref name="paladin"/>'s Aura of Protection: a 10-foot Emanation, 30 feet
+    /// after Aura Expansion (level 18).
     /// </summary>
     private bool InAuraOf(Combatant paladin, Combatant c) =>
-        RangeBetween(paladin, c) <= (StatsOf(paladin).AuraExpanded ? CombatRange.Near : CombatRange.Melee);
+        Distance(paladin, c) <= (StatsOf(paladin).AuraExpanded ? 30 : 10);
 
-    /// <summary>The Paladins whose Aura of Protection covers <paramref name="c"/> (itself included): conscious, in the band.</summary>
+    /// <summary>The Paladins whose Aura of Protection covers <paramref name="c"/> (itself included): conscious, close enough.</summary>
     private IEnumerable<Combatant> AuraBearers(Combatant c) =>
         !c.OnPartySide ? [] : PartySide.Where(p => p.IsPlayer && !p.Incapacitated && StatsOf(p).AuraOfProtectionSource is not null && InAuraOf(p, c));
 
@@ -70,7 +70,7 @@ public sealed partial class Fight
         // Abjure Foes: Frightened, it can only move or act (an enemy within reach acts, one out of reach moves).
         if (c.IsEnemy && c.AbjuredUntilRound > 0 && !c.Incapacitated)
         {
-            if (c.Range == CombatRange.Melee || AttacksOf(c).Any(o => !o.Melee))
+            if (InMelee(Player, c) || AttacksOf(c).Any(o => !o.Melee))
                 c.MovementLeft = 0;
             else
                 c.ActionUsed = c.BonusActionUsed = true;

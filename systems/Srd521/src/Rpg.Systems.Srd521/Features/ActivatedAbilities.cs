@@ -215,7 +215,7 @@ public interface IFightTurn
     /// <summary>The combatant stops hiding and loses an Invisibility that ends when it acts (a breath, a spell aimed at someone).</summary>
     void Reveal(LocalizedText why);
 
-    /// <summary>Teleports one band farther from every enemy (Cloud's Jaunt).</summary>
+    /// <summary>Teleports farther from every enemy (Cloud's Jaunt).</summary>
     void MoveAwayFromEnemies();
 
     /// <summary>The actor deals <paramref name="amount"/> damage from <paramref name="source"/> (its damage type, a spell's own rules) to the enemy <paramref name="target"/>, told with <paramref name="detail"/>.</summary>

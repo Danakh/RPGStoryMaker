@@ -3,32 +3,94 @@ using Rpg.Localization;
 namespace Rpg.Systems.Srd521.Combat;
 
 /// <summary>
-/// Positions on the line of bands (<see cref="Fight.RangeBetween"/>): the player character stays at 0 and leads the party;
-/// enemies stand at their band (<see cref="Combatant.Range"/>); a companion or an ally may step forward on its own
-/// (<see cref="Combatant.Advance"/>) to reach an enemy, and come back to the party. Every distance is measured between two
-/// combatants, so an enemy in melee with a companion who went ahead may be near the player character.
+/// Positions: every distance is asked of the <see cref="Field"/> and every move goes through it, so that no rule knows how the
+/// battlefield is drawn. What a move costs and brings about is decided here: Difficult Terrain, Opportunity Attacks, what awaits
+/// those who come into melee. The player character leads the party: their moves are the party's (<see cref="Approach"/>,
+/// <see cref="Retreat"/>); a companion or an ally may go ahead on its own to reach an enemy, and come back.
 /// </summary>
 public sealed partial class Fight
 {
+    /// <summary>How far apart two creatures in melee are at most, in feet.</summary>
+    internal const int Reach = 5;
+
+    /// <summary>How far from the party a creature that goes away leaves the fight, in feet.</summary>
+    internal const int Far = 60;
+
+    /// <summary>Where everyone stands.</summary>
+    internal IBattlefield Field { get; } = new LineField();
+
+    // ───────────── Distances ─────────────
+
+    /// <summary>The distance between two combatants, in feet.</summary>
+    public int Distance(Combatant a, Combatant b) => Field.Distance(a, b);
+
+    /// <summary>Whether two combatants are within reach of each other.</summary>
+    public bool InMelee(Combatant a, Combatant b) => Field.Distance(a, b) <= Reach;
+
+    /// <summary>The distance between the <see cref="Actor"/> (the party character acting now) and <paramref name="other"/>, in feet.</summary>
+    internal int DistanceTo(Combatant other) => Field.Distance(Actor, other);
+
+    /// <summary>Whether <paramref name="other"/> is in melee with the <see cref="Actor"/>.</summary>
+    internal bool InMelee(Combatant other) => InMelee(Actor, other);
+
+    /// <summary>Whether <paramref name="other"/> is reached by what the <see cref="Actor"/> aims at the group of <paramref name="target"/>.</summary>
+    internal bool Together(Combatant other, Combatant target) => Field.Together(Actor, other, target);
+
+    /// <summary>The band where <paramref name="c"/> stands from the player character: what a fight without a map is saved with.</summary>
+    internal CombatRange BandOf(Combatant c) => CombatRanges.Of(Distance(Player, c));
+
+    /// <summary>"Mira est trop loin de Thorin (proche) : il faut être au contact."</summary>
+    private LocalizedText OutOfReach(Combatant from, Combatant to)
+    {
+        var distance = Field.Describe(from, to);
+        return LocalizedText.Create(l => l.Pick(
+            $"{to.Name[l]} est trop loin de {from.Name[l]} ({distance[l]}) : il faut être au contact.",
+            $"{to.Name[l]} is too far from {from.Name[l]} ({distance[l]}): they must be within reach."));
+    }
+
+    // ───────────── Moves ─────────────
+
     /// <summary>
-    /// <paramref name="mover"/> (not the player character) steps one band toward <paramref name="target"/>: enemies in melee
+    /// The steps that take <paramref name="mover"/> into melee with <paramref name="target"/>, at what they really cost. An enemy
+    /// pays 10 feet more to come into melee while Spirit Guardians are up (the last 10 feet are inside the 15-foot Emanation, where
+    /// its Speed is halved: the game's reading on bands), and 10 feet more to step on the ground where an area was left (Grease's
+    /// Difficult Terrain, a 10-foot square).
+    /// </summary>
+    internal IEnumerable<FieldStep> StepsToward(Combatant mover, Combatant target)
+    {
+        foreach (var step in Field.Toward(mover, target))
+            yield return !mover.IsEnemy ? step : step with
+            {
+                Cost = step.Cost + (step.Distance <= Reach && SpiritGuardiansUp ? 10 : 0)
+                    + (_lingering.Any(a => a.CasterId is null && a.Band.Feet() == step.Distance) && OnTheGround(mover) ? 10 : 0),
+            };
+    }
+
+    /// <summary>The next step of <paramref name="mover"/> toward <paramref name="target"/> (<see cref="StepsToward"/>); null when they are in melee.</summary>
+    internal FieldStep? NextStep(Combatant mover, Combatant target)
+    {
+        foreach (var step in StepsToward(mover, target))
+            return step;
+        return null;
+    }
+
+    private static LocalizedText AlreadyInMelee(Combatant target) =>
+        LocalizedText.Create(l => l.Pick($"{target.Name[l]} est déjà au contact.", $"{target.Name[l]} is already in melee."));
+
+    /// <summary>
+    /// <paramref name="mover"/> (not the player character) takes a step toward <paramref name="target"/>: enemies in melee
     /// with it that it leaves make their Opportunity Attacks (unless it Disengaged), then it moves.
     /// </summary>
     private void Step(Combatant mover, Combatant target)
     {
         if (target.Dead || target == mover || (mover.IsEnemy && target.IsEnemy))
             throw new LocalizedException("Cible invalide.", "Invalid target.");
-        var range = RangeBetween(mover, target);
-        if (range == CombatRange.Melee)
-            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est déjà au contact.", $"{target.Name[l]} is already in melee.")));
-        int direction = Math.Sign(BandIndex(target) - BandIndex(mover));
-        var to = range - 1;
-        Spend(mover, StepCostFor(mover, range, to));
-        int from = BandIndex(mover);
-        var inMelee = Opponents(mover).Where(o => !o.Dead && RangeBetween(mover, o) == CombatRange.Melee).ToList();
+        if (NextStep(mover, target) is not { } step)
+            throw new LocalizedException(AlreadyInMelee(target));
+        Spend(mover, step.Cost);
+        var inMelee = Opponents(mover).Where(o => InMelee(mover, o)).ToList();
         // Whoever stands in melee with the mover and will not any more takes its chance.
-        var left = Opponents(mover).Where(o => !o.Dead && RangeBetween(mover, o) == CombatRange.Melee && BandIndex(o) != from + direction).ToList();
-        foreach (var opponent in left)
+        foreach (var opponent in Field.LeftBehind(mover, target, inMelee))
         {
             if (mover.IsDown || IsOver)
                 return;
@@ -36,21 +98,17 @@ public sealed partial class Fight
         }
         if (mover.IsDown || IsOver)
             return;
-        if (mover.OnPartySide)
-        {
-            mover.Advance = Math.Clamp(mover.Advance + direction, 0, (int)CombatRange.Far);
-            if (MountOf(mover) is { } mount)
-                mount.Advance = mover.Advance;
-        }
-        else
-            mover.Range = (CombatRange)Math.Clamp((int)mover.Range + direction, (int)CombatRange.Melee, (int)CombatRange.Far);
+        Field.StepToward(mover, target);
+        if (MountOf(mover) is { } mount)
+            Field.PlaceWith(mount, mover);
+        var distance = Field.Describe(mover, target);
         Say(LocalizedText.Create(l => target.OnPartySide && mover.OnPartySide
-            ? l.Pick($"{mover.Name[l]} revient vers {target.Name[l]} ({RangeBetween(mover, target).Name()[l]}).", $"{mover.Name[l]} moves back toward {target.Name[l]} ({RangeBetween(mover, target).Name()[l]}).")
+            ? l.Pick($"{mover.Name[l]} revient vers {target.Name[l]} ({distance[l]}).", $"{mover.Name[l]} moves back toward {target.Name[l]} ({distance[l]}).")
             : mover.OnPartySide
-                ? l.Pick($"{mover.Name[l]} s’avance vers {target.Name[l]} ({RangeBetween(mover, target).Name()[l]}).", $"{mover.Name[l]} moves toward {target.Name[l]} ({RangeBetween(mover, target).Name()[l]}).")
-                : l.Pick($"{mover.Name[l]} s’approche de {target.Name[l]} ({RangeBetween(mover, target).Name()[l]}).", $"{mover.Name[l]} moves toward {target.Name[l]} ({RangeBetween(mover, target).Name()[l]}).")));
+                ? l.Pick($"{mover.Name[l]} s’avance vers {target.Name[l]} ({distance[l]}).", $"{mover.Name[l]} moves toward {target.Name[l]} ({distance[l]}).")
+                : l.Pick($"{mover.Name[l]} s’approche de {target.Name[l]} ({distance[l]}).", $"{mover.Name[l]} moves toward {target.Name[l]} ({distance[l]}).")));
         // Arriving in melee of opponents: they are found, Spirit Guardians strike, a readied attack goes off.
-        foreach (var opponent in Opponents(mover).Where(o => !o.Dead && RangeBetween(mover, o) == CombatRange.Melee).ToList())
+        foreach (var opponent in Opponents(mover).Where(o => InMelee(mover, o)).ToList())
         {
             var enemy = mover.IsEnemy ? mover : opponent;
             RevealTo(enemy);
@@ -65,24 +123,21 @@ public sealed partial class Fight
         }
         // An unnoticed gelatinous cube it steps up to: it walks into it.
         if (mover.OnPartySide)
-            foreach (var cube in Opponents(mover).Where(o => !o.Dead && RangeBetween(mover, o) == CombatRange.Melee && !inMelee.Contains(o)).ToList())
+            foreach (var cube in Opponents(mover).Where(o => InMelee(mover, o) && !inMelee.Contains(o)).ToList())
                 WalkIntoCube(cube, [mover]);
         // A monster's Spirit Guardians: its Emanation reaches whoever is now in melee with it.
-        foreach (var opponent in Opponents(mover).Where(o => !o.Dead && RangeBetween(mover, o) == CombatRange.Melee).ToList())
+        foreach (var opponent in Opponents(mover).Where(o => InMelee(mover, o)).ToList())
             MonsterSpiritGuardians(mover.IsEnemy ? mover : opponent, mover.IsEnemy ? opponent : mover);
     }
 
-    /// <summary>"Mira est trop loin de Thorin (proche) : il faut être au contact."</summary>
-    internal static LocalizedText OutOfReach(Combatant from, Combatant to) => LocalizedText.Create(l => l.Pick(
-        $"{to.Name[l]} est trop loin de {from.Name[l]} ({RangeBetween(from, to).Name()[l]}) : il faut être au contact.",
-        $"{to.Name[l]} is too far from {from.Name[l]} ({RangeBetween(from, to).Name()[l]}): they must be within reach."));
+    // ───────────── Apart from the party ─────────────
 
-    /// <summary>Whether a companion or an ally stands apart from the party (it stepped forward on its own).</summary>
-    public static bool Apart(Combatant c) => c.OnPartySide && c.Advance > 0;
+    /// <summary>Whether a companion or an ally stands apart from the party (it went ahead on its own).</summary>
+    public bool Apart(Combatant c) => c.OnPartySide && !InMelee(Player, c);
 
     /// <summary>
-    /// The current companion or ally steps back one band toward the player character (to tend them, to stand with the
-    /// party again). Null when it can; else why not.
+    /// The current companion or ally steps back toward the player character (to tend them, to stand with the party again).
+    /// Null when it can; else why not.
     /// </summary>
     public LocalizedText? CanRejoin()
     {
@@ -111,13 +166,13 @@ public sealed partial class Fight
     {
         foreach (var member in PartySide.Where(Apart).ToList())
         {
-            foreach (var enemy in Enemies.Where(e => !e.Dead && RangeBetween(member, e) == CombatRange.Melee && BandIndex(e) != 0).ToList())
+            foreach (var enemy in Field.LeftBehind(member, Player, Enemies.Where(e => !e.Dead)))
             {
                 if (member.IsDown || IsOver)
                     break;
                 OpportunityAttack(enemy, member);
             }
-            member.Advance = 0;
+            Field.PlaceWith(member, Player);
         }
     }
 }

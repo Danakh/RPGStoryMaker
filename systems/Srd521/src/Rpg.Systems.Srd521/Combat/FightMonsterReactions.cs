@@ -64,7 +64,7 @@ public sealed partial class Fight
             return;
         _pendingMonsterRedirect = null;
         var deflect = monster.Monster!.Traits.OfType<DeflectMissileTrait>().First();
-        if (attacker.Dead || IsOver || RangeBetween(monster, attacker).Feet() > 60 || !CanSee(monster, attacker))
+        if (attacker.Dead || IsOver || Distance(monster, attacker) > 60 || !CanSee(monster, attacker))
             return;
         var save = RollSave(attacker, deflect.Ability, deflect.Dc, null);
         Say(LocalizedText.Create(l => $"  {deflect.Name[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(save, SaveLabel(attacker, deflect.Ability))[l]}"));

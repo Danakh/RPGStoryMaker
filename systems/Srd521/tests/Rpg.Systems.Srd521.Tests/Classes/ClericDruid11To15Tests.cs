@@ -184,7 +184,7 @@ public class ClericDruid11To15Tests
 
         var goblin = fight.Enemies[0];
         var bow = fight.AttacksOf(goblin).Single(o => !o.Melee);
-        var setup = fight.BuildAttack(goblin, bow, member, CombatRange.Near);
+        var setup = fight.BuildAttack(goblin, bow, member, 30);
         Assert.Contains(setup.Modifiers, m => m.Source.French == "Sanctuaire de dame Nature (Abri partiel) de la cible" && m.Value == -2);
 
         // Past its minute, it no longer covers.

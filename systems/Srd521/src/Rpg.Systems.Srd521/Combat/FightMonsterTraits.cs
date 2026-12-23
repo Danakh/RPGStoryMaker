@@ -198,8 +198,7 @@ public sealed partial class Fight
             {
                 if (c.IsDown || IsOver || ImmuneTo(c, monster, "aura") || c.SwallowedBy is not null)
                     continue;
-                var range = RangeBetween(monster, c);
-                if (aura.RangeFeet <= 5 ? range != CombatRange.Melee : range.Feet() > aura.RangeFeet)
+                if (Distance(monster, c) > Math.Max(Reach, aura.RangeFeet))
                     continue;
                 if (aura.Sight && !CanSee(c, monster))
                     continue;
@@ -225,7 +224,7 @@ public sealed partial class Fight
             return;
         foreach (var aura in monster.Monster.Traits.OfType<DamageAuraTrait>())
         {
-            var victims = Opponents(monster).Where(o => !o.Dead && o.SwallowedBy is null && RangeBetween(monster, o) == CombatRange.Melee).ToList();
+            var victims = Opponents(monster).Where(o => !o.Dead && o.SwallowedBy is null && InMelee(monster, o)).ToList();
             if (victims.Count == 0)
                 continue;
             Say(LocalizedText.Create(l => $"{monster.Name[l]} — {aura.Name[l]}" + l.Pick(" : ", ": ") + string.Join(", ", victims.Select(v => v.Name[l])) + "."));
@@ -241,7 +240,7 @@ public sealed partial class Fight
     {
         if (monster.Monster?.Traits.OfType<DeathBurstTrait>().FirstOrDefault() is not { } burst)
             return;
-        var victims = _order.Where(o => o != monster && !o.Dead && o.SwallowedBy is null && RangeBetween(monster, o) == CombatRange.Melee).ToList();
+        var victims = _order.Where(o => o != monster && !o.Dead && o.SwallowedBy is null && InMelee(monster, o)).ToList();
         if (victims.Count == 0)
             return;
         Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} explose ({burst.Name[l]}) : ", $"{monster.Name[l]} explodes ({burst.Name[l]}): ")
@@ -368,13 +367,13 @@ public sealed partial class Fight
             setup.AddAdvantage(authority, RollMode.Advantage);
     }
 
-    /// <summary>The Aura of Authority an enemy stands in (its own or an ally's, within 10 feet: the same band), or null.</summary>
+    /// <summary>The Aura of Authority an enemy stands in (its own or an ally's, within 10 feet: in melee), or null.</summary>
     private LocalizedText? AuthorityOver(Combatant c)
     {
         if (!c.IsEnemy || c.Dead)
             return null;
         var captain = Enemies.FirstOrDefault(e => !e.Dead && !e.Incapacitated && e.Monster?.Has<AuraOfAuthorityTrait>() == true
-            && (e == c || RangeBetween(e, c) == CombatRange.Melee));
+            && (e == c || InMelee(e, c)));
         return captain?.Monster!.Traits.OfType<AuraOfAuthorityTrait>().First().Name;
     }
 

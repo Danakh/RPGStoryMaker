@@ -29,7 +29,7 @@ public sealed partial class Fight
         var target = cast.Target!;
         int extraBolts = 3 + (cast.Plan.Spell.Spell.Upcast?.Targets ?? 0) * cast.Plan.ExtraLevels;
         var targets = new List<Combatant> { target };
-        targets.AddRange(Enemies.Where(e => e != target && !e.Dead && !Absent(e)).OrderBy(e => RangeOf(e).Feet()).Take(extraBolts));
+        targets.AddRange(Enemies.Where(e => e != target && !e.Dead && !Absent(e)).OrderBy(e => DistanceTo(e)).Take(extraBolts));
         var (value, text) = RollDamage(DiceExpression.Parse("10d8"), critical: false, greatWeapon: false);
         foreach (var t in targets)
         {

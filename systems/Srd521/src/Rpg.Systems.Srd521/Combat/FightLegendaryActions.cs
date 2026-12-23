@@ -132,12 +132,12 @@ public sealed partial class Fight
         bool wasDisengaged = monster.Disengaged;
         monster.MovementLeft = feet;
         monster.Disengaged = true;
-        while (!IsOver && !monster.IsDown && !target.Dead && !option.CanReach(RangeBetween(monster, target))
-            && monster.MovementLeft >= StepCostFor(monster, RangeBetween(monster, target), RangeBetween(monster, target) - 1))
+        while (!IsOver && !monster.IsDown && !target.Dead && !option.CanReach(Distance(monster, target))
+            && NextStep(monster, target) is { } step && monster.MovementLeft >= step.Cost)
             Step(monster, target);
         monster.MovementLeft = savedMovement;
         monster.Disengaged = wasDisengaged;
-        if (!IsOver && !monster.IsDown && !target.Dead && option.CanReach(RangeBetween(monster, target)))
+        if (!IsOver && !monster.IsDown && !target.Dead && option.CanReach(Distance(monster, target)))
             ResolveAttack(monster, option, target, AttackKind.Legendary);
     }
 }

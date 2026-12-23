@@ -38,7 +38,7 @@ public sealed record MonsterAttackDefinition
     public required MonsterAttackKind Kind { get; init; }
     /// <summary>Attack roll bonus as written in the stat block.</summary>
     public required int Bonus { get; init; }
-    /// <summary>In feet, for melee attacks: beyond 5 feet the attack reaches the bands it covers (the roper's Tentacle, 60 feet).</summary>
+    /// <summary>In feet, for melee attacks: beyond 5 feet the attack reaches farther than melee (the roper's Tentacle, 60 feet).</summary>
     public int Reach { get; init; } = 5;
     /// <summary>Normal / long range in feet, for ranged attacks.</summary>
     public int? RangeNormal { get; init; }
@@ -306,7 +306,7 @@ public sealed record BloodiedAdvantageTrait : MonsterTrait
 public sealed record BloodFrenzyTrait : MonsterTrait;
 
 /// <summary>
-/// The monster and its allies within 10 feet of it (the same band) have Advantage on attack rolls and saving throws,
+/// The monster and its allies within 10 feet of it have Advantage on attack rolls and saving throws,
 /// unless it has the Incapacitated condition.
 /// </summary>
 public sealed record AuraOfAuthorityTrait : MonsterTrait;
@@ -348,7 +348,7 @@ public sealed record OozeCubeTrait : MonsterTrait
 
 /// <summary>
 /// Reel (the roper), part of its Multiattack after its first attacks: each creature it grapples is pulled up to
-/// <see cref="Feet"/> straight toward it — one band closer.
+/// <see cref="Feet"/> straight toward it.
 /// </summary>
 public sealed record ReelTrait : MonsterTrait
 {
@@ -523,7 +523,7 @@ public sealed record RampageTrait : MonsterTrait
 }
 
 /// <summary>
-/// Reaction when a creature it can see makes an attack roll against it: a Small or Medium ally within 5 feet (the same band)
+/// Reaction when a creature it can see makes an attack roll against it: a Small or Medium ally within 5 feet
 /// swaps places with it and becomes the target instead (the goblin boss's Redirect Attack).
 /// </summary>
 public sealed record RedirectAttackTrait : MonsterTrait;

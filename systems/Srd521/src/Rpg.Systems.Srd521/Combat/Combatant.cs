@@ -18,8 +18,8 @@ public enum CombatSide
 
 /// <summary>
 /// A participant of a <see cref="Fight"/>: a character of the player's party (the player character, or a companion
-/// played by <see cref="CompanionTactics"/>) or one monster. The party stands together: an enemy's
-/// <see cref="Range"/> is its distance to the whole party.
+/// played by <see cref="CompanionTactics"/>), one monster, or an ally. Where it stands is known to the battlefield alone
+/// (<see cref="Fight.Field"/>).
 /// </summary>
 public sealed partial class Combatant
 {
@@ -87,15 +87,6 @@ public sealed partial class Combatant
     public int TemporaryHitPoints { get; internal set; }
     public int ArmorClass { get; internal set; }
     public ConditionState Conditions { get; internal set; } = ConditionState.None;
-
-    /// <summary>For enemies: distance band to the player character (and the party standing with them). Unused for the party's side.</summary>
-    public CombatRange Range { get; internal set; } = CombatRange.Near;
-
-    /// <summary>
-    /// For a member of the party's side (a companion, an ally): how many bands it stepped forward from the player character
-    /// toward the enemies on its own (<see cref="Fight.RangeBetween"/>); 0 when it stands with them.
-    /// </summary>
-    public int Advance { get; internal set; }
 
     /// <summary>For a party character in the saddle: id of the ally it rides (<see cref="Fight.Mount"/>); null on foot.</summary>
     public string? MountId { get; internal set; }

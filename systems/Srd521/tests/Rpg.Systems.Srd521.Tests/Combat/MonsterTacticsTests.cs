@@ -86,7 +86,7 @@ public class MonsterTacticsTests
             if (!Text(fight).Contains("Bulette : Bond (action Bonus), 6 m de déplacement en plus."))
                 continue;
             leaps++;
-            Assert.Equal(CombatRange.Melee, fight.Enemies[0].Range);
+            Assert.Equal(5, fight.Distance(fight.Player, fight.Enemies[0]));
             Assert.Contains("Bulette → Thorin", Text(fight));
         }
         Assert.True(leaps > 0);

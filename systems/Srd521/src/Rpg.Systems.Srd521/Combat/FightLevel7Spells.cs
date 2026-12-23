@@ -103,7 +103,7 @@ public sealed partial class Fight
                         $"healing light: {healDiceText} = {amount} → {wounded.Name[l]} +{healed} HP ({wounded.HitPoints}/{wounded.MaxHitPoints}).")));
                     return;
                 }
-                var enemy = fight.Enemies.Where(e => !e.Dead).OrderBy(e => fight.RangeOf(e).Feet()).FirstOrDefault();
+                var enemy = fight.Enemies.Where(e => !e.Dead).OrderBy(e => fight.DistanceTo(e)).FirstOrDefault();
                 if (enemy is null)
                 {
                     fight.Say(cast.Line("aucune cible à portée.", "no target in range."));
@@ -166,7 +166,7 @@ public sealed partial class Fight
             },
         },
         // Etherealness: stepping into the Border Ethereal makes material-plane creatures unable to perceive or reach you — the
-        // game's rule plays it like Dimension Door (two bands away from every enemy, no Opportunity Attacks); unlike Dimension
+        // game's rule plays it like Dimension Door (far away from every enemy, no Opportunity Attacks); unlike Dimension
         // Door it is not a teleport, so it is never refused for lack of a far enemy.
         new("etherealness")
         {
@@ -174,8 +174,8 @@ public sealed partial class Fight
             {
                 foreach (var enemy in fight.Enemies.Where(e => !e.Dead).ToList())
                 {
-                    PushAway(fight.Actor, enemy);
-                    PushAway(fight.Actor, enemy);
+                    fight.Field.Push(fight.Actor, enemy);
+                    fight.Field.Push(fight.Actor, enemy);
                 }
                 fight.Say(cast.Line("passage dans la Frontière éthérée : hors de portée et de vue des créatures qui n’y sont pas (jusqu’à 8 heures).",
                     "steps into the Border Ethereal: out of the reach and sight of creatures not there too (up to 8 hours)."));

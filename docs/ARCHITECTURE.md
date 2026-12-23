@@ -24,10 +24,10 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 
 | # | Finding | Measure | Hinders |
 |---|---|---|---|
-| T3 | **Combat geometry inside the SRD's `Fight`**: positions per creature (line of zones) read and written directly by the attacks, spells, conditions and tactics | `Range` / `Advance` / `RangeBetween` in some 40 files; `Fight` alone is a partial class of ≈ 14,000 lines | Milestone 4 (grid), then 6 (marching order) |
 | T10 | **Several vocabularies of effects**: the primitives exist (`Definitions/Effects.cs`), the data is still written with each family's own fields | — | New content, when it is written |
 | T11 | **The whole catalog in the GM's schema and prompt**, but for `start_combat`, filtered by context | 330 monsters (filtered), every item | Small models under grammar |
 | T13 | **`GameHost` is a single class** (characters, content, games, views, portraits, stories) | ≈ 1,000 lines in 6 files | Pictures after the turn, budgets (3bis): give each a class of its own (`GameHost` asks it), not a seventh file |
+| T14 | **The SRD's `Fight` is a single class**: partial files over one shared state (its geometry left it on 2026-12-23) | ≈ 13,900 lines in 58 files | Nothing planned, by itself. What the grid brings (areas from templates, the member the player commands) gets classes of its own, given the fight, as in the game engine |
 
 ### What the review of 2026-12-22 changes in the plan
 
@@ -38,7 +38,7 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 ### Dependency map between pieces of work
 
 ```
-T3 IBattlefield, LineField ──▶ 4.1 Rpg.Tactics ──▶ 4.3 GridField ──▶ 4.5 party control, 4.6 ──▶ M6 dungeons, regions
+4.1 Rpg.Tactics ──▶ 4.3 GridField ──▶ 4.5 party control, 4.6 ──▶ M6 dungeons, regions
 M3b page on a phone, PWA ──▶ 4.7 map of the fight
 ```
 
@@ -106,31 +106,26 @@ What both systems need is in the core ([RULE_SYSTEMS.md](RULE_SYSTEMS.md), "Shar
 
 The roadmap sets its steps; here is how they hook into the rest.
 
-### Abstract battlefield (T3) — before anything else
+### The battlefield: what the grid adds to it
 
-Positions per creature exist at the scale of zones: a line of zones seen from the hero (always at 0), foes at their `Range`, members of the party's side at their `Combatant.Advance`. Move this geometry out of `Fight` behind an interface, the line of zones becoming the first implementation (`LineField`, current behavior unchanged) and the grid the second (`GridField`).
+The rules of a fight count in feet and ask `IBattlefield` for every distance and every move (`systems/Srd521/CLAUDE.md`, "Positions"). The line of zones is its first implementation (`LineField`), the grid the second (`GridField`). The interface holds what a line needs; the grid brings the rest, the line answering what the zones answer today:
 
-```csharp
-public interface IBattlefield
-{
-    int Distance(Combatant a, Combatant b);                    // in feet
-    bool InReach(Combatant attacker, Combatant target, int reach);
-    IReadOnlyList<Combatant> InArea(AreaShape shape, Combatant origin, Combatant? target);
-    Cover CoverBetween(Combatant attacker, Combatant target);
-    LightLevel LightAt(Combatant c);
-    MoveResult Move(Combatant mover, MoveIntent intent, int feet);   // towards / away from / up to
-    IEnumerable<Combatant> LeavesReachOf(Combatant mover, MoveIntent intent);   // Opportunity Attacks
-    JsonElement Save();
-}
-```
+| To add | Today, on zones |
+|---|---|
+| `InArea(shape, origin, target)`: who an area reaches | A number of feet, or `Together` (same distance from who aims), written in each rule. Allies suffer neither the monsters' areas nor their spells, whose targets are the party's characters: they will through `InArea` |
+| `CoverBetween(attacker, target)`, `LightAt(c)` | One cover for the whole fight (`Fight.Cover`); the hero's lights and the distance to them |
+| Where an area stays on the ground | `LingeringArea.Band` (Grease, Wall of Fire): whoever is at that distance from the hero, or from the monster that laid it |
+| How far to `Push` (5, 10, 15 feet), a square to go to | One zone, whatever the distance; a step toward or away from someone |
+| The reach of each creature, for Opportunity Attacks | `Fight.Reach`, 5 feet for everyone (an attack's own reach already counts in feet) |
+| `Save()`, `FightState.Field` polymorphic (`"kind"`, absent = the line) | A zone per combatant (`CombatantState.Range`, `Advance`). A fight in progress keeps its field: it does not change mode |
 
-`LineField` only needs the first part of it (distances, who stands with whom, movements); areas, cover and light per position come with the grid. `FightState.Field` will be polymorphic (`"kind"`); a fight in progress keeps its field (a fight does not change mode). 10-foot reach and several separate melees within one zone only make sense at that scale. Allies, which today suffer neither monsters' areas nor spells (targets: the party's characters), suffer them through `InArea`.
+One habit of the line stays in `Fight` and will have to go: the hero leads the party. Their approach brings one enemy into melee **with everyone** (`Approach`), their retreat takes everyone along (`GatherParty`); on a grid the hero moves alone, among all the opponents they come to, as `Step` already plays it for everyone else.
 
 ### Steps
 
 - **`src/Rpg.Tactics`** (4.1): a generic project that only depends on `Rpg.Core` and `Rpg.Localization`. Abstract topology from the start (`IGridTopology`: square cells, then hexes for milestone 6); `TacticalMap`, occupation, paths (A* with a provided cost), line of sight, templates. Added to the isolation tests.
 - **The system's contract**: `IGridRules` (cost of entering a square, space occupied depending on size, moving through, cover from an occupant) passed to the algorithms; implemented in the SRD.
-- **Plugging into combat**: `GridField : IBattlefield`. Attacks, spells, conditions, abilities only see the interface; areas of effect go through `InArea` with the templates of `Rpg.Tactics`. If a rule of grid mode requires changing `Fight` anywhere other than in the battlefield, the interface is to be completed rather than worked around.
+- **Plugging into combat**: `GridField : IBattlefield`, areas of effect through `InArea` with the templates of `Rpg.Tactics`. If a rule of grid mode requires changing `Fight` anywhere other than in the battlefield, the interface is to be completed rather than worked around. The fight chooses its field when it starts (`Fight.Field`).
 - **Content** (4.2): `TacticalMapDefinition` in `Rpg.Game/Settings`, carried by `SettingLocation.Map` and `AdventureEncounter.Map`; goes through import, the author schema and the editor like the rest.
 - **Views**: `EncounterView.Map` (`TacticalMapView`: squares, tokens, reachable and visible squares, template preview) → `EncounterDto.Map`; the `EncounterUpdated` hub event is enough. Commands stay text (`move e5`): CLI, web and automatic player keep the same way in.
 - **Party control** (4.5): `Combatant.Control` (`Player`, `Tactics`) and the sheets per member (`PartySheetsPanel`); delegating a companion is a game option. Hitloaw's fights in formation already do both inside its `Fight` (`Commanded`, `Delegated`), with command menus shown one at a time (`EncounterView.Menus`): compare before writing it for the SRD, and share what is the same.
@@ -152,7 +147,7 @@ Reuses `Rpg.Tactics` (milestone 4) and the existing world rather than adding a t
 - Dungeon: each room is a **named region of the map** and a **child `Location`** of the place — visited, items, light, facts, NPCs already work. Refactoring: `LocationLink` gains a state (`open / closed / locked / stuck`, secret); `travel` and `Route` respect it. Doors and searches are a family of actions. Hitloaw's labyrinths (`Location.Rules`, guild maps) are the first user to compare with.
 - 10-minute exploration turn = `PassTime`; light sources through `TimedEffect`; wandering encounters through `RandomTable` and the threats' clocks.
 - Region: hexagonal `IGridTopology` (4.1), terrain per cell → pace (`TravelPace`) and encounter terrain; a discovered place is a `create_location` done by the engine.
-- Marching order: `GameSession.MarchingOrder` (members and followers per rank, generic), set by a command of the player like the companions' tactics (no GM call, logged), told to the GM in the party's reminder, and read by the system when a fight starts (`IPartyRules`: the starting `Advance` of each in zones, their squares on a grid; Hitloaw: the rows of its formation).
+- Marching order: `GameSession.MarchingOrder` (members and followers per rank, generic), set by a command of the player like the companions' tactics (no GM call, logged), told to the GM in the party's reminder, and read by the system when a fight starts (`IPartyRules`: where the SRD places each one on its battlefield, zone or square; Hitloaw: the rows of its formation).
 
 ## 7. Milestone 7 — Public server with accounts
 

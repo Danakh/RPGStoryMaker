@@ -79,10 +79,10 @@ public sealed partial class Fight
     /// <summary>The monster that laid an area, while it is still in the fight; null for an area of the party.</summary>
     private Combatant? CasterOf(LingeringArea area) => area.CasterId is { } id ? _order.FirstOrDefault(c => c.Id == id && !c.Dead) : null;
 
-    /// <summary>Whether <paramref name="c"/> stands in <paramref name="area"/>: an enemy at its band, or a creature of the party's side at its distance from the monster that laid it.</summary>
+    /// <summary>Whether <paramref name="c"/> stands in <paramref name="area"/>: an enemy at its distance from the player character, or a creature of the party's side at its distance from the monster that laid it.</summary>
     private bool InArea(LingeringArea area, Combatant c) => area.CasterId is null
-        ? c.IsEnemy && area.Band == c.Range
-        : c.OnPartySide && CasterOf(area) is { } caster && RangeBetween(caster, c) == area.Band;
+        ? c.IsEnemy && Distance(Player, c) == area.Band.Feet()
+        : c.OnPartySide && CasterOf(area) is { } caster && Distance(caster, c) == area.Band.Feet();
 
     /// <summary>Whether <paramref name="c"/> stands on the ground (no Fly Speed), so that an area on the ground reaches it.</summary>
     private bool OnTheGround(Combatant c) => CreatureOf(c).FlySpeed == 0 && !c.DragonWingsActive;
@@ -118,13 +118,13 @@ public sealed partial class Fight
         spellId is not null && _catalog.Spells.GetValueOrDefault(spellId) is { } spell ? SpellSource(spell, type) : null;
 
     /// <summary>
-    /// The save of an area as it appears (Grease, an oil poured): each enemy on the ground at <paramref name="band"/> saves or has
-    /// the condition; then the area stays (<see cref="AddLingering"/>).
+    /// The save of an area as it appears (Grease, an oil poured): each enemy on the ground there saves or has the condition; then
+    /// the area stays (<see cref="AddLingering"/>).
     /// </summary>
     private void LayArea(LingeringArea area)
     {
         var areaCondition = area.Condition!.Value;
-        foreach (var enemy in Enemies.Where(e => !e.Dead && e.HitPoints > 0 && !Absent(e) && e.Range == area.Band && OnTheGround(e)).ToList())
+        foreach (var enemy in Enemies.Where(e => !e.Dead && e.HitPoints > 0 && !Absent(e) && InArea(area, e) && OnTheGround(e)).ToList())
         {
             if (enemy.Conditions.Has(areaCondition) || ImmuneTo(enemy, areaCondition))
                 continue;

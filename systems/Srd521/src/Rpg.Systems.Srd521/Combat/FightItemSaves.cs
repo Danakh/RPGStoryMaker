@@ -50,10 +50,10 @@ public sealed partial class Fight
                 : throw new LocalizedException("Précisez la créature visée (numéro).", "Specify the targeted creature (number).");
             if (target.Dead || target == c || Absent(target))
                 throw new LocalizedException("Cible invalide.", "Invalid target.");
-            if (RangeOf(target).Feet() > use.RangeFeet)
+            if (DistanceTo(target) > use.RangeFeet)
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                     $"{target.Name[l]} est hors de portée ({RulesText.Distance(use.RangeFeet, l)}).", $"{target.Name[l]} is out of range ({RulesText.Distance(use.RangeFeet, l)}).")));
-            if (BehindTotalCover(target, RangeOf(target)) is { } hidden)
+            if (BehindTotalCover(target, DistanceTo(target)) is { } hidden)
                 throw new LocalizedException(hidden);
             if (!CanSee(c, target))
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne voit pas {target.Name[l]}.", $"{c.Name[l]} cannot see {target.Name[l]}.")));
@@ -64,8 +64,8 @@ public sealed partial class Fight
         }
         int reach = cone ? use.ConeFeet : use.RangeFeet;
         var targets = use.Everyone
-            ? _order.Where(o => o == c || Affectable(o) && RangeOf(o).Feet() <= reach).Where(o => !o.Dead).ToList()
-            : Enemies.Where(e => Affectable(e) && RangeOf(e).Feet() <= reach && !e.ImmuneTo.Contains(ItemImmunity(gear))).ToList();
+            ? _order.Where(o => o == c || Affectable(o) && DistanceTo(o) <= reach).Where(o => !o.Dead).ToList()
+            : Enemies.Where(e => Affectable(e) && DistanceTo(e) <= reach && !e.ImmuneTo.Contains(ItemImmunity(gear))).ToList();
         if (!use.Everyone && targets.Count == 0)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"Aucun adversaire à portée de {gear.Name[l]} ({RulesText.Distance(reach, l)}).", $"No enemy within reach of {gear.Name[l]} ({RulesText.Distance(reach, l)}).")));

@@ -457,9 +457,9 @@ public class MagicItemTests
             Assert.True(FightCommands.Execute(fight, "utiliser poussière de disparition"), Log(fight));
             return fight;
         }
-        bool TargetUnseen(Fight fight) => fight.BuildAttack(fight.Player, fight.AttacksOf(fight.Player)[0], fight.Enemies[0], CombatRange.Melee)
+        bool TargetUnseen(Fight fight) => fight.BuildAttack(fight.Player, fight.AttacksOf(fight.Player)[0], fight.Enemies[0], 5)
             .AdvantageSources.Any(a => a.Source.French == "cible Invisible");
-        bool AttackerUnseen(Fight fight) => fight.BuildAttack(fight.Enemies[0], fight.AttacksOf(fight.Enemies[0])[0], fight.Player, CombatRange.Melee)
+        bool AttackerUnseen(Fight fight) => fight.BuildAttack(fight.Enemies[0], fight.AttacksOf(fight.Enemies[0])[0], fight.Player, 5)
             .AdvantageSources.Any(a => a.Mode == RollMode.Advantage && a.Source.French == "Invisible");
 
         var plain = Dusted(thorin);
@@ -475,7 +475,7 @@ public class MagicItemTests
         // See Invisibility: the caster sees the goblin; the goblin does not see Thorin.
         var spell = Dusted(thorin with { ActiveSpells = [Spellcasting.SeeInvisibilityEffect] });
         Assert.False(TargetUnseen(spell));
-        Assert.Contains(spell.BuildAttack(spell.Player, spell.AttacksOf(spell.Player)[0], spell.Enemies[0], CombatRange.Melee).AdvantageSources,
+        Assert.Contains(spell.BuildAttack(spell.Player, spell.AttacksOf(spell.Player)[0], spell.Enemies[0], 5).AdvantageSources,
             a => a.Mode == RollMode.Advantage && a.Source.French == "Invisible");
         // See Invisibility lasts an hour: it survives the fight.
         Assert.Contains(Spellcasting.SeeInvisibilityEffect, Spellcasting.EndShortEffects(thorin with { ActiveSpells = [Spellcasting.SeeInvisibilityEffect] }, afterFight: true).ActiveSpells);
@@ -506,7 +506,7 @@ public class MagicItemTests
         Assert.Single(Fight.Restore(Catalog, fight.Save(), new SeededRandomSource(1)).LingeringAreas);
         // Difficult Terrain: stepping into it costs the enemies 10 feet more.
         var bare = Fight.Start(Catalog, thorin, [new EnemyGroup("goblin-warrior", 1, CombatRange.Near)], new ScriptedRandomSource([20, 1]));
-        Assert.Equal(bare.StepCostFor(bare.Enemies[0], CombatRange.Near, CombatRange.Melee) + 10, fight.StepCostFor(fight.Enemies[1], CombatRange.Near, CombatRange.Melee));
+        Assert.Equal(bare.NextStep(bare.Enemies[0], bare.Player)!.Value.Cost + 10, fight.NextStep(fight.Enemies[1], fight.Player)!.Value.Cost);
     }
 
     [Fact]
@@ -619,7 +619,7 @@ public class MagicItemTests
         var fight = Fight.Start(Catalog, sheet, [new EnemyGroup("zombie", 1, CombatRange.Near)], new ScriptedRandomSource([20, 1, 15, 2, 2, 2, 2]));
         var shot = fight.AttacksOf(fight.Player).First(o => o.Id == bow.Id);
         Assert.Equal("arrows-plus-2", shot.AmmunitionId);
-        Assert.Equal(2, fight.BuildAttack(fight.Player, shot, fight.Enemies[0], CombatRange.Near).Modifiers.Single(m => m.Source.English.StartsWith("Arrows", StringComparison.Ordinal)).Value);
+        Assert.Equal(2, fight.BuildAttack(fight.Player, shot, fight.Enemies[0], 30).Modifiers.Single(m => m.Source.English.StartsWith("Arrows", StringComparison.Ordinal)).Value);
         fight.Attack(shot.Id, fight.Enemies[0].Id);
         // The magic piece is the one spent, and the ordinary arrows are untouched.
         var after = fight.ResultingSheet;
@@ -704,15 +704,15 @@ public class MagicItemTests
         var goblin = fight.Enemies[0];
         var bow = fight.AttacksOf(goblin).First(o => !o.Melee);
         var melee = fight.AttacksOf(goblin).First(o => o.Melee);
-        Assert.Equal(-2, fight.BuildAttack(goblin, bow, fight.Player, CombatRange.Far).Modifiers.Single(m => m.Source.English == "Arrow-Catching Shield").Value);
-        Assert.DoesNotContain(fight.BuildAttack(goblin, melee, fight.Player, CombatRange.Melee).Modifiers, m => m.Source.English == "Arrow-Catching Shield");
+        Assert.Equal(-2, fight.BuildAttack(goblin, bow, fight.Player, 60).Modifiers.Single(m => m.Source.English == "Arrow-Catching Shield").Value);
+        Assert.DoesNotContain(fight.BuildAttack(goblin, melee, fight.Player, 5).Modifiers, m => m.Source.English == "Arrow-Catching Shield");
 
         // Cloak of Displacement: Disadvantage on attacks against the wearer until it takes damage.
         var cloaked = Wearing(FightTests.Thorin(), "cloak-of-displacement");
         var second = Fight.Start(Catalog, cloaked, [new EnemyGroup("goblin-warrior", 1, CombatRange.Melee)], new SeededRandomSource(1));
         var attacker = second.Enemies[0];
         var scimitar = second.AttacksOf(attacker).First(o => o.Melee);
-        Assert.Equal(RollMode.Disadvantage, second.BuildAttack(attacker, scimitar, second.Player, CombatRange.Melee).EffectiveMode);
+        Assert.Equal(RollMode.Disadvantage, second.BuildAttack(attacker, scimitar, second.Player, 5).EffectiveMode);
         // The goblin's own attack is rolled against it, and the wearer's next turn clears whatever damage suppressed.
         second.EndTurn();
         while (second.Current != second.Player && !second.IsOver)
@@ -721,7 +721,7 @@ public class MagicItemTests
         Assert.False(second.Player.DisplacementSuppressed, Log(second));
         // Damage suppresses it: the attacks that follow are rolled normally.
         second.Player.DisplacementSuppressed = true;
-        Assert.Equal(RollMode.Normal, second.BuildAttack(attacker, scimitar, second.Player, CombatRange.Melee).EffectiveMode);
+        Assert.Equal(RollMode.Normal, second.BuildAttack(attacker, scimitar, second.Player, 5).EffectiveMode);
     }
 
     /// <summary>The rare, very rare and legendary items whose rules are grants: one item at a time (3 attuned items at most).</summary>

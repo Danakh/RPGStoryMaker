@@ -162,7 +162,7 @@ public sealed partial class Fight
         public bool HasBardicDie(AbilityTarget target) => fight.Find(target.Id).Sheet.BardicDie is not null;
 
         public IReadOnlyList<AbilityTarget> Enemies =>
-            [.. fight.Enemies.Where(e => !e.Dead).Select(e => new AbilityTarget(e.Id, e.Name, e.HitPoints, e.MaxHitPoints, false) { Enemy = true, Feet = fight.RangeOf(e).Feet() })];
+            [.. fight.Enemies.Where(e => !e.Dead).Select(e => new AbilityTarget(e.Id, e.Name, e.HitPoints, e.MaxHitPoints, false) { Enemy = true, Feet = fight.DistanceTo(e) })];
 
         public bool Save(AbilityTarget target, Ability ability, int dc, Conditions.Condition? against = null, bool magical = false)
         {
@@ -269,7 +269,7 @@ public sealed partial class Fight
         public void MoveAwayFromEnemies()
         {
             foreach (var enemy in fight.Enemies.Where(e => !e.Dead))
-                PushAway(c, enemy);
+                fight.Field.Push(c, enemy);
         }
 
         public void Damage(AbilityTarget target, AttackOption source, int amount, LocalizedText detail)

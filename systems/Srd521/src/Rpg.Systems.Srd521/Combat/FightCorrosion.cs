@@ -80,7 +80,7 @@ public sealed partial class Fight
     private void ReactToHit(Combatant attacker, Combatant target)
     {
         if (target.Monster?.Traits.OfType<ReactionOnHitTrait>().FirstOrDefault() is not { } reaction || target.Dead || target.ReactionUsed
-            || target.Incapacitated || attacker.Dead || IsOver || RangeBetween(attacker, target) != CombatRange.Melee
+            || target.Incapacitated || attacker.Dead || IsOver || !InMelee(attacker, target)
             || target.Monster.SaveAttacks.FirstOrDefault(a => a.Id == reaction.Action) is not { } action)
             return;
         if (action.CorrodesMetal && MetalTarget(attacker) is null)

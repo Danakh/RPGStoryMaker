@@ -52,10 +52,10 @@ public sealed partial class Fight
     };
 
     /// <summary>The cover of a target against an attack or effect coming from out of melee (none in melee).</summary>
-    private int CoverAgainst(CombatRange range) => range == CombatRange.Melee ? 0 : CoverBonus(Cover);
+    private int CoverAgainst(int feet) => feet <= Reach ? 0 : CoverBonus(Cover);
 
     /// <summary>Total Cover hides <paramref name="target"/> from a direct attack or spell coming from out of melee.</summary>
-    internal LocalizedText? BehindTotalCover(Combatant target, CombatRange range) => Cover == FightCover.Total && range != CombatRange.Melee
+    internal LocalizedText? BehindTotalCover(Combatant target, int feet) => Cover == FightCover.Total && feet > Reach
         ? LocalizedText.Create(l => l.Pick($"{target.Name[l]} est derrière un Abri total : on ne peut le viser qu’au contact.",
             $"{target.Name[l]} is behind Total Cover: it can only be targeted in melee."))
         : null;
@@ -112,7 +112,7 @@ public sealed partial class Fight
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
         if (target.Dead || target.IsPlayer)
             throw new LocalizedException("Cible invalide.", "Invalid target.");
-        if (RangeOf(target) != CombatRange.Melee)
+        if (!InMelee(target))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est hors d’allonge : approchez-vous d’abord.", $"{target.Name[l]} is out of reach: move closer first.")));
         if (Size(target) > Size(c) + 1)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est trop grand (plus d’une catégorie de taille au-dessus).", $"{target.Name[l]} is too big (more than one size larger).")));
@@ -212,9 +212,9 @@ public sealed partial class Fight
                 Inflict(target, Condition.Prone, name);
             else
             {
-                PushAway(Actor, target);
-                Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est repoussé de {RulesText.Distance(5, l)}, hors d’allonge ({CombatRange.Near.Name()[l]}).",
-                    $"{target.Name[l]} is pushed {RulesText.Distance(5, l)} away, out of reach ({CombatRange.Near.Name()[l]}).")));
+                var distance = Field.Push(Actor, target);
+                Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est repoussé de {RulesText.Distance(5, l)}, hors d’allonge ({distance[l]}).",
+                    $"{target.Name[l]} is pushed {RulesText.Distance(5, l)} away, out of reach ({distance[l]}).")));
             }
         }
         CheckOutcome();
@@ -259,7 +259,7 @@ public sealed partial class Fight
                 EndGrapple(held, LocalizedText.Empty);
             else if (grappler is null || grappler.IsDown || grappler.Incapacitated)
                 EndGrapple(held, new("l’agrippeur est Neutralisé", "the grappler is Incapacitated"));
-            else if (RangeBetween(held, grappler).Feet() > GrappleReach(grappler))
+            else if (Distance(held, grappler) > GrappleReach(grappler))
                 EndGrapple(held, new("hors d’allonge", "out of reach"));
         }
     }
@@ -275,8 +275,8 @@ public sealed partial class Fight
 
     /// <summary>
     /// Reel (the roper), after its first attacks: each member of the party's side it grapples farther than 5 feet is pulled
-    /// one band toward it (forced movement: no Opportunity Attack). A companion or an ally steps out of the party toward it;
-    /// the hero, who leads the party, is pulled with it — the game's reading of a line of bands. Returns whether it reeled.
+    /// toward it (forced movement: no Opportunity Attack). A companion or an ally steps out of the party toward it; the hero, who
+    /// leads the party, is pulled with it. Returns whether it reeled.
     /// </summary>
     /// <param name="early">Before <see cref="ReelTrait.After"/> attacks: the monster has nothing else to strike in reach.</param>
     internal bool Reel(Combatant monster, bool early = false)
@@ -284,21 +284,17 @@ public sealed partial class Fight
         if (monster.Monster?.Traits.OfType<ReelTrait>().FirstOrDefault() is not { } reel || monster.Incapacitated || !monster.ActionUsed
             || (!early && monster.AttacksMade.Count < reel.After))
             return false;
-        var held = PartySide.Where(p => p.GrappledBy == monster.Id && !p.Dead && RangeBetween(p, monster) != CombatRange.Melee).ToList();
+        var held = PartySide.Where(p => p.GrappledBy == monster.Id && !p.Dead && !InMelee(p, monster)).ToList();
         if (held.Count == 0)
             return false;
         foreach (var p in held)
         {
-            int bands = Math.Max(1, reel.Feet / 30);
-            for (int i = 0; i < bands && RangeBetween(p, monster) != CombatRange.Melee; i++)
-            {
-                if (p.IsHero)
-                    monster.Range--;
-                else
-                    p.Advance = Math.Clamp(p.Advance + Math.Sign(BandIndex(monster) - BandIndex(p)), 0, (int)CombatRange.Far);
-            }
-            Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} — {reel.Name[l]} : {p.Name[l]} est tiré vers lui ({RangeBetween(p, monster).Name()[l]}).",
-                $"{monster.Name[l]} — {reel.Name[l]}: {p.Name[l]} is pulled toward it ({RangeBetween(p, monster).Name()[l]}).")));
+            int steps = Math.Max(1, reel.Feet / 30);
+            for (int i = 0; i < steps && !InMelee(p, monster); i++)
+                Field.StepToward(p, monster);
+            var distance = Field.Describe(p, monster);
+            Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} — {reel.Name[l]} : {p.Name[l]} est tiré vers lui ({distance[l]}).",
+                $"{monster.Name[l]} — {reel.Name[l]}: {p.Name[l]} is pulled toward it ({distance[l]}).")));
         }
         return true;
     }
@@ -528,7 +524,7 @@ public sealed partial class Fight
             throw new LocalizedException("Cible invalide.", "Invalid target.");
         if (Current.ActionUsed)
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
-        if (RangeOf(target) != CombatRange.Melee)
+        if (!InMelee(target))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} doit être dans un rayon de 1,50 m.", $"{target.Name[l]} must be within 5 feet.")));
     }
 
@@ -568,7 +564,7 @@ public sealed partial class Fight
                 $"Only damage wakes {sleeper.Name[l]} from the sleep of {deep.Item.Name[l]}.")));
         if (c.ActionUsed)
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
-        if (RangeBetween(c, sleeper) != CombatRange.Melee)
+        if (!InMelee(c, sleeper))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{sleeper.Name[l]} doit être dans un rayon de 1,50 m.", $"{sleeper.Name[l]} must be within 5 feet.")));
     }
 
@@ -615,7 +611,7 @@ public sealed partial class Fight
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
         var watchers = Enemies.Where(e => !e.Dead && !e.Incapacitated).ToList();
         bool unseen = watchers.All(e => !CanSee(e, c));
-        bool behindCover = Cover is FightCover.ThreeQuarters or FightCover.Total && watchers.All(e => RangeOf(e) != CombatRange.Melee);
+        bool behindCover = Cover is FightCover.ThreeQuarters or FightCover.Total && watchers.All(e => !InMelee(e));
         if (!unseen && !behindCover)
             throw new LocalizedException(
                 "Se cacher demande d’être hors de vue de tous les adversaires : dans les Ténèbres où ils ne voient pas, ou derrière un Abri supérieur sans adversaire au contact.",

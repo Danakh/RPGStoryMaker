@@ -74,18 +74,17 @@ public sealed partial class Fight
 
     private bool Reaches(Combatant monster, MonsterSaveAttackDefinition action, Combatant p) => action.Area switch
     {
-        MonsterArea.Melee => RangeBetween(monster, p) == CombatRange.Melee,
-        MonsterArea.Near => RangeBetween(monster, p) != CombatRange.Far,
-        MonsterArea.Far => RangeBetween(monster, p).Feet() <= 60,
-        _ when action.RangeFeet <= 5 => RangeBetween(monster, p) == CombatRange.Melee,
-        _ => RangeBetween(monster, p).Feet() <= action.RangeFeet,
+        MonsterArea.Melee => InMelee(monster, p),
+        MonsterArea.Near => Distance(monster, p) <= 30,
+        MonsterArea.Far => Distance(monster, p) <= 60,
+        _ => Distance(monster, p) <= Math.Max(Reach, action.RangeFeet),
     };
 
     /// <summary>Every party character the action reaches when aimed at <paramref name="target"/>.</summary>
     private List<Combatant> SaveAttackArea(Combatant monster, MonsterSaveAttackDefinition action, Combatant target) => action.Area switch
     {
         MonsterArea.Single => [target],
-        MonsterArea.Group => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && !Holds(monster, action, p) && RangeBetween(monster, p) == RangeBetween(monster, target) && Size(p) <= action.MaxSize && !Immune(monster, action, p) && !Hindered(action, p))],
+        MonsterArea.Group => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && !Holds(monster, action, p) && Field.Together(monster, p, target) && Size(p) <= action.MaxSize && !Immune(monster, action, p) && !Hindered(action, p))],
         _ => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && !Holds(monster, action, p) && Size(p) <= action.MaxSize && Reaches(monster, action, p) && !Immune(monster, action, p) && !Hindered(action, p))],
     };
 
@@ -403,7 +402,7 @@ public sealed partial class Fight
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} est lui-même pris dans {cube.Name[l]}.", $"{c.Name[l]} is caught in {cube.Name[l]} too.")));
         if (c.ActionUsed)
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
-        if (RangeBetween(c, cube) != CombatRange.Melee)
+        if (!InMelee(c, cube))
             throw new LocalizedException(OutOfReach(c, cube));
         return (cube, ooze);
     }

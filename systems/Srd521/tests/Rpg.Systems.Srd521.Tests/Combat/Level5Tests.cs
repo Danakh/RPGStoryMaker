@@ -92,7 +92,7 @@ public class Level5Tests
         Assert.Equal(movement, fight.Player.MovementLeft);
         Assert.Contains("Thorin se dégage sans provoquer d’attaque d’Opportunité.", Text(fight));
         Assert.DoesNotContain("attaque d’Opportunité)", Text(fight));
-        Assert.Equal(CombatRange.Near, fight.Enemies[0].Range);
+        Assert.Equal(30, fight.Distance(fight.Player, fight.Enemies[0]));
     }
 
     [Fact]

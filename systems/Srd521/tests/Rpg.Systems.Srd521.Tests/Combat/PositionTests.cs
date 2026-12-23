@@ -6,8 +6,8 @@ using Rpg.Systems.Srd521.Definitions;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// Positions on the line of bands: a companion or an ally may go ahead of the party to reach an enemy; every distance is
-/// measured between two combatants, the player character staying the party's anchor.
+/// Positions in a fight: a companion or an ally may go ahead of the party to reach an enemy; every distance is measured between
+/// two combatants, the player character leading the party. The line itself: <see cref="LineFieldTests"/>.
 /// </summary>
 public class PositionTests
 {
@@ -24,7 +24,7 @@ public class PositionTests
                 allies: [new FightAlly("Croc", "wolf")]);
             for (int turn = 0; turn < 3 && !fight.IsOver; turn++)
             {
-                if (fight.PartySide.Any(Fight.Apart) && fight.Current.IsHero)
+                if (fight.PartySide.Any(fight.Apart) && fight.Current.IsHero)
                     return fight;
                 fight.EndTurn();
             }
@@ -39,37 +39,38 @@ public class PositionTests
             allies: [new FightAlly("Varek", "guard")]);
         var (goblin, varek) = (fight.Enemies[0], fight.Allies[0]);
 
-        Assert.Equal(CombatRange.Near, Fight.RangeBetween(fight.Player, goblin));
-        Assert.Equal(CombatRange.Melee, Fight.RangeBetween(fight.Player, varek));
-        Assert.Equal(CombatRange.Near, Fight.RangeBetween(varek, goblin));
-        Assert.False(Fight.Apart(varek));
+        Assert.Equal(30, fight.Distance(fight.Player, goblin));
+        Assert.True(fight.InMelee(fight.Player, varek));
+        Assert.Equal(30, fight.Distance(varek, goblin));
+        Assert.False(fight.Apart(varek));
 
         // Gone ahead, the one in front is in melee with the goblin, the party a band behind.
         var ahead = PipAhead();
-        var front = ahead.PartySide.First(Fight.Apart);
-        Assert.Equal((CombatRange)front.Advance, Fight.RangeBetween(front, ahead.Player));
+        var front = ahead.PartySide.First(ahead.Apart);
+        Assert.False(ahead.InMelee(front, ahead.Player));
+        Assert.Equal(ahead.Distance(ahead.Player, front), ahead.Distance(front, ahead.Player));
     }
 
     [Fact]
     public void ACompanion_GoesAheadToReachAnEnemy_AndTheRetreatGathersTheParty()
     {
         var fight = PipAhead();
-        var ahead = fight.PartySide.First(Fight.Apart);
+        var ahead = fight.PartySide.First(fight.Apart);
         var log = string.Join("\n", fight.Log.Select(e => e.Text.French));
         Assert.Contains($"{ahead.Name.French} s’avance vers", log);
         // An enemy in melee with the one ahead is not in melee with Thorin.
-        Assert.All(fight.Enemies.Where(e => !e.Dead && Fight.RangeBetween(ahead, e) == CombatRange.Melee),
-            e => Assert.NotEqual(CombatRange.Melee, Fight.RangeBetween(fight.Player, e)));
+        Assert.All(fight.Enemies.Where(e => !e.Dead && fight.InMelee(ahead, e)), e => Assert.False(fight.InMelee(fight.Player, e)));
 
         // Saved with the fight.
         var restored = Fight.Restore(Catalog, fight.Save(), new SeededRandomSource(9));
-        Assert.Equal(ahead.Advance, restored.Find(ahead.Id).Advance);
+        foreach (var a in fight.Order)
+            Assert.All(fight.Order, b => Assert.Equal(fight.Distance(a, b), restored.Distance(restored.Find(a.Id), restored.Find(b.Id))));
 
         // Thorin backs away: everyone comes back with him.
         if (!fight.Player.ActionUsed && fight.Speed(fight.Player) > 0)
         {
             fight.Retreat();
-            Assert.All(fight.PartySide.Where(p => !p.Dead), p => Assert.Equal(0, p.Advance));
+            Assert.DoesNotContain(fight.PartySide, p => !p.Dead && fight.Apart(p));
         }
     }
 }

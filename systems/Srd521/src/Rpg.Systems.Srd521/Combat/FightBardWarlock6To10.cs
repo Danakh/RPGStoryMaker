@@ -24,7 +24,7 @@ public sealed partial class Fight
         if (against is not (Condition.Charmed or Condition.Frightened) || !c.OnPartySide || result.Success != false || result.AutoFailed)
             return result;
         var bard = Party.FirstOrDefault(p => !p.Dead && !p.IsDown && !p.Incapacitated && !p.ReactionUsed
-            && (p == c || RangeBetween(p, c) != CombatRange.Far) && StatsOf(p).CountercharmSource is not null);
+            && Distance(p, c) <= 30 && StatsOf(p).CountercharmSource is not null);
         if (bard is null)
             return result;
         bard.ReactionUsed = true;

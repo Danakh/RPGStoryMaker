@@ -134,12 +134,12 @@ public sealed class Srd521Encounter : IEncounter
                     if (c.IsAlly)
                         parts.Add(l.Pick("accompagnant", "follower"));
                     if (c.IsEnemy)
-                        parts.Add(c.Range.Name()[l]);
+                        parts.Add(Fight.Field.Describe(pc, c)[l]);
                     // Gone ahead of the party: how far from the character, and who it is in melee with.
                     if (Fight.Apart(c))
                     {
-                        var engaged = Fight.Enemies.Where(e => !e.Dead && Fight.RangeBetween(c, e) == CombatRange.Melee).Select(e => e.Name[l]).ToList();
-                        parts.Add(l.Pick($"en avant ({Fight.RangeBetween(c, pc).Name()[l]} du personnage)", $"ahead ({Fight.RangeBetween(c, pc).Name()[l]} from the character)")
+                        var engaged = Fight.Enemies.Where(e => !e.Dead && Fight.InMelee(c, e)).Select(e => e.Name[l]).ToList();
+                        parts.Add(l.Pick($"en avant ({Fight.Field.Describe(pc, c)[l]} du personnage)", $"ahead ({Fight.Field.Describe(pc, c)[l]} from the character)")
                             + (engaged.Count == 0 ? "" : l.Pick(", au contact de ", ", in melee with ") + string.Join(", ", engaged)));
                     }
                     if (c.IsEnemy && !Fight.CanSee(pc, c))
@@ -181,7 +181,7 @@ public sealed class Srd521Encounter : IEncounter
             var attacks = Fight.AttacksOf(pc);
             var living = Fight.Enemies.Where(e => !e.Dead).ToList();
             bool canRetreat = pc.MovementLeft > 0 && pc.MovementLeft >= Fight.RetreatCost && Fight.PartySide.All(p => (p.Dead || p.SwallowedBy is null) && (p.IsDown || Fight.GrapplerOf(p) is null));
-            bool allFar = living.All(e => e.Range == CombatRange.Far);
+            bool allFar = living.All(e => Fight.Distance(pc, e) >= Fight.Far);
             LocalizedText MoveHint(int feet) => LocalizedText.Create(l => l.Pick($"Déplacement : {RulesText.Distance(feet, l)}", $"Movement: {RulesText.Distance(feet, l)}"));
             // Retreating moves away from every enemy: offered next to each of them, before or after attacking.
             var retreat = new EncounterCommand(allFar ? T("S’échapper", "Get away") : T("Reculer", "Retreat"), "retreat",
@@ -268,12 +268,12 @@ public sealed class Srd521Encounter : IEncounter
                     if (Fight.CanReadySpell(known.Spell.Id, enemy.Id) is null)
                         commands.Add(new(LocalizedText.Create(l => l.Pick("Intention : ", "Ready: ") + known.Spell.Name[l]), $"ready cast {known.Spell.Id} {i + 1}",
                             T("Action : le sort est retenu (Concentration) et libéré par la Réaction s’il s’approche ou attaque", "Action: the spell is held (Concentration) and released by the Reaction if it comes close or attacks")));
-                if (enemy.Range != CombatRange.Melee && pc.MovementLeft >= Fight.ApproachCost(enemy))
+                if (!Fight.InMelee(pc, enemy) && pc.MovementLeft >= Fight.ApproachCost(enemy))
                     commands.Add(new(T("S’approcher", "Approach"), $"approach {i + 1}", MoveHint(Fight.ApproachCost(enemy))));
                 if (canRetreat)
                     commands.Add(retreat);
                 if (commands.Count > 0)
-                    groups.Add(new(LocalizedText.Create(l => $"{enemy.DisplayName[l]} ({enemy.Range.Name()[l]})"), commands));
+                    groups.Add(new(LocalizedText.Create(l => $"{enemy.DisplayName[l]} ({Fight.Field.Describe(pc, enemy)[l]})"), commands));
             }
 
             // A member of the party a ghost possesses: struck down to 0 Hit Points to free them.

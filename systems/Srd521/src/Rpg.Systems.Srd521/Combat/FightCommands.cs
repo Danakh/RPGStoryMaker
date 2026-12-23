@@ -419,7 +419,7 @@ public static class FightCommands
         {
             var state = enemy.Dead
                 ? Fight.OutOfFightName(enemy)[l]
-                : $"{enemy.HitPoints}/{enemy.MaxHitPoints} {l.Pick("PV", "HP")}, {l.Pick("CA", "AC")} {enemy.ArmorClass}, {enemy.Range.Name()[l]}"
+                : $"{enemy.HitPoints}/{enemy.MaxHitPoints} {l.Pick("PV", "HP")}, {l.Pick("CA", "AC")} {enemy.ArmorClass}, {fight.Field.Describe(fight.Player, enemy)[l]}"
                   + (enemy.Form is not null && Fight.FormOf(enemy) is { } form ? ", " + form.Name[l] : "")
                   + string.Concat(enemy.Conditions.Active.Select(c => ", " + RulesText.Name(c)[l]))
                   + (enemy.HideDc > 0 ? l.Pick($", caché (DD {enemy.HideDc} pour le trouver)", $", hidden (DC {enemy.HideDc} to find it)") : "");
@@ -660,7 +660,7 @@ public static class FightCommands
         }
         var usable = options.Where(o => fight.CheckAttack(pc, o, target) is null && (!extra || fight.CanLightExtraAttack(pc, o) is null)).ToList();
         if (usable.Count == 0 && drawable.Where(o => fight.CheckAttack(pc, o, target) is null).ToList() is { Count: > 0 } toDraw)
-            return (toDraw.MaxBy(o => fight.ExpectedDamage(pc, o, target, Fight.RangeBetween(pc, target)))!, true);
+            return (toDraw.MaxBy(o => fight.ExpectedDamage(pc, o, target, fight.Distance(pc, target)))!, true);
         if (usable.Count == 0)
         {
             if (extra && options.Select(o => fight.CanLightExtraAttack(pc, o)).FirstOrDefault(r => r is not null) is { } reason)
@@ -668,6 +668,6 @@ public static class FightCommands
             throw new LocalizedException((options.Count > 0 ? fight.CheckAttack(pc, options[0], target) : null)
                 ?? new LocalizedText("Aucune arme utilisable.", "No usable weapon."));
         }
-        return (usable.MaxBy(o => fight.ExpectedDamage(pc, o, target, Fight.RangeBetween(pc, target)))!, false);
+        return (usable.MaxBy(o => fight.ExpectedDamage(pc, o, target, fight.Distance(pc, target)))!, false);
     }
 }

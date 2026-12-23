@@ -124,7 +124,7 @@ public sealed partial class Fight
         Damage(pc, BoonSource(new("Tonnerre des cieux", "Storm’s Thunder"), DamageType.Thunder), attacker, value, DamageType.Thunder, critical: false, LocalizedText.Invariant(text));
     }
 
-    /// <summary>Cloud's Jaunt (Bonus Action): a 30-foot teleport, one band farther from every enemy (<see cref="Features.FightAbilities"/>).</summary>
+    /// <summary>Cloud's Jaunt (Bonus Action): a 30-foot teleport, farther from every enemy (<see cref="Features.FightAbilities"/>).</summary>
     public LocalizedText? CanCloudsJaunt() => CanUseAbility("clouds-jaunt");
 
     public void CloudsJaunt() => UseAbility("clouds-jaunt");

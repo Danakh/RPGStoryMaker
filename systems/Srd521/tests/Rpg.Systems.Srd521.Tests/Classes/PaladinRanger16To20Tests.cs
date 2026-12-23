@@ -143,7 +143,7 @@ public class PaladinRanger16To20Tests
         var marked = fight.Enemies[0];
         fight.CastSpell("marque du chasseur", marked.Id);
         var scimitar = fight.AttacksOf(fight.Player).First(o => o.Id == "scimitar");
-        var setup = fight.BuildAttack(fight.Player, scimitar, marked, CombatRange.Melee);
+        var setup = fight.BuildAttack(fight.Player, scimitar, marked, 5);
         Assert.Contains(setup.AdvantageSources, a => a.Source.French.Contains("Chasseur précis", StringComparison.Ordinal) && a.Mode == RollMode.Advantage);
     }
 

@@ -22,7 +22,7 @@ public sealed record AttackOption
     public required bool Melee { get; init; }
     public int? RangeNormal { get; init; }
     public int? RangeLong { get; init; }
-    /// <summary>Reach in feet of a melee attack: 5 or 10 feet stay in the melee band, 60 feet reach every band (the roper's Tentacle).</summary>
+    /// <summary>Reach in feet of a melee attack: 5 for most, 10 (within the melee band of a fight without a map), 60 for the roper's Tentacle.</summary>
     public int Reach { get; init; } = 5;
     /// <summary>A hit deals no damage, only its effects (the roper's Tentacle grapples).</summary>
     public bool NoDamage { get; init; }
@@ -83,11 +83,10 @@ public sealed record AttackOption
     /// <summary>Id of the weapon a player character throws with this attack: it leaves their hand.</summary>
     public string? ThrownWeaponId { get; init; }
 
-    /// <summary>Whether the target is close enough: melee attacks need the Melee band, ranged attacks the long range.</summary>
-    public bool CanReach(CombatRange range) =>
-        Melee ? range.Feet() <= Math.Max(5, Reach) : range.Feet() <= (RangeLong ?? 0);
+    /// <summary>Whether a target this many feet away is close enough: within the reach of a melee attack, the long range of a ranged one.</summary>
+    public bool CanReach(int feet) => feet <= (Melee ? Math.Max(Fight.Reach, Reach) : RangeLong ?? 0);
 
-    public bool IsLongRange(CombatRange range) => !Melee && range.Feet() > (RangeNormal ?? 0);
+    public bool IsLongRange(int feet) => !Melee && feet > (RangeNormal ?? 0);
 
     /// <summary>Average damage on a hit, for tactics.</summary>
     public double AverageDamage => (DamageDice is null ? 0 : Average(DamageDice)) + DamageBonus;

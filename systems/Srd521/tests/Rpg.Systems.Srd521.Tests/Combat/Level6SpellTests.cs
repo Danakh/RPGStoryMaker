@@ -245,10 +245,10 @@ public class Level6SpellTests
             DamageBonus = 0,
             DamageType = DamageType.Bludgeoning,
         };
-        Assert.Contains(fight.BuildAttack(fight.Player, option, fight.Enemies[0], CombatRange.Melee).AdvantageSources, a => a.Mode == RollMode.Disadvantage);
+        Assert.Contains(fight.BuildAttack(fight.Player, option, fight.Enemies[0], 5).AdvantageSources, a => a.Mode == RollMode.Disadvantage);
 
         fight.CastSpell("true-seeing", null, scroll: true);
-        Assert.DoesNotContain(fight.BuildAttack(fight.Player, option, fight.Enemies[0], CombatRange.Melee).AdvantageSources, a => a.Mode == RollMode.Disadvantage);
+        Assert.DoesNotContain(fight.BuildAttack(fight.Player, option, fight.Enemies[0], 5).AdvantageSources, a => a.Mode == RollMode.Disadvantage);
     }
 
     [Fact]

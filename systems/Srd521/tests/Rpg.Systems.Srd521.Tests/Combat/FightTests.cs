@@ -174,7 +174,7 @@ public class FightTests
         var fight = Start(Pip(), "zombie", CombatRange.Near, 2, 20);
         Assert.Equal(["zombie", "pc"], fight.Order.Select(c => c.Id));
         Assert.Same(fight.Player, fight.Current);
-        Assert.Equal(CombatRange.Melee, fight.Enemies[0].Range);
+        Assert.Equal(5, fight.Distance(fight.Player, fight.Enemies[0]));
         Assert.Contains("Zombi entreprend l’action Pointe.", Text(fight));
     }
 
@@ -329,14 +329,14 @@ public class FightTests
         var fight = Start(Pip(), "goblin-warrior", CombatRange.Melee, 20, 1, 15, 4);
         fight.Retreat();
         Assert.True(10 - 6 == fight.Player.HitPoints, Text(fight));
-        Assert.Equal(CombatRange.Near, fight.Enemies[0].Range);
+        Assert.Equal(30, fight.Distance(fight.Player, fight.Enemies[0]));
         Assert.Contains("(attaque d’Opportunité)", Text(fight));
 
         var careful = Start(Pip(), "goblin-warrior", CombatRange.Melee, 20, 1);
         careful.Disengage();
         careful.Retreat();
         Assert.Equal(10, careful.Player.HitPoints);
-        Assert.Equal(CombatRange.Near, careful.Enemies[0].Range);
+        Assert.Equal(30, careful.Distance(careful.Player, careful.Enemies[0]));
     }
 
     [Fact]
@@ -347,7 +347,7 @@ public class FightTests
         Assert.Throws<LocalizedException>(() => fight.Approach("zombie"));
         fight.Dash();
         fight.Approach("zombie");                     // near → melee: 25 ft
-        Assert.Equal(CombatRange.Melee, fight.Enemies[0].Range);
+        Assert.Equal(5, fight.Distance(fight.Player, fight.Enemies[0]));
         Assert.Equal(5, fight.Player.MovementLeft);
     }
 
@@ -379,7 +379,7 @@ public class FightTests
         Assert.Contains("Pip n’a pas pu s’échapper ce tour-ci.", Text(fight));
         // The turn ended: the zombie dashed back to near, and it is the character's turn again.
         Assert.Equal(2, fight.Round);
-        Assert.Equal(CombatRange.Near, fight.Enemies[0].Range);
+        Assert.Equal(30, fight.Distance(fight.Player, fight.Enemies[0]));
         Assert.Same(fight.Player, fight.Current);
     }
 
@@ -391,7 +391,7 @@ public class FightTests
         Assert.NotNull(fight.CanFlee());
         Assert.Throws<LocalizedException>(fight.Flee);
         fight.Retreat();
-        Assert.Equal(CombatRange.Far, fight.Enemies[0].Range);
+        Assert.Equal(60, fight.Distance(fight.Player, fight.Enemies[0]));
     }
 
     [Fact]

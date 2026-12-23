@@ -86,7 +86,7 @@ public sealed partial class Fight
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{gear.Name[l]} ne s’utilise que sur soi.", $"{gear.Name[l]} is only used on oneself.")));
         if (gear.Use is StabilizeItemUse && targetId is null)
             target = Dying.FirstOrDefault(p => p != c) ?? c;
-        if (target != c && RangeBetween(c, target) != CombatRange.Melee)
+        if (target != c && !InMelee(c, target))
             throw new LocalizedException(OutOfReach(c, target));
         switch (gear.Use)
         {
@@ -234,8 +234,8 @@ public sealed partial class Fight
     }
 
     /// <summary>
-    /// Dust of Disappearance thrown into the air (Utilize action, the dust is already spent): the user and every creature in its
-    /// band within the dust's Emanation (the melee band), whatever its side, have the Invisible condition for the rolled minutes;
+    /// Dust of Disappearance thrown into the air (Utilize action, the dust is already spent): the user and every creature in melee
+    /// with them (the dust's 10-foot Emanation), whatever its side, have the Invisible condition for the rolled minutes;
     /// a party character keeps it as the item's effect on the clock, another creature until it acts (<see cref="MonsterActed"/>).
     /// </summary>
     private void Disappear(ItemDefinition gear, InvisibilityItemUse use)
@@ -243,7 +243,7 @@ public sealed partial class Fight
         var c = Current;
         var roll = new DiceRoller(_random).Roll(DiceExpression.Parse(use.Minutes));
         int minutes = Math.Max(1, roll.Total);
-        var touched = _order.Where(o => !o.Dead && o.HitPoints > 0 && !Absent(o) && (o == c || RangeBetween(c, o) == CombatRange.Melee)).ToList();
+        var touched = _order.Where(o => !o.Dead && o.HitPoints > 0 && !Absent(o) && (o == c || InMelee(c, o))).ToList();
         foreach (var o in touched)
         {
             if (o.IsPlayer)
@@ -344,12 +344,12 @@ public sealed partial class Fight
             : throw new LocalizedException("Précisez l’adversaire (numéro).", "Specify the enemy (number).");
         if (target.Dead || target.Side == c.Side)
             throw new LocalizedException("Cible invalide.", "Invalid target.");
-        // Zones: the 20-foot throw reaches an enemy in melee or near (the near band stands for a few steps), not a far one.
-        if (RangeOf(target) == CombatRange.Far)
+        // The 20-foot throw reaches an enemy in melee or near (the near band stands for a few steps), not a far one.
+        if (CombatRanges.Of(DistanceTo(target)) == CombatRange.Far)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"{target.Name[l]} est hors de portée ({RulesText.Distance(use.RangeFeet, l)}) : approchez-vous d’abord.",
                 $"{target.Name[l]} is out of range ({RulesText.Distance(use.RangeFeet, l)}): move closer first.")));
-        if (BehindTotalCover(target, RangeOf(target)) is { } hidden)
+        if (BehindTotalCover(target, DistanceTo(target)) is { } hidden)
             throw new LocalizedException(hidden);
         if (use.Sight && !CanSee(c, target))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne voit pas {target.Name[l]}.", $"{c.Name[l]} cannot see {target.Name[l]}.")));

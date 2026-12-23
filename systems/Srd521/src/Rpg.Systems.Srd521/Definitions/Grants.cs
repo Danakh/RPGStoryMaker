@@ -372,7 +372,7 @@ public sealed record SuperiorHuntersDefenseGrant : Grant;
 
 // ───────────── Paladin and Ranger levels 16 to 20 ─────────────
 
-/// <summary>Paladin Aura Expansion (level 18): the Aura of Protection is now a 30-foot Emanation (the game's reading: it reaches the Paladin's own band and the next one, instead of their band alone).</summary>
+/// <summary>Paladin Aura Expansion (level 18): the Aura of Protection is now a 30-foot Emanation instead of a 10-foot one.</summary>
 public sealed record AuraExpansionGrant : Grant;
 
 /// <summary>
@@ -386,7 +386,7 @@ public sealed record HolyNimbusGrant : Grant;
 /// <summary>Ranger Precise Hunter (level 17): Advantage on attack rolls against the creature marked by Hunter's Mark.</summary>
 public sealed record PreciseHunterGrant : Grant;
 
-/// <summary>Ranger Feral Senses (level 18): Blindsight with a range of 30 feet (the game's rule: it reaches the melee and near bands, light and Invisible creatures included).</summary>
+/// <summary>Ranger Feral Senses (level 18): Blindsight with a range of 30 feet (light and Invisible creatures included).</summary>
 public sealed record FeralSensesGrant : Grant;
 
 /// <summary>Ranger Foe Slayer (level 20): Hunter's Mark's extra damage die is a d10 rather than a d6.</summary>

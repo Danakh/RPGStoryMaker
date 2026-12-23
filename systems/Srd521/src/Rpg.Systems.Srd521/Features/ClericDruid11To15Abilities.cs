@@ -24,10 +24,9 @@ internal static class ClericDruid11To15Abilities
             Owned = stats => stats.NaturesSanctuarySource is not null,
             Cost = AbilityCost.MagicAction,
             Check = (context, _, _) => WildShapeUses.CanSpend(context.Stats) ? null : T("Plus d’utilisation de Forme sauvage (repos nécessaire).", "No Wild Shape use left (rest needed)."),
-            // For 1 minute (game's rule on bands, as the Paladin's auras: the party's side standing in the Druid's own band),
-            // the Druid and their allies there have Half Cover and the current Resistance of Nature's Ward, until the Druid is
-            // Incapacitated or dies (Fight.NaturesSanctuaryCovers). The Bonus Action moving the area is not modeled (the band
-            // it covers already follows the Druid).
+            // For 1 minute (game's rule, as the Paladin's auras: those of the party in melee with the Druid), the Druid and their
+            // allies there have Half Cover and the current Resistance of Nature's Ward, until the Druid is Incapacitated or dies
+            // (Fight.NaturesSanctuaryCovers). The Bonus Action moving the area is not modeled (it already follows the Druid).
             Run = (context, _, _) =>
             {
                 WildShapeUses.Spend(context);

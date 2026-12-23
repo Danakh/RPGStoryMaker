@@ -164,11 +164,11 @@ public sealed partial class Fight
             // Distant Spell: the range doubles (Touch: 30 feet).
             if (Uses(meta, "distant"))
                 range = range <= 5 ? 30 : range * 2;
-            if (RangeOf(target).Feet() > Math.Max(range, 5))
+            if (DistanceTo(target) > Math.Max(range, 5))
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                     $"{target.Name[l]} est hors de portée de {spell.Name[l]} ({SpellText.Range(spell)[l]}).",
                     $"{target.Name[l]} is out of range of {spell.Name[l]} ({SpellText.Range(spell)[l]}).")));
-            if (BehindTotalCover(target, RangeOf(target)) is { } hidden && range > 5)
+            if (BehindTotalCover(target, DistanceTo(target)) is { } hidden && range > 5)
                 throw new LocalizedException(hidden);
             if (SpecialOf(spell)?.Check?.Invoke(this, target, spell) is { } nothing)
                 throw new LocalizedException(nothing);
@@ -183,10 +183,10 @@ public sealed partial class Fight
         }
         else if (spell.Effect is SpellSaveEffect { Area: SpellArea.Near } nearSave && !Enemies.Any(e => !e.Dead && InNear(e, nearSave)))
         {
-            int reach = nearSave.ReachFeet ?? CombatRange.Near.Feet();
+            int reach = nearSave.ReachFeet ?? NearFeet;
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Aucun adversaire à {RulesText.Distance(reach, l)} ou moins pour {spell.Name[l]}.", $"No enemy within {reach} feet for {spell.Name[l]}.")));
         }
-        else if (spell.Effect is SpellSaveEffect { Area: SpellArea.Melee } && !Enemies.Any(e => !e.Dead && RangeOf(e) == CombatRange.Melee))
+        else if (spell.Effect is SpellSaveEffect { Area: SpellArea.Melee } && !Enemies.Any(e => !e.Dead && InMelee(e)))
         {
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Aucun adversaire au contact pour {spell.Name[l]}.", $"No enemy in melee for {spell.Name[l]}.")));
         }
@@ -497,20 +497,20 @@ public sealed partial class Fight
             {
                 int count = rays.Count + (spell.Upcast?.Count ?? 0) * plan.ExtraLevels;
                 var option = SpellAttackOption(known, plan.ExtraLevels);
-                return Math.Min(target.HitPoints + 1, count * ExpectedDamage(Actor, option, target, RangeBetween(Actor, target)));
+                return Math.Min(target.HitPoints + 1, count * ExpectedDamage(Actor, option, target, Distance(Actor, target)));
             }
             case SpellAttackEffect:
             {
                 var option = SpellAttackOption(known, plan.ExtraLevels);
-                return CheckAttack(Actor, option, target) is null ? Math.Min(target.HitPoints, ExpectedDamage(Actor, option, target, RangeBetween(Actor, target))) : 0;
+                return CheckAttack(Actor, option, target) is null ? Math.Min(target.HitPoints, ExpectedDamage(Actor, option, target, Distance(Actor, target))) : 0;
             }
             case SpellSaveEffect { Damage: { } damage, DamageType: { } type } save:
             {
                 var reached = save.Area switch
                 {
-                    SpellArea.Melee => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == CombatRange.Melee).ToList(),
+                    SpellArea.Melee => Enemies.Where(e => !e.Dead && !Absent(e) && InMelee(e)).ToList(),
                     SpellArea.Near => Enemies.Where(e => !e.Dead && !Absent(e) && InNear(e, save)).ToList(),
-                    SpellArea.Group => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == RangeOf(target)).ToList(),
+                    SpellArea.Group => Enemies.Where(e => !e.Dead && !Absent(e) && Together(e, target)).ToList(),
                     _ => [target],
                 };
                 int dc = Stats().SpellSaveDc(known.Ability) + (InnateFor(known) ? 1 : 0);
@@ -552,7 +552,7 @@ public sealed partial class Fight
         double average = AttackOption.Average(DiceExpression.Parse(SpellUpcast.AddDice("3d8", known.Spell.Upcast?.Dice, plan.ExtraLevels)));
         int dc = Stats().SpellSaveDc(known.Ability);
         return Enemies.Where(e => !e.Dead && !Absent(e) && e.Monster is not null
-                && (RangeBetween(Actor, e) == CombatRange.Melee || e.Monster.Attacks.Any(a => a.IsMelee)))
+                && (InMelee(Actor, e) || e.Monster.Attacks.Any(a => a.IsMelee)))
             .Sum(e =>
             {
                 double fail = SpellSaveFailChance(e, Ability.Wisdom, dc);
@@ -647,19 +647,19 @@ public sealed partial class Fight
         int pendingExtra = SpellExtraDamage(plan.Spell, rays.DamageType);
         for (int i = 0; i < count && !IsOver; i++)
         {
-            if (target.Dead && Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e).Feet() <= range).OrderBy(e => RangeOf(e)).FirstOrDefault() is not { } next)
+            if (target.Dead && Enemies.Where(e => !e.Dead && !Absent(e) && DistanceTo(e) <= range).OrderBy(e => DistanceTo(e)).FirstOrDefault() is not { } next)
                 break;
             else if (target.Dead)
-                target = Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e).Feet() <= range).OrderBy(e => RangeOf(e)).First();
+                target = Enemies.Where(e => !e.Dead && !Absent(e) && DistanceTo(e) <= range).OrderBy(e => DistanceTo(e)).First();
             bool hit = ResolveAttack(pc, pendingExtra > 0 ? option with { DamageBonus = option.DamageBonus + pendingExtra } : option, target, AttackKind.Normal);
             if (hit)
                 pendingExtra = 0;
             // Repelling Blast: a Large or smaller creature is pushed 10 feet away (from melee to near).
-            if (hit && rays.Beams && !target.Dead && Stats().RepellingBlastSource is { } repelling && RangeOf(target) == CombatRange.Melee
+            if (hit && rays.Beams && !target.Dead && Stats().RepellingBlastSource is { } repelling && InMelee(target)
                 && Size(target) <= Definitions.Size.Large)
             {
-                PushAway(Actor, target);
-                Say(LocalizedText.Create(l => l.Pick($"  {repelling[l]} : {target.Name[l]} est repoussé ({CombatRange.Near.Name()[l]}).", $"  {repelling[l]}: {target.Name[l]} is pushed away ({CombatRange.Near.Name()[l]}).")));
+                var distance = Field.Push(Actor, target);
+                Say(LocalizedText.Create(l => l.Pick($"  {repelling[l]} : {target.Name[l]} est repoussé ({distance[l]}).", $"  {repelling[l]}: {target.Name[l]} is pushed away ({distance[l]}).")));
             }
         }
     }
@@ -673,7 +673,10 @@ public sealed partial class Fight
     };
 
     /// <summary>Whether <paramref name="enemy"/> is in the area of a <see cref="SpellArea.Near"/> spell from the caster: within 30 feet, or the spell's <see cref="SpellSaveEffect.ReachFeet"/>.</summary>
-    private bool InNear(Combatant enemy, SpellSaveEffect save) => RangeOf(enemy).Feet() <= (save.ReachFeet ?? CombatRange.Near.Feet());
+    private bool InNear(Combatant enemy, SpellSaveEffect save) => DistanceTo(enemy) <= (save.ReachFeet ?? NearFeet);
+
+    /// <summary>How far a <see cref="SpellArea.Near"/> spell reaches unless it says otherwise.</summary>
+    private const int NearFeet = 30;
 
     private void SaveSpell(Combatant pc, CastPlan plan, SpellSaveEffect save, int dc, Combatant? target)
     {
@@ -681,14 +684,14 @@ public sealed partial class Fight
         // Grease: the area on the ground at the target's distance, then for the rest of the fight.
         if (save.Lingers && save.Condition is { } lingering && save.Damage is null)
         {
-            LayArea(new LingeringArea(target!.Range, save.Ability, dc, lingering, spell.Name));
+            LayArea(new LingeringArea(BandOf(target!), save.Ability, dc, lingering, spell.Name));
             return;
         }
         var targets = save.Area switch
         {
-            SpellArea.Melee => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == CombatRange.Melee).ToList(),
+            SpellArea.Melee => Enemies.Where(e => !e.Dead && !Absent(e) && InMelee(e)).ToList(),
             SpellArea.Near => Enemies.Where(e => !e.Dead && !Absent(e) && InNear(e, save)).ToList(),
-            SpellArea.Group => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == RangeOf(target!)).ToList(),
+            SpellArea.Group => Enemies.Where(e => !e.Dead && !Absent(e) && Together(e, target!)).ToList(),
             _ => WithExtraTargets(plan, target!),
         };
         if (save.Damage is not null)
@@ -765,15 +768,15 @@ public sealed partial class Fight
                     t.HoldSpell = spell.Id;
                 }
             }
-            if (save.Push && RangeOf(t) == CombatRange.Melee)
+            if (save.Push && InMelee(t))
             {
-                PushAway(Actor, t);
-                Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} est repoussé ({CombatRange.Near.Name()[l]}).", $"  {t.Name[l]} is pushed away ({CombatRange.Near.Name()[l]}).")));
+                var distance = Field.Push(Actor, t);
+                Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} est repoussé ({distance[l]}).", $"  {t.Name[l]} is pushed away ({distance[l]}).")));
             }
         }
         // Wall of Fire, Black Tentacles, Cloudkill, Insect Plague: the area stays where it was cast (until the Concentration ends).
         if (save.Lingers && save.Damage is not null && target is not null && !IsOver)
-            AddLingering(new LingeringArea(target.Range, save.Ability, dc, save.Condition, spell.Name, plan.Dice(save.Damage), save.DamageType, save.HalfOnSuccess,
+            AddLingering(new LingeringArea(BandOf(target), save.Ability, dc, save.Condition, spell.Name, plan.Dice(save.Damage), save.DamageType, save.HalfOnSuccess,
                 spell.Id, spell.Concentration));
     }
 
@@ -787,8 +790,8 @@ public sealed partial class Fight
         int range = Math.Max(plan.Spell.Spell.RangeFeet ?? 0, 5);
         var type = (plan.Spell.Spell.Effect as SpellSaveEffect)?.CreatureType;
         return extra == 0 ? [target]
-            : [target, .. Enemies.Where(e => e != target && !e.Dead && !Absent(e) && RangeOf(e).Feet() <= range && (type is null || e.Monster?.IsOfType(type) == true))
-                .OrderBy(e => RangeOf(e).Feet()).Take(extra)];
+            : [target, .. Enemies.Where(e => e != target && !e.Dead && !Absent(e) && DistanceTo(e) <= range && (type is null || e.Monster?.IsOfType(type) == true))
+                .OrderBy(e => DistanceTo(e)).Take(extra)];
     }
 
     // ───────────── Lasting effects ─────────────
@@ -932,10 +935,10 @@ public sealed partial class Fight
     /// <summary>End of a combatant's turn: an enemy in Spirit Guardians saves, a creature held by a condition (Hold Person…) repeats its save.</summary>
     internal void EndTurnSpells(Combatant c)
     {
-        if (!c.IsPlayer && !c.Dead && c.Range == CombatRange.Melee)
+        if (c.IsEnemy && !c.Dead && InMelee(Player, c))
             SpiritGuardians(c);
         if (c.OnPartySide && !c.Dead)
-            foreach (var guarded in Enemies.Where(e => RangeBetween(e, c) == CombatRange.Melee).ToList())
+            foreach (var guarded in Enemies.Where(e => InMelee(e, c)).ToList())
                 MonsterSpiritGuardians(guarded, c);
         EndConfusion(c);
         var condition = c.HoldCondition ?? Condition.Paralyzed;
@@ -977,7 +980,7 @@ public sealed partial class Fight
     }
 
     /// <summary>
-    /// Spirit Guardians: an enemy entering the Emanation (the melee band), in it when the spell is cast or ending its turn
+    /// Spirit Guardians: an enemy entering the Emanation (in melee with the caster), in it when the spell is cast or ending its turn
     /// there makes a Wisdom save (3d8 Radiant damage, half on a success), once per turn.
     /// </summary>
     private void SpiritGuardians(Combatant enemy)
@@ -990,7 +993,7 @@ public sealed partial class Fight
     private void SpiritGuardiansOf(Combatant caster, Combatant enemy)
     {
         if (!HasEffect("spirit-guardians") || enemy.Dead || enemy.IsPlayer || enemy.GuardiansTurn == _turnCounter || IsOver
-            || RangeBetween(caster, enemy) != CombatRange.Melee)
+            || !InMelee(caster, enemy))
             return;
         if (Stats().Spells.FirstOrDefault(s => s.Spell.Effect is SpellSpecialEffect { Id: "spirit-guardians" }) is not { } known)
             return;

@@ -97,7 +97,7 @@ public sealed partial class Fight
                     continue;
                 // Spirit Guardians: the expected damage of three rounds on those in melee with it.
                 case SpellSpecialEffect { Id: SpiritGuardiansId }:
-                    Consider(spell, monster, 3 * Party.Where(p => !p.IsDown && RangeBetween(monster, p) == CombatRange.Melee).Sum(p => ExpectedGuardians(monster, spell, definition, p)));
+                    Consider(spell, monster, 3 * Party.Where(p => !p.IsDown && InMelee(monster, p)).Sum(p => ExpectedGuardians(monster, spell, definition, p)));
                     continue;
                 // Dispel Magic with its action: only to free an ally a party character's spell leaves Incapacitated (Hold Monster, Banishment…).
                 case SpellSpecialEffect { Id: DispelMagicId }:
@@ -141,13 +141,13 @@ public sealed partial class Fight
                     break;
                 case SpellAttackEffect { Rider: not "spiritualWeapon" }:
                     foreach (var target in targets)
-                        Consider(spell, target, ExpectedDamage(monster, SpellAttackOf(monster, spell, definition), target, RangeBetween(monster, target)));
+                        Consider(spell, target, ExpectedDamage(monster, SpellAttackOf(monster, spell, definition), target, Distance(monster, target)));
                     break;
                 case SpellRaysEffect rays:
                 {
                     var option = RayOf(monster, spell, definition, rays);
                     foreach (var target in targets)
-                        Consider(spell, target, RayCount(spell, definition, rays) * ExpectedDamage(monster, option, target, RangeBetween(monster, target)));
+                        Consider(spell, target, RayCount(spell, definition, rays) * ExpectedDamage(monster, option, target, Distance(monster, target)));
                     break;
                 }
                 // Harm: 14d6 Necrotic, half on a success; the Hit Point maximum lost on a failure counts a quarter more.
@@ -177,7 +177,7 @@ public sealed partial class Fight
     private List<Combatant> SpellTargets(Combatant monster, SpellDefinition definition, IEnumerable<Combatant> candidates)
     {
         int range = Math.Max((definition.Effect as SpellSaveEffect)?.ReachFeet ?? definition.RangeFeet ?? 5, 5);
-        return [.. candidates.Where(t => !t.Dead && RangeBetween(monster, t).Feet() <= range && CanSee(monster, t))];
+        return [.. candidates.Where(t => !t.Dead && Distance(monster, t) <= range && CanSee(monster, t))];
     }
 
     /// <summary>Magic Missile's darts at the level it is cast at.</summary>
@@ -312,8 +312,8 @@ public sealed partial class Fight
                     // Once the target is down, the next rays go to the nearest standing creature of the party's side in range.
                     if (target.IsDown)
                     {
-                        if (PartySide.Where(p => !p.IsDown && !Hidden(p) && p.SwallowedBy is null && RangeBetween(monster, p).Feet() <= range && CanSee(monster, p))
-                                .OrderBy(p => RangeBetween(monster, p)).FirstOrDefault() is not { } next)
+                        if (PartySide.Where(p => !p.IsDown && !Hidden(p) && p.SwallowedBy is null && Distance(monster, p) <= range && CanSee(monster, p))
+                                .OrderBy(p => Distance(monster, p)).FirstOrDefault() is not { } next)
                             break;
                         target = next;
                     }
@@ -329,7 +329,7 @@ public sealed partial class Fight
                 if (save.Lingers && save.Damage is { } lingering && !IsOver && !monster.Dead)
                 {
                     monster.Concentration = spell.Spell;
-                    AddLingering(new LingeringArea(RangeBetween(monster, target), save.Ability, SpellDc(monster, spell), save.Condition, definition.Name,
+                    AddLingering(new LingeringArea(CombatRanges.Of(Distance(monster, target)), save.Ability, SpellDc(monster, spell), save.Condition, definition.Name,
                         SpellUpcast.AddDice(lingering, definition.Upcast?.Dice, spell.Level - definition.Level), save.DamageType, save.HalfOnSuccess,
                         spell.Spell, Concentration: true, CasterId: monster.Id));
                 }
@@ -368,7 +368,7 @@ public sealed partial class Fight
                 monster.Concentration = spell.Spell;
                 Say(LocalizedText.Create(l => l.Pick($"  Des esprits protecteurs entourent {monster.Name[l]} (Émanation de {RulesText.Distance(15, l)}, Concentration) : qui est à son contact effectue un jet de sauvegarde de Sagesse quand il y entre ou y termine son tour, et sa Vitesse y est réduite de moitié.",
                     $"  Protective spirits surround {monster.Name[l]} ({RulesText.Distance(15, l)} Emanation, Concentration): whoever is in melee with it makes a Wisdom saving throw on entering or ending its turn there, and its Speed is halved there.")));
-                foreach (var p in PartySide.Where(p => !p.Dead && RangeBetween(monster, p) == CombatRange.Melee).ToList())
+                foreach (var p in PartySide.Where(p => !p.Dead && InMelee(monster, p)).ToList())
                     MonsterSpiritGuardians(monster, p);
                 break;
             case SpellSpecialEffect { Id: BlessId }:
@@ -418,12 +418,13 @@ public sealed partial class Fight
                 }
                 break;
             }
-            // Misty Step: a 30-foot teleport out of melee, one band farther from the party (no Opportunity Attacks).
+            // Misty Step: a 30-foot teleport out of melee, farther from the party (no Opportunity Attacks).
             case SpellSpecialEffect { Id: MistyStepId }:
-                if (PartySide.FirstOrDefault(p => !p.Dead && RangeBetween(monster, p) == CombatRange.Melee) is { } close)
-                    PushAway(close, monster);
-                Say(LocalizedText.Create(l => l.Pick($"  {monster.Name[l]} se téléporte ({RulesText.Distance(30, l)}) : {monster.Range.Name()[l]}.",
-                    $"  {monster.Name[l]} teleports ({RulesText.Distance(30, l)}): {monster.Range.Name()[l]}.")));
+                if (PartySide.FirstOrDefault(p => !p.Dead && InMelee(monster, p)) is { } close)
+                    Field.Push(close, monster);
+                var distance = Field.Describe(Player, monster);
+                Say(LocalizedText.Create(l => l.Pick($"  {monster.Name[l]} se téléporte ({RulesText.Distance(30, l)}) : {distance[l]}.",
+                    $"  {monster.Name[l]} teleports ({RulesText.Distance(30, l)}): {distance[l]}.")));
                 break;
             // The special spells whose handler serves any caster: the same code as a character's cast (Harm, Power Word Stun).
             case SpellSpecialEffect { Id: var id } when SpecialSpells.TryGetValue(id, out var handler) && handler.ForMonsters:
@@ -509,7 +510,7 @@ public sealed partial class Fight
     {
         if (IsOver || monster.IsDown || monster.Incapacitated || monster.BonusActionUsed || !monster.Bloodied || monster.Conditions.Has(Condition.Grappled)
             || monster.Monster?.Spells.FirstOrDefault(s => s.BonusAction && s.Spell == MistyStepId && CastsLeft(monster, s) is not 0) is not { } spell
-            || !PartySide.Any(p => !p.IsDown && RangeBetween(monster, p) == CombatRange.Melee) || PartySide.Any(p => p.GrappledBy == monster.Id))
+            || !PartySide.Any(p => !p.IsDown && InMelee(monster, p)) || PartySide.Any(p => p.GrappledBy == monster.Id))
             return false;
         MonsterCastSpell(monster, spell, monster);
         return true;
@@ -571,8 +572,8 @@ public sealed partial class Fight
 
     /// <summary>Bless: the monster and the two standing allies within the spell's range nearest to the party.</summary>
     private List<Combatant> BlessTargets(Combatant monster, SpellDefinition definition) =>
-        [monster, .. Enemies.Where(e => e != monster && !e.IsDown && e.BlessedBy is null && RangeBetween(monster, e).Feet() <= (definition.RangeFeet ?? 30))
-            .OrderBy(e => e.Range).Take(2)];
+        [monster, .. Enemies.Where(e => e != monster && !e.IsDown && e.BlessedBy is null && Distance(monster, e) <= (definition.RangeFeet ?? 30))
+            .OrderBy(e => Distance(Player, e)).Take(2)];
 
     /// <summary>The monster made an attack roll, dealt damage or cast a spell: its Invisibility ends, and the Sanctuary warding it.</summary>
     internal void MonsterActed(Combatant monster, LocalizedText why)
@@ -618,7 +619,7 @@ public sealed partial class Fight
 
     /// <summary>Sleep's 5-foot Sphere on a point: the party characters at the distance of the one aimed at.</summary>
     private List<Combatant> SleepArea(Combatant monster, Combatant aimed) =>
-        [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && RangeBetween(monster, p) == RangeBetween(monster, aimed))];
+        [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && Field.Together(monster, p, aimed))];
 
     /// <summary>A creature Sleep can affect now: awake, not Incapacitated, and one that sleeps.</summary>
     private bool CanFallAsleep(Combatant c) => !c.IsDown && c.SleepStage == 0 && !c.Incapacitated && !NeverSleeps(c);
@@ -661,7 +662,7 @@ public sealed partial class Fight
 
     /// <summary>Whether a creature of the party's side stands in a monster's Spirit Guardians (in melee with it).</summary>
     public bool InMonsterSpiritGuardians(Combatant c) =>
-        Enemies.Any(e => !e.Dead && e.Concentration == SpiritGuardiansId && RangeBetween(e, c) == CombatRange.Melee);
+        Enemies.Any(e => !e.Dead && e.Concentration == SpiritGuardiansId && InMelee(e, c));
 
     /// <summary>The damage of the spell's Wisdom save on <paramref name="target"/> (half on a success), weighed by its chance.</summary>
     private double ExpectedGuardians(Combatant monster, MonsterSpellDefinition spell, SpellDefinition definition, Combatant target)
@@ -681,7 +682,7 @@ public sealed partial class Fight
     private void MonsterSpiritGuardians(Combatant caster, Combatant target)
     {
         if (IsOver || caster.Dead || caster.Concentration != SpiritGuardiansId || !target.OnPartySide || target.Dead
-            || target.GuardiansTurn == _turnCounter || RangeBetween(caster, target) != CombatRange.Melee
+            || target.GuardiansTurn == _turnCounter || !InMelee(caster, target)
             || caster.Monster?.Spells.FirstOrDefault(s => s.Spell == SpiritGuardiansId) is not { } spell)
             return;
         target.GuardiansTurn = _turnCounter;
@@ -701,7 +702,7 @@ public sealed partial class Fight
     private Combatant? BestWeaponTarget(Combatant monster, MonsterSpellDefinition spell, SpellDefinition definition, IReadOnlyList<Combatant> standing)
     {
         var option = SpellAttackOf(monster, spell, definition);
-        return SpellTargets(monster, definition, standing).OrderByDescending(t => ExpectedDamage(monster, option, t, CombatRange.Melee)).FirstOrDefault();
+        return SpellTargets(monster, definition, standing).OrderByDescending(t => ExpectedDamage(monster, option, t, Reach)).FirstOrDefault();
     }
 
     /// <summary>

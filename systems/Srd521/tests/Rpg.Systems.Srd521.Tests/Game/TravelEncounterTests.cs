@@ -125,9 +125,9 @@ public class TravelEncounterTests
         // Underground and towns: 2d6 × 10 feet; 2 → 20 feet, near. A mountain: 4d10.
         Assert.Equal(20, TravelEncounters.EncounterFeet("underground", new ScriptedRandomSource(1, 1)));
         Assert.Equal(400, TravelEncounters.EncounterFeet("mountain", new ScriptedRandomSource(10, 10, 10, 10)));
-        Assert.Equal(Rpg.Systems.Srd521.Combat.CombatRange.Melee, TravelEncounters.BandOf(5));
-        Assert.Equal(Rpg.Systems.Srd521.Combat.CombatRange.Near, TravelEncounters.BandOf(20));
-        Assert.Equal(Rpg.Systems.Srd521.Combat.CombatRange.Far, TravelEncounters.BandOf(70));
+        Assert.Equal(Rpg.Systems.Srd521.Combat.CombatRange.Melee, Rpg.Systems.Srd521.Combat.CombatRanges.Of(5));
+        Assert.Equal(Rpg.Systems.Srd521.Combat.CombatRange.Near, Rpg.Systems.Srd521.Combat.CombatRanges.Of(20));
+        Assert.Equal(Rpg.Systems.Srd521.Combat.CombatRange.Far, Rpg.Systems.Srd521.Combat.CombatRanges.Of(70));
     }
 
     [Fact]

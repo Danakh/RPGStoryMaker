@@ -50,14 +50,14 @@ public sealed partial class Fight
     /// <summary>A turned Undead's turn: it moves as far as it can from the player character.</summary>
     private void Flee(Combatant c)
     {
-        if (c.Range == CombatRange.Far)
+        if (Distance(Player, c) >= Far)
         {
             Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]}, renvoyé, se terre au loin.", $"{c.Name[l]}, turned, cowers far away.")));
             return;
         }
-        c.Range += 1;
-        var to = c.Range;
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]}, renvoyé, s’enfuit ({to.Name()[l]}).", $"{c.Name[l]}, turned, flees ({to.Name()[l]}).")));
+        Field.StepAway(c, [Player]);
+        var distance = Field.Describe(Player, c);
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]}, renvoyé, s’enfuit ({distance[l]}).", $"{c.Name[l]}, turned, flees ({distance[l]}).")));
     }
 
     /// <summary>Turn Undead ends: after 1 minute, or when the creature takes damage.</summary>

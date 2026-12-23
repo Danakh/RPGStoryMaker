@@ -88,7 +88,7 @@ public class Level9SpellTests
         Assert.Equal(RollMode.Advantage, fight.Stats().BuildTest(new D20TestSpec(D20TestKind.AbilityCheck, Ability.Strength)).EffectiveMode);
 
         var goblin = fight.Enemies[0];
-        var setup = fight.BuildAttack(goblin, fight.AttacksOf(goblin)[0], fight.Player, CombatRange.Near);
+        var setup = fight.BuildAttack(goblin, fight.AttacksOf(goblin)[0], fight.Player, 30);
         Assert.Contains(setup.AdvantageSources, s => s.Mode == RollMode.Disadvantage && s.Source.English == "Foresight");
     }
 

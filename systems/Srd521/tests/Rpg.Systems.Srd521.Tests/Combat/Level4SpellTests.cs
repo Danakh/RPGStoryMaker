@@ -242,6 +242,6 @@ public class Level4SpellTests
     {
         var fight = Start(Elora("dimension-door"), "ogre", 1, CombatRange.Melee, new Dice([20, 1, 15]));
         fight.CastSpell("dimension-door", null, scroll: true);
-        Assert.Equal(CombatRange.Far, fight.Enemies[0].Range);
+        Assert.Equal(60, fight.Distance(fight.Player, fight.Enemies[0]));
     }
 }

@@ -105,11 +105,11 @@ public class FightActionTests
             new ScriptedRandomSource([1, 1, 20, 2, 2, 10]), light: LightLevel.Darkness);
         var goblin = fight.Enemies[0];
         var shortbow = fight.AttacksOf(goblin).Single(o => o.Id == "shortbow");
-        var setup = fight.BuildAttack(goblin, shortbow, fight.Player, CombatRange.Near);
+        var setup = fight.BuildAttack(goblin, shortbow, fight.Player, 30);
         Assert.Contains(setup.AdvantageSources, s => s.Mode == RollMode.Advantage);
         // Pip's attacks against it have Disadvantage (target Invisible).
         var dagger = fight.AttacksOf(fight.Player).First(o => !o.Melee);
-        Assert.Contains(fight.BuildAttack(fight.Player, dagger, goblin, CombatRange.Near).AdvantageSources, s => s.Source.French == "cible Invisible");
+        Assert.Contains(fight.BuildAttack(fight.Player, dagger, goblin, 30).AdvantageSources, s => s.Source.French == "cible Invisible");
     }
 
     [Fact]

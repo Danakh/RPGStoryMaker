@@ -46,9 +46,9 @@ public sealed partial class Fight
 
     public void NaturesSanctuary() => UseAbility("natures-sanctuary");
 
-    /// <summary>The Druids whose active Nature's Sanctuary covers <paramref name="c"/> (itself included): conscious, in the same band.</summary>
+    /// <summary>The Druids whose active Nature's Sanctuary covers <paramref name="c"/> (itself included): conscious, in melee with it.</summary>
     private IEnumerable<Combatant> NaturesSanctuaryBearers(Combatant c) =>
-        !c.OnPartySide ? [] : PartySide.Where(p => p.IsPlayer && !p.Incapacitated && RangeBetween(p, c) == CombatRange.Melee
+        !c.OnPartySide ? [] : PartySide.Where(p => p.IsPlayer && !p.Incapacitated && InMelee(p, c)
             && p.NaturesSanctuaryUntilRound > 0 && Round <= p.NaturesSanctuaryUntilRound);
 
     /// <summary>Whether an active Nature's Sanctuary gives <paramref name="target"/> Half Cover.</summary>
@@ -60,9 +60,9 @@ public sealed partial class Fight
 
     /// <summary>
     /// The automatic turn's heuristic: Nature's Sanctuary spends the whole action for a defensive buff with no damage, so it is
-    /// only worth it with at least one other member of the party's side sharing the Druid's band against a live enemy.
+    /// only worth it with at least one other member of the party's side standing with the Druid against a live enemy.
     /// </summary>
     internal bool NaturesSanctuaryWorthwhile(Combatant pc) =>
         !pc.ActionUsed && CanNaturesSanctuary() is null && Enemies.Any(e => !e.Dead)
-        && PartySide.Count(p => !p.Dead && RangeBetween(p, pc) == CombatRange.Melee) >= 2;
+        && PartySide.Count(p => !p.Dead && InMelee(p, pc)) >= 2;
 }

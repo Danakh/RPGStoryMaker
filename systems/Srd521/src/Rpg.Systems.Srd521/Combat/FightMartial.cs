@@ -16,8 +16,8 @@ namespace Rpg.Systems.Srd521.Combat;
 public sealed partial class Fight
 {
     /// <summary>
-    /// Brutal Strike effects: Forceful Blow (the target is pushed 15 feet, the character follows: positions are unchanged on
-    /// bands) and Hamstring Blow (Speed reduced by 15 feet until the start of the character's next turn).
+    /// Brutal Strike effects: Forceful Blow (the target is pushed 15 feet and the character follows: they stay in melee) and
+    /// Hamstring Blow (Speed reduced by 15 feet until the start of the character's next turn).
     /// </summary>
     public static IReadOnlyList<(string Id, LocalizedText Name)> BrutalStrikeEffects { get; } =
         [("forceful", new("Coup appuyé", "Forceful Blow")), ("hamstring", new("Coup au jarret", "Hamstring Blow"))];
@@ -32,7 +32,7 @@ public sealed partial class Fight
     /// ones when the attack is a Strength attack that does not have Disadvantage once the Advantage of Reckless Attack is
     /// forgone (otherwise the plan waits for another roll). <paramref name="setup"/> is the one without that Advantage.
     /// </summary>
-    private IReadOnlyList<string> TakeBrutalStrike(Combatant attacker, AttackOption option, ref D20TestSetup setup, Combatant target, CombatRange range)
+    private IReadOnlyList<string> TakeBrutalStrike(Combatant attacker, AttackOption option, ref D20TestSetup setup, Combatant target, int feet)
     {
         if (attacker.BrutalStrike is not { } effect || !attacker.IsPlayer || option.Ability != Ability.Strength || option.SpellId is not null)
             return [];
@@ -41,7 +41,7 @@ public sealed partial class Fight
             // The chosen roll mustn't have Disadvantage: with the plan set aside, this roll keeps Reckless Attack's Advantage.
             var second = attacker.BrutalStrike2;
             attacker.BrutalStrike = attacker.BrutalStrike2 = null;
-            setup = BuildAttack(attacker, option, target, range);
+            setup = BuildAttack(attacker, option, target, feet);
             attacker.BrutalStrike = effect;
             attacker.BrutalStrike2 = second;
             return [];
@@ -115,12 +115,12 @@ public sealed partial class Fight
     /// <summary>Retaliation: when a creature within 5 feet damages the character, the Reaction answers with the best melee attack.</summary>
     private void Retaliate(Combatant attacker, Combatant pc)
     {
-        if (attacker.Dead || pc.ReactionUsed || pc.Incapacitated || pc.IsDown || IsOver || RangeBetween(attacker, pc) != CombatRange.Melee)
+        if (attacker.Dead || pc.ReactionUsed || pc.Incapacitated || pc.IsDown || IsOver || !InMelee(attacker, pc))
             return;
         if (StatsOf(pc).RetaliationSource is null)
             return;
         var option = AttacksOf(pc).Where(o => o.Melee && CheckAttack(pc, o, attacker) is null)
-            .MaxBy(o => ExpectedDamage(pc, o, attacker, CombatRange.Melee));
+            .MaxBy(o => ExpectedDamage(pc, o, attacker, Reach));
         if (option is null)
             return;
         pc.ReactionUsed = true;
@@ -161,10 +161,10 @@ public sealed partial class Fight
     /// <summary>The mastery the automatic turn swaps in, or null: only a weak mastery (Graze, Nick) of the best melee attack gives way, to Sap.</summary>
     internal string? TacticalMasterChoice(Combatant pc)
     {
-        if (pc.TacticalMaster is not null || Enemies.FirstOrDefault(e => !e.Dead && e.Range == CombatRange.Melee) is not { } target)
+        if (pc.TacticalMaster is not null || Enemies.FirstOrDefault(e => !e.Dead && InMelee(Player, e)) is not { } target)
             return null;
         var best = AttacksOf(pc).Where(o => o.Melee && o.Mastery is not null && CheckAttack(pc, o, target) is null)
-            .MaxBy(o => ExpectedDamage(pc, o, target, CombatRange.Melee));
+            .MaxBy(o => ExpectedDamage(pc, o, target, Reach));
         return best?.Mastery is WeaponMastery.Graze or WeaponMastery.Nick ? "sap" : null;
     }
 

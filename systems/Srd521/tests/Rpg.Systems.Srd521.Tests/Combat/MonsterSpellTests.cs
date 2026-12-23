@@ -506,7 +506,7 @@ public class MonsterSpellTests
         var mage = fight.Enemies[0];
         Assert.True(fight.MonsterOpeningSpell(mage));
         Assert.Contains("Mage lance Foulée brumeuse (action Bonus).", Text(fight));
-        Assert.Equal(CombatRange.Near, mage.Range);
+        Assert.Equal(30, fight.Distance(fight.Player, mage));
     }
 
     [Fact]

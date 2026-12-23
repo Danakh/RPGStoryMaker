@@ -89,7 +89,7 @@ internal static class MartialAbilities
             // Once Reckless, with an enemy to hit: the Hamstring Blow (the Forceful Blow changes nothing on bands).
             TacticPhase = AbilityTacticPhase.Buff,
             TacticRank = 4,
-            Tactic = (fight, pc) => pc.Reckless && fight.Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee) ? new AbilityUse(Option: "hamstring") : null,
+            Tactic = (fight, pc) => pc.Reckless && fight.Enemies.Any(e => !e.Dead && fight.InMelee(fight.Player, e)) ? new AbilityUse(Option: "hamstring") : null,
         },
         new()
         {

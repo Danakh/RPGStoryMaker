@@ -58,7 +58,7 @@ public sealed partial class Fight
     {
         if (spell.IsCantrip || !caster.OnPartySide)
             return false;
-        foreach (var monster in Enemies.Where(e => !e.Dead && !Absent(e) && RangeBetween(e, caster).Feet() <= CounterspellRangeFeet && CanSee(e, caster)).ToList())
+        foreach (var monster in Enemies.Where(e => !e.Dead && !Absent(e) && Distance(e, caster) <= CounterspellRangeFeet && CanSee(e, caster)).ToList())
         {
             if (ProtectiveMagic(monster) is not { } trait)
                 continue;

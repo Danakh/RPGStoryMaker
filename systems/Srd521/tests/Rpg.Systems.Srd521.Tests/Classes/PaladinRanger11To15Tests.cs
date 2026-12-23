@@ -167,13 +167,13 @@ public class PaladinRanger11To15Tests
         Assert.True(fight.Player.SmiteOfProtectionActive);
 
         var shortbow = fight.AttacksOf(goblin).First(o => !o.Melee);
-        var covered = fight.BuildAttack(goblin, shortbow, fight.Player, CombatRange.Far);
+        var covered = fight.BuildAttack(goblin, shortbow, fight.Player, 60);
         Assert.Contains(covered.Modifiers, m => m.Source.French.Contains("Abri partiel", StringComparison.Ordinal) && m.Value == -2);
 
         // Ends at the start of the Paladin's next turn.
         Private(fight, "PaladinTurnStart", fight.Player);
         Assert.False(fight.Player.SmiteOfProtectionActive);
-        var uncovered = fight.BuildAttack(goblin, shortbow, fight.Player, CombatRange.Far);
+        var uncovered = fight.BuildAttack(goblin, shortbow, fight.Player, 60);
         Assert.DoesNotContain(uncovered.Modifiers, m => m.Source.French.Contains("Abri partiel", StringComparison.Ordinal));
     }
 

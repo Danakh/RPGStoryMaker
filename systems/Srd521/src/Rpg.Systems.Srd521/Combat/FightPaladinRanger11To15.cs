@@ -55,8 +55,8 @@ public sealed partial class Fight
         {
             if (target.Dead || !IsMarkedBy(target, id) || !HasEffect(id) || !_catalog.Spells.TryGetValue(id, out var mark))
                 continue;
-            // The game's rule: another enemy in the same band as the marked one (an approximation of "within 30 feet of it").
-            var other = Enemies.FirstOrDefault(e => e != target && !e.Dead && RangeOf(e) == RangeOf(target));
+            // The game's rule: another enemy standing together with the marked one (an approximation of "within 30 feet of it").
+            var other = Enemies.FirstOrDefault(e => e != target && !e.Dead && Together(e, target));
             if (other is null)
                 continue;
             pc.SuperiorPreyTurn = _turnCounter;

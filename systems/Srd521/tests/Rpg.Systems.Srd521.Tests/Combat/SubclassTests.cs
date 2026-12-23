@@ -63,7 +63,7 @@ public class SubclassTests
         Assert.Equal(0, pc.MovementLeft);
         Assert.True(pc.BonusActionUsed);
         var shortbow = fight.AttacksOf(pc).Single(o => o.Id == "shortbow");
-        Assert.Contains(fight.BuildAttack(pc, shortbow, fight.Enemies[0], CombatRange.Near).AdvantageSources, s => s.Source.French == "Visée appliquée");
+        Assert.Contains(fight.BuildAttack(pc, shortbow, fight.Enemies[0], 30).AdvantageSources, s => s.Source.French == "Visée appliquée");
         Assert.NotNull(fight.CanSteadyAim());
         Assert.Equal(2, CharacterEvaluator.Evaluate(pip, Catalog).Stats!.SneakAttack!.Count);
     }

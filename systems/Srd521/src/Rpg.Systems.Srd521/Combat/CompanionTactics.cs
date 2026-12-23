@@ -201,7 +201,7 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
                     CombatTactics.PlayCharacterTurn(fight, companion, rule.Target);
                     break;
                 case CompanionAction.Dodge:
-                    if (!companion.ActionUsed && fight.Enemies.Any(e => !e.Dead && !e.Incapacitated && Fight.RangeBetween(companion, e) == CombatRange.Melee))
+                    if (!companion.ActionUsed && fight.Enemies.Any(e => !e.Dead && !e.Incapacitated && fight.InMelee(companion, e)))
                         fight.Dodge();
                     break;
                 case CompanionAction.Help:
@@ -240,7 +240,7 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
 
     /// <summary>The enemies in melee that still fight, the strongest first.</summary>
     private static IEnumerable<Combatant> InMelee(Fight fight, Combatant companion) =>
-        fight.Enemies.Where(e => !e.Dead && !e.Incapacitated && Fight.RangeBetween(companion, e) == CombatRange.Melee).OrderByDescending(e => e.HitPoints);
+        fight.Enemies.Where(e => !e.Dead && !e.Incapacitated && fight.InMelee(companion, e)).OrderByDescending(e => e.HitPoints);
 
     /// <summary>Who a healing rule would look after now, the dying first, then the most wounded (the player character first on a tie).</summary>
     internal static IReadOnlyList<Combatant> NeedingCare(Fight fight, Combatant healer, CompanionRule rule)
@@ -266,7 +266,7 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
             if (TryHeal(fight, healer, patient))
                 return;
         // Gone ahead, nothing reaches the wounded from there: step back toward them, and try again.
-        if (patients.FirstOrDefault(p => p != healer && Fight.RangeBetween(healer, p) != CombatRange.Melee) is { } far
+        if (patients.FirstOrDefault(p => p != healer && !fight.InMelee(healer, p)) is { } far
             && fight.CanRejoin() is null && fight.Speed(healer) > 0 && healer.MovementLeft >= CombatRanges.StepCost(CombatRange.Near, CombatRange.Melee))
         {
             fight.Rejoin();

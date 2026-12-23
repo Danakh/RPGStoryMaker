@@ -158,7 +158,7 @@ public sealed partial class Fight
             }
             var option = As(member, () => AttacksOf(member)
                 .Where(o => (member.ReadiedOption is null || o.Id == member.ReadiedOption) && CheckAttack(member, o, enemy) is null)
-                .MaxBy(o => ExpectedDamage(member, o, enemy, RangeBetween(member, enemy))));
+                .MaxBy(o => ExpectedDamage(member, o, enemy, Distance(member, enemy))));
             if (option is null)
                 continue;
             ClearReady(member);
@@ -179,7 +179,7 @@ public sealed partial class Fight
         }
         var spell = known.Spell;
         int range = spell.Effect is SpellAttackEffect { Melee: true } ? 5 : (spell.Effect as SpellSaveEffect)?.ReachFeet ?? spell.RangeFeet ?? 0;
-        if (RangeOf(enemy).Feet() > Math.Max(range, 5) || (BehindTotalCover(enemy, RangeOf(enemy)) is not null && range > 5))
+        if (DistanceTo(enemy) > Math.Max(range, 5) || (BehindTotalCover(enemy, DistanceTo(enemy)) is not null && range > 5))
             return;
         var plan = new CastPlan(known, member.ReadiedSpellCost, member.ReadiedSpellSlot);
         ClearReady(member);
@@ -332,7 +332,7 @@ public sealed partial class Fight
         var watchers = Party.Where(p => !p.IsDown && !p.Incapacitated).ToList();
         if (watchers.Count == 0)
             return false;
-        bool behindCover = Cover is FightCover.ThreeQuarters or FightCover.Total && watchers.All(p => RangeBetween(monster, p) != CombatRange.Melee);
+        bool behindCover = Cover is FightCover.ThreeQuarters or FightCover.Total && watchers.All(p => !InMelee(monster, p));
         return behindCover || watchers.All(p => !CanSee(p, monster));
     }
 

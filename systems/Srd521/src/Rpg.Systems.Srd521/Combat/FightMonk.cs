@@ -172,14 +172,14 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => l.Pick($"  {label[l]} : {target.Name[l]} ne peut pas faire d’attaque d’Opportunité avant son prochain tour.",
                     $"  {label[l]}: {target.Name[l]} can’t make Opportunity Attacks until its next turn.")));
                 break;
-            case "push" when RangeOf(target) == CombatRange.Melee:
+            case "push" when InMelee(target):
             {
                 var save = RollSave(target, Ability.Strength, MonkDc(), null);
                 Say(LocalizedText.Create(l => $"  {label[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(save, SaveLabel(target, Ability.Strength))[l]}"));
                 if (save.Success != true)
                 {
-                    PushAway(Actor, target);
-                    Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} est repoussé ({CombatRange.Near.Name()[l]}).", $"  {target.Name[l]} is pushed away ({CombatRange.Near.Name()[l]}).")));
+                    var distance = Field.Push(Actor, target);
+                    Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} est repoussé ({distance[l]}).", $"  {target.Name[l]} is pushed away ({distance[l]}).")));
                 }
                 break;
             }

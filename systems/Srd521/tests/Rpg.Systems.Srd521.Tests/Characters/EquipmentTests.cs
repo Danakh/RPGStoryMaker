@@ -32,7 +32,7 @@ public class EquipmentTests
     /// <summary>A fight where the character plays first (no enemy attack before their turn).</summary>
     private static Fight FirstTurn(CharacterSheet sheet, string monster, CombatRange range) => Enumerable.Range(1, 100)
         .Select(seed => Fight.Start(Catalog, sheet, [new EnemyGroup(monster, 1, range)], new SeededRandomSource((ulong)seed)))
-        .First(f => f.Round == 1 && f.Enemies[0].Range == range && f.Log.All(e => !e.Text.French.Contains(" → Thorin", StringComparison.Ordinal)));
+        .First(f => f.Round == 1 && f.Distance(f.Player, f.Enemies[0]) == range.Feet() && f.Log.All(e => !e.Text.French.Contains(" → Thorin", StringComparison.Ordinal)));
 
     private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
 

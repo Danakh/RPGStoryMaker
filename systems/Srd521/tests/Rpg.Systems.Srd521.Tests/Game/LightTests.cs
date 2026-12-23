@@ -305,14 +305,14 @@ public class LightTests
         Assert.StartsWith("Lumière : Ténèbres ; Mira n’a aucune lumière ; invisibles pour vous : Combattant gobelin.", fight.Log[0].Text.French);
 
         var mace = fight.AttacksOf(pc).First(o => o.Id == "mace");
-        Assert.Contains(fight.BuildAttack(pc, mace, goblin, CombatRange.Melee).AdvantageSources,
+        Assert.Contains(fight.BuildAttack(pc, mace, goblin, 5).AdvantageSources,
             s => s.Mode == RollMode.Disadvantage && s.Source.French == "cible invisible dans les Ténèbres");
-        Assert.Contains(fight.BuildAttack(goblin, fight.AttacksOf(goblin)[0], pc, CombatRange.Melee).AdvantageSources,
+        Assert.Contains(fight.BuildAttack(goblin, fight.AttacksOf(goblin)[0], pc, 5).AdvantageSources,
             s => s.Mode == RollMode.Advantage && s.Source.French == "attaquant invisible dans les Ténèbres");
 
         // In Bright Light, nothing of the sort.
         var lit = Fight.Start(Catalog, Mira(), [new EnemyGroup("goblin-warrior", 1, CombatRange.Melee)], new SeededRandomSource(1));
-        Assert.DoesNotContain(lit.BuildAttack(lit.Player, mace, lit.Enemies[0], CombatRange.Melee).AdvantageSources, s => s.Source.French.Contains("Ténèbres"));
+        Assert.DoesNotContain(lit.BuildAttack(lit.Player, mace, lit.Enemies[0], 5).AdvantageSources, s => s.Source.French.Contains("Ténèbres"));
     }
 
     [Fact]
@@ -321,8 +321,8 @@ public class LightTests
         var (sheet, _) = Equipment.Equip(Mira(), Catalog, "torch");
         var fight = Fight.Start(Catalog, sheet,
             [new EnemyGroup("bandit", 1, CombatRange.Near), new EnemyGroup("bandit", 1, CombatRange.Far)], new SeededRandomSource(1), light: LightLevel.Darkness);
-        var near = fight.Enemies.Single(e => e.Range == CombatRange.Near);
-        var far = fight.Enemies.Single(e => e.Range == CombatRange.Far);
+        var near = fight.Enemies.Single(e => fight.Distance(fight.Player, e) == 30);
+        var far = fight.Enemies.Single(e => fight.Distance(fight.Player, e) == 60);
         Assert.Equal(LightLevel.Bright, fight.LightAt(fight.Player));
         Assert.Equal(LightLevel.Dim, fight.LightAt(near));
         Assert.Equal(LightLevel.Darkness, fight.LightAt(far));
@@ -334,7 +334,7 @@ public class LightTests
         // Without a torch, a bandit and Mira cannot see each other: Advantage and Disadvantage cancel out.
         var dark = Fight.Start(Catalog, Mira(), [new EnemyGroup("bandit", 1, CombatRange.Melee)], new SeededRandomSource(1), light: LightLevel.Darkness);
         Assert.False(dark.CanSee(dark.Enemies[0], dark.Player));
-        var setup = dark.BuildAttack(dark.Player, dark.AttacksOf(dark.Player).First(o => o.Id == "mace"), dark.Enemies[0], CombatRange.Melee);
+        var setup = dark.BuildAttack(dark.Player, dark.AttacksOf(dark.Player).First(o => o.Id == "mace"), dark.Enemies[0], 5);
         Assert.Equal(RollMode.Normal, setup.EffectiveMode);
     }
 

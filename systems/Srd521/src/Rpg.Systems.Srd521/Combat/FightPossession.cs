@@ -6,7 +6,7 @@ namespace Rpg.Systems.Srd521.Combat;
 
 /// <summary>
 /// The ghost's Possession: on a failed save, the ghost disappears into a party character, who is Incapacitated and loses
-/// control of their body. The game's reading on a line of bands: the ghost stands where the body stands and can't be targeted
+/// control of their body. The game's reading: the ghost stands where the body stands and can't be targeted
 /// (<see cref="Combatant.Possessing"/>); on each of its turns it strikes another member of the party's side with the body's
 /// own weapons; the party may strike the body (<see cref="CheckAttack"/>) to drop it to 0 Hit Points, which ends the
 /// possession. The ghost only possesses someone while another member of the party's side stands, and leaves the body (a
@@ -27,7 +27,7 @@ public sealed partial class Fight
     {
         EndGrapplesOf(monster);
         monster.Possessing = body.Id;
-        monster.Range = (CombatRange)Math.Min((int)CombatRange.Far, BandIndex(body));
+        Field.PlaceWith(monster, body);
         body.PossessedBy = monster.Id;
         body.Conditions = body.Conditions.With(Condition.Incapacitated);
         Say(LocalizedText.Create(l => l.Pick(
@@ -49,7 +49,7 @@ public sealed partial class Fight
             return;
         var body = Find(id);
         monster.Possessing = null;
-        monster.Range = (CombatRange)Math.Min((int)CombatRange.Far, BandIndex(body));
+        Field.PlaceWith(monster, body);
         body.PossessedBy = null;
         body.Conditions = body.Conditions.Without(Condition.Incapacitated);
         Say(LocalizedText.Create(l => l.Pick($"  {monster.Name[l]} quitte le corps de {body.Name[l]} ({why[l]}) et réapparaît à côté.",
@@ -79,7 +79,7 @@ public sealed partial class Fight
         if (monster.Possessing is not { } id)
             return false;
         var body = Find(id);
-        monster.Range = (CombatRange)Math.Min((int)CombatRange.Far, BandIndex(body));
+        Field.PlaceWith(monster, body);
         var others = PartySide.Where(o => o != body && !o.IsDown && !Hidden(o) && o.SwallowedBy is null).ToList();
         if (others.Count == 0)
         {
@@ -92,8 +92,8 @@ public sealed partial class Fight
         for (int i = 0; i < attacks && !IsOver && body.PossessedBy == monster.Id; i++)
         {
             var best = AttacksOf(body)
-                .SelectMany(o => others.Where(t => !t.IsDown && o.CanReach(RangeBetween(body, t)))
-                    .Select(t => (Option: o, Target: t, Score: ExpectedDamage(monster, o, t, RangeBetween(body, t)))))
+                .SelectMany(o => others.Where(t => !t.IsDown && o.CanReach(Distance(body, t)))
+                    .Select(t => (Option: o, Target: t, Score: ExpectedDamage(monster, o, t, Distance(body, t)))))
                 .OrderByDescending(p => p.Score).FirstOrDefault();
             if (best.Option is null)
             {

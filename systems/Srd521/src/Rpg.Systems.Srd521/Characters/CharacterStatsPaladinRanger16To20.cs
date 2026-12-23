@@ -5,7 +5,7 @@ namespace Rpg.Systems.Srd521.Characters;
 /// <summary>Paladin and Ranger features of levels 16 to 20 (see <c>Combat/FightPaladinRanger16To20.cs</c>).</summary>
 public sealed partial class CharacterStats
 {
-    /// <summary>Aura Expansion (Paladin level 18): the Aura of Protection reaches the Paladin's band and the next one, instead of their band alone.</summary>
+    /// <summary>Aura Expansion (Paladin level 18): the Aura of Protection is a 30-foot Emanation instead of a 10-foot one.</summary>
     public bool AuraExpanded { get; internal set; }
 
     public const string HolyNimbusId = "holy-nimbus";

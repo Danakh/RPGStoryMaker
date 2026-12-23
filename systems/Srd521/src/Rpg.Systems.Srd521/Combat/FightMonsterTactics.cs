@@ -115,9 +115,9 @@ public sealed partial class Fight
         int reach = Speed(monster) / 2;
         // The target: the best expected damage from where half its Speed takes it.
         var target = Opponents(monster).Where(o => !o.IsDown && !Hidden(o) && o.SwallowedBy is null)
-            .Select(o => (Target: o, Range: CloserWithin(monster, o, reach, option)))
-            .Where(x => option.CanReach(x.Range))
-            .OrderByDescending(x => ExpectedDamage(monster, option, x.Target, x.Range))
+            .Select(o => (Target: o, Feet: CloserWithin(monster, o, reach, option)))
+            .Where(x => option.CanReach(x.Feet))
+            .OrderByDescending(x => ExpectedDamage(monster, option, x.Target, x.Feet))
             .Select(x => x.Target).FirstOrDefault();
         if (target is null)
             return false;
@@ -127,8 +127,8 @@ public sealed partial class Fight
             LocalizedText.Create(l => l.Pick($"{monster.Name[l]}, excité par le sang, se déchaîne !", $"{monster.Name[l]}, maddened by blood, goes on a rampage!")));
         int movement = monster.MovementLeft;
         monster.MovementLeft = reach;
-        while (!IsOver && !monster.IsDown && !target.Dead && RangeBetween(monster, target) is var range && !option.CanReach(range)
-            && monster.MovementLeft >= StepCostFor(monster, range, range - 1))
+        while (!IsOver && !monster.IsDown && !target.Dead && !option.CanReach(Distance(monster, target))
+            && NextStep(monster, target) is { } step && monster.MovementLeft >= step.Cost)
             Approach(target.Id);
         monster.MovementLeft = movement;
         if (IsOver || monster.IsDown || target.Dead || CheckAttack(monster, option, target) is not null)
@@ -139,23 +139,25 @@ public sealed partial class Fight
     }
 
     /// <summary>
-    /// The range <paramref name="mover"/> gets to from <paramref name="target"/> stepping closer with <paramref name="feet"/> of
-    /// movement, stopping once <paramref name="option"/> reaches.
+    /// How far from <paramref name="target"/> <paramref name="mover"/> gets, in feet, stepping closer with this much
+    /// <paramref name="movement"/> and stopping once <paramref name="option"/> reaches.
     /// </summary>
-    internal CombatRange CloserWithin(Combatant mover, Combatant target, int feet, AttackOption option)
+    internal int CloserWithin(Combatant mover, Combatant target, int movement, AttackOption option)
     {
-        var range = RangeBetween(mover, target);
-        while (range != CombatRange.Melee && !option.CanReach(range) && feet >= StepCostFor(mover, range, range - 1))
+        int feet = Distance(mover, target);
+        foreach (var step in StepsToward(mover, target))
         {
-            feet -= StepCostFor(mover, range, range - 1);
-            range--;
+            if (option.CanReach(feet) || movement < step.Cost)
+                break;
+            movement -= step.Cost;
+            feet = step.Distance;
         }
-        return range;
+        return feet;
     }
 
     /// <summary>
-    /// Redirect Attack (Reaction): a monster that sees its attacker swaps places with a Small or Medium ally within 5 feet
-    /// (the same band), which becomes the target. Returns the target of the attack.
+    /// Redirect Attack (Reaction): a monster that sees its attacker swaps places with a Small or Medium ally within 5 feet,
+    /// which becomes the target. Returns the target of the attack.
     /// </summary>
     private Combatant RedirectAttack(Combatant attacker, Combatant target)
     {
@@ -164,7 +166,7 @@ public sealed partial class Fight
             return target;
         var side = target.OnPartySide ? PartySide : Enemies;
         var ally = side.Where(a => a != target && !a.IsDown && a.SwallowedBy is null && Size(a) is Definitions.Size.Small or Definitions.Size.Medium
-                && RangeBetween(target, a) == CombatRange.Melee && SwallowBlocks(attacker, a) is null)
+                && InMelee(target, a) && SwallowBlocks(attacker, a) is null)
             .OrderByDescending(a => a.HitPoints).FirstOrDefault();
         if (ally is null)
             return target;
@@ -183,7 +185,7 @@ public sealed partial class Fight
     {
         if (monster.BonusActionUsed || monster.Incapacitated || Speed(monster) == 0
             || monster.Monster?.Traits.OfType<BonusMoveTrait>().FirstOrDefault(m => !m.Underwater || Underwater) is not { } move
-            || Opponents(monster).Any(o => !o.IsDown && RangeBetween(monster, o) == CombatRange.Melee))
+            || Opponents(monster).Any(o => !o.IsDown && InMelee(monster, o)))
             return false;
         monster.BonusActionUsed = true;
         monster.MovementLeft += move.Feet;
@@ -219,8 +221,6 @@ public sealed partial class Fight
             ArmorClass = target.ArmorClass,
             InitiativeModifier = target.InitiativeModifier,
             Initiative = target.Initiative,
-            Range = target.Range,
-            Advance = target.Advance,
             Shrink = target.Shrink + 1,
             SplitFrom = target.SplitFrom ?? target.Id,
             ReactionUsed = true,
@@ -228,6 +228,7 @@ public sealed partial class Fight
         target.ReactionUsed = true;
         target.HitPoints = target.MaxHitPoints = half;
         target.Shrink++;
+        Field.PlaceWith(twin, target);
         InsertAfter(target, twin);
         var size = RulesText.Name(Size(target));
         Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} se divise ({split.Name[l]}, Réaction) : {target.Name[l]} et {twin.Name[l]}, de taille {size[l]}, {half} PV chacun.",
@@ -334,10 +335,9 @@ public sealed partial class Fight
                 ArmorClass = limbMonster.ArmorClass,
                 InitiativeModifier = troll.InitiativeModifier,
                 Initiative = troll.Initiative,
-                Range = troll.Range,
-                Advance = troll.Advance,
                 SplitFrom = troll.Id,
             };
+            Field.PlaceWith(limb, troll);
             InsertAfter(troll, limb);
             Say(LocalizedText.Create(l => l.Pick(
                     $"{troll.Name[l]} — {limbs.Name[l]} : un membre tranché ({taken} dégâts tranchants ce tour) tombe et devient {limb.Name[l]}, qui agit juste après lui ; {troll.Name[l]} subit 1 niveau d’Épuisement par membre manquant ({troll.SeveredLimbs}).",

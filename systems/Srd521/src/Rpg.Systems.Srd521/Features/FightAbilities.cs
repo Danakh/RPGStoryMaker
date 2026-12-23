@@ -165,7 +165,7 @@ internal static class FightAbilities
             // When Bloodied or facing several Undead nearby.
             TacticPhase = AbilityTacticPhase.Channel,
             TacticRank = 0,
-            Tactic = (fight, pc) => pc.Bloodied || fight.Enemies.Count(e => !e.Dead && e.TurnedUntilRound == 0 && e.Range != CombatRange.Far
+            Tactic = (fight, pc) => pc.Bloodied || fight.Enemies.Count(e => !e.Dead && e.TurnedUntilRound == 0 && fight.Distance(fight.Player, e) <= 30
                 && e.Monster?.IsOfType("Undead") == true) >= 2 ? new AbilityUse() : null,
         },
         new()
@@ -293,7 +293,7 @@ internal static class FightAbilities
             Check = (context, _, _) => !context.Sheet.ActiveSpells.Contains("dragons-breath") ? T("Aucun Souffle du dragon en cours.", "No Dragon’s Breath in effect.")
                 : !context.Enemies.Any(e => e.Feet <= 5) ? T("Aucun adversaire dans le cône de 4,50 m.", "No enemy in the 15-foot Cone.")
                 : null,
-            // A 15-foot Cone (the melee band), Dexterity save, 3d6 of an elemental type (the one the first target resists
+            // A 15-foot Cone (the enemies in melee), Dexterity save, 3d6 of an elemental type (the one the first target resists
             // least), half on a success.
             Run = (context, _, _) =>
             {
@@ -406,7 +406,7 @@ internal static class FightAbilities
             },
             // While Focus Points remain for Flurry of Blows too.
             TacticPhase = AbilityTacticPhase.Opening,
-            Tactic = (fight, _) => fight.RemainingFocus > 1 && fight.Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee) ? new AbilityUse() : null,
+            Tactic = (fight, _) => fight.RemainingFocus > 1 && fight.Enemies.Any(e => !e.Dead && fight.InMelee(fight.Player, e)) ? new AbilityUse() : null,
         },
         new()
         {
@@ -434,7 +434,7 @@ internal static class FightAbilities
                     $"{context.ActorName[l]} — {feature.Name[l]}, Sacred Weapon: +{bonus} to attack rolls with their melee weapons, which shed Bright Light (10 minutes).")));
             },
             TacticPhase = AbilityTacticPhase.Weapon,
-            Tactic = (fight, _) => fight.Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee) ? new AbilityUse() : null,
+            Tactic = (fight, _) => fight.Enemies.Any(e => !e.Dead && fight.InMelee(fight.Player, e)) ? new AbilityUse() : null,
         },
         new()
         {
@@ -495,10 +495,10 @@ internal static class FightAbilities
                 context.Say(LocalizedText.Create(l => l.Pick($"{context.ActorName[l]} — {source[l]} : Avantage aux attaques basées sur la Force, mais les attaques contre lui ont l’Avantage jusqu’à son prochain tour.",
                     $"{context.ActorName[l]} — {source[l]}: Advantage on Strength attacks, but attacks against them have Advantage until their next turn.")));
             },
-            // While not Bloodied, with an enemy within reach of a move.
+            // While not Bloodied, with an enemy a move away.
             TacticPhase = AbilityTacticPhase.Buff,
             TacticRank = 1,
-            Tactic = (fight, pc) => !pc.Bloodied && fight.Enemies.Any(e => !e.Dead && e.Range != CombatRange.Far) ? new AbilityUse() : null,
+            Tactic = (fight, pc) => !pc.Bloodied && fight.Enemies.Any(e => !e.Dead && fight.Distance(fight.Player, e) < Fight.Far) ? new AbilityUse() : null,
         },
         new()
         {
@@ -672,7 +672,7 @@ internal static class FightAbilities
             // With two enemies or more in its reach.
             TacticPhase = AbilityTacticPhase.Opening,
             TacticRank = 1,
-            Tactic = (fight, _) => fight.Enemies.Count(e => !e.Dead && fight.RangeOf(e) == CombatRange.Melee) >= 2 ? new AbilityUse(Option: "cone") : null,
+            Tactic = (fight, _) => fight.Enemies.Count(e => !e.Dead && fight.InMelee(e)) >= 2 ? new AbilityUse(Option: "cone") : null,
         },
         new()
         {
@@ -689,7 +689,7 @@ internal static class FightAbilities
             Check = (context, _, _) => context.Turn!.Actor.SwallowedBy is not null ? LocalizedText.Create(l => l.Pick($"{context.ActorName[l]} est retenu.", $"{context.ActorName[l]} is held."))
                 : context.Enemies.All(e => e.Feet > 30) ? T("Tous les adversaires sont déjà loin.", "Every enemy is already far away.")
                 : null,
-            // A 30-foot teleport: one band farther from every enemy, without Opportunity Attacks.
+            // A 30-foot teleport: farther from every enemy, without Opportunity Attacks.
             Run = (context, _, feature) =>
             {
                 context.Sheet = context.Sheet.WithExpendedUse(feature!.Id);
@@ -722,7 +722,7 @@ internal static class FightAbilities
             // To reach an enemy too far for one move.
             TacticPhase = AbilityTacticPhase.Buff,
             TacticRank = 5,
-            Tactic = (fight, _) => fight.Enemies.Where(e => !e.Dead).All(e => fight.RangeOf(e) == CombatRange.Far) ? new AbilityUse() : null,
+            Tactic = (fight, _) => fight.Enemies.Where(e => !e.Dead).All(e => fight.DistanceTo(e) >= Fight.Far) ? new AbilityUse() : null,
         },
 
         // ───────────── Aimed at an enemy (a button in each enemy's group) ─────────────

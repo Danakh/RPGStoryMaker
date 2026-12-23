@@ -62,7 +62,7 @@ public class FightSpellTests
             } }, "skeleton", 1, CombatRange.Melee, 20, 1, /* 2d8 */ 1, 1, /* save */ 2);
         fight.CastSpell("thunderwave");
 
-        Assert.Equal(CombatRange.Near, fight.Enemies[0].Range);
+        Assert.Equal(30, fight.Distance(fight.Player, fight.Enemies[0]));
         Assert.Contains("est repoussé", Text(fight));
     }
 

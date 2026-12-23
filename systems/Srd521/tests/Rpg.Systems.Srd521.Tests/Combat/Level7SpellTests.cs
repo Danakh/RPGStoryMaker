@@ -135,7 +135,7 @@ public class Level7SpellTests
     {
         var fight = Start(Elora("etherealness"), [new EnemyGroup("ogre", 1, CombatRange.Melee)], Dice([20, 1], [20]));
         fight.CastSpell("etherealness", null, scroll: true);
-        Assert.Equal(CombatRange.Far, fight.Enemies[0].Range);
+        Assert.Equal(60, fight.Distance(fight.Player, fight.Enemies[0]));
     }
 
     [Fact]

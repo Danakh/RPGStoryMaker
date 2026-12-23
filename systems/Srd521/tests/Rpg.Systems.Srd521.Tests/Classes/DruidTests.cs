@@ -179,7 +179,7 @@ public class DruidTests
         fight.CastSpell("lueurs féeriques", "goblin-warrior");
         Assert.Contains("Combattant gobelin est entouré de lueurs", Text(fight));
         var goblin = fight.Enemies[0];
-        var setup = fight.BuildAttack(fight.Player, fight.AttacksOf(fight.Player)[0], goblin, goblin.Range);
+        var setup = fight.BuildAttack(fight.Player, fight.AttacksOf(fight.Player)[0], goblin, fight.Distance(fight.Player, goblin));
         Assert.Contains(setup.AdvantageSources, a => a.Source.French == "cible illuminée");
     }
 }

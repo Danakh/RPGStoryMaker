@@ -11,7 +11,7 @@ namespace Rpg.Systems.Srd521.Combat;
 /// <summary>
 /// Light in a fight (SRD "Vision and Light", "Unseen Attackers and Targets"). The place's light (<see cref="Light"/>) holds
 /// everywhere, brightened around the character by their lights (<see cref="Vision.Lights"/>: a torch in hand or set down at
-/// their feet, the Light cantrip), measured at each enemy's band (melee 5 ft, near 30 ft, far 60 ft). A creature in Darkness
+/// their feet, the Light cantrip), measured at each enemy's distance from them. A creature in Darkness
 /// is unseen by those whose Darkvision does not reach it: attacks against a target the attacker can't see have Disadvantage,
 /// attacks by an attacker the target can't see have Advantage. Setting a light source down costs nothing; taking one in hand
 /// (from the pack or the ground) is a manipulation, like drawing a weapon.
@@ -47,9 +47,11 @@ public sealed partial class Fight
         .Select(x => (Gear: (GearDefinition)_catalog.Items[x.LightItemId!], x.Holder))
         .Select(x => new CarriedLight(LocalizedText.Create(l => $"{x.Gear.Name[l]} ({x.Holder})"), x.Gear.Light!, false));
 
-    /// <summary>The light where <paramref name="c"/> stands: the character's spot, or an enemy's band.</summary>
-    public LightLevel LightAt(Combatant c) => Light == LightLevel.Bright ? LightLevel.Bright
-        : Vision.LightAt(Light, Lights, c.OnPartySide ? (c.Advance == 0 ? 0 : ((CombatRange)c.Advance).Feet()) : c.Range.Feet());
+    /// <summary>The light where <paramref name="c"/> stands.</summary>
+    public LightLevel LightAt(Combatant c) => Light == LightLevel.Bright ? LightLevel.Bright : Vision.LightAt(Light, Lights, FromLights(c));
+
+    /// <summary>How far <paramref name="c"/> stands from the party's lights, which are with the player character: 0 for those of the party around them.</summary>
+    private int FromLights(Combatant c) => c.OnPartySide && !Apart(c) ? 0 : Distance(Player, c);
 
     private readonly Dictionary<string, int> _darkvision = [];
 
@@ -63,17 +65,17 @@ public sealed partial class Fight
     /// Whether <paramref name="viewer"/> sees <paramref name="target"/> as far as light goes (conditions such as Blinded or
     /// Invisible are applied separately). Enemies see each other.
     /// </summary>
-    /// <param name="range">The enemy's band, when it differs from its current one (planning a move).</param>
-    public bool CanSee(Combatant viewer, Combatant target, CombatRange? range = null)
+    /// <param name="feet">How far apart they are, when it is not where they are now (planning a move).</param>
+    public bool CanSee(Combatant viewer, Combatant target, int? feet = null)
     {
         if (Light == LightLevel.Bright || viewer == target || viewer.OnPartySide == target.OnPartySide)
             return true;
-        var band = range ?? RangeBetween(viewer, target);
+        int distance = feet ?? Distance(viewer, target);
         // Feral Senses (Ranger level 18): Blindsight 30 feet, independent of light.
-        if (viewer.IsPlayer && StatsOf(viewer).FeralSensesSource is not null && band.Feet() <= 30)
+        if (viewer.IsPlayer && StatsOf(viewer).FeralSensesSource is not null && distance <= 30)
             return true;
-        var light = target.OnPartySide ? LightAt(target) : Vision.LightAt(Light, Lights, band.Feet());
-        return Vision.CanSee(light, DarkvisionOf(viewer), band.Feet());
+        var light = target.OnPartySide ? LightAt(target) : Vision.LightAt(Light, Lights, distance);
+        return Vision.CanSee(light, DarkvisionOf(viewer), distance);
     }
 
     /// <summary>
@@ -86,23 +88,23 @@ public sealed partial class Fight
         HasEffect(viewer, Magic.Spellcasting.SeeInvisibilityEffect) || HasEffect(viewer, "true-seeing")
         || (viewer.IsPlayer && StatsOf(viewer).Feats.Contains(BoonOfTruesight)) || Revealed(target)
         // Feral Senses (Ranger level 18): Blindsight 30 feet also perceives an Invisible creature within its range.
-        || (viewer.IsPlayer && StatsOf(viewer).FeralSensesSource is not null && RangeBetween(viewer, target).Feet() <= 30);
+        || (viewer.IsPlayer && StatsOf(viewer).FeralSensesSource is not null && Distance(viewer, target) <= 30);
 
     /// <summary>Whether <paramref name="c"/> stands in the Bright Light of a light revealing Invisible creatures (the party's lights).</summary>
     public bool Revealed(Combatant c)
     {
-        int feet = c.OnPartySide ? (c.Advance == 0 ? 0 : ((CombatRange)c.Advance).Feet()) : c.Range.Feet();
+        int feet = FromLights(c);
         return Lights.Any(x => x.Light.RevealsInvisible && feet <= x.Light.Bright);
     }
 
     /// <summary>Disadvantage against a target the attacker can't see, Advantage for an attacker the target can't see.</summary>
-    private void AddLightModifiers(D20TestSetup setup, Combatant attacker, Combatant target, CombatRange range)
+    private void AddLightModifiers(D20TestSetup setup, Combatant attacker, Combatant target, int feet)
     {
         if (Light == LightLevel.Bright)
             return;
-        if (!CanSee(attacker, target, range))
+        if (!CanSee(attacker, target, feet))
             setup.AddAdvantage(new("cible invisible dans les Ténèbres", "target unseen in Darkness"), RollMode.Disadvantage);
-        if (!CanSee(target, attacker, range) && !target.Incapacitated)
+        if (!CanSee(target, attacker, feet) && !target.Incapacitated)
             setup.AddAdvantage(new("attaquant invisible dans les Ténèbres", "attacker unseen in Darkness"), RollMode.Advantage);
     }
 

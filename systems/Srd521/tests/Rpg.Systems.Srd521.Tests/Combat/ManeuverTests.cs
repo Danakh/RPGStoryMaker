@@ -70,8 +70,8 @@ public class ManeuverTests
         var mira = fight.CompanionOf("mira")!;
         var scimitar = fight.AttacksOf(goblin)[0];
 
-        Assert.Contains(fight.BuildAttack(goblin, scimitar, mira, CombatRange.Melee).AdvantageSources, s => s.Source.French.StartsWith("Agrippé"));
-        Assert.DoesNotContain(fight.BuildAttack(goblin, scimitar, fight.Player, CombatRange.Melee).AdvantageSources, s => s.Source.French.StartsWith("Agrippé"));
+        Assert.Contains(fight.BuildAttack(goblin, scimitar, mira, 5).AdvantageSources, s => s.Source.French.StartsWith("Agrippé"));
+        Assert.DoesNotContain(fight.BuildAttack(goblin, scimitar, fight.Player, 5).AdvantageSources, s => s.Source.French.StartsWith("Agrippé"));
     }
 
     [Fact]
@@ -84,13 +84,13 @@ public class ManeuverTests
 
         var push = Thorin(20, 1, /* save */ 3);
         push.Shove("goblin-warrior", prone: false);
-        Assert.Equal(CombatRange.Near, push.Enemies[0].Range);
+        Assert.Equal(30, push.Distance(push.Player, push.Enemies[0]));
         Assert.Contains("est repoussé de 1,50 m, hors d’allonge (proche", Text(push));
 
         var saved = Thorin(20, 1, /* save */ 18);
         saved.Shove("goblin-warrior", prone: true);
         Assert.False(saved.Enemies[0].Conditions.Has(Condition.Prone));
-        Assert.Equal(CombatRange.Melee, saved.Enemies[0].Range);
+        Assert.Equal(5, saved.Distance(saved.Player, saved.Enemies[0]));
     }
 
     [Fact]
@@ -113,8 +113,8 @@ public class ManeuverTests
         var mira = fight.CompanionOf("mira")!;
 
         Assert.Equal(Fight.HeroId, goblin.HelpedBy);
-        Assert.Contains(fight.BuildAttack(mira, fight.AttacksOf(mira)[0], goblin, CombatRange.Melee).AdvantageSources, s => s.Source.French == "Soutien de Thorin");
-        Assert.DoesNotContain(fight.BuildAttack(fight.Player, fight.AttacksOf(fight.Player)[0], goblin, CombatRange.Melee).AdvantageSources, s => s.Source.French == "Soutien de Thorin");
+        Assert.Contains(fight.BuildAttack(mira, fight.AttacksOf(mira)[0], goblin, 5).AdvantageSources, s => s.Source.French == "Soutien de Thorin");
+        Assert.DoesNotContain(fight.BuildAttack(fight.Player, fight.AttacksOf(fight.Player)[0], goblin, 5).AdvantageSources, s => s.Source.French == "Soutien de Thorin");
         Assert.Contains("action Soutien", Text(fight));
     }
 
@@ -181,10 +181,10 @@ public class ManeuverTests
             cover: FightCover.Half);
         var goblin = fight.Enemies[0];
         var shortbow = fight.AttacksOf(goblin).Single(o => !o.Melee);
-        var setup = fight.BuildAttack(goblin, shortbow, fight.Player, CombatRange.Near);
+        var setup = fight.BuildAttack(goblin, shortbow, fight.Player, 30);
         Assert.Contains(setup.Modifiers, m => m.Source.French == "Abri partiel de la cible" && m.Value == -2);
         var scimitar = fight.AttacksOf(goblin).Single(o => o.Melee);
-        Assert.DoesNotContain(fight.BuildAttack(goblin, scimitar, fight.Player, CombatRange.Melee).Modifiers, m => m.Source.French.StartsWith("Abri"));
+        Assert.DoesNotContain(fight.BuildAttack(goblin, scimitar, fight.Player, 5).Modifiers, m => m.Source.French.StartsWith("Abri"));
         Assert.Contains("Abris : Abri partiel hors du contact", FightCommands.Status(fight).French);
         Assert.Equal(FightCover.Half, Restored(fight).Cover);
     }
@@ -270,7 +270,7 @@ public class ManeuverTests
         Assert.Contains("Empoigneur, Frappe et empoignade", Text(fight));
         Assert.Equal(Fight.HeroId, ogre.GrappledBy);
         var unarmed = fight.AttacksOf(fight.Player).Single(o => o.Id == AttackOptions.UnarmedStrikeId);
-        Assert.Contains(fight.BuildAttack(fight.Player, unarmed, ogre, CombatRange.Melee).AdvantageSources, s => s.Source.French == "Empoigneur");
+        Assert.Contains(fight.BuildAttack(fight.Player, unarmed, ogre, 5).AdvantageSources, s => s.Source.French == "Empoigneur");
         // Fast Wrestler only for a creature of the grappler's size or smaller: the ogre is Large.
         Assert.Equal(50, fight.RetreatCost);
     }
