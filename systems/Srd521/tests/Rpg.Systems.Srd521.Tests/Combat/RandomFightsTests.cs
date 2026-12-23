@@ -1,0 +1,104 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Rpg.Core.Dice;
+using Rpg.Game.World;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Combat;
+using Rpg.Systems.Srd521.Content;
+using Rpg.Systems.Srd521.Definitions;
+
+namespace Rpg.Systems.Srd521.Tests.Combat;
+
+/// <summary>
+/// Automatic fights drawn at random: every monster against three characters of any class and level, with any tactics, in any
+/// conditions, saved and restored on the way. They meet what nobody thought of testing; an error there would hold a player's
+/// game in its fight for good.
+/// </summary>
+public class RandomFightsTests
+{
+    private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();
+    private static readonly IReadOnlyList<MonsterDefinition> Monsters = [.. Catalog.Monsters.Values.OrderBy(m => m.Id, StringComparer.Ordinal)];
+    private static readonly IReadOnlyList<string> Classes = [.. Catalog.Classes.Keys.Order(StringComparer.Ordinal)];
+    private static readonly int[] Levels = [1, 3, 5, 9, 13, 17, 20];
+    private static readonly ConcurrentDictionary<(string Class, int Level), CharacterSheet> Sheets = new();
+
+    /// <summary>What became of a fight: <paramref name="Line"/> names it and holds a fingerprint of all that happened in it.</summary>
+    private sealed record Played(string Line, string? Error);
+
+    /// <summary>
+    /// One fight per monster: enough for an error met often, not for a rare one. After a change of the fights, play more:
+    /// RPG_RANDOM_FIGHTS = the seeds to play instead ("1-12": 4,200 fights in a minute and a half). RPG_RANDOM_FIGHTS_FILE =
+    /// where to write a line per fight: a change that should leave every fight as it was writes the same file before and after.
+    /// </summary>
+    [Fact]
+    public void EveryMonster_FightsAnyParty_WithoutAnError()
+    {
+        var seeds = (Environment.GetEnvironmentVariable("RPG_RANDOM_FIGHTS") is { Length: > 0 } spec ? spec : "1").Split('-').Select(int.Parse).ToArray();
+        var fights = from seed in Enumerable.Range(seeds[0], seeds[^1] - seeds[0] + 1) from index in Enumerable.Range(0, Monsters.Count) select (index, seed);
+
+        var played = fights.AsParallel().AsOrdered().Select(f => Play(f.index, f.seed)).ToList();
+
+        if (Environment.GetEnvironmentVariable("RPG_RANDOM_FIGHTS_FILE") is { Length: > 0 } file)
+            File.WriteAllLines(file, played.Select(p => p.Line));
+        var stopped = played.Where(p => p.Error is not null).ToList();
+        Assert.True(stopped.Count == 0, $"{stopped.Count} of {played.Count} fights stopped on an error:\n" + string.Join("\n\n", stopped.Take(5).Select(p => $"{p.Line}\n{p.Error}")));
+    }
+
+    private static Played Play(int index, int seed)
+    {
+        var monster = Monsters[index];
+        var random = new SeededRandomSource((ulong)(seed * 1000 + index));
+        T Any<T>(IReadOnlyList<T> choices) => choices[random.NextInt(0, choices.Count - 1)];
+        bool OneIn(int chances) => random.NextInt(1, chances) == 1;
+
+        // A party about as strong as the monster, or weaker.
+        double fair = Math.Pow(monster.Experience / 60.0, 0.52);
+        int level = Any(Levels.Where(l => l <= Math.Max(1, fair * 1.6 + 1)).ToList());
+        CharacterSheet Someone() => Sheets.GetOrAdd((Any(Classes), level), who => Pregenerated.OfClass(who.Class)! is var sheet && who.Level <= sheet.Level ? sheet : Builds.AtLevel(sheet, who.Level, Catalog));
+        var range = Any<CombatRange>([CombatRange.Melee, CombatRange.Near, CombatRange.Far]);
+        var told = new StringBuilder();
+        Fight? fight = null;
+        string end;
+        string? error = null;
+        try
+        {
+            fight = Fight.Start(Catalog, Someone(),
+                [new EnemyGroup(monster.Id, random.NextInt(1, 3), range), .. OneIn(2) ? [new EnemyGroup("goblin-boss", 1, CombatRange.Far)] : Array.Empty<EnemyGroup>()], random,
+                Any<FightSurprise>([FightSurprise.None, FightSurprise.Player, FightSurprise.Enemies]), OneIn(4) ? LightLevel.Darkness : LightLevel.Bright,
+                companions: [new FightCompanion("second", Someone(), Any(CompanionTactics.Presets).Tactics), new FightCompanion("third", Someone(), Any(CompanionTactics.Presets).Tactics)],
+                cover: Any(Enum.GetValues<FightCover>()), allies: OneIn(2) ? [new FightAlly("Varek", "guard"), new FightAlly("Croc", "wolf")] : null,
+                underwater: OneIn(10), lair: OneIn(5));
+            for (int turn = 1; turn <= 15 && !fight.IsOver; turn++)
+            {
+                CombatTactics.PlayPlayerTurn(fight);
+                if (turn % 3 == 0 && !fight.IsOver)
+                {
+                    Tell(told, fight);
+                    fight = Fight.Restore(Catalog, JsonSerializer.Deserialize<FightState>(Saved(fight), CharacterSheetJson.Options)!, random);
+                }
+            }
+            end = $"{fight.Outcome?.ToString() ?? "going on"}, round {fight.Round}";
+        }
+        catch (Exception ex)
+        {
+            end = ex.GetType().Name;
+            error = string.Join("\n", (fight?.Log ?? []).TakeLast(3).Select(e => $"  {e.Text.English}")) + $"\n{ex}";
+        }
+        if (fight is not null)
+        {
+            Tell(told, fight);
+            told.Append(Saved(fight));
+        }
+        return new($"{monster.Id}, seed {seed}, {range}, level {level}: {Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(told.ToString())))[..16]} {end}", error);
+    }
+
+    private static string Saved(Fight fight) => JsonSerializer.Serialize(fight.Save(), CharacterSheetJson.Options);
+
+    private static void Tell(StringBuilder told, Fight fight)
+    {
+        foreach (var line in fight.Log)
+            told.Append(line.Text.French).Append('|').Append(line.Text.English).Append('\n');
+    }
+}
