@@ -4,9 +4,9 @@
 // Événements (option « story-events ») : ceux du monde (arvance.json) et « the-veterans-gift », qui offre l'aventure the-siege-of-threewells.
 {
   "id": "arvance-hunters",
-  "version": "1.0",
+  "version": "1.1",
   "world": "arvance",
-  "worldVersion": "0.3",
+  "worldVersion": "0.4",
   "title": { "fr": "Les chasseurs d'Arvance", "en": "The Hunters of Arvance" },
   "summary": {
     "fr": "Un monde ouvert : installez-vous à Corvelle, prenez des contrats au tableau des Explorateurs, descendez dans les labyrinthes du pays, et trouvez avec qui y descendre.",
@@ -21,8 +21,8 @@
     "en": "The character comes to Corvelle to live off hunting. At the Explorers' guild, Lysa writes them in the register, shows them the board and tells them, without looking up, that those who go down alone do not often come back. Winter and its tax will come soon enough."
   },
   "background": {
-    "fr": "La Gueule-Basse grandit plus vite que prévu et la guilde le tait. Les chasseurs manquent : beaucoup sont partis pour Aubrel. Qui se fait un nom ici est vite connu, et ceux qui cherchent un maître, un associé ou une cause finissent par l'entendre.",
-    "en": "The Low Maw is growing faster than expected and the guild keeps quiet about it. Hunters are lacking: many have left for Aubrel. Whoever makes a name here is soon known, and those looking for a master, a partner or a cause end up hearing it."
+    "fr": "La Gueule-Basse grandit plus vite que prévu et la guilde le tait. Les chasseurs manquent : beaucoup sont partis pour Aubrel. Qui se fait un nom ici est vite connu, et ceux qui cherchent un maître ou une cause finissent par l'entendre.",
+    "en": "The Low Maw is growing faster than expected and the guild keeps quiet about it. Hunters are lacking: many have left for Aubrel. Whoever makes a name here is soon known, and those looking for a master or a cause end up hearing it."
   },
   "npcs": [
     { "id": "sanna", "name": { "fr": "Sanna", "en": "Sanna" }, "attitude": "friendly", "creature": "warrior-5",
@@ -61,8 +61,8 @@
     "guild": "explorers-guild",
     "board": 3,
     "life": {
-      "fr": "Corvelle vit des labyrinthes. Au marché, Orsen vend armes et armures de cuivre, remèdes et vivres, et rachète le butin ; à la guilde, Lysa pèse les pierres de mana et tient le tableau ; aux Deux Clefs, Tilda loue des chambres et les chasseurs se vantent ; à la cour des Guerriers, Halvard regarde qui s'entraîne. Kael, un guide sans contrat, cherche une équipe. Au marché aux esclaves, on ne vend qu'à qui a économisé des années. L'impôt d'hiver est dans toutes les conversations.",
-      "en": "Corvelle lives off labyrinths. At the market, Orsen sells copper weapons and armor, remedies and food, and buys loot; at the guild, Lysa weighs mana stones and keeps the board; at the Two Keys, Tilda rents rooms and hunters boast; in the Warriors' yard, Halvard watches who trains. Kael, a guide without a contract, is looking for a team. At the slave market, they sell only to those who have saved for years. The winter tax is in every conversation."
+      "fr": "Corvelle vit des labyrinthes. Au marché, Orsen vend armes et armures de cuivre, remèdes et vivres, et rachète le butin ; à la guilde, Lysa pèse les pierres de mana et tient le tableau ; aux Deux Clefs, Tilda loue des chambres et les chasseurs se vantent ; à la cour des Guerriers, Halvard regarde qui s'entraîne. Kael raconte les premiers couloirs à qui l'écoute, mais ne descend plus avec personne : on ne loue pas la loyauté, et les équipes payées se vendent en bas. Au marché aux esclaves, on ne vend qu'à qui a économisé des années. L'impôt d'hiver est dans toutes les conversations.",
+      "en": "Corvelle lives off labyrinths. At the market, Orsen sells copper weapons and armor, remedies and food, and buys loot; at the guild, Lysa weighs mana stones and keeps the board; at the Two Keys, Tilda rents rooms and hunters boast; in the Warriors' yard, Halvard watches who trains. Kael tells whoever listens about the first corridors, but no longer goes down with anyone: loyalty is not for hire, and paid teams sell each other out below. At the slave market, they sell only to those who have saved for years. The winter tax is in every conversation."
     }
   }
 }

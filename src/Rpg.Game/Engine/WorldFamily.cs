@@ -13,7 +13,7 @@ namespace Rpg.Game.Engine;
 internal sealed class WorldFamily(GameEngine engine) : ActionFamily(engine)
 {
     /// <summary>npc_follow's parameter saying how the NPC fights at the party's side, when the system knows how (<see cref="IGameRules.FollowerRoles"/>).</summary>
-    private const string FightsAs = "fights_as";
+    internal const string FightsAs = "fights_as";
 
     /// <summary>The value of <see cref="FightsAs"/> for someone who keeps out of fights.</summary>
     private static string NoFight(Language l) => l.Pick("ne se bat pas", "does not fight");
@@ -63,8 +63,8 @@ internal sealed class WorldFamily(GameEngine engine) : ActionFamily(engine)
         : definition with
         {
             Parameters = [.. definition.Parameters, new(FightsAs, GmSchema.Enum([.. roles, NoFight(Language)]),
-                new($"comment il se bat aux côtés du personnage, joué par le moteur (un chasseur, un garde, un mercenaire se bat ; un enfant, un porteur, un blessé : « {NoFight(Language.French)} »)",
-                    $"how they fight at the character's side, played by the engine (a hunter, a guard, a hired blade fights; a child, a porter, someone wounded: \"{NoFight(Language.English)}\")"))],
+                new($"comment il se bat aux côtés du personnage, joué par le moteur (un chasseur, un garde{(Rules.RefusesHire(null) is null ? ", un mercenaire" : "")} se bat ; un enfant, un porteur, un blessé : « {NoFight(Language.French)} »)",
+                    $"how they fight at the character's side, played by the engine (a hunter, a guard{(Rules.RefusesHire(null) is null ? ", a hired blade" : "")} fights; a child, a porter, someone wounded: \"{NoFight(Language.English)}\")"))],
         };
 
     /// <summary>An NPC who just joined, or already follows, gets the creature of the role the GM gave them: the fights then include them.</summary>

@@ -19,7 +19,7 @@ public class BondTests
     private static (HitloawParty Party, HitloawCharacter Hero, HitloawCharacter Companion) Pair(bool slave = false)
     {
         var hero = new HitloawCharacter(CharacterBuilder.Recruit("Hale", Content.FindSpecies("human"), Content.Job("warrior"), 12) with { Money = 50 * Terms.CopperPerGold });
-        var recruit = new Recruit("Brin", "Explorer", 10, "", new Dictionary<string, string> { ["bond"] = slave ? "slave" : "contract" });
+        var recruit = new Recruit("Brin", "Explorer", 10, "", new Dictionary<string, string> { ["bond"] = slave ? "slave" : "free" });
         var companion = (HitloawCharacter)HitloawGameRules.Instance.CreateCompanion(recruit)!;
         var party = new HitloawParty(new Party(hero, [new PartyMember("brin", companion)]));
         party.Perceive(new Surroundings("town", LightLevel.Bright, Time: 600));
@@ -29,7 +29,7 @@ public class BondTests
     private static GmActionResult Do(HitloawCharacter actor, string type, object arguments) => actor.Apply(GmAction.Create(type, arguments));
 
     [Fact]
-    public void Trust_StartsAtOne_AndAtZeroAContractCompanionLeaves()
+    public void Trust_StartsAtOne_AndAtZeroAFreeCompanionLeaves()
     {
         var (_, hero, brin) = Pair();
         Assert.Equal(1, brin.Sheet.Trust);

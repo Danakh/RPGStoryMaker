@@ -70,14 +70,14 @@ public class PlaytestTests
     }
 
     [Fact]
-    public async Task AHiredHand_GetsTheFiguresOfTheirJob_AndAPorterNone()
+    public async Task SomeoneGoingAlong_GetsTheFiguresOfTheirJob_AndAPorterNone()
     {
         const string follow = """{ "type": "npc_follow", "name": "@", "party": "joins the character", "fights_as": "#" }""";
         var (engine, _, _) = At("inn-night", $$"""{ "narration": "They come along.", "actions": [ {{follow.Replace("@", "Dagna").Replace("#", "Warrior")}}, {{follow.Replace("@", "Joss").Replace("#", "does not fight")}} ] }""");
         foreach (var name in new[] { "Dagna", "Joss" })
             engine.Session.World.Npcs.Add(new Npc { Id = name, Name = name, Description = "Someone.", LocationId = engine.Session.World.CurrentLocationId, Met = true });
 
-        var turn = await engine.PlayAsync("I hire them both.");
+        var turn = await engine.PlayAsync("Come along, both of you.");
 
         Assert.Equal("warrior-10", engine.Session.World.FindNpc("Dagna")!.Creature);
         Assert.Null(engine.Session.World.FindNpc("Joss")!.Creature);
@@ -85,12 +85,38 @@ public class PlaytestTests
         Assert.Equal(["Dagna"], engine.Party.Fighters.Select(f => f.Name));
     }
 
+    /// <summary>Nobody goes down for money: whoever joins, or comes to fight, against a payment is sent back; a slave is bought.</summary>
+    [Theory]
+    [InlineData("""{ "type": "recruit_companion", "name": "Dagna", "class": "Warrior", "species": "Human", "bond": "free" }""", true)]
+    [InlineData("""{ "type": "npc_follow", "name": "Dagna", "party": "joins the character", "fights_as": "Warrior" }""", true)]
+    [InlineData("""{ "type": "npc_follow", "name": "Dagna", "party": "joins the character", "fights_as": "does not fight" }""", false)]
+    [InlineData("""{ "type": "recruit_companion", "name": "Dagna", "class": "Warrior", "species": "Human", "bond": "slave" }""", false)]
+    public async Task NobodyIsHired_OnlyASlaveIsBought(string joins, bool refused)
+    {
+        const string pay = """{ "type": "take_money", "amount": 10, "currency": "silver" }""";
+        var (engine, hero, _) = At("inn-night", $$"""{ "narration": "Dagna pockets the coins.", "actions": [ {{pay}}, {{joins}} ] }""",
+            """{ "narration": "Dagna laughs and pushes the coins back.", "actions": [] }""");
+        // Where nothing is sold, so that no other net speaks of the payment.
+        engine.Session.World.CurrentLocationId = "north-fields";
+        engine.Session.World.Npcs.Add(new Npc { Id = "Dagna", Name = "Dagna", Description = "A hunter.", LocationId = "north-fields", Met = true });
+
+        await engine.PlayAsync("I pay Dagna 10 silver to come with us.");
+
+        Assert.Equal(refused, engine.Session.Log.OfType<GmAnswerRejected>().Any(r => r.Nets.Contains(GmAnswerRejected.PaidHire)));
+        Assert.Equal(refused ? 5_000 : 4_000, hero.Sheet.Money);
+        Assert.Equal(!refused, engine.Session.World.FindNpc("Dagna")!.Following);
+    }
+
+    [Fact]
+    public void NoRecruitOfTheContent_HasAPrice() =>
+        Assert.NotNull(((IGameRules)Rules).ValidateHire(GmAction.Create("take_money", new { amount = 10, currency = "silver" })));
+
     private static HitloawParty WithDagna(string creature = "warrior-10") => new(new Party(Someone("Maren", "warrior", 10), [],
-        [new Follower(new Npc { Id = "dagna", Name = "Dagna", Description = "A hired blade.", Creature = creature, Following = true }),
+        [new Follower(new Npc { Id = "dagna", Name = "Dagna", Description = "A hunter defending her village.", Creature = creature, Following = true }),
          new Follower(new Npc { Id = "joss", Name = "Joss", Description = "A porter.", Following = true })]));
 
     [Fact]
-    public void AHiredHand_FightsAtThePartysSide_TakesTheirShare_AndResumes()
+    public void SomeoneGoingAlong_FightsAtThePartysSide_TakesTheirShare_AndResumes()
     {
         var party = WithDagna();
         var encounter = (HitloawEncounter)party.StartEncounter([Rules.FoeAction(new("walking-bramble-8", 2), Language.English)!], new SeededRandomSource(3));
@@ -110,7 +136,7 @@ public class PlaytestTests
     }
 
     [Fact]
-    public void AHiredHandWhoDies_IsReportedToTheWorld()
+    public void SomeoneGoingAlongWhoDies_IsReportedToTheWorld()
     {
         for (ulong seed = 1; seed <= 300; seed++)
         {

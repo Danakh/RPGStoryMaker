@@ -151,8 +151,7 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | English | Français | Definition |
 |---|---|---|
 | Party | Groupe | Magical bond of 2 to 6 members, sharing XP and party effects |
-| Companion | Compagnon | Member who joined the hero, by contract or as a slave |
-| Contract | Contrat | Terms of a companion, registered at a guild |
+| Companion | Compagnon | Member who joined the hero, as a slave or freely, never for money |
 | Slave | Esclave | Person whose Soul Card names an owner; may be a companion |
 | Owner | Maître | The one the slave bond names |
 | Slave bond | Lien d'esclavage | Inscription on the Soul Card; does not force obedience, but kills the slave when the owner dies without a will |

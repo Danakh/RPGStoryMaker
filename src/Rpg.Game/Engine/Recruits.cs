@@ -36,6 +36,20 @@ internal sealed class Recruits(GameEngine engine) : EnginePart(engine)
         return npc;
     }
 
+    /// <summary>
+    /// The recruit an action describes: the NPC, the class (the one the content gives a recruit waiting at an inn, whatever the
+    /// GM wrote), the hero's level and the system's own parameters.
+    /// </summary>
+    public Recruit RecruitOf(GmAction action, Npc npc) => new(npc.Name, npc.RecruitClass ?? action.GetText("class") ?? "", Character.Level ?? 1, npc.Description,
+        Rules.RecruitParameters(Language).Select(p => (p.Name, Value: npc.RecruitOptions?.GetValueOrDefault(p.Name) ?? action.GetText(p.Name)))
+            .Where(p => p.Value is not null).ToDictionary(p => p.Name, p => p.Value!));
+
+    /// <summary>Why whoever <paramref name="action"/> makes join, or go along to fight, does not do so for money (<see cref="IGameRules.RefusesHire"/>); null otherwise.</summary>
+    public LocalizedText? RefusesHire(GmAction action) =>
+        action.Type == EngineActions.RecruitCompanion
+            ? action.GetText("name") is { } name && RecruitNamed(name, Session.World, add: false) is { } npc ? Rules.RefusesHire(RecruitOf(action, npc)) : null
+        : WorldActions.Joins(action) && action.GetText(WorldFamily.FightsAs) is { } role && Rules.FollowerCreature(role, Character.Level ?? 1) is not null ? Rules.RefusesHire(null) : null;
+
     /// <summary>A recruit written by an adventure, as a world NPC met at the character's place.</summary>
     private Npc WorldNpc(AdventureNpc written, WorldState world)
     {

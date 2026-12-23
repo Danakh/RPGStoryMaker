@@ -32,8 +32,8 @@
       "goal": { "fr": "Accepter la prime et apprendre où chercher.", "en": "Accept the bounty and learn where to look." },
       "place": "warriors-guild",
       "notes": {
-        "fr": "Halvard explique : tuer ou dépouiller un Hors-la-loi n'est pas un crime ; le ramener vivant rapporte la même prime, et le tribunal en décide. Les charretiers parlent d'une bergerie au bord des champs du nord, et de trois hommes, dont un qui boite. Halvard prévient : une telle somme se mérite, les deux derniers qui y sont allés ne sont pas revenus ; il ne faut pas y aller à moins de trois, et un chasseur se loue à la guilde.",
-        "en": "Halvard explains: killing or stripping an Outlaw is no crime; bringing him back alive brings the same bounty, and the court decides. The carters speak of a sheepfold at the edge of the north fields, and of three men, one of whom limps. Halvard warns: such a sum has to be earned, the last two who went did not come back; nobody should go with fewer than three, and a hunter can be hired at the guild."
+        "fr": "Halvard explique : tuer ou dépouiller un Hors-la-loi n'est pas un crime ; le ramener vivant rapporte la même prime, et le tribunal en décide. Les charretiers parlent d'une bergerie au bord des champs du nord, et de trois hommes, dont un qui boite. Halvard prévient : une telle somme se mérite, les deux derniers qui y sont allés ne sont pas revenus ; il ne faut pas y aller à moins de trois, et seulement avec des gens dont on est sûr : l'un des deux avait payé l'autre, qui l'a vendu à Hesk.",
+        "en": "Halvard explains: killing or stripping an Outlaw is no crime; bringing him back alive brings the same bounty, and the court decides. The carters speak of a sheepfold at the edge of the north fields, and of three men, one of whom limps. Halvard warns: such a sum has to be earned, the last two who went did not come back; nobody should go with fewer than three, and only with people one is sure of: one of the two had paid the other, who sold him to Hesk."
       },
       "npcs": ["halvard"],
       "checks": [

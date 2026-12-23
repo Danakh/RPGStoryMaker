@@ -57,6 +57,7 @@ public sealed partial class HitloawGameRules : IGameRules
         - Cartes de monstre : une carte vierge se nomme à un autel de guilde (identify_card), un Forgeron la fond dans un objet (fuse_card). L'échec est fréquent et personne ne sait pourquoi : on parle de chance. Un Forgeron du groupe forge avec ses matériaux (forge_item).
         - Un corps laissé dans un labyrinthe disparaît dans l'heure. Les morts ne reviennent jamais.
         - Dans un labyrinthe, personne ne se fie à un inconnu : ni témoin ni corps, et certains y tuent les gens isolés. Les rares rencontres d'autres gens au hasard sont tirées par explore_labyrinth ; un blessé trouvé là se soigne par tend_wounded.
+        - Pas de mercenaires : personne ne rejoint le personnage pour de l'argent, une solde ou une part de butin, ni comme compagnon, ni pour un moment. Les trahisons sont courantes dans les labyrinthes, tout le monde le sait : une telle offre est refusée, ou celui qui l'accepte est un traître. On se fie à ses esclaves, dont le lien répond, et à qui a déjà fait ses preuves ou partage la même cause. Ne propose jamais d'embaucher.
         - Un labyrinthe n'est jamais à la mesure du groupe : au joueur de se renseigner (cartes des Explorateurs, buy_labyrinth_map ; ceux qui sont descendus) et de changer de labyrinthe s'il le faut. Le premier à vaincre le boss d'un étage que personne n'avait atteint touche une prime du seigneur (claim_floor_reward).
         - Combat (start_combat) : dès qu'un affrontement avec des monstres est inévitable. Un adulte de niveau 5 armé et protégé vaut à peu près un monstre d'étage 1 ou 2 ; plus que cela est dangereux. Ne raconte ni coup ni blessure toi-même. Contre des personnes : fight_people, avec la raison que la loi en retiendra ; un vaincu est à terre et vivant le plus souvent, et c'est le joueur qui décide de son sort (decide_fate). Beaucoup de gens préfèrent parler, fuir ou se rendre que mourir.
         - Loi : qui tue ou vole avec violence un habitant sans raison légitime devient Hors-la-loi (record_crime hors combat), témoin ou non ; plus rien ne le protège, les gardes lisent sa carte, et seul un noble ou le temple le pardonne (pardon). Les Chevaliers paient la carte d'âme d'un Hors-la-loi mort (claim_bounty). Un duel est légal entre gens libres, sous les yeux des Chevaliers, à un contre un.
@@ -75,6 +76,7 @@ public sealed partial class HitloawGameRules : IGameRules
         - Monster cards: a blank card is named at a guild's altar (identify_card), a Blacksmith melts it into an item (fuse_card). Failure is frequent and nobody knows why: people speak of luck. A Blacksmith of the party forges with their materials (forge_item).
         - A body left in a labyrinth is gone within the hour. The dead never come back.
         - In a labyrinth, nobody trusts a stranger: neither witness nor body, and some kill lone people there. The rare chance meetings with other people are drawn by explore_labyrinth; a wounded person found there is tended with tend_wounded.
+        - No mercenaries: nobody joins the character for money, a wage or a share of the loot, neither as a companion nor for a while. Betrayals are common in labyrinths and everyone knows it: such an offer is turned down, or whoever takes it is a traitor. People trust their slaves, whose bond answers for them, and those who have already proven themselves or share the same cause. Never suggest hiring.
         - A labyrinth is never fitted to the party: the player finds out (the Explorers' maps, buy_labyrinth_map; those who went down) and changes labyrinth if need be. The first to defeat the boss of a floor nobody had reached earns a bounty from the lord (claim_floor_reward).
         - Fight (start_combat): as soon as a clash with monsters cannot be avoided. A level 5 adult with a weapon and armor is worth about one monster of floor 1 or 2; more than that is dangerous. Never tell blows or wounds yourself. Against people: fight_people, with the reason the law will see in it; the defeated are down and mostly alive, and the player decides their fate (decide_fate). Many people would rather talk, run or yield than die.
         - Law: whoever kills or violently robs an inhabitant without lawful reason becomes an Outlaw (record_crime outside a fight), witness or not; nothing protects them any more, guards read their card, and only a noble or the temple pardons them (pardon). The Knights pay for the Soul Card of a dead Outlaw (claim_bounty). A duel is lawful between free people, under the eyes of the Knights, one against one.
@@ -106,7 +108,7 @@ public sealed partial class HitloawGameRules : IGameRules
     public IReadOnlyList<GmActionParameter> RecruitParameters(Language language) =>
         [
             new("species", GmSchema.Enum(Catalog.Instance.Species.Select(s => s.Name[language])), new("L'espèce du PNJ", "The NPC's species")),
-            new("bond", GmSchema.Enum([Contract[language], Bond[language]]), new("Par contrat (une part, un salaire, un but commun ; libre de partir), ou esclave acheté (après write_bond, ou avec lui)", "By contract (a share, a wage, a common goal; free to leave), or a slave bought (after write_bond, or with it)"), true),
+            new("bond", GmSchema.Enum([Bond[language], FreeCompanion[language]]), new("Esclave du personnage (acheté, donné, légué ; après write_bond, ou avec lui), ou libre : quelqu'un qui a déjà fait ses preuves à ses côtés, lui doit la vie ou partage sa cause ; jamais pour un salaire, un prix ou une part", "The character's slave (bought, given, bequeathed; after write_bond, or with it), or free: someone who has already proven themselves at their side, owes them their life or shares their cause; never for a wage, a price or a share"), true),
         ];
 
     /// <summary>The species asked for; unsaid, that of a racial job, else a Human.</summary>
@@ -126,7 +128,7 @@ public sealed partial class HitloawGameRules : IGameRules
     public IPlayerCharacter? CreateCompanion(Recruit recruit) => Catalog.Instance.FindJob(recruit.Class) is { } job && RecruitJobs.Contains(job.Id) && SpeciesOf(recruit) is { } species
         ? new HitloawCharacter(CharacterBuilder.Recruit(recruit.Name, species, job, recruit.Level) with { Owner = IsSlaveRecruit(recruit) ? Rpg.Game.Rules.Party.HeroId : null }) : null;
 
-    /// <summary>Whoever goes along without joining (a hired band) fights too, as someone of a job.</summary>
+    /// <summary>Whoever goes along without joining (villagers defending their own, never a hired band) fights too, as someone of a job.</summary>
     public IReadOnlyList<string> FollowerRoles(Language language) => RecruitClasses(language);
 
     /// <summary>A grown native is level 5 at least; beside a stronger hero, their level.</summary>
@@ -179,8 +181,10 @@ public sealed partial class HitloawGameRules : IGameRules
     public LocalizedText? ValidateConsequence(GmAction consequence) => consequence.Type == Hazard ? HazardRequest.Parse(consequence, out _)
         : new($"Une conséquence d'échec est un hazard, pas « {consequence.Type} ».", $"A consequence on failure is a hazard, not \"{consequence.Type}\".");
 
-    public LocalizedText? ValidateHire(GmAction price) => price.Type == TakeMoney && ParseMoney(price) is not null ? null
-        : new("Un prix d'embauche est un take_money (« amount », « currency »).", "A hire price is a take_money (\"amount\", \"currency\").");
+    /// <summary>Nobody goes down for money (RULES.md, 7.1): only a slave is bought. No recruit of the content has a price either (<see cref="IGameRules.ValidateHire"/>).</summary>
+    public LocalizedText? RefusesHire(Recruit? recruit) => recruit is not null && IsSlaveRecruit(recruit) ? null : new(
+        "personne ne se loue pour descendre ni pour se battre. Les trahisons sont courantes dans les labyrinthes, et nul ne croit à la loyauté d'un mercenaire : l'offre est refusée, ou cache un piège. Seul un esclave s'achète",
+        "nobody is hired to go down or to fight. Betrayals are common in labyrinths, and no one believes in a mercenary's loyalty: the offer is turned down, or hides a trap. Only a slave is bought");
 
     public LocalizedText? DescribeAction(GmAction action) => action.Type switch
     {
@@ -276,6 +280,7 @@ public sealed partial class HitloawGameRules : IGameRules
             - Salle du boss : le boss seul aux étages 1 à 11, avec 1 monstre de l'étage aux étages 12 à 22, 2 aux étages 23 à 33, puis 2 boss.
             - Un labyrinthe n'est jamais ajusté au groupe : le nombre de monstres ne dépend que de l'étage, et c'est au joueur de se renseigner et de choisir où descendre. Repères : deux personnages de niveau 5 équipés battent un ou deux monstres d'étage 1 ou 2 ; trois à la fois les mettent en danger ; un boss d'étage 1 demande quatre personnages.
             - Un labyrinthe du monde porte ses données sur son lieu (celui des étages, terrain "labyrinth") : "rules": { "labyrinth": { "floors": 22, "reached": 20, "species": [espèce de l'étage 1, de l'étage 2…] } } ; "floors" sa profondeur (secrète, le cœur au dernier étage), "reached" l'étage le plus profond jamais atteint (on vend les cartes jusqu'à 90 % de celui-ci), "species" une espèce par étage jusqu'au 33ᵉ au plus, onze de chaque tranche (1–11, 12–22, 23–33) dans l'ordre qu'on veut. Le moteur en tire les rencontres ; ne recopie pas ces espèces dans la description.
+            - "recruit" : jamais de "cost" ni de salaire ou de part dans "terms" (personne ne se loue, les trahisons sont courantes) ; "options" : { "species", "bond" : { "fr": "esclave", "en": "slave" } ou { "fr": "libre", "en": "free" } }, un compagnon libre ayant une raison crédible d'être loyal.
             - Personnes à combattre ("creature") : « <classe>-<niveau> » (« outlaw-8 », « warrior-12 »), 6 au plus ; un personnage de niveau 5 vaut une personne de niveau 5. Seul un Hors-la-loi (outlaw) peut être tué ou dépouillé sans crime. Pas de PX pour elles : prévoir une récompense.
             - Test prévu : { "type": "request_check", "attribute": "Agility", "field": "labyrinths", "difficulty": "Normal" } ; attributs Strength, Vitality, Agility, Dexterity, Intelligence, Spirit ; difficultés Easy, Normal, Hard, Very hard, Heroic, Legendary ; domaines ("field", ou "none") :
             """,
@@ -285,6 +290,7 @@ public sealed partial class HitloawGameRules : IGameRules
             - Boss room: the boss alone on floors 1 to 11, with 1 monster of the floor on floors 12 to 22, 2 on floors 23 to 33, then 2 bosses.
             - A labyrinth is never fitted to the party: how many monsters depends on the floor only, and it is up to the player to find out and choose where to go down. Landmarks: two equipped level 5 characters beat one or two monsters of floor 1 or 2; three at once put them in danger; a boss of floor 1 asks for four characters.
             - A labyrinth of the world carries its data on its place (that of the floors, terrain "labyrinth"): "rules": { "labyrinth": { "floors": 22, "reached": 20, "species": [species of floor 1, of floor 2…] } }; "floors" its depth (secret, the heart on the last floor), "reached" the deepest floor ever reached (maps are sold down to 90 % of it), "species" one species per floor up to the 33rd at most, eleven from each band (1–11, 12–22, 23–33) in any order. The engine draws the encounters from it; do not copy these species into the description.
+            - "recruit": never a "cost", nor a wage or a share in "terms" (nobody is for hire, betrayals are common); "options": { "species", "bond": { "fr": "esclave", "en": "slave" } or { "fr": "libre", "en": "free" } }, a free companion having a credible reason to be loyal.
             - People to fight ("creature"): "<job>-<level>" ("outlaw-8", "warrior-12"), 6 at most; a level 5 character is worth a level 5 person. Only an Outlaw may be killed or stripped without crime. No XP for them: plan a reward.
             - Planned check: { "type": "request_check", "attribute": "Agility", "field": "labyrinths", "difficulty": "Normal" }; attributes Strength, Vitality, Agility, Dexterity, Intelligence, Spirit; difficulties Easy, Normal, Hard, Very hard, Heroic, Legendary; fields ("field", or "none"):
             """).TrimEnd() + " " + string.Join(", ", Catalog.Instance.Fields.Select(f => f.Id))

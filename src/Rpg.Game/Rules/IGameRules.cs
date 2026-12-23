@@ -185,6 +185,13 @@ public interface IGameRules
         new($"Ce système ne prévoit pas de prix d'embauche ({price.Type}).", $"This system has no hire price ({price.Type}).");
 
     /// <summary>
+    /// Why <paramref name="recruit"/> (null: someone who only goes along to fight) does not join for money, in a world where
+    /// nobody is hired: an answer that takes money and makes them join is sent back once (net <c>paidHire</c>), and the GM's
+    /// actions speak of no price. A clause without a final period; null by default: people may be hired.
+    /// </summary>
+    LocalizedText? RefusesHire(Recruit? recruit) => null;
+
+    /// <summary>
     /// A system action written in the content, in words for the library (SRD: a hazard, "Danger : 1d6 contondants"); null when
     /// the system does not describe it.
     /// </summary>

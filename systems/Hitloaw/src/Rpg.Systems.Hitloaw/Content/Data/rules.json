@@ -157,11 +157,11 @@
     "fr": "Le lien magique de 2 à 6 membres, créé par la compétence Formation de groupe. Seuls ses membres partagent les PX et les effets de groupe, et passent les portes d'une Marche.",
     "en": "The magical bond of 2 to 6 members, created by the Form Party skill. Only its members share XP and party effects, and go through the gates of a Walk." } },
   { "id": "companion", "group": "party", "name": { "fr": "Compagnon", "en": "Companion" }, "description": {
-    "fr": "Un personnage complet qui a rejoint le héros, par contrat (une part du butin, un salaire, un but commun) ou comme esclave. Il a un but et une limite qu'il ne franchira pas.",
-    "en": "A full character who joined the hero, by contract (a share of the loot, a wage, a common goal) or as a slave. They have a goal and a limit they will not cross." } },
+    "fr": "Un personnage complet qui a rejoint le héros, comme esclave ou librement, parce que l'un a fait ses preuves devant l'autre. Jamais pour de l'argent : trop d'équipes payées se sont trahies en bas. Il a un but et une limite qu'il ne franchira pas.",
+    "en": "A full character who joined the hero, as a slave or freely, because one has proven themselves to the other. Never for money: too many paid teams have betrayed each other below. They have a goal and a limit they will not cross." } },
   { "id": "trust", "group": "party", "name": { "fr": "Confiance", "en": "Trust" }, "description": {
-    "fr": "De 0 à 5, 1 au départ : comment un compagnon voit le héros. Elle monte avec une promesse tenue, un secours, un pas vers son but ; elle baisse avec un danger caché, un partage injuste, une limite franchie. À 0, un compagnon sous contrat s'en va.",
-    "en": "From 0 to 5, 1 at first: how a companion sees the hero. It rises with a promise kept, a rescue, a step toward their goal; it falls with a hidden danger, an unfair share, a limit crossed. At 0, a companion under contract leaves." } },
+    "fr": "De 0 à 5, 1 au départ : comment un compagnon voit le héros. Elle monte avec une promesse tenue, un secours, un pas vers son but ; elle baisse avec un danger caché, un partage injuste, une limite franchie. À 0, un compagnon libre s'en va.",
+    "en": "From 0 to 5, 1 at first: how a companion sees the hero. It rises with a promise kept, a rescue, a step toward their goal; it falls with a hidden danger, an unfair share, a limit crossed. At 0, a free companion leaves." } },
 
   { "id": "drop", "group": "loot", "name": { "fr": "Butin", "en": "Drop" }, "description": {
     "fr": "Un monstre vaincu se change en fumée et laisse toujours son butin ordinaire s'il en a un, parfois son butin rare, et une fois sur mille sa carte.",

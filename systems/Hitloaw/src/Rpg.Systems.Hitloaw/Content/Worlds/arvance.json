@@ -4,7 +4,7 @@
 // The floors of a labyrinth have the terrain "labyrinth" (the engine relies on it); a labyrinth's description gives its species by floor.
 {
   "id": "arvance",
-  "version": "0.3",
+  "version": "0.4",
   "title": { "fr": "L'Arvance", "en": "Arvance" },
   "summary": {
     "fr": "Une région de champs et de petits bois, à deux jours des grandes routes : un village qui vit de son puits, une ville de guildes, et un labyrinthe qui vient de s'ouvrir entre les deux.",
@@ -138,7 +138,7 @@
   ],
   "factions": [
     { "id": "explorers-of-corvelle", "name": { "fr": "Les Explorateurs de Corvelle", "en": "The Explorers of Corvelle" },
-      "description": { "fr": "La guilde qui rachète les pierres de mana, tient les entrées de labyrinthe et loue des porteurs. Riche, prudente, attentive à sa réputation.", "en": "The guild that buys mana stones, keeps the labyrinth gates and hires out porters. Rich, cautious, careful of its reputation." },
+      "description": { "fr": "La guilde qui rachète les pierres de mana, tient les entrées de labyrinthe et leur registre. Riche, prudente, attentive à sa réputation.", "en": "The guild that buys mana stones, keeps the labyrinth gates and their register. Rich, cautious, careful of its reputation." },
       "secret": { "fr": "Elle sait que la Gueule-Basse grandit plus vite que prévu et le tait pour ne pas effrayer les chasseurs.", "en": "It knows the Low Maw is growing faster than expected, and keeps quiet so as not to scare hunters off." } },
     { "id": "varran-band", "name": { "fr": "La bande de Varran", "en": "Varran's band" },
       "description": { "fr": "Cinq chasseurs venus d'ailleurs, bien armés et endettés, qui visent le dernier étage de la Gueule-Basse.", "en": "Five hunters from elsewhere, well armed and in debt, who aim for the last floor of the Low Maw." },
@@ -175,8 +175,7 @@
     { "id": "halvard", "name": { "fr": "Halvard", "en": "Halvard" }, "location": "warriors-guild", "attitude": "indifferent",
       "description": { "fr": "Le maître de la cour des Guerriers, un vétéran qui juge les gens à leur façon de tenir debout.", "en": "The master of the Warriors' yard, a veteran who judges people by how they stand." } },
     { "id": "kael", "name": { "fr": "Kael", "en": "Kael" }, "location": "explorers-guild", "attitude": "friendly",
-      "description": { "fr": "Un guide humain sans contrat, calme et moqueur, qui a déjà vu les premiers couloirs de la Gueule-Basse.", "en": "A human guide without a contract, calm and mocking, who has already seen the first corridors of the Low Maw." },
-      "recruit": { "class": { "fr": "Explorateur", "en": "Explorer" }, "terms": { "fr": "une part égale du butin, et qu'on ne laisse personne derrière", "en": "an equal share of the loot, and that nobody is left behind" } } },
+      "description": { "fr": "Un Explorateur humain, calme et moqueur, qui a vu les premiers couloirs de la Gueule-Basse et en parle volontiers. Il ne descend plus avec personne : sa dernière équipe payée l'a laissé en bas pour sa part.", "en": "A human Explorer, calm and mocking, who has seen the first corridors of the Low Maw and gladly talks about them. He no longer goes down with anyone: his last paid team left him below for his share." } },
     { "id": "varran", "name": { "fr": "Varran", "en": "Varran" }, "location": "low-maw-2", "attitude": "indifferent", "factions": ["varran-band"],
       "description": { "fr": "Le chef d'une bande de chasseurs, un Humain de trente-cinq ans à la belle brigandine, courtois tant que tout va bien.", "en": "The leader of a hunters' band, a Human of thirty-five in a fine brigandine, courteous as long as all goes well." },
       "secret": { "fr": "Sa sœur est dans la bande ; c'est elle qui perdra sa liberté s'il ne paie pas.", "en": "His sister is in the band; she is the one who loses her freedom if he does not pay." } }
@@ -205,7 +204,7 @@
     { "id": "elswyth", "name": { "fr": "Elswyth", "en": "Elswyth" }, "attitude": "friendly",
       "description": { "fr": "Une Prêtresse humaine de vingt-six ans, la robe roussie, un bâton fendu, qui compte à voix basse les noms de ceux qu'elle a perdus.", "en": "A human Priest of twenty-six, her robe singed, her staff split, who counts under her breath the names of those she has lost." },
       "secret": { "fr": "Elle a survécu parce que ses compagnons ont tenu la porte pour elle. Les guildes la disent porte-malheur.", "en": "She survived because her companions held the door for her. The guilds call her bad luck." },
-      "recruit": { "class": { "fr": "Prêtre", "en": "Priest" }, "terms": { "fr": "une part égale, et le droit de dire quand il faut remonter", "en": "an equal share, and the right to say when it is time to go back up" }, "options": { "species": { "fr": "Humain", "en": "Human" }, "bond": { "fr": "contrat", "en": "contract" } } } },
+      "recruit": { "class": { "fr": "Prêtre", "en": "Priest" }, "terms": { "fr": "ni part ni salaire : que personne ne tienne plus la porte à sa place, et le droit de dire quand il faut remonter", "en": "neither share nor wage: that nobody holds the door in her place again, and the right to say when it is time to go back up" }, "options": { "species": { "fr": "Humain", "en": "Human" }, "bond": { "fr": "libre", "en": "free" } } } },
     { "id": "corbin", "name": { "fr": "Corbin", "en": "Corbin" }, "attitude": "friendly",
       "description": { "fr": "Un chasseur d'une cinquantaine d'années, adossé à la paroi, la cuirasse enfoncée ; il sait qu'il ne remontera pas.", "en": "A hunter of about fifty, leaning against the wall, his breastplate caved in; he knows he will not go back up." } },
     { "id": "ivo", "name": { "fr": "Ivo", "en": "Ivo" }, "attitude": "friendly",
@@ -233,15 +232,16 @@
       "steps": [
         { "id": "alone", "moments": ["town", "free"], "npcs": ["elswyth"],
           "text": {
-            "fr": "Elswyth, une Prêtresse, attend sur un banc, seule survivante d'une équipe de quatre. Les autres chasseurs changent de table quand elle approche : on dit qu'elle porte malheur. Elle a entendu parler du personnage, qui descend sans personne, et vient lui parler : elle soigne, elle ne ment pas, et elle ne veut plus qu'on tienne la porte à sa place. Elle propose un contrat, à parts égales, enregistré à la guilde. Le personnage peut l'interroger sur ce qui s'est passé : elle répond, difficilement.",
-            "en": "Elswyth, a Priest, waits on a bench, the only survivor of a team of four. Other hunters change tables when she comes near: they say she is bad luck. She has heard of the character, who goes down with nobody, and comes to talk to them: she heals, she does not lie, and she no longer wants the door held in her place. She offers a contract, in equal shares, registered at the guild. The character may ask her what happened: she answers, with difficulty." },
+            "fr": "Elswyth, une Prêtresse, attend sur un banc, seule survivante d'une équipe de quatre. Les autres chasseurs changent de table quand elle approche : on dit qu'elle porte malheur. Elle a entendu parler du personnage, qui descend sans personne, et vient lui parler : elle soigne, elle ne ment pas, et elle ne veut plus qu'on tienne la porte à sa place. Elle ne demande pas d'argent et n'en accepterait pas : ici, qui descend pour de l'argent vend son équipe en bas. Ce qu'elle vaut se sait : remontée seule, sans témoin, elle a rendu aux familles des trois autres tout leur butin, jusqu'à la dernière pièce. Le personnage peut l'interroger sur ce qui s'est passé : elle répond, difficilement.",
+            "en": "Elswyth, a Priest, waits on a bench, the only survivor of a team of four. Other hunters change tables when she comes near: they say she is bad luck. She has heard of the character, who goes down with nobody, and comes to talk to them: she heals, she does not lie, and she no longer wants the door held in her place. She asks for no money and would take none: here, whoever goes down for money sells their team below. What she is worth is known: back up alone, without a witness, she gave the families of the other three all their loot, down to the last coin. The character may ask her what happened: she answers, with difficulty." },
           "outcomes": [
-            { "label": { "fr": "Elswyth rejoint le personnage par contrat", "en": "Elswyth joins the character by contract" }, "input": { "fr": "proposer à Elswyth un contrat à parts égales", "en": "offer Elswyth a contract in equal shares" }, "joins": "elswyth" },
+            { "label": { "fr": "Elswyth rejoint le personnage, librement et sans salaire", "en": "Elswyth joins the character, freely and without pay" }, "input": { "fr": "proposer à Elswyth de descendre ensemble, et de se garder l'un l'autre", "en": "offer Elswyth to go down together, and to watch over each other" }, "joins": "elswyth" },
             { "label": { "fr": "le personnage décline", "en": "the character declines" } }
           ] }
       ] }
   ],
   "facts": [
+    { "fr": "Personne ne se loue pour descendre : les trahisons sont courantes dans les labyrinthes, sans témoin ni corps, et nul ne croit à la loyauté d'un mercenaire. On descend avec ses esclaves, dont le lien répond, ou avec qui a déjà fait ses preuves.", "en": "Nobody is hired to go down: betrayals are common in labyrinths, with neither witness nor body, and no one believes in a mercenary's loyalty. People go down with their slaves, whose bond answers for them, or with those who have already proven themselves." },
     { "fr": "Un corps laissé dans un labyrinthe disparaît dans l'heure, et rien ne ramène les morts.", "en": "A body left in a labyrinth is gone within the hour, and nothing brings the dead back." },
     { "fr": "Une salle calme précède la salle du boss : aucun monstre n'y entre ni n'y apparaît.", "en": "A calm room comes before the boss room: no monster enters it or appears in it." },
     { "fr": "Un boss vaincu se reforme en quelques heures ; d'ici là, le passage est ouvert.", "en": "A defeated boss forms again within a few hours; until then, the way is open." }

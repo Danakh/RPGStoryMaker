@@ -59,6 +59,7 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
             : AdventureActions.FightAhead(c.Answer, Adventure, Session.Adventure!, Rules, Catalog.Actions, Language, Session.World)?[Language]),
         new(GmAnswerRejected.PeacefulNearFoe, c => c.NarrationOnly || c.PlayerInput is null ? null : PeacefulNearFoe(c.Answer)),
         new(GmAnswerRejected.RecruitFollow, c => c.NarrationOnly ? null : RecruitFollowing(c.Answer)),
+        new(GmAnswerRejected.PaidHire, c => c.NarrationOnly ? null : PaidHire(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.NarrationOnly ? null : ItemAlreadyHeld(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.PlayerInput is null ? null
             : ContinuityChecks.Missed(c.PlayerInput, c.Answer, Reader.DerivedActions(c.Answer), Session.World, PartyCarriedItems, Reader.Leaves(c.Answer))?[Language]),
@@ -105,6 +106,25 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         return Language.Pick(
             $"npc_follow fait seulement suivre {names}, sans fiche : c'est une recrue qui attend de rejoindre le groupe comme compagnon. S'il accepte de se joindre au groupe, remplace npc_follow par recruit_companion (le moteur lui crée sa fiche) ; s'il ne fait que vous accompagner un moment, renvoie ta réponse telle quelle.",
             $"npc_follow only makes {names} follow, without a sheet: they are a recruit waiting to join the party as a companion. If they agree to join the party, replace npc_follow with recruit_companion (the engine creates their sheet); if they only go along for a while, send your answer again unchanged.");
+    }
+
+    /// <summary>
+    /// Where nobody is hired (<see cref="IGameRules.RefusesHire"/>): someone who joins, or goes along to fight, while money was
+    /// taken from the hero by hand in this answer or since the player's last input. A net: the money may pay for something else.
+    /// </summary>
+    private string? PaidHire(GmResponse answer)
+    {
+        if (Rules.Trade is not { } trade || Rules.RefusesHire(null) is null)
+            return null;
+        var actions = Reader.DecidedActions(answer);
+        if (!actions.Any(trade.PaysMoney) && !Session.Log.SinceInput().OfType<ActionApplied>().Any(e => e.Action is { } paid && trade.PaysMoney(paid)))
+            return null;
+        foreach (var action in actions)
+            if (Recruits.RefusesHire(action) is { } reason)
+                return Language.Pick(
+                    $"{action.GetText("name")} rejoint le personnage contre de l'argent : {reason[Language]}. Retire {action.Type} et le paiement, et raconte la réponse de ce PNJ. Si l'argent paie autre chose, renvoie ta réponse telle quelle.",
+                    $"{action.GetText("name")} joins the character for money: {reason[Language]}. Remove {action.Type} and the payment, and tell this NPC's answer. If the money pays for something else, send your answer again unchanged.");
+        return null;
     }
 
     /// <summary>

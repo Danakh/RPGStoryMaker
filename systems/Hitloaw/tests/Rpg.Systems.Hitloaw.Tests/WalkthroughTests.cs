@@ -45,7 +45,7 @@ public class WalkthroughTests
     [InlineData("the-siege-of-threewells", "Ilwen", Language.English, 20)]
     public Task TheAdventureOfAnEvent_IsPlayedToItsEnd(string adventure, string name, Language language, int seed) => Walk(adventure, name, language, seed);
 
-    /// <summary>The open world, by a hero alone: an event gives them a first companion, a slave of theirs or a partner by contract, before long.</summary>
+    /// <summary>The open world, by a hero alone: an event gives them a first companion, a slave of theirs or someone free, before long.</summary>
     [Theory]
     [InlineData("Maren", Language.French, 1)]
     [InlineData("Sive", Language.English, 2)]
@@ -81,7 +81,7 @@ public class WalkthroughTests
         Assert.True(gm.Engine.Session.Party.Count > 1, described);
         var companion = ((HitloawCharacter)gm.Engine.Party.Members[1].Character).Sheet;
         Assert.True(companion.Level >= 5, described);
-        // Slave or partner, as the content says, whatever the GM writes.
+        // Slave or free, as the content says, whatever the GM writes.
         Assert.Equal(companion.Name == "Elswyth" ? null : Rpg.Game.Rules.Party.HeroId, companion.Owner);
     }
 

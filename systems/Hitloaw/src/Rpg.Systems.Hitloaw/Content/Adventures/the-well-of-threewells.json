@@ -90,11 +90,11 @@
     {
       "id": "town",
       "title": { "fr": "Un détour par Corvelle", "en": "A Detour Through Corvelle" },
-      "goal": { "fr": "S'équiper, se renseigner, peut-être trouver un compagnon.", "en": "Get equipped, ask around, perhaps find a companion." },
+      "goal": { "fr": "S'équiper et se renseigner.", "en": "Get equipped and ask around." },
       "place": "corvelle",
       "notes": {
-        "fr": "Orsen vend au marché armes, cuirs et remèdes. À la guilde des Explorateurs, Lysa confirme que quatre des chasseurs de Varran sont rentrés la nuit dernière ; ils boivent aux Deux Clefs sans dire où est leur chef. Kael, guide sans contrat, veut bien venir. Un autel de guilde peut être touché contre son offrande (change_job) : c'est cher, et personne ne sait s'il répondra. Joss attend : rappelle-le si le séjour dure plus d'une nuit.",
-        "en": "Orsen sells weapons, leathers and remedies at the market. At the Explorers' guild, Lysa confirms that four of Varran's hunters came back last night; they are drinking at the Two Keys without saying where their leader is. Kael, a guide without a contract, is willing to come. A guild's altar may be touched for its fee (change_job): it is expensive, and nobody knows whether it will answer. Joss is waiting: recall it if the stay lasts more than a night."
+        "fr": "Orsen vend au marché armes, cuirs et remèdes. À la guilde des Explorateurs, Lysa confirme que quatre des chasseurs de Varran sont rentrés la nuit dernière ; ils boivent aux Deux Clefs sans dire où est leur chef. Kael décrit les premiers couloirs de la Gueule-Basse à qui le lui demande, mais n'y descend plus avec personne, à aucun prix. Un autel de guilde peut être touché contre son offrande (change_job) : c'est cher, et personne ne sait s'il répondra. Joss attend : rappelle-le si le séjour dure plus d'une nuit.",
+        "en": "Orsen sells weapons, leathers and remedies at the market. At the Explorers' guild, Lysa confirms that four of Varran's hunters came back last night; they are drinking at the Two Keys without saying where their leader is. Kael describes the first corridors of the Low Maw to whoever asks, but no longer goes down there with anyone, at any price. A guild's altar may be touched for its fee (change_job): it is expensive, and nobody knows whether it will answer. Joss is waiting: recall it if the stay lasts more than a night."
       },
       "npcs": ["orsen", "lysa", "kael", "tilda"],
       "checks": [

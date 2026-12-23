@@ -358,17 +358,19 @@ The number of monsters does not change, and with everyone automatic large fights
 
 A **party** has **2 to 6 members**. It is a magical bond created by **Form Party**; only its members share XP and party effects, and go through the gates of a Walk. Once formed, it holds even if the Explorer changes job, until someone leaves it. Without this bond, people may fight side by side, but each earns XP only for the monsters they finish off.
 
-**Hired hands.** People paid to come along (a band, a guard) join the bond for the time of the job: they fight at the party's side, within its six places, and take their share of the XP; the loot stays with the party. They have no sheet, are never commanded, and a duel is fought without them.
+**Nobody is hired.** Betrayals are common in labyrinths, where there is neither witness nor body, and no one believes in a mercenary's loyalty: nobody goes down for a wage, a price or a promised share, and whoever says they would is a fool or a traitor. Only a slave is bought (7.3).
+
+**Those who go along.** People with a reason of their own to be there (villagers defending their homes, a father looking for his son) join the bond for that time: they fight at the party's side, within its six places, and take their share of the XP; the loot stays with the party. They have no sheet, are never commanded, and a duel is fought without them.
 
 ### 7.2 Companions
 
-A companion is a full character who follows the same rules, and always an adult. Most join by **contract**, registered at a guild: a share of the loot, a wage, or a common goal; they are free to leave. Others are slaves (7.3).
+A companion is a full character who follows the same rules, and always an adult. Most are **slaves** (7.3), whose bond answers for them. A few are **free**: they have already proven themselves beside the hero, owe them their life or share their cause; never for money, and they are free to leave.
 
 A companion has a goal, a limit they will not cross, and a **Trust** score from 0 to 5, starting at 1:
 
 - +1 for a promise kept, a rescue, or progress toward their goal (each once per adventure);
 - −1 for a danger hidden from them, an unfair share, or a limit crossed;
-- at 3 they confide a secret; at 5 they stay without a contract; at 0 they leave.
+- at 3 they confide a secret; at 5 they stay whatever happens; at 0 they leave, unless they are slaves.
 
 ### 7.3 Slaves
 
@@ -399,7 +401,7 @@ Species, training, age, health and knowledge of the High Tongue make the price: 
 - Killing or stealing someone else's slave is a crime against their owner.
 - A slave who runs away is wanted, and unlocks the Thief job: their card gives them away at the first reading. **A slave who kills their owner dies too**, and everyone knows it: see the end of the bond.
 
-**In the party.** A slave is a full character: they join through Form Party, receive their share of XP and party effects, and change job at an altar like anyone. They can be a companion as much as someone under contract can. Custom gives them leftovers, old clothes and the floor to sleep on, and many are sent to the front to die; a good fighter is treated better, or looks for another buyer.
+**In the party.** A slave is a full character: they join through Form Party, receive their share of XP and party effects, and change job at an altar like anyone. They can be a companion as much as a free person can. Custom gives them leftovers, old clothes and the floor to sleep on, and many are sent to the front to die; a good fighter is treated better, or looks for another buyer.
 
 **How they behave: the GM decides.** Nothing forces obedience by magic, and no roll decides it. A slave is a person with a character, a past and goals, who knows what disobedience costs: they obey most of the time, and **revolt is very rare**, the last resort of someone with nothing left to lose. Between the two there is everything else: dragging one's feet, silence, a lie, zeal, affection. Trust is there to guide the GM:
 
@@ -410,7 +412,7 @@ Species, training, age, health and knowledge of the High Tongue make the price: 
 | 3–4 | Gives advice, warns, takes risks for the party |
 | 5 | Loyal: would stay even if freed |
 
-It usually starts at 1, or 0 after bad treatment. It moves as in 7.2, and good treatment counts more here, because it is not expected: sharing the owner's table, good equipment, a say in decisions, a promise of freedom kept. Unlike a contract, Trust 0 does not end the bond.
+It usually starts at 1, or 0 after bad treatment. It moves as in 7.2, and good treatment counts more here, because it is not expected: sharing the owner's table, good equipment, a say in decisions, a promise of freedom kept. Unlike a free companion, a slave does not leave at Trust 0.
 
 **The end of the bond.** The owner may **free** a slave at any time, through a Slave Merchant, for 10 silver. When the owner dies, their **will**, kept on the Soul Card, decides: slaves are freed or bequeathed. **Without a will, they die with their owner.** A slave therefore has every reason to keep their owner alive, and to ask whether a will exists: writing one that frees them is a strong mark of good treatment, and a risk if the affection was feigned. The hero may write or change theirs with any Slave Merchant, for 3 silver.
 

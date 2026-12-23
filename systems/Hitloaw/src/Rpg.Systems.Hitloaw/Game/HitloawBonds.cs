@@ -4,13 +4,13 @@ using Rpg.Systems.Hitloaw.Characters;
 
 namespace Rpg.Systems.Hitloaw.Game;
 
-/// <summary>Trust, contracts and slave bonds (RULES.md, 7.2 and 7.3): the GM's actions. The GM decides how people behave; the engine keeps the figures and the law.</summary>
+/// <summary>Trust, free companions and slave bonds (RULES.md, 7.2 and 7.3): the GM's actions. The GM decides how people behave; the engine keeps the figures and the law.</summary>
 public sealed partial class HitloawGameRules
 {
     public const string ChangeTrust = "change_trust", WriteBond = "write_bond", FreeSlave = "free_slave", WriteWill = "write_will";
 
     private static readonly LocalizedText TrustUp = new("hausse", "rise"), TrustDown = new("baisse", "fall");
-    private static readonly LocalizedText Contract = new("contrat", "contract"), Bond = new("esclave", "slave");
+    private static readonly LocalizedText FreeCompanion = new("libre", "free"), Bond = new("esclave", "slave");
 
     public static bool? ParseRise(string? text) => Terms.Same(text, TrustUp) ? true : Terms.Same(text, TrustDown) ? false : null;
     public static bool IsSlaveRecruit(Recruit recruit) => Terms.Same(recruit.Option("bond"), Bond);
@@ -124,7 +124,7 @@ public sealed partial class HitloawCharacter
         (<= 2, _) => new("Fait le travail, sans initiative ; veille à sa propre sécurité.", "Does the work, without initiative; keeps an eye on their own safety."),
         (3, _) => new("À 3, il confie un secret ; il conseille, prévient, prend des risques pour le groupe.", "At 3, they confide a secret; they give advice, warn, take risks for the party."),
         (4, _) => new("Conseille, prévient, prend des risques pour le groupe.", "Gives advice, warns, takes risks for the party."),
-        _ => new("À 5, loyal : il resterait sans contrat, ou même affranchi.", "At 5, loyal: they would stay without a contract, or even freed."),
+        _ => new("À 5, loyal : il resterait quoi qu'il arrive, même affranchi.", "At 5, loyal: they would stay whatever happens, even freed."),
     };
 
     /// <summary>What the Soul Card shows of the bonds and the will, for the description.</summary>
