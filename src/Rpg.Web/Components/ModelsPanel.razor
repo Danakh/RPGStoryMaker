@@ -68,7 +68,7 @@
             {
                 <div class="field">
                     <label for="model-@role.Id">@role.Label</label>
-                    <select id="model-@role.Id" disabled="@Turns.Active" value="@(models.Choices.GetValueOrDefault(role.Id) ?? "")" @onchange="e => ChooseAsync(role.Id, e.Value as string)">
+                    <select @key="(role.Id, _refused)" id="model-@role.Id" disabled="@Turns.Active" value="@(models.Choices.GetValueOrDefault(role.Id) ?? "")" @onchange="e => ChooseAsync(role.Id, e.Value as string)">
                         <option value="">@DefaultLabel(models, role.Id)</option>
                         @foreach (var option in models.Options)
                         {
@@ -169,6 +169,9 @@
     /// <summary>Local mode: the newer release found by the daily check.</summary>
     private UpdateDto? _update;
     private string? _error;
+
+    /// <summary>Counts the refused choices: the lists are drawn again, else the browser keeps showing the model that was refused.</summary>
+    private int _refused;
     private string _address = "";
 
     private sealed record RoleInfo(string Id, string Label, string Hint);
@@ -247,7 +250,12 @@
         }
     }
 
-    private async Task ChooseAsync(string role, string? module) => _error = await Models.ChooseAsync(role, string.IsNullOrEmpty(module) ? null : module);
+    private async Task ChooseAsync(string role, string? module)
+    {
+        _error = await Models.ChooseAsync(role, string.IsNullOrEmpty(module) ? null : module);
+        if (_error is not null)
+            _refused++;
+    }
 
     private void OnModelsChanged() => InvokeAsync(StateHasChanged);
 

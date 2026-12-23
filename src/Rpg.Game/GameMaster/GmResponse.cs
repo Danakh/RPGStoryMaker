@@ -277,6 +277,32 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         ["additionalProperties"] = false,
     }));
 
+    /// <summary>JSON schema of an answer with suggestions only (<see cref="SuggestionsOf"/>).</summary>
+    public static LlmJsonSchema SuggestionsSchema { get; } = new("gm_suggestions", JsonSerializer.SerializeToElement(new JsonObject
+    {
+        ["type"] = "object",
+        ["properties"] = new JsonObject { ["suggestions"] = StringArray(MaxSuggestions) },
+        ["required"] = new JsonArray("suggestions"),
+        ["additionalProperties"] = false,
+    }));
+
+    /// <summary>The suggestions of an answer to <see cref="SuggestionsSchema"/>; empty when it cannot be read.</summary>
+    public static IReadOnlyList<string> SuggestionsOf(string content)
+    {
+        int start = content.IndexOf('{'), end = content.LastIndexOf('}');
+        if (start < 0 || end <= start)
+            return [];
+        try
+        {
+            using var document = JsonDocument.Parse(content[start..(end + 1)]);
+            return Strings(document.RootElement, "suggestions") ?? [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
     /// <summary>
     /// JSON schema of a GM answer for structured output: one object per action type (all parameters required,
     /// no extra properties), so that local servers can constrain generation with a grammar.

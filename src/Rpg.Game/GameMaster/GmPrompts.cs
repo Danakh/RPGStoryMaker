@@ -764,6 +764,22 @@ public static class GmPrompts
     public static string Results(Language l, IEnumerable<string> lines) =>
         $"{EngineTag(l)} " + string.Join("\n", lines);
 
+    /// <summary>
+    /// The answer left "suggestions" empty while the player is about to act: asked for alone. Seen on a journey ("set off for
+    /// Brumelac"), the only answer of the game without any.
+    /// </summary>
+    public static string MissingSuggestions(Language l) => l.Pick(
+        $"{EngineTag(l)} C'est au joueur d'agir et ta dernière réponse ne lui suggère rien. Réponds seulement avec « suggestions » : {GmResponse.MaxSuggestions - 1} ou {GmResponse.MaxSuggestions} actions courtes qu'il pourrait tenter maintenant, là où se trouve le personnage (après un trajet : au lieu d'arrivée), à l'infinitif, variées, sans issue ni secret ; réponse en JSON.",
+        $"{EngineTag(l)} It is the player's turn to act and your last answer suggests nothing. Answer with \"suggestions\" only: {GmResponse.MaxSuggestions - 1} or {GmResponse.MaxSuggestions} short actions they could try now, where the character is (after a journey: at the place of arrival), varied, without outcome or secret; answer in JSON.");
+
+    /// <summary>
+    /// The answer did something (a journey, the end of the scene) without a word of narration: the GM tells it. Qwen4 answered
+    /// "set off for Brumelac" with travel and end_scene only: the player saw the scene change and nothing else.
+    /// </summary>
+    public static string SilentAnswer(Language l) => l.Pick(
+        $"{EngineTag(l)} Ta dernière réponse n'avait pas de narration : le joueur n'a rien lu. Ses actions acceptées sont déjà appliquées. Raconte maintenant ce qui suit le dernier message du joueur, selon ce que dit le moteur : le trajet et l'arrivée s'il y a eu un déplacement, le lieu où se trouve le personnage, ce qu'il y perçoit.",
+        $"{EngineTag(l)} Your last answer had no narration: the player read nothing. Its accepted actions are already applied. Narrate now what follows the player's last message, according to what the engine says: the way and the arrival if there was a move, the place where the character is, what they perceive there.");
+
     /// <param name="intents">What the player had announced (the intents of the answer that requested the rolls): the GM
     /// handles what comes after the rolls, or leaves it for later, instead of narrating it without its actions.</param>
     public static string RollResults(Language l, IEnumerable<string> lines, IReadOnlyList<string>? intents = null)

@@ -12,7 +12,7 @@ Loaded with the root `CLAUDE.md` when working in this folder. Keep it to what is
   |---|---|
   | `GmDialogue` | The prompt and the schema of a call, the model that answers it, the correction loop, the prompt's size |
   | `AnswerReader`, `AnswerNets`, `NarrationJudge` | What an answer means beyond its actions; the nets that send it back once; the judge model's reading |
-  | `AnswerApplier` | What a valid answer does, one step after the other, and what comes next (`GmStepAsync`; what it did so far is in its `Answer`) |
+  | `AnswerApplier` | What a valid answer does, one step after the other, and what comes next (`GmStepAsync`; what it did so far is in its `Answer`; an answer that acts without narration is told by a narration-only call when nothing else will have the GM speak, `GmPrompts.SilentAnswer`, and empty suggestions are asked for alone, `GmDialogue.AskSuggestionsAsync`) |
   | `ActionCatalog` and the families `WorldFamily`, `RulesFamily`, `PartyFamily`, `ThreatFamily`, `TradeFamily`, `StoryEventFamily` | The GM's actions: offered, checked, done |
   | `RollResolver`, `EncounterRunner`, `HeroFate` | The rolls confirmed by the player; a fight from its start (who the foes are, the rolls it cancels) to its end; a hero who falls |
   | `AdventureDirector`, `ForcedProgress`, `DetourWriter`, `TownDirector` | The written adventure and the campaign; the story moved on by the player; scenes written off the script; the town of an open world |

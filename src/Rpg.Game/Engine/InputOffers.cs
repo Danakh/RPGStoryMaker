@@ -31,9 +31,15 @@ internal sealed class InputOffers(GameEngine engine) : EnginePart(engine)
         Session.Remaining.Clear();
         Session.Remaining.AddRange(response.Remaining ?? []);
         _remainingChanged = true;
+        Suggest(response.Suggestions ?? []);
+    }
+
+    /// <summary>Offers what the GM suggests, without what was left for later nor the same thing twice.</summary>
+    public void Suggest(IReadOnlyList<string> suggestions)
+    {
         Session.Suggestions.Clear();
         if (Options.SuggestActions)
-            Session.Suggestions.AddRange((response.Suggestions ?? [])
+            Session.Suggestions.AddRange(suggestions
                 .Where(s => !Session.Remaining.Any(r => WorldState.SameName(r, s)))
                 .Aggregate(new List<string>(), (kept, s) => kept.Any(k => Likeness.SameSuggestion(k, s)) ? kept : [.. kept, s])
                 .Take(GmResponse.MaxSuggestions)

@@ -295,6 +295,48 @@ public class GameEngineTests
         Assert.DoesNotContain(prompt.Skip(1), m => m.Content.Contains("Je pars."));
     }
 
+    /// <summary>Actions without a word of narration, nothing after them to have the GM speak: it is asked to tell them.</summary>
+    [Fact]
+    public async Task ASilentAnswer_ThatEndsTheScene_IsToldBeforeTheSceneEnds()
+    {
+        var (engine, provider) = Engine(
+            Gm("Début."),
+            Gm("", new { type = "end_scene", title = "Départ" }, new { type = "change_location", location = "Brumelac", description = "Un port." }),
+            Gm("Vous arrivez à Brumelac."),
+            "Ana gagna Brumelac.");
+
+        await engine.StartAsync();
+        var outcome = await engine.PlayAsync("Je pars vers Brumelac.");
+
+        var narration = Assert.Single(outcome.Outputs, o => o.Kind == GameOutputKind.Narration);
+        Assert.Equal("Vous arrivez à Brumelac.", narration.Text.French);
+        var told = outcome.Outputs.ToList();
+        Assert.True(told.IndexOf(narration) < told.FindIndex(o => o.Text.French.Contains("Fin de la scène")));
+        Assert.Equal(GmResponse.NarrationSchema.Name, provider.Requests[2].JsonSchema?.Name);
+        Assert.Contains(GmPrompts.SilentAnswer(Language.French), provider.Requests[2].Messages[^1].Content);
+        // The summary knows the arrival.
+        Assert.Contains("Vous arrivez à Brumelac.", provider.Requests[3].Messages[^1].Content);
+        Assert.Equal("Brumelac", engine.Session.World.CurrentLocation?.Name);
+        Assert.Equal(2, engine.Session.Story.CurrentChapter.Scenes.Count);
+        Assert.Contains(engine.Session.Log.OfType<GmNarrated>(), n => n.Narration == "Vous arrivez à Brumelac.");
+    }
+
+    [Fact]
+    public async Task ASilentAnswer_ThatOnlyActs_IsTold()
+    {
+        var (engine, provider) = Engine(
+            Gm("Début."),
+            Gm("", new { type = "change_location", location = "Brumelac", description = "Un port." }),
+            Gm("Les quais sont déserts."));
+
+        await engine.StartAsync();
+        var outcome = await engine.PlayAsync("Je vais au port.");
+
+        Assert.Equal("Les quais sont déserts.", Assert.Single(outcome.Outputs, o => o.Kind == GameOutputKind.Narration).Text.French);
+        Assert.Equal(3, provider.Requests.Count);
+        Assert.Single(engine.Session.Story.CurrentChapter.Scenes);
+    }
+
     [Fact]
     public async Task EndChapter_SummarizesTheChapter()
     {
@@ -651,6 +693,7 @@ public class SuggestionTests
             Gm("Une taverne.", [], ["parler à Bob", "commander une bière"]),
             Gm("Vous fouillez.", ["Parler à Bob"], ["parler à bob", "sortir", "sortir", "dormir", "dormir un peu", "chanter"]),
             Gm("Bob sourit.", [], []),
+            """{ "suggestions": [] }""",
         ]);
         var engine = Engine(provider);
 
@@ -676,8 +719,8 @@ public class SuggestionTests
     public async Task SuggestionsAreNotOffered_WhileARollIsPending()
     {
         var provider = new ScriptedProvider([
-            Gm("Une taverne.", [], []),
-            Gm("Vous fouillez.", [], ["sortir"], new { type = "roll", dc = 10 }),
+            Gm("Une taverne.", [], ["fouiller"]),
+            Gm("Vous fouillez.", [], [], new { type = "roll", dc = 10 }),
             Gm("Rien.", [], ["sortir"]),
         ]);
         var engine = Engine(provider);
@@ -687,6 +730,48 @@ public class SuggestionTests
         Assert.Empty(asked.Suggestions!);
         var rolled = await engine.RollAsync();
         Assert.Equal(["sortir"], rolled.Suggestions);
+    }
+
+    /// <summary>The GM narrates but suggests nothing: the suggestions are asked for alone, and stay out of the transcript.</summary>
+    [Fact]
+    public async Task EmptySuggestions_AreAskedForAlone()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Une taverne.", [], ["partir"]),
+            Gm("Vous partez.", [], []),
+            """{ "suggestions": ["visiter le port", "chercher une auberge"] }""",
+        ]);
+        var engine = Engine(provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je pars.");
+
+        Assert.Equal(["visiter le port", "chercher une auberge"], outcome.Suggestions);
+        Assert.Equal(GmResponse.SuggestionsSchema.Name, provider.Requests[2].JsonSchema?.Name);
+        Assert.Contains(GmPrompts.MissingSuggestions(Language.French), provider.Requests[2].Messages[^1].Content);
+        Assert.Contains("« partir »", provider.Requests[2].Messages[^1].Content);
+        Assert.DoesNotContain(engine.Session.Story.CurrentScene.Transcript, e => e.Content.Contains("visiter le port"));
+    }
+
+    /// <summary>Neither narration nor suggestions, and the scene ends: both are asked for, the suggestions are kept.</summary>
+    [Fact]
+    public async Task ASilentAnswerThatEndsTheScene_GetsItsSuggestionsToo()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Une taverne.", [], ["partir"]),
+            Gm("", [], [], new { type = "end_scene", title = "Départ" }),
+            """{ "narration": "Vous arrivez au port.", "actions": [] }""",
+            """{ "suggestions": ["visiter le port"] }""",
+            "Ana partit.",
+        ]);
+        var engine = Engine(provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je pars.");
+
+        Assert.Contains(outcome.Outputs, o => o.Kind == GameOutputKind.Narration && o.Text.French == "Vous arrivez au port.");
+        Assert.Equal(["visiter le port"], outcome.Suggestions);
+        Assert.Equal(2, engine.Session.Story.CurrentChapter.Scenes.Count);
     }
 
     [Fact]
