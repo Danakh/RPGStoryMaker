@@ -212,7 +212,7 @@ public class PlaytestTests
     public void TheBonusPointsShown_AreTheFreeOnes()
     {
         var hero = Someone("Ren", "villager", 5);
-        hero.Sheet = hero.Sheet with { Isekai = true };
+        hero.Sheet = hero.Sheet with { OriginKind = HeroOriginKind.Transported, Isekai = true };
         Assert.Contains($"{Isekai.Points(hero.Sheet) - Isekai.ResetCost} free out of {Isekai.Points(hero.Sheet)}", hero.Describe()[Language.English]);
         // With what the options cost, and that no altar would answer yet.
         Assert.Contains(Isekai.Prices[Language.English], hero.Describe()[Language.English]);
@@ -238,7 +238,7 @@ public class PlaytestTests
         var hero = Someone("Ren", "villager", 5);
         var friend = Someone("Sive", "priest", 10);
         _ = new HitloawParty(new Party(hero, [new PartyMember("c1", friend)]));
-        hero.Sheet = hero.Sheet with { Isekai = true, Arrived = true, Money = 100_000 };
+        hero.Sheet = hero.Sheet with { OriginKind = Rpg.Game.Rules.HeroOriginKind.Transported, Isekai = true, Money = 100_000 };
         friend.Sheet = friend.Sheet with { Money = 100_000 };
         Assert.IsType<GmActionApplied>(hero.Apply(GmAction.Create("character_reset", new { options = "bonus-weapon 4", shape = "long-sword" })));
         return (hero, friend, Assert.Single(hero.Sheet.BonusItems));

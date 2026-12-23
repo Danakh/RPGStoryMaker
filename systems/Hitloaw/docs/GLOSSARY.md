@@ -39,7 +39,7 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Wolfkin, Catkin, Dragonkin | Homme-loup, Homme-chat, Drakéide | "Femme-loup", "Femme-chat" in the feminine |
 | Wayfolk | Errant | Sleeps one half at a time; the people of innkeepers |
 | High Tongue | Haute Langue | Language of nobles, business and chants; without it, no active skill |
-| Native | Natif | Anyone born in this world; the hero too, without the Isekai option |
+| Native | Natif | Anyone born in this world; the hero too, unless they come from our world |
 | Origin | Origine | A native hero's village, family, trade and dear one |
 
 ## Jobs
@@ -216,7 +216,7 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 
 | English | Français | Definition |
 |---|---|---|
-| Isekai mode | Mode Isekai | Game option: the hero comes from our world, part II applies |
+| Isekai mode | Mode Isekai | The hero comes from our world (chosen at creation), part II applies |
 | Status | Statut | The hero's own sheet, which only they see |
 | Bonus points | Points bonus | 30 on arrival, + the level of the first job − 1 |
 | First job | Première classe | The one the Soul Card shows |

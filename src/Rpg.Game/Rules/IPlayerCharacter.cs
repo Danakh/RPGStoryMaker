@@ -22,6 +22,9 @@ public interface IPlayerCharacter
     /// <summary>The character's level, in systems that have levels (reports of automatic games); null by default.</summary>
     int? Level => null;
 
+    /// <summary>Where the character comes from, chosen at creation (<see cref="HeroOrigin.Ask"/>); null when never asked.</summary>
+    HeroOrigin? Origin => null;
+
     /// <summary>Serialized state, stored in the game save.</summary>
     JsonElement Save();
 

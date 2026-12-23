@@ -68,13 +68,37 @@ public sealed class CharacterCreatorTests : IDisposable
         Assert.Equal(("brune", "Brune"), (summary.Id, summary.Name));
         var character = _store.Load("brune");
         Assert.Contains("Brune", character.Describe().French);
-        // The last question: the pronouns, told to the GM.
+        // The last questions: the pronouns, told to the GM, then the origin.
         Assert.Equal(Pronouns.She, new CharacterRepository(new Rpg.Storage.SavesDatabase(_directory).Space("srd-5.2.1")).Find("brune").Pronouns);
         Assert.Contains("Pronoms : elle (accords au féminin).", character.Describe().French);
-        var refused = _creator.Next([.. answers.SkipLast(1), ["unstated"]]);
-        Assert.Equal(answers.Count - 1, refused.AnswerIndex);
+        Assert.Equal(HeroOriginKind.Native, character.Origin?.Kind);
+        Assert.DoesNotContain("Origine", character.Describe().French);
+        var refused = _creator.Next([.. answers.SkipLast(2), ["unstated"]]);
+        Assert.Equal(answers.Count - 2, refused.AnswerIndex);
         Assert.NotNull(refused.Error);
         Assert.Equal(summary.Id, Assert.Single(_store.List(), c => !c.Pregenerated).Id);
+    }
+
+    [Fact]
+    public void AnIsekaiHero_IsReincarnatedByDefault_AndTheGmIsTold()
+    {
+        CreationQuestion? ways = null;
+        var answers = Complete(q =>
+        {
+            if (q.Options.Any(o => o.Id == "isekai"))
+                return ["isekai"];
+            if (q.Options.Any(o => o.Id == "reincarnated"))
+                ways = q;
+            return null;
+        });
+        Assert.Equal("reincarnated", ways!.Default);
+        Assert.Equal(["reincarnated", "transported", "summoned"], ways.Options.Select(o => o.Id));
+
+        var hero = _store.Load(_creator.Create(answers).Id);
+        Assert.Equal(new HeroOrigin(HeroOriginKind.Reincarnated), hero.Origin);
+        Assert.Contains("Origin: Reincarnated from our world.", hero.Describe().English);
+        var session = Rpg.Game.GameSession.Create("t", "T", Srd521GameRules.Instance, hero, Language.English, 1, "A town.");
+        Assert.Contains("Isekai (reincarnation)", Rpg.Game.GameMaster.GmPrompts.System(session, Srd521GameRules.Instance, hero, []));
     }
 
     public static TheoryData<string, string, string> Combinations()

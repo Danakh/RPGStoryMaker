@@ -5,7 +5,7 @@ Terms in **bold** are defined in the [glossary](GLOSSARY.md). Divisions round do
 The mechanics follow the reference work ([README](../README.md)): where the reference states a rule, it wins. It gives few numbers for fights, so those are a calibration of ours (see [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md)).
 
 - **Part I, The laws of the world**: applies to everyone, the hero included.
-- **Part II, Isekai mode**: applies only to the hero, and only if the Isekai option was chosen when the game was created.
+- **Part II, Isekai mode**: applies only to the hero, and only if they come from our world, which is chosen when the character is created.
 
 ---
 
@@ -59,9 +59,9 @@ The last column leaves out the party effects (4.1), which always count, even for
 
 ## 3. Creating a character
 
-Every hero is an adult. A **native** starts at **level 5**, as a **Villager** or an **Explorer**, the player chooses: a level reached by living, without ever having fought. An isekai hero starts as a **level 1 Villager** (12).
+Every hero is an adult. A **native** starts at **level 5**, as a **Villager** or an **Explorer**, the player chooses: a level reached by living, without ever having fought. So does a hero reincarnated from our world; one transported or summoned starts as a **level 1 Villager** (12).
 
-1. **Species.** An isekai hero is human.
+1. **Species.** A transported or summoned hero is human (12).
 
 | Species | Attributes (base 3) | Trait | Racial job |
 |---|---|---|---|
@@ -76,16 +76,16 @@ Every hero is an adult. A **native** starts at **level 5**, as a **Villager** or
 Two different species have no children together.
 
 2. **Attributes.** Add 3 points, at most 2 in the same attribute.
-3. **Origin** (native hero only): a home village, a family or a mentor, a trade, and one person who matters. The trade is a field of aptitude as long as the character stays a Villager.
+3. **Origin**: native of this world, or from ours (part II, 12). A native has a family, whose **trade** is a field of aptitude as long as the character is a Villager.
 4. **Languages.** Commoners speak the language of their region or people. The **High Tongue** is the language of nobles, business and **skills** (4.6): most villagers do not speak it. A player character always does.
-5. **First job** (native hero only).
+5. **First job** (native or reincarnated hero).
 
 | Start | What it brings |
 |---|---|
 | **Villager 5** | The "Villager 5" part of the conditions of other jobs is already met; 10 **silver** instead of 5; a roof and people who know them in the home village |
 | **Explorer 5** | A porter or guide's apprentice, who has followed parties without fighting: Form Party, Item Box, Labyrinth Walk, aptitude in labyrinths. Their Villager job stayed at level 3 |
 
-6. **Equipment.** Club, worn clothes (20 copper at a shop), 5 **silver**. A native also has a black **mana stone** and three days of food.
+6. **Equipment.** Club, worn clothes (20 copper at a shop), 5 **silver**. A native or reincarnated hero also has a black **mana stone** and three days of food.
 
 ## 4. Jobs
 
@@ -747,11 +747,21 @@ A monster of level N is worth about a person of level N + 4: on floor 1, a level
 
 # Part II: Isekai mode
 
-*Only for the hero, and only if the Isekai option is on. Without it this whole part does not exist: the hero is an inhabitant like any other.*
+*Only for the hero, and only if they come from our world. Otherwise this whole part does not exist: the hero is an inhabitant like any other.*
 
 ## 12. Arriving from another world
 
-The hero comes from our world. They wake up as a **level 1 Villager**, human, with their clothes, a club, 3 silver and knowledge that no one here shares. They speak and understand the **High Tongue** as if it were their own, but **can neither read nor write it**, and understand no other language. They too have a Soul Card: it gives their name and age, and nothing about their origin.
+The hero comes from our world, in one of three ways chosen at creation:
+
+| Origin | What it means |
+|---|---|
+| **Transported** (default) | Arrived as they were, human, in a place the player chooses. They know nothing of this world and nobody in it |
+| **Reincarnated** | Dead in our world, born again in this one. Any species, a family here and their parents' **trade** as a field of aptitude (3); they know the world and its languages as a native does |
+| **Summoned** | As a transported hero, but someone called them: the player says who and why. Meant for a dedicated campaign, playable anywhere |
+
+All three have knowledge that no one here shares, and what follows in this part. The **reincarnated** start as a native does: Villager or Explorer, level 5, with the same money and equipment (3).
+
+The **transported** and the **summoned** start as a **level 1 Villager** with their clothes, a club and 3 silver. They speak and understand the **High Tongue** as if it were their own, but **can neither read nor write it**, and understand no other language. They too have a Soul Card: it gives their name and age, and nothing about their origin.
 
 At level 1, a labyrinth kills. Their bonus points (13) are what makes the difference, and levels come fast: a single monster of floor 1 takes them almost to level 2.
 

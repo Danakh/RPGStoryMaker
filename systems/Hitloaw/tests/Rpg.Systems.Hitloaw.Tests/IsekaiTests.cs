@@ -19,10 +19,10 @@ public class IsekaiTests
 
     private static (HitloawParty Party, HitloawCharacter Hero) Arrived()
     {
-        var hero = new HitloawCharacter(CharacterBuilder.Recruit("Ren", Content.FindSpecies("human"), Content.Job("explorer"), 5));
+        var attributes = CharacterBuilder.Recruit("Ren", Content.FindSpecies("human"), Content.Job("explorer"), 5).Attributes;
+        var hero = new HitloawCharacter(CharacterBuilder.Arrival("ren", "Ren", attributes) with { OriginKind = HeroOriginKind.Transported });
         var party = new HitloawParty(new Party(hero));
         party.Perceive(new Surroundings("town", LightLevel.Bright, Time: 600));
-        party.Configure(new GameOptions { Isekai = true });
         return (party, hero);
     }
 
@@ -38,10 +38,11 @@ public class IsekaiTests
         Assert.Equal("club", hero.Sheet.Weapon?.Id);
         Assert.Equal(30, Isekai.Points(hero.Sheet));
         Assert.Contains("sees their own status", party.Describe()[Language.English] + hero.Describe()[Language.English]);
-        // Off again: the hero stays who they are, their options do nothing.
-        party.Configure(new GameOptions { Isekai = false });
-        Assert.False(hero.Sheet.Isekai);
-        Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "appraisal" }));
+        // Taken along by someone else, they have no such power.
+        var companion = new HitloawCharacter(hero.Sheet with { Isekai = false });
+        _ = new HitloawParty(new Party(new HitloawCharacter(Pregenerated.All[0]), [new PartyMember("c1", companion)]));
+        Assert.False(companion.Sheet.Isekai);
+        Assert.IsType<GmActionRejected>(Do(companion, HitloawGameRules.CharacterReset, new { options = "appraisal" }));
     }
 
     [Fact]
@@ -120,8 +121,8 @@ public class IsekaiTests
     public async Task AnUnlockedJob_IsShownAtTheEndOfTheTurn_AndKeptInTheHistory()
     {
         var hero = new HitloawCharacter(CharacterBuilder.Recruit("Ren", Content.FindSpecies("human"), Content.Job("villager"), 5));
-        hero.Sheet = hero.Sheet.With(Deeds.Labyrinth) with { Fights = 1 };
-        var session = GameSession.Create("news", "News", HitloawGameRules.Instance, hero, Language.English, 1, "A town.", options: new GameOptions { Isekai = true });
+        hero.Sheet = hero.Sheet.With(Deeds.Labyrinth) with { Fights = 1, OriginKind = HeroOriginKind.Transported };
+        var session = GameSession.Create("news", "News", HitloawGameRules.Instance, hero, Language.English, 1, "A town.");
         var engine = new GameEngine(session, HitloawGameRules.Instance, new ScriptedProvider(
         [
             """{ "narration": "You wake up in a field.", "actions": [] }""",

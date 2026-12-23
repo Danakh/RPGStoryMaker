@@ -82,9 +82,6 @@ public sealed class GameOptions
     /// <summary>Iron mode: no going back (undo, regenerated narration, save points). Once on, it stays on.</summary>
     public bool IronMode { get; set; }
 
-    /// <summary>Isekai campaign: the character comes from the modern world, with its knowledge and without its objects.</summary>
-    public bool Isekai { get; set; }
-
     /// <summary>
     /// Fights in formation: two rows of three a side, each fighter in turn, the player commanding every member of the party. Only with a
     /// rule system that plays it (<see cref="GameOptionDefinition.PerSystem"/>). A fight in progress does not change mode.
@@ -97,7 +94,7 @@ public sealed class GameOptions
     public const string OracleId = "oracle", GmLikelihoodId = "gm-likelihood", RandomEventsId = "random-events", StoryEventsId = "story-events", ThreatsId = "threats",
         ToneId = "tone", PaceId = "pace", LinesId = "lines", VeilsId = "veils", LethalityId = "lethality", DifficultyId = "difficulty",
         XCardId = "x-card", JudgeChecksId = "judge-checks", MemoryEditingId = "memory-editing", BranchesId = "branches", IronModeId = "iron-mode",
-        IsekaiId = "isekai", FormationFightsId = "formation-fights", AdultId = "adult";
+        FormationFightsId = "formation-fights", AdultId = "adult";
 
     /// <summary>The values of a toggle.</summary>
     public const string On = "on", Off = "off";
@@ -197,10 +194,6 @@ public sealed class GameOptions
             new("Aucun retour en arrière : ni annulation, ni narration régénérée, ni point de sauvegarde. Une fois activé, il ne peut plus être désactivé.",
                 "No going back: no undo, no regenerated narration, no save point. Once on, it cannot be turned off."),
             o => o.IronMode, (o, on) => o.IronMode = on) with { OneWay = true },
-        Toggle(IsekaiId, Campaign, new("Isekai", "Isekai"),
-            new("Le personnage vient du monde moderne : il en a les connaissances (sciences, techniques, histoire) mais aucun objet ; son arrivée ouvre la partie.",
-                "The character comes from the modern world: they have its knowledge (sciences, techniques, history) but none of its objects; their arrival opens the game."),
-            o => o.Isekai, (o, on) => o.Isekai = on),
         Toggle(FormationFightsId, Fights, new("Combats en formation (JRPG)", "Fights in formation (JRPG)"),
             new("Chaque camp aligne une rangée avant et une rangée arrière de trois places ; au-delà, on attend en réserve qu'une place se libère. Chacun agit à son tour, et vous commandez tous les membres du groupe. Un combat en cours ne change pas de mode.",
                 "Each side has a front row and a back row of three places; beyond that, fighters wait in reserve for a free place. Everyone acts in turn, and you command every member of the party. A fight in progress does not change mode."),

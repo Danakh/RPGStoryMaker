@@ -13,6 +13,7 @@ public sealed record CharacterSummaryDto(string Id, string Name, string Summary,
 public sealed record CreationOptionDto(string Id, string Label, string? Description);
 
 /// <param name="Kind">"text", "choice", "multichoice", "assign" or "numbers" (see Rpg.Game.Rules.CreationInputKind).</param>
+/// <param name="Default">Id of the option proposed by default, for a choice; null: none.</param>
 public sealed record CreationQuestionDto(
     string Section,
     string Prompt,
@@ -22,7 +23,8 @@ public sealed record CreationQuestionDto(
     IReadOnlyList<string> Values,
     int Minimum,
     int Maximum,
-    string? Help);
+    string? Help,
+    string? Default = null);
 
 /// <summary>Next question of the creation (null when complete), or the error on the answer at <see cref="AnswerIndex"/>.</summary>
 public sealed record CreationStepDto(int AnswerIndex, CreationQuestionDto? Question, string? Error, CharacterViewDto? Preview);

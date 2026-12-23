@@ -53,7 +53,7 @@ public static class GmPrompts
             sb.Append(setting);
         }
 
-        if (SessionZero.Section(session, l, character.Name, adult) is { Length: > 0 } sessionZero)
+        if (SessionZero.Section(session, l, character.Name, adult, character.Origin) is { Length: > 0 } sessionZero)
         {
             sb.AppendLine();
             sb.Append(sessionZero);

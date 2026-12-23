@@ -22,8 +22,8 @@
         <div class="option-list">
             @foreach (var option in Question.Options)
             {
-                <button class="option" disabled="@Busy" @onclick="() => OnSubmit.InvokeAsync([option.Id])">
-                    <strong>@option.Label</strong>
+                <button class="option @(option.Id == Question.Default ? "selected" : "")" disabled="@Busy" @onclick="() => OnSubmit.InvokeAsync([option.Id])">
+                    <strong>@option.Label@(option.Id == Question.Default ? T(" (par défaut)", " (default)") : "")</strong>
                     @if (option.Description is not null)
                     {
                         <span class="muted">@option.Description</span>

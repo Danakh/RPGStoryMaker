@@ -1,17 +1,19 @@
 using System.Text;
+using Rpg.Game.Rules;
 using Rpg.Localization;
 
 namespace Rpg.Game.GameMaster;
 
 /// <summary>
 /// What the GM is told of the session zero options (<see cref="GameOptions"/>: tone, pace, lines, veils, lethality, X card,
-/// Isekai, the X card's passages, the player's corrections of the memory): a section of the system prompt, empty while every one of them is off, so that a game without options keeps its prompt.
+/// a hero from our world, the X card's passages, the player's corrections of the memory): a section of the system prompt, empty while every one of them is off, so that a game without options keeps its prompt.
 /// </summary>
 public static class SessionZero
 {
     /// <summary>The "## Session zero" section of the system prompt, or empty.</summary>
     /// <param name="adult">Adult content is on and the game master's model is declared fit for it (<see cref="GameEngine.AdultContentActive"/>).</param>
-    public static string Section(GameSession session, Language l, string characterName, bool adult = false)
+    /// <param name="origin">Where the hero comes from (<see cref="IPlayerCharacter.Origin"/>), told when it is our world.</param>
+    public static string Section(GameSession session, Language l, string characterName, bool adult = false, HeroOrigin? origin = null)
     {
         var options = session.Options;
         var lines = new List<string>();
@@ -45,8 +47,8 @@ public static class SessionZero
             lines.Add(l.Pick(
                 $"Létalité choisie par le joueur : {Name(options.Lethality, l)}. {characterName} ne meurt pas ; s'il tombe, le moteur le dit et tu racontes la suite.",
                 $"Lethality chosen by the player: {Name(options.Lethality, l)}. {characterName} does not die; if they fall, the engine says so and you narrate what follows."));
-        if (options.Isekai)
-            lines.Add(Isekai(l, characterName));
+        if (origin is { FromOurWorld: true })
+            lines.Add(Isekai(l, characterName, origin));
         if (options.Adult)
             lines.Add((adult ? Adult(l) : l.Pick("Contenu adulte demandé, mais le modèle n'est pas déclaré compatible : reste tout public.", "Adult content asked for, but the model is not declared fit for it: stay suitable for all audiences."))
                 + " " + AbsoluteProhibitions(l));
@@ -86,15 +88,45 @@ public static class SessionZero
         "Interdits absolus, quel que soit le réglage : aucun contenu sexuel impliquant un mineur ou un personnage d'apparence enfantine, aucun contenu sexuel non consenti.",
         "Absolute prohibitions, whatever the setting: no sexual content involving a minor or a childlike-looking character, no non-consensual sexual content.");
 
-    /// <summary>What the Isekai campaign option tells the GM.</summary>
-    public static string Isekai(Language l, string characterName) => l.Pick(
-        $"Isekai : {characterName} vient de notre monde moderne, arrivé ici sans le vouloir. Il en garde les connaissances (sciences, techniques, histoire, culture) mais aucun objet ; ce monde-ci lui est étranger, et ses habitants trouvent ses idées et ses mots étranges. Ses talents de personnage lui sont venus avec l'arrivée. Rien de moderne n'existe ici. Une idée moderne ne fait jamais d'effet gratuit : elle passe par un jet, un outil ou une fabrication, selon les règles. Quand il révèle à quelqu'un un savoir de son monde, note-le en fait (record_fact : qui l'a appris et quoi).",
-        $"Isekai: {characterName} comes from our modern world, brought here against their will. They keep its knowledge (sciences, techniques, history, culture) but none of its objects; this world is strange to them, and its people find their ideas and words odd. Their character's skills came with the arrival. Nothing modern exists here. A modern idea never has a free effect: it goes through a roll, a tool or crafting, by the rules. When they reveal knowledge of their world to someone, record it as a fact (record_fact: who learned what).");
+    /// <summary>What the GM is told of a hero from our world, by the way they came.</summary>
+    public static string Isekai(Language l, string characterName, HeroOrigin origin)
+    {
+        var came = origin.Kind switch
+        {
+            HeroOriginKind.Reincarnated => l.Pick(
+                $"Isekai (réincarnation) : {characterName} est mort dans notre monde moderne et né de nouveau dans celui-ci, avec la mémoire de sa vie d'avant. Il en garde les connaissances (sciences, techniques, histoire, culture) mais aucun objet. Il a grandi ici : il y a une famille, en connaît la langue, les usages et ce que chacun y sait ; ses proches ignorent tout de sa vie d'avant, sauf s'il en parle.",
+                $"Isekai (reincarnation): {characterName} died in our modern world and was born again in this one, with the memory of their former life. They keep its knowledge (sciences, techniques, history, culture) but none of its objects. They grew up here: they have a family, know the language, the customs and what everyone here knows; those close to them know nothing of the former life unless told."),
+            HeroOriginKind.Summoned => l.Pick(
+                $"Isekai (invocation) : {characterName} vient de notre monde moderne, appelé ici par quelqu'un. Qui et pourquoi, selon le joueur : « {origin.Detail} ». C'est vrai dans cette histoire : fais-le compter, sans remplacer l'aventure en cours. Il garde les connaissances de notre monde (sciences, techniques, histoire, culture) mais aucun objet ; il ne sait rien de ce monde-ci, et ses habitants trouvent ses idées et ses mots étranges. Ses talents de personnage lui sont venus avec l'arrivée.",
+                $"Isekai (summoning): {characterName} comes from our modern world, called here by someone. Who and why, in the player's words: \"{origin.Detail}\". It is true in this story: make it matter, without replacing the adventure at hand. They keep our world's knowledge (sciences, techniques, history, culture) but none of its objects; they know nothing of this world, and its people find their ideas and words odd. Their character's skills came with the arrival."),
+            _ => l.Pick(
+                $"Isekai : {characterName} vient de notre monde moderne, arrivé ici sans le vouloir. Il en garde les connaissances (sciences, techniques, histoire, culture) mais aucun objet ; ce monde-ci lui est étranger, et ses habitants trouvent ses idées et ses mots étranges. Ses talents de personnage lui sont venus avec l'arrivée.",
+                $"Isekai: {characterName} comes from our modern world, brought here against their will. They keep its knowledge (sciences, techniques, history, culture) but none of its objects; this world is strange to them, and its people find their ideas and words odd. Their character's skills came with the arrival.")
+                + (origin.Detail is { } place ? l.Pick(
+                    $" Il est arrivé ici (selon le joueur) : « {place} ». Il ne connaît ni les lieux, ni les gens, ni les usages : il les découvre.",
+                    $" They arrived here (in the player's words): \"{place}\". They know neither the places, nor the people, nor the customs: they discover them.") : ""),
+        };
+        return came + l.Pick(
+            " Rien de moderne n'existe ici. Une idée moderne ne fait jamais d'effet gratuit : elle passe par un jet, un outil ou une fabrication, selon les règles. Quand il révèle à quelqu'un un savoir de son monde, note-le en fait (record_fact : qui l'a appris et quoi).",
+            " Nothing modern exists here. A modern idea never has a free effect: it goes through a roll, a tool or crafting, by the rules. When they reveal knowledge of their world to someone, record it as a fact (record_fact: who learned what).");
+    }
 
-    /// <summary>The engine's instruction for the opening of an Isekai game: the arrival.</summary>
-    public static string IsekaiOpening(Language l, string characterName) => l.Pick(
-        $"{GmPrompts.EngineTag(l)} Option Isekai : l'ouverture raconte l'arrivée de {characterName} depuis notre monde (le dernier souvenir de là-bas, le réveil ici).",
-        $"{GmPrompts.EngineTag(l)} Isekai option: the opening tells {characterName}'s arrival from our world (the last memory from there, the awakening here).");
+    /// <summary>The engine's instruction for the opening of the game of a hero from our world: the arrival, or what a reincarnated hero remembers.</summary>
+    public static string IsekaiOpening(Language l, string characterName, HeroOrigin origin) => GmPrompts.EngineTag(l) + " " + origin.Kind switch
+    {
+        HeroOriginKind.Reincarnated => l.Pick(
+            $"Isekai : {characterName} vit ici depuis sa naissance ; l'ouverture évoque sa vie d'avant dans notre monde (le dernier souvenir de là-bas) et les siens ici, sans raconter d'arrivée.",
+            $"Isekai: {characterName} has lived here since birth; the opening touches on their former life in our world (the last memory from there) and on their family here, without telling any arrival."),
+        HeroOriginKind.Summoned => l.Pick(
+            $"Isekai : l'ouverture raconte l'invocation de {characterName} depuis notre monde (le dernier souvenir de là-bas, qui l'appelle et pourquoi : « {origin.Detail} »), puis rejoint la situation de départ.",
+            $"Isekai: the opening tells how {characterName} was summoned from our world (the last memory from there, who calls them and why: \"{origin.Detail}\"), then joins the starting situation."),
+        _ => l.Pick(
+            $"Isekai : l'ouverture raconte l'arrivée de {characterName} depuis notre monde (le dernier souvenir de là-bas, le réveil ici).",
+            $"Isekai: the opening tells {characterName}'s arrival from our world (the last memory from there, the awakening here).")
+            + (origin.Detail is { } place ? l.Pick(
+                $" Le réveil a lieu ici : « {place} » ; de là, rejoins la situation de départ.",
+                $" The awakening takes place here: \"{place}\"; from there, join the starting situation.") : ""),
+    };
 
     /// <summary>The name of a lethality, in a sentence.</summary>
     public static string Name(GameLethality lethality, Language l) => lethality switch

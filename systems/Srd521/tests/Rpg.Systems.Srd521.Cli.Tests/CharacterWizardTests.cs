@@ -37,6 +37,7 @@ public class CharacterWizardTests
         "1", "1", "1",             // +2 DEX, +1 CON
         "1", "1",                  // equipment A / A
         "2",                       // pronouns: il
+        "2", "",                   // origin: our world, then an empty line for the default way
     ];
 
     [Fact]
@@ -49,6 +50,8 @@ public class CharacterWizardTests
         var stats = evaluation.Stats!;
 
         Assert.Equal("Pip", sheet.Name);
+        // An empty line took the default: the way this system proposes first.
+        Assert.Equal(Rpg.Game.Rules.HeroOriginKind.Reincarnated, sheet.Origin?.Kind);
         Assert.Equal(("halfling", "criminal", "rogue"), (sheet.SpeciesId, sheet.BackgroundId, sheet.ClassId));
         Assert.Equal(new AbilityScores(8, 15, 14, 12, 13, 10), sheet.BaseAbilityScores);
         Assert.Equal(17, stats.Abilities.Dexterity);
@@ -92,6 +95,7 @@ public class CharacterWizardTests
             "2",                          // +1/+1/+1
             "1", "1",                     // equipment A / A
             "1",                          // pronouns: elle
+            "",                           // origin: the default, this world
         ];
 
         var (first, transcript) = Run(answers);

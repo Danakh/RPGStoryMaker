@@ -25,6 +25,7 @@ public class EnglishTests
         "1", "1", "2",                    // +2 STR, +1 CON
         "1", "1",                         // equipment A / A
         "2",                              // pronouns: he/him
+        "1",                              // origin: this world
     ];
 
     private static (CharacterSheet Sheet, string Transcript) Create()

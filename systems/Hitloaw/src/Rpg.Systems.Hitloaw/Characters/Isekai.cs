@@ -13,7 +13,7 @@ public sealed record IsekaiOption(string Id, LocalizedText Name, int Levels = 0,
     public int Maximum => Levels > 0 ? Levels : Most;
 }
 
-/// <summary>Part II, isekai mode (RULES.md, 12 to 14): only for the hero, only while the game's Isekai option is on.</summary>
+/// <summary>Part II, isekai mode (RULES.md, 12 to 14): only for the hero, only when they come from our world.</summary>
 public static class Isekai
 {
     public const int StartingPoints = 30, ResetCost = 1, RumorQuestions = 3, RumorWanted = 6, RumorTemple = 10;
@@ -90,7 +90,7 @@ public static class Isekai
 
     public static int Spent(IReadOnlyDictionary<string, int> options) => ResetCost + options.Sum(o => Find(o.Key) is { } option ? option.CostOf(o.Value) : 0);
 
-    /// <summary>The level of an option the hero holds, 0 when isekai mode is off.</summary>
+    /// <summary>The level of an option the hero holds, 0 for anyone else than a hero from our world.</summary>
     public static int Level(this CharacterSheet sheet, string option) => sheet.Isekai && sheet.Bonus.TryGetValue(option, out int level) ? level : 0;
 
     public static int GainFactor(CharacterSheet sheet) => Factors[sheet.Level(GreaterGain)];

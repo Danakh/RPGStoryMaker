@@ -2,7 +2,7 @@
 
 Id: `hitloaw` (stored in saves, never renamed).
 
-A classic isekai rule system: everybody has a job and levels, labyrinths grow under the kingdoms, monsters turn into smoke and leave loot. A native hero starts at **level 5** (Villager or Explorer), an isekai hero as a **level 1 Villager**. Some jobs are secret: the people of the world do not know they exist.
+A classic isekai rule system: everybody has a job and levels, labyrinths grow under the kingdoms, monsters turn into smoke and leave loot. A native hero starts at **level 5** (Villager or Explorer), as does one reincarnated from our world; a hero transported or summoned from it starts as a **level 1 Villager**. Some jobs are secret: the people of the world do not know they exist.
 
 **Status: rules v0.2, first playable slice.** The engine plays a native hero with companions on floors 1 to 99 (fights against monsters and people, Outlaws, duels and bounties, checks, exploration, hunting, rests, trade, monster cards and forging, common, racial, guarded and advanced jobs), in a first country (Arvance: Threewells, Corvelle, the city of Aubrel, Whitestrand, five labyrinths and the road to the Oracle) with eight scenarios: *The Well of Threewells*, four in labyrinths (*The Thousand Steps*, *The Lamps of the Old Gullet*, *The Tide of the Saltgrave*, *The Charcoal Burner's Son*) and three quests (*The Outlaw of the North Road*, *The Winter Ledger*, *The Pilgrims' Road*). What is implemented and what is not: [CLAUDE.md](CLAUDE.md). The CLI, the server and `soroto` offer the system; the public page in the browser does not yet (to be played with a model first).
 
@@ -18,7 +18,7 @@ dotnet run --project src/Rpg.Cli -- play auto Maren --system hitloaw --adventure
 
 | Document | Role | Who reads it |
 |---|---|---|
-| [docs/RULES.md](docs/RULES.md) | The rules: part I applies to everyone, part II only to games with the Isekai option | Players, GM |
+| [docs/RULES.md](docs/RULES.md) | The rules: part I applies to everyone, part II only to a hero from our world | Players, GM |
 | [docs/SECRETS.md](docs/SECRETS.md) | Secret jobs, their conditions and skills | Engine, and players who accept **spoilers** (the glossary page tells them too) |
 | [docs/GLOSSARY.md](docs/GLOSSARY.md) | Official terms in English and French, with their definition | Everyone; authoritative for wording |
 | [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Decisions to make, known holes, playtest protocol and log | Designers |

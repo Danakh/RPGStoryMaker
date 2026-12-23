@@ -39,7 +39,7 @@ public sealed partial class HitloawGameRules
 
 public sealed partial class HitloawCharacter
 {
-    private static readonly LocalizedText NotFromElsewhere = new("Seul un héros venu de notre monde a des points bonus (option Isekai).", "Only a hero from our world has bonus points (Isekai option).");
+    private static readonly LocalizedText NotFromElsewhere = new("Seul un héros venu de notre monde a des points bonus.", "Only a hero from our world has bonus points.");
 
     private LocalizedText? ValidateIsekai(GmAction action)
     {

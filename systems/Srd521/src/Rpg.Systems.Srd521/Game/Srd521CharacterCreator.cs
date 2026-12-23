@@ -100,7 +100,7 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
             background.Equipment.ToList(), o => o.Id, o => LocalizedText.Invariant($"Option {o.Id}"), DescribeEquipment, sheet);
         sheet = CharacterCreation.ApplyStartingEquipment(sheet, Catalog, classOption.Id, backgroundOption.Id);
         sheet = CharacterCreation.WithFullHitPoints(sheet, Catalog);
-        // Last, so that answers replayed by position before it keep their place.
+        // Pronouns then origin last, so that answers replayed by position before them keep their place.
         Pronouns[] offered = [Pronouns.She, Pronouns.He, Pronouns.They];
         var pronouns = replay.Ask<Pronouns?>(
             new CreationQuestion(T("Identité", "Identity"), T("Pronoms du personnage (comment le MJ en parle)", "The character's pronouns (how the GM speaks of them)"), CreationInputKind.Choice)
@@ -110,6 +110,8 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
             answer => answer.Count == 1 && offered.FirstOrDefault(p => p.ToString().Equals(answer[0], StringComparison.OrdinalIgnoreCase)) is var found && found != Pronouns.Unstated ? found : null,
             sheet: sheet)!.Value;
         sheet = sheet with { Pronouns = pronouns };
+        // The background already tells the past of a native or reincarnated hero.
+        sheet = sheet with { Origin = HeroOrigin.Ask(replay, HeroOriginKind.Reincarnated, sheet) };
         // Resourceful: a Human starts each day with Heroic Inspiration.
         return CharacterEvaluator.Evaluate(sheet, Catalog).Stats?.ResourcefulSource is not null ? sheet with { HeroicInspiration = true } : sheet;
     }

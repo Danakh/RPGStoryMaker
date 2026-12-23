@@ -16,7 +16,7 @@ public static class CharacterBuilder
         Enum.GetValues<Stat>().ToDictionary(s => s, s => 3 + species.Attributes.GetValueOrDefault(s) + added.GetValueOrDefault(s));
 
     /// <summary>A native, at level 5: Villager (10 silver), or Explorer (5 silver, Villager 3). Club, clothes, mana stone, three days of food.</summary>
-    public static CharacterSheet Native(string id, string name, SpeciesDefinition species, IReadOnlyDictionary<Stat, int> attributes, string start, string? trade, string? origin = null)
+    public static CharacterSheet Native(string id, string name, SpeciesDefinition species, IReadOnlyDictionary<Stat, int> attributes, string start, string? trade)
     {
         bool explorer = start == Explorer;
         var sheet = new CharacterSheet
@@ -28,13 +28,25 @@ public static class CharacterBuilder
             ActiveJob = explorer ? Explorer : Villager,
             Jobs = explorer ? new Dictionary<string, JobLevel> { [Villager] = new(3), [Explorer] = new(5) } : new Dictionary<string, JobLevel> { [Villager] = new(5) },
             Trade = trade,
-            Origin = origin,
             Money = (explorer ? 5 : 10) * Terms.CopperPerSilver,
             ManaStone = 0,
             Deeds = explorer ? [Deeds.Labyrinth] : [],
         };
         return sheet.Receive("club", 1).Receive("worn-clothes", 1).Receive("travel-food", 3);
     }
+
+    /// <summary>Someone brought from our world as they were (RULES.md, 12): a human, level 1 Villager, with a club and 3 silver.</summary>
+    public static CharacterSheet Arrival(string id, string name, IReadOnlyDictionary<Stat, int> attributes) => new CharacterSheet
+    {
+        Id = id,
+        Name = name,
+        Species = "human",
+        Attributes = attributes,
+        ActiveJob = Villager,
+        Jobs = new Dictionary<string, JobLevel> { [Villager] = new(1) },
+        Money = 3 * Terms.CopperPerSilver,
+        ManaStone = 0,
+    }.Receive("club", 1);
 
     /// <summary>A person of the world with a job at a level, equipped for it: a companion.</summary>
     public static CharacterSheet Recruit(string name, SpeciesDefinition species, JobDefinition job, int level)

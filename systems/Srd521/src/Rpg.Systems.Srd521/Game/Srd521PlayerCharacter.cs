@@ -130,6 +130,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// <summary>A save or check of the character, in their Wild Shape form if they have taken one.</summary>
     internal D20TestSetup BuildTest(D20TestSpec spec) => Stats().BuildTest(spec, WildShapeBeast);
 
+    public HeroOrigin? Origin => Sheet.Origin;
+
     public LocalizedText Describe()
     {
         var stats = Stats();
@@ -141,6 +143,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 $"{Sheet.Name} — {stats.Species.Name[l]}, level {Sheet.Level} {stats.ClassLabel[l]}, {stats.Background.Name[l]} background. XP: {Sheet.Experience}."));
             if (PronounsText.Label(Sheet.Pronouns) is { } pronouns)
                 sb.AppendLine(l.Pick("Pronoms : ", "Pronouns: ") + pronouns[l] + ".");
+            if (Origin is { FromOurWorld: true } origin)
+                sb.AppendLine(l.Pick("Origine : ", "Origin: ") + origin.Text[l] + ".");
             if (Sheet.Dead)
                 sb.AppendLine(l.Pick("MORT", "DEAD") + (ReferenceEquals(Group.Hero, this) ? l.Pick(" — ramener : ", " — can come back: ") + Group.BringBackText(this)[l] : "") + ".");
             sb.AppendLine(l.Pick("PV ", "HP ") + $"{Sheet.CurrentHitPoints}/{stats.MaxHitPoints}"
@@ -365,6 +369,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             stats.Features.DistinctBy(f => f.Name.English).Select(f => new SheetEntry(f.Name, f.Source, f.Description)).ToList()));
         sections.Add(new(T("Langues", "Languages"), stats.Languages.Order()
             .Select(id => new SheetEntry(catalog.Languages.TryGetValue(id, out var language) ? language.Name : Text(id), LocalizedText.Empty)).ToList()));
+
+        if (Origin is { FromOurWorld: true } origin)
+            sections.Add(new(T("Origine", "Origin"), [new(origin.Text, LocalizedText.Empty)]));
 
         return new CharacterView(subtitle, gauges, statTiles, sections);
     }

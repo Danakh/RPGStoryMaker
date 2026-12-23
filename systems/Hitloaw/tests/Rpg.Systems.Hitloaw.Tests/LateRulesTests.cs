@@ -204,11 +204,10 @@ public class LateRulesTests
     private static HitloawCharacter FromElsewhere(string bonus, params HitloawCharacter[] companions)
     {
         var hero = As("warrior", 20, "Ren");
-        hero.Sheet = hero.Sheet with { Fights = 5 };
+        hero.Sheet = hero.Sheet with { OriginKind = HeroOriginKind.Transported };
         var group = new Party(hero, [.. companions.Select((c, i) => new PartyMember($"c{i + 1}", c))]);
         var party = new HitloawParty(group);
         party.Perceive(new Surroundings("town", LightLevel.Bright, Time: 600));
-        party.Configure(new GameOptions { Isekai = true });
         Assert.IsType<GmActionApplied>(Do(hero, HitloawGameRules.CharacterReset, new { options = bonus }));
         return hero;
     }

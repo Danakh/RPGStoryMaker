@@ -25,7 +25,7 @@ public class WebInterfaceTests
             return (await response.Content.ReadFromJsonAsync<TResult>())!;
         }
 
-        IReadOnlyList<IReadOnlyList<string>> answers = [["Anna"], ["catkin"], ["1", "1", "1", "0", "0", "0"], ["explorer"], ["commerce"], ["Corvelle"]];
+        IReadOnlyList<IReadOnlyList<string>> answers = [["Anna"], ["native"], ["catkin"], ["1", "1", "1", "0", "0", "0"], ["explorer"], ["commerce"]];
         Assert.Null((await Post<CreationStepDto>("characters/creation", new CreationRequest(answers))).Question);
         var hero = await Post<CharacterSummaryDto>("characters", new CreationRequest(answers));
 

@@ -29,6 +29,9 @@ public sealed record CreationQuestion(LocalizedText Section, LocalizedText Promp
     /// <summary>Number of options to pick (<see cref="CreationInputKind.MultiChoice"/>).</summary>
     public int Count { get; init; } = 1;
 
+    /// <summary>Id of the option proposed by default (<see cref="CreationInputKind.Choice"/>), shown as such; null: none.</summary>
+    public string? Default { get; init; }
+
     /// <summary>Values to place (<see cref="CreationInputKind.Assign"/>).</summary>
     public IReadOnlyList<string> Values { get; init; } = [];
 

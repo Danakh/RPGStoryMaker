@@ -30,6 +30,9 @@ public sealed partial class HitloawParty : IPartyRules
         _members = [.. party.Members.Select(m => (m, m.Character as HitloawCharacter ?? throw new ArgumentException($"{m.Name} is not a Hitloaw character.", nameof(party))))];
         foreach (var (_, character) in _members)
             character.Group = this;
+        // Part II is for the hero alone: the same character is someone like any other as a companion.
+        if (Hero.Origin is { FromOurWorld: true })
+            Hero.Sheet = Hero.Sheet with { Isekai = true };
     }
 
     public Party Party { get; }
@@ -58,9 +61,6 @@ public sealed partial class HitloawParty : IPartyRules
     {
         _difficulty = options.Difficulty;
         _formation = options.FormationFights;
-        // Part II exists only while the option is on: off, the hero's options are kept but do nothing.
-        if (options.Isekai != Hero.Sheet.Isekai)
-            Hero.Sheet = options.Isekai ? Hero.Sheet.Arrive() : Hero.Sheet with { Isekai = false };
     }
 
     /// <summary>

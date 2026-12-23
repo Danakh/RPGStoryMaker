@@ -337,7 +337,7 @@ public sealed record CampaignDefinition : SettingLayer
     /// 2 = with one companion… Advice shown to the player when choosing it; the engine does not enforce it.
     /// </summary>
     public int PartySize { get; init; } = 1;
-    /// <summary>Game options the campaign asks for ("isekai", "tone=dark"…), set at creation where the player left them off (<see cref="GameOptions.Requesting"/>).</summary>
+    /// <summary>Game options the campaign asks for ("tone=dark", "pace=dialogue"…), set at creation where the player left them off (<see cref="GameOptions.Requesting"/>).</summary>
     public IReadOnlyList<string> Options { get; init; } = [];
     /// <summary>For the GM: how the campaign starts and why the character gets involved.</summary>
     public LocalizedText? Hook { get; init; }

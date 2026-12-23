@@ -1,11 +1,12 @@
 using System.Text.Json;
 using Rpg.Game.GameMaster;
+using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Localization;
 
 namespace Rpg.Game.Tests;
 
-/// <summary>Options asked for by a campaign or an adventure (Isekai…).</summary>
+/// <summary>Options asked for by a campaign or an adventure, and what the hero's origin tells the GM.</summary>
 public class CampaignOptionTests
 {
     private static readonly FakeRules Rules = new();
@@ -27,18 +28,32 @@ public class CampaignOptionTests
     [Fact]
     public void ACampaign_TurnsItsOptionsOn_ButThePlayersChoiceWins()
     {
-        var session = Create(["isekai", "tone=dark"], GameOptions.With(["tone=light"]));
+        var session = Create(["x-card", "tone=dark"], GameOptions.With(["tone=light"]));
 
-        Assert.True(session.Options.Isekai);
+        Assert.True(session.Options.XCard);
         Assert.Equal(GameTone.Light, session.Options.Tone);
-        Assert.Contains("Nothing modern exists here", SessionZero.Section(session, Language.English, "Ana"));
-        Assert.Contains("record_fact", SessionZero.Section(session, Language.French, "Ana"));
+    }
+
+    [Fact]
+    public void TheHerosOrigin_ChangesWhatTheGmIsTold()
+    {
+        string Told(HeroOrigin origin) => SessionZero.Section(Create([]), Language.English, "Ana", origin: origin) + "\n" + SessionZero.IsekaiOpening(Language.English, "Ana", origin);
+
+        Assert.Contains("have a family", Told(new(HeroOriginKind.Reincarnated)));
+        Assert.Contains("without telling any arrival", Told(new(HeroOriginKind.Reincarnated)));
+        Assert.Contains("\"a clearing\"", Told(new(HeroOriginKind.Transported, "a clearing")));
+        Assert.Contains("\"a queen\"", Told(new(HeroOriginKind.Summoned, "a queen")));
+        Assert.Contains("Nothing modern exists here", Told(new(HeroOriginKind.Summoned, "a queen")));
+        // A native, or a hero who was never asked: the prompt stays as it was.
+        Assert.Empty(SessionZero.Section(Create([]), Language.English, "Ana", origin: new(HeroOriginKind.Native)));
+        Assert.Empty(SessionZero.Section(Create([]), Language.English, "Ana"));
     }
 
     [Fact]
     public void ContentCannotAsk_ForUnknownOptions_AdultContent_OrIronMode()
     {
-        Assert.Null(GameOptions.ContentError("isekai"));
+        // Where the hero comes from belongs to the character.
+        Assert.NotNull(GameOptions.ContentError("isekai"));
         Assert.Null(GameOptions.ContentError("pace=dialogue"));
         Assert.NotNull(GameOptions.ContentError("no-such-option"));
         Assert.NotNull(GameOptions.ContentError("tone=grim"));

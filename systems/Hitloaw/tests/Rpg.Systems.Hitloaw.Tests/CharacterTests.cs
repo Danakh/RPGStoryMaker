@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Rpg.Core.Dice;
+using Rpg.Game;
+using Rpg.Game.GameMaster;
 using Rpg.Game.Rules;
 using Rpg.Game.Storage;
 using Rpg.Game.World;
@@ -32,7 +34,7 @@ public class CharacterTests
     {
         var store = new CharacterStore(new MemoryDocumentStore());
         var answers = new List<IReadOnlyList<string>>();
-        string[][] given = [["Élise"], ["human"], ["0", "1", "1", "1", "0", "0"], ["villager"], ["farming"], ["Trois-Puits, sa mère Elke"]];
+        string[][] given = [["Élise"], ["native"], ["human"], ["0", "1", "1", "1", "0", "0"], ["villager"], ["farming"]];
         foreach (var answer in given)
         {
             Assert.NotNull(store.Creator.Next(answers).Question);
@@ -52,14 +54,64 @@ public class CharacterTests
         Assert.Equal(3, sheet.Attributes[Stat.Int]);
         Assert.Equal(10 * Terms.CopperPerSilver, sheet.Money);
         Assert.NotEqual(store.Creator.Create(answers).Id, created.Id);
+        var character = new HitloawCharacter(sheet);
+        Assert.Contains("Origin: Native of this world; their parents' trade: Farming", character.Describe()[Language.English]);
+        _ = new HitloawParty(new Party(character));
+        Assert.False(character.Sheet.Isekai);
+    }
+
+    /// <summary>The character of these answers, asked question by question to the end.</summary>
+    private static HitloawCharacter Created(params string[][] answers)
+    {
+        var store = new CharacterStore(new MemoryDocumentStore());
+        for (int i = 0; i < answers.Length; i++)
+            Assert.Equal((i, null), (store.Creator.Next(answers[..i]).AnswerIndex, store.Creator.Next(answers[..i]).Error));
+        return (HitloawCharacter)store.Load(store.Creator.Create(answers).Id);
+    }
+
+    [Fact]
+    public void Creation_ProposesTheTransported_First_AndWarnsOfTheSummoned()
+    {
+        var ways = new CharacterStore(new MemoryDocumentStore()).Creator.Next([["Ren"], ["isekai"]]).Question!;
+        Assert.Equal("transported", ways.Default);
+        Assert.Equal("transported", ways.Options[0].Id);
+        Assert.Contains("dedicated campaign", ways.Options.Single(o => o.Id == "summoned").Description!.English);
+    }
+
+    [Theory]
+    [InlineData("transported", "A clearing at dawn")]
+    [InlineData("summoned", "A queen, against the dragon")]
+    public void AHeroBroughtFromOurWorld_IsALevelOneHumanWithoutFamily(string way, string detail)
+    {
+        var hero = Created(["Ren"], ["isekai"], [way], [detail], ["1", "1", "1", "0", "0", "0"]);
+        Assert.Equal(("human", "villager", 1, (string?)null), (hero.Sheet.Species, hero.Sheet.ActiveJob, hero.Sheet.Level, hero.Sheet.Trade));
+        Assert.Equal(detail, hero.Origin?.Detail);
+        var session = GameSession.Create("t", "T", HitloawGameRules.Instance, hero, Language.English, 1, "A town.");
+        Assert.Contains($"\"{detail}\"", GmPrompts.System(session, HitloawGameRules.Instance, hero, []));
+        _ = new HitloawParty(new Party(hero));
+        Assert.True(hero.Sheet.Isekai);
+    }
+
+    [Fact]
+    public void AReincarnatedHero_StartsLikeANative_WithBonusPoints()
+    {
+        var villager = Created(["Ren"], ["isekai"], ["reincarnated"], ["dwarf"], ["1", "1", "1", "0", "0", "0"], ["villager"], ["forge"]);
+        Assert.Equal(("dwarf", "villager", 5, "forge"), (villager.Sheet.Species, villager.Sheet.ActiveJob, villager.Sheet.Level, villager.Sheet.Trade));
+        Assert.Equal(3, villager.Stats.Aptitude("forge"));
+
+        var explorer = Created(["Ren"], ["isekai"], ["reincarnated"], ["dwarf"], ["1", "1", "1", "0", "0", "0"], ["explorer"], ["forge"]);
+        Assert.Equal(("explorer", 5), (explorer.Sheet.ActiveJob, explorer.Sheet.Level));
+        _ = new HitloawParty(new Party(explorer));
+        Assert.True(explorer.Sheet.Isekai);
+        Assert.Equal(34, Isekai.Points(explorer.Sheet));
     }
 
     [Fact]
     public void Creation_RefusesPointsThatDoNotAddUp()
     {
-        IReadOnlyList<IReadOnlyList<string>> answers = [["A"], ["dwarf"], ["2", "2", "0", "0", "0", "0"]];
+        IReadOnlyList<IReadOnlyList<string>> answers = [["A"], ["native"], ["dwarf"], ["2", "2", "0", "0", "0", "0"]];
         var step = new CharacterStore(new MemoryDocumentStore()).Creator.Next(answers);
-        Assert.Equal(2, step.AnswerIndex);
+        Assert.Equal(3, step.AnswerIndex);
         Assert.NotNull(step.Error);
     }
 
