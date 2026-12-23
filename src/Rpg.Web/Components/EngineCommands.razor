@@ -1,0 +1,47 @@
+@inherits LocalizedComponent
+@* Commands of the engine on the story: move a scene on, undo, tell again, X card. Not the GM's ideas, set apart on purpose. *@
+
+@if (Game.State is { } state && (state.CanUndo || state.CanRewrite || state.CanXCard || state.ProgressOptions is { Count: > 0 }))
+{
+    <div class="engine-commands" title="@T("Commandes du moteur de jeu, en dehors du récit du MJ", "Commands of the game engine, outside the GM's story")">
+        <span class="engine-label">⚙ @T("Moteur", "Engine")</span>
+        @if (state.ProgressOptions is { Count: > 0 } options)
+        {
+            @if (options.Any(o => o.Id.StartsWith("town:", StringComparison.Ordinal)))
+            {
+                @* The town of an open world: the board's quests and the dungeon, whenever the player wants. *@
+                <span class="muted">@T("En ville, partir pour :", "In town, set off for:")</span>
+            }
+            else
+            {
+                <span class="muted">@T("La scène s'éternise, faire avancer l'histoire :", "The scene drags on, move the story on:")</span>
+            }
+            @foreach (var option in options)
+            {
+                <button class="engine" title="@option.Hint" disabled="@Game.Busy" @onclick="() => Game.ProgressAsync(option.Id)">⏭ @option.Label</button>
+            }
+        }
+        @if (state.CanUndo)
+        {
+            <button class="engine undo" disabled="@Game.Busy" @onclick="Game.UndoAsync"
+                    title="@T("Remet la partie comme avant le dernier tour (état, dés, mémoire) ; votre dernier texte revient dans la saisie.",
+                        "Puts the game back as before the last turn (state, dice, memory); your last text comes back in the input.")">↶ @T("Annuler la dernière réponse du MJ", "Undo the GM's last answer")</button>
+        }
+        @if (state.CanRewrite)
+        {
+            <button class="engine" disabled="@Game.Busy" @onclick="() => Game.RewriteAsync(xCard: false)"
+                    title="@T("Le MJ raconte de nouveau sa dernière narration, autrement, sans rien changer aux faits.",
+                        "The GM tells its last narration again, differently, without changing any fact.")">🔁 @T("Autre narration", "Another telling")</button>
+        }
+        @if (state.CanXCard)
+        {
+            <button class="engine x-card" disabled="@Game.Busy" @onclick="() => Game.RewriteAsync(xCard: true)"
+                    title="@T("Carte X : le MJ réécrit sa dernière narration sans ce qui vous a mis mal à l'aise, et ce sujet ne revient plus.",
+                        "X card: the GM rewrites its last narration without what made you uncomfortable, and that subject does not come back.")">✖ @T("Carte X", "X card")</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public OpenGame Game { get; set; } = null!;
+}

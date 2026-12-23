@@ -1,0 +1,101 @@
+@inherits LocalizedComponent
+@* What the player can do now, under the story: interrupt the GM, roll the dice asked for, take an idea, type, ask the oracle,
+   start the game. Typing draws only this component again. *@
+
+@if (Game.Playing)
+{
+    <p><button class="secondary small" disabled="@Game.Interrupting" @onclick="Game.Interrupt"
+               title="@T("Arrête la réponse en cours : le tour est annulé, la partie reste comme avant et votre texte revient dans la saisie.",
+                   "Stops the answer being written: the turn is cancelled, the game stays as before it and your text comes back in the input.")">⏹ @(Game.Interrupting
+        ? T("Interruption…", "Interrupting…") : T("Interrompre le MJ", "Interrupt the GM"))</button></p>
+}
+@if (Game.Error is { } error)
+{
+    <p class="error">@error</p>
+}
+
+@if (State is { IsOver: true })
+{
+    <p class="muted">@T($"Partie terminée : {State.CharacterName} a succombé.", $"Game over: {State.CharacterName} is dead.")</p>
+}
+else if (State is { PendingRolls.Count: > 0 })
+{
+    <div class="pending-rolls">
+        @foreach (var roll in State.PendingRolls)
+        {
+            <div>🎲 @roll</div>
+        }
+        <button @onclick="Game.RollAsync" disabled="@Game.Busy">@T("Lancer les dés", "Roll the dice")</button>
+    </div>
+}
+else if (State is { IsStarted: true })
+{
+    @if (State is { Encounter: null, Remaining.Count: > 0 })
+    {
+        <div class="remaining">
+            <span class="muted">@T("Pas encore traité :", "Not handled yet:")</span>
+            @foreach (var item in State.Remaining)
+            {
+                <button class="secondary" title="@T("Reprendre dans la saisie", "Put back in the input")" disabled="@Game.Busy"
+                        @onclick="() => Game.Draft = item">↪ @item</button>
+            }
+        </div>
+    }
+    @if (State is { Encounter: null, Suggestions.Count: > 0 })
+    {
+        <div class="remaining suggestions">
+            <span class="muted">@T("Idées :", "Ideas:")</span>
+            @foreach (var item in State.Suggestions)
+            {
+                <button class="secondary" title="@T("Envoyer cette action", "Send this action")" disabled="@Game.Busy"
+                        @onclick="() => Game.SendAsync(item)">@item</button>
+            }
+        </div>
+    }
+    <div class="player-input">
+        <input @bind="Game.Draft" @bind:event="oninput" @onkeydown="OnKeyDown" disabled="@Game.Busy" aria-label="@T("Votre action", "Your action")"
+               placeholder="@(State.Encounter is not null
+                     ? T("Commande de combat (« aide » pour la liste)", "Fight command (\"help\" for the list)")
+                     : T("Que faites-vous ? (Entrée pour envoyer)", "What do you do? (Enter to send)"))" />
+        <button @onclick="SendAsync" disabled="@(Game.Busy || string.IsNullOrWhiteSpace(Game.Draft))">@T("Envoyer", "Send")</button>
+        @if (State.Encounter is null && Game.IsOn("oracle"))
+        {
+            @* The solo oracle: the input becomes a closed question the engine answers with the dice ("?+ question"). *@
+            <select class="oracle-likelihood" @bind="_likelihood" disabled="@Game.Busy"
+                    title="@T("Probabilité d'un « oui » pour l'oracle", "Likelihood of a \"yes\" for the oracle")">
+                <option value="?++">@T("très probable", "very likely")</option>
+                <option value="?+">@T("probable", "likely")</option>
+                <option value="?=">@T("incertain", "uncertain")</option>
+                <option value="?-">@T("improbable", "unlikely")</option>
+                <option value="?--">@T("très improbable", "very unlikely")</option>
+                @if (Game.IsOn("gm-likelihood"))
+                {
+                    <option value="?">@T("le MJ estime", "the GM judges")</option>
+                }
+            </select>
+            <button class="secondary" @onclick="AskOracleAsync" disabled="@(Game.Busy || string.IsNullOrWhiteSpace(Game.Draft))"
+                    title="@T("Poser la saisie comme une question fermée : le moteur répond oui ou non aux dés, et le MJ raconte avec cette réponse (aussi : commencer la saisie par « ? », « ?+ », « ?- »…)",
+                              "Ask the input as a closed question: the engine answers yes or no with the dice, and the GM narrates with that answer (also: start the input with \"?\", \"?+\", \"?-\"…)")">🔮 @T("Oracle", "Oracle")</button>
+        }
+    </div>
+}
+else if (State is not null && !Game.Busy)
+{
+    <button @onclick="Game.StartAsync">@T("Commencer la partie", "Start the game")</button>
+}
+
+@code {
+    [Parameter, EditorRequired] public OpenGame Game { get; set; } = null!;
+
+    private GameStateDto? State => Game.State;
+
+    /// <summary>Prefix of the oracle's likelihood (<c>Rpg.Game.Story.Oracle.TryParse</c>): "?=" uncertain, "?+" likely…</summary>
+    private string _likelihood = "?=";
+
+    private Task SendAsync() => Game.SendAsync(Game.Draft);
+
+    private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Enter" ? SendAsync() : Task.CompletedTask;
+
+    /// <summary>Sends the input as a question to the solo oracle (an input starting with "?": the engine reads it).</summary>
+    private Task AskOracleAsync() => Game.SendAsync($"{_likelihood} {Game.Draft.Trim().TrimStart('?', '+', '-', '=').Trim()}");
+}

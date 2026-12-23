@@ -1,0 +1,68 @@
+@inherits LocalizedComponent
+@inject IJSRuntime JS
+@* The end of the story log: the turn being played — the player's text, what it already brought, the narration as the GM writes
+   it. Drawn again by itself at each piece received; it keeps the end of the log in sight. *@
+
+@if (Game.PendingInput is { } input)
+{
+    <GameOutputLine Output="@(new GameOutputDto("player", input))" SystemId="@Game.SystemId" />
+}
+@foreach (var output in Game.Turn.Outputs)
+{
+    <GameOutputLine Output="output" SystemId="@Game.SystemId" />
+}
+@if (Game.Turn.Narration is { Length: > 0 } narration)
+{
+    <div class="narration streaming" aria-hidden="true">
+        @foreach (var paragraph in narration.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            <p>@paragraph</p>
+        }
+    </div>
+}
+else if (Game.Playing)
+{
+    <p class="thinking" role="status">@(Game.State?.Encounter is not null && !Game.Turn.FightResolved ? T("Résolution…", "Resolving…")
+        : Game.Turn.Withheld ? T("Le MJ prépare un jet…", "The GM is setting up a roll…")
+        : T("Le MJ réfléchit…", "The GM is thinking…"))</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public OpenGame Game { get; set; } = null!;
+
+    /// <summary>The element to keep at its end: the log holding this component.</summary>
+    [Parameter, EditorRequired] public string LogId { get; set; } = "";
+
+    private (bool Playing, int Revision) _shown;
+    private bool _scroll;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Game.Turn.Changed += OnProgress;
+    }
+
+    private void OnProgress() => InvokeAsync(() =>
+    {
+        _scroll = true;
+        StateHasChanged();
+    });
+
+    // A turn begins or ends, the game is read, a turn is undone: lines came or went.
+    protected override void OnParametersSet()
+    {
+        var now = (Game.Playing, Game.Revision);
+        _scroll |= now != _shown;
+        _shown = now;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_scroll)
+            return;
+        _scroll = false;
+        await JS.InvokeVoidAsync("rpg.scrollToEnd", LogId);
+    }
+
+    protected override void OnDispose() => Game.Turn.Changed -= OnProgress;
+}

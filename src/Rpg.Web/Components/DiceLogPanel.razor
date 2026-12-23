@@ -1,15 +1,16 @@
 @inherits LocalizedComponent
-@* Every roll of the game (checks, saves, hit dice), most recent first, with the glossary terms each line names. *@
+@* Every roll of the game (checks, saves, hit dice) and the lines of fights that show dice ("[14] +4…"), most recent first, with
+   the glossary terms each line names. *@
 
-@if (Rolls.Count > 0)
+@if (_rolls.Count > 0)
 {
     <section class="panel">
         <details>
-            <summary><strong>@T("Journal des dés", "Dice log")</strong> <span class="muted">(@Rolls.Count)</span></summary>
+            <summary><strong>@T("Journal des dés", "Dice log")</strong> <span class="muted">(@_rolls.Count)</span></summary>
             <ol class="dice-log" reversed>
-                @foreach (var roll in Rolls.AsEnumerable().Reverse())
+                @foreach (var roll in _rolls.AsEnumerable().Reverse())
                 {
-                    <li><CompendiumText Text="@roll.Text" Links="roll.Links" SystemId="@SystemId" /></li>
+                    <li><CompendiumText Text="@roll.Text.Trim()" Links="roll.Links" SystemId="@SystemId" /></li>
                 }
             </ol>
         </details>
@@ -17,6 +18,20 @@
 }
 
 @code {
-    [Parameter, EditorRequired] public IReadOnlyList<GameOutputDto> Rolls { get; set; } = [];
+    /// <summary>The game's lines.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<GameOutputDto> History { get; set; } = [];
     [Parameter, EditorRequired] public string SystemId { get; set; } = "";
+
+    private IReadOnlyList<GameOutputDto>? _read;
+    private IReadOnlyList<GameOutputDto> _rolls = [];
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_read, History))
+            return;
+        _read = History;
+        _rolls = [.. History.Where(o => o.Kind == "roll" || (o.Kind == "encounter" && DiceInLine.IsMatch(o.Text)))];
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex DiceInLine = new(@"\[\(?\d");
 }

@@ -17,6 +17,7 @@ using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Game.Storage;
+using Rpg.Web;
 
 namespace Rpg.Server.Tests;
 
@@ -675,6 +676,70 @@ public sealed class GameApiTests : IDisposable
         _models.Answers.Enqueue("""{ "narration": "Un pont.", "actions": [] }""");
         await hub.StartAsync().WaitAsync(limit);
         Assert.True((await hub.InvokeAsync<GameTurnResponse>("Start", "srd-5.2.1", created.Id, "fr").WaitAsync(limit)).State.IsStarted);
+    }
+
+    /// <summary>The web interface's turns (<see cref="GameTurnClient"/>), through the hub or, when it cannot be reached, the API.</summary>
+    private async Task<(OpenGame Game, List<string> Shown)> OpenInTheInterfaceAsync(Uri hub)
+    {
+        var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin")));
+        var cookie = await TestAccounts.SessionCookieAsync(_factory);
+        var language = new UiLanguage(_client);
+        var api = new ApiClient(_client, language);
+        var client = new GameTurnClient(api, language, hub, connection: options =>
+        {
+            if (hub.IsLoopback && hub.Port == 1)
+                return;
+            options.HttpMessageHandlerFactory = _ => _factory.Server.CreateHandler();
+            options.Transports = HttpTransportType.LongPolling;
+            options.Headers["Cookie"] = cookie;
+        });
+        var game = new OpenGames(api, language, client, new RunningTurns()).Open("srd-5.2.1", created.Id);
+        var shown = new List<string>();
+        game.Turn.Changed += () => shown.Add(game.Turn.Narration);
+        return (game, shown);
+    }
+
+    [Fact]
+    public async Task TheInterface_PlaysThroughTheHub_AndOpensItAgainAfterAnInterruption()
+    {
+        var limit = TimeSpan.FromSeconds(30);
+        var (game, shown) = await OpenInTheInterfaceAsync(new Uri(_client.BaseAddress!, "hubs/game"));
+        _models.Answers.Enqueue("""{ "narration": "Un pont de pierre enjambe le fleuve.", "actions": [] }""");
+        await game.LoadAsync().WaitAsync(limit);
+        Assert.Null(game.Error);
+        Assert.Equal(1, game.Revision);
+        Assert.Contains(shown, text => text.StartsWith("Un pont de", StringComparison.Ordinal) && !text.EndsWith("fleuve.", StringComparison.Ordinal));
+
+        // The server's message, without what SignalR writes before it.
+        await game.SendAsync("Hello").WaitAsync(limit);
+        Assert.StartsWith("Model unreachable (test).", game.Error);
+        Assert.Equal("Hello", game.Draft);
+
+        _models.Stuck = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        var turn = game.SendAsync("Hello");
+        await _models.Stuck.Task.WaitAsync(limit);
+        game.Interrupt();
+        await turn.WaitAsync(limit);
+        Assert.StartsWith("GM interrupted", game.Error);
+        Assert.Equal(("Hello", 1), (game.Draft, game.Revision));
+
+        // Streamed again: the connection closed by the interruption is open again.
+        _models.Stuck = null;
+        shown.Clear();
+        _models.Answers.Enqueue("""{ "narration": "Le passeur vous salue de loin.", "actions": [] }""");
+        await game.SendAsync("Hello").WaitAsync(limit);
+        Assert.Equal((null, 3), (game.Error, game.Revision));
+        Assert.Contains("Le passeur v", string.Concat(shown), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheInterface_PlaysThroughTheApi_WhenTheHubCannotBeReached()
+    {
+        var (game, shown) = await OpenInTheInterfaceAsync(new Uri("http://127.0.0.1:1/hubs/game"));
+        _models.Answers.Enqueue("""{ "narration": "Un pont de pierre enjambe le fleuve.", "actions": [] }""");
+        await game.LoadAsync().WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.Equal((null, 1), (game.Error, game.Revision));
+        Assert.Empty(shown);
     }
 
     [Fact]

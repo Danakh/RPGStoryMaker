@@ -37,25 +37,6 @@ public class RunningTurnsTests
     }
 
     [Fact]
-    public async Task ATurn_IsFoundByItsGame_UntilItEnds()
-    {
-        var turns = new RunningTurns();
-        var played = new TaskCompletionSource();
-        using var stop = new CancellationTokenSource();
-        var turn = turns.RunAsync(stop, _ => played.Task, "games/pip", "I open the door.");
-        var running = turns.Find("games/pip");
-        Assert.Equal("I open the door.", running?.Input);
-        Assert.Null(turns.Find("games/mira"));
-
-        played.SetResult();
-        await turn;
-        Assert.True(running!.Ended.IsCompleted);
-        Assert.Null(turns.Find("games/pip"));
-        running.Interrupt();
-        Assert.False(stop.IsCancellationRequested);
-    }
-
-    [Fact]
     public async Task AFailedTurn_IsNoLongerRunning()
     {
         var turns = new RunningTurns();

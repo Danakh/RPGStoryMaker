@@ -25,14 +25,13 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 | # | Finding | Measure | Hinders |
 |---|---|---|---|
 | T3 | **Combat geometry inside the SRD's `Fight`**: positions per creature (line of zones) read and written directly by the attacks, spells, conditions and tactics | `Range` / `Advance` / `RangeBetween` in some 40 files; `Fight` alone is a partial class of ≈ 14,000 lines | Milestone 4 (grid), then 6 (marching order) |
-| T4 | **`Play.razor` is the whole game page**: story, streaming, input, oracle, engine commands, choices, traces and the client of a turn | 937 lines (600 on 2026-11-24): journal, map, points and memory were added before it was split | The page on a phone, the installable app (3bis), the map of a fight (4.7) |
 | T10 | **Several vocabularies of effects**: the primitives exist (`Definitions/Effects.cs`), the data is still written with each family's own fields | — | New content, when it is written |
 | T11 | **The whole catalog in the GM's schema and prompt**, but for `start_combat`, filtered by context | 330 monsters (filtered), every item | Small models under grammar |
 | T13 | **`GameHost` is a single class** (characters, content, games, views, portraits, stories) | ≈ 1,000 lines in 6 files | Pictures after the turn, budgets (3bis): give each a class of its own (`GameHost` asks it), not a seventh file |
 
 ### What the review of 2026-12-22 changes in the plan
 
-- **"A partial file becomes a class when a milestone needs to plug into it" did not work.** Trade, oracle, threats, options, memory, open world and judge were each added as one more partial file, because extracting first was always the longer way. The engine was split into classes first, on 2026-12-23 (`src/Rpg.Game/CLAUDE.md`, "Engine"): a new feature of the engine is one more class, a new action one more family or a member of one.
+- **"A partial file becomes a class when a milestone needs to plug into it" did not work.** Trade, oracle, threats, options, memory, open world and judge were each added as one more partial file, because extracting first was always the longer way. The engine was split into classes first, on 2026-12-23 (`src/Rpg.Game/CLAUDE.md`, "Engine"): a new feature of the engine is one more class, a new action one more family or a member of one. The game page, which had grown the same way, was split the same day (`src/Rpg.Server/CLAUDE.md`, "The play page"): a new panel is one more component.
 - **`GameSession.Directives` and a public `IAnswerCheck` are dropped.** They were to carry what the engine imposes on the GM (oracle, events, threats, X card). These features are there without them: an engine entry of the transcript says what is true, the session zero section keeps what lasts, the judge's check verifies it. Nothing planned needs more.
 - **No `assets` nor `usage` table in SQLite**: the page has no SQLite. What a new feature stores is a collection of documents, like the portraits.
 
@@ -40,14 +39,10 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 
 ```
 T3 IBattlefield, LineField ──▶ 4.1 Rpg.Tactics ──▶ 4.3 GridField ──▶ 4.5 party control, 4.6 ──▶ M6 dungeons, regions
-T4 game page in components ──▶ M3b phone, PWA ──▶ 4.7 map of the fight
+M3b page on a phone, PWA ──▶ 4.7 map of the fight
 ```
 
-## 2. The game page (T4)
-
-- **`Play.razor`** (T4): the story and its streaming, the player's input (oracle and choices included), the engine's commands and the trace become components; the client of a turn (hub, in-page or plain HTTP) becomes a service. What is left lays the panels out: the collapsible panels of the phone and the map of a fight then have a place to go.
-
-## 3. Milestone 2 — What is left of the content's architecture
+## 2. Milestone 2 — What is left of the content's architecture
 
 No new architecture: this is done when a piece of content needs it.
 
@@ -57,7 +52,7 @@ No new architecture: this is done when a piece of content needs it.
 - Content written with the primitives themselves (an item use or a monster action whose effect is just a `SaveEffect`) instead of a new `ItemUse` kind or new fields on `MonsterSaveAttackDefinition`. The hazard stays a `HazardSpec` (no save, Exhaustion, a damage type without dice are its own) that exposes its `SaveEffect`.
 - **`CompanionTactics`** still calls Second Wind and Lay on Hands through their `Fight` wrappers; to be plugged into `Tactic` when its rules change.
 - **`special` spells**: the sheet's evaluator still reads a few ids of lasting effects (Mage Armor, Barkskin, Aid); to go through the handlers (`SpecialSpell`) when a new effect needs it.
-- **Targets**: a `TargetSpec` on spell and ability effects (self, ally, foe, creature; number; range) when a spell needs more than `Spellcasting.AllyEffects`; commands then accept a target by number whatever its side, and `FightCommands.TrailingAlly` goes away. The grid's templates (§5) are the likely moment.
+- **Targets**: a `TargetSpec` on spell and ability effects (self, ally, foe, creature; number; range) when a spell needs more than `Spellcasting.AllyEffects`; commands then accept a target by number whatever its side, and `FightCommands.TrailingAlly` goes away. The grid's templates (§4) are the likely moment.
 
 ### Fights
 
@@ -72,7 +67,7 @@ No new architecture: this is done when a piece of content needs it.
 - Catalog per context (T11): the place's terrain in `GmContext`; the rest is obtained through a search tool (world MCP) for models that can use it, or through a correction that offers close names. Same principle for items (`give_item`).
 - Mounts: an owned mount stays an item (galloping on journeys); make it a creature of the party (a follower, like the Find Steed mount) when an adventure needs it.
 
-## 4. Milestone 3bis — Complete application
+## 3. Milestone 3bis — Complete application
 
 Everything goes through `IDocumentStore` and `ILlmProvider`: whatever needs a file, a process or SQLite does not exist in the page, the main way to play.
 
@@ -107,7 +102,7 @@ What both systems need is in the core ([RULE_SYSTEMS.md](RULE_SYSTEMS.md), "Shar
 - A consumable or a light the player announced and the GM forgot (`Srd521PlayerCharacter.MissedOwn`), with the split of the input between the members it names.
 - Many behaviors of the engine are tested in the SRD's project only, because they need real rules: when one of those tests is touched, move it to `RuleSystemContract` if it says nothing of the SRD.
 
-## 5. Milestone 4 — Tactical grid mode
+## 4. Milestone 4 — Tactical grid mode
 
 The roadmap sets its steps; here is how they hook into the rest.
 
@@ -141,7 +136,7 @@ public interface IBattlefield
 - **Party control** (4.5): `Combatant.Control` (`Player`, `Tactics`) and the sheets per member (`PartySheetsPanel`); delegating a companion is a game option. Hitloaw's fights in formation already do both inside its `Fight` (`Commanded`, `Delegated`), with command menus shown one at a time (`EncounterView.Menus`): compare before writing it for the SRD, and share what is the same.
 - **Game engine** (4.6): `EncounterRunner`. The game's mode is a per-system option (`GameOptionDefinition.PerSystem`, `IGameRules.OwnOptions`).
 
-## 6. Milestone 5 — Solo play tools
+## 5. Milestone 5 — Solo play tools
 
 Every tool is a `GameOptions` entry; what is left hooks into what exists.
 
@@ -150,7 +145,7 @@ Every tool is a `GameOptions` entry; what is left hooks into what exists.
 - Correctable memory and journal: `CorrectMemory(id)` already takes stable ids; `PlayerKnowledge.Journal` gives them with the entries the player may correct.
 - Adult content (milestone 7): the public server's setting and account flag, and filtering adult content out of lists and exports.
 
-## 7. Milestone 6 — Structured exploration
+## 6. Milestone 6 — Structured exploration
 
 Reuses `Rpg.Tactics` (milestone 4) and the existing world rather than adding a third model of space.
 
@@ -159,13 +154,13 @@ Reuses `Rpg.Tactics` (milestone 4) and the existing world rather than adding a t
 - Region: hexagonal `IGridTopology` (4.1), terrain per cell → pace (`TravelPace`) and encounter terrain; a discovered place is a `create_location` done by the engine.
 - Marching order: `GameSession.MarchingOrder` (members and followers per rank, generic), set by a command of the player like the companions' tactics (no GM call, logged), told to the GM in the party's reminder, and read by the system when a fight starts (`IPartyRules`: the starting `Advance` of each in zones, their squares on a grid; Hitloaw: the rows of its formation).
 
-## 8. Milestone 7 — Public server with accounts
+## 7. Milestone 7 — Public server with accounts
 
 Moved to the end on 2026-12-06: nothing in milestones 3bis to 6 may require an account or a model provided by the server; the server keeps working as it is.
 
 - Creation MCP server over HTTP: the tools of `Rpg.Mcp` are already transport-independent; `MapMcp` in `Rpg.Server` under a token policy (same mechanism as bridge tokens, kind "mcp"), `ContentTools` built on the account's `IDocumentStore`. Route to add on purpose to the `NoRoute_IsAnonymous_ButThePublicOnes` test.
 
-## 9. Invariants to keep in every milestone
+## 8. Invariants to keep in every milestone
 
 1. `src/` knows no system; every new generic project enters `IsolationTests`.
 2. The GM computes nothing: every novelty that changes the state is a validated action or a decision of the engine.
@@ -177,7 +172,7 @@ Moved to the end on 2026-12-06: nothing in milestones 3bis to 6 may require an a
 8. What is stored goes through `IDocumentStore`, what is asked of a model through `ILlmProvider`: the page has neither files nor processes.
 9. Refactorings are done under unchanged golden tests, separate from behavior changes (distinct commits).
 
-## 10. Decisions that bind the work ahead
+## 9. Decisions that bind the work ahead
 
 Validated on 2026-11-11 and since; all applied. Kept for the alternatives they rule out.
 

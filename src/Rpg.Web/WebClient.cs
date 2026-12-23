@@ -12,6 +12,7 @@ public static class WebClient
     /// Registers the interface and its services. The API is reached through <c>HttpClient</c>: the server from the same origin
     /// (the session cookie goes with every request), or <paramref name="api"/> (the browser demo answers it in the page itself).
     /// </summary>
+    /// <param name="turns">Plays the turns of the games in the page (the browser demo); null: the game hub or the API does.</param>
     public static WebAssemblyHostBuilder AddSorotoInterface(this WebAssemblyHostBuilder builder, HttpMessageHandler? api = null,
         ClientFeatures? features = null, IGameTurns? turns = null)
     {
@@ -40,9 +41,10 @@ public static class WebClient
         builder.Services.AddSingleton<ModelsService>();
         builder.Services.AddSingleton<AdminService>();
         builder.Services.AddSingleton<RunningTurns>();
+        var hub = (features ?? ClientFeatures.Server).LiveUpdates ? new Uri(http.BaseAddress, "hubs/game") : null;
+        builder.Services.AddSingleton(services => new GameTurnClient(services.GetRequiredService<ApiClient>(), language, hub, turns));
+        builder.Services.AddSingleton<OpenGames>();
         builder.Services.AddSingleton<StoryDraft>();
-        if (turns is not null)
-            builder.Services.AddSingleton(turns);
         return builder;
     }
 }

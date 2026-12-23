@@ -1,0 +1,63 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject AdminService Admin
+@* On the server's own machine only: the model calls of the game's turns (when the setting is on), and the testers' feedback — a
+   zip the player checks before attaching it to an issue. *@
+
+@if (Admin.ShowLlmTrace)
+{
+    <LlmTracePanel Turns="_trace" />
+}
+@if (Admin.IsAvailable)
+{
+    <p class="diagnostic muted">
+        <a href="api/admin/systems/@Game.SystemId/games/@Game.Id/diagnostic" download>@T("Exporter un diagnostic", "Export a diagnostic")</a>
+        — @T("un zip (versions, modèles, sauvegarde de la partie, trace des appels, journaux) à ouvrir et vérifier avant de le joindre à un ticket ; rien n’est envoyé.",
+            "a zip (versions, models, game save, trace of the calls, logs) to open and check before attaching it to an issue; nothing is sent.")
+        @if (_issues is { } issues)
+        {
+            <a href="@issues" target="_blank" rel="noopener">@T("Signaler un problème", "Report a problem")</a>
+        }
+    </p>
+}
+
+@code {
+    [Parameter, EditorRequired] public OpenGame Game { get; set; } = null!;
+
+    private IReadOnlyList<LlmTraceTurnDto> _trace = [];
+    private int? _traced;
+
+    /// <summary>Where to report a problem (local Soroto).</summary>
+    private string? _issues;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Admin.EnsureLoadedAsync();
+        if (!Admin.IsAvailable)
+            return;
+        try
+        {
+            _issues = (await Api.GetAsync<UpdateDto>("api/local/update")).Issues;
+        }
+        catch (ApiException)
+        {
+            // Not local Soroto: no repository to report to.
+        }
+    }
+
+    // After each turn, a failed one included: its calls show what went wrong.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Admin.ShowLlmTrace || _traced == Game.Played)
+            return;
+        _traced = Game.Played;
+        try
+        {
+            _trace = await Api.GetAsync<List<LlmTraceTurnDto>>($"api/admin/systems/{Game.SystemId}/games/{Game.Id}/llm-trace");
+        }
+        catch (ApiException)
+        {
+            // The trace is a debugging aid: the game goes on without it.
+        }
+    }
+}

@@ -1,4 +1,5 @@
 @inherits LocalizedComponent
+@inject ApiClient Api
 
 @* The sheets of the party: one tab per member (the hero first), the sheet of the chosen one below; a companion's tab also
    says how they fight (tactics chosen here, applied from the next fight). Alone, the hero's sheet only. *@
@@ -28,25 +29,25 @@
             <p class="muted">@chosen.Summary</p>
         </section>
     }
-    @if (!chosen.Dead && Tactics.Count > 0)
+    @if (!chosen.Dead && _tactics.Count > 0)
     {
         var id = chosen.Id;
         <section class="panel companions">
             <label class="companion-tactics">
                 @T("Tactique en combat", "Tactics in fights")
-                <select value="@(chosen.Tactics ?? Tactics[0].Id)" disabled="@Busy"
-                        @onchange="e => OnTactics.InvokeAsync((id, e.Value?.ToString() ?? Tactics[0].Id))">
-                    @if (chosen.Tactics is { } custom && Tactics.All(t => t.Id != custom))
+                <select value="@(chosen.Tactics ?? _tactics[0].Id)" disabled="@Busy"
+                        @onchange="e => OnTactics.InvokeAsync((id, e.Value?.ToString() ?? _tactics[0].Id))">
+                    @if (chosen.Tactics is { } custom && _tactics.All(t => t.Id != custom))
                     {
                         <option value="@custom">@chosen.TacticsName</option>
                     }
-                    @foreach (var tactics in Tactics)
+                    @foreach (var tactics in _tactics)
                     {
                         <option value="@tactics.Id" title="@tactics.Description">@tactics.Name</option>
                     }
                 </select>
             </label>
-            <span class="muted">@(Tactics.FirstOrDefault(t => t.Id == (chosen.Tactics ?? Tactics[0].Id))?.Description)</span>
+            <span class="muted">@(_tactics.FirstOrDefault(t => t.Id == (chosen.Tactics ?? _tactics[0].Id))?.Description)</span>
         </section>
     }
 }
@@ -65,7 +66,6 @@ else
     [Parameter, EditorRequired] public CharacterViewDto Sheet { get; set; } = default!;
     [Parameter] public string SystemId { get; set; } = "";
     [Parameter] public IReadOnlyList<CompanionDto> Companions { get; set; } = [];
-    [Parameter] public IReadOnlyList<CompanionTacticsDto> Tactics { get; set; } = [];
     [Parameter] public bool Busy { get; set; }
     /// <summary>A button of the hero's sheet; none when the game is over.</summary>
     [Parameter] public EventCallback<string> OnCommand { get; set; }
@@ -74,4 +74,26 @@ else
 
     /// <summary>Id of the companion whose sheet is shown; null: the hero's.</summary>
     private string? _selected;
+
+    /// <summary>The system's ready-made tactics, read once the hero has a companion.</summary>
+    private IReadOnlyList<CompanionTacticsDto> _tactics = [];
+    private bool _tacticsRead;
+
+    protected override Task OnParametersSetAsync() => _tacticsRead || Companions.Count == 0 ? Task.CompletedTask : ReadTacticsAsync();
+
+    protected override Task OnLanguageChangedAsync() => _tacticsRead ? ReadTacticsAsync() : Task.CompletedTask;
+
+    private async Task ReadTacticsAsync()
+    {
+        _tacticsRead = true;
+        try
+        {
+            _tactics = await Api.GetAsync<List<CompanionTacticsDto>>($"api/systems/{SystemId}/companion-tactics");
+        }
+        catch (ApiException)
+        {
+            // Asked again at the next change of the game.
+            _tacticsRead = false;
+        }
+    }
 }

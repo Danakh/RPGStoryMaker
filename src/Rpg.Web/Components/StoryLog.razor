@@ -1,0 +1,49 @@
+@inherits LocalizedComponent
+@* The story so far: "Previously…", then the game's lines. Drawn again only when they change, not during a turn: a long game has
+   hundreds of them. *@
+
+@if (State.Recap is { Length: > 0 } recap)
+{
+    <details class="recap" open="@(State.EarlierOutputs > 0)">
+        <summary>@T("Précédemment…", "Previously…")</summary>
+        @foreach (var paragraph in recap.Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            <p>@paragraph</p>
+        }
+    </details>
+}
+@if (State.EarlierOutputs > 0)
+{
+    <p class="muted">@T($"({State.EarlierOutputs} lignes plus anciennes de la partie ne sont pas affichées.)", $"({State.EarlierOutputs} older lines of the game are not shown.)")</p>
+}
+@foreach (var output in State.History)
+{
+    <GameOutputLine Output="output" SystemId="@State.SystemId" />
+}
+
+@code {
+    [Parameter, EditorRequired] public GameStateDto State { get; set; } = null!;
+
+    private IReadOnlyList<GameOutputDto>? _history;
+    private bool _changed;
+
+    // Each reading of the game brings its lines anew; a fight shown during a turn keeps them.
+    protected override void OnParametersSet()
+    {
+        _changed |= !ReferenceEquals(_history, State.History);
+        _history = State.History;
+    }
+
+    protected override Task OnLanguageChangedAsync()
+    {
+        _changed = true;
+        return Task.CompletedTask;
+    }
+
+    protected override bool ShouldRender()
+    {
+        var changed = _changed;
+        _changed = false;
+        return changed;
+    }
+}

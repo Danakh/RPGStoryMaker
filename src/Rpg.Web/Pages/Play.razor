@@ -1,30 +1,24 @@
 @page "/play/{SystemId}/{GameId}"
 @inherits LocalizedComponent
-@inject ApiClient Api
-@inject IJSRuntime JS
-@inject NavigationManager Navigation
-@inject AdminService Admin
-@inject ClientFeatures Features
-@inject RunningTurns Turns
-@inject IServiceProvider Services
-@using Microsoft.AspNetCore.SignalR
-@using Microsoft.AspNetCore.SignalR.Client
+@inject OpenGames Games
 
-<PageTitle>Soroto — @(_state?.Title ?? GameId)</PageTitle>
+<PageTitle>Soroto — @(State?.Title ?? GameId)</PageTitle>
 
-<div class="play">
+@* The page lays the game out; its components show it and act through it (OpenGame). Keyed by the game: nothing of one stays on
+   screen when another is opened in its place (a branch). *@
+<div class="play" @key="_game">
     <section class="panel story">
         <header class="story-header">
-            <h2>@(_state?.Title ?? GameId)</h2>
-            @if (_state?.Location is { } location)
+            <h2>@(State?.Title ?? GameId)</h2>
+            @if (State?.Location is { } location)
             {
                 <span class="muted">@location</span>
             }
-            @if (_state?.Time is { } time)
+            @if (State?.Time is { } time)
             {
                 <span class="muted" title="@T("Moment de la partie", "Game time")">@time</span>
             }
-            @if (_state?.Adventure is { } adventure)
+            @if (State?.Adventure is { } adventure)
             {
                 <span class="muted" title="@adventure.Title">
                     @(adventure.Number is { } number && adventure.Count is { } count && count > 1 ? T($"Aventure {number}/{count} : ", $"Adventure {number}/{count}: ") : "")@(adventure.Completed
@@ -36,902 +30,109 @@
         </header>
 
         @* A log for screen readers: lines added are read once the turn is over (aria-busy), not the streamed narration. *@
-        <div class="story-log" id="story-log" role="log" aria-live="polite" aria-relevant="additions" aria-busy="@(_busy ? "true" : "false")"
+        <div class="story-log" id="@LogId" role="log" aria-live="polite" aria-relevant="additions" aria-busy="@(_game.Busy ? "true" : "false")"
              aria-label="@T("Récit de la partie", "The game's story")">
-            @if (_state is not null)
+            @if (State is not null)
             {
-                @if (_state.Recap is { Length: > 0 } recap)
-                {
-                    <details class="recap" open="@(_state.EarlierOutputs > 0)">
-                        <summary>@T("Précédemment…", "Previously…")</summary>
-                        @foreach (var paragraph in recap.Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                        {
-                            <p>@paragraph</p>
-                        }
-                    </details>
-                }
-                @if (_state.EarlierOutputs > 0)
-                {
-                    <p class="muted">@T($"({_state.EarlierOutputs} lignes plus anciennes de la partie ne sont pas affichées.)", $"({_state.EarlierOutputs} older lines of the game are not shown.)")</p>
-                }
-                @foreach (var output in _state.History)
-                {
-                    <GameOutputLine Output="output" SystemId="@SystemId" />
-                }
+                <StoryLog State="State" />
             }
-            @if (_pendingInput is not null)
-            {
-                <GameOutputLine Output="@(new GameOutputDto("player", _pendingInput))" SystemId="@SystemId" />
-            }
-            @foreach (var output in _live)
-            {
-                <GameOutputLine Output="output" SystemId="@SystemId" />
-            }
-            @if (ShownStreaming is { Length: > 0 } streaming)
-            {
-                <div class="narration streaming" aria-hidden="true">
-                    @foreach (var paragraph in streaming.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                    {
-                        <p>@paragraph</p>
-                    }
-                </div>
-            }
-            else if (_busy)
-            {
-                <p class="thinking" role="status">@(_state?.Encounter is not null && !_encounterUpdated ? T("Résolution…", "Resolving…")
-                    : _withheld ? T("Le MJ prépare un jet…", "The GM is setting up a roll…")
-                    : T("Le MJ réfléchit…", "The GM is thinking…"))</p>
-            }
+            <LiveTurn Game="_game" LogId="@LogId" />
         </div>
 
-        @if (_followed is { } followed)
-        {
-            @* Back on the game while its turn goes on: the game as last saved, then what the turn brought once it ends. *@
-            <p><button class="secondary small" disabled="@followed.Stop.IsCancellationRequested" @onclick="followed.Interrupt">⏹ @(followed.Stop.IsCancellationRequested
-                ? T("Interruption…", "Interrupting…") : T("Interrompre le MJ", "Interrupt the GM"))</button></p>
-        }
-        @if (_stop is { } stop)
-        {
-            <p><button class="secondary small" disabled="@stop.IsCancellationRequested" @onclick="stop.Cancel"
-                       title="@T("Arrête la réponse en cours : le tour est annulé, la partie reste comme avant et votre texte revient dans la saisie.",
-                           "Stops the answer being written: the turn is cancelled, the game stays as before it and your text comes back in the input.")">⏹ @(stop.IsCancellationRequested
-                ? T("Interruption…", "Interrupting…") : T("Interrompre le MJ", "Interrupt the GM"))</button></p>
-        }
-        @if (_error is not null)
-        {
-            <p class="error">@_error</p>
-        }
-
-        @if (_state is { IsOver: true })
-        {
-            <p class="muted">@T($"Partie terminée : {_state.CharacterName} a succombé.", $"Game over: {_state.CharacterName} is dead.")</p>
-        }
-        else if (_state is { PendingRolls.Count: > 0 })
-        {
-            <div class="pending-rolls">
-                @foreach (var roll in _state.PendingRolls)
-                {
-                    <div>🎲 @roll</div>
-                }
-                <button @onclick="RollAsync" disabled="@_busy">@T("Lancer les dés", "Roll the dice")</button>
-            </div>
-        }
-        else if (_state is { IsStarted: true })
-        {
-            @if (_state is { Encounter: null, Remaining.Count: > 0 })
-            {
-                <div class="remaining">
-                    <span class="muted">@T("Pas encore traité :", "Not handled yet:")</span>
-                    @foreach (var item in _state.Remaining)
-                    {
-                        <button class="secondary" title="@T("Reprendre dans la saisie", "Put back in the input")" disabled="@_busy"
-                                @onclick="() => _input = item">↪ @item</button>
-                    }
-                </div>
-            }
-            @if (_state is { Encounter: null, Suggestions.Count: > 0 })
-            {
-                <div class="remaining suggestions">
-                    <span class="muted">@T("Idées :", "Ideas:")</span>
-                    @foreach (var item in _state.Suggestions)
-                    {
-                        <button class="secondary" title="@T("Envoyer cette action", "Send this action")" disabled="@_busy"
-                                @onclick="() => SendTextAsync(item)">@item</button>
-                    }
-                </div>
-            }
-            <div class="player-input">
-                <input @bind="_input" @bind:event="oninput" @onkeydown="OnKeyDown" disabled="@_busy" aria-label="@T("Votre action", "Your action")"
-                       placeholder="@(_state.Encounter is not null
-                             ? T("Commande de combat (« aide » pour la liste)", "Fight command (\"help\" for the list)")
-                             : T("Que faites-vous ? (Entrée pour envoyer)", "What do you do? (Enter to send)"))" />
-                <button @onclick="SendAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_input))">@T("Envoyer", "Send")</button>
-                @if (_state.Encounter is null && OracleOn)
-                {
-                    @* The solo oracle: the input becomes a closed question the engine answers with the dice ("?+ question"). *@
-                    <select class="oracle-likelihood" @bind="_oracleLikelihood" disabled="@_busy"
-                            title="@T("Probabilité d'un « oui » pour l'oracle", "Likelihood of a \"yes\" for the oracle")">
-                        <option value="?++">@T("très probable", "very likely")</option>
-                        <option value="?+">@T("probable", "likely")</option>
-                        <option value="?=">@T("incertain", "uncertain")</option>
-                        <option value="?-">@T("improbable", "unlikely")</option>
-                        <option value="?--">@T("très improbable", "very unlikely")</option>
-                        @if (GmLikelihoodOn)
-                        {
-                            <option value="?">@T("le MJ estime", "the GM judges")</option>
-                        }
-                    </select>
-                    <button class="secondary" @onclick="AskOracleAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_input))"
-                            title="@T("Poser la saisie comme une question fermée : le moteur répond oui ou non aux dés, et le MJ raconte avec cette réponse (aussi : commencer la saisie par « ? », « ?+ », « ?- »…)",
-                                      "Ask the input as a closed question: the engine answers yes or no with the dice, and the GM narrates with that answer (also: start the input with \"?\", \"?+\", \"?-\"…)")">🔮 @T("Oracle", "Oracle")</button>
-                }
-            </div>
-        }
-        else if (_state is not null && !_busy)
-        {
-            <button @onclick="StartAsync">@T("Commencer la partie", "Start the game")</button>
-        }
-
-        @if (_state is not null && (_state.CanUndo || _state.CanRewrite || _state.CanXCard || _state.ProgressOptions is { Count: > 0 }))
-        {
-            @* Engine commands: not the GM's ideas, set apart on purpose. *@
-            <div class="engine-commands" title="@T("Commandes du moteur de jeu, en dehors du récit du MJ", "Commands of the game engine, outside the GM's story")">
-                <span class="engine-label">⚙ @T("Moteur", "Engine")</span>
-                @if (_state.ProgressOptions is { Count: > 0 } options)
-                {
-                    @if (options.Any(o => o.Id.StartsWith("town:", StringComparison.Ordinal)))
-                    {
-                        @* The town of an open world: the board's quests and the dungeon, whenever the player wants. *@
-                        <span class="muted">@T("En ville, partir pour :", "In town, set off for:")</span>
-                    }
-                    else
-                    {
-                        <span class="muted">@T("La scène s'éternise, faire avancer l'histoire :", "The scene drags on, move the story on:")</span>
-                    }
-                    @foreach (var option in options)
-                    {
-                        <button class="engine" title="@option.Hint" disabled="@_busy" @onclick="() => ProgressAsync(option.Id)">⏭ @option.Label</button>
-                    }
-                }
-                @if (_state.CanUndo)
-                {
-                    <button class="engine undo" disabled="@_busy" @onclick="UndoAsync"
-                            title="@T("Remet la partie comme avant le dernier tour (état, dés, mémoire) ; votre dernier texte revient dans la saisie.",
-                                "Puts the game back as before the last turn (state, dice, memory); your last text comes back in the input.")">↶ @T("Annuler la dernière réponse du MJ", "Undo the GM's last answer")</button>
-                }
-                @if (_state.CanRewrite)
-                {
-                    <button class="engine" disabled="@_busy" @onclick="() => RewriteAsync(false)"
-                            title="@T("Le MJ raconte de nouveau sa dernière narration, autrement, sans rien changer aux faits.",
-                                "The GM tells its last narration again, differently, without changing any fact.")">🔁 @T("Autre narration", "Another telling")</button>
-                }
-                @if (_state.CanXCard)
-                {
-                    <button class="engine x-card" disabled="@_busy" @onclick="() => RewriteAsync(true)"
-                            title="@T("Carte X : le MJ réécrit sa dernière narration sans ce qui vous a mis mal à l'aise, et ce sujet ne revient plus.",
-                                "X card: the GM rewrites its last narration without what made you uncomfortable, and that subject does not come back.")">✖ @T("Carte X", "X card")</button>
-                }
-            </div>
-        }
-
-        @if (Admin.ShowLlmTrace)
-        {
-            <LlmTracePanel Turns="_trace" />
-        }
-        @if (Admin.IsAvailable)
-        {
-            @* Testers' feedback (server's own machine only): a zip the player checks before attaching it to an issue. *@
-            <p class="diagnostic muted">
-                <a href="api/admin/systems/@SystemId/games/@GameId/diagnostic" download>@T("Exporter un diagnostic", "Export a diagnostic")</a>
-                — @T("un zip (versions, modèles, sauvegarde de la partie, trace des appels, journaux) à ouvrir et vérifier avant de le joindre à un ticket ; rien n’est envoyé.",
-                    "a zip (versions, models, game save, trace of the calls, logs) to open and check before attaching it to an issue; nothing is sent.")
-                @if (_issues is { } issues)
-                {
-                    <a href="@issues" target="_blank" rel="noopener">@T("Signaler un problème", "Report a problem")</a>
-                }
-            </p>
-        }
+        <PlayerTurn Game="_game" />
+        <EngineCommands Game="_game" />
+        <GameDiagnostics Game="_game" />
     </section>
 
     <aside class="sidebar">
-        @if (_state is { PendingChoices: { } choicesTitle, Encounter: null, IsOver: false })
+        @if (State is { PendingChoices: not null, Encounter: null, IsOver: false })
         {
-            <section class="panel choices">
-                <h3>@choicesTitle</h3>
-                @if (_choiceStep is null)
-                {
-                    <button disabled="@_busy" @onclick="OpenChoicesAsync">@T("Faire les choix", "Make the choices")</button>
-                }
-                else
-                {
-                    @if (_choiceStep.Question is { } choiceQuestion)
-                    {
-                        <CreationQuestionForm Question="choiceQuestion" Busy="_busy" OnSubmit="ChooseAsync" />
-                    }
-                    else
-                    {
-                        <p class="muted">@T("Tous les choix sont faits.", "Every choice is made.")</p>
-                        <button disabled="@_busy" @onclick="ApplyChoicesAsync">@T("Valider", "Confirm")</button>
-                    }
-                    @if (_choiceStep.Error is { } choiceError)
-                    {
-                        <p class="error">@choiceError</p>
-                    }
-                    @if (_choiceAnswers.Count > 0)
-                    {
-                        <p><button class="secondary small" disabled="@_busy" @onclick="ChoiceBackAsync">@T("← Question précédente", "← Previous question")</button></p>
-                    }
-                }
-            </section>
+            <ChoicesPanel @key="_game.Undone" Game="_game" />
         }
-        @if (_state?.Encounter is { } encounter)
+        @if (State?.Encounter is { } encounter)
         {
-            <EncounterPanel Encounter="encounter" SystemId="@SystemId" Busy="_busy" OnCommand="SendCommandAsync" />
+            <EncounterPanel Encounter="encounter" SystemId="@SystemId" Busy="_game.Busy" OnCommand="_game.CommandAsync" />
         }
-        @if (_state is not null)
+        @if (State is not null)
         {
-            <HeroPortraitPanel SystemId="@SystemId" GameId="@GameId" Name="@_state.CharacterName" />
-            @if (_state.IsOver)
+            <HeroPortraitPanel SystemId="@SystemId" GameId="@GameId" Name="@State.CharacterName" />
+            @if (State.IsOver)
             {
-                <PartySheetsPanel Name="@_state.CharacterName" Sheet="_state.Sheet" SystemId="@SystemId" Companions="@(_state.Companions ?? [])" Tactics="_tactics" Busy="true" />
+                <PartySheetsPanel Name="@State.CharacterName" Sheet="State.Sheet" SystemId="@SystemId" Companions="@(State.Companions ?? [])" Busy="true" />
             }
             else
             {
-                <PartySheetsPanel Name="@_state.CharacterName" Sheet="_state.Sheet" SystemId="@SystemId" Companions="@(_state.Companions ?? [])" Tactics="_tactics"
-                                  Busy="_busy" OnCommand="SheetCommandAsync" OnTactics="SetTacticsAsync" />
+                <PartySheetsPanel Name="@State.CharacterName" Sheet="State.Sheet" SystemId="@SystemId" Companions="@(State.Companions ?? [])"
+                                  Busy="_game.Busy" OnCommand="_game.SheetCommandAsync" OnTactics="_game.SetTacticsAsync" />
             }
-            @if (_state.Options is { Count: > 0 } gameOptions)
+            @if (State.Options is { Count: > 0 } options)
             {
                 <section class="panel">
                     <details>
                         <summary>
                             <strong>@T("Outils de jeu solo", "Solo play tools")</strong>
-                            <span class="muted"> (@gameOptions.Count(o => o.Enabled)/@gameOptions.Count)</span>
+                            <span class="muted"> (@options.Count(o => o.Enabled)/@options.Count)</span>
                         </summary>
-                        <GameOptionsFields Options="gameOptions" Disabled="@(_busy || _state.IsOver)" OnChanged="SetOptionAsync" />
+                        <GameOptionsFields Options="options" Disabled="@(_game.Busy || State.IsOver)" OnChanged="_game.SetOptionAsync" />
                     </details>
                 </section>
             }
-            @if (MemoryEditingOn)
+            @if (_game.IsOn("memory-editing"))
             {
-                <MemoryPanel SystemId="@SystemId" GameId="@GameId" Revision="@(_state.EarlierOutputs + _state.History.Count)" Disabled="@_busy" OnCorrected="ReloadStateAsync" />
+                <MemoryPanel SystemId="@SystemId" GameId="@GameId" Revision="_game.Revision" Disabled="_game.Busy" OnCorrected="_game.ReloadAsync" />
             }
-            @if (BranchesOn)
+            @if (_game.IsOn("branches") && !_game.IsOn("iron-mode"))
             {
-                <SavePointsPanel SystemId="@SystemId" GameId="@GameId" Title="@_state.Title" Disabled="@_busy" />
+                <SavePointsPanel SystemId="@SystemId" GameId="@GameId" Title="@State.Title" Disabled="_game.Busy" />
             }
-            <MerchantsPanel SystemId="@SystemId" GameId="@GameId" Revision="@(_state.EarlierOutputs + _state.History.Count)"
-                            Disabled="@(_busy || _state.IsOver || _state.Encounter is not null)" OnAsk="text => _input = text" />
-            <JournalPanel SystemId="@SystemId" GameId="@GameId" Revision="@(_state.EarlierOutputs + _state.History.Count)"
-                          Disabled="@(_busy || _state.IsOver || _state.Encounter is not null)" OnTravel="TravelTo" />
-            <DiceLogPanel Rolls="Rolls" SystemId="@SystemId" />
+            <MerchantsPanel SystemId="@SystemId" GameId="@GameId" Revision="_game.Revision" Disabled="@OnlyLooking" OnAsk="text => _game.Draft = text" />
+            <JournalPanel SystemId="@SystemId" GameId="@GameId" Revision="_game.Revision" Disabled="@OnlyLooking" OnTravel="TravelTo" />
+            <DiceLogPanel History="State.History" SystemId="@SystemId" />
         }
     </aside>
 </div>
 
 @code {
-    [Parameter] public string SystemId { get; set; } = "";
+    private const string LogId = "story-log";
 
-    /// <summary>Where to report a problem (local Soroto), for the diagnostic line.</summary>
-    private string? _issues;
-    private bool _issuesAsked;
+    [Parameter] public string SystemId { get; set; } = "";
     [Parameter] public string GameId { get; set; } = "";
 
-    private GameStateDto? _state;
-    private string _input = "";
-    private string? _pendingInput;
-    private bool _busy;
-    private string? _error;
-    private bool _scroll;
+    /// <summary>The game shown; there from the first drawing on.</summary>
+    private OpenGame _game = null!;
 
-    private string GameUrl => $"api/systems/{SystemId}/games/{GameId}";
+    private GameStateDto? State => _game.State;
 
-    /// <summary>The system's ready-made companion tactics (loaded with a game that has companions).</summary>
-    private IReadOnlyList<CompanionTacticsDto> _tactics = [];
-
-    /// <summary>The game's oracle is on: the 🔮 control shows beside the input.</summary>
-    private bool OracleOn => _state?.Options?.Any(o => o.Id == "oracle" && o.Enabled) == true;
-
-    private bool GmLikelihoodOn => _state?.Options?.Any(o => o.Id == "gm-likelihood" && o.Enabled) == true;
-    private bool MemoryEditingOn => _state?.Options?.Any(o => o.Id == "memory-editing" && o.Enabled) == true;
-    private bool BranchesOn => _state?.Options?.Any(o => o.Id == "branches" && o.Enabled) == true && _state.Options.All(o => o.Id != "iron-mode" || !o.Enabled);
-
-    /// <summary>After a memory correction: the game again, its history showing the correction.</summary>
-    private async Task ReloadStateAsync()
-    {
-        try
-        {
-            _state = await Api.GetAsync<GameStateDto>(GameUrl);
-        }
-        catch (ApiException ex)
-        {
-            _error = ex.Message;
-        }
-    }
-
-    /// <summary>Turns an option of the game on or off (no GM call).</summary>
-    private async Task SetOptionAsync((string Id, string Value, bool Attested) change)
-    {
-        _busy = true;
-        _error = null;
-        try
-        {
-            _state = await Api.PostAsync<GameStateDto>($"{GameUrl}/options", new GameOptionRequest(change.Id, change.Value == "on", change.Value, change.Attested));
-        }
-        catch (ApiException ex)
-        {
-            _error = ex.Message;
-        }
-        finally
-        {
-            _busy = false;
-        }
-    }
-
-    private async Task SetTacticsAsync((string Companion, string Tactics) change)
-    {
-        _busy = true;
-        _error = null;
-        try
-        {
-            _state = await Api.PostAsync<GameStateDto>($"{GameUrl}/companions/{change.Companion}/tactics", new CompanionTacticsRequest(change.Tactics));
-        }
-        catch (ApiException ex)
-        {
-            _error = ex.Message;
-        }
-        finally
-        {
-            _busy = false;
-        }
-    }
-
-    // Administration: the model calls of the game's turns (only on the server's machine, when the setting is on).
-    private IReadOnlyList<LlmTraceTurnDto> _trace = [];
-
-    private async Task LoadTraceAsync()
-    {
-        await Admin.EnsureLoadedAsync();
-        if (Admin.IsAvailable && !_issuesAsked)
-            try
-            {
-                _issuesAsked = true;
-                _issues = (await Api.GetAsync<UpdateDto>("api/local/update")).Issues;
-            }
-            catch (ApiException)
-            {
-                // Not local Soroto: no repository to report to.
-            }
-        if (!Admin.ShowLlmTrace)
-            return;
-        try
-        {
-            _trace = await Api.GetAsync<List<LlmTraceTurnDto>>($"api/admin/systems/{SystemId}/games/{GameId}/llm-trace");
-        }
-        catch (ApiException)
-        {
-            // The trace is a debugging aid: the game goes on without it.
-        }
-    }
-
-    // Streaming of the current turn (SignalR): outputs already produced and the narration being generated.
-    private HubConnection? _hub;
-    private readonly List<GameOutputDto> _live = [];
-    private string _streaming = "";
-    // The narration of an answer the GM was asked to correct: the new answer often repeats it, so it stays on screen
-    // while the new narration is the beginning of it (no flicker of an identical text).
-    private string _retried = "";
-    // The GM announced a roll or a fight before its narration: that narration is not streamed (it is dropped before the dice).
-    private bool _withheld;
-
-    // The encounter was resolved and sent during the turn ("EncounterUpdated"): the GM is now narrating.
-    private bool _encounterUpdated;
-
-    private string ShownStreaming =>
-        _retried.Length > 0 && _retried.StartsWith(_streaming, StringComparison.Ordinal) ? _retried : _streaming;
-
-    private void ClearStreaming()
-    {
-        _streaming = "";
-        _retried = "";
-        _withheld = false;
-    }
-
-    // Turns played in the page itself (Soroto in the browser), streamed without a hub; null on the server.
-    private IGameTurns? _inPage;
-    private TurnEvents? _events;
-
-    protected override async Task OnInitializedAsync()
-    {
-        _events = new TurnEvents(this);
-        _inPage = (IGameTurns?)Services.GetService(typeof(IGameTurns));
-        // Without live updates (the browser demo), there is no hub: turns are played in the page, or through the API.
-        if (!Features.LiveUpdates)
-            return;
-        _hub = new HubConnectionBuilder()
-            .WithUrl(Navigation.ToAbsoluteUri("hubs/game"))
-            .WithAutomaticReconnect()
-            .Build();
-        var events = _events;
-        _hub.On<string>(nameof(IGameTurnEvents.NarrationDelta), events.NarrationDelta);
-        _hub.On(nameof(IGameTurnEvents.NarrationDiscarded), events.NarrationDiscarded);
-        _hub.On(nameof(IGameTurnEvents.NarrationWithheld), events.NarrationWithheld);
-        _hub.On(nameof(IGameTurnEvents.NarrationRetried), events.NarrationRetried);
-        _hub.On<EncounterUpdateDto>(nameof(IGameTurnEvents.EncounterUpdated), events.EncounterUpdated);
-        _hub.On<GameOutputDto>(nameof(IGameTurnEvents.Output), events.Output);
-        try
-        {
-            await _hub.StartAsync();
-        }
-        catch (Exception)
-        {
-            // No streaming: turns go through the REST API.
-        }
-    }
-
-    private Task Update(Action change) => InvokeAsync(() =>
-    {
-        change();
-        _scroll = true;
-        StateHasChanged();
-    });
-
-    /// <summary>What the turn being played sends before its result (the game hub's messages, or the engine in the page).</summary>
-    private sealed class TurnEvents(Play page) : IGameTurnEvents
-    {
-        public void NarrationDelta(string text) => _ = page.Update(() => page._streaming += text);
-
-        public void NarrationDiscarded() => _ = page.Update(page.ClearStreaming);
-
-        public void NarrationWithheld() => _ = page.Update(() =>
-        {
-            page.ClearStreaming();
-            page._withheld = true;
-        });
-
-        public void NarrationRetried() => _ = page.Update(() =>
-        {
-            if (page._streaming.Length > 0)
-                page._retried = page._streaming;
-            page._streaming = "";
-        });
-
-        // The fight as it stands before the GM narrates (an ended one in its last state: the last foe down),
-        // instead of the state before the command until the end of the turn.
-        public void EncounterUpdated(EncounterUpdateDto update) => _ = page.Update(() =>
-        {
-            if (page._state is null)
-                return;
-            page._state = page._state with { Encounter = update.Encounter, Sheet = update.Sheet };
-            page._encounterUpdated = true;
-        });
-
-        public void Output(GameOutputDto output) => _ = page.Update(() =>
-        {
-            // Any output ends the streamed text: a narration replaces it, other outputs come after the answer.
-            if (output.Kind == "narration")
-                page.ClearStreaming();
-            else
-                page._retried = "";
-            page._withheld = false;
-            page._live.Add(output);
-        });
-    }
-
-    protected override void OnDispose()
-    {
-        _disposed = true;
-        // A turn being played goes on without the page, and keeps its connection until its end (TurnAsync): the server would
-        // cancel it otherwise. The player interrupts it from the Tools page, or by closing the tab.
-        if (_hub is not null && _stop is null)
-            _ = _hub.DisposeAsync();
-    }
-
-    /// <summary>
-    /// A turn played in the page (Soroto in the browser) or through the hub when connected, both streamed; else through the
-    /// REST API. <paramref name="argument"/>: the input's text or the progress option, sent as <paramref name="body"/> to the API.
-    /// </summary>
-    private Task<GameTurnResponse> PlayTurn(GameTurnKind kind, CancellationToken ct, object? body = null, string? argument = null)
-    {
-        if (_inPage is not null && _events is not null)
-            return _inPage.PlayAsync(kind, SystemId, GameId, argument, L.Current, _events, ct);
-        if (_hub is { State: HubConnectionState.Connected } hub)
-            return HubTurnAsync(hub, kind.ToString(), [SystemId, GameId, .. argument is null ? Array.Empty<object>() : [argument], L.Current.Code()], ct);
-        return Api.PostAsync<GameTurnResponse>($"{GameUrl}/{kind.ToString().ToLowerInvariant()}", body, ct);
-    }
-
-    /// <summary>A turn through the hub. The server stops a turn when its connection closes: interrupting it closes the connection, then opens it again.</summary>
-    private async Task<GameTurnResponse> HubTurnAsync(HubConnection hub, string method, object[] arguments, CancellationToken ct)
-    {
-        using var stop = ct.Register(() => _ = hub.StopAsync(CancellationToken.None));
-        try
-        {
-            return await hub.InvokeCoreAsync<GameTurnResponse>(method, arguments, CancellationToken.None);
-        }
-        catch (Exception ex) when (ct.IsCancellationRequested)
-        {
-            throw new OperationCanceledException(ex.Message, ex, ct);
-        }
-        finally
-        {
-            if (ct.IsCancellationRequested && !_disposed)
-                try
-                {
-                    await hub.StopAsync(CancellationToken.None);
-                    await hub.StartAsync(CancellationToken.None);
-                }
-                catch (Exception)
-                {
-                    // No streaming: the next turns go through the REST API.
-                }
-        }
-    }
+    /// <summary>What the merchants sell and the map can be read, but nothing asked of them: a turn, a fight, a game over.</summary>
+    private bool OnlyLooking => _game.Busy || State is { IsOver: true } or { Encounter: not null };
 
     protected override async Task OnParametersSetAsync()
     {
-        _state = null;
-        _error = null;
-        _trace = [];
-        if (_followed is not null)
-            StopFollowing();
-        // The player comes back while the GM is answering: the game as it was saved, at once, and the end of the turn when it comes.
-        var running = _stop is null ? Turns.Find(GameUrl) : null;
-        if (running is not null)
+        if (_game is not null)
         {
-            _followed = running;
-            _busy = true;
-            _pendingInput = running.Input;
-        }
-        try
-        {
-            _state = await Api.GetAsync<GameStateDto>(running is null ? GameUrl : $"{GameUrl}?saved=true");
-            _scroll = true;
-            if (_state.Companions is { Count: > 0 })
-                _tactics = await Api.GetAsync<List<CompanionTacticsDto>>($"api/systems/{SystemId}/companion-tactics");
-        }
-        catch (ApiException ex)
-        {
-            _error = ex.Message;
-            if (running is null)
+            if (_game.SystemId == SystemId && _game.Id == GameId)
                 return;
+            Leave();
         }
-        if (running is not null)
-            await FollowRunningAsync(running);
-        else if (_state is { IsStarted: false })
-            await StartAsync();
-        else
-            await LoadTraceAsync();
+        _game = Games.Open(SystemId, GameId);
+        _game.Changed += OnGameChanged;
+        // Already there: the player comes back while its turn is being played.
+        if (_game.State is null)
+            await _game.LoadAsync();
     }
 
-    /// <summary>The turn of this game that an earlier visit of the page started, and still follows; null: none.</summary>
-    private RunningTurn? _followed;
+    private void OnGameChanged() => InvokeAsync(StateHasChanged);
 
-    private void StopFollowing()
+    private void Leave()
     {
-        _followed = null;
-        _busy = false;
-        _pendingInput = null;
+        _game.Changed -= OnGameChanged;
+        _ = Games.LeaveAsync(_game);
     }
 
-    /// <summary>Waits for the end of a turn started before the player left the page, then shows the game after it.</summary>
-    private async Task FollowRunningAsync(RunningTurn running)
-    {
-        StateHasChanged();
-        await running.Ended;
-        if (_disposed || _followed != running)
-            return;
-        try
-        {
-            var state = await Api.GetAsync<GameStateDto>(GameUrl);
-            if (_followed != running)
-                return;
-            _state = state;
-            _error = running.Error;
-        }
-        catch (ApiException ex)
-        {
-            if (_followed != running)
-                return;
-            _error = ex.Message;
-        }
-        StopFollowing();
-        // On failure, give the text back to the player.
-        if (_error is not null && _input.Length == 0)
-            _input = running.Input ?? "";
-        _scroll = true;
-        await LoadTraceAsync();
-    }
+    protected override void OnDispose() => Leave();
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_scroll)
-        {
-            _scroll = false;
-            await JS.InvokeVoidAsync("rpg.scrollToEnd", "story-log");
-        }
-    }
-
-    protected override async Task OnLanguageChangedAsync()
-    {
-        if (_busy || _state is null)
-            return;
-        try
-        {
-            _state = await Api.GetAsync<GameStateDto>(GameUrl);
-        }
-        catch (ApiException ex)
-        {
-            _error = ex.Message;
-        }
-    }
-
-    private Task StartAsync() => TurnAsync(ct => PlayTurn(GameTurnKind.Start, ct));
-
-    // Pending choices of the character (e.g. a new level): answered like a character creation, without the GM.
-    private readonly List<IReadOnlyList<string>> _choiceAnswers = [];
-    private CreationStepDto? _choiceStep;
-
-    private async Task OpenChoicesAsync()
-    {
-        _choiceAnswers.Clear();
-        await RefreshChoicesAsync();
-    }
-
-    private async Task RefreshChoicesAsync()
-    {
-        _busy = true;
-        try
-        {
-            var step = await Api.PostAsync<CreationStepDto>($"{GameUrl}/choices", new CreationRequest(_choiceAnswers));
-            if (step.AnswerIndex < _choiceAnswers.Count)
-                _choiceAnswers.RemoveRange(step.AnswerIndex, _choiceAnswers.Count - step.AnswerIndex);
-            _choiceStep = step;
-        }
-        catch (ApiException ex)
-        {
-            _error = ex.Message;
-        }
-        finally
-        {
-            _busy = false;
-        }
-    }
-
-    private async Task ChooseAsync(IReadOnlyList<string> answer)
-    {
-        _choiceAnswers.Add(answer);
-        await RefreshChoicesAsync();
-    }
-
-    private async Task ChoiceBackAsync()
-    {
-        _choiceAnswers.RemoveAt(_choiceAnswers.Count - 1);
-        await RefreshChoicesAsync();
-    }
-
-    private async Task ApplyChoicesAsync()
-    {
-        var answers = _choiceAnswers.ToList();
-        await TurnAsync(ct => Api.PostAsync<GameTurnResponse>($"{GameUrl}/choices/apply", new CreationRequest(answers), ct));
-        if (_error is null)
-        {
-            _choiceStep = null;
-            _choiceAnswers.Clear();
-        }
-    }
-
-    private Task RollAsync() => TurnAsync(ct => PlayTurn(GameTurnKind.Roll, ct));
-
-    /// <summary>The engine moves a stalled scene on (a planned fight, an exit, the conclusion), as the player asked.</summary>
-    private async Task ProgressAsync(string option)
-    {
-        if (_busy)
-            return;
-        await TurnAsync(ct => PlayTurn(GameTurnKind.Progress, ct, new ProgressRequest(option), option));
-    }
-
-    /// <summary>Has the GM tell its last narration again: the X card, or another telling (not streamed).</summary>
-    private async Task RewriteAsync(bool xCard)
-    {
-        if (_busy)
-            return;
-        await TurnAsync(ct => Api.PostAsync<GameTurnResponse>($"{GameUrl}/rewrite", new RewriteRequest(xCard), ct));
-    }
-
-    /// <summary>Undoes the last turn; the text the player had typed for it comes back in the input.</summary>
-    private async Task UndoAsync()
-    {
-        if (_busy)
-            return;
-        _busy = true;
-        _error = null;
-        try
-        {
-            var response = await Api.PostAsync<UndoResponse>($"{GameUrl}/undo");
-            _state = response.State;
-            if (response.Input is { } input)
-                _input = input;
-            _choiceStep = null;
-            _choiceAnswers.Clear();
-            _scroll = true;
-        }
-        catch (ApiException ex)
-        {
-            _error = ex.Message;
-        }
-        finally
-        {
-            _busy = false;
-        }
-        await LoadTraceAsync();
-    }
-
-    private Task SendAsync() => SendTextAsync(_input);
+    protected override Task OnLanguageChangedAsync() => _game.ReloadAsync();
 
     /// <summary>A place picked on the journal's map: the request to go there waits in the input, for the player to send or change.</summary>
-    private void TravelTo(string place) => _input = T($"Je me rends à {place}.", $"I travel to {place}.");
-
-    /// <summary>Prefix of the oracle's likelihood (<c>Rpg.Game.Story.Oracle.TryParse</c>): "?" uncertain, "?+" likely…</summary>
-    private string _oracleLikelihood = "?=";
-
-    /// <summary>Sends the input as a question to the solo oracle (an input starting with "?": the engine reads it).</summary>
-    private Task AskOracleAsync() => SendTextAsync($"{_oracleLikelihood} {_input.Trim().TrimStart('?', '+', '-', '=').Trim()}");
-
-    /// <summary>Sends the player's text (typed, or a suggested action).</summary>
-    private async Task SendTextAsync(string input)
-    {
-        var text = input.Trim();
-        if (text.Length == 0 || _busy)
-            return;
-        _input = "";
-        // Encounter commands are not echoed: the encounter's lines describe what was done.
-        _pendingInput = _state?.Encounter is null ? text : null;
-        await TurnAsync(ct => PlayTurn(GameTurnKind.Input, ct, new PlayerInputRequest(text), text));
-        // On failure, give the text back to the player.
-        if (_error is not null && _input.Length == 0)
-            _input = text;
-    }
-
-    /// <summary>A button of the encounter panel: its command is sent like a typed input.</summary>
-    private async Task SendCommandAsync(string command)
-    {
-        if (_busy)
-            return;
-        await TurnAsync(ct => PlayTurn(GameTurnKind.Input, ct, new PlayerInputRequest(command), command));
-    }
-
-    /// <summary>
-    /// A button of the character sheet (equip, put away…): during a fight it is an encounter command (draw a weapon),
-    /// otherwise a command on the character, without the GM.
-    /// </summary>
-    private async Task SheetCommandAsync(string command)
-    {
-        if (_busy)
-            return;
-        if (_state?.Encounter is not null)
-            await SendCommandAsync(command);
-        else
-            await TurnAsync(ct => Api.PostAsync<GameTurnResponse>($"{GameUrl}/command", new PlayerInputRequest(command), ct));
-    }
-
-    /// <summary>Rolls of the game, and the lines of fights that show dice ("[14] +4…").</summary>
-    private IReadOnlyList<GameOutputDto> Rolls => _state is null ? [] : _state.History
-        .Where(o => o.Kind == "roll" || (o.Kind == "encounter" && DiceInLinePattern.IsMatch(o.Text)))
-        .Select(o => o with { Text = o.Text.Trim() })
-        .ToList();
-
-    private static readonly System.Text.RegularExpressions.Regex DiceInLinePattern = new(@"\[\(?\d");
-
-    /// <summary>The turn being played, cancelled to interrupt the GM; null: none.</summary>
-    private CancellationTokenSource? _stop;
-    private bool _disposed;
-
-    private async Task TurnAsync(Func<CancellationToken, Task<GameTurnResponse>> turn)
-    {
-        using var stop = new CancellationTokenSource();
-        _stop = stop;
-        try
-        {
-            var game = GameUrl;
-            await Turns.RunAsync(stop, async ct =>
-            {
-                await FollowTurnAsync(turn, ct);
-                // For the page the player may have come back to meanwhile.
-                if (Turns.Find(game) is { } running)
-                    running.Error = _error;
-            }, game, _pendingInput);
-        }
-        finally
-        {
-            _stop = null;
-            if (_disposed && _hub is not null)
-                await _hub.DisposeAsync();
-        }
-        // Failed turns are recorded too: their calls show what went wrong.
-        await LoadTraceAsync();
-    }
-
-    private static int Lines(GameStateDto? state) => state is null ? 0 : state.EarlierOutputs + state.History.Count;
-
-    /// <summary>
-    /// After an interruption: the game as saved (asking for it waits for the end of the turn). The turn is cancelled, unless it
-    /// had just been saved: it is then shown as played.
-    /// </summary>
-    private async Task ReloadInterruptedAsync()
-    {
-        int before = Lines(_state);
-        try
-        {
-            _state = await Api.GetAsync<GameStateDto>(GameUrl);
-        }
-        catch (ApiException ex)
-        {
-            _error = ex.Message;
-            return;
-        }
-        if (Lines(_state) == before)
-            _error = T("MJ interrompu : le tour est annulé, la partie est comme avant.", "GM interrupted: the turn is cancelled, the game is as before it.");
-    }
-
-    private async Task FollowTurnAsync(Func<CancellationToken, Task<GameTurnResponse>> turn, CancellationToken ct)
-    {
-        _busy = true;
-        _error = null;
-        _scroll = true;
-        StateHasChanged();
-        try
-        {
-            var response = await turn(ct);
-            _state = response.State;
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            await ReloadInterruptedAsync();
-        }
-        catch (ApiException ex)
-        {
-            _error = ex.Message;
-        }
-        catch (LocalizedException ex)
-        {
-            // A turn played in the page: the same message the API would give.
-            _error = ex.Text[L.Current];
-        }
-        catch (HubException ex)
-        {
-            // The server's message comes after "HubException: ".
-            var message = ex.Message;
-            int index = message.IndexOf("HubException: ", StringComparison.Ordinal);
-            _error = index >= 0 ? message[(index + "HubException: ".Length)..] : message;
-        }
-        catch (Exception)
-        {
-            _error = T("Connexion au serveur perdue. Rechargez la page.", "Connection to the server lost. Reload the page.");
-        }
-        bool shownEncounter = _encounterUpdated;
-        _busy = false;
-        _encounterUpdated = false;
-        _pendingInput = null;
-        _live.Clear();
-        ClearStreaming();
-        _scroll = true;
-        // A failed turn leaves the save as it was: the encounter shown during the turn did not happen.
-        if (_error is not null && shownEncounter)
-        {
-            try
-            {
-                _state = await Api.GetAsync<GameStateDto>(GameUrl);
-            }
-            catch (ApiException)
-            {
-                // The error already shown says enough.
-            }
-        }
-    }
-
-    private async Task OnKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-            await SendAsync();
-    }
+    private void TravelTo(string place) => _game.Draft = T($"Je me rends à {place}.", $"I travel to {place}.");
 }

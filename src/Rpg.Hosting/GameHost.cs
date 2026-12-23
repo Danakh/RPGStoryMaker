@@ -90,10 +90,9 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         return State(Engine(session, gameRules), requestLanguage, games);
     }
 
-    /// <param name="saved">The game as last saved, at once, even while a turn is being played; else the end of the turn is waited for.</param>
-    public Task<GameStateDto> GetAsync(string systemId, string id, Language language, bool saved = false) => saved
-        ? ReadGameAsync(systemId, id, (engine, games) => State(engine, language, games))
-        : WithGameAsync(systemId, id, (engine, games) => Task.FromResult(State(engine, language, games)));
+    /// <summary>The game as it stands; waits for the end of the turn being played.</summary>
+    public Task<GameStateDto> GetAsync(string systemId, string id, Language language) =>
+        WithGameAsync(systemId, id, (engine, games) => Task.FromResult(State(engine, language, games)));
 
     /// <summary>The campaign glossary of the game: what the character knows of its places and NPCs.</summary>
     public Task<CampaignGlossaryDto> CampaignGlossaryAsync(string systemId, string id, Language language) =>

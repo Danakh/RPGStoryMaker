@@ -1,0 +1,61 @@
+@inherits LocalizedComponent
+@* The character's pending choices (e.g. a new level), answered like a character creation, without the GM. *@
+
+<section class="panel choices">
+    <h3>@Game.State?.PendingChoices</h3>
+    @if (_step is null)
+    {
+        <button disabled="@Game.Busy" @onclick="() => AskAsync([])">@T("Faire les choix", "Make the choices")</button>
+    }
+    else
+    {
+        @if (_step.Question is { } question)
+        {
+            <CreationQuestionForm Question="question" Busy="Game.Busy" OnSubmit="ChooseAsync" />
+        }
+        else
+        {
+            <p class="muted">@T("Tous les choix sont faits.", "Every choice is made.")</p>
+            <button disabled="@Game.Busy" @onclick="ConfirmAsync">@T("Valider", "Confirm")</button>
+        }
+        @if (_step.Error is { } error)
+        {
+            <p class="error">@error</p>
+        }
+        @if (_answers.Count > 0)
+        {
+            <p><button class="secondary small" disabled="@Game.Busy" @onclick="BackAsync">@T("← Question précédente", "← Previous question")</button></p>
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public OpenGame Game { get; set; } = null!;
+
+    /// <summary>The answers accepted so far.</summary>
+    private IReadOnlyList<IReadOnlyList<string>> _answers = [];
+
+    /// <summary>What comes after them; null: the player has not begun.</summary>
+    private CreationStepDto? _step;
+
+    private async Task AskAsync(IReadOnlyList<IReadOnlyList<string>> answers)
+    {
+        if (await Game.NextChoiceAsync(answers) is not { } step)
+            return;
+        // A refused answer is dropped, with those after it.
+        _answers = [.. answers.Take(step.AnswerIndex)];
+        _step = step;
+    }
+
+    private Task ChooseAsync(IReadOnlyList<string> answer) => AskAsync([.. _answers, answer]);
+
+    private Task BackAsync() => AskAsync([.. _answers.SkipLast(1)]);
+
+    private async Task ConfirmAsync()
+    {
+        if (await Game.MakeChoicesAsync(_answers))
+            (_answers, _step) = ([], null);
+    }
+
+    protected override Task OnLanguageChangedAsync() => _step is null ? Task.CompletedTask : AskAsync(_answers);
+}

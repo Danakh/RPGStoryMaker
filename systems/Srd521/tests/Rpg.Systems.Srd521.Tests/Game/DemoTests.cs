@@ -146,10 +146,7 @@ public class DemoTests
         var turn = host.StartAsync(System, game.Id, Rpg.Localization.Language.English, stop.Token);
         await model.Started.Task.WaitAsync(TimeSpan.FromSeconds(30));
 
-        // The player coming back on the game meanwhile sees it as saved, its panels too, without waiting for the GM.
-        var saved = await host.GetAsync(System, game.Id, Rpg.Localization.Language.English, saved: true).WaitAsync(TimeSpan.FromSeconds(30));
-        Assert.Equal(game.CharacterName, saved.CharacterName);
-        Assert.False(saved.IsStarted);
+        // The panels read meanwhile show the game as saved, without waiting for the GM; the game itself comes once the turn has ended.
         await host.JournalAsync(System, game.Id, Rpg.Localization.Language.English).WaitAsync(TimeSpan.FromSeconds(30));
         await host.MerchantsAsync(System, game.Id).WaitAsync(TimeSpan.FromSeconds(30));
         var waiting = host.GetAsync(System, game.Id, Rpg.Localization.Language.English);
