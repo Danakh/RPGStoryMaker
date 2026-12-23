@@ -39,6 +39,7 @@ The contracts say what a system must answer; these classes of the core do the pa
 | Embedded adventures, worlds, campaigns, checked at load | `EmbeddedContent` (`Rpg.Game/Settings`) |
 | Saved characters: list, find, save, delete, new id, pregenerated ones read-only | `SheetRepository<TSheet>` (`Rpg.Game/Storage`) |
 | Creation and level choices replayed from their answers | `CreationReplay<TSheet>` (`Rpg.Game/Rules`) |
+| The hero's origin: native, reincarnated, transported, summoned | `HeroOrigin.Ask` (`Rpg.Game/Rules`), returned by `IPlayerCharacter.Origin` |
 | Names of the actions the engine's texts mention | `GmActionNames` |
 | Glossary terms a text names, as links to their articles | `CompendiumIndex` (`Rpg.Game/Rules`; the system gives its terms, without the ordinary words nor what the player must not learn) |
 | A foe that is an NPC, the difficulty option | `FoeGroups` |

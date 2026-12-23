@@ -14,7 +14,7 @@ public sealed record GmContext(IReadOnlyList<int> Levels, IReadOnlySet<string> C
     /// <summary>No narrowing: a party unknown, no creature named (prompt fingerprints, tools).</summary>
     public static readonly GmContext None = new([], new HashSet<string>());
 
-    /// <summary>The game's Isekai option is on: a system may offer the actions of a hero from another world.</summary>
+    /// <summary>The hero comes from our world (<see cref="IPlayerCharacter.Origin"/>): a system may offer the actions of such a hero.</summary>
     public bool Isekai { get; init; }
 
     public bool SameAs(GmContext other) => Levels.SequenceEqual(other.Levels) && Creatures.SetEquals(other.Creatures) && Isekai == other.Isekai;

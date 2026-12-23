@@ -13,6 +13,7 @@ The reference work is authoritative for the rules. Where it is silent, vague or 
 - "–" in the bestiary: weakness or drop unknown. The third band (floors 23–33) is the least known, and not in the engine yet.
 - The Earth power of the Boar card is only suspected in the reference.
 - Fees (altar, Oracle), wages, the prices of medicines above 1 silver and of the ruin orb.
+- The attributes and traits of the species where the reference gives no number. Humans (decided by the author on 2026-12-23): +1 SPI and "At home everywhere", told by the GM without a bonus; the full altar fee like everyone.
 - Secret jobs Sage, Beast Tamer, Survivor and Labyrinth Lord.
 
 ## Dropped from v0.1
@@ -100,11 +101,11 @@ What this says: floor 1 is a duel without equipment, and two monsters kill a lon
 
 | Case | Result |
 |---|---|
-| Four natives, silver per head and per day before expenses, level 5 floor 1 / 10 floor 5 / 20 floor 15 / 30 floor 22 | 0.6 / 1.9 / 6.1 / 13.7 |
-| The same party's career, one day in two, never hurt, tax paid | 3 gold in debt after a year, 5 gold saved after two, 18 after three |
-| Isekai hero alone, Tier 5 weapon from level 3, Crystallization from level 12, careful | level 20 and floor 7 in a month, 6 gold on day 40 |
-| Bandits: two natives of level 6 against one / two of level 5 | 98% / 72% of wins |
-| Isekai alone, level 5, Tier 5 weapon, against two of level 5 / two of level 10 | 67% / 23% of wins |
+| Four natives, silver per head and per day before expenses, level 5 floor 1 / 10 floor 5 / 20 floor 15 / 30 floor 22 | 0.6 / 1.8 / 6.7 / 11.9 |
+| The same party's career, one day in two, never hurt, tax paid | 5 gold in debt after a year, 2 gold saved after two, 13 after three |
+| Isekai hero alone, Tier 5 weapon from level 3, Crystallization from level 12, careful | level 20 and floor 7 in a month, 5 gold on day 40 |
+| Bandits: two natives of level 6 against one / two of level 5 | 100% / 67% of wins |
+| Isekai alone, level 5, Tier 5 weapon, against two of level 5 / two of level 10 | 75% / 33% of wins |
 
 An isekai hero alone is held back by the number of monsters (two from floor 2, three from floor 4), not by their strength: the first companion changes everything. **Not simulated**: hunting, deaths over a career, selling skills, forged and fused items.
 
@@ -197,7 +198,7 @@ Few die of it (2 to 6% in ambush): most are left for dead with 1 HP. At this lev
 - **Calendar** (ours): a year of twelve months of thirty days, the game starting on the first day of spring; winter = the last 90 days. The tax of the first winter is due like the others; only the hero's is followed. **Cold blood**: from midnight to 7 in the morning. **Shell-monster meat**: the Giant Clam's boss drop; eaten through `use_item`.
 - **Trust** moves only when the GM says so (`change_trust`); "once per adventure" is the GM's to watch. A free companion at Trust 0 leaves through the core's `companion_leaves`. **Slaves**: the owner's tax counts the first year from the day the bond is written; freeing costs the owner 10 silver, nothing when the owner is an NPC (they pay). **Draws** are remembered by the name of the person spared.
 - **Secret jobs**: the Oracle gives a secret job first (the first unlocked, in the order of SECRETS.md), else the job the GM suggests when it is unlocked, else nothing and keeps the 5 gold. "Very first real fight" = the character has finished at most one fight (`Fights` ≤ 1) when the GM notes the heroic rescue. Survivor: the HP left are counted once the fight is won, against the level of the strongest foe present. Beast Tamer: sparing a monster at 5 HP or less lets it go without XP or loot; "leave without harming it" is the GM's. Labyrinth Lord: a guardian killed by a party of one leaves the heart at their mercy instead of killing it. Dreams come at the next night or downtime. Slow World takes no action; its two actions end the turn; nausea makes the next turn's attacks unfavorable. The Jobless's hour is the GM's to watch.
-- **Isekai arrival**: only a hero who has not fought yet wakes up as a level 1 Villager (the option turned on later keeps what the hero has and only gives the points); the species chosen at creation stays, though the rules say human. The option turned off keeps the options bought but they do nothing. "First job" = the active job until several jobs exist. The safeguard "active from the start to the end of the fight" holds by itself while a reset is not possible in a fight. Buying Discount and Selling Bonus are told to the GM, since only Reckoning makes them count.
+- **Isekai arrival**: coming from our world belongs to the character, not to the game: it is chosen at creation and never changes. A reincarnated hero starts like a native, level 5 (decided by the author). "First job" = the active job until several jobs exist. The safeguard "active from the start to the end of the fight" holds by itself while a reset is not possible in a fight. Buying Discount and Selling Bonus are told to the GM, since only Reckoning makes them count.
 - **Bonus spells and equipment**: a bonus spell whose MP are missing is refused and costs nothing. Starfall takes, against each enemy, Fire unless Earth is better against it. Total Release: the one with fewer HP left falls, the other loses as many. The bonus weapon is a long sword unless the player names a shape; the other slots give the first item of that Tier, and a slot with no item of that Tier is refused; the accessory of level 2 is an item of its own, `bonus-ring` (never for sale). The level 3 boots' "two moves" are the GM's. Short Chant applies to every spell of the hero, job spells included.
 - **Several active jobs**: a skill's MP cost uses the character's Rank (the highest job's), not its own job's; the Item Box is the biggest among the active jobs; "a job whose Item Box is not empty cannot be set aside" is the GM's to watch.
 - **Bulwark**: the best one standing counts, not their sum. **Greater spells**: cost and dice × 1.5, rounded up; a Greater Wall deals its dice too. **Thunder** paralyzes on a 10 even a boss (which then makes its VIT check each turn).
@@ -212,6 +213,5 @@ Few die of it (2 to 6% in ambush): most are left for dead with 1 HP. At this lev
 
 ## For the implementation
 
-- The `isekai` game option already exists in the core (`GameOptions.Isekai`): part II plugs into it. The system will have to read it when it creates the hero.
 - The core gives the GM a character sheet: the hero's level must be marked as unknown to the inhabitants (except an Explorer's), and locked secret jobs left out.
 - Deeds are counted silently (`CharacterSheet.Deeds`); those of the secret jobs (kills per species, HP at the end of a fight, stolen items worn…) are still to add with these jobs.

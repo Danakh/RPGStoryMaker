@@ -49,7 +49,7 @@ public sealed class ConsoleCreationWizard(TextReader input, TextWriter output, L
                 return [Read(prompt, text => text.Length > 0 ? text : null)];
 
             case CreationInputKind.Choice:
-                return [Menu(prompt, question.Options).Id];
+                return [Menu(prompt, question.Options, question.Default).Id];
 
             case CreationInputKind.MultiChoice:
                 PrintOptions(prompt, question.Options);
@@ -90,11 +90,14 @@ public sealed class ConsoleCreationWizard(TextReader input, TextWriter output, L
         }
     }
 
-    private CreationOption Menu(string title, IReadOnlyList<CreationOption> options)
+    /// <param name="usual">Id of the option an empty line takes; null: none.</param>
+    private CreationOption Menu(string title, IReadOnlyList<CreationOption> options, string? usual = null)
     {
         PrintOptions(title, options);
-        return Read(T("Votre choix", "Your choice"), text =>
-            int.TryParse(text, out int index) && index >= 1 && index <= options.Count
+        int byDefault = options.ToList().FindIndex(o => o.Id == usual);
+        return Read(T("Votre choix", "Your choice") + (byDefault < 0 ? "" : $" [{byDefault + 1}]"), text =>
+            text.Length == 0 && byDefault >= 0 ? options[byDefault]
+            : int.TryParse(text, out int index) && index >= 1 && index <= options.Count
                 ? options[index - 1]
                 : Invalid<CreationOption>(T($"entrez un numéro entre 1 et {options.Count}", $"enter a number between 1 and {options.Count}")));
     }

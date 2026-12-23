@@ -62,7 +62,7 @@ internal sealed class OptionSetter(GameEngine engine) : EnginePart(engine)
     /// <summary>What the GM is told when a session zero setting changes during the game (null: nothing to tell).</summary>
     private string? SessionZeroChange(GameOptionDefinition option) =>
         option.Id is GameOptions.ToneId or GameOptions.PaceId or GameOptions.LinesId or GameOptions.VeilsId or GameOptions.LethalityId
-            or GameOptions.DifficultyId or GameOptions.IsekaiId or GameOptions.AdultId
+            or GameOptions.DifficultyId or GameOptions.AdultId
             ? Language.Pick(
                 $"{GmPrompts.EngineTag(Language)} Le joueur a changé un réglage de la partie : {option.Name[Language]} = {(option.IsOn(Session.Options) ? option.ValueName(Session.Options, Language) : "aucun")}. Tiens-en compte dès maintenant.",
                 $"{GmPrompts.EngineTag(Language)} The player changed a setting of the game: {option.Name[Language]} = {(option.IsOn(Session.Options) ? option.ValueName(Session.Options, Language) : "none")}. Take it into account from now on.")

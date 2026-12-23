@@ -51,11 +51,11 @@ What is left of milestones 1, 2 and 5 depends almost only on the core and moves 
 
 | With | To try |
 |---|---|
-| A game master | First of all, a whole game: the engine and the play page were restructured on 2026-12-23 and have played only scripted answers and a fake model since. Trade (a night at the inn, a haggle, a priest's care, a passage, a resurrection paid); oracle, random events and likelihood judged by the GM; the judge's check of the narrations; threats, their clocks and reputation; session zero, lethality, X card; memory corrected by the player; Hitloaw's fights in formation, the Labyrinth Lord's Domain, the powers of the advanced jobs; a journey of the map stopped on the way without a fight; **tactical combat on a map** (its first version has only been played against a fake model: does the GM tell the fight as it went, are the maps right for the places, is it fun) |
+| A game master | First of all, a whole game: the engine and the play page were restructured on 2026-12-23 and have played only scripted answers and a fake model since. Trade (a night at the inn, a haggle, a priest's care, a passage, a resurrection paid); oracle, random events and likelihood judged by the GM; the judge's check of the narrations; threats, their clocks and reputation; session zero, lethality, X card; memory corrected by the player; Hitloaw's fights in formation, the Labyrinth Lord's Domain, the powers of the advanced jobs; a journey of the map stopped on the way without a fight; the opening of a reincarnated, a transported and a summoned hero; **tactical combat on a map** (its first version has only been played against a fake model: does the GM tell the fight as it went, are the maps right for the places, is it fun) |
 | Two models | The key moments model beside an everyday one |
 | An author model | The story maker's prompt; the portraits' prompts (Qwen4), LM Studio's model being unloaded while drawing |
 | An MCP client | The tools of the world chronicle (`chronicle_*`) |
-| A browser | the content editor's reference lists; Firefox, Safari, Ollama's `OLLAMA_ORIGINS` and LM Studio's CORS (testers' reports) |
+| A browser | the origin questions of the character creation (default option highlighted, summoned warning); the content editor's reference lists; Firefox, Safari, Ollama's `OLLAMA_ORIGINS` and LM Studio's CORS (testers' reports) |
 | A screen reader | The story read at the end of each turn |
 
 ## Plan towards the complete application
@@ -103,7 +103,8 @@ What a table brings and a lone player facing an LLM lacks: surprise the GM does 
 - [ ] **Session zero**: a ready list of common limits beside the free text
 - [ ] **Branches**: a branch's parent shown in the games list
 - [ ] **Correctable memory**: tied to the player's journal (an entry corrected where it is read)
-- [ ] **Isekai**: the options a content asks for shown in the new game form before creating; a dedicated background or origin note on the sheet
+- [ ] **New game form**: the options a content asks for shown before creating
+- [ ] **Isekai**: a campaign written for a summoned hero
 - [ ] **Adult content (NSFW)**: written but **hidden until milestone 7** (`GameOptionDefinition.Hidden`). Remaining: the absolute prohibitions in the base prompt of every game (kept out so that games without options keep their prompt and bench fingerprint); adult content left out of exports and lists for players without the option
 
 ### Milestone 6 — Structured exploration

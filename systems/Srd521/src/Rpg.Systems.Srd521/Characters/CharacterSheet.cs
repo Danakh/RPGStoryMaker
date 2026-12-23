@@ -118,6 +118,8 @@ public sealed record CharacterSheet
     public required string Name { get; init; }
     /// <summary>How the GM speaks of the character (French agreements); <see cref="Pronouns.Unstated"/> for older sheets and recruits.</summary>
     public Pronouns Pronouns { get; init; }
+    /// <summary>Where the hero comes from, chosen at creation; null on older sheets, pregenerated characters and recruits.</summary>
+    public Rpg.Game.Rules.HeroOrigin? Origin { get; init; }
     public required string SpeciesId { get; init; }
     public required string BackgroundId { get; init; }
     /// <summary>The initial class: every level goes to it unless a level's class choice says otherwise (<see cref="ClassChoiceId"/>).</summary>

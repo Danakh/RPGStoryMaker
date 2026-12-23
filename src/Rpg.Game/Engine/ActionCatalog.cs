@@ -80,7 +80,7 @@ internal sealed class ActionCatalog : EnginePart
                 if (npc.Creature is { } creature)
                     creatures.Add(creature);
         }
-        return new GmContext([.. Party.Living.Select(m => m.Character.Level ?? 1)], creatures) { Isekai = Session.Options.Isekai };
+        return new GmContext([.. Party.Living.Select(m => m.Character.Level ?? 1)], creatures) { Isekai = Character.Origin is { FromOurWorld: true } };
     }
 
     /// <summary>Whether the GM is offered an action of this type.</summary>

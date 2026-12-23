@@ -167,7 +167,7 @@ public static class Livelihood
 
     /// <summary>A hero from another world on arrival, alone.</summary>
     public static CharacterSheet Isekai() =>
-        CharacterBuilder.Recruit("Isekai", Catalog.Instance.FindSpecies("human"), Catalog.Instance.Job(CharacterBuilder.Villager), 1) with { Isekai = true, Arrived = true, Money = 300, ManaStone = 0 };
+        CharacterBuilder.Recruit("Isekai", Catalog.Instance.FindSpecies("human"), Catalog.Instance.Job(CharacterBuilder.Villager), 1) with { OriginKind = Rpg.Game.Rules.HeroOriginKind.Transported, Isekai = true, Money = 300, ManaStone = 0 };
 
     /// <summary>
     /// How a sensible player spends the points (RULES.md, 13): a Tier 4 weapon, growth first; from level 5 a Warrior beside the

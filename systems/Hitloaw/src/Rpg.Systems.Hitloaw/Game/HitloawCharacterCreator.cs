@@ -30,7 +30,7 @@ public sealed class CharacterStore(IDocumentStore store) : ICharacterStore
     public IReadOnlyList<string> SuggestedCompanions(string heroId) => [Pregenerated.CompanionFor(Repository.Find(heroId)).Id];
 }
 
-/// <summary>Creation of a native hero (RULES.md, 3) as questions, the answers replayed at each call.</summary>
+/// <summary>Creation of a hero, native (RULES.md, 3) or from our world (12), as questions, the answers replayed at each call.</summary>
 public sealed class HitloawCharacterCreator(CharacterRepository repository) : ICharacterCreator
 {
     private static LocalizedText T(string fr, string en) => new(fr, en);
@@ -55,19 +55,14 @@ public sealed class HitloawCharacterCreator(CharacterRepository repository) : IC
         var name = replay.Answer(new(T("Identité", "Identity"), T("Nom du personnage", "Character name"), CreationInputKind.Text),
                 a => a[0].Trim().Length > 40 ? T("40 caractères au plus.", "40 characters at most.") : null);
 
-        var speciesAnswer = replay.Answer(new(T("Espèce", "Species"), T("Quelle est son espèce ?", "What is their species?"), CreationInputKind.Choice)
-            {
-                Options = [.. catalog.Species.Select(s => new CreationOption(s.Id, s.Name, LocalizedText.Create(l => (s.FreePoint ? l.Pick("+1 à un attribut au choix", "+1 to one attribute of your choice")
-                    : string.Join(", ", s.Attributes.Select(a => $"{(a.Value > 0 ? "+" : "−")}{Math.Abs(a.Value)} {Terms.Short(a.Key)[l]}"))) + ". " + s.Trait[l])))],
-            });
-        var species = catalog.FindSpecies(speciesAnswer[0]);
+        var origin = HeroOrigin.Ask(replay, HeroOriginKind.Transported);
+        // Whoever comes as they were in our world is human, and has no family here.
+        bool bornHere = origin.Kind is HeroOriginKind.Native or HeroOriginKind.Reincarnated;
 
-        Stat? free = null;
-        if (species.FreePoint)
-        {
-            var freeAnswer = replay.Answer(new(T("Espèce", "Species"), T("À quel attribut va le +1 des Humains ?", "Which attribute gets the Humans' +1?"), CreationInputKind.Choice) { Options = statOptions });
-            free = Enum.Parse<Stat>(freeAnswer[0], ignoreCase: true);
-        }
+        var species = catalog.FindSpecies(!bornHere ? "human" : replay.Answer(new(T("Espèce", "Species"), T("Quelle est son espèce ?", "What is their species?"), CreationInputKind.Choice)
+            {
+                Options = [.. catalog.Species.Select(s => new CreationOption(s.Id, s.Name, LocalizedText.Create(l => string.Join(", ", s.Attributes.Select(a => $"{(a.Value > 0 ? "+" : "−")}{Math.Abs(a.Value)} {Terms.Short(a.Key)[l]}")) + ". " + s.Trait[l])))],
+            })[0]);
 
         var points = replay.Answer(new(T("Attributs", "Attributes"), T("Répartissez 3 points, 2 au plus dans un attribut", "Spread 3 points, at most 2 in one attribute"), CreationInputKind.Numbers)
             {
@@ -75,9 +70,13 @@ public sealed class HitloawCharacterCreator(CharacterRepository repository) : IC
                 Minimum = 0,
                 Maximum = CharacterBuilder.MaximumPerAttribute,
                 Total = CharacterBuilder.Points,
-                Help = LocalizedText.Create(l => l.Pick("Avant ces points : ", "Before these points: ") + string.Join(", ", CharacterBuilder.Attributes(species, new Dictionary<Stat, int>(), free).Select(a => $"{Terms.Short(a.Key)[l]} {a.Value}"))),
+                Help = LocalizedText.Create(l => l.Pick("Avant ces points : ", "Before these points: ") + string.Join(", ", CharacterBuilder.Attributes(species, new Dictionary<Stat, int>()).Select(a => $"{Terms.Short(a.Key)[l]} {a.Value}"))),
             });
         var added = stats.Select((s, i) => (s, int.Parse(points[i]))).ToDictionary(p => p.s, p => p.Item2);
+
+        var attributes = CharacterBuilder.Attributes(species, added);
+        if (!bornHere)
+            return CharacterBuilder.Arrival("new", name[0].Trim(), attributes) with { OriginKind = origin.Kind, Origin = origin.Detail };
 
         var start = replay.Answer(new(T("Départ", "Start"), T("Que faisait-il jusqu'ici ?", "What did they do until now?"), CreationInputKind.Choice)
             {
@@ -86,17 +85,15 @@ public sealed class HitloawCharacterCreator(CharacterRepository repository) : IC
                     new(CharacterBuilder.Villager, T("Villageois, niveau 5", "Villager, level 5"), T("Un métier, 10 d'argent, un toit et des gens qui le connaissent au village", "A trade, 10 silver, a roof and people who know them in the village")),
                     new(CharacterBuilder.Explorer, T("Explorateur, niveau 5", "Explorer, level 5"), T("Apprenti porteur ou guide : Formation de groupe, Coffre d'objets, Marche du labyrinthe, à l'aise dans les labyrinthes ; 5 d'argent", "A porter or guide's apprentice: Form Party, Item Box, Labyrinth Walk, at ease in labyrinths; 5 silver")),
                 ],
-            });
+            })[0];
 
-        var trade = replay.Answer(new(T("Origine", "Origin"), T("Le métier de sa famille", "Their family's trade"), CreationInputKind.Choice)
+        var trade = replay.Answer(new(T("Famille", "Family"), T("Quel est le métier de ses parents ?", "What is their parents' trade?"), CreationInputKind.Choice)
             {
                 Options = [.. catalog.Fields.Where(f => f.Trade).Select(f => new CreationOption(f.Id, f.Name))],
-                Help = T("Un domaine d'aptitude tant qu'il reste Villageois.", "A field of aptitude as long as they stay a Villager."),
-            });
+                Help = T("Un domaine d'aptitude tant qu'il est Villageois.", "A field of aptitude as long as they are a Villager."),
+            })[0];
 
-        var origin = replay.Answer(new(T("Origine", "Origin"), T("Son village, sa famille et la personne qui compte pour lui", "Their village, their family and the person who matters to them"), CreationInputKind.Text));
-
-        return CharacterBuilder.Native("new", name[0].Trim(), species, CharacterBuilder.Attributes(species, added, free), start[0], trade[0], origin[0].Trim());
+        return CharacterBuilder.Native("new", name[0].Trim(), species, attributes, start, trade) with { OriginKind = origin.Kind };
     }
 
     private static LocalizedText StatRole(Stat stat) => stat switch

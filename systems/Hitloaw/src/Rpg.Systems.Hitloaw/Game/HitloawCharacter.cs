@@ -78,10 +78,17 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             lines.Add(l.Pick("Empoisonné (antidote, ou un test de Vitalité chaque heure)", "Poisoned (antidote, or a Vitality check each hour)"));
         if (stats.Despairs)
             lines.Add(l.Pick("À 0 PM : désespoir noir, tous ses tests sont défavorables", "At 0 MP: black despair, all their checks are unfavorable"));
-        if (Sheet.Origin is { } origin)
-            lines.Add(l.Pick("Origine : ", "Origin: ") + origin);
+        if (OriginText is { } origin)
+            lines.Add(l.Pick("Origine : ", "Origin: ") + origin[l]);
         return string.Join("\n", lines);
     });
+
+    public HeroOrigin? Origin => Sheet.OriginKind is { } kind ? new(kind, Sheet.Origin) : null;
+
+    /// <summary>The origin and the parents' trade; an older sheet has only the player's text.</summary>
+    private LocalizedText? OriginText => Origin is not { } origin ? (Sheet.Origin is { } text ? LocalizedText.Invariant(text) : null)
+        : LocalizedText.Create(l => origin.Text[l] + (Sheet.Trade is { } trade
+            ? l.Pick(" ; métier de ses parents : ", "; their parents' trade: ") + Content.Fields.Single(f => f.Id == trade).Name[l] : ""));
 
     /// <summary>"a Warrior", "an Explorer".</summary>
     private static string Article(string name) => "AEIOU".Contains(char.ToUpperInvariant(name[0])) ? "an" : "a";
@@ -134,8 +141,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 .. Sheet.ManaStone is { } charges ? new[] { new SheetEntry(new("Pierre de mana", "Mana stone"), Terms.ManaStoneColor(charges).Name) } : [],
             ]),
         };
-        if (Sheet.Origin is { } origin)
-            sections.Add(new(new("Origine", "Origin"), [new(LocalizedText.Empty, LocalizedText.Invariant(origin))]));
+        if (OriginText is { } origin)
+            sections.Add(new(new("Origine", "Origin"), [new(LocalizedText.Empty, origin)]));
         var state = LocalizedText.Create(l => Sheet.Dead ? l.Pick(" — mort", " — dead") : Sheet.Poison > 0 ? l.Pick(" — Empoisonné", " — Poisoned") : "");
         return new CharacterView(LocalizedText.Create(l => $"{Portrait[l]} {l.Pick("niveau", "level")} {Sheet.Level}{state[l]}"),
             [new(new("PV", "HP"), stats.HitPoints, stats.MaxHitPoints), new(new("PM", "MP"), stats.MagicPoints, stats.MaxMagicPoints), new(new("PX", "XP"), job.Experience, Ranks.ExperienceToNext(job.Level))],
@@ -415,8 +422,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
         }
     }
 
-    /// <summary>50 silver, half for a Human (Versatile).</summary>
-    public int AltarFee => (Sheet.Species == "human" ? 25 : 50) * Terms.CopperPerSilver;
+    /// <summary>50 silver, whoever touches the altar.</summary>
+    public const int AltarFee = 50 * Terms.CopperPerSilver;
 
     /// <summary>An empty mana stone.</summary>
     public const int ManaStonePrice = 10;

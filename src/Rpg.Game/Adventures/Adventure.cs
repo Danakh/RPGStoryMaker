@@ -51,7 +51,7 @@ public sealed record Adventure
     /// scenes whose place they know, or of its world's places and NPCs. The rest enters the glossary through play.
     /// </summary>
     public IReadOnlyList<string> Known { get; init; } = [];
-    /// <summary>Game options the adventure asks for ("isekai", "tone=dark"…), set at creation where the player left them off (<see cref="GameOptions.Requesting"/>).</summary>
+    /// <summary>Game options the adventure asks for ("tone=dark", "pace=dialogue"…), set at creation where the player left them off (<see cref="GameOptions.Requesting"/>).</summary>
     public IReadOnlyList<string> Options { get; init; } = [];
     /// <summary>Adult content (player content only): played only in a game with the adult content option on.</summary>
     public bool Adult { get; init; }

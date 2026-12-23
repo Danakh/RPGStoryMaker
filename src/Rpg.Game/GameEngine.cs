@@ -213,8 +213,8 @@ public sealed class GameEngine
         else
             Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine,
                 Adventure is not null ? AdventureActions.Opening(Adventure, Language) : GmPrompts.Opening(Session)));
-        if (Session.Options.Isekai)
-            TellGm(SessionZero.IsekaiOpening(Language, Character.Name));
+        if (Character.Origin is { FromOurWorld: true } origin)
+            TellGm(SessionZero.IsekaiOpening(Language, Character.Name, origin));
         if (Session.Options.Adult && !AdultContentActive)
             outputs.Warn(SessionZero.AdultModelMissing);
         await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NewGame), cancellationToken);
