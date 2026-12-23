@@ -30,10 +30,10 @@ The LLM computes nothing and never changes the state: it answers a JSON `{ narra
 |---|---|
 | SRD 5.2.1 | Levels 1 to 20 of the 12 classes, every species, spell, monster and magic item; a party of up to four with followers and mounts; hazards, travel, crafting, trade, resurrection. What is missing or simplified: [COVERAGE.md](../systems/Srd521/docs/COVERAGE.md) |
 | Hitloaw | Rules v0.2 played by the engine, one country, five labyrinths, eight scenarios of levels 5 to 16. In the CLI, the server and the downloaded Soroto; not in the page yet |
-| Content | One world of four regions, four campaigns (levels 1 to 20) and an open world (levels 1 to 5, a guild's 21 quests); content written by a chatbot, an MCP client, an author model or a form, shared as packages |
+| Content | One world of four regions, four campaigns (levels 1 to 20) and an open world (levels 1 to 5, a guild's quests, events that bring a hero alone a first companion); content written by a chatbot, an MCP client, an author model or a form, shared as packages |
 | GM | Constrained JSON answer, planned checks, fights and rewards, safety nets, two qualities of instructions, a scene that drags moved forward, detour scenes by the author model, a model for the key moments, evaluation bench and judge |
 | Memory | Structured world, scenes and chapters condensed, chronicle of each world across games, journal and map of the player, world MCP server |
-| Solo tools | Oracle and random events, threats and reputation, session zero, X card, another telling, going back, save points and branches, iron mode, correctable memory, isekai |
+| Solo tools | Oracle and random events, written events, threats and reputation, session zero, X card, another telling, going back, save points and branches, iron mode, correctable memory, isekai |
 | Applications | **The page** (https://www.ratzngodz.fr/soroto/ and GitHub Pages: engine in the browser, the visitor's own model, portraits), the main way to play; the downloaded `soroto` and `soroto-bridge`; `rpg` CLI (automatic player, simulation, bench); server with accounts and Soroto Server |
 
 Real games: the automatic player with Claude Haiku (medium quality, hero and companion) finishes each campaign with 10 to 12 of the 12 classes, after rebalancing; an occasional death in a fight is expected. With Qwen4 35B A3B at low quality, the recommended local model: 7 to 10 out of 12 (levels 1 to 5). Figures per model: [GM_ISSUES.md](GM_ISSUES.md).

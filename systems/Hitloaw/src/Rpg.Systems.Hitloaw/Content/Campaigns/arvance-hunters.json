@@ -1,0 +1,68 @@
+// Première campagne en monde ouvert de Hitloaw (« openWorld ») : le héros vit à Corvelle, prend un contrat au tableau des Explorateurs et y revient.
+// Les labyrinthes sont des quêtes comme les autres : aucun « donjon » à étages successifs, et rien n'y est à la mesure du groupe.
+// Un héros isekai commence au niveau 1 : le tableau lui montre les contrats les plus faciles, tous trop durs pour lui ; à lui de chasser d'abord.
+// Événements (option « story-events ») : ceux du monde (arvance.json) et « the-veterans-gift », qui offre l'aventure the-siege-of-threewells.
+{
+  "id": "arvance-hunters",
+  "version": "1.0",
+  "world": "arvance",
+  "worldVersion": "0.3",
+  "title": { "fr": "Les chasseurs d'Arvance", "en": "The Hunters of Arvance" },
+  "summary": {
+    "fr": "Un monde ouvert : installez-vous à Corvelle, prenez des contrats au tableau des Explorateurs, descendez dans les labyrinthes du pays, et trouvez avec qui y descendre.",
+    "en": "An open world: settle in Corvelle, take contracts from the Explorers' board, go down into the country's labyrinths, and find who to go down with."
+  },
+  "level": 5,
+  "partySize": 2,
+  "options": ["story-events"],
+  "start": "explorers-guild",
+  "hook": {
+    "fr": "Le personnage arrive à Corvelle pour vivre de la chasse. À la guilde des Explorateurs, Lysa l'inscrit au registre, lui montre le tableau et lui dit, sans lever les yeux, que ceux qui descendent seuls ne reviennent pas souvent. L'hiver et son impôt viendront bien assez tôt.",
+    "en": "The character comes to Corvelle to live off hunting. At the Explorers' guild, Lysa writes them in the register, shows them the board and tells them, without looking up, that those who go down alone do not often come back. Winter and its tax will come soon enough."
+  },
+  "background": {
+    "fr": "La Gueule-Basse grandit plus vite que prévu et la guilde le tait. Les chasseurs manquent : beaucoup sont partis pour Aubrel. Qui se fait un nom ici est vite connu, et ceux qui cherchent un maître, un associé ou une cause finissent par l'entendre.",
+    "en": "The Low Maw is growing faster than expected and the guild keeps quiet about it. Hunters are lacking: many have left for Aubrel. Whoever makes a name here is soon known, and those looking for a master, a partner or a cause end up hearing it."
+  },
+  "npcs": [
+    { "id": "sanna", "name": { "fr": "Sanna", "en": "Sanna" }, "attitude": "friendly", "creature": "warrior-5",
+      "description": { "fr": "Une Femme-chat de vingt ans, vive et musclée, la lance bien tenue ; esclave de Rurik, comme ses parents, elle a été formée par lui et parle franc.", "en": "A Catkin of twenty, quick and strong, her spear well held; Rurik's slave, like her parents, she was trained by him and speaks her mind." },
+      "secret": { "fr": "Elle rêve des labyrinthes depuis l'enfance et a demandé elle-même à Rurik de la laisser partir. Elle craint plus un maître lâche qu'un maître pauvre.", "en": "She has dreamed of labyrinths since childhood and asked Rurik herself to let her go. She fears a cowardly master more than a poor one." },
+      "recruit": { "class": { "fr": "Guerrier", "en": "Warrior" }, "terms": { "fr": "se battre pour de vrai, et revoir ses parents à Trois-Puits de temps en temps", "en": "to fight for real, and to see her parents in Threewells now and then" }, "options": { "species": { "fr": "Homme-chat", "en": "Catkin" }, "bond": { "fr": "esclave", "en": "slave" } } } }
+  ],
+  "events": [
+    { "id": "the-veterans-gift", "purpose": "companion", "weight": 3,
+      "title": { "fr": "Le legs du vétéran", "en": "The Veteran's Gift" },
+      "steps": [
+        { "id": "messenger", "moments": ["town"], "npcs": ["sanna"],
+          "text": {
+            "fr": "Sanna, une Femme-chat de vingt ans couverte de poussière, entre à la guilde des Explorateurs : elle a couru depuis Trois-Puits. Des Kobolds fouisseurs rôdent autour du village et Rurik, son maître, un chasseur retiré, demande de l'aide. Les Explorateurs parlent de prime et de délai ; personne ne bouge. Elle se tourne vers le personnage. Elle ne promet rien d'autre que le peu que le village pourra réunir, et de se battre à ses côtés.",
+            "en": "Sanna, a Catkin of twenty covered in dust, enters the Explorers' guild: she has run all the way from Threewells. Kobold Diggers are prowling around the village and Rurik, her master, a retired hunter, asks for help. The Explorers talk of bounties and delays; nobody moves. She turns to the character. She promises nothing but the little the village can gather, and to fight at their side." },
+          "outcomes": [
+            { "label": { "fr": "le personnage promet de défendre le village", "en": "the character promises to defend the village" }, "input": { "fr": "promettre à Sanna de venir défendre Trois-Puits", "en": "promise Sanna to come and defend Threewells" }, "quest": "the-siege-of-threewells", "follows": "sanna", "next": "gift" },
+            { "label": { "fr": "le personnage refuse", "en": "the character refuses" } }
+          ] },
+        { "id": "gift", "moments": ["town"], "npcs": ["sanna"],
+          "text": {
+            "fr": "Le lendemain de la nuit de Trois-Puits, Rurik, le vétéran, arrive à Corvelle en charrette avec Sanna. Il n'a pas d'or, et le personnage a tenu là où lui ne peut plus tenir. Sanna est la fille de deux de ses esclaves, adulte, formée au combat de sa main ; elle étouffe au village et veut chasser : c'est elle qui l'a demandé, et elle le dit elle-même. Il offre de lui céder son lien, sans rien demander qu'une chose : la traiter bien et la ramener voir ses parents. Un Marchand d'esclaves de Corvelle l'inscrirait dans l'heure, aux frais de Rurik (l'événement s'en charge : pas de write_bond). C'est un don rare, qui vaut des années d'économies ; le personnage hérite aussi de ses devoirs de maître : nourriture, soins, impôt d'hiver.",
+            "en": "The day after the night of Threewells, Rurik, the veteran, arrives in Corvelle by cart with Sanna. He has no gold, and the character held where he no longer can. Sanna is the daughter of two of his slaves, an adult, trained to fight by his own hand; she is stifled in the village and wants to hunt: she is the one who asked, and she says so herself. He offers to hand over her bond, asking only one thing: that she be treated well and brought back to see her parents. A Slave Merchant of Corvelle would write it within the hour, at Rurik's expense (the event takes care of it: no write_bond). It is a rare gift, worth years of savings; the character also takes on an owner's duties: food, care, the winter tax." },
+          "outcomes": [
+            { "label": { "fr": "Sanna devient l'esclave et la compagne de combat du personnage", "en": "Sanna becomes the character's slave and companion in arms" }, "input": { "fr": "accepter le don de Rurik et accueillir Sanna à mes côtés", "en": "accept Rurik's gift and welcome Sanna at my side" }, "joins": "sanna" },
+            { "label": { "fr": "le personnage décline, Sanna rentre avec Rurik", "en": "the character declines, Sanna goes home with Rurik" } }
+          ] }
+      ] }
+  ],
+  "adventures": [
+    "the-winter-ledger", "the-well-of-threewells", "the-thousand-steps", "the-north-road-outlaw", "the-old-gullet", "the-pilgrims-road", "the-saltgrave", "the-briarpit",
+    "the-siege-of-threewells"
+  ],
+  "openWorld": {
+    "hub": "corvelle",
+    "guild": "explorers-guild",
+    "board": 3,
+    "life": {
+      "fr": "Corvelle vit des labyrinthes. Au marché, Orsen vend armes et armures de cuivre, remèdes et vivres, et rachète le butin ; à la guilde, Lysa pèse les pierres de mana et tient le tableau ; aux Deux Clefs, Tilda loue des chambres et les chasseurs se vantent ; à la cour des Guerriers, Halvard regarde qui s'entraîne. Kael, un guide sans contrat, cherche une équipe. Au marché aux esclaves, on ne vend qu'à qui a économisé des années. L'impôt d'hiver est dans toutes les conversations.",
+      "en": "Corvelle lives off labyrinths. At the market, Orsen sells copper weapons and armor, remedies and food, and buys loot; at the guild, Lysa weighs mana stones and keeps the board; at the Two Keys, Tilda rents rooms and hunters boast; in the Warriors' yard, Halvard watches who trains. Kael, a guide without a contract, is looking for a team. At the slave market, they sell only to those who have saved for years. The winter tax is in every conversation."
+    }
+  }
+}

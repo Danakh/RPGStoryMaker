@@ -71,6 +71,9 @@ public static class GameHistory
                 case RandomEventDrawn drawnEvent:
                     outputs.Add(new(GameOutputKind.Note, drawnEvent.Note));
                     break;
+                case StoryEventBegun begun:
+                    outputs.Add(new(GameOutputKind.Note, begun.Note));
+                    break;
                 case MemoryCorrected corrected:
                     outputs.Add(new(GameOutputKind.Note, corrected.Note));
                     break;

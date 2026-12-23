@@ -27,8 +27,8 @@ public sealed record OpenWorldDefinition(string Hub, string? Guild = null, IRead
     /// <summary>The dungeon's floors, in order (never null).</summary>
     public IReadOnlyList<string> Floors => Dungeon ?? [];
 
-    /// <summary>The campaign's adventures that are quests of the board: the ones that are not floors of the dungeon.</summary>
-    public IEnumerable<string> Quests(CampaignDefinition campaign) => campaign.Adventures.Where(id => !Floors.Contains(id));
+    /// <summary>The campaign's adventures that are quests of the board: neither floors of the dungeon nor offered by an event.</summary>
+    public IEnumerable<string> Quests(CampaignDefinition campaign) => campaign.Adventures.Where(id => !Floors.Contains(id) && !campaign.Events.Any(e => e.Quests.Contains(id)));
 
     /// <summary>Errors (developer-facing, in English) of the open world of <paramref name="campaign"/>.</summary>
     public IEnumerable<string> Errors(CampaignDefinition campaign, ResolvedSetting setting)
@@ -75,7 +75,10 @@ public sealed record OpenWorldDefinition(string Hub, string? Guild = null, IRead
             return [];
         var done = completed.ToHashSet(StringComparer.Ordinal);
         var open = Quests(campaign).Where(id => !done.Contains(id)).Select(setting.FindAdventure).OfType<Adventure>()
-            .Where(a => a.Level <= level + 1).ToList();
+            .ToList();
+        // A beginner whose world is harder than them: the easiest quests left, rather than an empty board.
+        int reach = open.Count == 0 ? 0 : Math.Max(level + 1, open.Min(a => a.Level));
+        open.RemoveAll(a => a.Level > reach);
         var board = new List<Adventure>();
         Challenge Of(Adventure a) => challenge?.Invoke(a) ?? (a.Level > level ? Challenge.High : Challenge.Moderate);
         int Fit(Adventure a) => Of(a) switch { Challenge.Low or Challenge.Moderate => 0, Challenge.High => 1, _ => 2 };

@@ -241,25 +241,8 @@ public sealed class WorldState
                     MinutesPerStep = threat.Days * GameTime.MinutesPerDay,
                 } : null,
             })],
-            Npcs = [.. setting.Npcs.Select(n => new Npc
-            {
-                Id = n.Id,
-                SourceId = n.Id,
-                Name = n.Name[language],
-                Description = n.Description[language],
-                Attitude = n.Attitude,
-                Status = n.Status,
-                LocationId = n.Location,
-                Factions = [.. n.Factions],
-                Secret = n.Secret?[language],
-                Creature = n.Creature,
-                RecruitClass = n.Recruit?.Class[language],
-                RecruitTerms = n.Recruit?.Terms?[language],
-                RecruitCost = n.Recruit?.Price(),
-                Shop = NpcShop.From(n.Shop, language),
-                Met = false,
-                Relations = [.. n.Relations.Select(r => new NpcRelation(r.Npc, r.Relation[language]))],
-            })],
+            // Those an event brings in are not in the world before it.
+            Npcs = [.. setting.Npcs.Where(n => !setting.Events.Any(e => e.Cast.Contains(n.Id))).Select(n => NpcOf(n, language))],
             Facts = [.. setting.Facts.Select(f => new Fact(f[language]))],
         };
         foreach (var place in setting.Locations.Where(p => p.Items.Count > 0))
@@ -272,6 +255,28 @@ public sealed class WorldState
         }
         return world;
     }
+
+    /// <summary>An NPC of the setting as they enter the world, not met yet.</summary>
+    public static Npc NpcOf(Settings.SettingNpc n, Language language) => new()
+    {
+        Id = n.Id,
+        SourceId = n.Id,
+        Name = n.Name[language],
+        Description = n.Description[language],
+        Attitude = n.Attitude,
+        Status = n.Status,
+        LocationId = n.Location,
+        Factions = [.. n.Factions],
+        Secret = n.Secret?[language],
+        Creature = n.Creature,
+        RecruitClass = n.Recruit?.Class[language],
+        RecruitTerms = n.Recruit?.Terms?[language],
+        RecruitCost = n.Recruit?.Price(),
+        RecruitOptions = n.Recruit?.OptionsIn(language),
+        Shop = NpcShop.From(n.Shop, language),
+        Met = false,
+        Relations = [.. n.Relations.Select(r => new NpcRelation(r.Npc, r.Relation[language]))],
+    };
 
     /// <summary>Unique id derived from a name.</summary>
     public static string NewId(string name, IEnumerable<string> existing)
@@ -540,6 +545,8 @@ public sealed class Npc
     /// when the recruit joins. Null: no price.
     /// </summary>
     public Rules.GmAction? RecruitCost { get; set; }
+    /// <summary>What the content fixes of a recruit's sheet (<see cref="Settings.SettingRecruit.Options"/>), in the game's language; null: nothing.</summary>
+    public Dictionary<string, string>? RecruitOptions { get; set; }
 
     /// <summary>The NPC keeps a shop (<see cref="Settings.SettingNpc.Shop"/>): what they sell; null: not a merchant.</summary>
     public NpcShop? Shop { get; set; }
@@ -552,6 +559,7 @@ public sealed class Npc
         RecruitClass = recruit.Class[language];
         RecruitTerms = recruit.Terms?[language];
         RecruitCost = recruit.Price();
+        RecruitOptions = recruit.OptionsIn(language);
     }
     /// <summary>Gives the NPC the shop written by content (an adventure's NPC entering the world) unless they keep one already.</summary>
     public void TakeShop(Settings.SettingShop? shop, Language language) => Shop ??= NpcShop.From(shop, language);

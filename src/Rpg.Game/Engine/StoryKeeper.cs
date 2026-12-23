@@ -1,6 +1,7 @@
 using Rpg.AI;
 using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
+using Rpg.Game.Settings;
 using Rpg.Game.Story;
 using Rpg.Game.World;
 using Rpg.Localization;
@@ -82,6 +83,8 @@ internal sealed class StoryKeeper(GameEngine engine) : EnginePart(engine)
         {
             Session.Story.StartScene();
             SoloOracle.DrawSceneEvent(outputs);
+            if (Session.Adventure is null)
+                Events.Reach(Town.InTown ? EventMoment.Town : EventMoment.Free, outputs);
             await CondenseScenesAsync(cancellationToken);
         }
     }
@@ -95,6 +98,9 @@ internal sealed class StoryKeeper(GameEngine engine) : EnginePart(engine)
         outputs.Note(new($"Fin du chapitre « {chapter.Title} ».", $"End of chapter \"{chapter.Title}\"."));
         Session.Story.StartChapter();
         SoloOracle.DrawSceneEvent(outputs);
+        // Leaving town ends its chapter too: what comes then is an adventure's.
+        if (Session.Adventure is null && !Town.InTown)
+            Events.Reach(EventMoment.Free, outputs);
         await CondenseChaptersAsync(cancellationToken);
     }
 

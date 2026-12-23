@@ -26,7 +26,7 @@ internal sealed record Walkthrough(AutoPlayStop Stop, AutoPlayReport Report, Gam
 
     /// <summary>A campaign (or one adventure) played by a pregenerated character, with its suggested companion or alone.</summary>
     public static async Task<Walkthrough> Play(string classId, ulong seed, string? campaign, string? adventure, bool companion, bool fights = true,
-        Language language = Language.French, int maxInputs = 400)
+        Language language = Language.French, int maxInputs = 400, Func<GameSession, bool>? until = null)
     {
         var library = new SettingLibrary(Rules, new MemoryDocumentStore());
         var (setting, start) = library.Setup(null, campaign, adventure);
@@ -45,10 +45,17 @@ internal sealed record Walkthrough(AutoPlayStop Stop, AutoPlayReport Report, Gam
         var report = new AutoPlayReport { GameId = session.Id, Language = language };
         var recorder = new AutoPlayRecorder(report);
         var recorded = recorder.Record(gm, "gm");
+        // A walk that only has to come to something stops there.
+        using var reached = new CancellationTokenSource();
         var player = new AutoPlayer(
             () => gm.Engine = new GameEngine(games.Find(session.Id), Rules, recorded, options: new GameEngineOptions { NarrateEncounterHighlights = false }),
-            games.Save, new SuggestionPolicy(seed), recorder, new AutoPlayerOptions { MaxConsecutiveFailures = 1, MaxInputs = maxInputs });
-        var stop = await player.RunAsync();
+            s =>
+            {
+                games.Save(s);
+                if (until?.Invoke(s) == true)
+                    reached.Cancel();
+            }, new SuggestionPolicy(seed), recorder, new AutoPlayerOptions { MaxConsecutiveFailures = 1, MaxInputs = maxInputs });
+        var stop = await player.RunAsync(reached.Token);
         Assert.Equal(GameRepository.Serialize(gm.Engine!.Session), GameRepository.Serialize(games.Find(session.Id)));
         return new Walkthrough(stop, report, gm.Engine);
     }

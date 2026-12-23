@@ -68,7 +68,19 @@ public sealed class WalkthroughGameMaster : ILlmProvider
             return new JsonObject { ["narration"] = "", ["actions"] = actions }.ToJsonString(WriteOptions);
         }
 
-        if (engine.InTown)
+        if (engine.Events.Playing is { Step: var step } && session.Story.CurrentScene.Transcript is var played
+            && played.FindLastIndex(e => e.Role == TranscriptRole.Player) is >= 0 and var asked && played.FindLastIndex(e => e.Role == TranscriptRole.GameMaster) < asked)
+        {
+            // A written event is under way: the player's input brings the outcome it is written for, and nothing else.
+            var outcome = step.Outcomes[0].Label[l];
+            if (engine.InTown)
+                answer["scene"] = engine.TownSceneChoices[0];
+            else if (engine.Adventure is { } followed && session.Adventure is { Completed: false } stands)
+                answer["scene"] = followed.FindScene(stands.SceneId)!.Title[l];
+            actions.Add(new JsonObject { ["type"] = EngineActions.EventOutcome, ["outcome"] = outcome });
+            narration = l.Pick($"L'événement se dénoue : {outcome}.", $"The event comes out: {outcome}.");
+        }
+        else if (engine.InTown)
         {
             // In the town of an open world: the player's first input takes the first choice (the dungeon of their level, else a quest).
             var transcript = session.Story.CurrentScene.Transcript;

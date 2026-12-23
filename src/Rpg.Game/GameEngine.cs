@@ -84,6 +84,7 @@ public sealed class GameEngine
         OptionSetter = new OptionSetter(this);
         Threats = new ThreatFamily(this);
         Trading = new TradeFamily(this);
+        Events = new StoryEventFamily(this);
         Catalog = new ActionCatalog(this);
 
         Threats.SyncThreats();
@@ -117,6 +118,7 @@ public sealed class GameEngine
     internal OptionSetter OptionSetter { get; }
     internal ThreatFamily Threats { get; }
     internal TradeFamily Trading { get; }
+    internal StoryEventFamily Events { get; }
     internal ActionCatalog Catalog { get; }
 
     // ---- The game in play
@@ -236,6 +238,7 @@ public sealed class GameEngine
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Player, text));
         // The player acts in the scene: its items are where the character is, if no move put them elsewhere already.
         Director.FurnishScene(atCurrentPlace: true);
+        Events.Hear(text);
         var outputs = new TurnOutputs(Observer);
         OracleQuestion? question = Session.Options.Oracle && Oracle.TryParse(text, out var parsed) ? parsed : null;
         bool asked = question is not null;
@@ -448,6 +451,7 @@ public sealed class GameEngine
     /// <summary>The turn's outcome, once what the rules have to tell and what the player may do next are known.</summary>
     internal TurnOutcome Finish(TurnOutputs outputs)
     {
+        Events.Settle(outputs);
         Keeper.TraceScene();
         // What the rules have to tell the player themselves; a fight in progress keeps its news for its end.
         if (Encounter is null && !IsOver && PartyRules.TakeNews() is var news && news != LocalizedText.Empty)

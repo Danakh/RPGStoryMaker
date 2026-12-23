@@ -102,6 +102,17 @@ public sealed class FakeRules : IGameRules
             [new("rien", null), new("bourse", GmAction.Create("gain_gold", new { amount = 5 }))])]
         : [];
 
+    /// <summary>NPCs may join the party: one class, "Guerrier", and a parameter of the system, "mood".</summary>
+    public bool WithRecruits { get; init; }
+
+    public IReadOnlyList<CompanionTacticsOption> CompanionTactics => WithRecruits ? [new("bold", new("audacieux", "bold"), LocalizedText.Empty)] : [];
+
+    public IReadOnlyList<string> RecruitClasses(Language language) => WithRecruits ? [language.Pick("Guerrier", "Fighter")] : [];
+
+    public IReadOnlyList<GmActionParameter> RecruitParameters(Language language) => WithRecruits ? [new("mood", GmSchema.String(), new("humeur", "mood"))] : [];
+
+    public IPlayerCharacter? CreateCompanion(Recruit recruit) => WithRecruits ? new FakeCharacter(new FakeCharacter.State(recruit.Name, 0, Items: [recruit.Option("mood") ?? "?"])) : null;
+
     /// <summary>Creatures: "rat" and "wolf".</summary>
     public LocalizedText? ValidateFoe(AdventureFoe foe) =>
         foe.Creature is "rat" or "wolf" ? null : new($"créature inconnue {foe.Creature}", $"unknown creature {foe.Creature}");

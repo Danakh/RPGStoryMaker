@@ -27,6 +27,9 @@ public static class EngineActions
     /// <summary>A purchase, a sale or a service at the system's prices (offered while a merchant keeping a shop is here).</summary>
     public const string BuyItem = "buy_item", SellItem = "sell_item", BuyService = "buy_service";
 
+    /// <summary>How a step of a written event came out (offered while one is played, option <see cref="GameOptions.StoryEvents"/>).</summary>
+    public const string EventOutcome = "event_outcome";
+
     // Logged as applied (ActionApplied) without an action of the GM.
 
     /// <summary>The conditions an opening starts in (<see cref="OpeningConditions"/>).</summary>

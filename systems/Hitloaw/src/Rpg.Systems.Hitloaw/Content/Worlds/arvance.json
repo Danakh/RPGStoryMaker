@@ -4,7 +4,7 @@
 // The floors of a labyrinth have the terrain "labyrinth" (the engine relies on it); a labyrinth's description gives its species by floor.
 {
   "id": "arvance",
-  "version": "0.2",
+  "version": "0.3",
   "title": { "fr": "L'Arvance", "en": "Arvance" },
   "summary": {
     "fr": "Une région de champs et de petits bois, à deux jours des grandes routes : un village qui vit de son puits, une ville de guildes, et un labyrinthe qui vient de s'ouvrir entre les deux.",
@@ -201,7 +201,45 @@
     { "id": "ludo", "name": { "fr": "Ludo", "en": "Ludo" }, "location": "corvelle", "attitude": "friendly",
       "description": { "fr": "Un fermier de la route du nord, dont la grange a brûlé cet été. Il lui manque 6 d'or pour l'impôt d'hiver de sa famille.", "en": "A farmer from the north road whose barn burned this summer. He lacks 6 gold for his family's winter tax." } },
     { "id": "hesk", "name": { "fr": "Hesk", "en": "Hesk" }, "location": "north-fields", "attitude": "hostile",
-      "description": { "fr": "Un Hors-la-loi recherché par les Guerriers de Corvelle, qui rançonne les charrettes de la route du nord avec deux complices.", "en": "An Outlaw wanted by the Warriors of Corvelle, who robs the carts of the north road with two accomplices." } }
+      "description": { "fr": "Un Hors-la-loi recherché par les Guerriers de Corvelle, qui rançonne les charrettes de la route du nord avec deux complices.", "en": "An Outlaw wanted by the Warriors of Corvelle, who robs the carts of the north road with two accomplices." } },
+    { "id": "elswyth", "name": { "fr": "Elswyth", "en": "Elswyth" }, "attitude": "friendly",
+      "description": { "fr": "Une Prêtresse humaine de vingt-six ans, la robe roussie, un bâton fendu, qui compte à voix basse les noms de ceux qu'elle a perdus.", "en": "A human Priest of twenty-six, her robe singed, her staff split, who counts under her breath the names of those she has lost." },
+      "secret": { "fr": "Elle a survécu parce que ses compagnons ont tenu la porte pour elle. Les guildes la disent porte-malheur.", "en": "She survived because her companions held the door for her. The guilds call her bad luck." },
+      "recruit": { "class": { "fr": "Prêtre", "en": "Priest" }, "terms": { "fr": "une part égale, et le droit de dire quand il faut remonter", "en": "an equal share, and the right to say when it is time to go back up" }, "options": { "species": { "fr": "Humain", "en": "Human" }, "bond": { "fr": "contrat", "en": "contract" } } } },
+    { "id": "corbin", "name": { "fr": "Corbin", "en": "Corbin" }, "attitude": "friendly",
+      "description": { "fr": "Un chasseur d'une cinquantaine d'années, adossé à la paroi, la cuirasse enfoncée ; il sait qu'il ne remontera pas.", "en": "A hunter of about fifty, leaning against the wall, his breastplate caved in; he knows he will not go back up." } },
+    { "id": "ivo", "name": { "fr": "Ivo", "en": "Ivo" }, "attitude": "friendly",
+      "description": { "fr": "Un Nain de vingt-huit ans, trapu, esclave et porteur de Corbin depuis six ans, qui connaît les couloirs mieux que bien des chasseurs.", "en": "A stocky Dwarf of twenty-eight, Corbin's slave and porter for six years, who knows the corridors better than many hunters." },
+      "secret": { "fr": "Il aurait pu fuir et laisser Corbin ; il est resté.", "en": "He could have fled and left Corbin; he stayed." },
+      "recruit": { "class": { "fr": "Explorateur", "en": "Explorer" }, "terms": { "fr": "qu'on ne l'abandonne pas en bas", "en": "not to be left behind down there" }, "options": { "species": { "fr": "Nain", "en": "Dwarf" }, "bond": { "fr": "esclave", "en": "slave" } } } }
+
+  ],
+  // Événements (option « story-events ») : chacun peut donner son premier compagnon à un héros seul. Une chance rare, dans un pays où un esclave coûte des années.
+  "events": [
+    { "id": "the-last-will", "purpose": "companion", "weight": 2,
+      "title": { "fr": "Le testament de Corbin", "en": "Corbin's Will" },
+      "steps": [
+        { "id": "dying-hunter", "moments": ["quest", "dungeon"], "adventures": ["the-well-of-threewells", "the-thousand-steps", "the-old-gullet"], "npcs": ["corbin", "ivo"],
+          "text": {
+            "fr": "Dans un renfoncement du labyrinthe, Corbin, un chasseur, se meurt ; aucun soin ne le sauvera. Ivo, son esclave et porteur, un Nain de vingt-huit ans, lui tient la tête et n'a pas fui. Corbin explique, à court de souffle : sans testament, Ivo meurt avec lui, c'est la loi du lien. Il peut encore le léguer sur sa carte d'âme à qui l'aidera à remonter, et regarde le personnage. Ivo, interrogé, dit qu'il veut vivre et qu'il sait porter, guider et se battre un peu. Corbin meurt peu après, quelle que soit la réponse. Aucun piège : ils sont ce qu'ils disent.",
+            "en": "In a recess of the labyrinth, Corbin, a hunter, is dying; no care will save him. Ivo, his slave and porter, a Dwarf of twenty-eight, holds his head and has not fled. Short of breath, Corbin explains: without a will, Ivo dies with him, it is the law of the bond. He can still bequeath him, on his Soul Card, to whoever helps him back up, and looks at the character. Asked, Ivo says he wants to live, and that he can carry, guide and fight a little. Corbin dies soon after, whatever the answer. No trap: they are what they say." },
+          "outcomes": [
+            { "label": { "fr": "Corbin lègue Ivo au personnage, qui l'emmène", "en": "Corbin bequeaths Ivo to the character, who takes him along" }, "input": { "fr": "accepter le legs de Corbin et emmener Ivo avec moi", "en": "accept Corbin's bequest and take Ivo with me" }, "joins": "ivo" },
+            { "label": { "fr": "le personnage refuse", "en": "the character refuses" } }
+          ] }
+      ] },
+    { "id": "the-door-held", "purpose": "companion",
+      "title": { "fr": "Celle qui est remontée", "en": "The One Who Came Back Up" },
+      "steps": [
+        { "id": "alone", "moments": ["town", "free"], "npcs": ["elswyth"],
+          "text": {
+            "fr": "Elswyth, une Prêtresse, attend sur un banc, seule survivante d'une équipe de quatre. Les autres chasseurs changent de table quand elle approche : on dit qu'elle porte malheur. Elle a entendu parler du personnage, qui descend sans personne, et vient lui parler : elle soigne, elle ne ment pas, et elle ne veut plus qu'on tienne la porte à sa place. Elle propose un contrat, à parts égales, enregistré à la guilde. Le personnage peut l'interroger sur ce qui s'est passé : elle répond, difficilement.",
+            "en": "Elswyth, a Priest, waits on a bench, the only survivor of a team of four. Other hunters change tables when she comes near: they say she is bad luck. She has heard of the character, who goes down with nobody, and comes to talk to them: she heals, she does not lie, and she no longer wants the door held in her place. She offers a contract, in equal shares, registered at the guild. The character may ask her what happened: she answers, with difficulty." },
+          "outcomes": [
+            { "label": { "fr": "Elswyth rejoint le personnage par contrat", "en": "Elswyth joins the character by contract" }, "input": { "fr": "proposer à Elswyth un contrat à parts égales", "en": "offer Elswyth a contract in equal shares" }, "joins": "elswyth" },
+            { "label": { "fr": "le personnage décline", "en": "the character declines" } }
+          ] }
+      ] }
   ],
   "facts": [
     { "fr": "Un corps laissé dans un labyrinthe disparaît dans l'heure, et rien ne ramène les morts.", "en": "A body left in a labyrinth is gone within the hour, and nothing brings the dead back." },

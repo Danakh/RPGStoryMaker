@@ -14,6 +14,7 @@
     <EmbeddedResource Include="Content\Data\*.json" LogicalName="Rpg.Systems.Hitloaw.Data.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Content\Adventures\*.json" LogicalName="Rpg.Systems.Hitloaw.Adventures.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Content\Worlds\*.json" LogicalName="Rpg.Systems.Hitloaw.Worlds.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Content\Campaigns\*.json" LogicalName="Rpg.Systems.Hitloaw.Campaigns.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

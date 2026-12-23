@@ -1,0 +1,98 @@
+// Quête offerte par l'événement « the-veterans-gift » de « arvance-hunters » (jamais au tableau) : un personnage de niveau 5 et Sanna, PNJ de la campagne
+// qui l'accompagne (créature « warrior-5 ») ; l'aventure se joue aussi sans elle : ses notes disent « si Sanna est là ».
+// Combat : deux Kobolds fouisseurs d'étage 2, sortis de la Gueule-Basse, hors d'un labyrinthe donc à la mesure du groupe. PX : 50 × le niveau de la tâche.
+{
+  "id": "the-siege-of-threewells",
+  "title": { "fr": "La nuit de Trois-Puits", "en": "The Night of Threewells" },
+  "world": "arvance",
+  "summary": {
+    "fr": "La Gueule-Basse déborde et des Kobolds fouisseurs descendent sur Trois-Puits. Une nuit pour défendre un village, pour un personnage de niveau 5 et un allié.",
+    "en": "The Low Maw is overflowing and Kobold Diggers are coming down on Threewells. One night to defend a village, for a level 5 character and an ally."
+  },
+  "level": 5,
+  "partySize": 2,
+  "hook": {
+    "fr": "Des Kobolds fouisseurs, sortis de la Gueule-Basse, rôdent autour de Trois-Puits et ont déjà emporté deux bœufs. Les guildes de Corvelle délibèrent. Rurik, un chasseur retiré au village, organise la défense avec des fourches et des portes de grange ; il demande une paire de bras de plus. Le personnage arrive l'après-midi.",
+    "en": "Kobold Diggers from the Low Maw are prowling around Threewells and have already carried off two oxen. The guilds of Corvelle are deliberating. Rurik, a hunter retired to the village, is organizing the defense with pitchforks and barn doors; he asks for one more pair of arms. The character arrives in the afternoon."
+  },
+  "background": {
+    "fr": "La Gueule-Basse n'est plus assez chassée depuis qu'on se bat pour ses étages profonds : deux Kobolds fouisseurs d'étage 2 en sont sortis et cherchent la pierre de mana de la pompe, dont la chaleur les attire. Rurik, soixante ans, une jambe raide, fut un chasseur connu ; il ne peut plus tenir une ligne et ne veut pas l'avouer devant le village. Il regarde le personnage autant que les Kobolds : il cherche quelqu'un à qui confier Sanna, la fille de deux de ses esclaves, qu'il a formée et qui étouffe au village.",
+    "en": "The Low Maw is no longer hunted enough since people fight over its deep floors: two Kobold Diggers of floor 2 have come out of it, looking for the pump's mana stone, whose warmth draws them. Rurik, sixty, with a stiff leg, was a well-known hunter; he can no longer hold a line and does not want to admit it before the village. He watches the character as much as the Kobolds: he is looking for someone to entrust with Sanna, the daughter of two of his slaves, whom he trained and who is stifled in the village."
+  },
+  "quest": {
+    "title": { "fr": "Défendre Trois-Puits", "en": "Defend Threewells" },
+    "goal": { "fr": "Tenir la nuit contre les Kobolds fouisseurs et sauver la pompe du puits.", "en": "Hold through the night against the Kobold Diggers and save the well's pump." }
+  },
+  "known": ["threewells", "odile"],
+  "npcs": [
+    { "id": "rurik", "name": { "fr": "Rurik", "en": "Rurik" }, "attitude": "friendly",
+      "description": { "fr": "Un vétéran des labyrinthes de soixante ans, large, une jambe raide, la barbe grise tressée ; il parle peu et regarde beaucoup.", "en": "A labyrinth veteran of sixty, broad, with a stiff leg and a braided gray beard; he talks little and watches a lot." },
+      "secret": { "fr": "Sa jambe ne le porte plus au combat. Il veut voir comment le personnage traite ceux qui sont plus faibles que lui avant de lui parler de Sanna, plus tard, en ville.", "en": "His leg no longer carries him in a fight. He wants to see how the character treats those weaker than themselves before he speaks to them about Sanna, later, in town." } }
+  ],
+  "scenes": [
+    {
+      "id": "barricades",
+      "title": { "fr": "Les portes de grange", "en": "The Barn Doors" },
+      "goal": { "fr": "Préparer la défense avant la nuit.", "en": "Prepare the defense before nightfall." },
+      "place": "threewells-square",
+      "notes": {
+        "fr": "Rurik fait poser des portes de grange en travers des deux chemins ; Odile compte les fourches. Les villageois ont peur et regardent les armes du personnage. Il peut aider à la barricade, former les villageois, ou chercher où les Kobolds se terrent. Si Sanna est là, elle travaille vite et sans un mot de trop, et demande au personnage comment il se bat. Personne d'ici ne se battra vraiment : le personnage et qui l'accompagne tiendront la place, les villageois les portes.",
+        "en": "Rurik has barn doors laid across the two lanes; Odile counts the pitchforks. The villagers are afraid and eye the character's weapons. They can help with the barricade, train the villagers, or look for where the Kobolds go to ground. If Sanna is there, she works fast, without a word too many, and asks the character how they fight. Nobody here will really fight: the character and whoever goes with them will hold the square, the villagers the doors."
+      },
+      "npcs": ["rurik", "odile"],
+      "checks": [
+        { "action": { "fr": "Suivre les traces des Kobolds autour du village", "en": "Following the Kobolds' tracks around the village" }, "check": { "fr": "Dextérité (pistage), Normal", "en": "Dexterity (tracking), Normal" },
+          "roll": { "type": "request_check", "attribute": "Dexterity", "field": "tracking", "difficulty": "Normal" },
+          "success": { "fr": "ils sont deux et creusent toujours du même côté, vers la pompe : leur galerie passe sous la margelle", "en": "there are two of them and they always dig from the same side, toward the pump: their tunnel runs beneath the wellhead" },
+          "failure": { "fr": "la terre est retournée partout : ils peuvent venir de n'importe où", "en": "the earth is turned over everywhere: they may come from anywhere" } }
+      ],
+      "clues": [ { "fr": "Les Kobolds veulent la pierre de mana de la pompe : sa chaleur les attire.", "en": "The Kobolds want the pump's mana stone: its warmth draws them." } ],
+      "exits": [ { "scene": "night", "when": { "fr": "La nuit tombe sur le village.", "en": "Night falls on the village." } } ]
+    },
+    {
+      "id": "night",
+      "title": { "fr": "Sous la margelle", "en": "Beneath the Wellhead" },
+      "goal": { "fr": "Repousser les Kobolds fouisseurs.", "en": "Drive back the Kobold Diggers." },
+      "place": "threewells-square",
+      "notes": {
+        "fr": "Peu avant l'aube, la terre se soulève près de la margelle : deux Kobolds fouisseurs en sortent et vont droit à la pompe. On peut se battre, ou les attirer hors du village avec une autre pierre de mana ou un feu (test de ruse). Une enfant est restée près du puits : la mettre à l'abri compte autant que la pompe, et n'exige aucun jet.",
+        "en": "Shortly before dawn the earth heaves near the wellhead: two Kobold Diggers come out and head straight for the pump. They can be fought, or lured out of the village with another mana stone or a fire (a cunning check). A child has stayed near the well: getting her to safety matters as much as the pump, and takes no roll."
+      },
+      "npcs": ["rurik", "odile"],
+      "checks": [
+        { "action": { "fr": "Guetter les Kobolds dans l'ombre de la pompe", "en": "Lying in wait for the Kobolds in the pump's shadow" }, "check": { "fr": "Agilité (embuscade), Normal", "en": "Agility (ambush), Normal" },
+          "roll": { "type": "request_check", "attribute": "Agility", "field": "ambush", "difficulty": "Normal" }, "surprise": "foes",
+          "success": { "fr": "la terre se soulève à trois pas, et ils sortent sans rien voir", "en": "the earth heaves three steps away, and they come out seeing nothing" },
+          "failure": { "fr": "ils sentent la sueur et l'acier avant de sortir", "en": "they smell sweat and steel before they come out" } },
+        { "action": { "fr": "Attirer les Kobolds hors du village", "en": "Luring the Kobolds out of the village" }, "check": { "fr": "Intelligence (labyrinthes), Difficile", "en": "Intelligence (labyrinths), Hard" },
+          "roll": { "type": "request_check", "attribute": "Intelligence", "field": "labyrinths", "difficulty": "Hard" },
+          "success": { "fr": "ils suivent la chaleur jusqu'aux champs, puis au-delà (récompense « Kobolds éloignés sans combat » atteinte)", "en": "they follow the warmth to the fields, then beyond (reward \"Kobolds led away without a fight\" reached)" },
+          "failure": { "fr": "ils lèvent le museau, hésitent, et se jettent sur le porteur (start_combat)", "en": "they raise their snouts, hesitate, and throw themselves at the bearer (start_combat)" } }
+      ],
+      "encounters": [
+        { "name": { "fr": "Combat contre les Kobolds fouisseurs", "en": "Fight against the Kobold Diggers" },
+          "description": { "fr": "Deux Kobolds fouisseurs d'étage 2.", "en": "Two Kobold Diggers of floor 2." },
+          "foes": [ { "creature": "kobold-digger-2", "count": 2, "distance": "near" } ] }
+      ],
+      "plannedRewards": [
+        { "label": { "fr": "Kobolds éloignés sans combat", "en": "Kobolds led away without a fight" }, "grants": [ { "type": "award_xp", "amount": 100 } ], "avoids": "Combat contre les Kobolds fouisseurs" }
+      ],
+      "exits": [ { "scene": "dawn", "when": { "fr": "Les Kobolds sont vaincus ou partis.", "en": "The Kobolds are defeated or gone." } } ]
+    },
+    {
+      "id": "dawn",
+      "title": { "fr": "L'aube au puits", "en": "Dawn at the Well" },
+      "goal": { "fr": "Compter les vivants et recevoir les remerciements du village.", "en": "Count the living and receive the village's thanks." },
+      "place": "threewells-square",
+      "notes": {
+        "fr": "La pompe tourne. Odile rassemble 1 d'or en petite monnaie, tout ce que le village peut donner. Rurik serre la main du personnage, plus longtemps qu'il ne faut, et dit seulement qu'il passera à Corvelle : ne révèle rien de plus ici, et ne fais rejoindre personne au groupe. Court épilogue.",
+        "en": "The pump is turning. Odile gathers 1 gold in small coins, all the village can give. Rurik shakes the character's hand, longer than needed, and only says he will come by Corvelle: reveal nothing more here, and have nobody join the party. Short epilogue."
+      },
+      "npcs": ["rurik", "odile"],
+      "plannedRewards": [
+        { "label": { "fr": "Trois-Puits défendu", "en": "Threewells defended" }, "grants": [ { "type": "award_xp", "amount": 250 }, { "type": "give_money", "amount": 1, "currency": "gold" } ] }
+      ],
+      "rewards": { "fr": "Quête « Défendre Trois-Puits » accomplie (update_quest).", "en": "Quest \"Defend Threewells\" completed (update_quest)." }
+    }
+  ]
+}

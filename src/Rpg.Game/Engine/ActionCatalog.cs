@@ -22,7 +22,7 @@ internal sealed class ActionCatalog : EnginePart
     public ActionCatalog(GameEngine engine) : base(engine)
     {
         _rules = new RulesFamily(engine);
-        _families = [new WorldFamily(engine), _rules, new PartyFamily(engine), engine.Threats, engine.Trading];
+        _families = [new WorldFamily(engine), _rules, new PartyFamily(engine), engine.Threats, engine.Trading, engine.Events];
         Decisions = Rules.Decisions(Language);
         if (Decisions.Select(d => d.Name).Distinct(StringComparer.Ordinal).Count() != Decisions.Count
             || Decisions.Any(d => GmResponse.ReservedNames.Contains(d.Name)))

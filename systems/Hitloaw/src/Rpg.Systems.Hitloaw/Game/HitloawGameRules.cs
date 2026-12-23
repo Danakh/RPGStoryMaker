@@ -18,11 +18,13 @@ public sealed partial class HitloawGameRules : IGameRules
 
     private readonly Lazy<IReadOnlyList<WorldDefinition>> _worlds;
     private readonly Lazy<IReadOnlyList<Adventure>> _adventures;
+    private readonly Lazy<IReadOnlyList<CampaignDefinition>> _campaigns;
     private HitloawGameRules()
     {
         var content = new EmbeddedContent(typeof(HitloawGameRules).Assembly, "Rpg.Systems.Hitloaw");
         _worlds = new(() => content.Worlds(this));
         _adventures = new(() => content.Adventures(this));
+        _campaigns = new(() => content.Campaigns(this));
     }
 
     public static HitloawGameRules Instance { get; } = new();
@@ -33,6 +35,7 @@ public sealed partial class HitloawGameRules : IGameRules
 
     public IReadOnlyList<Adventure> Adventures => _adventures.Value;
     public IReadOnlyList<WorldDefinition> Worlds => _worlds.Value;
+    public IReadOnlyList<CampaignDefinition> Campaigns => _campaigns.Value;
 
     private static readonly Lazy<IReadOnlyList<GlossaryCategory>> Categories = new(HitloawGlossary.Categories);
     private static readonly Lazy<CompendiumIndex> Compendium = new(HitloawGlossary.Index);

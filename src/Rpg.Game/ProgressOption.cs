@@ -15,4 +15,5 @@ public sealed record ProgressOption(string Id, LocalizedText Label, LocalizedTex
 /// What the player may take next in the town of an open-world campaign (<see cref="GameEngine.TownChoices"/>): a quest of the
 /// guild's board, or the next floor of the dungeon (<paramref name="Floor"/>, its number).
 /// </summary>
-public sealed record TownChoice(Adventure Adventure, int? Floor);
+/// <param name="Asked">Someone asked the hero for it (an event, <see cref="Settings.SettingEventOutcome.Quest"/>): not a contract of the board.</param>
+public sealed record TownChoice(Adventure Adventure, int? Floor, bool Asked = false);

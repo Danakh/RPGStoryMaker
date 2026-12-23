@@ -71,6 +71,9 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
         if (Session.Remaining.Count > 0)
             start += GmPrompts.StillWanted(Language, Session.Remaining);
         TellGm(start);
+        // Neither the climax nor a scene written for the game shares the stage with an event.
+        if (!next.IsFinal && !next.Id.StartsWith(AdventureActions.GeneratedScenePrefix, StringComparison.Ordinal))
+            Events.Reach(Events.AdventureMoment, outputs);
         if (followUp >= Options.MaxFollowUps)
             return;
         // Medium quality: the scene's text may say it starts later (« le matin », after a siege at night): the answer says when.
@@ -266,6 +269,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
         Session.Suggestions.Clear();
         Log(new AdventureStarted(next.Id, next.Title));
         outputs.Note(LocalizedText.Create(l => l.Pick($"Nouvelle aventure : « {next.Title[l]} »", $"New adventure: \"{next.Title[l]}\"")));
+        Events.QuestBegins(next.Id, outputs);
     }
 
     /// <summary>
