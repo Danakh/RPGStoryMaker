@@ -146,6 +146,10 @@ else
                             <p class="muted small">@effect</p>
                         }
                     }
+                    else if (ContainsHere(chosen))
+                    {
+                        <p class="muted">@T("Vous y êtes déjà.", "You are already there.")</p>
+                    }
                     else
                     {
                         <p class="muted">
@@ -233,6 +237,16 @@ else
             if (_spots.ContainsKey(id))
                 return id;
         return null;
+    }
+
+    /// <summary>The character is in a place inside this one, however deep (the hamlet of the inn they are in).</summary>
+    private bool ContainsHere(MapPlaceDto place)
+    {
+        var at = Map.Here is { } here ? _byId.GetValueOrDefault(here) : null;
+        for (int depth = 0; at is not null && depth < 16; depth++, at = Holder(at))
+            if (at.Id == place.Id)
+                return true;
+        return false;
     }
 
     private bool HoldsHere(MapPlaceDto place) => Map.Here is { } here && SpotHolder(here) == place.Id;

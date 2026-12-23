@@ -223,13 +223,15 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
     {
         var opening = opens == Opening.None ? null
             : new Dictionary<string, IReadOnlyList<string>> { [OpeningConditions.TimeField] = OpeningConditions.TimeChoices(Language) };
+        // Set out from the map: the answer says whether the character leaves.
+        var journey = Journeys.Asked is null ? null : GmResponse.JourneyChoices(Language);
         // In the town of an open world: "scene" takes the quest or the dungeon floor the player goes to, or stays in town.
         if (Town.InTown)
             return GmResponse.Schema(Catalog.Actions.Where(a => !Catalog.PlannedOnly(a.Type)), Town.TownSceneChoices, decisions: Catalog.Decisions, suggestions: Options.SuggestActions,
-                rolls: GmResponse.RollChoices(Language), opening: opening);
+                rolls: GmResponse.RollChoices(Language), opening: opening, journey: journey);
         if (Adventure is null)
-            return opening is null ? Catalog.Schema
-                : GmResponse.Schema(Catalog.Actions, decisions: Catalog.Decisions, suggestions: Options.SuggestActions, rolls: GmResponse.RollChoices(Language), opening: opening);
+            return opening is null && journey is null ? Catalog.Schema
+                : GmResponse.Schema(Catalog.Actions, decisions: Catalog.Decisions, suggestions: Options.SuggestActions, rolls: GmResponse.RollChoices(Language), opening: opening, journey: journey);
         var scenes = AdventureActions.SceneChoices(Adventure, Session.Adventure!, Language);
         if (scenes is not null && Detours.CanGenerateScene)
             scenes = [.. scenes, AdventureActions.OffScriptLabel[Language]];
@@ -238,8 +240,8 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
         var rewards = AdventureActions.RewardChoices(Adventure, Session.Adventure!, Language, Director.Concluding);
         // Actions only planned rewards grant (XP) are left out of the schema while they are forbidden.
         bool forbidden = Catalog.Actions.Any(a => Catalog.PlannedOnly(a.Type));
-        return scenes is null && checks is null && fights is null && rewards is null && !forbidden && opening is null ? Catalog.Schema
-            : GmResponse.Schema(Catalog.Actions.Where(a => !Catalog.PlannedOnly(a.Type)), scenes, checks, fights, Catalog.Decisions, Options.SuggestActions, GmResponse.RollChoices(Language), rewards, opening);
+        return scenes is null && checks is null && fights is null && rewards is null && !forbidden && opening is null && journey is null ? Catalog.Schema
+            : GmResponse.Schema(Catalog.Actions.Where(a => !Catalog.PlannedOnly(a.Type)), scenes, checks, fights, Catalog.Decisions, Options.SuggestActions, GmResponse.RollChoices(Language), rewards, opening, journey);
     }
 
     /// <summary>

@@ -72,6 +72,8 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
             || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type))
             // A scene change asked along with the rolls happens once their result is narrated (PendingScene).
             || Session.Adventure!.PendingScene is not null || Rolls.PendingScene is not null
+            // Held back from the journey asked from the map: the player's words name a place, the character stays.
+            || Journeys.Asked is not null && c.Answer.HeldBack(Language)
                 ? null
                 : AdventureActions.MissedSceneChange(Adventure, Session.Adventure!, c.Answer, Reader.Announced(c.Answer), motion: Medium)?[Language]),
         // An NPC of an exit scene played on the spot without changing scene (medium quality: one more call when it fires).

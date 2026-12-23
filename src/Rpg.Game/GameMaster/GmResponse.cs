@@ -29,6 +29,18 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     public string? DiceWritten { get; init; }
 
     /// <summary>
+    /// The answer to a journey asked from the map (<see cref="GameEngine.TravelAsync"/>): one of <see cref="JourneyChoices"/>, null
+    /// when absent. Read by the engine only: not kept in the transcript, whose next answers do not have this field.
+    /// </summary>
+    public string? Journey { get; init; }
+
+    /// <summary>Values of the "journey" field: the character sets out, or something holds them back.</summary>
+    public static IReadOnlyList<string> JourneyChoices(Language l) => [l.Pick("en route", "sets out"), l.Pick("retenu", "held back")];
+
+    /// <summary>The answer says that something holds the character back from the journey asked.</summary>
+    public bool HeldBack(Language l) => Journey is { } journey && World.WorldState.SameName(journey, JourneyChoices(l)[1]);
+
+    /// <summary>
     /// Values of the "roll" field: none (the same label as a planned check's "none"), a dice roll, a fight. Generic on
     /// purpose: the engine only needs to know that dice will speak before the outcome.
     /// </summary>
@@ -44,7 +56,7 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
 
     /// <summary>Properties of the answer handled by the engine itself: a system's decision field cannot use these names.</summary>
     public static IReadOnlySet<string> ReservedNames { get; } = new HashSet<string>(
-        ["intents", "scene", "check", "fight", "roll", "narration", "actions", "rewards", "remaining", "suggestions", .. OpeningConditions.Fields],
+        ["intents", "journey", "scene", "check", "fight", "roll", "narration", "actions", "rewards", "remaining", "suggestions", .. OpeningConditions.Fields],
         StringComparer.Ordinal);
 
     /// <summary>The value of the decision field <paramref name="name"/>, or null.</summary>
@@ -161,7 +173,10 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         var text = narration.GetString()!.Trim();
         response = new GmResponse(text is ['{', .., '}'] ? text : Unescaped(text).Trim(), actions, scene, check, fight, decisions.Count > 0 ? decisions : null,
             Strings(root, "intents"), Strings(root, "remaining"), Strings(root, "suggestions"), roll, Strings(root, "rewards"),
-            opening.Count > 0 ? opening : null);
+            opening.Count > 0 ? opening : null)
+        {
+            Journey = root.TryGetProperty("journey", out var journey) && journey.ValueKind == JsonValueKind.String ? journey.GetString() : null,
+        };
         // Some models (Claude Haiku, asked for a narration only) write a whole answer of the usual format as the narration:
         // that inner answer is the real one (its actions, if any, else the outer ones).
         // (Checked before reading back a narration escaped twice: the inner answer's own escapes are JSON.)
@@ -287,9 +302,12 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     /// whether the answer asks for dice or starts a fight, decided before narrating.</param>
     /// <param name="opening">The opening answer's fields (<see cref="OpeningConditions"/>) and their values, as required properties
     /// right after "intents": the conditions the opening starts in, read from its text before narrating it.</param>
+    /// <param name="journey">The values of a required "journey" property right after "intents" (<see cref="JourneyChoices"/>), when the
+    /// player sets out from their map: whether the character leaves, decided before narrating.</param>
     public static LlmJsonSchema Schema(IEnumerable<GmActionDefinition> actions, IReadOnlyList<string>? scenes = null, IReadOnlyList<string>? checks = null,
         IReadOnlyList<string>? fights = null, IReadOnlyList<GmDecision>? decisions = null, bool suggestions = false, IReadOnlyList<string>? rolls = null,
-        IReadOnlyList<string>? rewards = null, IReadOnlyDictionary<string, IReadOnlyList<string>>? opening = null)
+        IReadOnlyList<string>? rewards = null, IReadOnlyDictionary<string, IReadOnlyList<string>>? opening = null,
+        IReadOnlyList<string>? journey = null)
     {
         var variants = Variants(actions);
 
@@ -303,6 +321,11 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         {
             answerProperties[name] = GmSchema.Enum(values);
             requiredProperties.Add(name);
+        }
+        if (journey is { Count: > 0 })
+        {
+            answerProperties["journey"] = GmSchema.Enum(journey);
+            requiredProperties.Add("journey");
         }
         if (scenes is { Count: > 0 })
         {

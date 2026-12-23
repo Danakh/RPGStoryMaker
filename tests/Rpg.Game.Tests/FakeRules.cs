@@ -44,7 +44,10 @@ public sealed class FakeRules : IGameRules
 
     public IPlayerCharacter LoadCharacter(JsonElement state) => new FakeCharacter(state.Deserialize<FakeCharacter.State>()!);
 
-    public IPartyRules Party(Party party) => new FakeParty(party, Challenge, Surveyed);
+    public IPartyRules Party(Party party) => new FakeParty(party, Challenge, Surveyed, OnTheWay);
+
+    /// <summary>What happens on every journey (<see cref="IPartyRules.TravelEvents"/>).</summary>
+    public IReadOnlyList<TravelEvent> OnTheWay { get; init; } = [];
 
     /// <summary>Accepts places' own data (<see cref="IGameRules.ValidatePlace"/>) when set; refused otherwise, as by default.</summary>
     public bool ReadsPlaces { get; init; }
@@ -58,8 +61,11 @@ public sealed class FakeRules : IGameRules
     public Func<Party, Rpg.Game.Adventures.Adventure, Challenge?>? Challenge { get; init; }
 
     /// <summary>The party of a <see cref="FakeCharacter"/>: everything is asked of the hero.</summary>
-    private sealed class FakeParty(Party party, Func<Party, Rpg.Game.Adventures.Adventure, Challenge?>? challenge, List<RuledPlace> surveyed) : IPartyRules
+    private sealed class FakeParty(Party party, Func<Party, Rpg.Game.Adventures.Adventure, Challenge?>? challenge, List<RuledPlace> surveyed,
+        IReadOnlyList<TravelEvent> onTheWay) : IPartyRules
     {
+        public IReadOnlyList<TravelEvent> TravelEvents(Journey journey, IRandomSource random) => onTheWay;
+
         public Party Party => party;
 
         public void Survey(IReadOnlyList<RuledPlace> places)
