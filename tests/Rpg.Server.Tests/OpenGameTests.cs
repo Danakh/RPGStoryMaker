@@ -163,6 +163,87 @@ public class OpenGameTests
         Assert.Null(api.Games.Open("system", "walk").State);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RollsAskedFor_AreMadeByThemselves_OnlyWithTheOption(bool automatic)
+    {
+        var api = new FakeGame(started: true);
+        api.AutoRolls(automatic);
+        var game = await api.OpenAsync();
+        int rolls = 2; // the first roll's answer asks for another one
+        api.Next = (_, _) =>
+        {
+            api.Saved = api.Saved with { PendingRolls = rolls-- > 0 ? ["Strength check"] : [] };
+            return Task.FromResult(api.Save("The door resists."));
+        };
+
+        await game.SendAsync("I push the door.");
+
+        Assert.Equal(automatic ? [GameTurnKind.Input, GameTurnKind.Roll, GameTurnKind.Roll] : [GameTurnKind.Input], api.Turns.Select(t => t.Kind));
+        Assert.Equal(automatic ? 0 : 1, game.State!.PendingRolls.Count);
+        Assert.False(game.Busy);
+    }
+
+    [Fact]
+    public async Task AutomaticRolls_StopAfterAFailure_AnInterruptionAnUndo_OrThePageLeft()
+    {
+        var api = new FakeGame(started: true);
+        api.AutoRolls(true);
+        var game = await api.OpenAsync();
+        GameTurnResponse Asks()
+        {
+            api.Saved = api.Saved with { PendingRolls = ["Strength check"] };
+            return api.Save("The door resists.");
+        }
+
+        // The roll fails: it waits for the player's click.
+        api.Next = (_, _) => api.Turns[^1].Kind == GameTurnKind.Roll
+            ? throw new LocalizedException("Modèle injoignable.", "Model unreachable.")
+            : Task.FromResult(Asks());
+        await game.SendAsync("I push the door.");
+        Assert.Equal([GameTurnKind.Input, GameTurnKind.Roll], api.Turns.Select(t => t.Kind));
+        Assert.Equal(("Model unreachable.", 1), (game.Error, game.State!.PendingRolls.Count));
+
+        // An undo that comes back to a roll does not make it again.
+        await game.UndoAsync();
+        Assert.Equal(2, api.Turns.Count);
+
+        // Interrupted when the turn had just been saved.
+        api.Next = async (_, ct) =>
+        {
+            Asks();
+            await Task.Delay(Timeout.Infinite, ct);
+            throw new InvalidOperationException("Never reached.");
+        };
+        var turn = game.SendAsync("I push again.");
+        game.Interrupt();
+        await turn;
+        Assert.Equal(3, api.Turns.Count);
+
+        // The page left during the turn: the roll is made when the game opens again.
+        var end = new TaskCompletionSource();
+        api.Next = async (_, _) =>
+        {
+            await end.Task;
+            return Asks();
+        };
+        turn = game.SendAsync("Once more.");
+        var left = api.Games.LeaveAsync(game);
+        end.SetResult();
+        await turn;
+        await left;
+        Assert.Equal(4, api.Turns.Count);
+        api.Next = (_, _) =>
+        {
+            api.Saved = api.Saved with { PendingRolls = [] };
+            return Task.FromResult(api.Save("It opens."));
+        };
+        game = await api.OpenAsync();
+        Assert.Equal((GameTurnKind.Roll, 5), (api.Turns[^1].Kind, api.Turns.Count));
+        Assert.Empty(game.State!.PendingRolls);
+    }
+
     [Fact]
     public async Task UndoingATurn_BringsTheTextBack()
     {
@@ -242,6 +323,8 @@ public class OpenGameTests
         public List<(GameTurnKind Kind, string? Argument)> Turns { get; } = [];
 
         public List<string> Requests { get; } = [];
+
+        public void AutoRolls(bool on) => Saved = Saved with { Options = [new GameOptionDto("auto-rolls", "Automatic dice", "", on)] };
 
         public async Task<OpenGame> OpenAsync()
         {

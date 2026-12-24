@@ -333,7 +333,7 @@ public static class PlayCommands
                 foreach (var pending in session.PendingRolls)
                     Console.WriteLine(l.Pick("Jet demandé : ", "Roll requested: ") + pending.Description[l]);
 
-                if (playerInputs is null)
+                if (playerInputs is null && !session.Options.AutoRolls)
                 {
                     Console.Write(l.Pick("[Entrée pour lancer, /quitter pour arrêter] ", "[Enter to roll, /quit to stop] "));
                     var answer = Console.ReadLine();

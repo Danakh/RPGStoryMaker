@@ -1825,6 +1825,31 @@ button.start-game {
         font-weight: normal;
     }
 
+    .game-option-row {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+        .game-option-row > label {
+            flex: 0 1 auto;
+            min-width: 0;
+        }
+
+    button.option-toggle {
+        flex: none;
+        width: 1.6rem;
+        height: 1.6rem;
+        padding: 0;
+        line-height: 1;
+        background: none;
+        color: var(--muted);
+    }
+
+        button.option-toggle:hover, button.option-toggle[aria-expanded="true"] {
+            color: var(--accent);
+        }
+
     .game-options .muted {
         font-size: 0.9em;
         margin-left: 1.6rem;

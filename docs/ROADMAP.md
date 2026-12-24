@@ -56,7 +56,7 @@ What is left of milestones 1, 2 and 5 depends almost only on the core and moves 
 | Two models | The key moments model beside an everyday one |
 | An author model | The story maker's prompt; a story's illustrations (are the moments and places well chosen, do people look like their portraits, and the same from one picture to the next); the portraits' prompts (Qwen4), LM Studio's model being unloaded while drawing |
 | An MCP client | The tools of the world chronicle (`chronicle_*`) |
-| A browser | the "Pictures" section of the Soroto window (folder of stable-diffusion.cpp chosen, server started and stopped with Soroto); the origin questions of the character creation (default option highlighted, summoned warning); the content editor's reference lists; Firefox, Safari, Ollama's `OLLAMA_ORIGINS` and LM Studio's CORS (testers' reports) |
+| A browser | The solo option "Roll the dice automatically" in a real game, and the arrows that show an option's description; the "Pictures" section of the Soroto window (folder of stable-diffusion.cpp chosen, server started and stopped with Soroto); the origin questions of the character creation (default option highlighted, summoned warning); the content editor's reference lists; Firefox, Safari, Ollama's `OLLAMA_ORIGINS` and LM Studio's CORS (testers' reports) |
 | A screen reader | The story read at the end of each turn |
 
 ## Plan towards the complete application

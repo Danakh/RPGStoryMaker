@@ -16,6 +16,9 @@ public sealed class OpenGame : IAsyncDisposable
     /// <summary>The turn being played, cancelled to interrupt it; null: none.</summary>
     private CancellationTokenSource? _stop;
 
+    /// <summary>The player interrupted the last turn: no roll follows by itself, even if that turn had just been saved.</summary>
+    private bool _interrupted;
+
     internal OpenGame(string systemId, string id, ApiClient api, UiLanguage language, GameTurnClient client, RunningTurns turns)
     {
         (SystemId, Id, _api, _language, _turns) = (systemId, id, api, language, turns);
@@ -75,13 +78,15 @@ public sealed class OpenGame : IAsyncDisposable
 
     private static int Lines(GameStateDto? state) => state is null ? 0 : state.EarlierOutputs + state.History.Count;
 
-    /// <summary>Reads the game when it opens; a new one is started.</summary>
+    /// <summary>Reads the game when it opens; a new one is started, and rolls left waiting are made if the player wants them automatic.</summary>
     public async Task LoadAsync()
     {
         _ = _line.ConnectAsync();
         await ReadAsync();
         if (Shown && State is { IsStarted: false })
             await StartAsync();
+        else if (RollsByItself)
+            await RollAsync();
     }
 
     /// <summary>Reads the game again: in another language, or after a change made elsewhere on the page. Not during a turn, whose result comes.</summary>
@@ -164,7 +169,11 @@ public sealed class OpenGame : IAsyncDisposable
     });
 
     /// <summary>Stops the turn being played: the game stays as before it.</summary>
-    public void Interrupt() => _stop?.Cancel();
+    public void Interrupt()
+    {
+        _interrupted = true;
+        _stop?.Cancel();
+    }
 
     /// <summary>A request that changes the game without a turn.</summary>
     private async Task RequestAsync(Func<Task> request)
@@ -188,8 +197,19 @@ public sealed class OpenGame : IAsyncDisposable
         }
     }
 
-    private Task<bool> PlayAsync(GameTurnKind kind, string? argument = null, string? typed = null) =>
-        TurnAsync(ct => _line.PlayAsync(kind, argument, ct), typed);
+    /// <summary>
+    /// Rolls wait and the player wants them made without a click (option auto-rolls). Not once the page is left: the game may be
+    /// forgotten at the end of its turn (<see cref="OpenGames.LeaveAsync"/>); they are made when it opens again.
+    /// </summary>
+    private bool RollsByItself => Shown && IsOn("auto-rolls") && State is { IsOver: false, PendingRolls.Count: > 0 };
+
+    /// <summary>Plays a turn, then the rolls it asks for when they are automatic: each a turn of its own, saved and undone like the others.</summary>
+    private async Task PlayAsync(GameTurnKind kind, string? argument = null, string? typed = null)
+    {
+        bool played = await TurnAsync(ct => _line.PlayAsync(kind, argument, ct), typed);
+        while (played && !_interrupted && RollsByItself)
+            played = await TurnAsync(ct => _line.PlayAsync(GameTurnKind.Roll, null, ct));
+    }
 
     /// <summary>Plays a turn, known to <see cref="RunningTurns"/>; false: it failed, or was interrupted.</summary>
     /// <param name="typed">The player's text it answers: shown meanwhile, given back if the turn fails.</param>
@@ -199,7 +219,7 @@ public sealed class OpenGame : IAsyncDisposable
             return false;
         var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var stop = new CancellationTokenSource();
-        (_stop, Ended, Busy, Error) = (stop, ended.Task, true, null);
+        (_stop, Ended, Busy, Error, _interrupted) = (stop, ended.Task, true, null, false);
         // Encounter commands are not echoed: the encounter's lines describe what was done.
         PendingInput = State?.Encounter is null ? typed : null;
         Turn.Begin();

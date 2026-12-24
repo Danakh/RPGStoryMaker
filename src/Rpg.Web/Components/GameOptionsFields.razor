@@ -1,6 +1,6 @@
 @inherits LocalizedComponent
 @* The options of a game (solo play tools: oracle, session zero…) by group: a checkbox, a list of choices or a text each, with
-   what it does (folded sections with Folding). Off unless chosen. An option asking for an attestation (adult content) is turned on only once the player
+   what it does behind an arrow, one description shown at a time (folded sections with Folding). Off unless chosen. An option asking for an attestation (adult content) is turned on only once the player
    ticks it; a one-way option (iron mode) cannot be unticked. Used by the new game form and the play page. *@
 
 @foreach (var group in Options.GroupBy(o => o.Group ?? ""))
@@ -38,32 +38,41 @@
                 @switch (option.Kind)
                 {
                     case "choice":
-                        <label>
-                            <strong>@option.Name</strong>
-                            <select value="@option.Value" disabled="@Disabled"
-                                    @onchange="e => SetAsync(option.Id, e.Value)">
-                                @foreach (var choice in option.Choices ?? [])
-                                {
-                                    <option value="@choice.Id">@choice.Name</option>
-                                }
-                            </select>
-                        </label>
+                        <div class="game-option-row">
+                            <label>
+                                <strong>@option.Name</strong>
+                                <select value="@option.Value" disabled="@Disabled"
+                                        @onchange="e => SetAsync(option.Id, e.Value)">
+                                    @foreach (var choice in option.Choices ?? [])
+                                    {
+                                        <option value="@choice.Id">@choice.Name</option>
+                                    }
+                                </select>
+                            </label>
+                            @DescriptionToggle(option)
+                        </div>
                         break;
                     case "text":
-                        <label class="game-option-text">
-                            <strong>@option.Name</strong>
-                            <input value="@option.Value" disabled="@Disabled" maxlength="500"
-                                   @onchange="e => SetAsync(option.Id, e.Value)" />
-                        </label>
+                        <div class="game-option-row">
+                            <label class="game-option-text">
+                                <strong>@option.Name</strong>
+                                <input value="@option.Value" disabled="@Disabled" maxlength="500"
+                                       @onchange="e => SetAsync(option.Id, e.Value)" />
+                            </label>
+                            @DescriptionToggle(option)
+                        </div>
                         break;
                     default:
                         bool locked = option.OneWay && option.Enabled;
                         bool waiting = option.RequiresAttestation && !option.Enabled && !_attested.Contains(option.Id);
-                        <label>
-                            <input type="checkbox" checked="@option.Enabled" disabled="@(Disabled || locked || waiting)"
-                                   @onchange="e => ToggleAsync(option.Id, e.Value)" />
-                            <strong>@option.Name</strong>
-                        </label>
+                        <div class="game-option-row">
+                            <label>
+                                <input type="checkbox" checked="@option.Enabled" disabled="@(Disabled || locked || waiting)"
+                                       @onchange="e => ToggleAsync(option.Id, e.Value)" />
+                                <strong>@option.Name</strong>
+                            </label>
+                            @DescriptionToggle(option)
+                        </div>
                         @if (option.RequiresAttestation && !option.Enabled)
                         {
                             <label class="game-option-attest">
@@ -73,10 +82,19 @@
                         }
                         break;
                 }
-                <span class="muted">@option.Description</span>
+                @if (_described == option.Id)
+                {
+                    <span class="muted">@option.Description</span>
+                }
             </li>
         }
     </ul>;
+
+    /// <summary>The arrow that shows what an option does, and hides the description of any other.</summary>
+    private RenderFragment DescriptionToggle(GameOptionDto option) =>
+    @<button type="button" class="option-toggle" aria-expanded="@(_described == option.Id ? "true" : "false")"
+             aria-label="@T($"Description : {option.Name}", $"Description: {option.Name}")" title="@T("Ce que fait cette option", "What this option does")"
+             @onclick="() => _described = _described == option.Id ? null : option.Id">@(_described == option.Id ? "▾" : "▸")</button>;
 
     [Parameter, EditorRequired] public IReadOnlyList<GameOptionDto> Options { get; set; } = [];
 
@@ -87,6 +105,9 @@
 
     /// <summary>An option was set: its id, its new value ("on"/"off", a choice's id, a text) and whether the player attested what it asks.</summary>
     [Parameter] public EventCallback<(string Id, string Value, bool Attested)> OnChanged { get; set; }
+
+    /// <summary>The option whose description is shown, in any group; null: none.</summary>
+    private string? _described;
 
     private readonly HashSet<string> _attested = [];
 

@@ -73,6 +73,12 @@ public sealed class GameOptions
     /// <summary>The judge model checks the GM's answers: the oracle's answer kept, the lines and veils respected.</summary>
     public bool JudgeChecks { get; set; }
 
+    /// <summary>
+    /// The rolls the GM asks for are made without waiting for the player. The engine still keeps them pending: the application
+    /// (web, CLI) confirms them by itself, each a turn of its own as when the player clicks.
+    /// </summary>
+    public bool AutoRolls { get; set; }
+
     /// <summary>The player may see and correct what the GM remembers (facts, notes, summaries).</summary>
     public bool MemoryEditing { get; set; }
 
@@ -99,7 +105,7 @@ public sealed class GameOptions
 
     public const string OracleId = "oracle", GmLikelihoodId = "gm-likelihood", RandomEventsId = "random-events", StoryEventsId = "story-events", ThreatsId = "threats",
         ToneId = "tone", PaceId = "pace", LinesId = "lines", VeilsId = "veils", LethalityId = "lethality", DifficultyId = "difficulty",
-        XCardId = "x-card", JudgeChecksId = "judge-checks", MemoryEditingId = "memory-editing", BranchesId = "branches", IronModeId = "iron-mode",
+        XCardId = "x-card", JudgeChecksId = "judge-checks", AutoRollsId = "auto-rolls", MemoryEditingId = "memory-editing", BranchesId = "branches", IronModeId = "iron-mode",
         FormationFightsId = "formation-fights", TacticalCombatId = "tactical-combat", AdultId = "adult";
 
     /// <summary>The values of a toggle.</summary>
@@ -184,6 +190,10 @@ public sealed class GameOptions
             new("Un bouton (ou /x) fait réécrire au MJ sa dernière narration en évitant son sujet, qui ne reviendra plus.",
                 "A button (or /x) has the GM rewrite its last narration avoiding its subject, which will not come back."),
             o => o.XCard, (o, on) => o.XCard = on),
+        Toggle(AutoRollsId, Control, new("Lancer les dés automatiquement", "Roll the dice automatically"),
+            new("Les jets demandés par le MJ sont lancés aussitôt, sans attendre votre clic, et le MJ raconte la suite.",
+                "The rolls the GM asks for are made at once, without waiting for your click, and the GM goes on with the story."),
+            o => o.AutoRolls, (o, on) => o.AutoRolls = on),
         Toggle(JudgeChecksId, Control, new("Vérifications par le juge", "Checks by the judge"),
             new("Le modèle juge relit les réponses du MJ : la réponse de l'oracle tenue, les lignes et voiles respectés (un appel de plus par réponse concernée).",
                 "The judge model rereads the GM's answers: the oracle's answer kept, the lines and veils respected (one more call per answer concerned)."),
