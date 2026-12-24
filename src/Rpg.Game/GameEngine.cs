@@ -77,6 +77,7 @@ public sealed class GameEngine
         Detours = new DetourWriter(this);
         Introduction = new IntroductionWriter(this);
         Town = new TownDirector(this);
+        Quests = new QuestDirector(this);
         SoloOracle = new SoloOracle(this);
         Recruits = new Recruits(this);
         Inputs = new InputOffers(this);
@@ -112,6 +113,7 @@ public sealed class GameEngine
     internal DetourWriter Detours { get; }
     internal IntroductionWriter Introduction { get; }
     internal TownDirector Town { get; }
+    internal QuestDirector Quests { get; }
     internal SoloOracle SoloOracle { get; }
     internal Recruits Recruits { get; }
     internal InputOffers Inputs { get; }
@@ -458,6 +460,12 @@ public sealed class GameEngine
     /// </summary>
     public bool OpenWorldDone => Town.OpenWorldDone;
 
+    /// <summary>The quests written in advance the character may take where they are, in a free game (no adventure followed); empty otherwise.</summary>
+    public IReadOnlyList<Adventure> QuestOffers => Quests.Offers;
+
+    /// <summary>Quests of a free game completed so far.</summary>
+    public int QuestsCompleted => Session.Quests.Taken.Count(Session.CompletedAdventures.Contains);
+
     /// <summary>The merchants the character can trade with now: alive, not hostile, here or with them, keeping a shop.</summary>
     public IReadOnlyList<Npc> MerchantsHere() => Trading.MerchantsHere();
 
@@ -498,6 +506,7 @@ public sealed class GameEngine
             outputs.Note(news);
             Sync();
         }
+        Quests.Refresh(outputs);
         Inputs.Complete(outputs);
         return new(outputs, [.. Session.PendingRolls], Encounter is not null, AwaitsPlayer ? [.. Session.Remaining] : [],
             AwaitsPlayer ? [.. Session.Suggestions] : []);

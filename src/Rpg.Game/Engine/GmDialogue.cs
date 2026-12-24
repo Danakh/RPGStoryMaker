@@ -263,6 +263,9 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
         if (Town.InTown)
             return GmResponse.Schema(Catalog.Actions.Where(a => !Catalog.PlannedOnly(a.Type)), Town.TownSceneChoices, decisions: Catalog.Decisions, suggestions: Options.SuggestActions,
                 rolls: GmResponse.RollChoices(Language), opening: opening, journey: journey);
+        if (Quests.SceneChoices is { Count: > 0 } quests)
+            return GmResponse.Schema(Catalog.Actions, quests, decisions: Catalog.Decisions, suggestions: Options.SuggestActions,
+                rolls: GmResponse.RollChoices(Language), opening: opening, journey: journey);
         if (Adventure is null)
             return opening is null && journey is null ? Catalog.Schema
                 : GmResponse.Schema(Catalog.Actions, decisions: Catalog.Decisions, suggestions: Options.SuggestActions, rolls: GmResponse.RollChoices(Language), opening: opening, journey: journey);
@@ -381,6 +384,8 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
             reminder += " " + decision.Instruction;
         if (Town.TownReminder() is { } town)
             reminder += " " + town;
+        if (Quests.Reminder() is { } quests)
+            reminder += " " + quests;
         if (Adventure is not null && AdventureActions.Reminder(Adventure, Session.Adventure!, Language, Director.AdventureSceneInputs()) is { Length: > 0 } adventureReminder)
             reminder += " " + adventureReminder;
         if (Medium && Adventure is not null && AdventureActions.ToDiscover(Adventure, Session.Adventure!, Session.World, Language) is { Length: > 0 } discover)

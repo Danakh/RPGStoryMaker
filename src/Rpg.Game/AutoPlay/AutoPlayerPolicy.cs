@@ -2,6 +2,8 @@ using Rpg.Game.Engine;
 using Rpg.Game.Rules;
 using Rpg.Localization;
 
+using Rpg.Game.GameMaster;
+
 namespace Rpg.Game.AutoPlay;
 
 /// <summary>An input chosen by an automatic player, and where it comes from (<see cref="AutoPlayInputSource"/>).</summary>
@@ -60,6 +62,11 @@ public sealed class SuggestionPolicy(ulong seed, bool vary = false) : IAutoPlaye
         // An input the model declined is never sent again: it would be declined again (the engine keeps them).
         bool Fresh(string input) => !sent.Contains(TextKeys.Normalize(input)) && !engine.IsRefusedInput(input);
         static Task<AutoPlayerInput?> Chosen(string text, string source) => Task.FromResult<AutoPlayerInput?>(new AutoPlayerInput(text, source));
+        // Free play with quests at hand: the player asks for work, then takes the first quest.
+        if (engine.QuestOffers is [var quest, ..])
+            foreach (var input in new[] { QuestPrompts.LookForWork, QuestPrompts.Accept(quest) })
+                if (Fresh(input[session.Language]))
+                    return Chosen(input[session.Language], AutoPlayInputSource.Suggestion);
         var remaining = session.Remaining.FirstOrDefault(Fresh);
         if (remaining is not null)
             return Chosen(remaining, AutoPlayInputSource.Remaining);

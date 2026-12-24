@@ -1,0 +1,316 @@
+// Generic disappearance: someone has been missing for three days; why is the twist.
+// Four scenes: the family, the last place, the hideout (which can be talked out of), the return and what to reveal.
+{
+  "id": "missing",
+  "minLevel": 1,
+  "maxLevel": 16,
+  "people": { "giver": {"at": "start", "pool": "host"} },
+  "fights": [
+    {
+      "id": "hideout",
+      "strength": "moderate",
+      "npc": "captor",
+      "distance": "near",
+      "leaders": ["bandit", "scout", "tough", "spy", "bandit-captain", "berserker", "warrior-veteran", "tough-boss", "gladiator", "mage", "assassin"],
+      "troops": ["bandit", "tough", "scout", "bandit-captain", "berserker", "warrior-veteran", "tough-boss", "gladiator"]
+    }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": { "fr": "Aubert Lagrange", "en": "Albert Granger" },
+        "description": { "fr": "Tient la salle commune où tout se raconte ; tablier propre, mémoire longue.", "en": "Keeps the common room where everything gets told; clean apron, long memory." }
+      },
+      {
+        "id": "quest-host",
+        "name": { "fr": "Clémence Dubief", "en": "Clemence Fielding" },
+        "description": { "fr": "Veille sur les affaires de l'endroit ; trousseau de clés, patience infinie.", "en": "Looks after the affairs of the place; a bunch of keys, endless patience." }
+      }
+    ],
+    "kin": [
+      {
+        "name": { "fr": "Rosalie Fauvel", "en": "Rosalie Fawn" },
+        "description": { "fr": "De la famille de la personne disparue ; yeux rougis, un châle serré dans les poings.", "en": "Family of the missing person; reddened eyes, a shawl clenched in both fists." }
+      },
+      {
+        "name": { "fr": "Honoré Vasseur", "en": "Honor Vassal" },
+        "description": { "fr": "De la famille de la personne disparue ; dos voûté, n'a rien mangé depuis trois jours.", "en": "Family of the missing person; a stooped back, has not eaten for three days." }
+      },
+      {
+        "name": { "fr": "Edwige Marlin", "en": "Edwina Marlin" },
+        "description": { "fr": "De la famille de la personne disparue ; parle trop vite, s'arrête au milieu des phrases.", "en": "Family of the missing person; talks too fast, stops in the middle of sentences." }
+      }
+    ],
+    "lost": [
+      {
+        "name": { "fr": "Camille Aubépin", "en": "Robin Hawthorn" },
+        "description": { "fr": "Vingt ans à peine ; une cicatrice au menton, une veste bleue rapiécée au coude.", "en": "Barely twenty; a scar on the chin, a blue jacket patched at the elbow." }
+      },
+      {
+        "name": { "fr": "Alix Corbin", "en": "Alex Corbin" },
+        "description": { "fr": "Vingt ans à peine ; cheveux roux coupés court, une bague d'étain au pouce.", "en": "Barely twenty; short red hair, a pewter ring on the thumb." }
+      },
+      {
+        "name": { "fr": "Dominique Sorel", "en": "Morgan Sorrel" },
+        "description": { "fr": "Vingt ans à peine ; une flûte de buis à la ceinture, un rire qui porte loin.", "en": "Barely twenty; a boxwood flute at the belt, a laugh that carries far." }
+      }
+    ],
+    "chief": [
+      {
+        "name": { "fr": "La Louche", "en": "Ladle" },
+        "description": { "fr": "À la tête d'une petite bande ; bras de forgeron, une cuillère de fer passée à la ceinture.", "en": "Leads a small band; a smith's arms, an iron spoon stuck in the belt." }
+      },
+      {
+        "name": { "fr": "Brise-Verrou", "en": "Lockbreaker" },
+        "description": { "fr": "À la tête d'une petite bande ; doigts agiles, manteau trop riche pour l'endroit.", "en": "Leads a small band; nimble fingers, a coat too rich for the place." }
+      },
+      {
+        "name": { "fr": "Vieille-Lame", "en": "Old Blade" },
+        "description": { "fr": "À la tête d'une petite bande ; cheveux blancs, une épée mieux entretenue que ses bottes.", "en": "Leads a small band; white hair, a sword better kept than the boots." }
+      }
+    ],
+    "seen": [
+      {
+        "place": { "fr": "Le lavoir désert", "en": "The Empty Washhouse" },
+        "look": { "fr": "Un toit bas au-dessus d'une eau immobile, à l'écart des maisons ; une lanterne brisée au sol.", "en": "A low roof over still water, away from the houses; a broken lantern on the ground." }
+      },
+      {
+        "place": { "fr": "Le vieux verger", "en": "The Old Orchard" },
+        "look": { "fr": "Des pommiers tordus derrière un mur écroulé ; l'herbe est foulée autour d'un arbre.", "en": "Twisted apple trees behind a crumbled wall; the grass is trodden around one tree." }
+      },
+      {
+        "place": { "fr": "La croisée des bornes", "en": "Milestone Cross" },
+        "look": { "fr": "Un carrefour hors des dernières maisons ; trois bornes moussues, des ornières fraîches.", "en": "A crossroads beyond the last houses; three mossy milestones, fresh ruts." }
+      }
+    ],
+    "hideout": [
+      {
+        "place": { "fr": "Le moulin muet", "en": "The Silent Mill" },
+        "look": { "fr": "Un moulin aux ailes brisées ; de la fumée sort d'une fenêtre qui devrait être vide.", "en": "A mill with broken sails; smoke comes from a window that should be empty." }
+      },
+      {
+        "place": { "fr": "La tour de guet abandonnée", "en": "The Abandoned Watchtower" },
+        "look": { "fr": "Une tour trapue sans toit ; une échelle retirée, une lueur au premier étage.", "en": "A squat, roofless tower; a ladder pulled up, a glow on the upper floor." }
+      },
+      {
+        "terrains": ["swamp"],
+        "place": { "fr": "La maison sur pieux", "en": "The House on Piles" },
+        "look": { "fr": "Une cabane au bout d'un ponton pourri, une barque amarrée dessous.", "en": "A shack at the end of a rotten jetty, a boat moored beneath it." }
+      },
+      {
+        "terrains": ["mountain", "hill"],
+        "place": { "fr": "La mine murée", "en": "The Walled-Up Mine" },
+        "look": { "fr": "Une galerie dont les planches ont été déclouées ; une lampe brûle plus loin.", "en": "A gallery whose boards have been pried off; a lamp burns farther in." }
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "{lost.name} n'a pas été enlevé de force : c'est une fuite. {lost.name} a rejoint la bande {de:chief.name} pour échapper à un mariage arrangé par sa famille, et regrette déjà : la bande prépare un cambriolage et refuse tout départ.",
+          "en": "No one took {lost.name} by force: it was an escape. {lost.name} joined {chief.name}'s band to get away from a marriage arranged by the family, and regrets it already: the band is planning a burglary and lets no one leave."
+        },
+        "hint": { "fr": "{kin.name} parle d'une dispute, la veille, puis se tait : il était question d'un mariage", "en": "{kin.name} mentions a quarrel the day before, then falls silent: it was about a marriage" },
+        "clue": { "fr": "un sac préparé à l'avance a été caché ici : le départ était voulu", "en": "a bag packed in advance was hidden here: the departure was meant" },
+        "terms": { "fr": "{chief.name} craint surtout d'être vendu à la garde : la promesse du silence sur la cachette suffit", "en": "what {chief.name} fears most is being sold to the watch: a promise of silence about the hideout is enough" },
+        "choice": {
+          "fr": "{lost.name} ne veut pas de ce mariage. Convaincre {kin.name} d'y renoncer : {giver.name}, qui approuve, ajoute {side}. Aider {lost.name} à repartir ailleurs, et le cacher {a:kin.name} : {lost.name} donne {side}, toutes ses économies.",
+          "en": "{lost.name} does not want this marriage. Convince {kin.name} to give it up: {giver.name}, who approves, adds {side}. Help {lost.name} leave for somewhere else, and hide it from {kin.name}: {lost.name} gives {side}, a life's savings."
+        },
+        "one": { "fr": "Famille réconciliée", "en": "Family reconciled" },
+        "two": { "fr": "Départ couvert", "en": "Departure covered" }
+      },
+      {
+        "truth": { "fr": "{chief.name} détient {lost.name} contre une dette de jeu que {kin.name} n'a jamais avouée. Une lettre de rançon est arrivée ; {kin.name} l'a brûlée par honte et n'en a parlé à personne.", "en": "{chief.name} is holding {lost.name} against a gambling debt {kin.name} has never confessed. A ransom letter came; {kin.name} burned it out of shame and told no one." },
+        "hint": { "fr": "{kin.name} connaît le nom {de:chief.name} et l'a laissé échapper : une dette de jeu est derrière tout cela", "en": "{kin.name} knows the name of {chief.name} and let it slip: a gambling debt is behind all this" },
+        "clue": { "fr": "un jeton de jeu marqué d'une croix, comme on en laisse aux mauvais payeurs", "en": "a gaming token marked with a cross, the kind left for those who do not pay" },
+        "terms": { "fr": "{chief.name} veut son argent, pas des ennuis : un gage, une promesse d'échéance crédible ou la honte d'avoir pris quelqu'un qui ne devait rien", "en": "{chief.name} wants the money, not trouble: a pledge, a believable promise to pay by a set day, or the shame of having taken someone who owed nothing" },
+        "choice": {
+          "fr": "{lost.name} demande pourquoi tout cela est arrivé. Pousser {kin.name} à avouer la dette devant tous : {giver.name}, soulagé, ajoute {side}. Garder le secret {de:kin.name} : {kin.name} donne {side} en remerciement.",
+          "en": "{lost.name} asks why all this happened. Push {kin.name} to confess the debt before everyone: {giver.name}, relieved, adds {side}. Keep {kin.name}'s secret: {kin.name} gives {side} in thanks."
+        },
+        "one": { "fr": "Dette avouée", "en": "Debt confessed" },
+        "two": { "fr": "Secret gardé", "en": "Secret kept" }
+      },
+      {
+        "truth": { "fr": "{lost.name} a vu {chief.name} enterrer un coffre volé au trésor {de:start.name}. {chief.name} ne tue pas les innocents, mais ne sait plus quoi faire de ce témoin.", "en": "{lost.name} saw {chief.name} bury a chest stolen from the treasury of {start.name}. {chief.name} does not kill innocents, but no longer knows what to do with this witness." },
+        "hint": { "fr": "{kin.name} se souvient d'une phrase : « J'ai vu quelque chose que je n'aurais pas dû voir »", "en": "{kin.name} remembers a sentence: \"I saw something I should not have seen\"" },
+        "clue": { "fr": "de la terre fraîchement remuée, et la marque d'un coffre traîné sur le sol", "en": "freshly turned earth, and the mark of a chest dragged along the ground" },
+        "terms": { "fr": "{chief.name} cherche une porte de sortie : une nuit d'avance pour quitter la région contre la liberté {de:lost.name}", "en": "{chief.name} is looking for a way out: a night's head start to leave the region in exchange for {lost.name}'s freedom" },
+        "choice": { "fr": "{lost.name} sait où est le coffre volé. Le rendre {a:start.name} : {giver.name} remet {side} de récompense. Le partager avec {lost.name} sans rien dire : {side} pour le personnage.", "en": "{lost.name} knows where the stolen chest is. Give it back to {start.name}: {giver.name} hands over a reward of {side}. Share it with {lost.name} and say nothing: {side} for the character." },
+        "one": { "fr": "Coffre rendu", "en": "Chest returned" },
+        "two": { "fr": "Coffre partagé", "en": "Chest shared" }
+      }
+    ]
+  },
+  "adventure": {
+    "title": { "fr": "La disparition {de:lost.name}", "en": "The Disappearance of {lost.name}" },
+    "summary": { "fr": "{giver.name}, {a:start.name}, cherche quelqu'un pour retrouver {lost.name}, que sa famille n'a pas vu depuis trois jours. Prime : {bounty}, payée au retour.", "en": "{giver.name}, in {start.name}, is looking for someone to find {lost.name}, whom the family has not seen for three days. Bounty: {bounty}, paid on return." },
+    "hook": { "fr": "{giver.name} présente au personnage {kin.name}, de la famille {de:lost.name}. Trois jours sans nouvelles. La prime est de {bounty}, réunie par les voisins.", "en": "{giver.name} introduces the character to {kin.name}, of {lost.name}'s family. Three days without news. The bounty is {bounty}, collected by the neighbors." },
+    "background": { "fr": "{twist.truth} La bande se cache à « {hideout.place} ».", "en": "{twist.truth} The band is hiding at \"{hideout.place}\"." },
+    "quest": {
+      "title": { "fr": "La disparition {de:lost.name}", "en": "The Disappearance of {lost.name}" },
+      "goal": { "fr": "Retrouver {lost.name}, puis revenir voir {giver.name}, qui paiera {bounty}.", "en": "Find {lost.name}, then come back to {giver.name}, who will pay {bounty}." }
+    },
+    "known": ["{giver.id}"],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-kin",
+        "name": "{kin.name}",
+        "description": "{kin.description}",
+        "attitude": "friendly",
+        "secret": { "fr": "{twist.hint}.", "en": "{twist.hint}." }
+      },
+      {
+        "id": "quest-lost",
+        "name": "{lost.name}",
+        "description": "{lost.description}",
+        "attitude": "friendly",
+        "secret": { "fr": "{twist.truth}", "en": "{twist.truth}" }
+      },
+      {
+        "id": "captor",
+        "name": "{chief.name}",
+        "description": "{chief.description}",
+        "attitude": "hostile",
+        "creature": "{leader.hideout}",
+        "secret": { "fr": "{twist.truth} Pour s'entendre : {twist.terms}.", "en": "{twist.truth} To come to terms: {twist.terms}." }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "worry",
+        "title": { "fr": "Trois jours sans nouvelles", "en": "Three Days Without News" },
+        "goal": { "fr": "Apprendre qui a disparu, et où on l'a vu pour la dernière fois.", "en": "Learn who is missing, and where they were last seen." },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{giver.name} et {kin.name} décrivent {lost.name} : {lost.description} On l'a vu pour la dernière fois à « {seen.place} », le soir. {kin.name} cache quelque chose et le dira à qui sait écouter : {twist.hint}. La prime, {bounty}, est fixée. Pas de combat ici.",
+          "en": "{giver.name} and {kin.name} describe {lost.name}: {lost.description} The last sighting was at \"{seen.place}\", in the evening. {kin.name} is hiding something and will tell whoever knows how to listen: {twist.hint}. The bounty, {bounty}, is set. No fight here."
+        },
+        "npcs": ["{giver.id}", "quest-kin"],
+        "checks": [
+          {
+            "action": { "fr": "Amener {kin.name} à tout dire", "en": "Bringing {kin.name} to tell everything" },
+            "check": { "fr": "Intuition, DD {dc.medium}", "en": "Insight, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Insight", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{twist.hint}", "en": "{twist.hint}" },
+            "failure": { "fr": "{kin.name} se ferme et répète la même histoire", "en": "{kin.name} closes up and repeats the same story" }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "last-seen",
+            "when": { "fr": "Le personnage part pour le dernier endroit où l'on a vu {lost.name}.", "en": "The character sets off for the last place {lost.name} was seen." }
+          }
+        ]
+      },
+      {
+        "id": "last-seen",
+        "title": { "fr": "Le dernier endroit", "en": "The Last Place" },
+        "goal": { "fr": "Trouver où est {lost.name}.", "en": "Find out where {lost.name} is." },
+        "location": { "name": "{seen.place}", "description": "{seen.look}" },
+        "notes": {
+          "fr": "{seen.look} Les traces de plusieurs personnes partent vers « {hideout.place} », à moins d'une heure. Une fouille révèle : {twist.clue}. Un gamin du voisinage a tout vu de loin et parlera si on est gentil avec lui. Un échec retarde, mais la direction finit par se savoir. Pas de combat ici.",
+          "en": "{seen.look} The tracks of several people lead toward \"{hideout.place}\", less than an hour away. A search reveals: {twist.clue}. A neighborhood child saw it all from afar and will talk to anyone kind. A failure delays, but the direction comes out in the end. No fight here."
+        },
+        "checks": [
+          {
+            "action": { "fr": "Fouiller les lieux", "en": "Searching the place" },
+            "check": { "fr": "Investigation, DD {dc.medium}", "en": "Investigation, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Investigation", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{twist.clue}", "en": "{twist.clue}" },
+            "failure": { "fr": "rien que de la boue et des feuilles", "en": "nothing but mud and leaves" }
+          },
+          {
+            "action": { "fr": "Suivre les traces", "en": "Following the tracks" },
+            "check": { "fr": "Survie, DD {dc.medium}", "en": "Survival, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Survival", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "quatre ou cinq personnes, dont une qui marche au milieu : elles vont vers « {hideout.place} »", "en": "four or five people, one of them walking in the middle: they go toward \"{hideout.place}\"" },
+            "failure": { "fr": "les traces se perdent ; il faut une heure de plus et l'aide du gamin", "en": "the tracks fade; it takes one more hour and the child's help" }
+          }
+        ],
+        "clues": [{"fr": "{twist.clue}", "en": "{twist.clue}"}],
+        "exits": [
+          {
+            "scene": "hideout",
+            "when": { "fr": "Le personnage sait où aller et rejoint la cachette.", "en": "The character knows where to go and reaches the hideout." }
+          }
+        ]
+      },
+      {
+        "id": "hideout",
+        "title": { "fr": "La cachette", "en": "The Hideout" },
+        "goal": { "fr": "Ramener {lost.name}, par la parole, la ruse ou la force.", "en": "Bring {lost.name} back, by words, cunning or force." },
+        "location": { "name": "{hideout.place}", "description": "{hideout.look}" },
+        "notes": {
+          "fr": "{hideout.look} {chief.name} et sa bande gardent {lost.name} à l'intérieur, sans mauvais traitement. {chief.name} parle avant de se battre. Pour s'entendre : {twist.terms}. {lost.name} dit la vérité dès que c'est possible. La bande attaque si on force l'entrée ou si on la menace sans l'impressionner ; {chief.name}, sans plus personne, se rend ou s'enfuit.",
+          "en": "{hideout.look} {chief.name} and the band keep {lost.name} inside, unharmed. {chief.name} talks before fighting. To come to terms: {twist.terms}. {lost.name} tells the truth as soon as possible. The band attacks if someone forces the way in or threatens without impressing; {chief.name}, once alone, surrenders or flees."
+        },
+        "npcs": ["captor", "quest-lost"],
+        "checks": [
+          {
+            "action": { "fr": "Approcher de la cachette sans être vu", "en": "Approaching the hideout unseen" },
+            "check": { "fr": "Discrétion, DD {dc.medium}", "en": "Stealth, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Stealth", "dc": "{dc.medium}", "mode": "normal" },
+            "surprise": "foes",
+            "success": { "fr": "personne n'a donné l'alerte : le personnage voit qui est là, et {lost.name} au fond", "en": "no one raised the alarm: the character sees who is there, and {lost.name} at the back" },
+            "failure": { "fr": "un guetteur siffle ; la bande attend, armes en main", "en": "a lookout whistles; the band is waiting, weapons in hand" }
+          },
+          {
+            "action": { "fr": "Négocier la liberté {de:lost.name}", "en": "Negotiating {lost.name}'s freedom" },
+            "check": { "fr": "Persuasion, DD {dc.medium}", "en": "Persuasion, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{chief.name} ouvre la porte et laisse partir {lost.name} (récompense « Liberté obtenue sans combat » atteinte)", "en": "{chief.name} opens the door and lets {lost.name} go (reward \"Freedom won without a fight\" reached)" },
+            "failure": { "fr": "{chief.name} n'y croit pas : le combat éclate", "en": "{chief.name} does not believe it: the fight breaks out" }
+          },
+          {
+            "action": { "fr": "Impressionner la bande", "en": "Overawing the band" },
+            "check": { "fr": "Intimidation, DD {dc.hard}", "en": "Intimidation, DC {dc.hard}" },
+            "roll": { "type": "request_check", "test": "Intimidation", "dc": "{dc.hard}", "mode": "normal" },
+            "success": { "fr": "la bande lâche prise et détale (récompense « Liberté obtenue sans combat » atteinte)", "en": "the band lets go and runs (reward \"Freedom won without a fight\" reached)" },
+            "failure": { "fr": "la menace tombe à plat : le combat éclate", "en": "the threat falls flat: the fight breaks out" }
+          }
+        ],
+        "encounters": [
+          {
+            "name": { "fr": "Combat contre la bande de la cachette", "en": "Fight against the band of the hideout" },
+            "description": { "fr": "{chief.name} et sa bande ({fight.hideout}), si on force l'entrée ou si on les menace en vain.", "en": "{chief.name} and the band ({fight.hideout}), if someone forces the way in or threatens them in vain." },
+            "foes": "{foes.hideout}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Liberté obtenue sans combat", "en": "Freedom won without a fight" },
+            "grants": "{grants.avoid.hideout}",
+            "avoids": "Fight against the band of the hideout"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "return",
+            "when": { "fr": "{lost.name} est libre et rentre {a:start.name} avec le personnage.", "en": "{lost.name} is free and goes back to {start.name} with the character." }
+          }
+        ]
+      },
+      {
+        "id": "return",
+        "title": { "fr": "Le retour", "en": "The Return" },
+        "goal": { "fr": "Rendre {lost.name} aux siens, toucher la prime et décider de ce qu'on révèle.", "en": "Bring {lost.name} home, collect the bounty and decide what to reveal." },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "Retour {a:start.name} (change_location « {giver.placeName} »). {giver.name} paie {bounty} dès que {lost.name} est là. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.",
+          "en": "Back in {start.name} (change_location \"{giver.placeName}\"). {giver.name} pays {bounty} as soon as {lost.name} is there. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter."
+        },
+        "follows": ["quest-lost"],
+        "npcs": ["{giver.id}", "quest-kin", "quest-lost"],
+        "plannedRewards": [
+          { "label": {"fr": "{lost.name} de retour et prime versée", "en": "{lost.name} back home and bounty paid"}, "grants": "{grants.bounty}" },
+          { "label": "{twist.one}", "grants": "{grants.side}" },
+          { "label": "{twist.two}", "grants": "{grants.side}" }
+        ],
+        "rewards": { "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « La disparition {de:lost.name} » accomplie (update_quest).", "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"The Disappearance of {lost.name}\" completed (update_quest)." }
+      }
+    ]
+  }
+}

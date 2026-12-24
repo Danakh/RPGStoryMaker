@@ -98,6 +98,8 @@ dotnet run --project src/Rpg.Cli -- play continue thorin --preset lmstudio [--no
 dotnet run --project src/Rpg.Cli -- play new Mira --adventure willowford-shrine --preset claude-code --model sonnet --timeout 600
 dotnet run --project src/Rpg.Cli -- play new Pip --llm mock --script systems/Srd521/scenarios/sanctuaire-fr.json --seed 4   # no model
 dotnet run --project src/Rpg.Cli -- play adventures            # or: play worlds / play campaigns
+dotnet run --project src/Rpg.Cli -- play quests escort --world sunreach-lands --place highcairn --levels 3,3 --seed 1   # a generic quest as the engine fills it
+dotnet run --project src/Rpg.Cli -- play auto Thorin --world sunreach-lands --quest escort --place highcairn --preset lmstudio --model qwen4-35b-a3b --seed 1   # play one; --quests 2 without --quest: a free game, two quests
 
 # Content written by a chatbot / MCP
 dotnet run --project src/Rpg.Cli -- author prompt world --request "Un archipel nordique" --out prompt.txt

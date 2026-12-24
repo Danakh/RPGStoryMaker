@@ -34,6 +34,9 @@ public static class PlayCommands
             case "campaigns":
                 return Campaigns(Library(context, rules), language);
 
+            case "quests":
+                return QuestCommands.Show(cli, rules, Library(context, rules), language);
+
             case "new":
             {
                 var name = cli.Positional.ElementAtOrDefault(2)
@@ -42,6 +45,8 @@ public static class PlayCommands
                 var script = cli.Get("script") is { } path ? ScenarioScript.Load(path) : null;
                 var seed = cli.GetULong("seed") ?? (ulong)Random.Shared.NextInt64();
                 var (setting, adventure) = Library(context, rules).Setup(cli.Get("world"), cli.Get("campaign"), cli.Get("adventure") ?? script?.Adventure);
+                if (cli.Get("quest") is not null)
+                    (setting, adventure) = QuestCommands.Fill(cli, rules, setting, [character, .. Companions(context, module, cli, name).Select(c => c.Character)], seed);
                 var title = cli.Get("title") ?? character.Name;
                 var companions = Companions(context, module, cli, name);
                 if (PartySizeAdvice.Warning(setting?.Campaign?.PartySize ?? adventure?.PartySize ?? 1, 1 + companions.Count) is { } warning)
@@ -87,8 +92,8 @@ public static class PlayCommands
             }
 
             default:
-                throw new LocalizedException("Sous-commande attendue : list, adventures, worlds, campaigns, new, continue, auto, story ou delete.",
-                    "Expected subcommand: list, adventures, worlds, campaigns, new, continue, auto, story or delete.");
+                throw new LocalizedException("Sous-commande attendue : list, adventures, worlds, campaigns, quests, new, continue, auto, story ou delete.",
+                    "Expected subcommand: list, adventures, worlds, campaigns, quests, new, continue, auto, story or delete.");
         }
     }
 
@@ -647,7 +652,9 @@ public static class PlayCommands
     {
         if (engine.ProgressOptions is not { Count: > 0 } options)
             return;
-        Console.WriteLine(engine.InTown
+        Console.WriteLine(engine.QuestOffers.Count > 0
+            ? l.Pick("⚙ Moteur — quêtes à prendre ici ; « /avancer <n> » pour l'accepter (ou dites-le au MJ) :", "⚙ Engine — quests to take here; \"/advance <n>\" to accept one (or tell the GM):")
+            : engine.InTown
             ? l.Pick("⚙ Moteur — en ville ; « /avancer <n> » pour partir (ou dites-le au MJ) :", "⚙ Engine — in town; \"/advance <n>\" to set off (or tell the GM):")
             : l.Pick("⚙ Moteur — la scène s'éternise ; « /avancer <n> » pour faire avancer l'histoire :",
                 "⚙ Engine — the scene drags on; \"/advance <n>\" to move the story on:"));

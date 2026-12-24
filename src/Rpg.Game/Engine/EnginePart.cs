@@ -59,6 +59,7 @@ internal abstract class EnginePart(GameEngine engine)
     protected Journeys Journeys => Engine.Journeys;
     protected AdventureDirector Director => Engine.Director;
     protected TownDirector Town => Engine.Town;
+    protected QuestDirector Quests => Engine.Quests;
     protected DetourWriter Detours => Engine.Detours;
     protected SoloOracle SoloOracle => Engine.SoloOracle;
     protected InputOffers Inputs => Engine.Inputs;

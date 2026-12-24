@@ -61,6 +61,8 @@ internal static class AutoPlayCommands
                     break;
                 var character = module.LoadCharacter(context, name);
                 var (setting, adventure) = library.Setup(cli.Get("world"), cli.Get("campaign"), cli.Get("adventure") ?? script?.Adventure);
+                if (cli.Get("quest") is not null)
+                    (setting, adventure) = QuestCommands.Fill(cli, rules, setting, [character, .. PlayCommands.Companions(context, module, cli, name).Select(c => c.Character)], seed);
                 var title = !batch && cli.Get("title") is { } given ? given : l.Pick($"{character.Name} auto", $"{character.Name} auto");
                 var session = GameSession.Create(repository.NewId(title), title, rules, character, l, seed, cli.Get("premise") ?? script?.Premise, adventure, setting,
                     PlayCommands.Companions(context, module, cli, name), PlayCommands.NewGameOptions(cli));
@@ -116,6 +118,7 @@ internal static class AutoPlayCommands
         var options = new AutoPlayerOptions
         {
             MaxInputs = cli.GetInt("max-inputs", new AutoPlayerOptions().MaxInputs),
+            Quests = cli.GetInt("quests", new AutoPlayerOptions().Quests),
             MaxConsecutiveFailures = cli.GetInt("max-failures", new AutoPlayerOptions().MaxConsecutiveFailures),
             ForceProgressAfter = cli.GetInt("force-progress", new AutoPlayerOptions().ForceProgressAfter),
         };

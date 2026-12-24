@@ -28,6 +28,8 @@ const string GenericUsageFr = """
           Nouvelle partie avec le MJ (le personnage est copié dans la partie) ; --campaign : campagne (monde + aventures) ;
           --world : partie libre dans un monde ; --adventure : aventure écrite suivie par le MJ
       rpg play adventures | worlds | campaigns  Aventures, mondes et campagnes (du système et les vôtres)
+      rpg play quests [<gabarit>] --world <id> --place <localité> [--levels 3,3] [--seed N] [--json]   Quêtes génériques telles que le moteur les remplit
+          --quest <gabarit> --place <localité> [--to <localité>] avec play new ou play auto : commencer par une quête générique
       rpg play continue <partie> [options LLM]   Reprend une partie
       rpg play list | delete <partie>
       rpg play story <partie> [--out f.md|f.html] [--html] [--brief]   La partie en récit (Markdown, ou page HTML)
@@ -84,6 +86,8 @@ const string GenericUsageEn = """
           New game with the GM (the character is copied into the game); --campaign: campaign (world + adventures);
           --world: free play in a world; --adventure: written adventure the GM follows
       rpg play adventures | worlds | campaigns  Adventures, worlds and campaigns (the system's and yours)
+      rpg play quests [<frame>] --world <id> --place <settlement> [--levels 3,3] [--seed N] [--json]   Generic quests as the engine fills them
+          --quest <frame> --place <settlement> [--to <settlement>] with play new or play auto: start with a generic quest
       rpg play continue <game> [LLM options]     Resume a game
       rpg play list | delete <game>
       rpg play story <game> [--out f.md|f.html] [--html] [--brief]     The game as a story (Markdown, or an HTML page)

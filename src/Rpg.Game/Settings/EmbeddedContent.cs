@@ -27,6 +27,10 @@ public sealed class EmbeddedContent(Assembly assembly, string prefix)
                 c => c.Validate(rules.Worlds.FirstOrDefault(w => w.Id == c.World), id => rules.Adventures.FirstOrDefault(a => a.Id == id), rules))
             .OrderBy(c => c.Level).ThenBy(c => c.OpenWorld is not null).ThenBy(c => c.Id, StringComparer.Ordinal)];
 
+    /// <summary>The frames of the generic quests ("&lt;prefix&gt;.Quests.…"), by id.</summary>
+    public IReadOnlyList<Quests.QuestFrame> QuestFrames() =>
+        [.. Load<Quests.QuestFrame>("Quests", q => q.Id, _ => null, q => q.Validate()).OrderBy(q => q.Id, StringComparer.Ordinal)];
+
     private List<T> Load<T>(string folder, Func<T, string> id, Func<T, object?> language, Func<T, IReadOnlyList<string>> validate)
     {
         var start = $"{prefix}.{folder}.";

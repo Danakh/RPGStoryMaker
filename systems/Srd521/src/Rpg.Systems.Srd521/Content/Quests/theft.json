@@ -1,0 +1,290 @@
+// Generic theft: an object to recover in the settlement itself; who is in the wrong is the twist.
+// Four scenes: the complaint, the scene of the theft, the fence (bargain, trick or fight), to whom the object goes.
+{
+  "id": "theft",
+  "minLevel": 1,
+  "maxLevel": 16,
+  "people": { "giver": {"at": "start", "pool": "host"} },
+  "fights": [
+    {
+      "id": "den",
+      "strength": "moderate",
+      "npc": "fence",
+      "distance": "near",
+      "leaders": ["bandit", "scout", "tough", "spy", "bandit-captain", "berserker", "warrior-veteran", "tough-boss", "gladiator", "mage", "assassin"],
+      "troops": ["bandit", "tough", "scout", "bandit-captain", "berserker", "warrior-veteran", "tough-boss", "gladiator"]
+    }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": { "fr": "Lubin Carteret", "en": "Lubin Carter" },
+        "description": { "fr": "Règle les querelles de l'endroit ; chaîne d'argent, soupir facile.", "en": "Settles the quarrels of the place; silver chain, quick to sigh." }
+      },
+      {
+        "id": "quest-host",
+        "name": { "fr": "Ghislaine Morvan", "en": "Gillian Moor" },
+        "description": { "fr": "Règle les querelles de l'endroit ; chignon serré, note tout dans un carnet.", "en": "Settles the quarrels of the place; tight bun, writes everything down in a notebook." }
+      }
+    ],
+    "victim": [
+      {
+        "name": { "fr": "Philibert Dorsay", "en": "Philbert Dorsey" },
+        "description": { "fr": "Fortune ancienne et manières raides ; une canne d'ébène, un ton qui n'attend pas de réponse.", "en": "Old money and stiff manners; an ebony cane, a tone that expects no answer." }
+      },
+      {
+        "name": { "fr": "Hortense Vaudreuil", "en": "Hortensia Waverly" },
+        "description": { "fr": "Fortune ancienne et manières raides ; trop de bagues, un mouchoir de dentelle.", "en": "Old money and stiff manners; too many rings, a lace handkerchief." }
+      },
+      {
+        "name": { "fr": "Casimir Lenoir", "en": "Casimir Black" },
+        "description": { "fr": "Fortune récente et manières bruyantes ; gilet brodé, poignée de main trop longue.", "en": "New money and loud manners; embroidered waistcoat, a handshake that lasts too long." }
+      }
+    ],
+    "thief": [
+      {
+        "name": { "fr": "Lison Fougère", "en": "Lizzie Fern" },
+        "description": { "fr": "Travaille à la maison du plaignant depuis un an ; mains rougies, menton haut.", "en": "Has worked in the plaintiff's house for a year; reddened hands, chin held high." }
+      },
+      {
+        "name": { "fr": "Jacquet Merle", "en": "Jack Merle" },
+        "description": { "fr": "Travaille à la maison du plaignant depuis un an ; manches trop courtes, regard fuyant.", "en": "Has worked in the plaintiff's house for a year; sleeves too short, shifty eyes." }
+      },
+      {
+        "name": { "fr": "Maëlle Tardif", "en": "Maisie Late" },
+        "description": { "fr": "Travaille à la maison du plaignant depuis un an ; pas silencieux, parle peu.", "en": "Has worked in the plaintiff's house for a year; silent steps, few words." }
+      }
+    ],
+    "fence": [
+      {
+        "name": { "fr": "Tante Ficelle", "en": "Aunt Twine" },
+        "description": { "fr": "Achète sans poser de questions ; un sourire de grand-mère, une dague dans l'ouvrage de couture.", "en": "Buys without asking questions; a grandmother's smile, a dagger in the needlework." }
+      },
+      {
+        "name": { "fr": "Le Peseur", "en": "The Weigher" },
+        "description": { "fr": "Achète sans poser de questions ; une balance de cuivre, une voix très douce.", "en": "Buys without asking questions; a copper scale, a very soft voice." }
+      }
+    ],
+    "object": [
+      { "what": {"fr": "un médaillon d'argent", "en": "a silver locket"} },
+      { "what": {"fr": "une horloge de voyage en laiton", "en": "a brass traveling clock"} },
+      { "what": {"fr": "un peigne d'ivoire ancien", "en": "an old ivory comb"} },
+      { "what": {"fr": "un gobelet gravé d'un cerf", "en": "a goblet engraved with a stag"} }
+    ],
+    "room": [
+      {
+        "place": { "fr": "La chambre forte", "en": "The Strongroom" },
+        "look": { "fr": "Une petite pièce aux volets clos ; un coffret ouvert, sans trace d'effraction.", "en": "A small room with closed shutters; an open casket, no sign of a break-in." }
+      },
+      {
+        "place": { "fr": "Le cabinet de curiosités", "en": "The Cabinet of Curiosities" },
+        "look": { "fr": "Des vitrines poussiéreuses ; une seule est vide, sa serrure intacte.", "en": "Dusty glass cases; only one is empty, its lock untouched." }
+      }
+    ],
+    "den": [
+      {
+        "place": { "fr": "L'arrière-boutique", "en": "The Back Room" },
+        "look": { "fr": "Une pièce basse encombrée de ballots, derrière une échoppe fermée ; une seule lampe.", "en": "A low room cluttered with bundles, behind a closed shop; a single lamp." }
+      },
+      {
+        "place": { "fr": "La cave aux tonneaux", "en": "The Barrel Cellar" },
+        "look": { "fr": "Une cave voûtée sous une taverne fermée ; des tonneaux vides, une porte dérobée.", "en": "A vaulted cellar under a closed tavern; empty barrels, a hidden door." }
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "L'objet appartenait à la famille {de:thief.name} : {victim.name} l'a obtenu autrefois par un faux en écriture. {thief.name} l'a repris, puis {fence.name} l'a gardé en exigeant de l'argent pour le rendre.",
+          "en": "The object belonged to {thief.name}'s family: {victim.name} got it long ago with a forged deed. {thief.name} took it back, then {fence.name} kept it, demanding money to return it."
+        },
+        "clue": { "fr": "sous l'emplacement vide, un vieil acte de vente à la signature grossièrement imitée, au nom de la famille {de:thief.name}", "en": "under the empty spot, an old bill of sale with a crudely imitated signature, in the name of {thief.name}'s family" },
+        "choice": { "fr": "Rendre l'objet {a:victim.name}, comme convenu : {victim.name} ajoute {side}. Montrer le faux et le remettre {a:thief.name} : {giver.name}, qui fait payer {victim.name}, verse {side}.", "en": "Return the object to {victim.name}, as agreed: {victim.name} adds {side}. Show the forgery and hand it to {thief.name}: {giver.name}, who makes {victim.name} pay, gives {side}." },
+        "one": { "fr": "Objet rendu au plaignant", "en": "Object returned to the plaintiff" },
+        "two": { "fr": "Objet rendu à la famille spoliée", "en": "Object returned to the wronged family" }
+      },
+      {
+        "truth": { "fr": "{thief.name} a volé l'objet pour payer les remèdes d'un enfant malade, après que {victim.name} a refusé six mois de gages. {fence.name} l'a acheté pour une bouchée de pain.", "en": "{thief.name} stole the object to pay for a sick child's remedies, after {victim.name} withheld six months' wages. {fence.name} bought it for a pittance." },
+        "clue": { "fr": "un carnet de gages où six mois {de:thief.name} sont rayés de la main {de:victim.name}", "en": "a wage book in which six months of {thief.name}'s pay are struck out in {victim.name}'s hand" },
+        "choice": {
+          "fr": "Livrer {thief.name} avec l'objet : {victim.name} ajoute {side}. Rendre l'objet sans nommer personne, et faire valoir les gages impayés : {giver.name} oblige {victim.name} à payer, et {side} reviennent au personnage.",
+          "en": "Hand over {thief.name} with the object: {victim.name} adds {side}. Return the object without naming anyone, and bring up the unpaid wages: {giver.name} forces {victim.name} to pay, and {side} go to the character."
+        },
+        "one": { "fr": "Coupable livré", "en": "Culprit handed over" },
+        "two": { "fr": "Gages réclamés", "en": "Wages claimed" }
+      },
+      {
+        "truth": {
+          "fr": "{victim.name} a fait voler son propre objet pour accuser {thief.name}, qui avait découvert ses dettes. {fence.name} garde l'objet en attendant et a tout intérêt à parler si l'affaire tourne mal.",
+          "en": "{victim.name} had the object stolen in order to accuse {thief.name}, who had found out about the plaintiff's debts. {fence.name} is keeping the object for now and has every reason to talk if things go wrong."
+        },
+        "clue": { "fr": "la serrure a été ouverte avec sa propre clé, et des lettres de créanciers brûlent mal dans l'âtre", "en": "the lock was opened with its own key, and creditors' letters are half burned in the hearth" },
+        "choice": { "fr": "Taire la vérité et rendre l'objet : {victim.name} donne {side} pour ce silence. Révéler la machination devant {giver.name} : {thief.name} est hors de cause, et {giver.name} verse {side}.", "en": "Hide the truth and return the object: {victim.name} gives {side} for this silence. Reveal the scheme before {giver.name}: {thief.name} is cleared, and {giver.name} gives {side}." },
+        "one": { "fr": "Machination passée sous silence", "en": "Scheme kept quiet" },
+        "two": { "fr": "Machination révélée", "en": "Scheme revealed" }
+      }
+    ]
+  },
+  "adventure": {
+    "title": { "fr": "Le vol chez {victim.name}", "en": "The Theft at {victim.name}'s" },
+    "summary": { "fr": "{giver.name}, {a:start.name}, cherche quelqu'un de discret pour retrouver {object.what}, volé chez {victim.name}. Prime : {bounty}, payée à la restitution.", "en": "{giver.name}, in {start.name}, is looking for someone discreet to recover {object.what}, stolen from {victim.name}'s house. Bounty: {bounty}, paid on its return." },
+    "hook": { "fr": "{giver.name} présente au personnage {victim.name}, chez qui l'on a volé {object.what} la nuit dernière. La prime est de {bounty} pour l'objet, sans esclandre.", "en": "{giver.name} introduces the character to {victim.name}, from whose house someone stole {object.what} last night. The bounty is {bounty} for the object, with no scandal." },
+    "background": { "fr": "L'objet volé : {object.what}. {twist.truth}", "en": "The stolen object: {object.what}. {twist.truth}" },
+    "quest": {
+      "title": { "fr": "Le vol chez {victim.name}", "en": "The Theft at {victim.name}'s" },
+      "goal": { "fr": "Retrouver {object.what} et le rapporter {a:giver.name}, qui paiera {bounty}.", "en": "Recover {object.what} and bring it to {giver.name}, who will pay {bounty}." }
+    },
+    "known": ["{giver.id}"],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-victim",
+        "name": "{victim.name}",
+        "description": "{victim.description}",
+        "attitude": "indifferent",
+        "secret": { "fr": "{twist.truth}", "en": "{twist.truth}" }
+      },
+      {
+        "id": "quest-thief",
+        "name": "{thief.name}",
+        "description": "{thief.description}",
+        "attitude": "indifferent",
+        "secret": { "fr": "{twist.truth} {thief.name} dit la vérité à qui promet d'écouter jusqu'au bout.", "en": "{twist.truth} {thief.name} tells the truth to anyone who promises to hear it all." }
+      },
+      {
+        "id": "fence",
+        "name": "{fence.name}",
+        "description": "{fence.description}",
+        "attitude": "hostile",
+        "creature": "{leader.den}",
+        "secret": { "fr": "{twist.truth} {fence.name} rend l'objet plutôt que de voir la garde arriver.", "en": "{twist.truth} {fence.name} would rather give the object back than see the watch arrive." }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "complaint",
+        "title": { "fr": "La plainte", "en": "The Complaint" },
+        "goal": { "fr": "Écouter {victim.name} et accepter de chercher l'objet.", "en": "Hear {victim.name} out and agree to look for the object." },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{victim.name} décrit l'objet : {object.what}, et accuse déjà {thief.name}, sans preuve. {giver.name} veut des faits avant d'accuser quelqu'un, et tient la prime, {bounty}. {victim.name} répond mal aux questions sur l'origine de l'objet et sur ses affaires. Pas de combat ici.",
+          "en": "{victim.name} describes the object: {object.what}, and already accuses {thief.name}, without proof. {giver.name} wants facts before accusing anyone, and holds the bounty, {bounty}. {victim.name} takes questions about where the object came from, or about money, badly. No fight here."
+        },
+        "npcs": ["{giver.id}", "quest-victim"],
+        "checks": [
+          {
+            "action": { "fr": "Sentir ce que {victim.name} passe sous silence", "en": "Sensing what {victim.name} leaves out" },
+            "check": { "fr": "Intuition, DD {dc.medium}", "en": "Insight, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Insight", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{victim.name} craint moins la perte de l'objet que ce que l'enquête pourrait montrer", "en": "{victim.name} fears the loss of the object less than what the inquiry might show" },
+            "failure": { "fr": "de l'orgueil blessé, sans plus", "en": "wounded pride, no more" }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "scene-of-theft",
+            "when": { "fr": "Le personnage va voir les lieux du vol.", "en": "The character goes to see the scene of the theft." }
+          }
+        ]
+      },
+      {
+        "id": "scene-of-theft",
+        "title": { "fr": "Les lieux du vol", "en": "The Scene of the Theft" },
+        "goal": { "fr": "Comprendre comment l'objet a disparu et où il est.", "en": "Understand how the object vanished and where it is." },
+        "location": { "name": "{room.place}", "description": "{room.look}" },
+        "notes": {
+          "fr": "Chez {victim.name}. {room.look} {thief.name} y travaille et nettoie sans quitter le personnage des yeux. Une fouille révèle : {twist.clue}. {thief.name}, mis en confiance, avoue ce qu'il en est et envoie le personnage à « {den.place} », chez {fence.name}. Si tout échoue, un voisin a vu une silhouette aller là-bas la nuit du vol. Pas de combat ici.",
+          "en": "At {victim.name}'s house. {room.look} {thief.name} works here, cleaning without taking both eyes off the character. A search reveals: {twist.clue}. {thief.name}, once trusting, says how things stand and sends the character to \"{den.place}\", to {fence.name}. If all else fails, a neighbor saw a figure go there on the night of the theft. No fight here."
+        },
+        "npcs": ["quest-thief"],
+        "checks": [
+          {
+            "action": { "fr": "Fouiller la pièce", "en": "Searching the room" },
+            "check": { "fr": "Investigation, DD {dc.medium}", "en": "Investigation, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Investigation", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{twist.clue}", "en": "{twist.clue}" },
+            "failure": { "fr": "de la poussière et un coffret vide", "en": "dust and an empty casket" }
+          },
+          {
+            "action": { "fr": "Mettre {thief.name} en confiance", "en": "Winning {thief.name}'s trust" },
+            "check": { "fr": "Persuasion, DD {dc.easy}", "en": "Persuasion, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "{thief.name} raconte tout, et dit que {fence.name} a l'objet", "en": "{thief.name} tells everything, and says that {fence.name} has the object" },
+            "failure": { "fr": "{thief.name} se tait, mais un regard vers la rue en dit long", "en": "{thief.name} says nothing, but a glance toward the street says a lot" }
+          }
+        ],
+        "clues": [{"fr": "{twist.clue}", "en": "{twist.clue}"}],
+        "exits": [
+          {
+            "scene": "den",
+            "when": { "fr": "Le personnage sait que {fence.name} a l'objet et s'y rend.", "en": "The character knows that {fence.name} has the object and goes there." }
+          }
+        ]
+      },
+      {
+        "id": "den",
+        "title": { "fr": "Chez {fence.name}", "en": "At {fence.name}'s" },
+        "goal": { "fr": "Reprendre l'objet {a:fence.name}.", "en": "Get the object back from {fence.name}." },
+        "location": { "name": "{den.place}", "description": "{den.look}" },
+        "notes": {
+          "fr": "{den.look} {fence.name} a l'objet ({object.what}) sous la main, et des bras solides autour. On peut négocier, ruser, faire peur ou se battre. {fence.name} sait toute l'histoire et la vend ou la lâche volontiers. Le combat éclate si on tente de prendre l'objet de force ou si une tentative échoue ; {fence.name}, sans plus personne, rend l'objet.",
+          "en": "{den.look} {fence.name} has the object ({object.what}) at hand, and strong arms around. One may bargain, trick, frighten or fight. {fence.name} knows the whole story and gladly sells it or lets it slip. The fight breaks out if someone tries to take the object by force or if an attempt fails; {fence.name}, once alone, gives the object back."
+        },
+        "npcs": ["fence"],
+        "checks": [
+          {
+            "action": { "fr": "Convaincre {fence.name} de rendre l'objet", "en": "Convincing {fence.name} to give the object back" },
+            "check": { "fr": "Persuasion, DD {dc.medium}", "en": "Persuasion, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{fence.name} pose l'objet sur la table : trop d'ennuis pour si peu (récompense « Objet repris sans combat » atteinte)", "en": "{fence.name} puts the object on the table: too much trouble for so little (reward \"Object recovered without a fight\" reached)" },
+            "failure": { "fr": "un claquement de doigts : le combat éclate", "en": "a snap of the fingers: the fight breaks out" }
+          },
+          {
+            "action": { "fr": "Se faire passer pour quelqu'un d'autre", "en": "Passing for someone else" },
+            "check": { "fr": "Tromperie, DD {dc.medium}", "en": "Deception, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Deception", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{fence.name} remet l'objet à la personne qu'il fallait croire (récompense « Objet repris sans combat » atteinte)", "en": "{fence.name} hands the object to someone well worth believing (reward \"Object recovered without a fight\" reached)" },
+            "failure": { "fr": "la ruse est éventée : le combat éclate", "en": "the trick is seen through: the fight breaks out" }
+          }
+        ],
+        "encounters": [
+          {
+            "name": { "fr": "Combat contre les gros bras du receleur", "en": "Fight against the fence's strong arms" },
+            "description": { "fr": "{fence.name} et ses gens ({fight.den}), si on use de la force ou si une tentative échoue.", "en": "{fence.name} and company ({fight.den}), if force is used or if an attempt fails." },
+            "foes": "{foes.den}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Objet repris sans combat", "en": "Object recovered without a fight" },
+            "grants": "{grants.avoid.den}",
+            "avoids": "Fight against the fence's strong arms"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "verdict",
+            "when": { "fr": "Le personnage a l'objet et retourne voir {giver.name}.", "en": "The character has the object and goes back to {giver.name}." }
+          }
+        ]
+      },
+      {
+        "id": "verdict",
+        "title": { "fr": "À qui revient l'objet", "en": "Whose Object It Is" },
+        "goal": { "fr": "Rapporter l'objet, toucher la prime et décider de ce qui est juste.", "en": "Bring the object back, collect the bounty and decide what is right." },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "Retour auprès {de:giver.name} (change_location « {giver.placeName} »), avec {victim.name} et {thief.name}. {giver.name} paie {bounty} dès que l'objet est là. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.",
+          "en": "Back with {giver.name} (change_location \"{giver.placeName}\"), {victim.name} and {thief.name} being there. {giver.name} pays {bounty} as soon as the object is there. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter."
+        },
+        "npcs": ["{giver.id}", "quest-victim", "quest-thief"],
+        "plannedRewards": [
+          { "label": {"fr": "Objet retrouvé et prime versée", "en": "Object recovered and bounty paid"}, "grants": "{grants.bounty}" },
+          { "label": "{twist.one}", "grants": "{grants.side}" },
+          { "label": "{twist.two}", "grants": "{grants.side}" }
+        ],
+        "rewards": { "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « Le vol chez {victim.name} » accomplie (update_quest).", "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"The Theft at {victim.name}'s\" completed (update_quest)." }
+      }
+    ]
+  }
+}

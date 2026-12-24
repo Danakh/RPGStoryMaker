@@ -67,6 +67,8 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
         FurnishScene(atCurrentPlace: false);
         outputs.Note(LocalizedText.Create(l => l.Pick($"Aventure : « {next.Title[l]} »", $"Adventure: \"{next.Title[l]}\"")));
 
+        FollowFrom(next, outputs);
+
         var start = AdventureActions.SceneStart(next, Language, applied ?? []);
         if (Session.Remaining.Count > 0)
             start += GmPrompts.StillWanted(Language, Session.Remaining);
@@ -233,6 +235,8 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
             await Town.ContinueOpenWorldAsync(outputs, cancellationToken);
             return;
         }
+        if (await Quests.ContinueAsync(outputs, cancellationToken))
+            return;
         if (Session.Adventure is not { Completed: true } progress || !AwaitsPlayer
             || Session.Setting?.NextAdventure(progress.AdventureId, Session.CompletedAdventures) is not { } next)
             return;
@@ -292,6 +296,26 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
             outputs.Note(note);
             Log(new ActionApplied(WorldActions.NpcFollow, note));
         }
+    }
+
+    /// <summary>
+    /// The NPCs the scene has go along with the character (<see cref="AdventureScene.Follows"/>). Left to the GM, the carter of an
+    /// escort was forgotten on the way in three games out of four, and whoever paid at the end asked where they were.
+    /// </summary>
+    private void FollowFrom(AdventureScene scene, TurnOutputs outputs)
+    {
+        foreach (var written in scene.Follows.Select(Adventure!.FindNpc).OfType<AdventureNpc>())
+        {
+            // Added to the world when the GM did not introduce them.
+            if (AdventureActions.NpcState(Adventure, Session.World, written.Name[Language])
+                is not { Status: NpcStatus.Alive, Following: false, Attitude: not NpcAttitude.Hostile } npc)
+                continue;
+            npc.Following = true;
+            var note = LocalizedText.Create(l => l.Pick($"{npc.Name} accompagne le personnage", $"{npc.Name} goes along with the character"));
+            outputs.Note(note);
+            Log(new ActionApplied(WorldActions.NpcFollow, note));
+        }
+        Engine.RefreshParty();
     }
 
     /// <summary>The NPCs the current adventure scene lists (<see cref="AdventureScene.Npcs"/>); empty outside adventures.</summary>

@@ -97,6 +97,15 @@ public sealed class WalkthroughGameMaster : ILlmProvider
             if (choices.Count > 1)
                 suggestions.Add(l.Pick($"Je pars : {choices[1]}.", $"I set off: {choices[1]}."));
         }
+        else if (engine.QuestOffers is [var quest, ..])
+        {
+            // Free play: the player's first input takes the first quest offered.
+            var transcript = session.Story.CurrentScene.Transcript;
+            int lastPlayer = transcript.FindLastIndex(e => e.Role == TranscriptRole.Player);
+            bool answersPlayer = lastPlayer >= 0 && transcript.FindLastIndex(e => e.Role == TranscriptRole.GameMaster) < lastPlayer;
+            answer["scene"] = answersPlayer ? quest.Title[l] : QuestPrompts.FreeLabel[l];
+            narration = answersPlayer ? l.Pick($"Vous acceptez : {quest.Title[l]}.", $"You accept: {quest.Title[l]}.") : l.Pick("La vie suit son cours.", "Life goes on.");
+        }
         else if (engine.Adventure is not { } adventure || session.Adventure is not { Completed: false } progress)
         {
             narration = l.Pick("La vie reprend son cours.", "Life goes on.");

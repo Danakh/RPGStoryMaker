@@ -12,6 +12,11 @@
                 @* The town of an open world: the board's quests and the dungeon, whenever the player wants. *@
                 <span class="muted">@T("En ville, partir pour :", "In town, set off for:")</span>
             }
+            else if (options.Any(o => o.Id.StartsWith("quest:", StringComparison.Ordinal)))
+            {
+                @* Free play: the quests written for where the character is. *@
+                <span class="muted">@T("Quêtes à prendre ici :", "Quests to take here:")</span>
+            }
             else
             {
                 <span class="muted">@T("La scène s'éternise, faire avancer l'histoire :", "The scene drags on, move the story on:")</span>

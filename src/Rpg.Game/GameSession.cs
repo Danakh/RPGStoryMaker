@@ -32,6 +32,22 @@ public sealed class MemberState
 /// <summary>A companion for a new game: a character of the rule system (a copy), and how it fights.</summary>
 public sealed record NewCompanion(IPlayerCharacter Character, string? Tactics = null);
 
+/// <summary>The generic quests of a free game: the adventures themselves are in <see cref="GameSetting.Adventures"/>.</summary>
+public sealed class QuestState
+{
+    /// <summary>Ids of the quests the character may take in <see cref="Settlement"/>, filled before the GM speaks of them.</summary>
+    public List<string> Offers { get; init; } = [];
+    public string? Settlement { get; set; }
+    /// <summary>The living party they were filled for (members and levels).</summary>
+    public string? Party { get; set; }
+    /// <summary>Quests filled so far: numbers their ids and draws the next ones.</summary>
+    public int Filled { get; set; }
+    /// <summary>Ids of the quests taken, the current one included.</summary>
+    public List<string> Taken { get; init; } = [];
+    /// <summary>The variants of the frames already met (<see cref="Quests.FilledQuest.Drawn"/>), per offer id until it is taken.</summary>
+    public Dictionary<string, IReadOnlyList<string>> Drawn { get; init; } = [];
+}
+
 /// <summary>Everything persisted about a game. Serialized as one JSON file by <see cref="GameRepository"/>.</summary>
 public sealed class GameSession
 {
@@ -123,6 +139,9 @@ public sealed class GameSession
     /// in town, a companion lost or a level gained there draws the board again for the party as it now stands. Null: not drawn yet.
     /// </summary>
     public string? BoardParty { get; set; }
+
+    /// <summary>The generic quests of a free game (<see cref="Engine.QuestDirector"/>): those offered now and what was played; none in older saves.</summary>
+    public QuestState Quests { get; init; } = new();
 
     /// <summary>The written events that began in this game (<see cref="SettingEvent"/>); none in older saves.</summary>
     public EventState Events { get; init; } = new();

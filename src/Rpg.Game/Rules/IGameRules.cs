@@ -140,6 +140,9 @@ public interface IGameRules
     /// <summary>Campaigns shipped with the system (validated), in its worlds, playing its adventures.</summary>
     IReadOnlyList<CampaignDefinition> Campaigns => [];
 
+    /// <summary>Generic quests, filled by the engine for a place of the world and the party (<see cref="Quests.QuestFiller"/>); null: the system has none.</summary>
+    Quests.IQuestRules? Quests => null;
+
     /// <summary>
     /// The system's reference content for the player to browse (classes, spells, creatures…), by category. Empty by default:
     /// the system has no glossary.

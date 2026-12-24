@@ -1,0 +1,275 @@
+// Generic hunt: beasts attack the herds of the settlement, and someone there is the cause (pool "twist").
+// Four scenes: the plea, the trail, the lair (which can be calmed), the reckoning. The kind of beasts is drawn (pool "beast").
+{
+  "id": "beast",
+  "minLevel": 1,
+  "maxLevel": 10,
+  "people": { "giver": {"at": "start", "pool": "host"} },
+  "fights": [{"id": "lair", "strength": "moderate", "distance": "near", "pool": "beast"}],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": { "fr": "Gontran Larcher", "en": "Gunther Archer" },
+        "description": { "fr": "Parle pour les gens d'ici quand quelque chose va mal ; barbe grise, bâton ferré.", "en": "Speaks for the people here when something goes wrong; gray beard, iron-shod staff." }
+      },
+      {
+        "id": "quest-host",
+        "name": { "fr": "Perrine Coudrier", "en": "Perrin Hazel" },
+        "description": { "fr": "Parle pour les gens d'ici quand quelque chose va mal ; mains de fermière, regard droit.", "en": "Speaks for the people here when something goes wrong; a farmer's hands, a level gaze." }
+      }
+    ],
+    "herder": [
+      {
+        "name": { "fr": "Colin Bergeron", "en": "Colin Shepherd" },
+        "description": { "fr": "Garde les troupeaux de l'endroit ; houppelande déchirée, un bras bandé, n'a pas dormi.", "en": "Keeps the herds of the place; torn greatcoat, a bandaged arm, has not slept." }
+      },
+      {
+        "name": { "fr": "Nine Laviolette", "en": "Nina Violet" },
+        "description": { "fr": "Garde les troupeaux de l'endroit ; un sifflet d'os au cou, la voix éteinte.", "en": "Keeps the herds of the place; a bone whistle around the neck, a spent voice." }
+      },
+      {
+        "name": { "fr": "Thibaut Corvée", "en": "Tib Harrow" },
+        "description": { "fr": "Garde les troupeaux de l'endroit ; deux chiens manquent à l'appel, la colère a remplacé la peur.", "en": "Keeps the herds of the place; two dogs are missing, and anger has replaced fear." }
+      }
+    ],
+    "culprit": [
+      {
+        "name": { "fr": "Urbain Pelletier", "en": "Urban Skinner" },
+        "description": { "fr": "Vend des peaux et des curiosités ; bottes neuves, trop de réponses.", "en": "Sells hides and curiosities; new boots, too many answers." }
+      },
+      {
+        "name": { "fr": "Sidonie Tranchet", "en": "Sidony Edge" },
+        "description": { "fr": "Vend des peaux et des curiosités ; gants tachés, ne regarde personne en face.", "en": "Sells hides and curiosities; stained gloves, looks no one in the eye." }
+      }
+    ],
+    "beast": [
+      {
+        "kind": { "fr": "une meute de loups", "en": "a wolf pack" },
+        "beasts": { "fr": "les loups", "en": "the wolves" },
+        "signs": { "fr": "des empreintes de loups, larges, et des touffes de poil gris", "en": "wolf prints, broad ones, and tufts of gray fur" },
+        "leaders": ["wolf", "dire-wolf", "worg", "winter-wolf"],
+        "troops": ["wolf", "dire-wolf", "worg", "winter-wolf"]
+      },
+      {
+        "kind": { "fr": "des araignées géantes", "en": "giant spiders" },
+        "beasts": { "fr": "les araignées", "en": "the spiders" },
+        "signs": { "fr": "des fils épais comme des cordes entre les branches, et une brebis vidée de son sang", "en": "strands thick as rope between the branches, and a ewe drained of its blood" },
+        "leaders": ["giant-wolf-spider", "giant-spider", "phase-spider"],
+        "troops": ["giant-wolf-spider", "giant-spider", "phase-spider"]
+      },
+      {
+        "kind": { "fr": "des sangliers furieux", "en": "raging boars" },
+        "beasts": { "fr": "les sangliers", "en": "the boars" },
+        "signs": { "fr": "un sol labouré par des défenses, des clôtures arrachées", "en": "ground plowed by tusks, fences torn out" },
+        "leaders": ["boar", "giant-boar"],
+        "troops": ["boar", "giant-boar"]
+      }
+    ],
+    "trail": [
+      {
+        "place": { "fr": "Le pré ravagé", "en": "The Ravaged Meadow" },
+        "look": { "fr": "Une pâture piétinée, une clôture à terre, des traces qui filent vers les terres sauvages.", "en": "A trampled pasture, a fence down, tracks running off into the wild." }
+      },
+      {
+        "terrains": ["swamp"],
+        "place": { "fr": "La berge aux joncs", "en": "The Rush Bank" },
+        "look": { "fr": "Une berge spongieuse, des joncs couchés, des traces qui s'emplissent d'eau.", "en": "A spongy bank, flattened rushes, tracks filling with water." }
+      },
+      {
+        "terrains": ["forest"],
+        "place": { "fr": "La lisière griffée", "en": "The Clawed Treeline" },
+        "look": { "fr": "Des troncs lacérés à la limite des champs, un sentier de bêtes entre les ronces.", "en": "Slashed trunks at the edge of the fields, an animal path between the brambles." }
+      },
+      {
+        "terrains": ["hill", "mountain"],
+        "place": { "fr": "L'éboulis des moutons", "en": "The Sheep Scree" },
+        "look": { "fr": "Une pente de pierres instables, un enclos crevé, des traces vers les hauteurs.", "en": "A slope of loose stones, a broken fold, tracks toward the heights." }
+      }
+    ],
+    "lair": [
+      {
+        "place": { "fr": "La ravine aux ossements", "en": "Bone Gully" },
+        "look": { "fr": "Une ravine étroite, semée d'os blanchis, avec un renfoncement sombre tout au bout.", "en": "A narrow gully strewn with bleached bones, a dark hollow at its far end." }
+      },
+      {
+        "place": { "fr": "La ruine effondrée", "en": "The Collapsed Ruin" },
+        "look": { "fr": "Les restes d'une tour, un sous-sol à ciel ouvert, une odeur forte de fauve.", "en": "The remains of a tower, a cellar open to the sky, a strong smell of beasts." }
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "{culprit.name} a volé les petits du nid pour les vendre, et les garde en cage tout près. {beast.beasts} ne chassent pas : ils cherchent leurs petits, dont l'odeur est partout sur les affaires {de:culprit.name}.",
+          "en": "{culprit.name} stole the young from the nest to sell them, and keeps them caged close by. The beasts are not hunting: they are looking for their young, whose scent is all over {culprit.name}'s belongings."
+        },
+        "clue": { "fr": "un nid vide et des traces de bottes neuves, avec les barreaux d'une cage imprimés dans la boue", "en": "an empty nest and the prints of new boots, with the bars of a cage pressed into the mud" },
+        "peace": { "fr": "rendre les petits, que {culprit.name} a cachés sous une bâche à deux pas de la tanière, suffit à apaiser les bêtes", "en": "giving back the young, which {culprit.name} hid under a sheet a few steps from the lair, is enough to calm the beasts" }
+      },
+      {
+        "truth": { "fr": "{culprit.name} pose dans leur territoire des pièges et des appâts empoisonnés pour les peaux. Les bêtes, blessées et affamées, descendent vers les troupeaux.", "en": "{culprit.name} sets traps and poisoned bait in their territory for the hides. The beasts, hurt and starving, come down to the herds." },
+        "clue": { "fr": "un piège d'acier tout neuf et un appât qui sent l'amande amère", "en": "a brand-new steel trap and bait smelling of bitter almond" },
+        "peace": { "fr": "libérer la bête prise au piège à l'entrée de la tanière, puis reculer lentement, laisse les autres repartir vers les terres sauvages", "en": "freeing the beast caught in the trap at the mouth of the lair, then backing away slowly, lets the others go back to the wild" }
+      },
+      {
+        "truth": { "fr": "{culprit.name} verse chaque nuit du sang et des abats près des enclos pour y attirer les bêtes, et rachète ensuite les troupeaux à bas prix aux éleveurs ruinés.", "en": "{culprit.name} pours blood and offal near the folds each night to draw the beasts, then buys the herds cheaply from the ruined herders." },
+        "clue": { "fr": "une traînée de sang et d'abats, versée au seau, qui mène des terres sauvages aux enclos", "en": "a trail of blood and offal, poured from a bucket, leading from the wild to the folds" },
+        "peace": { "fr": "les bêtes sont repues et ne défendent que leur tanière : leur laisser la viande {de:culprit.name} et refermer le passage avec des épines les éloigne", "en": "the beasts are sated and only defend their lair: leaving them {culprit.name}'s meat and closing the way with thorns keeps them off" }
+      }
+    ]
+  },
+  "adventure": {
+    "title": { "fr": "La bête {de:start.name}", "en": "The Beast of {start.name}" },
+    "summary": { "fr": "{giver.name}, {a:start.name}, cherche quelqu'un pour mettre fin aux attaques contre les troupeaux : {beast.kind}, dit-on. Prime : {bounty}, payée au retour.", "en": "{giver.name}, in {start.name}, is looking for someone to put an end to the attacks on the herds: {beast.kind}, people say. Bounty: {bounty}, paid on return." },
+    "hook": { "fr": "{giver.name} reçoit le personnage avec {herder.name}, qui a perdu des bêtes cette nuit encore. La prime est de {bounty} si les attaques cessent, quelle que soit la manière.", "en": "{giver.name} receives the character with {herder.name}, who lost animals again last night. The bounty is {bounty} if the attacks stop, whatever the way." },
+    "background": { "fr": "Depuis dix jours, {beast.kind} frappent les troupeaux {de:start.name}. {twist.truth} Personne ici ne soupçonne {culprit.name}.", "en": "For ten days, {beast.kind} have been attacking the herds of {start.name}. {twist.truth} No one here suspects {culprit.name}." },
+    "quest": {
+      "title": { "fr": "La bête {de:start.name}", "en": "The Beast of {start.name}" },
+      "goal": { "fr": "Mettre fin aux attaques contre les troupeaux, puis toucher {bounty} auprès {de:giver.name}.", "en": "Put an end to the attacks on the herds, then collect {bounty} from {giver.name}." }
+    },
+    "known": ["{giver.id}"],
+    "npcs": [
+      "{newcomers}",
+      { "id": "quest-herder", "name": "{herder.name}", "description": "{herder.description}", "attitude": "friendly" },
+      {
+        "id": "quest-culprit",
+        "name": "{culprit.name}",
+        "description": "{culprit.description}",
+        "attitude": "indifferent",
+        "secret": { "fr": "{twist.truth} {culprit.name} nie, puis cède devant une preuve.", "en": "{twist.truth} {culprit.name} denies it, then gives in when shown proof." }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "plea",
+        "title": { "fr": "L'appel des éleveurs", "en": "The Herders' Plea" },
+        "goal": { "fr": "Apprendre ce qui attaque les troupeaux et où commencer.", "en": "Learn what is attacking the herds and where to begin." },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{giver.name} résume : dix jours, dix nuits d'attaques. {herder.name} raconte la dernière, la voix tremblante, et indique « {trail.place} », où elle a eu lieu. {culprit.name}, de passage, écoute de trop près et propose de racheter les bêtes restantes. La prime, {bounty}, est fixée et payée si les attaques cessent. Pas de combat ici.",
+          "en": "{giver.name} sums it up: ten days, ten nights of attacks. {herder.name} tells of the last one in a shaking voice and points out \"{trail.place}\", where it happened. {culprit.name}, passing by, listens too closely and offers to buy the remaining animals. The bounty, {bounty}, is set and paid if the attacks stop. No fight here."
+        },
+        "npcs": ["{giver.id}", "quest-herder", "quest-culprit"],
+        "checks": [
+          {
+            "action": { "fr": "Rassurer {herder.name} pour obtenir un récit précis", "en": "Reassuring {herder.name} to get a precise account" },
+            "check": { "fr": "Persuasion, DD {dc.easy}", "en": "Persuasion, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "les bêtes n'ont presque rien mangé : elles cherchaient quelque chose, ou suivaient une odeur", "en": "the beasts ate almost nothing: they were looking for something, or following a scent" },
+            "failure": { "fr": "des crocs, des cris, la nuit : rien d'utile", "en": "fangs, screams, the night: nothing useful" }
+          },
+          {
+            "action": { "fr": "Observer {culprit.name}", "en": "Watching {culprit.name}" },
+            "check": { "fr": "Intuition, DD {dc.medium}", "en": "Insight, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Insight", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{culprit.name} n'a pas peur des bêtes, seulement des questions", "en": "{culprit.name} is not afraid of the beasts, only of the questions" },
+            "failure": { "fr": "un intérêt de marchand, sans plus", "en": "a trader's interest, no more" }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "trail",
+            "when": { "fr": "Le personnage part pour le lieu de la dernière attaque.", "en": "The character sets off for the place of the last attack." }
+          }
+        ]
+      },
+      {
+        "id": "trail",
+        "title": { "fr": "La piste", "en": "The Trail" },
+        "goal": { "fr": "Suivre les traces jusqu'à la tanière et comprendre pourquoi les bêtes attaquent.", "en": "Follow the tracks to the lair and understand why the beasts attack." },
+        "location": { "name": "{trail.place}", "description": "{trail.look}" },
+        "notes": {
+          "fr": "On y voit {beast.signs}. En cherchant bien, autre chose encore : {twist.clue}. C'est l'indice que quelqu'un est derrière les attaques ; il désigne {culprit.name}. La piste mène à « {lair.place} », à une heure de marche ; un échec la fait seulement trouver plus tard. Pas de combat ici.",
+          "en": "Here are {beast.signs}. With a careful search, something else: {twist.clue}. It is the sign that someone is behind the attacks; it points to {culprit.name}. The trail leads to \"{lair.place}\", an hour's walk away; a failure only means finding it later. No fight here."
+        },
+        "checks": [
+          {
+            "action": { "fr": "Suivre la piste des bêtes", "en": "Following the beasts' trail" },
+            "check": { "fr": "Survie, DD {dc.medium}", "en": "Survival, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Survival", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "la piste est claire, et le vent est favorable : on peut approcher sans être senti", "en": "the trail is clear and the wind is right: one can come close without being scented" },
+            "failure": { "fr": "deux heures perdues sur une fausse piste avant de trouver la bonne", "en": "two hours lost on a false trail before finding the right one" }
+          },
+          {
+            "action": { "fr": "Fouiller les lieux de l'attaque", "en": "Searching the place of the attack" },
+            "check": { "fr": "Investigation, DD {dc.medium}", "en": "Investigation, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Investigation", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{twist.clue}", "en": "{twist.clue}" },
+            "failure": { "fr": "trop de traces mêlées pour y lire quelque chose", "en": "too many mingled tracks to read anything" }
+          }
+        ],
+        "clues": [{"fr": "{twist.clue}", "en": "{twist.clue}"}],
+        "exits": [
+          {
+            "scene": "lair",
+            "when": { "fr": "Le personnage a trouvé où mène la piste et y va.", "en": "The character has found where the trail leads and goes there." }
+          }
+        ]
+      },
+      {
+        "id": "lair",
+        "title": { "fr": "La tanière", "en": "The Lair" },
+        "goal": { "fr": "Mettre fin aux attaques, par la force ou autrement.", "en": "Put an end to the attacks, by force or otherwise." },
+        "location": { "name": "{lair.place}", "description": "{lair.look}" },
+        "notes": {
+          "fr": "{lair.look} Les bêtes sont là, nerveuses, et grondent sans attaquer tant qu'on garde ses distances. Une autre issue que le combat existe : {twist.peace}. Elles attaquent si on avance l'arme à la main ou si une tentative échoue. {culprit.name} n'est pas ici.",
+          "en": "{lair.look} The beasts are here, on edge, and threaten without attacking as long as one keeps away. There is another way than fighting: {twist.peace}. They attack if someone advances weapon in hand or if an attempt fails. {culprit.name} is not here."
+        },
+        "checks": [
+          {
+            "action": { "fr": "Approcher sans alerter les bêtes", "en": "Coming close without alerting the beasts" },
+            "check": { "fr": "Discrétion, DD {dc.medium}", "en": "Stealth, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Stealth", "dc": "{dc.medium}", "mode": "normal" },
+            "surprise": "foes",
+            "success": { "fr": "les bêtes n'ont rien senti : le personnage choisit le moment", "en": "the beasts noticed nothing: the character chooses the moment" },
+            "failure": { "fr": "une pierre roule, toutes les têtes se tournent", "en": "a stone rolls, every head turns" }
+          },
+          {
+            "action": { "fr": "Apaiser les bêtes et régler la cause de leur colère", "en": "Calming the beasts and settling the cause of their anger" },
+            "check": { "fr": "Dressage, DD {dc.medium}", "en": "Animal Handling, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Animal Handling", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "les bêtes se détournent et s'enfoncent dans les terres sauvages (récompense « Bêtes éloignées sans combat » atteinte)", "en": "the beasts turn away and go off into the wild (reward \"Beasts sent away without a fight\" reached)" },
+            "failure": { "fr": "un geste de trop : elles attaquent, le combat éclate", "en": "one gesture too many: they attack, the fight breaks out" }
+          }
+        ],
+        "encounters": [
+          {
+            "name": { "fr": "Combat contre les bêtes de la tanière", "en": "Fight against the beasts of the lair" },
+            "description": { "fr": "Les bêtes de la tanière ({fight.lair}), si on les menace ou si une tentative échoue.", "en": "The beasts of the lair ({fight.lair}), if threatened or if an attempt fails." },
+            "foes": "{foes.lair}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Bêtes éloignées sans combat", "en": "Beasts sent away without a fight" },
+            "grants": "{grants.avoid.lair}",
+            "avoids": "Fight against the beasts of the lair"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "reckoning",
+            "when": { "fr": "Les bêtes sont mortes ou parties, le personnage rentre {a:start.name}.", "en": "The beasts are dead or gone, the character goes back to {start.name}." }
+          }
+        ]
+      },
+      {
+        "id": "reckoning",
+        "title": { "fr": "Le compte à régler", "en": "The Reckoning" },
+        "goal": { "fr": "Rendre compte {a:giver.name}, toucher la prime et décider du sort {de:culprit.name}.", "en": "Report to {giver.name}, collect the bounty and decide {culprit.name}'s fate." },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "Retour {a:start.name} (change_location « {giver.placeName} »). {giver.name} paie {bounty} dès que les attaques ont cessé. Si le personnage a compris le rôle {de:culprit.name}, le choix lui revient (mets les deux possibilités parmi tes suggestions) : l'accuser devant {giver.name} et {herder.name}, preuve à l'appui, et {giver.name} y ajoute {side} prises sur les biens {de:culprit.name} ; ou accepter {side} {de:culprit.name} pour se taire, contre la promesse de partir. S'il n'a rien compris, {herder.name} apporte un dernier indice qui mène à {culprit.name} : ne termine pas avant que le joueur ait pu y répondre. Ensuite, termine sur un court épilogue puis end_chapter.",
+          "en": "Back in {start.name} (change_location \"{giver.placeName}\"). {giver.name} pays {bounty} as soon as the attacks have stopped. If the character understood {culprit.name}'s part, the choice is theirs (put both ways among your suggestions): accuse {culprit.name} before {giver.name} and {herder.name}, proof in hand, and {giver.name} adds {side} taken from {culprit.name}'s goods; or take {side} from {culprit.name} to keep quiet, against a promise to leave. If they understood nothing, {herder.name} brings one last clue that leads to {culprit.name}: do not end before the player could answer it. Then end with a short epilogue then end_chapter."
+        },
+        "npcs": ["{giver.id}", "quest-herder", "quest-culprit"],
+        "plannedRewards": [
+          { "label": {"fr": "Attaques arrêtées et prime versée", "en": "Attacks stopped and bounty paid"}, "grants": "{grants.bounty}" },
+          { "label": {"fr": "Responsable dénoncé", "en": "Culprit exposed"}, "grants": "{grants.side}" },
+          { "label": {"fr": "Silence vendu au responsable", "en": "Silence sold to the culprit"}, "grants": "{grants.side}" }
+        ],
+        "rewards": { "fr": "Un seul des deux paiements de {side}, selon le choix du joueur, aucun s'il ignore tout. Quête « La bête {de:start.name} » accomplie (update_quest).", "en": "Only one of the two payments of {side}, depending on the player's choice, none if they know nothing. Quest \"The Beast of {start.name}\" completed (update_quest)." }
+      }
+    ]
+  }
+}

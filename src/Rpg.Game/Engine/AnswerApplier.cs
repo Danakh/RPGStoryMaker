@@ -71,6 +71,7 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
         var response = forced ?? await Dialogue.AskGmAsync(warnings, call, narrationOnly: false, cancellationToken);
         Keeper.ApplyOpening(response, call.Opening, outputs);
         Town.TakeTownPick(response);
+        Quests.TakePick(response);
         // "Out of the frame": a scene written for where the player goes (or none, and the character stays).
         response = await Detours.GenerateSceneIfAskedAsync(response, warnings, cancellationToken);
         Inputs.Take(response);

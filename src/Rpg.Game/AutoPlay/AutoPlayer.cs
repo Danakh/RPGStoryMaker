@@ -1,4 +1,5 @@
 using Rpg.AI;
+using Rpg.Game.Engine;
 using Rpg.Game.GameMaster;
 using Rpg.Localization;
 
@@ -27,6 +28,9 @@ public sealed record AutoPlayerOptions
     /// GM has not started one on its own.
     /// </summary>
     public int TownInputs { get; init; } = 3;
+
+    /// <summary>In a free game, the quests (<see cref="GameEngine.QuestOffers"/>) after whose completion the player stops.</summary>
+    public int Quests { get; init; } = 1;
 }
 
 /// <summary>What one step of an automatic game was, for a display following the game.</summary>
@@ -148,7 +152,7 @@ public sealed class AutoPlayer(Func<GameEngine> load, Action<GameSession> save, 
 
                 // A scene that never ends: the engine moves the story on, as the play page offers it to a player; in town, after a
                 // little slice of life, the player sets off.
-                if ((engine.InTown ? engine.TownInputs >= _options.TownInputs
+                if ((engine.QuestOffers.Count > 0 ? session.Log.SinceAdventureEnd().Count(e => e is PlayerActed) >= _options.TownInputs + 1 : engine.InTown ? engine.TownInputs >= _options.TownInputs
                         : _options.ForceProgressAfter > 0 && engine.SceneInputs >= _options.ForceProgressAfter)
                     && engine.ProgressOptions is [var option, ..])
                 {
@@ -184,6 +188,7 @@ public sealed class AutoPlayer(Func<GameEngine> load, Action<GameSession> save, 
     /// </summary>
     private bool Completed(GameSession session) =>
         Engine!.OpenWorldDone && Engine.AwaitsPlayer
+        || session.Adventure is null && Engine.AwaitsPlayer && Engine.QuestsCompleted >= _options.Quests
         || session.Setting?.Campaign?.OpenWorld is null && session.Adventure is { Completed: true } progress && Engine!.AwaitsPlayer
         && session.Setting?.NextAdventure(progress.AdventureId, session.CompletedAdventures) is null;
 

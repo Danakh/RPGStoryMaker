@@ -188,6 +188,8 @@ public sealed record Adventure
             var where = $"{Id}/{scene.Id}";
             foreach (var npc in scene.Npcs.Where(n => !KnowsNpc(n, setting)))
                 errors.Add($"{where}: unknown NPC \"{npc}\"" + (World is null ? " (a world's NPCs can be referred to only when the adventure names its \"world\")." : "."));
+            foreach (var npc in scene.Follows.Where(n => FindNpc(n) is null))
+                errors.Add($"{where}: \"follows\" names \"{npc}\", who is not an NPC of the adventure.");
             if (scene.Place is { } place)
             {
                 if (scene.Location is not null)
@@ -435,6 +437,11 @@ public sealed record AdventureScene
     public World.LightLevel? Light { get; init; }
     /// <summary>Ids of the NPCs met in this scene: the adventure's, or its world's.</summary>
     public IReadOnlyList<string> Npcs { get; init; } = [];
+    /// <summary>
+    /// Ids of the adventure's NPCs who go along with the character from this scene on (the carter of an escort, someone freed and
+    /// brought home): the engine makes them follow, without counting on the GM, until they leave or the adventure ends.
+    /// </summary>
+    public IReadOnlyList<string> Follows { get; init; } = [];
     /// <summary>Checks planned for actions the character may attempt here.</summary>
     public IReadOnlyList<AdventureCheck> Checks { get; init; } = [];
     /// <summary>Clues and secrets the character can discover here.</summary>

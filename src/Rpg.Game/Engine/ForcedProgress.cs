@@ -30,6 +30,9 @@ internal sealed class ForcedProgress(GameEngine engine) : EnginePart(engine)
             // In the town of an open world: the quests of the board and the dungeon, whenever the player wants.
             if (Town.InTown)
                 return AwaitsPlayer && Session.IsStarted && !IsOver ? Town.TownOptions() : [];
+            // Free play: the quests written for where the character is.
+            if (Quests.Offers.Count > 0)
+                return AwaitsPlayer && Session.IsStarted && !IsOver ? Quests.TakeOptions() : [];
             if (!AwaitsPlayer || !Session.IsStarted || Adventure is null || Session.Adventure is not { Completed: false } progress)
                 return [];
             var scene = Adventure.FindScene(progress.SceneId)!;
@@ -78,6 +81,8 @@ internal sealed class ForcedProgress(GameEngine engine) : EnginePart(engine)
                 ?? throw new LocalizedException("Ce choix n'est plus proposé.", "This choice is not offered any more."), cancellationToken);
         var option = ProgressOptions.FirstOrDefault(o => o.Id == optionId)
             ?? throw new LocalizedException("Cette façon d'avancer n'est plus proposée.", "This way to move on is not offered any more.");
+        if (Quests.Offers.Count > 0)
+            return await Quests.TakeOptionAsync(option, cancellationToken);
         var scene = Adventure!.FindScene(Session.Adventure!.SceneId)!;
         var none = AdventureActions.NoCheck[Language];
         GmResponse forced;

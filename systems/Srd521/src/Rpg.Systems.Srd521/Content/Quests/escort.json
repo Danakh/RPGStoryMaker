@@ -1,0 +1,225 @@
+// Generic escort: a cart from the settlement where the party is to another one by road, one to six days away.
+// Four scenes: the contract, a mishap of the road (pool "hitch"), the ambush, the arrival and its choice (pool "twist").
+// The merchant's and the gang leader's texts repeat their names rather than use a pronoun: names of any gender come from the pools.
+// The ambush can always be talked out of: what the gang wants, and why, is the twist.
+{
+  "id": "escort",
+  "minLevel": 1,
+  "maxLevel": 16,
+  "travels": true,
+  "avoidTerrains": ["water"],
+  "maxDays": 6,
+  "people": {
+    "giver": { "at": "start", "pool": "host" },
+    "receiver": { "at": "destination", "pool": "consignee" }
+  },
+  "fights": [
+    { "id": "ambush", "strength": "moderate", "npc": "gang-leader", "distance": "far",
+      "leaders": ["bandit", "scout", "tough", "spy", "bandit-captain", "berserker", "warrior-veteran", "tough-boss", "gladiator", "mage", "assassin"],
+      "troops": ["bandit", "tough", "scout", "bandit-captain", "berserker", "warrior-veteran", "tough-boss", "gladiator"] }
+  ],
+  "pools": {
+    "host": [
+      { "id": "quest-host", "name": { "fr": "Bertille Cormier", "en": "Bertie Rowan" }, "description": { "fr": "Tient l'auberge des voyageurs et connaît tous ceux qui prennent la route ; tablier de cuir, voix qui porte.", "en": "Keeps the travelers' inn and knows everyone who takes to the road; leather apron, carrying voice." } },
+      { "id": "quest-host", "name": { "fr": "Anselme Tourte", "en": "Ansel Pye" }, "description": { "fr": "Tient le relais de charrettes ; mains calleuses, un registre toujours sous le bras.", "en": "Runs the cart yard; callused hands, a ledger always under one arm." } }
+    ],
+    "consignee": [
+      { "id": "quest-consignee", "name": { "fr": "Odile Marchebois", "en": "Odile Marchwood" }, "description": { "fr": "Achète et entrepose les marchandises de la route ; regard vif, doigts tachés d'encre.", "en": "Buys and stores the goods of the road; sharp eyes, ink-stained fingers." } },
+      { "id": "quest-consignee", "name": { "fr": "Lucien Vaubert", "en": "Lucian Vale" }, "description": { "fr": "Tient un entrepôt près de la porte ; canne à pommeau de cuivre, patience courte.", "en": "Keeps a warehouse near the gate; copper-headed cane, short patience." } }
+    ],
+    "merchant": [
+      { "name": { "fr": "Mahaut Tisserand", "en": "Maud Webber" }, "description": { "fr": "Tient les rênes d'un chariot bâché ; manteau de voyage rapiécé, sourire rapide, coups d'œil par-dessus l'épaule.", "en": "Holds the reins of a covered cart; patched travel coat, quick smile, glances over the shoulder." } },
+      { "name": { "fr": "Fulbert Lanterne", "en": "Fulbert Lantern" }, "description": { "fr": "Tient les rênes d'un chariot bâché ; barbe taillée court, bagues de laiton, parle sans arrêt.", "en": "Holds the reins of a covered cart; close-cut beard, brass rings, never stops talking." } },
+      { "name": { "fr": "Yolande Quatremain", "en": "Yolanda Fourhand" }, "description": { "fr": "Tient les rênes d'un chariot bâché ; cheveux gris tressés, calme de surface, compte et recompte les ballots.", "en": "Holds the reins of a covered cart; braided gray hair, calm on the surface, counts the bales again and again." } },
+      { "name": { "fr": "Barnabé Sault", "en": "Barnaby Leap" }, "description": { "fr": "Tient les rênes d'un chariot bâché ; grand chapeau, petite voix, sursaute au moindre bruit.", "en": "Holds the reins of a covered cart; big hat, small voice, starts at every noise." } }
+    ],
+    "chief": [
+      { "name": { "fr": "Main-de-Suie", "en": "Soot-Hand" }, "description": { "fr": "À la tête d'une bande de la route ; la main droite noircie par une vieille brûlure, la parole lente.", "en": "Leads a gang of the road; the right hand blackened by an old burn, slow of speech." } },
+      { "name": { "fr": "Corneille", "en": "Crow" }, "description": { "fr": "À la tête d'une bande de la route ; manteau de plumes noires, rire bref.", "en": "Leads a gang of the road; a coat of black feathers, a short laugh." } },
+      { "name": { "fr": "Trois-Doigts", "en": "Three-Fingers" }, "description": { "fr": "À la tête d'une bande de la route ; deux doigts en moins, une politesse inquiétante.", "en": "Leads a gang of the road; two fingers missing, unsettlingly polite." } },
+      { "name": { "fr": "Le Sergent Roncier", "en": "Sergeant Bramble" }, "description": { "fr": "À la tête d'une bande de la route ; une vieille cotte de soldat, des ordres brefs.", "en": "Leads a gang of the road; an old soldier's coat, curt orders." } }
+    ],
+    "cargo": [
+      { "goods": { "fr": "du drap et du vin", "en": "cloth and wine" } },
+      { "goods": { "fr": "des semences et des outils", "en": "seed and tools" } },
+      { "goods": { "fr": "de la laine et des bougies", "en": "wool and candles" } },
+      { "goods": { "fr": "de la vaisselle et du sel", "en": "crockery and salt" } }
+    ],
+    "spot": [
+      { "place": { "fr": "Le défilé des Trois Pierres", "en": "Threestone Cut" }, "look": { "fr": "La route s'enfonce entre deux talus rocheux ; un tronc abattu la barre.", "en": "The road sinks between two rocky banks; a felled trunk blocks it." } },
+      { "place": { "fr": "Le relais brûlé", "en": "The Burnt Waystation" }, "look": { "fr": "Les murs noircis d'un ancien relais serrent la route ; une charrette renversée la barre.", "en": "The blackened walls of an old waystation crowd the road; an overturned cart blocks it." } },
+      { "terrains": ["forest"], "place": { "fr": "Le tunnel de branches", "en": "The Branch Tunnel" }, "look": { "fr": "Les arbres se rejoignent au-dessus du chemin ; un filet de cordes le barre.", "en": "The trees meet above the path; a net of ropes blocks it." } },
+      { "terrains": ["mountain", "hill"], "place": { "fr": "Le lacet du vide", "en": "The Drop Bend" }, "look": { "fr": "Le chemin tourne au-dessus du vide ; des rochers roulés le barrent.", "en": "The path bends above a sheer drop; rolled boulders block it." } },
+      { "terrains": ["swamp"], "place": { "fr": "La chaussée noyée", "en": "The Sunken Causeway" }, "look": { "fr": "Une chaussée étroite entre deux eaux mortes ; une barque retournée la barre.", "en": "A narrow causeway between two dead waters; an upturned boat blocks it." } }
+    ],
+    "hitch": [
+      { "title": { "fr": "Le pont endommagé", "en": "The Damaged Bridge" },
+        "place": { "fr": "Le vieux pont de bois", "en": "The Old Wooden Bridge" }, "look": { "fr": "Un pont étroit au-dessus d'un torrent brun ; trois planches manquent au milieu.", "en": "A narrow bridge over a brown torrent; three planks are missing in the middle." },
+        "goal": { "fr": "Faire passer le chariot de l'autre côté du pont.", "en": "Get the cart to the other side of the bridge." },
+        "notes": { "fr": "Le pont ne porte plus le chariot tel quel. On peut renforcer le tablier avec le bois du chariot, guider la mule pas à pas, décharger, ou toute autre bonne idée. Un échec coûte du temps et quelques ballots mouillés, jamais le voyage : le chariot finit par passer.", "en": "The bridge no longer bears the cart as it is. The party may shore up the deck with wood from the cart, lead the mule step by step, unload, or have any other good idea. A failure costs time and a few wet bales, never the journey: the cart gets across in the end." },
+        "checks": [
+          { "action": { "fr": "Renforcer le tablier du pont", "en": "Shoring up the bridge deck" }, "check": { "fr": "Athlétisme, DD {dc.medium}", "en": "Athletics, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Athletics", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "les planches tiennent, le chariot passe sans une secousse", "en": "the planks hold, the cart crosses without a jolt" },
+            "failure": { "fr": "une planche cède, deux ballots tombent à l'eau ; le chariot passe après une heure d'efforts", "en": "a plank gives way, two bales fall in the water; the cart crosses after an hour's work" } },
+          { "action": { "fr": "Guider la mule affolée sur le pont", "en": "Leading the frightened mule over the bridge" }, "check": { "fr": "Dressage, DD {dc.easy}", "en": "Animal Handling, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Animal Handling", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "la mule se calme et avance pas à pas", "en": "the mule calms down and goes step by step" },
+            "failure": { "fr": "la mule recule et brise un brancard, qu'il faut réparer avant de passer", "en": "the mule backs up and breaks a shaft, to be mended before crossing" } } ] },
+      { "title": { "fr": "La nuit d'orage", "en": "The Night of the Storm" },
+        "place": { "fr": "La grange abandonnée", "en": "The Abandoned Barn" }, "look": { "fr": "Une grange au toit crevé, seul abri en vue sous un ciel noir.", "en": "A barn with a holed roof, the only shelter in sight under a black sky." },
+        "goal": { "fr": "Mettre le chariot et la mule à l'abri de l'orage.", "en": "Get the cart and the mule out of the storm." },
+        "notes": { "fr": "L'orage éclate. La grange tient à peine debout et des traces de bottes récentes en marquent le sol : quelqu'un a surveillé la route d'ici, il y a un jour. On peut consolider l'abri, calmer la mule, ou poursuivre malgré la pluie. Un échec coûte du temps et du confort, jamais le voyage.", "en": "The storm breaks. The barn barely stands, and fresh boot prints mark its floor: someone watched the road from here, a day ago. The party may shore up the shelter, calm the mule, or press on in the rain. A failure costs time and comfort, never the journey." },
+        "checks": [
+          { "action": { "fr": "Consolider l'abri avant le gros de l'orage", "en": "Shoring up the shelter before the worst of the storm" }, "check": { "fr": "Survie, DD {dc.medium}", "en": "Survival, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Survival", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "la bâche tient, tout le monde reste au sec", "en": "the tarpaulin holds, everyone stays dry" },
+            "failure": { "fr": "la bâche s'envole ; une nuit trempée, et une demi-matinée à sécher les ballots", "en": "the tarpaulin blows away; a soaked night, and half a morning drying the bales" } },
+          { "action": { "fr": "Lire les traces de bottes", "en": "Reading the boot prints" }, "check": { "fr": "Investigation, DD {dc.medium}", "en": "Investigation, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Investigation", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "un guetteur a attendu ici et reparti plus loin sur la route : une embuscade se prépare", "en": "a lookout waited here and went on farther up the road: an ambush is being laid" },
+            "failure": { "fr": "la pluie a brouillé les traces", "en": "the rain has blurred the prints" } } ] },
+      { "title": { "fr": "La roue brisée", "en": "The Broken Wheel" },
+        "place": { "fr": "Le bord de la route", "en": "The Wayside" }, "look": { "fr": "Un talus herbeux au bord d'une ornière profonde, loin de toute maison.", "en": "A grassy bank beside a deep rut, far from any house." },
+        "goal": { "fr": "Remettre le chariot en état de rouler.", "en": "Get the cart rolling again." },
+        "notes": { "fr": "Une roue se brise dans une ornière. En regardant de près, le moyeu a été entamé à la scie avant le départ : quelqu'un voulait que le chariot soit lent. On peut réparer, tailler une pièce de fortune, ou alléger le chariot. Un échec coûte des heures, jamais le voyage.", "en": "A wheel breaks in a rut. Looked at closely, the hub was sawn into before the departure: someone wanted the cart to be slow. The party may repair it, carve a makeshift part, or lighten the cart. A failure costs hours, never the journey." },
+        "checks": [
+          { "action": { "fr": "Réparer la roue avec les moyens du bord", "en": "Mending the wheel with what is at hand" }, "check": { "fr": "Athlétisme, DD {dc.medium}", "en": "Athletics, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Athletics", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "la roue tourne de nouveau, à peine une heure perdue", "en": "the wheel turns again, barely an hour lost" },
+            "failure": { "fr": "la réparation prend toute l'après-midi", "en": "the repair takes the whole afternoon" } },
+          { "action": { "fr": "Examiner le moyeu", "en": "Examining the hub" }, "check": { "fr": "Investigation, DD {dc.easy}", "en": "Investigation, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Investigation", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "le moyeu a été scié : on attend le chariot plus loin sur la route", "en": "the hub was sawn: someone is waiting for the cart farther up the road" },
+            "failure": { "fr": "du bois usé, sans doute", "en": "worn wood, no doubt" } } ] }
+    ],
+    "twist": [
+      // The merchant cheated the gang out of a chest.
+      { "chest": { "fr": "un coffret d'argenterie", "en": "a chest of silverware" },
+        "truth": { "fr": "Le coffret appartient pour moitié à la bande {de:chief.name}, qui l'a déterré dans une ruine ; {merchant.name} devait le vendre et partager, mais est parti avec tout.", "en": "Half of the chest belongs to {chief.name}'s gang, who dug it out of a ruin; {merchant.name} was to sell it and share, but left with everything." },
+        "hint": { "fr": "{merchant.name} surveille le fond du chariot bien plus que la route : quelque chose y est caché", "en": "{merchant.name} watches the back of the cart far more than the road: something is hidden there" },
+        "demand": { "fr": "Notre part, ou tout le coffret !", "en": "Our share, or the whole chest!" },
+        "terms": { "fr": "la bande veut son dû, pas du sang : le coffret, ou la promesse crédible d'une moitié", "en": "the gang wants its due, not blood: the chest, or a believable promise of half" },
+        "choice": { "fr": "{receiver.name} veut acheter le coffret et demande au personnage si l'affaire est honnête. Dire la vérité : {receiver.name} met de côté la part de la bande et remercie le personnage de {side}. Se taire : {merchant.name} glisse {side} au personnage.", "en": "{receiver.name} wants to buy the chest and asks the character whether the deal is honest. Tell the truth: {receiver.name} sets the gang's share aside and thanks the character with {side}. Keep silent: {merchant.name} slips the character {side}." },
+        "honest": { "fr": "Vérité dite sur le coffret", "en": "Truth told about the chest" }, "silent": { "fr": "Silence gardé sur le coffret", "en": "Silence kept about the chest" } },
+      // The merchant carries proof against someone powerful; the gang was paid to destroy it.
+      { "chest": { "fr": "un registre scellé dans un étui de cuir", "en": "a sealed ledger in a leather case" },
+        "truth": { "fr": "Le registre prouve qu'un collecteur d'impôts vole les habitants {de:start.name} depuis des années. Le collecteur a payé {chief.name} pour le brûler, sans dire ce qu'il contient. {merchant.name} veut le remettre {a:receiver.name}, mais craint pour sa vie et pense à le vendre au collecteur.", "en": "The ledger proves that a tax collector has been robbing the people of {start.name} for years. The collector paid {chief.name} to burn it, without saying what is in it. {merchant.name} means to hand it to {receiver.name}, but fears for their life and is tempted to sell it to the collector." },
+        "hint": { "fr": "{merchant.name} a peur, et pas des bandits ordinaires : quelqu'un de puissant est derrière", "en": "{merchant.name} is afraid, and not of ordinary bandits: someone powerful is behind this" },
+        "demand": { "fr": "Le registre ! Gardez le reste.", "en": "The ledger! Keep the rest." },
+        "terms": { "fr": "la bande ignore ce que dit le registre ; plusieurs de ses membres viennent {de:start.name} et ont été ruinés par le collecteur : le leur apprendre change tout", "en": "the gang does not know what the ledger says; several of its members come from {start.name} and were ruined by the collector: telling them changes everything" },
+        "choice": { "fr": "{merchant.name} hésite sur le seuil : le collecteur offre une fortune pour le registre. Convaincre {merchant.name} de le remettre {a:receiver.name}, qui le fera lire en public : {receiver.name} remercie le personnage de {side}. Laisser {merchant.name} le vendre au collecteur : {merchant.name} partage et donne {side}.", "en": "{merchant.name} hesitates on the threshold: the collector offers a fortune for the ledger. Convince {merchant.name} to hand it to {receiver.name}, who will have it read in public: {receiver.name} thanks the character with {side}. Let {merchant.name} sell it to the collector: {merchant.name} shares and gives {side}." },
+        "honest": { "fr": "Registre remis à qui de droit", "en": "Ledger handed to the right person" }, "silent": { "fr": "Registre laissé au collecteur", "en": "Ledger left to the collector" } },
+      // The merchant arranged the robbery.
+      { "chest": { "fr": "une cassette de bijoux qui ne lui appartient pas", "en": "a jewel casket belonging to someone else" },
+        "truth": { "fr": "La cassette appartient {a:receiver.name}. Couvert de dettes, le commerce {de:merchant.name} ne tient plus : {merchant.name} a payé {chief.name} pour un faux vol sur la route, et partagerait les bijoux ensuite. L'escorte n'est là que pour rendre l'histoire crédible.", "en": "The casket belongs to {receiver.name}. Deep in debt, {merchant.name} paid {chief.name} for a sham robbery on the road, and would share the jewels afterward. The escort is only there to make the story believable." },
+        "hint": { "fr": "{merchant.name} demande au personnage de ne surtout pas jouer les héros : une étrange consigne pour une escorte", "en": "{merchant.name} urges the character not to play the hero: a strange instruction for an escort" },
+        "demand": { "fr": "La cassette ! Et pas de bravoure, comme convenu… enfin, pas de bravoure !", "en": "The casket! And no bravery, as agreed… I mean, no bravery!" },
+        "terms": { "fr": "la bande n'a pas été payée pour se battre contre une vraie escorte : comprendre la mise en scène et le dire suffit à l'ébranler", "en": "the gang was not paid to fight a real escort: seeing through the act and saying so is enough to shake it" },
+        "choice": { "fr": "{receiver.name} attend sa cassette. Révéler le faux vol : {receiver.name} rompt tout commerce avec {merchant.name} et remercie le personnage de {side}. Couvrir {merchant.name}, qui jure de rembourser ses dettes honnêtement : {merchant.name} donne {side}.", "en": "{receiver.name} is waiting for the casket. Reveal the sham robbery: {receiver.name} breaks off all trade with {merchant.name} and thanks the character with {side}. Cover for {merchant.name}, who swears to pay the debts honestly: {merchant.name} gives {side}." },
+        "honest": { "fr": "Faux vol révélé", "en": "Sham robbery revealed" }, "silent": { "fr": "Faux vol passé sous silence", "en": "Sham robbery kept quiet" } }
+    ]
+  },
+  "adventure": {
+    "title": { "fr": "L'escorte {de:merchant.name}", "en": "{merchant.name}'s Escort" },
+    "summary": {
+      "fr": "{giver.name}, {a:start.name}, cherche une escorte pour le chariot {de:merchant.name} : {cargo.goods} à mener {a:destination.name}, {travel}. Prime : {bounty}, payée à l'arrivée.",
+      "en": "{giver.name}, in {start.name}, is looking for an escort for {merchant.name}'s cart: {cargo.goods} to take to {destination.name}, {travel}. Bounty: {bounty}, paid on arrival."
+    },
+    "hook": {
+      "fr": "{giver.name} présente au personnage {merchant.name}, dont le chariot attend, chargé, prêt à prendre la route {de:destination.name}. La prime est de {bounty}, payée à l'arrivée par {receiver.name}.",
+      "en": "{giver.name} introduces the character to {merchant.name}, whose cart is loaded and ready to leave for {destination.name}. The bounty is {bounty}, paid on arrival by {receiver.name}."
+    },
+    "background": {
+      "fr": "{merchant.name} mène {cargo.goods} {a:destination.name}, et cache sous la bâche {twist.chest}. {twist.truth} {chief.name} et sa bande attendent le chariot sur la route.",
+      "en": "{merchant.name} is taking {cargo.goods} to {destination.name}, and hides {twist.chest} under the tarpaulin. {twist.truth} {chief.name} and the gang are waiting for the cart on the road."
+    },
+    "quest": {
+      "title": { "fr": "L'escorte {de:merchant.name}", "en": "{merchant.name}'s Escort" },
+      "goal": { "fr": "Mener sain et sauf le chariot {de:merchant.name} jusqu'{a:destination.name}, où {receiver.name} paiera {bounty}.", "en": "Bring {merchant.name}'s cart safely to {destination.name}, where {receiver.name} will pay {bounty}." }
+    },
+    "known": ["{giver.id}", "{destination.id}"],
+    "npcs": [
+      "{newcomers}",
+      { "id": "quest-merchant", "name": "{merchant.name}", "description": "{merchant.description}", "attitude": "friendly",
+        "secret": { "fr": "Sous la bâche : {twist.chest}. {twist.truth} {merchant.name} nie tant qu'on ne l'a pas découvert, puis avoue tout.", "en": "Under the tarpaulin: {twist.chest}. {twist.truth} {merchant.name} denies it until it is found out, then confesses everything." } },
+      { "id": "gang-leader", "name": "{chief.name}", "description": "{chief.description}", "attitude": "hostile", "creature": "{leader.ambush}",
+        "secret": { "fr": "{twist.truth} Pour s'entendre : {twist.terms}.", "en": "{twist.truth} To come to terms: {twist.terms}." } }
+    ],
+    "scenes": [
+      { "id": "contract",
+        "title": { "fr": "Le contrat d'escorte", "en": "The Escort Contract" },
+        "goal": { "fr": "Rencontrer {merchant.name}, convenir de l'escorte et prendre la route.", "en": "Meet {merchant.name}, agree on the escort and take to the road." },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{giver.name} fait les présentations. {merchant.name} transporte {cargo.goods} jusqu'{a:destination.name} : {travel}. La prime, {bounty}, est fixée d'avance et payée là-bas par {receiver.name} ; elle ne se marchande pas. {merchant.name} veut partir au plus vite et répond de travers quand on l'interroge sur la bâche. Pas de combat ici.",
+          "en": "{giver.name} makes the introductions. {merchant.name} is carrying {cargo.goods} to {destination.name}: {travel}. The bounty, {bounty}, is set in advance and paid there by {receiver.name}; it is not up for haggling. {merchant.name} wants to leave as soon as possible and dodges any question about the tarpaulin. No fight here."
+        },
+        "npcs": ["{giver.id}", "quest-merchant"],
+        "checks": [
+          { "action": { "fr": "Deviner ce que {merchant.name} ne dit pas", "en": "Guessing what {merchant.name} is not saying" }, "check": { "fr": "Intuition, DD {dc.medium}", "en": "Insight, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Insight", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{twist.hint}", "en": "{twist.hint}" },
+            "failure": { "fr": "la nervosité d'un départ, rien de plus", "en": "nerves before a departure, nothing more" } }
+        ],
+        "exits": [ { "scene": "hitch", "when": { "fr": "Le chariot quitte {start.name} avec le personnage.", "en": "The cart leaves {start.name} with the character." } } ] },
+      { "id": "hitch",
+        "title": "{hitch.title}",
+        "goal": "{hitch.goal}",
+        "location": { "name": "{hitch.place}", "description": "{hitch.look}" },
+        "notes": { "fr": "Sur la route {de:start.name} {a:destination.name}. {hitch.notes} Pas de combat ici : l'embuscade vient plus loin.", "en": "On the road from {start.name} to {destination.name}. {hitch.notes} No fight here: the ambush comes farther on." },
+        "follows": ["quest-merchant"],
+        "npcs": ["quest-merchant"],
+        "checks": "{hitch.checks}",
+        "exits": [ { "scene": "ambush", "when": { "fr": "L'obstacle est derrière, le chariot reprend la route.", "en": "The obstacle is behind, the cart is on its way again." } } ] },
+      { "id": "ambush",
+        "title": { "fr": "L'embuscade", "en": "The Ambush" },
+        "goal": { "fr": "Faire passer le chariot malgré la bande {de:chief.name}.", "en": "Get the cart past {chief.name}'s gang." },
+        "location": { "name": "{spot.place}", "description": "{spot.look}" },
+        "notes": {
+          "fr": "{spot.look} {chief.name} se montre, les autres restent à couvert à une vingtaine de mètres : « {twist.demand} » {merchant.name} pâlit et nie. Si on écoute, {chief.name} raconte sa version. Pour s'entendre : {twist.terms}. Donner {twist.chest} est aussi un choix, pas un échec. La bande n'attaque que si on la provoque ou si on refuse tout ; {chief.name}, sans plus personne, se rend ou s'enfuit. Ensuite, la route est libre jusqu'{a:destination.name}.",
+          "en": "{spot.look} {chief.name} steps out, the others stay in cover some 60 feet away: \"{twist.demand}\" {merchant.name} turns pale and denies it. If listened to, {chief.name} tells the gang's side. To come to terms: {twist.terms}. Handing over {twist.chest} is also a choice, not a failure. The gang only attacks if provoked or if everything is refused; {chief.name}, once alone, surrenders or flees. Afterward, the road is clear to {destination.name}."
+        },
+        "npcs": ["quest-merchant", "gang-leader"],
+        "checks": [
+          { "action": { "fr": "Repérer l'embuscade à temps", "en": "Spotting the ambush in time" }, "check": { "fr": "Perception, DD {dc.medium}", "en": "Perception, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Perception", "dc": "{dc.medium}", "mode": "normal" }, "surprise": "character",
+            "success": { "fr": "le personnage voit les guetteurs avant d'être à leur portée : la bande, découverte, préfère parler", "en": "the character sees the lookouts before coming within their reach: the gang, spotted, would rather talk" },
+            "failure": { "fr": "le personnage ne voit rien venir ; si l'on se bat, la bande frappe la première", "en": "the character sees nothing coming; should it come to blows, they are caught off guard" } },
+          { "action": { "fr": "S'entendre avec {chief.name}", "en": "Coming to terms with {chief.name}" }, "check": { "fr": "Persuasion, DD {dc.medium}", "en": "Persuasion, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "la bande dégage la route (récompense « Embuscade passée sans combat » atteinte)", "en": "the gang clears the road (reward \"Ambush passed without a fight\" reached)" },
+            "failure": { "fr": "{chief.name} en a assez entendu et donne le signal : le combat éclate", "en": "{chief.name} has heard enough and gives the signal: the fight breaks out" } },
+          { "action": { "fr": "Faire reculer la bande", "en": "Making the gang back down" }, "check": { "fr": "Intimidation, DD {dc.hard}", "en": "Intimidation, DC {dc.hard}" },
+            "roll": { "type": "request_check", "test": "Intimidation", "dc": "{dc.hard}", "mode": "normal" },
+            "success": { "fr": "la bande se débande (récompense « Embuscade passée sans combat » atteinte)", "en": "the gang scatters (reward \"Ambush passed without a fight\" reached)" },
+            "failure": { "fr": "un rire, puis le signal : le combat éclate", "en": "a laugh, then the signal: the fight breaks out" } }
+        ],
+        "clues": [ { "fr": "Sous la bâche du chariot : {twist.chest}.", "en": "Under the cart's tarpaulin: {twist.chest}." } ],
+        "encounters": [
+          { "name": { "fr": "Combat contre la bande {de:chief.name}", "en": "Fight against {chief.name}'s gang" },
+            "description": { "fr": "{chief.name} et sa bande ({fight.ambush}), si on les provoque ou si on refuse tout.", "en": "{chief.name} and the gang ({fight.ambush}), if provoked or if everything is refused." },
+            "foes": "{foes.ambush}" }
+        ],
+        "plannedRewards": [
+          { "label": { "fr": "Embuscade passée sans combat", "en": "Ambush passed without a fight" }, "grants": "{grants.avoid.ambush}", "avoids": "Fight against {chief.name}'s gang" }
+        ],
+        "exits": [ { "scene": "arrival", "when": { "fr": "L'embuscade est derrière, le chariot arrive {a:destination.name}.", "en": "The ambush is behind, the cart reaches {destination.name}." } } ] },
+      { "id": "arrival",
+        "title": { "fr": "L'arrivée du chariot", "en": "The Cart Arrives" },
+        "goal": { "fr": "Livrer le chariot {a:receiver.name}, décider quoi dire, toucher la prime.", "en": "Deliver the cart to {receiver.name}, decide what to say, collect the bounty." },
+        "place": "{receiver.place}",
+        "notes": {
+          "fr": "{destination.name}, enfin (change_location « {receiver.placeName} »). {receiver.name} reçoit le chariot et paie {bounty} dès que le chariot est là, avec {merchant.name}, même si {twist.chest} a été cédé en route. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure ; s'il ne reste rien à décider parce que tout s'est su ou perdu en route, passe-le. Une fois la prime payée et le choix fait, termine sur un court épilogue puis end_chapter.",
+          "en": "{destination.name} at last (change_location \"{receiver.placeName}\"). {receiver.name} receives the cart and pays {bounty} as soon as the cart is there, with {merchant.name}, even if {twist.chest} was given up on the way. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding; if nothing is left to decide because everything came out or was lost on the road, skip it. Once the bounty is paid and the choice made, end with a short epilogue then end_chapter."
+        },
+        "npcs": ["{receiver.id}", "quest-merchant"],
+        "plannedRewards": [
+          { "label": { "fr": "Chariot livré et prime versée", "en": "Cart delivered and bounty paid" }, "grants": "{grants.bounty}" },
+          { "label": "{twist.honest}", "grants": "{grants.side}" },
+          { "label": "{twist.silent}", "grants": "{grants.side}" }
+        ],
+        "rewards": { "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « L'escorte {de:merchant.name} » accomplie (update_quest).", "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"{merchant.name}'s Escort\" completed (update_quest)." } }
+    ]
+  }
+}

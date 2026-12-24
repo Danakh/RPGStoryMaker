@@ -26,6 +26,7 @@ public sealed class Srd521GameRules : IGameRules
         _adventures = new(() => content.Adventures(this, AuthoringExample));
         _worlds = new(() => content.Worlds(this));
         _campaigns = new(() => content.Campaigns(this));
+        _quests = new(() => new Srd521Quests(Catalog, content.QuestFrames()));
     }
 
     public IReadOnlyList<string> OwnOptions { get; } = [Rpg.Game.GameOptions.TacticalCombatId];
@@ -42,6 +43,11 @@ public sealed class Srd521GameRules : IGameRules
 
     /// <summary>Campaigns embedded in this assembly (Content/Campaigns/*.json), loaded and validated once.</summary>
     public IReadOnlyList<CampaignDefinition> Campaigns => _campaigns.Value;
+
+    private readonly Lazy<Srd521Quests> _quests;
+
+    /// <summary>Generic quests embedded in this assembly (Content/Quests/*.json).</summary>
+    public Rpg.Game.Quests.IQuestRules Quests => _quests.Value;
 
     public LocalizedText AuthoringGuide => Srd521Authoring.Guide(Catalog);
 

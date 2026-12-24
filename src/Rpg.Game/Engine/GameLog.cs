@@ -22,6 +22,9 @@ internal static class GameLog
     /// <summary>Since the current adventure started.</summary>
     public static IReadOnlyList<GameEvent> SinceAdventure(this List<GameEvent> log) => log.Since(e => e is AdventureStarted);
 
+    /// <summary>Since the latest adventure completed.</summary>
+    public static IReadOnlyList<GameEvent> SinceAdventureEnd(this List<GameEvent> log) => log.Since(e => e is AdventureCompleted);
+
     /// <summary>Since the character came back to the town of the open world.</summary>
     public static IReadOnlyList<GameEvent> SinceTown(this List<GameEvent> log) => log.Since(e => e is TownStarted);
 }
