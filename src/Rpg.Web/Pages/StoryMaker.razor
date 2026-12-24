@@ -110,6 +110,10 @@
                     <option value="en">English</option>
                 </select>
             </div>
+            <div class="field">
+                <label for="story-copies" title="@T("Écrire plusieurs histoires à la suite avec les mêmes réglages, pour les comparer", "Write several stories in a row with the same settings, to compare them")">@T("Nombre d’histoires", "Number of stories")</label>
+                <input id="story-copies" type="number" min="1" max="@StoryDraft.MaxCopies" step="1" @bind="Draft.Copies" />
+            </div>
         </div>
         <p class="muted small">
             @if (CanDraw)
@@ -135,7 +139,7 @@
             }
             else
             {
-                <button @onclick="WriteAsync" disabled="@(_busy || Draft.People.Count == 0 || string.IsNullOrWhiteSpace(Draft.Scene))">@T("Écrire l’histoire", "Write the story")</button>
+                <button @onclick="WriteAsync" disabled="@(_busy || Draft.People.Count == 0 || string.IsNullOrWhiteSpace(Draft.Scene))">@(Copies > 1 ? T($"Écrire {Copies} histoires", $"Write {Copies} stories") : T("Écrire l’histoire", "Write the story"))</button>
             }
         </div>
         @if (_error is not null)
@@ -152,7 +156,7 @@
                 {
                     <li class="@(ReferenceEquals(record, Draft.Shown) ? "current" : "")">
                         <button class="story-history-entry" @onclick="() => RestoreAsync(record)" disabled="@Working">
-                            <strong>@(record.Story.Title ?? T("Sans titre", "Untitled"))</strong>
+                            <strong>@(record.Story.Title ?? T("Sans titre", "Untitled"))@(record.Series is { } place ? $" ({place})" : "")</strong>
                             <span class="muted">@record.Written.ToLocalTime().ToString("g", Culture) · @T($"{record.Story.Words} mots", $"{record.Story.Words} words")@(record.Language.Length > 0 ? $" · {record.Language.ToUpperInvariant()}" : "")@(record.Illustrations.Count > 0 ? $" · 🖼 {record.Illustrations.Count}" : "")</span>
                             <span>@string.Join(", ", record.People.Select(p => p.Name))</span>
                             @if (record.Frame.Length > 0)
@@ -181,6 +185,10 @@
                 @if (Working)
                 {
                     <button class="small secondary" @onclick="Stop">@T("Arrêter", "Stop")</button>
+                    @if (_series is { } series)
+                    {
+                        <span class="muted story-series">@T($"Histoire {series}", $"Story {series}")</span>
+                    }
                 }
             </div>
         }
@@ -206,7 +214,7 @@
         {
             var paragraphs = Paragraphs(story.Text).ToList();
             <div class="panel-heading">
-                <h2>@(story.Title ?? T("Sans titre", "Untitled"))</h2>
+                <h2>@(story.Title ?? T("Sans titre", "Untitled"))@(shown.Series is { } place ? $" ({place})" : "")</h2>
                 <span class="muted">@T($"{story.Words} mots, {story.Seconds:0} s", $"{story.Words} words, {story.Seconds:0} s")</span>
             </div>
             <div class="row">
@@ -215,7 +223,7 @@
                 {
                     <button class="small secondary" disabled="@(Working || Draft.Images < 1)"
                             title="@(Draft.Images < 1 ? T("Choisissez le nombre d’images dans les réglages", "Choose the number of pictures in the settings") : T("Les nouvelles images remplacent celles de l’histoire", "The new pictures replace the story's"))"
-                            @onclick="() => IllustrateAsync(shown)">@(shown.Illustrations.Count == 0 ? T("🖼 Illustrer", "🖼 Illustrate") : T("🖼 Redessiner les images", "🖼 Draw the pictures again"))</button>
+                            @onclick="() => IllustrateAsync(shown, Draft.Images)">@(shown.Illustrations.Count == 0 ? T("🖼 Illustrer", "🖼 Illustrate") : T("🖼 Redessiner les images", "🖼 Draw the pictures again"))</button>
                 }
             </div>
             @if (_illustrating is not null)
@@ -261,6 +269,10 @@
     private CancellationTokenSource? _writing;
     /// <summary>The story being written, as far as it goes.</summary>
     private string _live = "";
+    /// <summary>The place of the story being written in its series ("2/5"); null: a single story.</summary>
+    private string? _series;
+    /// <summary>The player asked to stop: no other story of the series is begun.</summary>
+    private bool _stopped;
     /// <summary>Stops the illustrations being drawn (of the story shown); null: none.</summary>
     private CancellationTokenSource? _illustrating;
     /// <summary>The pictures being drawn; null: not chosen yet.</summary>
@@ -278,7 +290,9 @@
 
     private bool CanDraw => Models.Current?.Images is not null;
 
-    private bool Working => _writing is not null || _illustrating is not null;
+    private bool Working => _writing is not null || _illustrating is not null || _series is not null;
+
+    private int Copies => Math.Clamp(Draft.Copies, 1, StoryDraft.MaxCopies);
 
     /// <summary>The people of the chosen game not in the story yet.</summary>
     private List<StoryPersonDto> Absent => Draft.Cast is { } cast
@@ -430,8 +444,30 @@
     private void AddFrame(string text) =>
         Draft.Frame = string.IsNullOrWhiteSpace(Draft.Frame) ? text : $"{Draft.Frame.TrimEnd().TrimEnd('.')}. {text}";
 
-    /// <summary>Writes the story, shown as it comes; stopped or failed, what was written is kept in the history all the same.</summary>
+    /// <summary>Writes as many stories as asked, one after the other, all from the settings as they are now; a stop or a failure ends the series.</summary>
     private async Task WriteAsync()
+    {
+        _stopped = false;
+        var settings = Draft.Record(new StoryDto(null, "", 0, 0));
+        var copies = Copies;
+        try
+        {
+            for (int i = 1; i <= copies; i++)
+            {
+                _series = copies > 1 ? $"{i}/{copies}" : null;
+                await WriteOneAsync(settings with { Series = _series });
+                if (_stopped || _error is not null)
+                    break;
+            }
+        }
+        finally
+        {
+            _series = null;
+        }
+    }
+
+    /// <summary>Writes a story, shown as it comes; stopped or failed, what was written is kept in the history all the same.</summary>
+    private async Task WriteOneAsync(StoryRecord settings)
     {
         _error = null;
         _live = "";
@@ -442,7 +478,7 @@
         StoryDto? story = null;
         try
         {
-            var request = new StoryRequest(Draft.Language.Length == 0 ? L.Current.Code() : Draft.Language, [.. Draft.People], Draft.Frame, Draft.Scene, Draft.Words, Draft.Context);
+            var request = new StoryRequest(settings.Language.Length == 0 ? L.Current.Code() : settings.Language, settings.People, settings.Frame, settings.Scene, settings.Words, settings.Context);
             await foreach (var line in Api.StreamLinesAsync<StoryEventDto>("api/stories/stream", request, stop))
             {
                 if (line.Error is not null)
@@ -481,7 +517,7 @@
         _live = "";
         if (story is not null)
         {
-            var record = Draft.Record(story);
+            var record = settings with { Written = DateTimeOffset.Now, Story = story, Illustrations = [] };
             Draft.History ??= [];
             Draft.History.Insert(0, record);
             var dropped = Draft.History.Skip(StoryDraft.MaxHistory).ToList();
@@ -491,12 +527,12 @@
             await SaveHistoryAsync();
             await RemovePicturesAsync([.. dropped.SelectMany(r => r.Illustrations)]);
             if (finished && record.Images > 0 && CanDraw)
-                await IllustrateAsync(record);
+                await IllustrateAsync(record, record.Images);
         }
     }
 
     /// <summary>Has the story shown illustrated, each picture put in its place as it comes; stopped or failed, those already drawn stay.</summary>
-    private async Task IllustrateAsync(StoryRecord record)
+    private async Task IllustrateAsync(StoryRecord record, int count)
     {
         _error = null;
         _plan = null;
@@ -508,7 +544,7 @@
             // The game's people are drawn as in their portraits.
             var slash = record.Game.LastIndexOf('/');
             var request = new StoryIllustrationRequest(record.Language.Length == 0 ? L.Current.Code() : record.Language, record.Story.Title, record.Story.Text,
-                Math.Clamp(Draft.Images, 1, MaxImages), record.People, record.Context,
+                Math.Clamp(count, 1, MaxImages), record.People, record.Context,
                 slash > 0 ? record.Game[..slash] : null, slash > 0 ? record.Game[(slash + 1)..] : null);
             await foreach (var line in Api.StreamLinesAsync<StoryEventDto>("api/stories/illustrations/stream", request, _illustrating.Token))
             {
@@ -643,6 +679,7 @@
 
     private void Stop()
     {
+        _stopped = true;
         _writing?.Cancel();
         _illustrating?.Cancel();
     }

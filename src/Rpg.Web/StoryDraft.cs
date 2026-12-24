@@ -9,7 +9,10 @@ namespace Rpg.Web;
 public sealed class StoryDraft
 {
     /// <summary>How many stories <see cref="History"/> keeps.</summary>
-    public const int MaxHistory = 10;
+    public const int MaxHistory = 20;
+
+    /// <summary>How many stories can be written in a row from the same settings: fewer than <see cref="MaxHistory"/>, so that a series never drops its own.</summary>
+    public const int MaxCopies = 10;
 
     /// <summary>"system/id" of the chosen game; empty: none.</summary>
     public string Game { get; set; } = "";
@@ -21,6 +24,8 @@ public sealed class StoryDraft
     public int Words { get; set; } = 2000;
     /// <summary>How many illustrations are drawn once the story is written.</summary>
     public int Images { get; set; }
+    /// <summary>How many stories are written in a row from the same settings, to compare them.</summary>
+    public int Copies { get; set; } = 1;
     /// <summary>fr or en; empty: the interface's.</summary>
     public string Language { get; set; } = "";
     /// <summary>The settings column is folded: the story takes the whole width.</summary>
@@ -59,6 +64,8 @@ public sealed record StoryRecord(DateTimeOffset Written, string Game, IReadOnlyL
 {
     /// <summary>How many illustrations were asked for.</summary>
     public int Images { get; init; }
+    /// <summary>Its place in a series written from the same settings ("2/5"); null: written alone.</summary>
+    public string? Series { get; init; }
     /// <summary>The illustrations drawn, their pictures being kept apart.</summary>
     public List<StoryIllustration> Illustrations { get; init; } = [];
 }
