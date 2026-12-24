@@ -79,6 +79,29 @@ window.rpg = {
     }
 };
 
+// The pictures of the told stories, in an IndexedDB of their own (localStorage holds about 5 MB): data URLs by id.
+window.rpg.pictures = {
+    run: (mode, action) => new Promise((resolve, reject) => {
+        const opening = indexedDB.open("soroto-story-pictures", 1);
+        opening.onupgradeneeded = () => opening.result.createObjectStore("pictures");
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+            try {
+                const transaction = opening.result.transaction("pictures", mode);
+                const request = action(transaction.objectStore("pictures"));
+                transaction.oncomplete = () => { opening.result.close(); resolve(request ? request.result ?? null : null); };
+                transaction.onabort = () => { opening.result.close(); reject(transaction.error); };
+            } catch (error) {
+                opening.result.close();
+                reject(error);
+            }
+        };
+    }),
+    get: id => window.rpg.pictures.run("readonly", store => store.get(id)),
+    put: async (id, picture) => { await window.rpg.pictures.run("readwrite", store => store.put(picture, id)); },
+    remove: ids => window.rpg.pictures.run("readwrite", store => { ids.forEach(id => store.delete(id)); }),
+};
+
 // Display settings of the player (text size, contrast), kept in the browser and applied before Blazor starts, so the page
 // never shows at the wrong size first. The interface's DisplaySettings component changes them.
 window.rpg.display = {

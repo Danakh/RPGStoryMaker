@@ -147,11 +147,18 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Map(HttpMethod.Get, S + "games/{id}/glossary", async (m, r) => await host.CampaignGlossaryAsync(Sys(m), Id(m), r.Language));
         Map(HttpMethod.Get, S + "games/{id}/story-cast", async (m, _) => await host.StoryCastAsync(Sys(m), Id(m)));
         PostAsync("stories", async (_, r) => await host.WriteStoryAsync(r.Read<StoryRequest>(), r.Language, r.Cancellation));
+        Streamed Story(Request r, Func<CancellationToken, IAsyncEnumerable<StoryEventDto>> events) =>
+            new(StoryStreaming.ContentType, (writeLine, stop) => StoryStreaming.WriteAsync(events(stop), writeLine,
+                r.Language, model => LlmErrors.Explain(model, viaBridge: false, inGame: false), host.Space.ReportError));
         Post("stories/stream", (_, r) =>
         {
             var commission = GameHost.StoryCommission(r.Read<StoryRequest>(), r.Language);
-            return new Streamed(StoryStreaming.ContentType, (writeLine, stop) => StoryStreaming.WriteAsync(host.StreamStoryAsync(commission, stop), writeLine,
-                r.Language, model => LlmErrors.Explain(model, viaBridge: false, inGame: false), host.Space.ReportError));
+            return Story(r, stop => host.StreamStoryAsync(commission, stop));
+        });
+        Post("stories/illustrations/stream", (_, r) =>
+        {
+            var story = host.StoryToIllustrate(r.Read<StoryIllustrationRequest>(), r.Language);
+            return Story(r, stop => host.StreamIllustrationsAsync(story, stop));
         });
         Map(HttpMethod.Get, S + "games/{id}/journal", async (m, r) => await host.JournalAsync(Sys(m), Id(m), r.Language));
         PostAsync(S + "games/{id}/notes", async (m, r) => await host.WriteNoteAsync(Sys(m), Id(m), r.Read<PlayerNoteRequest>(), r.Language));

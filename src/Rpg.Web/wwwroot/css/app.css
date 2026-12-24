@@ -2068,6 +2068,47 @@ html[data-contrast="high"] {
     line-height: 1.6;
 }
 
+.story-picture {
+    margin: 1.25rem auto;
+    max-width: 48rem;
+    text-align: center;
+}
+
+    .story-picture img {
+        display: block;
+        margin: 0 auto;
+        max-width: 100%;
+        max-height: 80vh;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+    }
+
+    .story-picture .placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        aspect-ratio: 5 / 4;
+        max-width: 24rem;
+        margin: 0 auto;
+        color: var(--muted);
+        border: 1px dashed var(--border);
+        border-radius: 6px;
+    }
+
+    .story-picture figcaption {
+        margin-top: 0.4rem;
+        font-size: 0.9rem;
+        font-style: italic;
+        color: var(--muted);
+    }
+
+    .story-picture-tools {
+        display: inline-flex;
+        gap: 0.25rem;
+        margin-left: 0.5rem;
+        font-style: normal;
+    }
+
 /* The story maker uses the whole width of the window; its settings column folds away. */
 .app-main:has(.story-maker) {
     max-width: none;

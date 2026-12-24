@@ -155,6 +155,40 @@ public class ImageProviderTests
         Assert.Contains("\"model\":\"qwen4-35b-a3b\"", reload.Body);
     }
 
+    /// <summary>A story's illustrations: the chat model unloaded and loaded again once for the whole series, even left halfway.</summary>
+    [Fact]
+    public async Task ASeriesOfPictures_UnloadsAndReloadsTheChatModelOnce()
+    {
+        var network = new FakeNetwork((request, _) => (request.RequestUri!.Port, request.RequestUri.AbsolutePath) switch
+        {
+            (7860, _) => Json(new { images = new[] { Convert.ToBase64String(Png) } }),
+            (1234, "/api/v1/models") => Json(new { models = new[] { new { type = "llm", key = "qwen4", loaded_instances = new[] { new { id = "qwen4", config = new { context_length = 16384 } } } } } }),
+            _ => Json(new { status = "ok" }),
+        });
+        var http = new HttpClient(network);
+        var gate = new GpuGate();
+        var shared = new SharedGpuImageProvider(
+            ImageProviders.Create(new ImageProviderOptions(ImageProviderKind.StableDiffusionWebUi, "http://127.0.0.1:7860"), http), gate,
+            [new LocalChatRuntime(LocalRuntimeKind.LmStudio, "http://localhost:1234/v1")], http);
+        IImageProvider images = shared;
+        int Calls(string path) => network.Requests.Count(r => r.Url.EndsWith(path, StringComparison.Ordinal));
+
+        int drawn = 0;
+        await foreach (var image in images.GenerateAllAsync([new ImageRequest("a"), new ImageRequest("b"), new ImageRequest("c")]))
+        {
+            Assert.True(gate.Drawing);
+            Assert.Equal(++drawn, Calls("/txt2img"));
+        }
+        await shared.Reloaded.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal((3, 1, 1), (Calls("/txt2img"), Calls("/models/unload"), Calls("/models/load")));
+
+        await foreach (var _ in images.GenerateAllAsync([new ImageRequest("a"), new ImageRequest("b")]))
+            break;
+        await shared.Reloaded.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.False(gate.Drawing);
+        Assert.Equal((4, 2, 2), (Calls("/txt2img"), Calls("/models/unload"), Calls("/models/load")));
+    }
+
     [Fact]
     public async Task ARuntimeThatDoesNotAnswer_IsLeftAlone()
     {

@@ -115,6 +115,25 @@ public sealed class SharedGpuImageProvider(IImageProvider inner, GpuGate gate, I
         }
     }
 
+    /// <summary>The card is held for the whole series: the chat models are unloaded and loaded again once, not for each picture.</summary>
+    public async IAsyncEnumerable<GeneratedImage> GenerateAllAsync(IReadOnlyList<ImageRequest> requests,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var lease = await gate.ImageAsync(cancellationToken);
+        var reloads = new List<Func<Task>>();
+        try
+        {
+            foreach (var runtime in runtimes)
+                reloads.AddRange(await PauseAsync(runtime, cancellationToken));
+            await foreach (var image in inner.GenerateAllAsync(requests, cancellationToken))
+                yield return image;
+        }
+        finally
+        {
+            Reloaded = ReloadAsync(reloads, lease);
+        }
+    }
+
     /// <summary>Unloads the runtime's models loaded now: what loads them again.</summary>
     private async Task<IReadOnlyList<Func<Task>>> PauseAsync(LocalChatRuntime runtime, CancellationToken cancellationToken)
     {

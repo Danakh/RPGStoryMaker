@@ -107,28 +107,19 @@ public static class Endpoints
         api.MapPost("/stories", (StoryRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
             RunAsync(context, async () => Results.Ok(await host.WriteStoryAsync(request, LanguageOf(context), ct)))).RequireRateLimiting(Security.GenerationPolicy);
         // The same, told as it comes: one JSON line per piece (StoryEventDto); a story that fails once started ends on an error line.
-        api.MapPost("/stories/stream", async (StoryRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
-        {
-            var language = LanguageOf(context);
-            Rpg.Game.Story.StoryCommission commission;
-            try
+        api.MapPost("/stories/stream", (StoryRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+            StreamStoryAsync(host, context, () =>
             {
-                commission = GameHost.StoryCommission(request, language);
-            }
-            catch (LocalizedException ex)
+                var commission = GameHost.StoryCommission(request, LanguageOf(context));
+                return host.StreamStoryAsync(commission, ct);
+            }, ct)).RequireRateLimiting(Security.GenerationPolicy);
+        // The illustrations of a written story: where they go, then each picture once drawn.
+        api.MapPost("/stories/illustrations/stream", (StoryIllustrationRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+            StreamStoryAsync(host, context, () =>
             {
-                await Error(context, ex).ExecuteAsync(context);
-                return;
-            }
-            context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>()?.DisableBuffering();
-            context.Response.ContentType = StoryStreaming.ContentType + "; charset=utf-8";
-            context.Response.Headers.CacheControl = "no-cache";
-            await StoryStreaming.WriteAsync(host.StreamStoryAsync(commission, ct), async line =>
-            {
-                await context.Response.WriteAsync(line + "\n", ct);
-                await context.Response.Body.FlushAsync(ct);
-            }, language, model => LlmErrors.Explain(model, viaBridge: true, inGame: false), host.Space.ReportError);
-        }).RequireRateLimiting(Security.GenerationPolicy);
+                var story = host.StoryToIllustrate(request, LanguageOf(context));
+                return host.StreamIllustrationsAsync(story, ct);
+            }, ct)).RequireRateLimiting(Security.GenerationPolicy);
         games.MapGet("/games/{id}/journal", (string system, string id, GameHost host, HttpContext context) =>
             RunAsync(context, async () => Results.Ok(await host.JournalAsync(system, id, LanguageOf(context)))));
         games.MapPost("/games/{id}/notes", (string system, string id, PlayerNoteRequest request, GameHost host, HttpContext context) =>
@@ -282,6 +273,29 @@ public static class Endpoints
 
     private static IResult File((string FileName, string Json) file) =>
         Results.File(System.Text.Encoding.UTF8.GetBytes(file.Json), "application/json", file.FileName);
+
+    /// <summary>Sends the events of a story as lines of JSON as they come; <paramref name="start"/> refuses the request (400) before anything is sent.</summary>
+    private static async Task StreamStoryAsync(GameHost host, HttpContext context, Func<IAsyncEnumerable<StoryEventDto>> start, CancellationToken ct)
+    {
+        IAsyncEnumerable<StoryEventDto> events;
+        try
+        {
+            events = start();
+        }
+        catch (LocalizedException ex)
+        {
+            await Error(context, ex).ExecuteAsync(context);
+            return;
+        }
+        context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>()?.DisableBuffering();
+        context.Response.ContentType = StoryStreaming.ContentType + "; charset=utf-8";
+        context.Response.Headers.CacheControl = "no-cache";
+        await StoryStreaming.WriteAsync(events, async line =>
+        {
+            await context.Response.WriteAsync(line + "\n", ct);
+            await context.Response.Body.FlushAsync(ct);
+        }, LanguageOf(context), model => LlmErrors.Explain(model, viaBridge: true, inGame: false), host.Space.ReportError);
+    }
 
     private static IResult Run(HttpContext context, Func<IResult> action)
     {

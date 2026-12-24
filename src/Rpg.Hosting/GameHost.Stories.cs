@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Rpg.AI;
 using Rpg.Contracts;
+using Rpg.Game.Images;
 using Rpg.Game.Story;
 using Rpg.Localization;
 
@@ -22,14 +23,37 @@ public sealed partial class GameHost
     /// <summary>The story a request asks for, checked: throws <see cref="LocalizedException"/> before any model call.</summary>
     public static StoryCommission StoryCommission(StoryRequest request, Language l)
     {
-        var language = request.Language is null ? l
-            : Languages.TryParse(request.Language, out var parsed) ? parsed
-            : throw new LocalizedException($"Langue inconnue : {request.Language}.", $"Unknown language: {request.Language}.");
-        var commission = new StoryCommission(language,
-            [.. (request.People ?? []).Select(p => new StoryPerson(p.Name ?? "", PersonKind(p.Kind), p.Description ?? "", p.Mood))],
+        var commission = new StoryCommission(StoryLanguage(request.Language, l), People(request.People),
             request.Frame, request.Scene ?? "", request.Words ?? StoryMaker.DefaultWords, request.Context);
         StoryMaker.Check(commission);
         return commission;
+    }
+
+    private static Language StoryLanguage(string? code, Language l) =>
+        code is null ? l
+        : Languages.TryParse(code, out var parsed) ? parsed
+        : throw new LocalizedException($"Langue inconnue : {code}.", $"Unknown language: {code}.");
+
+    private static List<StoryPerson> People(IReadOnlyList<StoryPersonDto>? people) =>
+        [.. (people ?? []).Select(p => new StoryPerson(p.Name ?? "", PersonKind(p.Kind), p.Description ?? "", p.Mood))];
+
+    /// <summary>The story to illustrate, checked, an image model being set up: throws <see cref="LocalizedException"/> before any model call.</summary>
+    public StoryToIllustrate StoryToIllustrate(StoryIllustrationRequest request, Language l)
+    {
+        ImageModel();
+        var story = new StoryToIllustrate(StoryLanguage(request.Language, l), request.Title, request.Text ?? "", request.Count, People(request.People), request.Context);
+        StoryIllustrations.Check(story);
+        return story;
+    }
+
+    /// <summary>Has the author model choose the moments of a story to draw (first event), then draws them: an event for each, as it comes.</summary>
+    public async IAsyncEnumerable<StoryEventDto> StreamIllustrationsAsync(StoryToIllustrate story, [EnumeratorCancellation] CancellationToken ct)
+    {
+        var model = ImageModel();
+        var plan = await StoryIllustrations.PlanAsync(story, models.For(ModelRole.Author), ct);
+        yield return new StoryEventDto(Plan: [.. plan.Select(p => new StoryIllustrationDto(p.After, p.Caption, p.Prompt))]);
+        await foreach (var image in StoryIllustrations.DrawAsync(plan, model.Provider, model.Style, model.Width, model.Height, ct))
+            yield return new StoryEventDto(Picture: new StoryPictureDto(image.MediaType, Convert.ToBase64String(image.Bytes)));
     }
 
     /// <summary>

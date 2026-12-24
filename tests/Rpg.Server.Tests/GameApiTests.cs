@@ -148,6 +148,11 @@ public sealed class GameApiTests : IDisposable
         var failed = await (await _client.PostAsJsonAsync("api/stories/stream", new StoryRequest("fr", cast.Party, null, "Une soirée", 500, null))).Content.ReadAsStringAsync();
         Assert.Contains("\"error\"", failed);
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync("api/stories/stream", new StoryRequest("fr", [], null, "Une soirée", 500, null))).StatusCode);
+
+        // The server has no image model: its illustrations are refused with what to do.
+        var pictures = await _client.PostAsJsonAsync("api/stories/illustrations/stream", new StoryIllustrationRequest("fr", "La foire", "Thorin rit.", 1, cast.Party, null));
+        Assert.Equal(HttpStatusCode.BadRequest, pictures.StatusCode);
+        Assert.Contains("Outils", (await pictures.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
     }
 
     [Fact]

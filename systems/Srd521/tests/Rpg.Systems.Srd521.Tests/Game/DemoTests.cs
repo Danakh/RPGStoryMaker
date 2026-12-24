@@ -111,6 +111,57 @@ public class DemoTests
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("api/stories/stream", request with { Scene = "" })).StatusCode);
     }
 
+    private sealed class FakeImages(int pictures) : IImageProvider, IImageModels
+    {
+        public List<ImageRequest> Requests { get; } = [];
+        public ImageModelChoice? Current => new(this, null, 768, 960);
+
+        public Task<GeneratedImage> GenerateAsync(ImageRequest request, CancellationToken cancellationToken = default)
+        {
+            Requests.Add(request);
+            return Requests.Count > pictures
+                ? throw new LlmException("Carte graphique pleine.", "Graphics card full.")
+                : Task.FromResult(new GeneratedImage([1, 2, (byte)Requests.Count], "image/png"));
+        }
+
+        public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
+    }
+
+    /// <summary>A story illustrated: the plan first (where each picture goes), then the pictures; a failure keeps those already sent.</summary>
+    [Fact]
+    public async Task AStorysIllustrations_ArePlannedThenDrawnOneByOne()
+    {
+        const string plan = "3 | Le départ | dwarf leaving at dawn\n1 | Les rires | dwarf laughing at a juggler";
+        var systems = new RuleSystemRegistry().Register(Srd521System.Instance);
+        HttpClient Client(ILlmProvider author, IImageModels? images) =>
+            new(new InProcessApi(new GameHost([Srd521GameRules.Instance], new ModelSet(author), new TestSpace(), images: images), systems, new SessionDto(true), new PageModels()))
+            { BaseAddress = new Uri("https://demo.example/") };
+        static async Task<List<StoryEventDto>> Events(HttpResponseMessage response) =>
+            [.. (await response.Content.ReadAsStringAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                .Select(line => JsonSerializer.Deserialize<StoryEventDto>(line, new JsonSerializerOptions(JsonSerializerDefaults.Web))!)];
+        const string route = "api/stories/illustrations/stream";
+        var request = new StoryIllustrationRequest("fr", "La foire", "Thorin rit.\n\nMira sourit.\n\nIls partent.", 2, [new StoryPersonDto("Thorin", "hero", "Nain")], null);
+
+        var images = new FakeImages(2);
+        var events = await Events(await Client(new ScriptedProvider([plan]), images).PostAsJsonAsync(route, request));
+        Assert.Equal([(1, "Les rires"), (3, "Le départ")], events[0].Plan!.Select(p => (p.After, p.Caption)));
+        Assert.Equal(["AQIB", "AQIC"], events.Skip(1).Select(e => e.Picture!.Data));
+        // In landscape, in the order of the story.
+        Assert.StartsWith("dwarf laughing at a juggler, ", images.Requests[0].Prompt);
+        Assert.Equal((960, 768), (images.Requests[0].Width, images.Requests[0].Height));
+
+        events = await Events(await Client(new ScriptedProvider([plan]), new FakeImages(1)).PostAsJsonAsync(route, request));
+        Assert.NotNull(events[1].Picture);
+        Assert.NotNull(events[2].Error);
+
+        // Refused before any model call: no image model, no picture asked for, too many.
+        var author = new ScriptedProvider([]);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client(author, null).PostAsJsonAsync(route, request)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client(author, images).PostAsJsonAsync(route, request with { Count = 0 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Client(author, images).PostAsJsonAsync(route, request with { Count = 7 })).StatusCode);
+        Assert.Empty(author.Requests);
+    }
+
     /// <summary>A model that begins its answer, then never ends it.</summary>
     private sealed class EndlessProvider : ILlmProvider
     {

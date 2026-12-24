@@ -23,6 +23,25 @@ public sealed record StoryDto(string? Title, string Text, int Words, double Seco
 
 /// <summary>
 /// One line of a story written as it comes (<c>POST /api/stories/stream</c>, one JSON object per line): text to add, the text
-/// so far to show instead (<paramref name="Replace"/>), the finished story, or an error that stopped it.
+/// so far to show instead (<paramref name="Replace"/>), the finished story, or an error that stopped it. For its illustrations
+/// (<c>POST /api/stories/illustrations/stream</c>): first the <paramref name="Plan"/>, then a <paramref name="Picture"/> for each
+/// of its entries, in the same order.
 /// </summary>
-public sealed record StoryEventDto(string? Text = null, bool Replace = false, StoryDto? Story = null, string? Error = null);
+public sealed record StoryEventDto(string? Text = null, bool Replace = false, StoryDto? Story = null, string? Error = null,
+    IReadOnlyList<StoryIllustrationDto>? Plan = null, StoryPictureDto? Picture = null);
+
+/// <summary>Illustrates a written story (<c>POST /api/stories/illustrations/stream</c>).</summary>
+/// <param name="Language">The story's: fr or en; null: the interface's.</param>
+/// <param name="Count">How many pictures (1 to 6).</param>
+/// <param name="People">The people of the story, as given to the writer.</param>
+/// <param name="Context">What the writer was given of the world.</param>
+public sealed record StoryIllustrationRequest(string? Language, string? Title, string Text, int Count, IReadOnlyList<StoryPersonDto> People, string? Context);
+
+/// <summary>A picture to come in a story.</summary>
+/// <param name="After">The paragraph (a line of the text that is not blank) it goes after, counted from 1.</param>
+/// <param name="Caption">In the story's language.</param>
+/// <param name="Prompt">What the image model is asked.</param>
+public sealed record StoryIllustrationDto(int After, string Caption, string Prompt);
+
+/// <param name="Data">The picture in base64.</param>
+public sealed record StoryPictureDto(string MediaType, string Data);

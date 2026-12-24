@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -21,6 +22,13 @@ public sealed record GeneratedImage(byte[] Bytes, string MediaType);
 public interface IImageProvider
 {
     Task<GeneratedImage> GenerateAsync(ImageRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Several pictures, one after the other, each given as soon as it is drawn.</summary>
+    async IAsyncEnumerable<GeneratedImage> GenerateAllAsync(IReadOnlyList<ImageRequest> requests, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        foreach (var request in requests)
+            yield return await GenerateAsync(request, cancellationToken);
+    }
 
     /// <summary>The models the server offers (also the connectivity check); empty when it cannot say.</summary>
     Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default);

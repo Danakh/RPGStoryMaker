@@ -3,6 +3,7 @@
 @inject ApiClient Api
 @inject StoryDraft Draft
 @inject IJSRuntime JS
+@inject ModelsService Models
 
 <PageTitle>Soroto — @T("Récits", "Stories")</PageTitle>
 
@@ -98,6 +99,10 @@
                 <input id="story-words" type="number" min="200" max="6000" step="100" @bind="Draft.Words" />
             </div>
             <div class="field">
+                <label for="story-images">@T("Images", "Pictures")</label>
+                <input id="story-images" type="number" min="0" max="@MaxImages" step="1" disabled="@(!CanDraw)" @bind="Draft.Images" />
+            </div>
+            <div class="field">
                 <label for="story-language">@T("Langue", "Language")</label>
                 <select id="story-language" @bind="Draft.Language">
                     <option value="">@T("Celle de l’interface", "The interface's")</option>
@@ -106,6 +111,17 @@
                 </select>
             </div>
         </div>
+        <p class="muted small">
+            @if (CanDraw)
+            {
+                @T($"Images : {MaxImages} au plus, 0 pour aucune. Une fois l’histoire écrite, le modèle auteur choisit les moments à illustrer et leur place, puis le modèle d’image les dessine (une à quelques minutes chacune).",
+                    $"Pictures: {MaxImages} at most, 0 for none. Once the story is written, the author model chooses the moments to illustrate and where they go, then the image model draws them (one to a few minutes each).")
+            }
+            else
+            {
+                @T("Images : il faut un modèle d’image, à brancher dans les ", "Pictures: they need an image model, to plug in from the ")<a href="tools">@T("Outils", "Tools")</a>@(".")
+            }
+        </p>
         <details class="story-context">
             <summary>@T("Contexte donné à l’écrivain", "Context given to the writer") @(string.IsNullOrWhiteSpace(Draft.Context) ? T("(vide)", "(empty)") : "")</summary>
             <textarea rows="8" aria-label="@T("Contexte", "Context")" @bind="Draft.Context"
@@ -113,7 +129,7 @@
         </details>
 
         <div class="row">
-            @if (_writing is not null)
+            @if (Working)
             {
                 <button class="secondary" @onclick="Stop">@T("Arrêter", "Stop")</button>
             }
@@ -135,9 +151,9 @@
                 @foreach (var record in history)
                 {
                     <li class="@(ReferenceEquals(record, Draft.Shown) ? "current" : "")">
-                        <button class="story-history-entry" @onclick="() => RestoreAsync(record)" disabled="@(_writing is not null)">
+                        <button class="story-history-entry" @onclick="() => RestoreAsync(record)" disabled="@Working">
                             <strong>@(record.Story.Title ?? T("Sans titre", "Untitled"))</strong>
-                            <span class="muted">@record.Written.ToLocalTime().ToString("g", Culture) · @T($"{record.Story.Words} mots", $"{record.Story.Words} words")@(record.Language.Length > 0 ? $" · {record.Language.ToUpperInvariant()}" : "")</span>
+                            <span class="muted">@record.Written.ToLocalTime().ToString("g", Culture) · @T($"{record.Story.Words} mots", $"{record.Story.Words} words")@(record.Language.Length > 0 ? $" · {record.Language.ToUpperInvariant()}" : "")@(record.Illustrations.Count > 0 ? $" · 🖼 {record.Illustrations.Count}" : "")</span>
                             <span>@string.Join(", ", record.People.Select(p => p.Name))</span>
                             @if (record.Frame.Length > 0)
                             {
@@ -146,7 +162,7 @@
                             <span class="muted">@T("Scène", "Scene")@Colon @Shorten(record.Scene, 120)</span>
                         </button>
                         <button class="small secondary" title="@T("Oublier cette histoire", "Forget this story")" aria-label="@T("Oublier cette histoire", "Forget this story")"
-                                @onclick="() => ForgetAsync(record)">×</button>
+                                disabled="@(_illustrating is not null)" @onclick="() => ForgetAsync(record)">×</button>
                     </li>
                 }
             </ul>
@@ -154,15 +170,15 @@
     </section>
     }
 
-    <section class="panel story-output" aria-label="@T("Histoire", "Story")" aria-busy="@(_writing is not null ? "true" : "false")">
-        @if (Draft.SettingsHidden || _writing is not null)
+    <section class="panel story-output" aria-label="@T("Histoire", "Story")" aria-busy="@(Working ? "true" : "false")">
+        @if (Draft.SettingsHidden || Working)
         {
             <div class="row story-output-tools">
                 @if (Draft.SettingsHidden)
                 {
                     <button class="small secondary" title="@T("Afficher les réglages", "Show the settings")" @onclick="() => Draft.SettingsHidden = false">⟩ @T("Réglages", "Settings")</button>
                 }
-                @if (_writing is not null)
+                @if (Working)
                 {
                     <button class="small secondary" @onclick="Stop">@T("Arrêter", "Stop")</button>
                 }
@@ -186,19 +202,38 @@
                 }
             </article>
         }
-        else if (Draft.Shown?.Story is { } story)
+        else if (Draft.Shown is { Story: { } story } shown)
         {
+            var paragraphs = Paragraphs(story.Text).ToList();
             <div class="panel-heading">
                 <h2>@(story.Title ?? T("Sans titre", "Untitled"))</h2>
                 <span class="muted">@T($"{story.Words} mots, {story.Seconds:0} s", $"{story.Words} words, {story.Seconds:0} s")</span>
             </div>
             <div class="row">
                 <button class="small secondary" @onclick="() => CopyAsync(story)">@(_copied ? T("Copié ✓", "Copied ✓") : T("Copier", "Copy"))</button>
-            </div>
-            <article class="story-text">
-                @foreach (var paragraph in Paragraphs(story.Text))
+                @if (CanDraw)
                 {
-                    <p>@paragraph</p>
+                    <button class="small secondary" disabled="@(Working || Draft.Images < 1)"
+                            title="@(Draft.Images < 1 ? T("Choisissez le nombre d’images dans les réglages", "Choose the number of pictures in the settings") : T("Les nouvelles images remplacent celles de l’histoire", "The new pictures replace the story's"))"
+                            @onclick="() => IllustrateAsync(shown)">@(shown.Illustrations.Count == 0 ? T("🖼 Illustrer", "🖼 Illustrate") : T("🖼 Redessiner les images", "🖼 Draw the pictures again"))</button>
+                }
+            </div>
+            @if (_illustrating is not null)
+            {
+                <p class="muted" role="status">@(_plan is null
+                    ? T("Le modèle auteur choisit les moments à illustrer…", "The author model is choosing the moments to illustrate…")
+                    : T($"Dessin de l’image {Math.Min(_drawn + 1, _plan.Count)} sur {_plan.Count}…", $"Drawing picture {Math.Min(_drawn + 1, _plan.Count)} of {_plan.Count}…"))</p>
+            }
+            @if (_error is not null && Draft.SettingsHidden)
+            {
+                <p class="error" role="alert">@_error</p>
+            }
+            <article class="story-text">
+                @PicturesAfter(shown, 0, paragraphs.Count)
+                @for (int i = 0; i < paragraphs.Count; i++)
+                {
+                    <p>@paragraphs[i]</p>
+                    @PicturesAfter(shown, i + 1, paragraphs.Count)
                 }
             </article>
         }
@@ -226,11 +261,24 @@
     private CancellationTokenSource? _writing;
     /// <summary>The story being written, as far as it goes.</summary>
     private string _live = "";
+    /// <summary>Stops the illustrations being drawn (of the story shown); null: none.</summary>
+    private CancellationTokenSource? _illustrating;
+    /// <summary>The pictures being drawn; null: not chosen yet.</summary>
+    private IReadOnlyList<StoryIllustrationDto>? _plan;
+    /// <summary>How many of <see cref="_plan"/> are drawn.</summary>
+    private int _drawn;
     private bool _copied;
     private string? _error;
 
     /// <summary>Where the browser keeps the latest stories.</summary>
     private const string HistoryKey = "soroto-stories-1";
+
+    /// <summary>Rpg.Game.Images.StoryIllustrations.MaxCount.</summary>
+    private const int MaxImages = 6;
+
+    private bool CanDraw => Models.Current?.Images is not null;
+
+    private bool Working => _writing is not null || _illustrating is not null;
 
     /// <summary>The people of the chosen game not in the story yet.</summary>
     private List<StoryPersonDto> Absent => Draft.Cast is { } cast
@@ -251,6 +299,8 @@
             _error = ex.Message;
         }
         Draft.History ??= await LoadHistoryAsync();
+        if (Models.Current is null)
+            await Models.RefreshAsync();
     }
 
     /// <summary>The latest stories kept in the browser; none when it keeps nothing or what it keeps is unreadable.</summary>
@@ -287,6 +337,7 @@
         _error = null;
         _copied = false;
         Draft.Restore(record);
+        await LoadPicturesAsync(record);
         Draft.Cast = null;
         if (!_games.Any(g => $"{g.System}/{g.Game.Id}" == record.Game))
         {
@@ -309,6 +360,7 @@
         if (ReferenceEquals(Draft.Shown, record))
             Draft.Shown = null;
         await SaveHistoryAsync();
+        await RemovePicturesAsync(record.Illustrations);
     }
 
     private System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.GetCultureInfo(L.Current.Code());
@@ -420,6 +472,7 @@
             _writing.Dispose();
             _writing = null;
         }
+        bool finished = story is not null;
         if (story is null && _live.Trim().Length > 0)
         {
             var (title, text) = Split(_live);
@@ -431,17 +484,167 @@
             var record = Draft.Record(story);
             Draft.History ??= [];
             Draft.History.Insert(0, record);
-            if (Draft.History.Count > StoryDraft.MaxHistory)
-                Draft.History.RemoveRange(StoryDraft.MaxHistory, Draft.History.Count - StoryDraft.MaxHistory);
+            var dropped = Draft.History.Skip(StoryDraft.MaxHistory).ToList();
+            Draft.History.RemoveRange(Draft.History.Count - dropped.Count, dropped.Count);
             Draft.Shown = record;
             _copied = false;
             await SaveHistoryAsync();
+            await RemovePicturesAsync([.. dropped.SelectMany(r => r.Illustrations)]);
+            if (finished && record.Images > 0 && CanDraw)
+                await IllustrateAsync(record);
         }
     }
 
-    private void Stop() => _writing?.Cancel();
+    /// <summary>Has the story shown illustrated, each picture put in its place as it comes; stopped or failed, those already drawn stay.</summary>
+    private async Task IllustrateAsync(StoryRecord record)
+    {
+        _error = null;
+        _plan = null;
+        _drawn = 0;
+        _illustrating = new CancellationTokenSource();
+        StateHasChanged();
+        try
+        {
+            var request = new StoryIllustrationRequest(record.Language.Length == 0 ? L.Current.Code() : record.Language, record.Story.Title, record.Story.Text,
+                Math.Clamp(Draft.Images, 1, MaxImages), record.People, record.Context);
+            await foreach (var line in Api.StreamLinesAsync<StoryEventDto>("api/stories/illustrations/stream", request, _illustrating.Token))
+            {
+                if (line.Error is not null)
+                    _error = line.Error;
+                else if (line.Plan is not null)
+                    _plan = line.Plan;
+                else if (line.Picture is { } picture && _plan is not null && _drawn < _plan.Count)
+                {
+                    // The earlier pictures go once there is one to replace them.
+                    if (_drawn == 0 && record.Illustrations.Count > 0)
+                    {
+                        List<StoryIllustration> replaced = [.. record.Illustrations];
+                        record.Illustrations.Clear();
+                        await RemovePicturesAsync(replaced);
+                    }
+                    var planned = _plan[_drawn++];
+                    var illustration = new StoryIllustration(Guid.NewGuid().ToString("N"), planned.After, planned.Caption, planned.Prompt);
+                    var data = $"data:{picture.MediaType};base64,{picture.Data}";
+                    Draft.Pictures[illustration.Id] = data;
+                    record.Illustrations.Add(illustration);
+                    await KeepPictureAsync(illustration.Id, data);
+                    await SaveHistoryAsync();
+                }
+                StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Stopped by the player.
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or System.Text.Json.JsonException or IOException)
+        {
+            _error = ex is ApiException ? ex.Message : T($"La connexion a été coupée : {ex.Message}", $"The connection was cut: {ex.Message}");
+        }
+        finally
+        {
+            _illustrating.Dispose();
+            _illustrating = null;
+            _plan = null;
+        }
+    }
 
-    protected override void OnDispose() => _writing?.Cancel();
+    private async Task KeepPictureAsync(string id, string data)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("rpg.pictures.put", id, data);
+        }
+        catch (JSException)
+        {
+            // Storage refused or full: the picture stays for this visit only.
+        }
+    }
+
+    /// <summary>Reads the pictures of a story from the browser; one it no longer has is not shown.</summary>
+    private async Task LoadPicturesAsync(StoryRecord record)
+    {
+        try
+        {
+            foreach (var illustration in record.Illustrations.Where(i => !Draft.Pictures.ContainsKey(i.Id)).ToList())
+                if (await JS.InvokeAsync<string?>("rpg.pictures.get", illustration.Id) is { } data)
+                    Draft.Pictures[illustration.Id] = data;
+        }
+        catch (JSException)
+        {
+            // Storage refused: the story without its pictures.
+        }
+    }
+
+    private async Task RemovePicturesAsync(IReadOnlyCollection<StoryIllustration> illustrations)
+    {
+        if (illustrations.Count == 0)
+            return;
+        foreach (var illustration in illustrations)
+            Draft.Pictures.Remove(illustration.Id);
+        try
+        {
+            // A list: an array of strings would be taken for the arguments themselves.
+            await JS.InvokeVoidAsync("rpg.pictures.remove", illustrations.Select(i => i.Id).ToList());
+        }
+        catch (JSException)
+        {
+            // Storage refused: nothing was kept.
+        }
+    }
+
+    private async Task MoveAsync(StoryRecord record, StoryIllustration illustration, int by)
+    {
+        var index = record.Illustrations.IndexOf(illustration);
+        if (index < 0)
+            return;
+        record.Illustrations[index] = illustration with { After = illustration.After + by };
+        await SaveHistoryAsync();
+    }
+
+    private async Task RemoveAsync(StoryRecord record, StoryIllustration illustration)
+    {
+        record.Illustrations.Remove(illustration);
+        await SaveHistoryAsync();
+        await RemovePicturesAsync([illustration]);
+    }
+
+    /// <summary>The pictures shown after a paragraph (0: before the first), and the places of those still to be drawn.</summary>
+    private RenderFragment PicturesAfter(StoryRecord record, int paragraph, int last) =>
+        @<text>
+            @foreach (var illustration in record.Illustrations.Where(i => i.After == paragraph && Draft.Pictures.ContainsKey(i.Id)).ToList())
+            {
+                <figure class="story-picture" @key="illustration.Id">
+                    <img src="@Draft.Pictures[illustration.Id]" alt="@illustration.Caption" title="@illustration.Prompt" />
+                    <figcaption>
+                        @illustration.Caption
+                        <span class="story-picture-tools">
+                            <button class="small secondary" disabled="@(paragraph == 0)" title="@T("Un paragraphe plus haut", "One paragraph up")" aria-label="@T("Un paragraphe plus haut", "One paragraph up")"
+                                    @onclick="() => MoveAsync(record, illustration, -1)">↑</button>
+                            <button class="small secondary" disabled="@(paragraph == last)" title="@T("Un paragraphe plus bas", "One paragraph down")" aria-label="@T("Un paragraphe plus bas", "One paragraph down")"
+                                    @onclick="() => MoveAsync(record, illustration, 1)">↓</button>
+                            <button class="small secondary" title="@T("Retirer l’image", "Remove the picture")" aria-label="@T("Retirer l’image", "Remove the picture")"
+                                    @onclick="() => RemoveAsync(record, illustration)">×</button>
+                        </span>
+                    </figcaption>
+                </figure>
+            }
+            @foreach (var planned in (_plan ?? []).Skip(_drawn).Where(p => p.After == paragraph))
+            {
+                <figure class="story-picture">
+                    <div class="placeholder">@T("Dessin en cours…", "Drawing…")</div>
+                    <figcaption>@planned.Caption</figcaption>
+                </figure>
+            }
+        </text>;
+
+    private void Stop()
+    {
+        _writing?.Cancel();
+        _illustrating?.Cancel();
+    }
+
+    protected override void OnDispose() => Stop();
 
     /// <summary>The "#" title line of a story being written apart from its text.</summary>
     private static (string? Title, string Text) Split(string story)

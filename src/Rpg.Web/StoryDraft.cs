@@ -19,6 +19,8 @@ public sealed class StoryDraft
     public string Scene { get; set; } = "";
     public string Context { get; set; } = "";
     public int Words { get; set; } = 2000;
+    /// <summary>How many illustrations are drawn once the story is written.</summary>
+    public int Images { get; set; }
     /// <summary>fr or en; empty: the interface's.</summary>
     public string Language { get; set; } = "";
     /// <summary>The settings column is folded: the story takes the whole width.</summary>
@@ -28,10 +30,12 @@ public sealed class StoryDraft
     public List<StoryRecord>? History { get; set; }
     /// <summary>The story shown.</summary>
     public StoryRecord? Shown { get; set; }
+    /// <summary>The pictures read from the browser or drawn since the page is open, by <see cref="StoryIllustration.Id"/>: data URLs.</summary>
+    public Dictionary<string, string> Pictures { get; } = [];
 
     /// <summary>The settings as they are now, with the story written from them.</summary>
     public StoryRecord Record(StoryDto story) =>
-        new(DateTimeOffset.Now, Game, [.. People], Frame, Scene, Context, Words, Language, story);
+        new(DateTimeOffset.Now, Game, [.. People], Frame, Scene, Context, Words, Language, story) { Images = Images };
 
     /// <summary>Puts back the settings a story was written from.</summary>
     public void Restore(StoryRecord record)
@@ -43,6 +47,7 @@ public sealed class StoryDraft
         Scene = record.Scene;
         Context = record.Context;
         Words = record.Words;
+        Images = record.Images;
         Language = record.Language;
         Shown = record;
     }
@@ -50,4 +55,14 @@ public sealed class StoryDraft
 
 /// <summary>A story written and the settings it was written from.</summary>
 public sealed record StoryRecord(DateTimeOffset Written, string Game, IReadOnlyList<StoryPersonDto> People, string Frame, string Scene,
-    string Context, int Words, string Language, StoryDto Story);
+    string Context, int Words, string Language, StoryDto Story)
+{
+    /// <summary>How many illustrations were asked for.</summary>
+    public int Images { get; init; }
+    /// <summary>The illustrations drawn, their pictures being kept apart.</summary>
+    public List<StoryIllustration> Illustrations { get; init; } = [];
+}
+
+/// <summary>An illustration in a story; its picture is kept apart, in the browser's IndexedDB (<c>rpg.pictures</c>): localStorage is too small.</summary>
+/// <param name="After">The paragraph it goes after, counted from 1 (0: before the first).</param>
+public sealed record StoryIllustration(string Id, int After, string Caption, string? Prompt);

@@ -44,6 +44,8 @@ Then choose the model of each role ("Game master", and if you wish a lighter one
 
 With one graphics card, keep **"Free the graphics card while drawing"** ticked. Your LM Studio or Ollama model is then unloaded while the picture is drawn, then loaded again with the same context. The game waits meanwhile, so a portrait takes a minute or two.
 
+The same image model can illustrate the stories of the **Stories** page: set **Pictures** (0 by default, 6 at most) before writing. Once the story is written, the pictures are drawn one by one and placed in the text; the arrows under a picture move it, × removes it. **Illustrate** does the same for a story already written.
+
 ## 3. Or: Soroto on your computer
 
 1. On the [latest release](https://github.com/Danakh/RPGStoryMaker/releases/latest), download `soroto-<version>-<platform>.zip`: `win-x64` (Windows), `linux-x64` (Linux), `osx-arm64` (Mac with Apple silicon), `osx-x64` (Intel Mac).
@@ -169,6 +171,8 @@ Choisissez ensuite le modèle de chaque rôle (« Maître du jeu », et si vous 
 - **OpenAI** : votre clé d'API et le modèle `gpt-image-1`. Chaque portrait est payant.
 
 Avec une seule carte graphique, laissez cochée **« Libérer la carte graphique pendant l'image »**. Votre modèle de LM Studio ou d'Ollama est alors déchargé le temps du dessin, puis rechargé avec le même contexte. La partie attend pendant ce temps : comptez une à deux minutes par portrait.
+
+Le même modèle d'image peut illustrer les histoires de la page **Récits** : réglez **Images** (0 par défaut, 6 au plus) avant d'écrire. Une fois l'histoire écrite, les images sont dessinées une à une et placées dans le texte ; les flèches sous une image la déplacent, × la retire. **Illustrer** fait de même pour une histoire déjà écrite.
 
 ### 3. Ou : Soroto sur votre ordinateur
 
