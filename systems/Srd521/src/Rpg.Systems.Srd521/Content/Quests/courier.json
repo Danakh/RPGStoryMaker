@@ -1,0 +1,378 @@
+// Generic errand: a sealed letter to carry to another settlement; what it says, and who wants it, is the twist.
+// Four scenes: the seal, the stranger who offers to buy it at a stop on the way, the riders who want it (who can be shaken off), the delivery.
+{
+  "id": "courier",
+  "minLevel": 1,
+  "maxLevel": 16,
+  "travels": true,
+  "avoidTerrains": ["water"],
+  "maxDays": 6,
+  "people": { "giver": {"at": "start", "pool": "host"}, "receiver": {"at": "destination", "pool": "addressee"} },
+  "fights": [
+    {
+      "id": "riders",
+      "strength": "moderate",
+      "npc": "rider",
+      "distance": "far",
+      "leaders": ["bandit", "scout", "tough", "spy", "bandit-captain", "berserker", "warrior-veteran", "tough-boss", "gladiator", "mage", "assassin"],
+      "troops": ["bandit", "tough", "scout", "bandit-captain", "berserker", "warrior-veteran", "tough-boss", "gladiator"]
+    }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": { "fr": "Anatole Ferblanc", "en": "Anatole Tinsley" },
+        "description": {
+          "fr": "Écrit et expédie les lettres de l'endroit ; plume à l'oreille, cire rouge sur les manches.",
+          "en": "Writes and sends the letters of the place; a quill behind the ear, red wax on the sleeves."
+        }
+      },
+      {
+        "id": "quest-host",
+        "name": { "fr": "Marguerite Pailleron", "en": "Margaret Straw" },
+        "description": {
+          "fr": "Écrit et expédie les lettres de l'endroit ; besicles d'argent, discrète comme une tombe.",
+          "en": "Writes and sends the letters of the place; silver spectacles, silent as a tomb."
+        }
+      }
+    ],
+    "addressee": [
+      {
+        "id": "quest-addressee",
+        "name": { "fr": "Ferdinand Aubrac", "en": "Ferdinand Aubrey" },
+        "description": {
+          "fr": "Attend un pli depuis des semaines ; mains nerveuses, porte toujours fermée à clé.",
+          "en": "Has been waiting for a letter for weeks; nervous hands, a door always locked."
+        }
+      },
+      {
+        "id": "quest-addressee",
+        "name": { "fr": "Justine Malherbe", "en": "Justine Weedon" },
+        "description": {
+          "fr": "Attend un pli depuis des semaines ; col strict, brûle toutes ses lettres.",
+          "en": "Has been waiting for a letter for weeks; a severe collar, burns every letter."
+        }
+      }
+    ],
+    "tempter": [
+      {
+        "name": { "fr": "Séraphin Doucet", "en": "Seraphin Sweeting" },
+        "description": {
+          "fr": "Voyage pour affaires, sans dire lesquelles ; gants fins, politesse exquise.",
+          "en": "Travels on business, without saying which; fine gloves, exquisite manners."
+        }
+      },
+      {
+        "name": { "fr": "Ombeline Fauconnier", "en": "Umbeline Falconer" },
+        "description": {
+          "fr": "Voyage pour affaires, sans dire lesquelles ; rire léger, ne boit jamais son verre.",
+          "en": "Travels on business, without saying which; a light laugh, a glass never touched."
+        }
+      }
+    ],
+    "chief": [
+      {
+        "name": { "fr": "Le Grand Rouan", "en": "Big Roan" },
+        "description": { "fr": "À la tête de cavaliers sans couleurs ; manteau de pluie, voix lasse.", "en": "Leads riders who wear no colors; a rain cloak, a weary voice." }
+      },
+      {
+        "name": { "fr": "Épine", "en": "Thorn" },
+        "description": {
+          "fr": "À la tête de cavaliers sans couleurs ; mince comme une lame, compte les secondes à voix haute.",
+          "en": "Leads riders who wear no colors; thin as a blade, counts the seconds aloud."
+        }
+      }
+    ],
+    "stop": [
+      {
+        "place": { "fr": "L'auberge du Demi-Chemin", "en": "The Halfway Inn" },
+        "look": {
+          "fr": "Une auberge isolée ; une salle enfumée, des voyageurs qui se taisent quand la porte s'ouvre.",
+          "en": "A lonely inn; a smoky room, travelers who fall silent when the door opens."
+        }
+      },
+      {
+        "place": { "fr": "Le campement des rouliers", "en": "The Carters' Camp" },
+        "look": {
+          "fr": "Un cercle de chariots autour d'un grand feu ; une place offerte à qui passe.",
+          "en": "A ring of wagons around a great fire; a place offered to whoever passes by."
+        }
+      }
+    ],
+    "pass": [
+      {
+        "place": { "fr": "Le gué aux corbeaux", "en": "Crows' Ford" },
+        "look": { "fr": "Un gué large et bas ; des corbeaux s'envolent de l'autre rive.", "en": "A wide, shallow ford; crows take flight from the far bank." }
+      },
+      {
+        "place": { "fr": "Le mur effondré", "en": "The Fallen Wall" },
+        "look": {
+          "fr": "La route se glisse dans la brèche d'un ancien rempart ; peu de place, beaucoup d'ombre.",
+          "en": "The road slips through a breach in an ancient rampart; little room, much shade."
+        }
+      },
+      {
+        "terrains": ["forest"],
+        "place": { "fr": "La clairière du chêne mort", "en": "Dead Oak Clearing" },
+        "look": {
+          "fr": "Une clairière ronde, un chêne foudroyé, trois sentiers qui s'y croisent.",
+          "en": "A round clearing, a lightning-struck oak, three paths that meet there."
+        }
+      },
+      {
+        "terrains": ["mountain", "hill"],
+        "place": { "fr": "Le pas de la Chèvre", "en": "Goat's Step" },
+        "look": { "fr": "Un sentier taillé dans la pente, large d'un cheval à peine.", "en": "A path cut into the slope, barely as wide as a horse." }
+      },
+      {
+        "terrains": ["swamp"],
+        "place": { "fr": "La digue aux saules", "en": "Willow Dike" },
+        "look": { "fr": "Une digue bordée de saules, de l'eau morte des deux côtés.", "en": "A dike lined with willows, dead water on both sides." }
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "Le pli donne la liste de ceux qui ont avoué, sous serment, avoir reçu de l'argent {de:tempter.name} pour fausser un héritage qui revient {a:receiver.name}. {tempter.name} paie les cavaliers pour le reprendre.",
+          "en": "The letter holds the sworn confessions of those who took money from {tempter.name} to falsify an inheritance that belongs to {receiver.name}. {tempter.name} pays the riders to get it back."
+        },
+        "clue": {
+          "fr": "{tempter.name} cite, sans le vouloir, une phrase du pli que personne ne devrait connaître : il y est question d'un héritage",
+          "en": "{tempter.name} lets slip a sentence of the letter that no one should know: it is about an inheritance"
+        },
+        "terms": {
+          "fr": "la somme promise aux cavaliers dépend de l'héritage volé : leur faire comprendre qu'ils ne seront jamais payés suffit",
+          "en": "the sum promised to the riders depends on the stolen inheritance: making them see that they will never be paid is enough"
+        },
+        "choice": {
+          "fr": "{receiver.name} va briser le sceau quand {tempter.name} se présente, un second pli presque identique à la main. Remettre le vrai pli et dire ce qui s'est passé en route : {receiver.name} ajoute {side}. Laisser {tempter.name} glisser le faux à sa place : {tempter.name} donne {side}.",
+          "en": "{receiver.name} is about to break the seal when {tempter.name} appears, holding a second, almost identical letter. Hand over the true letter and tell what happened on the road: {receiver.name} adds {side}. Let {tempter.name} slip in the false one: {tempter.name} gives {side}."
+        },
+        "one": { "fr": "Vrai pli remis", "en": "True letter delivered" },
+        "two": { "fr": "Faux pli laissé passer", "en": "False letter let through" }
+      },
+      {
+        "truth": {
+          "fr": "Le pli avertit {receiver.name} qu'une vieille dette de sang va être réglée : on viendra demander des comptes pour une trahison ancienne, bien réelle. {tempter.name} en est la victime et ne veut pas tuer, seulement que {receiver.name} n'ait pas le temps de fuir.",
+          "en": "The letter warns {receiver.name} that an old blood debt is about to be settled: someone is coming to demand an account of a betrayal, old and quite real. {tempter.name} is the one betrayed and does not want to kill, only to leave {receiver.name} no time to flee."
+        },
+        "clue": {
+          "fr": "{tempter.name} porte au poignet la marque des prisonniers d'une forteresse, et connaît {receiver.name} par un surnom oublié",
+          "en": "{tempter.name} bears on the wrist the mark of a fortress's prisoners, and knows {receiver.name} by a forgotten nickname"
+        },
+        "terms": {
+          "fr": "promettre que {receiver.name} écoutera {tempter.name} en face, sans fuir : c'est tout ce que les cavaliers sont venus obtenir",
+          "en": "promise that {receiver.name} will hear {tempter.name} face to face, without fleeing: that is all the riders came for"
+        },
+        "choice": {
+          "fr": "{receiver.name} lit, pâlit et regarde vers la porte de derrière ; {tempter.name} attend dehors. Convaincre {receiver.name} de rester et de demander pardon : {tempter.name}, en paix enfin, donne {side}. Couvrir sa fuite : {receiver.name} laisse {side} sur la table.",
+          "en": "{receiver.name} reads, turns pale and looks toward the back door; {tempter.name} is waiting outside. Convince {receiver.name} to stay and ask forgiveness: {tempter.name}, at peace at last, gives {side}. Cover the escape: {receiver.name} leaves {side} on the table."
+        },
+        "one": { "fr": "Pardon demandé en face", "en": "Forgiveness asked face to face" },
+        "two": { "fr": "Fuite couverte", "en": "Escape covered" }
+      },
+      {
+        "truth": {
+          "fr": "Le pli est un leurre : sous le sceau, une feuille blanche. {giver.name} et {receiver.name} ont fait passer le vrai message par un autre chemin, sans prévenir le personnage du danger. {tempter.name} veut ce message, qui révèle où sont cachés les témoins d'un procès.",
+          "en": "The letter is a decoy: under the seal, a blank sheet. {giver.name} and {receiver.name} sent the true message by another road, without warning the character of the danger. {tempter.name} wants that message, which reveals where the witnesses of a trial are hidden."
+        },
+        "clue": { "fr": "à contre-jour, le pli ne laisse voir aucune écriture sous la cire", "en": "held to the light, the letter shows no writing under the wax" },
+        "terms": {
+          "fr": "ouvrir le pli devant les cavaliers : une feuille blanche ne vaut pas qu'on se batte, et ils comprennent qu'on les a joués aussi",
+          "en": "open the letter before the riders: a blank sheet is not worth a fight, and they see that they were fooled too"
+        },
+        "choice": {
+          "fr": "{receiver.name} avoue la ruse et s'excuse. {tempter.name}, qui a suivi, offre {side} pour savoir quel autre chemin le message a pris ; {receiver.name} vient de le dire, à contrecœur. Se taire, et réclamer le prix du risque : {receiver.name} verse {side}. Tout dire {a:tempter.name} : {side} aussi, et les témoins devront fuir.",
+          "en": "{receiver.name} admits the trick and apologizes. {tempter.name}, who followed, offers {side} to know which other road the message took; {receiver.name} has just said so. Say nothing, and ask the price of the risk: {receiver.name} pays {side}. Tell {tempter.name} everything: {side} as well, and the witnesses will have to flee."
+        },
+        "one": { "fr": "Prix du risque payé", "en": "Price of the risk paid" },
+        "two": { "fr": "Autre chemin vendu", "en": "Other road sold" }
+      }
+    ]
+  },
+  "adventure": {
+    "title": { "fr": "Le pli pour {destination.name}", "en": "The Letter for {destination.name}" },
+    "summary": {
+      "fr": "{giver.name}, {a:start.name}, cherche quelqu'un de sûr pour porter un pli scellé {a:receiver.name}, {a:destination.name}, {travel}. Prime : {bounty}, payée à la remise, sceau intact.",
+      "en": "{giver.name}, in {start.name}, is looking for someone reliable to carry a sealed letter to {receiver.name}, in {destination.name}, {travel}. Bounty: {bounty}, paid on delivery, seal unbroken."
+    },
+    "hook": {
+      "fr": "{giver.name} confie au personnage un pli cacheté de cire rouge pour {receiver.name}, {a:destination.name}. La prime est de {bounty}, payée là-bas. Une seule consigne : n'en parler à personne.",
+      "en": "{giver.name} entrusts the character with a letter sealed in red wax for {receiver.name}, in {destination.name}. The bounty is {bounty}, paid there. One instruction only: speak of it to no one."
+    },
+    "background": {
+      "fr": "{twist.truth} {tempter.name} attend le personnage à « {stop.place} », et {chief.name} plus loin, à « {pass.place} ».",
+      "en": "{twist.truth} {tempter.name} is waiting for the character at \"{stop.place}\", and {chief.name} farther on, at \"{pass.place}\"."
+    },
+    "quest": {
+      "title": { "fr": "Le pli pour {destination.name}", "en": "The Letter for {destination.name}" },
+      "goal": {
+        "fr": "Porter le pli {a:receiver.name}, {a:destination.name}, qui paiera {bounty}.",
+        "en": "Carry the letter to {receiver.name}, in {destination.name}, who will pay {bounty}."
+      }
+    },
+    "known": ["{giver.id}", "{destination.id}"],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-tempter",
+        "name": "{tempter.name}",
+        "description": "{tempter.description}",
+        "attitude": "friendly",
+        "secret": {
+          "fr": "{twist.truth} {tempter.name} achète d'abord, envoie {chief.name} ensuite.",
+          "en": "{twist.truth} {tempter.name} tries to buy first, and sends {chief.name} next."
+        }
+      },
+      {
+        "id": "rider",
+        "name": "{chief.name}",
+        "description": "{chief.description}",
+        "attitude": "hostile",
+        "creature": "{leader.riders}",
+        "secret": {
+          "fr": "Au service {de:tempter.name}, contre paiement. Pour s'entendre : {twist.terms}.",
+          "en": "In the service of {tempter.name}, for pay. To come to terms: {twist.terms}."
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "seal",
+        "title": { "fr": "La cire rouge", "en": "The Red Wax" },
+        "goal": { "fr": "Recevoir le pli et prendre la route.", "en": "Receive the letter and take to the road." },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{giver.name} ferme la porte avant de parler. Le pli est mince, cacheté, sans adresse : il va {a:receiver.name}, {a:destination.name}, {travel}. {giver.name} ne sait pas mentir longtemps mais refuse de dire ce qu'il contient, et conseille de se méfier des gens trop aimables. La prime, {bounty}, est payée par {receiver.name}. Pas de combat ici.",
+          "en": "{giver.name} shuts the door before speaking. The letter is thin, sealed, without an address: it goes to {receiver.name}, in {destination.name}, {travel}. {giver.name} cannot lie for long but refuses to say what is in it, and advises caution with people who are too kind. The bounty, {bounty}, is paid by {receiver.name}. No fight here."
+        },
+        "npcs": ["{giver.id}"],
+        "checks": [
+          {
+            "action": { "fr": "Comprendre pourquoi {giver.name} s'inquiète", "en": "Understanding why {giver.name} is worried" },
+            "check": { "fr": "Intuition, DD {dc.easy}", "en": "Insight, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Insight", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "quelqu'un est déjà venu poser des questions sur ce pli, ce matin même", "en": "someone already came asking about this letter, this very morning" },
+            "failure": { "fr": "un excès de prudence, sans doute", "en": "an excess of caution, no doubt" }
+          }
+        ],
+        "exits": [{"scene": "stop", "when": {"fr": "Le personnage quitte {start.name} avec le pli.", "en": "The character leaves {start.name} with the letter."}}]
+      },
+      {
+        "id": "stop",
+        "title": { "fr": "Une offre aimable", "en": "A Kind Offer" },
+        "goal": { "fr": "Passer la halte sans perdre le pli.", "en": "Get through the stop without losing the letter." },
+        "location": { "name": "{stop.place}", "description": "{stop.look}" },
+        "notes": {
+          "fr": "Sur la route {de:start.name} {a:destination.name}. {stop.look} {tempter.name} offre le souper, parle de tout, puis propose d'acheter le pli, ou seulement de le lire. Un refus est accepté avec le sourire. Bien observé, un détail trahit l'affaire : {twist.clue}. Vendre le pli est possible, mais fait perdre la prime ; {tempter.name} insiste alors pour qu'on porte une copie {a:receiver.name}. Pas de combat ici.",
+          "en": "On the road from {start.name} to {destination.name}. {stop.look} {tempter.name} offers supper, talks of everything, then proposes to buy the letter, or only to read it. A refusal is taken with a smile. Watched closely, a detail gives the matter away: {twist.clue}. Selling the letter is possible, but forfeits the bounty; {tempter.name} then insists on having a copy carried to {receiver.name}. No fight here."
+        },
+        "npcs": ["quest-tempter"],
+        "checks": [
+          {
+            "action": { "fr": "Faire parler {tempter.name} plus que prévu", "en": "Getting {tempter.name} to say more than intended" },
+            "check": { "fr": "Intuition, DD {dc.medium}", "en": "Insight, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Insight", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{twist.clue}", "en": "{twist.clue}" },
+            "failure": { "fr": "une conversation charmante, dont il ne reste rien", "en": "a charming conversation, of which nothing remains" }
+          },
+          {
+            "action": { "fr": "Surveiller le pli pendant la nuit", "en": "Watching over the letter through the night" },
+            "check": { "fr": "Perception, DD {dc.medium}", "en": "Perception, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Perception", "dc": "{dc.medium}", "mode": "normal" },
+            "success": {
+              "fr": "une main se glisse vers le sac, et se retire : on sait où dort le pli, il faudra partir tôt",
+              "en": "a hand slips toward the bag, and draws back: someone knows where the letter sleeps, best leave early"
+            },
+            "failure": {
+              "fr": "au matin, le sac a été fouillé ; le pli, bien caché, est toujours là",
+              "en": "in the morning, the bag has been searched; the letter, well hidden, is still there"
+            }
+          }
+        ],
+        "clues": [{"fr": "{twist.clue}", "en": "{twist.clue}"}],
+        "exits": [{"scene": "riders", "when": {"fr": "Le personnage reprend la route avec le pli.", "en": "The character takes to the road again with the letter."}}]
+      },
+      {
+        "id": "riders",
+        "title": { "fr": "Les cavaliers sans couleurs", "en": "The Riders without Colors" },
+        "goal": { "fr": "Passer malgré {chief.name} et sa troupe.", "en": "Get past {chief.name} and the troop." },
+        "location": { "name": "{pass.place}", "description": "{pass.look}" },
+        "notes": {
+          "fr": "{pass.look} {chief.name} barre le passage, les autres restent en arrière : « Le pli, et bonne route. » Il n'y a pas de haine là-dedans, seulement un travail. Pour s'entendre : {twist.terms}. La troupe attaque si on force le passage ou si une tentative échoue ; {chief.name}, sans plus personne, s'écarte. Ensuite, la route est libre jusqu'{a:destination.name}.",
+          "en": "{pass.look} {chief.name} blocks the way, the others stay back: \"The letter, and a safe journey to you.\" There is no hatred in it, only a job. To come to terms: {twist.terms}. The troop attacks if someone forces the way or if an attempt fails; {chief.name}, once alone, steps aside. Afterward, the road is clear to {destination.name}."
+        },
+        "npcs": ["rider"],
+        "checks": [
+          {
+            "action": { "fr": "Raisonner {chief.name}", "en": "Reasoning with {chief.name}" },
+            "check": { "fr": "Persuasion, DD {dc.medium}", "en": "Persuasion, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.medium}", "mode": "normal" },
+            "success": {
+              "fr": "{chief.name} fait un signe, les chevaux s'écartent (récompense « Cavaliers écartés sans combat » atteinte)",
+              "en": "{chief.name} makes a sign, the horses move aside (reward \"Riders turned away without a fight\" reached)"
+            },
+            "failure": { "fr": "un soupir, une lame : le combat éclate", "en": "a sigh, a blade: the fight breaks out" }
+          },
+          {
+            "action": { "fr": "Contourner les cavaliers à couvert", "en": "Going around the riders under cover" },
+            "check": { "fr": "Discrétion, DD {dc.hard}", "en": "Stealth, DC {dc.hard}" },
+            "roll": { "type": "request_check", "test": "Stealth", "dc": "{dc.hard}", "mode": "normal" },
+            "success": {
+              "fr": "ils surveillent encore la route quand le personnage est déjà loin (récompense « Cavaliers écartés sans combat » atteinte)",
+              "en": "they are still watching the road when the character is already far off (reward \"Riders turned away without a fight\" reached)"
+            },
+            "failure": { "fr": "un cheval hennit : le combat éclate", "en": "a horse neighs: the fight breaks out" }
+          }
+        ],
+        "encounters": [
+          {
+            "name": { "fr": "Combat contre les cavaliers", "en": "Fight against the riders" },
+            "description": {
+              "fr": "{chief.name} et sa troupe ({fight.riders}), si on force le passage ou si une tentative échoue.",
+              "en": "{chief.name} and the troop ({fight.riders}), if someone forces the way or if an attempt fails."
+            },
+            "foes": "{foes.riders}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Cavaliers écartés sans combat", "en": "Riders turned away without a fight" },
+            "grants": "{grants.avoid.riders}",
+            "avoids": "Fight against the riders"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "delivery",
+            "when": { "fr": "Le personnage arrive {a:destination.name} avec le pli.", "en": "The character reaches {destination.name} with the letter." }
+          }
+        ]
+      },
+      {
+        "id": "delivery",
+        "title": { "fr": "La remise du pli", "en": "The Delivery" },
+        "goal": {
+          "fr": "Remettre le pli {a:receiver.name}, toucher la prime et décider de la suite.",
+          "en": "Hand the letter to {receiver.name}, collect the bounty and decide what follows."
+        },
+        "place": "{receiver.place}",
+        "notes": {
+          "fr": "{destination.name}, enfin (change_location « {receiver.placeName} »). {receiver.name} paie {bounty} à la remise du pli, même ouvert si le personnage s'en explique. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.",
+          "en": "{destination.name} at last (change_location \"{receiver.placeName}\"). {receiver.name} pays {bounty} when the letter is handed over, even opened if the character explains why. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter."
+        },
+        "npcs": ["{receiver.id}", "quest-tempter"],
+        "plannedRewards": [
+          { "label": {"fr": "Pli remis et prime versée", "en": "Letter delivered and bounty paid"}, "grants": "{grants.bounty}" },
+          { "label": "{twist.one}", "grants": "{grants.side}", "choice": "side" },
+          { "label": "{twist.two}", "grants": "{grants.side}", "choice": "side" }
+        ],
+        "rewards": {
+          "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « Le pli pour {destination.name} » accomplie (update_quest).",
+          "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"The Letter for {destination.name}\" completed (update_quest)."
+        }
+      }
+    ]
+  }
+}

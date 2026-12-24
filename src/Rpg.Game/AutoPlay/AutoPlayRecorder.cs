@@ -182,6 +182,11 @@ public sealed class AutoPlayRecorder(AutoPlayReport report, int maxCorrections =
             case SceneGenerated generated:
                 Event(AutoPlayEventKind.GeneratedScene, $"{generated.Title} ({generated.SceneId}){Colon(l)}{OneLine(generated.Intent)}");
                 break;
+            case QuestRewritten rewritten:
+                Event(AutoPlayEventKind.QuestRewritten, rewritten.Texts > 0
+                    ? l.Pick($"{rewritten.Texts} textes, {rewritten.Attempts} appel(s)", $"{rewritten.Texts} texts, {rewritten.Attempts} call(s)") + (rewritten.Errors.Count > 0 ? Colon(l) + OneLine(string.Join(" / ", rewritten.Errors)) : "")
+                    : l.Pick("textes d'origine gardés : ", "original texts kept: ") + OneLine(string.Join(" / ", rewritten.Errors)));
+                break;
             case AdventureStarted adventure:
                 Event(AutoPlayEventKind.Adventure, adventure.Title[l]);
                 break;

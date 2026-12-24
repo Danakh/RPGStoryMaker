@@ -1,0 +1,387 @@
+// Generic pursuit: someone fled the day before their judgment and must be brought back alive, before hired hunters find them; what they did is the twist.
+// Four scenes: the warrant, the friend who helped, the refuge where the hunters arrive too (who can be sent away), the judgment. The fugitive comes along at the end (follows).
+{
+  "id": "fugitive",
+  "minLevel": 1,
+  "maxLevel": 16,
+  "people": { "giver": {"at": "start", "pool": "host"} },
+  "fights": [
+    {
+      "id": "refuge",
+      "strength": "moderate",
+      "npc": "hunter",
+      "distance": "near",
+      "leaders": ["bandit", "scout", "tough", "spy", "bandit-captain", "berserker", "warrior-veteran", "tough-boss", "gladiator", "mage", "assassin"],
+      "troops": ["bandit", "tough", "scout", "bandit-captain", "berserker", "warrior-veteran", "tough-boss", "gladiator"]
+    }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": { "fr": "Prosper Delorme", "en": "Prosper Elmer" },
+        "description": { "fr": "Rend la justice de l'endroit ; robe élimée, écoute les yeux fermés.", "en": "Gives judgment in the place; a threadbare robe, listens with closed eyes." }
+      },
+      {
+        "id": "quest-host",
+        "name": { "fr": "Eulalie Tranchant", "en": "Eulalia Sharpe" },
+        "description": {
+          "fr": "Rend la justice de l'endroit ; canne à pommeau d'étain, mémoire sans faille.",
+          "en": "Gives judgment in the place; a pewter-topped cane, a flawless memory."
+        }
+      }
+    ],
+    "runaway": [
+      {
+        "name": { "fr": "Sacha Bellerive", "en": "Sasha Bellbank" },
+        "description": {
+          "fr": "En fuite depuis hier ; mains de charpente, sursaute au moindre bruit.",
+          "en": "On the run since yesterday; a carpenter's hands, jumps at the slightest noise."
+        }
+      },
+      {
+        "name": { "fr": "Maxence Tournel", "en": "Max Turner" },
+        "description": {
+          "fr": "En fuite depuis hier ; cape trop mince, regard qui ne se dérobe pas.",
+          "en": "On the run since yesterday; a cloak too thin, a gaze that does not waver."
+        }
+      },
+      {
+        "name": { "fr": "Ariane Vautrin", "en": "Ariane Walton" },
+        "description": { "fr": "En fuite depuis hier ; cheveux coupés à la hâte, voix calme.", "en": "On the run since yesterday; hastily cropped hair, a calm voice." }
+      }
+    ],
+    "plaintiff": [
+      {
+        "name": { "fr": "Roland Chastel", "en": "Roland Castle" },
+        "description": { "fr": "Porte l'accusation ; pourpoint de velours, ne tient pas en place.", "en": "Brings the charge; a velvet doublet, cannot stand still." }
+      },
+      {
+        "name": { "fr": "Yolande Ferrand", "en": "Yolanda Farrier" },
+        "description": { "fr": "Porte l'accusation ; voile de deuil, comptes tenus au sou près.", "en": "Brings the charge; a mourning veil, accounts kept to the penny." }
+      }
+    ],
+    "friend": [
+      {
+        "name": { "fr": "Basile Perdrix", "en": "Basil Partridge" },
+        "description": {
+          "fr": "Loge les gens de passage ; pipe éteinte aux lèvres, ment très mal.",
+          "en": "Lodges people passing through; an unlit pipe between the teeth, lies very badly."
+        }
+      },
+      {
+        "name": { "fr": "Zélie Noisette", "en": "Zelie Hazelnut" },
+        "description": {
+          "fr": "Loge les gens de passage ; farine jusqu'aux coudes, parle à ses poules.",
+          "en": "Lodges people passing through; flour up to the elbows, talks to the hens."
+        }
+      }
+    ],
+    "hunter": [
+      {
+        "name": { "fr": "La Corde", "en": "Noose" },
+        "description": {
+          "fr": "Chasse les gens contre de l'argent ; un nœud coulant à la ceinture, jamais pressé.",
+          "en": "Hunts people for money; a noose at the belt, never in a hurry."
+        }
+      },
+      {
+        "name": { "fr": "Œil-de-Craie", "en": "Chalk-Eye" },
+        "description": {
+          "fr": "Chasse les gens contre de l'argent ; un œil blanc, des chiens qui obéissent au doigt.",
+          "en": "Hunts people for money; one white eye, dogs that obey a finger."
+        }
+      }
+    ],
+    "refuge": [
+      {
+        "place": { "fr": "La cabane de charbonnier", "en": "The Charcoal Burner's Hut" },
+        "look": { "fr": "Une hutte de rondins au milieu de meules éteintes ; de la cendre fraîche sur le seuil.", "en": "A log hut among dead kilns; fresh ash on the doorstep." }
+      },
+      {
+        "place": { "fr": "La chapelle sans toit", "en": "The Roofless Chapel" },
+        "look": { "fr": "Quatre murs et le ciel ; un feu minuscule derrière l'autel.", "en": "Four walls and the sky; a tiny fire behind the altar." }
+      },
+      {
+        "terrains": ["swamp"],
+        "place": { "fr": "La barque échouée", "en": "The Stranded Barge" },
+        "look": {
+          "fr": "Une vieille barge couchée dans les roseaux, une bâche tendue en guise de porte.",
+          "en": "An old barge lying in the reeds, a tarpaulin stretched for a door."
+        }
+      },
+      {
+        "terrains": ["mountain", "hill"],
+        "place": { "fr": "La bergerie d'altitude", "en": "The High Sheepfold" },
+        "look": { "fr": "Un abri de pierres sèches au bord du vide ; on y voit venir de loin.", "en": "A drystone shelter by a sheer drop; one can see people coming from afar." }
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "{plaintiff.name} accuse {runaway.name} d'un vol commis en réalité par {plaintiff.name}, qui vidait la caisse de sa propre association. {runaway.name} a tenu les comptes, a tout vu, et a fui avec la page qui le prouve.",
+          "en": "{plaintiff.name} accuses {runaway.name} of a theft that was in truth {plaintiff.name}'s own work, emptying a partnership's chest. {runaway.name} kept the accounts, saw everything, and fled with the page that proves it."
+        },
+        "clue": {
+          "fr": "un livre de comptes dont une page a été arrachée ; la page suivante garde en creux l'écriture {de:plaintiff.name}",
+          "en": "an account book with a page torn out; the next page still bears the dents of {plaintiff.name}'s handwriting"
+        },
+        "terms": {
+          "fr": "lire à voix haute la page de comptes : cette chasse est payée avec l'argent volé, et {hunter.name} risque d'y perdre plus que la prime",
+          "en": "read the page of accounts aloud: paid with the stolen money, {hunter.name} stands to lose more than the fee"
+        },
+        "choice": {
+          "fr": "{giver.name} demande au personnage ce qu'il a appris. Produire la page et accuser {plaintiff.name} : {giver.name} accorde {side} sur l'amende. Taire la page, que {plaintiff.name} veut racheter : {plaintiff.name} donne {side}, et {runaway.name} fera quelques mois de prison.",
+          "en": "{giver.name} asks the character what came to light. Produce the page and accuse {plaintiff.name}: {giver.name} grants {side} out of the fine. Keep the page quiet, as {plaintiff.name} wants to buy it: {plaintiff.name} gives {side}, and {runaway.name} will serve a few months."
+        },
+        "one": { "fr": "Page des comptes produite", "en": "Page of accounts produced" },
+        "two": { "fr": "Page des comptes vendue", "en": "Page of accounts sold" }
+      },
+      {
+        "truth": {
+          "fr": "{runaway.name} a bien frappé un proche {de:plaintiff.name}, mais pour l'arracher à {friend.name}, qu'il étranglait. {friend.name} a eu trop honte et trop peur pour en parler, et {plaintiff.name} le sait.",
+          "en": "{runaway.name} did strike a relative of {plaintiff.name}'s, but to pull him off {friend.name}, whom he was strangling. {friend.name} was too ashamed and too afraid to speak, and {plaintiff.name} knows it."
+        },
+        "clue": { "fr": "des marques de doigts au cou {de:friend.name}, mal cachées sous un foulard", "en": "finger marks on {friend.name}'s neck, badly hidden under a scarf" },
+        "terms": {
+          "fr": "raconter ce qui s'est passé : {hunter.name} vend des voleurs, pas des gens qui ont sauvé une vie, et demande seulement qu'on couvre ses frais de quelques mots à la justice",
+          "en": "tell what happened: {hunter.name} sells thieves, not people who saved a life, and only asks for a good word to the court to cover the trouble"
+        },
+        "choice": {
+          "fr": "{friend.name} attend derrière la porte et n'ose pas entrer. Obtenir son témoignage : {giver.name} relâche {runaway.name} et remet {side}, pris sur l'amende du vrai fautif. Respecter ce silence et plaider la simple bagarre : {plaintiff.name}, à qui le scandale est épargné, donne {side}, et {runaway.name} paiera l'amende.",
+          "en": "{friend.name} has come as far as the door and dares not enter. Obtain that testimony: {giver.name} releases {runaway.name} and hands over {side}, taken from the real wrongdoer's fine. Respect that silence and plead a simple brawl: {plaintiff.name}, spared the scandal, gives {side}, and {runaway.name} will pay the fine."
+        },
+        "one": { "fr": "Témoignage obtenu", "en": "Testimony obtained" },
+        "two": { "fr": "Silence respecté", "en": "Silence respected" }
+      },
+      {
+        "truth": {
+          "fr": "{runaway.name} est coupable : la grange {de:plaintiff.name} a brûlé de sa main. Mais elle cachait le grain que {plaintiff.name} retenait pour faire monter les prix pendant que {start.name} avait faim.",
+          "en": "{runaway.name} is guilty: that hand did burn down {plaintiff.name}'s barn. But it held the grain {plaintiff.name} was keeping back to raise prices while {start.name} went hungry."
+        },
+        "clue": {
+          "fr": "du grain calciné par sacs entiers, dans une grange que {plaintiff.name} avait déclarée vide",
+          "en": "sacks upon sacks of charred grain, in a barn {plaintiff.name} had declared empty"
+        },
+        "terms": {
+          "fr": "parler du grain caché : plusieurs des gens {de:hunter.name} ont eu faim cet hiver-là",
+          "en": "speak of the hidden grain: several of {hunter.name}'s people went hungry that winter"
+        },
+        "choice": {
+          "fr": "{runaway.name} avoue sans baisser les yeux. Parler du grain caché : {giver.name} partage la faute, condamne {plaintiff.name} aussi et remet {side}. Ne parler que de l'incendie, comme {plaintiff.name} le demande tout bas : {plaintiff.name} donne {side}.",
+          "en": "{runaway.name} confesses without looking down. Speak of the hidden grain: {giver.name} divides the blame, sentences {plaintiff.name} too and hands over {side}. Speak only of the fire, as {plaintiff.name} asks under their breath: {plaintiff.name} gives {side}."
+        },
+        "one": { "fr": "Grain caché révélé", "en": "Hidden grain revealed" },
+        "two": { "fr": "Grain caché passé sous silence", "en": "Hidden grain kept quiet" }
+      }
+    ]
+  },
+  "adventure": {
+    "title": { "fr": "La fuite {de:runaway.name}", "en": "{runaway.name}'s Flight" },
+    "summary": {
+      "fr": "{giver.name}, {a:start.name}, cherche quelqu'un pour ramener en vie {runaway.name}, en fuite à la veille de son jugement, avant que des chasseurs de primes ne s'en chargent. Prime : {bounty}, payée au retour.",
+      "en": "{giver.name}, in {start.name}, is looking for someone to bring back alive {runaway.name}, who fled the day before the judgment, before bounty hunters see to it. Bounty: {bounty}, paid on return."
+    },
+    "hook": {
+      "fr": "{giver.name} veut un procès, pas un cadavre : {plaintiff.name} accuse {runaway.name}, qui a fui dans la nuit, et a déjà lancé des chasseurs de primes. La prime est de {bounty} pour ramener {runaway.name} en vie.",
+      "en": "{giver.name} wants a trial, not a corpse: {plaintiff.name} accuses {runaway.name}, who fled in the night, and has already sent out bounty hunters. The bounty is {bounty} for bringing {runaway.name} back alive."
+    },
+    "background": {
+      "fr": "{twist.truth} {runaway.name} se cache à « {refuge.place} » ; {hunter.name}, à la solde {de:plaintiff.name}, suit la même piste.",
+      "en": "{twist.truth} {runaway.name} is hiding at \"{refuge.place}\"; {hunter.name}, in {plaintiff.name}'s pay, is on the same trail."
+    },
+    "quest": {
+      "title": { "fr": "La fuite {de:runaway.name}", "en": "{runaway.name}'s Flight" },
+      "goal": {
+        "fr": "Ramener {runaway.name} en vie devant {giver.name}, qui paiera {bounty}.",
+        "en": "Bring {runaway.name} back alive before {giver.name}, who will pay {bounty}."
+      }
+    },
+    "known": ["{giver.id}"],
+    "npcs": [
+      "{newcomers}",
+      { "id": "quest-plaintiff", "name": "{plaintiff.name}", "description": "{plaintiff.description}", "attitude": "indifferent", "secret": "{twist.truth}" },
+      {
+        "id": "quest-friend",
+        "name": "{friend.name}",
+        "description": "{friend.description}",
+        "attitude": "friendly",
+        "secret": {
+          "fr": "{friend.name} a caché {runaway.name} une nuit, puis indiqué « {refuge.place} » comme refuge. {twist.truth}",
+          "en": "{friend.name} hid {runaway.name} for a night, then suggested \"{refuge.place}\" as a refuge. {twist.truth}"
+        }
+      },
+      {
+        "id": "quest-runaway",
+        "name": "{runaway.name}",
+        "description": "{runaway.description}",
+        "attitude": "indifferent",
+        "secret": {
+          "fr": "{twist.truth} {runaway.name} revient de son plein gré avec qui promet que son histoire sera entendue.",
+          "en": "{twist.truth} {runaway.name} comes back willingly with anyone who promises that the story will be heard."
+        }
+      },
+      {
+        "id": "hunter",
+        "name": "{hunter.name}",
+        "description": "{hunter.description}",
+        "attitude": "hostile",
+        "creature": "{leader.refuge}",
+        "secret": {
+          "fr": "Reçoit l'argent {de:plaintiff.name} pour que {runaway.name} n'arrive jamais au procès. Pour s'entendre : {twist.terms}.",
+          "en": "Paid by {plaintiff.name} so that {runaway.name} never reaches the trial. To come to terms: {twist.terms}."
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "warrant",
+        "title": { "fr": "Le mandat", "en": "The Warrant" },
+        "goal": { "fr": "Apprendre de quoi on accuse {runaway.name}, et où chercher.", "en": "Learn what {runaway.name} is accused of, and where to look." },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{giver.name} lit l'acte d'accusation, puis laisse {plaintiff.name} parler, longtemps. {plaintiff.name} s'agace qu'on veuille un procès. Une seule piste : {runaway.name} logeait chez {friend.name}. La prime, {bounty}, est due pour un retour en vie, et rien d'autre. Pas de combat ici.",
+          "en": "{giver.name} reads out the charge, then lets {plaintiff.name} talk, at length. {plaintiff.name} is annoyed that anyone wants a trial. There is one lead: {runaway.name} lodged with {friend.name}. The bounty, {bounty}, is owed for a return alive, and nothing else. No fight here."
+        },
+        "npcs": ["{giver.id}", "quest-plaintiff"],
+        "checks": [
+          {
+            "action": { "fr": "Démêler le vrai du faux chez {plaintiff.name}", "en": "Telling true from false in {plaintiff.name}" },
+            "check": { "fr": "Intuition, DD {dc.medium}", "en": "Insight, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Insight", "dc": "{dc.medium}", "mode": "normal" },
+            "success": {
+              "fr": "{plaintiff.name} redoute ce que {runaway.name} pourrait dire devant tout le monde",
+              "en": "{plaintiff.name} dreads what {runaway.name} might say in front of everyone"
+            },
+            "failure": { "fr": "de la colère, réelle ou bien jouée", "en": "anger, real or well acted" }
+          }
+        ],
+        "exits": [{"scene": "lodging", "when": {"fr": "Le personnage se rend chez {friend.name}.", "en": "The character goes to {friend.name}'s house."}}]
+      },
+      {
+        "id": "lodging",
+        "title": { "fr": "Le dernier toit", "en": "The Last Roof" },
+        "goal": { "fr": "Découvrir où se cache {runaway.name}.", "en": "Find out where {runaway.name} is hiding." },
+        "location": {
+          "name": { "fr": "La maison {de:friend.name}", "en": "{friend.name}'s House" },
+          "description": {
+            "fr": "Une petite maison au bout d'un chemin ; deux bols sur la table, un seul occupant.",
+            "en": "A small house at the end of a lane; two bowls on the table, a single occupant."
+          }
+        },
+        "notes": {
+          "fr": "{friend.name} n'a vu personne, bien sûr, et rougit en le disant. Des gens {de:hunter.name} sont déjà passés et ont tout retourné : le temps presse. En cherchant ou en écoutant, on comprend l'affaire : {twist.clue}. {friend.name} finit par lâcher où est le refuge, « {refuge.place} », à qui veut ramener {runaway.name} en vie. Pas de combat ici.",
+          "en": "{friend.name} has seen no one, of course, and blushes saying so. {hunter.name}'s people have already been through and turned everything upside down: time is short. By searching or listening, one begins to understand: {twist.clue}. {friend.name} ends up saying where the refuge is, \"{refuge.place}\", to whoever wants {runaway.name} back alive. No fight here."
+        },
+        "npcs": ["quest-friend"],
+        "checks": [
+          {
+            "action": { "fr": "Convaincre {friend.name} de ses bonnes intentions", "en": "Convincing {friend.name} of one's good intentions" },
+            "check": { "fr": "Persuasion, DD {dc.easy}", "en": "Persuasion, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.easy}", "mode": "normal" },
+            "success": {
+              "fr": "{friend.name} dit tout, et confie un mot de passe pour ne pas effrayer {runaway.name}",
+              "en": "{friend.name} tells all, and gives a password so as not to frighten {runaway.name}"
+            },
+            "failure": {
+              "fr": "un « je ne sais rien » qui dit le contraire, et un regard vers le chemin du refuge",
+              "en": "an \"I know nothing\" that says the opposite, and a glance toward the path to the refuge"
+            }
+          },
+          {
+            "action": { "fr": "Chercher ce que les chasseurs ont manqué", "en": "Looking for what the hunters missed" },
+            "check": { "fr": "Investigation, DD {dc.medium}", "en": "Investigation, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Investigation", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{twist.clue}", "en": "{twist.clue}" },
+            "failure": { "fr": "les chasseurs n'ont laissé que du désordre", "en": "the hunters left nothing but a mess" }
+          }
+        ],
+        "clues": [{"fr": "{twist.clue}", "en": "{twist.clue}"}],
+        "exits": [{"scene": "refuge", "when": {"fr": "Le personnage connaît le refuge et s'y rend.", "en": "The character knows the refuge and goes there."}}]
+      },
+      {
+        "id": "refuge",
+        "title": { "fr": "Le refuge", "en": "The Refuge" },
+        "goal": { "fr": "Ramener {runaway.name} malgré les chasseurs de primes.", "en": "Bring {runaway.name} back despite the bounty hunters." },
+        "location": { "name": "{refuge.place}", "description": "{refuge.look}" },
+        "notes": {
+          "fr": "{refuge.look} {runaway.name} écoute, à distance, et raconte sa version. {hunter.name} arrive alors avec les siens et réclame sa proie, morte de préférence. Pour s'entendre : {twist.terms}. {runaway.name} ne se bat pas et reste à couvert. La bande attaque si on refuse sans rien offrir, ou si une tentative échoue ; {hunter.name}, sans plus personne, renonce.",
+          "en": "{refuge.look} {runaway.name} listens, from a distance, and gives another version of the story. {hunter.name} then arrives with the others and claims the prey, preferably dead. To come to terms: {twist.terms}. {runaway.name} does not fight and stays in cover. The band attacks if refused without any offer, or if an attempt fails; {hunter.name}, once alone, gives up."
+        },
+        "npcs": ["quest-runaway", "hunter"],
+        "checks": [
+          {
+            "action": { "fr": "Convaincre {hunter.name} d'abandonner la chasse", "en": "Convincing {hunter.name} to give up the hunt" },
+            "check": { "fr": "Persuasion, DD {dc.medium}", "en": "Persuasion, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.medium}", "mode": "normal" },
+            "success": {
+              "fr": "{hunter.name} crache par terre et rappelle ses gens (récompense « Chasseurs écartés sans combat » atteinte)",
+              "en": "{hunter.name} spits on the ground and calls the others off (reward \"Hunters sent away without a fight\" reached)"
+            },
+            "failure": { "fr": "« Assez parlé » : le combat éclate", "en": "\"Enough talk\": the fight breaks out" }
+          },
+          {
+            "action": { "fr": "Faire croire que {runaway.name} est déjà loin", "en": "Making them believe {runaway.name} is far away" },
+            "check": { "fr": "Tromperie, DD {dc.hard}", "en": "Deception, DC {dc.hard}" },
+            "roll": { "type": "request_check", "test": "Deception", "dc": "{dc.hard}", "mode": "normal" },
+            "success": {
+              "fr": "la bande repart sur une fausse piste (récompense « Chasseurs écartés sans combat » atteinte)",
+              "en": "the band sets off on a false trail (reward \"Hunters sent away without a fight\" reached)"
+            },
+            "failure": { "fr": "une toux derrière la cloison trahit la ruse : le combat éclate", "en": "a cough behind the partition gives the trick away: the fight breaks out" }
+          }
+        ],
+        "encounters": [
+          {
+            "name": { "fr": "Combat contre les chasseurs de primes", "en": "Fight against the bounty hunters" },
+            "description": {
+              "fr": "{hunter.name} et sa bande ({fight.refuge}), si on refuse sans rien offrir ou si une tentative échoue.",
+              "en": "{hunter.name} and the band ({fight.refuge}), if refused without any offer or if an attempt fails."
+            },
+            "foes": "{foes.refuge}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Chasseurs écartés sans combat", "en": "Hunters sent away without a fight" },
+            "grants": "{grants.avoid.refuge}",
+            "avoids": "Fight against the bounty hunters"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "judgment",
+            "when": {
+              "fr": "Les chasseurs sont écartés, {runaway.name} rentre {a:start.name} avec le personnage.",
+              "en": "The hunters are out of the way, {runaway.name} goes back to {start.name} with the character."
+            }
+          }
+        ]
+      },
+      {
+        "id": "judgment",
+        "title": { "fr": "Le jugement", "en": "The Judgment" },
+        "goal": {
+          "fr": "Présenter {runaway.name} {a:giver.name}, toucher la prime et décider quoi dire.",
+          "en": "Bring {runaway.name} before {giver.name}, collect the bounty and decide what to say."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "Le jugement se tient aussitôt (change_location « {giver.placeName} »). {giver.name} paie {bounty} dès que {runaway.name} est là, en vie. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.",
+          "en": "The judgment is held at once (change_location \"{giver.placeName}\"). {giver.name} pays {bounty} as soon as {runaway.name} is there, alive. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter."
+        },
+        "follows": ["quest-runaway"],
+        "npcs": ["{giver.id}", "quest-plaintiff", "quest-runaway"],
+        "plannedRewards": [
+          { "label": {"fr": "Retour en vie et prime versée", "en": "Return alive and bounty paid"}, "grants": "{grants.bounty}" },
+          { "label": "{twist.one}", "grants": "{grants.side}", "choice": "side" },
+          { "label": "{twist.two}", "grants": "{grants.side}", "choice": "side" }
+        ],
+        "rewards": {
+          "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « La fuite {de:runaway.name} » accomplie (update_quest).",
+          "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"{runaway.name}'s Flight\" completed (update_quest)."
+        }
+      }
+    ]
+  }
+}

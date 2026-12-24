@@ -1,0 +1,398 @@
+// Generic inquiry: people fall ill and the crowd blames the wrong person; where the sickness comes from is the twist.
+// Five scenes: the sickbeds, then the accused or the water (either order leads to the source), the source and what lives there (which can be got around), the truth.
+{
+  "id": "sickness",
+  "minLevel": 1,
+  "maxLevel": 8,
+  "people": { "giver": {"at": "start", "pool": "host"} },
+  "fights": [{"id": "source", "strength": "moderate", "distance": "near", "pool": "vermin"}],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": { "fr": "Apolline Mercier", "en": "Apolline Mercer" },
+        "description": {
+          "fr": "Soigne les malades de l'endroit ; manches retroussées, n'a pas dormi depuis deux nuits.",
+          "en": "Tends the sick of the place; sleeves rolled up, has not slept for two nights."
+        }
+      },
+      {
+        "id": "quest-host",
+        "name": { "fr": "Fulbert Lesage", "en": "Fulbert Wise" },
+        "description": {
+          "fr": "Soigne les malades de l'endroit ; barbe nouée, sacoche qui tinte de fioles.",
+          "en": "Tends the sick of the place; knotted beard, a satchel clinking with vials."
+        }
+      }
+    ],
+    "accused": [
+      {
+        "name": { "fr": "Ondine Sauvage", "en": "Undine Wilder" },
+        "description": {
+          "fr": "Vend des simples au bord du chemin ; pieds nus, réponses franches, des pierres jetées devant sa porte.",
+          "en": "Sells herbs by the wayside; bare feet, frank answers, stones thrown at the door."
+        }
+      },
+      {
+        "name": { "fr": "Corentin Lalouette", "en": "Corin Lark" },
+        "description": {
+          "fr": "Vend des simples au bord du chemin ; siffle pour se donner du courage, un œil au beurre noir.",
+          "en": "Sells herbs by the wayside; whistles to keep brave, a black eye."
+        }
+      }
+    ],
+    "culprit": [
+      {
+        "name": { "fr": "Hippolyte Granval", "en": "Hippolyte Granville" },
+        "description": {
+          "fr": "Possède la moitié des ateliers de l'endroit ; bottes cirées, mouchoir parfumé contre l'air des malades.",
+          "en": "Owns half the workshops of the place; polished boots, a scented handkerchief against sickroom air."
+        }
+      },
+      {
+        "name": { "fr": "Léopoldine Crassier", "en": "Leopoldine Slagg" },
+        "description": {
+          "fr": "Possède la moitié des ateliers de l'endroit ; donne beaucoup aux pauvres et tient à ce que cela se sache.",
+          "en": "Owns half the workshops of the place; gives much to the poor and likes it known."
+        }
+      }
+    ],
+    "water": [
+      {
+        "place": { "fr": "La fontaine aux seaux", "en": "The Bucket Fountain" },
+        "look": {
+          "fr": "Une fontaine où tout le monde vient puiser ; l'eau a un reflet gras, les chiens n'en veulent pas.",
+          "en": "A fountain where everyone draws water; it has a greasy sheen, and dogs will not touch it."
+        }
+      },
+      {
+        "place": { "fr": "Le puits commun", "en": "The Common Well" },
+        "look": {
+          "fr": "Un puits à margelle usée ; le seau remonte avec une odeur de fer et de vase.",
+          "en": "A well with a worn rim; the bucket comes up smelling of iron and silt."
+        }
+      }
+    ],
+    "source": [
+      {
+        "place": { "fr": "La vieille citerne", "en": "The Old Cistern" },
+        "look": {
+          "fr": "Une citerne voûtée, oubliée sous un hangar ; de l'eau noire, un étroit rebord de pierre.",
+          "en": "A vaulted cistern, forgotten under a shed; black water, a narrow stone ledge."
+        }
+      },
+      {
+        "place": { "fr": "La galerie de la source", "en": "The Spring Tunnel" },
+        "look": {
+          "fr": "Un boyau humide creusé jusqu'à la source ; des étais neufs, des gouttes qui résonnent.",
+          "en": "A damp tunnel dug to the spring; new props, echoing drips."
+        }
+      }
+    ],
+    "vermin": [
+      {
+        "kind": { "fr": "de grosses bêtes rampantes", "en": "great crawling beasts" },
+        "look": {
+          "fr": "Des pattes innombrables cliquettent dans l'ombre, juste au bord de la lumière.",
+          "en": "Countless legs click in the shadows, just at the edge of the light."
+        },
+        "leaders": ["giant-centipede", "giant-spider", "ankheg", "otyugh"],
+        "troops": ["giant-spider"]
+      },
+      {
+        "kind": { "fr": "des lézards aux yeux pâles", "en": "pale-eyed lizards" },
+        "look": { "fr": "Des yeux pâles crèvent la surface ; une queue glisse sur la pierre mouillée.", "en": "Pale eyes break the surface; a tail slides over the wet stone." },
+        "leaders": ["giant-lizard", "crocodile", "giant-crocodile"],
+        "troops": ["giant-lizard", "crocodile"]
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "Les ateliers {de:culprit.name} déversent leurs déchets dans l'eau qui alimente {start.name}, pour épargner le prix d'une charrette. {culprit.name} l'a compris au premier malade, et a lancé la rumeur contre {accused.name}.",
+          "en": "The workshops of {culprit.name} dump their waste into the water that feeds {start.name}, to save the price of a cart. {culprit.name} understood at the first sickbed, and started the rumor against {accused.name}."
+        },
+        "clue": {
+          "fr": "des tonneaux éventrés, marqués au fer {de:culprit.name}, d'où suinte un jus verdâtre",
+          "en": "split barrels, branded with {culprit.name}'s mark, oozing a greenish juice"
+        },
+        "terms": {
+          "fr": "ôter les tonneaux sans bruit ni lumière vive : leur odeur attire les bêtes, qui les suivent loin de l'eau",
+          "en": "take the barrels away without noise or bright light: their smell draws the beasts, which follow them far from the water"
+        },
+        "choice": {
+          "fr": "{culprit.name} offre des remèdes à tout le monde et s'attire des bénédictions. Montrer les tonneaux à tous : {giver.name} exige réparation et remet {side}. Laisser {culprit.name} tout nettoyer discrètement : {culprit.name} ajoute {side}, et {accused.name} reste sous le soupçon.",
+          "en": "{culprit.name} offers remedies to everyone and is blessed for it. Show the barrels to all: {giver.name} demands reparation and hands over {side}. Let {culprit.name} clean it all up discreetly: {culprit.name} adds {side}, and {accused.name} stays under suspicion."
+        },
+        "one": { "fr": "Tonneaux montrés à tous", "en": "Barrels shown to all" },
+        "two": { "fr": "Nettoyage discret accepté", "en": "Discreet cleanup accepted" }
+      },
+      {
+        "truth": {
+          "fr": "{culprit.name} a fait creuser en secret pour trouver une veine d'argent, et a percé une poche d'eau croupie qui se mêle à la source. Fermer la galerie ruinerait l'affaire : {culprit.name} a préféré se taire et laisser accuser {accused.name}.",
+          "en": "{culprit.name} had a secret tunnel dug in search of a vein of silver, and broke into a pocket of foul water that now mixes with the spring. Closing the tunnel would ruin the venture: {culprit.name} chose to keep silent and let {accused.name} be blamed."
+        },
+        "clue": {
+          "fr": "des outils neufs, un registre de paie {de:culprit.name} et une brèche d'où coule une eau brune",
+          "en": "new tools, a payroll of {culprit.name}'s and a breach from which brown water flows"
+        },
+        "terms": {
+          "fr": "reboucher la brèche avec les étais, par le rebord : privées d'eau croupie, les bêtes s'enfoncent dans la roche",
+          "en": "block the breach with the props, from the ledge: without the foul water, the beasts withdraw into the rock"
+        },
+        "choice": {
+          "fr": "Il y a bien de l'argent dans la roche. Dire à tous ce que la galerie a coûté : {giver.name} la fait murer et prend {side} dans la bourse {de:culprit.name} pour le personnage. Taire la galerie, à condition qu'elle reste rebouchée : {culprit.name} donne {side}.",
+          "en": "There is indeed silver in the rock. Tell everyone what the tunnel cost: {giver.name} has it walled up and takes {side} from {culprit.name}'s purse for the character. Keep the tunnel secret, provided it stays blocked: {culprit.name} gives {side}."
+        },
+        "one": { "fr": "Galerie révélée", "en": "Tunnel revealed" },
+        "two": { "fr": "Galerie passée sous silence", "en": "Tunnel kept quiet" }
+      },
+      {
+        "truth": {
+          "fr": "Pour que ses réserves de remèdes se vendent, {culprit.name} verse chaque semaine dans l'eau une décoction qui donne la fièvre sans tuer. {accused.name}, qui soigne presque pour rien, gênait ce commerce.",
+          "en": "So that a stock of remedies would sell, {culprit.name} pours into the water each week a brew that brings fever without killing. {accused.name}, who heals for next to nothing, was in the way of that trade."
+        },
+        "clue": {
+          "fr": "une fiole vide et un bouchon de cire au sceau {de:culprit.name}, sous l'arrivée d'eau",
+          "en": "an empty vial and a wax stopper with {culprit.name}'s seal, under the inflow"
+        },
+        "terms": {
+          "fr": "les bêtes sont fiévreuses, elles aussi : leur jeter une ration trempée du remède, puis attendre, les endort",
+          "en": "the beasts are feverish too: throwing them food soaked in the remedy, then waiting, puts them to sleep"
+        },
+        "choice": {
+          "fr": "Le remède existe, dans la réserve {de:culprit.name}. Révéler l'empoisonnement : {giver.name} fait distribuer la réserve et remet {side}. Exiger que {culprit.name} donne tout le remède et cesse, sans rien dire à personne : {culprit.name} ajoute {side}.",
+          "en": "The remedy exists, in {culprit.name}'s storeroom. Reveal the poisoning: {giver.name} has the stock handed out and gives {side}. Demand that {culprit.name} give away all the remedy and stop, telling no one: {culprit.name} adds {side}."
+        },
+        "one": { "fr": "Empoisonnement révélé", "en": "Poisoning revealed" },
+        "two": { "fr": "Remède obtenu contre le silence", "en": "Remedy obtained for silence" }
+      }
+    ]
+  },
+  "adventure": {
+    "title": { "fr": "Le mal {de:start.name}", "en": "The Sickness of {start.name}" },
+    "summary": {
+      "fr": "{giver.name}, {a:start.name}, cherche quelqu'un pour trouver d'où vient le mal qui frappe les habitants, avant que la foule ne s'en prenne {a:accused.name}. Prime : {bounty}, payée quand la cause sera connue et supprimée.",
+      "en": "{giver.name}, in {start.name}, is looking for someone to find where the sickness striking the people comes from, before the crowd turns on {accused.name}. Bounty: {bounty}, paid once the cause is known and removed."
+    },
+    "hook": {
+      "fr": "{giver.name} reçoit le personnage entre deux lits : de la fièvre, des mains qui tremblent, un malade de plus chaque matin. Dehors, on accuse {accused.name}. La prime est de {bounty} pour trouver la vraie cause et y mettre fin.",
+      "en": "{giver.name} receives the character between two beds: fever, trembling hands, one more patient every morning. Outside, people blame {accused.name}. The bounty is {bounty} for finding the real cause and ending it."
+    },
+    "background": {
+      "fr": "{twist.truth} {accused.name} n'y est pour rien. Tout part de « {source.place} », où vivent aussi {vermin.kind}.",
+      "en": "{twist.truth} {accused.name} has no part in it. It all starts from \"{source.place}\", where {vermin.kind} live too."
+    },
+    "quest": {
+      "title": { "fr": "Le mal {de:start.name}", "en": "The Sickness of {start.name}" },
+      "goal": {
+        "fr": "Trouver la cause du mal et y mettre fin, puis revenir voir {giver.name}, qui paiera {bounty}.",
+        "en": "Find the cause of the sickness and end it, then return to {giver.name}, who will pay {bounty}."
+      }
+    },
+    "known": ["{giver.id}"],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-accused",
+        "name": "{accused.name}",
+        "description": "{accused.description}",
+        "attitude": "indifferent",
+        "secret": {
+          "fr": "{accused.name} a remarqué que seuls tombent malades ceux qui boivent à « {water.place} », mais personne n'écoute.",
+          "en": "{accused.name} noticed that only those who drink at \"{water.place}\" fall ill, but no one listens."
+        }
+      },
+      {
+        "id": "quest-culprit",
+        "name": "{culprit.name}",
+        "description": "{culprit.description}",
+        "attitude": "friendly",
+        "secret": {
+          "fr": "{twist.truth} {culprit.name} accuse {accused.name} avec des mots choisis, et cède devant une preuve.",
+          "en": "{twist.truth} {culprit.name} accuses {accused.name} in well-chosen words, and gives in when shown proof."
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "sickbeds",
+        "title": { "fr": "La salle des malades", "en": "The Sickroom" },
+        "goal": { "fr": "Comprendre le mal et choisir où chercher.", "en": "Understand the sickness and choose where to look." },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{giver.name} montre les malades, sans danger pour qui les approche : ce n'est pas contagieux. {culprit.name}, en visite, distribue des paroles de réconfort et rappelle que {accused.name} rôde près des maisons. Deux pistes : interroger {accused.name}, ou examiner ce que tous les malades partagent, l'eau de « {water.place} ». La prime, {bounty}, est fixée. Pas de combat ici.",
+          "en": "{giver.name} shows the sick, who are no danger to anyone coming near: it is not catching. {culprit.name}, on a visit, hands out words of comfort and recalls that {accused.name} prowls near the houses. Two leads: question {accused.name}, or examine what all the sick have in common, the water of \"{water.place}\". The bounty, {bounty}, is set. No fight here."
+        },
+        "npcs": ["{giver.id}", "quest-culprit"],
+        "checks": [
+          {
+            "action": { "fr": "Examiner les malades", "en": "Examining the sick" },
+            "check": { "fr": "Médecine, DD {dc.medium}", "en": "Medicine, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Medicine", "dc": "{dc.medium}", "mode": "normal" },
+            "success": {
+              "fr": "le mal entre par la bouche : c'est dans ce qu'on boit, pas dans l'air ni dans un sort",
+              "en": "the sickness enters through the mouth: it is in what people drink, not in the air nor in a spell"
+            },
+            "failure": { "fr": "de la fièvre, comme il y en a mille", "en": "a fever like a thousand others" }
+          },
+          {
+            "action": { "fr": "Écouter {culprit.name} avec attention", "en": "Listening closely to {culprit.name}" },
+            "check": { "fr": "Intuition, DD {dc.medium}", "en": "Insight, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Insight", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{culprit.name} n'a pas touché à la cruche qu'on lui tendait", "en": "{culprit.name} did not touch the jug that was offered" },
+            "failure": { "fr": "des paroles bien tournées", "en": "well-turned words" }
+          }
+        ],
+        "exits": [
+          { "scene": "accused", "when": {"fr": "Le personnage va voir {accused.name}.", "en": "The character goes to see {accused.name}."} },
+          { "scene": "water", "when": {"fr": "Le personnage va examiner l'eau.", "en": "The character goes to examine the water."} }
+        ]
+      },
+      {
+        "id": "accused",
+        "title": { "fr": "La cabane aux simples", "en": "The Herb Hut" },
+        "goal": { "fr": "Entendre {accused.name} avant la foule.", "en": "Hear {accused.name} before the crowd does." },
+        "location": {
+          "name": { "fr": "La cabane {de:accused.name}", "en": "{accused.name}'s Hut" },
+          "description": {
+            "fr": "Une cabane où sèchent des herbes ; des pierres sur le seuil, un volet cassé.",
+            "en": "A hut hung with drying herbs; stones on the doorstep, a broken shutter."
+          }
+        },
+        "notes": {
+          "fr": "Une poignée d'habitants en colère crie devant la porte ; quelques mots fermes ou bien choisis suffisent à les renvoyer, et ils n'attaquent jamais. {accused.name} raconte alors : seuls tombent malades ceux qui boivent à « {water.place} », et cette eau vient de « {source.place} ». Pas de combat ici.",
+          "en": "A handful of angry people are shouting at the door; a few firm or well-chosen words are enough to send them off, and they never attack. {accused.name} then explains: only those who drink at \"{water.place}\" fall ill, and that water comes from \"{source.place}\". No fight here."
+        },
+        "npcs": ["quest-accused"],
+        "checks": [
+          {
+            "action": { "fr": "Calmer les gens devant la porte", "en": "Calming the people at the door" },
+            "check": { "fr": "Persuasion, DD {dc.easy}", "en": "Persuasion, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "les pierres retombent, on rentre chez soi un peu honteux", "en": "the stones drop, people go home a little ashamed" },
+            "failure": { "fr": "on s'éloigne en grondant, avec la promesse de revenir ce soir", "en": "they draw off grumbling, promising to be back tonight" }
+          },
+          {
+            "action": { "fr": "Reconnaître les herbes de la cabane", "en": "Knowing the herbs in the hut" },
+            "check": { "fr": "Nature, DD {dc.medium}", "en": "Nature, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Nature", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "rien ici ne donne la fièvre ; une de ces plantes la soulage même", "en": "nothing here brings on fever; one of these plants even eases it" },
+            "failure": { "fr": "des dizaines de bouquets, qui se ressemblent tous", "en": "dozens of bunches, all alike" }
+          }
+        ],
+        "exits": [{"scene": "source", "when": {"fr": "Le personnage remonte jusqu'à l'origine de l'eau.", "en": "The character goes up to where the water comes from."}}]
+      },
+      {
+        "id": "water",
+        "title": { "fr": "L'eau que tout le monde boit", "en": "The Water Everyone Drinks" },
+        "goal": { "fr": "Découvrir ce qui gâte l'eau, et d'où cela vient.", "en": "Find out what spoils the water, and where it comes from." },
+        "location": { "name": "{water.place}", "description": "{water.look}" },
+        "notes": {
+          "fr": "{water.look} L'eau est mauvaise, cela se voit à qui regarde bien. Une conduite enterrée l'amène de « {source.place} », à un quart d'heure ; un échec fait seulement perdre du temps à la chercher. Une vieille habitante affirme que l'eau a changé de goût il y a dix jours. Pas de combat ici.",
+          "en": "{water.look} The water is bad, as anyone who looks closely can see. A buried pipe brings it from \"{source.place}\", a quarter of an hour away; a failure only costs time in finding it. An old woman says the water changed its taste ten days ago. No fight here."
+        },
+        "checks": [
+          {
+            "action": { "fr": "Examiner l'eau", "en": "Examining the water" },
+            "check": { "fr": "Nature, DD {dc.easy}", "en": "Nature, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Nature", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "quelque chose s'y mêle en amont, et depuis peu", "en": "something gets into it upstream, and only lately" },
+            "failure": { "fr": "une eau trouble, comme après la pluie", "en": "cloudy water, as after rain" }
+          },
+          {
+            "action": { "fr": "Suivre la conduite jusqu'à son origine", "en": "Following the pipe to where it starts" },
+            "check": { "fr": "Survie, DD {dc.medium}", "en": "Survival, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Survival", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "un regard de pierre, puis un autre : le chemin est clair", "en": "one stone hatch, then another: the way is clear" },
+            "failure": { "fr": "deux heures à sonder des jardins avant de trouver", "en": "two hours probing gardens before finding it" }
+          }
+        ],
+        "exits": [{"scene": "source", "when": {"fr": "Le personnage remonte jusqu'à l'origine de l'eau.", "en": "The character goes up to where the water comes from."}}]
+      },
+      {
+        "id": "source",
+        "title": { "fr": "L'origine du mal", "en": "Where the Sickness Begins" },
+        "goal": { "fr": "Supprimer la cause du mal malgré ce qui vit là.", "en": "Remove the cause of the sickness despite what lives there." },
+        "location": { "name": "{source.place}", "description": "{source.look}" },
+        "light": "dim",
+        "notes": {
+          "fr": "{source.look} {vermin.look} La cause du mal est là : {twist.clue}. Pour régler l'affaire sans combattre : {twist.terms}. Les bêtes attaquent si on patauge, si on les blesse ou si une tentative échoue. Une fois la cause supprimée, l'eau redevient claire en une nuit.",
+          "en": "{source.look} {vermin.look} The cause of the sickness is here: {twist.clue}. To settle it without fighting: {twist.terms}. The beasts attack if someone splashes about, hurts them or if an attempt fails. Once the cause is removed, the water runs clear within a night."
+        },
+        "checks": [
+          {
+            "action": { "fr": "Éloigner les bêtes sans les affoler", "en": "Sending the beasts away without panic" },
+            "check": { "fr": "Dressage, DD {dc.medium}", "en": "Animal Handling, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Animal Handling", "dc": "{dc.medium}", "mode": "normal" },
+            "success": {
+              "fr": "les bêtes s'en vont, la voie est libre (récompense « Source assainie sans combat » atteinte)",
+              "en": "the beasts leave, the way is free (reward \"Spring made clean without a fight\" reached)"
+            },
+            "failure": { "fr": "un remous, puis l'assaut : le combat éclate", "en": "a swirl, then the rush: the fight breaks out" }
+          },
+          {
+            "action": { "fr": "Régler l'affaire par le rebord, sans un bruit", "en": "Settling it from the ledge, without a sound" },
+            "check": { "fr": "Discrétion, DD {dc.hard}", "en": "Stealth, DC {dc.hard}" },
+            "roll": { "type": "request_check", "test": "Stealth", "dc": "{dc.hard}", "mode": "normal" },
+            "success": {
+              "fr": "rien n'a bougé dans l'eau noire (récompense « Source assainie sans combat » atteinte)",
+              "en": "nothing stirred in the dark (reward \"Spring made clean without a fight\" reached)"
+            },
+            "failure": { "fr": "un caillou tombe à l'eau : le combat éclate", "en": "a pebble drops into the water: the fight breaks out" }
+          }
+        ],
+        "clues": [{"fr": "{twist.clue}", "en": "{twist.clue}"}],
+        "encounters": [
+          {
+            "name": { "fr": "Combat contre les bêtes de la source", "en": "Fight against the beasts of the spring" },
+            "description": {
+              "fr": "Les bêtes de la source ({fight.source}), si on les dérange ou si une tentative échoue.",
+              "en": "The beasts of the spring ({fight.source}), if disturbed or if an attempt fails."
+            },
+            "foes": "{foes.source}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Source assainie sans combat", "en": "Spring made clean without a fight" },
+            "grants": "{grants.avoid.source}",
+            "avoids": "Fight against the beasts of the spring"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "truth",
+            "when": {
+              "fr": "La cause du mal est supprimée, le personnage retourne voir {giver.name}.",
+              "en": "The cause of the sickness is removed, the character goes back to {giver.name}."
+            }
+          }
+        ]
+      },
+      {
+        "id": "truth",
+        "title": { "fr": "La vérité aux malades", "en": "The Truth for the Sick" },
+        "goal": {
+          "fr": "Rendre compte {a:giver.name}, toucher la prime et décider qui portera la faute.",
+          "en": "Report to {giver.name}, collect the bounty and decide who bears the blame."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "Retour auprès {de:giver.name} (change_location « {giver.placeName} ») ; {culprit.name} et {accused.name} sont là, et du monde à la porte. {giver.name} paie {bounty} : la fièvre va tomber. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.",
+          "en": "Back with {giver.name} (change_location \"{giver.placeName}\"); {culprit.name} and {accused.name} are there, and a crowd at the door. {giver.name} pays {bounty}: the fever will drop. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter."
+        },
+        "npcs": ["{giver.id}", "quest-culprit", "quest-accused"],
+        "plannedRewards": [
+          { "label": {"fr": "Mal arrêté et prime versée", "en": "Sickness ended and bounty paid"}, "grants": "{grants.bounty}" },
+          { "label": "{twist.one}", "grants": "{grants.side}", "choice": "side" },
+          { "label": "{twist.two}", "grants": "{grants.side}", "choice": "side" }
+        ],
+        "rewards": {
+          "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « Le mal {de:start.name} » accomplie (update_quest).",
+          "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"The Sickness of {start.name}\" completed (update_quest)."
+        }
+      }
+    ]
+  }
+}

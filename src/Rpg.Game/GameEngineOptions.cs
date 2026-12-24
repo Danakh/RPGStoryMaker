@@ -52,7 +52,12 @@ public sealed record GameEngineOptions
     /// at the start of the game; none for a character whose origin was never asked, or transported here.
     /// </summary>
     public bool WriteIntroduction { get; init; } = true;
-    /// <summary>Scenes written that way per adventure, at most.</summary>
+    /// <summary>
+    /// When the player accepts a generic quest of a free game, the author model fits its texts to the game (the town, what was
+    /// already said and done: <see cref="Quests.QuestRewriter"/>), never its structure nor its brief. One more, longer call per quest.
+    /// </summary>
+    public bool RewriteQuests { get; init; } = true;
+    /// <summary>Scenes <see cref="GenerateScenes"/> writes per adventure, at most.</summary>
     public int MaxGeneratedScenes { get; init; } = 3;
     /// <summary>
     /// How much the engine asks of the GM model (<see cref="GmQuality"/>): low by default (the small local models), medium for

@@ -1,0 +1,365 @@
+// Generic racket: a gang makes the shopkeepers of the settlement pay; the part one of them plays is the twist.
+// Five scenes: the request, then the collection (lying in wait) or the one who refused to pay, both leading to the den (which can be talked out of), the assembly.
+{
+  "id": "racket",
+  "minLevel": 1,
+  "maxLevel": 16,
+  "people": { "giver": {"at": "start", "pool": "host"} },
+  "fights": [
+    {
+      "id": "den",
+      "strength": "moderate",
+      "npc": "boss",
+      "distance": "near",
+      "leaders": ["bandit", "scout", "tough", "spy", "bandit-captain", "berserker", "warrior-veteran", "tough-boss", "gladiator", "mage", "assassin"],
+      "troops": ["bandit", "tough", "scout", "bandit-captain", "berserker", "warrior-veteran", "tough-boss", "gladiator"]
+    }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": { "fr": "Barnabé Quillet", "en": "Barnaby Quill" },
+        "description": {
+          "fr": "Parle au nom des marchands de l'endroit ; ventre rond, voix basse, compte tout deux fois.",
+          "en": "Speaks for the traders of the place; round belly, low voice, counts everything twice."
+        }
+      },
+      {
+        "id": "quest-host",
+        "name": { "fr": "Suzanne Lamier", "en": "Susan Mercer" },
+        "description": {
+          "fr": "Parle au nom des marchands de l'endroit ; ciseaux à la ceinture, ne recule devant personne.",
+          "en": "Speaks for the traders of the place; scissors at the belt, backs away from no one."
+        }
+      }
+    ],
+    "insider": [
+      {
+        "name": { "fr": "Évariste Coquelin", "en": "Everard Cockerell" },
+        "description": {
+          "fr": "Tient la plus belle boutique de la place ; bagues, sourire facile, un regard vers la porte à chaque client.",
+          "en": "Keeps the finest shop on the square; rings, an easy smile, a glance at the door with each customer."
+        }
+      },
+      {
+        "name": { "fr": "Philomène Brisset", "en": "Philomena Brisk" },
+        "description": {
+          "fr": "Tient la plus belle boutique de la place ; toujours une tisane à offrir, jamais une réponse.",
+          "en": "Keeps the finest shop on the square; always an herbal tea to offer, never an answer."
+        }
+      }
+    ],
+    "victim": [
+      {
+        "name": { "fr": "Joseph Moulard", "en": "Joseph Millard" },
+        "description": { "fr": "A refusé de payer ; un bras en écharpe, une boutique aux volets brisés.", "en": "Refused to pay; an arm in a sling, a shop with smashed shutters." }
+      },
+      {
+        "name": { "fr": "Bérénice Faucheux", "en": "Bernice Mower" },
+        "description": { "fr": "A refusé de payer ; mains brûlées, une boutique qui sent encore la fumée.", "en": "Refused to pay; burned hands, a shop that still smells of smoke." }
+      }
+    ],
+    "chief": [
+      {
+        "name": { "fr": "Trois-Doigts", "en": "Three-Fingers" },
+        "description": { "fr": "À la tête des collecteurs ; compte sur la main qui lui reste, ne crie jamais.", "en": "Heads the collectors; counts on the good hand, never shouts." }
+      },
+      {
+        "name": { "fr": "Belle-Humeur", "en": "Merriment" },
+        "description": { "fr": "À la tête des collecteurs ; plaisante toujours, surtout avant de frapper.", "en": "Heads the collectors; always joking, above all before striking." }
+      }
+    ],
+    "den": [
+      {
+        "place": { "fr": "L'entrepôt aux cordages", "en": "The Rope Warehouse" },
+        "look": {
+          "fr": "Des rouleaux de corde jusqu'au plafond ; une table, des dés, une caisse ferrée.",
+          "en": "Coils of rope up to the ceiling; a table, dice, an iron-bound chest."
+        }
+      },
+      {
+        "place": { "fr": "L'ancienne tannerie", "en": "The Old Tannery" },
+        "look": { "fr": "Des cuves vides, une odeur tenace ; une lampe à l'étage, des voix.", "en": "Empty vats, a stubborn smell; a lamp upstairs, voices." }
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "{insider.name} dirige tout dans l'ombre : la bande {de:chief.name} fait payer les autres boutiques, et {insider.name} rachète à bas prix celles qui ferment. {chief.name} trouve sa part bien maigre.",
+          "en": "{insider.name} runs it all from the shadows: {chief.name}'s gang makes the other shops pay, and {insider.name} buys cheaply those that close. {chief.name} finds the gang's share very thin."
+        },
+        "clue": {
+          "fr": "la liste des boutiques à visiter est écrite sur un papier à l'en-tête {de:insider.name}, dont la boutique n'y figure pas",
+          "en": "the list of shops to visit is written on paper with {insider.name}'s letterhead, and that shop is not on it"
+        },
+        "terms": {
+          "fr": "faire comprendre {a:chief.name} que {insider.name} garde le gros de l'argent et laissera la bande pendre à sa place",
+          "en": "make {chief.name} see that {insider.name} keeps most of the money and will let the gang hang for it"
+        },
+        "choice": {
+          "fr": "{insider.name} fait partie de l'assemblée et félicite tout le monde. Révéler son rôle : {giver.name}, au nom des marchands, vote {side} de plus. Garder le secret, contre la fin du racket : {insider.name} glisse {side}.",
+          "en": "{insider.name} sits in the assembly and congratulates everyone. Reveal the truth: {giver.name}, on behalf of the traders, votes {side} more. Keep the secret, against the end of the racket: {insider.name} slips over {side}."
+        },
+        "one": { "fr": "Tête du racket dénoncée", "en": "Head of the racket exposed" },
+        "two": { "fr": "Secret vendu à la tête du racket", "en": "Secret sold to the head of the racket" }
+      },
+      {
+        "truth": {
+          "fr": "La bande {de:chief.name} gardait les entrepôts {de:insider.name}, qui l'a renvoyée sans payer six mois de solde. N'ayant rien obtenu, {chief.name} se rembourse sur toute la place. {insider.name} le sait depuis le premier jour et n'en a rien dit.",
+          "en": "{chief.name}'s gang used to guard the warehouses of {insider.name}, who dismissed it without paying six months' wages. Having got nothing, {chief.name} is taking it out of the whole square. {insider.name} has known since the first day and told no one."
+        },
+        "clue": {
+          "fr": "un vieux contrat de garde signé {insider.name}, avec six mois de solde marqués « jamais versés »",
+          "en": "an old guard contract signed {insider.name}, with six months' wages marked \"never paid\""
+        },
+        "terms": {
+          "fr": "proposer que {insider.name} paie enfin la solde : la bande ne demande que son dû, puis partira",
+          "en": "offer to have {insider.name} pay the wages at last: the gang only wants its due, then it will leave"
+        },
+        "choice": {
+          "fr": "Les marchands ignorent d'où vient leur malheur. Le leur dire : {giver.name} fait payer {insider.name}, qui dédommage tout le monde, et remet {side} au personnage. Laisser {insider.name} régler la solde en secret : {insider.name} ajoute {side} pour ce silence.",
+          "en": "The traders do not know where their misfortune comes from. Tell them: {giver.name} makes {insider.name} pay, everyone is compensated, and {side} go to the character. Let {insider.name} settle the wages in secret: {insider.name} adds {side} for this silence."
+        },
+        "one": { "fr": "Dette révélée aux marchands", "en": "Debt revealed to the traders" },
+        "two": { "fr": "Dette réglée en secret", "en": "Debt settled in secret" }
+      },
+      {
+        "truth": {
+          "fr": "{chief.name} tient {insider.name} par une vieille faute : autrefois, {insider.name} a quitté une bande en vendant ses camarades à la garde. Contre le silence, {insider.name} indique quelles boutiques ont de l'argent, et quand, la honte au ventre.",
+          "en": "{chief.name} has a hold on {insider.name} through an old wrong: long ago, {insider.name} left a gang by selling comrades to the watch. In exchange for silence, {insider.name} says which shops have money, and when, sick with shame."
+        },
+        "clue": {
+          "fr": "des billets sans signature annoncent les jours de recette de chaque boutique ; l'écriture est celle des étiquettes {de:insider.name}",
+          "en": "unsigned notes give each shop's takings days; the handwriting is that of {insider.name}'s price labels"
+        },
+        "terms": {
+          "fr": "montrer {a:chief.name} que {insider.name} préfère désormais tout avouer : sans ce moyen de pression, la bande est aveugle et préfère lever le camp",
+          "en": "show {chief.name} that {insider.name} would now rather confess everything: without this hold, the gang is blind and would rather move on"
+        },
+        "choice": {
+          "fr": "{insider.name} croise le regard du personnage, blême. Pousser {insider.name} à tout dire devant l'assemblée : {giver.name}, qui préfère un aveu à un doute, remet {side}. Taire son rôle : {insider.name} donne {side}, et jure de réparer.",
+          "en": "{insider.name} meets the character's eye, ashen. Push {insider.name} to tell everything before the assembly: {giver.name}, who prefers a confession to a doubt, hands over {side}. Hide that part of the story: {insider.name} gives {side}, and swears to make amends."
+        },
+        "one": { "fr": "Aveu devant l'assemblée", "en": "Confession before the assembly" },
+        "two": { "fr": "Faute gardée sous silence", "en": "Wrong kept quiet" }
+      }
+    ]
+  },
+  "adventure": {
+    "title": { "fr": "L'argent de la peur", "en": "The Price of Fear" },
+    "summary": {
+      "fr": "{giver.name}, {a:start.name}, cherche quelqu'un pour mettre fin au racket {de:chief.name}, dont la bande fait payer les boutiques. Prime : {bounty}, réunie par les marchands et payée quand ce sera fini.",
+      "en": "{giver.name}, in {start.name}, is looking for someone to put an end to the racket of {chief.name}, whose gang makes the shops pay. Bounty: {bounty}, collected by the traders and paid when it is over."
+    },
+    "hook": {
+      "fr": "{giver.name} reçoit le personnage portes closes : chaque semaine, les gens {de:chief.name} passent prendre leur part, et {victim.name}, pour avoir refusé, a tout perdu. La prime est de {bounty} si cela cesse.",
+      "en": "{giver.name} receives the character behind closed doors: every week, {chief.name}'s people come for their share, and {victim.name}, for refusing, lost everything. The bounty is {bounty} if it stops."
+    },
+    "background": { "fr": "{twist.truth} La bande se réunit à « {den.place} ».", "en": "{twist.truth} The gang meets at \"{den.place}\"." },
+    "quest": {
+      "title": { "fr": "L'argent de la peur", "en": "The Price of Fear" },
+      "goal": {
+        "fr": "Mettre fin au racket {de:chief.name}, puis revenir voir {giver.name}, qui paiera {bounty}.",
+        "en": "Put an end to {chief.name}'s racket, then return to {giver.name}, who will pay {bounty}."
+      }
+    },
+    "known": ["{giver.id}"],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-insider",
+        "name": "{insider.name}",
+        "description": "{insider.description}",
+        "attitude": "friendly",
+        "secret": { "fr": "{twist.truth} {insider.name} ne dit rien sans preuve.", "en": "{twist.truth} {insider.name} says nothing without proof." }
+      },
+      {
+        "id": "quest-victim",
+        "name": "{victim.name}",
+        "description": "{victim.description}",
+        "attitude": "friendly",
+        "secret": {
+          "fr": "{victim.name} a ramassé quelque chose chez soi après l'attaque : {twist.clue}.",
+          "en": "{victim.name} picked something up in the shop after the attack: {twist.clue}."
+        }
+      },
+      {
+        "id": "boss",
+        "name": "{chief.name}",
+        "description": "{chief.description}",
+        "attitude": "hostile",
+        "creature": "{leader.den}",
+        "secret": { "fr": "{twist.truth} Pour s'entendre : {twist.terms}.", "en": "{twist.truth} To come to terms: {twist.terms}." }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "request",
+        "title": { "fr": "Portes closes", "en": "Behind Closed Doors" },
+        "goal": { "fr": "Apprendre comment la bande opère et choisir une piste.", "en": "Learn how the gang works and choose a lead." },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{giver.name} parle bas ; {insider.name} écoute et conseille de payer, « le temps que ça passe ». Deux pistes : attendre les collecteurs, qui passent ce soir au marché, et les suivre ; ou interroger {victim.name}, qui a refusé de payer. La prime, {bounty}, est fixée. Pas de combat ici.",
+          "en": "{giver.name} speaks low; {insider.name} listens and advises paying, \"until it blows over\". Two leads: wait for the collectors, who come through the market tonight, and follow them; or question {victim.name}, who refused to pay. The bounty, {bounty}, is set. No fight here."
+        },
+        "npcs": ["{giver.id}", "quest-insider"],
+        "checks": [
+          {
+            "action": { "fr": "Observer les marchands pendant qu'ils parlent", "en": "Watching the traders while they talk" },
+            "check": { "fr": "Intuition, DD {dc.medium}", "en": "Insight, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Insight", "dc": "{dc.medium}", "mode": "normal" },
+            "success": {
+              "fr": "{insider.name} est la seule personne ici à ne pas avoir peur pour sa propre boutique",
+              "en": "{insider.name} is the only one here who is not afraid for the shop"
+            },
+            "failure": { "fr": "tout le monde a peur, c'est tout ce qu'on voit", "en": "everyone is afraid, that is all there is to see" }
+          }
+        ],
+        "exits": [
+          { "scene": "collection", "when": {"fr": "Le personnage guette les collecteurs.", "en": "The character lies in wait for the collectors."} },
+          { "scene": "refusal", "when": {"fr": "Le personnage va voir {victim.name}.", "en": "The character goes to see {victim.name}."} }
+        ]
+      },
+      {
+        "id": "collection",
+        "title": { "fr": "La tournée du soir", "en": "The Evening Round" },
+        "goal": { "fr": "Suivre les collecteurs jusqu'à leur repaire.", "en": "Follow the collectors to their den." },
+        "location": {
+          "name": { "fr": "La ruelle du marché", "en": "Market Alley" },
+          "description": {
+            "fr": "Des étals bâchés, des portes qui se ferment l'une après l'autre au passage des collecteurs.",
+            "en": "Covered stalls, doors closing one after the other as the collectors go by."
+          }
+        },
+        "notes": {
+          "fr": "Deux collecteurs passent de porte en porte, une bourse à la main ; ils ne se battent pas ici, trop de témoins. Bien observés, ils consultent un papier : {twist.clue}. Les suivre mène à « {den.place} » ; repérés, ils détalent, mais un gamin des rues les a vus rentrer là-bas. Pas de combat ici.",
+          "en": "Two collectors go from door to door, a purse in hand; they do not fight here, too many witnesses. Watched closely, they consult a paper: {twist.clue}. Following them leads to \"{den.place}\"; if they notice, they run, but a street child has seen them go in there. No fight here."
+        },
+        "checks": [
+          {
+            "action": { "fr": "Observer les collecteurs de près", "en": "Watching the collectors closely" },
+            "check": { "fr": "Perception, DD {dc.medium}", "en": "Perception, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Perception", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{twist.clue}", "en": "{twist.clue}" },
+            "failure": { "fr": "deux silhouettes, un papier, trop loin pour lire", "en": "two figures, a paper, too far to read" }
+          },
+          {
+            "action": { "fr": "Les suivre sans se faire voir", "en": "Following them unseen" },
+            "check": { "fr": "Discrétion, DD {dc.medium}", "en": "Stealth, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Stealth", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "ils entrent sans se retourner : l'entrée de derrière n'est pas gardée", "en": "they go in without looking back: the rear entrance is unguarded" },
+            "failure": { "fr": "ils se retournent et détalent ; il faut une heure pour retrouver leur trace", "en": "they turn and run; it takes an hour to pick up their trail" }
+          }
+        ],
+        "clues": [{"fr": "{twist.clue}", "en": "{twist.clue}"}],
+        "exits": [{"scene": "den", "when": {"fr": "Le personnage sait où se réunit la bande et s'y rend.", "en": "The character knows where the gang meets and goes there."}}]
+      },
+      {
+        "id": "refusal",
+        "title": { "fr": "Le prix d'un refus", "en": "The Price of Refusing" },
+        "goal": { "fr": "Obtenir le témoignage {de:victim.name}.", "en": "Get {victim.name}'s testimony." },
+        "location": {
+          "name": { "fr": "La boutique {de:victim.name}", "en": "{victim.name}'s Shop" },
+          "description": { "fr": "Des étagères renversées, du verre au sol, un comptoir fendu en deux.", "en": "Overturned shelves, glass on the floor, a counter split in two." }
+        },
+        "notes": {
+          "fr": "{victim.name} range ce qui peut l'être et ne veut plus d'ennuis. Mis en confiance, ou devant une boutique remise d'aplomb, {victim.name} montre ce que la bande a laissé derrière elle : {twist.clue}. Dans tous les cas, {victim.name} finit par dire où va l'argent : « {den.place} ». Pas de combat ici.",
+          "en": "{victim.name} tidies what can be tidied and wants no more trouble. Once trusting, or once the shop is set to rights, {victim.name} shows what the gang left behind: {twist.clue}. Either way, {victim.name} says in the end where the money goes: \"{den.place}\". No fight here."
+        },
+        "npcs": ["quest-victim"],
+        "checks": [
+          {
+            "action": { "fr": "Mettre {victim.name} en confiance", "en": "Winning {victim.name}'s trust" },
+            "check": { "fr": "Persuasion, DD {dc.easy}", "en": "Persuasion, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "{twist.clue}", "en": "{twist.clue}" },
+            "failure": { "fr": "un hochement de tête vers la rue : pas ici, pas maintenant", "en": "a nod toward the street: not here, not now" }
+          },
+          {
+            "action": { "fr": "Aider à relever la boutique", "en": "Helping to set the shop upright" },
+            "check": { "fr": "Athlétisme, DD {dc.easy}", "en": "Athletics, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Athletics", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "sous le comptoir relevé : {twist.clue}", "en": "under the righted counter: {twist.clue}" },
+            "failure": { "fr": "le comptoir retombe, mais le geste a touché {victim.name}", "en": "the counter falls back, but the gesture moved {victim.name}" }
+          }
+        ],
+        "clues": [{"fr": "{twist.clue}", "en": "{twist.clue}"}],
+        "exits": [{"scene": "den", "when": {"fr": "Le personnage sait où se réunit la bande et s'y rend.", "en": "The character knows where the gang meets and goes there."}}]
+      },
+      {
+        "id": "den",
+        "title": { "fr": "La caisse ferrée", "en": "The Iron-Bound Chest" },
+        "goal": { "fr": "Mettre fin au racket, par la parole, la peur ou la force.", "en": "End the racket, by words, fear or force." },
+        "location": { "name": "{den.place}", "description": "{den.look}" },
+        "notes": {
+          "fr": "{den.look} {chief.name} compte la recette avec les siens et propose d'abord à boire. Pour s'entendre : {twist.terms}. La bande attaque si on touche à la caisse, si on menace sans convaincre ou si une tentative échoue ; {chief.name}, sans plus personne, se rend et raconte tout.",
+          "en": "{den.look} {chief.name} is counting the takings with the gang and first offers a drink. To come to terms: {twist.terms}. The gang attacks if someone touches the chest, threatens without convincing or if an attempt fails; {chief.name}, once alone, surrenders and tells everything."
+        },
+        "npcs": ["boss"],
+        "checks": [
+          {
+            "action": { "fr": "Convaincre {chief.name} de partir", "en": "Convincing {chief.name} to leave" },
+            "check": { "fr": "Persuasion, DD {dc.medium}", "en": "Persuasion, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.medium}", "mode": "normal" },
+            "success": {
+              "fr": "{chief.name} referme la caisse et donne l'ordre de plier bagage (récompense « Bande partie sans combat » atteinte)",
+              "en": "{chief.name} shuts the chest and orders the gang to pack up (reward \"Gang gone without a fight\" reached)"
+            },
+            "failure": { "fr": "un sourire qui s'éteint : le combat éclate", "en": "a smile that fades: the fight breaks out" }
+          },
+          {
+            "action": { "fr": "Faire peur à ceux qui font peur", "en": "Frightening the frighteners" },
+            "check": { "fr": "Intimidation, DD {dc.hard}", "en": "Intimidation, DC {dc.hard}" },
+            "roll": { "type": "request_check", "test": "Intimidation", "dc": "{dc.hard}", "mode": "normal" },
+            "success": {
+              "fr": "les chaises raclent, la bande s'en va sans demander son reste (récompense « Bande partie sans combat » atteinte)",
+              "en": "chairs scrape, the gang leaves without another word (reward \"Gang gone without a fight\" reached)"
+            },
+            "failure": { "fr": "un silence, puis des couteaux : le combat éclate", "en": "a silence, then knives: the fight breaks out" }
+          }
+        ],
+        "encounters": [
+          {
+            "name": { "fr": "Combat contre les collecteurs", "en": "Fight against the collectors" },
+            "description": {
+              "fr": "{chief.name} et sa bande ({fight.den}), si on les menace en vain ou si une tentative échoue.",
+              "en": "{chief.name} and the gang ({fight.den}), if threatened in vain or if an attempt fails."
+            },
+            "foes": "{foes.den}"
+          }
+        ],
+        "plannedRewards": [{"label": {"fr": "Bande partie sans combat", "en": "Gang gone without a fight"}, "grants": "{grants.avoid.den}", "avoids": "Fight against the collectors"}],
+        "exits": [
+          {
+            "scene": "assembly",
+            "when": { "fr": "Le racket est fini, le personnage retourne voir {giver.name}.", "en": "The racket is over, the character goes back to {giver.name}." }
+          }
+        ]
+      },
+      {
+        "id": "assembly",
+        "title": { "fr": "L'assemblée des marchands", "en": "The Traders' Assembly" },
+        "goal": {
+          "fr": "Annoncer la fin du racket, toucher la prime et décider ce qu'on dit de plus.",
+          "en": "Announce the end of the racket, collect the bounty and decide what else to say."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "Tous les marchands sont là (change_location « {giver.placeName} »). {giver.name} compte {bounty} sur la table : c'est fini. Si le personnage ignore encore le rôle {de:insider.name}, {victim.name} le lui apprend à voix basse. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.",
+          "en": "All the traders are there (change_location \"{giver.placeName}\"). {giver.name} counts out {bounty} on the table: it is over. If the character still does not know {insider.name}'s part, {victim.name} tells it in a whisper. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter."
+        },
+        "npcs": ["{giver.id}", "quest-insider", "quest-victim"],
+        "plannedRewards": [
+          { "label": {"fr": "Racket terminé et prime versée", "en": "Racket ended and bounty paid"}, "grants": "{grants.bounty}" },
+          { "label": "{twist.one}", "grants": "{grants.side}", "choice": "side" },
+          { "label": "{twist.two}", "grants": "{grants.side}", "choice": "side" }
+        ],
+        "rewards": {
+          "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « L'argent de la peur » accomplie (update_quest).",
+          "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"The Price of Fear\" completed (update_quest)."
+        }
+      }
+    ]
+  }
+}

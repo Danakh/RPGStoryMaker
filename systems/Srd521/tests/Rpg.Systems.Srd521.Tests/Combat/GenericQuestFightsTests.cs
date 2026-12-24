@@ -25,8 +25,9 @@ public abstract class GenericQuestFightsTests(int party)
         var frame = rules.Quests.Frames.First(f => f.Id == id);
         var setting = new ResolvedSetting(rules.Worlds.First(w => w.Id == "sunreach-lands"), null);
         var world = WorldState.From(setting, Language.English);
-        var lost = new List<string>();
-        foreach (var level in new[] { 1, 2, 3, 5, 8, 12, 16 }.Where(l => l >= frame.MinLevel && l <= frame.MaxLevel))
+        var lost = new System.Collections.Concurrent.ConcurrentBag<string>();
+        // Each level has its own seeds and characters: played at the same time, they give the same results.
+        Parallel.ForEach(new[] { 1, 2, 3, 5, 8, 12, 16 }.Where(l => l >= frame.MinLevel && l <= frame.MaxLevel), new ParallelOptions { MaxDegreeOfParallelism = 4 }, level =>
         {
             // Each draw meets other foes: the rate is taken over all of them.
             var rates = new List<double>();
@@ -44,8 +45,8 @@ public abstract class GenericQuestFightsTests(int party)
             // At level 1 a hero alone has little but luck against two foes: the quest also lets them talk.
             if (rates.Average() < (party == 1 && level == 1 ? 0.5 : 0.6))
                 lost.Add($"{id}, party of {party}, level {level}: {rates.Average():P0}{foes}");
-        }
-        Assert.True(lost.Count == 0, string.Join("\n", lost));
+        });
+        Assert.True(lost.IsEmpty, string.Join("\n", lost));
     }
 }
 

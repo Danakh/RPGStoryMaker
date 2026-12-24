@@ -1,0 +1,398 @@
+// Generic haunting: a house nobody can sleep in any more; what the spirit wants is the twist.
+// Five scenes: the plea, then the elder who remembers (may be skipped) or the house at once, the cellar (where the spirit can be laid to rest), the reckoning.
+{
+  "id": "haunting",
+  "minLevel": 1,
+  "maxLevel": 9,
+  "people": { "giver": {"at": "start", "pool": "host"} },
+  "fights": [
+    {
+      "id": "cellar",
+      "strength": "moderate",
+      "distance": "near",
+      "leaders": ["skeleton", "zombie", "ghoul", "specter", "ghast", "ogre-zombie", "wight", "mummy"],
+      "troops": ["skeleton", "zombie", "ghoul", "ghast", "ogre-zombie"]
+    }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": { "fr": "Baudouin Marchal", "en": "Baldwin Marshall" },
+        "description": {
+          "fr": "Loue et entretient les maisons de l'endroit ; doigts tachés d'encre, déteste les bruits soudains.",
+          "en": "Lets and looks after the houses of the place; ink-stained fingers, hates sudden noises."
+        }
+      },
+      {
+        "id": "quest-host",
+        "name": { "fr": "Odile Garance", "en": "Odile Madder" },
+        "description": {
+          "fr": "Loue et entretient les maisons de l'endroit ; lourd manteau, un mot gentil pour tout le monde.",
+          "en": "Lets and looks after the houses of the place; a heavy coat, a kind word for everyone."
+        }
+      }
+    ],
+    "owner": [
+      {
+        "name": { "fr": "Lucien Hautecombe", "en": "Lucian Highcombe" },
+        "description": {
+          "fr": "Occupe depuis peu une vieille demeure ; cernes profonds, vêtements de prix mal boutonnés.",
+          "en": "Has lately moved into an old house; deep shadows under the eyes, costly clothes badly buttoned."
+        }
+      },
+      {
+        "name": { "fr": "Mathilde Orsay", "en": "Matilda Orsey" },
+        "description": {
+          "fr": "Occupe depuis peu une vieille demeure ; ton cassant, sursaute quand une porte grince.",
+          "en": "Has lately moved into an old house; a sharp tone, jumps when a door creaks."
+        }
+      }
+    ],
+    "elder": [
+      {
+        "name": { "fr": "Gaspard Tilleul", "en": "Jasper Linden" },
+        "description": {
+          "fr": "La mémoire du quartier ; presque aveugle, reconnaît les gens à leur pas.",
+          "en": "The memory of the neighborhood; nearly blind, knows people by their step."
+        }
+      },
+      {
+        "name": { "fr": "Mère Capucine", "en": "Mother Nettie" },
+        "description": {
+          "fr": "La mémoire du quartier ; file la laine sur le pas de sa porte, ne perd rien de ce qui se dit.",
+          "en": "The memory of the neighborhood; spins wool on the doorstep, misses nothing that is said."
+        }
+      }
+    ],
+    "spirit": [
+      {
+        "name": { "fr": "Aliénor Dormoy", "en": "Eleanor Dormer" },
+        "description": {
+          "fr": "Un esprit pâle comme une buée ; robe d'un autre siècle, mains toujours en mouvement.",
+          "en": "A spirit pale as breath on glass; clothes of another century, hands that never rest."
+        }
+      },
+      {
+        "name": { "fr": "Isidore Valmont", "en": "Isidor Vale" },
+        "description": {
+          "fr": "Un esprit pâle comme une buée ; tablier d'artisan, une voix qui vient de derrière soi.",
+          "en": "A spirit pale as breath on glass; a craftsman's apron, a voice that comes from behind you."
+        }
+      }
+    ],
+    "room": [
+      {
+        "place": { "fr": "Le salon aux draps blancs", "en": "The White-Sheeted Parlor" },
+        "look": {
+          "fr": "Des meubles sous des draps ; un feu éteint, et pourtant de la buée à chaque souffle.",
+          "en": "Furniture under sheets; a dead fire, and one's breath smokes in the cold."
+        }
+      },
+      {
+        "place": { "fr": "L'escalier aux portraits", "en": "The Portrait Stairs" },
+        "look": {
+          "fr": "Un grand escalier bordé de portraits ; tous ont été retournés contre le mur.",
+          "en": "A great staircase lined with portraits; every one has been turned to the wall."
+        }
+      }
+    ],
+    "cellar": [
+      {
+        "place": { "fr": "Le caveau sous la maison", "en": "The Vault under the House" },
+        "look": {
+          "fr": "Une voûte basse derrière un mur abattu ; des niches, de la terre remuée, un froid de puits.",
+          "en": "A low vault behind a broken wall; niches, disturbed earth, the cold of a well."
+        }
+      },
+      {
+        "place": { "fr": "La cave murée", "en": "The Bricked-Up Cellar" },
+        "look": {
+          "fr": "Une cave que des briques fermaient jusqu'au mois dernier ; des os sous les gravats.",
+          "en": "A cellar closed by bricks until last month; bones under the rubble."
+        }
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "L'arrière-parent {de:owner.name} a fait emmurer {spirit.name} pour s'emparer de la maison, avec un faux testament. {owner.name} a trouvé le vrai en abattant le mur de la cave, et le cache.",
+          "en": "An ancestor of {owner.name} had {spirit.name} walled up to seize the house, with a false will. {owner.name} found the true one when the cellar wall came down, and is hiding it."
+        },
+        "clue": {
+          "fr": "dans la cheminée, un testament à demi brûlé qui donne la maison à la famille {de:spirit.name}, et non à celle {de:owner.name}",
+          "en": "in the fireplace, a half-burned will leaving the house to {spirit.name}'s family, not to {owner.name}'s"
+        },
+        "terms": {
+          "fr": "promettre {a:spirit.name} que la vérité sera dite, et poser le testament sur ses os",
+          "en": "promise {spirit.name} that the truth will be told, and lay the will on the bones"
+        },
+        "choice": {
+          "fr": "{owner.name} supplie qu'on se taise. Lire le testament devant {giver.name} : {giver.name}, qui retrouve les héritiers, remet {side}. Se taire et enterrer les os dignement : {owner.name} donne {side}.",
+          "en": "{owner.name} begs for silence. Read the will out before {giver.name}: {giver.name}, who traces the heirs, hands over {side}. Keep quiet and bury the bones with dignity: {owner.name} gives {side}."
+        },
+        "one": { "fr": "Testament lu devant tous", "en": "Will read before all" },
+        "two": { "fr": "Testament passé sous silence", "en": "Will kept quiet" }
+      },
+      {
+        "truth": {
+          "fr": "{spirit.name} veille sur la dot de sa petite-fille, cachée sous la cave et jamais réclamée. {owner.name} le sait et a acheté la maison pour ce trésor : ce sont ses coups de pioche qui ont réveillé les morts.",
+          "en": "{spirit.name} watches over a granddaughter's dowry, hidden under the cellar and never claimed. {owner.name} knows it and bought the house for that hoard: it was {owner.name}'s pickaxe that woke the dead."
+        },
+        "clue": {
+          "fr": "sous un drap, une pioche neuve, des plans de la cave et une liste de prix de bijoux, de la main {de:owner.name}",
+          "en": "under a sheet, a new pickaxe, plans of the cellar and a list of jewel prices, in {owner.name}'s hand"
+        },
+        "terms": {
+          "fr": "promettre {a:spirit.name} que la dot ira à sa descendance, et reboucher ce que la pioche a ouvert",
+          "en": "promise {spirit.name} that the dowry will go to the descendants, and close what the pickaxe opened"
+        },
+        "choice": {
+          "fr": "La dot est là, dans une cassette. La confier {a:giver.name}, qui connaît la famille : {giver.name} remet {side} de sa part. La laisser {a:owner.name}, contre la promesse de ne plus creuser : {owner.name} partage et donne {side}.",
+          "en": "The dowry is there, in a casket. Entrust it to {giver.name}, who knows the family: {giver.name} hands over {side} on their behalf. Leave it to {owner.name}, against a promise to dig no more: {owner.name} shares and gives {side}."
+        },
+        "one": { "fr": "Dot rendue à la famille", "en": "Dowry returned to the family" },
+        "two": { "fr": "Dot laissée au nouveau venu", "en": "Dowry left to the newcomer" }
+      },
+      {
+        "truth": {
+          "fr": "{spirit.name} ne sait pas que la mort est passée et attend toujours une lettre. Cette lettre existe : {owner.name} l'a trouvée dans un mur. Elle dit que {elder.name}, dans sa jeunesse, avait promis de venir et n'a pas osé ; {owner.name} compte s'en servir pour lui extorquer de l'argent.",
+          "en": "{spirit.name} does not know that death has come, and is still waiting for a letter. That letter exists: {owner.name} found it in a wall. It says that {elder.name}, long ago, had promised to come and did not dare; {owner.name} means to use it to squeeze money out of {elder.name}."
+        },
+        "clue": {
+          "fr": "dans un secrétaire, une très vieille lettre signée {elder.name}, et le brouillon tout frais d'une demande d'argent",
+          "en": "in a writing desk, a very old letter signed {elder.name}, and the fresh draft of a demand for money"
+        },
+        "terms": {
+          "fr": "lire la lettre à voix haute {a:spirit.name}, avec les regrets {de:elder.name}",
+          "en": "read the letter aloud to {spirit.name}, with {elder.name}'s regrets"
+        },
+        "choice": {
+          "fr": "Reste la lettre. La rendre {a:elder.name} et dire {a:giver.name} ce que préparait {owner.name} : {giver.name} prend {side} sur la caution {de:owner.name} et les remet au personnage. Rendre la lettre {a:owner.name} et fermer les yeux : {owner.name} donne {side}.",
+          "en": "The letter remains. Return it to {elder.name} and tell {giver.name} what {owner.name} was planning: {giver.name} takes {side} out of {owner.name}'s deposit and hands them to the character. Return the letter to {owner.name} and look away: {owner.name} gives {side}."
+        },
+        "one": { "fr": "Lettre rendue à qui l'a écrite", "en": "Letter returned to its writer" },
+        "two": { "fr": "Lettre laissée au maître chanteur", "en": "Letter left to the blackmailer" }
+      }
+    ]
+  },
+  "adventure": {
+    "title": { "fr": "La maison hantée {de:owner.name}", "en": "{owner.name}'s Haunted House" },
+    "summary": {
+      "fr": "{giver.name}, {a:start.name}, cherche quelqu'un pour passer une nuit dans la maison {de:owner.name} et en chasser ce qui la hante. Prime : {bounty}, payée quand la maison sera calme.",
+      "en": "{giver.name}, in {start.name}, is looking for someone to spend a night in {owner.name}'s house and rid it of what haunts it. Bounty: {bounty}, paid once the house is quiet."
+    },
+    "hook": {
+      "fr": "{giver.name} présente au personnage {owner.name}, qui dort à l'auberge depuis une semaine : pas, pleurs et portes qui claquent, chaque nuit. La prime est de {bounty} si la maison redevient habitable.",
+      "en": "{giver.name} introduces the character to {owner.name}, who has slept at the inn for a week: footsteps, weeping and slamming doors, every night. The bounty is {bounty} if the house can be lived in again."
+    },
+    "background": {
+      "fr": "{spirit.name} hante la maison {de:owner.name} depuis qu'un mur de la cave a été abattu. {twist.truth} Les morts du lieu se lèvent avec sa colère, et se recouchent avec elle.",
+      "en": "{spirit.name} has haunted {owner.name}'s house since a wall of the cellar was broken down. {twist.truth} The dead of the place rise with the spirit's anger, and lie down with it."
+    },
+    "quest": {
+      "title": { "fr": "La maison hantée {de:owner.name}", "en": "{owner.name}'s Haunted House" },
+      "goal": {
+        "fr": "Rendre le calme à la maison {de:owner.name}, puis revenir voir {giver.name}, qui paiera {bounty}.",
+        "en": "Bring quiet back to {owner.name}'s house, then return to {giver.name}, who will pay {bounty}."
+      }
+    },
+    "known": ["{giver.id}"],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-owner",
+        "name": "{owner.name}",
+        "description": "{owner.description}",
+        "attitude": "friendly",
+        "secret": {
+          "fr": "{twist.truth} {owner.name} parle d'un simple mur à réparer, et n'avoue que devant une preuve.",
+          "en": "{twist.truth} {owner.name} speaks of a mere wall to mend, and confesses only when shown proof."
+        }
+      },
+      {
+        "id": "quest-elder",
+        "name": "{elder.name}",
+        "description": "{elder.description}",
+        "attitude": "friendly",
+        "secret": {
+          "fr": "{elder.name} se souvient {de:spirit.name}, et sait comment lui parler : par son nom, sans arme en main.",
+          "en": "{elder.name} remembers {spirit.name}, and knows how to talk to the spirit: by name, with no weapon in hand."
+        }
+      },
+      {
+        "id": "quest-spirit",
+        "name": "{spirit.name}",
+        "description": "{spirit.description}",
+        "attitude": "indifferent",
+        "secret": { "fr": "{twist.truth} Pour l'apaiser : {twist.terms}.", "en": "{twist.truth} To bring peace: {twist.terms}." }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "plea",
+        "title": { "fr": "Une semaine sans sommeil", "en": "A Week without Sleep" },
+        "goal": { "fr": "Apprendre ce qui se passe dans la maison et décider par où commencer.", "en": "Learn what is going on in the house and decide where to begin." },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{owner.name} raconte les nuits : des pas, des pleurs, un nom murmuré qu'on n'a pas bien saisi. Tout a commencé après des travaux dans la cave, détail que {owner.name} lâche à contrecœur. {giver.name} tient la clé et la prime, {bounty}, et conseille d'aller voir {elder.name}, qui a connu la maison autrefois ; on peut aussi s'y rendre tout de suite. Pas de combat ici.",
+          "en": "{owner.name} tells of the nights: footsteps, weeping, a whispered name not quite caught. It all began after some work in the cellar, which {owner.name} mentions reluctantly. {giver.name} holds the key and the bounty, {bounty}, and advises seeing {elder.name}, who knew the house in the old days; one may also go there at once. No fight here."
+        },
+        "npcs": ["{giver.id}", "quest-owner"],
+        "checks": [
+          {
+            "action": { "fr": "Jauger la peur {de:owner.name}", "en": "Weighing {owner.name}'s fear" },
+            "check": { "fr": "Intuition, DD {dc.medium}", "en": "Insight, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Insight", "dc": "{dc.medium}", "mode": "normal" },
+            "success": {
+              "fr": "{owner.name} craint moins les morts que ce qu'on pourrait trouver dans la maison",
+              "en": "{owner.name} fears the dead less than what someone might find in the house"
+            },
+            "failure": { "fr": "une fatigue sincère, rien d'autre", "en": "honest weariness, nothing else" }
+          }
+        ],
+        "exits": [
+          { "scene": "memory", "when": {"fr": "Le personnage va d'abord interroger {elder.name}.", "en": "The character first goes to question {elder.name}."} },
+          { "scene": "house", "when": {"fr": "Le personnage se rend directement à la maison.", "en": "The character goes straight to the house."} }
+        ]
+      },
+      {
+        "id": "memory",
+        "title": { "fr": "La mémoire du quartier", "en": "The Memory of the Neighborhood" },
+        "goal": { "fr": "Apprendre qui hante la maison.", "en": "Learn who haunts the house." },
+        "location": {
+          "name": { "fr": "Le seuil {de:elder.name}", "en": "{elder.name}'s Doorstep" },
+          "description": { "fr": "Un banc usé devant une porte basse, d'où l'on voit toute la rue.", "en": "A worn bench before a low door, with a view of the whole street." }
+        },
+        "notes": {
+          "fr": "{elder.name} se fait prier, puis raconte : la maison appartenait {a:spirit.name}, qui n'en est jamais sorti, à ce qu'on dit. Conseil : l'appeler par son nom, écouter, ne pas dégainer. {elder.name} ne sait pas ce que cache {owner.name}. Même sans jet réussi, le nom {de:spirit.name} finit par être dit. Pas de combat ici.",
+          "en": "{elder.name} needs coaxing, then tells: the house belonged to {spirit.name}, who never left it, people say. Advice: call the spirit by name, listen, draw no weapon. {elder.name} does not know what {owner.name} is hiding. Even without a successful roll, {spirit.name}'s name comes out in the end. No fight here."
+        },
+        "npcs": ["quest-elder"],
+        "checks": [
+          {
+            "action": { "fr": "Faire parler {elder.name} du passé", "en": "Getting {elder.name} to talk about the past" },
+            "check": { "fr": "Persuasion, DD {dc.easy}", "en": "Persuasion, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.easy}", "mode": "normal" },
+            "success": {
+              "fr": "{spirit.name} n'a jamais fait de mal à personne de son vivant : quelque chose a réveillé cette colère, et c'est récent",
+              "en": "{spirit.name} never harmed anyone in life: something caused this anger, and lately"
+            },
+            "failure": { "fr": "des soupirs, un nom, et la porte qui se referme", "en": "sighs, a name, and the door closing" }
+          }
+        ],
+        "exits": [{"scene": "house", "when": {"fr": "Le personnage se rend à la maison.", "en": "The character goes to the house."}}]
+      },
+      {
+        "id": "house",
+        "title": { "fr": "La nuit dans la maison", "en": "The Night in the House" },
+        "goal": { "fr": "Comprendre ce que veut l'esprit et d'où il vient.", "en": "Understand what the spirit wants and where it comes from." },
+        "location": { "name": "{room.place}", "description": "{room.look}" },
+        "notes": {
+          "fr": "{room.look} Les manifestations montent peu à peu : un soupir, une porte, une main froide sur l'épaule ; elles effraient sans blesser. Une fouille révèle : {twist.clue}. Les pas mènent toujours au même endroit : « {cellar.place} ». Sans indice trouvé, la porte de la cave s'ouvre d'elle-même à minuit. Pas de combat ici.",
+          "en": "{room.look} The signs build slowly: a sigh, a door, a cold hand on a shoulder; they frighten and do not wound. A search reveals: {twist.clue}. The footsteps always lead to the same spot: \"{cellar.place}\". If no clue is found, the cellar door opens by itself at midnight. No fight here."
+        },
+        "checks": [
+          {
+            "action": { "fr": "Fouiller la maison", "en": "Searching the house" },
+            "check": { "fr": "Investigation, DD {dc.medium}", "en": "Investigation, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Investigation", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{twist.clue}", "en": "{twist.clue}" },
+            "failure": { "fr": "de la poussière, et le sentiment d'un regard posé sur la nuque", "en": "dust, and the feeling of being watched" }
+          },
+          {
+            "action": { "fr": "Interpréter les manifestations", "en": "Reading the signs" },
+            "check": { "fr": "Religion, DD {dc.medium}", "en": "Religion, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Religion", "dc": "{dc.medium}", "mode": "normal" },
+            "success": {
+              "fr": "un esprit retenu par une affaire inachevée : l'apaiser vaut mieux que le combattre",
+              "en": "a spirit held by unfinished business: laying it to rest is worth more than fighting it"
+            },
+            "failure": { "fr": "des courants d'air, ou bien pire : impossible à dire", "en": "drafts, or far worse: impossible to say" }
+          }
+        ],
+        "clues": [{"fr": "{twist.clue}", "en": "{twist.clue}"}],
+        "exits": [{"scene": "cellar", "when": {"fr": "Le personnage descend vers l'origine des manifestations.", "en": "The character goes down to where the signs come from."}}]
+      },
+      {
+        "id": "cellar",
+        "title": { "fr": "Ce qui dort en bas", "en": "What Sleeps Below" },
+        "goal": { "fr": "Donner la paix {a:spirit.name}, ou mettre fin à la hantise par la force.", "en": "Give {spirit.name} peace, or end the haunting by force." },
+        "location": { "name": "{cellar.place}", "description": "{cellar.look}" },
+        "notes": {
+          "fr": "{cellar.look} {spirit.name} apparaît et demande pourquoi on trouble la maison ; les morts frémissent autour. On peut lui parler : chacun de ses mots éclaire l'affaire. Pour l'apaiser : {twist.terms}. Les morts se lèvent si on les profane, si on menace {spirit.name} ou si une tentative échoue ; une fois tombés, {spirit.name}, sans force, dit la vérité et disparaît.",
+          "en": "{cellar.look} {spirit.name} appears and asks why the house is being disturbed; the dead stir all around. One may talk: each of the spirit's words sheds light on the matter. To bring peace: {twist.terms}. The dead rise if they are desecrated, if {spirit.name} is threatened or if an attempt fails; once they have fallen, {spirit.name}, spent, tells the truth and fades."
+        },
+        "npcs": ["quest-spirit"],
+        "checks": [
+          {
+            "action": { "fr": "Apaiser {spirit.name}", "en": "Laying {spirit.name} to rest" },
+            "check": { "fr": "Persuasion, DD {dc.medium}", "en": "Persuasion, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.medium}", "mode": "normal" },
+            "success": {
+              "fr": "le froid se retire, les os se taisent (récompense « Esprit apaisé sans combat » atteinte)",
+              "en": "the cold withdraws, the bones fall silent (reward \"Spirit laid to rest without a fight\" reached)"
+            },
+            "failure": { "fr": "un cri sans voix : les morts se lèvent, le combat éclate", "en": "a voiceless scream: the dead rise, the fight breaks out" }
+          },
+          {
+            "action": { "fr": "Dire les mots des morts sur les ossements", "en": "Speaking the words of the dead over the bones" },
+            "check": { "fr": "Religion, DD {dc.medium}", "en": "Religion, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Religion", "dc": "{dc.medium}", "mode": "normal" },
+            "success": {
+              "fr": "les morts se recouchent, et {spirit.name} avec eux (récompense « Esprit apaisé sans combat » atteinte)",
+              "en": "the dead lie down again, and {spirit.name} with them (reward \"Spirit laid to rest without a fight\" reached)"
+            },
+            "failure": { "fr": "un mot de travers : les os s'assemblent, le combat éclate", "en": "one word wrong: the bones gather, the fight breaks out" }
+          }
+        ],
+        "encounters": [
+          {
+            "name": { "fr": "Combat contre les morts de la maison", "en": "Fight against the dead of the house" },
+            "description": {
+              "fr": "Les morts réveillés ({fight.cellar}), si on les profane ou si une tentative échoue.",
+              "en": "The wakened dead ({fight.cellar}), if desecrated or if an attempt fails."
+            },
+            "foes": "{foes.cellar}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Esprit apaisé sans combat", "en": "Spirit laid to rest without a fight" },
+            "grants": "{grants.avoid.cellar}",
+            "avoids": "Fight against the dead of the house"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "reckoning",
+            "when": { "fr": "La maison est calme, le personnage retourne voir {giver.name}.", "en": "The house is quiet, the character goes back to {giver.name}." }
+          }
+        ]
+      },
+      {
+        "id": "reckoning",
+        "title": { "fr": "Au matin", "en": "In the Morning" },
+        "goal": {
+          "fr": "Rendre compte {a:giver.name}, toucher la prime et décider ce qu'on révèle.",
+          "en": "Report to {giver.name}, collect the bounty and decide what to reveal."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "Retour auprès {de:giver.name} (change_location « {giver.placeName} »), où attend {owner.name} ; {elder.name} est là aussi. {giver.name} paie {bounty} : la maison est calme. Si le personnage ignore encore la vérité, {elder.name} l'a devinée et la dit. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.",
+          "en": "Back with {giver.name} (change_location \"{giver.placeName}\"), where {owner.name} is waiting; {elder.name} is there too. {giver.name} pays {bounty}: the house is quiet. If the character still does not know the truth, {elder.name} has guessed it and says so. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter."
+        },
+        "npcs": ["{giver.id}", "quest-owner", "quest-elder"],
+        "plannedRewards": [
+          { "label": {"fr": "Maison calmée et prime versée", "en": "House quieted and bounty paid"}, "grants": "{grants.bounty}" },
+          { "label": "{twist.one}", "grants": "{grants.side}", "choice": "side" },
+          { "label": "{twist.two}", "grants": "{grants.side}", "choice": "side" }
+        ],
+        "rewards": {
+          "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « La maison hantée {de:owner.name} » accomplie (update_quest).",
+          "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"{owner.name}'s Haunted House\" completed (update_quest)."
+        }
+      }
+    ]
+  }
+}

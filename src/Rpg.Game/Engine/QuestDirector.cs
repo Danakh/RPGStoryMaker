@@ -118,9 +118,11 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     private async Task BeginAsync(TurnOutputs outputs, Adventure quest, CancellationToken cancellationToken)
     {
         Events.Settle(outputs, leaving: true);
+        var recent = Engine.QuestWriter.Recent();
         await Keeper.EndChapterAsync(outputs, Settlement?.Name, cancellationToken);
         State.Offers.Remove(quest.Id);
         State.Taken.Add(quest.Id);
+        quest = await Engine.QuestWriter.RewriteAsync(outputs, quest, recent, cancellationToken);
         Director.BeginAdventure(outputs, quest);
         TellGm(QuestPrompts.Departure(Adventure!, Language));
         await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NextAdventure), cancellationToken);

@@ -1,0 +1,385 @@
+// Generic expedition: an object to bring back from an old tomb of the surroundings; whom it belongs to is the twist.
+// Four scenes: the commission, the sealed way in, the guarded hall (whose guardians can be passed), to whom the object goes. The kind of guardians is drawn (pool "guard").
+{
+  "id": "relic",
+  "minLevel": 1,
+  "maxLevel": 10,
+  "people": { "giver": {"at": "start", "pool": "host"} },
+  "fights": [{"id": "hall", "strength": "moderate", "distance": "near", "pool": "guard"}],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": { "fr": "Théodule Sagace", "en": "Theodore Sage" },
+        "description": {
+          "fr": "Tient les archives de l'endroit ; lunettes épaisses, poussière sur les épaules.",
+          "en": "Keeps the archives of the place; thick spectacles, dust on both shoulders."
+        }
+      },
+      {
+        "id": "quest-host",
+        "name": { "fr": "Blandine Vernois", "en": "Blanche Verney" },
+        "description": {
+          "fr": "Tient les archives de l'endroit ; chignon traversé d'une plume, parle en marchant.",
+          "en": "Keeps the archives of the place; a quill stuck through the hair, talks while walking."
+        }
+      }
+    ],
+    "buyer": [
+      {
+        "name": { "fr": "Maximilien Dargent", "en": "Maximilian Argent" },
+        "description": {
+          "fr": "Collectionne les choses anciennes ; gants blancs, regard qui évalue tout.",
+          "en": "Collects old things; white gloves, eyes that put a price on everything."
+        }
+      },
+      {
+        "name": { "fr": "Victorine d'Ambre", "en": "Victorine Amber" },
+        "description": { "fr": "Collectionne les choses anciennes ; parfum entêtant, une patience de chat.", "en": "Collects old things; a heady perfume, the patience of a cat." }
+      }
+    ],
+    "keeper": [
+      {
+        "name": { "fr": "Yvon Pierrelevée", "en": "Evan Standingstone" },
+        "description": {
+          "fr": "Campe près de la vieille tombe ; manteau de laine rêche, des fleurs fraîches à la main.",
+          "en": "Camps by the old tomb; a coat of rough wool, fresh flowers in hand."
+        }
+      },
+      {
+        "name": { "fr": "Solène Dolmaire", "en": "Selina Barrow" },
+        "description": { "fr": "Campe près de la vieille tombe ; bâton gravé, ne hausse jamais la voix.", "en": "Camps by the old tomb; a carved staff, never raises a voice." }
+      }
+    ],
+    "relic": [
+      {
+        "title": { "fr": "La couronne de la reine sans nom", "en": "The Crown of the Nameless Queen" },
+        "what": { "fr": "la couronne de fer d'une reine oubliée", "en": "the iron crown of a forgotten queen" }
+      },
+      {
+        "title": { "fr": "Le cor du roi couché", "en": "The Horn of the Sleeping King" },
+        "what": { "fr": "le cor de bronze d'un roi enterré debout", "en": "the bronze horn of a king buried standing" }
+      },
+      {
+        "title": { "fr": "Le masque du juge", "en": "The Judge's Mask" },
+        "what": { "fr": "le masque d'or terni d'un juge des temps anciens", "en": "the tarnished gold mask of a judge of ancient times" }
+      }
+    ],
+    "gate": [
+      {
+        "place": { "fr": "La porte aux trois visages", "en": "The Door of Three Faces" },
+        "look": {
+          "fr": "Une dalle sculptée de trois visages, à flanc de talus ; la mousse a mangé les inscriptions.",
+          "en": "A slab carved with three faces, set in a bank; moss has eaten the inscriptions."
+        }
+      },
+      {
+        "place": { "fr": "L'entrée des cyprès", "en": "The Cypress Way In" },
+        "look": { "fr": "Deux cyprès morts, un escalier qui s'enfonce, une dalle au fond.", "en": "Two dead cypresses, a stair going down, a slab at the bottom." }
+      },
+      {
+        "terrains": ["swamp"],
+        "place": { "fr": "L'îlot de la tombe", "en": "The Tomb Islet" },
+        "look": { "fr": "Un tertre rond au milieu de l'eau noire ; une dalle penchée, à demi noyée.", "en": "A round mound amid black water; a leaning slab, half drowned." }
+      },
+      {
+        "terrains": ["mountain", "hill"],
+        "place": { "fr": "La faille aux inscriptions", "en": "The Inscribed Cleft" },
+        "look": {
+          "fr": "Une fente dans la roche, juste assez large ; des signes gravés à hauteur d'œil.",
+          "en": "A cleft in the rock, just wide enough; signs carved at eye level."
+        }
+      }
+    ],
+    "hall": [
+      {
+        "place": { "fr": "La salle des dormeurs", "en": "The Hall of Sleepers" },
+        "look": {
+          "fr": "Une longue salle, des piliers, des gisants de pierre ; au fond, une estrade.",
+          "en": "A long hall, pillars, stone figures lying in rows; a dais at the far end."
+        }
+      },
+      {
+        "place": { "fr": "La rotonde silencieuse", "en": "The Silent Rotunda" },
+        "look": {
+          "fr": "Une salle ronde sous une coupole fendue ; un rai de lumière tombe sur un socle.",
+          "en": "A round hall under a cracked dome; a ray of light falls on a pedestal."
+        }
+      }
+    ],
+    "guard": [
+      {
+        "guards": { "fr": "les gardiens forgés", "en": "the forged guardians" },
+        "look": { "fr": "Des armures vides se dressent le long des murs, lames au clair.", "en": "Empty suits of armor stand along the walls, blades drawn." },
+        "leaders": ["animated-flying-sword", "animated-armor", "animated-rug-of-smothering", "gargoyle", "flesh-golem"],
+        "troops": ["animated-flying-sword", "animated-armor"]
+      },
+      {
+        "guards": { "fr": "les gardiens d'ossements", "en": "the guardians of bone" },
+        "look": {
+          "fr": "Des squelettes en livrée pourrie montent la garde, la tête tournée vers l'entrée.",
+          "en": "Skeletons in rotten livery stand guard, their heads turned to the way in."
+        },
+        "leaders": ["skeleton", "warhorse-skeleton", "minotaur-skeleton", "wight", "mummy"],
+        "troops": ["skeleton", "minotaur-skeleton"]
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "La famille {de:keeper.name} descend de la personne enterrée ici et veille sur la tombe depuis toujours. {buyer.name} le sait, et l'a caché {a:giver.name}.",
+          "en": "{keeper.name}'s family descends from the one buried here and has always watched over the tomb. {buyer.name} knows it, and has kept it from {giver.name}."
+        },
+        "clue": {
+          "fr": "sur le socle, une longue liste de noms gravés ; le dernier, récent, est celui de la famille {de:keeper.name}",
+          "en": "on the pedestal, a long list of carved names; the last one, recent, is that of {keeper.name}'s family"
+        },
+        "terms": {
+          "fr": "dire à voix haute le nom de la personne enterrée, que {keeper.name} connaît et que la dalle porte sous la mousse",
+          "en": "say aloud the name of the one buried here, which {keeper.name} knows and which the slab bears under the moss"
+        },
+        "choice": {
+          "fr": "{keeper.name} réclame l'objet au nom des siens. Le laisser {a:buyer.name}, comme convenu : {buyer.name} ajoute {side}. Le rendre {a:keeper.name}, preuve à l'appui : {keeper.name} donne {side}, l'offrande de toute une famille.",
+          "en": "{keeper.name} claims the object in the family's name. Leave it to {buyer.name}, as agreed: {buyer.name} adds {side}. Return it to {keeper.name}, proof in hand: {keeper.name} gives {side}, the offering of a whole family."
+        },
+        "one": { "fr": "Objet laissé au collectionneur", "en": "Object left to the collector" },
+        "two": { "fr": "Objet rendu aux descendants", "en": "Object returned to the descendants" }
+      },
+      {
+        "truth": {
+          "fr": "L'objet n'est pas un trésor mais un avertissement : il porte la carte d'un charnier de peste, sous des terres que {buyer.name} veut vendre à bâtir. {buyer.name} compte le faire disparaître.",
+          "en": "The object is no treasure but a warning: it bears the map of a plague pit, under land {buyer.name} wants to sell for building. {buyer.name} means to make it vanish."
+        },
+        "clue": {
+          "fr": "au revers de l'objet, un plan gravé des environs {de:start.name} et ces mots : « Ici, ne creusez jamais »",
+          "en": "on the back of the object, an engraved map of the surroundings of {start.name} and these words: \"Here, never dig\""
+        },
+        "terms": {
+          "fr": "poser les armes au seuil et promettre de porter l'avertissement aux vivants : c'est pour cela que la garde existe",
+          "en": "lay down arms at the threshold and promise to carry the warning to the living: that is what the guard is for"
+        },
+        "choice": {
+          "fr": "L'objet dit où il ne faut pas creuser. Le laisser {a:buyer.name} sans rien dire : {buyer.name} ajoute {side}. Montrer la carte {a:giver.name} et {a:keeper.name}, qui la feront recopier sur la place : {giver.name} prend {side} dans la caisse commune.",
+          "en": "The object says where not to dig. Leave it to {buyer.name} and say nothing: {buyer.name} adds {side}. Show the map to {giver.name} and {keeper.name}, who will have it copied on the square: {giver.name} takes {side} from the common chest."
+        },
+        "one": { "fr": "Avertissement étouffé", "en": "Warning smothered" },
+        "two": { "fr": "Avertissement rendu public", "en": "Warning made public" }
+      },
+      {
+        "truth": {
+          "fr": "Il y a dix ans, {keeper.name} et {buyer.name} ont pillé la tombe ensemble. {buyer.name} a enfermé un camarade à l'intérieur pour s'enfuir ; {keeper.name} fleurit la tombe depuis, et se tait par honte.",
+          "en": "Ten years ago, {keeper.name} and {buyer.name} robbed the tomb together. {buyer.name} shut a comrade inside in order to escape; {keeper.name} has brought flowers ever since, and keeps silent out of shame."
+        },
+        "clue": {
+          "fr": "près de l'estrade, un corps desséché qui serre une lettre : elle nomme {buyer.name} et {keeper.name}",
+          "en": "near the dais, a withered body clutching a letter: it names {buyer.name} and {keeper.name}"
+        },
+        "terms": {
+          "fr": "rendre au socle les pièces volées autrefois, que {keeper.name} garde dans une bourse et remet volontiers",
+          "en": "give back to the pedestal the coins stolen long ago, which {keeper.name} keeps in a purse and gladly hands over"
+        },
+        "choice": {
+          "fr": "{buyer.name} tend la main vers l'objet, et vers la lettre. Donner les deux : {buyer.name} ajoute {side} pour l'oubli. Lire la lettre {a:giver.name}, comme {keeper.name} en a enfin le courage : {giver.name} saisit {side} sur les biens {de:buyer.name}.",
+          "en": "{buyer.name} reaches for the object, and for the letter. Hand over both: {buyer.name} adds {side} for forgetting. Read the letter to {giver.name}, as {keeper.name} at last has the courage to accept: {giver.name} seizes {side} from {buyer.name}'s goods."
+        },
+        "one": { "fr": "Lettre cédée au collectionneur", "en": "Letter given to the collector" },
+        "two": { "fr": "Lettre lue à voix haute", "en": "Letter read aloud" }
+      }
+    ]
+  },
+  "adventure": {
+    "title": "{relic.title}",
+    "summary": {
+      "fr": "{giver.name}, {a:start.name}, cherche quelqu'un pour rapporter d'une vieille tombe des environs {relic.what}. Prime : {bounty}, payée au retour.",
+      "en": "{giver.name}, in {start.name}, is looking for someone to bring back from an old tomb nearby {relic.what}. Bounty: {bounty}, paid on return."
+    },
+    "hook": {
+      "fr": "{giver.name} a retrouvé l'emplacement d'une tombe ancienne et présente au personnage {buyer.name}, qui paie l'expédition. La prime est de {bounty} pour l'objet : {relic.what}.",
+      "en": "{giver.name} has found where an ancient tomb lies and introduces the character to {buyer.name}, who pays for the expedition. The bounty is {bounty} for the object: {relic.what}."
+    },
+    "background": {
+      "fr": "L'objet : {relic.what}. {twist.truth} Dans la tombe, {guard.guards} veillent encore.",
+      "en": "The object: {relic.what}. {twist.truth} In the tomb, {guard.guards} still keep watch."
+    },
+    "quest": {
+      "title": "{relic.title}",
+      "goal": {
+        "fr": "Rapporter de la tombe {relic.what}, et la prime de {bounty} sera payée par {giver.name}.",
+        "en": "Bring back from the tomb {relic.what}; {giver.name} will pay the bounty of {bounty}."
+      }
+    },
+    "known": ["{giver.id}"],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-buyer",
+        "name": "{buyer.name}",
+        "description": "{buyer.description}",
+        "attitude": "friendly",
+        "secret": {
+          "fr": "{twist.truth} {buyer.name} ment avec aplomb tant qu'aucune preuve n'est sur la table.",
+          "en": "{twist.truth} {buyer.name} lies with assurance as long as no proof is on the table."
+        }
+      },
+      {
+        "id": "quest-keeper",
+        "name": "{keeper.name}",
+        "description": "{keeper.description}",
+        "attitude": "indifferent",
+        "secret": {
+          "fr": "{twist.truth} {keeper.name} n'empêche personne d'entrer, et dit le moyen de passer la garde à qui se montre respectueux : {twist.terms}.",
+          "en": "{twist.truth} {keeper.name} stops no one from going in, and tells whoever shows respect how to pass the guard: {twist.terms}."
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "commission",
+        "title": { "fr": "La commande", "en": "The Commission" },
+        "goal": { "fr": "Apprendre ce qu'on cherche, et où.", "en": "Learn what is wanted, and where." },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{giver.name} étale une vieille carte : la tombe est à deux heures de marche {de:start.name}, à « {gate.place} ». {buyer.name} décrit l'objet ({relic.what}) avec une précision étonnante, et coupe court aux questions sur les morts. La prime, {bounty}, est fixée. Pas de combat ici.",
+          "en": "{giver.name} spreads out an old map: the tomb is two hours' walk from {start.name}, at \"{gate.place}\". {buyer.name} describes the object ({relic.what}) with surprising precision, and cuts short any question about the dead. The bounty, {bounty}, is set. No fight here."
+        },
+        "npcs": ["{giver.id}", "quest-buyer"],
+        "checks": [
+          {
+            "action": { "fr": "Percer à jour l'intérêt {de:buyer.name}", "en": "Seeing through {buyer.name}'s interest" },
+            "check": { "fr": "Intuition, DD {dc.medium}", "en": "Insight, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Insight", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "{buyer.name} en sait plus sur cette tombe que la carte n'en dit", "en": "{buyer.name} knows more about this tomb than the map says" },
+            "failure": { "fr": "une passion de collectionneur, sans plus", "en": "a collector's passion, no more" }
+          },
+          {
+            "action": { "fr": "Se rappeler ce qu'on raconte de cette tombe", "en": "Recalling what is told about this tomb" },
+            "check": { "fr": "Histoire, DD {dc.medium}", "en": "History, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "History", "dc": "{dc.medium}", "mode": "normal" },
+            "success": {
+              "fr": "la garde de la tombe obéit à une règle : qui la connaît passe sans combattre",
+              "en": "the guard of the tomb obeys a rule: whoever knows it passes without fighting"
+            },
+            "failure": { "fr": "des contes pour enfants, tous différents", "en": "children's tales, no two alike" }
+          }
+        ],
+        "exits": [{"scene": "gate", "when": {"fr": "Le personnage part pour la tombe.", "en": "The character sets off for the tomb."}}]
+      },
+      {
+        "id": "gate",
+        "title": { "fr": "Le seuil scellé", "en": "The Sealed Threshold" },
+        "goal": { "fr": "Entrer dans la tombe.", "en": "Get into the tomb." },
+        "location": { "name": "{gate.place}", "description": "{gate.look}" },
+        "notes": {
+          "fr": "{gate.look} {keeper.name} est là, salue, et demande seulement pourquoi on vient. La dalle s'ouvre si on l'étudie, si on la force, ou si {keeper.name} montre le geste à faire. Un échec coûte du temps ou des bleus, jamais l'entrée : la dalle finit par céder. Pas de combat ici.",
+          "en": "{gate.look} {keeper.name} is there, gives a greeting, and only asks why anyone comes. The slab opens if it is studied, if it is forced, or if {keeper.name} shows the trick of it. A failure costs time or bruises, never the way in: the slab gives in the end. No fight here."
+        },
+        "npcs": ["quest-keeper"],
+        "checks": [
+          {
+            "action": { "fr": "Gagner la confiance {de:keeper.name}", "en": "Winning {keeper.name}'s trust" },
+            "check": { "fr": "Persuasion, DD {dc.easy}", "en": "Persuasion, DC {dc.easy}" },
+            "roll": { "type": "request_check", "test": "Persuasion", "dc": "{dc.easy}", "mode": "normal" },
+            "success": { "fr": "pour passer la garde : {twist.terms}", "en": "to pass the guard: {twist.terms}" },
+            "failure": { "fr": "{keeper.name} hausse les épaules et retourne à ses fleurs", "en": "{keeper.name} shrugs and goes back to the flowers" }
+          },
+          {
+            "action": { "fr": "Étudier la dalle", "en": "Studying the slab" },
+            "check": { "fr": "Investigation, DD {dc.medium}", "en": "Investigation, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Investigation", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "une pierre s'enfonce, la dalle pivote sans bruit", "en": "a stone sinks in, the slab turns without a sound" },
+            "failure": { "fr": "un mécanisme grippé : une heure de patience avant qu'il cède", "en": "a seized mechanism: an hour's patience before it gives" }
+          },
+          {
+            "action": { "fr": "Forcer la dalle", "en": "Forcing the slab" },
+            "check": { "fr": "Athlétisme, DD {dc.medium}", "en": "Athletics, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Athletics", "dc": "{dc.medium}", "mode": "normal" },
+            "success": { "fr": "la dalle bascule, l'air ancien s'échappe", "en": "the slab tips over, ancient air rushes out" },
+            "failure": {
+              "fr": "la dalle bouge enfin, au prix d'une épaule endolorie et de beaucoup de bruit",
+              "en": "the slab moves at last, at the price of a sore shoulder and much noise"
+            }
+          }
+        ],
+        "exits": [{"scene": "hall", "when": {"fr": "La dalle est ouverte, le personnage descend.", "en": "The slab is open, the character goes down."}}]
+      },
+      {
+        "id": "hall",
+        "title": { "fr": "La garde de la tombe", "en": "The Guard of the Tomb" },
+        "goal": { "fr": "Atteindre l'objet malgré la garde.", "en": "Reach the object despite the guard." },
+        "location": { "name": "{hall.place}", "description": "{hall.look}" },
+        "light": "dim",
+        "notes": {
+          "fr": "{hall.look} {guard.look} Rien ne bouge tant qu'on reste près de l'entrée. L'objet est au fond, bien visible. Pour passer sans combattre : {twist.terms}. Près de l'objet, on découvre : {twist.clue}. La garde attaque si on approche sans avoir trouvé le moyen ou si une tentative échoue, et ne quitte jamais la salle.",
+          "en": "{hall.look} {guard.look} Nothing moves as long as one stays near the way in. The object is at the far end, in plain sight. To pass without fighting: {twist.terms}. Near the object, one finds: {twist.clue}. The guard attacks if someone comes close without having found the way or if an attempt fails, and never leaves the hall."
+        },
+        "checks": [
+          {
+            "action": { "fr": "Accomplir le rite qui apaise la garde", "en": "Performing the rite that calms the guard" },
+            "check": { "fr": "Religion, DD {dc.medium}", "en": "Religion, DC {dc.medium}" },
+            "roll": { "type": "request_check", "test": "Religion", "dc": "{dc.medium}", "mode": "normal" },
+            "success": {
+              "fr": "la garde s'écarte et incline la tête (récompense « Garde passée sans combat » atteinte)",
+              "en": "the guard steps aside and bows (reward \"Guard passed without a fight\" reached)"
+            },
+            "failure": { "fr": "le rite est incomplet : la garde s'ébranle, le combat éclate", "en": "the rite is incomplete: the guard sets off, the fight breaks out" }
+          },
+          {
+            "action": { "fr": "Se glisser jusqu'à l'objet et repartir", "en": "Slipping to the object and out again" },
+            "check": { "fr": "Discrétion, DD {dc.hard}", "en": "Stealth, DC {dc.hard}" },
+            "roll": { "type": "request_check", "test": "Stealth", "dc": "{dc.hard}", "mode": "normal" },
+            "success": {
+              "fr": "pas un bruit, pas un geste : la garde n'a rien vu (récompense « Garde passée sans combat » atteinte)",
+              "en": "not a sound, not a stir: the guard saw nothing (reward \"Guard passed without a fight\" reached)"
+            },
+            "failure": {
+              "fr": "un éclat de pierre sous la semelle : la garde s'éveille, le combat éclate",
+              "en": "a chip of stone underfoot: the guard wakes, the fight breaks out"
+            }
+          }
+        ],
+        "clues": [{"fr": "{twist.clue}", "en": "{twist.clue}"}],
+        "encounters": [
+          {
+            "name": { "fr": "Combat contre la garde de la tombe", "en": "Fight against the guard of the tomb" },
+            "description": {
+              "fr": "La garde de la tombe ({fight.hall}), si on approche sans avoir trouvé le moyen de passer.",
+              "en": "The guard of the tomb ({fight.hall}), if someone comes close without having found the way past."
+            },
+            "foes": "{foes.hall}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": { "fr": "Garde passée sans combat", "en": "Guard passed without a fight" },
+            "grants": "{grants.avoid.hall}",
+            "avoids": "Fight against the guard of the tomb"
+          }
+        ],
+        "exits": [{"scene": "return", "when": {"fr": "Le personnage a l'objet et rentre {a:start.name}.", "en": "The character has the object and goes back to {start.name}."}}]
+      },
+      {
+        "id": "return",
+        "title": { "fr": "Ce qu'on rapporte des morts", "en": "What One Brings Back from the Dead" },
+        "goal": {
+          "fr": "Montrer l'objet {a:giver.name}, toucher la prime et décider à qui il revient.",
+          "en": "Show the object to {giver.name}, collect the bounty and decide whose it is."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "Retour {a:start.name} (change_location « {giver.placeName} »). {buyer.name} attend, et {keeper.name} a suivi. {giver.name} paie {bounty} dès que l'objet est sur la table. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.",
+          "en": "Back in {start.name} (change_location \"{giver.placeName}\"). {buyer.name} is waiting, and {keeper.name} has come along behind. {giver.name} pays {bounty} as soon as the object is on the table. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter."
+        },
+        "npcs": ["{giver.id}", "quest-buyer", "quest-keeper"],
+        "plannedRewards": [
+          { "label": {"fr": "Objet rapporté et prime versée", "en": "Object brought back and bounty paid"}, "grants": "{grants.bounty}" },
+          { "label": "{twist.one}", "grants": "{grants.side}", "choice": "side" },
+          { "label": "{twist.two}", "grants": "{grants.side}", "choice": "side" }
+        ],
+        "rewards": {
+          "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « {relic.title} » accomplie (update_quest).",
+          "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"{relic.title}\" completed (update_quest)."
+        }
+      }
+    ]
+  }
+}

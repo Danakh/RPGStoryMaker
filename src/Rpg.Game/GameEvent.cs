@@ -34,6 +34,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(RewardsForgone), "rewardsForgone")]
 [JsonDerivedType(typeof(SceneGenerated), "sceneGenerated")]
 [JsonDerivedType(typeof(IntroductionWritten), "introductionWritten")]
+[JsonDerivedType(typeof(QuestRewritten), "questRewritten")]
 [JsonDerivedType(typeof(ProgressForced), "progressForced")]
 [JsonDerivedType(typeof(PromptTrimmed), "promptTrimmed")]
 [JsonDerivedType(typeof(PromptTruncated), "promptTruncated")]
@@ -68,6 +69,9 @@ public sealed record SceneGenerated(string AdventureId, string SceneId, string T
 
 /// <summary>The people of the hero's introduction were added to the world before the opening: each name, with their tie to the hero.</summary>
 public sealed record IntroductionWritten(IReadOnlyList<string> People) : GameEvent;
+
+/// <summary>The author model was asked to fit an accepted quest to the game: <paramref name="Texts"/> new ones, 0 when it failed and the engine's stayed; <paramref name="Errors"/>: what was sent back to it.</summary>
+public sealed record QuestRewritten(string AdventureId, int Texts, int Attempts, IReadOnlyList<string> Errors) : GameEvent;
 
 public sealed record GmNarrated(string Narration) : GameEvent;
 

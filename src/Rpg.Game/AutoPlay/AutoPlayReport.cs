@@ -135,6 +135,8 @@ public static class AutoPlayEventKind
     public const string Party = "party";
     /// <summary>A scene written for the game out of the adventure's frame.</summary>
     public const string GeneratedScene = "generatedScene";
+    /// <summary>The texts of an accepted quest fitted to the game by the author model, or left as they were.</summary>
+    public const string QuestRewritten = "questRewritten";
     /// <summary>The model's server cut the GM's prompt to fit its context (<see cref="PromptTruncated"/>).</summary>
     public const string PromptTruncated = "promptTruncated";
 }

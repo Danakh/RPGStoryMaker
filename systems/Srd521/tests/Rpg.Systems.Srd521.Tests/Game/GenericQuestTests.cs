@@ -157,7 +157,7 @@ public sealed partial class GenericQuestTests
         var gm = new WalkthroughGameMaster { Fights = false };
         var recorder = new AutoPlayRecorder(new AutoPlayReport { GameId = session.Id, Language = language });
         var recorded = recorder.Record(gm, "gm");
-        var player = new AutoPlayer(() => gm.Engine = new GameEngine(games.Find(session.Id), Rules, recorded), games.Save, new SuggestionPolicy(4), recorder,
+        var player = new AutoPlayer(() => gm.Engine = new GameEngine(games.Find(session.Id), Rules, recorded, options: new GameEngineOptions { RewriteQuests = false }), games.Save, new SuggestionPolicy(4), recorder,
             new AutoPlayerOptions { MaxConsecutiveFailures = 1, MaxInputs = 120, Quests = 2 });
         var stop = await player.RunAsync();
         var played = gm.Engine!.Session;
