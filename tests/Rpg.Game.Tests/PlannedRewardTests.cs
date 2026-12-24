@@ -349,6 +349,34 @@ public class PlannedRewardTests
     }
 
     [Fact]
+    public async Task AFinalRewardPaidByHand_IsNotPaidAgainByTheConclusion()
+    {
+        // Money only: XP by hand are refused during an adventure.
+        var adventure = Adventure.Parse(Json.Replace(", { \"type\": \"gain_xp\", \"amount\": 40 }", ""));
+        var rules = new FakeRules { Adventures = [adventure], WithXp = true };
+        var session = GameSession.Create("test", "Test", rules, rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))),
+            Language.French, seed: 7, adventure: adventure);
+        session.Adventure!.SceneId = "end";
+        var byHand = Gm(AdventureActions.EndLabel.French, "Le maire vous paie.", null, new { type = "gain_gold", amount = 30 });
+        var provider = new ScriptedProvider([
+            Gm("La fin", "Le village vous accueille."),
+            byHand, byHand,
+            Gm("La fin", "La fête dure jusqu'à l'aube."),
+            "Résumé.",
+            "Résumé du chapitre.",
+        ]);
+        var engine = new GameEngine(session, rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je fais mes adieux.");
+
+        Assert.True(engine.Session.Adventure!.Completed);
+        Assert.Equal(30, Ana(engine).Gold);
+        Assert.DoesNotContain(provider.Requests.Skip(3), r => r.JsonSchema is not null && SchemaOf(r).Contains("Retour au village"));
+        Assert.Empty(engine.Session.Log.OfType<RewardsForgone>());
+    }
+
+    [Fact]
     public async Task PayingAPlannedRewardAgain_IsAskedOnce()
     {
         var provider = new ScriptedProvider([

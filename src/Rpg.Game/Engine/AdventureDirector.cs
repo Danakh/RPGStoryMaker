@@ -174,6 +174,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
         var final = Adventure!.FindScene(Session.Adventure!.SceneId)!;
         CompleteAdventureIfFinal(outputs);
         var scene = Scene;
+        CloseRewardsPaidByHand();
         // The final scene's planned rewards still to give are offered in this last step only (the adventure is completed).
         var planned = AdventureActions.RewardChoices(Adventure, Session.Adventure, Language, concluding: true) ?? [];
         if (rewardsGiven && planned.Count == 0)
@@ -196,6 +197,24 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
         // Unless the GM already ended it (or a fight started), the chapter of the adventure ends here.
         if (Scene == scene && !scene.IsEnded && Encounter is null && Session.PendingRolls.Count == 0)
             await Keeper.EndSceneAsync(outputs, Adventure.Title[Language], endChapter: true, cancellationToken);
+    }
+
+    /// <summary>
+    /// The answer that brought the adventure to its end paid a final reward itself (give_money instead of "rewards", kept when sent
+    /// back): it counts as given, or the conclusion would pay it a second time (Haiku, 2026-12-24). Rewards granting the same thing go
+    /// with it: they are the two ways of one choice. Only what this turn paid: an earlier payment may have been an advance.
+    /// </summary>
+    private void CloseRewardsPaidByHand()
+    {
+        var progress = Session.Adventure!;
+        var granted = AdventureActions.GivenRewards(Adventure!, progress).SelectMany(r => r.Grants).Select(AsAction).ToList();
+        var paid = Session.Log.SinceInput().OfType<ActionApplied>().Select(a => a.Action).OfType<GmAction>()
+            .Where(a => !granted.Any(g => Likeness.SamePayment(a, g))).ToList();
+        foreach (var (reward, key) in AdventureActions.AvailableRewards(Adventure!, progress).ToList())
+            if (reward.Grants.Count > 0 && reward.Grants.Select(AsAction).All(g => paid.Any(a => Likeness.SamePayment(a, g))))
+                progress.Used.Add(key);
+
+        static GmAction AsAction(System.Text.Json.JsonElement grant) => new(grant.GetProperty("type").GetString()!, grant);
     }
 
     /// <summary>After a player input: the final scene has lasted <see cref="AdventureActions.FinalSceneLimit"/> inputs, the engine concludes the adventure.</summary>
