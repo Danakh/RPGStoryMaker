@@ -85,6 +85,8 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
             || Session.Adventure!.PendingScene is not null || Rolls.PendingScene is not null
                 ? null
                 : AdventureActions.ElsewhereNpc(Adventure, Session.Adventure!, c.Answer, Session.World, Language)?[Language]),
+        // Last: the nets above name the very thing forgotten.
+        new(GmAnswerRejected.UnaskedRoll, c => c.NarrationOnly ? null : UnaskedRoll(c.Answer)),
     ];
 
     /// <summary>The items every living member carries (<see cref="IPlayerCharacter.CarriedItems"/>), for the continuity nets.</summary>
@@ -384,6 +386,18 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
                     $"{action.Type} pays {npc.Name}'s hire again: the engine already took their price ({Recruits.HirePrice(npc.RecruitCost!, Language)}) when they joined the party. Remove this action. If it is another payment, send your answer back unchanged.");
         return null;
     }
+
+    /// <summary>
+    /// One-shot net (<see cref="GmAnswerRejected.UnaskedRoll"/>): "roll" announces dice or a fight that nothing asks for, so the
+    /// narration is only the setup of an outcome that never comes (8 turns out of 9 on the Bramble Path,
+    /// 2026-12-24). Not after a roll of the engine: the answer narrates its result and "roll" is merely mislabelled.
+    /// </summary>
+    private string? UnaskedRoll(GmResponse response) =>
+        !Reader.AnnouncesUnaskedDice(response) || Session.Log.SinceInput().Any(e => e is RollResolved)
+            ? null
+            : Dialogue.UnaskedDice(response.Roll!, Language.Pick(
+                "s'il n'y a rien à tirer, raconte jusqu'au bout ce que donne l'action du joueur et ce qu'il découvre, avec les actions qui vont avec (un changement de lieu, par exemple)",
+                "if there is nothing to roll for, narrate the player's action through to what comes of it and what they find, with the actions that go with it (a change of place, for instance)"));
 
     /// <summary>
     /// One-shot net (<see cref="GmAnswerRejected.InventedRoll"/>): the narration told a roll and its result (its dice lines, already

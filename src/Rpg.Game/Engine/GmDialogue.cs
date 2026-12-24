@@ -192,7 +192,7 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
                     nets.Add(GmAnswerRejected.MissedRewards);
                 }
                 if (errors.Count == 0)
-                    return parsed;
+                    return Reader.WithoutUnaskedDice(parsed);
             }
             else
             {
@@ -216,7 +216,7 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
                 warnings.Add(new GameOutput(GameOutputKind.Warning, reason));
                 Log(new ActionRejected(dropped.Type, reason));
             }
-            return lastParsed with { Actions = known };
+            return Reader.WithoutUnaskedDice(lastParsed with { Actions = known });
         }
 
         warnings.Add(new GameOutput(GameOutputKind.Warning, new(
@@ -235,13 +235,21 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
         if (answer.Roll is not { } roll || !GmResponse.AnnouncesDice("roll", roll, Language))
             return Language.Pick("la narration est vide : raconte ce qui suit le dernier message du joueur",
                 "the narration is empty: narrate what follows the player's last message");
+        return Language.Pick("la narration est vide et ", "the narration is empty and ") + UnaskedDice(roll, Language.Pick(
+            "dans les deux cas, écris la narration (avec un jet ou un combat, une ou deux phrases de mise en place)",
+            "either way, write the narration (with a roll or a fight, one or two sentences of setup)"));
+    }
+
+    /// <summary>The error for "roll" announcing dice or a fight that nothing asks for; <paramref name="then"/> says what to narrate.</summary>
+    public string UnaskedDice(string roll, string then)
+    {
         bool fight = WorldState.SameName(roll, GmResponse.RollChoices(Language)[2]);
         string planned = Adventure is null ? ""
             : fight ? Language.Pick(" ou le combat prévu dans « fight »", " or the planned fight in \"fight\"")
             : Language.Pick(" ou le test prévu dans « check »", " or the planned check in \"check\"");
         return Language.Pick(
-            $"la narration est vide et « roll » vaut « {roll} » sans que rien ne {(fight ? "déclenche de combat" : "demande de jet")} : ajoute l'action qui {(fight ? "le déclenche" : "le demande")}{planned}, ou mets « roll » à « {AdventureActions.NoCheck[Language]} » ; dans les deux cas, écris la narration (avec un jet ou un combat, une ou deux phrases de mise en place)",
-            $"the narration is empty and \"roll\" is \"{roll}\" while nothing {(fight ? "starts a fight" : "asks for a roll")}: add the action that {(fight ? "starts it" : "asks for it")}{planned}, or set \"roll\" to \"{AdventureActions.NoCheck[Language]}\"; either way, write the narration (with a roll or a fight, one or two sentences of setup)");
+            $"« roll » vaut « {roll} » sans que rien ne {(fight ? "déclenche de combat" : "demande de jet")} : ajoute l'action qui {(fight ? "le déclenche" : "le demande")}{planned}, ou mets « roll » à « {AdventureActions.NoCheck[Language]} » ; {then}",
+            $"\"roll\" is \"{roll}\" while nothing {(fight ? "starts a fight" : "asks for a roll")}: add the action that {(fight ? "starts it" : "asks for it")}{planned}, or set \"roll\" to \"{AdventureActions.NoCheck[Language]}\"; {then}");
     }
 
     /// <summary>The answer schema; during an adventure scene with exits, it requires the "scene" field.</summary>
@@ -333,8 +341,9 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
         foreach (var entry in transcript.Skip(skipped))
         {
             var (role, content) = entry.Role == TranscriptRole.GameMaster
-                // Dice lines kept by an older game: shown again, the model would copy them.
-                ? (LlmRole.Assistant, GmResponse.TryParse(entry.Content, out var told, out _) && told.DiceWritten is not null ? told.ToJson() : entry.Content)
+                // Dice lines, or dice announced for nothing, kept by an older game: shown again, the model would copy them.
+                ? (LlmRole.Assistant, GmResponse.TryParse(entry.Content, out var told, out _) && (told.DiceWritten is not null || Reader.AnnouncesUnaskedDice(told))
+                    ? Reader.WithoutUnaskedDice(told).ToJson() : entry.Content)
                 : (LlmRole.User, entry.Content);
             if (messages.Count > 1 && messages[^1].Role == role)
                 messages[^1] = messages[^1] with { Content = messages[^1].Content + "\n\n" + content };

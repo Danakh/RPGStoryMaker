@@ -161,6 +161,62 @@ public class GameEngineTests
         Assert.Contains("écris la narration", error);
     }
 
+    [Theory]
+    [InlineData("jet de dés", "sans que rien ne demande de jet")]
+    [InlineData("combat", "sans que rien ne déclenche de combat")]
+    public async Task ANarration_AnnouncingDiceThatNothingAsksFor_IsSentBackOnce(string roll, string expected)
+    {
+        // The Bramble Path, 2026-12-24: a sentence of setup, no roll, nothing happens.
+        var setup = JsonSerializer.Serialize(new { roll, narration = "Vous posez un pied sur la marche.", actions = Array.Empty<object>() });
+        var (engine, provider) = Engine(Gm("Un escalier."), setup, Gm("Vous arrivez en bas, dans une salle ronde."));
+
+        await engine.StartAsync();
+        await engine.PlayAsync("Je descends.");
+
+        var rejected = Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>());
+        Assert.Equal([GmAnswerRejected.UnaskedRoll], rejected.Nets);
+        Assert.Contains(expected, rejected.Errors.Single());
+        Assert.Equal(3, provider.Requests.Count);
+        Assert.Equal("Vous arrivez en bas, dans une salle ronde.", engine.Session.Log.OfType<GmNarrated>().Last().Narration);
+    }
+
+    [Fact]
+    public async Task DiceAnnouncedForNothing_SentAgainUnchanged_AreKeptAsNone_AndNotShownToTheGmAgain()
+    {
+        var setup = JsonSerializer.Serialize(new { roll = "jet de dés", narration = "Vous posez un pied sur la marche.", actions = Array.Empty<object>() });
+        var (engine, provider) = Engine(Gm("Un escalier."), setup, setup, Gm("Une salle ronde."));
+
+        await engine.StartAsync();
+        await engine.PlayAsync("Je descends.");
+        var scene = engine.Session.Story.CurrentChapter.Scenes[^1];
+        Assert.DoesNotContain(scene.Transcript, e => e.Content.Contains("jet de dés", StringComparison.Ordinal));
+
+        // An older save still holds the contradiction: it is mended when shown.
+        int index = scene.Transcript.FindLastIndex(e => e.Role == TranscriptRole.GameMaster);
+        scene.Transcript[index] = new TranscriptEntry(TranscriptRole.GameMaster, setup);
+        await engine.PlayAsync("Je continue.");
+
+        Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>());
+        var shown = provider.Requests[^1].Messages.Where(m => m.Role == LlmRole.Assistant).ToList();
+        Assert.Contains(shown, m => m.Content.Contains("Vous posez un pied", StringComparison.Ordinal));
+        Assert.DoesNotContain(shown, m => m.Content.Contains("jet de dés", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task DiceAnnounced_WithTheActionThatRolls_AreAccepted()
+    {
+        var (engine, provider) = Engine(Gm("Une porte."),
+            JsonSerializer.Serialize(new { roll = "jet de dés", narration = "Vous poussez la porte.", actions = new[] { new { type = "roll", dc = 12 } } }));
+
+        await engine.StartAsync();
+        var outcome = await engine.PlayAsync("Je force la porte.");
+
+        Assert.Equal(2, provider.Requests.Count);
+        Assert.Single(outcome.PendingRolls);
+        Assert.Empty(engine.Session.Log.OfType<GmAnswerRejected>());
+        Assert.Contains(engine.Session.Story.CurrentChapter.Scenes[^1].Transcript, e => e.Content.Contains("jet de dés", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task AfterTooManyCorrections_KeepsNarrationAndRejectsInvalidActions()
     {
