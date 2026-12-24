@@ -137,6 +137,9 @@ public sealed partial class HitloawGameRules : IGameRules
 
     public IReadOnlyList<string> OwnOptions { get; } = [Rpg.Game.GameOptions.FormationFightsId];
 
+    /// <summary>The hero starts alone: companions are met, freed, bought or bequeathed during the game (RULES.md, 7.2).</summary>
+    public bool StartsWithCompanions => false;
+
     public IReadOnlyList<CompanionTacticsOption> CompanionTactics { get; } =
     [
         new(Tactics.Balanced, new("Équilibré", "Balanced"), new("Soigne qui est en danger, frappe avec ses compétences sans vider ses PM", "Heals who is in danger, strikes with skills without running out of MP")),

@@ -92,6 +92,17 @@ public sealed class GameSession
     /// <summary>How many companions may go along with the character.</summary>
     public const int MaxCompanions = 3;
 
+    /// <summary>
+    /// Refuses the companions a player asks for at the creation of a game when the system has none then
+    /// (<see cref="IGameRules.StartsWithCompanions"/>). Called by the applications, not by <see cref="Create"/>: tests build larger parties.
+    /// </summary>
+    public static void CheckStartingCompanions(IGameRules rules, int companions)
+    {
+        if (companions > 0 && !rules.StartsWithCompanions)
+            throw new LocalizedException("Dans ce système, une partie commence sans compagnon : ils rejoignent le personnage en cours de jeu.",
+                "In this system, a game starts without companions: they join the character during play.");
+    }
+
     /// <summary>The player character's companions, in order: the members after the hero.</summary>
     [JsonIgnore]
     public IReadOnlyList<MemberState> Companions => Party.Skip(1).ToList();

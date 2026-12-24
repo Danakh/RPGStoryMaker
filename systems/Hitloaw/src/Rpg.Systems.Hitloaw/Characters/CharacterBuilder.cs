@@ -122,7 +122,7 @@ public static class Pregenerated
 
     public static bool IsPregenerated(string id) => All.Any(c => c.Id == id);
 
-    /// <summary>Whom to take along by default: Sive the Explorer, or Maren for an Explorer.</summary>
+    /// <summary>The second member of a simulated or tested party: Sive the Explorer, or Maren for an Explorer.</summary>
     public static CharacterSheet CompanionFor(CharacterSheet hero) => hero.ActiveJob == CharacterBuilder.Explorer ? All[0] : All[1];
 
     private static CharacterSheet Make(string id, string name, string species, string start, string? trade, string weapon, Dictionary<Stat, int> added)

@@ -31,6 +31,9 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
 
     public IPlayerSpace Space => space;
 
+    /// <summary>The rules of every system of this build.</summary>
+    public IEnumerable<IGameRules> AllRules => rules;
+
     public IGameRules Rules(string systemId) =>
         rules.FirstOrDefault(r => r.SystemId == systemId)
         ?? throw new LocalizedException($"Système inconnu ou non jouable : {systemId}.", $"Unknown or unplayable system: {systemId}.");
@@ -71,6 +74,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         var gameRules = Rules(systemId);
         if (List(systemId).Count >= Quotas.Games)
             throw QuotaReached(Quotas.Games, "parties", "games");
+        GameSession.CheckStartingCompanions(gameRules, request.Companions?.Count ?? 0);
         var store = gameRules.Characters(Store(systemId));
         var character = store.Load(request.CharacterId);
         var companions = (request.Companions ?? []).Select(c => new NewCompanion(store.Load(c.CharacterId), string.IsNullOrWhiteSpace(c.Tactics) ? null : c.Tactics)).ToList();

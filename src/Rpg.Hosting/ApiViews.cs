@@ -1,5 +1,6 @@
 using Rpg.Contracts;
 using Rpg.Core.Systems;
+using Rpg.Game.Rules;
 using Rpg.Localization;
 
 namespace Rpg.Hosting;
@@ -8,12 +9,13 @@ namespace Rpg.Hosting;
 public static class ApiViews
 {
     /// <summary>The rule systems of this build, with their attribution (shown on every page).</summary>
-    public static IReadOnlyList<RuleSystemDto> Systems(RuleSystemRegistry systems, Language language) =>
+    public static IReadOnlyList<RuleSystemDto> Systems(RuleSystemRegistry systems, IEnumerable<IGameRules> rules, Language language) =>
         [.. systems.All.Select(s => new RuleSystemDto(
             s.Id,
             s.Name[language],
             s.Description[language],
             s.Attribution[language],
             s == systems.Default,
-            [.. s.Documents.Select(d => new ReferenceDocumentDto(d.Language.Code(), d.Title[language], d.Path))]))];
+            [.. s.Documents.Select(d => new ReferenceDocumentDto(d.Language.Code(), d.Title[language], d.Path))],
+            rules.FirstOrDefault(r => r.SystemId == s.Id)?.StartsWithCompanions ?? true))];
 }

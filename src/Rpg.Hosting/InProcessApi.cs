@@ -78,7 +78,7 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
     private void MapRoutes()
     {
         Get("health", (_, _) => new { status = "ok", version = SorotoVersion.Current });
-        Get("systems", (_, r) => ApiViews.Systems(systems, r.Language));
+        Get("systems", (_, r) => ApiViews.Systems(systems, host.AllRules, r.Language));
         Get("auth/session", (_, _) => session);
         Get("models", (_, r) => models.View(r.Language));
         Post("models/choice", (_, r) => models.Choose(r.Read<ModelChoiceRequest>(), r.Language));

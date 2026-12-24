@@ -17,7 +17,7 @@ public static class Endpoints
 
         api.MapGet("/health", () => Results.Ok(new { status = "ok", version = SorotoVersion.Current })).AllowAnonymous();
 
-        api.MapGet("/systems", (RuleSystemRegistry systems, HttpContext context) => ApiViews.Systems(systems, LanguageOf(context)))
+        api.MapGet("/systems", (RuleSystemRegistry systems, IEnumerable<Rpg.Game.Rules.IGameRules> rules, HttpContext context) => ApiViews.Systems(systems, rules, LanguageOf(context)))
             .AllowAnonymous(); // the footer shows each system's license statement on every page, sign-in included
 
         // Sign-in, invitations, password, bridge tokens.

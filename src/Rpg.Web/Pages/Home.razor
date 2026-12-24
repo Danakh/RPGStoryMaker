@@ -172,7 +172,7 @@
                     }
                 </select>
             </div>
-            @if (_tactics is { Count: > 0 } && _characters.Any(c => c.Id != _characterId))
+            @if (OffersCompanions && _characters.Any(c => c.Id != _characterId))
             {
                 <div class="field">
                     <label for="companion">@T($"Compagnons (facultatif, {MaxCompanions} au plus)", $"Companions (optional, {MaxCompanions} at most)")</label>
@@ -278,6 +278,10 @@
     /// <summary>How many companions may go along with the character (Rpg.Game.GameSession.MaxCompanions).</summary>
     private const int MaxCompanions = 3;
 
+    /// <summary>The system has companions, and lets the player take some along from the start.</summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNullWhen(true, nameof(_tactics))]
+    private bool OffersCompanions => _tactics is { Count: > 0 } && _systems.FirstOrDefault(s => s.Id == _systemId) is not { StartsWithCompanions: false };
+
     /// <summary>Characters chosen as companions, with their tactics.</summary>
     private readonly Dictionary<string, string> _companions = [];
 
@@ -378,7 +382,7 @@
     /// party is smaller than the advised one; null otherwise.
     /// </summary>
     private CharacterSummaryDto? SuggestedCompanion =>
-        _tactics is { Count: > 0 } && _characters is { } characters && PartyCount < AdvisedParty && PartyCount - 1 < MaxCompanions
+        OffersCompanions && _characters is { } characters && PartyCount < AdvisedParty && PartyCount - 1 < MaxCompanions
             ? (characters.FirstOrDefault(c => c.Id == _characterId)?.SuggestedCompanions ?? [])
                 .Select(id => characters.FirstOrDefault(c => c.Id == id))
                 .FirstOrDefault(c => c is not null && c.Id != _characterId && !_companions.ContainsKey(c.Id))

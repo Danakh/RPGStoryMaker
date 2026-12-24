@@ -29,13 +29,30 @@ public class WebInterfaceTests
         Assert.Null((await Post<CreationStepDto>("characters/creation", new CreationRequest(answers))).Question);
         var hero = await Post<CharacterSummaryDto>("characters", new CreationRequest(answers));
 
-        var game = await Post<GameStateDto>("games", new NewGameRequest(hero.Id, Language: language, AdventureId: "the-well-of-threewells",
-            Companions: [new NewCompanionDto("pregen-maren")]));
+        var game = await Post<GameStateDto>("games", new NewGameRequest(hero.Id, Language: language, AdventureId: "the-well-of-threewells"));
         Assert.NotNull(game.Sheet);
         var everything = System.Text.Json.JsonSerializer.Serialize(game);
         // A text shown in both languages at once means a language was not chosen.
         Assert.DoesNotContain("Attributs | Attributes", everything);
         Assert.Contains(language == "fr" ? "Attributs" : "Attributes", everything);
         Assert.NotEmpty(await client.GetFromJsonAsync<List<AdventureSummaryDto>>($"{api}/adventures") ?? []);
+    }
+
+    [Fact]
+    public async Task AGame_StartsWithAPregeneratedHero_ButWithoutCompanions()
+    {
+        var backend = new DemoBackend([HitloawGameRules.Instance], new RuleSystemRegistry().Register(HitloawSystem.Instance));
+        using var client = new HttpClient(backend.Api) { BaseAddress = new Uri("https://demo.example/") };
+        const string api = "api/systems/hitloaw";
+
+        Assert.False(Assert.Single((await client.GetFromJsonAsync<List<RuleSystemDto>>("api/systems"))!).StartsWithCompanions);
+        var characters = (await client.GetFromJsonAsync<List<CharacterSummaryDto>>($"{api}/characters"))!;
+        Assert.All(characters, c => Assert.Empty(c.SuggestedCompanions ?? []));
+        Assert.Contains(characters, c => c is { Id: "pregen-maren", Pregenerated: true });
+
+        var refused = await client.PostAsJsonAsync($"{api}/games", new NewGameRequest("pregen-maren", Companions: [new NewCompanionDto("pregen-sive")]));
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Empty((await client.GetFromJsonAsync<List<GameSummaryDto>>($"{api}/games"))!);
+        Assert.True((await client.PostAsJsonAsync($"{api}/games", new NewGameRequest("pregen-maren"))).IsSuccessStatusCode);
     }
 }

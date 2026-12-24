@@ -272,6 +272,12 @@ public interface IGameRules
     IReadOnlyList<CompanionTacticsOption> CompanionTactics => [];
 
     /// <summary>
+    /// The player may take companions along when creating a game. False: the hero starts alone, and companions only join during the
+    /// game (checked by the applications, <see cref="GameSession.CheckStartingCompanions"/>).
+    /// </summary>
+    bool StartsWithCompanions => true;
+
+    /// <summary>
     /// Ids of the per-system options (<see cref="GameOptionDefinition.PerSystem"/>) this system plays: offered to the player in its games
     /// only, told to its party by <see cref="IPartyRules.Configure"/>.
     /// </summary>

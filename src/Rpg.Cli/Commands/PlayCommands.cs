@@ -50,7 +50,7 @@ public static class PlayCommands
                 var title = cli.Get("title") ?? character.Name;
                 var companions = Companions(context, module, cli, name);
                 if (PartySizeAdvice.Warning(setting?.Campaign?.PartySize ?? adventure?.PartySize ?? 1, 1 + companions.Count) is { } warning)
-                    Console.WriteLine(warning[language] + language.Pick(" (--companions <noms> ou --companions auto)", " (--companions <names> or --companions auto)"));
+                    Console.WriteLine(warning[language] + (rules.StartsWithCompanions ? language.Pick(" (--companions <noms> ou --companions auto)", " (--companions <names> or --companions auto)") : ""));
                 var session = GameSession.Create(repository.NewId(title), title, rules, character, language, seed, cli.Get("premise") ?? script?.Premise, adventure, setting,
                     companions, PlayCommands.NewGameOptions(cli));
                 return await PlayAsync(session, rules, repository, cli, language, script);
@@ -104,15 +104,20 @@ public static class PlayCommands
     /// <c>--companions "Mira,Pip:fighter"</c>: the player's characters going along with the character, each with its
     /// tactics after a colon (a preset id; none: the system's default). <c>--companions auto</c>: the companions the system
     /// suggests for this character (SRD: the pregenerated Cleric for a Fighter or Rogue, the Fighter for a spellcaster).
+    /// Refused when the system's games start without companions.
     /// </summary>
-    internal static IReadOnlyList<NewCompanion> Companions(CliContext context, ICliModule module, CliArgs cli, string heroName) =>
-        cli.Get("companions") is not { } list ? []
-        : list.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase)
+    internal static IReadOnlyList<NewCompanion> Companions(CliContext context, ICliModule module, CliArgs cli, string heroName)
+    {
+        if (cli.Get("companions") is not { } list)
+            return [];
+        GameSession.CheckStartingCompanions(module.GameRules!, 1);
+        return list.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase)
             ? module.GameRules!.Characters(context.Store).SuggestedCompanions(heroName).Select(id => new NewCompanion(module.LoadCharacter(context, id))).ToList()
         : list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(entry => entry.Split(':', 2, StringSplitOptions.TrimEntries))
             .Select(parts => new NewCompanion(module.LoadCharacter(context, parts[0]), parts.Length > 1 && parts[1].Length > 0 ? parts[1] : null))
             .ToList();
+    }
 
     private static string LanguageTag(Language? language) => language is { } only ? $" [{only.Code()}]" : "";
 

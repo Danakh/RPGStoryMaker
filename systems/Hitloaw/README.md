@@ -4,16 +4,16 @@ Id: `hitloaw` (stored in saves, never renamed).
 
 A classic isekai rule system: everybody has a job and levels, labyrinths grow under the kingdoms, monsters turn into smoke and leave loot. A native hero starts at **level 5** (Villager or Explorer), as does one reincarnated from our world; a hero transported or summoned from it starts as a **level 1 Villager**. Some jobs are secret: the people of the world do not know they exist.
 
-**Status: rules v0.2, first playable slice.** The engine plays a native hero with companions on floors 1 to 99 (fights against monsters and people, Outlaws, duels and bounties, checks, exploration, hunting, rests, trade, monster cards and forging, common, racial, guarded and advanced jobs), in a first country (Arvance: Threewells, Corvelle, the city of Aubrel, Whitestrand, five labyrinths and the road to the Oracle) with eight scenarios: *The Well of Threewells*, four in labyrinths (*The Thousand Steps*, *The Lamps of the Old Gullet*, *The Tide of the Saltgrave*, *The Charcoal Burner's Son*) and three quests (*The Outlaw of the North Road*, *The Winter Ledger*, *The Pilgrims' Road*). What is implemented and what is not: [CLAUDE.md](CLAUDE.md). The CLI, the server and `soroto` offer the system; the public page in the browser does not yet (to be played with a model first).
+**Status: rules v0.2, first playable slice.** The engine plays a native hero, who starts alone and may gain companions during the game, on floors 1 to 99 (fights against monsters and people, Outlaws, duels and bounties, checks, exploration, hunting, rests, trade, monster cards and forging, common, racial, guarded and advanced jobs), in a first country (Arvance: Threewells, Corvelle, the city of Aubrel, Whitestrand, five labyrinths and the road to the Oracle) with eight scenarios: *The Well of Threewells*, four in labyrinths (*The Thousand Steps*, *The Lamps of the Old Gullet*, *The Tide of the Saltgrave*, *The Charcoal Burner's Son*) and three quests (*The Outlaw of the North Road*, *The Winter Ledger*, *The Pilgrims' Road*). What is implemented and what is not: [CLAUDE.md](CLAUDE.md). The CLI, the server and `soroto` offer the system; the public page in the browser does not yet (to be played with a model first).
 
 ```powershell
 dotnet run --project src/Rpg.Cli -- character list --system hitloaw          # four ready-made characters: Maren, Sive, Dorrik, Ilwen
 dotnet run --project src/Rpg.Cli -- character create --system hitloaw --lang fr
-dotnet run --project src/Rpg.Cli -- play new Maren --system hitloaw --adventure the-well-of-threewells --companions Sive --preset lmstudio
+dotnet run --project src/Rpg.Cli -- play new Maren --system hitloaw --adventure the-well-of-threewells --preset lmstudio
 dotnet run --project src/Rpg.Cli -- combat Maren,Sive --monsters "2 kobold-digger-2" --system hitloaw --seed 1
 dotnet run --project src/Rpg.Cli -- combat Maren,Sive --monsters "2 kobold-digger-2" --system hitloaw --formation   # JRPG formation, every member played; in a game: --options formation-fights
 dotnet run --project src/Rpg.Cli -- simulate all --system hitloaw             # balance, no model
-dotnet run --project src/Rpg.Cli -- play auto Maren --system hitloaw --adventure the-well-of-threewells --companions Sive --llm walkthrough   # no model
+dotnet run --project src/Rpg.Cli -- play auto Maren --system hitloaw --adventure the-well-of-threewells --llm walkthrough   # no model
 ```
 
 | Document | Role | Who reads it |

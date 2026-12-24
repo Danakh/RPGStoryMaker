@@ -27,7 +27,8 @@ public sealed class CharacterStore(IDocumentStore store) : ICharacterStore
 
     public ICharacterCreator Creator => new HitloawCharacterCreator(Repository);
 
-    public IReadOnlyList<string> SuggestedCompanions(string heroId) => [Pregenerated.CompanionFor(Repository.Find(heroId)).Id];
+    /// <summary>None: a game starts without companions (<see cref="HitloawGameRules.StartsWithCompanions"/>).</summary>
+    public IReadOnlyList<string> SuggestedCompanions(string heroId) => [];
 }
 
 /// <summary>Creation of a hero, native (RULES.md, 3) or from our world (12), as questions, the answers replayed at each call.</summary>
