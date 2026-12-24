@@ -117,6 +117,8 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     public const string SkippedCheck = "skippedCheck";
     /// <summary>An NPC of an exit scene speaking or acting on the spot while the scene stays put (<see cref="GameMaster.AdventureActions.ElsewhereNpc"/>, medium quality).</summary>
     public const string ElsewhereNpc = "elsewhereNpc";
+    /// <summary>An NPC introduced with create_npc whom the narration does not show (<see cref="GameMaster.ContinuityChecks.UnseenNpc"/>).</summary>
+    public const string UnseenNpc = "unseenNpc";
     /// <summary>An NPC waiting to join as a companion (<see cref="World.Npc.RecruitClass"/>) made to follow with npc_follow instead of recruit_companion.</summary>
     public const string RecruitFollow = "recruitFollow";
     /// <summary>Someone joining, or going along to fight, in an answer that takes money, where nobody is hired (<see cref="Rules.IGameRules.RefusesHire"/>).</summary>
@@ -132,7 +134,7 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
 
     /// <summary>Every net name, for tables that list them all (zeros included).</summary>
     public static IReadOnlyList<string> AllNets { get; } =
-        [MissedIntent, Continuity, MissedSceneChange, RepeatedReward, MissedRewards, RepeatedFight, FightAhead, ForeignScript, InventedRoll, PeacefulNearFoe, HandPurchase, SkippedCheck, ElsewhereNpc, RecruitFollow, PaidHire, MissedJourney, QuestPaid, UnaskedRoll, Judge];
+        [MissedIntent, Continuity, MissedSceneChange, RepeatedReward, MissedRewards, RepeatedFight, FightAhead, ForeignScript, InventedRoll, PeacefulNearFoe, HandPurchase, SkippedCheck, ElsewhereNpc, UnseenNpc, RecruitFollow, PaidHire, MissedJourney, QuestPaid, UnaskedRoll, Judge];
 
     /// <summary>Which engine checks caused the rejection, among the constants above (for reports); empty for other errors.</summary>
     public IReadOnlyList<string> Nets { get; init; } = [];

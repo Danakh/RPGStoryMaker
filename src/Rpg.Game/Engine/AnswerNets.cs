@@ -85,6 +85,12 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
             || Session.Adventure!.PendingScene is not null || Rolls.PendingScene is not null
                 ? null
                 : AdventureActions.ElsewhereNpc(Adventure, Session.Adventure!, c.Answer, Session.World, Language)?[Language]),
+        // An NPC introduced here whom the narration does not show: the player would only learn of them from the engine's line.
+        // Not before a roll or a fight, whose narration is only the setup.
+        new(GmAnswerRejected.UnseenNpc, c => c.NarrationOnly || c.Answer.Roll is { } roll && !WorldState.SameName(roll, AdventureActions.NoCheck[Language])
+            || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type))
+                ? null
+                : ContinuityChecks.UnseenNpc(c.Answer, Session.World)?[Language]),
         // Last: the nets above name the very thing forgotten.
         new(GmAnswerRejected.UnaskedRoll, c => c.NarrationOnly ? null : UnaskedRoll(c.Answer)),
     ];

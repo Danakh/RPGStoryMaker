@@ -1193,12 +1193,12 @@ public static class AdventureActions
             $"{GmPrompts.EngineTag(l)} New scene of the adventure: \"{scene.Title[l]}\". Present it from its notes ({Setup(scene, l)}), without repeating the previous narration or adding what is not in them, then stop where the player has to act (without telling them so). The character has just arrived: they have taken or attempted nothing here yet (a described item stays in place until the player takes it).{already}");
     }
 
-    /// <summary>"change_location « Auberge du Saule Penché », create_npc pour les PNJ présents".</summary>
+    /// <summary>"change_location « Auberge du Saule Penché », create_npc pour les PNJ présents, que ta narration montre".</summary>
     internal static string Setup(AdventureScene scene, Language l)
     {
         var place = scene.Location is { } location
             ? l.Pick($"change_location « {location.Name[l]} »", $"change_location \"{location.Name[l]}\"")
             : l.Pick("lieu avec change_location", "place with change_location");
-        return place + l.Pick(", create_npc pour les PNJ présents", ", create_npc for the NPCs present");
+        return place + l.Pick(", create_npc pour les PNJ présents, que ta narration montre", ", create_npc for the NPCs present, whom your narration shows");
     }
 }

@@ -237,6 +237,55 @@ public static partial class ContinuityChecks
     /// <summary>The text with each quoted speech replaced by <paramref name="marker"/> (a word), to know which sentences hold a line.</summary>
     public static string MarkSpeech(string text, string marker) => Speech().Replace(text, $" {marker} ");
 
+    /// <summary>Words for someone not named: with one of them in the narration, the NPC may be the one it shows.</summary>
+    private static readonly HashSet<string> SomeoneWords = Set(
+        "homme", "hommes", "femme", "femmes", "fille", "garcon", "enfant", "enfants", "vieil", "vieillard", "vieille", "vieux", "silhouette", "silhouettes",
+        "figure", "figures", "forme", "formes", "ombre", "voix", "quelqu", "inconnu", "inconnue", "visage", "visages", "regard", "yeux", "corps",
+        "man", "men", "woman", "women", "girl", "boy", "child", "children", "someone", "somebody", "stranger", "strangers", "shape", "shapes",
+        "shadow", "shadows", "voice", "voices", "face", "faces", "eyes", "body", "bodies");
+
+    /// <summary>Words of a name or a description that tell nobody apart.</summary>
+    private static readonly HashSet<string> FillerWords = Set(
+        "les", "des", "une", "aux", "est", "qui", "que", "par", "sur", "son", "ses", "dans", "avec", "pour", "sans", "vers", "chez", "sous", "sont",
+        "etait", "etre", "avoir", "leur", "leurs", "cette", "comme", "dont", "elle", "lui", "tres", "plus", "vieux", "the", "and", "was", "has", "for",
+        "its", "out", "from", "with", "that", "this", "into", "have", "been", "were", "their", "without", "like", "who", "his", "her", "him", "very", "old");
+
+    /// <summary>Below this many words, a narration sets no scene: nobody is missing from it.</summary>
+    private const int SceneWords = 30;
+
+    /// <summary>
+    /// An NPC introduced with create_npc whom the narration does not show at all: the player learns of them from the engine's
+    /// line only (Aliénor Dormoy, the spirit of the haunted cellar, 2026-12-24). About half of the NPCs are rightly shown
+    /// without their name ("a dwarf with grey braids"), so this only speaks when nobody in the narration could be them: no
+    /// word of their name, no speech, no word for someone, none of the first words of their description (what they are) and at
+    /// most two of the others. On the 1455 introductions of the saved games of that day: 16 caught.
+    /// </summary>
+    public static LocalizedText? UnseenNpc(GmResponse answer, WorldState world)
+    {
+        if (answer.Narration.IndexOfAny(['«', '“', '"']) >= 0)
+            return null;
+        var words = Words(answer.Narration).ToList();
+        if (words.Count < SceneWords || words.Any(SomeoneWords.Contains))
+            return null;
+        var told = Stems(answer.Narration).ToHashSet(StringComparer.Ordinal);
+        foreach (var action in answer.Actions.Where(a => a.Type == WorldActions.CreateNpc))
+        {
+            if (action.GetText("name") is not { } name || world.FindNpc(name) is { Met: true } || Stems(name).Any(told.Contains))
+                continue;
+            var traits = Stems(action.GetText("description") ?? "").Distinct().ToList();
+            if (traits.Take(3).Any(told.Contains) || traits.Count(told.Contains) > 2)
+                continue;
+            return LocalizedText.Create(l => l.Pick(
+                $"create_npc fait entrer {name} en scène, mais ta narration ne montre personne : le joueur ne saurait pas que ce PNJ est là. Réécris la narration en y montrant {name} (ce que le personnage en voit ou en entend, sans donner son nom s'il ne peut pas le connaître), ou retire create_npc si ce PNJ n'apparaît que plus tard. Si ta narration le montre déjà, renvoie ta réponse telle quelle.",
+                $"create_npc brings {name} on stage, but your narration shows nobody: the player would not know this NPC is there. Rewrite the narration so that it shows {name} (what the character sees or hears of them, without giving their name if the character cannot know it), or remove create_npc if this NPC only appears later. If your narration already shows them, send your answer again unchanged."));
+        }
+        return null;
+    }
+
+    /// <summary>The words of a text that tell something apart, by their first five letters.</summary>
+    private static IEnumerable<string> Stems(string text) =>
+        Words(text).Where(w => w.Length >= 3 && !FillerWords.Contains(w)).Select(w => w.Length > 5 ? w[..5] : w);
+
     private static IEnumerable<string> ItemWords(string name) => Words(name).Where(w => w.Length >= 3 && !CommonWords.Contains(w));
 
     private static List<HashSet<string>> Sentences(string text) =>

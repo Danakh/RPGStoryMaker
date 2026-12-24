@@ -161,6 +161,53 @@ public class GameEngineTests
         Assert.Contains("écris la narration", error);
     }
 
+    private const string EmptyCellar = "La porte basse bat contre le chambranle. Des marches de pierre descendent vers une voûte trapue, aux murs "
+        + "creusés de niches vides. Au centre, le sol a été remué : une tranchée à peine refermée. Le froid qui en monte grimpe contre vos tibias.";
+
+    private static readonly object Spirit = new { type = "create_npc", name = "Aliénor Dormoy", attitude = "indifférent",
+        description = "Une silhouette pâle comme une buée sur pierre mouillée ; robe d'un autre siècle, paumes ouvertes." };
+
+    [Fact]
+    public async Task AnNpcIntroduced_ButNotShown_IsSentBackOnce()
+    {
+        // The haunted cellar, 2026-12-24: the spirit was only in the engine's line.
+        var shown = EmptyCellar + " Une silhouette pâle se tient au-dessus de la terre.";
+        var (engine, _) = Engine(Gm(EmptyCellar, Spirit), Gm(shown, Spirit));
+
+        await engine.StartAsync();
+
+        var rejected = Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>());
+        Assert.Equal([GmAnswerRejected.UnseenNpc], rejected.Nets);
+        Assert.Contains("Aliénor Dormoy", rejected.Errors.Single());
+        Assert.Equal(shown, engine.Session.Log.OfType<GmNarrated>().Single().Narration);
+        Assert.True(engine.Session.World.FindNpc("Aliénor Dormoy")?.Met);
+    }
+
+    [Theory]
+    [InlineData(" Aliénor vous attend.")]                       // named
+    [InlineData(" Une femme en robe flotte au fond.")]          // someone, unnamed
+    [InlineData(" « Qui trouble cette maison ? »")]             // heard
+    [InlineData(" Une buée pâle flotte au-dessus de la terre.")] // what they are
+    public async Task AnNpcIntroduced_AndShownInAnyWay_IsAccepted(string shown)
+    {
+        var (engine, _) = Engine(Gm(EmptyCellar + shown, Spirit));
+
+        await engine.StartAsync();
+
+        Assert.Empty(engine.Session.Log.OfType<GmAnswerRejected>());
+    }
+
+    [Fact]
+    public async Task AnNpcAlreadyMet_CreatedAgain_NeedsNoShowing()
+    {
+        var (engine, _) = Engine(Gm("Aliénor.", Spirit), Gm(EmptyCellar, Spirit));
+
+        await engine.StartAsync();
+        await engine.PlayAsync("Je regarde la cave.");
+
+        Assert.Empty(engine.Session.Log.OfType<GmAnswerRejected>());
+    }
+
     [Theory]
     [InlineData("jet de dés", "sans que rien ne demande de jet")]
     [InlineData("combat", "sans que rien ne déclenche de combat")]
