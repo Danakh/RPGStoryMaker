@@ -23,6 +23,7 @@ The LLM computes nothing and never changes the state: it answers a JSON `{ narra
 5. **Fixed content, dynamic state**: world → campaign → adventure → scene, copied into the save when the game is created. The system's content is bilingual, players' content monolingual.
 6. **Useful to small models**: the engine selects the context and sets deterministic safety nets; tools (MCP) are only a bonus for the models that can use them.
 7. **Every solo tool is a game option, off by default** (`GameOptions`).
+8. **When there is a story, it is coherent**: an objective and things to do written in advance, by the content or by the author model; the GM improvises around them, and what leaves the story leads back to it (detour scenes). A longer wait is accepted for it.
 
 ## State on 2026-12-22
 
@@ -71,6 +72,7 @@ Every step is done. What is left is architecture, when a piece of content needs 
 ### Milestone 3bis — Complete application
 Everything here must work without an account: in the page, in the downloaded Soroto and in the CLI.
 
+- [ ] **Quests written in advance in a free game** (important: what sets Soroto apart). Today, in a game without adventure, a quest the GM gives (`update_quest`) is only a title and a note: the GM then invents every step, with no planned clue, fight or ending (seen on 2026-12-24 in a real game: "Le calice de Mélisse", 15 turns later still nothing but improvised brambles). Wanted: when the player takes on such a quest, the author model writes it before it is played, from what was already said (giver, place, reward, facts), the world and the party's level: a precise objective, scenes with things to do, planned checks and fights, an ending and its reward. It is validated like any adventure, kept in the game's copy of the setting and followed by the GM with the existing tools (planned scenes, safety nets, detour scenes that lead back to it); once it is over, the game goes back to free play. The wait is accepted, and told to the player. Small improvised moments stay free, without a quest. To settle: what to do when no valid quest could be written, a quest left halfway or several at once, and whether to offer a written adventure that already takes place there (`willowford-shrine` in the game above) instead of writing one
 - [ ] **Page on a phone**: collapsible panels, keyboard navigation through the fight buttons and the sheet, installable application (PWA)
 - [ ] **Saves of the page kept for good**: ask the browser to keep them (`navigator.storage.persist`: otherwise they go when the disk is full, and Safari drops those of a site not visited for a week); tell the player when it refuses to write them (`DocumentMirror` knows it, nobody is told), with the export of the game as the way out
 - [ ] **Stories told in play**: a slice-of-life scene of a game (the town of an open-world campaign) replaced by a story of the story maker, its summary going into the story memory and the chronicle; the brief version of a game's story as an option in the web

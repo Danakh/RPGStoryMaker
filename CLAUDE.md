@@ -8,6 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Core rule — the engine arbitrates, the LLM narrates.** The LLM never computes game results or mutates state; it emits structured intents (JSON) that the engine validates and resolves. All randomness goes through `IRandomSource` so games are reproducible from a seed.
 
+**Story rule — when there is a story, it is coherent.** What sets Soroto apart from similar projects: the GM does not wander off in every direction. A story has a precise objective and things to do written **in advance** (by the content or by the author model, `ModelRole.Author`), and the GM plays it. Improvising around it stays allowed, never forbidden, but it leads back to the story: that is what the detour scenes (`GenerateScenes`) are for. When a feature has to choose, a coherent story is worth a longer wait for the player.
+
 ### Documentation
 
 - `docs/ROADMAP.md`: what remains (state, order of work, milestones). When completing work, remove the finished item (its detail goes in the relevant `CLAUDE.md` and the commit message), rewrite what is left, keep the tables up to date; a feature only a model or a browser can judge goes to its list "Finished, never tried for real".
