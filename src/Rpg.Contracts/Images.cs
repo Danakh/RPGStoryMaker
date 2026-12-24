@@ -29,8 +29,10 @@ public sealed record ImageModelDto(string Preset, string BaseUrl, string? Model,
 /// <summary>A model an image server offers: id, name, what it is, the size and steps it draws best at, where it comes from.</summary>
 public sealed record ImageModelOptionDto(string Id, string Name, string? Description = null, int? Width = null, int? Height = null, int? Steps = null, string? Link = null);
 
-/// <summary>The image model set up (null: none), and the models recommended for stable-diffusion.cpp, with their files and recipes.</summary>
-public sealed record ImageSetupDto(ImageModelDto? Model, IReadOnlyList<RecommendedImageModelDto> Recommended, string ReleasesUrl);
+/// <summary>The image model set up (null: none), and the models recommended for stable-diffusion.cpp, with their files and recipes.
+/// <paramref name="ServerManaged"/>: local Soroto starts stable-diffusion.cpp's server itself (null: the page, which cannot).</summary>
+public sealed record ImageSetupDto(ImageModelDto? Model, IReadOnlyList<RecommendedImageModelDto> Recommended, string ReleasesUrl,
+    bool? ServerManaged = null);
 
 /// <summary>A file of a recommended image model: where it goes under sd-server's model folder, and where to download it.</summary>
 public sealed record ImageModelFileDto(string Path, string Url, double SizeGb);

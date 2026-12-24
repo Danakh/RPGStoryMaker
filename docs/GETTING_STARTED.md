@@ -55,6 +55,7 @@ The same image model can illustrate the stories of the **Stories** page: set **P
    - **Linux**: `./soroto`; the notification icon depends on the desktop (GNOME needs the AppIndicator extension).
 3. Your browser opens on Soroto (an address like `http://127.0.0.1:5055`). Soroto stays in the notification area: its window lists your models, starts Soroto with your session if you wish, and tells when a new version is out. Closing the browser does not stop it: **Quit** from the icon.
 4. **Tools** page → **"Assistant: which model to choose?"**: it reads your graphics card, recommends the models above and adds the one you pick (Claude Code, Codex, OpenRouter, LM Studio, Ollama: no CORS to allow, no bridge needed). The Soroto window ("Models") also adds, edits and tests models; "Detect" finds Claude Code, Codex, LM Studio and Ollama.
+5. For pictures with **stable-diffusion.cpp** (see "Portraits" above), do not start the server yourself: in the Soroto window, section **"Pictures"**, choose its folder (the one with `sd-server` or `bin`, and `models`). Soroto starts the server each time, stops it when you quit, and picks a first model (change it in the Tools). The model is loaded at the first drawing, not when Soroto starts: it would take the graphics card from the game master.
 
 Your games, characters and settings stay on your computer: `%APPDATA%\Soroto\local` on Windows, `~/.config/Soroto/local` on Linux and macOS.
 
@@ -183,6 +184,7 @@ Le même modèle d'image peut illustrer les histoires de la page **Récits** : r
    - **Linux** : `./soroto` ; l'icône de notification dépend du bureau (GNOME demande l'extension AppIndicator).
 3. Votre navigateur s'ouvre sur Soroto (une adresse comme `http://127.0.0.1:5055`). Soroto reste dans la zone de notification : sa fenêtre liste vos modèles, lance Soroto avec votre session si vous le voulez, et signale une nouvelle version. Fermer le navigateur ne l'arrête pas : **Quitter** depuis l'icône.
 4. Page **Outils** → **« Assistant : quel modèle choisir ? »** : il lit votre carte graphique, recommande les modèles ci-dessus et ajoute celui que vous choisissez (Claude Code, Codex, OpenRouter, LM Studio, Ollama : pas de CORS à autoriser, pas de pont). La fenêtre de Soroto (« Modèles ») ajoute, modifie et teste aussi les modèles ; « Détecter » trouve Claude Code, Codex, LM Studio et Ollama.
+5. Pour les images avec **stable-diffusion.cpp** (voir « Portraits » plus haut), ne lancez pas le serveur vous-même : dans la fenêtre de Soroto, rubrique **« Images »**, choisissez son dossier (celui qui contient `sd-server` ou `bin`, et `models`). Soroto lance le serveur à chaque démarrage, l'arrête quand vous quittez, et choisit un premier modèle (changez-le dans les Outils). Le modèle se charge au premier dessin, pas au démarrage de Soroto : il prendrait la carte graphique au maître du jeu.
 
 Vos parties, personnages et réglages restent sur votre ordinateur : `%APPDATA%\Soroto\local` sous Windows, `~/.config/Soroto/local` sous Linux et macOS.
 

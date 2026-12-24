@@ -181,6 +181,18 @@
                             }
                         </ul>
                     </li>
+                    @if (setup.ServerManaged is not null)
+                    {
+                        <li>@T("Dans la fenêtre de Soroto (icône de la zone de notification → « Modèles et réglages »), rubrique « Images », choisissez ce dossier : Soroto lance le serveur à chaque démarrage, l’arrête en quittant, et choisit un premier modèle.",
+                            "In Soroto's window (notification area icon → \"Models and settings\"), section \"Pictures\", choose this folder: Soroto starts the server each time it starts, stops it when quitting, and picks a first model.")
+                            @if (setup.ServerManaged == true)
+                            {
+                                @(" ")<span class="ok">✔ @T("fait", "done")</span>
+                            }
+                        </li>
+                    }
+                    else
+                    {
                     <li>@T("Lancez le serveur depuis ce dossier (un fichier start-soroto.bat qui contient cette ligne évite de la retaper) :",
                         "Start the server from that folder (a start-soroto.bat file holding this line saves typing it again):")
                         <pre class="command">@Command</pre>
@@ -188,6 +200,7 @@
                         <div class="muted">@T("Le port 1235 laisse le 1234 à LM Studio ; --cors-origins laisse cette page appeler le serveur. Le serveur démarre sans modèle : Soroto nomme la recette à chaque dessin.",
                             "Port 1235 leaves 1234 to LM Studio; --cors-origins lets this page call the server. The server starts without a model: Soroto names the recipe in each drawing.")</div>
                     </li>
+                    }
                     <li>@T("Ci-dessus, choisissez « stable-diffusion.cpp » : la liste des modèles de ce serveur apparaît ; choisissez-en un, puis « Enregistrer et tester ».",
                         "Above, choose \"stable-diffusion.cpp\": the list of this server's models appears; pick one, then \"Save and test\".")</li>
                 </ol>

@@ -68,7 +68,8 @@ public static class LocalMode
         builder.Services.AddSingleton(provider => new LocalImages(new JsonFile<LocalImageFile>(Path.Combine(folder, "images.json")),
             new SecretProtector(folder, SystemKeychain.ForThisSystem()), provider.GetRequiredService<LocalModules>().Gpu,
             [new(LocalRuntimeKind.LmStudio, RuntimeAddress(configuration, "LmStudio", LlmPresets.LmStudio.BaseUrl)),
-             new(LocalRuntimeKind.Ollama, RuntimeAddress(configuration, "Ollama", LlmPresets.Ollama.BaseUrl))]));
+             new(LocalRuntimeKind.Ollama, RuntimeAddress(configuration, "Ollama", LlmPresets.Ollama.BaseUrl))],
+            new LocalImageServer(PageOrigins(configuration)), RuntimeAddress(configuration, "ImageServer", ImagePresets.StableDiffusionCpp.BaseUrl)));
         builder.Services.AddSingleton<Rpg.Hosting.IImageModels>(provider => provider.GetRequiredService<LocalImages>().Images);
         // The assistant's downloads and loads: LM Studio and Ollama at their usual addresses (configuration "LocalRuntimes:*" for tests).
         builder.Services.AddSingleton(provider => new LocalInstalls(LocalModules.RuntimeControl,
@@ -88,7 +89,18 @@ public static class LocalMode
         });
     }
 
-    /// <summary>Configuration "LocalRuntimes:LmStudio|Ollama" (tests), else the usual address.</summary>
+    /// <summary>Soroto's pages in the browser (its site, GitHub Pages): they may call the image server Soroto starts, as one started by hand.</summary>
+    private static IReadOnlyList<string> PageOrigins(IConfiguration configuration)
+    {
+        var origins = new List<string>();
+        if (Uri.TryCreate(configuration["Site"], UriKind.Absolute, out var site))
+            origins.Add(site.GetLeftPart(UriPartial.Authority));
+        if (configuration["Repository"] is { Length: > 0 } repository)
+            origins.Add($"https://{repository.Split('/')[0].ToLowerInvariant()}.github.io");
+        return origins;
+    }
+
+    /// <summary>Configuration "LocalRuntimes:LmStudio|Ollama|ImageServer" (tests), else the usual address.</summary>
     private static string RuntimeAddress(IConfiguration configuration, string runtime, string fallback) =>
         configuration[$"LocalRuntimes:{runtime}"] is { Length: > 0 } address ? address : fallback;
 
@@ -101,8 +113,22 @@ public static class LocalMode
         var modules = app.Services.GetRequiredService<LocalModules>();
         modules.AccountId = account.Id;
         _ = modules.StartAsync(app.Services.GetRequiredService<IHttpClientFactory>());
+        _ = StartImagesAsync(app.Services.GetRequiredService<LocalImages>(), app.Configuration.GetValue("DetectImageServer", false), app.Logger);
         if (app.Services.GetService<UpdateCheck>() is { } updates)
             _ = updates.CheckAsync(DateTimeOffset.Now);
+    }
+
+    private static async Task StartImagesAsync(LocalImages images, bool detect, ILogger logger)
+    {
+        try
+        {
+            await images.StartAsync(detect);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Portraits are optional: Soroto starts without them.
+            logger.LogWarning(ex, "The image server could not be started.");
+        }
     }
 
     /// <summary>The single account of the local mode, created on the first start.</summary>

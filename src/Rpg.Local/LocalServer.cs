@@ -23,6 +23,9 @@ public sealed class LocalServer : IAsyncDisposable
 
     public LocalModules Models => _app.Services.GetRequiredService<LocalModules>();
 
+    /// <summary>The machine's image model and the server Soroto starts for it.</summary>
+    public LocalImages Images => _app.Services.GetRequiredService<LocalImages>();
+
     /// <summary>The daily look for a newer release.</summary>
     public UpdateCheck? Updates => _app.Services.GetService<UpdateCheck>();
 
@@ -48,6 +51,8 @@ public sealed class LocalServer : IAsyncDisposable
             ["Repository"] = Program.Repository,
             ["Site"] = Program.Site,
             ["DataFolder"] = DataFolder,
+            // stable-diffusion.cpp looked for on the machine, then started with Soroto.
+            ["DetectImageServer"] = "true",
             ["Port"] = FreePort(builder.Configuration.GetValue("Port", LocalMode.DefaultPort)).ToString(System.Globalization.CultureInfo.InvariantCulture),
         });
         // A build that is not published (run from the sources) has no wwwroot: its web files stay in the projects, found through

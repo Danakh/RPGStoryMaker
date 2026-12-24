@@ -24,10 +24,12 @@ public sealed class ImageModelSettings
 /// The image model of a player (Soroto in the browser: <see cref="PageModels"/>; local Soroto): set, tested, described for the
 /// Tools, and offered to the game host as <see cref="IImageModels"/>. <paramref name="load"/>/<paramref name="save"/> keep the
 /// settings where their owner keeps them; <paramref name="runtimes"/> are the local chat runtimes to unload while drawing
-/// (LM Studio, Ollama), <paramref name="gpu"/> the gate the owner's chat calls take.
+/// (LM Studio, Ollama), <paramref name="gpu"/> the gate the owner's chat calls take; <paramref name="prepare"/> runs before each
+/// call to the image server (local Soroto starts it there).
 /// </summary>
 public sealed class ImageModelSetup(Func<ImageModelSettings?> load, Action<ImageModelSettings?> save, HttpClient http,
-    Func<IReadOnlyList<LocalChatRuntime>> runtimes, GpuGate gpu) : IImageModels
+    Func<IReadOnlyList<LocalChatRuntime>> runtimes, GpuGate gpu,
+    Func<ImageModelSettings, CancellationToken, Task>? prepare = null) : IImageModels
 {
     private LocalizedText? _problem;
     private ImageServerInfo? _server;
@@ -174,7 +176,30 @@ public sealed class ImageModelSetup(Func<ImageModelSettings?> load, Action<Image
     private IImageProvider Provider(ImageModelSettings settings)
     {
         var preset = ImagePresets.Find(settings.Preset) ?? ImagePresets.StableDiffusionWebUi;
-        return ImageProviders.Create(new ImageProviderOptions(preset.Kind, settings.BaseUrl, settings.Model, settings.ApiKey, settings.Steps), http);
+        var provider = ImageProviders.Create(new ImageProviderOptions(preset.Kind, settings.BaseUrl, settings.Model, settings.ApiKey, settings.Steps), http);
+        return prepare is null ? provider : new PreparedProvider(provider, ct => prepare(settings, ct));
+    }
+
+    /// <summary>An image model whose server is made ready before each call.</summary>
+    private sealed class PreparedProvider(IImageProvider inner, Func<CancellationToken, Task> prepare) : IImageProvider
+    {
+        public async Task<GeneratedImage> GenerateAsync(ImageRequest request, CancellationToken cancellationToken = default)
+        {
+            await prepare(cancellationToken);
+            return await inner.GenerateAsync(request, cancellationToken);
+        }
+
+        public async Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default)
+        {
+            await prepare(cancellationToken);
+            return await inner.ListModelsAsync(cancellationToken);
+        }
+
+        public async Task<ImageServerInfo> DescribeAsync(CancellationToken cancellationToken = default)
+        {
+            await prepare(cancellationToken);
+            return await inner.DescribeAsync(cancellationToken);
+        }
     }
 
     /// <summary>

@@ -50,6 +50,7 @@ public sealed class LocalModeTests : IDisposable
                 // Never the machine's own LM Studio or Ollama.
                 builder.UseSetting("LocalRuntimes:LmStudio", "http://127.0.0.1:1/v1");
                 builder.UseSetting("LocalRuntimes:Ollama", "http://127.0.0.1:1/v1");
+                builder.UseSetting("LocalRuntimes:ImageServer", "http://127.0.0.1:1");
                 if (runtimes is not null)
                     builder.ConfigureServices(services => services.AddSingleton(provider => new LocalInstalls(new HttpClient(runtimes),
                         "http://127.0.0.1:1234/v1", "http://127.0.0.1:11434/v1", provider.GetRequiredService<LocalModules>())));

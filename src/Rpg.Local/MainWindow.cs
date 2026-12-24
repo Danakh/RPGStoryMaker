@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Rpg.AI.Configuration;
 using Rpg.Contracts;
@@ -24,6 +25,8 @@ public sealed class MainWindow : Window
     private LocalServer? _server;
     private string? _error;
     private bool _detecting;
+    private bool _settingImages;
+    private string? _imageError;
 
     public MainWindow(DesktopLanguage language)
     {
@@ -48,6 +51,7 @@ public sealed class MainWindow : Window
         {
             _server = await Task.Run(() => LocalServer.StartAsync(args));
             _server.Models.Changed += _ => Dispatcher.UIThread.Post(Render);
+            _server.Images.Changed += () => Dispatcher.UIThread.Post(Render);
             if (_server.Updates is { } updates)
                 updates.Changed += () => Dispatcher.UIThread.Post(Render);
             if (openBrowser)
@@ -165,6 +169,9 @@ public sealed class MainWindow : Window
         buttons.Children.AddRange([add, detect, edit, remove, test]);
         root.Children.Add(buttons);
 
+        if (_server is not null)
+            AddImageServer(root, _server.Images);
+
         if (AutoStart.IsSupported)
         {
             root.Children.Add(Section(T("Démarrage", "Start-up")));
@@ -204,6 +211,58 @@ public sealed class MainWindow : Window
         else
             modules.Add(saved);
         await _server.Models.SaveAsync(modules);
+    }
+
+    /// <summary>The image server (portraits): the folder of stable-diffusion.cpp, which Soroto starts and stops with itself.</summary>
+    private void AddImageServer(StackPanel root, LocalImages images)
+    {
+        root.Children.Add(Section(T("Images (portraits, illustrations)", "Pictures (portraits, illustrations)")));
+        root.Children.Add(Muted(T(
+            "Facultatif. Indiquez le dossier de stable-diffusion.cpp : Soroto lance son serveur (sd-server) et l’arrête en quittant. Le modèle se charge au premier dessin, puis libère la carte graphique. Installation et choix du modèle : dans le navigateur, Outils.",
+            "Optional. Give the folder of stable-diffusion.cpp: Soroto starts its server (sd-server) and stops it when quitting. The model is loaded at the first drawing, then leaves the graphics card. Installing it and choosing the model: in the browser, Tools.")));
+        var model = images.Images.View(_l.Current);
+        if (images.ServerFolder is { } folder)
+            root.Children.Add(new SelectableTextBlock { Text = folder, TextWrapping = TextWrapping.Wrap });
+        if (_settingImages)
+            root.Children.Add(new TextBlock { Text = T("Démarrage du serveur d’images…", "Starting the image server…"), Foreground = Brushes.Goldenrod });
+        else if (_imageError is not null || model is { Problem: not null })
+            root.Children.Add(new TextBlock { Text = $"✖ {_imageError ?? model!.Problem}", Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap });
+        else if (model is not null)
+            root.Children.Add(new TextBlock
+            {
+                Text = $"✔ {model.ModelName ?? T("modèle du serveur", "the server's model")}"
+                    + (images.ServerRunning ? T(" (serveur lancé par Soroto)", " (server started by Soroto)") : ""),
+                Foreground = Brushes.SeaGreen, TextWrapping = TextWrapping.Wrap,
+            });
+        var choose = new Button { Content = T("Choisir le dossier…", "Choose the folder…") };
+        choose.Click += async (_, _) =>
+        {
+            var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = T("Dossier de stable-diffusion.cpp", "Folder of stable-diffusion.cpp") });
+            if (picked.Count > 0 && picked[0].TryGetLocalPath() is { } path)
+                await SetImageFolderAsync(images, path);
+        };
+        var stop = new Button { Content = T("Ne plus le lancer", "Stop starting it"), IsEnabled = images.ServerFolder is not null };
+        stop.Click += async (_, _) => await SetImageFolderAsync(images, null);
+        root.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, IsEnabled = !_settingImages, Children = { choose, stop } });
+    }
+
+    private async Task SetImageFolderAsync(LocalImages images, string? folder)
+    {
+        (_settingImages, _imageError) = (true, null);
+        Render();
+        try
+        {
+            await Task.Run(() => images.SetServerFolderAsync(folder));
+        }
+        catch (LocalizedException ex)
+        {
+            _imageError = ex.Text[_l.Current];
+        }
+        finally
+        {
+            _settingImages = false;
+            Render();
+        }
     }
 
     private async Task DetectAsync()
