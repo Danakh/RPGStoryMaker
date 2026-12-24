@@ -162,6 +162,39 @@ public class DemoTests
         Assert.Empty(author.Requests);
     }
 
+    /// <summary>The people of a game are illustrated from the prompts of their portraits: the hero, a companion taken along, an NPC; not a made-up namesake.</summary>
+    [Fact]
+    public async Task AStorysIllustrations_FollowThePortraitsOfTheGame()
+    {
+        const string plan = "1 | Rires | a dwarf laughing";
+        var author = new ScriptedProvider([plan, plan, plan]);
+        var space = new TestSpace();
+        var host = new GameHost([Srd521GameRules.Instance], new ModelSet(author), space, images: new FakeImages(9));
+        var l = Rpg.Localization.Language.English;
+        var portraits = new Rpg.Game.Images.PortraitStore(space.Store(System));
+        void Portrait(string id, string prompt) => portraits.Write(id, new GeneratedImage([1], "image/png"), prompt);
+        Portrait(Rpg.Game.Images.PortraitStore.Character("pregen-mira"), "cleric with a silver braid");
+        var game = host.Create(System, new NewGameRequest("pregen-thorin", Premise: "A fair.", Companions: [new NewCompanionDto("pregen-mira")]), l);
+        Portrait(Rpg.Game.Images.PortraitStore.GameHero(game.Id), "dwarf with a red beard");
+        var cast = await host.StoryCastAsync(System, game.Id);
+        async Task<string> Asked(StoryIllustrationRequest request)
+        {
+            await foreach (var _ in host.StreamIllustrationsAsync(host.StoryToIllustrate(request, l), default)) { }
+            return author.Requests[^1].Messages[1].Content;
+        }
+
+        var request = new StoryIllustrationRequest("en", null, "They laughed.", 1, cast.Party, null, System, game.Id);
+        var asked = await Asked(request);
+        Assert.Contains("Portrait: dwarf with a red beard", asked);
+        Assert.Contains("Portrait: cleric with a silver braid", asked);
+
+        Assert.DoesNotContain("Portrait:", await Asked(request with { People = [new StoryPersonDto("Thorin", "other", "A miller")] }));
+
+        // The game deleted since: the story can still be illustrated.
+        host.Delete(System, game.Id);
+        Assert.DoesNotContain("Portrait:", await Asked(request));
+    }
+
     /// <summary>A model that begins its answer, then never ends it.</summary>
     private sealed class EndlessProvider : ILlmProvider
     {

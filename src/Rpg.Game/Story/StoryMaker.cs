@@ -23,7 +23,8 @@ public enum StoryPersonKind
 
 /// <param name="Description">Who they are (the player may rewrite it).</param>
 /// <param name="Mood">Their state of mind when the story starts; null: none given.</param>
-public sealed record StoryPerson(string Name, StoryPersonKind Kind, string Description, string? Mood = null);
+/// <param name="Portrait">For the illustrations: the English prompt their portrait was drawn from; null: none.</param>
+public sealed record StoryPerson(string Name, StoryPersonKind Kind, string Description, string? Mood = null, string? Portrait = null);
 
 /// <summary>What a game offers to a story: the party, the NPCs the character knows of and where the story stands.</summary>
 /// <param name="Party">The hero first, then the living companions and the followers.</param>

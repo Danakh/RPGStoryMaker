@@ -46,6 +46,17 @@ public class StoryIllustrationsTests
     }
 
     [Fact]
+    public void ThePortraitOfAPerson_IsGivenToTheAuthor()
+    {
+        var user = StoryIllustrations.Prompt(Story with
+        {
+            People = [new("Thorin", StoryPersonKind.Companion, "Nain", Portrait: "dwarf, braided red beard"), new("Léa", StoryPersonKind.Other, "serveuse")],
+        }).Messages[1].Content;
+
+        Assert.Contains("- Thorin: Nain\n  Portrait: dwarf, braided red beard\n- Léa: serveuse\n\n", user);
+    }
+
+    [Fact]
     public void AStoryShorterThanThePicturesAskedFor_GetsOnePerParagraph() =>
         Assert.Contains("exactly 3 moment(s)", StoryIllustrations.Prompt(Story with { Count = 6 }).Messages[0].Content);
 }

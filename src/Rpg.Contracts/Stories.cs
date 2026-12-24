@@ -35,7 +35,9 @@ public sealed record StoryEventDto(string? Text = null, bool Replace = false, St
 /// <param name="Count">How many pictures (1 to 6).</param>
 /// <param name="People">The people of the story, as given to the writer.</param>
 /// <param name="Context">What the writer was given of the world.</param>
-public sealed record StoryIllustrationRequest(string? Language, string? Title, string Text, int Count, IReadOnlyList<StoryPersonDto> People, string? Context);
+/// <param name="SystemId">With <paramref name="GameId"/>, the game the people come from: they are drawn as in their portraits; null: none.</param>
+public sealed record StoryIllustrationRequest(string? Language, string? Title, string Text, int Count, IReadOnlyList<StoryPersonDto> People, string? Context,
+    string? SystemId = null, string? GameId = null);
 
 /// <summary>A picture to come in a story.</summary>
 /// <param name="After">The paragraph (a line of the text that is not blank) it goes after, counted from 1.</param>

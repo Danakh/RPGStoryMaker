@@ -505,8 +505,11 @@
         StateHasChanged();
         try
         {
+            // The game's people are drawn as in their portraits.
+            var slash = record.Game.LastIndexOf('/');
             var request = new StoryIllustrationRequest(record.Language.Length == 0 ? L.Current.Code() : record.Language, record.Story.Title, record.Story.Text,
-                Math.Clamp(Draft.Images, 1, MaxImages), record.People, record.Context);
+                Math.Clamp(Draft.Images, 1, MaxImages), record.People, record.Context,
+                slash > 0 ? record.Game[..slash] : null, slash > 0 ? record.Game[(slash + 1)..] : null);
             await foreach (var line in Api.StreamLinesAsync<StoryEventDto>("api/stories/illustrations/stream", request, _illustrating.Token))
             {
                 if (line.Error is not null)

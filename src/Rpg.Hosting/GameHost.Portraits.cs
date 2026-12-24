@@ -1,5 +1,6 @@
 using Rpg.AI;
 using Rpg.Contracts;
+using Rpg.Game;
 using Rpg.Game.Images;
 using Rpg.Localization;
 
@@ -83,11 +84,15 @@ public sealed partial class GameHost
             ? new PortraitStore.Saved(shipped.MediaType, Convert.ToBase64String(shipped.Bytes), null, DateTimeOffset.UtcNow)
             : null);
 
-    /// <summary>A new game gets its hero's portrait (<see cref="CharacterPortraitOf"/>).</summary>
-    private void CopyHeroPortrait(string systemId, string characterId, string gameId)
+    /// <summary>A new game gets the portraits of its hero and of the companions taken along (<see cref="CharacterPortraitOf"/>).</summary>
+    private void CopyPortraits(string systemId, NewGameRequest request, GameSession session)
     {
-        if (CharacterPortraitOf(systemId, characterId) is { } portrait)
-            PortraitsOf(systemId).Write(PortraitStore.GameHero(gameId), portrait);
+        var store = PortraitsOf(systemId);
+        if (CharacterPortraitOf(systemId, request.CharacterId) is { } hero)
+            store.Write(PortraitStore.GameHero(session.Id), hero);
+        foreach (var (companion, member) in (request.Companions ?? []).Zip(session.Companions))
+            if (member.NpcId is { } npc && CharacterPortraitOf(systemId, companion.CharacterId) is { } portrait)
+                store.Write(PortraitStore.GameNpc(session.Id, npc), portrait);
     }
 
     /// <summary>Draws the portrait of a character of the player again, and keeps it.</summary>

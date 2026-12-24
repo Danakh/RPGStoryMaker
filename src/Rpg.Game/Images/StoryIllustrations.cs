@@ -73,6 +73,7 @@ public static partial class StoryIllustrations
             - Caption: a few words in {(story.Language == Language.French ? "French" : "English")}, the language of the story.
             - Prompt: in English, at most 60 words, comma-separated phrases, the most important first: who is there and what they are doing, then the place, the light, the mood.
             - The image model knows neither the story nor the other pictures: never write a name in a prompt; describe each person by what can be seen (species, apparent age, hair, build, clothing), with the same words in every picture they appear in. Three people at most in a picture.
+            - When a person's portrait is given, their looks come from it: take its species, face, hair, build and clothing, in its words, in every picture they appear in; leave out its pose, expression and background. The story wins where it says otherwise (other clothes, a wound).
             - Never ask for words to be drawn, game figures nor anything sexual.
             Example of a line:
             4 | {(story.Language == Language.French ? "Le colporteur au coin du feu" : "The pedlar by the fire")} | old pedlar with a white beard and patched coat telling a tale, young red-haired woman in a grey cloak listening, small campfire, dark pine forest at night, warm glow
@@ -87,7 +88,11 @@ public static partial class StoryIllustrations
         {
             user.Append("## The people\n");
             foreach (var person in story.People)
+            {
                 user.Append("- ").Append(person.Name.Trim()).Append(": ").Append(person.Description.Trim()).Append('\n');
+                if (!string.IsNullOrWhiteSpace(person.Portrait))
+                    user.Append("  Portrait: ").Append(Portraits.Read(person.Portrait)).Append('\n');
+            }
             user.Append('\n');
         }
         user.Append("## The story\n");

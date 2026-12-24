@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Rpg.AI;
 using Rpg.Contracts;
+using Rpg.Game;
 using Rpg.Game.Images;
 using Rpg.Game.Story;
 using Rpg.Localization;
@@ -43,7 +44,34 @@ public sealed partial class GameHost
         ImageModel();
         var story = new StoryToIllustrate(StoryLanguage(request.Language, l), request.Title, request.Text ?? "", request.Count, People(request.People), request.Context);
         StoryIllustrations.Check(story);
-        return story;
+        return request is { SystemId: { } systemId, GameId: { } gameId } ? story with { People = WithPortraits(story.People, systemId, gameId) } : story;
+    }
+
+    /// <summary>
+    /// The people of a game with the prompts of their portraits as they are now; made-up people, and portraits without a prompt
+    /// (shipped with a character), are left as they are. A story outlives its game: one deleted since gives nothing.
+    /// </summary>
+    private IReadOnlyList<StoryPerson> WithPortraits(IReadOnlyList<StoryPerson> people, string systemId, string gameId)
+    {
+        GameEngine engine;
+        try
+        {
+            engine = NewEngine(Games(systemId).Find(CheckId(gameId)), Rules(systemId));
+        }
+        catch (LocalizedException)
+        {
+            return people;
+        }
+        var portraits = PortraitsOf(systemId);
+        var id = engine.Session.Id;
+        string? Portrait(StoryPerson person) => person.Kind switch
+        {
+            StoryPersonKind.Other => null,
+            StoryPersonKind.Hero => person.Name == engine.Character.Name ? PortraitStore.GameHero(id) : null,
+            _ => (engine.Companions.FirstOrDefault(c => c.Character.Name == person.Name)?.NpcId
+                ?? engine.Session.World.Npcs.FirstOrDefault(n => n.Name == person.Name)?.Id) is { } npc ? PortraitStore.GameNpc(id, npc) : null,
+        };
+        return [.. people.Select(p => Portrait(p) is { } portrait ? p with { Portrait = portraits.Read(portrait)?.Prompt } : p)];
     }
 
     /// <summary>Has the author model choose the moments of a story to draw (first event), then draws them: an event for each, as it comes.</summary>
