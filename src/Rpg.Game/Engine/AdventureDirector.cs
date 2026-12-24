@@ -181,7 +181,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
             await Dialogue.NarrateOnlyAsync(outputs, AdventureActions.Epilogue(Language), GmTurnKind.Ending, cancellationToken);
         else
         {
-            TellGm(AdventureActions.Ending(final, Language, GainedInScene(), planned));
+            TellGm(AdventureActions.Ending(final, Language, GainedInScene(), planned, AdventureActions.OnlyOne(Adventure, Session.Adventure, Language)));
             Concluding = true;
             try
             {
@@ -201,8 +201,8 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
 
     /// <summary>
     /// The answer that brought the adventure to its end paid a final reward itself (give_money instead of "rewards", kept when sent
-    /// back): it counts as given, or the conclusion would pay it a second time (Haiku, 2026-12-24). Rewards granting the same thing go
-    /// with it: they are the two ways of one choice. Only what this turn paid: an earlier payment may have been an advance.
+    /// back): it counts as given, or the conclusion would pay it a second time (Haiku, 2026-12-24). The ways of one choice, which often
+    /// grant the same thing, go together. Only what this turn paid: an earlier payment may have been an advance.
     /// </summary>
     private void CloseRewardsPaidByHand()
     {
@@ -212,7 +212,12 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
             .Where(a => !granted.Any(g => Likeness.SamePayment(a, g))).ToList();
         foreach (var (reward, key) in AdventureActions.AvailableRewards(Adventure!, progress).ToList())
             if (reward.Grants.Count > 0 && reward.Grants.Select(AsAction).All(g => paid.Any(a => Likeness.SamePayment(a, g))))
+            {
                 progress.Used.Add(key);
+                // The other ways of the choice go with it.
+                progress.Used.AddRange(AdventureActions.AvailableRewards(Adventure!, progress)
+                    .Where(r => reward.Choice is not null && r.Reward.Choice == reward.Choice).Select(r => r.Key).ToList());
+            }
 
         static GmAction AsAction(System.Text.Json.JsonElement grant) => new(grant.GetProperty("type").GetString()!, grant);
     }

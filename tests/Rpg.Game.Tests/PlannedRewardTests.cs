@@ -376,6 +376,101 @@ public class PlannedRewardTests
         Assert.Empty(engine.Session.Log.OfType<RewardsForgone>());
     }
 
+    /// <summary>The final scene with two ways of one choice, both paying 10, and the game standing in it.</summary>
+    private static (GameSession Session, FakeRules Rules) ChoiceGame()
+    {
+        var adventure = Adventure.Parse(Json.Replace(
+            """{ "label": { "fr": "Retour au village", "en": "Back at the village" }, "grants": [{ "type": "gain_gold", "amount": 30 }, { "type": "gain_xp", "amount": 40 }] }""",
+            """
+            { "label": { "fr": "Vérité dite", "en": "Truth told" }, "grants": [{ "type": "gain_gold", "amount": 10 }], "choice": "truth" },
+            { "label": { "fr": "Secret gardé", "en": "Secret kept" }, "grants": [{ "type": "gain_gold", "amount": 10 }], "choice": "truth" }
+            """));
+        var rules = new FakeRules { Adventures = [adventure], WithXp = true };
+        Assert.Empty(adventure.Validate(rules));
+        var session = GameSession.Create("test", "Test", rules, rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))),
+            Language.French, seed: 7, adventure: adventure);
+        session.Adventure!.SceneId = "end";
+        return (session, rules);
+    }
+
+    [Fact]
+    public async Task OneWayOfAChoice_ClosesTheOther_AndTheConclusionDoesNotAskForIt()
+    {
+        var (session, rules) = ChoiceGame();
+        var provider = new ScriptedProvider([
+            Gm("La fin", "Le maire vous interroge."),
+            Gm("La fin", "Vous dites tout ; il vous paie.", ["Vérité dite"]),
+            Gm(AdventureActions.EndLabel.French, "Vous partez."),
+            Gm("La fin", "La fête dure jusqu'à l'aube."),
+            "Résumé.",
+            "Résumé du chapitre.",
+        ]);
+        var engine = new GameEngine(session, rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je dis la vérité.");
+        Assert.Null(AdventureActions.RewardChoices(engine.Adventure!, session.Adventure!, Language.French));
+        await engine.PlayAsync("Je fais mes adieux.");
+
+        Assert.True(session.Adventure!.Completed);
+        Assert.Equal(10, Ana(engine).Gold);
+        Assert.Empty(session.Log.OfType<GmAnswerRejected>());
+        Assert.DoesNotContain(provider.Requests.Skip(2), r => r.Messages[^1].Content.Contains("« Secret gardé »") && r.Messages[^1].Content.Contains("mets dans « rewards »"));
+    }
+
+    [Fact]
+    public async Task ARewardNamedAndPaidByHandInOneAnswer_IsGivenOnce()
+    {
+        var (session, rules) = ChoiceGame();
+        // Sent back once by the net, and kept as it is.
+        var both = Gm("La fin", "Il vous paie.", ["Secret gardé"], new { type = "gain_gold", amount = 10 });
+        var provider = new ScriptedProvider([Gm("La fin", "Le maire vous interroge."), both, both]);
+        var engine = new GameEngine(session, rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je me tais.");
+
+        Assert.Equal(10, Ana(engine).Gold);
+        Assert.Single(session.Log.OfType<ActionRejected>());
+    }
+
+    [Fact]
+    public async Task BothWaysOfAChoice_AreRefused()
+    {
+        var (session, rules) = ChoiceGame();
+        var provider = new ScriptedProvider([
+            Gm("La fin", "Le maire vous interroge."),
+            Gm("La fin", "Il vous paie deux fois.", ["Vérité dite", "Secret gardé"]),
+            Gm("La fin", "Il vous paie.", ["Secret gardé"]),
+        ]);
+        var engine = new GameEngine(session, rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je me tais.");
+
+        Assert.Contains("sont les deux issues d'un même choix", provider.Requests[^1].Messages[^1].Content);
+        Assert.Equal(10, Ana(engine).Gold);
+    }
+
+    [Fact]
+    public async Task ConcludingBeforeThePlayerChose_IsSentBackOnce()
+    {
+        var (session, rules) = ChoiceGame();
+        var provider = new ScriptedProvider([
+            Gm("La fin", "Le maire vous accueille."),
+            Gm(AdventureActions.EndLabel.French, "Tout est bien qui finit bien."),
+            Gm("La fin", "Le maire demande ce qui s'est passé."),
+        ]);
+        var engine = new GameEngine(session, rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je salue le maire.");
+
+        Assert.Contains("conclut l'aventure sans que le joueur ait fait son choix : « Vérité dite » ou « Secret gardé »", provider.Requests[^1].Messages[^1].Content);
+        Assert.False(session.Adventure!.Completed);
+        Assert.Equal([GmAnswerRejected.MissedRewards], Assert.Single(session.Log.OfType<GmAnswerRejected>()).Nets);
+    }
+
     [Fact]
     public async Task PayingAPlannedRewardAgain_IsAskedOnce()
     {

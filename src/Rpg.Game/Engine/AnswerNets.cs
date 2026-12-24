@@ -196,18 +196,24 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         if (Adventure is null || Session.Adventure is not { } progress || progress.Completed && !Director.Concluding
             || Reader.DerivedActions(response).Any(a => Director.PlannedTypes.Contains(a.Type)))
             return null;
-        var next = Director.Concluding ? null : AdventureActions.Resolve(response.Scene, Adventure, progress).Next;
+        var change = Director.Concluding ? null : AdventureActions.Resolve(response.Scene, Adventure, progress);
+        var next = change?.Next;
         if (next is null && !Director.Concluding)
-            return null;
+            return change!.End || Applier.ClosesAdventureQuest(response.Actions)
+                || Adventure.FindScene(progress.SceneId)!.IsFinal && response.Actions.Any(a => a.Type is WorldActions.EndScene or WorldActions.EndChapter)
+                ? ChoiceNotAsked(response, progress) : null;
+        // One way of a choice named: the other is not missed.
+        var chosen = AdventureActions.AvailableRewards(Adventure, progress).Select(r => r.Reward)
+            .Where(r => r.Choice is not null && response.Rewards?.Any(named => Adventure.SameLabel(r.Label, named)) == true).Select(r => r.Choice).ToList();
         var left = AdventureActions.AvailableRewards(Adventure, progress)
-            .Where(r => response.Rewards?.Any(named => Adventure.SameLabel(r.Reward.Label, named)) != true)
+            .Where(r => (r.Reward.Choice is null || !chosen.Contains(r.Reward.Choice)) && response.Rewards?.Any(named => Adventure.SameLabel(r.Reward.Label, named)) != true)
             .Select(r => r.Reward.Label[Language]).ToList();
         if (left.Count == 0)
             return null;
         var current = Adventure.FindScene(progress.SceneId)!;
         var scene = current.Title[Language];
         var labels = string.Join(", ", left.Select(l => Language.Pick($"« {l} »", $"\"{l}\"")));
-        var won = WonFights(current, progress);
+        var won = AdventureActions.OnlyOne(Adventure, progress, Language) + WonFights(current, progress);
         if (next is null)
             return Language.Pick(
                 $"l'aventure se conclut sans ces récompenses prévues : {labels}. Si le personnage a atteint leur objectif, mets-les dans « rewards » (le moteur les paie : retire tout paiement de ta part pour la même chose) ; sinon renvoie ta réponse telle quelle : elles seront perdues.",
@@ -215,6 +221,22 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         return Language.Pick(
             $"ta réponse quitte la scène « {scene} » pour « {next.Title[Language]} » sans attribuer ces récompenses prévues : {labels}. Si le personnage a atteint leur objectif dans cette scène, mets-les dans « rewards » ; sinon renvoie ta réponse telle quelle : elles seront perdues.",
             $"your answer leaves the scene \"{scene}\" for \"{next.Title[Language]}\" without granting these planned rewards: {labels}. If the character reached their objective in this scene, put them in \"rewards\"; otherwise send your answer back unchanged: they will be forgone.") + won;
+    }
+
+    /// <summary>
+    /// For <see cref="MissedRewards"/>: the answer concludes the adventure while a choice left to the player
+    /// (<see cref="AdventureReward.Choice"/>) is still open and no way of it is named. Qwen4 35B A3B and Haiku concluded as soon as
+    /// the bounty was paid, whatever the scene's notes said.
+    /// </summary>
+    private string? ChoiceNotAsked(GmResponse response, AdventureProgress progress)
+    {
+        var open = AdventureActions.OpenChoices(Adventure!, progress, Language)
+            .FirstOrDefault(choice => !choice.Any(label => response.Rewards?.Any(named => WorldState.SameName(named, label)) == true));
+        if (open is null)
+            return null;
+        return Language.Pick(
+            $"ta réponse conclut l'aventure sans que le joueur ait fait son choix : {string.Join(" ou ", open.Select(o => $"« {o} »"))}. S'il a déjà choisi, mets dans « rewards » l'issue choisie. Sinon ne conclus pas encore (laisse « scene » sur la scène actuelle, sans update_quest ni end_chapter) : pose-lui la question et mets les deux possibilités dans « suggestions ». Si l'histoire ne lui laisse plus ce choix (le personnage n'en sait rien), renvoie ta réponse telle quelle.",
+            $"your answer concludes the adventure before the player made their choice: {string.Join(" or ", open.Select(o => $"\"{o}\""))}. If they already chose, put the way they chose in \"rewards\". Otherwise do not conclude yet (leave \"scene\" on the current scene, without update_quest or end_chapter): put the question to them and both ways in \"suggestions\". If the story leaves them no such choice any more (the character knows nothing of it), send your answer back unchanged.");
     }
 
     /// <summary>

@@ -141,7 +141,8 @@ public sealed class WalkthroughGameMaster : ILlmProvider
             else if (answersPlayer)
             {
                 // Everything planned here is done: the rewards the engine can give at once, then the way out.
-                foreach (var (reward, _) in AdventureActions.AvailableRewards(adventure, progress).Where(r => r.Reward.Item is null))
+                foreach (var (reward, _) in AdventureActions.AvailableRewards(adventure, progress).Where(r => r.Reward.Item is null)
+                    .DistinctBy(r => r.Reward.Choice ?? r.Key))
                     rewards.Add(reward.Label[l]);
                 var exit = NextExit(adventure, progress, scene);
                 title = exit?.Title[l] ?? AdventureActions.EndLabel[l];

@@ -216,8 +216,8 @@
         "npcs": ["{receiver.id}", "quest-merchant"],
         "plannedRewards": [
           { "label": { "fr": "Chariot livré et prime versée", "en": "Cart delivered and bounty paid" }, "grants": "{grants.bounty}" },
-          { "label": "{twist.honest}", "grants": "{grants.side}" },
-          { "label": "{twist.silent}", "grants": "{grants.side}" }
+          { "label": "{twist.honest}", "grants": "{grants.side}", "choice": "side" },
+          { "label": "{twist.silent}", "grants": "{grants.side}", "choice": "side" }
         ],
         "rewards": { "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « L'escorte {de:merchant.name} » accomplie (update_quest).", "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"{merchant.name}'s Escort\" completed (update_quest)." } }
     ]

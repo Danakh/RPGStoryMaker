@@ -357,6 +357,8 @@ public sealed record Adventure
             }
             if (reward.Item is { } item && FindItem(item) is null && setting?.Locations.SelectMany(l => l.Items).Any(i => i.Id == item) != true)
                 errors.Add($"{where}: the planned reward \"{name}\" needs the unknown item \"{item}\".");
+            if (reward.Choice is { } choice && scene.PlannedRewards.Count(r => r.Choice == choice) < 2)
+                errors.Add($"{where}: the planned reward \"{name}\" is the only one of the choice \"{choice}\".");
             if (reward.Avoids is { } avoided && !scene.Encounters.Any(e => SameLabel(e.Label, avoided)))
                 errors.Add($"{where}: the planned reward \"{name}\" avoids \"{avoided}\", which is not a planned fight of the scene.");
         }
@@ -543,7 +545,9 @@ public sealed record AdventureFoe(string Creature, int Count = 1, string? Distan
 /// back on its altar) for the reward to be given.</param>
 /// <param name="Avoids">Name of a planned fight of the scene (<see cref="AdventureEncounter.Label"/>, in either language): the reward
 /// of getting past it without fighting, lost once that fight starts (a won fight already grants its XP).</param>
-public sealed record AdventureReward(LocalizedText Label, IReadOnlyList<JsonElement> Grants, string? Item = null, string? Avoids = null);
+/// <param name="Choice">Name shared by the scene's rewards that are the ways of one decision of the player (tell the truth or keep
+/// quiet): the engine grants only one of them, and the final scene does not conclude before the player was asked.</param>
+public sealed record AdventureReward(LocalizedText Label, IReadOnlyList<JsonElement> Grants, string? Item = null, string? Avoids = null, string? Choice = null);
 
 /// <param name="When">For the GM: when the story moves on to <paramref name="Scene"/>.</param>
 public sealed record AdventureExit(string Scene, LocalizedText When);

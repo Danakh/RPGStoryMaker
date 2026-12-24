@@ -265,8 +265,8 @@
         "npcs": ["{giver.id}", "quest-herder", "quest-culprit"],
         "plannedRewards": [
           { "label": {"fr": "Attaques arrêtées et prime versée", "en": "Attacks stopped and bounty paid"}, "grants": "{grants.bounty}" },
-          { "label": {"fr": "Responsable dénoncé", "en": "Culprit exposed"}, "grants": "{grants.side}" },
-          { "label": {"fr": "Silence vendu au responsable", "en": "Silence sold to the culprit"}, "grants": "{grants.side}" }
+          { "label": {"fr": "Responsable dénoncé", "en": "Culprit exposed"}, "grants": "{grants.side}", "choice": "side" },
+          { "label": {"fr": "Silence vendu au responsable", "en": "Silence sold to the culprit"}, "grants": "{grants.side}", "choice": "side" }
         ],
         "rewards": { "fr": "Un seul des deux paiements de {side}, selon le choix du joueur, aucun s'il ignore tout. Quête « La bête {de:start.name} » accomplie (update_quest).", "en": "Only one of the two payments of {side}, depending on the player's choice, none if they know nothing. Quest \"The Beast of {start.name}\" completed (update_quest)." }
       }

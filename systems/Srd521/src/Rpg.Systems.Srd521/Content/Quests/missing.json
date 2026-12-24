@@ -306,8 +306,8 @@
         "npcs": ["{giver.id}", "quest-kin", "quest-lost"],
         "plannedRewards": [
           { "label": {"fr": "{lost.name} de retour et prime versée", "en": "{lost.name} back home and bounty paid"}, "grants": "{grants.bounty}" },
-          { "label": "{twist.one}", "grants": "{grants.side}" },
-          { "label": "{twist.two}", "grants": "{grants.side}" }
+          { "label": "{twist.one}", "grants": "{grants.side}", "choice": "side" },
+          { "label": "{twist.two}", "grants": "{grants.side}", "choice": "side" }
         ],
         "rewards": { "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « La disparition {de:lost.name} » accomplie (update_quest).", "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"The Disappearance of {lost.name}\" completed (update_quest)." }
       }

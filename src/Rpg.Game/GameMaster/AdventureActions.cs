@@ -186,15 +186,32 @@ public static class AdventureActions
 
     /// <summary>
     /// The current scene's planned rewards still to give, with their key: not given nor forgone yet, and not lost to the fight
-    /// they avoid (<see cref="AdventureReward.Avoids"/>: lost once it started).
+    /// they avoid (<see cref="AdventureReward.Avoids"/>: lost once it started) nor to the other way of a choice, already given
+    /// (<see cref="AdventureReward.Choice"/>).
     /// </summary>
     public static IEnumerable<(AdventureReward Reward, string Key)> AvailableRewards(Adventure adventure, AdventureProgress progress)
     {
         var scene = adventure.FindScene(progress.SceneId)!;
         return scene.PlannedRewards
             .Select((reward, index) => (reward, AdventureProgress.RewardKey(scene.Id, index)))
-            .Where(r => !progress.Used.Contains(r.Item2) && !Fought(scene, progress, r.reward));
+            .Where(r => !progress.Used.Contains(r.Item2) && !Fought(scene, progress, r.reward) && !Chosen(scene, progress, r.reward));
     }
+
+    /// <summary>A reward of the same <see cref="AdventureReward.Choice"/> was given: the player chose.</summary>
+    private static bool Chosen(AdventureScene scene, AdventureProgress progress, AdventureReward reward) =>
+        reward.Choice is { } choice && scene.PlannedRewards.Select((other, index) => (other, index))
+            .Any(r => r.other.Choice == choice && progress.Rewarded.Contains(AdventureProgress.RewardKey(scene.Id, r.index)));
+
+    /// <summary>The choices of the current scene still open, each with the labels of its rewards (two at least).</summary>
+    public static IReadOnlyList<IReadOnlyList<string>> OpenChoices(Adventure adventure, AdventureProgress progress, Language l) =>
+        [.. AvailableRewards(adventure, progress).Where(r => r.Reward.Choice is not null).GroupBy(r => r.Reward.Choice)
+            .Where(g => g.Count() > 1).Select(g => (IReadOnlyList<string>)[.. g.Select(r => r.Reward.Label[l])])];
+
+    /// <summary>For the GM: of the rewards of each open choice, only one can be given. Empty when there is none.</summary>
+    public static string OnlyOne(Adventure adventure, AdventureProgress progress, Language l) =>
+        string.Concat(OpenChoices(adventure, progress, l).Select(choice => l.Pick(
+            $" Une seule de ces récompenses, celle que le joueur a choisie, jamais les deux : {string.Join(" ; ", choice.Select(c => $"« {c} »"))}.",
+            $" Only one of these rewards, the one the player chose, never both: {string.Join("; ", choice.Select(c => $"\"{c}\""))}.")));
 
     /// <summary>The planned rewards given so far in this adventure (<see cref="AdventureProgress.Rewarded"/>), every scene.</summary>
     public static IEnumerable<AdventureReward> GivenRewards(Adventure adventure, AdventureProgress progress) =>
@@ -266,6 +283,13 @@ public static class AdventureActions
                 errors.Add(LocalizedText.Create(lang => lang.Pick(
                     $"« rewards » : « {label} » demande que « {item} » soit posé ici, et il n'y est pas : si le personnage le pose, ajoute leave_item ; sinon retire cette récompense de « rewards ».",
                     $"\"rewards\": \"{label}\" needs \"{item}\" to lie here, and it does not: if the character puts it down, add leave_item; otherwise remove this reward from \"rewards\".")));
+                continue;
+            }
+            if (found.Reward.Choice is { } choice && granted.FirstOrDefault(g => g.Reward.Choice == choice) is { } other)
+            {
+                errors.Add(LocalizedText.Create(lang => lang.Pick(
+                    $"« rewards » : « {other.Reward.Label[l]} » et « {label} » sont les deux issues d'un même choix : ne garde que celle que le joueur a choisie, ou aucune s'il n'a pas choisi.",
+                    $"\"rewards\": \"{other.Reward.Label[l]}\" and \"{label}\" are the two ways of one choice: keep only the one the player chose, or neither if they did not choose.")));
                 continue;
             }
             granted.Add(new GrantedReward(found.Key, found.Reward, [.. found.Reward.Grants.Select(g => Grant(g, found.Reward.Label[l], actions))]));
@@ -973,8 +997,12 @@ public static class AdventureActions
                     conditions.Add(l.Pick($"« {item} » posé ici (leave_item)", $"\"{item}\" put down here (leave_item)"));
                 if (reward.Avoids is { } avoided)
                     conditions.Add(l.Pick($"sans le combat « {avoided} »", $"without the fight \"{avoided}\""));
+                if (reward.Choice is { } choice)
+                    foreach (var other in current.PlannedRewards.Where(r => r.Choice == choice && r != reward))
+                        conditions.Add(l.Pick($"si le joueur le choisit ; exclut « {other.Label[l]} »", $"if the player chooses it; excludes \"{other.Label[l]}\""));
                 var state = available.Contains(AdventureProgress.RewardKey(current.Id, index)) ? ""
                     : progress.Used.Contains(AdventureProgress.RewardKey(current.Id, index)) ? l.Pick(" — déjà donnée", " — already given")
+                    : Chosen(current, progress, reward) ? l.Pick(" — perdue (le joueur a choisi l'autre issue)", " — lost (the player chose the other way)")
                     : l.Pick(" — perdue (le combat a eu lieu)", " — lost (the fight took place)");
                 var condition = conditions.Count > 0 ? $" ({string.Join(" ; ", conditions)})" : "";
                 sb.AppendLine($"- « {reward.Label[l]} »{condition} → {DescribeGrants(reward)}{state}");
@@ -1104,11 +1132,12 @@ public static class AdventureActions
     /// <summary>The GM chose to conclude the adventure: rewards, then an epilogue.</summary>
     /// <param name="gained">What the rule system already applied in the final scene (money, items, XP…), not to grant again.</param>
     /// <param name="planned">The final scene's planned rewards still to give (values of the "rewards" field).</param>
-    public static string Ending(AdventureScene scene, Language l, IReadOnlyList<string>? gained = null, IReadOnlyList<string>? planned = null)
+    public static string Ending(AdventureScene scene, Language l, IReadOnlyList<string>? gained = null, IReadOnlyList<string>? planned = null,
+        string onlyOne = "")
     {
         var rewards = planned is { Count: > 0 }
             ? l.Pick($" Récompenses prévues encore à donner : mets dans « rewards » celles que le personnage a méritées ({string.Join(" ; ", planned.Select(p => $"« {p} »"))}) ; les PX ne viennent que de là.",
-                $" Planned rewards still to give: put in \"rewards\" those the character earned ({string.Join("; ", planned.Select(p => $"\"{p}\""))}); XP only come from there.")
+                $" Planned rewards still to give: put in \"rewards\" those the character earned ({string.Join("; ", planned.Select(p => $"\"{p}\""))}); XP only come from there.") + onlyOne
             : "";
         if (scene.Rewards is { } r)
             rewards += scene.PlannedRewards.Count > 0 ? l.Pick($" Autres récompenses : {r[l]}", $" Other rewards: {r[l]}") : l.Pick($" Récompenses prévues : {r[l]}", $" Planned rewards: {r[l]}");

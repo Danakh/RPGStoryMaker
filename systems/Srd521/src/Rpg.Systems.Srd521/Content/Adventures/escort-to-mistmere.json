@@ -133,8 +133,8 @@
       ],
       "plannedRewards": [
         { "label": { "fr": "Chariot livré à Brumelac", "en": "Cart delivered to Mistmere" }, "grants": [{ "type": "award_xp", "amount": 25 }] },
-        { "label": { "fr": "Caisse passée en douce", "en": "Crate slipped through" }, "grants": [{ "type": "give_money", "amount": 10, "currency": "gp" }] },
-        { "label": { "fr": "Reliques remises à la garde", "en": "Relics handed to the watch" }, "grants": [{ "type": "give_money", "amount": 10, "currency": "gp" }] }
+        { "label": { "fr": "Caisse passée en douce", "en": "Crate slipped through" }, "grants": [{ "type": "give_money", "amount": 10, "currency": "gp" }], "choice": "crate" },
+        { "label": { "fr": "Reliques remises à la garde", "en": "Relics handed to the watch" }, "grants": [{ "type": "give_money", "amount": 10, "currency": "gp" }], "choice": "crate" }
       ],
       "rewards": { "fr": "Un seul des deux paiements de 10 po selon le choix (Gilles ou Roderic), aucun si Rask a eu la caisse. La lettre de livraison signée de Gilles sert de preuve à la Guilde.", "en": "Only one of the two 10 GP payments depending on the choice (Giles or Roderic), none if Rask got the crate. Giles's signed delivery letter serves as proof for the Guild." },
       "exits": [

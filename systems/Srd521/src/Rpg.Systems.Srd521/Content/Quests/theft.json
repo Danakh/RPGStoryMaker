@@ -280,8 +280,8 @@
         "npcs": ["{giver.id}", "quest-victim", "quest-thief"],
         "plannedRewards": [
           { "label": {"fr": "Objet retrouvé et prime versée", "en": "Object recovered and bounty paid"}, "grants": "{grants.bounty}" },
-          { "label": "{twist.one}", "grants": "{grants.side}" },
-          { "label": "{twist.two}", "grants": "{grants.side}" }
+          { "label": "{twist.one}", "grants": "{grants.side}", "choice": "side" },
+          { "label": "{twist.two}", "grants": "{grants.side}", "choice": "side" }
         ],
         "rewards": { "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « Le vol chez {victim.name} » accomplie (update_quest).", "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"The Theft at {victim.name}'s\" completed (update_quest)." }
       }

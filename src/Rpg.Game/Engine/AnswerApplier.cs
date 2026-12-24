@@ -148,7 +148,7 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
             Log(new ActionRejected(types, new("Hors des récompenses prévues de l'aventure : ignorées.", "Outside the adventure's planned rewards: ignored.")));
         }
         var rewards = TakeRewards(answer, beforeDice);
-        return WithoutHirePayments(answer, [.. response.Actions.Except(deferred).Except(forbidden), .. decided, .. rewards.SelectMany(r => r.Grants), .. answer.Planned]);
+        return WithoutHirePayments(answer, [.. WithoutRewardsPaidAgain(answer, [.. response.Actions.Except(deferred).Except(forbidden)], rewards), .. decided, .. rewards.SelectMany(r => r.Grants), .. answer.Planned]);
     }
 
     /// <summary>
@@ -192,6 +192,32 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
             progress.Rewarded.Add(reward.Key);
         }
         return rewards;
+    }
+
+    /// <summary>
+    /// The same payment as a reward named in the same answer, written as an action too: it is the reward's, which the engine gives
+    /// (Qwen4 35B A3B: "Departure covered" and give_money 5 GP). The net that asks about it speaks once per answer, and may have
+    /// been spent on something else.
+    /// </summary>
+    private IReadOnlyList<GmAction> WithoutRewardsPaidAgain(Answer answer, IReadOnlyList<GmAction> actions, IReadOnlyList<AdventureActions.GrantedReward> rewards)
+    {
+        var kept = actions.ToList();
+        foreach (var grant in rewards.SelectMany(r => r.Grants))
+        {
+            if (kept.Find(a => !WorldActions.Types.Contains(a.Type) && Likeness.SamePayment(a, grant) && SameKind(a, grant)) is not { } again)
+                continue;
+            kept.Remove(again);
+            answer.Reports.Add(Language.Pick(
+                $"{again.Type} non appliqué : c'est la récompense nommée dans « rewards », que le moteur donne lui-même.",
+                $"{again.Type} not applied: it is the reward named in \"rewards\", which the engine gives itself."));
+            Log(new ActionRejected(again.Type, new("Récompense prévue déjà donnée par cette réponse : ignorée.", "Planned reward already given by this answer: ignored.")));
+        }
+        return kept;
+
+        // Not 5 silver for 5 gold: the texts both write (a currency) are the same.
+        static bool SameKind(GmAction action, GmAction grant) => grant.Arguments.EnumerateObject()
+            .Where(p => p.Name != "reason" && p.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+            .All(p => action.GetText(p.Name) is not { } text || WorldState.SameName(text, p.Value.GetString()!));
     }
 
     /// <summary>A recruit's price paid by the GM in the answer that hires them: the engine takes it with recruit_companion.</summary>
@@ -249,7 +275,7 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
     /// Closing the adventure's quest in its final scene, once the player has acted there (not when presenting it), concludes
     /// the adventure, even when the "scene" field forgot it.
     /// </summary>
-    private bool ClosesAdventureQuest(IReadOnlyList<GmAction> actions) =>
+    public bool ClosesAdventureQuest(IReadOnlyList<GmAction> actions) =>
         Adventure?.Quest is { } quest && Session.Adventure is { Completed: false } progress && Adventure.FindScene(progress.SceneId)!.IsFinal
         && Scene.Transcript.Any(e => e.Role == TranscriptRole.Player) && actions.Any(a => WorldActions.ClosesQuest(a, quest.Title[Language]));
 
