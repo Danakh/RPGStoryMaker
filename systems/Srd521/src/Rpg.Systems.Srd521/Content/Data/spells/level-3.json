@@ -248,6 +248,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "sphere", "feet": 20 },
       "damage": "8d6",
       "damageType": "fire",
       "halfOnSuccess": true
@@ -284,6 +285,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "line", "feet": 100 },
       "damage": "8d6",
       "damageType": "lightning",
       "halfOnSuccess": true,
@@ -349,6 +351,7 @@
       "type": "save",
       "ability": "wisdom",
       "area": "group",
+      "shape": { "type": "cube", "feet": 30 },
       "condition": "charmed"
     }
   },
@@ -514,6 +517,7 @@
       "type": "save",
       "ability": "wisdom",
       "area": "near",
+      "shape": { "type": "cone", "feet": 30 },
       "condition": "frightened",
       "flee": true
     }
@@ -551,6 +555,7 @@
       "type": "save",
       "ability": "constitution",
       "area": "group",
+      "shape": { "type": "sphere", "feet": 20 },
       "condition": "poisoned"
     }
   },
@@ -715,6 +720,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "sphere", "feet": 5 },
       "damage": "3d10",
       "damageType": "lightning",
       "halfOnSuccess": true

@@ -153,6 +153,7 @@ public static class Summons
                 Ability = Ability.Dexterity,
                 Dc = 11 + level,
                 Area = MonsterArea.Near,
+                Shape = new(Rpg.Tactics.AreaShape.Cone, 30),
                 Damage = "2d6",
                 DamageType = DamageType.Fire,
                 HalfOnSuccess = true,

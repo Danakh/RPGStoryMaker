@@ -15,7 +15,7 @@
       {"id": "fist", "name": {"en": "Fist", "fr": "Poing"}, "kind": "melee", "bonus": 9, "reach": 10, "damage": "3d10+6", "damageType": "bludgeoning"}
     ],
     "saveAttacks": [
-      {"id": "boulder-toss", "name": {"en": "Boulder Toss", "fr": "Jet de rocher"}, "ability": "dexterity", "dc": 17, "area": "group", "rangeFeet": 90, "damage": "7d6", "damageType": "bludgeoning", "halfOnSuccess": true, "condition": "prone", "recharge": 6}
+      {"id": "boulder-toss", "name": {"en": "Boulder Toss", "fr": "Jet de rocher"}, "ability": "dexterity", "dc": 17, "area": "group", "shape": {"type": "sphere", "feet": 5}, "rangeFeet": 90, "damage": "7d6", "damageType": "bludgeoning", "halfOnSuccess": true, "condition": "prone", "recharge": 6}
     ]
   },
   {
@@ -92,7 +92,7 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "2d4+4", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "acid"}
     ],
     "saveAttacks": [
-      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 14, "area": "near", "damage": "14d6", "damageType": "acid", "halfOnSuccess": true, "recharge": 5}
+      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 14, "area": "near", "shape": {"type": "line", "feet": 30}, "damage": "14d6", "damageType": "acid", "halfOnSuccess": true, "recharge": 5}
     ]
   },
   {
@@ -111,8 +111,8 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "2d10+4", "damageType": "slashing"}
     ],
     "saveAttacks": [
-      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 14, "area": "near", "damage": "9d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
-      {"id": "slowing-breath", "name": {"en": "Slowing Breath", "fr": "Souffle ralentissant"}, "ability": "constitution", "dc": 14, "area": "near", "hindrance": "slowed"}
+      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 14, "area": "near", "shape": {"type": "line", "feet": 40}, "damage": "9d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
+      {"id": "slowing-breath", "name": {"en": "Slowing Breath", "fr": "Souffle ralentissant"}, "ability": "constitution", "dc": 14, "area": "near", "shape": {"type": "cone", "feet": 30}, "hindrance": "slowed"}
     ]
   }
 ]

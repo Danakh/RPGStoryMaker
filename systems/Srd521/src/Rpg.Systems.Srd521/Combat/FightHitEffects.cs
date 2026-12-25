@@ -242,7 +242,8 @@ public sealed partial class Fight
         var rolled = RollDamage(save.Damage.Expression, critical: false, greatWeapon: false);
         // Within 5 feet: the game's reading on bands, the target and at most one other creature of its side at the same distance.
         int feet = Distance(caster, target);
-        var caught = _order.Where(o => o != target && o != caster && o.OnPartySide == target.OnPartySide && !o.Dead && !Absent(o) && Distance(caster, o) == feet).Take(1).Prepend(target).ToList();
+        var caught = Grid is not null ? _order.Distinct().Where(o => o != target && !o.Dead && !Absent(o) && o.SwallowedBy is null && InEmanation(target, o, Reach)).Prepend(target).ToList()
+            : _order.Where(o => o != target && o != caster && o.OnPartySide == target.OnPartySide && !o.Dead && !Absent(o) && Distance(caster, o) == feet).Take(1).Prepend(target).ToList();
         foreach (var creature in caught.Where(c => !c.Dead))
         {
             var result = RollSave(creature, burst.Ability, dc, null, magical: true);

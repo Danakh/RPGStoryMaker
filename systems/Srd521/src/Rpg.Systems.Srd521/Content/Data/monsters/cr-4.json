@@ -19,7 +19,7 @@
       { "id": "withering-touch", "name": {"en": "Withering Touch", "fr": "Contact flétrissant"}, "kind": "melee", "bonus": 5, "damage": "3d10+3", "damageType": "necrotic" }
     ],
     "saveAttacks": [
-      {"id": "horrific-visage", "name": {"en": "Horrific Visage", "fr": "Visage terrifiant"}, "ability": "wisdom", "dc": 13, "area": "far", "damage": "2d6+3", "damageType": "psychic", "condition": "frightened", "until": "sourceTurnStart", "immuneOnSuccess": true},
+      {"id": "horrific-visage", "name": {"en": "Horrific Visage", "fr": "Visage terrifiant"}, "ability": "wisdom", "dc": 13, "area": "far", "shape": {"type": "cone", "feet": 60, "spares": ["Undead"]}, "damage": "2d6+3", "damageType": "psychic", "condition": "frightened", "until": "sourceTurnStart", "immuneOnSuccess": true},
       {"id": "possession", "name": {"en": "Possession", "fr": "Possession"}, "ability": "charisma", "dc": 13, "recharge": 6, "immuneOnSuccess": true, "possesses": true}
     ]
   },
@@ -189,7 +189,7 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 6, "damage": "1d10+4", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "fire"}
     ],
     "saveAttacks": [
-      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 13, "area": "melee", "damage": "7d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 5}
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 13, "area": "melee", "shape": {"type": "cone", "feet": 15}, "damage": "7d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 5}
     ]
   },
   {

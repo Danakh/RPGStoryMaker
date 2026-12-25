@@ -71,7 +71,7 @@ public sealed partial class Fight
     private CastPlan PrepareReadySpell(string spellId, string targetId, int? slotLevel)
     {
         CheckReady(null, targetId);
-        var (plan, _) = PrepareCast(spellId, targetId, slotLevel);
+        var (plan, _, _) = PrepareCast(spellId, targetId, slotLevel);
         if (!CanBeReadied(plan.Spell.Spell))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"{plan.Spell.Spell.Name[l]} ne peut pas être tenu prêt : il faut un sort lancé par une action, visant un adversaire, sans Concentration.",

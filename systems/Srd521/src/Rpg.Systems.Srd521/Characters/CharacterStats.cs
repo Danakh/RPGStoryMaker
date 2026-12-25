@@ -149,6 +149,9 @@ public sealed partial class CharacterStats
     /// <summary>Draconic Sorcery Elemental Affinity (Sorcerer level 6): the chosen damage type.</summary>
     public DamageType? ElementalAffinity { get; internal set; }
 
+    /// <summary>Evoker Sculpt Spells (Wizard level 6).</summary>
+    public LocalizedText? SculptSpellsSource { get; internal set; }
+
     /// <summary>Evoker Empowered Evocation (Wizard level 10).</summary>
     public LocalizedText? EmpoweredEvocationSource { get; internal set; }
 

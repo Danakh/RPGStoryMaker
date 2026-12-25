@@ -45,9 +45,15 @@ public static class FightCommands
                     abilityWords = [.. abilityWords.Where(w => w != number)];
                 }
             }
+            // On a map, a breath is aimed at a square: "exhale cone e5".
+            var towards = ability.Area is null ? null : TrailingSquare(fight, ref abilityWords, 0);
             int? amount = ability.TakesAmount ? abilityWords.Select(w => int.TryParse(w, out int n) ? n : (int?)null).FirstOrDefault(n => n is not null) : null;
-            fight.UseAbility(ability.Id, new Features.AbilityUse(ally is null || ally == fight.Current ? null : ally.Id, amount, ability.ParseOption?.Invoke(abilityWords)) { EnemyId = enemy });
-            return true;
+            var use = new Features.AbilityUse(ally is null || ally == fight.Current ? null : ally.Id, amount, ability.ParseOption?.Invoke(abilityWords)) { EnemyId = enemy };
+            return fight.Aiming(towards, () =>
+            {
+                fight.UseAbility(ability.Id, use);
+                return true;
+            });
         }
 
         if (fight.Grid is not null && MapCommand(fight, command, rest))
@@ -161,6 +167,8 @@ public static class FightCommands
                 // "boire potion", "use potion-of-healing", "enduire" (the Basic Poison carried), "jeter acide 2", "throw acid 2";
                 // "utiliser potion Mira", "utiliser trousse Mira": given to a companion.
                 // "utiliser gemme 2": the beam at enemy 2; "utiliser gemme cône": its Cone.
+                // On a map, its area is aimed at a square: "utiliser gemme cône e5".
+                var spot = TrailingSquare(fight, ref rest, 1);
                 bool cone = rest.Length > 1 && RulesText.Normalize(rest[^1]) is "cone";
                 if (cone)
                     rest = rest[..^1];
@@ -180,9 +188,17 @@ public static class FightCommands
                     fight.UseItem(pipes.Id, count: enemy is null ? null : int.TryParse(enemy, out int charges) ? charges
                         : throw new LocalizedException($"« {enemy} » : un nombre de charges.", $"\"{enemy}\": a number of charges."));
                 else if (fight.FindConsumable(item) is { Use: Definitions.SaveItemUse } saveItem)
-                    fight.UseItem(saveItem.Id, enemy is null ? null : Target(fight, enemy).Id, cone);
+                    fight.Aiming<object?>(spot, () =>
+                    {
+                        fight.UseItem(saveItem.Id, enemy is null ? null : Target(fight, enemy).Id, cone);
+                        return null;
+                    });
                 else
-                    fight.UseItem(item, receiver?.Id);
+                    fight.Aiming<object?>(spot, () =>
+                    {
+                        fight.UseItem(item, receiver?.Id);
+                        return null;
+                    });
                 return true;
             }
             case "lancer" or "lance" when ItemAndEnemy(rest) is var (thrownName, thrownAt) && fight.FindConsumable(thrownName) is { Use: Definitions.ThrownItemUse } flask:
@@ -230,13 +246,8 @@ public static class FightCommands
                         rest = [.. rest[..k], .. rest[(k + 1)..]];
                         break;
                     }
-                // On a map, a teleport is aimed at a square: "sort pas brumeux e5" / "cast misty step e5".
-                Rpg.Tactics.Cell? aimed = null;
-                if (fight.Grid is not null && rest.Length > 1 && Rpg.Tactics.Cell.TryParse(rest[^1], out var square))
-                {
-                    aimed = square;
-                    rest = rest[..^1];
-                }
+                // On a map, a teleport or an area is aimed at a square: "sort pas brumeux e5" / "cast fireball e5".
+                var aimed = TrailingSquare(fight, ref rest, 1);
                 string? targetId = null;
                 // "sort soins Mira": a character of the party.
                 if (TrailingAlly(fight, rest) is ({ Length: > 0 } spellWords, { } healed))
@@ -255,22 +266,20 @@ public static class FightCommands
                 // not the plain "cast wish" (its narrated "alter reality" uses).
                 if (rest.Length > 1 && RulesText.Normalize(rest[0]) is "souhait" or "wish")
                 {
-                    fight.CastWishSpell(string.Join(' ', rest[1..]), targetId, scroll);
-                    return true;
+                    return fight.Aiming(aimed, () =>
+                    {
+                        fight.CastWishSpell(string.Join(' ', rest[1..]), targetId, scroll);
+                        return true;
+                    });
                 }
                 var spellName = string.Join(' ', rest);
                 if (targetId is null && fight.Enemies.Count(e => !e.Dead) == 1)
                     targetId = fight.Enemies.First(e => !e.Dead).Id;
-                fight.Aimed = aimed;
-                try
+                return fight.Aiming(aimed, () =>
                 {
                     fight.CastSpell(spellName, targetId, slotLevel, metamagic, scroll, overchannel);
-                }
-                finally
-                {
-                    fight.Aimed = null;
-                }
-                return true;
+                    return true;
+                });
             }
             case "aide" or "help" or "h" or "?":
                 // "aide de la terre 2": Land's Aid; "aide 2" / "help 2": the Help action against enemy 2; else the help.
@@ -403,6 +412,15 @@ public static class FightCommands
         "d", "desengagement", "disengage", "e", "esquive", "dodge", "f", "fin", "end", "auto", "aide", "help", "h", "?", "aller", "va", "deplacer", "move", "go",
         "confier", "delegate", "reprendre", "command",
     ];
+
+    /// <summary>On a map, the square a command ends with ("e5"), taken off its words when <paramref name="keep"/> of them are left before it.</summary>
+    private static Rpg.Tactics.Cell? TrailingSquare(Fight fight, ref string[] words, int keep)
+    {
+        if (fight.Grid is null || words.Length <= keep || !Rpg.Tactics.Cell.TryParse(words[^1], out var square))
+            return null;
+        words = words[..^1];
+        return square;
+    }
 
     /// <summary>The commands a map adds: walking to a square, leaving someone to their tactics or taking them back.</summary>
     private static bool MapCommand(Fight fight, string command, string[] rest)
@@ -561,7 +579,7 @@ public static class FightCommands
           … <compagnon>                        soigner un compagnon : sort soins Mira, utiliser potion Mira, imposition Mira
           jeter <objet> <adversaire>           à la place d’une attaque : acide, feu grégeois, eau bénite, huile (main libre)
           utiliser <objet> [adversaire|cône]   objet magique : flûte terrifiante, gemme d’illumination 2, gemme cône, poudre à éternuer, flûte des égouts 2 (charges)
-          sur une carte : aller <case> (aller e5), sort pas brumeux <case> ; confier [nom] à sa tactique, reprendre [nom]
+          sur une carte : aller <case> (aller e5), sort boule de feu <case> (toute zone : sort, souffle, objet), sort pas brumeux <case> ; confier [nom] à sa tactique, reprendre [nom]
           pointe (p), désengagement (d), esquive (e), second souffle (s), fougue
           pointe bonus, désengagement bonus : par une action Bonus (Ruse)
           étincelle <adversaire> | étincelle soins, renvoi : Conduit divin (Étincelle divine, Renvoi des morts-vivants)
@@ -611,7 +629,7 @@ public static class FightCommands
           … <companion>                        heal a companion: cast cure wounds Mira, use potion Mira, lay on hands Mira
           throw <item> <enemy>                 in place of one attack: acid, alchemist’s fire, holy water, oil (free hand)
           use <item> [enemy|cone]              magic item: pipes of haunting, gem of brightness 2, gem cone, dust of sneezing, pipes of the sewers 2 (charges)
-          on a map: move <square> (move e5), cast misty step <square>; delegate [name] to their tactics, command [name]
+          on a map: move <square> (move e5), cast fireball <square> (any area: spell, breath, item), cast misty step <square>; delegate [name] to their tactics, command [name]
           dash (p), disengage (d), dodge (e), second wind (s), action surge
           dash bonus, disengage bonus: as a Bonus Action (Cunning Action)
           spark <enemy> | spark heal, turn undead: Channel Divinity (Divine Spark, Turn Undead)

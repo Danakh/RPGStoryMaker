@@ -40,7 +40,7 @@ public sealed partial class Fight
     /// The abilities the current character can use on themselves right now, one entry per option: the label and hint of the
     /// button and the fight command it sends. Everything comes from the ability's definition.
     /// </summary>
-    public IEnumerable<(AbilityDefinition Ability, LocalizedText Label, string Command, LocalizedText Hint)> UsableAbilities()
+    public IEnumerable<(AbilityDefinition Ability, LocalizedText Label, string Command, LocalizedText Hint, AimedArea? Area)> UsableAbilities()
     {
         if (IsOver || !Current.IsPlayer)
             yield break;
@@ -49,11 +49,13 @@ public sealed partial class Fight
             IReadOnlyList<string?> options = ability.Options is { } offered ? [.. offered(this)] : [null];
             foreach (var option in options)
             {
-                if (CanUseAbility(ability.Id, new AbilityUse(Option: option)) is not null)
+                // On a map, an area may be aimed anywhere, enemies known or not.
+                var area = ability.Area?.Invoke(option) is { } shape ? AreaOf(shape, 0) : null;
+                if (Aiming(area is null ? null : AnyAim(area), () => CanUseAbility(ability.Id, new AbilityUse(Option: option))) is not null)
                     continue;
                 yield return (ability, ability.Label?.Invoke(this, option) ?? ability.Name,
                     string.IsNullOrEmpty(option) ? ability.Command : $"{ability.Command} {option}",
-                    ability.Hint?.Invoke(this, option) ?? ability.Summary);
+                    ability.Hint?.Invoke(this, option) ?? ability.Summary, area);
             }
         }
     }
@@ -278,6 +280,14 @@ public sealed partial class Fight
         {
             fight.Damage(c, source, fight.Find(target.Id), amount, source.DamageType, critical: false, detail);
             fight.CheckOutcome();
+        }
+
+        public AreaCatch? Caught(AreaOfEffect shape)
+        {
+            if (fight.Grid is null)
+                return null;
+            var caught = fight.CaughtByCurrent(shape, 0, Fight.AreaName);
+            return new(caught is not null, [.. (caught ?? []).Select(t => new AbilityTarget(t.Id, t.Name, t.HitPoints, t.MaxHitPoints, t == c) { Enemy = t.IsEnemy, Feet = fight.Distance(c, t) })]);
         }
 
         public int SpellSaveDc(CharacterSpell known) => fight.Stats().SpellSaveDc(known.Ability) + (fight.InnateFor(known) ? 1 : 0);

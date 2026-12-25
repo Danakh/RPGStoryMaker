@@ -162,6 +162,11 @@ public sealed partial class Fight
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"{inner.Name[l]} n’a pas d’effet que {wish.Name[l]} puisse jouer ainsi en combat.", $"{inner.Name[l]} has no effect {wish.Name[l]} can play this way in a fight.")));
 
+        // On a map, a square out of reach is refused before anything is spent.
+        bool aimedAtSquare = Grid is not null && Aimed is not null && inner.Effect.Shape is { AllAround: false };
+        if (aimedAtSquare)
+            CheckAim(pc, inner.Effect.Shape!, inner.RangeFeet ?? 0, Aimed!.Value, inner.Name);
+
         bool bonus = wish.CastingTime == SpellCastingTime.BonusAction;
         if (bonus ? pc.BonusActionUsed : pc.ActionUsed)
             throw new LocalizedException(bonus
@@ -197,7 +202,7 @@ public sealed partial class Fight
             if (target is not null && (!target.IsPlayer || target.Dead))
                 throw new LocalizedException("Cible invalide : un membre du groupe.", "Invalid target: a member of the party.");
         }
-        else if (NeedsTarget(inner))
+        else if (NeedsTarget(inner) && !aimedAtSquare)
         {
             if (targetId is null)
                 throw new LocalizedException("Précisez l’adversaire visé (numéro).", "Specify the targeted enemy (number).");
@@ -227,7 +232,7 @@ public sealed partial class Fight
                 SaveSpell(pc, innerPlan, save, dc, target);
                 break;
             case SpellSpecialEffect:
-                SpecialOf(inner)?.Cast(this, new SpecialCast(pc, innerPlan, dc, target));
+                SpecialOf(inner)?.Cast(this, new SpecialCast(pc, innerPlan, dc, target) { Placed = PlaceSpell(pc, innerPlan, target, Aimed) });
                 break;
         }
         RefreshPlayerArmorClass();

@@ -337,6 +337,7 @@
       "type": "save",
       "ability": "constitution",
       "area": "group",
+      "shape": { "type": "sphere", "feet": 10 },
       "damage": "3d8",
       "damageType": "thunder",
       "halfOnSuccess": true
@@ -374,6 +375,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "cube", "feet": 20 },
       "condition": "restrained"
     }
   },
@@ -1642,6 +1644,7 @@
       "type": "save",
       "ability": "constitution",
       "area": "group",
+      "shape": { "type": "sphere", "feet": 5 },
       "damage": "2d10",
       "damageType": "radiant",
       "halfOnSuccess": true

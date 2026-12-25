@@ -12,6 +12,9 @@ public static partial class CombatTactics
     /// <summary>What each Opportunity Attack on the way takes off a plan's worth.</summary>
     private const double ProvokedPenalty = 0.15;
 
+    /// <summary>What ending the turn in an area that hurts leaves of a plan's worth.</summary>
+    private const double HarmPenalty = 0.6;
+
     private static Plan? BestGridPlan(Fight fight, Combatant attacker, IReadOnlyList<Combatant> targets, Combatant? preferred)
     {
         var grid = fight.Grid!;
@@ -54,10 +57,15 @@ public static partial class CombatTactics
 
         void Consider(AttackOption option, Combatant target, Cell from, int cost, bool disengage)
         {
+            bool harmed = false;
+            if (fight.LingeringAreas.Count > 0)
+                harmed = from == here ? fight.InHarmsWay(attacker) : grid.From(attacker, from, () => fight.InHarmsWay(attacker));
             double score = from == here ? fight.ExpectedDamage(attacker, option, target, fight.Distance(attacker, target))
                 : grid.From(attacker, from, () => fight.ExpectedDamage(attacker, option, target, fight.Distance(attacker, target)));
             if (preferred is not null && target == preferred && targets.Count > 1)
                 score *= 1.25;
+            if (harmed)
+                score *= HarmPenalty;
             if (from != here && !disengage)
                 score *= Math.Max(0.25, 1 - ProvokedPenalty * fight.Provoked(attacker, cost, reach!.PathTo(from)).Count);
             var plan = new Plan(option, target, from != here, disengage, score) { To = from == here ? null : from };

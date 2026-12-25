@@ -90,7 +90,7 @@ public sealed partial class Fight
     /// </summary>
     private void MinorElementalsDamage(Combatant pc, Combatant target, bool critical)
     {
-        if (!HasEffect(pc, "conjure-minor-elementals") || target.Dead || !InMelee(pc, target)
+        if (!HasEffect(pc, "conjure-minor-elementals") || target.Dead || !InEmanation(pc, target, 15)
             || !_catalog.Spells.TryGetValue("conjure-minor-elementals", out var spell))
             return;
         DamageType[] types = [DamageType.Fire, DamageType.Cold, DamageType.Lightning, DamageType.Acid];
@@ -112,9 +112,12 @@ public sealed partial class Fight
             As(caster, () => WoodlandBeingsOf(caster, enemy));
     }
 
+    /// <summary>The Emanation of Conjure Woodland Beings, in feet.</summary>
+    private const int WoodlandBeingsFeet = 10;
+
     private void WoodlandBeingsOf(Combatant caster, Combatant enemy)
     {
-        if (enemy.Dead || enemy.IsPlayer || enemy.GuardiansTurn == _turnCounter || IsOver || !InMelee(caster, enemy))
+        if (enemy.Dead || enemy.IsPlayer || enemy.GuardiansTurn == _turnCounter || IsOver || !InEmanation(caster, enemy, WoodlandBeingsFeet))
             return;
         // Cast from a prepared spell or from a scroll: the spell's own list gives the casting ability.
         if (!_catalog.Spells.TryGetValue("conjure-woodland-beings", out var spell)
@@ -183,7 +186,7 @@ public sealed partial class Fight
             {
                 fight.Say(cast.Line("des esprits de la nature entourent le personnage (Émanation de 3 m, Concentration) : un adversaire au contact effectue un JS de Sagesse quand il y entre ou y termine son tour (5d8 dégâts de force, la moitié en cas de réussite).",
                     "nature spirits surround the character (10-foot Emanation, Concentration): an enemy in melee makes a Wisdom saving throw when it enters or ends its turn there (5d8 Force damage, half on a success)."));
-                foreach (var enemy in fight.Enemies.Where(e => !e.Dead && fight.InMelee(e)).ToList())
+                foreach (var enemy in fight.Enemies.Where(e => !e.Dead && fight.InEmanation(fight.Actor, e, WoodlandBeingsFeet)).ToList())
                     fight.WoodlandBeings(enemy);
             },
         },

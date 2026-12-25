@@ -123,7 +123,7 @@
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "piercing", "extraDamage": "2d6", "extraDamageType": "poison"}
     ],
     "saveAttacks": [
-      {"id": "petrifying-gaze", "name": {"en": "Petrifying Gaze", "fr": "Regard pétrifiant"}, "ability": "constitution", "dc": 12, "bonusAction": true, "recharge": 4, "area": "near", "condition": "restrained", "repeatSave": true, "worsens": "petrified", "lasting": {"end": "cure"}}
+      {"id": "petrifying-gaze", "name": {"en": "Petrifying Gaze", "fr": "Regard pétrifiant"}, "ability": "constitution", "dc": 12, "bonusAction": true, "recharge": 4, "area": "near", "shape": {"type": "cone", "feet": 30}, "condition": "restrained", "repeatSave": true, "worsens": "petrified", "lasting": {"end": "cure"}}
     ]
   },
   {
@@ -159,7 +159,7 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 5, "damage": "1d10+3", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "lightning"}
     ],
     "saveAttacks": [
-      {"id": "lightning-breath", "name": {"en": "Lightning Breath", "fr": "Souffle de foudre"}, "ability": "dexterity", "dc": 12, "area": "near", "damage": "6d6", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5}
+      {"id": "lightning-breath", "name": {"en": "Lightning Breath", "fr": "Souffle de foudre"}, "ability": "dexterity", "dc": 12, "area": "near", "shape": {"type": "line", "feet": 30}, "damage": "6d6", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5}
     ]
   },
   {
@@ -213,7 +213,7 @@
       {"id": "slam", "name": {"en": "Slam", "fr": "Coup"}, "kind": "melee", "bonus": 6, "damage": "2d6+4", "damageType": "bludgeoning"}
     ],
     "saveAttacks": [
-      {"id": "unsettling-visage", "name": {"en": "Unsettling Visage", "fr": "Visage déstabilisant"}, "ability": "wisdom", "dc": 12, "area": "melee", "condition": "frightened", "repeatSave": true, "recharge": 6}
+      {"id": "unsettling-visage", "name": {"en": "Unsettling Visage", "fr": "Visage déstabilisant"}, "ability": "wisdom", "dc": 12, "area": "melee", "shape": {"type": "emanation", "feet": 15}, "condition": "frightened", "repeatSave": true, "recharge": 6}
     ]
   },
   {
@@ -233,8 +233,8 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 6, "damage": "1d10+4", "damageType": "slashing"}
     ],
     "saveAttacks": [
-      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 13, "area": "melee", "damage": "4d10", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
-      {"id": "weakening-breath", "name": {"en": "Weakening Breath", "fr": "Souffle affaiblissant"}, "ability": "strength", "dc": 13, "area": "melee", "hindrance": "weakened"}
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 13, "area": "melee", "shape": {"type": "cone", "feet": 15}, "damage": "4d10", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
+      {"id": "weakening-breath", "name": {"en": "Weakening Breath", "fr": "Souffle affaiblissant"}, "ability": "strength", "dc": 13, "area": "melee", "shape": {"type": "cone", "feet": 15}, "hindrance": "weakened"}
     ]
   },
   {
@@ -253,7 +253,7 @@
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1d8+3", "damageType": "piercing", "extraDamage": "1d6", "extraDamageType": "fire"}
     ],
     "saveAttacks": [
-      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 12, "area": "melee", "damage": "5d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 5}
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 12, "area": "melee", "shape": {"type": "cone", "feet": 15}, "damage": "5d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 5}
     ]
   },
   {
@@ -384,7 +384,7 @@
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 6, "damage": "2d6+4", "damageType": "piercing", "conditionOnHit": "prone", "conditionOnHitMaxSize": "large"}
     ],
     "saveAttacks": [
-      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 12, "area": "melee", "damage": "4d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5}
+      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 12, "area": "melee", "shape": {"type": "cone", "feet": 15}, "damage": "4d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5}
     ]
   },
   {

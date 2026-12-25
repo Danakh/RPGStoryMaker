@@ -75,7 +75,21 @@ public sealed partial class Fight
         }
     }
 
-    private (CastPlan Plan, Combatant? Target) PrepareCast(string spellId, string? targetId, int? slotLevel, string? metamagic = null, bool scroll = false)
+    /// <summary>The same, with where a spell with an area would fall on a map.</summary>
+    private (CastPlan Plan, AreaPlacement? Placed)? PlanPlacedCast(string spellId, string? targetId)
+    {
+        try
+        {
+            var (plan, _, placed) = PrepareCast(spellId, targetId, null);
+            return (plan, placed);
+        }
+        catch (LocalizedException)
+        {
+            return null;
+        }
+    }
+
+    private (CastPlan Plan, Combatant? Target, AreaPlacement? Placed) PrepareCast(string spellId, string? targetId, int? slotLevel, string? metamagic = null, bool scroll = false)
     {
         EnsureCanAct();
         var pc = Current;
@@ -115,6 +129,7 @@ public sealed partial class Fight
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} est déjà prêt.", $"{spell.Name[l]} is already readied.")));
 
         Combatant? target = null;
+        AreaPlacement? placed = null;
         if (TargetsAlly(spell))
         {
             bool stabilize = SpecialOf(spell)?.TargetsDying == true;
@@ -155,6 +170,23 @@ public sealed partial class Fight
             }
             if (SpecialOf(spell)?.Check?.Invoke(this, target ?? pc, spell) is { } cannot)
                 throw new LocalizedException(cannot);
+        }
+        // On a map, an area is aimed at a square, or laid to catch the enemy named, or the most enemies.
+        else if (Grid is not null && spell.Effect?.Shape is not null)
+        {
+            if (Aimed is null && targetId is not null)
+            {
+                target = Find(targetId);
+                if (target.Dead || target.OnPartySide || Absent(target))
+                    throw new LocalizedException("Cible invalide.", "Invalid target.");
+                if (CharmedAgainst(pc, target))
+                    throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{pc.Name[l]}, charmé, ne peut pas viser {target.Name[l]}.", $"{pc.Name[l]}, charmed, can’t target {target.Name[l]}.")));
+            }
+            if (SpecialOf(spell)?.Check?.Invoke(this, target ?? pc, spell) is { } useless)
+                throw new LocalizedException(useless);
+            placed = PlaceSpell(pc, plan, target, Aimed, Uses(meta, "distant"), Uses(meta, "careful")) ?? throw new LocalizedException(LocalizedText.Create(l => target is not null
+                ? l.Pick($"{spell.Name[l]} ne peut pas atteindre {target.Name[l]} d’ici.", $"{spell.Name[l]} cannot reach {target.Name[l]} from here.")
+                : l.Pick($"Aucun adversaire connu à portée de {spell.Name[l]}.", $"No known enemy within reach of {spell.Name[l]}.")));
         }
         else if (NeedsTarget(spell))
         {
@@ -200,7 +232,7 @@ public sealed partial class Fight
         {
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Aucun adversaire au contact pour {spell.Name[l]}.", $"No enemy in melee for {spell.Name[l]}.")));
         }
-        return (plan, target);
+        return (plan, target, placed);
     }
 
     /// <summary>
@@ -214,7 +246,7 @@ public sealed partial class Fight
             MoveHuntersMark(moved, targetId);
             return;
         }
-        var (plan, target) = PrepareCast(spellId, targetId, slotLevel, metamagic, scroll);
+        var (plan, target, placed) = PrepareCast(spellId, targetId, slotLevel, metamagic, scroll);
         var pc = Current;
         var spell = plan.Spell.Spell;
         var meta = CheckMetamagics(spell, metamagic);
@@ -308,7 +340,7 @@ public sealed partial class Fight
         if (!wasActive)
             SpecialOf(spell)?.Started?.Invoke(this, pc);
         // A monster warded by Sanctuary: a harmful spell aimed at it may be lost (attack rolls are checked by the attack).
-        bool warded = target is { IsEnemy: true, SanctuaryDc: > 0 }
+        bool warded = target is { IsEnemy: true, SanctuaryDc: > 0 } && placed is null
             && (spell.Effect is SpellSaveEffect or SpellMissilesEffect || SpecialOf(spell) is { NeedsEnemy: true })
             && StoppedByMonsterSanctuary(pc, target);
         int overchannelUses = overchanneling ? BeginOverchannel(spell) : 0;
@@ -328,10 +360,10 @@ public sealed partial class Fight
                 HealSpell(pc, plan, heal, ability, target);
                 break;
             case SpellSaveEffect save:
-                SaveSpell(pc, plan, save, dc, target);
+                SaveSpell(pc, plan, save, dc, target, placed);
                 break;
             case SpellSpecialEffect:
-                SpecialOf(spell)?.Cast(this, new SpecialCast(pc, plan, dc, target));
+                SpecialOf(spell)?.Cast(this, new SpecialCast(pc, plan, dc, target) { Placed = placed });
                 break;
         }
         if (overchanneling)
@@ -494,7 +526,7 @@ public sealed partial class Fight
         if (spell.IsCantrip || spell.CastingTime != SpellCastingTime.Action || target.Monster is null
             || spell.Effect is not (SpellAttackEffect or SpellMissilesEffect or SpellRaysEffect or SpellSaveEffect { Damage: not null } or SpellSpecialEffect { Id: SpiritGuardiansId }))
             return 0;
-        if (PlanCast(spell.Id, NeedsTarget(spell) ? target.Id : null) is not { } plan)
+        if (PlanPlacedCast(spell.Id, NeedsTarget(spell) ? target.Id : null) is not var (plan, placed))
             return 0;
         switch (spell.Effect)
         {
@@ -516,7 +548,9 @@ public sealed partial class Fight
             }
             case SpellSaveEffect { Damage: { } damage, DamageType: { } type } save:
             {
-                var reached = save.Area switch
+                // On a map, the friends caught count against the spell.
+                var spared = placed is null ? [] : Spared(Actor, placed, SparedCount(plan, careful: false));
+                var reached = placed is not null ? placed.Caught.Except(spared).ToList() : save.Area switch
                 {
                     SpellArea.Melee => Enemies.Where(e => !e.Dead && !Absent(e) && InMelee(e)).ToList(),
                     SpellArea.Near => Enemies.Where(e => !e.Dead && !Absent(e) && InNear(e, save)).ToList(),
@@ -526,14 +560,14 @@ public sealed partial class Fight
                 int dc = Stats().SpellSaveDc(known.Ability) + (InnateFor(known) ? 1 : 0);
                 double average = AttackOption.Average(DiceExpression.Parse(plan.Dice(damage)));
                 double total = 0;
-                foreach (var enemy in reached.Where(e => e.Monster is not null))
+                foreach (var enemy in reached.Where(e => e.Monster is not null || placed is not null))
                 {
                     double fail = SpellSaveFailChance(enemy, save.Ability, dc);
                     double factor = fail + (save.HalfOnSuccess ? (1 - fail) / 2 : 0);
                     double damageDone = average * DefenseFactor(enemy, type) * factor
                         + (save.ExtraDamage is { } extraDamage && save.ExtraDamageType is { } extraType
                             ? AttackOption.Average(ScaledDice(known.Spell, extraDamage)) * DefenseFactor(enemy, extraType) * factor : 0);
-                    total += Math.Min(enemy.HitPoints, damageDone);
+                    total += (enemy.OnPartySide ? -FriendWeight : 1) * Math.Min(enemy.HitPoints, damageDone);
                 }
                 return total;
             }
@@ -545,10 +579,10 @@ public sealed partial class Fight
     }
 
     /// <summary>The chance a monster fails a saving throw against a spell (Magic Resistance: with Advantage).</summary>
-    private static double SpellSaveFailChance(Combatant enemy, Ability ability, int dc)
+    private double SpellSaveFailChance(Combatant enemy, Ability ability, int dc)
     {
-        double fail = Math.Clamp((dc - enemy.Monster!.SavingThrow(ability) - 1) / 20.0, 0.05, 0.95);
-        return enemy.Monster.Traits.OfType<MagicResistanceTrait>().Any() ? fail * fail : fail;
+        double fail = Math.Clamp((dc - (enemy.Monster?.SavingThrow(ability) ?? CreatureOf(enemy).SavingThrowModifier(ability)) - 1) / 20.0, 0.05, 0.95);
+        return enemy.Monster is { } stats && stats.Traits.OfType<MagicResistanceTrait>().Any() ? fail * fail : fail;
     }
 
     /// <summary>
@@ -689,16 +723,31 @@ public sealed partial class Fight
     /// <summary>How far a <see cref="SpellArea.Near"/> spell reaches unless it says otherwise.</summary>
     private const int NearFeet = 30;
 
-    private void SaveSpell(Combatant pc, CastPlan plan, SpellSaveEffect save, int dc, Combatant? target)
+    /// <param name="placed">On a map, where the area falls; null: the best place for it now (a spell released or duplicated).</param>
+    private void SaveSpell(Combatant pc, CastPlan plan, SpellSaveEffect save, int dc, Combatant? target, AreaPlacement? placed = null)
     {
         var spell = plan.Spell.Spell;
+        placed ??= PlaceSpell(pc, plan, target, Aimed);
+        if (Grid is not null && save.Shape is not null && placed is null)
+        {
+            Say(LocalizedText.Create(l => l.Pick($"  {spell.Name[l]} n’atteint personne d’ici.", $"  {spell.Name[l]} reaches nobody from here.")));
+            return;
+        }
+        if (placed is not null)
+            SayCaught(spell.Name, placed);
+        var ground = placed is null ? null : Written(AreaSquares(pc, placed.Shape, placed.Aim));
         // Grease: the area on the ground at the target's distance, then for the rest of the fight.
         if (save.Lingers && save.Condition is { } lingering && save.Damage is null)
         {
-            LayArea(new LingeringArea(BandOf(target!), save.Ability, dc, lingering, spell.Name) { Squares = SquaresAround(target!, 1) });
+            LayArea(new LingeringArea(target is null ? CombatRange.Near : BandOf(target), save.Ability, dc, lingering, spell.Name) { Squares = ground, OwnerId = ground is null ? null : pc.Id });
             return;
         }
-        var targets = save.Area switch
+        // Sculpt Spells, Careful Spell: the friends chosen succeed on the save, and take nothing.
+        var spared = placed is null ? [] : Spared(pc, placed, SparedCount(plan, _careful));
+        if (spared.Count > 0)
+            Say(LocalizedText.Create(l => l.Pick($"  Épargnés : {string.Join(", ", spared.Select(s => s.Name[l]))} ({(_careful ? "Sort prévenant" : Stats().SculptSpellsSource![l])}).",
+                $"  Spared: {string.Join(", ", spared.Select(s => s.Name[l]))} ({(_careful ? "Careful Spell" : Stats().SculptSpellsSource![l])}).")));
+        var targets = placed is not null ? [.. placed.Caught.Except(spared)] : save.Area switch
         {
             SpellArea.Melee => Enemies.Where(e => !e.Dead && !Absent(e) && InMelee(e)).ToList(),
             SpellArea.Near => Enemies.Where(e => !e.Dead && !Absent(e) && InNear(e, save)).ToList(),
@@ -748,7 +797,8 @@ public sealed partial class Fight
             }
             if (!failed || t.Dead)
                 continue;
-            if (spell.Concentration)
+            // A friend a monster's Concentration already holds stays under that one.
+            if (spell.Concentration && (t.IsEnemy || t.ConcentrationBy is null))
                 t.ConcentrationBy = pc.Id;
             if (save.Confuse)
             {
@@ -767,9 +817,13 @@ public sealed partial class Fight
             }
             if (save.Condition is { } condition && ApplyCondition(t, effect, spell.Name, pc))
             {
-                if (spell.Concentration)
+                // On the party's side, a condition ends with the fight at the latest (ResultingSheetOf).
+                if (spell.Concentration || t.IsPlayer)
                     t.SpellConditions = [.. t.SpellConditions, condition.ToString()];
-                if (save.Flee)
+                // Hypnotic Pattern on a friend: "Charmed… while Charmed, the creature has the Incapacitated condition and a Speed of 0".
+                if (t.OnPartySide && condition == Condition.Charmed && ApplyCondition(t, effect with { Condition = new(Condition.Incapacitated) }, spell.Name, pc))
+                    t.SpellConditions = [.. t.SpellConditions, nameof(Condition.Incapacitated)];
+                if (save.Flee && t.IsEnemy)
                     t.Fleeing = true;
                 if (save.RecurringDamage && save.Damage is not null)
                 {
@@ -779,16 +833,20 @@ public sealed partial class Fight
                     t.HoldSpell = spell.Id;
                 }
             }
-            if (save.Push && InMelee(t))
+            if (save.Push && (placed is not null || InMelee(t)))
             {
                 var pushed = Push(t);
                 Say(LocalizedText.Create(l => $"  {pushed[l]}."));
             }
         }
+        // On a map, where friends may be held too, the Concentration that holds those caught is kept on the caster's sheet: damage or
+        // another such spell ends it, and frees them.
+        if (placed is not null && spell.Concentration && !HasEffect(spell.Id) && _order.Any(c => !c.Dead && c.ConcentrationBy == pc.Id))
+            ActorSheet = ActorSheet with { ActiveSpells = [.. ActorSheet.ActiveSpells, spell.Id] };
         // Wall of Fire, Black Tentacles, Cloudkill, Insect Plague: the area stays where it was cast (until the Concentration ends).
-        if (save.Lingers && save.Damage is not null && target is not null && !IsOver)
-            AddLingering(new LingeringArea(BandOf(target), save.Ability, dc, save.Condition, spell.Name, plan.Dice(save.Damage), save.DamageType, save.HalfOnSuccess,
-                spell.Id, spell.Concentration) { Squares = SquaresAround(target, 2) });
+        if (save.Lingers && save.Damage is not null && (target is not null || placed is not null) && !IsOver)
+            AddLingering(new LingeringArea(target is null ? CombatRange.Near : BandOf(target), save.Ability, dc, save.Condition, spell.Name, plan.Dice(save.Damage), save.DamageType, save.HalfOnSuccess,
+                spell.Id, spell.Concentration) { Squares = ground, OwnerId = ground is null ? null : pc.Id });
     }
 
     /// <summary>
@@ -876,7 +934,8 @@ public sealed partial class Fight
         foreach (var summoned in Allies.Where(a => a.SummonedBy == Actor.Id && a.SummonSpell is not null && !a.Dead).ToList())
             Vanish(summoned);
         EndConcentrationAreas();
-        foreach (var enemy in Enemies.Where(e => (e.ConcentrationBy ?? HeroId) == Actor.Id))
+        // On a map, friends may have been caught too.
+        foreach (var enemy in Enemies.Where(e => (e.ConcentrationBy ?? HeroId) == Actor.Id).Concat(PartySide.Where(p => p.ConcentrationBy == Actor.Id)).ToList())
         {
             enemy.ConcentrationBy = null;
             foreach (var condition in enemy.SpellConditions)
@@ -949,7 +1008,7 @@ public sealed partial class Fight
         if (c.IsEnemy && !c.Dead)
             SpiritGuardians(c);
         if (c.OnPartySide && !c.Dead)
-            foreach (var guarded in Enemies.Where(e => InMelee(e, c)).ToList())
+            foreach (var guarded in Enemies.Where(e => InEmanation(e, c, SpiritGuardiansFeet)).ToList())
                 MonsterSpiritGuardians(guarded, c);
         EndConfusion(c);
         var condition = c.HoldCondition ?? Condition.Paralyzed;
@@ -1004,7 +1063,7 @@ public sealed partial class Fight
     private void SpiritGuardiansOf(Combatant caster, Combatant enemy)
     {
         if (!HasEffect("spirit-guardians") || enemy.Dead || enemy.IsPlayer || enemy.GuardiansTurn == _turnCounter || IsOver
-            || !InMelee(caster, enemy))
+            || !InEmanation(caster, enemy, SpiritGuardiansFeet))
             return;
         if (Stats().Spells.FirstOrDefault(s => s.Spell.Effect is SpellSpecialEffect { Id: "spirit-guardians" }) is not { } known)
             return;
@@ -1167,6 +1226,14 @@ public sealed partial class Fight
             target.Conditions = target.Conditions.Without(Condition.Charmed);
             target.SpellConditions = [.. target.SpellConditions.Where(c => c != nameof(Condition.Charmed))];
             target.CharmedBy = null;
+            Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} n’est plus charmé (il a subi des dégâts).", $"  {target.Name[l]} is no longer charmed (it took damage).")));
+        }
+        // Hypnotic Pattern caught a friend: damage ends it.
+        if (damage > 0 && target.IsPlayer && target.CharmedBy is null && target.Conditions.Has(Condition.Charmed) && Party.Any(p => p.Id == target.ConcentrationBy))
+        {
+            foreach (var held in new[] { Condition.Charmed, Condition.Incapacitated }.Where(c => target.SpellConditions.Contains(c.ToString())))
+                target.Conditions = target.Conditions.Without(held);
+            target.SpellConditions = [.. target.SpellConditions.Where(c => c is not (nameof(Condition.Charmed) or nameof(Condition.Incapacitated)))];
             Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} n’est plus charmé (il a subi des dégâts).", $"  {target.Name[l]} is no longer charmed (it took damage).")));
         }
         if (damage <= 0 || target.IsPlayer)

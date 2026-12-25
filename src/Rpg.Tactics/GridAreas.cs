@@ -13,6 +13,8 @@ public enum AreaShape
     Line,
     /// <summary>Around a creature's whole space: its size is the distance from it.</summary>
     Emanation,
+    /// <summary>A straight wall centered on the square aimed at, across the way from the creature that raises it: its size is the length.</summary>
+    Wall,
 }
 
 /// <param name="Size">Radius, length, side or distance, in squares.</param>
@@ -26,25 +28,40 @@ public static class GridAreas
     /// <param name="aim">The square aimed at: the center, or the direction from the creature.</param>
     public static IReadOnlySet<Cell> Squares(TacticalMap map, GridArea area, Footprint origin, Cell aim)
     {
+        var covers = Template(map, area, origin, aim);
+        return map.Cells().Where(covers).ToHashSet();
+    }
+
+    /// <summary>
+    /// Whether each square asked for is covered: what tells who is caught without drawing the whole area, when many places to lay
+    /// it are compared.
+    /// </summary>
+    public static Func<Cell, bool> Template(TacticalMap map, GridArea area, Footprint origin, Cell aim)
+    {
         double ox = origin.Anchor.X + origin.Side / 2.0, oy = origin.Anchor.Y + origin.Side / 2.0;
         double dx = aim.X + 0.5 - ox, dy = aim.Y + 0.5 - oy, length = Math.Sqrt(dx * dx + dy * dy);
         (double X, double Y) way = length < 1e-9 ? (1, 0) : (dx / length, dy / length);
         // Cones and lines start from the edge of the creature's space, on the side aimed at.
         double edge = origin.Side / 2.0 / Math.Max(Math.Abs(way.X), Math.Abs(way.Y));
         var block = Block(area, origin, aim, way);
+        var source = area.Shape is AreaShape.Sphere or AreaShape.Wall || area is { Shape: AreaShape.Cube, FromSelf: false } ? new Footprint(aim, 1) : origin;
+
+        // The geometry first: sight costs more.
+        return cell => map.Contains(cell) && !map.Opaque(cell) && Covers(cell) && GridSight.Visible(map, source, new Footprint(cell, 1));
 
         bool Covers(Cell cell)
         {
-            double px = cell.X + 0.5 - ox, py = cell.Y + 0.5 - oy;
+            double px = cell.X + 0.5 - ox, py = cell.Y + 0.5 - oy, sx = cell.X - aim.X, sy = cell.Y - aim.Y;
             switch (area.Shape)
             {
                 case AreaShape.Sphere:
-                    double sx = cell.X - aim.X, sy = cell.Y - aim.Y;
                     return Math.Sqrt(sx * sx + sy * sy) <= area.Size + 0.25;
                 case AreaShape.Emanation:
                     return origin.Distance(new Footprint(cell, 1)) <= area.Size;
                 case AreaShape.Cube:
                     return block.Contains(cell);
+                case AreaShape.Wall:
+                    return Math.Abs(sx * way.Y - sy * way.X) <= area.Size / 2.0 + 1e-9 && Math.Abs(sx * way.X + sy * way.Y) <= area.Width / 2.0 + 1e-9;
                 default:
                     double along = px * way.X + py * way.Y - edge, aside = Math.Abs(px * way.Y - py * way.X);
                     if (origin.Contains(cell) || along <= 0 || along > area.Size + 1e-9)
@@ -52,9 +69,6 @@ public static class GridAreas
                     return area.Shape == AreaShape.Cone ? aside <= along / 2 + 0.25 : aside <= area.Width / 2.0 + 1e-9;
             }
         }
-
-        var source = area.Shape is AreaShape.Sphere || area is { Shape: AreaShape.Cube, FromSelf: false } ? new Footprint(aim, 1) : origin;
-        return map.Cells().Where(c => !map.Opaque(c) && Covers(c) && GridSight.Visible(map, source, new Footprint(c, 1))).ToHashSet();
     }
 
     private static Footprint Block(GridArea area, Footprint origin, Cell aim, (double X, double Y) way)

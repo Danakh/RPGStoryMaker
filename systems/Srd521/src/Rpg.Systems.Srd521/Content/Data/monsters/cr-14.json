@@ -20,7 +20,7 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 11, "reach": 10, "damage": "2d6+6", "damageType": "slashing", "extraDamage": "1d8", "extraDamageType": "acid"}
     ],
     "saveAttacks": [
-      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 18, "area": "far", "damage": "12d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
+      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 18, "area": "far", "shape": {"type": "line", "feet": 60}, "damage": "12d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
       {"id": "cloud-of-insects", "name": {"en": "Cloud of Insects", "fr": "Nuage d’insectes"}, "ability": "dexterity", "dc": 17, "area": "single", "rangeFeet": 120, "damage": "4d10", "damageType": "poison"}
     ],
     "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
@@ -46,8 +46,8 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 11, "reach": 10, "damage": "2d10+6", "damageType": "slashing", "extraDamage": "1d8", "extraDamageType": "acid"}
     ],
     "saveAttacks": [
-      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 18, "area": "far", "damage": "12d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
-      {"id": "slowing-breath", "name": {"en": "Slowing Breath", "fr": "Souffle ralentissant"}, "ability": "constitution", "dc": 18, "area": "far", "hindrance": "slowed"},
+      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 18, "area": "far", "shape": {"type": "line", "feet": 60}, "damage": "12d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
+      {"id": "slowing-breath", "name": {"en": "Slowing Breath", "fr": "Souffle ralentissant"}, "ability": "constitution", "dc": 18, "area": "far", "shape": {"type": "cone", "feet": 60}, "hindrance": "slowed"},
       {"id": "giggling-magic", "name": {"en": "Giggling Magic", "fr": "Gloussement magique"}, "ability": "charisma", "dc": 17, "area": "single", "rangeFeet": 90, "damage": "7d6", "damageType": "psychic"}
     ],
     "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [

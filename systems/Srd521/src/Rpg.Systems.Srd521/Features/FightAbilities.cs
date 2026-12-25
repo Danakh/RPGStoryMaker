@@ -37,9 +37,15 @@ internal static class FightAbilities
             .FirstOrDefault(m => m.Id == use.Option || RulesText.Normalize(m.Name.French) == key || RulesText.Normalize(m.Name.English) == key);
     }
 
-    /// <summary>The enemies a Breath Weapon reaches: a 15-foot Cone, the enemies in melee; a 30-foot Line, the two nearest within 30 feet.</summary>
-    private static List<AbilityTarget> BreathTargets(IRulesContext context, string? shape) => shape == "line"
-        ? [.. context.Enemies.Where(e => e.Feet <= 30).OrderBy(e => e.Feet).Take(2)]
+    private static Definitions.AreaOfEffect BreathArea(string? shape) => shape == "line" ? new(Rpg.Tactics.AreaShape.Line, 30) : new(Rpg.Tactics.AreaShape.Cone, 15);
+
+    /// <summary>Whether a breath can be let out: an enemy within its reach, or on a map a square aimed at.</summary>
+    private static bool CanBreathe(IRulesContext context, string? shape) => context.Turn!.Caught(BreathArea(shape)) is { } caught ? caught.CanLay : BreathTargets(context, shape).Count > 0;
+
+    /// <summary>Whom a Breath Weapon reaches: on a map, everyone in its area; on zones, a 15-foot Cone, the enemies in melee; a 30-foot Line, the two nearest within 30 feet.</summary>
+    private static IReadOnlyList<AbilityTarget> BreathTargets(IRulesContext context, string? shape) =>
+        context.Turn!.Caught(BreathArea(shape)) is { } caught ? caught.Targets
+        : shape == "line" ? [.. context.Enemies.Where(e => e.Feet <= 30).OrderBy(e => e.Feet).Take(2)]
         : [.. context.Enemies.Where(e => e.Feet <= 5)];
 
     /// <summary>The living enemy a use aims at (<see cref="AbilityUse.EnemyId"/>); null when none or not an enemy.</summary>
@@ -291,8 +297,9 @@ internal static class FightAbilities
             Summary = T("Action Magie : cône de 4,50 m, JS de Dextérité", "Magic action: 15-foot Cone, Dexterity save"),
             Cost = AbilityCost.MagicAction,
             Check = (context, _, _) => !context.Sheet.ActiveSpells.Contains("dragons-breath") ? T("Aucun Souffle du dragon en cours.", "No Dragon’s Breath in effect.")
-                : !context.Enemies.Any(e => e.Feet <= 5) ? T("Aucun adversaire dans le cône de 4,50 m.", "No enemy in the 15-foot Cone.")
+                : !CanBreathe(context, "cone") ? T("Aucun adversaire dans le cône de 4,50 m.", "No enemy in the 15-foot Cone.")
                 : null,
+            Area = _ => BreathArea("cone"),
             // A 15-foot Cone (the enemies in melee), Dexterity save, 3d6 of an elemental type (the one the first target resists
             // least), half on a success.
             Run = (context, _, _) =>
@@ -300,8 +307,9 @@ internal static class FightAbilities
                 var turn = context.Turn!;
                 var known = context.Stats.Spells.First(s => s.Spell.Id == "dragons-breath");
                 var spell = known.Spell;
-                var targets = context.Enemies.Where(e => e.Feet <= 5).ToList();
-                var type = turn.BestElement(turn.Find(targets[0]), Definitions.DamageType.Fire);
+                var targets = BreathTargets(context, "cone");
+                // On a map, a breath aimed at a square may catch nobody.
+                var type = targets.Count == 0 ? Definitions.DamageType.Fire : turn.BestElement(turn.Find(targets[0]), Definitions.DamageType.Fire);
                 var (value, text) = turn.Roll(Definitions.SpellUpcast.AddDice("3d6", spell.Upcast?.Dice, Magic.Spellcasting.ExtraLevels(context.Sheet, spell)));
                 int dc = turn.SpellSaveDc(known);
                 context.Say(LocalizedText.Create(l => l.Pick($"{context.ActorName[l]} exhale son Souffle du dragon ({RulesText.Name(type)[l]}).", $"{context.ActorName[l]} exhales their Dragon’s Breath ({RulesText.Name(type)[l]}).")));
@@ -627,12 +635,13 @@ internal static class FightAbilities
                 + (shape == "line" ? l.Pick("Ligne de 9 m, les deux adversaires les plus proches", "30-foot Line, the two nearest enemies") : l.Pick("Cône de 4,50 m, les adversaires au contact", "15-foot Cone, the enemies in melee"))
                 + $", {fight.Stats().BreathWeaponDice} {RulesText.Name(fight.Stats().BreathWeaponType)[l]}"),
             Feature = stats => stats.BreathWeapon,
+            Area = BreathArea,
             NoUseLeft = T("Plus d’utilisation de Souffle (Repos long nécessaire).", "No Breath Weapon use left (Long Rest needed)."),
             Check = (context, use, _) => context.Turn!.Actor.WildShapeForm is not null ? T("Pas de Souffle sous une Forme sauvage.", "No Breath Weapon in a Wild Shape.")
                 // In place of one attack of the Attack action.
                 : !context.Turn.CanSpendAttack ? T("Le Souffle remplace une attaque de l’action Attaque : l’action de ce tour est déjà utilisée.",
                     "The Breath Weapon replaces an attack of the Attack action: this turn’s action is already used.")
-                : BreathTargets(context, use.Option).Count > 0 ? null
+                : CanBreathe(context, use.Option) ? null
                 : use.Option == "line" ? T("Aucun adversaire à moins de 9 m.", "No enemy within 30 feet.")
                 : T("Aucun adversaire dans le cône de 4,50 m (au contact).", "No enemy in the 15-foot Cone (in melee)."),
             // A 15-foot Cone (the enemies in melee) or a 30-foot Line (the two nearest enemies within 30 feet); Dexterity save
@@ -672,7 +681,9 @@ internal static class FightAbilities
             // With two enemies or more in its reach.
             TacticPhase = AbilityTacticPhase.Opening,
             TacticRank = 1,
-            Tactic = (fight, _) => fight.Enemies.Count(e => !e.Dead && fight.InMelee(e)) >= 2 ? new AbilityUse(Option: "cone") : null,
+            Tactic = (fight, _) => fight.Grid is not null
+                ? new[] { "cone", "line" }.OrderByDescending(shape => fight.WorthOf(BreathArea(shape))).FirstOrDefault(shape => fight.WorthOf(BreathArea(shape)) >= 2) is { } best ? new AbilityUse(Option: best) : null
+                : fight.Enemies.Count(e => !e.Dead && fight.InMelee(e)) >= 2 ? new AbilityUse(Option: "cone") : null,
         },
         new()
         {

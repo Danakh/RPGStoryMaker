@@ -84,7 +84,10 @@ public sealed record EncounterParticipantDto(string Name, bool IsPlayer, int Hit
 /// <param name="Command">Text sent as the player's input when the button is clicked.</param>
 /// <param name="Color">Color chosen by the rule system ("red", "orange", "yellow", "green", "blue", "purple"); null = none.</param>
 /// <param name="Cells">Squares of the map it can be aimed at ("e5"): the one chosen is added to the command.</param>
-public sealed record EncounterCommandDto(string Label, string Command, string? Hint, string? Color = null, IReadOnlyList<string>? Cells = null);
+public sealed record EncounterCommandDto(string Label, string Command, string? Hint, string? Color = null, IReadOnlyList<string>? Cells = null, EncounterAreaDto? Area = null);
+
+/// <summary>An area to aim at a square of the map (see Rpg.Game.Rules.EncounterArea): the square chosen is added to the command.</summary>
+public sealed record EncounterAreaDto(string Shape, int Size, int Width, bool FromSelf, int Range, int X, int Y, int Side, IReadOnlyList<string> Untouched, int Spared);
 
 /// <param name="Token">On a map, the token these commands are about.</param>
 public sealed record EncounterCommandGroupDto(string Title, IReadOnlyList<EncounterCommandDto> Commands, string? Token = null);

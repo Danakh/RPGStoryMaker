@@ -42,24 +42,47 @@ public sealed class Srd521Encounter : IEncounter
     {
         var spell = known.Spell;
         var target = enemyNumber is null ? "" : $" {enemyNumber}";
-        if (Fight.PlanCast(spell.Id, enemyId) is not { } plan)
+        // On a map, an area is aimed at a square; in an enemy's group it is laid to catch that enemy, with the lowest slot only.
+        var aimed = enemyId is null && spell.Effect?.Shape is { } shape ? Fight.AreaOf(shape, spell.RangeFeet ?? 0) : null;
+        var cell = aimed is null ? null : Fight.AnyAim(aimed);
+        if (Fight.Aiming(cell, () => Fight.PlanCast(spell.Id, enemyId)) is not { } plan)
             yield break;
         yield return new(LocalizedText.Create(l => spell.Name[l] + plan.Cost switch
         {
             CastCost.Cantrip => "",
             CastCost.FreeCast => l.Pick(" (gratuit)", " (free)"),
             _ => l.Pick($" (niv. {plan.SlotLevel})", $" (lvl {plan.SlotLevel})"),
-        }), $"cast {spell.Id}{target}", Text.SpellText.Summary(spell));
-        if (spell.Upcast is null || spell.IsCantrip)
+        }), $"cast {spell.Id}{target}", Hint(plan)) { Area = Area(plan) };
+        if (spell.Upcast is null || spell.IsCantrip || enemyId is not null && Fight.Grid is not null && spell.Effect?.Shape is not null)
             yield break;
         int from = plan.Cost == CastCost.Slot ? plan.SlotLevel + 1 : spell.Level + 1;
         for (int level = from; level <= Fight.Stats().SpellSlots.Count; level++)
         {
             int lvl = level;
-            if (Fight.CanCast(spell.Id, enemyId, level) is null)
+            if (Fight.Aiming(cell, () => Fight.PlanCast(spell.Id, enemyId, lvl)) is { } stronger)
                 yield return new(LocalizedText.Create(l => spell.Name[l] + l.Pick($" (niv. {lvl})", $" (lvl {lvl})")),
-                    $"cast {spell.Id}{target} level {level}", Text.SpellText.Summary(spell));
+                    $"cast {spell.Id}{target} level {level}", Text.SpellText.Summary(spell)) { Area = Area(stronger) };
         }
+
+        EncounterArea? Area(CastPlan cast) => cell is null || Fight.AreaOf(cast) is not { } area ? null : ToAim(area);
+
+        LocalizedText Hint(CastPlan cast) => enemyId is null || Fight.CaughtWith(cast, enemyId) is not { Count: > 1 } caught ? Text.SpellText.Summary(spell)
+            : LocalizedText.Create(l => Text.SpellText.Summary(spell)[l] + l.Pick(" — dans la zone : ", " — in the area: ") + string.Join(", ", caught.Select(c => c.DisplayName[l])));
+    }
+
+    /// <summary>Whether an item can be used now, and on a map the area it is aimed with.</summary>
+    private (EncounterArea? Area, bool Usable) AimItem(Definitions.ItemDefinition item, bool cone)
+    {
+        var area = Fight.AreaOfItem(item, cone);
+        return (area is null ? null : ToAim(area), Fight.Aiming(area is null ? null : Fight.AnyAim(area), () => Fight.CanUseItem(item.Id, cone: cone)) is null);
+    }
+
+    private EncounterArea ToAim(Fight.AimedArea area)
+    {
+        var shape = area.Shape.OnGrid;
+        var from = Fight.SpaceOf(Fight.Current)!.Value;
+        return new(shape.Shape.ToString().ToLowerInvariant(), shape.Size, shape.Width, shape.FromSelf, area.RangeFeet / GridField.Feet, from.Anchor.ToString(), from.Side,
+            [.. area.Untouched.Where(Fight.Spotted).Select(c => c.Id)], area.Spared);
     }
 
     /// <summary>
@@ -233,7 +256,7 @@ public sealed class Srd521Encounter : IEncounter
                 foreach (var (item, _) in Fight.CarriedConsumables.Where(c => c.Item.Use is Definitions.SaveItemUse { SingleTarget: true }))
                     if (Fight.CanUseItem(item.Id, enemy.Id) is null)
                         commands.Add(new(LocalizedText.Create(l => Consumables.Verb(item)[l] + l.Pick(" : ", ": ") + item.Name[l]), $"use {item.Id} {i + 1}", Consumables.Summary(item)));
-                foreach (var known in Fight.CombatSpells().Where(s => Fight.NeedsTarget(s.Spell)))
+                foreach (var known in Fight.CombatSpells().Where(s => Fight.NeedsTarget(s.Spell) || Fight.Grid is not null && s.Spell.Effect?.Shape is { AllAround: false }))
                     commands.AddRange(SpellCommands(known, enemy.Id, i + 1));
                 // Class abilities aimed at this enemy: label, command and hint come from the registry (Features.ActivatedAbilities).
                 foreach (var usable in Fight.UsableAbilitiesOn(enemy.Id, i + 1))
@@ -295,7 +318,7 @@ public sealed class Srd521Encounter : IEncounter
                     groups.Add(new(LocalizedText.Create(l => l.Pick($"{body.Name[l]} (possédé par {Fight.Find(body.PossessedBy!).Name[l]})", $"{body.Name[l]} (possessed by {Fight.Find(body.PossessedBy!).Name[l]})")), strikes));
             }
 
-            var spells = Fight.CombatSpells().Where(s => !Fight.NeedsTarget(s.Spell)).SelectMany(s => SpellCommands(s, null, null))
+            var spells = Fight.CombatSpells().Where(s => !Fight.NeedsTarget(s.Spell) || Fight.Grid is not null && s.Spell.Effect?.Shape is not null).SelectMany(s => SpellCommands(s, null, null))
                 // On a map, a teleport is aimed at a square.
                 .Select(c => Fight.Grid is not null && Fight.TeleportRange(c.Command.Split(' ')[1]) is { } far ? c with { Cells = [.. Fight.TeleportSquares(pc, far).Select(s => s.ToString())] } : c)
                 .ToList();
@@ -365,15 +388,15 @@ public sealed class Srd521Encounter : IEncounter
             }
             // Class abilities used on oneself: label, command and hint come from the registry (Features.ActivatedAbilities).
             foreach (var usable in Fight.UsableAbilities())
-                others.Add(new(usable.Label, usable.Command, usable.Hint));
+                others.Add(new(usable.Label, usable.Command, usable.Hint) { Area = usable.Area is { } breath ? ToAim(breath) : null });
             foreach (var (item, quantity) in Fight.CarriedConsumables.Where(c => c.Item.Use is not (Definitions.ThrownItemUse or Definitions.SaveItemUse { SingleTarget: true })))
-                if (Fight.CanUseItem(item.Id) is null)
+                if (AimItem(item, cone: false) is var (area, usable) && usable)
                     others.Add(new(LocalizedText.Create(l => Consumables.Verb(item)[l] + l.Pick(" : ", ": ") + item.Name[l] + $" (×{quantity})"), $"use {item.Id}",
-                        Consumables.Summary(item)));
+                        Consumables.Summary(item)) { Area = area });
             // The Cone of an item that has one (Gem of Brightness).
             foreach (var (item, _) in Fight.CarriedConsumables.Where(c => c.Item.Use is Definitions.SaveItemUse { ConeCharges: not null }))
-                if (Fight.CanUseItem(item.Id, cone: true) is null)
-                    others.Add(new(LocalizedText.Create(l => item.Name[l] + l.Pick(" : cône", ": Cone")), $"use {item.Id} cone", Consumables.SaveSummary(item, cone: true)));
+                if (AimItem(item, cone: true) is var (area, usable) && usable)
+                    others.Add(new(LocalizedText.Create(l => item.Name[l] + l.Pick(" : cône", ": Cone")), $"use {item.Id} cone", Consumables.SaveSummary(item, cone: true)) { Area = area });
             if (Fight.CanHide() is null)
                 others.Add(new(T("Se cacher", "Hide"), "hide", T("Action Furtivité : test de Discrétion DD 15, Invisible tant qu’on ne vous trouve pas", "Hide action: DC 15 Stealth check, Invisible until found")));
             if (Fight.CanHide(bonusAction: true) is null)

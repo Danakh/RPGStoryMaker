@@ -19,8 +19,8 @@
       {"id": "scorching-ray", "name": {"en": "Scorching Ray", "fr": "Rayon ardent"}, "kind": "ranged", "bonus": 8, "rangeNormal": 120, "rangeLong": 120, "damage": "2d6", "damageType": "fire"}
     ],
     "saveAttacks": [
-      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 18, "area": "far", "damage": "10d8", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
-      {"id": "sleep-breath", "name": {"en": "Sleep Breath", "fr": "Souffle soporifique"}, "ability": "constitution", "dc": 18, "area": "far", "condition": "incapacitated", "repeatSave": true, "worsens": "unconscious", "lasting": {"minutes": 10, "wakes": true}},
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 18, "area": "far", "shape": {"type": "line", "feet": 60}, "damage": "10d8", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
+      {"id": "sleep-breath", "name": {"en": "Sleep Breath", "fr": "Souffle soporifique"}, "ability": "constitution", "dc": 18, "area": "far", "shape": {"type": "cone", "feet": 60}, "condition": "incapacitated", "repeatSave": true, "worsens": "unconscious", "lasting": {"minutes": 10, "wakes": true}},
       {"id": "scorching-sands", "name": {"en": "Scorching Sands", "fr": "Sables brûlants"}, "ability": "dexterity", "dc": 16, "area": "single", "rangeFeet": 120, "damage": "6d8", "damageType": "fire"}
     ],
     "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
@@ -46,8 +46,8 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 11, "reach": 10, "damage": "2d6+6", "damageType": "slashing", "extraDamage": "1d8", "extraDamageType": "cold"}
     ],
     "saveAttacks": [
-      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 19, "area": "far", "damage": "12d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5},
-      {"id": "freezing-burst", "name": {"en": "Freezing Burst", "fr": "Décharge de gel"}, "ability": "constitution", "dc": 14, "area": "group", "rangeFeet": 120, "damage": "2d6", "damageType": "cold"}
+      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 19, "area": "far", "shape": {"type": "cone", "feet": 60}, "damage": "12d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5},
+      {"id": "freezing-burst", "name": {"en": "Freezing Burst", "fr": "Décharge de gel"}, "ability": "constitution", "dc": 14, "area": "group", "shape": {"type": "sphere", "feet": 30}, "rangeFeet": 120, "damage": "2d6", "damageType": "cold"}
     ],
     "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
       {"kind": "saveAttack", "id": "freezing-burst", "saveAttackId": "freezing-burst", "oncePerRound": true, "name": {"en": "Freezing Burst", "fr": "Décharge de gel"}, "description": {"en": "Constitution Saving Throw: DC 14, each creature in a 30-foot-radius Sphere centered on a point the dragon can see within 120 feet. Failure: 7 (2d6) Cold damage, and the target’s Speed is 0 until the end of the target’s next turn. Failure or Success: The dragon can’t take this action again until the start of its next turn.", "fr": "JS Constitution : DD 14, chaque créature dans une Sphère de 9 m de rayon centrée sur un point que le dragon voit dans un rayon de 36 m. Échec : 7 (2d6) dégâts de froid, et la Vitesse de la cible est de 0 jusqu’à la fin de son tour suivant. Échec ou réussite : le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}},
@@ -73,7 +73,7 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 10, "reach": 10, "damage": "2d10+5", "damageType": "slashing", "extraDamage": "2d10", "extraDamageType": "force"}
     ],
     "saveAttacks": [
-      {"id": "horror-nimbus", "name": {"en": "Horror Nimbus", "fr": "Halo d’épouvante"}, "ability": "wisdom", "dc": 15, "area": "melee", "bonusAction": true, "recharge": 5, "damage": "8d6", "damageType": "psychic", "condition": "frightened", "immuneOnSuccess": true}
+      {"id": "horror-nimbus", "name": {"en": "Horror Nimbus", "fr": "Halo d’épouvante"}, "ability": "wisdom", "dc": 15, "area": "melee", "shape": {"type": "emanation", "feet": 15}, "bonusAction": true, "recharge": 5, "damage": "8d6", "damageType": "psychic", "condition": "frightened", "immuneOnSuccess": true}
     ]
   },
   {
@@ -96,7 +96,7 @@
       {"id": "cursed-touch", "name": {"en": "Cursed Touch", "fr": "Contact maudit"}, "kind": "melee", "bonus": 10, "reach": 5, "damage": "2d6+5", "damageType": "slashing", "extraDamage": "3d12", "extraDamageType": "necrotic"}
     ],
     "saveAttacks": [
-      {"id": "baleful-command", "name": {"en": "Baleful Command", "fr": "Injonction lugubre"}, "ability": "wisdom", "dc": 18, "area": "near", "recharge": 5, "damage": "8d6", "damageType": "psychic", "condition": "incapacitated", "until": "sourceTurnStart"}
+      {"id": "baleful-command", "name": {"en": "Baleful Command", "fr": "Injonction lugubre"}, "ability": "wisdom", "dc": 18, "area": "near", "shape": {"type": "emanation", "feet": 30, "choice": true}, "recharge": 5, "damage": "8d6", "damageType": "psychic", "condition": "incapacitated", "until": "sourceTurnStart"}
     ]
   },
   {
@@ -118,7 +118,7 @@
       {"id": "thunderbolt", "name": {"en": "Thunderbolt", "fr": "Foudroiement"}, "kind": "ranged", "bonus": 14, "rangeNormal": 500, "rangeLong": 500, "damage": "2d12+9", "damageType": "lightning", "conditionOnHit": "blinded", "conditionOnHitMaxSize": "gargantuan", "conditionOnHitUntil": "sourceTurnStart"}
     ],
     "saveAttacks": [
-      {"id": "lightning-storm", "name": {"en": "Lightning Storm", "fr": "Tempête foudroyante"}, "ability": "dexterity", "dc": 18, "area": "group", "rangeFeet": 500, "damage": "10d10", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5}
+      {"id": "lightning-storm", "name": {"en": "Lightning Storm", "fr": "Tempête foudroyante"}, "ability": "dexterity", "dc": 18, "area": "group", "shape": {"type": "sphere", "feet": 10}, "rangeFeet": 500, "damage": "10d10", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5}
     ]
   },
   {

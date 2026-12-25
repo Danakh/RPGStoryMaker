@@ -270,7 +270,8 @@
     },
     "effect": {
       "type": "special",
-      "id": "earthquake"
+      "id": "earthquake",
+      "shape": { "type": "sphere", "feet": 100 }
     }
   },
   {
@@ -356,6 +357,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "sphere", "feet": 20 },
       "damage": "10d8",
       "damageType": "fire",
       "halfOnSuccess": true,
@@ -481,6 +483,7 @@
       "type": "save",
       "ability": "constitution",
       "area": "group",
+      "shape": { "type": "sphere", "feet": 60 },
       "damage": "12d6",
       "damageType": "radiant",
       "halfOnSuccess": true,

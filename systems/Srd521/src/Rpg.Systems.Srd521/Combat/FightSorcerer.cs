@@ -41,6 +41,9 @@ public sealed partial class Fight
     private bool _twinned;
     private bool _transmuted;
 
+    /// <summary>Careful Spell: friends caught in the area on a map are spared.</summary>
+    private bool _careful;
+
     /// <summary>
     /// The Metamagic option the automatic turn adds to a spell cast with a slot: Empowered Spell on a damaging spell, while at least two
     /// Sorcery Points would remain for Font of Magic or another spell (Arcane Apotheosis, level 20: this turn's free option
@@ -104,6 +107,7 @@ public sealed partial class Fight
             case "empowered": _empowerDice = Math.Max(1, Stats().AbilityModifier(Ability.Charisma)); break;
             case "seeking": _seeking = true; break;
             case "heightened": _heightened = true; break;
+            case "careful": _careful = true; break;
             case "twinned": _twinned = true; break;
             case "transmuted": _transmuted = true; break;
             case "extended" when spell.Concentration: pc.ExtendedConcentration = true; break;
@@ -116,7 +120,7 @@ public sealed partial class Fight
     private void ClearMetamagic()
     {
         _empowerDice = 0;
-        _seeking = _heightened = _twinned = _transmuted = false;
+        _seeking = _heightened = _twinned = _transmuted = _careful = false;
     }
 
     /// <summary>The damage type an elemental choice deals best against <paramref name="target"/> (Chromatic Orb, Transmuted Spell).</summary>

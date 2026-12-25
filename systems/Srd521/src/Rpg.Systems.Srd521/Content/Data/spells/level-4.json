@@ -120,6 +120,7 @@
       "type": "save",
       "ability": "strength",
       "area": "group",
+      "shape": { "type": "cube", "feet": 20 },
       "damage": "3d6",
       "damageType": "bludgeoning",
       "condition": "restrained",
@@ -222,6 +223,7 @@
       "type": "save",
       "ability": "wisdom",
       "area": "group",
+      "shape": { "type": "emanation", "feet": 30, "choice": true },
       "condition": "charmed",
       "repeatSave": true
     }
@@ -260,6 +262,7 @@
       "type": "save",
       "ability": "wisdom",
       "area": "group",
+      "shape": { "type": "sphere", "feet": 10, "feetPerLevel": 5 },
       "confuse": true
     }
   },
@@ -731,6 +734,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "sphere", "feet": 20 },
       "damage": "2d10",
       "damageType": "bludgeoning",
       "halfOnSuccess": true,
@@ -1020,6 +1024,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "sphere", "feet": 20 },
       "damage": "10d4",
       "damageType": "acid",
       "halfOnSuccess": true,
@@ -1062,6 +1067,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "sphere", "feet": 10 },
       "damage": "5d8",
       "damageType": "fire",
       "halfOnSuccess": true,

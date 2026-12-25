@@ -18,9 +18,9 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 15, "reach": 15, "damage": "2d8+8", "damageType": "slashing", "extraDamage": "2d8", "extraDamageType": "acid"}
     ],
     "saveAttacks": [
-      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 22, "area": "far", "damage": "15d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
+      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 22, "area": "far", "shape": {"type": "line", "feet": 90, "widthFeet": 10}, "damage": "15d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
       {"id": "cloud-of-insects", "name": {"en": "Cloud of Insects", "fr": "Nuage d’insectes"}, "ability": "dexterity", "dc": 21, "area": "single", "rangeFeet": 60, "damage": "6d10", "damageType": "poison"},
-      {"id": "frightful-presence", "name": {"en": "Frightful Presence", "fr": "Présence terrifiante"}, "ability": "wisdom", "dc": 21, "area": "near", "condition": "frightened", "until": "sourceTurnStart"}
+      {"id": "frightful-presence", "name": {"en": "Frightful Presence", "fr": "Présence terrifiante"}, "ability": "wisdom", "dc": 21, "area": "near", "shape": {"type": "cone", "feet": 30}, "condition": "frightened", "until": "sourceTurnStart"}
     ],
     "spells": [
       {"spell": "acid-arrow", "level": 4, "dc": 21, "attackBonus": 13, "ability": "charisma"},
@@ -49,8 +49,8 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 15, "reach": 15, "damage": "2d10+8", "damageType": "slashing", "extraDamage": "2d8", "extraDamageType": "acid"}
     ],
     "saveAttacks": [
-      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 22, "area": "far", "damage": "14d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
-      {"id": "slowing-breath", "name": {"en": "Slowing Breath", "fr": "Souffle ralentissant"}, "ability": "constitution", "dc": 22, "area": "far", "hindrance": "slowed"},
+      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 22, "area": "far", "shape": {"type": "line", "feet": 90, "widthFeet": 10}, "damage": "14d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
+      {"id": "slowing-breath", "name": {"en": "Slowing Breath", "fr": "Souffle ralentissant"}, "ability": "constitution", "dc": 22, "area": "far", "shape": {"type": "cone", "feet": 90}, "hindrance": "slowed"},
       {"id": "giggling-magic", "name": {"en": "Giggling Magic", "fr": "Gloussement magique"}, "ability": "charisma", "dc": 21, "area": "single", "rangeFeet": 60, "damage": "9d6", "damageType": "psychic"},
       {"id": "mind-jolt", "name": {"en": "Mind Jolt", "fr": "Décharge mentale"}, "ability": "wisdom", "dc": 21, "area": "single", "rangeFeet": 60, "damage": "6d8", "damageType": "psychic", "halfOnSuccess": true}
     ],
@@ -83,8 +83,8 @@
       {"id": "paralyzing-touch", "name": {"en": "Paralyzing Touch", "fr": "Contact paralysant"}, "kind": "melee", "bonus": 12, "reach": 5, "damage": "3d6+5", "damageType": "cold", "conditionOnHit": "paralyzed", "conditionOnHitMaxSize": "gargantuan", "conditionOnHitUntil": "sourceTurnStart"}
     ],
     "saveAttacks": [
-      {"id": "disrupt-life", "name": {"en": "Disrupt Life", "fr": "Trouble vital"}, "ability": "constitution", "dc": 20, "area": "melee", "damage": "9d6", "damageType": "necrotic", "halfOnSuccess": true},
-      {"id": "frightening-gaze", "name": {"en": "Frightening Gaze", "fr": "Regard horrifique"}, "ability": "wisdom", "dc": 20, "area": "near", "condition": "frightened", "until": "sourceTurnStart"}
+      {"id": "disrupt-life", "name": {"en": "Disrupt Life", "fr": "Trouble vital"}, "ability": "constitution", "dc": 20, "area": "melee", "shape": {"type": "emanation", "feet": 20, "spares": ["Undead"]}, "damage": "9d6", "damageType": "necrotic", "halfOnSuccess": true},
+      {"id": "frightening-gaze", "name": {"en": "Frightening Gaze", "fr": "Regard horrifique"}, "ability": "wisdom", "dc": 20, "area": "near", "shape": {"type": "cone", "feet": 30}, "condition": "frightened", "until": "sourceTurnStart"}
     ],
     "spells": [
       {"spell": "invisibility", "level": 2, "dc": 20, "attackBonus": 12, "ability": "intelligence"},

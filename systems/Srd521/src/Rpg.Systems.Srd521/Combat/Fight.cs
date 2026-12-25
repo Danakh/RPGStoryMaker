@@ -312,7 +312,8 @@ public sealed partial class Fight
                 combatant.Sheet = Equipment.Upgrade(saved.Sheet ?? throw new InvalidDataException($"Companion without a sheet in saved fight: \"{combatant.Id}\"."), catalog);
             index++;
         }
-        fight.Player = fight._order.Single(c => c.IsHero);
+        // Twice in the order during the extra turn of Thief’s Reflexes.
+        fight.Player = fight._order.First(c => c.IsHero);
         var companionOrder = state.CompanionIds ?? [];
         fight.Companions = fight._order.Where(c => c.IsCompanion).OrderBy(c => companionOrder.ToList().IndexOf(c.Id)).ToList();
         fight.Enemies = state.EnemyIds.Select(fight.Find).ToList();
@@ -602,9 +603,12 @@ public sealed partial class Fight
 
     /// <summary>Whether <paramref name="c"/> stands in the 15-foot Emanation of a party character's Spirit Guardians (in melee with them).</summary>
     public bool InSpiritGuardians(Combatant c) =>
-        Party.Any(p => !p.Dead && HasEffect(p, SpiritGuardiansId) && InMelee(p, c));
+        Party.Any(p => !p.Dead && HasEffect(p, SpiritGuardiansId) && InEmanation(p, c, SpiritGuardiansFeet));
 
     private const string SpiritGuardiansId = "spirit-guardians";
+
+    /// <summary>The Emanation of Spirit Guardians, in feet.</summary>
+    private const int SpiritGuardiansFeet = 15;
 
     public int RemainingSecondWinds => Stats().SecondWind is { } feature ? Stats().RemainingUses(feature) : 0;
 

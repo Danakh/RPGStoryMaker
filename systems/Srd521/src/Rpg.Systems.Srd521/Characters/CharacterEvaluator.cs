@@ -810,6 +810,9 @@ public static class CharacterEvaluator
                     stats.ElementalAffinity = g.DamageType;
                     stats.Resistances.Add(g.DamageType);
                     break;
+                case SculptSpellsGrant:
+                    stats.SculptSpellsSource ??= new LocalizedText("Façonneur de sorts", "Sculpt Spells");
+                    break;
                 case EmpoweredEvocationGrant:
                     stats.EmpoweredEvocationSource ??= new LocalizedText("Évocation améliorée", "Empowered Evocation");
                     break;

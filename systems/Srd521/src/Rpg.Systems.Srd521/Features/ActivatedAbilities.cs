@@ -146,6 +146,10 @@ public interface IRulesContext
     }
 }
 
+/// <summary>Whom an ability's area catches on a map (<see cref="IFightTurn.Caught"/>), enemies first.</summary>
+/// <param name="CanLay">False when no enemy is within its reach and the player aims nowhere.</param>
+public sealed record AreaCatch(bool CanLay, IReadOnlyList<AbilityTarget> Targets);
+
 /// <summary>
 /// The actor's turn in a fight, as activated abilities read and change it (<see cref="IRulesContext.Turn"/>): what the turn
 /// has spent, the basic actions an ability grants, and the combatant whose states the fight's rules read afterwards.
@@ -220,6 +224,9 @@ public interface IFightTurn
 
     /// <summary>The actor deals <paramref name="amount"/> damage from <paramref name="source"/> (its damage type, a spell's own rules) to the enemy <paramref name="target"/>, told with <paramref name="detail"/>.</summary>
     void Damage(AbilityTarget target, AttackOption source, int amount, LocalizedText detail);
+
+    /// <summary>On a map, whom an area of the actor catches, friends included: where the player aims it, else the best place; null on zones.</summary>
+    AreaCatch? Caught(AreaOfEffect shape);
 
     /// <summary>The save DC of a spell the actor knows (Innate Sorcery's +1 included).</summary>
     int SpellSaveDc(CharacterSpell known);
@@ -334,6 +341,9 @@ public sealed record AbilityDefinition
 
     /// <summary>What the automatic turn does with it now (the use to make), or null when it would not use it.</summary>
     public Func<Fight, Combatant, AbilityUse?>? Tactic { get; init; }
+
+    /// <summary>The area it covers with an option, aimed at a square on a map; null for an ability without one.</summary>
+    public Func<string?, AreaOfEffect>? Area { get; init; }
 
     /// <summary>Only aimed at an enemy (<see cref="TargetsEnemy"/>): no button in the character's own group.</summary>
     public bool EnemyOnly { get; init; }

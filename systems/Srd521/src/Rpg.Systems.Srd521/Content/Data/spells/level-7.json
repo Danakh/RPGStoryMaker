@@ -99,6 +99,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "sphere", "feet": 20 },
       "damage": "12d6",
       "damageType": "fire",
       "halfOnSuccess": true
@@ -222,6 +223,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "cube", "feet": 30 },
       "damage": "7d10",
       "damageType": "fire",
       "halfOnSuccess": true
@@ -372,7 +374,8 @@
     },
     "effect": {
       "type": "special",
-      "id": "prismatic-spray"
+      "id": "prismatic-spray",
+      "shape": { "type": "cone", "feet": 60 }
     }
   },
   {

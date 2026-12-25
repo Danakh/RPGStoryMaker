@@ -60,6 +60,7 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(PotentCantripGrant), "potentCantrip")]
 [JsonDerivedType(typeof(ElementalAffinityGrant), "elementalAffinity")]
 [JsonDerivedType(typeof(EmpoweredEvocationGrant), "empoweredEvocation")]
+[JsonDerivedType(typeof(SculptSpellsGrant), "sculptSpells")]
 [JsonDerivedType(typeof(SorceryIncarnateGrant), "sorceryIncarnate")]
 [JsonDerivedType(typeof(AbilityScoreIncreaseChoiceGrant), "abilityScoreIncreaseChoice")]
 [JsonDerivedType(typeof(ExtraAttackGrant), "extraAttack")]
@@ -534,6 +535,9 @@ public sealed record ElementalAffinityGrant(DamageType DamageType) : Grant;
 
 /// <summary>Evoker Empowered Evocation: the Intelligence modifier added to one damage roll of a Wizard spell of the Evocation school.</summary>
 public sealed record EmpoweredEvocationGrant : Grant;
+
+/// <summary>Evoker Sculpt Spells (Wizard level 6): 1 + the spell's level creatures are spared by an Evocation spell (<c>Combat/FightAreas.cs</c>).</summary>
+public sealed record SculptSpellsGrant : Grant;
 
 /// <summary>Sorcerer Sorcery Incarnate: Innate Sorcery for 2 Sorcery Points when no use is left, and two Metamagic options per spell while it is active.</summary>
 public sealed record SorceryIncarnateGrant : Grant;

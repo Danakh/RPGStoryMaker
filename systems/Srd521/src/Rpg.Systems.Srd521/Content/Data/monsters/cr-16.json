@@ -19,8 +19,8 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 12, "reach": 10, "damage": "2d8+7", "damageType": "slashing", "extraDamage": "1d10", "extraDamageType": "lightning"}
     ],
     "saveAttacks": [
-      {"id": "lightning-breath", "name": {"en": "Lightning Breath", "fr": "Souffle de foudre"}, "ability": "dexterity", "dc": 19, "area": "far", "damage": "11d10", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5},
-      {"id": "shatter", "name": {"en": "Shatter", "fr": "Fracassement"}, "ability": "constitution", "dc": 18, "area": "group", "rangeFeet": 60, "damage": "3d8", "damageType": "thunder", "halfOnSuccess": true, "magical": true}
+      {"id": "lightning-breath", "name": {"en": "Lightning Breath", "fr": "Souffle de foudre"}, "ability": "dexterity", "dc": 19, "area": "far", "shape": {"type": "line", "feet": 90}, "damage": "11d10", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5},
+      {"id": "shatter", "name": {"en": "Shatter", "fr": "Fracassement"}, "ability": "constitution", "dc": 18, "area": "group", "shape": {"type": "sphere", "feet": 10}, "rangeFeet": 60, "damage": "3d8", "damageType": "thunder", "halfOnSuccess": true, "magical": true}
     ],
     // Cloaked Flight (casts Invisibility on itself and flies up to half its Fly Speed) is not modeled: a self-cast condition
     // combined with a Legendary Action's own movement has no kind yet, and the dragon fights the party, not around them.
@@ -49,11 +49,11 @@
       {"id": "ice-knife", "name": {"en": "Ice Knife", "fr": "Couteau de glace"}, "kind": "ranged", "bonus": 11, "rangeNormal": 60, "rangeLong": 60, "damage": "1d10", "damageType": "piercing"}
     ],
     "saveAttacks": [
-      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 20, "area": "far", "damage": "12d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5},
-      {"id": "paralyzing-breath", "name": {"en": "Paralyzing Breath", "fr": "Souffle paralysant"}, "ability": "constitution", "dc": 20, "area": "far", "condition": "incapacitated", "repeatSave": true, "worsens": "paralyzed"},
+      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 20, "area": "far", "shape": {"type": "cone", "feet": 60}, "damage": "12d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5},
+      {"id": "paralyzing-breath", "name": {"en": "Paralyzing Breath", "fr": "Souffle paralysant"}, "ability": "constitution", "dc": 20, "area": "far", "shape": {"type": "cone", "feet": 60}, "condition": "incapacitated", "repeatSave": true, "worsens": "paralyzed"},
       {"id": "hold-monster", "name": {"en": "Hold Monster", "fr": "Immobilisation de monstre"}, "ability": "wisdom", "dc": 19, "rangeFeet": 90, "condition": "paralyzed", "repeatSave": true, "magical": true},
       // Pushed up to 30 feet straight away from the dragon: the push is not modeled, the game's simplification.
-      {"id": "cold-gale", "name": {"en": "Cold Gale", "fr": "Rafale gelée"}, "ability": "dexterity", "dc": 19, "area": "far", "damage": "4d6", "damageType": "cold", "halfOnSuccess": true}
+      {"id": "cold-gale", "name": {"en": "Cold Gale", "fr": "Rafale gelée"}, "ability": "dexterity", "dc": 19, "area": "far", "shape": {"type": "line", "feet": 60, "widthFeet": 10}, "damage": "4d6", "damageType": "cold", "halfOnSuccess": true}
     ],
     "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
       {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}},
@@ -79,7 +79,7 @@
       {"id": "fiery-bolt", "name": {"en": "Fiery Bolt", "fr": "Trait enflammé"}, "kind": "ranged", "bonus": 10, "rangeNormal": 120, "rangeLong": 120, "damage": "8d8", "damageType": "fire"}
     ],
     "saveAttacks": [
-      {"id": "poison-breath", "name": {"en": "Poison Breath", "fr": "Souffle empoisonné"}, "ability": "constitution", "dc": 18, "area": "far", "damage": "10d10", "damageType": "poison", "halfOnSuccess": true, "recharge": 6}
+      {"id": "poison-breath", "name": {"en": "Poison Breath", "fr": "Souffle empoisonné"}, "ability": "constitution", "dc": 18, "area": "far", "shape": {"type": "cone", "feet": 60}, "damage": "10d10", "damageType": "poison", "halfOnSuccess": true, "recharge": 6}
     ]
   },
   {
@@ -131,7 +131,7 @@
       {"id": "radiant-sword", "name": {"en": "Radiant Sword", "fr": "Épée radiante"}, "kind": "melee", "bonus": 12, "reach": 10, "damage": "2d6+7", "damageType": "slashing", "extraDamage": "4d8", "extraDamageType": "radiant"}
     ],
     "saveAttacks": [
-      {"id": "holy-burst", "name": {"en": "Holy Burst", "fr": "Éruption bénie"}, "ability": "dexterity", "dc": 20, "area": "group", "rangeFeet": 120, "damage": "7d6", "damageType": "radiant", "halfOnSuccess": true}
+      {"id": "holy-burst", "name": {"en": "Holy Burst", "fr": "Éruption bénie"}, "ability": "dexterity", "dc": 20, "area": "group", "shape": {"type": "sphere", "feet": 20, "choice": true}, "rangeFeet": 120, "damage": "7d6", "damageType": "radiant", "halfOnSuccess": true}
     ]
   }
 ]

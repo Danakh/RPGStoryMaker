@@ -88,7 +88,7 @@
       {"id": "force-bolt", "name": {"en": "Force Bolt", "fr": "Trait de force"}, "kind": "ranged", "bonus": 9, "rangeNormal": 120, "rangeLong": 120, "damage": "4d10", "damageType": "force"}
     ],
     "saveAttacks": [
-      {"id": "slow", "name": {"en": "Slow", "fr": "Lenteur"}, "ability": "wisdom", "dc": 17, "area": "group", "rangeFeet": 120, "bonusAction": true, "hindrance": "slowed", "magical": true, "recharge": 5}
+      {"id": "slow", "name": {"en": "Slow", "fr": "Lenteur"}, "ability": "wisdom", "dc": 17, "area": "group", "shape": {"type": "cube", "feet": 40, "choice": true}, "rangeFeet": 120, "bonusAction": true, "hindrance": "slowed", "magical": true, "recharge": 5}
     ]
   },
   {
@@ -108,8 +108,8 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 10, "reach": 10, "damage": "2d10+6", "damageType": "slashing"}
     ],
     "saveAttacks": [
-      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 17, "area": "near", "damage": "10d10", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
-      {"id": "weakening-breath", "name": {"en": "Weakening Breath", "fr": "Souffle affaiblissant"}, "ability": "strength", "dc": 17, "area": "near", "hindrance": "weakened", "hindranceDice": "1d6"}
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 17, "area": "near", "shape": {"type": "cone", "feet": 30}, "damage": "10d10", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
+      {"id": "weakening-breath", "name": {"en": "Weakening Breath", "fr": "Souffle affaiblissant"}, "ability": "strength", "dc": 17, "area": "near", "shape": {"type": "cone", "feet": 30}, "hindrance": "weakened", "hindranceDice": "1d6"}
     ]
   },
   {
@@ -128,7 +128,7 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 10, "reach": 10, "damage": "2d6+6", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "fire"}
     ],
     "saveAttacks": [
-      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 17, "area": "near", "damage": "16d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 5}
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 17, "area": "near", "shape": {"type": "cone", "feet": 30}, "damage": "16d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 5}
     ]
   }
 ]

@@ -14,6 +14,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Rpg.Contracts\Rpg.Contracts.csproj" />
     <ProjectReference Include="..\Rpg.Localization\Rpg.Localization.csproj" />
+    <!-- The squares an area covers, drawn while the player aims it. -->
+    <ProjectReference Include="..\Rpg.Tactics\Rpg.Tactics.csproj" />
   </ItemGroup>
 
 </Project>

@@ -53,7 +53,22 @@ public enum CommandColor { None, Red, Orange, Yellow, Green, Blue, Purple }
 
 /// <summary>A button of the encounter: <see cref="Command"/> is sent as the player's input (<see cref="IEncounter.Act"/>).</summary>
 /// <param name="Cells">On a map, the squares it can be aimed at: interfaces have the player choose one and send the command followed by it.</param>
-public sealed record EncounterCommand(LocalizedText Label, string Command, LocalizedText? Hint = null, CommandColor Color = CommandColor.None, IReadOnlyList<string>? Cells = null);
+public sealed record EncounterCommand(LocalizedText Label, string Command, LocalizedText? Hint = null, CommandColor Color = CommandColor.None, IReadOnlyList<string>? Cells = null)
+{
+    /// <summary>On a map, the area it lays: interfaces have the player aim it at a square, showing what it covers, and send the command followed by the square.</summary>
+    public EncounterArea? Area { get; init; }
+}
+
+/// <summary>An area to aim on the map, in squares; which squares it can be aimed at and covers is <c>Rpg.Tactics</c>' to say (<c>GridAims</c>, <c>GridAreas</c>).</summary>
+/// <param name="Shape">"sphere", "cone", "cube", "line" or "wall".</param>
+/// <param name="Size">Radius, length or side.</param>
+/// <param name="Width">Of a line or a wall.</param>
+/// <param name="FromSelf">A cube set against whoever makes it.</param>
+/// <param name="Range">How far it can be aimed.</param>
+/// <param name="Cell">The top left square of the space it comes from, <paramref name="Side"/> squares wide.</param>
+/// <param name="Untouched">Ids of the tokens it never harms, wherever they stand.</param>
+/// <param name="Spared">How many friends caught in it come to no harm.</param>
+public sealed record EncounterArea(string Shape, int Size, int Width, bool FromSelf, int Range, string Cell, int Side, IReadOnlyList<string> Untouched, int Spared);
 
 /// <param name="Token">On a map, the token these commands are about (<see cref="EncounterToken.Id"/>): shown when it is chosen.</param>
 public sealed record EncounterCommandGroup(LocalizedText Title, IReadOnlyList<EncounterCommand> Commands, string? Token = null);

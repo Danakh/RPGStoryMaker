@@ -177,7 +177,7 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
             + (Sees(a, b) ? "" : l.Pick(", hors de vue", ", out of sight")));
     }
 
-    /// <summary>Within 10 feet of each other: who an area aimed at one catches with them, until areas are drawn on the map.</summary>
+    /// <summary>Within 10 feet of each other: who counts as the same group (an area with a shape asks <see cref="Fight"/>'s FightAreas instead).</summary>
     public bool Together(Combatant origin, Combatant a, Combatant b) => Distance(a, b) <= 10 && Sees(a, b);
 
     /// <summary>Whether nothing opaque stands between two creatures, whatever the light.</summary>

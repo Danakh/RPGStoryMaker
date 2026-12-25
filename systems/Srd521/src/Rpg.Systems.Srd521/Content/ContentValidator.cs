@@ -12,6 +12,9 @@ namespace Rpg.Systems.Srd521.Content;
 /// </summary>
 public static class ContentValidator
 {
+    /// <summary>Monster actions on several creatures that are no area: a trample along a path, creatures engulfed or held.</summary>
+    private static readonly string[] ShapelessActions = ["trampling-charge", "engulf", "tentacle-slam", "whelm"];
+
     public static IReadOnlyList<string> Validate(RulesCatalog catalog)
     {
         var errors = new List<string>();
@@ -357,6 +360,8 @@ public static class ContentValidator
                     TryParseDice(burst.Damage, context, errors);
                 break;
             case SpellSaveEffect e:
+                if ((e.Area == SpellArea.Single) != (e.Shape is null))
+                    errors.Add($"{context}: an area spell gives its shape, and only an area spell.");
                 if (e.Damage is { } damage)
                     TryParseDice(damage, context, errors);
                 if ((e.Damage is null) != (e.DamageType is null))
@@ -512,6 +517,8 @@ public static class ContentValidator
         }
         foreach (var save in monster.SaveAttacks)
         {
+            if (save.Area == MonsterArea.Single && save.Shape is not null || save.Area != MonsterArea.Single && save.Shape is null && !ShapelessActions.Contains(save.Id))
+                errors.Add($"{context} / {save.Id}: an area action gives its shape, and only an area action.");
             if (save.Damage is { } damage)
                 TryParseDice(damage, $"{context} / {save.Id}", errors);
             if ((save.Damage is null) != (save.DamageType is null))

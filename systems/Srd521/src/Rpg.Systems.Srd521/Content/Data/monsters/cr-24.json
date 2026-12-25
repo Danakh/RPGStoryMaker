@@ -21,8 +21,8 @@
       {"id": "guiding-bolt", "name": {"en": "Guiding Bolt", "fr": "Rayon traçant"}, "kind": "ranged", "bonus": 16, "rangeNormal": 120, "rangeLong": 120, "damage": "7d6", "damageType": "radiant"}
     ],
     "saveAttacks": [
-      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 24, "area": "far", "damage": "13d10", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
-      {"id": "weakening-breath", "name": {"en": "Weakening Breath", "fr": "Souffle affaiblissant"}, "ability": "strength", "dc": 24, "area": "far", "hindrance": "weakened", "hindranceDice": "1d10"},
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 24, "area": "far", "shape": {"type": "cone", "feet": 90}, "damage": "13d10", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
+      {"id": "weakening-breath", "name": {"en": "Weakening Breath", "fr": "Souffle affaiblissant"}, "ability": "strength", "dc": 24, "area": "far", "shape": {"type": "cone", "feet": 90}, "hindrance": "weakened", "hindranceDice": "1d10"},
       {"id": "banish", "name": {"en": "Banish", "fr": "Bannissement"}, "ability": "charisma", "dc": 24, "area": "single", "rangeFeet": 60, "damage": "7d6", "damageType": "force", "condition": "incapacitated", "until": "sourceTurnStart"}
     ],
     "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
@@ -51,7 +51,7 @@
       {"id": "scorching-ray", "name": {"en": "Scorching Ray", "fr": "Rayon ardent"}, "kind": "ranged", "bonus": 15, "rangeNormal": 120, "rangeLong": 120, "damage": "2d6", "damageType": "fire"}
     ],
     "saveAttacks": [
-      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 24, "area": "far", "damage": "26d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 24, "area": "far", "shape": {"type": "cone", "feet": 90}, "damage": "26d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
       {"id": "commanding-presence", "name": {"en": "Commanding Presence", "fr": "Autorité naturelle"}, "ability": "wisdom", "dc": 23, "area": "single", "rangeFeet": 60, "condition": "incapacitated", "until": "sourceTurnStart"}
     ],
     "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [

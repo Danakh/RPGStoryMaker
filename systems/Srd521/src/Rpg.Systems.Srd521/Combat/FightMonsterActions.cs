@@ -54,7 +54,8 @@ public sealed partial class Fight
             return [];
         return Party.Where(p => !p.IsDown && !Hidden(p) && p.SwallowedBy is null && p.PossessedBy is null && !Holds(monster, action, p)
             && (!action.Possesses || Possessable(monster, p)) && CanSee(monster, p) && Size(p) <= action.MaxSize && Reaches(monster, action, p)
-            && (action.TargetCondition is not { } needed || p.Conditions.Has(needed)) && !Immune(monster, action, p) && !Hindered(action, p)).ToList();
+            && (action.TargetCondition is not { } needed || p.Conditions.Has(needed)) && !Immune(monster, action, p) && !Hindered(action, p)
+            && (!OnMap(action) || PlaceAction(monster, action, p) is not null)).ToList();
     }
 
     /// <summary>
@@ -72,7 +73,7 @@ public sealed partial class Fight
     /// <summary>A creature already under the hindrance of the action (Weakening Breath: "each creature that isn't currently affected").</summary>
     private static bool Hindered(MonsterSaveAttackDefinition action, Combatant p) => action.Hindrance is { } kind && p.Has(kind);
 
-    private bool Reaches(Combatant monster, MonsterSaveAttackDefinition action, Combatant p) => action.Area switch
+    private bool Reaches(Combatant monster, MonsterSaveAttackDefinition action, Combatant p) => OnMap(action) || action.Area switch
     {
         MonsterArea.Melee => InMelee(monster, p),
         MonsterArea.Near => Distance(monster, p) <= 30,
@@ -80,8 +81,8 @@ public sealed partial class Fight
         _ => Distance(monster, p) <= Math.Max(Reach, action.RangeFeet),
     };
 
-    /// <summary>Every party character the action reaches when aimed at <paramref name="target"/>.</summary>
-    private List<Combatant> SaveAttackArea(Combatant monster, MonsterSaveAttackDefinition action, Combatant target) => action.Area switch
+    /// <summary>Every party character the action reaches when aimed at <paramref name="target"/>; on a map, everyone in its area.</summary>
+    private List<Combatant> SaveAttackArea(Combatant monster, MonsterSaveAttackDefinition action, Combatant target) => OnMap(action) ? [.. PlaceAction(monster, action, target)?.Caught ?? []] : action.Area switch
     {
         MonsterArea.Single => [target],
         MonsterArea.Group => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && !Holds(monster, action, p) && Field.Together(monster, p, target) && Size(p) <= action.MaxSize && !Immune(monster, action, p) && !Hindered(action, p))],
@@ -101,7 +102,7 @@ public sealed partial class Fight
         double total = 0;
         foreach (var p in SaveAttackArea(monster, action, target))
         {
-            int bonus = StatsOf(p).SavingThrowModifier(action.Ability);
+            int bonus = p.IsPlayer ? StatsOf(p).SavingThrowModifier(action.Ability) : CreatureOf(p).SavingThrowModifier(action.Ability);
             double fails = Math.Clamp((action.Dc - 1 - bonus) / 20.0, 0.05, 0.95);
             double damage = action.Damage is { } dice && action.DamageType is { } type ? AttackOption.Average(DiceExpression.Parse(dice)) * DefenseFactor(p, type) : 0;
             // Death Glare: a target with few Hit Points drops to 0; Life Drain also lowers the maximum.
@@ -127,7 +128,7 @@ public sealed partial class Fight
             if (grapples && action.Grapple is { } hold && Size(p) <= hold.MaxSize)
                 expected += fails * (5 * hold.While.Count(c => !p.Conditions.Has(c))
                     + (hold.TurnDamage is { } turn && hold.TurnDamageType is { } turnType ? AttackOption.Average(DiceExpression.Parse(turn)) * DefenseFactor(p, turnType) : 0));
-            total += expected * (grapples ? 1.25 : 1);
+            total += p.OnPartySide == monster.OnPartySide ? -FriendWeight * expected : expected * (grapples ? 1.25 : 1);
         }
         return total;
     }
@@ -219,7 +220,7 @@ public sealed partial class Fight
                     t.ConcentrationBy = monster.Id;
                 Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} est confus : à ses tours, 1d10 de 1 à 6 = aucune action.", $"  {t.Name[l]} is confused: on its turns a 1d10 of 1 to 6 means no action.")));
             }
-            if (action.CorrodesMetal)
+            if (action.CorrodesMetal && t.IsPlayer)
                 CorrodeMetal(t, action);
             if (action.Possesses && !t.IsDown && Possessable(monster, t))
                 Possess(monster, t, action.Name);
@@ -315,6 +316,8 @@ public sealed partial class Fight
     private void FreeSwallowed(Combatant prey, LocalizedText why)
     {
         prey.SwallowedBy = null;
+        // Others may stand where it went in.
+        Grid?.Settle(prey);
         prey.Conditions = prey.Conditions.Without(Condition.Blinded).Without(Condition.Restrained).With(Condition.Prone);
         if (prey == Current && !IsOver)
             prey.MovementLeft = Math.Max(0, Speed(prey) - 5);

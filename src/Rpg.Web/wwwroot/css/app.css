@@ -2357,6 +2357,18 @@ pre.command {
             fill-opacity: 0.3;
         }
 
+    /* What the area being aimed covers. */
+    .battle-map .covered {
+        fill: #dc2626;
+        fill-opacity: 0.45;
+        pointer-events: none;
+    }
+
+    /* While aiming, a creature stands on a square to aim at. */
+    .battle-map.aiming .token {
+        pointer-events: none;
+    }
+
         .battle-map .square:hover, .battle-map .square:focus-visible, .battle-map .square.chosen {
             fill-opacity: 0.6;
         }
@@ -2423,6 +2435,19 @@ pre.command {
 .battle-map-hint {
     min-height: 2.2rem;
     margin: 0.4rem 0;
+}
+
+.battle-map-frame:focus {
+    outline: none;
+}
+
+.battle-map-hint > * + *:not(.caught) {
+    margin-left: 0.4rem;
+}
+
+.battle-map-hint .friend-caught {
+    color: #dc2626;
+    font-weight: 600;
 }
 
 .battle-map-legend {

@@ -26,6 +26,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "wall", "feet": 100 },
       "damage": "6d10",
       "damageType": "force",
       "halfOnSuccess": true,
@@ -98,6 +99,7 @@
       "type": "save",
       "ability": "constitution",
       "area": "group",
+      "shape": { "type": "sphere", "feet": 60 },
       "damage": "8d8",
       "damageType": "necrotic",
       "halfOnSuccess": true
@@ -377,6 +379,7 @@
       "type": "save",
       "ability": "constitution",
       "area": "group",
+      "shape": { "type": "sphere", "feet": 60 },
       "damage": "10d6",
       "damageType": "cold",
       "halfOnSuccess": true
@@ -642,6 +645,7 @@
       "type": "save",
       "ability": "wisdom",
       "area": "near",
+      "shape": { "type": "emanation", "feet": 60, "choice": true },
       "reachFeet": 60,
       "condition": "charmed"
     }
@@ -760,6 +764,7 @@
       "type": "save",
       "ability": "constitution",
       "area": "near",
+      "shape": { "type": "line", "feet": 60 },
       "reachFeet": 60,
       "damage": "6d8",
       "damageType": "radiant",
@@ -858,6 +863,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "wall", "feet": 100 },
       "damage": "10d6",
       "damageType": "cold",
       "halfOnSuccess": true,
@@ -896,6 +902,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "wall", "feet": 60 },
       "damage": "7d8",
       "damageType": "piercing",
       "halfOnSuccess": true,

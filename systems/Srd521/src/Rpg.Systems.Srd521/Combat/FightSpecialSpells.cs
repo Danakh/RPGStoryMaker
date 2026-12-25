@@ -62,6 +62,12 @@ internal sealed record SpecialCast(Combatant Caster, CastPlan Plan, int Dc, Comb
 {
     public SpellDefinition Spell => Plan.Spell.Spell;
 
+    /// <summary>On a map, where the spell's area falls.</summary>
+    public AreaPlacement? Placed { get; init; }
+
+    /// <summary>Those its area catches on a map; null on zones.</summary>
+    public IReadOnlyList<Combatant>? Caught => Placed?.Caught;
+
     /// <summary>"  Bénédiction : …", a line of the fight log about the spell.</summary>
     public LocalizedText Line(string french, string english) => LocalizedText.Create(l => $"  {Spell.Name[l]}{l.Pick(" : ", ": ")}{l.Pick(french, english)}");
 
@@ -301,7 +307,7 @@ public sealed partial class Fight
             {
                 fight.Say(cast.Line("des esprits protecteurs entourent le personnage (Émanation de 4,50 m, Concentration) : un adversaire au contact effectue un jet de sauvegarde de Sagesse quand il y entre ou y termine son tour (3d8 dégâts radiants, la moitié en cas de réussite).",
                     "protective spirits surround the character (15-foot Emanation, Concentration): an enemy in melee makes a Wisdom saving throw when it enters or ends its turn there (3d8 Radiant damage, half on a success)."));
-                foreach (var enemy in fight.Enemies.Where(e => !e.Dead && fight.InMelee(e)).ToList())
+                foreach (var enemy in fight.Enemies.Where(e => !e.Dead && fight.InEmanation(fight.Actor, e, SpiritGuardiansFeet)).ToList())
                     fight.SpiritGuardians(enemy);
             },
         },
@@ -355,7 +361,7 @@ public sealed partial class Fight
             NeedsEnemy = true,
             Cast = (fight, cast) =>
             {
-                foreach (var t in fight.Enemies.Where(e => !e.Dead && fight.Together(e, cast.Target!)).ToList())
+                foreach (var t in cast.Caught ?? fight.Enemies.Where(e => !e.Dead && fight.Together(e, cast.Target!)).ToList())
                 {
                     if (t.Monster?.ExhaustionImmunity == true)
                     {

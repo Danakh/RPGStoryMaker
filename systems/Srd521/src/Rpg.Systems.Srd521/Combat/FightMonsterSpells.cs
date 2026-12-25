@@ -97,7 +97,7 @@ public sealed partial class Fight
                     continue;
                 // Spirit Guardians: the expected damage of three rounds on those in melee with it.
                 case SpellSpecialEffect { Id: SpiritGuardiansId }:
-                    Consider(spell, monster, 3 * Party.Where(p => !p.IsDown && InMelee(monster, p)).Sum(p => ExpectedGuardians(monster, spell, definition, p)));
+                    Consider(spell, monster, 3 * Party.Where(p => !p.IsDown && InEmanation(monster, p, SpiritGuardiansFeet)).Sum(p => ExpectedGuardians(monster, spell, definition, p)));
                     continue;
                 // Dispel Magic with its action: only to free an ally a party character's spell leaves Incapacitated (Hold Monster, Banishment…).
                 case SpellSpecialEffect { Id: DispelMagicId }:
@@ -209,6 +209,7 @@ public sealed partial class Fight
                 SpellArea.Near => save.ReachFeet >= 60 ? MonsterArea.Far : MonsterArea.Near,
                 _ => MonsterArea.Single,
             },
+            Shape = save.Shape?.Upcast(spell.Level - definition.Level),
             RangeFeet = Math.Max(save.ReachFeet ?? definition.RangeFeet ?? 5, 5),
             Magical = true,
             SpellLevel = spell.Level,
@@ -325,8 +326,11 @@ public sealed partial class Fight
                 break;
             }
             case SpellSaveEffect save:
-                ResolveSaveAction(monster, SaveActionOf(monster, spell, definition), target, definition.Concentration ? spell.Spell : null);
-                if (definition.Concentration && Party.Any(p => p.ConcentrationBy == monster.Id))
+                var asAction = SaveActionOf(monster, spell, definition);
+                // Where it falls, before anyone is moved by it.
+                var ground = OnMap(asAction) && PlaceAction(monster, asAction, target) is { } laid ? Written(AreaSquares(monster, laid.Shape, laid.Aim)) : SquaresAround(target, 2);
+                ResolveSaveAction(monster, asAction, target, definition.Concentration ? spell.Spell : null);
+                if (definition.Concentration && _order.Any(p => p.ConcentrationBy == monster.Id))
                     monster.Concentration = spell.Spell;
                 // Wall of Fire, Insect Plague: the area stays at its distance from the monster while it concentrates.
                 if (save.Lingers && save.Damage is { } lingering && !IsOver && !monster.Dead)
@@ -334,7 +338,7 @@ public sealed partial class Fight
                     monster.Concentration = spell.Spell;
                     AddLingering(new LingeringArea(CombatRanges.Of(Distance(monster, target)), save.Ability, SpellDc(monster, spell), save.Condition, definition.Name,
                         SpellUpcast.AddDice(lingering, definition.Upcast?.Dice, spell.Level - definition.Level), save.DamageType, save.HalfOnSuccess,
-                        spell.Spell, Concentration: true, CasterId: monster.Id) { Squares = SquaresAround(target, 2) });
+                        spell.Spell, Concentration: true, CasterId: monster.Id) { Squares = ground });
                 }
                 break;
             case SpellMissilesEffect missiles:
@@ -371,7 +375,7 @@ public sealed partial class Fight
                 monster.Concentration = spell.Spell;
                 Say(LocalizedText.Create(l => l.Pick($"  Des esprits protecteurs entourent {monster.Name[l]} (Émanation de {RulesText.Distance(15, l)}, Concentration) : qui est à son contact effectue un jet de sauvegarde de Sagesse quand il y entre ou y termine son tour, et sa Vitesse y est réduite de moitié.",
                     $"  Protective spirits surround {monster.Name[l]} ({RulesText.Distance(15, l)} Emanation, Concentration): whoever is in melee with it makes a Wisdom saving throw on entering or ending its turn there, and its Speed is halved there.")));
-                foreach (var p in PartySide.Where(p => !p.Dead && InMelee(monster, p)).ToList())
+                foreach (var p in PartySide.Where(p => !p.Dead && InEmanation(monster, p, SpiritGuardiansFeet)).ToList())
                     MonsterSpiritGuardians(monster, p);
                 break;
             case SpellSpecialEffect { Id: BlessId }:
@@ -622,7 +626,8 @@ public sealed partial class Fight
 
     /// <summary>Sleep's 5-foot Sphere on a point: the party characters at the distance of the one aimed at.</summary>
     private List<Combatant> SleepArea(Combatant monster, Combatant aimed) =>
-        [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && Field.Together(monster, p, aimed))];
+        Grid is not null && _catalog.Spells[SleepId] is { Effect.Shape: { } shape } sleep ? [.. (Place(monster, shape, sleep.RangeFeet ?? 0, aimed)?.Caught ?? []).Where(c => c.IsPlayer)]
+        : [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && Field.Together(monster, p, aimed))];
 
     /// <summary>A creature Sleep can affect now: awake, not Incapacitated, and one that sleeps.</summary>
     private bool CanFallAsleep(Combatant c) => !c.IsDown && c.SleepStage == 0 && !c.Incapacitated && !NeverSleeps(c);
@@ -665,7 +670,7 @@ public sealed partial class Fight
 
     /// <summary>Whether a creature of the party's side stands in a monster's Spirit Guardians (in melee with it).</summary>
     public bool InMonsterSpiritGuardians(Combatant c) =>
-        Enemies.Any(e => !e.Dead && e.Concentration == SpiritGuardiansId && InMelee(e, c));
+        Enemies.Any(e => !e.Dead && e.Concentration == SpiritGuardiansId && InEmanation(e, c, SpiritGuardiansFeet));
 
     /// <summary>The damage of the spell's Wisdom save on <paramref name="target"/> (half on a success), weighed by its chance.</summary>
     private double ExpectedGuardians(Combatant monster, MonsterSpellDefinition spell, SpellDefinition definition, Combatant target)
@@ -685,7 +690,7 @@ public sealed partial class Fight
     private void MonsterSpiritGuardians(Combatant caster, Combatant target)
     {
         if (IsOver || caster.Dead || caster.Concentration != SpiritGuardiansId || !target.OnPartySide || target.Dead
-            || target.GuardiansTurn == _turnCounter || !InMelee(caster, target)
+            || target.GuardiansTurn == _turnCounter || !InEmanation(caster, target, SpiritGuardiansFeet)
             || caster.Monster?.Spells.FirstOrDefault(s => s.Spell == SpiritGuardiansId) is not { } spell)
             return;
         target.GuardiansTurn = _turnCounter;
@@ -727,7 +732,8 @@ public sealed partial class Fight
             monster.Conditions = monster.Conditions.Without(Condition.Invisible);
         foreach (var blessed in _order.Where(c => c.BlessedBy == monster.Id))
             blessed.BlessedBy = null;
-        foreach (var held in Party.Where(p => p.ConcentrationBy == monster.Id))
+        // On a map, its own side may have been caught too.
+        foreach (var held in Party.Concat(_order.Distinct().Where(c => !c.IsPlayer)).Where(p => p.ConcentrationBy == monster.Id).ToList())
         {
             if (held.SleepStage > 0)
                 WakeUp(held);

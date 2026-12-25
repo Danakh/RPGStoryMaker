@@ -21,7 +21,7 @@ public sealed partial class Fight
     /// </summary>
     private void TremorEveryEnemy(SpecialCast cast)
     {
-        foreach (var enemy in Enemies.Where(e => !e.Dead).ToList())
+        foreach (var enemy in cast.Caught ?? Enemies.Where(e => !e.Dead).ToList())
         {
             var result = RollSave(enemy, Ability.Dexterity, cast.Dc, Condition.Prone, magical: true);
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(enemy, Ability.Dexterity))[l]));

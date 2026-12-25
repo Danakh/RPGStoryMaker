@@ -38,7 +38,7 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 ### Dependency map between pieces of work
 
 ```
-4.1 exact areas ──▶ 4.2 monster tactics ──▶ 4.3 automatic turns, balance
+4.2 monster tactics ──▶ 4.3 automatic turns, balance
 4.5 handmade maps ──▶ M6 dungeons, regions
 M3b page on a phone, PWA ──▶ map of the fight on a small screen
 ```
@@ -107,7 +107,6 @@ What both systems need is in the core ([RULE_SYSTEMS.md](RULE_SYSTEMS.md), "Shar
 
 The first version is there; how it is made is in `src/Rpg.Tactics/CLAUDE.md` and `systems/Srd521/CLAUDE.md` ("Fights on a map"). What the next steps change:
 
-- **Exact areas** (4.1): `InArea(shape, origin, target)` on `IBattlefield`, with `GridAreas` on a map; zones answer what they answer today (a number of feet, or `Together`). Until then an area catches those within 10 feet of the one aimed at, and only the opponents: allies suffer neither the monsters' areas nor their spells. `LingeringArea` already keeps its squares on a map (`Squares`), laid around a creature: the point chosen by the caster replaces it. The preview is one more field of `EncounterMap`, sent to the page like the squares of a move.
 - **Monster tactics** (4.2): a class of its own, given the fight, choosing among the plans `BestGridPlan` weighs; not one more partial file of `Fight`.
 - **Handmade maps** (4.5): `TacticalMapDefinition` in `Rpg.Game/Settings`, carried by `SettingLocation.Map` and `AdventureEncounter.Map`; goes through import, the author schema and the editor like the rest. `BattleMaps.Draw` stays the answer when there is none.
 - **Party control**: Hitloaw's fights in formation have the same idea inside their own `Fight` (`Commanded`, `Delegated`): share what is the same if a third one needs it.

@@ -238,6 +238,16 @@ public class GridFightTests
         Assert.Equal(json, JsonSerializer.Serialize(restored.Save(), CharacterSheetJson.Options));
     }
 
+    /// <summary>During round 1 the hero of a level 17 Thief is twice in the turn order.</summary>
+    [Fact]
+    public void AFightSavedBeforeAThiefsSecondTurn_IsReadAgain()
+    {
+        var fight = Start("ogre", hero: Builds.AtLevel(Pregenerated.OfClass("rogue")!, 17, Catalog));
+        Assert.Equal(2, fight.Order.Count(c => c == fight.Player));
+        var restored = Fight.Restore(Catalog, fight.Save(), new SeededRandomSource(1));
+        Assert.Equal(2, restored.Order.Count(c => c == restored.Player));
+    }
+
     [Fact]
     public void AnAutomaticTurn_WalksToASquareItCanAttackFrom()
     {

@@ -78,7 +78,7 @@
     "challengeRating": "1/2", "experience": 100, "darkvision": 60,
     "immunities": ["fire"],
     "traits": [
-      {"kind": "deathBurst", "ability": "dexterity", "dc": 11, "damage": "2d6", "damageType": "fire", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The magmin explodes when it dies. Dexterity Saving Throw: DC 11, each creature in a 10-foot Emanation originating from the magmin. Failure: 7 (2d6) Fire damage. Success: Half damage.", "fr": "Le magmatique explose quand il meurt. JS Dextérité : DD 11, chaque créature dans une Émanation de 3 m centrée sur le magmatique. Échec : 7 (2d6) dégâts de feu. Réussite : demi-dégâts."}},
+      {"kind": "deathBurst", "ability": "dexterity", "dc": 11, "damage": "2d6", "damageType": "fire", "rangeFeet": 10, "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The magmin explodes when it dies. Dexterity Saving Throw: DC 11, each creature in a 10-foot Emanation originating from the magmin. Failure: 7 (2d6) Fire damage. Success: Half damage.", "fr": "Le magmatique explose quand il meurt. JS Dextérité : DD 11, chaque créature dans une Émanation de 3 m centrée sur le magmatique. Échec : 7 (2d6) dégâts de feu. Réussite : demi-dégâts."}},
       {"kind": "text", "name": {"en": "Ignited Illumination", "fr": "Illumination embrasée"}, "description": {"en": "Bonus Action. The magmin sets itself ablaze or extinguishes its flames. While ablaze, the magmin sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.", "fr": "Action Bonus. Le magmatique s’embrase ou éteint ses flammes. Embrasé, le magmatique produit une Lumière vive sur un rayon de 3 m et une Lumière faible sur 3 m de plus."}}
     ],
     "attacks": [
@@ -102,7 +102,7 @@
       {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 4, "damage": "1d4+2", "damageType": "slashing"}
     ],
     "saveAttacks": [
-      {"id": "blinding-breath", "name": {"en": "Blinding Breath", "fr": "Souffle aveuglant"}, "ability": "dexterity", "dc": 10, "area": "melee", "condition": "blinded", "repeatSave": true, "recharge": 6}
+      {"id": "blinding-breath", "name": {"en": "Blinding Breath", "fr": "Souffle aveuglant"}, "ability": "dexterity", "dc": 10, "area": "melee", "shape": {"type": "cone", "feet": 15}, "condition": "blinded", "repeatSave": true, "recharge": 6}
     ]
   },
   {
@@ -121,7 +121,7 @@
       {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 3, "damage": "1d4+1", "damageType": "slashing", "extraDamage": "1d4", "extraDamageType": "cold"}
     ],
     "saveAttacks": [
-      {"id": "frost-breath", "name": {"en": "Frost Breath", "fr": "Souffle de givre"}, "ability": "constitution", "dc": 10, "area": "melee", "damage": "3d4", "damageType": "cold", "halfOnSuccess": true, "recharge": 6}
+      {"id": "frost-breath", "name": {"en": "Frost Breath", "fr": "Souffle de givre"}, "ability": "constitution", "dc": 10, "area": "melee", "shape": {"type": "cone", "feet": 15}, "damage": "3d4", "damageType": "cold", "halfOnSuccess": true, "recharge": 6}
     ]
   },
   {
@@ -139,7 +139,7 @@
       {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 3, "damage": "1d4+1", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "fire"}
     ],
     "saveAttacks": [
-      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 11, "area": "melee", "damage": "2d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 6}
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 11, "area": "melee", "shape": {"type": "cone", "feet": 15}, "damage": "2d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 6}
     ]
   },
   {

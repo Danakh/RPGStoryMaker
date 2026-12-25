@@ -151,6 +151,31 @@ public class TacticsTests
     }
 
     [Fact]
+    public void AWall_StandsAcrossTheWayFromItsCaster()
+    {
+        var map = Map([.. Enumerable.Repeat(new string('.', 15), 15)]);
+        var caster = new Footprint(C("h12"), 1);
+        Assert.Equal(["f5", "g5", "h5", "i5", "j5"], GridAreas.Squares(map, new(AreaShape.Wall, 5), caster, C("h5")).Select(c => c.ToString()).Order());
+    }
+
+    [Fact]
+    public void Aims_AreInRangeAndInSight()
+    {
+        var map = Map("..#..", ".....");
+        var from = new Footprint(C("a1"), 1);
+        var burst = GridAims.Squares(map, new(AreaShape.Sphere, 1), from, 3);
+        Assert.Contains(C("a1"), burst);
+        Assert.Contains(C("d2"), burst);
+        Assert.DoesNotContain(C("c1"), burst);
+        Assert.DoesNotContain(C("d1"), burst);
+        Assert.DoesNotContain(C("e2"), burst);
+        // A cone is given a direction, never its own square; an Emanation nothing.
+        Assert.DoesNotContain(C("a1"), GridAims.Squares(map, new(AreaShape.Cone, 3), from, 0));
+        Assert.Contains(C("b1"), GridAims.Squares(map, new(AreaShape.Cone, 3), from, 0));
+        Assert.Empty(GridAims.Squares(map, new(AreaShape.Emanation, 3), from, 0));
+    }
+
+    [Fact]
     public void Areas_DoNotGoThroughWalls() =>
         Assert.DoesNotContain(C("e1"), GridAreas.Squares(Map("..#..", "..#.."), new(AreaShape.Sphere, 5), new Footprint(C("a1"), 1), C("b1")));
 

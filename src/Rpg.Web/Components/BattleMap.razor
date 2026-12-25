@@ -1,10 +1,13 @@
+@using Rpg.Tactics
 @inherits LocalizedComponent
 @* The map of a fight, square by square: the ground, who stands where, the squares the one playing can walk to. Choosing a square walks
    there at once, or asks again when an enemy would strike on the way; choosing a creature shows what can be done to it (EncounterPanel).
-   With a command waiting for a square (Aiming: a teleport), the squares it can reach are shown instead. *@
+   With a command waiting for a square (Aiming: a teleport), the squares it can reach are shown instead; for one that lays an area (Area),
+   the squares it would cover from the one pointed at, and whom it would catch. A finger has no pointer to show it with: its first tap
+   shows, the second one on the same square confirms. *@
 
-<div class="battle-map-frame">
-    <svg class="battle-map" viewBox="0 0 @Map.Width @Map.Height" role="group" aria-label="@T("Carte du combat", "Map of the fight")" @onmouseleave="() => _over = null">
+<div class="battle-map-frame" tabindex="-1" @ref="_frame">
+    <svg class="battle-map @(Targets is null ? null : "aiming")" viewBox="0 0 @Map.Width @Map.Height" role="group" aria-label="@T("Carte du combat", "Map of the fight")" @onmouseleave="Leave">
         <rect class="ground" width="@Map.Width" height="@Map.Height" />
         @for (int y = 0; y < Map.Height; y++)
         {
@@ -25,12 +28,17 @@
         {
             <rect class="area" x="@cell.X" y="@cell.Y" width="1" height="1" />
         }
-        @if (Aiming is not null)
+        @if (Targets is { } targets)
         {
-            @foreach (var cell in Aiming)
+            @foreach (var cell in targets)
             {
                 var (x, y) = At(cell);
-                <rect class="square aim" x="@x" y="@y" width="1" height="1" role="button" tabindex="0" aria-label="@cell" @onclick="() => Aim(cell)" @onkeydown="e => Key(e, () => Aim(cell))"><title>@cell</title></rect>
+                <rect class="square aim" x="@x" y="@y" width="1" height="1" role="button" tabindex="0" aria-label="@cell" @onmouseover="() => Preview(cell)" @onfocus="() => Preview(cell)"
+                      @onpointerdown="Touch" @onclick="() => Point(cell)" @onkeydown="e => Key(e, () => Aim(cell))"></rect>
+            }
+            @foreach (var cell in _covered)
+            {
+                <rect class="covered" x="@cell.X" y="@cell.Y" width="1" height="1" />
             }
         }
         else
@@ -42,7 +50,7 @@
                       aria-label="@Label(move)" @onmouseover="() => _over = move" @onfocus="() => _over = move" @onclick="() => Choose(move)" @onkeydown="e => Key(e, () => Choose(move))"><title>@Label(move)</title></rect>
             }
         }
-        @if (Aiming is null && Shown is { } shown && Map.Tokens.FirstOrDefault(t => t.IsActive) is { } mover)
+        @if (Targets is null && Shown is { } shown && Map.Tokens.FirstOrDefault(t => t.IsActive) is { } mover)
         {
             <polyline class="path @(shown.Warnings.Count > 0 ? "risky" : null)" points="@Points(mover, shown)" />
         }
@@ -64,7 +72,29 @@
     </svg>
 </div>
 <p class="battle-map-hint" aria-live="polite">
-    @if (Aiming is not null)
+    @if (Area is not null)
+    {
+        <strong>@Command</strong>
+        @if (_aimed is { } aimed)
+        {
+            <span>@aimed — @(_caught.Count == 0 ? T("personne dans la zone", "nobody in the area") : T("dans la zone : ", "in the area: "))</span>
+            @foreach (var (token, index) in _caught.Select((t, i) => (t, i)))
+            {
+                <span class="caught">@(index == 0 ? "" : ", ")<span class="@(token.IsPlayer ? "friend-caught" : null)">@token.Name@(token.IsPlayer ? T(" (allié !)", " (friend!)") : "")</span></span>
+            }
+            @if (Area.Spared > 0 && _caught.Any(t => t.IsPlayer))
+            {
+                <span class="muted">@T($"— jusqu’à {Area.Spared} épargné(s)", $"— up to {Area.Spared} spared")</span>
+            }
+            <button class="small" disabled="@Busy" @onclick="() => Aim(aimed)">@T("Viser ici", "Aim here")</button>
+        }
+        else
+        {
+            <span>@T("Choisissez la case visée : la zone touche tous ceux qui s’y trouvent.", "Choose the square to aim at: the area catches everyone in it.")</span>
+        }
+        <button class="secondary small" @onclick="() => OnAim.InvokeAsync(null)">@T("Annuler", "Cancel")</button>
+    }
+    else if (Aiming is not null)
     {
         @T("Choisissez une case d’arrivée.", "Choose the square to arrive at.")
         <button class="secondary small" @onclick="() => OnAim.InvokeAsync(null)">@T("Annuler", "Cancel")</button>
@@ -97,6 +127,10 @@
     [Parameter] public string? Selected { get; set; }
     /// <summary>The squares a waiting command can be aimed at; null: none waits.</summary>
     [Parameter] public IReadOnlyList<string>? Aiming { get; set; }
+    /// <summary>The area a waiting command lays; null: none waits, or it has no area.</summary>
+    [Parameter] public EncounterAreaDto? Area { get; set; }
+    /// <summary>The name of the waiting command.</summary>
+    [Parameter] public string? Command { get; set; }
     [Parameter] public bool Busy { get; set; }
     [Parameter] public EventCallback<string> OnCommand { get; set; }
     [Parameter] public EventCallback<string> OnSelect { get; set; }
@@ -107,13 +141,93 @@
 
     private EncounterMoveDto? Shown => _risky is not null && Map.Moves.Contains(_risky) ? _risky : _over is not null && Map.Moves.Contains(_over) ? _over : null;
 
+    // ───────────── Aiming ─────────────
+
+    private EncounterAreaDto? _area;
+    private TacticalMap? _ground;
+    private IReadOnlyList<string> _aims = [];
+    private IReadOnlyCollection<Cell> _covered = [];
+    private IReadOnlyList<EncounterTokenDto> _caught = [];
+    private string? _aimed;
+    private bool _touch;
+
+    /// <summary>The squares the waiting command can be aimed at; null: none waits.</summary>
+    private IReadOnlyList<string>? Targets => Area is not null ? _aims : Aiming;
+
+    private static GridArea Shape(EncounterAreaDto area) => new(Enum.Parse<AreaShape>(area.Shape, ignoreCase: true), area.Size, area.Width, area.FromSelf);
+
+    private static Footprint From(EncounterAreaDto area) => new(new(area.X, area.Y), area.Side);
+
+    /// <summary>What the area covers aimed there, and whom it catches.</summary>
+    private void Preview(string cell)
+    {
+        if (Area is null || _ground is null || _aimed == cell || !Cell.TryParse(cell, out var aim))
+            return;
+        var covered = GridAreas.Squares(_ground, Shape(Area), From(Area), aim);
+        _aimed = cell;
+        _covered = [.. covered];
+        _caught = [.. Map.Tokens.Where(t => !Area.Untouched.Contains(t.Id) && (!t.IsDown || t.IsPlayer) && new Footprint(new(t.X, t.Y), t.Side).Cells().Any(covered.Contains)).OrderBy(t => t.IsPlayer)];
+    }
+
+    private void ClearPreview()
+    {
+        _aimed = null;
+        _covered = [];
+        _caught = [];
+    }
+
+    /// <summary>The pointer leaves the map; what a finger or the keyboard chose stays, to be confirmed.</summary>
+    private void Leave()
+    {
+        _over = null;
+        if (!_touch)
+            ClearPreview();
+    }
+
+    private void Touch(PointerEventArgs e)
+    {
+        _touch = e.PointerType != "mouse";
+        // Before the browser's own mouse-over of the tap: whether this square was already shown.
+        _confirmed = _aimed;
+    }
+
+    private string? _confirmed;
+
+    private Task Point(string cell)
+    {
+        if (Area is null || !_touch || _confirmed == cell)
+            return Aim(cell);
+        Preview(cell);
+        return Task.CompletedTask;
+    }
+
     protected override void OnParametersSet()
     {
+        if (!Equals(_area, Area) || Area is not null && !Map.Rows.SequenceEqual(_ground?.Rows ?? []))
+        {
+            _area = Area;
+            _touch = false;
+            ClearPreview();
+            _ground = Area is null ? null : new TacticalMap { Theme = "", Rows = Map.Rows, Start = default };
+            _aims = Area is null || _ground is null ? [] : [.. GridAims.Squares(_ground, Shape(Area), From(Area), Area.Range).Select(c => c.ToString())];
+        }
         // Another turn, other squares.
         if (_over is not null && !Map.Moves.Contains(_over))
             _over = null;
         if (_risky is not null && !Map.Moves.Contains(_risky))
             _risky = null;
+    }
+
+    private ElementReference _frame;
+    private bool _wasAiming;
+
+    /// <summary>The spells are listed under the map: once one waits for its square, the map comes back on screen (focus scrolls to it).</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        bool aiming = Targets is not null, starts = aiming && !_wasAiming;
+        _wasAiming = aiming;
+        if (starts)
+            await _frame.FocusAsync();
     }
 
     private static string? Ground(char terrain) => terrain switch

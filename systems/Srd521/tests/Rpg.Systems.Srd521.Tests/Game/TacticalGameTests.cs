@@ -4,7 +4,9 @@ using Rpg.Game;
 using Rpg.Game.Rules;
 using Rpg.Hosting;
 using Rpg.Localization;
+using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Combat;
+using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Game;
 using Rpg.Tactics;
 
@@ -26,10 +28,10 @@ public class TacticalGameTests
         public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
     }
 
-    private static async Task<GameEngine> Ambush(bool tactical, ulong seed)
+    private static async Task<GameEngine> Ambush(bool tactical, ulong seed, CharacterSheet? hero = null)
     {
         var rules = Srd521GameRules.Instance;
-        var session = GameSession.Create("ambush", "Ambush", rules, rules.CreateCharacter(Combat.FightTests.Thorin()), Language.English, seed);
+        var session = GameSession.Create("ambush", "Ambush", rules, rules.CreateCharacter(hero ?? Combat.FightTests.Thorin()), Language.English, seed);
         session.Options.TacticalCombat = tactical;
         var engine = new GameEngine(session, rules, new AmbushGm(), options: new GameEngineOptions { NarrateEncounterHighlights = false });
         await engine.PlayAsync("I walk on.");
@@ -74,6 +76,38 @@ public class TacticalGameTests
                 await engine.ActAsync(command);
             }
         }
+    }
+
+    /// <summary>The interface draws from the button what the engine then does: any square it offers is accepted.</summary>
+    [Theory]
+    [InlineData("wizard", 9)]
+    [InlineData("sorcerer", 5)]
+    public async Task AnAreaButton_IsAimedAtAnySquareTheInterfaceOffers(string heroClass, int level)
+    {
+        var hero = Builds.AtLevel(Pregenerated.OfClass(heroClass)!, level, ContentLoader.LoadSrd());
+        int aimed = 0;
+        for (ulong seed = 1; seed <= 6; seed++)
+        {
+            var saved = GameRepository.Serialize((await Ambush(true, seed, hero)).Session);
+            GameEngine Again() => new(GameRepository.Deserialize(saved), Srd521GameRules.Instance, new AmbushGm());
+            if (Again().Encounter is not { } encounter)
+                continue;
+            var view = GameHost.Encounter(encounter, Language.English, Srd521GameRules.Instance);
+            var map = new TacticalMap { Theme = "", Rows = view.Map!.Rows, Start = default };
+            foreach (var command in view.Commands.SelectMany(g => g.Commands).Where(c => c.Area is not null))
+            {
+                var area = command.Area!;
+                var shape = new GridArea(Enum.Parse<AreaShape>(area.Shape, ignoreCase: true), area.Size, area.Width, area.FromSelf);
+                var squares = GridAims.Squares(map, shape, new(new(area.X, area.Y), area.Side), area.Range);
+                Assert.NotEmpty(squares);
+                foreach (var square in new[] { squares[0], squares[squares.Count / 2], squares[^1] })
+                {
+                    await Again().ActAsync($"{command.Command} {square}");
+                    aimed++;
+                }
+            }
+        }
+        Assert.True(aimed > 20, $"{aimed} areas aimed");
     }
 
     [Theory]

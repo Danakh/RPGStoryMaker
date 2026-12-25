@@ -7,7 +7,7 @@
 
     @if (Encounter.Map is { } map)
     {
-        <BattleMap Map="map" Selected="@Token" Aiming="_aiming?.Cells" Busy="Busy" OnCommand="OnCommand" OnSelect="id => _token = id" OnAim="AimAsync" />
+        <BattleMap Map="map" Selected="@Token" Aiming="_aiming?.Cells" Area="_aiming?.Area" Command="@_aiming?.Label" Busy="Busy" OnCommand="OnCommand" OnSelect="id => _token = id" OnAim="AimAsync" />
     }
 
     @if (Encounter.Participants.Any(p => p.Row is not null))
@@ -103,15 +103,18 @@
 
     protected override void OnParametersSet()
     {
-        if (_aiming is not null && !Encounter.Commands.Any(g => g.Commands.Any(c => c.Command == _aiming.Command && c.Cells is not null)))
-            _aiming = null;
+        // The same command as it is now (whoever aims may have moved), or none.
+        if (_aiming is not null)
+            _aiming = Encounter.Commands.SelectMany(g => g.Commands).FirstOrDefault(c => c.Command == _aiming.Command && IsAimed(c));
     }
 
     private Task RunAsync(EncounterCommandDto command)
     {
-        _aiming = command.Cells is null ? null : command;
-        return command.Cells is null ? OnCommand.InvokeAsync(command.Command) : Task.CompletedTask;
+        _aiming = IsAimed(command) ? command : null;
+        return _aiming is null ? OnCommand.InvokeAsync(command.Command) : Task.CompletedTask;
     }
+
+    private static bool IsAimed(EncounterCommandDto command) => command.Cells is not null || command.Area is not null;
 
     private Task AimAsync(string? cell)
     {

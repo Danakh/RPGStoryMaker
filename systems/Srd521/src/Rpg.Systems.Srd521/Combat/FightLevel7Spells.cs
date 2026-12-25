@@ -204,8 +204,13 @@ public sealed partial class Fight
         {
             Cast = (fight, cast) =>
             {
-                foreach (var target in fight.Enemies.Where(e => !e.Dead).ToList())
+                foreach (var target in cast.Caught ?? fight.Enemies.Where(e => !e.Dead).ToList())
+                {
                     fight.PrismaticRay(cast, target, 0);
+                    // A friend caught: the condition ends with the fight at the latest.
+                    if (target is { IsPlayer: true, HoldDc: > 0, HoldCondition: { } held } && !target.SpellConditions.Contains(held.ToString()))
+                        target.SpellConditions = [.. target.SpellConditions, held.ToString()];
+                }
             },
         },
         // Resurrection (Magic.Resurrection, Game.Srd521Party.Resurrection): a 1-hour cast on a dead party member, never during a

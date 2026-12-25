@@ -160,7 +160,7 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 3, "damage": "1d6+1", "damageType": "slashing"}
     ],
     "saveAttacks": [
-      {"id": "fetid-cloud", "name": {"en": "Fetid Cloud", "fr": "Nuage fétide"}, "ability": "constitution", "dc": 11, "area": "melee", "condition": "poisoned", "repeatSave": true, "perDay": 1}
+      {"id": "fetid-cloud", "name": {"en": "Fetid Cloud", "fr": "Nuage fétide"}, "ability": "constitution", "dc": 11, "area": "melee", "shape": {"type": "emanation", "feet": 10}, "condition": "poisoned", "repeatSave": true, "perDay": 1}
     ]
   },
   {
@@ -204,7 +204,7 @@
       {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 2, "damage": "1d4", "damageType": "slashing", "extraDamage": "1d4", "extraDamageType": "fire"}
     ],
     "saveAttacks": [
-      {"id": "steam-breath", "name": {"en": "Steam Breath", "fr": "Souffle de vapeur"}, "ability": "constitution", "dc": 10, "area": "melee", "damage": "2d4", "damageType": "fire", "halfOnSuccess": true, "recharge": 6}
+      {"id": "steam-breath", "name": {"en": "Steam Breath", "fr": "Souffle de vapeur"}, "ability": "constitution", "dc": 10, "area": "melee", "shape": {"type": "cone", "feet": 15}, "damage": "2d4", "damageType": "fire", "halfOnSuccess": true, "recharge": 6}
     ]
   },
   {

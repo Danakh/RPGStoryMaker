@@ -64,6 +64,16 @@ public sealed partial class Fight
             return (gear, use, [target]);
         }
         int reach = cone ? use.ConeFeet : use.RangeFeet;
+        // On a map, whoever stands in the area; "each creature of your choice" for an Emanation.
+        if (Grid is not null && ItemShape(gear, cone) is var (shape, range))
+        {
+            var caught = CaughtByCurrent(shape, range, gear.Name);
+            if (caught is null && !use.Everyone)
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                    $"Aucun adversaire à portée de {gear.Name[l]} ({RulesText.Distance(reach, l)}).", $"No enemy within reach of {gear.Name[l]} ({RulesText.Distance(reach, l)}).")));
+            var affected = (caught ?? Laid(c, shape, Grid.At(c)).Caught).Where(t => t != c && Affectable(t) && !t.ImmuneTo.Contains(ItemImmunity(gear)));
+            return (gear, use, [.. affected.Concat(use.Everyone ? [c] : [])]);
+        }
         var targets = use.Everyone
             ? _order.Where(o => o == c || Affectable(o) && DistanceTo(o) <= reach).Where(o => !o.Dead).ToList()
             : Enemies.Where(e => Affectable(e) && DistanceTo(e) <= reach && !e.ImmuneTo.Contains(ItemImmunity(gear))).ToList();

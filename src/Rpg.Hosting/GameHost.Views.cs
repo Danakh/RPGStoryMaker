@@ -106,14 +106,21 @@ public sealed partial class GameHost
                 Links(rules, l, p.Name, p.State), p.Row == EncounterRow.None ? null : p.Row.ToString().ToLowerInvariant())).ToList(),
             Entries(view.Resources, l, rules),
             view.Commands.Select(g => new EncounterCommandGroupDto(g.Title[l],
-                g.Commands.Select(c => new EncounterCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color), c.Cells)).ToList(), g.Token)).ToList(),
+                g.Commands.Select(c => new EncounterCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color), c.Cells, c.Area is { } area ? Area(area) : null)).ToList(), g.Token)).ToList(),
             view.Menus,
             view.Map is { } map ? Map(map, l) : null);
     }
 
+    private static EncounterSquareDto At(string text) => Rpg.Tactics.Cell.TryParse(text, out var cell) ? new(cell.X, cell.Y) : throw new FormatException($"Not a square: \"{text}\".");
+
+    private static EncounterAreaDto Area(EncounterArea area)
+    {
+        var from = At(area.Cell);
+        return new(area.Shape, area.Size, area.Width, area.FromSelf, area.Range, from.X, from.Y, area.Side, area.Untouched, area.Spared);
+    }
+
     private static EncounterMapDto Map(EncounterMap map, Language l)
     {
-        static EncounterSquareDto At(string text) => Rpg.Tactics.Cell.TryParse(text, out var cell) ? new(cell.X, cell.Y) : throw new FormatException($"Not a square: \"{text}\".");
         return new(map.Rows,
             [.. map.Tokens.Select(t => (Token: t, Square: At(t.Cell))).Select(t => new EncounterTokenDto(t.Token.Id, t.Token.Name[l], t.Token.Mark, t.Square.X, t.Square.Y, t.Token.Side,
                 t.Token.IsPlayer, t.Token.IsActive, t.Token.IsDown, t.Token.HitPoints, t.Token.MaxHitPoints))],

@@ -26,7 +26,7 @@
       {"id": "tail", "name": {"en": "Tail", "fr": "Queue"}, "kind": "melee", "bonus": 19, "reach": 30, "damage": "3d8+10", "damageType": "bludgeoning", "conditionOnHit": "prone", "conditionOnHitMaxSize": "huge"}
     ],
     "saveAttacks": [
-      {"id": "thunderous-bellow", "name": {"en": "Thunderous Bellow", "fr": "Mugissement tonitruant"}, "ability": "constitution", "dc": 27, "area": "far", "damage": "12d12", "damageType": "thunder", "halfOnSuccess": true, "recharge": 5, "condition": "frightened", "until": "targetTurnEnd"}
+      {"id": "thunderous-bellow", "name": {"en": "Thunderous Bellow", "fr": "Mugissement tonitruant"}, "ability": "constitution", "dc": 27, "area": "far", "shape": {"type": "cone", "feet": 150}, "damage": "12d12", "damageType": "thunder", "halfOnSuccess": true, "recharge": 5, "condition": "frightened", "until": "targetTurnEnd"}
     ],
     "legendaryActions": {"uses": 3, "options": [
       {"kind": "move", "id": "onslaught", "attackId": "claw", "name": {"en": "Onslaught", "fr": "Offensive"}, "description": {"en": "The tarrasque moves up to half its Speed, and it makes one Claw or Tail attack.", "fr": "La tarasque se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Griffe ou de Queue."}}

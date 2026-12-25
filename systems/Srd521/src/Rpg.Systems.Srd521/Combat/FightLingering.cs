@@ -32,6 +32,10 @@ public sealed record LingeringArea(CombatRange Band, Ability Ability, int Dc, Co
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? Squares { get; init; }
 
+    /// <summary>On a map, the party character whose area it is: it ends with their Concentration, not a companion's.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? OwnerId { get; init; }
+
     /// <summary>The area's save as the common primitive.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public SaveEffect Save => new(Ability, Dc)
@@ -55,6 +59,18 @@ public sealed partial class Fight
     {
         _lingering.RemoveAll(a => a.Squares is null && a.Band == area.Band && a.Condition == area.Condition && a.SpellId == area.SpellId && a.CasterId == area.CasterId);
         _lingering.Add(area);
+        if (area.Squares is { } squares)
+        {
+            Say(LocalizedText.Create(l => l.Pick(
+                $"  {area.Source[l]} reste en place ({squares.Count} cases{(area.Damage is null ? ", Terrain difficile" : "")}) : quiconque y finit son tour fait un JS de {RulesText.Name(area.Ability)[l]} DD {area.Dc} ou subit ",
+                $"  {area.Source[l]} stays ({squares.Count} squares{(area.Damage is null ? ", Difficult Terrain" : "")}): whoever ends their turn there makes a DC {area.Dc} {RulesText.Name(area.Ability)[l]} save or has ")
+                + string.Join(l.Pick(" et ", " and "), new[]
+                {
+                    area.Damage is null ? null : l.Pick($"{area.Damage} dégâts", $"{area.Damage} damage"),
+                    area.Condition is { } given ? l.Pick($"l’état {RulesText.Name(given)[l]}", $"the {RulesText.Name(given)[l]} condition") : null,
+                }.OfType<string>()) + "."));
+            return;
+        }
         if (area.CasterId is not null && CasterOf(area) is { } caster)
         {
             Say(LocalizedText.Create(l => l.Pick(
@@ -75,7 +91,7 @@ public sealed partial class Fight
     }
 
     /// <summary>The areas of the Concentration that ended vanish (Wall of Fire, Black Tentacles).</summary>
-    private void EndConcentrationAreas() => _lingering.RemoveAll(a => a.Concentration && a.CasterId is null);
+    private void EndConcentrationAreas() => _lingering.RemoveAll(a => a.Concentration && a.CasterId is null && (a.OwnerId is null || a.OwnerId == Actor.Id));
 
     /// <summary>The areas of a monster's Concentration vanish with it.</summary>
     private void EndMonsterAreas(Combatant monster) => _lingering.RemoveAll(a => a.CasterId == monster.Id);
@@ -83,9 +99,12 @@ public sealed partial class Fight
     /// <summary>The monster that laid an area, while it is still in the fight; null for an area of the party.</summary>
     private Combatant? CasterOf(LingeringArea area) => area.CasterId is { } id ? _order.FirstOrDefault(c => c.Id == id && !c.Dead) : null;
 
-    /// <summary>Whether <paramref name="c"/> stands in <paramref name="area"/>: an enemy at its distance from the player character, or a creature of the party's side at its distance from the monster that laid it.</summary>
+    /// <summary>Whether <paramref name="c"/> stands where an area hurts or hinders whoever ends their turn there.</summary>
+    internal bool InHarmsWay(Combatant c) => _lingering.Any(a => InArea(a, c) && (a.Condition is null || OnTheGround(c)));
+
+    /// <summary>Whether <paramref name="c"/> stands in <paramref name="area"/>: on a map, whoever has a square in it; on zones, an enemy at its distance from the player character, or a creature of the party's side at its distance from the monster that laid it.</summary>
     private bool InArea(LingeringArea area, Combatant c) => area.Squares is { } squares
-        ? c.IsEnemy == area.CasterId is null && Grid!.Space(c).Cells().Any(cell => squares.Contains(cell.ToString()))
+        ? Grid!.Space(c).Cells().Any(cell => squares.Contains(cell.ToString()))
         : area.CasterId is null
         ? c.IsEnemy && Distance(Player, c) == area.Band.Feet()
         : c.OnPartySide && CasterOf(area) is { } caster && Distance(caster, c) == area.Band.Feet();
@@ -111,11 +130,16 @@ public sealed partial class Fight
             var result = RollSave(c, area.Ability, area.Dc, area.Condition, magical: true);
             Say(LocalizedText.Create(l => $"  {area.Source[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(result, SaveLabel(c, area.Ability))[l]}"));
             bool failed = result.Success != true;
-            var caster = CasterOf(area) ?? Player;
+            var caster = CasterOf(area) ?? Party.FirstOrDefault(p => p.Id == area.OwnerId) ?? Player;
             if (area.Damage is { } dice && area.DamageType is { } type && SpecialDamage(area.SpellId, type) is { } source)
                 SaveDamage(caster, source, c, area.Save, RollDamage(Rpg.Core.Dice.DiceExpression.Parse(dice), critical: false, greatWeapon: false), type, failed);
             if (failed && area.Condition is { } toInflict && !hasCondition && ApplyCondition(c, area.Save, area.Source, caster) && area.Concentration)
+            {
                 c.SpellConditions = [.. c.SpellConditions, toInflict.ToString()];
+                // On a map, a friend caught in the party's own area: freed with its caster's Concentration.
+                if (c.OnPartySide && area.CasterId is null)
+                    c.ConcentrationBy ??= area.OwnerId;
+            }
         }
     }
 
@@ -130,7 +154,7 @@ public sealed partial class Fight
     private void LayArea(LingeringArea area)
     {
         var areaCondition = area.Condition!.Value;
-        foreach (var enemy in Enemies.Where(e => !e.Dead && e.HitPoints > 0 && !Absent(e) && InArea(area, e) && OnTheGround(e)).ToList())
+        foreach (var enemy in (area.Squares is null ? Enemies : _order.Distinct()).Where(e => !e.Dead && e.HitPoints > 0 && !Absent(e) && InArea(area, e) && OnTheGround(e)).ToList())
         {
             if (enemy.Conditions.Has(areaCondition) || ImmuneTo(enemy, areaCondition))
                 continue;
@@ -154,6 +178,20 @@ public sealed partial class Fight
         var save = (SpellSaveEffect)spell.Effect!;
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} verse {gear.Name[l]} au sol (action Magie) : l’effet de {spell.Name[l].ToLowerInvariant()}.",
             $"{c.Name[l]} pours {gear.Name[l]} on the ground (Magic action): the effect of {spell.Name[l]}.")));
-        LayArea(new LingeringArea(CombatRange.Melee, save.Ability, Consumables.ThrowDc(Stats()), save.Condition!.Value, gear.Name) { Squares = SquaresAround(c, 1) });
+        LayArea(new LingeringArea(CombatRange.Melee, save.Ability, Consumables.ThrowDc(Stats()), save.Condition!.Value, gear.Name) { Squares = Grid is null ? null : Poured(c, save.Shape!) });
+    }
+
+    /// <summary>How far the middle of a poured puddle may be: "a 10-foot square" beside the user.</summary>
+    private const int PourFeet = 2 * Reach;
+
+    /// <summary>On a map, the square poured beside the user: where it catches the most enemies, or anywhere next to them out of their friends' way.</summary>
+    private IReadOnlyList<string> Poured(Combatant c, AreaOfEffect shape)
+    {
+        if (Aimed is { } chosen)
+            CheckAim(c, shape, PourFeet, chosen, _catalog.Spells["grease"].Name);
+        var aim = Aimed ?? Place(c, shape, PourFeet)?.Aim
+            ?? Rpg.Tactics.GridAims.Squares(Grid!.Map, shape.OnGrid, Grid.Space(c), 1).OrderBy(cell => Laid(c, shape, cell).Caught.Count).Select(cell => (Rpg.Tactics.Cell?)cell).FirstOrDefault()
+            ?? Grid.At(c);
+        return Written(AreaSquares(c, shape, aim));
     }
 }

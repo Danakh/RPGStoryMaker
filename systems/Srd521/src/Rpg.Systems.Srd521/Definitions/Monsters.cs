@@ -502,9 +502,11 @@ public sealed record TurnStartAuraTrait : MonsterTrait
     public bool Sight { get; init; }
 }
 
-/// <summary>When the monster dies it explodes: a saving throw for every creature in melee with it, half damage on a success (mephits, magmin).</summary>
+/// <summary>When the monster dies it explodes: a saving throw for every creature in melee with it (on a map, within <see cref="RangeFeet"/>), half damage on a success (mephits, magmin).</summary>
 public sealed record DeathBurstTrait : MonsterTrait
 {
+    /// <summary>The distance of the Emanation, in feet.</summary>
+    public int RangeFeet { get; init; } = 5;
     public required Ability Ability { get; init; }
     public required int Dc { get; init; }
     public required string Damage { get; init; }
@@ -609,6 +611,8 @@ public sealed record MonsterSaveAttackDefinition
     /// <summary>A failed save also grapples the target (one creature only).</summary>
     public MonsterGrapple? Grapple { get; init; }
     public MonsterArea Area { get; init; } = MonsterArea.Single;
+    /// <summary>The exact area of an action that has one, for fights on a map; null for one that is no area (a trample, creatures it holds).</summary>
+    public AreaOfEffect? Shape { get; init; }
     /// <summary>The range of a <see cref="MonsterArea.Single"/> or <see cref="MonsterArea.Group"/> action, in feet.</summary>
     public int RangeFeet { get; init; } = 5;
     /// <summary>"Recharge 5–6": 5; usable again when a d6 at the start of the monster's turn rolls this or more.</summary>

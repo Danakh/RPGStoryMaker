@@ -371,7 +371,8 @@
     },
     "effect": {
       "type": "special",
-      "id": "sleep"
+      "id": "sleep",
+      "shape": { "type": "sphere", "feet": 5, "choice": true }
     }
   },
   {
@@ -401,6 +402,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "melee",
+      "shape": { "type": "cone", "feet": 15 },
       "damage": "3d6",
       "damageType": "fire",
       "halfOnSuccess": true
@@ -435,6 +437,7 @@
       "type": "save",
       "ability": "constitution",
       "area": "melee",
+      "shape": { "type": "cube", "feet": 15, "fromSelf": true },
       "damage": "2d8",
       "damageType": "thunder",
       "halfOnSuccess": true,
@@ -503,6 +506,7 @@
       "type": "save",
       "ability": "strength",
       "area": "group",
+      "shape": { "type": "cube", "feet": 20 },
       "condition": "restrained"
     }
   },
@@ -1316,6 +1320,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "cube", "feet": 20 },
       "outline": true
     }
   },
@@ -1381,6 +1386,7 @@
       "type": "save",
       "ability": "constitution",
       "area": "melee",
+      "shape": { "type": "cone", "feet": 15 },
       "condition": "blinded",
       "repeatSave": true
     }
@@ -1587,6 +1593,7 @@
       "type": "save",
       "ability": "dexterity",
       "area": "group",
+      "shape": { "type": "cube", "feet": 10 },
       "condition": "prone",
       "lingers": true
     }

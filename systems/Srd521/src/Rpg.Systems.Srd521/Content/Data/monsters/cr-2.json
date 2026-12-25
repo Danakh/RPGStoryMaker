@@ -141,7 +141,7 @@
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "acid", "advantageIfGrappled": true, "grapple": {"escapeDc": 13, "maxSize": "large"}}
     ],
     "saveAttacks": [
-      {"id": "acid-spray", "name": {"en": "Acid Spray", "fr": "Aspersion acide"}, "ability": "dexterity", "dc": 12, "area": "near", "damage": "4d6", "damageType": "acid", "halfOnSuccess": true, "recharge": 6}
+      {"id": "acid-spray", "name": {"en": "Acid Spray", "fr": "Aspersion acide"}, "ability": "dexterity", "dc": 12, "area": "near", "shape": {"type": "line", "feet": 30}, "damage": "4d6", "damageType": "acid", "halfOnSuccess": true, "recharge": 6}
     ]
   },
   {
@@ -188,7 +188,7 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "slashing", "extraDamage": "1d4", "extraDamageType": "acid"}
     ],
     "saveAttacks": [
-      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 11, "area": "near", "damage": "5d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5}
+      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 11, "area": "near", "shape": {"type": "line", "feet": 15}, "damage": "5d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5}
     ]
   },
   {
@@ -208,8 +208,8 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 5, "damage": "1d10+3", "damageType": "slashing"}
     ],
     "saveAttacks": [
-      {"id": "lightning-breath", "name": {"en": "Lightning Breath", "fr": "Souffle de foudre"}, "ability": "dexterity", "dc": 12, "area": "near", "damage": "3d10", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5},
-      {"id": "repulsion-breath", "name": {"en": "Repulsion Breath", "fr": "Souffle répulsif"}, "ability": "strength", "dc": 12, "area": "near", "condition": "prone"}
+      {"id": "lightning-breath", "name": {"en": "Lightning Breath", "fr": "Souffle de foudre"}, "ability": "dexterity", "dc": 12, "area": "near", "shape": {"type": "line", "feet": 40}, "damage": "3d10", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5},
+      {"id": "repulsion-breath", "name": {"en": "Repulsion Breath", "fr": "Souffle répulsif"}, "ability": "strength", "dc": 12, "area": "near", "shape": {"type": "cone", "feet": 30}, "condition": "prone"}
     ]
   },
   {
@@ -318,7 +318,7 @@
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 2, "damage": "2d6", "damageType": "piercing", "conditionOnHit": "prone", "conditionOnHitMaxSize": "medium"}
     ],
     "saveAttacks": [
-      {"id": "blinding-spittle", "name": {"en": "Blinding Spittle", "fr": "Crachat aveuglant"}, "ability": "dexterity", "dc": 10, "area": "group", "rangeFeet": 30, "damage": "2d6", "damageType": "radiant", "condition": "blinded", "repeatSave": true, "recharge": 5}
+      {"id": "blinding-spittle", "name": {"en": "Blinding Spittle", "fr": "Crachat aveuglant"}, "ability": "dexterity", "dc": 10, "area": "group", "shape": {"type": "sphere", "feet": 10}, "rangeFeet": 30, "damage": "2d6", "damageType": "radiant", "condition": "blinded", "repeatSave": true, "recharge": 5}
     ]
   },
   {
@@ -338,7 +338,7 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 4, "damage": "1d10+2", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "poison"}
     ],
     "saveAttacks": [
-      {"id": "poison-breath", "name": {"en": "Poison Breath", "fr": "Souffle empoisonné"}, "ability": "constitution", "dc": 11, "area": "melee", "damage": "6d6", "damageType": "poison", "halfOnSuccess": true, "recharge": 5}
+      {"id": "poison-breath", "name": {"en": "Poison Breath", "fr": "Souffle empoisonné"}, "ability": "constitution", "dc": 11, "area": "melee", "shape": {"type": "cone", "feet": 15}, "damage": "6d6", "damageType": "poison", "halfOnSuccess": true, "recharge": 5}
     ]
   },
   {
@@ -484,8 +484,8 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 6, "damage": "1d10+4", "damageType": "piercing"}
     ],
     "saveAttacks": [
-      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 13, "area": "melee", "damage": "4d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5},
-      {"id": "paralyzing-breath", "name": {"en": "Paralyzing Breath", "fr": "Souffle paralysant"}, "ability": "constitution", "dc": 13, "area": "melee", "condition": "incapacitated", "repeatSave": true, "worsens": "paralyzed"}
+      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 13, "area": "melee", "shape": {"type": "cone", "feet": 15}, "damage": "4d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5},
+      {"id": "paralyzing-breath", "name": {"en": "Paralyzing Breath", "fr": "Souffle paralysant"}, "ability": "constitution", "dc": 13, "area": "melee", "shape": {"type": "cone", "feet": 15}, "condition": "incapacitated", "repeatSave": true, "worsens": "paralyzed"}
     ]
   },
   {
@@ -534,7 +534,7 @@
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 4, "damage": "1d8+2", "damageType": "slashing", "extraDamage": "1d4", "extraDamageType": "cold"}
     ],
     "saveAttacks": [
-      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 12, "area": "melee", "damage": "5d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5}
+      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 12, "area": "melee", "shape": {"type": "cone", "feet": 15}, "damage": "5d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5}
     ]
   },
   {

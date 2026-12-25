@@ -240,7 +240,7 @@ public sealed partial class Fight
     {
         if (monster.Monster?.Traits.OfType<DeathBurstTrait>().FirstOrDefault() is not { } burst)
             return;
-        var victims = _order.Where(o => o != monster && !o.Dead && o.SwallowedBy is null && InMelee(monster, o)).ToList();
+        var victims = _order.Where(o => o != monster && !o.Dead && o.SwallowedBy is null && InEmanation(monster, o, burst.RangeFeet)).ToList();
         if (victims.Count == 0)
             return;
         Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} explose ({burst.Name[l]}) : ", $"{monster.Name[l]} explodes ({burst.Name[l]}): ")

@@ -166,15 +166,40 @@ public sealed partial class Fight
                 Grid.PlaceWith(held, c);
             if (Opponents(c).Any(o => InMelee(c, o) && !inMelee.Contains(o)))
                 Arrive(c, inMelee);
+            EnterEmanations(c);
             if (IsOver || c.IsDown || c.Incapacitated || Speed(c) == 0 || Grid.At(c) != next)
                 break;
         }
+        // Whoever it drags may be where it ended up.
+        foreach (var held in _order.Distinct().Where(o => o.GrappledBy == c.Id && !o.Dead).ToList())
+            Grid.Settle(held);
         if (Grid.At(c) != goal && !c.Dead)
         {
             Grid.Settle(c);
             Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} s’arrête en {Grid.At(c)}.", $"  {c.Name[l]} stops at {Grid.At(c)}.")));
         }
         CheckGrapples();
+    }
+
+    /// <summary>
+    /// A square walked on a map: Emanations wider than a creature's reach (Spirit Guardians, Conjure Woodland Beings) catch whoever steps
+    /// into them, or whom they come over as their caster walks — each creature once per turn.
+    /// </summary>
+    private void EnterEmanations(Combatant c)
+    {
+        if (c.IsEnemy)
+        {
+            SpiritGuardians(c);
+            if (c.Concentration == SpiritGuardiansId)
+                foreach (var walkedOver in PartySide.Where(p => !p.Dead).ToList())
+                    MonsterSpiritGuardians(c, walkedOver);
+            return;
+        }
+        foreach (var guarded in Enemies.Where(e => !e.Dead && e.Concentration == SpiritGuardiansId).ToList())
+            MonsterSpiritGuardians(guarded, c);
+        if (HasEffect(c, SpiritGuardiansId) || HasEffect(c, "conjure-woodland-beings"))
+            foreach (var enemy in Enemies.Where(e => !e.Dead).ToList())
+                SpiritGuardians(enemy);
     }
 
     /// <summary>Toward <paramref name="target"/> as far as the movement left goes: the grid's <see cref="Step"/>.</summary>
@@ -207,7 +232,7 @@ public sealed partial class Fight
 
     // ───────────── Teleporting ─────────────
 
-    /// <summary>The square the player aims a teleport at (the command names it); null: the engine picks the farthest from the enemies.</summary>
+    /// <summary>The square the player aims a teleport or an area at (the command names it); null: the engine picks the farthest from the enemies, or the best place.</summary>
     internal Cell? Aimed { get; set; }
 
     /// <summary>

@@ -80,7 +80,11 @@ public sealed record SpellUpcast(string? Dice = null, int Count = 0, int Targets
 [JsonDerivedType(typeof(SpellRaysEffect), "rays")]
 [JsonDerivedType(typeof(SpellSpecialEffect), "special")]
 [JsonDerivedType(typeof(SpellSmiteEffect), "smite")]
-public abstract record SpellEffect;
+public abstract record SpellEffect
+{
+    /// <summary>The exact area of an effect that has one, for fights on a map.</summary>
+    public AreaOfEffect? Shape { get; init; }
+}
 
 /// <summary>Who a spell with a saving throw affects.</summary>
 public enum SpellArea
