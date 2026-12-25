@@ -282,6 +282,73 @@ public static partial class ContinuityChecks
         return null;
     }
 
+    /// <summary>Verbs of someone who vanishes, in the present tense of a narration; the French reflexive ones follow "s" or "se".</summary>
+    private static readonly HashSet<string> VanishWords = Set("disparait", "fades", "vanishes", "dissolves", "disappears");
+    private static readonly HashSet<string> ReflexiveVanishWords = Set("efface", "dissipe", "evapore");
+
+    private static readonly HashSet<string> VanishPronouns = Set("il", "elle", "he", "she");
+
+    /// <summary>What a spirit is called when it is not named.</summary>
+    private static readonly HashSet<string> SpiritWords = Set("silhouette", "esprit", "fantome", "spectre", "apparition", "spirit", "ghost", "specter", "figure");
+
+    /// <summary>Words that may stand around a name or a spirit's word without changing who it is ("la silhouette pâle d'Aliénor").</summary>
+    private static readonly HashSet<string> SubjectFillers = Set("l", "la", "le", "d", "de", "du", "the", "of", "pale");
+
+    private static readonly HashSet<string> LeadWords = Set("puis", "et", "alors", "enfin", "then", "and", "finally");
+
+    /// <summary>After the verb: gone out of sight or stepping aside ("disparaît derrière un rideau", "s'efface pour vous laisser passer").</summary>
+    private static readonly HashSet<string> OutOfSightWords = Set(
+        "dans", "derriere", "par", "au", "aux", "a", "sous", "vers", "pour", "devant", "chez", "en",
+        "in", "into", "behind", "through", "under", "around", "beyond", "down", "up", "beneath", "inside", "out", "to");
+
+    /// <summary>What a spirit fades into: gone, not only out of sight.</summary>
+    private static readonly HashSet<string> ThinAirWords = Set("air", "brume", "neant", "mur", "pierre", "mist", "nothing", "nothingness", "wall", "stone");
+
+    /// <summary>
+    /// An NPC who is here and whom the narration makes vanish ("Puis elle s'efface."), while no update_npc says so: for the
+    /// engine they still stand there (Aliénor Dormoy laid to rest, 2026-12-25). Only when the NPC is the very subject of the
+    /// verb (not their smile) and nothing says where they go: 1 of the 19 such verbs in 1212 saved answers.
+    /// </summary>
+    public static LocalizedText? VanishedNpc(GmResponse answer, WorldState world)
+    {
+        var here = world.Npcs.Where(n => n is { Status: NpcStatus.Alive, Met: true, Following: false, Companion: false }
+            && n.LocationId is { } at && at == world.CurrentLocationId).ToList();
+        if (here.Count == 0)
+            return null;
+        var narration = WithoutSpeech(answer.Narration);
+        var told = Words(narration).ToHashSet(StringComparer.Ordinal);
+        var named = here.Where(n => NameWords(n).Any(told.Contains)).ToList();
+        // Not named: whoever is alone here.
+        var only = named.Count == 1 ? named[0] : named.Count == 0 && here.Count == 1 ? here[0] : null;
+        foreach (var clause in ClauseSplit().Split(narration))
+        {
+            var words = Words(clause).SkipWhile(LeadWords.Contains).ToList();
+            int verb = words.FindIndex(w => VanishWords.Contains(w) || ReflexiveVanishWords.Contains(w));
+            if (verb < 1)
+                continue;
+            int end = verb;
+            if (ReflexiveVanishWords.Contains(words[verb]) && words[--end] is not ("s" or "se") || end == 0)
+                continue;
+            if (verb + 1 < words.Count && OutOfSightWords.Contains(words[verb + 1]) && !words.Skip(verb + 2).Take(3).Any(ThinAirWords.Contains))
+                continue;
+            var subject = words.Take(end).ToList();
+            var npc = subject.Count == 1 && VanishPronouns.Contains(subject[0]) ? named.Count == 1 ? only : null
+                : here.FirstOrDefault(n => NameWords(n).Any(subject.Contains) && IsSubject(subject, n))
+                    ?? (only is not null && subject.Any(SpiritWords.Contains) && IsSubject(subject, only) ? only : null);
+            if (npc is null || answer.Actions.Any(a => a.Type == WorldActions.UpdateNpc && a.GetText("name") is { } name && world.FindNpc(name) == npc))
+                continue;
+            return LocalizedText.Create(l => l.Pick(
+                $"ta narration fait disparaître {npc.Name}, mais aucune action ne le dit : pour le moteur, ce PNJ est toujours ici. S'il n'est plus là pour de bon (esprit apaisé, être dissipé), ajoute {WorldActions.UpdateNpc} pour {npc.Name} avec le statut « {WorldActions.Label(NpcStatus.Missing)[l]} » et, dans la note, ce qui lui est arrivé. S'il ne fait que s'écarter ou sortir de la vue, renvoie ta réponse telle quelle.",
+                $"your narration makes {npc.Name} vanish, but no action says so: for the engine, this NPC is still here. If they are gone for good (a spirit laid to rest, a being dispelled), add {WorldActions.UpdateNpc} for {npc.Name} with the status \"{WorldActions.Label(NpcStatus.Missing)[l]}\" and, in the note, what became of them. If they only step aside or out of sight, send your answer again unchanged."));
+        }
+        return null;
+
+        static IEnumerable<string> NameWords(Npc npc) => Words(npc.Name).Where(w => w.Length >= 3 && !FillerWords.Contains(w));
+
+        static bool IsSubject(List<string> subject, Npc npc) =>
+            subject.All(w => SubjectFillers.Contains(w) || SpiritWords.Contains(w) || Words(npc.Name).Contains(w));
+    }
+
     /// <summary>The words of a text that tell something apart, by their first five letters.</summary>
     private static IEnumerable<string> Stems(string text) =>
         Words(text).Where(w => w.Length >= 3 && !FillerWords.Contains(w)).Select(w => w.Length > 5 ? w[..5] : w);
@@ -301,4 +368,7 @@ public static partial class ContinuityChecks
 
     [GeneratedRegex(@"[.!?;\n…]+")]
     private static partial Regex SentenceSplit();
+
+    [GeneratedRegex(@"[.!?;:,\n…—–]+")]
+    private static partial Regex ClauseSplit();
 }

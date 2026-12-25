@@ -32,6 +32,8 @@ internal sealed class RollResolver(GameEngine engine) : EnginePart(engine)
         if (Session.Adventure is not null)
             Session.Adventure.PendingScene = null;
         PendingScene = pendingScene;
+        // What the successful planned checks establish, kept by the engine if the GM's answer records nothing.
+        var established = new List<string>();
         for (int index = 0; index < Session.PendingRolls.Count; index++)
         {
             var pending = Session.PendingRolls[index];
@@ -66,6 +68,9 @@ internal sealed class RollResolver(GameEngine engine) : EnginePart(engine)
                     ApplyFailureActions(consequences, victim.Character, victim, outputs, reports);
             }
             if (Adventure is not null && resolution.Success == true
+                && AdventureActions.SuccessFact(Adventure, Session.Adventure!, pending.Action.GetText("reason"), Language) is { } fact)
+                established.Add(fact);
+            if (Adventure is not null && resolution.Success == true
                 && AdventureActions.Reveals(Adventure, Session.Adventure!, pending.Action.GetText("reason")) is { Count: > 0 } ids
                 && Session.World.Locations.SelectMany(p => p.Items.Where(i => i.Hidden && i.Id is not null && ids.Contains(i.Id)).Select(i => (Place: p, Item: i))).ToList() is { Count: > 0 } revealed)
             {
@@ -99,6 +104,7 @@ internal sealed class RollResolver(GameEngine engine) : EnginePart(engine)
         {
             PendingScene = null;
         }
+        KeepEstablished(established, outputs);
         if (await Fate.DiedByActionAsync(outputs, cancellationToken))
             return Engine.Finish(outputs);
         // The scene change the GM asked for along with the rolls, if the GM did not move or start a fight since.
@@ -106,6 +112,28 @@ internal sealed class RollResolver(GameEngine engine) : EnginePart(engine)
             await Director.NextAdventureSceneAsync(outputs, pendingScene, null, 0, cancellationToken);
         await Director.ContinueCampaignAsync(outputs, cancellationToken);
         return Engine.Finish(outputs);
+    }
+
+    /// <summary>
+    /// The planned outcomes of successful checks, recorded as facts when nothing the GM did since the roll keeps a trace of
+    /// them: the spirit of the haunted house was laid to rest and nothing said so afterwards, neither to the player nor to the GM.
+    /// </summary>
+    private void KeepEstablished(IReadOnlyList<string> facts, TurnOutputs outputs)
+    {
+        if (facts.Count == 0 || Session.Log.Since(e => e is RollResolved).OfType<ActionApplied>().Any(e => KeepsTrace(e.Action)))
+            return;
+        foreach (var fact in facts)
+        {
+            var about = string.Join(", ", Session.World.Npcs.Where(n => fact.Contains(n.Name, StringComparison.OrdinalIgnoreCase)).Select(n => n.Name));
+            var action = GmAction.Create(WorldActions.RecordFact, new { fact, about });
+            if (Catalog.Apply(action) is not GmActionApplied applied || applied.Note == LocalizedText.Empty)
+                continue;
+            outputs.Note(applied.Note);
+            Log(new ActionApplied(action.Type, applied.Note) { Action = action });
+        }
+
+        static bool KeepsTrace(GmAction? action) => action?.Type is WorldActions.RecordFact or WorldActions.NpcTold or WorldActions.NpcLearns or WorldActions.UpdateLocation
+            || action?.Type is WorldActions.UpdateNpc or WorldActions.UpdateQuest && action.GetText("note") is not null;
     }
 
     /// <summary>

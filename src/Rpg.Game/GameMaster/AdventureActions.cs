@@ -86,6 +86,11 @@ public static class AdventureActions
             return null;
         var check = FindCheck(adventure, progress, reason);
         var outcome = success.Value ? check?.Success : check?.Failure;
+        // A reward given already, or lost to the fight it avoids, is not reached: the GM has no such reward to name.
+        if (outcome is not null && RewardMention(outcome[l]) is { Success: true } mention
+            && adventure.FindScene(progress.SceneId)!.PlannedRewards.Any(r => mention.Value.Contains(r.Label[l], StringComparison.OrdinalIgnoreCase))
+            && !AvailableRewards(adventure, progress).Any(r => mention.Value.Contains(r.Reward.Label[l], StringComparison.OrdinalIgnoreCase)))
+            outcome = LocalizedText.Invariant(outcome[l].Remove(mention.Index, mention.Length));
         // Who the check caught off guard (AdventureCheck.Surprise): the scene's next planned fight starts that way.
         if (check?.Surprise is not null)
             progress.FightSurprise = check.SurpriseAfter(success.Value);
@@ -97,6 +102,26 @@ public static class AdventureActions
         return outcome is null
             ? surprise.Length == 0 ? null : surprise.TrimStart()
             : l.Pick($"Issue prévue par l'aventure : {outcome[l].TrimEnd('.')}.", $"Outcome planned by the adventure: {outcome[l].TrimEnd('.')}.") + surprise;
+    }
+
+    /// <summary>"(récompense « … » atteinte)", which planned outcomes tell the GM.</summary>
+    private static System.Text.RegularExpressions.Match RewardMention(string outcome) =>
+        System.Text.RegularExpressions.Regex.Match(outcome, @"\s*\((?:récompense|reward)\b[^)]*\)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// What a successful planned check establishes, as a fact of the story ("Dire les mots des morts : les morts se
+    /// recouchent"): the planned outcome without the reward it names nor what follows it, which speak to the GM. Null when
+    /// the roll is no planned check, or has no outcome.
+    /// </summary>
+    public static string? SuccessFact(Adventure adventure, AdventureProgress progress, string? reason, Language l)
+    {
+        if (reason is null || progress.Completed || FindCheck(adventure, progress, reason) is not { Success: { } success } check)
+            return null;
+        var outcome = success[l];
+        if (RewardMention(outcome) is { Success: true } mention)
+            outcome = outcome[..mention.Index];
+        outcome = outcome.Trim().TrimEnd('.');
+        return outcome.Length == 0 ? null : l.Pick($"{check.Action[l]} : {outcome}.", $"{check.Action[l]}: {outcome}.");
     }
 
     /// <summary>Ids of the hidden items the current scene's planned check named <paramref name="reason"/> finds when it succeeds.</summary>
@@ -579,6 +604,47 @@ public static class AdventureActions
     }
 
     /// <summary>
+    /// The reverse of <see cref="MissedSceneChange"/>: the answer moves to an exit while the player's input neither leaves nor
+    /// names where that exit leads. The haunted house's vault, once quiet: "examine the bones before leaving" was narrated in
+    /// the vault with "scene" at the village the next morning. The GM may keep its answer: an exit's condition may be met
+    /// without the player going anywhere. In 1212 saved answers, 3 of the 99 scene changes are caught, all three too early.
+    /// </summary>
+    public static LocalizedText? EarlySceneChange(Adventure adventure, AdventureProgress progress, GmResponse response, string input)
+    {
+        if (progress.Completed || response.Narration.Length == 0 || Resolve(response.Scene, adventure, progress).Next is not { } next
+            || AnnouncesDeparture(adventure, progress, input))
+            return null;
+        var current = adventure.FindScene(progress.SceneId)!;
+        var words = Words(WithoutLaterDeparture(input)).ToHashSet(StringComparer.Ordinal);
+        if (words.Overlaps(ContinuityChecks.MotionWords) || words.Overlaps(SetOutWords) || TellsTheWay(response.Narration))
+            return null;
+        var here = Words(current).Concat(new[] { current.Goal.French, current.Goal.English, current.Notes.French, current.Notes.English }.SelectMany(Words))
+            .ToHashSet(StringComparer.Ordinal);
+        var condition = current.Exits.Where(e => e.Scene == next.Id).SelectMany(e => Words(e.When.French).Concat(Words(e.When.English)));
+        if (condition.Any(w => w.Length >= 4 && !here.Contains(w) && !ConditionWords.Contains(w) && words.Contains(w)))
+            return null;
+        return LocalizedText.Create(l => l.Pick(
+            $"« scene » passe à « {next.Title[l]} », alors que le joueur agit encore ici (« {input} ») et n'annonce pas son départ : le personnage serait emmené ailleurs aussitôt, sans pouvoir poursuivre. Renvoie la même réponse avec scene = « {current.Title[l]} » ; la scène changera quand le joueur partira. Garde « {next.Title[l]} » seulement si ta narration emmène vraiment le personnage là-bas.",
+            $"\"scene\" moves to \"{next.Title[l]}\", while the player still acts here (\"{input}\") and does not say they leave: the character would be taken elsewhere at once, unable to go on. Send the same answer with scene = \"{current.Title[l]}\"; the scene will change when the player leaves. Keep \"{next.Title[l]}\" only if your narration really takes the character there."));
+    }
+
+    /// <summary>Verbs of a player who goes somewhere, as an input says them ("Je descends"), beyond <see cref="ContinuityChecks.MotionWords"/>.</summary>
+    private static readonly HashSet<string> SetOutWords = new(StringComparer.Ordinal)
+    {
+        "aller", "vais", "allons", "rendre", "rends", "rejoindre", "descendre", "descends", "monter", "montes", "grimper", "entrer", "sortir", "sors",
+        "avancer", "avancons", "traverser", "suivre", "suis", "gagner", "marcher", "continuer", "continue", "continuons", "accompagner",
+        "accompagne", "travel", "continue", "proceed", "move", "ride", "sail", "accompany",
+    };
+
+    /// <summary>The narration itself moves the character: "vous" or "you" right before a word of motion ("Vous descendez", "you both leave").</summary>
+    private static bool TellsTheWay(string narration)
+    {
+        var words = Words(ContinuityChecks.WithoutSpeech(narration)).ToList();
+        return words.Where((w, i) => w is "vous" or "you" && words.Skip(i + 1).Take(2).Any(m => ContinuityChecks.MotionWords.Contains(m)
+            || m is "repartez" or "remontez" or "redescendez" or "rentrez" or "regagnez")).Any();
+    }
+
+    /// <summary>
     /// The NPCs of the current scene's exit scenes who are not in the current scene, with the first exit scene that has them:
     /// the character meets them by changing scene. Not those following the character or dead.
     /// </summary>
@@ -808,13 +874,22 @@ public static class AdventureActions
     };
 
     /// <summary>
+    /// The input without a departure put off ("examine the bones before leaving", « avant de partir, je fouille »): it says
+    /// the character stays for now.
+    /// </summary>
+    private static string WithoutLaterDeparture(string input) =>
+        System.Text.RegularExpressions.Regex.Replace(input, @"\b(?:avant\s+(?:de\s+|d['’]|que\s+)|before\s+)[^,.;:!?\n]*",
+            m => Words(m.Value).Skip(1).Take(4).Any(w => LeaveWords.Contains(w) || ContinuityChecks.MotionWords.Contains(w)) ? " " : m.Value,
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>
     /// Whether an input (a suggestion) takes the character out of the current scene: it says leaving, or names one of its
     /// exits by a word of its title, place or condition that the current scene does not have.
     /// </summary>
     public static bool LeadsAway(Adventure adventure, AdventureProgress progress, string input)
     {
         var current = adventure.FindScene(progress.SceneId)!;
-        var words = Words(input).ToHashSet(StringComparer.Ordinal);
+        var words = Words(WithoutLaterDeparture(input)).ToHashSet(StringComparer.Ordinal);
         if (words.Overlaps(LeaveWords))
             return true;
         var own = Words(current).ToHashSet(StringComparer.Ordinal);
@@ -834,7 +909,7 @@ public static class AdventureActions
     {
         if (LeadsAway(adventure, progress, input))
             return true;
-        var words = Words(input).ToHashSet(StringComparer.Ordinal);
+        var words = Words(WithoutLaterDeparture(input)).ToHashSet(StringComparer.Ordinal);
         if (!words.Overlaps(ContinuityChecks.MotionWords))
             return false;
         var current = adventure.FindScene(progress.SceneId)!;

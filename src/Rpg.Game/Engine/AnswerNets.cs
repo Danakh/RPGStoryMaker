@@ -79,6 +79,13 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
             || Journeys.Asked is not null && c.Answer.HeldBack(Language)
                 ? null
                 : AdventureActions.MissedSceneChange(Adventure, Session.Adventure!, c.Answer, Reader.Announced(c.Answer), motion: Medium)?[Language]),
+        // The reverse: the scene moves on while the player only acts here. Not when the answer itself moves the character or
+        // ends the scene, nor on a journey asked from the map.
+        new(GmAnswerRejected.EarlySceneChange, c => c.PlayerInput is null || Adventure is null || Journeys.Asked is not null
+            || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type)
+                || a.Type is WorldActions.ChangeLocation or WorldActions.Travel or WorldActions.EndScene or WorldActions.EndChapter)
+                ? null
+                : AdventureActions.EarlySceneChange(Adventure, Session.Adventure!, c.Answer, c.PlayerInput)?[Language]),
         // An NPC of an exit scene played on the spot without changing scene (medium quality: one more call when it fires).
         new(GmAnswerRejected.ElsewhereNpc, c => !Medium || c.NarrationOnly || Adventure is null || Detours.CanGenerateScene && AdventureActions.IsOffScript(c.Answer.Scene)
             || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type))
@@ -91,6 +98,8 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
             || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type))
                 ? null
                 : ContinuityChecks.UnseenNpc(c.Answer, Session.World)?[Language]),
+        // A spirit laid to rest, told and never recorded: still standing there for the engine.
+        new(GmAnswerRejected.VanishedNpc, c => c.NarrationOnly ? null : ContinuityChecks.VanishedNpc(c.Answer, Session.World)?[Language]),
         // Last: the nets above name the very thing forgotten.
         new(GmAnswerRejected.UnaskedRoll, c => c.NarrationOnly ? null : UnaskedRoll(c.Answer)),
     ];
