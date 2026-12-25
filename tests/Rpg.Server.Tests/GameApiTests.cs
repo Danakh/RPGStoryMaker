@@ -559,6 +559,26 @@ public sealed class GameApiTests : IDisposable
     }
 
     [Fact]
+    public async Task AnExistingAdventure_IsAddedToACampaign()
+    {
+        const string System = "api/systems/srd-5.2.1";
+        var campaigns = (await _client.GetFromJsonAsync<List<CampaignSummaryDto>>($"{System}/campaigns"))!;
+        var shipped = campaigns.First(c => c.WorldId == "sunreach-lands");
+        Assert.Equal(shipped.Adventures.Count, shipped.AdventureIds.Count);
+        var added = (await _client.GetFromJsonAsync<List<AdventureSummaryDto>>($"{System}/adventures"))!
+            .First(a => (a.WorldId is null || a.WorldId == shipped.WorldId) && !shipped.AdventureIds.Contains(a.Id));
+
+        var copy = await Read<ContentRefDto>(await _client.PostAsJsonAsync($"{System}/content/campaigns/{shipped.Id}/adventures?lang=fr", new CampaignAdventureRequest(added.Id)));
+
+        Assert.EndsWith("(ma version)", copy.Title);
+        var mine = (await _client.GetFromJsonAsync<List<CampaignSummaryDto>>($"{System}/campaigns"))!.Single(c => c.Id == copy.Id);
+        Assert.Equal([.. shipped.AdventureIds, added.Id], mine.AdventureIds);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await _client.PostAsJsonAsync($"{System}/content/campaigns/{copy.Id}/adventures", new CampaignAdventureRequest(added.Id))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"{System}/content/campaign/{copy.Id}")).StatusCode);
+    }
+
+    [Fact]
     public async Task Content_ExportedAsAFile_IsImportedBack()
     {
         const string Content = "api/systems/srd-5.2.1/content";

@@ -18,9 +18,8 @@
         @if (Session.SignedIn)
         {
             <NavLink href="@GamesLink" class="@(OnPlayPage ? "active" : null)">@L.T("Parties", "Games")</NavLink>
-            <NavLink href="library">@L.T("Bibliothèque", "Library")</NavLink>
+            <NavLink href="library" class="@(CurrentPath.StartsWith("content/", StringComparison.Ordinal) ? "active" : null)">@L.T("Bibliothèque", "Library")</NavLink>
             <NavLink href="glossary">@L.T("Glossaire", "Glossary")</NavLink>
-            <NavLink href="content">@L.T("Créer", "Create")</NavLink>
             <NavLink href="stories">@L.T("Récits", "Stories")</NavLink>
             <NavLink href="tools">@L.T("Outils", "Tools")</NavLink>
             @if (Admin.IsAvailable)

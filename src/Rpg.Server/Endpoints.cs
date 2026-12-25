@@ -72,6 +72,8 @@ public static class Endpoints
             Run(context, () => Results.Ok(host.ImportContent(system, request, LanguageOf(context), save: false))));
         games.MapPost("/content", (string system, ContentImportRequest request, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.ImportContent(system, request, LanguageOf(context), save: true))));
+        games.MapPost("/content/campaigns/{id}/adventures", (string system, string id, CampaignAdventureRequest request, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.AddToCampaign(system, id, request, LanguageOf(context)))));
         // Export: a file to download (the player's content only); ?world=true adds the world of a campaign or an adventure.
         games.MapGet("/content/export", (string system, GameHost host, HttpContext context) =>
             Run(context, () => File(host.ExportContent(system, null, null, false))));

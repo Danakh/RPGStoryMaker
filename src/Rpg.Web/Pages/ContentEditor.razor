@@ -3,6 +3,7 @@
 @using System.Text.Json.Nodes
 @inherits LocalizedComponent
 @inject ApiClient Api
+@inject LibrarySelection Selection
 
 <PageTitle>Soroto — @T("Éditer", "Edit")</PageTitle>
 
@@ -11,7 +12,7 @@
     <p class="muted">
         @T("Modifiez les champs puis « Vérifier » : le jeu contrôle le contenu comme pour un chatbot et liste les changements avant d’enregistrer. Les ids servent de références (lieu d’un PNJ, suites d’une scène…) : changez-les avec prudence.",
            "Change the fields then \"Check\": the game checks the content as for a chatbot and lists the changes before saving. Ids are used as references (an NPC's place, a scene's exits…): change them with care.")
-        <a href="content">@T("Retour", "Back")</a>
+        <a href="@Selection.Href(_systemId)">@T("Retour à la bibliothèque", "Back to the library")</a>
     </p>
     @if (_error is not null)
     {
@@ -44,7 +45,12 @@
         {
             @if (import.Saved)
             {
-                <p>✔ @T($"Enregistré : {import.Title} ({import.Id}).", $"Saved: {import.Title} ({import.Id}).")</p>
+                <p>✔ @T($"Enregistré : {import.Title} ({import.Id}).", $"Saved: {import.Title} ({import.Id}).")
+                    @if (import.Campaign is { } campaign)
+                    {
+                        <span>@T($"Ajoutée à la fin de la campagne « {campaign.Title} ».", $"Added at the end of the campaign \"{campaign.Title}\".")</span>
+                    }
+                </p>
             }
             else if (import.Valid)
             {
@@ -86,6 +92,10 @@
     [Parameter] public string Kind { get; set; } = "world";
     [Parameter] public string? Id { get; set; }
     [SupplyParameterFromQuery(Name = "system")] public string? SystemParameter { get; set; }
+    /// <summary>For a new content: its language, its world, and the campaign an adventure is added to.</summary>
+    [SupplyParameterFromQuery(Name = "language")] public string? LanguageParameter { get; set; }
+    [SupplyParameterFromQuery(Name = "world")] public string? WorldParameter { get; set; }
+    [SupplyParameterFromQuery(Name = "campaign")] public string? CampaignParameter { get; set; }
 
     private static readonly System.Text.Json.JsonSerializerOptions Indented = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -96,6 +106,7 @@
     private JsonObject? _root => _holder["content"] as JsonObject;
     private string _language = "en";
     private ContentImportDto? _import;
+    private string? _campaignId;
     private bool _showJson;
     private bool _busy;
     private string? _error;
@@ -115,6 +126,7 @@
     {
         _error = null;
         _import = null;
+        _campaignId = CampaignParameter;
         try
         {
             if (SystemParameter is { Length: > 0 })
@@ -127,9 +139,11 @@
             _schema = await Api.GetAsync<JsonObject>($"api/systems/{_systemId}/content/schema/{Kind}");
             if (Id is null)
             {
-                _language = L.Current.Code();
+                _language = LanguageParameter is "en" or "fr" ? LanguageParameter : L.Current.Code();
                 var blank = SchemaField.DefaultOf(_schema) as JsonObject ?? [];
                 blank["language"] = _language;
+                if (Kind != "world" && WorldParameter is { Length: > 0 })
+                    blank["world"] = WorldParameter;
                 _holder = new JsonObject { ["content"] = blank };
             }
             else
@@ -185,7 +199,13 @@
         try
         {
             _import = await Api.PostAsync<ContentImportDto>(save ? $"api/systems/{_systemId}/content" : $"api/systems/{_systemId}/content/import",
-                new ContentImportRequest(_root.ToJsonString(), Kind, _root["language"]?.ToString() is { } language && language is "en" or "fr" ? language : _language));
+                new ContentImportRequest(_root.ToJsonString(), Kind, _root["language"]?.ToString() is { } language && language is "en" or "fr" ? language : _language, _campaignId));
+            if (_import is { Saved: true, Campaign: { } campaign })
+            {
+                // From now on the player's own campaign (a copy when it was the game's) holds the adventure.
+                _campaignId = campaign.Id;
+                Selection.Select(_systemId, _root["world"]?.ToString() is { Length: > 0 } world ? world : null, campaign.Id);
+            }
         }
         catch (ApiException ex)
         {

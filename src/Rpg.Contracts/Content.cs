@@ -15,7 +15,11 @@ public sealed record AuthoringPromptDto(string Prompt);
 /// <summary>A chatbot's answer pasted by the player.</summary>
 /// <param name="Kind">"world", "campaign" or "adventure"; guessed from the content when null.</param>
 /// <param name="Language">"fr" or "en": the language the content is written in; defaults to the request's language.</param>
-public sealed record ContentImportRequest(string Text, string? Kind = null, string? Language = null);
+/// <param name="CampaignId">For an adventure: the campaign it is added to when saved (a copy of it when it is not the player's).</param>
+public sealed record ContentImportRequest(string Text, string? Kind = null, string? Language = null, string? CampaignId = null);
+
+/// <summary>An existing adventure to add at the end of a campaign (<c>POST content/campaigns/{id}/adventures</c>).</summary>
+public sealed record CampaignAdventureRequest(string AdventureId);
 
 /// <param name="Errors">Problems found by the engine (in English, also understood by the chatbot).</param>
 /// <param name="Correction">Message to paste back to the chatbot; null when valid.</param>
@@ -24,8 +28,10 @@ public sealed record ContentImportRequest(string Text, string? Kind = null, stri
 /// <param name="Saved">The content was saved.</param>
 /// <param name="Changes">When it replaces a content: what changed, one line per part (removals marked ⚠).</param>
 /// <param name="Warnings">What does not prevent saving (a campaign written for another version of its world).</param>
+/// <param name="Campaign">The campaign an adventure is added to when saved: the player's own or their new copy.</param>
 public sealed record ContentImportDto(string Kind, bool Valid, string? Id, string? Title, IReadOnlyList<string> Errors, string? Correction, bool Replaces,
-    string? Summary, bool Saved = false, IReadOnlyList<string>? Changes = null, IReadOnlyList<string>? Warnings = null);
+    string? Summary, bool Saved = false, IReadOnlyList<string>? Changes = null, IReadOnlyList<string>? Warnings = null,
+    ContentRefDto? Campaign = null);
 
 /// <summary>A content file to import: an exported package (worlds, campaigns, adventures) or a single content file.</summary>
 /// <param name="Language">"fr" or "en": for content that does not declare its language; defaults to the request's language.</param>

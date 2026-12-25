@@ -127,6 +127,7 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Post(S + "content/prompt", (m, r) => host.AuthoringPrompt(Sys(m), r.Read<AuthoringPromptRequest>(), r.Language));
         Post(S + "content/import", (m, r) => host.ImportContent(Sys(m), r.Read<ContentImportRequest>(), r.Language, save: false));
         Post(S + "content", (m, r) => host.ImportContent(Sys(m), r.Read<ContentImportRequest>(), r.Language, save: true));
+        Post(S + "content/campaigns/{id}/adventures", (m, r) => host.AddToCampaign(Sys(m), Id(m), r.Read<CampaignAdventureRequest>(), r.Language));
         Get(S + "content/export", (m, _) => File(host.ExportContent(Sys(m), null, null, false)));
         Get(S + "content/export/{kind}/{id}", (m, r) => File(host.ExportContent(Sys(m), Id(m, "kind"), Id(m), r.Flag("world"))));
         Post(S + "content/package/import", (m, r) => host.ImportPackage(Sys(m), r.Read<ContentPackageRequest>(), r.Language, save: false));

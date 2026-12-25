@@ -15,6 +15,9 @@ public abstract class LibraryPage<TView> : LocalizedComponent where TView : clas
     [Inject]
     protected NavigationManager Nav { get; set; } = null!;
 
+    [Inject]
+    private LibrarySelection Selection { get; set; } = null!;
+
     [Parameter]
     public string SystemId { get; set; } = "";
 
@@ -71,11 +74,28 @@ public abstract class LibraryPage<TView> : LocalizedComponent where TView : clas
 
     private string Link(string kind, string id, bool spoilers) => $"library/{SystemId}/{kind}/{Uri.EscapeDataString(id)}{(spoilers ? "?spoilers=true" : "")}";
 
-    protected string LibraryLink => $"library?system={Uri.EscapeDataString(SystemId)}";
+    protected string LibraryLink => Selection.Href(SystemId);
 
     /// <summary>Download of the player's content as a file (with its world when it is the player's: <paramref name="withWorld"/>).</summary>
     protected string ExportLink(bool withWorld = false) =>
         $"api/systems/{Uri.EscapeDataString(SystemId)}/content/export/{Kind}/{Uri.EscapeDataString(Id)}{(withWorld ? "?world=true" : "")}";
 
     protected string EditLink => $"content/edit/{Kind}/{Uri.EscapeDataString(Id)}?system={Uri.EscapeDataString(SystemId)}";
+
+    /// <summary>The creation page, changing this content with a chatbot or the author model.</summary>
+    protected string ReviseLink => $"library/create/{Kind}?system={Uri.EscapeDataString(SystemId)}&revise={Uri.EscapeDataString(Id)}";
+
+    /// <summary>Deletes the player's content shown, then goes back to the library.</summary>
+    protected async Task DeleteAsync()
+    {
+        try
+        {
+            await Api.DeleteAsync($"api/systems/{SystemId}/content/{Kind}/{Uri.EscapeDataString(Id)}");
+            Nav.NavigateTo(LibraryLink);
+        }
+        catch (ApiException ex)
+        {
+            Error = ex.Message;
+        }
+    }
 }

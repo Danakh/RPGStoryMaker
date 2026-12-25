@@ -1,0 +1,30 @@
+@* An entry of the library's lists: its title opens its page; the rest of it selects it, when it can be (OnSelect). *@
+@if (OnSelect.HasDelegate)
+{
+    <li class="@("library-card" + (Selected ? " selected" : ""))" tabindex="0" aria-current="@(Selected ? "true" : null)" @onclick="OnSelect" @onkeydown="OnKeyAsync">
+        @Heading
+        @ChildContent
+    </li>
+}
+else
+{
+    <li>
+        @Heading
+        @ChildContent
+    </li>
+}
+
+@code {
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public bool Selected { get; set; }
+    [Parameter] public EventCallback OnSelect { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private RenderFragment Heading => @<text>@if (Href is not null)
+    {
+        <a href="@Href" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true"><strong>@Title</strong></a>
+    }</text>;
+
+    private Task OnKeyAsync(KeyboardEventArgs e) => e.Key == "Enter" ? OnSelect.InvokeAsync() : Task.CompletedTask;
+}

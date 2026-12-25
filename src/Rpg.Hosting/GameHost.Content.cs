@@ -55,7 +55,7 @@ public sealed partial class GameHost
         var library = Library(systemId);
         return library.Campaigns
             .Select(c => new CampaignSummaryDto(c.Id, AdultMark(c.Title[l], c.Adult), c.Summary[l], c.World, library.FindWorld(c.World).Title[l], c.Level, c.Language?.Code(),
-                [.. c.Adventures.Select(a => library.FindAdventure(a).Title[l])], c.Version, c.WorldVersion, c.PartySize))
+                [.. c.Adventures.Select(a => library.FindAdventure(a).Title[l])], c.Version, c.WorldVersion, c.PartySize) { AdventureIds = c.Adventures })
             .ToList();
     }
 
@@ -149,13 +149,23 @@ public sealed partial class GameHost
         var library = Library(systemId);
         CheckContentSize(request.Text);
         var kind = request.Kind is { Length: > 0 } given ? Kind(given) : ContentAuthoring.GuessKind(request.Text) ?? ContentKind.World;
-        var import = ContentAuthoring.Import(kind, request.Text, ContentLanguage(request.Language, l), Rules(systemId), library);
-        if (save && import.IsValid && !import.Replaces)
-            CheckContentQuota(library, 1);
+        var import = ContentAuthoring.Import(kind, request.Text, ContentLanguage(request.Language, l), Rules(systemId), library, request.CampaignId);
+        if (save && import.IsValid)
+            CheckContentQuota(library, (import.Replaces ? 0 : 1) + (import.Campaign is { } campaign && library.Campaigns.All(c => c.Id != campaign.Id) ? 1 : 0));
         var saved = save && import.IsValid;
         if (saved)
             ContentAuthoring.Save(import, library);
         return ImportDto(import, saved, l);
+    }
+
+    /// <summary>Adds an existing adventure to a campaign; the rule system's campaign is copied first. Returns the campaign changed.</summary>
+    public ContentRefDto AddToCampaign(string systemId, string campaignId, CampaignAdventureRequest request, Language l)
+    {
+        var library = Library(systemId);
+        if (!library.IsPlayerContent(ContentKind.Campaign, campaignId))
+            CheckContentQuota(library, 1);
+        var campaign = ContentAuthoring.AddToCampaign(campaignId, request.AdventureId, l, library);
+        return new ContentRefDto(campaign.Id, campaign.Title[campaign.Language ?? l]);
     }
 
     /// <summary>The author model writes the content (errors sent back to it); nothing is saved.</summary>
@@ -168,7 +178,8 @@ public sealed partial class GameHost
 
     private static ContentImportDto ImportDto(ContentImport import, bool saved, Language l) =>
         new(import.Kind.ToString().ToLowerInvariant(), import.IsValid, import.Id, import.Title, import.Errors, import.Correction, import.Replaces,
-            import.Summary?[l], saved, [.. import.Changes.Select(c => c[l])], [.. import.Warnings.Select(w => w[l])]);
+            import.Summary?[l], saved, [.. import.Changes.Select(c => c[l])], [.. import.Warnings.Select(w => w[l])],
+            import.Campaign is { } campaign ? new ContentRefDto(campaign.Id, campaign.Title[import.Language]) : null);
 
     public void DeleteContent(string systemId, string kind, string id) => Library(systemId).Delete(Kind(kind), id);
 

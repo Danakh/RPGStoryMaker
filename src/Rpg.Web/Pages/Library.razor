@@ -2,6 +2,7 @@
 @inherits LocalizedComponent
 @inject ApiClient Api
 @inject NavigationManager Nav
+@inject LibrarySelection Selection
 
 <PageTitle>Soroto — @T("Bibliothèque", "Library")</PageTitle>
 
@@ -17,6 +18,14 @@
         </select>
     </div>
 }
+<p class="muted">
+    @T("Cliquez sur un monde ou une campagne pour n’afficher que ce qui en fait partie, sur un titre pour ouvrir sa fiche.",
+       "Click a world or a campaign to show only what belongs to it, a title to open its page.")
+    @if (_world is not null || _campaign is not null)
+    {
+        <button class="secondary small library-reset" @onclick="() => Select(null, null)">@T("Tout afficher", "Show everything")</button>
+    }
+</p>
 @if (_error is not null)
 {
     <p class="error">@_error</p>
@@ -24,102 +33,164 @@
 
 <div class="panels">
     <section class="panel">
-        <h2>@T("Mondes", "Worlds")</h2>
+        <div class="panel-heading">
+            <h2>@T("Mondes", "Worlds")</h2>
+            <a class="button secondary small" href="@CreateHref("world")">@T("Créer un monde", "Create a world")</a>
+        </div>
         @if (_worlds is null)
         {
             <p class="muted">@T("Chargement…", "Loading…")</p>
         }
-        else if (_worlds.Count == 0)
-        {
-            <p class="muted">@T("Aucun monde.", "No world.")</p>
-        }
         else
         {
             <ul class="library-list">
+                <LibraryCard Selected="@(_world == LibrarySelection.None)" OnSelect="() => SelectWorld(LibrarySelection.None)">
+                    <strong>@T("Sans monde", "Without a world")</strong>
+                    <p class="muted">@T("Les aventures indépendantes : ni monde, ni campagne.", "The standalone adventures: no world, no campaign.")</p>
+                </LibraryCard>
                 @foreach (var world in _worlds)
                 {
-                    <li>
-                        <a href="@Link("world", world.Id)"><strong>@world.Title</strong></a> @Tags("world", world.Id, world.Language)
+                    <LibraryCard @key="world.Id" Selected="@(_world == world.Id)" OnSelect="() => SelectWorld(world.Id)" Href="@Link("world", world.Id)" Title="@world.Title">
+                        @Tags("world", world.Id, world.Language)
                         <p class="muted">@world.Summary</p>
                         <p class="muted small">@T($"{world.Locations} lieux, {world.Npcs} PNJ", $"{world.Locations} places, {world.Npcs} NPCs")</p>
-                    </li>
+                    </LibraryCard>
                 }
             </ul>
         }
     </section>
 
     <section class="panel">
-        <h2>@T("Campagnes", "Campaigns")</h2>
+        <div class="panel-heading">
+            <h2>@T("Campagnes", "Campaigns")</h2>
+            @if (_world != LibrarySelection.None)
+            {
+                <a class="button secondary small" href="@CreateHref("campaign")">@T("Créer une campagne", "Create a campaign")</a>
+            }
+        </div>
         @if (_campaigns is null)
         {
             <p class="muted">@T("Chargement…", "Loading…")</p>
         }
-        else if (_campaigns.Count == 0)
+        else if (_world == LibrarySelection.None)
         {
-            <p class="muted">@T("Aucune campagne.", "No campaign.")</p>
+            <p class="muted">@T("Une campagne se joue toujours dans un monde.", "A campaign is always played in a world.")</p>
         }
         else
         {
             <ul class="library-list">
-                @foreach (var campaign in _campaigns)
+                <LibraryCard Selected="@(_campaign == LibrarySelection.None)" OnSelect="() => SelectCampaign(LibrarySelection.None)">
+                    <strong>@T("Hors campagne", "Outside any campaign")</strong>
+                    <p class="muted">@(_world is null ? T("Les aventures qui ne sont dans aucune campagne.", "The adventures that are in no campaign.") : T("Les aventures de ce monde qui ne sont dans aucune campagne.", "This world's adventures that are in no campaign."))</p>
+                </LibraryCard>
+                @foreach (var campaign in ShownCampaigns)
                 {
-                    <li>
-                        <a href="@Link("campaign", campaign.Id)"><strong>@campaign.Title</strong></a> @Tags("campaign", campaign.Id, campaign.Language)
+                    <LibraryCard @key="campaign.Id" Selected="@(_campaign == campaign.Id)" OnSelect="() => SelectCampaign(campaign.Id)" Href="@Link("campaign", campaign.Id)" Title="@campaign.Title">
+                        @Tags("campaign", campaign.Id, campaign.Language)
                         <p class="muted">@campaign.Summary</p>
-                        <p class="muted small">@T("Monde", "World")@Colon <a href="@Link("world", campaign.WorldId)">@campaign.World</a>
+                        <p class="muted small">@T("Monde", "World")@Colon @campaign.World
                             — @T($"niveau {campaign.Level}", $"level {campaign.Level}")@PartySuffix(campaign.PartySize)
                             — @T($"{campaign.Adventures.Count} aventure(s)", $"{campaign.Adventures.Count} adventure(s)")</p>
-                    </li>
+                    </LibraryCard>
                 }
             </ul>
         }
     </section>
 
     <section class="panel">
-        <h2>@T("Aventures", "Adventures")</h2>
+        <div class="panel-heading">
+            <h2>@T("Aventures", "Adventures")</h2>
+            <a class="button secondary small" href="@CreateHref("adventure")">@(_campaign is null or LibrarySelection.None ? T("Créer une aventure", "Create an adventure") : T("Ajouter une aventure", "Add an adventure"))</a>
+        </div>
         @if (_adventures is null)
         {
             <p class="muted">@T("Chargement…", "Loading…")</p>
         }
-        else if (_adventures.Count == 0)
+        else if (ShownAdventures is { Count: 0 })
         {
             <p class="muted">@T("Aucune aventure.", "No adventure.")</p>
         }
         else
         {
             <ul class="library-list">
-                @foreach (var adventure in _adventures)
+                @foreach (var adventure in ShownAdventures)
                 {
-                    <li>
-                        <a href="@Link("adventure", adventure.Id)"><strong>@adventure.Title</strong></a> @Tags("adventure", adventure.Id, adventure.Language)
+                    <LibraryCard @key="adventure.Id" Href="@Link("adventure", adventure.Id)" Title="@adventure.Title">
+                        @Tags("adventure", adventure.Id, adventure.Language)
                         <p class="muted">@adventure.Summary</p>
                         <p class="muted small">@T($"niveau {adventure.Level} — {adventure.SceneCount} scènes", $"level {adventure.Level} — {adventure.SceneCount} scenes")@PartySuffix(adventure.PartySize)</p>
-                    </li>
+                    </LibraryCard>
                 }
             </ul>
         }
     </section>
 </div>
 
+@if (_content is not null)
+{
+    <div class="library-files">
+        <ContentFileImport @key="_systemId" SystemId="@_systemId" OnImported="LoadAsync" />
+        @if (_content.Items.Count > 0)
+        {
+            <p><a class="button secondary" href="@($"api/systems/{_systemId}/content/export")" download>@T("Exporter tous vos contenus", "Export all your content")</a></p>
+        }
+        @foreach (var rejected in _content.Rejected)
+        {
+            <p class="error">@T("Fichier refusé : ", "Rejected file: ")@rejected</p>
+        }
+    </div>
+}
+
 @code {
     [SupplyParameterFromQuery(Name = "system")]
     public string? SystemQuery { get; set; }
 
+    [SupplyParameterFromQuery(Name = "world")]
+    public string? WorldQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "campaign")]
+    public string? CampaignQuery { get; set; }
+
     private List<RuleSystemDto> _systems = [];
     private string _systemId = "";
+    /// <summary>Selected world and campaign: an id, <see cref="LibrarySelection.None"/>, or null (all).</summary>
+    private string? _world, _campaign;
     private List<WorldSummaryDto>? _worlds;
     private List<CampaignSummaryDto>? _campaigns;
     private List<AdventureSummaryDto>? _adventures;
+    private PlayerContentListDto? _content;
     private HashSet<string> _own = [];
     private string? _error;
+
+    private IEnumerable<CampaignSummaryDto> ShownCampaigns => (_campaigns ?? []).Where(c => _world is null || c.WorldId == _world);
+
+    private List<AdventureSummaryDto> ShownAdventures
+    {
+        get
+        {
+            var adventures = _adventures ?? [];
+            var campaigns = _campaigns ?? [];
+            // A campaign's adventures, in the order it plays them.
+            if (campaigns.FirstOrDefault(c => c.Id == _campaign) is { } campaign)
+                return [.. campaign.AdventureIds.Select(id => adventures.FirstOrDefault(a => a.Id == id)).OfType<AdventureSummaryDto>()];
+            var inCampaign = campaigns.SelectMany(c => c.AdventureIds).ToHashSet();
+            if (_world == LibrarySelection.None)
+                return [.. adventures.Where(a => a.WorldId is null && !inCampaign.Contains(a.Id))];
+            var ofWorld = campaigns.Where(c => c.WorldId == _world).SelectMany(c => c.AdventureIds).ToHashSet();
+            return [.. adventures.Where(a => (_world is null || a.WorldId == _world || ofWorld.Contains(a.Id))
+                && (_campaign != LibrarySelection.None || !inCampaign.Contains(a.Id)))];
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
             _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
-            _systemId = _systems.FirstOrDefault(s => s.Id == SystemQuery)?.Id
+            _systemId = _systems.FirstOrDefault(s => s.Id == (SystemQuery ?? Selection.SystemId))?.Id
                 ?? (_systems.FirstOrDefault(s => s.IsDefault) ?? _systems.FirstOrDefault())?.Id ?? "";
+            // The address first (a link, the browser's "back"), else what was selected when leaving the library.
+            (_world, _campaign) = SystemQuery is null && Selection.SystemId == _systemId ? (Selection.WorldId, Selection.CampaignId) : (WorldQuery, CampaignQuery);
             await LoadAsync();
         }
         catch (ApiException ex)
@@ -133,7 +204,8 @@
     private async Task OnSystemChanged(ChangeEventArgs e)
     {
         _systemId = e.Value?.ToString() ?? "";
-        Nav.NavigateTo(Nav.GetUriWithQueryParameter("system", _systemId), replace: true);
+        (_worlds, _campaigns, _adventures, _content) = (null, null, null, null);
+        Select(null, null);
         await LoadAsync();
     }
 
@@ -145,13 +217,50 @@
             _worlds = await Api.GetAsync<List<WorldSummaryDto>>($"api/systems/{_systemId}/worlds");
             _campaigns = await Api.GetAsync<List<CampaignSummaryDto>>($"api/systems/{_systemId}/campaigns");
             _adventures = await Api.GetAsync<List<AdventureSummaryDto>>($"api/systems/{_systemId}/adventures");
-            var own = await Api.GetAsync<PlayerContentListDto>($"api/systems/{_systemId}/content");
-            _own = [.. own.Items.Select(i => $"{i.Kind}/{i.Id}")];
+            _content = await Api.GetAsync<PlayerContentListDto>($"api/systems/{_systemId}/content");
+            _own = [.. _content.Items.Select(i => $"{i.Kind}/{i.Id}")];
+            // Something deleted since is no longer selected.
+            if (_world is not null and not LibrarySelection.None && _worlds.All(w => w.Id != _world))
+                _world = null;
+            if (_campaign is not null and not LibrarySelection.None && ShownCampaigns.All(c => c.Id != _campaign))
+                _campaign = null;
+            Selection.Select(_systemId, _world, _campaign);
+            if ((WorldQuery, CampaignQuery) != (_world, _campaign))
+                Nav.NavigateTo(Selection.Href(_systemId), replace: true);
         }
         catch (ApiException ex)
         {
             _error = ex.Message;
         }
+    }
+
+    /// <summary>Selecting again what is selected shows everything; a campaign of another world is no longer selected.</summary>
+    private void SelectWorld(string id)
+    {
+        var world = _world == id ? null : id;
+        var keep = _campaign is not null && world is not null && world != LibrarySelection.None
+            && (_campaign == LibrarySelection.None || _campaigns?.Any(c => c.Id == _campaign && c.WorldId == world) == true);
+        Select(world, keep || world is null ? _campaign : null);
+    }
+
+    private void SelectCampaign(string id) => Select(_world, _campaign == id ? null : id);
+
+    private void Select(string? world, string? campaign)
+    {
+        (_world, _campaign) = (world, campaign);
+        Selection.Select(_systemId, world, campaign);
+        Nav.NavigateTo(Selection.Href(_systemId), replace: true);
+    }
+
+    /// <summary>The page creating this kind of content, for what is selected.</summary>
+    private string CreateHref(string kind)
+    {
+        var href = $"library/create/{kind}?system={Uri.EscapeDataString(_systemId)}";
+        if (kind != "world" && _world is not null and not LibrarySelection.None)
+            href += $"&world={Uri.EscapeDataString(_world)}";
+        if (kind == "adventure" && _campaign is not null and not LibrarySelection.None)
+            href += $"&campaign={Uri.EscapeDataString(_campaign)}";
+        return href;
     }
 
     private string Link(string kind, string id) => $"library/{_systemId}/{kind}/{id}";

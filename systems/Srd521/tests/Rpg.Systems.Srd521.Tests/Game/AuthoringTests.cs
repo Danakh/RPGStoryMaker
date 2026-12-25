@@ -48,6 +48,52 @@ public sealed class AuthoringTests : IDisposable
         Assert.Contains(Library.Adventures, a => a.Id == "mill-mystery" && a.Language == Language.French);
     }
 
+    /// <summary>The game's campaigns cannot be changed: adding an adventure makes the player's own copy, in one language, still valid.</summary>
+    [Theory]
+    [InlineData(Language.French)]
+    [InlineData(Language.English)]
+    public void AnAdventureAddedToAShippedCampaign_GoesToACopyOfThePlayers(Language language)
+    {
+        var library = Library;
+        foreach (var shipped in Rules.Campaigns)
+        {
+            var added = Rules.Adventures.First(a => (a.World is null || a.World == shipped.World) && !shipped.Adventures.Contains(a.Id));
+
+            var copy = ContentAuthoring.AddToCampaign(shipped.Id, added.Id, language, library);
+
+            Assert.Equal((shipped.Id + "-mine", language), (copy.Id, copy.Language));
+            Assert.Equal([.. shipped.Adventures, added.Id], copy.Adventures);
+            Assert.DoesNotContain(added.Id, library.FindCampaign(shipped.Id).Adventures);
+            Assert.Equal(shipped.Id + "-mine-2", ContentAuthoring.AddToCampaign(shipped.Id, added.Id, language, library).Id);
+            Assert.Throws<LocalizedException>(() => ContentAuthoring.AddToCampaign(copy.Id, added.Id, language, library));
+        }
+        var reloaded = Library;
+        Assert.Empty(reloaded.Errors);
+        Assert.Equal(2 * Rules.Campaigns.Count, reloaded.PlayerContent.Count);
+    }
+
+    /// <summary>An adventure written for a campaign is saved with it, once; one that does not suit it is refused.</summary>
+    [Fact]
+    public void AnAdventureWrittenForACampaign_IsSavedWithIt()
+    {
+        var shipped = Rules.Campaigns.First(c => c.World == "sunreach-lands");
+        var import = ContentAuthoring.Import(ContentKind.Adventure, FrenchCopy("mill-mystery"), Language.French, Rules, Library, shipped.Id);
+        Assert.True(import.IsValid, string.Join("\n", import.Errors));
+        Assert.DoesNotContain(Library.Adventures, a => a.Id == "mill-mystery");
+        ContentAuthoring.Save(import, Library);
+        var mine = Library.FindCampaign(import.Campaign!.Id);
+        Assert.Equal("mill-mystery", mine.Adventures[^1]);
+
+        // Saved again (a correction): the campaign keeps it once.
+        var again = ContentAuthoring.Import(ContentKind.Adventure, FrenchCopy("mill-mystery"), Language.French, Rules, Library, mine.Id);
+        ContentAuthoring.Save(again, Library);
+        Assert.Equal(mine.Adventures, Library.FindCampaign(mine.Id).Adventures);
+
+        var english = FrenchCopy("mill-in-english").Replace("\"language\":\"fr\"", "\"language\":\"en\"");
+        var refused = ContentAuthoring.Import(ContentKind.Adventure, english, Language.English, Rules, Library, mine.Id);
+        Assert.Contains(refused.Errors, e => e.Contains("is written in en only"));
+    }
+
     [Fact]
     public void PlannedRolls_AreCheckedByTheSystem()
     {

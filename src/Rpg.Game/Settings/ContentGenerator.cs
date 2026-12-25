@@ -33,7 +33,7 @@ public static class ContentGenerator
         for (int attempt = 1; ; attempt++)
         {
             var response = await model.CompleteAsync(new LlmRequest([.. messages]) { JsonSchema = schema }, cancellationToken);
-            var import = ContentAuthoring.Import(request.Kind, response.Content, request.Language, rules, library);
+            var import = ContentAuthoring.Import(request.Kind, response.Content, request.Language, rules, library, request.Campaign);
             attempted?.Invoke(attempt, import);
             if (import.IsValid || attempt > maxCorrections)
                 return new ContentGeneration(import, response.Content, attempt);

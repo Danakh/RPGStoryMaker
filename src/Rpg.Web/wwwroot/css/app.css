@@ -1199,6 +1199,11 @@ a.button {
         border: 1px solid var(--accent);
     }
 
+    a.button.small {
+        padding: 0.1rem 0.5rem;
+        font-size: 0.8rem;
+    }
+
 .schema-object {
     border-left: 2px solid var(--border);
     padding: 0.2rem 0 0.2rem 0.75rem;
@@ -1274,6 +1279,22 @@ a.button {
         border-bottom: 1px solid var(--border);
     }
 
+    .library-list li.library-card {
+        padding: 0.5rem 0.6rem;
+        margin: 0 -0.6rem;
+        border-left: 3px solid transparent;
+        cursor: pointer;
+    }
+
+        .library-list li.library-card:hover {
+            background: var(--bg);
+        }
+
+        .library-list li.library-card.selected {
+            background: var(--bg);
+            border-left-color: var(--accent);
+        }
+
     .library-list p {
         margin: 0.25rem 0 0;
     }
@@ -1304,6 +1325,19 @@ a.button {
         border-color: var(--ink);
         color: white;
     }
+
+.library-reset {
+    margin-left: 0.5rem;
+}
+
+.library-files {
+    margin-top: 1.5rem;
+}
+
+.creation-title {
+    margin-top: 0;
+    font-size: 1.5rem;
+}
 
 .library-toolbar {
     display: flex;

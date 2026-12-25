@@ -14,7 +14,7 @@ else if (View is not { } adventure)
 }
 else
 {
-    <LibraryToolbar LibraryHref="@LibraryLink" EditHref="@EditLink" ExportHref="@ExportLink()" ExportWithWorldHref="@(adventure.OwnWorld ? ExportLink(withWorld: true) : null)"
+    <LibraryToolbar LibraryHref="@LibraryLink" EditHref="@EditLink" ReviseHref="@ReviseLink" OnDelete="DeleteAsync" ExportHref="@ExportLink()" ExportWithWorldHref="@(adventure.OwnWorld ? ExportLink(withWorld: true) : null)"
                     Own="adventure.Own" Language="@adventure.Language" Spoilers="Spoilers" OnToggle="ToggleSpoilers" />
     <div class="library-page">
         <section class="panel library-section">

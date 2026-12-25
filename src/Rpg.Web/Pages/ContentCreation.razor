@@ -1,0 +1,431 @@
+@page "/library/create/{Kind}"
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject IJSRuntime JS
+@inject LibrarySelection Selection
+@inject NavigationManager Nav
+
+<PageTitle>Soroto — @Heading</PageTitle>
+
+<div class="library-toolbar">
+    <a href="@LibraryHref">← @T("Bibliothèque", "Library")</a>
+</div>
+@if (_ready)
+{
+    <h1 class="creation-title">@Heading</h1>
+}
+else if (_error is null)
+{
+    <p class="muted">@T("Chargement…", "Loading…")</p>
+}
+@if (_campaign is { } target && !_ownCampaign)
+{
+    <p class="muted">@T($"« {target.Title} » est livrée avec le jeu et ne change pas : l’aventure sera ajoutée à une copie qui sera à vous.", $"\"{target.Title}\" comes with the game and does not change: the adventure will be added to a copy of your own.")</p>
+}
+@if (_error is not null)
+{
+    <p class="error">@_error</p>
+}
+
+@if (_ready)
+{
+<div class="panels">
+    <section class="panel">
+        <h2>@T("1. Demander à un chatbot", "1. Ask a chatbot")</h2>
+        <p class="muted">
+            @T("Générez la consigne, copiez-la dans le chatbot de votre choix (ChatGPT, Claude, Le Chat, Gemini…), puis collez sa réponse dans l’étape 2. Le jeu vérifie le fichier et vous prépare au besoin un message de correction à lui renvoyer.",
+               "Generate the instructions, paste them into the chatbot of your choice (ChatGPT, Claude, Le Chat, Gemini…), then paste its answer in step 2. The game checks the file and, when needed, prepares a correction message to send back.")
+        </p>
+        @if (_revised is not null)
+        {
+            <p>@T("Décrivez ce qu’il faut changer ou ajouter.", "Say what to change or add.")</p>
+        }
+        <div class="field">
+            <label for="content-language">@T("Langue du contenu", "Content language")</label>
+            <select id="content-language" @bind="_language" @bind:after="OnContentLanguageChanged" disabled="@LanguageFixed">
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+            </select>
+        </div>
+        @if (Kind != "world" && _revised is null && _campaign is null)
+        {
+            <div class="field">
+                <label for="world">@T("Monde", "World")</label>
+                <select id="world" @bind="_worldId">
+                    @if (Kind == "adventure")
+                    {
+                        <option value="">@T("Aucun (aventure autonome)", "None (standalone adventure)")</option>
+                    }
+                    @foreach (var world in Worlds)
+                    {
+                        <option value="@world.Id">@world.Title@(world.Language is null ? "" : $" [{world.Language}]")</option>
+                    }
+                </select>
+            </div>
+        }
+        <div class="field">
+            <label for="request">@T("Vos souhaits", "Your wishes")</label>
+            <textarea id="request" rows="3" @bind="_request"
+                      placeholder="@(_revised is null ? T("Un archipel nordique, sombre, trois villes rivales…", "A grim northern archipelago, three rival towns…") : T("Ajoute cinq villages à la région du nord, avec un PNJ chacun…", "Add five villages to the northern region, with one NPC each…"))"></textarea>
+        </div>
+        @if (_revised is null)
+        {
+            <div class="field">
+                <label><input type="checkbox" @bind="_example" /> @T("Inclure un exemple (consigne plus longue, résultat plus sûr)", "Include an example (longer instructions, safer result)")</label>
+            </div>
+        }
+        <button @onclick="PromptAsync" disabled="@(_busy || (_revised is null && Kind == "campaign" && _worldId.Length == 0))">@T("Générer la consigne", "Generate the instructions")</button>
+        <button class="secondary" @onclick="GenerateAsync" disabled="@(_busy || (_revised is null && Kind == "campaign" && _worldId.Length == 0))"
+                title="@T("Le modèle auteur (Outils) écrit le contenu ; ses erreurs lui sont renvoyées automatiquement.", "The author model (Tools) writes the content; its errors are sent back to it automatically.")">
+            @T("Ou : faire écrire par le modèle auteur", "Or: have the author model write it")
+        </button>
+        @if (_generating)
+        {
+            <p class="muted">@T("Écriture en cours… cela peut prendre plusieurs minutes.", "Writing… this may take several minutes.")</p>
+        }
+        else if (_attempts is { } attempts)
+        {
+            <p class="muted">@T($"Réponse du modèle en {attempts} essai(s), placée dans l’étape 2.", $"Model answer after {attempts} attempt(s), put in step 2.")</p>
+        }
+        @if (_prompt is not null)
+        {
+            <div class="field">
+                <label for="prompt">@T($"Consigne ({_prompt.Length} caractères)", $"Instructions ({_prompt.Length} characters)")</label>
+                <textarea id="prompt" rows="10" readonly>@_prompt</textarea>
+            </div>
+            <button @onclick="() => CopyAsync(_prompt, nameof(_prompt))">@T("Copier la consigne", "Copy the instructions")</button>
+            @if (_copied == nameof(_prompt))
+            {
+                <span class="muted"> @T("Copiée.", "Copied.")</span>
+            }
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@T("2. Importer la réponse", "2. Import the answer")</h2>
+        <div class="field">
+            <label for="answer">@T("Réponse du chatbot (le texte autour du JSON est accepté)", "The chatbot's answer (text around the JSON is accepted)")</label>
+            <textarea id="answer" rows="10" @bind="_answer"></textarea>
+        </div>
+        <button @onclick="() => ImportAsync(save: false)" disabled="@(_busy || string.IsNullOrWhiteSpace(_answer))">@T("Vérifier", "Check")</button>
+        @if (_import is { } import)
+        {
+            @if (import.Saved)
+            {
+                <p>✔ @T($"{KindName(import.Kind)} enregistré{E(import.Kind)} : {import.Title} ({import.Id}).", $"{KindName(import.Kind)} saved: {import.Title} ({import.Id}).")
+                    <a href="@LibraryHref">@T("Voir dans la bibliothèque", "See it in the library")</a> — <a href="games">@T("Commencer une partie", "Start a game")</a></p>
+                @if (import.Campaign is { } joined)
+                {
+                    <p>@T($"Ajoutée à la fin de la campagne « {joined.Title} ».", $"Added at the end of the campaign \"{joined.Title}\".")</p>
+                }
+            }
+            else if (import.Valid)
+            {
+                <p>✔ @T($"{KindName(import.Kind)} valide : {import.Title} ({import.Id})", $"Valid {KindName(import.Kind).ToLowerInvariant()}: {import.Title} ({import.Id})")</p>
+                <p class="muted">@import.Summary</p>
+                @foreach (var warning in import.Warnings ?? [])
+                {
+                    <p class="warning">⚠ @warning</p>
+                }
+                @if (import.Replaces)
+                {
+                    <p class="muted">@T("Un contenu à vous porte déjà cet id : il sera remplacé (les parties commencées gardent leur copie).", "A piece of your content already has this id: it will be replaced (games already started keep their copy).")</p>
+                    @if (import.Changes is { Count: > 0 } changes)
+                    {
+                        <p>@T("Changements :", "Changes:")</p>
+                        <ul>
+                            @foreach (var change in changes)
+                            {
+                                <li class="@(change.Contains('⚠') ? "error" : "")">@change</li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p class="muted">@T("Aucun changement.", "No change.")</p>
+                    }
+                }
+                <button @onclick="() => ImportAsync(save: true)" disabled="@_busy">@T("Enregistrer", "Save")</button>
+            }
+            else
+            {
+                <p class="error">@T($"{KindName(import.Kind)} refusé{E(import.Kind)} :", $"{KindName(import.Kind)} rejected:")</p>
+                <ul>
+                    @foreach (var error in import.Errors)
+                    {
+                        <li>@error</li>
+                    }
+                </ul>
+                <div class="field">
+                    <label for="correction">@T("Message à renvoyer au chatbot", "Message to send back to the chatbot")</label>
+                    <textarea id="correction" rows="5" readonly>@import.Correction</textarea>
+                </div>
+                <button @onclick="() => CopyAsync(import.Correction ?? string.Empty, nameof(ImportAsync))">@T("Copier la demande de correction", "Copy the correction request")</button>
+                @if (_copied == nameof(ImportAsync))
+                {
+                    <span class="muted"> @T("Copiée.", "Copied.")</span>
+                }
+            }
+        }
+    </section>
+
+    @if (_revised is null)
+    {
+        <section class="panel">
+            <h2>@T("Écrire soi-même", "Write it yourself")</h2>
+            <p class="muted">@T("Sans chatbot, champ par champ, dans un formulaire.", "Without a chatbot, field by field, in a form.")</p>
+            <a class="button secondary" href="@FormHref">@T("Ouvrir le formulaire", "Open the form")</a>
+        </section>
+    }
+
+    @if (_campaign is not null)
+    {
+        <section class="panel">
+            <h2>@T("Reprendre une aventure existante", "Use an existing adventure")</h2>
+            @if (Compatible.Count == 0)
+            {
+                <p class="muted">@T("Aucune autre aventure ne convient au monde et à la langue de cette campagne.", "No other adventure suits this campaign's world and language.")</p>
+            }
+            else
+            {
+                <p class="muted">@T("Les aventures de ce monde ou sans monde, qui ne sont pas encore dans la campagne.", "The adventures of this world or of none, not in the campaign yet.")</p>
+                <div class="field">
+                    <label for="existing">@T("Aventure", "Adventure")</label>
+                    <select id="existing" @bind="_existing">
+                        <option value="">@T("Choisir…", "Choose…")</option>
+                        @foreach (var adventure in Compatible)
+                        {
+                            <option value="@adventure.Id">@adventure.Title — @T($"niveau {adventure.Level}", $"level {adventure.Level}")</option>
+                        }
+                    </select>
+                </div>
+                <button @onclick="AddExistingAsync" disabled="@(_busy || _existing.Length == 0)">@T("Ajouter à la campagne", "Add to the campaign")</button>
+            }
+        </section>
+    }
+</div>
+}
+
+@code {
+    /// <summary>"world", "campaign" or "adventure".</summary>
+    [Parameter] public string Kind { get; set; } = "world";
+    [SupplyParameterFromQuery(Name = "system")] public string? SystemQuery { get; set; }
+    /// <summary>World chosen in the library, for a campaign or an adventure.</summary>
+    [SupplyParameterFromQuery(Name = "world")] public string? WorldQuery { get; set; }
+    /// <summary>Campaign the adventure is added to (its last one).</summary>
+    [SupplyParameterFromQuery(Name = "campaign")] public string? CampaignQuery { get; set; }
+    /// <summary>Id of the player's content to change (null: new content).</summary>
+    [SupplyParameterFromQuery(Name = "revise")] public string? Revise { get; set; }
+
+    private string _systemId = "";
+    private List<WorldSummaryDto> _worlds = [];
+    private List<AdventureSummaryDto> _adventures = [];
+    private CampaignSummaryDto? _campaign;
+    /// <summary>The campaign is the player's: changed in place, not copied.</summary>
+    private bool _ownCampaign;
+    private PlayerContentDto? _revised;
+    private string _language = "en";
+    private string _worldId = "";
+    private string _request = "";
+    private bool _example = true;
+    private string? _prompt;
+    private string _answer = "";
+    private ContentImportDto? _import;
+    private string _existing = "";
+    private string? _copied;
+    private bool _busy;
+    private bool _generating;
+    private int? _attempts;
+    private string? _error;
+    private string? _loaded;
+    /// <summary>What the address names was found: the page can be used.</summary>
+    private bool _ready;
+
+    private string Heading => _revised is { } revised ? T($"Modifier « {revised.Title} »", $"Change \"{revised.Title}\"")
+        : _campaign is { } campaign ? T($"Ajouter une aventure à « {campaign.Title} »", $"Add an adventure to \"{campaign.Title}\"")
+        : Kind switch
+        {
+            "world" => T("Créer un monde", "Create a world"),
+            "campaign" => T("Créer une campagne", "Create a campaign"),
+            _ => T("Créer une aventure", "Create an adventure"),
+        };
+
+    /// <summary>Worlds that can hold content in the chosen language.</summary>
+    private IEnumerable<WorldSummaryDto> Worlds => _worlds.Where(w => w.Language is null || w.Language == _language);
+
+    /// <summary>The language is that of the content changed, or of the player's campaign completed.</summary>
+    private bool LanguageFixed => _revised is not null || _campaign?.Language is not null;
+
+    private List<AdventureSummaryDto> Compatible => _campaign is not { } campaign ? [] :
+        [.. _adventures.Where(a => !campaign.AdventureIds.Contains(a.Id) && (a.WorldId is null || a.WorldId == campaign.WorldId)
+            && (a.Language is null || campaign.Language is null || a.Language == campaign.Language))];
+
+    private string LibraryHref => Selection.Href(_systemId);
+
+    private string FormHref => $"content/edit/{Kind}?system={Uri.EscapeDataString(_systemId)}&language={_language}"
+        + (Kind == "world" || _worldId.Length == 0 ? "" : $"&world={Uri.EscapeDataString(_worldId)}")
+        + (_campaign is null ? "" : $"&campaign={Uri.EscapeDataString(_campaign.Id)}");
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var key = $"{SystemQuery}/{Kind}/{WorldQuery}/{CampaignQuery}/{Revise}";
+        if (key == _loaded)
+            return;
+        _loaded = key;
+        _ready = false;
+        (_prompt, _import, _attempts, _existing, _answer, _request) = (null, null, null, "", "", "");
+        _language = L.Current.Code();
+        await RunAsync(async () =>
+        {
+            var systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
+            _systemId = (systems.FirstOrDefault(s => s.Id == SystemQuery) ?? systems.FirstOrDefault(s => s.IsDefault) ?? systems.FirstOrDefault())?.Id ?? "";
+            await LoadAsync(Kind == "adventure" ? CampaignQuery : null);
+            _worldId = _campaign?.WorldId ?? _worlds.FirstOrDefault(w => w.Id == WorldQuery)?.Id ?? "";
+            _language = _revised?.Language ?? _campaign?.Language ?? _worlds.FirstOrDefault(w => w.Id == _worldId)?.Language ?? _language;
+            OnContentLanguageChanged();
+            _ready = true;
+        });
+    }
+
+    protected override Task OnLanguageChangedAsync() => RunAsync(() => LoadAsync(_campaign?.Id));
+
+    private async Task LoadAsync(string? campaignId)
+    {
+        _worlds = await Api.GetAsync<List<WorldSummaryDto>>($"api/systems/{_systemId}/worlds");
+        var own = (await Api.GetAsync<PlayerContentListDto>($"api/systems/{_systemId}/content")).Items;
+        _revised = Revise is null ? null : own.FirstOrDefault(i => i.Kind == Kind && i.Id == Revise)
+            ?? throw new ApiException(T($"Aucun contenu à vous avec l’id « {Revise} ».", $"No content of yours with the id \"{Revise}\"."));
+        _campaign = null;
+        if (campaignId is not null)
+        {
+            _campaign = (await Api.GetAsync<List<CampaignSummaryDto>>($"api/systems/{_systemId}/campaigns")).FirstOrDefault(c => c.Id == campaignId)
+                ?? throw new ApiException(T($"Campagne inconnue : « {campaignId} ».", $"Unknown campaign: \"{campaignId}\"."));
+            _ownCampaign = own.Any(i => i.Kind == "campaign" && i.Id == campaignId);
+            _adventures = await Api.GetAsync<List<AdventureSummaryDto>>($"api/systems/{_systemId}/adventures");
+        }
+    }
+
+    /// <summary>A world written in another language can no longer be chosen; a campaign always has one.</summary>
+    private void OnContentLanguageChanged()
+    {
+        if (_campaign is null && Worlds.All(w => w.Id != _worldId))
+            _worldId = Kind == "campaign" && _revised is null ? Worlds.FirstOrDefault()?.Id ?? "" : "";
+    }
+
+    /// <summary>The library will show what was just saved.</summary>
+    private void Show(ContentImportDto saved)
+    {
+        if (Revise is not null || saved.Id is null)
+            return;
+        if (Kind == "world")
+            Selection.Select(_systemId, saved.Id, null);
+        else if (Kind == "campaign")
+            Selection.Select(_systemId, _worldId, saved.Id);
+        else if (saved.Campaign is { } campaign)
+            Selection.Select(_systemId, _campaign!.WorldId, campaign.Id);
+        else
+            Selection.Select(_systemId, _worldId.Length == 0 ? LibrarySelection.None : _worldId, LibrarySelection.None);
+    }
+
+    private async Task AddExistingAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var campaign = await Api.PostAsync<ContentRefDto>($"api/systems/{_systemId}/content/campaigns/{Uri.EscapeDataString(_campaign!.Id)}/adventures",
+                new CampaignAdventureRequest(_existing));
+            Selection.Select(_systemId, _campaign.WorldId, campaign.Id);
+            Nav.NavigateTo(LibraryHref);
+        });
+    }
+
+    private async Task PromptAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var world = Kind == "world" || _worldId.Length == 0 ? null : _worldId;
+            _prompt = (await Api.PostAsync<AuthoringPromptDto>($"api/systems/{_systemId}/content/prompt",
+                new AuthoringPromptRequest(Kind, _language, _request, world, _campaign?.Id, Example: _example, ReviseId: Revise))).Prompt;
+            _copied = null;
+        });
+    }
+
+    private async Task GenerateAsync()
+    {
+        _generating = true;
+        _attempts = null;
+        try
+        {
+            await RunAsync(async () =>
+            {
+                var world = Kind == "world" || _worldId.Length == 0 ? null : _worldId;
+                var generation = await Api.PostAsync<ContentGenerationDto>($"api/systems/{_systemId}/content/generate",
+                    new AuthoringPromptRequest(Kind, _language, _request, world, _campaign?.Id, Example: _example, ReviseId: Revise));
+                _answer = generation.Text;
+                _import = generation.Import;
+                _attempts = generation.Attempts;
+                _copied = null;
+            });
+        }
+        finally
+        {
+            _generating = false;
+        }
+    }
+
+    private async Task ImportAsync(bool save)
+    {
+        await RunAsync(async () =>
+        {
+            _import = await Api.PostAsync<ContentImportDto>(save ? $"api/systems/{_systemId}/content" : $"api/systems/{_systemId}/content/import",
+                new ContentImportRequest(_answer, Kind, _language, _campaign?.Id));
+            _copied = null;
+            if (_import.Saved)
+            {
+                Show(_import);
+                await LoadAsync(_import.Campaign?.Id ?? _campaign?.Id);
+                _language = _campaign?.Language ?? _language;
+            }
+        });
+    }
+
+    private async Task CopyAsync(string text, string what)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("rpg.copy", text);
+            _copied = what;
+        }
+        catch (JSException)
+        {
+            _error = T("Copie impossible : sélectionnez le texte et copiez-le à la main.", "Cannot copy: select the text and copy it by hand.");
+        }
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string KindName(string kind) => kind switch
+    {
+        "world" => T("Monde", "World"),
+        "campaign" => T("Campagne", "Campaign"),
+        _ => T("Aventure", "Adventure"),
+    };
+
+    /// <summary>French agreement: "monde" is masculine, "campagne" and "aventure" feminine.</summary>
+    private static string E(string kind) => kind == "world" ? "" : "e";
+}

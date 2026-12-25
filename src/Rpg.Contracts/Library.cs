@@ -26,7 +26,11 @@ public sealed record WorldSummaryDto(string Id, string Title, string Summary, st
 /// <param name="WorldVersion">Version of the world the campaign was written for.</param>
 /// <param name="PartySize">Recommended number of party members (hero and companions).</param>
 public sealed record CampaignSummaryDto(string Id, string Title, string Summary, string WorldId, string World, int Level, string? Language, IReadOnlyList<string> Adventures,
-    string? Version = null, string? WorldVersion = null, int PartySize = 1);
+    string? Version = null, string? WorldVersion = null, int PartySize = 1)
+{
+    /// <summary>Ids of its adventures, in the order of their titles.</summary>
+    public IReadOnlyList<string> AdventureIds { get; init; } = [];
+}
 
 // Detailed views of worlds, campaigns and adventures (library pages). They describe the content, not where it is
 // stored (shipped with the system, player files, a database later). Secrets (for the GM) are only filled when asked

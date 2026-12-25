@@ -14,7 +14,7 @@ else if (View is not { } campaign)
 }
 else
 {
-    <LibraryToolbar LibraryHref="@LibraryLink" EditHref="@EditLink" ExportHref="@ExportLink()" ExportWithWorldHref="@(campaign.OwnWorld ? ExportLink(withWorld: true) : null)"
+    <LibraryToolbar LibraryHref="@LibraryLink" EditHref="@EditLink" ReviseHref="@ReviseLink" OnDelete="DeleteAsync" ExportHref="@ExportLink()" ExportWithWorldHref="@(campaign.OwnWorld ? ExportLink(withWorld: true) : null)"
                     Version="@campaign.Version" Own="campaign.Own" Language="@campaign.Language" Spoilers="Spoilers" OnToggle="ToggleSpoilers" />
     <div class="library-page">
         <section class="panel library-section">

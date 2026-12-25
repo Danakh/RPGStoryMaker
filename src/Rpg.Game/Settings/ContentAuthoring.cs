@@ -87,6 +87,8 @@ public sealed class ContentImport
     public IReadOnlyList<LocalizedText> Changes { get; init; } = [];
     /// <summary>What does not prevent saving but deserves a look (a campaign written for another version of its world).</summary>
     public IReadOnlyList<LocalizedText> Warnings { get; init; } = [];
+    /// <summary>For an adventure written for a campaign: the campaign with it (<see cref="ContentAuthoring.WithAdventure"/>), saved along.</summary>
+    public CampaignDefinition? Campaign { get; init; }
 
     public bool IsValid => Content is not null && Errors.Count == 0;
 
@@ -365,7 +367,8 @@ public static class ContentAuthoring
     }
 
     /// <summary>Reads and checks content pasted from a chatbot: the JSON is found in the text, then every check of the engine runs.</summary>
-    public static ContentImport Import(ContentKind kind, string text, Language language, IGameRules rules, SettingLibrary library)
+    /// <param name="campaign">For an adventure: id of the campaign it is added to, checked with it.</param>
+    public static ContentImport Import(ContentKind kind, string text, Language language, IGameRules rules, SettingLibrary library, string? campaign = null)
     {
         if (ExtractJson(text) is not { } json)
             return Failed(kind, language, "No JSON object found: answer with the complete file in a single ```json block.");
@@ -392,12 +395,12 @@ public static class ContentAuthoring
                 content = world = world with { Language = language };
                 errors.AddRange(world.Validate(rules));
                 break;
-            case CampaignDefinition campaign:
-                written = campaign.Language;
-                content = campaign = campaign with { Language = language };
-                var campaignWorld = library.Worlds.FirstOrDefault(w => w.Id == campaign.World);
-                errors.AddRange(campaign.Validate(campaignWorld, id => library.Adventures.FirstOrDefault(a => a.Id == id), rules));
-                if (campaignWorld is not null && campaign.WorldVersionWarning(campaignWorld) is { } warning)
+            case CampaignDefinition definition:
+                written = definition.Language;
+                content = definition = definition with { Language = language };
+                var campaignWorld = library.Worlds.FirstOrDefault(w => w.Id == definition.World);
+                errors.AddRange(definition.Validate(campaignWorld, id => library.Adventures.FirstOrDefault(a => a.Id == id), rules));
+                if (campaignWorld is not null && definition.WorldVersionWarning(campaignWorld) is { } warning)
                     warnings.Add(warning);
                 break;
             case Adventure adventure:
@@ -430,6 +433,14 @@ public static class ContentAuthoring
             errors.Add($"Another {kind.ToString().ToLowerInvariant()} is already titled \"{title}\": choose a title that tells them apart.");
         if (errors.Count == 0)
             content = WithMap(content, replaces ? Find(kind, id, library) : null, library, warnings);
+        CampaignDefinition? extended = null;
+        if (errors.Count == 0 && content is Adventure added && campaign is { Length: > 0 })
+        {
+            var preview = library.DryRun();
+            preview.Save(added);
+            extended = WithAdventure(preview.FindCampaign(campaign), added, language, preview);
+            errors.AddRange(CampaignErrors(extended, preview, rules));
+        }
         return new ContentImport
         {
             Kind = kind,
@@ -438,6 +449,7 @@ public static class ContentAuthoring
             Errors = errors,
             Replaces = replaces,
             Warnings = warnings,
+            Campaign = extended,
             Changes = replaces && Find(kind, id, library) is { } before ? ContentDiff.Compare(Serialize(before, Adventure.PlayerJsonOptions), Serialize(content, Adventure.PlayerJsonOptions)) : [],
         };
     }
@@ -469,6 +481,49 @@ public static class ContentAuthoring
         _ => LocalizedText.Invariant(""),
     };
 
+    /// <summary>
+    /// The campaign with <paramref name="adventure"/> played last. The player's own is changed; the rule system's cannot be: a
+    /// copy in one language, theirs, with an id and a title of its own. Unchanged when it already plays the adventure.
+    /// </summary>
+    /// <param name="language">Language of the copy.</param>
+    public static CampaignDefinition WithAdventure(CampaignDefinition campaign, Adventure adventure, Language language, SettingLibrary library)
+    {
+        if (campaign.Adventures.Contains(adventure.Id))
+            return campaign;
+        if (!library.IsPlayerContent(ContentKind.Campaign, campaign.Id))
+        {
+            var node = ToLanguage(Serialize(campaign), language);
+            node["language"] = language.Code();
+            var titles = library.Campaigns.Where(c => c.Supports(language)).Select(c => TextKeys.Normalize(c.Title[language])).ToHashSet();
+            var number = Enumerable.Range(1, int.MaxValue).First(n =>
+                library.Campaigns.All(c => c.Id != CopyId(campaign.Id, n)) && !titles.Contains(TextKeys.Normalize(CopyTitle(campaign.Title[language], n, language))));
+            node["id"] = CopyId(campaign.Id, number);
+            node["title"] = CopyTitle(campaign.Title[language], number, language);
+            campaign = node.Deserialize<CampaignDefinition>(Adventure.PlayerJsonOptions)!;
+        }
+        return campaign with { Adventures = [.. campaign.Adventures, adventure.Id] };
+    }
+
+    private static string CopyId(string id, int number) => number == 1 ? $"{id}-mine" : $"{id}-mine-{number}";
+
+    private static string CopyTitle(string title, int number, Language l) =>
+        title + (number == 1 ? l.Pick(" (ma version)", " (my version)") : l.Pick($" (ma version {number})", $" (my version {number})"));
+
+    /// <summary>Adds an existing adventure to a campaign (or to the player's copy of it: <see cref="WithAdventure"/>) and saves it.</summary>
+    public static CampaignDefinition AddToCampaign(string campaignId, string adventureId, Language language, SettingLibrary library)
+    {
+        var campaign = (CampaignDefinition)Find(ContentKind.Campaign, campaignId, library);
+        var adventure = (Adventure)Find(ContentKind.Adventure, adventureId, library);
+        if (campaign.Adventures.Contains(adventure.Id))
+            throw new LocalizedException("Cette aventure est déjà dans la campagne.", "This adventure is already in the campaign.");
+        var extended = WithAdventure(campaign, adventure, adventure.Language ?? campaign.Language ?? language, library);
+        library.Save(extended);
+        return extended;
+    }
+
+    private static IReadOnlyList<string> CampaignErrors(CampaignDefinition campaign, SettingLibrary library, IGameRules rules) =>
+        campaign.Validate(library.Worlds.FirstOrDefault(w => w.Id == campaign.World), id => library.Adventures.FirstOrDefault(a => a.Id == id), rules);
+
     /// <summary>Saves an import without errors into the player's content.</summary>
     public static void Save(ContentImport import, SettingLibrary library)
     {
@@ -478,7 +533,11 @@ public static class ContentAuthoring
         {
             case WorldDefinition world: library.Save(world); break;
             case CampaignDefinition campaign: library.Save(campaign); break;
-            case Adventure adventure: library.Save(adventure); break;
+            case Adventure adventure:
+                library.Save(adventure);
+                if (import.Campaign is { } extended && extended.Language is not null)
+                    library.Save(extended);
+                break;
         }
     }
 

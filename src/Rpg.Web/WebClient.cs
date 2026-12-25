@@ -45,6 +45,7 @@ public static class WebClient
         builder.Services.AddSingleton(services => new GameTurnClient(services.GetRequiredService<ApiClient>(), language, hub, turns));
         builder.Services.AddSingleton<OpenGames>();
         builder.Services.AddSingleton<StoryDraft>();
+        builder.Services.AddSingleton<LibrarySelection>();
         return builder;
     }
 }
