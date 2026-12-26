@@ -383,7 +383,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
     /// </summary>
     public void BeginAdventure(TurnOutputs outputs, Adventure next)
     {
-        Session.Adventure = AdventureProgress.Start(next);
+        Session.Adventure = AdventureProgress.Start(next, Session.World.Party.Select(n => n.Id));
         var followed = Engine.Adventure = next.Bind(Session.Setting?.Resolve());
         GameSession.AddQuest(Session.World, next, Language);
         GameSession.AddKnown(Session.World, followed, Language);
@@ -400,17 +400,24 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
     /// The adventure is over: its own NPCs who followed the character (a rescued boy…) stay where they are, the world's NPCs may
     /// go on with the character. Without it, they followed the character into the next adventures.
     /// </summary>
-    public void LeaveAdventureCompanions(TurnOutputs outputs)
+    /// <param name="home">
+    /// The character goes back to an open world's town, days pass: the world's NPCs the adventure brought along (a scholar
+    /// escorted, a porter carried back) go home too; not those who went along before it.
+    /// </param>
+    public void LeaveAdventureCompanions(TurnOutputs outputs, bool home = false)
     {
         if (Adventure is null)
             return;
-        var own = Adventure.Npcs.Where(n => !n.FromWorld).ToList();
-        foreach (var npc in Session.World.Npcs.Where(n => n.Following && n.SourceId is null && !n.Companion
-            && own.Any(o => WorldState.SameName(o.Name[Language], n.Name))))
+        var before = Session.Adventure?.Accompanied ?? [];
+        foreach (var npc in Session.World.Npcs.Where(n => n.Following && !n.Companion
+            && Adventure.Npcs.Any(o => o.FromWorld ? home && n.SourceId == o.Id && !before.Contains(n.Id)
+                : (n.SourceId is null || n.SourceId == o.Id) && WorldState.SameName(o.Name[Language], n.Name))))
         {
             npc.Following = false;
-            npc.LocationId = Session.World.CurrentLocationId ?? npc.LocationId;
-            var where = Session.World.CurrentLocation?.Name;
+            var place = Session.World.LocationById(npc.SourceId is { } source ? Session.Setting?.Resolve()?.FindNpc(source)?.Location : null)
+                ?? Session.World.CurrentLocation;
+            npc.LocationId = place?.Id ?? npc.LocationId;
+            var where = place?.Name;
             var note = new LocalizedText($"{npc.Name} quitte le personnage" + (where is null ? "" : $" (reste à : {where})"),
                 $"{npc.Name} leaves the character" + (where is null ? "" : $" (stays at: {where})"));
             outputs.Note(note);

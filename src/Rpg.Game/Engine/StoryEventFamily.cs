@@ -230,9 +230,17 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
         Log(new StoryEventBegun(begun.Id, step.Id, note));
         TellGm(Language.Pick(
             $"{GmPrompts.EngineTag(Language)} Un événement survient maintenant, en plus de ce qui se passe (notes pour toi, à ne pas réciter) : {step.Text[Language]} Fais-le arriver dans ta prochaine narration, à l'endroit où est le personnage, sans décider à sa place.",
-            $"{GmPrompts.EngineTag(Language)} An event happens now, on top of what is going on (notes for you, not to be recited): {step.Text[Language]} Bring it about in your next narration, where the character is, without deciding for them."));
+            $"{GmPrompts.EngineTag(Language)} An event happens now, on top of what is going on (notes for you, not to be recited): {step.Text[Language]} Bring it about in your next narration, where the character is, without deciding for them.") + (step.Outcomes.Any(o => o.Generic is not null) ? " " + UnwrittenQuest : ""));
         Sync();
     }
+
+    /// <summary>
+    /// Told with an event that brings a generic quest, filled only once the hero agrees: Claude Haiku named someone lost in the
+    /// labyrinth, then the quest was about someone else, on another road.
+    /// </summary>
+    private string UnwrittenQuest => Language.Pick(
+        "La quête dont il s'agit n'est pas encore écrite : le moteur en donnera les noms, les lieux et les détails quand le personnage l'aura prise. D'ici là, ceux qui parlent n'en disent pas plus que ces notes : n'invente ni le nom de la personne, de l'objet ou du lieu en cause, ni circonstance ; si le joueur demande, ils répondent qu'on lui dira tout s'il accepte.",
+        "The quest this is about is not written yet: the engine will give its names, places and details once the character has taken it. Until then, whoever speaks says no more than these notes: invent neither the name of the person, object or place concerned, nor any circumstance; if the player asks, they answer that everything will be told if they agree.");
 
     /// <summary>An NPC of the event is where the hero is: in the world from now on, met.</summary>
     private void Enter(string id)

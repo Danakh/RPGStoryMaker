@@ -293,6 +293,7 @@ public class QuestFateTests
         await engine.StartAsync();
         engine.Forces.Apply([new() { Standing = "infamy", Add = 1 }]);
         engine.Events.Reach(EventMoment.Town, new TurnOutputs(null));
+        Assert.Contains(engine.Session.Story.CurrentScene.Transcript, m => m.Content.Contains("not written yet"));
         await engine.PlayAsync("listen");
         var first = engine.TownChoices[0];
         Assert.Equal(("quest-feud-1", true), (first.Adventure.Id, first.Imposed));

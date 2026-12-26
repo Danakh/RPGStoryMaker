@@ -605,12 +605,16 @@ public sealed class AdventureProgress
     /// <summary>Game time past which it is failed, unless its final scene is reached; null: none.</summary>
     public long? Deadline { get; set; }
 
+    /// <summary>Ids of the NPCs who already went along with the character when it began: they do not leave with its people.</summary>
+    public List<string> Accompanied { get; init; } = [];
+
     /// <summary>Progress at the start of an adventure: its first scene.</summary>
-    public static AdventureProgress Start(Adventure adventure) => new()
+    public static AdventureProgress Start(Adventure adventure, IEnumerable<string>? accompanied = null) => new()
     {
         AdventureId = adventure.Id,
         SceneId = adventure.Scenes[0].Id,
         Visited = [adventure.Scenes[0].Id],
+        Accompanied = [.. accompanied ?? []],
     };
 
     public static string CheckKey(string sceneId, int index) => $"check:{sceneId}:{index}";

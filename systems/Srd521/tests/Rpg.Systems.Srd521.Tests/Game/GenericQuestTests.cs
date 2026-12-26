@@ -119,7 +119,7 @@ public sealed partial class GenericQuestTests
     public async Task TheCarterOfAnEscort_GoesAlongWithTheCharacter()
     {
         var quest = QuestFiller.Fill(Frame("escort"), Rules, Request("highcairn", [3], 3))!.Adventure;
-        var carter = quest.FindNpc("quest-merchant")!.Name.English;
+        var carter = quest.FindNpc("quest-test-1-merchant")!.Name.English;
         var session = GameSession.Create("escort", "Escort", Rules, Rules.CreateCharacter(Builds.AtLevel(Pregenerated.OfClass("fighter")!, 3, Rules.Catalog)),
             Language.English, 4, setting: new GameSetting { World = Setting.World }, adventure: quest);
         var games = new GameRepository(new MemoryDocumentStore());

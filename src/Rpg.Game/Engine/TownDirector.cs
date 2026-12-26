@@ -150,11 +150,22 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
         }), .. refusal];
     }
 
-    /// <summary>The GM's answer in town named a choice in its "scene" field: it starts once the turn leaves the player free.</summary>
+    /// <summary>
+    /// The GM's answer in town named a choice in its "scene" field: it starts once the turn leaves the player free. So does a
+    /// quest whose "scene" stayed in town although it was taken: the GM opened it in the journal, or the player's words are the
+    /// engine's own suggestion. Claude Haiku did so with one quest out of three, and the player was then asked to accept it again.
+    /// </summary>
     public void TakeTownPick(GmResponse response)
     {
-        if (!InTown || response.Scene is not { } scene || WorldState.SameName(scene, TownPrompts.StayLabel[Language]))
+        if (!InTown)
             return;
+        if (response.Scene is not { } scene || WorldState.SameName(scene, TownPrompts.StayLabel[Language]))
+        {
+            var said = Session.Log.SinceTown().OfType<PlayerActed>().LastOrDefault()?.Text;
+            _townPick = TownChoices.FirstOrDefault(c => said is not null && WorldState.SameName(said, TownPrompts.Accept(c.Adventure, c.Floor, Language))
+                || response.Actions.Any(a => WorldActions.OpensQuest(a, c.Adventure.Title[Language]) || c.Adventure.Quest is { } quest && WorldActions.OpensQuest(a, quest.Title[Language])))?.Adventure ?? _townPick;
+            return;
+        }
         _refused = Asked is { } asked && Languages.All.Any(l => WorldState.SameName(scene, TownPrompts.RefuseLabel(asked.Adventure)[l]));
         _townPick = TownChoices.FirstOrDefault(c => WorldState.SameName(c.Adventure.Title[Language], scene))?.Adventure;
     }
@@ -246,7 +257,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
     {
         Events.Settle(outputs, leaving: true);
         await Keeper.EndChapterAsync(outputs, Adventure?.Title[Language], cancellationToken);
-        Director.LeaveAdventureCompanions(outputs);
+        Director.LeaveAdventureCompanions(outputs, home: true);
         var failed = Session.Adventure?.Failure is { } why && Adventure is { } lost ? AdventureActions.Failed(lost, why)[Language] : null;
         Session.Adventure = null;
         Engine.Adventure = null;

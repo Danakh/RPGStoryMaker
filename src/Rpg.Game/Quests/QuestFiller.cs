@@ -112,6 +112,7 @@ public static partial class QuestFiller
             values[name] = value;
 
         var written = (JsonObject)Resolve(frame.Adventure, null, values, 0)!;
+        OwnIds(written, request.Id);
         written["id"] = request.Id;
         written["world"] = request.Setting.World.Id;
         written["level"] = level;
@@ -127,6 +128,39 @@ public static partial class QuestFiller
             values[$"{slot}.id"] = place.Id;
             values[$"{slot}.name"] = Text(NameOf(place, request.Setting));
         }
+    }
+
+    /// <summary>
+    /// The quest's own people get ids of their own: the frames all call theirs "quest-host", "quest-villain"… and a game plays
+    /// several of them, whose people would be taken for one another once in the world (<see cref="Npc.SourceId"/>).
+    /// </summary>
+    private static void OwnIds(JsonObject written, string quest)
+    {
+        var own = (written["npcs"] as JsonArray ?? []).Select(n => n!["id"]!.GetValue<string>())
+            .ToDictionary(id => id, id => $"{quest}-{(id.StartsWith("quest-", StringComparison.Ordinal) ? id["quest-".Length..] : id)}", StringComparer.Ordinal);
+        Rename(written);
+
+        void Rename(JsonNode? node)
+        {
+            if (node is JsonObject obj)
+                foreach (var (name, value) in obj.ToList())
+                {
+                    if (New(value) is { } id)
+                        obj[name] = id;
+                    else
+                        Rename(value);
+                }
+            else if (node is JsonArray array)
+                for (int i = 0; i < array.Count; i++)
+                {
+                    if (New(array[i]) is { } id)
+                        array[i] = id;
+                    else
+                        Rename(array[i]);
+                }
+        }
+
+        string? New(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? own.GetValueOrDefault(text) : null;
     }
 
     private static IReadOnlyList<string> Creatures(JsonObject entry, string list) => [.. (entry[list] as JsonArray ?? []).Select(c => c!.GetValue<string>())];

@@ -263,6 +263,67 @@ public class OpenWorldTests
         Assert.True(Assert.Single(engine.ProgressOptions).GivesUp);
     }
 
+    /// <summary>The "scene" field stayed in town, but the quest was taken: opened in the journal, or accepted in the engine's own words.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AQuestTakenWithoutTheSceneField_StartsAllTheSame(bool journal)
+    {
+        var session = NewGame();
+        var quest = session.Setting!.FindAdventure(session.Board[0])!;
+        object[] actions = journal ? [new { type = "update_quest", title = quest.Title.French, status = "en cours" }] : [];
+        var engine = new GameEngine(session, Rules, new ScriptedProvider([
+            GmIn("(rester en ville)", "Moulinet s'éveille."),
+            GmIn("(rester en ville)", "Le contrat est à vous.", actions),
+            "Résumé de la ville.",
+            "Résumé du chapitre en ville.",
+            GmIn(quest.Scenes[0].Title.French, "Vous voici en route."),
+        ]));
+        await engine.StartAsync();
+
+        await engine.PlayAsync(journal ? "D'accord, je m'en charge." : TownPrompts.Accept(quest, null, Language.French));
+
+        Assert.Equal(quest.Id, session.Adventure?.AdventureId);
+    }
+
+    /// <summary>A world NPC the adventure brought along goes home when the hero is back in town; one who went along before it stays.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheWorldsPeopleOfAnAdventure_GoHomeWithItsEnd(bool before)
+    {
+        var miller = new SettingNpc { Id = "miller", Name = new("Odon", "Odo"), Description = new("Un meunier.", "A miller."), Location = "pit" };
+        var deep = Deep1 with { Scenes = [Deep1.Scenes[0] with { Npcs = ["miller"] }] };
+        var setting = Setting();
+        setting = new() { World = setting.World! with { Npcs = [miller] }, Campaign = setting.Campaign, Adventures = [deep, Rat, Wolf, Bear, Deep2] };
+        var session = GameSession.Create("open", "Open", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))),
+            Language.French, seed: 5, setting: setting);
+        var engine = new GameEngine(session, Rules, new ScriptedProvider([
+            GmIn("(rester en ville)", "Moulinet s'éveille."),
+            "Résumé de la ville.",
+            "Résumé du chapitre en ville.",
+            GmIn("La cave", "La cave est sombre."),
+            GmIn("(fin de l'aventure)", "Les caves sont nettoyées."),
+            Gm("La guilde vous paie."),
+            "Résumé des caves.",
+            "Résumé du chapitre des caves.",
+            GmIn("(rester en ville)", "Retour au marché de Moulinet."),
+        ]));
+        await engine.StartAsync();
+        var odo = session.World.Npcs.Single(n => n.SourceId == "miller");
+        odo.Met = true;
+        odo.Following = before;
+        await engine.ForceProgressAsync("town:deep-1");
+        odo.Following = true;
+
+        await engine.PlayAsync("Je nettoie les caves.");
+
+        Assert.True(engine.InTown);
+        Assert.Equal(before, odo.Following);
+        if (!before)
+            Assert.Equal("pit", odo.LocationId);
+    }
+
     [Fact]
     public async Task ACompletedAdventure_SendsTheHeroBackToTown_WithANewBoard()
     {

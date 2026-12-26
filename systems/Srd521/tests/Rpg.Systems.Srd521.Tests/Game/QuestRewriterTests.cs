@@ -69,7 +69,7 @@ public sealed class QuestRewriterTests
 
         Assert.Equal((3, 2), (rewrite.Changed, rewrite.Attempts));
         var errors = author.Requests[1].Messages[^1].Content;
-        Assert.Contains($"\"{request.Quest.FindNpc("quest-victim")!.Name.English}\"", errors);
+        Assert.Contains($"\"{request.Quest.FindNpc("quest-test-1-victim")!.Name.English}\"", errors);
         Assert.Contains("the figures 50 are missing", errors);
         Assert.Contains("added figures 900", errors);
         Assert.Contains("\"change_location\"", errors);

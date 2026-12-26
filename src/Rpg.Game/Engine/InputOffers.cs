@@ -64,7 +64,7 @@ internal sealed class InputOffers(GameEngine engine) : EnginePart(engine)
         {
             Perceive();
             foreach (var suggested in PartyRules.SuggestedInputs.Reverse())
-                if (!Session.Suggestions.Any(s => WorldState.SameName(s, suggested[Language])))
+                if (!Session.Suggestions.Concat(Session.Remaining).Any(s => WorldState.SameName(s, suggested[Language])))
                     Session.Suggestions.Insert(0, suggested[Language]);
             if (Options.SuggestActions)
                 Town.SuggestBoard();

@@ -854,6 +854,10 @@ public static class WorldActions
         action.Type == UpdateQuest && WorldState.SameName(action.GetText("title") ?? "", title)
         && ParseStatus(action.GetString("status")) is QuestStatus.Completed or QuestStatus.Failed;
 
+    /// <summary>Whether <paramref name="action"/> is an <c>update_quest</c> putting the quest titled <paramref name="title"/> in progress.</summary>
+    public static bool OpensQuest(GmAction action, string title) =>
+        action.Type == UpdateQuest && WorldState.SameName(action.GetText("title") ?? "", title) && ParseStatus(action.GetString("status")) is QuestStatus.Active;
+
     private static NpcStatus? ParseNpcStatus(string? text) => Parse(NpcStatuses, text);
 
     private static bool? ParseLocationState(string? text) => Parse(LocationStates, text);

@@ -79,6 +79,15 @@ public sealed partial class GenericQuestTests
             Assert.DoesNotContain(Fill(id, "corvelle", 5, 2, seed)!.Adventure.Scenes[0].Npcs, n => Setting.FindNpc(n) is not null);
     }
 
+    /// <summary>A game plays several generic quests: the people of one are never taken for those of another.</summary>
+    [Fact]
+    public void ThePeopleOfTwoQuests_NeverShareAnId()
+    {
+        var ids = Rules.Quests!.Frames.SelectMany((f, i) => QuestFiller.Fill(f, Rules, new QuestRequest(Setting, World, "corvelle", [5, 5], 7, $"quest-{f.Id}-{i}"))!
+            .Adventure.Npcs.Select(n => n.Id)).ToList();
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+    }
+
     /// <summary>
     /// The world is harsh: a hero alone against an armed Outlaw mostly had better talk, but is not lost beforehand; from two on, the party has
     /// the upper hand.
