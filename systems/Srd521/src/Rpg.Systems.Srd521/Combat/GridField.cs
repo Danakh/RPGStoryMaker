@@ -22,6 +22,57 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
 
     public TacticalMap Map => map;
 
+    /// <summary>The ground of some squares changes (a door opens).</summary>
+    public void Change(IReadOnlyCollection<Cell> cells, Terrain terrain)
+    {
+        map = map.With(cells, terrain);
+        _sight.Clear();
+    }
+
+    // ───────────── Doors ─────────────
+
+    public bool HasClosedDoors => map.Rows.Any(row => row.Contains('+') || row.Contains('='));
+
+    /// <summary>The squares of a door with several leaves side by side, in the same state, from the top left.</summary>
+    public IReadOnlyList<Cell> Leaves(Cell door)
+    {
+        var state = map[door];
+        var leaves = new HashSet<Cell> { door };
+        for (var next = new Queue<Cell>([door]); next.TryDequeue(out var cell);)
+            foreach (var beside in new[] { cell.Offset(1, 0), cell.Offset(-1, 0), cell.Offset(0, 1), cell.Offset(0, -1) })
+                if (map[beside] == state && leaves.Add(beside))
+                    next.Enqueue(beside);
+        return [.. leaves.OrderBy(c => c.Y).ThenBy(c => c.X)];
+    }
+
+    /// <summary>Whether someone's space is on a square.</summary>
+    public bool Occupied(Cell cell) => _at.Keys.Any(c => !c.Dead && !Fight.Absent(c) && Space(c).Contains(cell));
+
+    /// <summary>The first closed door on the way to the nearest of <paramref name="foes"/>, when none can be walked to without one; null otherwise.</summary>
+    public Cell? DoorToward(Combatant c, IReadOnlyCollection<Combatant> foes)
+    {
+        int side = Side(c);
+        var spaces = foes.Select(Space).ToList();
+        bool Beside(Cell cell) => spaces.Exists(o => new Footprint(cell, side).Distance(o) <= 1);
+        if (Reach(c).Cells.Any(x => x.Value.CanStop && Beside(x.Key)))
+            return null;
+        var through = GridPaths.Flood(map, At(c), new Walker(this, c) { Doors = true });
+        var goal = through.Cells.Where(x => Beside(x.Key)).OrderBy(x => x.Value.Cost).ThenBy(x => x.Key.Y).ThenBy(x => x.Key.X).Select(x => (Cell?)x.Key).FirstOrDefault();
+        return goal is not { } to ? null
+            : through.PathTo(to).SelectMany(step => new Footprint(step, side).Cells()).Where(cell => map[cell] is Terrain.ClosedDoor or Terrain.LockedDoor).Select(cell => (Cell?)cell).FirstOrDefault();
+    }
+
+    /// <summary>The way to the nearest square from which <paramref name="c"/> can put its hands on a door.</summary>
+    public (ReachMap Reach, IReadOnlyList<Cell> Path) WayTo(Combatant c, Cell door)
+    {
+        var reach = Reach(c);
+        int side = Side(c);
+        var leaves = Leaves(door);
+        var spot = reach.Cells.Where(x => x.Value.CanStop && leaves.Any(leaf => new Footprint(x.Key, side).Distance(new(leaf, 1)) <= 1))
+            .OrderBy(x => x.Value.Cost).ThenBy(x => x.Key.Y).ThenBy(x => x.Key.X).Select(x => (Cell?)x.Key).FirstOrDefault();
+        return (reach, spot is { } cell ? reach.PathTo(cell) : []);
+    }
+
     // ───────────── Spaces ─────────────
 
     /// <summary>The side of a creature's space: a square up to Medium, 2 for Large, 3 for Huge, 4 for Gargantuan.</summary>
@@ -196,7 +247,7 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
         return false;
     }
 
-    // The map never changes: what is seen from where is worked out once.
+    // What is seen from where is worked out once, until the ground changes.
     private bool Sees(Cell a, Cell b)
     {
         var key = (a.Y, a.X).CompareTo((b.Y, b.X)) <= 0 ? (a, b) : (b, a);
@@ -258,6 +309,11 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
 
         public int Side { get; }
 
+        /// <summary>As if every door were open: which one is on the way.</summary>
+        public bool Doors { get; init; }
+
+        private bool Opens(Cell cell) => Doors && TacticalMap.IsDoor(_map[cell]);
+
         public int? Cost(Cell cell)
         {
             var taken = _taken.GetValueOrDefault(cell);
@@ -269,9 +325,9 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
         }
 
         // Whoever flies goes over what does not reach the ceiling, and does not stop on it.
-        public bool CanPassCorner(Cell cell) => _flies ? !_map.Opaque(cell) : !_map.Blocks(cell);
+        public bool CanPassCorner(Cell cell) => Opens(cell) || (_flies ? !_map.Opaque(cell) : !_map.Blocks(cell));
 
-        public bool CanStop(Footprint space) => space.Cells().All(cell => !_map.Blocks(cell) && !_held.Contains(cell));
+        public bool CanStop(Footprint space) => space.Cells().All(cell => (Opens(cell) || !_map.Blocks(cell)) && !_held.Contains(cell));
     }
 
     private Fight Owner => fight;
@@ -349,7 +405,7 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
             Put(mover, cell);
     }
 
-    /// <summary>In a straight line away, square by square, until something stops it.</summary>
+    /// <summary>In a straight line away, square by square, until something stops it or it goes over the edge of a pit.</summary>
     public void Push(Combatant from, Combatant target, int feet)
     {
         var origin = Space(from);
@@ -357,6 +413,13 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
         double ox = origin.Anchor.X + origin.Side / 2.0, oy = origin.Anchor.Y + origin.Side / 2.0;
         var start = Space(target);
         double wx = start.Anchor.X + side / 2.0 - ox, wy = start.Anchor.Y + side / 2.0 - oy, length = Math.Max(1e-9, Math.Sqrt(wx * wx + wy * wy));
+        // A pit closer to the line than the ground beside it.
+        Cell? Drop(Cell at, Cell? ground)
+        {
+            double Off(Cell cell) => Math.Abs((cell.X + side / 2.0 - ox) * wy - (cell.Y + side / 2.0 - oy) * wx) / length;
+            return SquareTopology.Instance.Neighbors(at).Where(n => map[n.Cell] == Terrain.Pit && origin.Distance(new(n.Cell, 1)) > origin.Distance(new(at, 1)) && (ground is not { } g || Off(n.Cell) <= Off(g) + 1e-9))
+                .Select(n => (Cell?)n.Cell).FirstOrDefault();
+        }
         for (int i = 0; i < feet / Feet; i++)
         {
             var at = At(target);
@@ -366,6 +429,11 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
                 // The square that stays closest to the line of the push.
                 .OrderBy(n => Math.Abs((n.Cell.X + side / 2.0 - ox) * wy - (n.Cell.Y + side / 2.0 - oy) * wx) / length)
                 .Select(n => (Cell?)n.Cell).FirstOrDefault();
+            if (side == 1 && !fight.Airborne(target) && Drop(at, next) is not null)
+            {
+                fight.FallIn(target, from);
+                return;
+            }
             if (next is not { } cell)
                 return;
             Put(target, cell);

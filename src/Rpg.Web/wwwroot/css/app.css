@@ -2455,6 +2455,14 @@ pre.command {
             fill-opacity: 1;
         }
 
+        .battle-map .door.locked {
+            fill: #7a4a1c;
+        }
+
+    .battle-map .pit {
+        fill: #15151b;
+    }
+
     .battle-map .fire {
         fill: #f59e0b;
     }

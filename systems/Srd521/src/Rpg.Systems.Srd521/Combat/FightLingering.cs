@@ -36,6 +36,14 @@ public sealed record LingeringArea(CombatRange Band, Ability Ability, int Dc, Co
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? OwnerId { get; init; }
 
+    /// <summary>On a map, it is Heavily Obscured: nobody sees into it, out of it or through it (<see cref="Fight.CanSee"/>).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Obscures { get; init; }
+
+    /// <summary>It only hides (Fog Cloud): nobody saves against it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Harmless => Damage is null && Condition is null;
+
     /// <summary>The area's save as the common primitive.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public SaveEffect Save => new(Ability, Dc)
@@ -59,6 +67,11 @@ public sealed partial class Fight
     {
         _lingering.RemoveAll(a => a.Squares is null && a.Band == area.Band && a.Condition == area.Condition && a.SpellId == area.SpellId && a.CasterId == area.CasterId);
         _lingering.Add(area);
+        if (area is { Harmless: true, Squares: { } hidden })
+        {
+            Say(LocalizedText.Create(l => l.Pick($"  {area.Source[l]} : Visibilité nulle sur {hidden.Count} cases, personne n’y voit ni n’y est vu.", $"  {area.Source[l]}: Heavily Obscured over {hidden.Count} squares, nobody sees into it or out of it.")));
+            return;
+        }
         if (area.Squares is { } squares)
         {
             Say(LocalizedText.Create(l => l.Pick(
@@ -100,7 +113,7 @@ public sealed partial class Fight
     private Combatant? CasterOf(LingeringArea area) => area.CasterId is { } id ? _order.FirstOrDefault(c => c.Id == id && !c.Dead) : null;
 
     /// <summary>Whether <paramref name="c"/> stands where an area hurts or hinders whoever ends their turn there.</summary>
-    internal bool InHarmsWay(Combatant c) => _lingering.Any(a => InArea(a, c) && (a.Condition is null || OnTheGround(c)));
+    internal bool InHarmsWay(Combatant c) => _lingering.Any(a => !a.Harmless && InArea(a, c) && (a.Condition is null || OnTheGround(c)));
 
     /// <summary>Whether <paramref name="c"/> stands in <paramref name="area"/>: on a map, whoever has a square in it; on zones, an enemy at its distance from the player character, or a creature of the party's side at its distance from the monster that laid it.</summary>
     private bool InArea(LingeringArea area, Combatant c) => area.Squares is { } squares
@@ -112,12 +125,14 @@ public sealed partial class Fight
     /// <summary>Whether <paramref name="c"/> stands on the ground (no Fly Speed), so that an area on the ground reaches it.</summary>
     private bool OnTheGround(Combatant c) => CreatureOf(c).FlySpeed == 0 && !c.DragonWingsActive;
 
+    internal bool Airborne(Combatant c) => !OnTheGround(c);
+
     /// <summary>The end of a turn in a lingering area (an enemy in the party's, a creature of the party's side in a monster's): the save again, or the condition.</summary>
     private void LingeringAtTurnEnd(Combatant c)
     {
         if (c.Dead || c.HitPoints <= 0 || Absent(c))
             return;
-        foreach (var area in _lingering.Where(a => InArea(a, c)).ToList())
+        foreach (var area in _lingering.Where(a => !a.Harmless && InArea(a, c)).ToList())
         {
             if (c.Dead || c.HitPoints <= 0)
                 break;

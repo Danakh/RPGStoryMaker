@@ -846,7 +846,16 @@ public sealed partial class Fight
         // Wall of Fire, Black Tentacles, Cloudkill, Insect Plague: the area stays where it was cast (until the Concentration ends).
         if (save.Lingers && save.Damage is not null && (target is not null || placed is not null) && !IsOver)
             AddLingering(new LingeringArea(target is null ? CombatRange.Near : BandOf(target), save.Ability, dc, save.Condition, spell.Name, plan.Dice(save.Damage), save.DamageType, save.HalfOnSuccess,
-                spell.Id, spell.Concentration) { Squares = ground, OwnerId = ground is null ? null : pc.Id });
+                spell.Id, spell.Concentration) { Squares = ground, OwnerId = ground is null ? null : pc.Id, Obscures = save.Obscures && ground is not null });
+        // Web: on a map it stays there, whoever it caught.
+        else if (save.LingersOnMap && ground is not null && !IsOver)
+        {
+            if (!HasEffect(spell.Id))
+                ActorSheet = ActorSheet with { ActiveSpells = [.. ActorSheet.ActiveSpells, spell.Id] };
+            AddLingering(new LingeringArea(CombatRange.Near, save.Ability, dc, save.Condition, spell.Name, SpellId: spell.Id, Concentration: true) { Squares = ground, OwnerId = pc.Id });
+        }
+        if (ground is not null && save.DamageType == DamageType.Fire && !IsOver)
+            Burn(pc, ground);
     }
 
     /// <summary>

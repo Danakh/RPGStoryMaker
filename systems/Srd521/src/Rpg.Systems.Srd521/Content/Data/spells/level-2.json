@@ -376,7 +376,8 @@
       "ability": "dexterity",
       "area": "group",
       "shape": { "type": "cube", "feet": 20 },
-      "condition": "restrained"
+      "condition": "restrained",
+      "lingersOnMap": true
     }
   },
   {

@@ -14,7 +14,7 @@ public sealed record TacticalMapDefinition
     /// <summary>The kind of place (<see cref="MapThemes"/>).</summary>
     public required string Theme { get; init; }
 
-    /// <summary>One string per row, one character per square (<see cref="TacticalMap.Rows"/>): <c>.</c> open, <c>,</c> difficult, <c>~</c> water, <c>o</c> obstacle, <c>#</c> wall, <c>+</c> closed door, <c>/</c> open door.</summary>
+    /// <summary>One string per row, one character per square (<see cref="TacticalMap.Rows"/>): <c>.</c> open, <c>,</c> difficult, <c>~</c> water, <c>o</c> obstacle, <c>#</c> wall, <c>+</c> closed door, <c>/</c> open door, <c>=</c> locked door, <c>v</c> pit.</summary>
     public required IReadOnlyList<string> Rows { get; init; }
 
     /// <summary>The squares the party starts on, the player character on the first free one.</summary>
@@ -28,6 +28,9 @@ public sealed record TacticalMapDefinition
 
     public IReadOnlyList<MapLightDefinition> Lights { get; init; } = [];
 
+    /// <summary>How deep its pits are, in feet; missing: 10.</summary>
+    public int? PitFeet { get; init; }
+
     /// <summary>The ground of a fight; only for a map without <see cref="Problems"/>.</summary>
     public TacticalMap ToMap()
     {
@@ -37,6 +40,7 @@ public sealed record TacticalMapDefinition
         return ground with
         {
             Start = party[0],
+            PitFeet = PitFeet ?? ground.PitFeet,
             PartyZone = party,
             FoeZone = Free(Foes),
             Features = [.. Features.Select(f => new MapFeature(f.Name, CellRange.Parse(f.Squares)!))],
@@ -53,6 +57,8 @@ public sealed record TacticalMapDefinition
         var problems = new List<string>();
         if (!MapThemes.All.Contains(Theme))
             problems.Add($"unknown theme \"{Theme}\" (known: {string.Join(", ", MapThemes.All)})");
+        if (PitFeet is < 10 or > 200)
+            problems.Add("\"pitFeet\" is a depth in feet, from 10 to 200");
         var ground = Ground;
         problems.AddRange(ground.GroundProblems());
         if (problems.Count > 0)
@@ -90,11 +96,11 @@ public sealed record TacticalMapDefinition
         return problems;
     }
 
-    /// <summary>Someone of ordinary size, whom only the ground stops.</summary>
+    /// <summary>Someone of ordinary size, whom only the ground stops: a door is opened or broken down.</summary>
     private sealed class Walker(TacticalMap map) : IGridMover
     {
         public int Side => 1;
-        public int? Cost(Cell cell) => map.Blocks(cell) ? null : 1;
+        public int? Cost(Cell cell) => map.Blocks(cell) && !TacticalMap.IsDoor(map[cell]) ? null : 1;
         public bool CanStop(Footprint space) => true;
         public bool CanPassCorner(Cell cell) => !map.Blocks(cell);
     }

@@ -419,7 +419,7 @@ public static class FightCommands
     [
         "a", "attaque", "attaquer", "attack", "ap", "approche", "approcher", "approach", "r", "recule", "reculer", "retreat", "p", "pointe", "dash",
         "d", "desengagement", "disengage", "e", "esquive", "dodge", "f", "fin", "end", "auto", "aide", "help", "h", "?", "aller", "va", "deplacer", "move", "go",
-        "confier", "delegate", "reprendre", "command", "reaction",
+        "confier", "delegate", "reprendre", "command", "reaction", "ouvrir", "open", "fermer", "close", "enfoncer", "force",
     ];
 
     /// <summary>On a map, the square a command ends with ("e5"), taken off its words when <paramref name="keep"/> of them are left before it.</summary>
@@ -440,6 +440,15 @@ public static class FightCommands
                 fight.MoveTo(Rpg.Tactics.Cell.TryParse(rest.LastOrDefault() ?? "", out var cell) ? cell
                     : throw new LocalizedException("Précisez la case : aller e5.", "Specify the square: move e5."));
                 return true;
+            case "ouvrir" or "open":
+                fight.OpenDoor(Door(rest));
+                return true;
+            case "fermer" or "close":
+                fight.CloseDoor(Door(rest));
+                return true;
+            case "enfoncer" or "force":
+                fight.ForceDoor(Door(rest));
+                return true;
             case "confier" or "delegate":
                 fight.Delegate(Commandable(fight, string.Join(' ', rest)), true);
                 return true;
@@ -450,6 +459,9 @@ public static class FightCommands
                 return false;
         }
     }
+
+    private static Rpg.Tactics.Cell Door(string[] rest) => Rpg.Tactics.Cell.TryParse(rest.LastOrDefault() ?? "", out var cell) ? cell
+        : throw new LocalizedException("Précisez la case de la porte : ouvrir e5.", "Specify the square of the door: open e5.");
 
     private static Combatant Commandable(Fight fight, string text)
     {
@@ -589,6 +601,7 @@ public static class FightCommands
           jeter <objet> <adversaire>           à la place d’une attaque : acide, feu grégeois, eau bénite, huile (main libre)
           utiliser <objet> [adversaire|cône]   objet magique : flûte terrifiante, gemme d’illumination 2, gemme cône, poudre à éternuer, flûte des égouts 2 (charges)
           sur une carte : aller <case> (aller e5), sort boule de feu <case> (toute zone : sort, souffle, objet), sort pas brumeux <case> ; confier [nom] à sa tactique, reprendre [nom]
+          ouvrir <case>, fermer <case> : une porte de la carte (interaction gratuite, sinon l’action) ; enfoncer <case> : la forcer (action, Force (Athlétisme) DD 15)
           pointe (p), désengagement (d), esquive (e), second souffle (s), fougue
           pointe bonus, désengagement bonus : par une action Bonus (Ruse)
           étincelle <adversaire> | étincelle soins, renvoi : Conduit divin (Étincelle divine, Renvoi des morts-vivants)
@@ -639,6 +652,7 @@ public static class FightCommands
           throw <item> <enemy>                 in place of one attack: acid, alchemist’s fire, holy water, oil (free hand)
           use <item> [enemy|cone]              magic item: pipes of haunting, gem of brightness 2, gem cone, dust of sneezing, pipes of the sewers 2 (charges)
           on a map: move <square> (move e5), cast fireball <square> (any area: spell, breath, item), cast misty step <square>; delegate [name] to their tactics, command [name]
+          open <square>, close <square>: a door of the map (free interaction, else the action); force <square>: break it down (action, DC 15 Strength (Athletics))
           dash (p), disengage (d), dodge (e), second wind (s), action surge
           dash bonus, disengage bonus: as a Bonus Action (Cunning Action)
           spark <enemy> | spark heal, turn undead: Channel Divinity (Divine Spark, Turn Undead)

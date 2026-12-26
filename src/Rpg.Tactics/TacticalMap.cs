@@ -18,6 +18,10 @@ public enum Terrain
     /// <summary>A closed door: a wall until it is opened.</summary>
     ClosedDoor,
     OpenDoor,
+    /// <summary>A door that has to be broken down.</summary>
+    LockedDoor,
+    /// <summary>A drop: nobody walks into it, but it is seen over; whoever is pushed into it falls.</summary>
+    Pit,
 }
 
 /// <summary>A light set on the map (a fire, a torch on a wall): how far it shines brightly, then dimly, in squares.</summary>
@@ -28,7 +32,7 @@ public sealed record MapFeature(LocalizedText Name, IReadOnlyList<Cell> Cells);
 
 /// <summary>
 /// The ground of a fight, in squares. Knows nothing of any rule system: what a square costs, who may pass and how large a creature
-/// is are given to the algorithms (<see cref="GridPaths"/>). Never changes; saved as rows of characters (<see cref="Rows"/>).
+/// is are given to the algorithms (<see cref="GridPaths"/>). Never changes (a door opened gives another map, <see cref="With"/>); saved as rows of characters (<see cref="Rows"/>).
 /// </summary>
 public sealed record TacticalMap
 {
@@ -36,14 +40,14 @@ public sealed record TacticalMap
     public const int MaxSide = 30;
 
     /// <summary>The characters of <see cref="Rows"/>.</summary>
-    public const string Legend = ".,~o#+/";
+    public const string Legend = ".,~o#+/=v";
 
     /// <summary>The kind of place drawn (<see cref="MapThemes"/>), for the interfaces' colors.</summary>
     public required string Theme { get; init; }
 
     /// <summary>
     /// One string per row, one character per square: "." open, "," difficult, "~" water, "o" obstacle, "#" wall, "+" closed door,
-    /// "/" open door.
+    /// "/" open door, "=" locked door, "v" pit.
     /// </summary>
     public required IReadOnlyList<string> Rows
     {
@@ -71,6 +75,9 @@ public sealed record TacticalMap
 
     public IReadOnlyList<MapFeature> Features { get; init; } = [];
 
+    /// <summary>How deep its pits are, in feet.</summary>
+    public int PitFeet { get; init; } = 10;
+
     [JsonIgnore] public int Width => Rows.Count == 0 ? 0 : Rows[0].Length;
     [JsonIgnore] public int Height => Rows.Count;
 
@@ -83,10 +90,18 @@ public sealed record TacticalMap
     public bool OnEdge(Cell cell) => Contains(cell) && (cell.X == 0 || cell.Y == 0 || cell.X == Width - 1 || cell.Y == Height - 1);
 
     /// <summary>Nobody enters it, whoever they are.</summary>
-    public bool Blocks(Cell cell) => this[cell] is Terrain.Wall or Terrain.ClosedDoor or Terrain.Obstacle;
+    public bool Blocks(Cell cell) => this[cell] is Terrain.Wall or Terrain.ClosedDoor or Terrain.LockedDoor or Terrain.Obstacle or Terrain.Pit;
 
     /// <summary>Nothing is seen through it.</summary>
-    public bool Opaque(Cell cell) => this[cell] is Terrain.Wall or Terrain.ClosedDoor;
+    public bool Opaque(Cell cell) => this[cell] is Terrain.Wall or Terrain.ClosedDoor or Terrain.LockedDoor;
+
+    public static bool IsDoor(Terrain terrain) => terrain is Terrain.ClosedDoor or Terrain.OpenDoor or Terrain.LockedDoor;
+
+    /// <summary>The map with some of its squares changed.</summary>
+    public TacticalMap With(IReadOnlyCollection<Cell> cells, Terrain terrain) => this with
+    {
+        Rows = [.. Rows.Select((row, y) => cells.Any(c => c.Y == y) ? string.Concat(row.Select((c, x) => cells.Contains(new(x, y)) ? Legend[(int)terrain] : c)) : row)],
+    };
 
     public IEnumerable<Cell> Cells()
     {

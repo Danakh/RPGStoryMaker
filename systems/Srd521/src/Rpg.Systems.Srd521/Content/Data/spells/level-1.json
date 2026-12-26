@@ -890,6 +890,11 @@
     "description": {
       "en": "You create a 20-foot-radius Sphere of fog centered on a point within range. The Sphere is Heavily Obscured. It lasts for the duration or until a strong wind (such as one created by Gust of Wind) disperses it. Using a Higher-Level Spell Slot. The fog’s radius increases by 20 feet for each spell slot level above 1.",
       "fr": "Vous créez une Sphère de 6 m de rayon constituée de brouillard, centrée sur un point à portée. La Sphère présente une Visibilité nulle. Elle persiste pour toute la durée, à moins qu’un vent fort (comme celui engendré par bourrasque) la disperse. Emplacement de niveau supérieur. Le rayon du brouillard augmente de 6 m par niveau d’emplacement au-delà du 1er."
+    },
+    "effect": {
+      "type": "special",
+      "id": "fog-cloud",
+      "shape": { "type": "sphere", "feet": 20, "feetPerLevel": 20 }
     }
   },
   {

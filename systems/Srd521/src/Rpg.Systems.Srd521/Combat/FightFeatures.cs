@@ -35,19 +35,9 @@ public sealed partial class Fight
         if (gap == 0)
             return LocalizedText.Create(l => l.Pick("au niveau " + Of(feature.Name.French), "at " + feature.Name.English));
         bool behind = Order.Distinct().Where(o => o.OnPartySide != c.OnPartySide && !o.IsDown && o.SwallowedBy is null && !Absent(o) && grid.Own(o) is not null)
-            .OrderBy(o => grid.Distance(c, o)).FirstOrDefault() is { } opponent && Between(feature, space, grid.Space(opponent));
+            .OrderBy(o => grid.Distance(c, o)).FirstOrDefault() is { } opponent && FightLines.Over(space, grid.Space(opponent), feature.Cells.Contains);
         return LocalizedText.Create(l => behind ? l.Pick("derrière " + feature.Name.French, "behind " + feature.Name.English)
             : l.Pick("près " + Of(feature.Name.French), "by " + feature.Name.English));
-    }
-
-    /// <summary>Whether the straight line from one space to the other goes over the feature.</summary>
-    private static bool Between(MapFeature feature, Footprint from, Footprint to)
-    {
-        static (double X, double Y) Center(Footprint space) => (space.Anchor.X + space.Side / 2.0, space.Anchor.Y + space.Side / 2.0);
-        var (a, b) = (Center(from), Center(to));
-        int steps = 4 * (1 + from.Distance(to));
-        return Enumerable.Range(0, steps + 1).Select(i => i / (double)steps)
-            .Any(t => feature.Cells.Contains(new((int)Math.Floor(a.X + t * (b.X - a.X)), (int)Math.Floor(a.Y + t * (b.Y - a.Y)))));
     }
 
     /// <summary>French "de" before a name with its article: "le puits" gives "du puits", "les piliers" "des piliers".</summary>

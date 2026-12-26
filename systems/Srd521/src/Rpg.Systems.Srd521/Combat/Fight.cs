@@ -2474,6 +2474,9 @@ public sealed partial class Fight
             MonsterConcentrationCheck(target, damage);
             Split(target, before, type, other?.Type);
         }
+        // Webs around whoever fire strikes burn away.
+        if (damage > 0 && (type == DamageType.Fire || other?.Type == DamageType.Fire))
+            BurnAround(attacker, target);
         // Dark One's Blessing: reducing an enemy to 0 Hit Points.
         if (attacker.IsPlayer && target.IsEnemy && target.Killed && damage > 0 && Stats().DarkOnesBlessingSource is { } blessing && !attacker.IsDown)
         {

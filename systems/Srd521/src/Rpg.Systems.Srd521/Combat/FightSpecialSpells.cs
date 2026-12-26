@@ -294,6 +294,19 @@ public sealed partial class Fight
         {
             Cast = (fight, cast) => fight.Say(cast.Line("Vitesse de vol de 18 m, vol stationnaire (Concentration, 10 minutes).", "Fly Speed of 60 feet, can hover (Concentration, 10 minutes).")),
         },
+        // Fog Cloud: Heavily Obscured squares, on a map only (zones have no sight).
+        new("fog-cloud")
+        {
+            Offered = fight => fight.Grid is not null,
+            Cast = (fight, cast) =>
+            {
+                var shape = cast.Spell.Effect!.Shape!.Upcast(cast.Plan.ExtraLevels);
+                fight.AddLingering(new LingeringArea(CombatRange.Near, Ability.Constitution, 0, null, cast.Spell.Name, SpellId: cast.Spell.Id, Concentration: true)
+                {
+                    Squares = Written(fight.AreaSquares(cast.Caster, shape, cast.Placed?.Aim ?? fight.Grid!.At(cast.Caster))), OwnerId = cast.Caster.Id, Obscures = true,
+                });
+            },
+        },
         // See Invisibility: the caster's attacks ignore an Invisible target's condition, and an Invisible attacker gains nothing against them (Fight.SeesInvisible).
         new(Magic.Spellcasting.SeeInvisibilityEffect)
         {

@@ -338,7 +338,7 @@ public sealed partial class Fight
                     monster.Concentration = spell.Spell;
                     AddLingering(new LingeringArea(CombatRanges.Of(Distance(monster, target)), save.Ability, SpellDc(monster, spell), save.Condition, definition.Name,
                         SpellUpcast.AddDice(lingering, definition.Upcast?.Dice, spell.Level - definition.Level), save.DamageType, save.HalfOnSuccess,
-                        spell.Spell, Concentration: true, CasterId: monster.Id) { Squares = ground });
+                        spell.Spell, Concentration: true, CasterId: monster.Id) { Squares = ground, Obscures = save.Obscures && ground is not null });
                 }
                 break;
             case SpellMissilesEffect missiles:

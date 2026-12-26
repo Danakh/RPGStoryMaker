@@ -78,7 +78,7 @@ public sealed record EncounterArea(string Shape, int Size, int Width, bool FromS
 public sealed record EncounterCommandGroup(LocalizedText Title, IReadOnlyList<EncounterCommand> Commands, string? Token = null);
 
 /// <summary>A fight on a map. A square is written "e5": the column's letters, then the row from the top.</summary>
-/// <param name="Rows">The ground, a character per square: <c>.</c> open, <c>,</c> difficult, <c>~</c> water, <c>o</c> obstacle, <c>#</c> wall, <c>+</c> closed door, <c>/</c> open door.</param>
+/// <param name="Rows">The ground, a character per square: <c>.</c> open, <c>,</c> difficult, <c>~</c> water, <c>o</c> obstacle, <c>#</c> wall, <c>+</c> closed door, <c>/</c> open door, <c>=</c> locked door, <c>v</c> pit.</param>
 /// <param name="Moves">Where the one playing can walk now.</param>
 /// <param name="Lights">The squares of the map's own lights.</param>
 /// <param name="Areas">The squares under a lasting effect.</param>

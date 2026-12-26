@@ -364,6 +364,16 @@ public sealed class Srd521Encounter : IEncounter
             }
 
             var others = new List<EncounterCommand>();
+            foreach (var door in Fight.DoorsNear(pc))
+            {
+                if (Fight.CanOpenDoor(door) is null)
+                    others.Add(new(LocalizedText.Create(l => l.Pick($"Ouvrir la porte ({door})", $"Open the door ({door})")), $"open {door}", T("Interaction gratuite, sinon l’action", "Free interaction, else the action")));
+                if (Fight.CanCloseDoor(door) is null)
+                    others.Add(new(LocalizedText.Create(l => l.Pick($"Fermer la porte ({door})", $"Close the door ({door})")), $"close {door}", T("Interaction gratuite, sinon l’action", "Free interaction, else the action")));
+                else if (Fight.CanForceDoor(door) is null)
+                    others.Add(new(LocalizedText.Create(l => l.Pick($"Enfoncer la porte ({door})", $"Break the door down ({door})")), $"force {door}",
+                        LocalizedText.Create(l => l.Pick($"Action : test de Force (Athlétisme) DD {Fight.DoorDc}", $"Action: DC {Fight.DoorDc} Strength (Athletics) check"))));
+            }
             if (!pc.ActionUsed)
             {
                 others.Add(new(T("Pointe", "Dash"), "dash", T("Action : déplacement supplémentaire", "Action: extra movement")));

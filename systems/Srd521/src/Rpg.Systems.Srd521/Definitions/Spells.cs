@@ -145,6 +145,12 @@ public sealed record SpellSaveEffect(Ability Ability, SpellArea Area = SpellArea
     bool FightAdvantage = false, int? ReachFeet = null, bool Flee = false, bool Sap = false, bool Outline = false, bool Lingers = false, string? ExtraDamage = null, DamageType? ExtraDamageType = null,
     bool ExtraLater = false, bool RecurringDamage = false, string? RecurringDamageDice = null, bool Confuse = false) : SpellEffect
 {
+    /// <summary>On a map only, its area stays with its condition while the caster concentrates (Web); on zones it catches those there when it is cast.</summary>
+    public bool LingersOnMap { get; init; }
+
+    /// <summary>The area it leaves is Heavily Obscured (Cloudkill), on a map.</summary>
+    public bool Obscures { get; init; }
+
     /// <summary>The spell's save as the common primitive, at the caster's <paramref name="dc"/> with its damage dice as cast (upcast, scaled).</summary>
     public SaveEffect AsSave(int dc, string? damage, string? extraDamage) => new(Ability, dc)
     {
@@ -175,7 +181,7 @@ public sealed record SpellRaysEffect(int Count, string Damage, DamageType Damage
 /// An effect with its own rules in the engine, by id: "bless", "shield-of-faith", "mage-armor", "shield", "guidance", "sanctuary",
 /// "shillelagh", "stabilize", "sleep", "command", "goodberry", "aid", "lesser-restoration", "invisibility", "misty-step",
 /// "spirit-guardians", "haste", "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon",
-/// "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility",
+/// "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility", "fog-cloud" (on a map only),
 /// "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door", "mislead", "dispel-evil-and-good", "greater-restoration", "summon-dragon", "animate-objects", "revive", "raise-dead", "reincarnate", "gentle-repose",
 /// "animal-shapes", "antimagic-field", "holy-aura", "mind-blank", "earthquake", "maze", "power-word-stun",
 /// "foresight", "mass-heal", "power-word-heal", "power-word-kill", "true-resurrection", "wish" (level 9; "gate", "imprisonment",

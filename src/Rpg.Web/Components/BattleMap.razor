@@ -243,7 +243,7 @@
 
     internal static string? Ground(char terrain) => terrain switch
     {
-        ',' => "difficult", '~' => "water", 'o' => "obstacle", '#' => "wall", '+' => "door closed", '/' => "door", _ => null,
+        ',' => "difficult", '~' => "water", 'o' => "obstacle", '#' => "wall", '+' => "door closed", '/' => "door", '=' => "door closed locked", 'v' => "pit", _ => null,
     };
 
     /// <summary>The lines between the squares.</summary>

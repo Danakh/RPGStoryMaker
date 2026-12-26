@@ -91,7 +91,7 @@
         <div class="field schema-field">
             <label>@Title</label>
             <textarea class="mono" rows="@Math.Clamp((Value as JsonArray)?.Count ?? 0, 8, 30)" spellcheck="false" value="@string.Join('\n', (Value as JsonArray)?.Select(r => r?.ToString()) ?? [])" @onchange="e => SetRows(e.Value?.ToString())"></textarea>
-            <span class="muted small">@T(". libre · , terrain difficile · ~ eau · o obstacle · # mur · + porte fermée · / porte ouverte", ". open · , Difficult Terrain · ~ water · o obstacle · # wall · + closed door · / open door")</span>
+            <span class="muted small">@T(". libre · , terrain difficile · ~ eau · o obstacle · # mur · + porte fermée · / porte ouverte · = porte verrouillée · v trou", ". open · , Difficult Terrain · ~ water · o obstacle · # wall · + closed door · / open door · = locked door · v pit")</span>
         </div>
         break;
 
@@ -169,7 +169,7 @@
         ["hookText"] = ("Accroche", "Hook"), ["start"] = ("Lieu de départ (id)", "Starting place (id)"), ["adventures"] = ("Aventures (ids)", "Adventures (ids)"),
         ["map"] = ("Carte du combat", "Map of the fight"), ["theme"] = ("Genre de lieu", "Kind of place"), ["rows"] = ("Terrain, une ligne par rangée", "Ground, one line per row"),
         ["party"] = ("Départ du groupe (cases : b5:d8)", "The party starts on (squares: b5:d8)"), ["features"] = ("Éléments nommés", "Named features"),
-        ["squares"] = ("Cases (c3:e5, g2)", "Squares (c3:e5, g2)"), ["lights"] = ("Lumières", "Lights"), ["bright"] = ("Lumière vive (cases)", "Bright light (squares)"), ["dim"] = ("Lumière faible (cases)", "Dim light (squares)"),
+        ["pitFeet"] = ("Profondeur des trous (pieds)", "Depth of the pits (feet)"), ["squares"] = ("Cases (c3:e5, g2)", "Squares (c3:e5, g2)"), ["lights"] = ("Lumières", "Lights"), ["bright"] = ("Lumière vive (cases)", "Bright light (squares)"), ["dim"] = ("Lumière faible (cases)", "Dim light (squares)"),
     };
 
     private JsonNode? Value => Container switch

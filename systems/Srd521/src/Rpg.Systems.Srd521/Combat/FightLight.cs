@@ -70,6 +70,8 @@ public sealed partial class Fight
     {
         if (Grid is not null && !Grid.Sees(viewer, target))
             return false;
+        if (viewer != target && viewer.OnPartySide != target.OnPartySide && Fogged(viewer, target))
+            return viewer.IsPlayer && StatsOf(viewer).FeralSensesSource is not null && (feet ?? Distance(viewer, target)) <= 30;
         if (Light == LightLevel.Bright || viewer == target || viewer.OnPartySide == target.OnPartySide)
             return true;
         int distance = feet ?? Distance(viewer, target);

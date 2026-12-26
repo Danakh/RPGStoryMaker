@@ -150,7 +150,8 @@
       "damage": "5d8",
       "damageType": "poison",
       "halfOnSuccess": true,
-      "lingers": true
+      "lingers": true,
+      "obscures": true
     }
   },
   {

@@ -361,7 +361,8 @@
       "damage": "10d8",
       "damageType": "fire",
       "halfOnSuccess": true,
-      "lingers": true
+      "lingers": true,
+      "obscures": true
     }
   },
   {
