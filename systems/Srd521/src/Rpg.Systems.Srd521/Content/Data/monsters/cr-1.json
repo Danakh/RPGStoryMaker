@@ -119,7 +119,7 @@
     "id": "dryad", "name": {"en": "Dryad", "fr": "Dryade"},
     "type": {"en": "Medium Fey, Neutral", "fr": "Fée de taille M, Neutre"},
     "size": "medium", "armorClass": 16, "hitPoints": 22, "hitDice": "5d8", "speed": 30, "initiative": 1,
-    "abilities": {"strength": 10, "dexterity": 12, "constitution": 11, "intelligence": 14, "wisdom": 15, "charisma": 18},
+    "abilities": {"strength": 10, "dexterity": 12, "constitution": 11, "intelligence": 14, "wisdom": 15, "charisma": 18}, "tactics": { "role": "caster" },
     "skills": {"perception": 4, "stealth": 5},
     "challengeRating": "1", "experience": 200, "darkvision": 60,
     "traits": [

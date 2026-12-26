@@ -10,7 +10,7 @@ namespace Rpg.Systems.Srd521.Cli.Commands;
 
 /// <summary>
 /// rpg simulate &lt;adventure|all&gt; [--classes fighter,wizard|all] [--characters Thorin,Pip] [--level N] [--seeds N] [--seed first]
-/// [--companions auto|Mira,Pip:fighter] [--allies] [--scene-light] [--log]: the planned fights of an adventure played automatically many times by each class
+/// [--companions auto|Mira,Pip:fighter] [--allies] [--scene-light] [--map [theme]] [--log]: the planned fights of an adventure played automatically many times by each class
 /// (its pregenerated character raised to the adventure's level, <see cref="Builds"/>) — win rate and Hit Points left. No model.
 /// </summary>
 public static class SimulateCommands
@@ -50,6 +50,13 @@ public static class SimulateCommands
         }
         var companionsOption = cli.Get("companions");
         bool allies = cli.HasFlag("allies"), sceneLight = cli.HasFlag("scene-light");
+        // --map [theme]: on maps drawn at random, of this kind or of each kind in turn.
+        IReadOnlyList<string>? maps = null;
+        if (cli.Get("map") is { } theme)
+            maps = Rpg.Tactics.MapThemes.All.Contains(theme) ? [theme]
+                : throw new LocalizedException($"--map : {string.Join(", ", Rpg.Tactics.MapThemes.All)}.", $"--map: {string.Join(", ", Rpg.Tactics.MapThemes.All)}.");
+        else if (cli.HasFlag("map"))
+            maps = Rpg.Tactics.MapThemes.All;
 
         foreach (var adventure in adventures)
         {
@@ -68,13 +75,13 @@ public static class SimulateCommands
                     foreach (var (scene, encounter) in adventure.Scenes.SelectMany(s => s.Encounters.Select(e => (s, e))))
                     {
                         output.WriteLine($"### {raised.Name} — {scene.Id} : {encounter.Label[language]}");
-                        foreach (var line in FightSimulation.Log(catalog, raised, companions, adventure, scene, encounter, first, allies, sceneLight))
+                        foreach (var line in FightSimulation.Log(catalog, raised, companions, adventure, scene, encounter, first, allies, sceneLight, maps))
                             output.WriteLine(line[language]);
                         output.WriteLine();
                     }
                     continue;
                 }
-                results.Add((raised, FightSimulation.Run(catalog, raised, companions, adventure, runs, first, allies, sceneLight)));
+                results.Add((raised, FightSimulation.Run(catalog, raised, companions, adventure, runs, first, allies, sceneLight, maps)));
             }
             if (results.Count == 0 || results[0].Fights.Count == 0)
             {

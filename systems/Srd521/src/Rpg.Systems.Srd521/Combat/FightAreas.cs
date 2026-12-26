@@ -79,6 +79,7 @@ public sealed partial class Fight
                         aims.Add(cell.Offset(x * step, y * step));
         }
         var exposed = Exposed(from, shape);
+        double friendWeight = MonsterTactics.FriendWeight(from);
         AreaPlacement? best = null;
         (double Worth, int Off, int Y, int X) rank = default;
         foreach (var aim in aims)
@@ -90,7 +91,7 @@ public sealed partial class Fight
             if (target is null ? !laid.Caught.Any(foes.Contains) : !laid.Caught.Contains(target))
                 continue;
             int friends = laid.Caught.Count(c => c.OnPartySide == from.OnPartySide && affects?.Invoke(c) != false);
-            double worth = laid.Caught.Count(foes.Contains) - FriendWeight * Math.Max(0, friends - spared);
+            double worth = laid.Caught.Count(foes.Contains) - friendWeight * Math.Max(0, friends - spared);
             int off = (target is null ? foes : [target]).Min(o => new Footprint(aim, 1).Distance(grid.Space(o)));
             var mine = (-worth, off, aim.Y, aim.X);
             if (best is null || mine.CompareTo(rank) < 0)

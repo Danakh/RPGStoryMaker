@@ -5,7 +5,7 @@ namespace Rpg.Systems.Srd521.Combat;
 /// <summary>
 /// Where to attack from, on a map: for each attack and each target, from the square one stands on, else from the nearest square within
 /// reach or range and in sight. A shooter with an enemy next to it looks for a square nobody threatens; what the way there provokes
-/// counts against the plan.
+/// counts against the plan. A monster's <see cref="MonsterTactics"/> weighs the same plans its own way, and looks at more squares.
 /// </summary>
 public static partial class CombatTactics
 {
@@ -15,7 +15,7 @@ public static partial class CombatTactics
     /// <summary>What ending the turn in an area that hurts leaves of a plan's worth.</summary>
     private const double HarmPenalty = 0.6;
 
-    private static Plan? BestGridPlan(Fight fight, Combatant attacker, IReadOnlyList<Combatant> targets, Combatant? preferred)
+    private static Plan? BestGridPlan(Fight fight, Combatant attacker, IReadOnlyList<Combatant> targets, Combatant? preferred, MonsterTactics? tactics)
     {
         var grid = fight.Grid!;
         var options = OptionsOf(fight, attacker).ToList();
@@ -27,6 +27,7 @@ public static partial class CombatTactics
         var foes = fight.Opponents(attacker).Where(o => !o.IsDown && !o.Incapacitated).ToList();
         bool pressed = foes.Any(o => fight.InMelee(attacker, o));
         bool slips = pressed && !attacker.Disengaged && !attacker.BonusActionUsed && fight.CanDisengageAsBonus(attacker);
+        bool harmedHere = tactics is not null && fight.LingeringAreas.Count > 0 && fight.InHarmsWay(attacker);
         Plan? best = null;
         foreach (var target in targets)
         {
@@ -36,7 +37,7 @@ public static partial class CombatTactics
                 if (option.CanReach(fight.Distance(attacker, target)) && grid.Sees(attacker, target))
                 {
                     Consider(option, target, here, 0, false);
-                    if (option.Melee || !pressed)
+                    if ((option.Melee || !pressed) && tactics?.Repositions(option, harmedHere) != true)
                         continue;
                 }
                 bool Good(Cell cell)
@@ -44,6 +45,12 @@ public static partial class CombatTactics
                     var space = new Footprint(cell, side);
                     return option.CanReach(Math.Max(GridField.Feet, GridField.Feet * space.Distance(goal))) && grid.Sees(space, goal)
                         && (option.Melee || foes.All(o => space.Distance(grid.Space(o)) > 1));
+                }
+                if (tactics is not null)
+                {
+                    foreach (var cell in tactics.Choose(option, target, [.. squares.Where(s => Good(s.Key)).Select(s => (s.Key, s.Value.Cost))]))
+                        Consider(option, target, cell, reach!.Cells[cell].Cost, slips && !option.Melee);
+                    continue;
                 }
                 foreach (var (cell, reached) in squares)
                     if (Good(cell))
@@ -63,11 +70,13 @@ public static partial class CombatTactics
             double score = from == here ? fight.ExpectedDamage(attacker, option, target, fight.Distance(attacker, target))
                 : grid.From(attacker, from, () => fight.ExpectedDamage(attacker, option, target, fight.Distance(attacker, target)));
             if (preferred is not null && target == preferred && targets.Count > 1)
-                score *= 1.25;
+                score *= tactics?.Weight(target, preferred) ?? 1.25;
             if (harmed)
-                score *= HarmPenalty;
+                score *= tactics?.HarmFactor ?? HarmPenalty;
+            if (tactics is not null)
+                score *= tactics.Suits(option, target, from);
             if (from != here && !disengage)
-                score *= Math.Max(0.25, 1 - ProvokedPenalty * fight.Provoked(attacker, cost, reach!.PathTo(from)).Count);
+                score *= Math.Max(0.25, 1 - (tactics?.ProvokedPenalty ?? ProvokedPenalty) * fight.Provoked(attacker, cost, reach!.PathTo(from)).Count);
             var plan = new Plan(option, target, from != here, disengage, score) { To = from == here ? null : from };
             if (score > 0 && (best is null || score > best.Score + 1e-9 || Math.Abs(score - best.Score) <= 1e-9 && Moves(plan) < Moves(best)))
                 best = plan;

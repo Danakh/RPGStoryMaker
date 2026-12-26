@@ -128,7 +128,7 @@ public sealed partial class Fight
             if (grapples && action.Grapple is { } hold && Size(p) <= hold.MaxSize)
                 expected += fails * (5 * hold.While.Count(c => !p.Conditions.Has(c))
                     + (hold.TurnDamage is { } turn && hold.TurnDamageType is { } turnType ? AttackOption.Average(DiceExpression.Parse(turn)) * DefenseFactor(p, turnType) : 0));
-            total += p.OnPartySide == monster.OnPartySide ? -FriendWeight * expected : expected * (grapples ? 1.25 : 1);
+            total += p.OnPartySide == monster.OnPartySide ? -(Grid is null ? FriendWeight : MonsterTactics.FriendWeight(monster)) * expected : expected * (grapples ? 1.25 : 1);
         }
         return total;
     }

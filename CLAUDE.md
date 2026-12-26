@@ -108,7 +108,7 @@ dotnet run --project src/Rpg.Cli -- author generate world --request "Un archipel
 dotnet run --project src/Rpg.Cli -- mcp config
 
 # Balance (no model), GM bench, automatic player
-dotnet run --project src/Rpg.Cli -- simulate all --seeds 200 [--companions auto] [--allies] [--scene-light] [--classes fighter,rogue] [--log]
+dotnet run --project src/Rpg.Cli -- simulate all --seeds 200 [--companions auto] [--allies] [--scene-light] [--map [theme]] [--classes fighter,rogue] [--log]
 dotnet run --project src/Rpg.Cli -- bench run all --preset lmstudio --model qwen4-35b-a3b --judge-preset claude-code --judge-model sonnet --timeout 600
 dotnet run --project src/Rpg.Cli -- bench run shrine-inn-en --llm walkthrough      # no model; also: bench list|judge|compare
 dotnet run --project src/Rpg.Cli -- bench run all --cases systems/Srd521/bench/fr ...   # French bench: only when explicitly asked (English is the target)

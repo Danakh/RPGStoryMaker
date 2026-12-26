@@ -9,13 +9,13 @@ public sealed class CliArgs
 
     public List<string> Positional { get; } = [];
 
-    /// <param name="flags">Option names that take no value.</param>
+    /// <param name="flags">Option names that take no value; with a "?" at the end ("map?"), a value that may be left out.</param>
     public CliArgs(IEnumerable<string> args, IReadOnlySet<string> flags)
     {
-        using var e = args.GetEnumerator();
-        while (e.MoveNext())
+        var all = args.ToList();
+        for (int i = 0; i < all.Count; i++)
         {
-            var arg = e.Current;
+            var arg = all[i];
             if (!arg.StartsWith("--", StringComparison.Ordinal))
             {
                 Positional.Add(arg);
@@ -23,10 +23,10 @@ public sealed class CliArgs
             }
 
             var name = arg[2..];
-            if (flags.Contains(name))
+            if (flags.Contains(name) || flags.Contains(name + "?") && (i + 1 == all.Count || all[i + 1].StartsWith("--", StringComparison.Ordinal)))
                 _options[name] = null;
-            else if (e.MoveNext())
-                _options[name] = e.Current;
+            else if (i + 1 < all.Count)
+                _options[name] = all[++i];
             else
                 throw new LocalizedException($"L’option --{name} attend une valeur.", $"Option --{name} expects a value.");
         }

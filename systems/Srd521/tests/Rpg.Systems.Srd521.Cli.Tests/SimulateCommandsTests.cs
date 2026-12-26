@@ -16,7 +16,7 @@ public sealed class SimulateCommandsTests : IDisposable
     private string Run(params string[] args)
     {
         // French unless a test asks otherwise (English is the CLI's default).
-        var cli = new CliArgs(["simulate", .. (args.Contains("--lang") ? args : [.. args, "--lang", "fr"])], new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "log" });
+        var cli = new CliArgs(["simulate", .. (args.Contains("--lang") ? args : [.. args, "--lang", "fr"])], new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "log", "map?" });
         var context = new CliContext(cli, CliOptions.Language(cli), Srd521System.Instance, _directory);
         var output = new StringWriter();
         Assert.Equal(0, SimulateCommands.Run(context, output));
@@ -34,6 +34,17 @@ public sealed class SimulateCommandsTests : IDisposable
         Assert.Equal(4, text.Split('\n').Count(line => line.StartsWith("| ") && line.Contains(" % (")));
         // Same seeds, same numbers.
         Assert.Equal(text, Run("willowford-shrine", "--classes", "fighter,magicien", "--seeds", "5", "--lang", "en"));
+    }
+
+    [Theory]
+    [InlineData("--map")]
+    [InlineData("--map", "cave")]
+    public void OnAMap_TheThemeMayBeLeftOut(params string[] map)
+    {
+        var text = Run(["willowford-shrine", "--classes", "fighter", .. map, "--seeds", "2", "--lang", "en"]);
+
+        Assert.Contains("level 1, 2 fights per cell", text);
+        Assert.NotEqual(text, Run("willowford-shrine", "--classes", "fighter", "--seeds", "2", "--lang", "en"));
     }
 
     [Fact]

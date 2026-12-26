@@ -22,7 +22,7 @@
     "id": "barbed-devil", "name": {"en": "Barbed Devil", "fr": "Diable barbelé"},
     "type": {"en": "Medium Fiend (Devil), Lawful Evil", "fr": "Fiélon (Diable) de taille M, Loyal Mauvais"},
     "size": "medium", "armorClass": 15, "hitPoints": 110, "hitDice": "13d8+52", "speed": 30, "initiative": 3,
-    "abilities": {"strength": 16, "dexterity": 17, "constitution": 18, "intelligence": 12, "wisdom": 14, "charisma": 14},
+    "abilities": {"strength": 16, "dexterity": 17, "constitution": 18, "intelligence": 12, "wisdom": 14, "charisma": 14}, "tactics": { "role": "melee" },
     "skills": {"deception": 5, "insight": 5, "perception": 8},
     "savingThrows": {"strength": 6, "constitution": 7, "wisdom": 5, "charisma": 5},
     "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 120,

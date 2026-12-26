@@ -101,7 +101,7 @@
     "id": "treant", "name": {"en": "Treant", "fr": "Sylvanien"},
     "type": {"en": "Huge Plant, Chaotic Good", "fr": "Plante de taille TG, Chaotique Bonne"},
     "size": "huge", "armorClass": 16, "hitPoints": 138, "hitDice": "12d12+60", "speed": 30, "initiative": 3,
-    "abilities": {"strength": 23, "dexterity": 8, "constitution": 21, "intelligence": 12, "wisdom": 16, "charisma": 12},
+    "abilities": {"strength": 23, "dexterity": 8, "constitution": 21, "intelligence": 12, "wisdom": 16, "charisma": 12}, "tactics": { "role": "brute" },
     "challengeRating": "9", "experience": 5000, "proficiencyBonus": 4,
     "vulnerabilities": ["fire"], "resistances": ["bludgeoning", "piercing"],
     "traits": [

@@ -27,7 +27,7 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 | T10 | **Several vocabularies of effects**: magic weapons' hits are written with the primitives (`Definitions/Effects.cs`), item uses and monster actions still with each family's own fields, turned into a `SaveEffect` by a property | — | New content, when it is written |
 | T11 | **The whole catalog in the GM's schema and prompt**, but for `start_combat`, filtered by context | 330 monsters (filtered), every item | Small models under grammar |
 | T13 | **`GameHost` is a single class** (characters, content, games, views, portraits, stories) | ≈ 1,000 lines in 6 files | Pictures after the turn, budgets (3bis): give each a class of its own (`GameHost` asks it), not a seventh file |
-| T14 | **The SRD's `Fight` is a single class**: partial files over one shared state (its geometry left it on 2026-12-23) | ≈ 13,900 lines in 58 files | Nothing planned, by itself. What the grid still brings (areas from templates, monster roles) gets classes of its own, given the fight, as in the game engine |
+| T14 | **The SRD's `Fight` is a single class**: partial files over one shared state (its geometry left it on 2026-12-23) | ≈ 13,900 lines in 58 files | Nothing planned, by itself. What the grid still brings gets classes of its own, given the fight, like `MonsterTactics` |
 
 ### What the review of 2026-12-22 changes in the plan
 
@@ -38,7 +38,6 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 ### Dependency map between pieces of work
 
 ```
-4.2 monster tactics ──▶ 4.3 automatic turns, balance
 4.5 handmade maps ──▶ M6 dungeons, regions
 M3b page on a phone, PWA ──▶ map of the fight on a small screen
 ```
@@ -107,7 +106,6 @@ What both systems need is in the core ([RULE_SYSTEMS.md](RULE_SYSTEMS.md), "Shar
 
 The first version is there; how it is made is in `src/Rpg.Tactics/CLAUDE.md` and `systems/Srd521/CLAUDE.md` ("Fights on a map"). What the next steps change:
 
-- **Monster tactics** (4.2): a class of its own, given the fight, choosing among the plans `BestGridPlan` weighs; not one more partial file of `Fight`.
 - **Handmade maps** (4.5): `TacticalMapDefinition` in `Rpg.Game/Settings`, carried by `SettingLocation.Map` and `AdventureEncounter.Map`; goes through import, the author schema and the editor like the rest. `BattleMaps.Draw` stays the answer when there is none.
 - **Party control**: Hitloaw's fights in formation have the same idea inside their own `Fight` (`Commanded`, `Delegated`): share what is the same if a third one needs it.
 

@@ -100,7 +100,7 @@
     "id": "solar", "name": {"en": "Solar", "fr": "Solar"},
     "type": {"en": "Large Celestial (Angel), Lawful Good", "fr": "Céleste (Ange) de taille G, Loyal Bon"},
     "size": "large", "armorClass": 21, "hitPoints": 297, "hitDice": "22d10+176", "speed": 50, "flySpeed": 150, "initiative": 20,
-    "abilities": {"strength": 26, "dexterity": 22, "constitution": 26, "intelligence": 25, "wisdom": 25, "charisma": 30},
+    "abilities": {"strength": 26, "dexterity": 22, "constitution": 26, "intelligence": 25, "wisdom": 25, "charisma": 30}, "tactics": { "role": "brute" },
     "skills": {"perception": 14},
     "challengeRating": "21", "experience": 33000, "proficiencyBonus": 7, "darkvision": 120,
     "immunities": ["poison", "radiant"],

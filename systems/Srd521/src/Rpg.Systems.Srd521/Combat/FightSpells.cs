@@ -865,6 +865,10 @@ public sealed partial class Fight
 
     // ───────────── Lasting effects ─────────────
 
+    /// <summary>How much of a spellcaster an opponent is for the cunning: 2 while it keeps up a spell, 1 for a full caster or a creature with spells, else 0.</summary>
+    internal int SpellThreat(Combatant c) => !c.IsPlayer ? c.Concentration is not null ? 2 : c.Monster?.Spells.Count > 0 ? 1 : 0
+        : Spellcasting.ConcentrationOf(c.Sheet, _catalog) is not null ? 2 : StatsOf(c).SpellSlots.Count * 2 > c.Sheet.Level ? 1 : 0;
+
     private SpellDefinition? ConcentrationSpell() => Spellcasting.ConcentrationOf(ActorSheet, _catalog);
 
     /// <summary>The other party characters on whom <paramref name="caster"/>'s spell <paramref name="spellId"/> is kept.</summary>

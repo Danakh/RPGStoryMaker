@@ -81,7 +81,7 @@
     "id": "cultist-fanatic", "name": {"en": "Cultist Fanatic", "fr": "Fanatique de secte"},
     "type": {"en": "Medium or Small Humanoid, Neutral", "fr": "Humanoïde de taille M ou P, Neutre"},
     "size": "medium", "armorClass": 13, "hitPoints": 44, "hitDice": "8d8+8", "speed": 30, "initiative": 2,
-    "abilities": {"strength": 11, "dexterity": 14, "constitution": 12, "intelligence": 10, "wisdom": 14, "charisma": 13},
+    "abilities": {"strength": 11, "dexterity": 14, "constitution": 12, "intelligence": 10, "wisdom": 14, "charisma": 13}, "tactics": { "role": "caster" },
     "skills": { "deception": 3, "persuasion": 3, "religion": 2 },
     "savingThrows": {"wisdom": 4},
     "challengeRating": "2", "experience": 450,
@@ -435,7 +435,7 @@
     "id": "priest", "name": {"en": "Priest", "fr": "Prêtre"},
     "type": {"en": "Medium or Small Humanoid (Cleric), Neutral", "fr": "Humanoïde (Clerc) de taille P ou M, Neutre"},
     "size": "medium", "armorClass": 13, "hitPoints": 38, "hitDice": "7d8+7", "speed": 30, "initiative": 0,
-    "abilities": {"strength": 16, "dexterity": 10, "constitution": 12, "intelligence": 13, "wisdom": 16, "charisma": 13},
+    "abilities": {"strength": 16, "dexterity": 10, "constitution": 12, "intelligence": 13, "wisdom": 16, "charisma": 13}, "tactics": { "role": "caster" },
     "skills": {"medicine": 7, "perception": 5, "religion": 5},
     "challengeRating": "2", "experience": 450,
     "traits": [

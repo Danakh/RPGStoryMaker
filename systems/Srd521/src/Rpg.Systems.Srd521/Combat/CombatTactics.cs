@@ -42,7 +42,9 @@ public static partial class CombatTactics
         // Shape-Shift (Bonus Action): the form whose attacks do the most this turn.
         ShapeShiftForTurn(fight, monster);
         var multiattack = monster.Monster?.Traits.OfType<Definitions.MultiattackTrait>().FirstOrDefault();
-        bool attacked = false, replaced = false, reeled = false;
+        bool attacked = false, replaced = false, reeled = false, sought = false;
+        // On a map, its role and its Intelligence say whom it strikes and from where.
+        var tactics = fight.Grid is not null && monster.Monster is not null ? new MonsterTactics(fight, monster) : null;
         for (int guard = 0; guard < 10 && !fight.IsOver && !monster.IsDown && !monster.Incapacitated && (!monster.ActionUsed || monster.AttacksLeft > 0); guard++)
         {
             // Reel, part of the Multiattack: those its first attacks grappled are pulled within reach of the others.
@@ -59,7 +61,16 @@ public static partial class CombatTactics
                 break;
             }
             var preferred = standing[Math.Max(0, fight.Enemies.ToList().IndexOf(monster)) % standing.Count];
-            var plan = BestPlan(fight, monster, standing, preferred);
+            if (tactics is not null)
+                preferred = tactics.Preferred(standing, preferred);
+            var plan = BestPlan(fight, monster, tactics?.Targets(standing, preferred) ?? standing, preferred, tactics);
+            // On a map, a breath or a spell may be worth a few steps first.
+            if (tactics is not null && !sought && !monster.ActionUsed)
+            {
+                sought = true;
+                if (SeekAction(fight, monster, tactics, standing, preferred, plan))
+                    continue;
+            }
             // A spell of its Spellcasting (before any attack of the turn): a limited spell that hinders on its first chance, an
             // attack spell when it does better than its attacks — at party characters only.
             var characters = standing.Where(p => p.IsPlayer).ToList();
@@ -91,7 +102,7 @@ public static partial class CombatTactics
                 // Charge, Leap: a Bonus Action to close in, then the plan is weighed again.
                 if (fight.BonusMove(monster))
                     continue;
-                MoveCloserOrDash(fight, monster, preferred);
+                MoveCloserOrDash(fight, monster, tactics?.Toward(standing, preferred) ?? preferred);
                 break;
             }
             Execute(fight, monster, plan);
@@ -118,10 +129,38 @@ public static partial class CombatTactics
         if (!fight.IsOver && !monster.IsDown && !monster.Incapacitated && !monster.BonusActionUsed
             && BestSaveAttack(fight, monster, a => a.BonusAction) is { } bonus)
             fight.MonsterSaveAttack(monster, bonus.Action, bonus.Target);
+        tactics?.Withdraw();
         // Nimble Escape: once it has attacked, out of sight again (Bonus Action) — the party attacks it with Disadvantage,
         // and its next attack has Advantage.
         if (!fight.IsOver && fight.CanMonsterHide(monster))
             fight.MonsterHide(monster);
+    }
+
+    /// <summary>
+    /// On a map, before its action: walks to where an action forcing a save (a breath) does better than from here and than its best attack
+    /// (<paramref name="plan"/>) or, with nothing to do from here, to where it can cast a spell. Returns whether it moved.
+    /// </summary>
+    private static bool SeekAction(Fight fight, Combatant monster, MonsterTactics tactics, IReadOnlyList<Combatant> standing, Combatant preferred, Plan? plan)
+    {
+        var characters = standing.Where(p => p.IsPlayer).ToList();
+        if (characters.Count == 0)
+            return false;
+        var replace = monster.Monster!.Traits.OfType<Definitions.MultiattackTrait>().FirstOrDefault()?.Replace ?? [];
+        bool Usable(Definitions.MonsterSaveAttackDefinition a) => !a.BonusAction && (plan is null || !replace.Contains(a.Id));
+        double Saves() => BestSaveAttack(fight, monster, Usable)?.Score ?? 0;
+        double here = 0;
+        if (monster.Monster!.SaveAttacks.Any(a => Usable(a) && Fight.ActionAvailable(monster, a)))
+        {
+            here = Saves();
+            if (tactics.Seek(characters, Math.Max(here, plan?.Score ?? 0), Saves))
+                return true;
+        }
+        if (plan is not null || here > 0 || monster.Monster.Spells.All(s => s.BonusAction))
+            return false;
+        var aimed = characters.Contains(preferred) ? preferred : characters[0];
+        // Making itself invisible needs no step.
+        double Casts() => fight.BestMonsterSpell(monster, characters, aimed, 0) is { } spell && spell.Target != monster ? 1 : 0;
+        return Casts() == 0 && tactics.Seek(characters, 0, Casts);
     }
 
     /// <summary>
@@ -458,10 +497,11 @@ public static partial class CombatTactics
     }
 
     /// <param name="preferred">A target whose expected damage counts a quarter more (monsters spreading their attacks).</param>
-    private static Plan? BestPlan(Fight fight, Combatant attacker, IReadOnlyList<Combatant> targets, Combatant? preferred = null)
+    /// <param name="tactics">On a map, how a monster weighs its plans.</param>
+    private static Plan? BestPlan(Fight fight, Combatant attacker, IReadOnlyList<Combatant> targets, Combatant? preferred = null, MonsterTactics? tactics = null)
     {
         if (fight.Grid is not null)
-            return BestGridPlan(fight, attacker, targets, preferred);
+            return BestGridPlan(fight, attacker, targets, preferred, tactics);
         Plan? best = null;
         bool canStillMove = fight.Speed(attacker) > 0;
         foreach (var target in targets)

@@ -65,7 +65,7 @@
     "id": "iron-golem", "name": {"en": "Iron Golem", "fr": "Golem de fer"},
     "type": {"en": "Large Construct, Unaligned", "fr": "Artificiel de taille G, non aligné"},
     "size": "large", "armorClass": 20, "hitPoints": 252, "hitDice": "24d10+120", "speed": 30, "initiative": 9,
-    "abilities": {"strength": 24, "dexterity": 9, "constitution": 20, "intelligence": 3, "wisdom": 11, "charisma": 1},
+    "abilities": {"strength": 24, "dexterity": 9, "constitution": 20, "intelligence": 3, "wisdom": 11, "charisma": 1}, "tactics": { "role": "brute" },
     "challengeRating": "16", "experience": 15000, "proficiencyBonus": 5, "darkvision": 120,
     "immunities": ["fire", "poison", "psychic"], "conditionImmunities": ["charmed", "frightened", "paralyzed", "petrified", "poisoned"], "exhaustionImmunity": true,
     "traits": [

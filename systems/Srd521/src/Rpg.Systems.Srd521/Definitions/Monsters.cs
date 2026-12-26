@@ -799,6 +799,37 @@ public sealed record MonsterLegendaryActions
     public required IReadOnlyList<LegendaryAction> Options { get; init; }
 }
 
+/// <summary>What a monster does best in a fight on a map, read from its stat block (<c>Combat/MonsterTactics.cs</c>).</summary>
+public enum MonsterRole
+{
+    /// <summary>Large and strong: straight into the fray.</summary>
+    Brute,
+    Melee,
+    /// <summary>Shoots at least as well as it strikes.</summary>
+    Shooter,
+    /// <summary>Strikes, then hides (Nimble Escape).</summary>
+    Lurker,
+    Caster,
+    /// <summary>Hunts together (Pack Tactics): surrounds its prey.</summary>
+    Pack,
+}
+
+/// <summary>How well a monster goes about a fight on a map, read from its Intelligence.</summary>
+public enum MonsterDiscipline
+{
+    /// <summary>Intelligence 1–3: rushes at the nearest, through anything.</summary>
+    Mindless,
+    /// <summary>4–7: avoids visible dangers, changes target when it cannot reach it.</summary>
+    Instinctive,
+    /// <summary>8–11: cover, distance, no needless Opportunity Attack, attacks on the same target.</summary>
+    Trained,
+    /// <summary>12 and more: aims at spellcasters, keeps its areas off its own side.</summary>
+    Cunning,
+}
+
+/// <summary>What a stat block says of its tactics when its figures would mislead: a role, a discipline; null: read from the stat block.</summary>
+public sealed record MonsterTacticsDefinition(MonsterRole? Role = null, MonsterDiscipline? Discipline = null);
+
 public sealed record MonsterDefinition
 {
     public required string Id { get; init; }
@@ -844,6 +875,8 @@ public sealed record MonsterDefinition
     /// <summary>The spells of its "Spellcasting" the engine plays (a party character may Counterspell them).</summary>
     public IReadOnlyList<MonsterSpellDefinition> Spells { get; init; } = [];
     public IReadOnlyList<MonsterTrait> Traits { get; init; } = [];
+    /// <summary>How it fights on a map, when its figures would mislead; null: read from them.</summary>
+    public MonsterTacticsDefinition? Tactics { get; init; }
     /// <summary>The stat block's "Legendary Actions" (CR 11 and up); null for a monster without any.</summary>
     public MonsterLegendaryActions? LegendaryActions { get; init; }
     /// <summary>

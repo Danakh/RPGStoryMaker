@@ -43,9 +43,10 @@ public static class FightSimulation
             .Select(n => new FightAlly(n.Name.English, n.Creature))];
 
     /// <summary>One fight played <paramref name="runs"/> times, with the seeds <paramref name="firstSeed"/>, +1, +2…</summary>
+    /// <param name="maps">Fought on a map: its themes, one after the other from seed to seed (<see cref="Rpg.Tactics.MapThemes"/>); null: on zones.</param>
     /// <param name="withAllies">The scene's NPCs who can fight (<see cref="Allies"/>) are at the party's side.</param>
     public static SimulatedFight Run(RulesCatalog catalog, CharacterSheet hero, IReadOnlyList<FightCompanion> companions, Adventure adventure,
-        AdventureScene scene, AdventureEncounter encounter, int runs, ulong firstSeed = 1, bool withAllies = false, bool sceneLight = false)
+        AdventureScene scene, AdventureEncounter encounter, int runs, ulong firstSeed = 1, bool withAllies = false, bool sceneLight = false, IReadOnlyList<string>? maps = null)
     {
         var groups = Groups(adventure, encounter);
         var allies = withAllies ? Allies(adventure, scene, encounter) : [];
@@ -56,8 +57,9 @@ public static class FightSimulation
         var results = new (bool Won, bool Dead, double Left, int Rounds)[runs];
         Parallel.For(0, runs, i =>
         {
-            var fight = Fight.Start(catalog, hero, groups, new SeededRandomSource(firstSeed + (ulong)i), light: light, companions: companions, allies: allies);
-            CombatTactics.AutoResolve(fight);
+            var fight = Fight.Start(catalog, hero, groups, new SeededRandomSource(firstSeed + (ulong)i), light: light, companions: companions, allies: allies,
+                map: MapOf(catalog, maps, groups, light, firstSeed + (ulong)i));
+            Resolve(fight);
             var after = fight.ResultingSheet;
             bool won = fight.Outcome == CombatOutcome.Victory;
             results[i] = (won, !won && (after.Dead || fight.Player.Dead), (double)Math.Max(0, after.CurrentHitPoints) / Math.Max(1, fight.Player.MaxHitPoints), fight.Round);
@@ -69,18 +71,33 @@ public static class FightSimulation
             string.Join(", ", allies.Select(a => a.Name)));
     }
 
+    /// <summary>A fight where nobody finds anybody any more is given up after this many rounds: neither won nor lost by a death.</summary>
+    private const int MaximumRounds = 100;
+
+    private static void Resolve(Fight fight)
+    {
+        while (!fight.IsOver && fight.Round <= MaximumRounds)
+            CombatTactics.PlayPlayerTurn(fight);
+    }
+
+    /// <summary>The map of one seed, drawn with dice of its own.</summary>
+    private static Rpg.Tactics.TacticalMap? MapOf(RulesCatalog catalog, IReadOnlyList<string>? maps, IReadOnlyList<EnemyGroup> groups, Rpg.Game.World.LightLevel light, ulong seed) =>
+        maps is not { Count: > 0 } ? null : Game.BattleMaps.Draw(maps[(int)(seed % (ulong)maps.Count)], light, groups, catalog, new SeededRandomSource(seed + 1_000_000));
+
     /// <summary>The log of one fight played automatically with <paramref name="seed"/>, to see how a class fares.</summary>
     public static IReadOnlyList<LocalizedText> Log(RulesCatalog catalog, CharacterSheet hero, IReadOnlyList<FightCompanion> companions, Adventure adventure,
-        AdventureScene scene, AdventureEncounter encounter, ulong seed, bool withAllies = false, bool sceneLight = false)
+        AdventureScene scene, AdventureEncounter encounter, ulong seed, bool withAllies = false, bool sceneLight = false, IReadOnlyList<string>? maps = null)
     {
-        var fight = Fight.Start(catalog, hero, Groups(adventure, encounter), new SeededRandomSource(seed), light: sceneLight ? scene.Light ?? Rpg.Game.World.LightLevel.Bright : Rpg.Game.World.LightLevel.Bright,
-            companions: companions, allies: withAllies ? Allies(adventure, scene, encounter) : []);
-        CombatTactics.AutoResolve(fight);
+        var groups = Groups(adventure, encounter);
+        var light = sceneLight ? scene.Light ?? Rpg.Game.World.LightLevel.Bright : Rpg.Game.World.LightLevel.Bright;
+        var fight = Fight.Start(catalog, hero, groups, new SeededRandomSource(seed), light: light,
+            companions: companions, allies: withAllies ? Allies(adventure, scene, encounter) : [], map: MapOf(catalog, maps, groups, light, seed));
+        Resolve(fight);
         return [.. fight.Log.Select(entry => entry.Text)];
     }
 
     /// <summary>Every planned fight of the adventure, in the order of its scenes.</summary>
     public static IReadOnlyList<SimulatedFight> Run(RulesCatalog catalog, CharacterSheet hero, IReadOnlyList<FightCompanion> companions, Adventure adventure,
-        int runs, ulong firstSeed = 1, bool withAllies = false, bool sceneLight = false) =>
-        [.. adventure.Scenes.SelectMany(scene => scene.Encounters.Select(encounter => Run(catalog, hero, companions, adventure, scene, encounter, runs, firstSeed, withAllies, sceneLight)))];
+        int runs, ulong firstSeed = 1, bool withAllies = false, bool sceneLight = false, IReadOnlyList<string>? maps = null) =>
+        [.. adventure.Scenes.SelectMany(scene => scene.Encounters.Select(encounter => Run(catalog, hero, companions, adventure, scene, encounter, runs, firstSeed, withAllies, sceneLight, maps)))];
 }
