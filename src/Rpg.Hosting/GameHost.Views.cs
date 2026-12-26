@@ -46,7 +46,7 @@ public sealed partial class GameHost
             engine.AwaitsPlayer ? [.. session.Suggestions] : [],
             engine.IsOver ? null : engine.Character.PendingChoices?.Title[language],
             engine.Companions.Count == 0 ? null : engine.Companions.Select(c => new CompanionDto(c.Id, c.Character.Name, c.Character.Summary[language], c.Tactics,
-                TacticsName(engine, c.Tactics, language), c.Character.IsDead, Sheet(c.Character.View(), language, engine.Rules))).ToList(),
+                TacticsName(engine, c.Tactics, language), c.Character.IsDead, Sheet(OfCompanion(c.Character.View()), language, engine.Rules))).ToList(),
             Rpg.Game.World.GameTime.Describe(session.Story.Time)[language],
             recap.Length == 0 ? null : recap,
             earlier,
@@ -89,6 +89,12 @@ public sealed partial class GameHost
         view.Gauges.Select(g => new GaugeDto(g.Label[l], g.Value, g.Maximum)).ToList(),
         Entries(view.Stats, l, rules),
         view.Sections.Select(s => new SheetSectionDto(s.Title[l], Entries(s.Entries, l, rules))).ToList());
+
+    /// <summary>A companion's sheet: only the commands that name them are left, the others act on the hero.</summary>
+    private static CharacterView OfCompanion(CharacterView view) => view with
+    {
+        Sections = [.. view.Sections.Select(s => s with { Entries = [.. s.Entries.Select(e => e with { Commands = [.. e.Commands.Where(c => c.NamesMember)] })] })],
+    };
 
     private static List<SheetEntryDto> Entries(IEnumerable<SheetEntry> entries, Language l, IGameRules? rules) =>
         entries.Select(e => new SheetEntryDto(e.Label[l], e.Value[l], e.Hint?[l],

@@ -393,6 +393,15 @@ public static class FightCommands
                 // "inspiration garder" / "inspiration keep": kept for later; "inspiration auto": spent on the next failed roll.
                 fight.KeepInspiration(Characters.Inspiration.ParseKeep(rest));
                 return true;
+            case "reaction":
+            {
+                // "réaction bouclier 50", "reaction Mira counterspell never": how a member takes a Reaction from now on.
+                var (named, kind, setting) = Characters.ReactionSettings.Parse(rest);
+                var member = named.Length == 0 ? fight.Player : fight.Party.FirstOrDefault(p => p.Id == named || RulesText.Normalize(p.Name.English) == RulesText.Normalize(named))
+                    ?? throw new LocalizedException($"« {named} » n’est pas un membre du groupe.", $"\"{named}\" is not a member of the party.");
+                fight.SetReaction(member, kind, setting);
+                return true;
+            }
             case "assommer" or "knockout" or "knock" or "nonletal" or "nonlethal":
             {
                 // "assommer" (on), "assommer non" / "knock out off" (off).
@@ -410,7 +419,7 @@ public static class FightCommands
     [
         "a", "attaque", "attaquer", "attack", "ap", "approche", "approcher", "approach", "r", "recule", "reculer", "retreat", "p", "pointe", "dash",
         "d", "desengagement", "disengage", "e", "esquive", "dodge", "f", "fin", "end", "auto", "aide", "help", "h", "?", "aller", "va", "deplacer", "move", "go",
-        "confier", "delegate", "reprendre", "command",
+        "confier", "delegate", "reprendre", "command", "reaction",
     ];
 
     /// <summary>On a map, the square a command ends with ("e5"), taken off its words when <paramref name="keep"/> of them are left before it.</summary>

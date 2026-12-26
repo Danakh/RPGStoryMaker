@@ -1521,6 +1521,8 @@ public sealed partial class Fight
             || IndifferentTo(attacker, target) || attacker.StaggeringBlowBy is not null
             || target.Monster?.Has<NoOpportunityAttacksTrait>() == true)
             return;
+        if (!Reacts(attacker, ReactionSettings.OpportunityAttack))
+            return;
         int feet = Grid is null ? Reach : Distance(attacker, target);
         var option = AttacksOf(attacker).Where(o => o.Melee && o.CanReach(feet)).MaxBy(o => ExpectedDamage(attacker, o, target, feet));
         if (option is null)
@@ -1981,7 +1983,7 @@ public sealed partial class Fight
         }
         // Uncanny Dodge: the Reaction halves the damage of the first attack that hits.
         if (target.IsPlayer && !attacker.IsPlayer && total > 0 && !target.ReactionUsed && !target.Incapacitated
-            && !attacker.Conditions.Has(Condition.Invisible) && Stats().UncannyDodgeSource is { } dodge)
+            && !attacker.Conditions.Has(Condition.Invisible) && Stats().UncannyDodgeSource is { } dodge && Reacts(target, ReactionSettings.UncannyDodge, total + (other?.Amount ?? 0)))
         {
             target.ReactionUsed = true;
             total /= 2;
@@ -2483,9 +2485,9 @@ public sealed partial class Fight
         }
         if (target.IsPlayer && !attacker.IsPlayer && damage > 0)
         {
-            HellishRebuke(attacker);
+            HellishRebuke(attacker, damage);
             Retaliate(attacker, target);
-            StormsThunder(attacker);
+            StormsThunder(attacker, damage);
             FireShield(attacker, target, option, damage);
         }
         if (bondCaster is not null && damage > 0 && !IsOver)

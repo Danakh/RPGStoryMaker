@@ -1,6 +1,7 @@
 using Rpg.Core.Dice;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Magic;
@@ -11,12 +12,13 @@ namespace Rpg.Systems.Srd521.Combat;
 public sealed partial class Fight
 {
     /// <summary>Hellish Rebuke: when a creature damages the player character, the Reaction answers with fire (Dexterity save, half on a success), unless the creature is immune to it.</summary>
-    private void HellishRebuke(Combatant attacker)
+    private void HellishRebuke(Combatant attacker, int damage)
     {
         var pc = Actor;
         if (attacker.Dead || pc.ReactionUsed || pc.Incapacitated || pc.IsDown || pc.Raging || IsOver)
             return;
-        if (Stats().Spells.FirstOrDefault(s => s.Spell.Id == "hellish-rebuke") is not { } known || known.Spell.Effect is not SpellSaveEffect save)
+        if (Stats().Spells.FirstOrDefault(s => s.Spell.Id == "hellish-rebuke") is not { } known || known.Spell.Effect is not SpellSaveEffect save
+            || !Reacts(pc, ReactionSettings.HellishRebuke, damage))
             return;
         // Not wasted (a slot and the Reaction) on a creature immune to its fire (a Fire Elemental, a red dragon).
         if (save.DamageType is { } type && DefenseFactor(attacker, type) == 0)

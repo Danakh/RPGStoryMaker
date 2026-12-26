@@ -97,7 +97,9 @@ public sealed partial class Fight
         var stats = Stats();
         if (stats.GiantBoon != "stone" || RemainingGiantAncestry == 0)
             return damage;
-        if (damage * 4 < pc.MaxHitPoints && damage < pc.HitPoints + pc.TemporaryHitPoints)
+        // The player's own threshold replaces the engine's judgment.
+        if (ReactionSettings.Setting(pc.Sheet, ReactionSettings.StonesEndurance) is null ? damage * 4 < pc.MaxHitPoints && damage < pc.HitPoints + pc.TemporaryHitPoints
+            : !Reacts(pc, ReactionSettings.StonesEndurance, damage))
             return damage;
         pc.ReactionUsed = true;
         ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.GiantAncestryId);
@@ -110,12 +112,12 @@ public sealed partial class Fight
     }
 
     /// <summary>Storm's Thunder: damaged by a creature within 60 feet, a party character (the <see cref="Actor"/>) answers with a Reaction, 1d8 Thunder damage.</summary>
-    private void StormsThunder(Combatant attacker)
+    private void StormsThunder(Combatant attacker, int damage)
     {
         var pc = Actor;
         if (attacker.Dead || attacker.IsPlayer || pc.ReactionUsed || pc.Incapacitated || pc.IsDown || IsOver)
             return;
-        if (Stats().GiantBoon != "storm" || RemainingGiantAncestry == 0)
+        if (Stats().GiantBoon != "storm" || RemainingGiantAncestry == 0 || !Reacts(pc, ReactionSettings.StormsThunder, damage))
             return;
         pc.ReactionUsed = true;
         ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.GiantAncestryId);

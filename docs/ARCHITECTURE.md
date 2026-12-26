@@ -58,7 +58,7 @@ No new architecture: this is done when a piece of content needs it.
 
 - **Turn order**: legendary actions are resolved like a Reaction right after another combatant's turn, without a slot of their own: the SRD 5.2.1 has no lair action at initiative 20. To revisit the day a system has one.
 - **Monster spells and the Multiattack**: a spell cast by a monster takes its whole action (`Fight.MonsterCastSpell`); stat blocks whose Multiattack replaces one attack with a spell keep that spell as an attack or save action. Let `MultiattackTrait.Replace` name a spell once a third stat block needs it.
-- **Player's choice during a resolution**: outside fights, a roll can wait for a choice (`GmRollResolution.Held` + `PendingChoices`). In fights, do not suspend a resolution (`Fight` would have to be reentrant): reactions by choice (Shield, Uncanny Dodge) become preferences on the sheet, like Heroic Inspiration.
+- **Player's choice during a resolution**: outside fights, a roll can wait for a choice (`GmRollResolution.Held` + `PendingChoices`). In fights, do not suspend a resolution (`Fight` would have to be reentrant): Reactions are settings on the sheet (`ReactionSettings`), like Heroic Inspiration.
 - Morale: a `morale` field of the stat block only if monsters must depart from the engine's rule (fearless, cowardly).
 
 ### Sheet and catalog

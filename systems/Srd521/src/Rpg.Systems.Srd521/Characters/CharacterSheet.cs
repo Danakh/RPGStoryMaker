@@ -242,6 +242,12 @@ public sealed record CharacterSheet
     /// </summary>
     public bool AskInspiration { get; init; }
 
+    /// <summary>
+    /// How the player wants this character's Reactions taken in fights, by Reaction (<see cref="ReactionSettings"/>): never (−1), always (0) or
+    /// from a threshold; null or absent: the engine judges.
+    /// </summary>
+    public IReadOnlyDictionary<string, int>? Reactions { get; init; }
+
     /// <summary>Wild Shape taken outside a fight: the Beast's monster id (its time on the clock, "ability:wild-shape"); null otherwise.</summary>
     public string? WildShapeForm { get; init; }
 

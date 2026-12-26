@@ -92,7 +92,8 @@ public sealed partial class Fight
     /// <summary>Superior Hunter's Defense (Hunter level 15): a Reaction to taking damage gives Resistance to that damage type until the end of the turn.</summary>
     private void TriggerSuperiorHuntersDefense(Combatant target, DamageType type, int amount)
     {
-        if (amount <= 0 || !target.IsPlayer || target.ReactionUsed || target.Incapacitated || StatsOf(target).SuperiorHuntersDefenseSource is not { } source)
+        if (amount <= 0 || !target.IsPlayer || target.ReactionUsed || target.Incapacitated || StatsOf(target).SuperiorHuntersDefenseSource is not { } source
+            || !Reacts(target, ReactionSettings.HuntersDefense, amount))
             return;
         target.ReactionUsed = true;
         target.SuperiorDefenseTurn = _turnCounter;

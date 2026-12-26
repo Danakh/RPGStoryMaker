@@ -83,6 +83,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var item = words.ElementAtOrDefault(1) ?? "";
         if (ResurrectCommand(words, random) is { } resurrected)
             return resurrected;
+        if (ReactionCommand(words) is { } reaction)
+            return reaction;
         (CharacterSheet Sheet, LocalizedText Note) result = (words.Length == 0 ? "" : RulesText.Normalize(words[0])) switch
         {
             "equiper" or "equipe" or "equip" or "porter" or "wear" or "degainer" or "draw" when item.Length > 0 =>
@@ -107,6 +109,19 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         Sheet = result.Sheet;
         var note = TendLights(result.Note);
         Perceive(_surroundings); // what was set down lies here
+        return note;
+    }
+
+    /// <summary>"reaction [member] &lt;reaction&gt; &lt;setting&gt;": how the hero or a companion takes a Reaction in fights. Null when it is another command.</summary>
+    private LocalizedText? ReactionCommand(string[] words)
+    {
+        if (words.Length == 0 || RulesText.Normalize(words[0]) != "reaction")
+            return null;
+        var (named, kind, setting) = ReactionSettings.Parse(words.Length > 1 ? words[1].Split(' ', StringSplitOptions.RemoveEmptyEntries) : []);
+        var member = named.Length == 0 ? this : Group.FindLiving(named)
+            ?? throw new LocalizedException($"« {named} » n’est pas un membre du groupe.", $"\"{named}\" is not a member of the party.");
+        var (sheet, note) = ReactionSettings.Set(member.Sheet, member.Stats(), kind, setting);
+        member.Sheet = sheet;
         return note;
     }
 
@@ -368,6 +383,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 })
                 .Where(e => e.Commands.Count > 0).ToList()));
         sections.Add(new(T("Équipement", "Equipment"), equipment));
+        // A companion's sheet names them: the command goes to the hero, or to the fight.
+        sections.Add(ReactionSettings.Section(Sheet, stats, ReferenceEquals(Group.Hero, this) ? "" : Sheet.Name));
         sections.Add(new(T("Traits et aptitudes", "Traits and features"),
             stats.Features.DistinctBy(f => f.Name.English).Select(f => new SheetEntry(f.Name, f.Source, f.Description)).ToList()));
         sections.Add(new(T("Langues", "Languages"), stats.Languages.Order()

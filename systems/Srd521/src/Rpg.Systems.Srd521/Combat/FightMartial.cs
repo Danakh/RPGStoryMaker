@@ -1,6 +1,7 @@
 using Rpg.Core.Dice;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
@@ -117,7 +118,7 @@ public sealed partial class Fight
     {
         if (attacker.Dead || pc.ReactionUsed || pc.Incapacitated || pc.IsDown || IsOver || !InMelee(attacker, pc))
             return;
-        if (StatsOf(pc).RetaliationSource is null)
+        if (StatsOf(pc).RetaliationSource is null || !Reacts(pc, ReactionSettings.Retaliation))
             return;
         var option = AttacksOf(pc).Where(o => o.Melee && CheckAttack(pc, o, attacker) is null)
             .MaxBy(o => ExpectedDamage(pc, o, attacker, Reach));

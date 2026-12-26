@@ -791,6 +791,19 @@ public sealed partial class Fight
         Say(Inspiration.PreferenceNote(Player.Sheet));
     }
 
+    /// <summary>Whether the player lets <paramref name="c"/> take this Reaction now (<see cref="ReactionSettings"/>); whoever is not a character of the party decides alone.</summary>
+    /// <param name="measure">What a threshold compares: the damage, the spell's level.</param>
+    private static bool Reacts(Combatant c, string reaction, int measure = 0) => !c.IsPlayer || ReactionSettings.Allows(c.Sheet, reaction, measure, c.HitPoints, c.MaxHitPoints);
+
+    /// <summary>The player sets how a member of the party takes a Reaction (free, whoever's turn it is).</summary>
+    public void SetReaction(Combatant member, ReactionKind kind, int? setting)
+    {
+        EnsureNotOver();
+        var (sheet, note) = ReactionSettings.Set(member.Sheet, StatsOf(member), kind, setting);
+        member.Sheet = sheet;
+        Say(note);
+    }
+
     /// <summary>
     /// Knocking Out a Creature: the current party character's melee attacks that would reduce an enemy to 0 Hit Points leave
     /// it at 1 Hit Point and Unconscious instead (out of the fight, alive), or kill again (<paramref name="on"/> false). Free.

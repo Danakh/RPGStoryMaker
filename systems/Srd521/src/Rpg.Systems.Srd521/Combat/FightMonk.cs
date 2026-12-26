@@ -69,7 +69,7 @@ public sealed partial class Fight
         if (!target.IsPlayer || attacker.IsPlayer || total <= 0 || target.ReactionUsed || target.Incapacitated
             || (Stats().DeflectEnergySource is null
                 && option.DamageType is not (Definitions.DamageType.Bludgeoning or Definitions.DamageType.Piercing or Definitions.DamageType.Slashing))
-            || Stats().DeflectAttacksSource is not { } deflect)
+            || Stats().DeflectAttacksSource is not { } deflect || !Reacts(target, ReactionSettings.DeflectAttacks, total))
             return total;
         target.ReactionUsed = true;
         int roll = _random.NextInt(1, 10);
@@ -89,7 +89,8 @@ public sealed partial class Fight
     private int SnareMissile(Combatant attacker, AttackOption option, Combatant target, int total, List<LocalizedText> parts)
     {
         if (!target.IsPlayer || attacker.OnPartySide || total <= 0 || target.ReactionUsed || target.Incapacitated || option.Melee || option.SpellId is not null
-            || StatsOf(target) is not { MissileSnaringSource: { } gloves } stats || Equipment.FreeHands(target.Sheet, _catalog) == 0)
+            || StatsOf(target) is not { MissileSnaringSource: { } gloves } stats || Equipment.FreeHands(target.Sheet, _catalog) == 0
+            || !Reacts(target, ReactionSettings.MissileSnaring, total))
             return total;
         target.ReactionUsed = true;
         int roll = _random.NextInt(1, 10);

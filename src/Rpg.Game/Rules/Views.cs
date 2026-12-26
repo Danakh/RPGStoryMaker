@@ -13,7 +13,11 @@ public sealed record Gauge(LocalizedText Label, int Value, int Maximum);
 /// <see cref="IPlayerCharacter.Command(string, Core.Dice.IRandomSource)"/> (<see cref="GameEngine.CharacterCommand"/>); during one, the system offers only
 /// encounter commands, sent as the player's input (<see cref="IEncounter.Act"/>), colored like the encounter's buttons.
 /// </summary>
-public sealed record SheetCommand(LocalizedText Label, string Command, LocalizedText? Hint = null, CommandColor Color = CommandColor.None);
+public sealed record SheetCommand(LocalizedText Label, string Command, LocalizedText? Hint = null, CommandColor Color = CommandColor.None)
+{
+    /// <summary>The command names the member it is about: it is also offered on a companion's sheet, whose other commands would act on the hero.</summary>
+    public bool NamesMember { get; init; }
+}
 
 /// <summary>One line of a sheet: a label, a value and an optional explanation (e.g. the modifiers of a skill).</summary>
 public sealed record SheetEntry(LocalizedText Label, LocalizedText Value, LocalizedText? Hint = null)

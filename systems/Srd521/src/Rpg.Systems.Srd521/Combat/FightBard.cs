@@ -19,7 +19,7 @@ public sealed partial class Fight
         var pc = Actor;
         var stats = Stats();
         if (stats.CuttingWordsSource is not { } source || stats.BardicInspirationDie is not { } die || pc.ReactionUsed || pc.Incapacitated
-            || RemainingBardicInspiration == 0)
+            || RemainingBardicInspiration == 0 || !Reacts(pc, ReactionSettings.CuttingWords))
             return null;
         var dice = DiceExpression.Parse(die);
         int sides = dice.Terms.OfType<DiceTerm>().First().Sides;
