@@ -21,6 +21,6 @@ builder.AddSorotoInterface(backend.Api, ClientFeatures.BrowserDemo with { Downlo
 
 var host = builder.Build();
 await storage.LoadAsync(systems.All.Select(s => s.Id));
-// The models are tested while the interface starts (the Tools page shows the result; "Test again" asks once more).
+// The models are tested while the interface starts (the LLM page shows the result; "Test again" asks once more).
 _ = backend.Models.CheckAsync();
 await host.RunAsync();

@@ -148,8 +148,8 @@ public sealed class MainWindow : Window
         if (_updates is not null)
             root.Children.Add(UpdateNotice.Build(_updates, _l));
         root.Children.Add(Section(T("Modèles de cet ordinateur", "This computer's models")));
-        root.Children.Add(Muted(T("Dans la page web (Outils), choisissez lequel sert de MJ, pour les résumés et pour l’écriture.",
-            "In the web page (Tools), choose which one is the GM, the summarizer and the author.")));
+        root.Children.Add(Muted(T("Dans la page web (page LLM), choisissez lequel sert de MJ, pour les résumés et pour l’écriture.",
+            "In the web page (LLM page), choose which one is the GM, the summarizer and the author.")));
         var selected = _modules.SelectedIndex;
         _modules.ItemsSource = _client.Settings.Modules.Select(m => _client.Readiness(m.Id) switch
         {
@@ -184,14 +184,14 @@ public sealed class MainWindow : Window
         Content = new ScrollViewer { Content = root };
     }
 
-    /// <summary>Soroto in the browser: on or off, the address and key to paste in the page's Tools, the port.</summary>
+    /// <summary>Soroto in the browser: on or off, the address and key to paste in the page's LLM tab, the port.</summary>
     private void AddPageSection(StackPanel root)
     {
         var page = _page!;
         root.Children.Add(Section(T("Page web Soroto", "Soroto web page")));
         root.Children.Add(Muted(T(
-            "Dans la page web de Soroto, ouvrez « Outils », section du pont, et collez-y cette clé : la page utilisera les modèles ci-dessous. Seul cet ordinateur peut joindre le pont, et rien ne se fait sans la clé.",
-            "In the Soroto web page, open \"Tools\", the bridge's section, and paste this key there: the page will use the models below. Only this computer can reach the bridge, and nothing is done without the key.")));
+            "Dans la page web de Soroto, ouvrez « LLM », section du pont, et collez-y cette clé : la page utilisera les modèles ci-dessous. Seul cet ordinateur peut joindre le pont, et rien ne se fait sans la clé.",
+            "In the Soroto web page, open \"LLM\", the bridge's section, and paste this key there: the page will use the models below. Only this computer can reach the bridge, and nothing is done without the key.")));
         var enabled = new CheckBox { Content = T("Servir la page web", "Serve the web page"), IsChecked = _client.Settings.PageEnabled };
         enabled.IsCheckedChanged += (_, _) =>
         {

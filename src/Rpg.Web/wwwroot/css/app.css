@@ -187,15 +187,15 @@ body {
     gap: 1rem;
 }
 
-/* Tools page: the models in one column, the two assistants in the other two, one under the other. */
-.tools-layout {
+/* LLM page: the models in one column, the two assistants in the other two, one under the other. */
+.llm-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     gap: 1.5rem;
     align-items: start;
 }
 
-.tools-column {
+.llm-column {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
@@ -203,12 +203,12 @@ body {
 }
 
 /* No assistant (the public server): the models alone, as the other pages' panels. */
-.tools-layout:not(:has(.tools-assistants)) {
+.llm-layout:not(:has(.llm-assistants)) {
     grid-template-columns: minmax(0, 1fr);
 }
 
 @media (max-width: 60rem) {
-    .tools-layout { grid-template-columns: minmax(0, 1fr); }
+    .llm-layout { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Sign-in, invitation and account pages: one column. */
@@ -2608,3 +2608,68 @@ pre.command {
         .battle-map-legend i.wall {
             background: #5b5b63;
         }
+
+/* Tools page: a tab per tool; the fight tester is laid out as the story maker (.story-maker). */
+.tools-tabs {
+    margin-bottom: 1rem;
+}
+
+    .tools-tabs a {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 0.2rem 0.9rem;
+        background: var(--panel);
+        color: var(--ink);
+        text-decoration: none;
+    }
+
+        .tools-tabs a.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+.fight-output {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.fight-log {
+    max-height: 26rem;
+    overflow-y: auto;
+}
+
+    .fight-log .encounter-line {
+        margin-left: 0;
+        color: inherit;
+    }
+
+.fight-over {
+    margin: 0;
+}
+
+.story-maker .fight-count {
+    width: 4rem;
+}
+
+.fight-creatures {
+    list-style: none;
+    padding: 0;
+    margin: 0.3rem 0 0;
+    max-height: 14rem;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+}
+
+.fight-rested {
+    display: block;
+    margin-bottom: 0.75rem;
+}
+
+/* Two buttons at the end of a line (put first, remove) stay together. */
+.fight-tester .story-person-heading button + button {
+    margin-left: 0;
+}

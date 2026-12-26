@@ -94,11 +94,11 @@ public class PortraitTests
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
         await Read<PageModelsDto>(await client.PostAsJsonAsync("api/page/models", new PageModelRequest(null, "", "lmstudio", "", "qwen4")));
 
-        // Without an image model, nothing is drawn and the player is sent to the Tools.
+        // Without an image model, nothing is drawn and the player is sent to the LLM page.
         Assert.Null((await client.GetFromJsonAsync<ModelsDto>("api/models"))!.Images);
         var refused = await client.PostAsJsonAsync($"api/systems/{System}/characters/creation/portrait", new CreationPortraitRequest([["Ayla"]]));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        Assert.Contains("Tools", (await refused.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
+        Assert.Contains("LLM", (await refused.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
 
         var setup = await Read<ImageSetupDto>(await client.PostAsJsonAsync("api/images/model", new ImageModelRequest("sd-webui", null, "portraits-xl", Steps: 15)));
         Assert.True(setup.Model!.Ready, setup.Model.Problem);

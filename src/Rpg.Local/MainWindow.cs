@@ -128,8 +128,8 @@ public sealed class MainWindow : Window
 
         root.Children.Add(Section(T("Modèles d’IA de cet ordinateur", "This computer's AI models")));
         root.Children.Add(Muted(T(
-            "Le maître du jeu est un modèle d’IA : LM Studio ou Ollama sur cette machine, Claude Code, Codex, ou une API (Anthropic, OpenAI, OpenRouter…). Dans le navigateur (Outils), choisissez lequel sert de MJ, pour les résumés et pour l’écriture.",
-            "The game master is an AI model: LM Studio or Ollama on this machine, Claude Code, Codex, or an API (Anthropic, OpenAI, OpenRouter…). In the browser (Tools), choose which one is the GM, the summarizer and the author.")));
+            "Le maître du jeu est un modèle d’IA : LM Studio ou Ollama sur cette machine, Claude Code, Codex, ou une API (Anthropic, OpenAI, OpenRouter…). Dans le navigateur (page LLM), choisissez lequel sert de MJ, pour les résumés et pour l’écriture.",
+            "The game master is an AI model: LM Studio or Ollama on this machine, Claude Code, Codex, or an API (Anthropic, OpenAI, OpenRouter…). In the browser (LLM page), choose which one is the GM, the summarizer and the author.")));
         var modules = _server?.Models.Settings ?? [];
         var selected = _models.SelectedIndex;
         _models.ItemsSource = modules.Select(m => _server!.Models.Readiness(m.Id) switch
@@ -218,8 +218,8 @@ public sealed class MainWindow : Window
     {
         root.Children.Add(Section(T("Images (portraits, illustrations)", "Pictures (portraits, illustrations)")));
         root.Children.Add(Muted(T(
-            "Facultatif. Indiquez le dossier de stable-diffusion.cpp : Soroto lance son serveur (sd-server) et l’arrête en quittant. Le modèle se charge au premier dessin, puis libère la carte graphique. Installation et choix du modèle : dans le navigateur, Outils.",
-            "Optional. Give the folder of stable-diffusion.cpp: Soroto starts its server (sd-server) and stops it when quitting. The model is loaded at the first drawing, then leaves the graphics card. Installing it and choosing the model: in the browser, Tools.")));
+            "Facultatif. Indiquez le dossier de stable-diffusion.cpp : Soroto lance son serveur (sd-server) et l’arrête en quittant. Le modèle se charge au premier dessin, puis libère la carte graphique. Installation et choix du modèle : dans le navigateur, page LLM.",
+            "Optional. Give the folder of stable-diffusion.cpp: Soroto starts its server (sd-server) and stops it when quitting. The model is loaded at the first drawing, then leaves the graphics card. Installing it and choosing the model: in the browser, LLM page.")));
         var model = images.Images.View(_l.Current);
         if (images.ServerFolder is { } folder)
             root.Children.Add(new SelectableTextBlock { Text = folder, TextWrapping = TextWrapping.Wrap });

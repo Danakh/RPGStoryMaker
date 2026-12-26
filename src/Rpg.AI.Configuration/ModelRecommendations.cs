@@ -5,7 +5,7 @@ using Rpg.Localization;
 namespace Rpg.AI.Configuration;
 
 /// <summary>
-/// The models the first-run assistant recommends (local Soroto, Tools page), as data: <c>recommendations.json</c>, embedded,
+/// The models the first-run assistant recommends (local Soroto, LLM page), as data: <c>recommendations.json</c>, embedded,
 /// updated after each bench. Hosted models (subscriptions, API keys: any machine) and local models by tier of graphics memory
 /// (<see cref="VideoMemory"/>), with the Ollama tag and the LM Studio search term.
 /// </summary>

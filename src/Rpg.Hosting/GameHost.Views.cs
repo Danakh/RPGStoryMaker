@@ -130,7 +130,7 @@ public sealed partial class GameHost
 
     private static string? ColorName(CommandColor color) => color == CommandColor.None ? null : color.ToString().ToLowerInvariant();
 
-    private static List<GameOutputDto> Outputs(IEnumerable<GameOutput> outputs, Language language, IGameRules? rules = null) =>
+    internal static List<GameOutputDto> Outputs(IEnumerable<GameOutput> outputs, Language language, IGameRules? rules = null) =>
         outputs.Select(o => new GameOutputDto(o.Kind.ToString().ToLowerInvariant(), o.Text[language],
             // The player's own words are left alone; everything the game writes offers the terms it names.
             o.Kind == GameOutputKind.Player ? null : Links(rules, language, o.Text))).ToList();

@@ -1,5 +1,5 @@
 {
-  "_comment": "Models recommended by the first-run assistant (local Soroto, Tools page). Updated after each bench (docs/GM_ISSUES.md): score = the judge's average on the English bench. Check the Ollama tags, LM Studio searches and downloads when updating. The assistant offers the first model of each tier, downloaded (lmStudioDownload: LM Studio catalog id or Hugging Face link + lmStudioQuantization; else the Ollama tag) and loaded from the page. variants: the models of a subscription the player ticks (Codex: read from Codex's own model list).",
+  "_comment": "Models recommended by the first-run assistant (local Soroto, LLM page). Updated after each bench (docs/GM_ISSUES.md): score = the judge's average on the English bench. Check the Ollama tags, LM Studio searches and downloads when updating. The assistant offers the first model of each tier, downloaded (lmStudioDownload: LM Studio catalog id or Hugging Face link + lmStudioQuantization; else the Ollama tag) and loaded from the page. variants: the models of a subscription the player ticks (Codex: read from Codex's own model list).",
   "updated": "2026-12-06",
   "hosted": [
     {

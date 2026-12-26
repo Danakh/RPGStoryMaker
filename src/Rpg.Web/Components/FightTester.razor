@@ -1,0 +1,388 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject FightDraft Draft
+@inject IJSRuntime JS
+@* A fight tried apart from any game: copies of characters against creatures of the glossary, resolved by the rules alone. *@
+
+<div class="story-maker fight-tester @(Draft.SettingsHidden ? "settings-hidden" : "")">
+    @if (!Draft.SettingsHidden)
+    {
+    <section class="panel" aria-label="@T("Réglages du combat", "Fight settings")">
+        <div class="panel-heading">
+            <h2>@T("Essayer un combat", "Try a fight")</h2>
+            <button class="small secondary" title="@T("Masquer les réglages : le combat sur toute la largeur", "Hide the settings: the fight on the whole width")"
+                    aria-label="@T("Masquer les réglages", "Hide the settings")" @onclick="() => Draft.SettingsHidden = true">⟨</button>
+        </div>
+        <p class="muted">@T("Un combat hors de toute partie, joué par les règles seules, sans modèle d’IA. Les combattants sont des copies : rien ne change dans vos parties ni dans vos personnages.",
+            "A fight outside any game, played by the rules alone, without an AI model. The fighters are copies: nothing changes in your games nor in your characters.")</p>
+
+        @if (_systems.Count > 1)
+        {
+            <div class="field">
+                <label for="fight-system">@T("Système de règles", "Rule system")</label>
+                <select id="fight-system" value="@Draft.SystemId" @onchange="e => ChooseSystemAsync(Text(e))" disabled="@_busy">
+                    @foreach (var system in _systems)
+                    {
+                        <option value="@system.Id">@system.Name</option>
+                    }
+                </select>
+            </div>
+        }
+
+        <h3>@T("Le groupe", "The party")</h3>
+        <div class="field">
+            <label for="fight-game">@T("Reprendre le groupe d’une partie", "Take the party of a game")</label>
+            <select id="fight-game" value="@Draft.Game" @onchange="e => ChooseGameAsync(Text(e))" disabled="@_busy">
+                <option value="">@T("— Aucune —", "— None —")</option>
+                @foreach (var game in _games)
+                {
+                    <option value="@game.Id">@game.Title@(game.Location is { } place ? $" — {place}" : "")</option>
+                }
+            </select>
+        </div>
+        @if (Draft.Party.Count == 0)
+        {
+            <p class="muted">@T("Personne pour l’instant.", "Nobody yet.")</p>
+        }
+        <ul class="story-people">
+            @foreach (var fighter in Draft.Party)
+            {
+                <li>
+                    <div class="row story-person-heading">
+                        <strong>@fighter.Name</strong>
+                        <span class="story-kind">@KindLabel(fighter)</span>
+                        @if (fighter.Kind != "follower" && fighter != Leader)
+                        {
+                            <button class="small secondary" title="@T("Mettre en tête du groupe : c’est ce personnage que vous commandez quand le moteur joue les autres", "Put at the head of the party: the character you command when the engine plays the others")"
+                                    aria-label="@T($"Mettre {fighter.Name} en tête", $"Put {fighter.Name} first")" @onclick="() => Lead(fighter)">↑</button>
+                        }
+                        <button class="small secondary" title="@T("Retirer", "Remove")" aria-label="@T($"Retirer {fighter.Name}", $"Remove {fighter.Name}")"
+                                @onclick="() => Draft.Party.Remove(fighter)">×</button>
+                    </div>
+                    <span class="muted small">@fighter.Summary</span>
+                </li>
+            }
+        </ul>
+        <div class="field">
+            <label for="fight-add">@T("Ajouter un personnage", "Add a character")</label>
+            <select id="fight-add" @key="_added" @onchange="e => Add(Text(e))" disabled="@(_busy || Draft.Party.Count >= MaxParty)">
+                <option value="">@(Draft.Party.Count >= MaxParty ? T($"Groupe complet ({MaxParty})", $"Party full ({MaxParty})") : T("— Choisir —", "— Choose —"))</option>
+                @foreach (var group in Available.GroupBy(GroupLabel))
+                {
+                    <optgroup label="@group.Key">
+                        @foreach (var fighter in group)
+                        {
+                            <option value="@Key(fighter)">@fighter.Name — @fighter.Summary</option>
+                        }
+                    </optgroup>
+                }
+            </select>
+        </div>
+
+        <h3>@T("En face", "The foes")</h3>
+        @if (Draft.Foes.Count == 0)
+        {
+            <p class="muted">@T("Aucun adversaire pour l’instant.", "No foe yet.")</p>
+        }
+        <ul class="story-people">
+            @foreach (var foe in Draft.Foes)
+            {
+                <li @key="foe.Creature">
+                    <div class="row story-person-heading">
+                        <input type="number" class="fight-count" min="1" max="@MaxFoes" value="@foe.Count" aria-label="@T($"Nombre : {foe.Name}", $"Count: {foe.Name}")"
+                               @onchange="e => Count(foe, Text(e))" />
+                        <strong>@foe.Name</strong>
+                        <button class="small secondary" title="@T("Retirer", "Remove")" aria-label="@T($"Retirer {foe.Name}", $"Remove {foe.Name}")"
+                                @onclick="() => Draft.Foes.Remove(foe)">×</button>
+                    </div>
+                </li>
+            }
+        </ul>
+        <div class="field">
+            <label for="fight-search">@T("Ajouter un monstre du glossaire", "Add a monster of the glossary")</label>
+            <input id="fight-search" type="search" placeholder="@T("Rechercher : un nom, une puissance…", "Search: a name, a strength…")" @bind="_search" @bind:event="oninput" />
+            @{
+                var found = Found.ToList();
+            }
+            <ul class="fight-creatures">
+                @foreach (var creature in found.Take(MaxFound))
+                {
+                    <li><button class="glossary-entry" @onclick="() => AddFoe(creature)" disabled="@(Draft.Foes.Sum(f => f.Count) >= MaxFoes)">+ @creature.Label</button></li>
+                }
+            </ul>
+            @if (found.Count > MaxFound)
+            {
+                <p class="muted small">@T($"{MaxFound} sur {found.Count} : précisez la recherche.", $"{MaxFound} of {found.Count}: narrow the search.")</p>
+            }
+        </div>
+
+        <div class="field">
+            <label for="fight-mode">@T("Mode de combat", "Way of fighting")</label>
+            <select id="fight-mode" value="@(Mode?.Id)" @onchange="e => Draft.Mode = Text(e)">
+                @foreach (var mode in _setup?.Modes ?? [])
+                {
+                    <option value="@mode.Id">@mode.Name</option>
+                }
+            </select>
+            <p class="muted small">@Mode?.Description</p>
+        </div>
+        <div class="field">
+            <label for="fight-terrain">@T("Terrain", "Terrain")</label>
+            <select id="fight-terrain" @bind="Draft.Terrain">
+                <option value="">@T("— Sans importance —", "— Any —")</option>
+                @foreach (var terrain in _setup?.Terrains ?? [])
+                {
+                    <option value="@terrain.Id">@terrain.Label</option>
+                }
+            </select>
+        </div>
+        <label class="fight-rested"><input type="checkbox" @bind="Draft.Rested" /> @T("Groupe reposé avant le combat (sinon, dans l’état où il est dans la partie)", "Party rested before the fight (otherwise, as it stands in the game)")</label>
+
+        <div class="row">
+            <button @onclick="StartAsync" disabled="@(_busy || Leader is null || Draft.Foes.Count == 0)">@(Draft.Fight is null ? T("Lancer le combat", "Start the fight") : T("Recommencer le combat", "Start the fight again"))</button>
+        </div>
+        @if (_error is not null)
+        {
+            <p class="error" role="alert">@_error</p>
+        }
+    </section>
+    }
+
+    <div class="fight-output" aria-busy="@(_busy ? "true" : "false")">
+        @if (Draft.SettingsHidden || Draft.Fight is { AutoCommand: not null })
+        {
+            <div class="row story-output-tools">
+                @if (Draft.SettingsHidden)
+                {
+                    <button class="small secondary" title="@T("Afficher les réglages", "Show the settings")" @onclick="() => Draft.SettingsHidden = false">⟩ @T("Réglages", "Settings")</button>
+                    <button class="small secondary" @onclick="StartAsync" disabled="@(_busy || Leader is null || Draft.Foes.Count == 0)">@T("Recommencer", "Start again")</button>
+                }
+                @if (Draft.Fight is { AutoCommand: { } auto })
+                {
+                    <button class="small secondary" disabled="@_busy" title="@T("Le moteur joue ce tour à votre place", "The engine plays this turn for you")" @onclick="() => CommandAsync(auto)">@T("Jouer ce tour pour moi", "Play this turn for me")</button>
+                }
+            </div>
+        }
+        @if (Draft.SettingsHidden && _error is not null)
+        {
+            <p class="error" role="alert">@_error</p>
+        }
+        @if (Draft.Fight is null)
+        {
+            <section class="panel"><p class="muted">@T("Choisissez un groupe et des adversaires, puis lancez le combat : il se joue ici.", "Choose a party and foes, then start the fight: it is played here.")</p></section>
+        }
+        else
+        {
+            @if (Draft.Fight.IsOver)
+            {
+                <p class="fight-over" role="status"><strong>@T("Combat terminé.", "The fight is over.")</strong></p>
+            }
+            @if (Draft.Fight.Encounter is { } encounter)
+            {
+                <EncounterPanel Encounter="encounter" SystemId="@Draft.SystemId" Busy="@(_busy || Draft.Fight.IsOver)" OnCommand="CommandAsync" />
+            }
+            <section class="panel">
+                <h2>@T("Déroulement", "Course of the fight")</h2>
+                <div class="fight-log" id="@LogId" role="log" aria-live="polite" tabindex="0" aria-label="@T("Déroulement du combat", "Course of the fight")">
+                    @foreach (var line in Draft.Lines)
+                    {
+                        <GameOutputLine Output="line" SystemId="@Draft.SystemId" />
+                    }
+                </div>
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    private const string LogId = "fight-log";
+
+    /// <summary>How many creatures the search shows.</summary>
+    private const int MaxFound = 30;
+
+    private List<RuleSystemDto> _systems = [];
+    private List<GameSummaryDto> _games = [];
+    private List<DraftFighter> _characters = [];
+    private PracticeSetupDto? _setup;
+    private string _search = "";
+    /// <summary>Counts the additions: the list goes back to its first line after each.</summary>
+    private int _added;
+    private bool _busy;
+    private bool _scroll;
+    private string? _error;
+
+    private int MaxParty => _setup?.MaxParty ?? 6;
+    private int MaxFoes => _setup?.MaxFoes ?? 20;
+
+    private string Base => $"api/systems/{Uri.EscapeDataString(Draft.SystemId)}";
+
+    private PracticeModeDto? Mode => _setup?.Modes.FirstOrDefault(m => m.Id == Draft.Mode) ?? _setup?.Modes.FirstOrDefault();
+
+    /// <summary>The first with a sheet: the one the player commands when the engine plays the others.</summary>
+    private DraftFighter? Leader => Draft.Party.FirstOrDefault(f => f.Kind != "follower");
+
+    /// <summary>Who can still join: the chosen game's people, then the library's characters. One name once: the rules tell fighters apart by it.</summary>
+    private IEnumerable<DraftFighter> Available => Draft.Cast.Concat(_characters).Where(f => Draft.Party.All(p => p.Name != f.Name));
+
+    private IEnumerable<ContentReferenceDto> Found
+    {
+        get
+        {
+            var words = TextKeys.Words(_search).ToList();
+            return (_setup?.Creatures ?? []).Where(c => TextKeys.Words(c.Label).ToList() is var name && words.All(w => name.Any(n => n.StartsWith(w, StringComparison.Ordinal))));
+        }
+    }
+
+    private static string Text(ChangeEventArgs e) => e.Value?.ToString() ?? "";
+
+    private static string Key(DraftFighter fighter) => $"{fighter.GameId}/{fighter.Id}";
+
+    private string KindLabel(DraftFighter fighter) => fighter.Kind == "follower" ? T("joué par le moteur", "played by the engine") : fighter == Leader ? T("en tête", "leads") : "";
+
+    private string GroupLabel(DraftFighter fighter) => fighter.GameId is not null ? T("De la partie", "From the game") : T("Vos personnages et les prétirés", "Your characters and the pregenerated ones");
+
+    protected override async Task OnInitializedAsync()
+    {
+        await TryAsync(async () =>
+        {
+            _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
+            bool back = _systems.Any(s => s.Id == Draft.SystemId);
+            if (!back)
+                Draft.Reset((_systems.FirstOrDefault(s => s.IsDefault) ?? _systems.FirstOrDefault())?.Id ?? "");
+            await LoadAsync();
+            // The page reloaded: the fight kept goes on.
+            if (!back)
+                await ReadFightAsync();
+        });
+    }
+
+    protected override Task OnLanguageChangedAsync() => TryAsync(async () =>
+    {
+        _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
+        await LoadAsync();
+        // An ended fight keeps its last state, which can no longer be read again.
+        if (Draft.Fight is { IsOver: false })
+            await ReadFightAsync();
+    });
+
+    /// <summary>What the system offers, in the interface's language; what is already chosen is named again.</summary>
+    private async Task LoadAsync()
+    {
+        _setup = await Api.GetAsync<PracticeSetupDto>($"{Base}/practice-fight/setup");
+        _games = [.. (await Api.GetAsync<List<GameSummaryDto>>($"{Base}/games")).OrderByDescending(g => g.LastPlayed)];
+        _characters = [.. (await Api.GetAsync<List<CharacterSummaryDto>>($"{Base}/characters")).Select(c => new DraftFighter(c.Id, null, c.Name, c.Summary, "character"))];
+        if (_games.All(g => g.Id != Draft.Game))
+            Draft.Game = "";
+        Draft.Cast = await LoadCastAsync(Draft.Game);
+        for (int i = Draft.Party.Count - 1; i >= 0; i--)
+        {
+            // Gone since (a game or a character deleted): it could not be copied any more.
+            if (Draft.Cast.Concat(_characters).FirstOrDefault(f => Key(f) == Key(Draft.Party[i])) is { } now)
+                Draft.Party[i] = now;
+            else
+                Draft.Party.RemoveAt(i);
+        }
+        for (int i = 0; i < Draft.Foes.Count; i++)
+            Draft.Foes[i] = Draft.Foes[i] with { Name = _setup.Creatures.FirstOrDefault(c => c.Id == Draft.Foes[i].Creature)?.Label ?? Draft.Foes[i].Name };
+    }
+
+    private async Task<List<DraftFighter>> LoadCastAsync(string game) => game.Length == 0 ? []
+        : [.. (await Api.GetAsync<List<FighterDto>>($"{Base}/games/{Uri.EscapeDataString(game)}/fighters")).Select(f => new DraftFighter(f.Id, game, f.Name, f.Summary, f.Kind))];
+
+    private async Task ReadFightAsync()
+    {
+        if (await Api.GetAsync<PracticeFightDto?>($"{Base}/practice-fight") is { } fight)
+            Show(fight, fromStart: true);
+    }
+
+    private Task ChooseSystemAsync(string system)
+    {
+        Draft.Reset(system);
+        _search = "";
+        return TryAsync(async () =>
+        {
+            await LoadAsync();
+            await ReadFightAsync();
+        });
+    }
+
+    /// <summary>A game chosen: its party takes the place of the people from the previous one.</summary>
+    private Task ChooseGameAsync(string game) => TryAsync(async () =>
+    {
+        var cast = await LoadCastAsync(game);
+        Draft.Game = game;
+        Draft.Cast = cast;
+        Draft.Party.RemoveAll(f => f.GameId is not null || cast.Any(c => c.Name == f.Name));
+        Draft.Party.InsertRange(0, cast.Take(Math.Max(0, MaxParty - Draft.Party.Count)));
+    });
+
+    private void Add(string key)
+    {
+        _added++;
+        if (Available.FirstOrDefault(f => Key(f) == key) is { } fighter)
+            Draft.Party.Add(fighter);
+    }
+
+    private void Lead(DraftFighter fighter)
+    {
+        Draft.Party.Remove(fighter);
+        Draft.Party.Insert(0, fighter);
+    }
+
+    private void AddFoe(ContentReferenceDto creature)
+    {
+        if (Draft.Foes.FirstOrDefault(f => f.Creature == creature.Id) is { } already)
+            Count(already, (already.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        else
+            Draft.Foes.Add(new DraftFoe(creature.Id, creature.Label, 1));
+    }
+
+    private void Count(DraftFoe foe, string text)
+    {
+        if (int.TryParse(text, out int count))
+            Draft.Foes[Draft.Foes.IndexOf(foe)] = foe with { Count = Math.Clamp(count, 1, MaxFoes) };
+    }
+
+    private Task StartAsync() => TryAsync(async () => Show(await Api.PostAsync<PracticeFightDto>($"{Base}/practice-fight",
+        new PracticeFightRequest([.. Draft.Party.Select(f => new PracticeFighterDto(f.Id, f.GameId))], [.. Draft.Foes.Select(f => new PracticeFoeDto(f.Creature, f.Count))],
+            Mode?.Id, Draft.Terrain, Draft.Rested)), fromStart: true));
+
+    private Task CommandAsync(string command) => TryAsync(async () => Show(await Api.PostAsync<PracticeFightDto>($"{Base}/practice-fight/command", new PlayerInputRequest(command)), fromStart: false));
+
+    private void Show(PracticeFightDto fight, bool fromStart)
+    {
+        if (fromStart)
+            Draft.Lines.Clear();
+        Draft.Fight = fight;
+        Draft.Lines.AddRange(fight.Lines);
+        _scroll = true;
+    }
+
+    private async Task TryAsync(Func<Task> action)
+    {
+        if (_busy)
+            return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_scroll || Draft.Fight is null)
+            return;
+        _scroll = false;
+        await JS.InvokeVoidAsync("rpg.scrollToEnd", LogId);
+    }
+}

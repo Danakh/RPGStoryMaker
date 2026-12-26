@@ -19,8 +19,8 @@ public sealed partial class GameHost
     public bool CanDrawPortraits => images?.Current is not null;
 
     private ImageModelChoice ImageModel() => images?.Current ?? throw new LocalizedException(
-        "Aucun modèle d’image n’est branché : ajoutez-en un dans les Outils (AUTOMATIC1111, Forge, stable-diffusion.cpp…).",
-        "No image model is plugged in: add one in the Tools (AUTOMATIC1111, Forge, stable-diffusion.cpp…).");
+        "Aucun modèle d’image n’est branché : ajoutez-en un dans la page LLM (AUTOMATIC1111, Forge, stable-diffusion.cpp…).",
+        "No image model is plugged in: add one on the LLM page (AUTOMATIC1111, Forge, stable-diffusion.cpp…).");
 
     private async Task<PortraitDto> DrawAsync(PortraitSubject subject, CancellationToken ct)
     {

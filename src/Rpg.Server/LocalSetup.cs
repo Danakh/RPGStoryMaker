@@ -6,7 +6,7 @@ using Rpg.Localization;
 namespace Rpg.Server;
 
 /// <summary>
-/// The first-run assistant of local Soroto (Tools page): what the machine can run (<see cref="VideoMemory"/>), the models
+/// The first-run assistant of local Soroto (LLM page): what the machine can run (<see cref="VideoMemory"/>), the models
 /// recommended for it (<see cref="ModelRecommendations"/>), and setting models up from the browser — the browser is on the same
 /// machine, so an API key typed there stays on it. Mapped in local mode only: the public server has no such routes.
 /// </summary>

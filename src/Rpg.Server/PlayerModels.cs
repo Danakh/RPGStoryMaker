@@ -7,7 +7,7 @@ using Rpg.Server.Data;
 namespace Rpg.Server;
 
 /// <summary>
-/// The player's models on the web page Tools: the state of their bridge, its modules, Server Test Model, the choice per role
+/// The player's models on the web page LLM: the state of their bridge, its modules, Server Test Model, the choice per role
 /// (<c>/api/models</c>); the bridge's builds to download (<c>/api/bridge/downloads</c>, <c>/downloads/bridge/{platform}</c>);
 /// "ModelsChanged" sent to the account's open pages (game hub) when its bridge connects, disconnects or changes its modules.
 /// </summary>

@@ -1,11 +1,8 @@
-@page "/stories"
 @inherits LocalizedComponent
 @inject ApiClient Api
 @inject StoryDraft Draft
 @inject IJSRuntime JS
 @inject ModelsService Models
-
-<PageTitle>Soroto — @T("Récits", "Stories")</PageTitle>
 
 <div class="story-maker @(Draft.SettingsHidden ? "settings-hidden" : "")">
     @if (!Draft.SettingsHidden)
@@ -123,7 +120,7 @@
             }
             else
             {
-                @T("Images : il faut un modèle d’image, à brancher dans les ", "Pictures: they need an image model, to plug in from the ")<a href="tools">@T("Outils", "Tools")</a>@(".")
+                @T("Images : il faut un modèle d’image, à brancher dans la ", "Pictures: they need an image model, to plug in from the ")<a href="llm">@T("page LLM", "LLM page")</a>@(".")
             }
         </p>
         <details class="story-context">

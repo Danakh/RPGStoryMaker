@@ -84,4 +84,26 @@ public class WebInterfaceTests
         Assert.Empty((await client.GetFromJsonAsync<List<GameSummaryDto>>($"{api}/games"))!);
         Assert.True((await client.PostAsJsonAsync($"{api}/games", new NewGameRequest("pregen-maren"))).IsSuccessStatusCode);
     }
+
+    /// <summary>The JRPG fight tried from the page: rows, menus, and every member commanded.</summary>
+    [Fact]
+    public async Task APracticeFight_IsPlayedInFormation()
+    {
+        var backend = new DemoBackend([HitloawGameRules.Instance], new RuleSystemRegistry().Register(HitloawSystem.Instance));
+        using var client = new HttpClient(backend.Api) { BaseAddress = new Uri("https://demo.example/") };
+        const string api = "api/systems/hitloaw/practice-fight";
+        var setup = (await client.GetFromJsonAsync<PracticeSetupDto>($"{api}/setup"))!;
+        Assert.Equal(["formation-fights", ""], setup.Modes.Select(m => m.Id));
+
+        var response = await client.PostAsJsonAsync(api, new PracticeFightRequest([new("pregen-maren"), new("pregen-sive")], [new("kobold-digger-2", 2)], "formation-fights", Seed: 1));
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        var fight = (await response.Content.ReadFromJsonAsync<PracticeFightDto>())!;
+        Assert.True(fight.Encounter!.Menus);
+        Assert.Equal(4, fight.Encounter.Participants.Count);
+        Assert.All(fight.Encounter.Participants, p => Assert.NotNull(p.Row));
+
+        // More monsters than the floor allows: said, not cut down in silence.
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest,
+            (await client.PostAsJsonAsync(api, new PracticeFightRequest([new("pregen-maren")], [new("kobold-digger-2", 9)]))).StatusCode);
+    }
 }

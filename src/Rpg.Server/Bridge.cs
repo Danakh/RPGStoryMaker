@@ -201,8 +201,8 @@ public sealed class BridgeProvider(BridgeRegistry registry, IHubContext<BridgeHu
         failure: LlmFailure.Unreachable);
 
     private BridgeModuleDto Module(ConnectedBridge bridge) => bridge.Modules.FirstOrDefault(m => m.Id == moduleId) ?? throw new LlmException(
-        $"Le modèle « {moduleId} » n’est plus déclaré par votre pont Soroto : choisissez-en un autre dans les Outils.",
-        $"The model \"{moduleId}\" is no longer declared by your Soroto bridge: choose another one in the Tools.",
+        $"Le modèle « {moduleId} » n’est plus déclaré par votre pont Soroto : choisissez-en un autre dans la page LLM.",
+        $"The model \"{moduleId}\" is no longer declared by your Soroto bridge: choose another one on the LLM page.",
         failure: LlmFailure.NotFound);
 
     private async Task<BridgeResultDto> InvokeAsync(ConnectedBridge bridge, BridgeRegistry.PendingCall call, LlmRequest request, bool stream,

@@ -6,7 +6,7 @@ Soroto is a solo roleplaying game: an AI model plays the game master (GM), a rul
 
 ## 1. My setup → what to choose
 
-Soroto is played **in your browser**: open **[the Soroto page](https://www.ratzngodz.fr/soroto/)**, nothing to install, your games stay in your browser. Its game master is the model you plug in on the **Tools** page:
+Soroto is played **in your browser**: open **[the Soroto page](https://www.ratzngodz.fr/soroto/)**, nothing to install, your games stay in your browser. Its game master is the model you plug in on the **LLM** page:
 
 | Your setup | The model to plug in | GM quality |
 |---|---|---|
@@ -22,7 +22,7 @@ Rather an application on your computer? **Soroto** also exists for Windows, Linu
 
 ## 2. Plug in your model (the Soroto page)
 
-On the page, **Tools** → **"Plug in your model"**. The page calls the model itself: nothing goes through a Soroto server, and your settings and keys stay in your browser.
+On the page, **LLM** → **"Plug in your model"**. The page calls the model itself: nothing goes through a Soroto server, and your settings and keys stay in your browser.
 
 - **OpenRouter**: create a key at [openrouter.ai/keys](https://openrouter.ai/keys), choose "OpenRouter", paste the key, type a model id (ending with `:free` for free models), "Save and test".
 - **Ollama**: `ollama pull <tag>` (for example `gemma4:12b`), then start Ollama so that it accepts the page and keeps a 32k context: `OLLAMA_ORIGINS=*` and `OLLAMA_CONTEXT_LENGTH=32768` (on Windows, as user environment variables, then restart Ollama). Choose "Ollama", type the tag, "Save and test".
@@ -33,18 +33,20 @@ On the page, **Tools** → **"Plug in your model"**. The page calls the model it
   1. Download `soroto-bridge-<version>-<platform>.zip` from the [latest release](https://github.com/Danakh/RPGStoryMaker/releases/latest), unzip it and run `soroto-bridge` (same SmartScreen and Gatekeeper steps as in section 3).
   2. Install and sign in to your model: Claude Code ([claude.com/claude-code](https://claude.com/claude-code), then `claude` once in a terminal), or Codex (`npm install -g @openai/codex`, then `codex login`).
   3. In the bridge, "Detect" then "Test". Its **"Soroto web page"** section shows a key: "Copy the key".
-  4. On the page, **Tools** → "The Soroto bridge": paste the key, "Connect". If the browser asks for access to devices on your local network, accept: that is the bridge (`http://localhost:5056`, on this computer only). Keep the bridge open while you play.
+  4. On the page, **LLM** → "The Soroto bridge": paste the key, "Connect". If the browser asks for access to devices on your local network, accept: that is the bridge (`http://localhost:5056`, on this computer only). Keep the bridge open while you play.
 
-Then choose the model of each role ("Game master", and if you wish a lighter one for "Summaries") at the top of the Tools page. If a model does not answer, its line says what to check (the key, CORS, the server started).
+Then choose the model of each role ("Game master", and if you wish a lighter one for "Summaries") at the top of the LLM page. If a model does not answer, its line says what to check (the key, CORS, the server started).
 
-**Portraits (optional, first version).** An image server can draw the portrait of your hero (during the character's creation, or in the game's sidebar) and of the NPCs (the journal's NPCs tab). The author model writes the picture's prompt, the image server draws it. Your portraits stay in your browser (or, with the downloaded Soroto, on your computer), apart from your games. In **Tools** → **"Assistant: image model (portraits)"**, which also explains the installation step by step (its "Install an image server on this computer" section, with the files to download, the recipes to copy and the command to start the server); the model chosen shows under **"AI models"**:
+**Portraits (optional, first version).** An image server can draw the portrait of your hero (during the character's creation, or in the game's sidebar) and of the NPCs (the journal's NPCs tab). The author model writes the picture's prompt, the image server draws it. Your portraits stay in your browser (or, with the downloaded Soroto, on your computer), apart from your games. In **LLM** → **"Assistant: image model (portraits)"**, which also explains the installation step by step (its "Install an image server on this computer" section, with the files to download, the recipes to copy and the command to start the server); the model chosen shows under **"AI models"**:
 - **AUTOMATIC1111, Forge or SD.Next**: start the web UI with `--api --cors-allow-origins=*`, choose "Stable Diffusion web UI", "Save and test".
 - **stable-diffusion.cpp** (recommended; its Vulkan build works on AMD, Intel and NVIDIA cards): download `sd-…-bin-win-vulkan-x64.zip` from its [releases](https://github.com/leejet/stable-diffusion.cpp/releases). Put the files of one or more models in its `models` folder and their **recipe** in `models/recipes` (the assistant gives both for Z-Image Turbo, DreamShaper XL Lightning and FLUX.1 schnell). Start it with `sd-server --model-dir models --listen-port 1235 --cors-origins <the page's address>` (LM Studio already uses port 1234). Choose "stable-diffusion.cpp": the server's models appear in a list, each with its own steps and settings; pick one. On a 16 GB card a portrait takes 6 to 15 seconds once the model is loaded; the first one after a change of model waits 30 to 90 seconds for the loading. Z-Image Turbo follows the description best (tusks, ears), DreamShaper is the fastest but draws humans more readily.
 - **OpenAI**: your API key and the model `gpt-image-1`. Each portrait costs money.
 
 With one graphics card, keep **"Free the graphics card while drawing"** ticked. Your LM Studio or Ollama model is then unloaded while the picture is drawn, then loaded again with the same context. The game waits meanwhile, so a portrait takes a minute or two.
 
-The same image model can illustrate the stories of the **Stories** page: set **Pictures** (0 by default, 6 at most) before writing. Once the story is written, the pictures are drawn one by one and placed in the text; the arrows under a picture move it, × removes it. The people of a game keep the looks of the portraits you had drawn (hair, clothes; not exactly the same face). **Illustrate** does the same for a story already written.
+The same image model can illustrate the stories of the **Tools** page (**Stories** tab): set **Pictures** (0 by default, 6 at most) before writing. Once the story is written, the pictures are drawn one by one and placed in the text; the arrows under a picture move it, × removes it. The people of a game keep the looks of the portraits you had drawn (hair, clothes; not exactly the same face). **Illustrate** does the same for a story already written.
+
+**Trying a fight.** The **Tools** page, **Fight** tab, plays a fight outside any game, without an AI model. Take the party of one of your games, add characters of the library, choose monsters of the glossary and how many, then "Start the fight". With the SRD the fight is on a grid (or ordinary); with Hitloaw (in the Soroto on your computer) it is in JRPG formation. The fighters are copies: your games and characters do not change.
 
 ## 3. Or: Soroto on your computer
 
@@ -54,8 +56,8 @@ The same image model can illustrate the stories of the **Stories** page: set **P
    - **macOS**: Gatekeeper blocks unsigned downloads; once, in a terminal, in the unzipped folder: `xattr -dr com.apple.quarantine .` then `./soroto`.
    - **Linux**: `./soroto`; the notification icon depends on the desktop (GNOME needs the AppIndicator extension).
 3. Your browser opens on Soroto (an address like `http://127.0.0.1:5055`). Soroto stays in the notification area: its window lists your models, starts Soroto with your session if you wish, and tells when a new version is out. Closing the browser does not stop it: **Quit** from the icon.
-4. **Tools** page → **"Assistant: which model to choose?"**: it reads your graphics card, recommends the models above and adds the one you pick (Claude Code, Codex, OpenRouter, LM Studio, Ollama: no CORS to allow, no bridge needed). The Soroto window ("Models") also adds, edits and tests models; "Detect" finds Claude Code, Codex, LM Studio and Ollama.
-5. For pictures with **stable-diffusion.cpp** (see "Portraits" above), do not start the server yourself: in the Soroto window, section **"Pictures"**, choose its folder (the one with `sd-server` or `bin`, and `models`). Soroto starts the server each time, stops it when you quit, and picks a first model (change it in the Tools). The model is loaded at the first drawing, not when Soroto starts: it would take the graphics card from the game master.
+4. **LLM** page → **"Assistant: which model to choose?"**: it reads your graphics card, recommends the models above and adds the one you pick (Claude Code, Codex, OpenRouter, LM Studio, Ollama: no CORS to allow, no bridge needed). The Soroto window ("Models") also adds, edits and tests models; "Detect" finds Claude Code, Codex, LM Studio and Ollama.
+5. For pictures with **stable-diffusion.cpp** (see "Portraits" above), do not start the server yourself: in the Soroto window, section **"Pictures"**, choose its folder (the one with `sd-server` or `bin`, and `models`). Soroto starts the server each time, stops it when you quit, and picks a first model (change it on the LLM page). The model is loaded at the first drawing, not when Soroto starts: it would take the graphics card from the game master.
 
 Your games, characters and settings stay on your computer: `%APPDATA%\Soroto\local` on Windows, `~/.config/Soroto/local` on Linux and macOS.
 
@@ -105,13 +107,13 @@ Soroto keeps the GM's prompt within the model's context (it reads LM Studio's; g
 
 ## 8. Playing on a Soroto server (the bridge)
 
-A Soroto server runs no model: you lend it yours through the **Soroto bridge** (`soroto-bridge-<version>-<platform>.zip` on the releases, or from the server's Tools page).
+A Soroto server runs no model: you lend it yours through the **Soroto bridge** (`soroto-bridge-<version>-<platform>.zip` on the releases, or from the server's LLM page).
 
 1. Sign in to the site (invitation link from the administrator).
 2. Run the bridge (a single folder, nothing to install; same SmartScreen and Gatekeeper steps as above).
 3. In the bridge: server address, e-mail, password, "Sign in".
 4. "Detect" finds Claude Code, Codex, LM Studio and Ollama; add the model, then "Test": the form says what to do if something is missing. Its "context" field takes the model's context (0 = found on LM Studio).
-5. The site's **Tools** page: choose the GM's model (and, if you wish, a lighter one for summaries). Keep the bridge open while you play (it hides in the notification area).
+5. The site's **LLM** page: choose the GM's model (and, if you wish, a lighter one for summaries). Keep the bridge open while you play (it hides in the notification area).
 
 ## From the command line
 
@@ -135,7 +137,7 @@ Soroto est un jeu de rôle en solo : un modèle d'IA tient le rôle de maître d
 
 ### 1. Ma machine → quoi choisir
 
-Soroto se joue **dans votre navigateur** : ouvrez **[la page de Soroto](https://www.ratzngodz.fr/soroto/)**, rien à installer, vos parties restent dans votre navigateur. Son maître du jeu est le modèle que vous branchez dans la page **Outils** :
+Soroto se joue **dans votre navigateur** : ouvrez **[la page de Soroto](https://www.ratzngodz.fr/soroto/)**, rien à installer, vos parties restent dans votre navigateur. Son maître du jeu est le modèle que vous branchez dans la page **LLM** :
 
 | Votre situation | Le modèle à brancher | Qualité du MJ |
 |---|---|---|
@@ -151,7 +153,7 @@ Vous préférez une application sur votre ordinateur ? **Soroto** existe aussi p
 
 ### 2. Brancher votre modèle (la page de Soroto)
 
-Dans la page, **Outils** → **« Brancher votre modèle »**. La page appelle le modèle elle-même : rien ne passe par un serveur Soroto, et vos réglages et vos clés restent dans votre navigateur.
+Dans la page, **LLM** → **« Brancher votre modèle »**. La page appelle le modèle elle-même : rien ne passe par un serveur Soroto, et vos réglages et vos clés restent dans votre navigateur.
 
 - **OpenRouter** : créez une clé sur [openrouter.ai/keys](https://openrouter.ai/keys), choisissez « OpenRouter », collez la clé, saisissez un identifiant de modèle (finissant par `:free` pour les modèles gratuits), « Enregistrer et tester ».
 - **Ollama** : `ollama pull <tag>` (par exemple `gemma4:12b`), puis lancez Ollama pour qu'il accepte la page et garde 32k de contexte : `OLLAMA_ORIGINS=*` et `OLLAMA_CONTEXT_LENGTH=32768` (sous Windows, en variables d'environnement utilisateur, puis relancez Ollama). Choisissez « Ollama », saisissez le tag, « Enregistrer et tester ».
@@ -162,18 +164,20 @@ Dans la page, **Outils** → **« Brancher votre modèle »**. La page appelle l
   1. Téléchargez `soroto-bridge-<version>-<plateforme>.zip` sur la [dernière version](https://github.com/Danakh/RPGStoryMaker/releases/latest), décompressez-le et lancez `soroto-bridge` (mêmes étapes SmartScreen et Gatekeeper qu'à la section 3).
   2. Installez votre modèle et connectez-vous : Claude Code ([claude.com/claude-code](https://claude.com/claude-code), puis `claude` une fois dans un terminal), ou Codex (`npm install -g @openai/codex`, puis `codex login`).
   3. Dans le pont, « Détecter » puis « Tester ». Sa section **« Page web Soroto »** montre une clé : « Copier la clé ».
-  4. Dans la page, **Outils** → « Le pont Soroto » : collez la clé, « Connecter ». Si le navigateur demande l'accès aux appareils de votre réseau local, acceptez : c'est le pont (`http://localhost:5056`, sur cet ordinateur seulement). Gardez le pont ouvert pendant la partie.
+  4. Dans la page, **LLM** → « Le pont Soroto » : collez la clé, « Connecter ». Si le navigateur demande l'accès aux appareils de votre réseau local, acceptez : c'est le pont (`http://localhost:5056`, sur cet ordinateur seulement). Gardez le pont ouvert pendant la partie.
 
-Choisissez ensuite le modèle de chaque rôle (« Maître du jeu », et si vous voulez un plus léger pour « Résumés ») en haut de la page Outils. Si un modèle ne répond pas, sa ligne dit quoi vérifier (la clé, le CORS, le serveur démarré).
+Choisissez ensuite le modèle de chaque rôle (« Maître du jeu », et si vous voulez un plus léger pour « Résumés ») en haut de la page LLM. Si un modèle ne répond pas, sa ligne dit quoi vérifier (la clé, le CORS, le serveur démarré).
 
-**Portraits (facultatif, première version).** Un serveur d'images peut dessiner le portrait de votre héros (pendant la création du personnage, ou dans la colonne de la partie) et ceux des PNJ (onglet PNJ du journal). Le modèle auteur écrit la consigne de l'image, le serveur d'images la dessine. Vos portraits restent dans votre navigateur (ou, avec le Soroto téléchargé, sur votre ordinateur), à part de vos parties. Dans **Outils** → **« Assistant : modèle d'image (portraits) »**, qui explique aussi l'installation pas à pas (sa partie « Installer un serveur d'images sur cet ordinateur », avec les fichiers à télécharger, les recettes à copier et la commande qui lance le serveur) ; le modèle choisi s'affiche sous **« Modèles d'IA »** :
+**Portraits (facultatif, première version).** Un serveur d'images peut dessiner le portrait de votre héros (pendant la création du personnage, ou dans la colonne de la partie) et ceux des PNJ (onglet PNJ du journal). Le modèle auteur écrit la consigne de l'image, le serveur d'images la dessine. Vos portraits restent dans votre navigateur (ou, avec le Soroto téléchargé, sur votre ordinateur), à part de vos parties. Dans **LLM** → **« Assistant : modèle d'image (portraits) »**, qui explique aussi l'installation pas à pas (sa partie « Installer un serveur d'images sur cet ordinateur », avec les fichiers à télécharger, les recettes à copier et la commande qui lance le serveur) ; le modèle choisi s'affiche sous **« Modèles d'IA »** :
 - **AUTOMATIC1111, Forge ou SD.Next** : lancez la web UI avec `--api --cors-allow-origins=*`, choisissez « Stable Diffusion web UI », « Enregistrer et tester ».
 - **stable-diffusion.cpp** (conseillé ; sa version Vulkan marche avec les cartes AMD, Intel et NVIDIA) : téléchargez `sd-…-bin-win-vulkan-x64.zip` dans ses [versions](https://github.com/leejet/stable-diffusion.cpp/releases). Mettez les fichiers d'un ou plusieurs modèles dans son dossier `models` et leur **recette** dans `models/recipes` (l'assistant donne les deux pour Z-Image Turbo, DreamShaper XL Lightning et FLUX.1 schnell). Lancez-le avec `sd-server --model-dir models --listen-port 1235 --cors-origins <l'adresse de la page>` (LM Studio prend déjà le port 1234). Choisissez « stable-diffusion.cpp » : les modèles du serveur s'affichent dans une liste, chacun avec ses étapes et ses réglages ; choisissez-en un. Avec une carte de 16 Go, un portrait prend 6 à 15 secondes une fois le modèle chargé ; le premier après un changement de modèle attend son chargement, 30 à 90 secondes. Z-Image Turbo suit le mieux la description (défenses, oreilles), DreamShaper est le plus rapide mais dessine plus volontiers des humains.
 - **OpenAI** : votre clé d'API et le modèle `gpt-image-1`. Chaque portrait est payant.
 
 Avec une seule carte graphique, laissez cochée **« Libérer la carte graphique pendant l'image »**. Votre modèle de LM Studio ou d'Ollama est alors déchargé le temps du dessin, puis rechargé avec le même contexte. La partie attend pendant ce temps : comptez une à deux minutes par portrait.
 
-Le même modèle d'image peut illustrer les histoires de la page **Récits** : réglez **Images** (0 par défaut, 6 au plus) avant d'écrire. Une fois l'histoire écrite, les images sont dessinées une à une et placées dans le texte ; les flèches sous une image la déplacent, × la retire. Les personnages d'une partie gardent l'apparence des portraits que vous avez fait dessiner (cheveux, vêtements ; pas exactement le même visage). **Illustrer** fait de même pour une histoire déjà écrite.
+Le même modèle d'image peut illustrer les histoires de la page **Outils** (onglet **Récits**) : réglez **Images** (0 par défaut, 6 au plus) avant d'écrire. Une fois l'histoire écrite, les images sont dessinées une à une et placées dans le texte ; les flèches sous une image la déplacent, × la retire. Les personnages d'une partie gardent l'apparence des portraits que vous avez fait dessiner (cheveux, vêtements ; pas exactement le même visage). **Illustrer** fait de même pour une histoire déjà écrite.
+
+**Essayer un combat.** La page **Outils**, onglet **Combat**, joue un combat hors de toute partie, sans modèle d'IA. Reprenez le groupe d'une de vos parties, ajoutez des personnages de la bibliothèque, choisissez des monstres du glossaire et leur nombre, puis « Lancer le combat ». Avec le SRD, le combat est sur une grille (ou ordinaire) ; avec Hitloaw (dans le Soroto installé sur votre ordinateur), il est en formation JRPG. Les combattants sont des copies : vos parties et vos personnages ne changent pas.
 
 ### 3. Ou : Soroto sur votre ordinateur
 
@@ -183,8 +187,8 @@ Le même modèle d'image peut illustrer les histoires de la page **Récits** : r
    - **macOS** : Gatekeeper bloque les téléchargements non signés ; une fois, dans un terminal, dans le dossier décompressé : `xattr -dr com.apple.quarantine .` puis `./soroto`.
    - **Linux** : `./soroto` ; l'icône de notification dépend du bureau (GNOME demande l'extension AppIndicator).
 3. Votre navigateur s'ouvre sur Soroto (une adresse comme `http://127.0.0.1:5055`). Soroto reste dans la zone de notification : sa fenêtre liste vos modèles, lance Soroto avec votre session si vous le voulez, et signale une nouvelle version. Fermer le navigateur ne l'arrête pas : **Quitter** depuis l'icône.
-4. Page **Outils** → **« Assistant : quel modèle choisir ? »** : il lit votre carte graphique, recommande les modèles ci-dessus et ajoute celui que vous choisissez (Claude Code, Codex, OpenRouter, LM Studio, Ollama : pas de CORS à autoriser, pas de pont). La fenêtre de Soroto (« Modèles ») ajoute, modifie et teste aussi les modèles ; « Détecter » trouve Claude Code, Codex, LM Studio et Ollama.
-5. Pour les images avec **stable-diffusion.cpp** (voir « Portraits » plus haut), ne lancez pas le serveur vous-même : dans la fenêtre de Soroto, rubrique **« Images »**, choisissez son dossier (celui qui contient `sd-server` ou `bin`, et `models`). Soroto lance le serveur à chaque démarrage, l'arrête quand vous quittez, et choisit un premier modèle (changez-le dans les Outils). Le modèle se charge au premier dessin, pas au démarrage de Soroto : il prendrait la carte graphique au maître du jeu.
+4. Page **LLM** → **« Assistant : quel modèle choisir ? »** : il lit votre carte graphique, recommande les modèles ci-dessus et ajoute celui que vous choisissez (Claude Code, Codex, OpenRouter, LM Studio, Ollama : pas de CORS à autoriser, pas de pont). La fenêtre de Soroto (« Modèles ») ajoute, modifie et teste aussi les modèles ; « Détecter » trouve Claude Code, Codex, LM Studio et Ollama.
+5. Pour les images avec **stable-diffusion.cpp** (voir « Portraits » plus haut), ne lancez pas le serveur vous-même : dans la fenêtre de Soroto, rubrique **« Images »**, choisissez son dossier (celui qui contient `sd-server` ou `bin`, et `models`). Soroto lance le serveur à chaque démarrage, l'arrête quand vous quittez, et choisit un premier modèle (changez-le dans la page LLM). Le modèle se charge au premier dessin, pas au démarrage de Soroto : il prendrait la carte graphique au maître du jeu.
 
 Vos parties, personnages et réglages restent sur votre ordinateur : `%APPDATA%\Soroto\local` sous Windows, `~/.config/Soroto/local` sous Linux et macOS.
 
@@ -234,13 +238,13 @@ Page **Parties** → « Nouvelle partie » :
 
 ### 8. Jouer sur un serveur Soroto (le pont)
 
-Un serveur Soroto ne fait tourner aucun modèle : vous lui prêtez le vôtre par le **pont Soroto** (`soroto-bridge-<version>-<plateforme>.zip` dans les versions publiées, ou depuis la page Outils du serveur).
+Un serveur Soroto ne fait tourner aucun modèle : vous lui prêtez le vôtre par le **pont Soroto** (`soroto-bridge-<version>-<plateforme>.zip` dans les versions publiées, ou depuis la page LLM du serveur).
 
 1. Connectez-vous au site (lien d'invitation reçu de l'administrateur).
 2. Lancez le pont (un seul dossier, rien à installer ; mêmes étapes SmartScreen et Gatekeeper que plus haut).
 3. Dans le pont : adresse du serveur, e-mail, mot de passe, « Se connecter ».
 4. « Détecter » trouve Claude Code, Codex, LM Studio et Ollama ; ajoutez le modèle, puis « Tester » : le formulaire dit quoi faire si quelque chose manque. Son champ « contexte » prend le contexte du modèle (0 = lu sur LM Studio).
-5. Page **Outils** du site : choisissez le modèle du MJ (et, si vous voulez, un modèle plus léger pour les résumés). Gardez le pont ouvert pendant la partie (il se range dans la zone de notification).
+5. Page **LLM** du site : choisissez le modèle du MJ (et, si vous voulez, un modèle plus léger pour les résumés). Gardez le pont ouvert pendant la partie (il se range dans la zone de notification).
 
 ### En ligne de commande
 

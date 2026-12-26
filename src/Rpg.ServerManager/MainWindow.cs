@@ -342,8 +342,8 @@ public sealed class MainWindow : Window
         var panel = new StackPanel { Spacing = 8 };
         panel.Children.Add(Section(T("Pont Soroto (téléchargement)", "Soroto bridge (download)")));
         panel.Children.Add(Muted(T(
-            "La page Outils du site propose aux joueurs le pont compilé pour Windows, Linux et macOS. « Publier le pont » le recompile depuis les sources du dépôt ; le serveur le trouve aussitôt, sans redémarrage.",
-            "The site's Tools page offers players the bridge built for Windows, Linux and macOS. \"Publish the bridge\" builds it again from the repository's sources; the server finds it at once, no restart.")));
+            "La page LLM du site propose aux joueurs le pont compilé pour Windows, Linux et macOS. « Publier le pont » le recompile depuis les sources du dépôt ; le serveur le trouve aussitôt, sans redémarrage.",
+            "The site's LLM page offers players the bridge built for Windows, Linux and macOS. \"Publish the bridge\" builds it again from the repository's sources; the server finds it at once, no restart.")));
         panel.Children.Add(_bridgeBuilds);
         var onUpdate = new CheckBox
         {
@@ -366,7 +366,7 @@ public sealed class MainWindow : Window
         var builds = ServerProcess.BridgeBuilds(_settings);
         var lines = new List<string>();
         lines.Add(builds.Count == 0
-            ? T("Aucun pont publié : la page Outils n’en propose pas.", "No bridge published: the Tools page offers none.")
+            ? T("Aucun pont publié : la page LLM n’en propose pas.", "No bridge published: the LLM page offers none.")
             : string.Join(Environment.NewLine, builds.Select(b => $"{b.Platform} — {b.File.Length / (1024.0 * 1024.0):0.#} Mo, {b.File.LastWriteTime:g}")));
         if (_settings.LastBridgeCommit.Length > 0 && _settings.LastPublishedCommit.Length > 0 && _settings.LastBridgeCommit != _settings.LastPublishedCommit)
             lines.Add(T("Publié depuis une autre version des sources que le serveur.", "Published from another version of the sources than the server."));

@@ -10,7 +10,7 @@ namespace Rpg.Hosting;
 /// The models of Soroto in the browser, set up in the page and kept in the visitor's browser (<paramref name="load"/> /
 /// <paramref name="save"/>: a JSON text): OpenAI-compatible servers the page calls itself (OpenRouter, Ollama, LM Studio…, their
 /// API key included) and the Soroto bridge of the visitor's computer (<see cref="BridgePageClient"/>: its modules). Without
-/// either, nothing plays: every call is refused with a message that sends the player to the Tools page. Answers
+/// either, nothing plays: every call is refused with a message that sends the player to the LLM page. Answers
 /// <c>/api/models</c> as the server does, with the choice per role; as an <see cref="IModelSet"/>, each call goes to the model
 /// its role uses at that moment.
 /// </summary>
@@ -248,7 +248,7 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
     }
 
     /// <summary>
-    /// The models a server offers (its <c>/models</c>), asked when the Tools page picks a type or an address, before anything is
+    /// The models a server offers (its <c>/models</c>), asked when the LLM page picks a type or an address, before anything is
     /// saved; a failure is not an error: the page lets the player type the model's id, and says what the server lacks.
     /// </summary>
     public async Task<PageModelScanDto> ScanAsync(PageModelScanRequest request, Language language, CancellationToken cancellationToken = default)
@@ -339,7 +339,7 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
     /// <summary>The model a role uses now; null when no model is set up.</summary>
     public string? EffectiveModel(ModelRole role) => role.In(Effective(Options(Languages.Default).ToList()));
 
-    /// <summary>One provider per role, resolved at each call: a model chosen in the Tools page is used by the next call.</summary>
+    /// <summary>One provider per role, resolved at each call: a model chosen in the LLM page is used by the next call.</summary>
     public ILlmProvider For(ModelRole role) => new RoleProvider(this, role);
 
     /// <summary>Each call waits while a picture holds the graphics card (<see cref="Gpu"/>).</summary>
@@ -371,11 +371,11 @@ public sealed class PageModels(Func<string?>? load = null, Action<string>? save 
     private sealed class NoModel(ModelRole role) : ILlmProvider
     {
         private LlmException Refused() => role == ModelRole.Author
-            ? new("Aucun modèle d’IA n’écrit le contenu : ajoutez-en un dans les Outils, ou copiez la consigne dans un chatbot puis importez sa réponse.",
-                "No AI model writes the content: add one in the Tools, or copy the prompt into a chatbot, then import its answer.",
+            ? new("Aucun modèle d’IA n’écrit le contenu : ajoutez-en un dans la page LLM, ou copiez la consigne dans un chatbot puis importez sa réponse.",
+                "No AI model writes the content: add one on the LLM page, or copy the prompt into a chatbot, then import its answer.",
                 failure: LlmFailure.NotFound)
-            : new("Aucun modèle d’IA n’est branché : ajoutez-en un dans les Outils (une clé OpenRouter, Ollama, LM Studio, ou Claude Code et Codex par le pont Soroto).",
-                "No AI model is plugged in: add one in the Tools (an OpenRouter key, Ollama, LM Studio, or Claude Code and Codex through the Soroto bridge).",
+            : new("Aucun modèle d’IA n’est branché : ajoutez-en un dans la page LLM (une clé OpenRouter, Ollama, LM Studio, ou Claude Code et Codex par le pont Soroto).",
+                "No AI model is plugged in: add one on the LLM page (an OpenRouter key, Ollama, LM Studio, or Claude Code and Codex through the Soroto bridge).",
                 failure: LlmFailure.NotFound);
 
         public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default) => throw Refused();

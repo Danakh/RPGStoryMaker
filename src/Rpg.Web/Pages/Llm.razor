@@ -1,0 +1,37 @@
+@page "/llm"
+@inherits LocalizedComponent
+@inject ModelsService Models
+@inject ClientFeatures Features
+
+<PageTitle>Soroto — LLM</PageTitle>
+
+@* One column for the models, two for the assistants (text model, then image model), one under the other. *@
+<div class="llm-layout">
+    <div class="llm-column">
+        @* The player's models come from their Soroto bridge (or Server Test Model): no model settings on the server; in the browser, the page's own. *@
+        <ModelsPanel />
+        @if (Features.Demo)
+        {
+            <PageModelsPanel />
+        }
+    </div>
+    @if (Features.Demo || Models.Current is { Local: true })
+    {
+        <div class="llm-column llm-assistants">
+            @if (Models.Current is { Local: true })
+            {
+                <ModelSetupPanel />
+            }
+            @* The image model of the page, or of this computer (local Soroto). *@
+            <ImageSetupPanel />
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() => Models.Changed += OnModelsChanged;
+
+    private void OnModelsChanged() => InvokeAsync(StateHasChanged);
+
+    protected override void OnDispose() => Models.Changed -= OnModelsChanged;
+}

@@ -388,6 +388,25 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         }
     }
 
+    /// <summary>The player's practice fight for a system (<see cref="PracticeFights"/>), one call at a time.</summary>
+    public T Practice<T>(string systemId, Func<PracticeFights, T> call)
+    {
+        lock (PracticeLocks.GetOrAdd(TraceScope(systemId), _ => new object()))
+        {
+            try
+            {
+                return call(new PracticeFights(Rules(systemId), Store(systemId)));
+            }
+            catch (Exception ex)
+            {
+                space.ReportError(ex);
+                throw;
+            }
+        }
+    }
+
+    private static readonly ConcurrentDictionary<string, object> PracticeLocks = new();
+
     private readonly GameEngineOptions _engineOptions = engineOptions ?? new();
 
     /// <summary>Called with each engine the host creates (a game master without model reads the engine it plays for).</summary>
@@ -405,7 +424,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         new(session, gameRules, trace?.Record(models) ?? models, _engineOptions);
 
     /// <summary>Game ids are slugs: anything else could reach files outside the saves directory.</summary>
-    private static string CheckId(string id) => IdPattern().IsMatch(id)
+    internal static string CheckId(string id) => IdPattern().IsMatch(id)
         ? id
         : throw new LocalizedException($"Identifiant de partie invalide : « {id} ».", $"Invalid game id: \"{id}\".");
 

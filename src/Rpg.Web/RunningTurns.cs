@@ -2,7 +2,7 @@ namespace Rpg.Web;
 
 /// <summary>
 /// The turns the GM is playing for this page, known to the whole interface: a turn goes on when the player leaves the play page
-/// (<see cref="OpenGames"/>), and the models must not change under it (the Tools page asks to interrupt it first).
+/// (<see cref="OpenGames"/>), and the models must not change under it (the LLM page asks to interrupt it first).
 /// </summary>
 public sealed class RunningTurns
 {

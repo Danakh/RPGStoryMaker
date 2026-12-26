@@ -288,8 +288,8 @@ public sealed class LocalModules(JsonFile<LocalModelSettings> file, SecretProtec
     public ILlmProvider Provider(int accountId, string module)
     {
         var settings = Settings.FirstOrDefault(m => m.Id == module) ?? throw new LlmException(
-            $"Le modèle « {module} » n’existe plus : choisissez-en un autre dans les Outils.",
-            $"The model \"{module}\" no longer exists: choose another one in the Tools.", failure: LlmFailure.NotFound);
+            $"Le modèle « {module} » n’existe plus : choisissez-en un autre dans la page LLM.",
+            $"The model \"{module}\" no longer exists: choose another one on the LLM page.", failure: LlmFailure.NotFound);
         var provider = LlmProviderFactory.Create(settings.ToOptions(secrets), _http?.CreateClient() ?? new HttpClient());
         if (SwitchLmStudio && settings.Preset == LlmPresets.LmStudio.Id)
             provider = new LmStudioSwitchingProvider(provider, RuntimeControl, settings.BaseUrl, settings.Model, settings.ContextTokens);

@@ -55,16 +55,16 @@ public sealed class AccountModels(AccountService accounts, IModelModules modules
                     "No AI model is set up: add one in the Soroto window (notification area icon).",
                     failure: LlmFailure.NotFound)
                 : new LlmException(
-                    "Aucun modèle d’IA n’est disponible pour votre compte : lancez le pont Soroto sur votre ordinateur (page Outils pour l’installer).",
-                    "No AI model is available for your account: start the Soroto bridge on your computer (Tools page to install it).",
+                    "Aucun modèle d’IA n’est disponible pour votre compte : lancez le pont Soroto sur votre ordinateur (page LLM pour l’installer).",
+                    "No AI model is available for your account: start the Soroto bridge on your computer (LLM page to install it).",
                     failure: LlmFailure.NotFound);
         if (module == ModelChoice.ServerTestModule)
         {
             // Read on every call: Soroto Server may turn it off or change it while the server runs.
             var test = serverSettings.ServerTestModel();
             if (!OffersServerTestModel)
-                throw new LlmException("Server Test Model est désactivé sur ce serveur : choisissez un modèle de votre pont dans les Outils.",
-                    "Server Test Model is turned off on this server: choose a model of your bridge in the Tools.", failure: LlmFailure.NotFound);
+                throw new LlmException("Server Test Model est désactivé sur ce serveur : choisissez un modèle de votre pont dans la page LLM.",
+                    "Server Test Model is turned off on this server: choose a model of your bridge on the LLM page.", failure: LlmFailure.NotFound);
             return LlmProviderFactory.Create(new LlmProviderOptions
             {
                 Kind = LlmProviderKind.ServerTestModel,

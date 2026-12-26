@@ -1,6 +1,6 @@
 namespace Rpg.Contracts;
 
-// ---- The player's models (web page Tools) ----
+// ---- The player's models (web page LLM) ----
 
 /// <summary>A model the player can pick: a module of their bridge, or Server Test Model (<see cref="ServerTest"/>).</summary>
 public sealed record ModelOptionDto(string Id, string Name, string Kind, string Model, bool Ready, string? Problem, bool ServerTest = false);
@@ -107,7 +107,7 @@ public sealed record PageModelsDto(IReadOnlyList<PageModelDto> Models, PageBridg
 public sealed record PageModelRequest(string? Id, string Name, string Preset, string BaseUrl, string Model, string? ApiKey = null, int? ContextTokens = null, bool AdultContent = false);
 
 /// <summary>
-/// Asks a server for its models before saving one (the Tools page fills its list from it): <paramref name="Id"/> = the model
+/// Asks a server for its models before saving one (the LLM page fills its list from it): <paramref name="Id"/> = the model
 /// being edited, whose saved key is used when <paramref name="ApiKey"/> is empty.
 /// </summary>
 public sealed record PageModelScanRequest(string Preset, string BaseUrl, string? ApiKey = null, string? Id = null);

@@ -155,6 +155,11 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Map(HttpMethod.Get, S + "games/{id}", async (m, r) => await host.GetAsync(Sys(m), Id(m), r.Language));
         Map(HttpMethod.Get, S + "games/{id}/glossary", async (m, r) => await host.CampaignGlossaryAsync(Sys(m), Id(m), r.Language));
         Map(HttpMethod.Get, S + "games/{id}/story-cast", async (m, _) => await host.StoryCastAsync(Sys(m), Id(m)));
+        Get(S + "games/{id}/fighters", (m, r) => host.Practice(Sys(m), fights => fights.Fighters(Id(m), r.Language)));
+        Get(S + "practice-fight/setup", (m, r) => host.Practice(Sys(m), fights => fights.Setup(r.Language)));
+        Get(S + "practice-fight", (m, r) => (object?)host.Practice(Sys(m), fights => fights.Current(r.Language)) ?? new NoContent());
+        Post(S + "practice-fight", (m, r) => host.Practice(Sys(m), fights => fights.Start(r.Read<PracticeFightRequest>(), r.Language)));
+        Post(S + "practice-fight/command", (m, r) => host.Practice(Sys(m), fights => fights.Act(Text(r, r.Read<PlayerInputRequest>().Text), r.Language)));
         PostAsync("stories", async (_, r) => await host.WriteStoryAsync(r.Read<StoryRequest>(), r.Language, r.Cancellation));
         Streamed Story(Request r, Func<CancellationToken, IAsyncEnumerable<StoryEventDto>> events) =>
             new(StoryStreaming.ContentType, (writeLine, stop) => StoryStreaming.WriteAsync(events(stop), writeLine,

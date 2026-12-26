@@ -120,7 +120,7 @@
         {
             <p>
                 Soroto ne fournit pas de modèle de langage : le maître du jeu est le modèle que vous branchez dans les
-                <a href="tools">Outils</a>. @HostFr
+                <a href="llm">LLM</a>. @HostFr
             </p>
             <ul>
                 <li><strong>Un abonnement Claude ou ChatGPT</strong> : Claude Code ou Codex, prêtés par le <strong>pont Soroto</strong>, une petite application à lancer sur votre ordinateur. Claude donne la meilleure narration mesurée.</li>
@@ -132,7 +132,7 @@
         {
             <p>
                 Soroto does not ship a language model: the game master is the model you plug in on the
-                <a href="tools">Tools</a> page. @HostEn
+                <a href="llm">LLM</a> page. @HostEn
             </p>
             <ul>
                 <li><strong>A Claude or ChatGPT subscription</strong>: Claude Code or Codex, lent by the <strong>Soroto bridge</strong>, a small application to run on your computer. Claude gives the best storytelling measured.</li>
@@ -145,7 +145,7 @@
     <section class="panel">
         <h2>@T("C’est parti", "Let’s go")</h2>
         <ol>
-            <li>@T("Branchez votre modèle dans les ", "Plug in your model on the ")<a href="tools">@T("Outils", "Tools")</a>@T(".", " page.")</li>
+            <li>@T("Branchez votre modèle dans la ", "Plug in your model on the ")<a href="llm">@T("page LLM", "LLM")</a>@T(".", " page.")</li>
             <li>@T("Créez un personnage (ou prenez un prétiré), puis lancez une partie depuis la page ", "Create a character (or take a pregenerated one), then start a game from the ")<a href="games">@T("Parties", "Games")</a>@T(".", " page.")</li>
             <li>@T("Choisissez une campagne, une aventure, un monde à explorer, ou laissez le MJ improviser. Pour commencer : la campagne de niveau 1, avec un compagnon.", "Pick a campaign, an adventure, a world to explore, or let the GM improvise. To begin: the level 1 campaign, with a companion.")</li>
         </ol>
@@ -161,12 +161,12 @@
     private string HostFr => Features.Demo
         ? "La page appelle le modèle elle-même : vos réglages, vos clés et vos parties restent dans votre navigateur."
         : Local
-            ? "L’assistant des Outils lit votre carte graphique et recommande un modèle ; vos parties et vos clés restent sur votre ordinateur."
+            ? "L’assistant de la page LLM lit votre carte graphique et recommande un modèle ; vos parties et vos clés restent sur votre ordinateur."
             : "Sur ce serveur, vous prêtez votre modèle à votre compte avec le pont Soroto : vos clés et vos adresses locales restent chez vous.";
 
     private string HostEn => Features.Demo
         ? "The page calls the model itself: your settings, keys and games stay in your browser."
         : Local
-            ? "The Tools page's assistant reads your graphics card and recommends a model; your games and keys stay on your computer."
+            ? "The LLM page's assistant reads your graphics card and recommends a model; your games and keys stay on your computer."
             : "On this server, you lend your model to your account with the Soroto bridge: your keys and local addresses stay with you.";
 }

@@ -16,7 +16,7 @@ public sealed class LocalImageFile
 }
 
 /// <summary>
-/// Local mode: the machine's image model (portraits), set from the Tools page's image assistant (routes <c>/api/images/*</c>, the
+/// Local mode: the machine's image model (portraits), set from the LLM page's image assistant (routes <c>/api/images/*</c>, the
 /// same as the browser page's). While it draws, LM Studio and Ollama unload their chat models and the chat calls of
 /// <see cref="LocalModules"/> wait (<see cref="GpuGate"/>). With the folder of stable-diffusion.cpp (Soroto's window, or found on
 /// the machine), Soroto starts its server itself (<see cref="LocalImageServer"/>).

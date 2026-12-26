@@ -3,6 +3,7 @@ using Rpg.Core.Dice;
 using Rpg.Game;
 using Rpg.Game.Adventures;
 using Rpg.Game.AutoPlay;
+using Rpg.Game.Practice;
 using Rpg.Game.Rules;
 using Rpg.Game.Storage;
 using Rpg.Localization;
@@ -248,6 +249,47 @@ public abstract class RuleSystemContract
             Assert.Equal(character.Describe()[Language.French], again.Describe()[Language.French]);
             Assert.All(store.SuggestedCompanions(summary.Id), id => Assert.NotEqual(summary.Id, store.Load(id).Name));
         });
+    }
+
+    // ───── Practice fights ─────
+
+    /// <summary>A fight tried outside any game, in every way the system has, kept between two commands as in a save.</summary>
+    [Fact]
+    public void APracticeFight_IsPlayedToItsEnd_InEveryMode()
+    {
+        var hero = Hero(false);
+        var before = hero.Save().GetRawText();
+        foreach (var mode in PracticeFight.Modes(Rules).Select(m => (string?)m.Id).Append(null))
+        {
+            var fight = PracticeFight.Start(Rules, new PracticeSetup([new("anyone", hero.Save())], [], [Foe()], mode, Rested: true), Language.English, seed: 3);
+            Assert.NotEmpty(fight.State.Lines);
+            for (int turn = 0; !fight.IsOver; turn++)
+            {
+                Assert.True(turn < 300, $"{mode ?? "ordinary"}: the fight never ends.");
+                var saved = JsonSerializer.Serialize(fight.State, GameRepository.JsonOptions);
+                fight = PracticeFight.Resume(Rules, JsonSerializer.Deserialize<PracticeState>(saved, GameRepository.JsonOptions)!);
+                fight.Act(fight.Encounter!.AutoCommand!);
+            }
+            Assert.True(fight.Encounter!.IsOver);
+            Assert.Throws<LocalizedException>(() => fight.Act("auto"));
+            Assert.Null(PracticeFight.Resume(Rules, fight.State).Encounter);
+        }
+        Assert.Equal(before, hero.Save().GetRawText());
+    }
+
+    [Fact]
+    public void APracticeFight_NeedsTwoSides_AndNobodyTwice()
+    {
+        var someone = new PracticeMember("a", Hero(false).Save());
+        void Refused(PracticeSetup setup) => Assert.Throws<LocalizedException>(() => PracticeFight.Start(Rules, setup, Language.English, 1));
+        Refused(new([], [], [Foe()]));
+        Refused(new([someone], [], []));
+        Refused(new([someone, someone], [], [Foe()]));
+        Refused(new([someone], [], [Foe(0)]));
+        Refused(new([someone], [], [Foe(PracticeFight.MaxFoes + 1)]));
+        Refused(new([someone], [], [new AdventureFoe("no-such-creature")]));
+        Refused(new([someone], [], [Foe()], Option: "no-such-mode"));
+        Refused(new([someone], [], [Foe()], Terrain: "no-such-land"));
     }
 
     // ───── Content ─────

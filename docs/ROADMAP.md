@@ -56,7 +56,7 @@ What is left of milestones 1, 2 and 5 depends almost only on the core and moves 
 | Two models | The key moments model beside an everyday one |
 | An author model | The story maker's prompt; a story's illustrations (are the moments and places well chosen, do people look like their portraits, and the same from one picture to the next); the portraits' prompts (Qwen4), LM Studio's model being unloaded while drawing |
 | An MCP client | The tools of the world chronicle (`chronicle_*`) |
-| A browser | Areas on a map aimed with a finger (first tap shows, second confirms) and in a long real fight: does the automatic turn of a companion spare its friends enough? The solo option "Roll the dice automatically" in a real game, and the arrows that show an option's description; the "Pictures" section of the Soroto window (folder of stable-diffusion.cpp chosen, server started and stopped with Soroto); the origin questions of the character creation (default option highlighted, summoned warning); the content editor's reference lists; Firefox, Safari, Ollama's `OLLAMA_ORIGINS` and LM Studio's CORS (testers' reports) |
+| A browser | The practice fight (Tools page) on a phone, and with the followers of a real game; areas on a map aimed with a finger (first tap shows, second confirms) and in a long real fight: does the automatic turn of a companion spare its friends enough? The solo option "Roll the dice automatically" in a real game, and the arrows that show an option's description; the "Pictures" section of the Soroto window (folder of stable-diffusion.cpp chosen, server started and stopped with Soroto); the origin questions of the character creation (default option highlighted, summoned warning); the content editor's reference lists; Firefox, Safari, Ollama's `OLLAMA_ORIGINS` and LM Studio's CORS (testers' reports) |
 | A screen reader | The story read at the end of each turn |
 
 ## Plan towards the complete application
@@ -88,7 +88,7 @@ Everything here must work without an account: in the page, in the downloaded Sor
 - [ ] **Sound**: narration read aloud (local or online text-to-speech, a voice per NPC), voice input
 - [ ] **Models**: token budget per game and per day, cost of a game with a paid provider; the bench of a pair of models; the author model in `rpg play`
 - [ ] **Local models (low quality)**: the problems of Qwen4 35B A3B in [GM_ISSUES.md](GM_ISSUES.md) (empty answers sent back, planned rewards forgone)
-- [ ] **Models on another machine of the network**: the page is served over HTTPS, so it cannot call an `http://` server other than `localhost`; say so in the Tools, with the ways around it (the downloaded Soroto, a tunnel)
+- [ ] **Models on another machine of the network**: the page is served over HTTPS, so it cannot call an `http://` server other than `localhost`; say so on the LLM page, with the ways around it (the downloaded Soroto, a tunnel)
 - [ ] **Content editor**: suggestions inside lists of plain ids (a campaign's `adventures`, a world's `known`, an NPC's `factions`), the catalog's items (shops, rewards), the recruits' classes; an unknown id said on the spot
 - [ ] **Generated content**: dungeons, SRD random tables (encounters, loot, NPCs, names)
 - [ ] **Hitloaw**: the playtests left and what they leave open ([OPEN_QUESTIONS.md](../systems/Hitloaw/docs/OPEN_QUESTIONS.md)), then the page; French version of the rules once they are stable

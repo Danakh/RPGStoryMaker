@@ -20,8 +20,8 @@
             <NavLink href="@GamesLink" class="@(OnPlayPage ? "active" : null)">@L.T("Parties", "Games")</NavLink>
             <NavLink href="library" class="@(CurrentPath.StartsWith("content/", StringComparison.Ordinal) ? "active" : null)">@L.T("Bibliothèque", "Library")</NavLink>
             <NavLink href="glossary">@L.T("Glossaire", "Glossary")</NavLink>
-            <NavLink href="stories">@L.T("Récits", "Stories")</NavLink>
-            <NavLink href="tools">@L.T("Outils", "Tools")</NavLink>
+            <NavLink href="tools" class="@(CurrentPath == "stories" ? "active" : null)">@L.T("Outils", "Tools")</NavLink>
+            <NavLink href="llm">LLM</NavLink>
             @if (Admin.IsAvailable)
             {
                 @* Only on the server's machine: the server does not answer the administration routes elsewhere. *@
@@ -54,9 +54,9 @@
         <strong>@L.T("Branchez votre modèle d’IA", "Plug in your AI model")</strong>
         @L.T("Soroto tourne entièrement dans ce navigateur et vos parties y restent. Donnez-lui un maître du jeu : une clé OpenRouter, Ollama ou LM Studio sur votre ordinateur, ou Claude Code et Codex par le pont Soroto.",
             "Soroto runs entirely in this browser and your games stay there. Give it a game master: an OpenRouter key, Ollama or LM Studio on your computer, or Claude Code and Codex through the Soroto bridge.")
-        @if (!OnToolsPage)
+        @if (!OnLlmPage)
         {
-            <a href="tools#page-models">@L.T("Brancher un modèle", "Plug in a model")</a>
+            <a href="llm#page-models">@L.T("Brancher un modèle", "Plug in a model")</a>
         }
     </div>
 }
@@ -66,12 +66,12 @@
         <div class="llm-banner-text">
             <strong>@L.T("Aucun modèle d’IA n’est disponible pour votre compte : les parties et la création de contenu ne fonctionneront pas.", "No AI model is available for your account: games and content creation will not work.")</strong>
             <p>@(Session.Current!.Local
-                ? L.T("Ajoutez un modèle avec l’assistant de la page Outils, ou dans la fenêtre de Soroto (icône de la zone de notification, « Modèles »). Ce message disparaît tout seul dès qu’un modèle répond.", "Add a model with the assistant of the Tools page, or in the Soroto window (notification area icon, \"Models\"). This message goes away on its own once a model answers.")
+                ? L.T("Ajoutez un modèle avec l’assistant de la page LLM, ou dans la fenêtre de Soroto (icône de la zone de notification, « Modèles »). Ce message disparaît tout seul dès qu’un modèle répond.", "Add a model with the assistant of the LLM page, or in the Soroto window (notification area icon, \"Models\"). This message goes away on its own once a model answers.")
                 : L.T("Lancez le pont Soroto sur votre ordinateur et ajoutez-y un modèle. Ce message disparaît tout seul dès qu’il est connecté.", "Start the Soroto bridge on your computer and add a model to it. This message goes away on its own once it is connected."))</p>
         </div>
-        @if (!OnToolsPage && Session.Current!.Local is false)
+        @if (!OnLlmPage && Session.Current!.Local is false)
         {
-            <div class="row"><a class="button" href="tools#bridge">@L.T("Installer le pont", "Install the bridge")</a></div>
+            <div class="row"><a class="button" href="llm#bridge">@L.T("Installer le pont", "Install the bridge")</a></div>
         }
     </div>
 }
@@ -177,7 +177,7 @@
             await Models.RefreshAsync();
     });
 
-    private bool OnToolsPage => CurrentPath == "tools";
+    private bool OnLlmPage => CurrentPath == "llm";
 
     /// <summary>The page's lang attribute follows the interface's language (screen readers pick their voice from it).</summary>
     private async Task SetPageLanguageAsync()

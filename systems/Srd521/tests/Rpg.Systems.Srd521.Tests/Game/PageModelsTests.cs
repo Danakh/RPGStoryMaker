@@ -146,7 +146,7 @@ public class PageModelsTests
         var state = await Read<GameStateDto>(await page.Client.PostAsJsonAsync(games, new NewGameRequest("pregen-thorin", Premise: "A stone bridge.")));
         var start = await page.Client.PostAsync($"{games}/{state.Id}/start", null);
         Assert.False(start.IsSuccessStatusCode);
-        Assert.Contains("Tools", (await start.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
+        Assert.Contains("LLM", (await start.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
     }
 
     [Fact]

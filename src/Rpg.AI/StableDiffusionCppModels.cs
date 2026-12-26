@@ -54,7 +54,7 @@ public sealed record RecommendedImageModel(string Id, string Name, string Descri
 /// <summary>
 /// The image models recommended for Soroto's portraits on a 16 GB graphics card, tried on 2026-12-22 (RX 9060 XT, Vulkan): times
 /// once loaded, at 768 × 960 — DreamShaper ≈ 6 s, Z-Image ≈ 13 s, FLUX.1 schnell ≈ 10 s; the first picture after a change of model
-/// adds 30 to 90 s of loading. Shown by the image assistant of the Tools with their files and recipes.
+/// adds 30 to 90 s of loading. Shown by the image assistant of the LLM page with their files and recipes.
 /// </summary>
 public static class StableDiffusionCppModels
 {

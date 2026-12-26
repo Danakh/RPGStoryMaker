@@ -32,7 +32,7 @@ Decisions and architecture: [SERVER.md](SERVER.md).
    - create the **firewall rule** with the provided button (administrator rights) or the command shown;
    - tick "Start Soroto Server when the session opens" if the machine must restart on its own.
 5. **Accounts** tab: invite yourself (e-mail only), copy the `…/invite#…` link, open it and choose your password. Do the same for each player and send them their link (single use, 7 days).
-6. Publish the bridge for the players: **Settings** tab, "Soroto bridge" section, "Publish the bridge" button (or `publishBridge.bat`). The self-contained executables go into `publish\bridge\<platform>` (Windows, Linux, macOS Intel and Apple). The site's **Tools** page offers them for download right away, without a restart. The option "Publish the bridge again when an update arrives" is ticked by default: Soroto Server then rebuilds the bridge at opening after each new commit, once the server has started.
+6. Publish the bridge for the players: **Settings** tab, "Soroto bridge" section, "Publish the bridge" button (or `publishBridge.bat`). The self-contained executables go into `publish\bridge\<platform>` (Windows, Linux, macOS Intel and Apple). The site's **LLM** page offers them for download right away, without a restart. The option "Publish the bridge again when an update arrives" is ticked by default: Soroto Server then rebuilds the bridge at opening after each new commit, once the server has started.
 
 ### Saves from before accounts
 
@@ -40,10 +40,10 @@ Games and characters made with the `rpg` command line in the same saves folder b
 
 ## Player side
 
-1. The site's **Tools** page: download the bridge for your system and run it (a single file, nothing to install).
+1. The site's **LLM** page: download the bridge for your system and run it (a single file, nothing to install).
 2. In the bridge: server address, e-mail, password, then "Sign in". "Remember me" keeps the credentials encrypted on the machine.
 3. Add a model: "Detect" finds Claude Code, Codex (OpenAI, with a ChatGPT subscription: `npm install -g @openai/codex` then `codex login`), LM Studio and Ollama. Then click "Test"; the form says what to do if something is missing.
-4. On the Tools page, choose the model of the GM, of the summaries and of the author. Keep the bridge open (it hides in the notification area) while you play.
+4. On the LLM page, choose the model of the GM, of the summaries and of the author. Keep the bridge open (it hides in the notification area) while you play.
 
 ## HTTPS
 

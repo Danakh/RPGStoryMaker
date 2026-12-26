@@ -254,6 +254,53 @@ public class DemoTests
         public void ReportError(Exception error) { }
     }
 
+    /// <summary>A game's party and a character of the library against monsters, on a map: the game and the character stay as they were.</summary>
+    [Fact]
+    public async Task APracticeFight_CopiesAGamesParty_OntoAMap()
+    {
+        var (backend, client) = Demo("en");
+        const string api = $"api/systems/{System}";
+        Assert.Equal(HttpStatusCode.NoContent, (await client.GetAsync($"{api}/practice-fight")).StatusCode);
+        var setup = (await client.GetFromJsonAsync<PracticeSetupDto>($"{api}/practice-fight/setup"))!;
+        Assert.Equal(["tactical-combat", ""], setup.Modes.Select(m => m.Id));
+        Assert.Contains(setup.Creatures, c => c.Id == "goblin-warrior" && c.Label.StartsWith("Goblin Warrior", StringComparison.Ordinal));
+        Assert.Contains(setup.Terrains, t => t.Id == "forest");
+
+        var game = await Read<GameStateDto>(await client.PostAsJsonAsync($"{api}/games",
+            new NewGameRequest("pregen-thorin", AdventureId: "willowford-shrine", Companions: [new NewCompanionDto("pregen-mira")])));
+        var saved = backend.Store(System).Read(Collections.Games, game.Id);
+        var fighters = (await client.GetFromJsonAsync<List<FighterDto>>($"{api}/games/{game.Id}/fighters"))!;
+        Assert.Equal([("Thorin", "hero"), ("Mira", "companion")], fighters.Select(f => (f.Name, f.Kind)));
+
+        var request = new PracticeFightRequest([.. fighters.Select(f => new PracticeFighterDto(f.Id, game.Id)), new PracticeFighterDto("pregen-pip")],
+            [new PracticeFoeDto("goblin-warrior", 2)], "tactical-combat", "forest", Seed: 5);
+        var fight = await Read<PracticeFightDto>(await client.PostAsJsonAsync($"{api}/practice-fight", request));
+        Assert.False(fight.IsOver);
+        Assert.NotEmpty(fight.Lines);
+        Assert.Equal(5, fight.Encounter!.Map!.Tokens.Count);
+        Assert.Equal(3, fight.Encounter.Map.Tokens.Count(t => t.IsPlayer));
+
+        // Read again (the page reloaded): the same fight, from its start.
+        var again = (await client.GetFromJsonAsync<PracticeFightDto>($"{api}/practice-fight"))!;
+        Assert.Equal(fight.Lines.Select(l => l.Text), again.Lines.Select(l => l.Text));
+        Assert.Equal(fight.Encounter.Status, again.Encounter!.Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{api}/practice-fight/command", new PlayerInputRequest("no such command"))).StatusCode);
+
+        for (int turn = 0; !fight.IsOver; turn++)
+        {
+            Assert.True(turn < 300);
+            fight = await Read<PracticeFightDto>(await client.PostAsJsonAsync($"{api}/practice-fight/command", new PlayerInputRequest(fight.AutoCommand!)));
+        }
+        Assert.NotNull(fight.Encounter);
+        Assert.Null((await client.GetFromJsonAsync<PracticeFightDto>($"{api}/practice-fight"))!.Encounter);
+        Assert.Equal(saved, backend.Store(System).Read(Collections.Games, game.Id));
+
+        // The same character from the game and from the library would be there twice.
+        var twice = await client.PostAsJsonAsync($"{api}/practice-fight", request with { Party = [new("hero", game.Id), new("pregen-thorin")] });
+        Assert.Equal(HttpStatusCode.BadRequest, twice.StatusCode);
+        Assert.Contains("Thorin", (await twice.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
+    }
+
     /// <summary>The solo play tools: all off for a new game, chosen at creation, changed during the game (logged in its history).</summary>
     [Fact]
     public async Task GameOptions_AreOffByDefault_ChosenAtCreation_AndChangedInPlay()

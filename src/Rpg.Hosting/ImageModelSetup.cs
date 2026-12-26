@@ -22,7 +22,7 @@ public sealed class ImageModelSettings
 
 /// <summary>
 /// The image model of a player (Soroto in the browser: <see cref="PageModels"/>; local Soroto): set, tested, described for the
-/// Tools, and offered to the game host as <see cref="IImageModels"/>. <paramref name="load"/>/<paramref name="save"/> keep the
+/// LLM page, and offered to the game host as <see cref="IImageModels"/>. <paramref name="load"/>/<paramref name="save"/> keep the
 /// settings where their owner keeps them; <paramref name="runtimes"/> are the local chat runtimes to unload while drawing
 /// (LM Studio, Ollama), <paramref name="gpu"/> the gate the owner's chat calls take; <paramref name="prepare"/> runs before each
 /// call to the image server (local Soroto starts it there).

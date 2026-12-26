@@ -76,7 +76,7 @@ else if (_error is null)
         }
         <button @onclick="PromptAsync" disabled="@(_busy || (_revised is null && Kind == "campaign" && _worldId.Length == 0))">@T("Générer la consigne", "Generate the instructions")</button>
         <button class="secondary" @onclick="GenerateAsync" disabled="@(_busy || (_revised is null && Kind == "campaign" && _worldId.Length == 0))"
-                title="@T("Le modèle auteur (Outils) écrit le contenu ; ses erreurs lui sont renvoyées automatiquement.", "The author model (Tools) writes the content; its errors are sent back to it automatically.")">
+                title="@T("Le modèle auteur (page LLM) écrit le contenu ; ses erreurs lui sont renvoyées automatiquement.", "The author model (LLM page) writes the content; its errors are sent back to it automatically.")">
             @T("Ou : faire écrire par le modèle auteur", "Or: have the author model write it")
         </button>
         @if (_generating)

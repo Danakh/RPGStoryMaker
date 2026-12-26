@@ -117,6 +117,17 @@ public static class Endpoints
             RunAsync(context, async () => Results.Ok(await host.CampaignGlossaryAsync(system, id, LanguageOf(context)))));
         games.MapGet("/games/{id}/story-cast", (string system, string id, GameHost host, HttpContext context) =>
             RunAsync(context, async () => Results.Ok(await host.StoryCastAsync(system, id))));
+        // A fight tried outside any game: no model, nothing of the games nor of the characters changed.
+        games.MapGet("/games/{id}/fighters", (string system, string id, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.Practice(system, fights => fights.Fighters(id, LanguageOf(context))))));
+        games.MapGet("/practice-fight/setup", (string system, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.Practice(system, fights => fights.Setup(LanguageOf(context))))));
+        games.MapGet("/practice-fight", (string system, GameHost host, HttpContext context) =>
+            Run(context, () => host.Practice(system, fights => fights.Current(LanguageOf(context))) is { } fight ? Results.Ok(fight) : Results.NoContent()));
+        games.MapPost("/practice-fight", (string system, PracticeFightRequest request, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.Practice(system, fights => fights.Start(request, LanguageOf(context)))))).RequireRateLimiting(Security.TurnPolicy);
+        games.MapPost("/practice-fight/command", (string system, PlayerInputRequest request, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.Practice(system, fights => fights.Act(InProcessApi.CheckInput(request.Text), LanguageOf(context)))))).RequireRateLimiting(Security.TurnPolicy);
         // The story maker: a whole story written by the author model, nothing of the game changed.
         api.MapPost("/stories", (StoryRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
             RunAsync(context, async () => Results.Ok(await host.WriteStoryAsync(request, LanguageOf(context), ct)))).RequireRateLimiting(Security.GenerationPolicy);

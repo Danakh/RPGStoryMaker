@@ -7,7 +7,7 @@ using Rpg.Localization;
 namespace Rpg.Server;
 
 /// <summary>
-/// The recommended local models of the assistant (local Soroto, Tools page) on this machine: where each one stands in LM Studio
+/// The recommended local models of the assistant (local Soroto, LLM page) on this machine: where each one stands in LM Studio
 /// (preferred when it answers and can fetch the model) or Ollama, downloading it, loading it — a model loaded from the assistant
 /// is added to the machine's models when it is not there yet. Downloads run in LM Studio or Ollama; this keeps their progress.
 /// </summary>

@@ -1,37 +1,27 @@
 @page "/tools"
+@page "/tools/{Tab}"
+@page "/stories"
 @inherits LocalizedComponent
-@inject ModelsService Models
-@inject ClientFeatures Features
 
-<PageTitle>Soroto — @T("Outils", "Tools")</PageTitle>
+@* What can be tried apart from a game: a story told, a fight. Nothing of the games changes. "/stories": the address of the stories before. *@
+<PageTitle>Soroto — @(Fight ? T("Combat", "Fight") : T("Récits", "Stories"))</PageTitle>
 
-@* One column for the models, two for the assistants (text model, then image model), one under the other. *@
-<div class="tools-layout">
-    <div class="tools-column">
-        @* The player's models come from their Soroto bridge (or Server Test Model): no model settings on the server; in the browser, the page's own. *@
-        <ModelsPanel />
-        @if (Features.Demo)
-        {
-            <PageModelsPanel />
-        }
-    </div>
-    @if (Features.Demo || Models.Current is { Local: true })
-    {
-        <div class="tools-column tools-assistants">
-            @if (Models.Current is { Local: true })
-            {
-                <ModelSetupPanel />
-            }
-            @* The image model of the page, or of this computer (local Soroto). *@
-            <ImageSetupPanel />
-        </div>
-    }
-</div>
+<nav class="sheet-tabs tools-tabs" aria-label="@T("Outils", "Tools")">
+    <a class="@(Fight ? "" : "active")" aria-current="@(Fight ? null : "page")" href="tools/stories">@T("Récits", "Stories")</a>
+    <a class="@(Fight ? "active" : "")" aria-current="@(Fight ? "page" : null)" href="tools/fight">@T("Combat", "Fight")</a>
+</nav>
+
+@if (Fight)
+{
+    <FightTester />
+}
+else
+{
+    <StoryMaker />
+}
 
 @code {
-    protected override void OnInitialized() => Models.Changed += OnModelsChanged;
+    [Parameter] public string? Tab { get; set; }
 
-    private void OnModelsChanged() => InvokeAsync(StateHasChanged);
-
-    protected override void OnDispose() => Models.Changed -= OnModelsChanged;
+    private bool Fight => Tab == "fight";
 }
