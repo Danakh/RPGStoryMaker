@@ -38,7 +38,7 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 ### Dependency map between pieces of work
 
 ```
-4.6 changing ground (done) ──▶ M6 dungeons
+M4 maps, changing ground (done) ──▶ M6 dungeons
 M3b page on a phone, PWA ──▶ map of the fight on a small screen
 ```
 
@@ -104,7 +104,7 @@ What both systems need is in the core ([RULE_SYSTEMS.md](RULE_SYSTEMS.md), "Shar
 
 ## 4. Milestone 4 — Tactical combat on a map
 
-The first version is there; how it is made is in `src/Rpg.Tactics/CLAUDE.md` and `systems/Srd521/CLAUDE.md` ("Fights on a map"). What the next steps change:
+Every step is done; how it is made is in `src/Rpg.Tactics/CLAUDE.md` and `systems/Srd521/CLAUDE.md` ("Fights on a map"). Left as it is:
 
 - **Party control**: Hitloaw's fights in formation have the same idea inside their own `Fight` (`Commanded`, `Delegated`): share what is the same if a third one needs it.
 
