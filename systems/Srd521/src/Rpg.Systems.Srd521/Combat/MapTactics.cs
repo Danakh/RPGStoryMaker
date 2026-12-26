@@ -112,7 +112,7 @@ internal abstract class MapTactics
         return Discipline >= MonsterDiscipline.Trained ? 1 + Shelter(cell) : 1;
     }
 
-    protected Footprint Space(Cell cell) => new(cell, _grid.Side(_self));
+    protected Footprint Space(Cell cell) => _grid.SpaceAt(_self, cell);
 
     protected bool Harmed(Cell cell) => _grid.From(_self, cell, () => _fight.InHarmsWay(_self));
 

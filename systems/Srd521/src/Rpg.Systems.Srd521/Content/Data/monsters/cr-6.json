@@ -41,7 +41,7 @@
   {
     "id": "invisible-stalker", "name": {"en": "Invisible Stalker", "fr": "Traqueur invisible"},
     "type": {"en": "Large Elemental, Neutral", "fr": "Élémentaire de taille G, Neutre"},
-    "size": "large", "armorClass": 14, "hitPoints": 97, "hitDice": "13d10+26", "speed": 50, "flySpeed": 50, "initiative": 7,
+    "size": "large", "armorClass": 14, "hitPoints": 97, "hitDice": "13d10+26", "speed": 50, "flySpeed": 50, "hover": true, "initiative": 7,
     "abilities": {"strength": 16, "dexterity": 19, "constitution": 14, "intelligence": 10, "wisdom": 15, "charisma": 11},
     "skills": {"perception": 8, "stealth": 10},
     "challengeRating": "6", "experience": 2300, "proficiencyBonus": 3, "darkvision": 60,

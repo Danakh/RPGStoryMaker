@@ -303,7 +303,11 @@ public sealed partial class Fight
             if (grid is null)
                 fight.Field.Place(combatant, saved.Band);
             else
+            {
                 grid.Put(combatant, state.Grid!.Squares.TryGetValue(combatant.Id, out var square) && Rpg.Tactics.Cell.TryParse(square, out var cell) ? cell : state.Grid.Map.Start);
+                if (state.Grid.Heights?.TryGetValue(combatant.Id, out int height) == true)
+                    grid.SetHeight(combatant, height);
+            }
             if (monster is not null)
                 fight._monsterOptions[combatant.Id] = AttackOptions.ForMonster(monster, () => combatant.Conditions);
             if (combatant.IsHero)
@@ -343,7 +347,10 @@ public sealed partial class Fight
         Lair = Lair,
         Cover = Cover,
         LingeringAreas = _lingering.Count == 0 ? null : _lingering.ToList(),
-        Grid = Grid is { } grid ? new(grid.Map, _order.Distinct().Where(c => grid.Own(c) is not null).ToDictionary(c => c.Id, c => grid.Own(c)!.Value.ToString())) : null,
+        Grid = Grid is { } grid ? new(grid.Map, _order.Distinct().Where(c => grid.Own(c) is not null).ToDictionary(c => c.Id, c => grid.Own(c)!.Value.ToString()))
+        {
+            Heights = grid.AnyoneAloft ? _order.Distinct().Where(c => grid.OwnHeight(c) > 0).ToDictionary(c => c.Id, grid.OwnHeight) : null,
+        } : null,
     };
 
     /// <summary>A party character's combatant from its sheet (its state at the start of the fight).</summary>
@@ -752,6 +759,7 @@ public sealed partial class Fight
         ExpireConditions(c, atEnd: true);
         EndHindrances(c);
         SeverLimbs();
+        CheckAloft();
         HydraHeads(c);
         SelfRestoration(c);
         // Persistent Rage: lasts its 10 minutes without needing to be extended; only Unconscious ends it early.
@@ -1522,11 +1530,9 @@ public sealed partial class Fight
             || IndifferentTo(attacker, target) || attacker.StaggeringBlowBy is not null
             || target.Monster?.Has<NoOpportunityAttacksTrait>() == true)
             return;
-        if (!Reacts(attacker, ReactionSettings.OpportunityAttack))
-            return;
         int feet = Grid is null ? Reach : Distance(attacker, target);
         var option = AttacksOf(attacker).Where(o => o.Melee && o.CanReach(feet)).MaxBy(o => ExpectedDamage(attacker, o, target, feet));
-        if (option is null)
+        if (option is null || !Reacts(attacker, ReactionSettings.OpportunityAttack))
             return;
         attacker.ReactionUsed = true;
         ResolveAttack(attacker, option, target, AttackKind.Opportunity);
@@ -2619,6 +2625,7 @@ public sealed partial class Fight
     {
         if (IsOver)
             return;
+        CheckAloft();
         CheckGrapples();
         CheckRiders();
         CheckSwallowed();

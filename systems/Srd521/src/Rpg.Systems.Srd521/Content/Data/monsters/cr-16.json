@@ -112,7 +112,7 @@
   {
     "id": "planetar", "name": {"en": "Planetar", "fr": "Planétar"},
     "type": {"en": "Large Celestial (Angel), Lawful Good", "fr": "Céleste (Ange) de taille G, Loyal Bon"},
-    "size": "large", "armorClass": 19, "hitPoints": 262, "hitDice": "21d10+147", "speed": 40, "flySpeed": 120, "initiative": 10,
+    "size": "large", "armorClass": 19, "hitPoints": 262, "hitDice": "21d10+147", "speed": 40, "flySpeed": 120, "hover": true, "initiative": 10,
     "abilities": {"strength": 24, "dexterity": 20, "constitution": 24, "intelligence": 19, "wisdom": 22, "charisma": 25},
     "skills": {"perception": 11},
     "savingThrows": {"strength": 12, "constitution": 12, "wisdom": 11, "charisma": 12},

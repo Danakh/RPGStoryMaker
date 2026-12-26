@@ -1418,8 +1418,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         // One fight: the first group that names a surprise sets it for the whole fight.
         var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
         var groups = actions.Select(EnemyGroup).ToList();
-        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, groups, random, surprise, Ambient, companions: Group.FightCompanions,
-            cover: CoverOf(actions), allies: Group.FightAllies, sunlight: Sunlit, underwater: UnderwaterOf(actions), lair: LairOf(actions), map: BattleMap(groups, random)));
+        var dice = new RewindableDice(random);
+        return new Srd521Encounter(this, dice, Fight.Start(catalog, Sheet, groups, dice, surprise, Ambient, companions: Group.FightCompanions,
+            cover: CoverOf(actions), allies: Group.FightAllies, sunlight: Sunlit, underwater: UnderwaterOf(actions), lair: LairOf(actions), map: BattleMap(groups, dice)));
     }
 
     /// <summary>
@@ -1440,12 +1441,17 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var intro = LocalizedText.Create(l => l.Pick("Le combat reprend contre les survivants : ", "The fight resumes against the survivors: ")
             + string.Join(", ", standing.Select(s => $"{s.Name ?? catalog.Monsters[s.MonsterId].Name[l]} ({s.HitPoints}/{catalog.Monsters[s.MonsterId].HitPoints} {l.Pick("PV", "HP")})")) + ".");
         var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
-        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, resumed, random, surprise, Ambient, intro, Group.FightCompanions, CoverOf(actions), Group.FightAllies, Sunlit, UnderwaterOf(actions), LairOf(actions),
-            BattleMap(resumed, random)));
+        var dice = new RewindableDice(random);
+        return new Srd521Encounter(this, dice, Fight.Start(catalog, Sheet, resumed, dice, surprise, Ambient, intro, Group.FightCompanions, CoverOf(actions), Group.FightAllies, Sunlit, UnderwaterOf(actions), LairOf(actions),
+            BattleMap(resumed, dice)));
     }
 
-    public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>
-        new Srd521Encounter(this, Fight.Restore(catalog, Srd521Encounter.Load(state), random));
+    public IEncounter LoadEncounter(JsonElement state, IRandomSource random)
+    {
+        var saved = Srd521Encounter.Load(state);
+        var dice = new RewindableDice(random);
+        return new Srd521Encounter(this, dice, Fight.Restore(catalog, saved, dice), saved);
+    }
 
     /// <summary>The group of a start_combat action; "name" (an NPC, given by the engine for a planned fight) names a single foe.</summary>
     private EnemyGroup EnemyGroup(GmAction action)

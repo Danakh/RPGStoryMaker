@@ -94,7 +94,11 @@ public sealed record EncounterFeature(LocalizedText Name, IReadOnlyList<string> 
 /// <param name="Cell">The top left square of its space.</param>
 /// <param name="Side">The side of its space, in squares.</param>
 /// <param name="Mark">What is written on it: an enemy's number, a name's first letter.</param>
-public sealed record EncounterToken(string Id, LocalizedText Name, string Mark, string Cell, int Side, bool IsPlayer, bool IsActive, bool IsDown, int HitPoints, int MaxHitPoints);
+public sealed record EncounterToken(string Id, LocalizedText Name, string Mark, string Cell, int Side, bool IsPlayer, bool IsActive, bool IsDown, int HitPoints, int MaxHitPoints)
+{
+    /// <summary>How high above the ground it flies, as told; null on the ground.</summary>
+    public LocalizedText? Height { get; init; }
+}
 
 /// <param name="Path">The squares walked, the last one being <paramref name="Cell"/>.</param>
 /// <param name="Warnings">What the way brings about (an attack on leaving someone's reach).</param>

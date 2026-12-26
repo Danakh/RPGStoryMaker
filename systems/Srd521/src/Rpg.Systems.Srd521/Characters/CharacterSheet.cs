@@ -243,7 +243,7 @@ public sealed record CharacterSheet
     public bool AskInspiration { get; init; }
 
     /// <summary>
-    /// How the player wants this character's Reactions taken in fights, by Reaction (<see cref="ReactionSettings"/>): never (−1), always (0) or
+    /// How the player wants this character's Reactions taken in fights, by Reaction (<see cref="ReactionSettings"/>): never (−1), always (0), asked each time (−2) or
     /// from a threshold; null or absent: the engine judges.
     /// </summary>
     public IReadOnlyDictionary<string, int>? Reactions { get; init; }

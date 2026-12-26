@@ -786,7 +786,7 @@ public sealed partial class Fight
         foreach (var member in Party.Where(p => !p.IsDown && !p.Incapacitated && !p.ReactionUsed && CanSee(p, caster)))
         {
             var stats = StatsOf(member);
-            if (stats.Spells.FirstOrDefault(s => s.Spell.Id == CounterspellId) is not { } known || !Reacts(member, ReactionSettings.Counterspell, spell.Level))
+            if (stats.Spells.FirstOrDefault(s => s.Spell.Id == CounterspellId) is not { } known)
                 continue;
             CastPlan plan;
             try
@@ -797,6 +797,8 @@ public sealed partial class Fight
             {
                 continue;
             }
+            if (!Reacts(member, ReactionSettings.Counterspell, spell.Level))
+                continue;
             member.ReactionUsed = true;
             As(member, () => ActorSheet = Spellcasting.Cast(ActorSheet, plan, stats, _random));
             int dc = stats.SpellSaveDc(known.Ability);

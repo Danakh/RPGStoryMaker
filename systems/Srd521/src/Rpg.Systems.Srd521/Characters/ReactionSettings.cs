@@ -23,9 +23,9 @@ public enum ReactionThreshold
 public sealed record ReactionKind(string Id, ReactionThreshold Threshold, IReadOnlyList<int> Steps, Func<CharacterStats, LocalizedText?> Name);
 
 /// <summary>
-/// The Reactions of a member of the party as the player wants them taken: a fight never stops to ask, so they are set beforehand, on the
+/// The Reactions of a member of the party as the player wants them taken: set beforehand, on the
 /// sheet (<see cref="CharacterSheet.Reactions"/>, command "reaction", in or out of fights). Without a setting the engine takes a
-/// Reaction as soon as it is of use. There is one Reaction per round: refusing one keeps it for another.
+/// Reaction as soon as it is of use. <see cref="Ask"/> stops the fight at each. There is one Reaction per round: refusing one keeps it for another.
 /// </summary>
 public static class ReactionSettings
 {
@@ -35,7 +35,7 @@ public static class ReactionSettings
         HuntersDefense = "hunters-defense";
 
     /// <summary>The settings that are not a threshold (<see cref="CharacterSheet.Reactions"/>).</summary>
-    public const int Always = 0, Never = -1;
+    public const int Always = 0, Never = -1, Ask = -2;
 
     private static readonly int[] DamageSteps = [5, 10, 20], LevelSteps = [2, 3, 5], ShareSteps = [75, 50, 25];
 
@@ -73,7 +73,7 @@ public static class ReactionSettings
     /// </summary>
     public static bool Allows(CharacterSheet sheet, string id, int measure, int hitPoints, int maximum) => Setting(sheet, id) switch
     {
-        null or Always => true,
+        null or Always or Ask => true,
         Never => false,
         { } from => All.First(k => k.Id == id).Threshold switch
         {
@@ -89,6 +89,7 @@ public static class ReactionSettings
         null => new("automatique", "automatic"),
         Never => new("jamais", "never"),
         Always => new("toujours", "always"),
+        Ask => new("me demander", "ask me"),
         { } n => kind.Threshold switch
         {
             ReactionThreshold.Damage => new($"dès {n} dégâts", $"from {n} damage"),
@@ -98,11 +99,11 @@ public static class ReactionSettings
     };
 
     /// <summary>The word of a setting in a command.</summary>
-    private static string Word(int? setting) => setting switch { null => "auto", Never => "never", Always => "always", { } n => n.ToString(CultureInfo.InvariantCulture) };
+    private static string Word(int? setting) => setting switch { null => "auto", Never => "never", Always => "always", Ask => "ask", { } n => n.ToString(CultureInfo.InvariantCulture) };
 
     /// <summary>
     /// "[member] &lt;reaction&gt; &lt;setting&gt;": the member named first (empty: the player character), then the Reaction by its id or its name in
-    /// either language, then auto, never, always or a threshold.
+    /// either language, then auto, never, always, ask or a threshold.
     /// </summary>
     public static (string Member, ReactionKind Kind, int? Setting) Parse(IReadOnlyList<string> words)
     {
@@ -117,6 +118,7 @@ public static class ReactionSettings
                 {
                     "auto" or "automatique" or "automatic" => null,
                     "never" or "jamais" or "non" or "off" => Never,
+                    "ask" or "demander" or "?" => Ask,
                     "always" or "toujours" or "oui" or "on" => Always,
                     _ when kind.Threshold != ReactionThreshold.None && int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n is > 0 and <= 999 => n,
                     _ => throw Usage(),
@@ -138,8 +140,8 @@ public static class ReactionSettings
     }.ToDictionary(x => x.Key, x => new[] { RulesText.Normalize(x.Value.Fr), RulesText.Normalize(x.Value.En) });
 
     private static LocalizedException Usage() => new(
-        $"réaction [membre] <réaction> <auto|jamais|toujours|seuil> (ex. réaction bouclier 50). Réactions : {string.Join(", ", All.Select(k => k.Id))}.",
-        $"reaction [member] <reaction> <auto|never|always|threshold> (e.g. reaction shield 50). Reactions: {string.Join(", ", All.Select(k => k.Id))}.");
+        $"réaction [membre] <réaction> <auto|jamais|toujours|demander|seuil> (ex. réaction bouclier 50). Réactions : {string.Join(", ", All.Select(k => k.Id))}.",
+        $"reaction [member] <reaction> <auto|never|always|ask|threshold> (e.g. reaction shield 50). Reactions: {string.Join(", ", All.Select(k => k.Id))}.");
 
     /// <summary>The sheet with this setting; refuses a Reaction the character does not have.</summary>
     public static (CharacterSheet Sheet, LocalizedText Note) Set(CharacterSheet sheet, CharacterStats stats, ReactionKind kind, int? setting)
@@ -161,7 +163,7 @@ public static class ReactionSettings
         {
             var (kind, name) = reaction;
             int? now = Setting(sheet, kind.Id);
-            var choices = new int?[] { null, Never }.Concat(kind.Steps.Select(n => (int?)n)).Where(c => c != now);
+            var choices = new int?[] { null, Ask, Never }.Concat(kind.Steps.Select(n => (int?)n)).Where(c => c != now);
             return new Rpg.Game.Rules.SheetEntry(name, Describe(kind, now), kind.Threshold switch
             {
                 ReactionThreshold.Damage => new("Une seule Réaction par round : la garder pour les coups qui comptent", "One Reaction per round: keep it for the blows that matter"),

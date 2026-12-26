@@ -21,7 +21,7 @@
   {
     "id": "oni", "name": {"en": "Oni", "fr": "Oni"},
     "type": {"en": "Large Fiend, Lawful Evil", "fr": "Fiélon de taille G, Loyal Mauvais"},
-    "size": "large", "armorClass": 17, "hitPoints": 119, "hitDice": "14d10+42", "speed": 30, "flySpeed": 30, "initiative": 0,
+    "size": "large", "armorClass": 17, "hitPoints": 119, "hitDice": "14d10+42", "speed": 30, "flySpeed": 30, "hover": true, "initiative": 0,
     "abilities": {"strength": 19, "dexterity": 11, "constitution": 16, "intelligence": 14, "wisdom": 12, "charisma": 15},
     "savingThrows": {"dexterity": 3, "constitution": 6, "wisdom": 4, "charisma": 5},
     "skills": {"arcana": 5, "deception": 8, "perception": 4},

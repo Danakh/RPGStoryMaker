@@ -848,6 +848,9 @@ public sealed record MonsterDefinition
     public required int Speed { get; init; }
     /// <summary>Fly speed in feet (0: none). Fights use the better of the two speeds.</summary>
     public int FlySpeed { get; init; }
+
+    /// <summary>It stays aloft even Incapacitated or Prone.</summary>
+    public bool Hover { get; init; }
     /// <summary>Swim Speed in feet (0: none): the speed of an underwater fight, where its weapons are not impeded.</summary>
     public int SwimSpeed { get; init; }
     public required AbilityScores Abilities { get; init; }

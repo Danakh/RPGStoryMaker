@@ -129,7 +129,7 @@ public sealed partial class GameHost
     {
         return new(map.Rows,
             [.. map.Tokens.Select(t => (Token: t, Square: At(t.Cell))).Select(t => new EncounterTokenDto(t.Token.Id, t.Token.Name[l], t.Token.Mark, t.Square.X, t.Square.Y, t.Token.Side,
-                t.Token.IsPlayer, t.Token.IsActive, t.Token.IsDown, t.Token.HitPoints, t.Token.MaxHitPoints))],
+                t.Token.IsPlayer, t.Token.IsActive, t.Token.IsDown, t.Token.HitPoints, t.Token.MaxHitPoints) { Height = t.Token.Height?[l] })],
             [.. map.Moves.Select(m => new EncounterMoveDto(m.Cell, m.Cost[l], m.Path, [.. m.Warnings.Select(w => w[l])], m.Command))],
             [.. map.Lights.Select(At)], [.. map.Areas.Select(At)])
         {

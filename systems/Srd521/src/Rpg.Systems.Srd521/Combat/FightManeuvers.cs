@@ -793,7 +793,16 @@ public sealed partial class Fight
 
     /// <summary>Whether the player lets <paramref name="c"/> take this Reaction now (<see cref="ReactionSettings"/>); whoever is not a character of the party decides alone.</summary>
     /// <param name="measure">What a threshold compares: the damage, the spell's level.</param>
-    private static bool Reacts(Combatant c, string reaction, int measure = 0) => !c.IsPlayer || ReactionSettings.Allows(c.Sheet, reaction, measure, c.HitPoints, c.MaxHitPoints);
+    /// <remarks>Asked last, once the Reaction can be taken and would be: the player may be asked (<see cref="Asker"/>).</remarks>
+    private bool Reacts(Combatant c, string reaction, int measure = 0)
+    {
+        if (!c.IsPlayer)
+            return true;
+        if (Asker is not { } ask || ReactionSettings.Setting(c.Sheet, reaction) != ReactionSettings.Ask)
+            return ReactionSettings.Allows(c.Sheet, reaction, measure, c.HitPoints, c.MaxHitPoints);
+        var kind = ReactionSettings.All.First(k => k.Id == reaction);
+        return ask(new(c, kind, kind.Name(StatsOf(c)) ?? new(reaction, reaction), measure));
+    }
 
     /// <summary>The player sets how a member of the party takes a Reaction (free, whoever's turn it is).</summary>
     public void SetReaction(Combatant member, ReactionKind kind, int? setting)

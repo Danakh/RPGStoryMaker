@@ -102,7 +102,7 @@
   {
     "id": "storm-giant", "name": {"en": "Storm Giant", "fr": "Géant des tempêtes"},
     "type": {"en": "Huge Giant, Chaotic Good", "fr": "Géant de taille TG, Chaotique Bon"},
-    "size": "huge", "armorClass": 16, "hitPoints": 230, "hitDice": "20d12+100", "speed": 50, "flySpeed": 25, "swimSpeed": 50, "initiative": 7,
+    "size": "huge", "armorClass": 16, "hitPoints": 230, "hitDice": "20d12+100", "speed": 50, "flySpeed": 25, "hover": true, "swimSpeed": 50, "initiative": 7,
     "abilities": {"strength": 29, "dexterity": 14, "constitution": 20, "intelligence": 16, "wisdom": 20, "charisma": 18},
     "skills": {"arcana": 8, "athletics": 14, "history": 8, "perception": 10},
     "savingThrows": {"strength": 14, "constitution": 10, "wisdom": 10, "charisma": 9},

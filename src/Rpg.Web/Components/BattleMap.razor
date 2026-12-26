@@ -69,6 +69,10 @@
                 <title>@Label(token)</title>
                 <circle class="body" cx="@F(token.Side / 2.0)" cy="@F(token.Side / 2.0)" r="@F(token.Side / 2.0 - 0.08)" />
                 <text x="@F(token.Side / 2.0)" y="@F(token.Side / 2.0 + 0.17)">@token.Mark</text>
+                @if (token.Height is { } up)
+                {
+                    <g><text class="height" x="@F(token.Side / 2.0)" y="0.24">↑ @up</text></g>
+                }
                 @if (!token.IsDown)
                 {
                     <rect class="hp-track" x="0.12" y="@F(token.Side - 0.16)" width="@F(token.Side - 0.24)" height="0.12" />
@@ -276,7 +280,7 @@
 
     private string Label(EncounterMoveDto move) => $"{move.Cell} ({move.Cost})" + Named(move.Cell) + (move.Warnings.Count == 0 ? "" : " — " + string.Join(", ", move.Warnings));
 
-    private static string Label(EncounterTokenDto token) => $"{token.Name} — {token.HitPoints}/{token.MaxHitPoints}";
+    private static string Label(EncounterTokenDto token) => $"{token.Name} — {token.HitPoints}/{token.MaxHitPoints}" + (token.Height is { } up ? $" — ↑ {up}" : "");
 
     private async Task Choose(EncounterMoveDto move)
     {

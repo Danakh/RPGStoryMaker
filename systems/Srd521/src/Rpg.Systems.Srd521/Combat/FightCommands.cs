@@ -419,7 +419,7 @@ public static class FightCommands
     [
         "a", "attaque", "attaquer", "attack", "ap", "approche", "approcher", "approach", "r", "recule", "reculer", "retreat", "p", "pointe", "dash",
         "d", "desengagement", "disengage", "e", "esquive", "dodge", "f", "fin", "end", "auto", "aide", "help", "h", "?", "aller", "va", "deplacer", "move", "go",
-        "confier", "delegate", "reprendre", "command", "reaction", "ouvrir", "open", "fermer", "close", "enfoncer", "force",
+        "confier", "delegate", "reprendre", "command", "reaction", "voler", "envoler", "fly", "poser", "atterrir", "land", "ouvrir", "open", "fermer", "close", "enfoncer", "force",
     ];
 
     /// <summary>On a map, the square a command ends with ("e5"), taken off its words when <paramref name="keep"/> of them are left before it.</summary>
@@ -440,6 +440,12 @@ public static class FightCommands
                 fight.MoveTo(Rpg.Tactics.Cell.TryParse(rest.LastOrDefault() ?? "", out var cell) ? cell
                     : throw new LocalizedException("Précisez la case : aller e5.", "Specify the square: move e5."));
                 return true;
+            case "voler" or "envoler" or "fly":
+                fight.FlyTo(Feet(rest));
+                return true;
+            case "poser" or "atterrir" or "land":
+                fight.FlyTo(0);
+                return true;
             case "ouvrir" or "open":
                 fight.OpenDoor(Door(rest));
                 return true;
@@ -458,6 +464,16 @@ public static class FightCommands
             default:
                 return false;
         }
+    }
+
+    /// <summary>A height: "20" in feet, "6m" in meters.</summary>
+    private static int Feet(string[] rest)
+    {
+        var text = string.Concat(rest).Trim().ToLowerInvariant();
+        bool meters = text.EndsWith('m');
+        return double.TryParse(text.TrimEnd('m', 'f', 't').Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double height)
+            ? meters ? (int)Math.Round(height / 1.5) * 5 : (int)height
+            : throw new LocalizedException("Précisez la hauteur : voler 6m.", "Specify the height: fly 20.");
     }
 
     private static Rpg.Tactics.Cell Door(string[] rest) => Rpg.Tactics.Cell.TryParse(rest.LastOrDefault() ?? "", out var cell) ? cell
@@ -601,6 +617,7 @@ public static class FightCommands
           jeter <objet> <adversaire>           à la place d’une attaque : acide, feu grégeois, eau bénite, huile (main libre)
           utiliser <objet> [adversaire|cône]   objet magique : flûte terrifiante, gemme d’illumination 2, gemme cône, poudre à éternuer, flûte des égouts 2 (charges)
           sur une carte : aller <case> (aller e5), sort boule de feu <case> (toute zone : sort, souffle, objet), sort pas brumeux <case> ; confier [nom] à sa tactique, reprendre [nom]
+          voler <hauteur>m, atterrir : prendre ou perdre de la hauteur, pour autant de déplacement (il faut une Vitesse de vol)
           ouvrir <case>, fermer <case> : une porte de la carte (interaction gratuite, sinon l’action) ; enfoncer <case> : la forcer (action, Force (Athlétisme) DD 15)
           pointe (p), désengagement (d), esquive (e), second souffle (s), fougue
           pointe bonus, désengagement bonus : par une action Bonus (Ruse)
@@ -652,6 +669,7 @@ public static class FightCommands
           throw <item> <enemy>                 in place of one attack: acid, alchemist’s fire, holy water, oil (free hand)
           use <item> [enemy|cone]              magic item: pipes of haunting, gem of brightness 2, gem cone, dust of sneezing, pipes of the sewers 2 (charges)
           on a map: move <square> (move e5), cast fireball <square> (any area: spell, breath, item), cast misty step <square>; delegate [name] to their tactics, command [name]
+          fly <feet>, land: go up or down, for as much movement (needs a Fly Speed)
           open <square>, close <square>: a door of the map (free interaction, else the action); force <square>: break it down (action, DC 15 Strength (Athletics))
           dash (p), disengage (d), dodge (e), second wind (s), action surge
           dash bonus, disengage bonus: as a Bonus Action (Cunning Action)

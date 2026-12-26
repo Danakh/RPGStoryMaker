@@ -8,7 +8,12 @@ using Rpg.Tactics;
 namespace Rpg.Systems.Srd521.Combat;
 
 /// <summary>A fight on a map as it is saved: the ground, and the square of each combatant by id.</summary>
-public sealed record GridState(TacticalMap Map, IReadOnlyDictionary<string, string> Squares);
+public sealed record GridState(TacticalMap Map, IReadOnlyDictionary<string, string> Squares)
+{
+    /// <summary>How high those aloft are, in squares.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, int>? Heights { get; init; }
+}
 
 /// <summary>
 /// The fight on a map (<see cref="GridField"/>): what moving square by square brings about, who the player commands, leaving the
@@ -92,8 +97,7 @@ public sealed partial class Fight
     {
         if (c.Disengaged || cost <= FreeMovement(c) || path.Count == 0)
             return [];
-        int side = Grid!.Side(c);
-        var spaces = path.Prepend(Grid.At(c)).Select(cell => new Footprint(cell, side)).ToList();
+        var spaces = path.Prepend(Grid!.At(c)).Select(cell => Grid.SpaceAt(c, cell)).ToList();
         return [.. Opponents(c).Where(o => CanStrikeInPassing(o, c) && spaces.Zip(spaces.Skip(1)).Any(step => Threatens(o, step.First) && !Threatens(o, step.Second)))];
     }
 
@@ -142,41 +146,42 @@ public sealed partial class Fight
         else
             Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} se déplace en {goal} ({RulesText.Distance(total, l)})", $"{c.Name[l]} moves to {goal} ({RulesText.Distance(total, l)})")
             + (free ? l.Pick(", sans provoquer d’attaque d’Opportunité.", ", without provoking Opportunity Attacks.") : ".")));
-        int paid = 0, side = Grid!.Side(c);
+        var grid = Grid!;
+        int paid = 0;
         foreach (var next in path)
         {
-            var from = new Footprint(Grid.At(c), side);
+            var from = grid.Space(c);
             if (!free)
-                foreach (var opponent in Opponents(c).Where(o => CanStrikeInPassing(o, c) && Threatens(o, from) && !Threatens(o, new Footprint(next, side))).ToList())
+                foreach (var opponent in Opponents(c).Where(o => CanStrikeInPassing(o, c) && Threatens(o, from) && !Threatens(o, grid.SpaceAt(c, next))).ToList())
                 {
                     OpportunityAttack(opponent, c);
                     if (IsOver || c.IsDown)
                         break;
                 }
             // Struck down, stunned, grappled or pushed on the way: it goes no farther.
-            if (IsOver || c.IsDown || c.Incapacitated || Speed(c) == 0 || Grid.At(c) != from.Anchor)
+            if (IsOver || c.IsDown || c.Incapacitated || Speed(c) == 0 || grid.At(c) != from.Anchor)
                 break;
             int cost = WalkCost(c, reach.Cells[next].Cost) - paid;
             paid += cost;
             if (!free)
                 c.MovementLeft = Math.Max(0, c.MovementLeft - cost);
             var inMelee = Opponents(c).Where(o => InMelee(c, o)).ToList();
-            Grid.Put(c, next);
+            grid.Put(c, next);
             foreach (var held in _order.Where(o => o.GrappledBy == c.Id && !o.Dead && Distance(o, c) > GrappleReach(c)).ToList())
-                Grid.PlaceWith(held, c);
+                grid.PlaceWith(held, c);
             if (Opponents(c).Any(o => InMelee(c, o) && !inMelee.Contains(o)))
                 Arrive(c, inMelee);
             EnterEmanations(c);
-            if (IsOver || c.IsDown || c.Incapacitated || Speed(c) == 0 || Grid.At(c) != next)
+            if (IsOver || c.IsDown || c.Incapacitated || Speed(c) == 0 || grid.At(c) != next)
                 break;
         }
         // Whoever it drags may be where it ended up.
         foreach (var held in _order.Distinct().Where(o => o.GrappledBy == c.Id && !o.Dead).ToList())
-            Grid.Settle(held);
-        if (Grid.At(c) != goal && !c.Dead)
+            grid.Settle(held);
+        if (grid.At(c) != goal && !c.Dead)
         {
-            Grid.Settle(c);
-            Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} s’arrête en {Grid.At(c)}.", $"  {c.Name[l]} stops at {Grid.At(c)}.")));
+            grid.Settle(c);
+            Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} s’arrête en {grid.At(c)}.", $"  {c.Name[l]} stops at {grid.At(c)}.")));
         }
         CheckGrapples();
     }
@@ -257,6 +262,7 @@ public sealed partial class Fight
         else
             to = spots.MaxBy(cell => foes.Count == 0 ? 0 : foes.Min(o => new Footprint(cell, Grid.Side(c)).Distance(Grid.Space(o))));
         Grid.Put(c, to);
+        Grid.SetHeight(c, 0);
         CheckGrapples();
         Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} réapparaît en {to}.", $"  {c.Name[l]} reappears at {to}.")));
         return true;
@@ -275,7 +281,7 @@ public sealed partial class Fight
             return [];
         int side = Grid.Side(c);
         var from = Grid.Space(c);
-        return [.. Grid.Map.Cells().Where(cell => cell != from.Anchor && GridField.Feet * from.Distance(new(cell, side)) <= feet && Grid.Free(c, cell) && Grid.Sees(from, new(cell, side)))];
+        return [.. Grid.Map.Cells().Where(cell => cell != from.Anchor && GridField.Feet * from.Distance(new(cell, side)) <= feet && Grid.Free(c, cell, 0) && Grid.Sees(from, new(cell, side)))];
     }
 
     // ───────────── Light ─────────────

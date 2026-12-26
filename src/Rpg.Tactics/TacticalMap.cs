@@ -78,6 +78,9 @@ public sealed record TacticalMap
     /// <summary>How deep its pits are, in feet.</summary>
     public int PitFeet { get; init; } = 10;
 
+    /// <summary>How high its ceiling is, in feet; 0 under the open sky.</summary>
+    public int CeilingFeet { get; init; }
+
     [JsonIgnore] public int Width => Rows.Count == 0 ? 0 : Rows[0].Length;
     [JsonIgnore] public int Height => Rows.Count;
 

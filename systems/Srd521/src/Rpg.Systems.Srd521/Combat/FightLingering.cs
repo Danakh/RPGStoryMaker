@@ -117,7 +117,7 @@ public sealed partial class Fight
 
     /// <summary>Whether <paramref name="c"/> stands in <paramref name="area"/>: on a map, whoever has a square in it; on zones, an enemy at its distance from the player character, or a creature of the party's side at its distance from the monster that laid it.</summary>
     private bool InArea(LingeringArea area, Combatant c) => area.Squares is { } squares
-        ? Grid!.Space(c).Cells().Any(cell => squares.Contains(cell.ToString()))
+        ? Grid!.Height(c) < WallSquares && Grid.Space(c).Cells().Any(cell => squares.Contains(cell.ToString()))
         : area.CasterId is null
         ? c.IsEnemy && Distance(Player, c) == area.Band.Feet()
         : c.OnPartySide && CasterOf(area) is { } caster && Distance(caster, c) == area.Band.Feet();

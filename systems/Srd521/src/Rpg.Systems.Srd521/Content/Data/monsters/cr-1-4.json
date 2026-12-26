@@ -116,7 +116,7 @@
   {
     "id": "animated-flying-sword", "name": {"en": "Animated Flying Sword", "fr": "Épée volante"},
     "type": {"en": "Small Construct, Unaligned", "fr": "Artificiel de taille P, non aligné"},
-    "size": "small", "armorClass": 17, "hitPoints": 14, "hitDice": "4d6", "speed": 5, "flySpeed": 50, "initiative": 4,
+    "size": "small", "armorClass": 17, "hitPoints": 14, "hitDice": "4d6", "speed": 5, "flySpeed": 50, "hover": true, "initiative": 4,
     "abilities": {"strength": 12, "dexterity": 15, "constitution": 11, "intelligence": 1, "wisdom": 5, "charisma": 1},
     "savingThrows": {"dexterity": 4},
     "challengeRating": "1/4", "experience": 50,

@@ -108,12 +108,12 @@ public class RandomFightsTests
         return new($"{monster.Id}, seed {seed}, {range}, level {level}: {Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(told.ToString())))[..16]} {end}", error);
     }
 
-    /// <summary>Everyone stands on ground of their own, nobody in a wall nor in someone else's space.</summary>
+    /// <summary>Everyone stands on ground of their own, nobody in a wall nor in someone else's space; from 10 feet up, one may hover over an obstacle.</summary>
     private static void CheckMap(Fight fight)
     {
         var standing = fight.Order.Distinct().Where(c => !c.Dead && c.SwallowedBy is null && !Fight.Absent(c) && c.MountId is null).ToList();
         foreach (var c in standing)
-            if (fight.SpaceOf(c)!.Value.Cells().Any(cell => fight.Map!.Blocks(cell)))
+            if (fight.SpaceOf(c)!.Value.Cells().Any(cell => fight.HeightOf(c) >= 10 ? fight.Map!.Opaque(cell) : fight.Map!.Blocks(cell)))
                 throw new InvalidOperationException($"{c.Id} stands in a wall at {fight.SpaceOf(c)!.Value.Anchor}.");
         for (int i = 0; i < standing.Count; i++)
             for (int j = i + 1; j < standing.Count; j++)

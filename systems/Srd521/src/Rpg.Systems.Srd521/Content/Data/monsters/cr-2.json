@@ -99,7 +99,7 @@
   {
     "id": "will-o-wisp", "name": {"en": "Will-o’-Wisp", "fr": "Feu follet"},
     "type": {"en": "Tiny Undead, Chaotic Evil", "fr": "Mort-vivant de taille TP, Chaotique Mauvais"},
-    "size": "tiny", "armorClass": 19, "hitPoints": 27, "hitDice": "11d4", "speed": 5, "flySpeed": 50, "initiative": 9,
+    "size": "tiny", "armorClass": 19, "hitPoints": 27, "hitDice": "11d4", "speed": 5, "flySpeed": 50, "hover": true, "initiative": 9,
     "abilities": {"strength": 1, "dexterity": 28, "constitution": 10, "intelligence": 13, "wisdom": 14, "charisma": 11},
     "challengeRating": "2", "experience": 450, "darkvision": 120,
     "resistances": ["acid", "bludgeoning", "cold", "fire", "necrotic", "piercing", "slashing"], "immunities": ["lightning", "poison"], "conditionImmunities": ["grappled", "paralyzed", "petrified", "poisoned", "prone", "restrained", "unconscious"], "exhaustionImmunity": true,

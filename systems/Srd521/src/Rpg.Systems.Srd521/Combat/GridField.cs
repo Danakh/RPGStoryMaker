@@ -18,6 +18,7 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
     public const int Feet = 5;
 
     private readonly Dictionary<Combatant, Cell> _at = [];
+    private readonly Dictionary<Combatant, int> _height = [];
     private readonly Dictionary<(Cell, Cell), bool> _sight = [];
 
     public TacticalMap Map => map;
@@ -53,7 +54,7 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
     {
         int side = Side(c);
         var spaces = foes.Select(Space).ToList();
-        bool Beside(Cell cell) => spaces.Exists(o => new Footprint(cell, side).Distance(o) <= 1);
+        bool Beside(Cell cell) => spaces.Exists(o => SpaceAt(c, cell).Distance(o) <= 1);
         if (Reach(c).Cells.Any(x => x.Value.CanStop && Beside(x.Key)))
             return null;
         var through = GridPaths.Flood(map, At(c), new Walker(this, c) { Doors = true });
@@ -68,7 +69,7 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
         var reach = Reach(c);
         int side = Side(c);
         var leaves = Leaves(door);
-        var spot = reach.Cells.Where(x => x.Value.CanStop && leaves.Any(leaf => new Footprint(x.Key, side).Distance(new(leaf, 1)) <= 1))
+        var spot = reach.Cells.Where(x => x.Value.CanStop && leaves.Any(leaf => SpaceAt(c, x.Key).Distance(new(leaf, 1)) <= 1))
             .OrderBy(x => x.Value.Cost).ThenBy(x => x.Key.Y).ThenBy(x => x.Key.X).Select(x => (Cell?)x.Key).FirstOrDefault();
         return (reach, spot is { } cell ? reach.PathTo(cell) : []);
     }
@@ -93,7 +94,33 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
     public Footprint Space(Combatant c)
     {
         var bearer = Bearer(c);
-        return new(At(bearer), Side(bearer));
+        return new(At(bearer), Side(bearer), Height(bearer));
+    }
+
+    /// <summary>Its space if it stood on another square, at the height it is now.</summary>
+    public Footprint SpaceAt(Combatant c, Cell cell) => new(cell, Side(c), Height(c));
+
+    /// <summary>How high above the ground it is, in squares: its mount's height in the saddle, its swallower's inside.</summary>
+    public int Height(Combatant c)
+    {
+        if (_height.Count == 0)
+            return 0;
+        var bearer = Bearer(c);
+        return _height.GetValueOrDefault(fight.MountOf(bearer) ?? bearer);
+    }
+
+    /// <summary>The height it holds by itself: what is saved.</summary>
+    public int OwnHeight(Combatant c) => _height.GetValueOrDefault(c);
+
+    public bool AnyoneAloft => _height.Count > 0;
+
+    public void SetHeight(Combatant c, int squares)
+    {
+        var flier = fight.MountOf(c) ?? c;
+        if (squares > 0)
+            _height[flier] = squares;
+        else
+            _height.Remove(flier);
     }
 
     /// <summary>Whoever carries it inside: its swallower, the body it possesses.</summary>
@@ -128,9 +155,19 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
         _at.Keys.Where(o => o != c && !o.Dead && o.SwallowedBy is null && !Fight.Absent(o) && (fight.Order.Count == 0 || fight.Order.Contains(o)) && o.MountId != c.Id && c.MountId != o.Id);
 
     /// <summary>Whether a creature may stand there: on the map, off walls and obstacles, in nobody else's space.</summary>
-    public bool Free(Combatant c, Cell cell) => Fits(new(cell, Side(c))) && !Others(c).Any(o => Space(o).Overlaps(new(cell, Side(c))));
+    public bool Free(Combatant c, Cell cell) => Free(c, cell, Height(c));
 
-    private bool Fits(Footprint space) => space.Cells().All(cell => !map.Blocks(cell));
+    /// <summary>The same at another height.</summary>
+    public bool Free(Combatant c, Cell cell, int height)
+    {
+        var space = new Footprint(cell, Side(c), height);
+        return Fits(space) && !Others(c).Any(o => Space(o).Overlaps(space));
+    }
+
+    /// <summary>From 10 feet up, only what reaches the ceiling is in the way.</summary>
+    private const int OverObstacles = 2;
+
+    private bool Fits(Footprint space) => space.Cells().All(cell => space.Height >= OverObstacles ? !map.Opaque(cell) : !map.Blocks(cell));
 
     /// <summary>A creature whose space is taken (it grew, was spat out, stopped among others) moves to the nearest one it fits in.</summary>
     public void Settle(Combatant c)
@@ -229,6 +266,7 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
     {
         int feet = Distance(a, b);
         return LocalizedText.Create(l => (feet <= Fight.Reach ? l.Pick("au contact", "in melee") : l.Pick($"à {RulesText.Distance(feet, l)}", RulesText.Distance(feet, l)))
+            + (Height(b) is > 0 and var up ? l.Pick($", {RulesText.Distance(up * Feet, l)} au-dessus du sol", $", {RulesText.Distance(up * Feet, l)} up") : "")
             + (Sees(a, b) ? "" : l.Pick(", hors de vue", ", out of sight")));
     }
 
@@ -259,7 +297,8 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
     {
         var from = Space(attacker);
         var to = Space(target);
-        var between = Others(attacker).Where(o => o != target && !o.IsDown && o.MountId != target.Id && target.MountId != o.Id).Select(Space).ToList();
+        // From well above or below, nobody stands in the way.
+        var between = from.Rise(to) >= OverObstacles ? [] : Others(attacker).Where(o => o != target && !o.IsDown && o.MountId != target.Id && target.MountId != o.Id).Select(Space).ToList();
         return GridSight.Cover(map, from, to, cell => between.Any(s => s.Contains(cell))) switch
         {
             GridCover.Half => FightCover.Half,
@@ -279,11 +318,13 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
         private readonly HashSet<Cell> _held = [];
         private readonly HashSet<Cell> _slippery;
         private readonly bool _flies, _swims;
+        private readonly int _height;
 
         public Walker(GridField field, Combatant c, bool ignoreCreatures = false)
         {
             _map = field.Map;
             Side = field.Side(c);
+            _height = field.Height(c);
             var fight = field.Owner;
             var creature = fight.CreatureOf(fight.MountOf(c) ?? c);
             _flies = creature.FlySpeed > 0 || c.DragonWingsActive;
@@ -293,6 +334,9 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
                 return;
             foreach (var other in field.Others(c))
             {
+                // Flown over, or under.
+                if (!field.Space(other).Level(new(default, Side, _height)))
+                    continue;
                 var size = fight.SizeOf(other);
                 bool ally = other.OnPartySide == c.OnPartySide;
                 bool passes = ally || other.Incapacitated || size == Size.Tiny || Math.Abs((int)size - (int)fight.SizeOf(c)) >= 2;
@@ -327,7 +371,7 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
         // Whoever flies goes over what does not reach the ceiling, and does not stop on it.
         public bool CanPassCorner(Cell cell) => Opens(cell) || (_flies ? !_map.Opaque(cell) : !_map.Blocks(cell));
 
-        public bool CanStop(Footprint space) => space.Cells().All(cell => (Opens(cell) || !_map.Blocks(cell)) && !_held.Contains(cell));
+        public bool CanStop(Footprint space) => space.Cells().All(cell => (Opens(cell) || (_height >= OverObstacles ? !_map.Opaque(cell) : !_map.Blocks(cell))) && !_held.Contains(cell));
     }
 
     private Fight Owner => fight;
@@ -348,7 +392,7 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
         if (now <= 1)
             return (reach, []);
         var best = reach.Cells.Where(x => x.Value.CanStop)
-            .Select(x => (Cell: x.Key, x.Value.Cost, Distance: Math.Max(1, new Footprint(x.Key, side).Distance(goal))))
+            .Select(x => (Cell: x.Key, x.Value.Cost, Distance: Math.Max(1, SpaceAt(mover, x.Key).Distance(goal))))
             .OrderBy(x => x.Distance).ThenBy(x => x.Cost).ThenBy(x => x.Cell.Y).ThenBy(x => x.Cell.X).First();
         return (reach, best.Distance >= now ? [] : reach.PathTo(best.Cell));
     }
@@ -363,7 +407,7 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
             // A step ends where one may stand: an ally's space is crossed with the next one.
             if (!reached.CanStop)
                 continue;
-            yield return new(reached.Cost - paid, Math.Max(Feet, Feet * new Footprint(cell, side).Distance(Space(target))));
+            yield return new(reached.Cost - paid, Math.Max(Feet, Feet * SpaceAt(mover, cell).Distance(Space(target))));
             paid = reached.Cost;
         }
     }
@@ -374,7 +418,7 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
         if (others.Count == 0)
             return null;
         int side = Side(mover);
-        int From(Cell cell) => others.Min(o => new Footprint(cell, side).Distance(Space(o)));
+        int From(Cell cell) => others.Min(o => SpaceAt(mover, cell).Distance(Space(o)));
         var best = reach.Cells.Where(x => x.Value.CanStop).OrderByDescending(x => From(x.Key)).ThenBy(x => x.Value.Cost)
             .ThenBy(x => x.Key.Y).ThenBy(x => x.Key.X).Select(x => x.Key).First();
         return From(best) > From(At(mover)) ? best : null;
@@ -384,7 +428,7 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
     {
         var reach = Reach(mover, mover.MovementLeft);
         return Farthest(mover, others, reach) is { } cell
-            ? new(reach.Cells[cell].Cost, Feet * others.Min(o => new Footprint(cell, Side(mover)).Distance(Space(o))))
+            ? new(reach.Cells[cell].Cost, Feet * others.Min(o => SpaceAt(mover, cell).Distance(Space(o))))
             : null;
     }
 

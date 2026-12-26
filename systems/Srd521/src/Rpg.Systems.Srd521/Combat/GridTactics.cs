@@ -21,7 +21,6 @@ public static partial class CombatTactics
         var options = OptionsOf(fight, attacker).ToList();
         bool moves = fight.Speed(attacker) > 0 && !attacker.SteadyAimSpeedZero && attacker.MovementLeft > 0 && attacker.SwallowedBy is null;
         var here = grid.At(attacker);
-        int side = grid.Side(attacker);
         var reach = moves ? fight.Reachable(attacker) : null;
         var squares = reach?.Cells.Where(x => x.Value.CanStop && x.Key != here).OrderBy(x => x.Value.Cost).ThenBy(x => x.Key.Y).ThenBy(x => x.Key.X).ToList() ?? [];
         var foes = fight.Opponents(attacker).Where(o => !o.IsDown && !o.Incapacitated).ToList();
@@ -31,7 +30,7 @@ public static partial class CombatTactics
         var foeSpaces = foes.Select(grid.Space).ToList();
         var threatened = new Dictionary<Cell, bool>();
         bool Threatened(Cell cell) => threatened.TryGetValue(cell, out bool known) ? known
-            : threatened[cell] = foeSpaces.Exists(o => new Footprint(cell, side).Distance(o) <= 1);
+            : threatened[cell] = foeSpaces.Exists(o => grid.SpaceAt(attacker, cell).Distance(o) <= 1);
         Plan? best = null;
         foreach (var target in targets)
         {
@@ -48,7 +47,7 @@ public static partial class CombatTactics
                 }
                 bool Good(Cell cell)
                 {
-                    var space = new Footprint(cell, side);
+                    var space = grid.SpaceAt(attacker, cell);
                     int feet = Math.Max(GridField.Feet, GridField.Feet * space.Distance(goal));
                     if (!option.CanReach(feet) || !option.Melee && Threatened(cell))
                         return false;

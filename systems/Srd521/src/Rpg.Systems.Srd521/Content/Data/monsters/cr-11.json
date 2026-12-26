@@ -23,7 +23,7 @@
   {
     "id": "djinni", "name": {"en": "Djinni", "fr": "Djinn"},
     "type": {"en": "Large Elemental (Genie), Neutral", "fr": "Élémentaire (Génie) de taille G, Neutre"},
-    "size": "large", "armorClass": 17, "hitPoints": 218, "hitDice": "19d10+114", "speed": 30, "flySpeed": 90, "initiative": 2,
+    "size": "large", "armorClass": 17, "hitPoints": 218, "hitDice": "19d10+114", "speed": 30, "flySpeed": 90, "hover": true, "initiative": 2,
     "abilities": {"strength": 21, "dexterity": 15, "constitution": 22, "intelligence": 15, "wisdom": 16, "charisma": 20},
     "savingThrows": {"dexterity": 6, "wisdom": 7},
     "challengeRating": "11", "experience": 7200, "proficiencyBonus": 4, "darkvision": 120,
@@ -45,7 +45,7 @@
   {
     "id": "efreeti", "name": {"en": "Efreeti", "fr": "Éfrit"},
     "type": {"en": "Large Elemental (Genie), Neutral", "fr": "Élémentaire (Génie) de taille G, Neutre"},
-    "size": "large", "armorClass": 17, "hitPoints": 212, "hitDice": "17d10+119", "speed": 40, "flySpeed": 60, "initiative": 1,
+    "size": "large", "armorClass": 17, "hitPoints": 212, "hitDice": "17d10+119", "speed": 40, "flySpeed": 60, "hover": true, "initiative": 1,
     "abilities": {"strength": 22, "dexterity": 12, "constitution": 24, "intelligence": 16, "wisdom": 15, "charisma": 19},
     "savingThrows": {"wisdom": 6, "charisma": 8},
     "challengeRating": "11", "experience": 7200, "proficiencyBonus": 4, "darkvision": 120,

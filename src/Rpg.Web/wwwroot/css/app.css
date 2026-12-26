@@ -2459,6 +2459,14 @@ pre.command {
             fill: #7a4a1c;
         }
 
+    .battle-map .token text.height {
+        font-size: 0.26px;
+        fill: #fff;
+        stroke: #000;
+        stroke-width: 0.06px;
+        paint-order: stroke;
+    }
+
     .battle-map .pit {
         fill: #15151b;
     }

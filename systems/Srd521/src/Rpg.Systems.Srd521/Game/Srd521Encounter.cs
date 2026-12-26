@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Rpg.Core.Dice;
 using Rpg.Game.Rules;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
@@ -22,14 +23,77 @@ public sealed class Srd521Encounter : IEncounter
     private LocalizedText? _levelUp;
     private bool _levelUpShown;
 
-    internal Srd521Encounter(Srd521PlayerCharacter character, Fight fight)
+    /// <param name="dice">The dice <paramref name="fight"/> rolls: taken back when a command stops at a question.</param>
+    /// <param name="saved">What it was restored from, with the command stopped at a question if there was one.</param>
+    internal Srd521Encounter(Srd521PlayerCharacter character, RewindableDice dice, Fight fight, FightState? saved = null)
     {
         _character = character;
+        _dice = dice;
         Fight = fight;
-        ApplyIfOver();
+        if (saved?.Pending is { } pending)
+        {
+            (_before, _command) = (saved with { Pending = null }, pending.Command);
+            _answers.AddRange(pending.Answers);
+            _dice.Begin(pending.Rolls);
+            Play();
+        }
+        if (_question is null)
+            ApplyIfOver();
     }
 
-    public Fight Fight { get; }
+    public Fight Fight { get; private set; }
+
+    // ───────────── Reactions asked live ─────────────
+
+    private readonly RewindableDice _dice;
+
+    /// <summary>While a Reaction is asked: the fight before the command, the command, the answers so far and the question. <see cref="Fight"/> is then the one stopped there.</summary>
+    private FightState? _before;
+    private string _command = "";
+    private readonly List<bool> _answers = [];
+    private ReactionQuestion? _question;
+
+    /// <summary>
+    /// Plays the command from <see cref="_before"/> with the answers given, up to its end or to the next question. The same dice come again, so
+    /// that everything told until then happens the same way.
+    /// </summary>
+    private bool Play()
+    {
+        _question = null;
+        _dice.Rewind();
+        Fight = Fight.Restore(_character.Catalog, _before!, _dice);
+        int asked = 0;
+        Fight.Asker = question => asked < _answers.Count ? _answers[asked++] : throw new ReactionPending(question);
+        bool acted = true;
+        try
+        {
+            acted = FightCommands.Execute(Fight, _command);
+        }
+        catch (ReactionPending pending)
+        {
+            _question = pending.Question;
+            return true;
+        }
+        finally
+        {
+            Fight.Asker = null;
+            if (_question is null)
+            {
+                _before = null;
+                _dice.End();
+            }
+        }
+        return acted;
+    }
+
+    private bool? Answer(string command) => RulesText.Normalize(command.Trim()) switch
+    {
+        "yes" or "y" or "oui" or "o" or "react" or "reagir" or "auto" => true,
+        "no" or "n" or "non" or "decline" or "refuser" => false,
+        _ => null,
+    };
+
+    private LocalizedText Asked => LocalizedText.Create(l => _question!.Text[l] + l.Pick(" La prendre ? (oui, non)", " Take it? (yes, no)"));
 
     public bool IsOver => Fight.IsOver;
 
@@ -127,12 +191,12 @@ public sealed class Srd521Encounter : IEncounter
         }
     }
 
-    public LocalizedText Status => FightCommands.Status(Fight);
+    public LocalizedText Status => _question is null ? FightCommands.Status(Fight) : Asked;
 
     public LocalizedText Help => FightCommands.Help;
 
     /// <summary>"auto": <see cref="Combat.CombatTactics.PlayPlayerTurn"/> (the "Automatic turn" button).</summary>
-    public string? AutoCommand => "auto";
+    public string? AutoCommand => _question is null ? "auto" : "yes";
 
     /// <summary>Participants in initiative order and, on the player's turn, buttons sending the text commands of <see cref="FightCommands"/>.</summary>
     public EncounterView View
@@ -181,6 +245,13 @@ public sealed class Srd521Encounter : IEncounter
                 }),
                 IsActive: !Fight.IsOver && Fight.Current == c,
                 IsDown: c.IsDown)).ToList();
+
+            if (_question is not null)
+                return new EncounterView(title, participants, [], [new(_question.Text,
+                [
+                    new(new("Prendre la Réaction", "Take the Reaction"), "yes", null, CommandColor.Orange),
+                    new(new("La garder", "Keep it"), "no"),
+                ])], Map: MapView(pc, false));
 
             if (!playerTurn)
                 return new EncounterView(title, participants, [], [], Map: MapView(pc, playerTurn));
@@ -364,16 +435,7 @@ public sealed class Srd521Encounter : IEncounter
             }
 
             var others = new List<EncounterCommand>();
-            foreach (var door in Fight.DoorsNear(pc))
-            {
-                if (Fight.CanOpenDoor(door) is null)
-                    others.Add(new(LocalizedText.Create(l => l.Pick($"Ouvrir la porte ({door})", $"Open the door ({door})")), $"open {door}", T("Interaction gratuite, sinon l’action", "Free interaction, else the action")));
-                if (Fight.CanCloseDoor(door) is null)
-                    others.Add(new(LocalizedText.Create(l => l.Pick($"Fermer la porte ({door})", $"Close the door ({door})")), $"close {door}", T("Interaction gratuite, sinon l’action", "Free interaction, else the action")));
-                else if (Fight.CanForceDoor(door) is null)
-                    others.Add(new(LocalizedText.Create(l => l.Pick($"Enfoncer la porte ({door})", $"Break the door down ({door})")), $"force {door}",
-                        LocalizedText.Create(l => l.Pick($"Action : test de Force (Athlétisme) DD {Fight.DoorDc}", $"Action: DC {Fight.DoorDc} Strength (Athletics) check"))));
-            }
+            others.AddRange(OnTheMap(pc));
             if (!pc.ActionUsed)
             {
                 others.Add(new(T("Pointe", "Dash"), "dash", T("Action : déplacement supplémentaire", "Action: extra movement")));
@@ -498,11 +560,40 @@ public sealed class Srd521Encounter : IEncounter
             others.Add(new(new("Désengagement", "Disengage"), "disengage", null, CommandColor.Orange));
             others.Add(new(new("Esquive", "Dodge"), "dodge", null, CommandColor.Orange));
         }
+        others.AddRange(OnTheMap(ally));
         others.AddRange(Delegation(ally));
         others.Add(new(new("Fin du tour", "End turn"), "end"));
         others.Add(new(new("Tour automatique", "Automatic turn"), "auto", new("Le moteur joue ce tour pour vous", "The engine plays this turn for you")));
         groups.Add(new(new("Autres actions", "Other actions"), others));
         return groups;
+    }
+
+    /// <summary>What the ground offers whoever plays: height for those who fly, the doors within reach.</summary>
+    private List<EncounterCommand> OnTheMap(Combatant pc)
+    {
+        var commands = new List<EncounterCommand>();
+        if (Fight.Map is null)
+            return commands;
+        if (Fight.CanFly(pc))
+        {
+            int now = Fight.HeightOf(pc);
+            foreach (int feet in new[] { 10, 20, 40 }.Where(feet => feet != now && Fight.CanFlyTo(feet) is null))
+                commands.Add(new(LocalizedText.Create(l => l.Pick($"Voler à {RulesText.Distance(feet, l)} de haut", $"Fly {RulesText.Distance(feet, l)} up")), $"fly {feet}",
+                    LocalizedText.Create(l => l.Pick($"{RulesText.Distance(Math.Abs(feet - now), l)} de déplacement", $"{RulesText.Distance(Math.Abs(feet - now), l)} of movement"))));
+            if (Fight.CanFlyTo(0) is null)
+                commands.Add(new(new("Se poser", "Land"), "land", LocalizedText.Create(l => l.Pick($"{RulesText.Distance(now, l)} de déplacement", $"{RulesText.Distance(now, l)} of movement"))));
+        }
+        foreach (var door in Fight.DoorsNear(pc))
+        {
+            if (Fight.CanOpenDoor(door) is null)
+                commands.Add(new(LocalizedText.Create(l => l.Pick($"Ouvrir la porte ({door})", $"Open the door ({door})")), $"open {door}", new LocalizedText("Interaction gratuite, sinon l’action", "Free interaction, else the action")));
+            if (Fight.CanCloseDoor(door) is null)
+                commands.Add(new(LocalizedText.Create(l => l.Pick($"Fermer la porte ({door})", $"Close the door ({door})")), $"close {door}", new LocalizedText("Interaction gratuite, sinon l’action", "Free interaction, else the action")));
+            else if (Fight.CanForceDoor(door) is null)
+                commands.Add(new(LocalizedText.Create(l => l.Pick($"Enfoncer la porte ({door})", $"Break the door down ({door})")), $"force {door}",
+                    LocalizedText.Create(l => l.Pick($"Action : test de Force (Athlétisme) DD {Fight.DoorDc}", $"Action: DC {Fight.DoorDc} Strength (Athletics) check"))));
+        }
+        return commands;
     }
 
     /// <summary>The map with those the party sees, and where the one playing can go; null on zones.</summary>
@@ -513,7 +604,10 @@ public sealed class Srd521Encounter : IEncounter
         var tokens = Fight.Order.Distinct()
             .Where(c => (!c.Dead || c.IsPlayer) && c.SwallowedBy is null && !Fight.Absent(c) && Fight.RiderOf(c) is null && Fight.Spotted(c))
             .Select(c => new EncounterToken(c.Id, c.DisplayName, FightCommands.Mark(Fight, c), Fight.SpaceOf(c)!.Value.Anchor.ToString(), Fight.SpaceOf(c)!.Value.Side,
-                c.OnPartySide, !Fight.IsOver && Fight.Current == c, c.IsDown, c.HitPoints, c.MaxHitPoints)).ToList();
+                c.OnPartySide, !Fight.IsOver && Fight.Current == c, c.IsDown, c.HitPoints, c.MaxHitPoints)
+            {
+                Height = Fight.HeightOf(c) is > 0 and var up ? LocalizedText.Create(l => RulesText.Distance(up, l)) : null,
+            }).ToList();
         var moves = !playerTurn ? [] : Fight.Moves(pc).Select(m => new EncounterMove(m.Cell.ToString(), LocalizedText.Create(l => RulesText.Distance(m.Cost, l)), [.. m.Path.Select(p => p.ToString())],
             // An enemy nobody sees gives no warning.
             [.. m.Provokes.Where(Fight.Spotted).Select(o => LocalizedText.Create(l => l.Pick($"attaque d’Opportunité : {o.DisplayName[l]}", $"Opportunity Attack: {o.DisplayName[l]}")))],
@@ -540,9 +634,27 @@ public sealed class Srd521Encounter : IEncounter
     {
         if (IsOver)
             throw new LocalizedException("Le combat est terminé.", "The fight is over.");
-        bool acted = FightCommands.Execute(Fight, command);
-        ApplyIfOver();
-        return acted;
+        if (_question is not null)
+        {
+            _answers.Add(Answer(command) ?? throw new LocalizedException(Asked));
+            Play();
+        }
+        else if (Fight.AsksReactions)
+        {
+            (_before, _command) = (Fight.Save(), command);
+            _answers.Clear();
+            _dice.Begin();
+            if (!Play())
+                return false;
+        }
+        else if (!FightCommands.Execute(Fight, command))
+        {
+            ApplyIfOver();
+            return false;
+        }
+        if (_question is null)
+            ApplyIfOver();
+        return true;
     }
 
     /// <summary>
@@ -663,7 +775,8 @@ public sealed class Srd521Encounter : IEncounter
         _ => l.Pick("combat interrompu", "fight interrupted"),
     };
 
-    public JsonElement Save() => JsonSerializer.SerializeToElement(Fight.Save(), CharacterSheetJson.Options);
+    public JsonElement Save() => JsonSerializer.SerializeToElement(_question is null ? Fight.Save()
+        : _before! with { Pending = new(_command, [.. _answers], [.. _dice.Rolls]) }, CharacterSheetJson.Options);
 
     internal static FightState Load(JsonElement state) =>
         state.Deserialize<FightState>(CharacterSheetJson.Options) ?? throw new InvalidDataException("Empty fight in game save.");

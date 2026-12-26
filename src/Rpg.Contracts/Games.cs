@@ -106,7 +106,11 @@ public sealed record EncounterMapDto(IReadOnlyList<string> Rows, IReadOnlyList<E
 
 public sealed record EncounterSquareDto(int X, int Y);
 
-public sealed record EncounterTokenDto(string Id, string Name, string Mark, int X, int Y, int Side, bool IsPlayer, bool IsActive, bool IsDown, int HitPoints, int MaxHitPoints);
+public sealed record EncounterTokenDto(string Id, string Name, string Mark, int X, int Y, int Side, bool IsPlayer, bool IsActive, bool IsDown, int HitPoints, int MaxHitPoints)
+{
+    /// <summary>How high above the ground it flies, as told; null on the ground.</summary>
+    public string? Height { get; init; }
+}
 
 public sealed record EncounterMoveDto(string Cell, string Cost, IReadOnlyList<string> Path, IReadOnlyList<string> Warnings, string Command);
 

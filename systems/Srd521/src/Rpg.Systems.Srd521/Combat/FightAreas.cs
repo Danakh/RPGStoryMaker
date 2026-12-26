@@ -33,8 +33,24 @@ public sealed partial class Fight
         if (from.SwallowedBy is { } inside)
             return new(shape, aim, [.. _order.Where(c => c.Id == inside && !c.Dead && !Untouched(from, shape, c)).Take(1)]);
         var covers = GridAreas.Template(Grid!.Map, shape.OnGrid, Grid.Space(from), aim);
-        return new(shape, aim, [.. (among ?? Exposed(from, shape)).Where(c => Grid.Space(c).Cells().Any(covers))]);
+        var caught = (among ?? Exposed(from, shape)).Where(c => Grid.Space(c).Cells().Any(covers));
+        return new(shape, aim, [.. Grid.AnyoneAloft ? AtItsHeight(from, shape, aim, caught.ToList()) : caught]);
     }
+
+    /// <summary>
+    /// Those of <paramref name="under"/> an area reaches at their height. It is made at the height of whoever stands on the square aimed at, on the
+    /// ground when nobody does, around its maker for an Emanation; a wall is 20 feet high.
+    /// </summary>
+    private IEnumerable<Combatant> AtItsHeight(Combatant from, AreaOfEffect shape, Cell aim, IReadOnlyList<Combatant> under)
+    {
+        var origin = Grid!.Space(from);
+        int height = shape.AllAround ? origin.Height : _order.Where(c => !c.Dead && !Absent(c) && Grid.Space(c).Contains(aim)).OrderBy(c => c.OnPartySide == from.OnPartySide ? 1 : 0).Select(c => (int?)Grid.Height(c)).FirstOrDefault() ?? 0;
+        var area = shape.OnGrid;
+        int reach = area.Shape switch { AreaShape.Line => 1, AreaShape.Wall => WallSquares - 1, AreaShape.Cube => Math.Max(0, area.Size - 1), _ => area.Size };
+        return under.Where(c => Grid.Space(c) is var space && new Footprint(aim, 1, height).Rise(space) <= reach && (!shape.FromCreature || origin.Distance(space) <= area.Size));
+    }
+
+    private const int WallSquares = 4;
 
     /// <summary>Those an area could catch, wherever they stand; the opponents first.</summary>
     private List<Combatant> Exposed(Combatant from, AreaOfEffect shape) =>

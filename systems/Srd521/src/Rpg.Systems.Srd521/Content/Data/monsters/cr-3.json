@@ -302,7 +302,7 @@
   {
     "id": "nightmare", "name": {"en": "Nightmare", "fr": "Horriflamme"},
     "type": {"en": "Large Fiend, Neutral Evil", "fr": "Fiélon de taille G, Neutre Mauvais"},
-    "size": "large", "armorClass": 13, "hitPoints": 68, "hitDice": "8d10+24", "speed": 60, "flySpeed": 90, "initiative": 2,
+    "size": "large", "armorClass": 13, "hitPoints": 68, "hitDice": "8d10+24", "speed": 60, "flySpeed": 90, "hover": true, "initiative": 2,
     "abilities": {"strength": 18, "dexterity": 15, "constitution": 16, "intelligence": 10, "wisdom": 13, "charisma": 15},
     "challengeRating": "3", "experience": 700,
     "immunities": ["fire"],

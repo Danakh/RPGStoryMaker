@@ -31,7 +31,7 @@
   {
     "id": "deva", "name": {"en": "Deva", "fr": "Déva"},
     "type": {"en": "Medium Celestial (Angel), Lawful Good", "fr": "Céleste (Ange) de taille M, Loyal Bon"},
-    "size": "medium", "armorClass": 17, "hitPoints": 229, "hitDice": "27d8+108", "speed": 30, "flySpeed": 90, "initiative": 4,
+    "size": "medium", "armorClass": 17, "hitPoints": 229, "hitDice": "27d8+108", "speed": 30, "flySpeed": 90, "hover": true, "initiative": 4,
     "abilities": {"strength": 18, "dexterity": 18, "constitution": 18, "intelligence": 17, "wisdom": 20, "charisma": 20},
     "skills": {"insight": 9, "perception": 9},
     "savingThrows": {"wisdom": 9, "charisma": 9},

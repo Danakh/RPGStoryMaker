@@ -3,7 +3,7 @@
   {
     "id": "air-elemental", "name": {"en": "Air Elemental", "fr": "Élémentaire de l’air"},
     "type": {"en": "Large Elemental, Neutral", "fr": "Élémentaire de taille G, Neutre"},
-    "size": "large", "armorClass": 15, "hitPoints": 90, "hitDice": "12d10+24", "speed": 10, "flySpeed": 90, "initiative": 5,
+    "size": "large", "armorClass": 15, "hitPoints": 90, "hitDice": "12d10+24", "speed": 10, "flySpeed": 90, "hover": true, "initiative": 5,
     "abilities": {"strength": 14, "dexterity": 20, "constitution": 14, "intelligence": 6, "wisdom": 10, "charisma": 6},
     "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
     "resistances": ["bludgeoning", "lightning", "piercing", "slashing"], "immunities": ["poison", "thunder"], "conditionImmunities": ["grappled", "paralyzed", "petrified", "poisoned", "prone", "restrained", "unconscious"], "exhaustionImmunity": true,
@@ -380,7 +380,7 @@
   {
     "id": "wraith", "name": {"en": "Wraith", "fr": "Âme-en-peine"},
     "type": {"en": "Medium or Small Undead, Neutral Evil", "fr": "Mort-vivant de taille M ou P, Neutre Mauvais"},
-    "size": "medium", "armorClass": 13, "hitPoints": 67, "hitDice": "9d8+27", "speed": 5, "flySpeed": 60, "initiative": 3,
+    "size": "medium", "armorClass": 13, "hitPoints": 67, "hitDice": "9d8+27", "speed": 5, "flySpeed": 60, "hover": true, "initiative": 3,
     "abilities": {"strength": 6, "dexterity": 16, "constitution": 16, "intelligence": 12, "wisdom": 14, "charisma": 15},
     "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
     "resistances": ["acid", "bludgeoning", "cold", "fire", "piercing", "slashing"], "immunities": ["necrotic", "poison"], "conditionImmunities": ["charmed", "grappled", "paralyzed", "petrified", "poisoned", "prone", "restrained", "unconscious"], "exhaustionImmunity": true,

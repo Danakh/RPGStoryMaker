@@ -28,9 +28,10 @@ public sealed class SquareTopology : IGridTopology
 
 /// <summary>
 /// The square space of a creature: its top left square and its side. A creature is moved, placed and measured by its top left
-/// square (its anchor).
+/// square (its anchor), and is as tall as it is wide.
 /// </summary>
-public readonly record struct Footprint(Cell Anchor, int Side)
+/// <param name="Height">How high above the ground its feet are, in squares.</param>
+public readonly record struct Footprint(Cell Anchor, int Side, int Height = 0)
 {
     public IEnumerable<Cell> Cells()
     {
@@ -42,14 +43,21 @@ public readonly record struct Footprint(Cell Anchor, int Side)
     public bool Contains(Cell cell) => cell.X >= Anchor.X && cell.Y >= Anchor.Y && cell.X < Anchor.X + Side && cell.Y < Anchor.Y + Side;
 
     public bool Overlaps(Footprint other) =>
-        Anchor.X < other.Anchor.X + other.Side && other.Anchor.X < Anchor.X + Side && Anchor.Y < other.Anchor.Y + other.Side && other.Anchor.Y < Anchor.Y + Side;
+        Anchor.X < other.Anchor.X + other.Side && other.Anchor.X < Anchor.X + Side && Anchor.Y < other.Anchor.Y + other.Side && other.Anchor.Y < Anchor.Y + Side
+        && Level(other);
 
-    /// <summary>Squares from one space to the other, counted from a square next to the first into the second: 1 when they touch, 0 when they overlap.</summary>
+    /// <summary>Whether both are partly at the same height.</summary>
+    public bool Level(Footprint other) => Height < other.Height + other.Side && other.Height < Height + Side;
+
+    /// <summary>The squares between their heights, counted like <see cref="Distance"/>.</summary>
+    public int Rise(Footprint other) => Math.Max(0, Math.Max(other.Height - (Height + Side - 1), Height - (other.Height + other.Side - 1)));
+
+    /// <summary>Squares from one space to the other, counted from a square next to the first into the second: 1 when they touch, 0 when they overlap. Up counts like along.</summary>
     public int Distance(Footprint other)
     {
         int dx = Math.Max(0, Math.Max(other.Anchor.X - (Anchor.X + Side - 1), Anchor.X - (other.Anchor.X + other.Side - 1)));
         int dy = Math.Max(0, Math.Max(other.Anchor.Y - (Anchor.Y + Side - 1), Anchor.Y - (other.Anchor.Y + other.Side - 1)));
-        return Math.Max(dx, dy);
+        return Math.Max(Math.Max(dx, dy), Rise(other));
     }
 }
 

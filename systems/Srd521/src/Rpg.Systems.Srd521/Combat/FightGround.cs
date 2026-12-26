@@ -158,12 +158,8 @@ public sealed partial class Fight
     /// </summary>
     internal void FallIn(Combatant target, Combatant pusher)
     {
-        int feet = Grid!.Map.PitFeet, dice = Math.Clamp(feet / 10, 1, 20);
-        var name = new LocalizedText("La chute", "The fall");
-        Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} bascule dans le vide ({RulesText.Distance(feet, l)}) !", $"  {target.Name[l]} goes over the edge ({RulesText.Distance(feet, l)})!")));
-        var (value, text) = RollDamage(Rpg.Core.Dice.DiceExpression.Parse($"{dice}d6"), critical: false, greatWeapon: false);
-        Damage(pusher, MonsterActionSource("fall", name, DamageType.Bludgeoning, null), target, value, DamageType.Bludgeoning, critical: false, LocalizedText.Invariant(text));
-        ApplyCondition(target, new SaveEffect(Ability.Dexterity, 0) { Condition = new(Condition.Prone) }, name, pusher);
+        int feet = Grid!.Map.PitFeet;
+        Fall(target, pusher, feet, LocalizedText.Create(l => l.Pick($"  {target.Name[l]} bascule dans le vide ({RulesText.Distance(feet, l)}) !", $"  {target.Name[l]} goes over the edge ({RulesText.Distance(feet, l)})!")));
     }
 
     // ───────────── Fire, webs and fog ─────────────

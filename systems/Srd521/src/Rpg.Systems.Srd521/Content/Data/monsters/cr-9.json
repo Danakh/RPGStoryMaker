@@ -41,7 +41,7 @@
   {
     "id": "cloud-giant", "name": {"en": "Cloud Giant", "fr": "Géant des nuages"},
     "type": {"en": "Huge Giant, Neutral", "fr": "Géant de taille TG, Neutre"},
-    "size": "huge", "armorClass": 14, "hitPoints": 200, "hitDice": "16d12+96", "speed": 40, "flySpeed": 20, "initiative": 4,
+    "size": "huge", "armorClass": 14, "hitPoints": 200, "hitDice": "16d12+96", "speed": 40, "flySpeed": 20, "hover": true, "initiative": 4,
     "abilities": {"strength": 27, "dexterity": 10, "constitution": 22, "intelligence": 12, "wisdom": 16, "charisma": 16},
     "skills": {"insight": 7, "perception": 11},
     "savingThrows": {"constitution": 10, "wisdom": 7},

@@ -1177,7 +1177,7 @@ public sealed partial class Fight
         var pc = Actor;
         if (naturalTwenty || pc.ReactionUsed || pc.Incapacitated || pc.ShieldActive || attackTotal >= pc.ArmorClass + 5)
             return false;
-        if (Stats().Spells.FirstOrDefault(s => s.Spell.Effect is SpellSpecialEffect { Id: "shield" }) is not { } known || !Reacts(pc, ReactionSettings.Shield))
+        if (Stats().Spells.FirstOrDefault(s => s.Spell.Effect is SpellSpecialEffect { Id: "shield" }) is not { } known)
             return false;
         CastPlan plan;
         try
@@ -1188,6 +1188,8 @@ public sealed partial class Fight
         {
             return false;
         }
+        if (!Reacts(pc, ReactionSettings.Shield))
+            return false;
         pc.ReactionUsed = true;
         ActorSheet = Spellcasting.Cast(ActorSheet, plan, Stats(), _random);
         pc.ShieldActive = true;

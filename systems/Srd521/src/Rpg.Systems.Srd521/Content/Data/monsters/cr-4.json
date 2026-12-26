@@ -3,7 +3,7 @@
   {
     "id": "ghost", "name": {"en": "Ghost", "fr": "Fantôme"},
     "type": {"en": "Medium Undead, Neutral", "fr": "Mort-vivant de taille M, Neutre"},
-    "size": "medium", "armorClass": 11, "hitPoints": 45, "hitDice": "10d8", "speed": 5, "flySpeed": 40, "initiative": 1,
+    "size": "medium", "armorClass": 11, "hitPoints": 45, "hitDice": "10d8", "speed": 5, "flySpeed": 40, "hover": true, "initiative": 1,
     "abilities": {"strength": 7, "dexterity": 13, "constitution": 10, "intelligence": 10, "wisdom": 12, "charisma": 17},
     "challengeRating": "4", "experience": 1100, "darkvision": 60,
     "resistances": ["acid", "bludgeoning", "cold", "fire", "lightning", "piercing", "slashing", "thunder"], "immunities": ["necrotic", "poison"], "conditionImmunities": ["charmed", "frightened", "grappled", "paralyzed", "petrified", "poisoned", "prone", "restrained"], "exhaustionImmunity": true,

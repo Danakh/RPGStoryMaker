@@ -26,7 +26,7 @@ public static partial class CombatTactics
     public static void PlayMonsterTurn(Fight fight, Combatant monster)
     {
         fight.RechargeActions(monster);
-        fight.OpenTheWay(monster);
+        fight.TakeTheField(monster);
         // Possession: inside a body, the monster strikes through it.
         if (fight.PossessedTurn(monster))
             return;
@@ -200,7 +200,7 @@ public static partial class CombatTactics
     /// </summary>
     public static void PlayAllyTurn(Fight fight, Combatant ally)
     {
-        fight.OpenTheWay(ally);
+        fight.TakeTheField(ally);
         var tactics = MapTactics.Of(fight, ally) as MonsterTactics;
         for (int guard = 0; guard < 10 && !fight.IsOver && !ally.IsDown && (!ally.ActionUsed || ally.AttacksLeft > 0); guard++)
         {
@@ -250,7 +250,7 @@ public static partial class CombatTactics
         // A member of the party put to sleep within reach is woken first: an action against a minute lost.
         if (fight.Wakeable.FirstOrDefault() is { } sleeper)
             fight.Wake(sleeper.Id);
-        fight.OpenTheWay(pc);
+        fight.TakeTheField(pc);
         AttackAsBestAsPossible(fight, pc, prefer);
         // Action Surge for a second action (the registry's definition says when it can).
         if (!fight.IsOver && !pc.IsDown && fight.CanUseAbility("action-surge") is null && ActivatedAbilities.Get("action-surge").Tactic!(fight, pc) is { } surge)

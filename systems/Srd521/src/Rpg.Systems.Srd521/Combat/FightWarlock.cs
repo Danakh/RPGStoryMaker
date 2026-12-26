@@ -17,8 +17,7 @@ public sealed partial class Fight
         var pc = Actor;
         if (attacker.Dead || pc.ReactionUsed || pc.Incapacitated || pc.IsDown || pc.Raging || IsOver)
             return;
-        if (Stats().Spells.FirstOrDefault(s => s.Spell.Id == "hellish-rebuke") is not { } known || known.Spell.Effect is not SpellSaveEffect save
-            || !Reacts(pc, ReactionSettings.HellishRebuke, damage))
+        if (Stats().Spells.FirstOrDefault(s => s.Spell.Id == "hellish-rebuke") is not { } known || known.Spell.Effect is not SpellSaveEffect save)
             return;
         // Not wasted (a slot and the Reaction) on a creature immune to its fire (a Fire Elemental, a red dragon).
         if (save.DamageType is { } type && DefenseFactor(attacker, type) == 0)
@@ -32,6 +31,8 @@ public sealed partial class Fight
         {
             return;
         }
+        if (!Reacts(pc, ReactionSettings.HellishRebuke, damage))
+            return;
         pc.ReactionUsed = true;
         ActorSheet = Spellcasting.Cast(ActorSheet, plan, Stats(), _random);
         var spell = known.Spell;

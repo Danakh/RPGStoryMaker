@@ -31,6 +31,9 @@ public sealed record TacticalMapDefinition
     /// <summary>How deep its pits are, in feet; missing: 10.</summary>
     public int? PitFeet { get; init; }
 
+    /// <summary>How high its ceiling is, in feet (0: the open sky); missing: what its theme usually has.</summary>
+    public int? CeilingFeet { get; init; }
+
     /// <summary>The ground of a fight; only for a map without <see cref="Problems"/>.</summary>
     public TacticalMap ToMap()
     {
@@ -41,6 +44,7 @@ public sealed record TacticalMapDefinition
         {
             Start = party[0],
             PitFeet = PitFeet ?? ground.PitFeet,
+            CeilingFeet = CeilingFeet ?? MapThemes.Ceiling(Theme),
             PartyZone = party,
             FoeZone = Free(Foes),
             Features = [.. Features.Select(f => new MapFeature(f.Name, CellRange.Parse(f.Squares)!))],
@@ -59,6 +63,8 @@ public sealed record TacticalMapDefinition
             problems.Add($"unknown theme \"{Theme}\" (known: {string.Join(", ", MapThemes.All)})");
         if (PitFeet is < 10 or > 200)
             problems.Add("\"pitFeet\" is a depth in feet, from 10 to 200");
+        if (CeilingFeet is < 0 or > 0 and < 10 or > 200)
+            problems.Add("\"ceilingFeet\" is a height in feet, from 10 to 200, or 0 under the open sky");
         var ground = Ground;
         problems.AddRange(ground.GroundProblems());
         if (problems.Count > 0)

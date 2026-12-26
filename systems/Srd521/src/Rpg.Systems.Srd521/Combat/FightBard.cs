@@ -19,12 +19,12 @@ public sealed partial class Fight
         var pc = Actor;
         var stats = Stats();
         if (stats.CuttingWordsSource is not { } source || stats.BardicInspirationDie is not { } die || pc.ReactionUsed || pc.Incapacitated
-            || RemainingBardicInspiration == 0 || !Reacts(pc, ReactionSettings.CuttingWords))
+            || RemainingBardicInspiration == 0)
             return null;
         var dice = DiceExpression.Parse(die);
         int sides = dice.Terms.OfType<DiceTerm>().First().Sides;
         // Worth it when the average roll would make the attack miss.
-        if (attackTotal - (sides + 1) / 2 >= pc.ArmorClass)
+        if (attackTotal - (sides + 1) / 2 >= pc.ArmorClass || !Reacts(pc, ReactionSettings.CuttingWords))
             return null;
         pc.ReactionUsed = true;
         ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.BardicInspirationId);

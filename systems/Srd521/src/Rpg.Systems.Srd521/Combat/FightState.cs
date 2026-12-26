@@ -7,6 +7,10 @@ namespace Rpg.Systems.Srd521.Combat;
 /// <summary>Serializable state of a <see cref="Fight"/> (saved with the game), restored by <see cref="Fight.Restore"/>.</summary>
 public sealed record FightState
 {
+    /// <summary>The command stopped at a Reaction to be asked, to play again from this state; null most of the time.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PendingCommand? Pending { get; init; }
+
     /// <summary>The player character's sheet (companions' are in their <see cref="CombatantState.Sheet"/>).</summary>
     public required CharacterSheet Sheet { get; init; }
     public required int Round { get; init; }

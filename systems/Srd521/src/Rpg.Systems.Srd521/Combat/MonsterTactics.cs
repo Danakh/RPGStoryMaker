@@ -65,6 +65,12 @@ internal sealed class MonsterTactics(Fight fight, Combatant monster) : MapTactic
     public IReadOnlyList<Combatant> Targets(IReadOnlyList<Combatant> standing, Combatant preferred) =>
         Discipline == MonsterDiscipline.Mindless ? [preferred] : standing;
 
+    public override void Withdraw()
+    {
+        base.Withdraw();
+        _fight.Soar(_self);
+    }
+
     public override double Weight(Combatant target, Combatant? preferred) => target != preferred ? 1
         : Discipline == MonsterDiscipline.Cunning && _fight.SpellThreat(target) > 0 ? 1.5 : 1.25;
 }

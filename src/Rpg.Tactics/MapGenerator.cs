@@ -9,6 +9,9 @@ public static class MapThemes
         Cave = "cave", Street = "street", Marsh = "marsh", Hills = "hills";
 
     public static IReadOnlyList<string> All { get; } = [Clearing, Forest, Road, Room, Corridor, Bridge, Cave, Street, Marsh, Hills];
+
+    /// <summary>How high the ceiling of such a place usually is, in feet; 0 under the open sky.</summary>
+    public static int Ceiling(string theme) => theme switch { Room or Corridor => 15, Cave => 25, _ => 0 };
 }
 
 /// <summary>
@@ -286,6 +289,7 @@ public static class MapGenerator
         private TacticalMap Map(string theme, Cell start, IReadOnlyList<MapLight> lights) => new()
         {
             Theme = theme,
+            CeilingFeet = MapThemes.Ceiling(theme),
             Start = start,
             Lights = lights,
             Rows = [.. Enumerable.Range(0, height).Select(y => new string([.. Enumerable.Range(0, width).Select(x => _cells[x, y])]))],

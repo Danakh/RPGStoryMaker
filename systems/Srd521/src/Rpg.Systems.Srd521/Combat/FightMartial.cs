@@ -118,11 +118,11 @@ public sealed partial class Fight
     {
         if (attacker.Dead || pc.ReactionUsed || pc.Incapacitated || pc.IsDown || IsOver || !InMelee(attacker, pc))
             return;
-        if (StatsOf(pc).RetaliationSource is null || !Reacts(pc, ReactionSettings.Retaliation))
+        if (StatsOf(pc).RetaliationSource is null)
             return;
         var option = AttacksOf(pc).Where(o => o.Melee && CheckAttack(pc, o, attacker) is null)
             .MaxBy(o => ExpectedDamage(pc, o, attacker, Reach));
-        if (option is null)
+        if (option is null || !Reacts(pc, ReactionSettings.Retaliation))
             return;
         pc.ReactionUsed = true;
         ResolveAttack(pc, option, attacker, AttackKind.Retaliation);
