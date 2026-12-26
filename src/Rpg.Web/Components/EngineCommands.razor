@@ -17,13 +17,13 @@
                 @* Free play: the quests written for where the character is. *@
                 <span class="muted">@T("Quêtes à prendre ici :", "Quests to take here:")</span>
             }
-            else
+            else if (options.Any(o => !o.GivesUp))
             {
                 <span class="muted">@T("La scène s'éternise, faire avancer l'histoire :", "The scene drags on, move the story on:")</span>
             }
             @foreach (var option in options)
             {
-                <button class="engine" title="@option.Hint" disabled="@Game.Busy" @onclick="() => Game.ProgressAsync(option.Id)">⏭ @option.Label</button>
+                <button class="engine" title="@option.Hint" disabled="@Game.Busy" @onclick="() => Game.ProgressAsync(option.Id)">@(option.GivesUp ? "🏳" : "⏭") @option.Label</button>
             }
         }
         @if (state.CanUndo)

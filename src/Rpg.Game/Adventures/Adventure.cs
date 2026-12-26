@@ -314,6 +314,10 @@ public sealed record Adventure
         Duplicates(Known, "known", errors);
         if (!Scenes.Any(s => s.IsFinal))
             errors.Add($"{Id}: no final scene (a scene without exits).");
+        else if (Scenes.All(s => !s.IsFinal || s.Fails))
+            errors.Add($"{Id}: every final scene \"fails\": the adventure cannot be completed.");
+        foreach (var scene in Scenes.Where(s => s.Fails && !s.IsFinal))
+            errors.Add($"{Id}/{scene.Id}: only a final scene (without exits) may be one that \"fails\".");
         var reachable = new HashSet<string> { Scenes[0].Id };
         var queue = new Queue<AdventureScene>([Scenes[0]]);
         while (queue.TryDequeue(out var scene))
@@ -471,7 +475,9 @@ public sealed record AdventureScene
     /// </summary>
     public LocalizedText? Rewards { get; init; }
     public IReadOnlyList<AdventureExit> Exits { get; init; } = [];
-
+    /// <summary>A final scene that is the adventure's failure (the caravan is lost, the prisoner dead): the adventure ends failed there.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Fails { get; init; }
 
     /// <summary>A scene without exits concludes the adventure.</summary>
     [JsonIgnore]
@@ -592,7 +598,12 @@ public sealed class AdventureProgress
     public string? LitScene { get; set; }
     /// <summary>Scenes whose items (<see cref="AdventureScene.Items"/>) were put in their place: once per scene.</summary>
     public List<string> Furnished { get; init; } = [];
+    /// <summary>The adventure is over, well or badly (<see cref="Failure"/>).</summary>
     public bool Completed { get; set; }
+    /// <summary>Why it was failed, once over; null: it was not.</summary>
+    public AdventureFailure? Failure { get; set; }
+    /// <summary>Game time past which it is failed, unless its final scene is reached; null: none.</summary>
+    public long? Deadline { get; set; }
 
     /// <summary>Progress at the start of an adventure: its first scene.</summary>
     public static AdventureProgress Start(Adventure adventure) => new()
@@ -608,4 +619,17 @@ public sealed class AdventureProgress
 
     /// <summary>Key of a planned reward in <see cref="Used"/>: given, or forgone when the character left the scene without it.</summary>
     public static string RewardKey(string sceneId, int index) => $"reward:{sceneId}:{index}";
+}
+
+/// <summary>Why an adventure was failed.</summary>
+public enum AdventureFailure
+{
+    /// <summary>The story ended badly: a final scene that <see cref="AdventureScene.Fails"/>, or the GM closed its quest as failed.</summary>
+    Story,
+    /// <summary>Its deadline went by.</summary>
+    Expired,
+    /// <summary>The player gave it up on the way.</summary>
+    Abandoned,
+    /// <summary>The player refused it before it began.</summary>
+    Refused,
 }

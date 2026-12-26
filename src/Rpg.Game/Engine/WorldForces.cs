@@ -18,7 +18,7 @@ internal sealed class WorldForces(GameEngine engine) : EnginePart(engine)
     private bool Holds(WorldCondition condition)
     {
         if (condition.Quest is { } quest)
-            return Session.CompletedAdventures.Contains(quest) == condition.Done;
+            return condition.Failed ? Session.FailedAdventures.Contains(quest) : Session.CompletedAdventures.Contains(quest) == condition.Done;
         int? value = condition switch
         {
             { Standing: { } id } => Session.World.Standings.FirstOrDefault(s => s.Id == id)?.Value,
@@ -75,11 +75,14 @@ internal sealed class WorldForces(GameEngine engine) : EnginePart(engine)
         return notes;
     }
 
-    /// <summary>The adventure <paramref name="id"/> was completed: what the campaign says it changes.</summary>
-    public void QuestCompleted(string id, TurnOutputs outputs)
+    /// <summary>The adventure <paramref name="id"/> was completed or failed: what the campaign says it changes.</summary>
+    public void QuestOver(string id, bool success, TurnOutputs outputs)
     {
-        if (Session.Setting?.Campaign?.Consequences.FirstOrDefault(c => c.Quest == id) is { } written)
-            Show(Apply(written.OnSuccess), outputs);
+        var campaign = Session.Setting?.Campaign;
+        var effects = campaign?.RuleOf(id) is { } written ? success ? written.OnSuccess : written.OnFailure
+            : campaign?.OpenWorld?.Generic?.Frames.FirstOrDefault(f => f.Frame == QuestDirector.FrameOf(id)) is { } generic ? success ? generic.OnSuccess : generic.OnFailure
+            : [];
+        Show(Apply(effects), outputs);
     }
 
     /// <summary>What <see cref="Apply"/> returned, when nothing else carries it: shown, logged and told to the GM.</summary>

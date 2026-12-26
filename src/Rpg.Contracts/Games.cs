@@ -176,7 +176,8 @@ public sealed record RewriteRequest(bool XCard);
 
 /// <summary>A way the engine offers to move a stalled adventure scene on (a planned fight, an exit, the conclusion), apart from the GM's suggestions.</summary>
 /// <param name="Hint">What it means for the story, shown on demand.</param>
-public sealed record ProgressOptionDto(string Id, string Label, string? Hint);
+/// <param name="GivesUp">It fails a quest: given up, or refused.</param>
+public sealed record ProgressOptionDto(string Id, string Label, string? Hint, bool GivesUp = false);
 
 /// <summary>The player has the engine move the story on with one of <see cref="GameStateDto.ProgressOptions"/>.</summary>
 public sealed record ProgressRequest(string Option);

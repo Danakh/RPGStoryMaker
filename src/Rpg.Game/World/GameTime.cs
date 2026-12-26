@@ -25,6 +25,9 @@ public static partial class GameTime
     /// <summary>The day number (1 = the first day of the game).</summary>
     public static int Day(long time) => (int)(time / MinutesPerDay) + 1;
 
+    /// <summary>The last minute of the day that comes <paramref name="days"/> days after <paramref name="time"/>: a deadline.</summary>
+    public static long EndOfDay(long time, int days) => (long)(Day(time) + days) * MinutesPerDay - 1;
+
     /// <summary>"The next dawn": 6 am, the moment things regained at dawn come back.</summary>
     public const int DawnMinutes = 6 * 60;
 

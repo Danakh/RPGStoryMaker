@@ -84,7 +84,7 @@ public sealed record GameChronicle(
         foreach (var id in session.CompletedAdventures)
             AddAdventure(id, ChronicleAdventureState.Completed);
         if (session.Adventure is { } progress)
-            AddAdventure(progress.AdventureId, progress.Completed ? ChronicleAdventureState.Completed : ChronicleAdventureState.Current);
+            AddAdventure(progress.AdventureId, progress.Failure is not null ? ChronicleAdventureState.Left : progress.Completed ? ChronicleAdventureState.Completed : ChronicleAdventureState.Current);
         foreach (var id in session.Story.Chapters.SelectMany(c => c.Scenes).Select(s => s.AdventureId).OfType<string>())
             AddAdventure(id, ChronicleAdventureState.Left);
 

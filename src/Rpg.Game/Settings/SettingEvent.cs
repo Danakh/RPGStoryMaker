@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Rpg.Game.Rules;
 using Rpg.Localization;
 
@@ -55,6 +56,10 @@ public sealed record SettingEvent
 
     /// <summary>Ids of the adventures the event offers: never on the board by themselves.</summary>
     public IEnumerable<string> Quests => Steps.SelectMany(s => s.Outcomes).Select(o => o.Quest).OfType<string>().Distinct();
+
+    /// <summary>One of its outcomes forces a quest on the hero.</summary>
+    [JsonIgnore]
+    public bool Imposes => Steps.SelectMany(s => s.Outcomes).Any(o => o.Imposed is not null);
 
     public SettingEventStep? FindStep(string? id) => Steps.FirstOrDefault(s => s.Id == id);
 
@@ -117,6 +122,17 @@ public sealed record SettingEvent
                     else if (setting.Campaign.OpenWorld.Floors.Contains(quest))
                         yield return $"{how}: the quest \"{quest}\" is a floor of the dungeon.";
                 }
+                if (outcome.Imposed is { } imposed)
+                {
+                    if (outcome.Quest is null)
+                        yield return $"{how}: \"imposed\" needs a \"quest\".";
+                    if (imposed.Days < 1 || imposed.Days is null && !imposed.AtOnce)
+                        yield return $"{how}: an imposed quest that waits needs \"days\", 1 or more.";
+                    if (imposed.AtOnce && step.Moments.Any(m => m != EventMoment.Town))
+                        yield return $"{how}: a quest that starts \"atOnce\" needs a step whose only moment is \"town\".";
+                    if (!imposed.AtOnce && outcome.Quest is { } price && setting.Campaign?.RuleOf(price) is not { OnFailure.Count: > 0 })
+                        yield return $"{how}: refusing the imposed quest \"{price}\" costs nothing: its rule needs \"onFailure\".";
+                }
                 foreach (var id in new[] { outcome.Joins, outcome.Follows }.OfType<string>().Where(id => !step.Npcs.Contains(id)))
                     yield return $"{how}: \"{id}\" is not an NPC of the step.";
                 if (outcome.Joins is { } joins && setting.FindNpc(joins) is { Recruit: null })
@@ -161,5 +177,6 @@ public sealed record SettingEventStep
 /// <param name="Follows">Id of an NPC of the step who goes along with the hero: during the <paramref name="Quest"/>, else at once.</param>
 /// <param name="Joins">Id of an NPC of the step who joins the party for good, with the class of their <see cref="SettingNpc.Recruit"/>.</param>
 /// <param name="Effects">What it changes in the world (option <see cref="GameOptions.Threats"/>).</param>
+/// <param name="Imposed">The <paramref name="Quest"/> is forced on the hero; null: they are free to leave it.</param>
 public sealed record SettingEventOutcome(LocalizedText Label, LocalizedText? Input = null, string? Next = null, string? Quest = null,
-    string? Follows = null, string? Joins = null, IReadOnlyList<WorldEffect>? Effects = null);
+    string? Follows = null, string? Joins = null, IReadOnlyList<WorldEffect>? Effects = null, ImposedQuest? Imposed = null);

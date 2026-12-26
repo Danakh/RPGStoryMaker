@@ -46,8 +46,17 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
     public (SettingEvent Event, SettingEventStep Step, EventProgress Progress)? Playing =>
         Current is { Open: true } progress && Definition(progress) is { } played && played.FindStep(progress.Step) is { } step ? (played, step, progress) : null;
 
-    /// <summary>The adventure an event offered and the player has not completed: they may take it in town.</summary>
-    public string? OfferedQuest => Current is { Open: false, Quest: { } quest } && !Session.CompletedAdventures.Contains(quest) ? quest : null;
+    /// <summary>The adventure an event offered or imposed, neither completed nor failed: the player may take it in town.</summary>
+    public string? OfferedQuest => Offering?.Quest;
+
+    /// <summary>The event waiting for the quest it offered or imposed.</summary>
+    public EventProgress? Offering => Current is { Open: false, Quest: { } quest } progress && !Session.CompletedAdventures.Contains(quest) && !Session.FailedAdventures.Contains(quest) ? progress : null;
+
+    /// <summary>The imposed quest that starts now, whatever the player would rather do; null: none.</summary>
+    public string? Unavoidable => Offering is { AtOnce: true, Quest: var quest } ? quest : null;
+
+    /// <summary>Game time past which the quest <paramref name="id"/> an event imposed is failed; null: no such quest or no deadline.</summary>
+    public long? DueOf(string id) => Offering is { } progress && progress.Quest == id ? progress.Due : null;
 
     // ---- The GM's action
 
@@ -161,7 +170,8 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
             // Someone the hero already lost, or who already goes with them, does not come in a second time.
             && e.Cast.All(id => NpcOf(id) is null or { Status: NpcStatus.Alive, Companion: false })
             // An adventure done is not offered again.
-            && !e.Quests.Any(Session.CompletedAdventures.Contains) && Forces.Hold(e.When)).ToList();
+            && !e.Quests.Any(q => Session.CompletedAdventures.Contains(q) || Session.FailedAdventures.Contains(q))
+            && !(e.Imposes && Resting) && Forces.Hold(e.When)).ToList();
         // What the state of the world calls for happens, in the content's order: no die decides.
         if (fitting.FirstOrDefault(e => e.Due) is { } due)
             return due;
@@ -184,6 +194,10 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
         return fitting.First(e => (pick -= e.Weight) <= 0);
     }
 
+    /// <summary>An imposed quest was over too lately for another one.</summary>
+    private bool Resting => Session.Events.ImposedOverAt is { } over
+        && Session.Story.Time - over < (long)(Town.OpenWorld?.Respite ?? OpenWorldDefinition.DefaultRespite) * GameTime.MinutesPerDay;
+
     /// <summary>It never began, or it repeats and enough days went by.</summary>
     private bool MayBegin(SettingEvent written) => Session.Events.Begun.LastOrDefault(b => b.Event == written.Id) is not { } last
         || written.RepeatDays is { } days && Session.Story.Time - last.BegunAt >= (long)days * GameTime.MinutesPerDay;
@@ -201,6 +215,8 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
         progress.Chosen = null;
         progress.Quest = null;
         progress.Escort = null;
+        progress.Imposed = progress.AtOnce = progress.Last = false;
+        progress.Due = null;
         foreach (var id in step.Npcs)
             Enter(id);
         var note = LocalizedText.Create(l => l.Pick($"Événement : « {begun.Title[l]} »", $"Event: \"{begun.Title[l]}\""));
@@ -237,29 +253,47 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
         progress.Open = false;
         progress.Chosen = null;
         progress.Lapses = 0;
-        progress.Ended = outcome.Next is null;
+        // A quest offered keeps the event going until it is over, even when nothing follows it.
+        progress.Ended = outcome.Next is null && outcome.Quest is null;
+        progress.Last = outcome.Next is null;
         if (outcome.Next is { } next)
             progress.Step = next;
         progress.Quest = outcome.Quest;
+        progress.Imposed = outcome.Imposed is not null;
+        progress.AtOnce = outcome.Imposed is { AtOnce: true };
+        progress.Due = outcome.Imposed?.Days is { } days ? GameTime.EndOfDay(Session.Story.Time, days) : null;
         progress.Escort = outcome.Quest is null ? null : outcome.Follows;
         Log(new StoryEventClosed(played.Id, step.Id, outcome.Label));
 
         var notes = new List<LocalizedText>();
         if (outcome.Quest is { } quest && Session.Setting?.FindAdventure(quest) is { } offered)
-            notes.Add(LocalizedText.Create(l => l.Pick($"Nouvelle quête à entreprendre depuis {Town.TownName} : « {offered.Title[l]} »", $"New quest to take up from {Town.TownName}: \"{offered.Title[l]}\"")));
+            notes.Add(outcome.Imposed is { AtOnce: true }
+                ? LocalizedText.Create(l => l.Pick($"Impossible d'y échapper : « {offered.Title[l]} »", $"There is no way out of it: \"{offered.Title[l]}\""))
+                : progress.Due is { } due
+                ? LocalizedText.Create(l => l.Pick($"Quête imposée, à prendre à {Town.TownName} : « {offered.Title[l]} ». {AdventureActions.Deadline(due)[l]} La refuser aura des conséquences.",
+                    $"Quest forced on you, to be taken in {Town.TownName}: \"{offered.Title[l]}\". {AdventureActions.Deadline(due)[l]} Refusing it will have consequences."))
+                : LocalizedText.Create(l => l.Pick($"Nouvelle quête à entreprendre depuis {Town.TownName} : « {offered.Title[l]} »", $"New quest to take up from {Town.TownName}: \"{offered.Title[l]}\"")));
         else if (outcome.Follows is { } follower)
             Follow(follower, notes);
         if (outcome.Joins is { } joining && Join(joining) is { } joined)
             notes.Add(joined);
         notes.AddRange(Forces.Apply(outcome.Effects ?? []));
         if (progress.Ended)
-            foreach (var npc in played.Cast.Select(NpcOf).OfType<Npc>().Where(n => n.Following && !n.Companion && n.SourceId != outcome.Follows))
-            {
-                npc.Following = false;
-                notes.Add(LocalizedText.Create(l => l.Pick($"{npc.Name} quitte le personnage", $"{npc.Name} leaves the character")));
-            }
+            notes.AddRange(Release(played, outcome.Follows));
         // Nothing to tell the player of an outcome that changes nothing yet.
         return notes.Count == 0 ? LocalizedText.Empty : LocalizedText.Create(l => string.Join("\n", notes.Select(n => n[l])));
+    }
+
+    /// <summary>The event is over: its people who followed the hero leave, but <paramref name="kept"/>.</summary>
+    private List<LocalizedText> Release(SettingEvent played, string? kept = null)
+    {
+        var notes = new List<LocalizedText>();
+        foreach (var npc in played.Cast.Select(NpcOf).OfType<Npc>().Where(n => n.Following && !n.Companion && n.SourceId != kept))
+        {
+            npc.Following = false;
+            notes.Add(LocalizedText.Create(l => l.Pick($"{npc.Name} quitte le personnage", $"{npc.Name} leaves the character")));
+        }
+        return notes;
     }
 
     private void Follow(string id, List<LocalizedText> notes)
@@ -327,6 +361,10 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
         var outcome = progress is { Chosen: { } chosen, Failed: false } ? Find(step, chosen)
             : leaving && step.Npcs.Select(NpcOf).Any(n => n is { Following: true, Companion: false }) ? step.Outcomes[0]
             : null;
+        bool late = Session.Log.Since(e => e is StoryEventBegun).Count(e => e is PlayerActed) >= StepLimit;
+        // What is forced on the hero does not go away for being ignored.
+        if (outcome is null && (leaving || late))
+            outcome = step.Outcomes.FirstOrDefault(o => o.Imposed is not null);
         if (outcome is not null && Refusal(outcome) is null)
         {
             var note = Close(played, step, progress, outcome);
@@ -338,7 +376,7 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
             Sync();
             return;
         }
-        if (!leaving && Session.Log.Since(e => e is StoryEventBegun).Count(e => e is PlayerActed) < StepLimit)
+        if (!leaving && !late)
             return;
         progress.Open = false;
         progress.Chosen = null;
@@ -346,6 +384,22 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
         // The first step was the hero's chance; a later one comes back at its next moment.
         progress.Ended = step == played.Steps[0] || progress.Lapses >= MaxLapses;
         Log(new StoryEventClosed(played.Id, step.Id, null));
+    }
+
+    /// <summary>The adventure <paramref name="id"/> is over: the event that offered it goes on when it was completed and something follows, else ends.</summary>
+    public void QuestOver(string id, bool failed)
+    {
+        if (!Active || Session.Events.Begun.LastOrDefault() is not { Ended: false } progress || progress.Quest != id)
+            return;
+        if (progress.Imposed)
+            Session.Events.ImposedOverAt = Session.Story.Time;
+        if (!failed && !progress.Last)
+            return;
+        progress.Ended = true;
+        if (Definition(progress) is { } played)
+            foreach (var note in Release(played))
+                Log(new ActionApplied(WorldActions.NpcFollow, note));
+        Sync();
     }
 
     /// <summary>The adventure <paramref name="id"/> begins: whoever asked for the hero's help in it goes along.</summary>

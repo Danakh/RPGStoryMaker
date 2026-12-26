@@ -33,6 +33,8 @@ public static class EngineActions
     // Logged as applied (ActionApplied) without an action of the GM.
     /// <summary>What the content's effects changed in the world (<see cref="Settings.WorldEffect"/>).</summary>
     public const string WorldChange = "world_change";
+    /// <summary>Not a GM action: by when the adventure that begins must be done.</summary>
+    public const string Deadline = "deadline";
 
     /// <summary>The conditions an opening starts in (<see cref="OpeningConditions"/>).</summary>
     public const string Opening = "opening";

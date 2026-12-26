@@ -223,6 +223,7 @@ public sealed class GameEngine
         else
             Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine,
                 Adventure is not null ? AdventureActions.Opening(Adventure, Language) : GmPrompts.Opening(Session)));
+        Director.SetDeadline(outputs);
         await Introduction.WriteAsync(outputs, cancellationToken);
         if (Character.Origin is { FromOurWorld: true } origin)
             TellGm(SessionZero.IsekaiOpening(Language, Character.Name, origin));

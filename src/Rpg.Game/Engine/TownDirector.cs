@@ -20,6 +20,13 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>An adventure the GM's answer took in town ("scene" field), started once the turn leaves the player free.</summary>
     private Adventure? _townPick;
 
+    /// <summary>The GM's answer in town had the hero refuse the quest someone asked of them or forced on them.</summary>
+    private bool _refused;
+
+    /// <summary>What an event asks of the hero or forces on them, first of the <see cref="TownChoices"/>.</summary>
+    private TownChoice? Asked => Events.Offering is { Quest: { } id } offering && Session.Setting?.FindAdventure(id) is { } asked
+        ? new TownChoice(asked, null, Asked: true, offering.Imposed, offering.Due) : null;
+
     /// <summary>The character is in the town of an open-world campaign, between two adventures (no adventure followed).</summary>
     public bool InTown => OpenWorld is not null && Session.Adventure is null;
 
@@ -34,7 +41,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
             if (!InTown || OpenWorld is not { } open || Session.Setting is not { } setting)
                 return [];
             int level = Character.Level ?? 1;
-            var asked = Events.OfferedQuest is { } offered && setting.FindAdventure(offered) is { } promised ? new[] { new TownChoice(promised, null, Asked: true) } : [];
+            TownChoice[] asked = Asked is { } first ? [first] : [];
             var quests = asked.Concat(Session.Board.Select(setting.FindAdventure).OfType<Adventure>().Select(a => new TownChoice(a, null))).ToList();
             if (open.NextFloor(setting, Session.CompletedAdventures) is not { } floor)
                 return quests;
@@ -54,22 +61,24 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
     public int TownInputs => Session.Log.SinceTown().Count(e => e is PlayerActed);
 
     /// <summary>Values of the "scene" field in town: staying, then the title of each choice.</summary>
-    public IReadOnlyList<string> TownSceneChoices => [TownPrompts.StayLabel[Language], .. TownChoices.Select(c => c.Adventure.Title[Language])];
+    public IReadOnlyList<string> TownSceneChoices => [TownPrompts.StayLabel[Language], .. TownChoices.Select(c => c.Adventure.Title[Language]),
+        .. InTown && Asked is { } asked ? [TownPrompts.RefuseLabel(asked.Adventure)[Language]] : Array.Empty<string>()];
 
     public string TownName => OpenWorld is { } open && Session.World.LocationById(open.Hub) is { } hub ? hub.Name
         : Session.World.CurrentLocation?.Name ?? Language.Pick("la ville", "town");
 
-    private IReadOnlyList<string> TownChoiceTexts() => [.. TownChoices.Select(c => TownPrompts.Choice(c.Adventure, c.Floor, Language, PartyRules.ChallengeOf(c.Adventure), c.Asked))];
+    private IReadOnlyList<string> TownChoiceTexts() => [.. TownChoices.Select(c => TownPrompts.Choice(c.Adventure, c.Floor, Language, PartyRules.ChallengeOf(c.Adventure), c.Asked, c.Imposed, c.Due))];
 
     /// <summary>The living party as a key (members and levels): the board is drawn again when it changes in town.</summary>
     private string PartyKey => string.Join(",", Party.Living.Select(m => $"{m.Id}:{m.Character.Level}"));
 
     /// <summary>The engine message opening the town scene (<paramref name="first"/>: the game starts there).</summary>
-    public string TownOpening(bool first, string? recovered = null) =>
-        TownPrompts.Opening(Language, TownName, TownChoiceTexts(), OpenWorld?.Life?[Language], first, recovered);
+    /// <param name="failed">How the previous adventure was failed; null: it was not.</param>
+    public string TownOpening(bool first, string? recovered = null, string? failed = null) =>
+        TownPrompts.Opening(Language, TownName, TownChoiceTexts(), OpenWorld?.Life?[Language], first, recovered, failed);
 
     /// <summary>The reminder in town, or null outside it.</summary>
-    public string? TownReminder() => InTown ? TownPrompts.Reminder(Language, TownName, TownChoiceTexts()) : null;
+    public string? TownReminder() => InTown ? TownPrompts.Reminder(Language, TownName, TownChoiceTexts()) + (Asked is { } asked ? " " + TownPrompts.RefusalReminder(asked, Language) : "") : null;
 
     /// <summary>The engine's suggestion in town (<see cref="TownPrompts.LookAtBoard"/>).</summary>
     private string BoardInput => TownPrompts.LookAtBoard[Language];
@@ -95,10 +104,18 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>The way to take a choice in town as a <see cref="ProgressOption"/>.</summary>
     private const string TownOption = "town:";
 
+    /// <summary>The way to refuse what is <see cref="Asked"/>.</summary>
+    private const string RefuseOption = "refuse:";
+
     public IReadOnlyList<ProgressOption> TownOptions()
     {
         int level = Character.Level ?? 1;
         var guild = OpenWorld?.Guild is { } id ? Session.World.LocationById(id)?.Name : null;
+        ProgressOption[] refusal = Asked is { } asked
+            ? [new(RefuseOption + asked.Adventure.Id, LocalizedText.Create(l => l.Pick($"Refuser : {asked.Adventure.Title[l]}", $"Refuse: {asked.Adventure.Title[l]}")),
+                asked.Imposed ? new("La refuser aura des conséquences ; elle ne sera plus proposée.", "Refusing it will have consequences; it will not be offered again.")
+                    : new("Elle ne sera plus proposée.", "It will not be offered again."), GivesUp: true)]
+            : [];
         return [.. TownChoices.Select(c =>
         {
             var title = c.Adventure.Title;
@@ -107,13 +124,15 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
             var challenge = PartyRules.ChallengeOf(c.Adventure);
             var label = c.Floor is { } floor
                 ? LocalizedText.Create(l => l.Pick($"Donjon, niveau {floor} : {title[l]}", $"Dungeon, floor {floor}: {title[l]}"))
+                : c.Imposed ? LocalizedText.Create(l => l.Pick($"Quête imposée : {title[l]}", $"Forced quest: {title[l]}"))
                 : c.Asked ? LocalizedText.Create(l => l.Pick($"Appel à l'aide : {title[l]}", $"Call for help: {title[l]}"))
                 : LocalizedText.Create(l => (guild ?? l.Pick("Guilde", "Guild")) + l.Pick(" : ", ": ") + title[l]);
             var hint = LocalizedText.Create(l => $"{summary[l]} " + l.Pick($"Niveau conseillé : {recommended}.", $"Recommended level: {recommended}.")
                 + (challenge is { } fit ? l.Pick($" Difficulté pour le groupe : {fit.Name()[l]}.", $" Challenge for the party: {fit.Name()[l]}.")
-                    : recommended > level ? l.Pick(" Plus dangereux que le niveau du personnage.", " More dangerous than the character's level.") : ""));
+                    : recommended > level ? l.Pick(" Plus dangereux que le niveau du personnage.", " More dangerous than the character's level.") : "")
+                + (c.Due is { } due ? " " + AdventureActions.Deadline(due)[l] : ""));
             return new ProgressOption(TownOption + c.Adventure.Id, label, hint);
-        })];
+        }), .. refusal];
     }
 
     /// <summary>The GM's answer in town named a choice in its "scene" field: it starts once the turn leaves the player free.</summary>
@@ -121,6 +140,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
     {
         if (!InTown || response.Scene is not { } scene || WorldState.SameName(scene, TownPrompts.StayLabel[Language]))
             return;
+        _refused = Asked is { } asked && Languages.All.Any(l => WorldState.SameName(scene, TownPrompts.RefuseLabel(asked.Adventure)[l]));
         _townPick = TownChoices.FirstOrDefault(c => WorldState.SameName(c.Adventure.Title[Language], scene))?.Adventure;
     }
 
@@ -132,11 +152,26 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
     {
         if (!AwaitsPlayer)
             return;
-        if (Session.Adventure is { Completed: true })
-        {
+        // What the player just settled counts now: it may force a quest on them.
+        if (InTown)
+            Events.Settle(outputs);
+        if (_refused && Asked is { } refused)
+            Refuse(refused, outputs);
+        _refused = false;
+        // An imposed quest nobody took in time.
+        if (Asked is { Due: { } due } waiting && Session.Adventure?.AdventureId != waiting.Adventure.Id && Session.Story.Time > due)
+            Director.FailQuest(outputs, waiting.Adventure, AdventureFailure.Expired);
+        bool back = Session.Adventure is { Completed: true };
+        if (back)
             await ReturnToTownAsync(outputs, cancellationToken);
+        if (InTown && AwaitsPlayer && Events.Unavoidable is not null && Asked is { } forced)
+        {
+            _townPick = null;
+            await LeaveTownAsync(outputs, forced, cancellationToken);
             return;
         }
+        if (back)
+            return;
         if (_townPick is { } pick)
         {
             _townPick = null;
@@ -156,12 +191,15 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
         }
     }
 
+    private void Refuse(TownChoice choice, TurnOutputs outputs) => Director.FailQuest(outputs, choice.Adventure, AdventureFailure.Refused, free: !choice.Imposed);
+
     /// <summary>The adventure is over: its chapter ends, the party goes back to town, rests a few days, and the GM opens the town scene.</summary>
     private async Task ReturnToTownAsync(TurnOutputs outputs, CancellationToken cancellationToken)
     {
         Events.Settle(outputs, leaving: true);
         await Keeper.EndChapterAsync(outputs, Adventure?.Title[Language], cancellationToken);
         Director.LeaveAdventureCompanions(outputs);
+        var failed = Session.Adventure?.Failure is { } why && Adventure is { } lost ? AdventureActions.Failed(lost, why)[Language] : null;
         Session.Adventure = null;
         Engine.Adventure = null;
         Session.Remaining.Clear();
@@ -184,7 +222,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
         }
         DrawBoard();
         AnnounceBoard(outputs);
-        TellGm(TownOpening(first: false, recovered));
+        TellGm(TownOpening(first: false, recovered, failed));
         Events.Reach(EventMoment.Town, outputs);
         await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NextAdventure), cancellationToken);
     }
@@ -195,8 +233,15 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
         if (OpenWorld is not { } open || Session.Setting is not { } setting)
             return;
         Session.Board.Clear();
-        Session.Board.AddRange(open.DrawBoard(setting, Character.Level ?? 1, Session.CompletedAdventures,
-            OpenWorldDefinition.BoardRandom(Session.Seed, Session.CompletedAdventures.Count), PartyRules.ChallengeOf).Select(a => a.Id));
+        List<string> over = [.. Session.CompletedAdventures, .. Session.FailedAdventures];
+        Session.Board.AddRange(open.DrawBoard(setting, Character.Level ?? 1, over, OpenWorldDefinition.BoardRandom(Session.Seed, over.Count),
+            PartyRules.ChallengeOf, id => setting.Campaign?.RuleOf(id) is not { } rule || Forces.Hold(rule.When)).Select(a => a.Id));
+        if (open.Generic is { } generic && Rules.Quests is { } quests && setting.Resolve() is { } resolved)
+        {
+            var frames = quests.Frames.Where(f => generic.Frames.Count == 0 || generic.Frames.Any(g => g.Frame == f.Id && Forces.Hold(g.When))).ToList();
+            Quests.Fill(resolved, open.Hub, frames, open.Board - Session.Board.Count, f => generic.Frames.FirstOrDefault(g => g.Frame == f.Id)?.Background);
+            Session.Board.AddRange(Session.Quests.Offers);
+        }
         Session.BoardParty = PartyKey;
         Log(new TownStarted([.. Session.Board]));
     }
@@ -219,10 +264,15 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
     private async Task LeaveTownAsync(TurnOutputs outputs, TownChoice choice, CancellationToken cancellationToken)
     {
         Events.Settle(outputs, leaving: true);
+        // Leaving did not get the character out of it.
+        if (Events.Unavoidable is not null && Asked is { } forced)
+            choice = forced;
+        var recent = Engine.QuestWriter.Recent();
         await Keeper.EndChapterAsync(outputs, TownName, cancellationToken);
         Session.Board.Clear();
-        Director.BeginAdventure(outputs, choice.Adventure);
-        TellGm(TownPrompts.Departure(choice.Adventure, choice.Floor, Language));
+        var adventure = Session.Quests.Offers.Contains(choice.Adventure.Id) ? await Quests.TakeAsync(outputs, choice.Adventure, recent, cancellationToken) : choice.Adventure;
+        Director.BeginAdventure(outputs, adventure);
+        TellGm(TownPrompts.Departure(adventure, choice.Floor, Language, forced: Events.Unavoidable == adventure.Id));
         await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NextAdventure), cancellationToken);
     }
 
@@ -232,6 +282,14 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
     /// </summary>
     public async Task<TurnOutcome> TakeTownOptionAsync(string optionId, CancellationToken cancellationToken)
     {
+        if (Asked is { } asked && optionId == RefuseOption + asked.Adventure.Id)
+        {
+            Engine.OpenTurn();
+            Log(new ProgressForced(optionId, TownOptions().First(o => o.Id == optionId).Label));
+            var refusal = new TurnOutputs(Observer);
+            Refuse(asked, refusal);
+            return Engine.Finish(refusal);
+        }
         var choice = optionId.StartsWith(TownOption, StringComparison.Ordinal)
             ? TownChoices.FirstOrDefault(c => c.Adventure.Id == optionId[TownOption.Length..])
             : null;

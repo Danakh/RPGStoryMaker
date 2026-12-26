@@ -20,9 +20,13 @@ namespace Rpg.Game.Settings;
 /// <param name="DungeonPlace">Id of the place of the dungeon's entrance; null: none named.</param>
 /// <param name="Board">How many quests are posted at once.</param>
 /// <param name="Life">For the GM: what the town offers between two adventures (shops, inn, temple, rumors, people to meet).</param>
+/// <param name="Generic">Generic quests posted among the written ones; null: none.</param>
+/// <param name="Respite">Days of the game without a new imposed quest once one is over (<see cref="ImposedQuest"/>).</param>
 public sealed record OpenWorldDefinition(string Hub, string? Guild = null, IReadOnlyList<string>? Dungeon = null, string? DungeonPlace = null,
-    int Board = 3, LocalizedText? Life = null, IReadOnlyList<string>? Quests = null)
+    int Board = 3, LocalizedText? Life = null, IReadOnlyList<string>? Quests = null, GenericQuests? Generic = null, int Respite = OpenWorldDefinition.DefaultRespite)
 {
+    public const int DefaultRespite = 5;
+
     /// <summary>Most quests posted at once.</summary>
     public const int MaxBoard = 8;
 
@@ -36,7 +40,7 @@ public sealed record OpenWorldDefinition(string Hub, string? Guild = null, IRead
     public IEnumerable<string> BoardQuests(CampaignDefinition campaign) => campaign.AllAdventures().Where(id => !Floors.Contains(id) && !campaign.Events.Any(e => e.Quests.Contains(id)));
 
     /// <summary>Errors (developer-facing, in English) of the open world of <paramref name="campaign"/>.</summary>
-    public IEnumerable<string> Errors(CampaignDefinition campaign, ResolvedSetting setting)
+    public IEnumerable<string> Errors(CampaignDefinition campaign, ResolvedSetting setting, IGameRules? rules = null)
     {
         var where = $"{campaign.Id}: openWorld";
         foreach (var (id, what) in new[] { (Hub, "hub"), (Guild, "guild"), (DungeonPlace, "dungeonPlace") })
@@ -48,8 +52,12 @@ public sealed record OpenWorldDefinition(string Hub, string? Guild = null, IRead
             yield return $"{where}: dungeon floor \"{floor.Key}\" listed twice.";
         if (Board is < 1 or > MaxBoard)
             yield return $"{where}: board {Board} must be between 1 and {MaxBoard}.";
-        if (!campaign.AllAdventures().Any())
-            yield return $"{where}: an open world needs \"quests\" or dungeon floors.";
+        if (!campaign.AllAdventures().Any() && Generic is null)
+            yield return $"{where}: an open world needs \"quests\", \"generic\" quests or dungeon floors.";
+        if (Respite < 0)
+            yield return $"{where}: respite {Respite} cannot be negative.";
+        foreach (var error in Generic?.Errors(where, this, setting, rules) ?? [])
+            yield return error;
         if (campaign.Start is { } start && start != Hub && !Within(setting, start, Hub))
             yield return $"{where}: the starting place \"{start}\" must be the hub or a place inside it.";
     }
@@ -66,21 +74,23 @@ public sealed record OpenWorldDefinition(string Hub, string? Guild = null, IRead
 
     /// <summary>
     /// The quests posted on the board for a hero of <paramref name="level"/> once <paramref name="completed"/> adventures are
-    /// done, at most <see cref="Board"/>, among the quests up to the next level. With <paramref name="challenge"/> (how hard a
+    /// over, at most <see cref="Board"/>, among the quests up to the next level. With <paramref name="challenge"/> (how hard a
     /// quest is for the party as it stands, <see cref="IPartyRules.ChallengeOf"/>) the quests that suit the party come first —
     /// easy or moderate, then hard, then deadly —, so that a hero alone is offered easier quests than a full party; the next
     /// level's quests come after those of the hero's level unless they are easy for the party (a strong party is offered them).
     /// Without it, a quest above the hero's level counts as hard. Within that, the highest level first, each group in an order
-    /// drawn from <paramref name="random"/>.
+    /// drawn from <paramref name="random"/>. The places of the generic quests (<see cref="Generic"/>) are left empty.
     /// </summary>
+    /// <param name="posted">Whether a quest may be posted now (<see cref="QuestRule.When"/>); null: any.</param>
     public IReadOnlyList<Adventure> DrawBoard(GameSetting setting, int level, IEnumerable<string> completed, IRandomSource random,
-        Func<Adventure, Challenge?>? challenge = null)
+        Func<Adventure, Challenge?>? challenge = null, Func<string, bool>? posted = null)
     {
         if (setting.Campaign is not { } campaign)
             return [];
         var done = completed.ToHashSet(StringComparer.Ordinal);
-        var open = BoardQuests(campaign).Where(id => !done.Contains(id)).Select(setting.FindAdventure).OfType<Adventure>()
+        var open = BoardQuests(campaign).Where(id => !done.Contains(id) && posted?.Invoke(id) != false).Select(setting.FindAdventure).OfType<Adventure>()
             .ToList();
+        int places = Board - (Generic?.Posted ?? 0);
         // A beginner whose world is harder than them: the easiest quests left, rather than an empty board.
         int reach = open.Count == 0 ? 0 : Math.Max(level + 1, open.Min(a => a.Level));
         open.RemoveAll(a => a.Level > reach);
@@ -97,8 +107,8 @@ public sealed record OpenWorldDefinition(string Hub, string? Guild = null, IRead
                 int j = random.NextInt(0, i);
                 (shuffled[i], shuffled[j]) = (shuffled[j], shuffled[i]);
             }
-            board.AddRange(shuffled.Take(Board - board.Count));
-            if (board.Count >= Board)
+            board.AddRange(shuffled.Take(places - board.Count));
+            if (board.Count >= places)
                 break;
         }
         return board;

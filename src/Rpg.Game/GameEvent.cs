@@ -23,6 +23,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(EncounterEnded), "encounterEnded")]
 [JsonDerivedType(typeof(AdventureSceneStarted), "adventureSceneStarted")]
 [JsonDerivedType(typeof(AdventureCompleted), "adventureCompleted")]
+[JsonDerivedType(typeof(AdventureFailed), "adventureFailed")]
 [JsonDerivedType(typeof(AdventureStarted), "adventureStarted")]
 [JsonDerivedType(typeof(TownStarted), "townStarted")]
 [JsonDerivedType(typeof(CharacterDied), "characterDied")]
@@ -187,6 +188,9 @@ public sealed record EncounterEnded(LocalizedText Report) : GameEvent;
 public sealed record AdventureSceneStarted(string SceneId, LocalizedText Title) : GameEvent;
 
 public sealed record AdventureCompleted(string AdventureId) : GameEvent;
+
+/// <summary>An adventure was failed, under way or before it began.</summary>
+public sealed record AdventureFailed(string AdventureId, Adventures.AdventureFailure Why, LocalizedText Note) : GameEvent;
 
 /// <summary>The campaign moved on to its next adventure, after the previous one was completed.</summary>
 public sealed record AdventureStarted(string AdventureId, LocalizedText Title) : GameEvent;

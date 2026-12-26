@@ -13,15 +13,27 @@ public static class TownPrompts
     /// <summary>Value of the "scene" field while the character stays in town.</summary>
     public static LocalizedText StayLabel { get; } = new("(rester en ville)", "(stay in town)");
 
+    /// <summary>Value of the "scene" field when the hero refuses what an event asks of them.</summary>
+    public static LocalizedText RefuseLabel(Adventure adventure) => LocalizedText.Create(l => l.Pick($"(refuser : {adventure.Title[l]})", $"(refuse: {adventure.Title[l]})"));
+
+    /// <summary>How the "scene" field refuses it, and what refusing means.</summary>
+    public static string RefusalReminder(TownChoice asked, Language l) => l.Pick(
+        $"Si le joueur refuse clairement « {asked.Adventure.Title[l]} », « scene » = « {RefuseLabel(asked.Adventure)[l]} »{(asked.Imposed ? " : le moteur en applique le prix" : "")}.",
+        $"If the player plainly refuses \"{asked.Adventure.Title[l]}\", \"scene\" = \"{RefuseLabel(asked.Adventure)[l]}\"{(asked.Imposed ? ": the engine applies its price" : "")}.");
+
     /// <summary>One adventure the player may take next, for the GM: its title, its kind, its level, its pitch.</summary>
-    public static string Choice(Adventure adventure, int? floor, Language l, Challenge? challenge = null, bool asked = false)
+    public static string Choice(Adventure adventure, int? floor, Language l, Challenge? challenge = null, bool asked = false, bool imposed = false, long? due = null)
     {
         var fit = challenge is { } c ? l.Pick($", {c.Name()[l]} pour le groupe", $", {c.Name()[l]} for the party") : "";
+        var kind = imposed ? l.Pick("quête imposée au personnage, qu'il ne peut refuser sans conséquences", "a quest forced on the character, who cannot refuse it without consequences")
+            : asked ? l.Pick("l'aide promise à quelqu'un", "help someone asked for") : l.Pick("quête de la guilde", "guild quest");
+        if (due is { } deadline)
+            kind += l.Pick($", au plus tard le jour {World.GameTime.Day(deadline)}", $", by day {World.GameTime.Day(deadline)}");
         return floor is { } number
             ? l.Pick($"« {adventure.Title[l]} » (le donjon, niveau {number} ; niveau conseillé {adventure.Level}{fit} : {adventure.Summary[l]})",
                 $"\"{adventure.Title[l]}\" (the dungeon, floor {number}; recommended level {adventure.Level}{fit}: {adventure.Summary[l]})")
-            : l.Pick($"« {adventure.Title[l]} » ({(asked ? "l'aide promise à quelqu'un" : "quête de la guilde")}, niveau conseillé {adventure.Level}{fit} : {adventure.Summary[l]})",
-                $"\"{adventure.Title[l]}\" ({(asked ? "help someone asked for" : "guild quest")}, recommended level {adventure.Level}{fit}: {adventure.Summary[l]})");
+            : l.Pick($"« {adventure.Title[l]} » ({kind}, niveau conseillé {adventure.Level}{fit} : {adventure.Summary[l]})",
+                $"\"{adventure.Title[l]}\" ({kind}, recommended level {adventure.Level}{fit}: {adventure.Summary[l]})");
     }
 
     /// <summary>
@@ -30,13 +42,15 @@ public static class TownPrompts
     /// <param name="choices">What may be taken next (<see cref="Choice"/>).</param>
     /// <param name="life">What the town offers (<see cref="Settings.OpenWorldDefinition.Life"/>), or null.</param>
     /// <param name="recovered">What the party recovered since the last adventure, or null.</param>
-    public static string Opening(Language l, string town, IReadOnlyList<string> choices, string? life, bool first, string? recovered = null)
+    /// <param name="failed">How the last adventure was failed, or null.</param>
+    public static string Opening(Language l, string town, IReadOnlyList<string> choices, string? life, bool first, string? recovered = null, string? failed = null)
     {
         var list = choices.Count == 0 ? l.Pick("rien pour l'instant", "nothing for now") : string.Join(l.Pick(" ; ", "; "), choices);
         var start = first
             ? l.Pick($"La partie commence à {town}.", $"The game begins in {town}.")
             : l.Pick($"L'aventure précédente est terminée : le personnage est revenu à {town}, quelques jours ont passé.",
-                $"The previous adventure is over: the character is back in {town}, a few days have passed.");
+                $"The previous adventure is over: the character is back in {town}, a few days have passed.")
+                + (failed is null ? "" : l.Pick($" {failed} Fais sentir cet échec dans l'accueil qu'on lui fait.", $" {failed} Let this failure be felt in how they are received."));
         return l.Pick(
             $"{GmPrompts.EngineTag(l)} {start}{(recovered is null ? "" : $" Il a récupéré : {recovered}.")} Scène de vie en ville, entre deux aventures{(life is null ? "" : $" : {life}")}\nCe que le joueur peut prendre ensuite : {list}.\nPrésente brièvement la ville et l'ambiance du jour, puis laisse le joueur libre : flâner, faire des achats, se reposer à l'auberge, parler aux gens, ou prendre une quête à la guilde, ou se rendre au donjon. N'invente ni quête ni donjon et ne commence rien toi-même. Termine en laissant la main au joueur.",
             $"{GmPrompts.EngineTag(l)} {start}{(recovered is null ? "" : $" They recovered: {recovered}.")} Slice-of-life scene in town, between two adventures{(life is null ? "" : $": {life}")}\nWhat the player may take next: {list}.\nPresent the town and the day's mood briefly, then leave the player free: stroll, shop, rest at the inn, talk to people, or take a quest at the guild, or set off to the dungeon. Invent no quest or dungeon and start nothing yourself. End by handing the turn to the player.");
@@ -60,9 +74,14 @@ public static class TownPrompts
     public static LocalizedText LookAtBoard { get; } = new("consulter les quêtes affichées au tableau de la guilde", "look at the quests posted on the guild's board");
 
     /// <summary>Engine message once the player took <paramref name="adventure"/> in town: the GM presents its first scene.</summary>
-    public static string Departure(Adventure adventure, int? floor, Language l)
+    /// <param name="forced">It starts without the character having a say (<see cref="Settings.ImposedQuest.AtOnce"/>).</param>
+    public static string Departure(Adventure adventure, int? floor, Language l, bool forced = false)
     {
         var first = adventure.Scenes[0];
+        if (forced)
+            return l.Pick(
+                $"{GmPrompts.EngineTag(l)} Le personnage n'a pas le choix : « {adventure.Title[l]} » commence maintenant. Accroche : {adventure.Hook[l]}\nEnchaîne depuis l'instant présent, sans lui proposer d'y échapper ni décider de ce qu'il fait, puis présente la première scène « {first.Title[l]} » à partir de ses notes ({AdventureActions.Setup(first, l)}). Termine en laissant la main au joueur.",
+                $"{GmPrompts.EngineTag(l)} The character has no choice: \"{adventure.Title[l]}\" begins now. Hook: {adventure.Hook[l]}\nGo on from the present moment, without offering a way out or deciding what they do, then present the first scene \"{first.Title[l]}\" from its notes ({AdventureActions.Setup(first, l)}). End by handing the turn to the player.");
         var what = floor is { } number
             ? l.Pick($"le joueur descend au niveau {number} du donjon : « {adventure.Title[l]} »", $"the player goes down to floor {number} of the dungeon: \"{adventure.Title[l]}\"")
             : l.Pick($"le joueur a pris la quête « {adventure.Title[l]} »", $"the player took the quest \"{adventure.Title[l]}\"");

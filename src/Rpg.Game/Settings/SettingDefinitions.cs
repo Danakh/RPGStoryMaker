@@ -385,8 +385,10 @@ public sealed record CampaignDefinition : SettingLayer
     /// </summary>
     public OpenWorldDefinition? OpenWorld { get; init; }
 
-    /// <summary>What completing its adventures changes in the world (option <see cref="GameOptions.Threats"/>).</summary>
-    public IReadOnlyList<QuestConsequences> Consequences { get; init; } = [];
+    /// <summary>When its adventures are offered, their deadline, and what their success or failure changes in the world (option <see cref="GameOptions.Threats"/>).</summary>
+    public IReadOnlyList<QuestRule> QuestRules { get; init; } = [];
+
+    public QuestRule? RuleOf(string adventureId) => QuestRules.FirstOrDefault(r => r.Quest == adventureId);
 
     /// <summary>Ids of every adventure a game of the campaign may play: its own, then the quests of its open world.</summary>
     public IEnumerable<string> AllAdventures() => Adventures.Concat(OpenWorld?.Quests ?? []);
@@ -418,15 +420,10 @@ public sealed record CampaignDefinition : SettingLayer
         if (Start is not null && setting.FindLocation(Start) is null)
             errors.Add($"{Id}: unknown starting place \"{Start}\".");
         if (OpenWorld is { } open)
-            errors.AddRange(open.Errors(this, setting));
-        foreach (var twice in Consequences.GroupBy(c => c.Quest).Where(g => g.Count() > 1))
-            errors.Add($"{Id}: consequences of \"{twice.Key}\" written twice.");
-        foreach (var consequence in Consequences)
-        {
-            if (!AllAdventures().Contains(consequence.Quest))
-                errors.Add($"{Id}: consequences of \"{consequence.Quest}\", which is not one of the campaign's adventures.");
-            errors.AddRange(consequence.OnSuccess.SelectMany(e => e.Errors($"{Id}: consequences of \"{consequence.Quest}\"", setting)));
-        }
+            errors.AddRange(open.Errors(this, setting, rules));
+        foreach (var twice in QuestRules.GroupBy(c => c.Quest).Where(g => g.Count() > 1))
+            errors.Add($"{Id}: rule of the quest \"{twice.Key}\" written twice.");
+        errors.AddRange(QuestRules.SelectMany(r => r.Errors(this, setting)));
         foreach (var id in AllAdventures().GroupBy(a => a).Where(g => g.Count() > 1).Select(g => g.Key))
             errors.Add($"{Id}: adventure \"{id}\" listed twice.");
         foreach (var id in AllAdventures().Distinct())

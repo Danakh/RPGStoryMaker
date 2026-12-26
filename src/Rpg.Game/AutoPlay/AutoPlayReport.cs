@@ -108,6 +108,7 @@ public static class AutoPlayEventKind
     public const string Chapter = "chapter";
     public const string Adventure = "adventure";
     public const string AdventureCompleted = "adventureCompleted";
+    public const string AdventureFailed = "adventureFailed";
     public const string FightStarted = "fightStarted";
     public const string FightEnded = "fightEnded";
     public const string Death = "death";

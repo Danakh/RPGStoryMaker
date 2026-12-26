@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Rpg.Game.Rules;
 using Rpg.Game.World;
 using Rpg.Localization;
 
@@ -53,12 +54,14 @@ public sealed record WorldCondition
     public string? Faction { get; init; }
     /// <summary>Id of a faction: how many steps of its threat are reached.</summary>
     public string? Threat { get; init; }
-    /// <summary>Id of an adventure of the campaign: completed, or not when <see cref="Done"/> is false.</summary>
+    /// <summary>Id of an adventure of the campaign: completed, not completed when <see cref="Done"/> is false, or failed (<see cref="Failed"/>).</summary>
     public string? Quest { get; init; }
     public WorldMeasure? Measure { get; init; }
     public int? Min { get; init; }
     public int? Max { get; init; }
     public bool Done { get; init; } = true;
+    /// <summary>The <see cref="Quest"/> was failed, refused or left, whatever <see cref="Done"/> says.</summary>
+    public bool Failed { get; init; }
 
     /// <summary>Whether <paramref name="value"/> is within the bounds.</summary>
     public bool Allows(int value) => value >= (Min ?? int.MinValue) && value <= (Max ?? int.MaxValue);
@@ -147,7 +150,85 @@ public sealed record WorldEffect
 /// <param name="Step">The step's number, from 1.</param>
 public sealed record ThreatStepEffects(int Step, IReadOnlyList<WorldEffect> Effects);
 
-/// <summary>What an adventure of a campaign changes in the world, whatever happens in it otherwise.</summary>
-/// <param name="Quest">Id of the adventure.</param>
-/// <param name="OnSuccess">Applied when it is completed.</param>
-public sealed record QuestConsequences(string Quest, IReadOnlyList<WorldEffect> OnSuccess);
+/// <summary>What a campaign says of one of its adventures, beside the adventure itself: when it is offered, how long it may take, what it changes in the world.</summary>
+public sealed record QuestRule
+{
+    /// <summary>Id of the adventure.</summary>
+    public required string Quest { get; init; }
+    /// <summary>What must be true of the world for the board of an open world to post it (all of it).</summary>
+    public IReadOnlyList<WorldCondition> When { get; init; } = [];
+    /// <summary>Days of the game to reach its final scene, from the moment it is taken; past them it is failed. Null: no deadline.</summary>
+    public int? Days { get; init; }
+    /// <summary>Applied when it is completed.</summary>
+    public IReadOnlyList<WorldEffect> OnSuccess { get; init; } = [];
+    /// <summary>Applied when it is failed: badly ended, too late, given up, or refused when it was imposed.</summary>
+    public IReadOnlyList<WorldEffect> OnFailure { get; init; } = [];
+
+    /// <summary>Errors (developer-facing, in English) of the rule in <paramref name="campaign"/>.</summary>
+    public IEnumerable<string> Errors(CampaignDefinition campaign, ResolvedSetting setting)
+    {
+        var where = $"{campaign.Id}: rule of the quest \"{Quest}\"";
+        if (!campaign.AllAdventures().Contains(Quest))
+            yield return $"{where}: it is not one of the campaign's adventures.";
+        if (Days < 1)
+            yield return $"{where}: days {Days} must be 1 or more.";
+        if (When.Count > 0 && (campaign.OpenWorld is not { } open || !open.BoardQuests(campaign).Contains(Quest)))
+            yield return $"{where}: \"when\" is for the quests an open world posts on its board.";
+        if (campaign.OpenWorld?.Floors.Contains(Quest) == true && (Days is not null || OnFailure.Count > 0))
+            yield return $"{where}: a floor of the dungeon cannot be failed (no \"days\", no \"onFailure\").";
+        foreach (var error in When.SelectMany(c => c.Errors(where, setting)).Concat(OnSuccess.Concat(OnFailure).SelectMany(e => e.Errors(where, setting))))
+            yield return error;
+    }
+}
+
+/// <summary>
+/// The generic quests of the rule system (<see cref="Quests.QuestFrame"/>) an open world posts among those written for it: filled anew each time the
+/// board is drawn, so that it never runs dry.
+/// </summary>
+public sealed record GenericQuests
+{
+    /// <summary>How many of the <see cref="OpenWorldDefinition.Board"/>'s places are theirs; they also take those the written quests leave empty.</summary>
+    public required int Posted { get; init; }
+    /// <summary>The frames posted, and what each one changes in the world; none: every frame of the system, without effects.</summary>
+    public IReadOnlyList<GenericQuestRule> Frames { get; init; } = [];
+
+    public IEnumerable<string> Errors(string owner, OpenWorldDefinition open, ResolvedSetting setting, IGameRules? rules)
+    {
+        var where = $"{owner}: generic quests";
+        if (Posted < 1 || Posted > open.Board)
+            yield return $"{where}: posted {Posted} must be between 1 and the board's {open.Board}.";
+        if (setting.FindLocation(open.Hub) is { Kind: not LocationKind.Settlement })
+            yield return $"{where}: the hub \"{open.Hub}\" must be a settlement.";
+        if (rules is { Quests: null })
+            yield return $"{where}: this rule system has none.";
+        foreach (var twice in Frames.GroupBy(f => f.Frame).Where(g => g.Count() > 1))
+            yield return $"{where}: the frame \"{twice.Key}\" is listed twice.";
+        foreach (var frame in Frames)
+        {
+            var at = $"{where}, frame \"{frame.Frame}\"";
+            if (rules?.Quests is { } known && !known.Frames.Any(f => f.Id == frame.Frame))
+                yield return $"{at}: unknown.";
+            foreach (var error in frame.When.SelectMany(c => c.Errors(at, setting)).Concat(frame.OnSuccess.Concat(frame.OnFailure).SelectMany(e => e.Errors(at, setting))))
+                yield return error;
+        }
+    }
+}
+
+/// <summary>What a campaign makes of a generic quest: whom it serves and against whom, which gives its effects.</summary>
+public sealed record GenericQuestRule
+{
+    /// <summary>Id of the frame.</summary>
+    public required string Frame { get; init; }
+    /// <summary>What must be true of the world for it to be posted.</summary>
+    public IReadOnlyList<WorldCondition> When { get; init; } = [];
+    /// <summary>For the GM: who is behind it in this campaign ("the smugglers pay, the navy wants the cargo"), added to the quest's background.</summary>
+    public LocalizedText? Background { get; init; }
+    public IReadOnlyList<WorldEffect> OnSuccess { get; init; } = [];
+    public IReadOnlyList<WorldEffect> OnFailure { get; init; } = [];
+}
+
+/// <summary>A quest an event forces on the hero (<see cref="SettingEventOutcome.Imposed"/>). One at a time, with a respite after it (<see cref="OpenWorldDefinition.Respite"/>).</summary>
+/// <param name="AtOnce">It starts then and there, without a choice (an ambush, an arrest); false: it waits in town, and may be refused at the price of its
+/// rule's <see cref="QuestRule.OnFailure"/>.</param>
+/// <param name="Days">Days of the game to reach its final scene, from the event on; past them it is failed, taken or not. Required unless <paramref name="AtOnce"/>.</param>
+public sealed record ImposedQuest(bool AtOnce = false, int? Days = null);

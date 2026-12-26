@@ -50,7 +50,7 @@ public sealed partial class GameHost
             Rpg.Game.World.GameTime.Describe(session.Story.Time)[language],
             recap.Length == 0 ? null : recap,
             earlier,
-            engine.ProgressOptions.Select(o => new ProgressOptionDto(o.Id, o.Label[language], o.Hint?[language])).ToList(),
+            engine.ProgressOptions.Select(o => new ProgressOptionDto(o.Id, o.Label[language], o.Hint?[language], o.GivesUp)).ToList(),
             games.CanUndo(session),
             OptionViews(session.Options, engine.Rules, language),
             engine.CanRewriteNarration,

@@ -973,6 +973,29 @@ public class RivenVeilCampaignContentTests
         Assert.Equal(open.Board, session.Board.Count);
         Assert.All(session.Board, id => Assert.Equal(1, setting!.FindAdventure(id)!.Level));
     }
+
+    /// <summary>The SRD's generic quests on Highcairn's board: written for its people and places, taken like any other.</summary>
+    [Fact]
+    public async Task TheHighcairnBoard_MayHoldGenericQuests()
+    {
+        var library = new Rpg.Game.Settings.SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
+        var (written, _) = library.Setup(null, "highcairn-guild", null);
+        var campaign = written!.Campaign! with { OpenWorld = written.Campaign!.OpenWorld! with { Generic = new() { Posted = 2 } } };
+        Assert.Empty(campaign.Validate(written.World, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules));
+        var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(Rpg.Systems.Srd521.Characters.Pregenerated.OfClass("rogue")!), Language.English, 1,
+            setting: new Rpg.Game.Settings.GameSetting { World = written.World, Campaign = campaign, Adventures = written.Adventures });
+        string Stay(string narration) => System.Text.Json.JsonSerializer.Serialize(new { narration, actions = Array.Empty<object>(), scene = "(stay in town)" });
+        var engine = new GameEngine(session, Rules, new Rpg.AI.ScriptedProvider([Stay("The guild hums."), "Summary.", "Summary.",
+            .. Enumerable.Range(0, 6).Select(i => Stay($"The road, {i}."))]), options: new GameEngineOptions { RewriteQuests = false });
+        await engine.StartAsync();
+
+        var generic = session.Board.Where(id => id.StartsWith("quest-")).ToList();
+        Assert.Equal((campaign.OpenWorld!.Board, 2), (session.Board.Count, generic.Count));
+        await engine.ForceProgressAsync("town:" + generic[0]);
+        Assert.Equal(generic[0], session.Adventure!.AdventureId);
+        Assert.Equal([generic[0]], session.Quests.Taken);
+    }
+
     /// <summary>
     /// The guild's board follows the party's strength: at level 3 a hero alone is offered the easier quests of the levels below,
     /// a party of two the quests of its level, a full party of four the next level's.

@@ -260,7 +260,7 @@ public class OpenWorldTests
         Assert.Contains(outcome.Outputs, o => o.Text.French == $"Nouvelle aventure : « {quest.Title.French} »");
         Assert.Contains($"le joueur a pris la quête « {quest.Title.French} »", provider.Requests[^1].Messages[^1].Content);
         Assert.Equal(2, session.Story.Chapters.Count);
-        Assert.Empty(engine.ProgressOptions);
+        Assert.True(Assert.Single(engine.ProgressOptions).GivesUp);
     }
 
     [Fact]

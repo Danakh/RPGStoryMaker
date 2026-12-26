@@ -197,6 +197,9 @@ public sealed class AutoPlayRecorder(AutoPlayReport report, int maxCorrections =
             case AdventureCompleted completed:
                 Event(AutoPlayEventKind.AdventureCompleted, completed.AdventureId);
                 break;
+            case AdventureFailed failed:
+                Event(AutoPlayEventKind.AdventureFailed, OneLine(failed.Note[l]));
+                break;
             case SceneEnded scene:
                 Event(AutoPlayEventKind.StoryScene, $"{scene.Number}. {scene.Title}");
                 break;

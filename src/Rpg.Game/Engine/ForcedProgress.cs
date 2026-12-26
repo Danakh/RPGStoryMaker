@@ -17,6 +17,17 @@ internal sealed class ForcedProgress(GameEngine engine) : EnginePart(engine)
     private const string FightOption = "fight:";
     private const string ExitOption = "exit:";
     private const string EndOption = "end";
+    private const string AbandonOption = "abandon";
+
+    /// <summary>
+    /// In an open world, a quest may be given up at any time: the character goes back to town and it is failed. Not a floor of the dungeon,
+    /// which would be delved again from its first scene, rewards included.
+    /// </summary>
+    private IReadOnlyList<ProgressOption> GiveUp => Town.OpenWorld is { } open && !open.Floors.Contains(Session.Adventure!.AdventureId)
+        ? [new(AbandonOption, new("Renoncer à la quête", "Give the quest up"),
+            LocalizedText.Create(l => l.Pick($"Le personnage rentre à {Town.TownName} : la quête est échouée, avec ses conséquences, et ne sera plus proposée.",
+                $"The character goes back to {Town.TownName}: the quest is failed, with its consequences, and will not be offered again.")), GivesUp: true)]
+        : [];
 
     /// <summary>
     /// What the engine offers the player once the current adventure scene has lasted <see cref="AdventureActions.ForcedProgressAfter"/>
@@ -37,7 +48,7 @@ internal sealed class ForcedProgress(GameEngine engine) : EnginePart(engine)
                 return [];
             var scene = Adventure.FindScene(progress.SceneId)!;
             if (Director.AdventureSceneInputs() < AdventureActions.ForcedProgressAfter(scene))
-                return [];
+                return GiveUp;
             var options = new List<ProgressOption>();
             var fights = AdventureActions.FightChoices(Adventure, progress, Rules, Language, Session.World)?.Skip(1) ?? [];
             foreach (var fight in fights)
@@ -63,8 +74,19 @@ internal sealed class ForcedProgress(GameEngine engine) : EnginePart(engine)
                     LocalizedText.Create(l => l.Pick($"Prévu quand : {exit.When[Language]}", $"Planned when: {exit.When[Language]}")
                         + (rewardsLeft ? l.Pick(" Les récompenses prévues encore à gagner ici sont perdues.", " The planned rewards still to earn here are lost.") : ""))));
             }
-            return options;
+            return [.. options, .. GiveUp];
         }
+    }
+
+    /// <summary>The player gives up the quest being followed.</summary>
+    private async Task<TurnOutcome> GiveUpAsync(ProgressOption option, CancellationToken cancellationToken)
+    {
+        Engine.OpenTurn();
+        Log(new ProgressForced(option.Id, option.Label));
+        var outputs = new TurnOutputs(Observer);
+        Director.FailAdventure(outputs, AdventureFailure.Abandoned);
+        await Director.ContinueCampaignAsync(outputs, cancellationToken);
+        return Engine.Finish(outputs);
     }
 
     /// <summary>
@@ -83,6 +105,8 @@ internal sealed class ForcedProgress(GameEngine engine) : EnginePart(engine)
             ?? throw new LocalizedException("Cette façon d'avancer n'est plus proposée.", "This way to move on is not offered any more.");
         if (Quests.Offers.Count > 0)
             return await Quests.TakeOptionAsync(option, cancellationToken);
+        if (option.GivesUp)
+            return await GiveUpAsync(option, cancellationToken);
         var scene = Adventure!.FindScene(Session.Adventure!.SceneId)!;
         var none = AdventureActions.NoCheck[Language];
         GmResponse forced;

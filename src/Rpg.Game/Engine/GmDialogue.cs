@@ -388,6 +388,8 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
             reminder += " " + quests;
         if (Adventure is not null && AdventureActions.Reminder(Adventure, Session.Adventure!, Language, Director.AdventureSceneInputs()) is { Length: > 0 } adventureReminder)
             reminder += " " + adventureReminder;
+        if (Director.DeadlineReminder() is { } deadline)
+            reminder += " " + deadline;
         if (Medium && Adventure is not null && AdventureActions.ToDiscover(Adventure, Session.Adventure!, Session.World, Language) is { Length: > 0 } discover)
             reminder += " " + discover;
         if (Medium && Adventure is not null && AdventureActions.Elsewhere(Adventure, Session.Adventure!, Session.World, Language) is { Length: > 0 } elsewhere)

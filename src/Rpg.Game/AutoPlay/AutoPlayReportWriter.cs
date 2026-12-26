@@ -202,6 +202,7 @@ public static class AutoPlayReportWriter
         AutoPlayEventKind.Chapter => l.Pick("Fin de chapitre", "Chapter ended"),
         AutoPlayEventKind.Adventure => l.Pick("Aventure", "Adventure"),
         AutoPlayEventKind.AdventureCompleted => l.Pick("Aventure terminée", "Adventure completed"),
+        AutoPlayEventKind.AdventureFailed => l.Pick("Aventure échouée", "Adventure failed"),
         AutoPlayEventKind.FightStarted => l.Pick("Début de combat", "Fight started"),
         AutoPlayEventKind.FightEnded => l.Pick("Fin du combat", "Fight over"),
         AutoPlayEventKind.Death => l.Pick("Mort", "Death"),

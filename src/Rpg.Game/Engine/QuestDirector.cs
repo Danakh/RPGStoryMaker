@@ -2,6 +2,7 @@ using Rpg.Core.Dice;
 using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Quests;
+using Rpg.Game.Settings;
 using Rpg.Game.World;
 using Rpg.Localization;
 
@@ -18,6 +19,9 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     private const int MostOffers = 3;
 
     private const string QuestOption = "quest:";
+
+    /// <summary>A filled quest's id: this, its frame, its number.</summary>
+    private const string Prefix = "quest-";
 
     /// <summary>A quest the GM's answer took, started once the turn leaves the player free.</summary>
     private string? _pick;
@@ -47,38 +51,61 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         var party = string.Join(",", Party.Living.Select(m => $"{m.Id}:{m.Character.Level}"));
         if (State.Settlement == here.Id && State.Party == party)
             return;
+        State.Settlement = here.Id;
+        State.Party = party;
+        Fill(setting, here.Id, Rules.Quests!.Frames, MostOffers);
+    }
+
+    /// <summary>
+    /// Fills up to <paramref name="most"/> quests of <paramref name="frames"/> for the settlement <paramref name="settlement"/> and the party as it stands,
+    /// in place of those nobody took: they are <see cref="QuestState.Offers"/>.
+    /// </summary>
+    /// <param name="background">What the campaign adds to the background of a frame's quests.</param>
+    public void Fill(ResolvedSetting setting, string settlement, IReadOnlyList<QuestFrame> frames, int most, Func<QuestFrame, LocalizedText?>? background = null)
+    {
         // The offers nobody took leave their place in the setting to the new ones: only what was played stays in the save.
         var free = new Queue<string>(State.Offers);
         State.Offers.Clear();
-        State.Settlement = here.Id;
-        State.Party = party;
         IReadOnlyList<int> levels = [.. Party.Living.Select(m => m.Character.Level ?? 1)];
         var random = new SeededRandomSource(Session.Seed ^ (0x9E3779B97F4A7C15UL * (ulong)(State.Filled + 1)));
-        var frames = Rules.Quests!.Frames.ToList();
         var played = State.Taken.SelectMany(t => State.Drawn.GetValueOrDefault(t) ?? []).ToHashSet(StringComparer.Ordinal);
         // The frames least played first, so that two escorts do not follow each other while something else is left.
-        foreach (var frame in frames.OrderBy(f => State.Taken.Count(t => t.StartsWith($"quest-{f.Id}-", StringComparison.Ordinal)))
+        foreach (var frame in frames.OrderBy(f => State.Taken.Count(t => FrameOf(t) == f.Id))
             .ThenBy(_ => random.NextInt(0, 1_000_000)).ToList())
         {
-            if (State.Offers.Count == MostOffers)
+            if (State.Offers.Count == most)
                 break;
-            var id = $"quest-{frame.Id}-{State.Filled + 1}";
-            if (QuestFiller.Fill(frame, Rules, new QuestRequest(setting, Session.World, here.Id, levels, (ulong)random.NextInt(1, int.MaxValue), id, played)) is not { } quest)
+            var id = $"{Prefix}{frame.Id}-{State.Filled + 1}";
+            if (QuestFiller.Fill(frame, Rules, new QuestRequest(setting, Session.World, settlement, levels, (ulong)random.NextInt(1, int.MaxValue), id, played)) is not { } quest)
                 continue;
+            var adventure = background?.Invoke(frame) is { } added
+                ? quest.Adventure with { Background = LocalizedText.Create(l => quest.Adventure.Background[l] + " " + added[l]) } : quest.Adventure;
             State.Filled++;
             State.Offers.Add(id);
             State.Drawn[id] = quest.Drawn;
-            var adventures = Session.Setting.Adventures;
+            var adventures = Session.Setting!.Adventures;
             if (free.TryDequeue(out var old) && adventures.FindIndex(a => a.Id == old) is >= 0 and var index)
             {
                 State.Drawn.Remove(old);
-                adventures[index] = quest.Adventure;
+                adventures[index] = adventure;
             }
             else
-                adventures.Add(quest.Adventure);
+                adventures.Add(adventure);
         }
         while (free.TryDequeue(out var gone))
             State.Drawn.Remove(gone);
+    }
+
+    /// <summary>The frame a filled quest comes from; null for any other adventure.</summary>
+    public static string? FrameOf(string id) => id.StartsWith(Prefix, StringComparison.Ordinal) && id.LastIndexOf('-') is var end && end > Prefix.Length ? id[Prefix.Length..end] : null;
+
+    /// <summary>A quest <see cref="Fill"/> gave is taken: no longer offered, its texts fitted to the game.</summary>
+    /// <param name="recent">The latest exchanges, read before the scene ended.</param>
+    public async Task<Adventure> TakeAsync(TurnOutputs outputs, Adventure quest, IReadOnlyList<string> recent, CancellationToken cancellationToken)
+    {
+        State.Offers.Remove(quest.Id);
+        State.Taken.Add(quest.Id);
+        return await Engine.QuestWriter.RewriteAsync(outputs, quest, recent, cancellationToken);
     }
 
     /// <summary>The GM's answer named a quest in its "scene" field: it starts once the turn leaves the player free.</summary>
@@ -103,7 +130,7 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
             Engine.Adventure = null;
             // Filled again wherever the character is; those nobody took give their place to the new ones.
             State.Settlement = null;
-            TellGm(QuestPrompts.Over(quest, Language));
+            TellGm(progress.Failure is { } why ? GmPrompts.EngineTag(Language) + " " + AdventureActions.Failed(quest, why)[Language] : QuestPrompts.Over(quest, Language));
             return true;
         }
         if (_pick is not { } pick)
@@ -120,9 +147,7 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         Events.Settle(outputs, leaving: true);
         var recent = Engine.QuestWriter.Recent();
         await Keeper.EndChapterAsync(outputs, Settlement?.Name, cancellationToken);
-        State.Offers.Remove(quest.Id);
-        State.Taken.Add(quest.Id);
-        quest = await Engine.QuestWriter.RewriteAsync(outputs, quest, recent, cancellationToken);
+        quest = await TakeAsync(outputs, quest, recent, cancellationToken);
         Director.BeginAdventure(outputs, quest);
         TellGm(QuestPrompts.Departure(Adventure!, Language));
         await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NextAdventure), cancellationToken);

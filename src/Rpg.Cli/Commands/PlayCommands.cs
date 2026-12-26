@@ -667,6 +667,8 @@ public static class PlayCommands
             ? l.Pick("⚙ Moteur — quêtes à prendre ici ; « /avancer <n> » pour l'accepter (ou dites-le au MJ) :", "⚙ Engine — quests to take here; \"/advance <n>\" to accept one (or tell the GM):")
             : engine.InTown
             ? l.Pick("⚙ Moteur — en ville ; « /avancer <n> » pour partir (ou dites-le au MJ) :", "⚙ Engine — in town; \"/advance <n>\" to set off (or tell the GM):")
+            : options.All(o => o.GivesUp)
+            ? l.Pick("⚙ Moteur — à tout moment, avec « /avancer <n> » :", "⚙ Engine — at any time, with \"/advance <n>\":")
             : l.Pick("⚙ Moteur — la scène s'éternise ; « /avancer <n> » pour faire avancer l'histoire :",
                 "⚙ Engine — the scene drags on; \"/advance <n>\" to move the story on:"));
         for (int i = 0; i < options.Count; i++)

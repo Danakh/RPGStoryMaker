@@ -2,6 +2,7 @@ using Rpg.AI;
 using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Rules;
+using Rpg.Game.Settings;
 using Rpg.Game.Story;
 using Rpg.Game.World;
 using Rpg.Localization;
@@ -172,7 +173,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
     public async Task ConcludeAdventureAsync(TurnOutputs outputs, int followUp, bool rewardsGiven, CancellationToken cancellationToken)
     {
         var final = Adventure!.FindScene(Session.Adventure!.SceneId)!;
-        CompleteAdventureIfFinal(outputs);
+        EndIfFinal(outputs);
         var scene = Scene;
         CloseRewardsPaidByHand();
         // The final scene's planned rewards still to give are offered in this last step only (the adventure is completed).
@@ -194,6 +195,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
             }
         }
         ForgoRewards();
+        SettleAdventure(outputs);
         // Unless the GM already ended it (or a fight started), the chapter of the adventure ends here.
         if (Scene == scene && !scene.IsEnded && Encounter is null && Session.PendingRolls.Count == 0)
             await Keeper.EndSceneAsync(outputs, Adventure.Title[Language], endChapter: true, cancellationToken);
@@ -237,18 +239,106 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>The GM ended a story scene during the adventure's final scene: the adventure is complete.</summary>
     public void CompleteAdventureIfFinal(TurnOutputs outputs)
     {
+        if (EndIfFinal(outputs))
+            SettleAdventure(outputs);
+    }
+
+    /// <summary>The adventure is over in its final scene, well unless that scene is a failure. True when it just ended.</summary>
+    private bool EndIfFinal(TurnOutputs outputs)
+    {
         if (Adventure is null || Session.Adventure is not { Completed: false } progress || !Adventure.FindScene(progress.SceneId)!.IsFinal)
-            return;
+            return false;
         progress.Completed = true;
-        bool first = !Session.CompletedAdventures.Contains(progress.AdventureId);
-        if (first)
+        if (EndedBadly())
+            return true;
+        if (!Session.CompletedAdventures.Contains(progress.AdventureId))
             Session.CompletedAdventures.Add(progress.AdventureId);
         Log(new AdventureCompleted(progress.AdventureId));
         var title = Adventure.Title;
         outputs.Note(LocalizedText.Create(l => l.Pick($"Aventure terminée : « {title[l]} »", $"Adventure completed: \"{title[l]}\"")));
-        if (first)
-            Forces.QuestCompleted(progress.AdventureId, outputs);
+        return true;
     }
+
+    /// <summary>The final scene is a failure, or the GM closed the adventure's quest as failed. Never a floor of a dungeon: it would be delved again and again.</summary>
+    private bool EndedBadly() => Town.OpenWorld?.Floors.Contains(Adventure!.Id) != true
+        && (Adventure!.FindScene(Session.Adventure!.SceneId)!.Fails || QuestOf(Adventure) is { Status: QuestStatus.Failed });
+
+    /// <summary>The adventure's quest in the journal.</summary>
+    private Quest? QuestOf(Adventure adventure) =>
+        adventure.Quest is { } written ? Session.World.Quests.FirstOrDefault(q => WorldState.SameName(q.Title, written.Title[Language])) : null;
+
+    /// <summary>
+    /// The adventure just ended, its last words told: what it changes in the world. The GM may have closed its quest as failed only while
+    /// concluding: it counts.
+    /// </summary>
+    private void SettleAdventure(TurnOutputs outputs)
+    {
+        var progress = Session.Adventure!;
+        if (EndedBadly())
+        {
+            Session.CompletedAdventures.Remove(progress.AdventureId);
+            progress.Failure = AdventureFailure.Story;
+            FailQuest(outputs, Adventure!, AdventureFailure.Story);
+            return;
+        }
+        Forces.QuestOver(progress.AdventureId, success: true, outputs);
+        Events.QuestOver(progress.AdventureId, failed: false);
+    }
+
+    /// <summary>
+    /// The adventure <paramref name="quest"/> is failed, under way or not begun yet: it is not offered again, its quest is closed, and the
+    /// world changes as the campaign says (<see cref="QuestRule.OnFailure"/>), unless it could be refused freely.
+    /// </summary>
+    public void FailQuest(TurnOutputs outputs, Adventure quest, AdventureFailure why, bool free = false)
+    {
+        if (!Session.FailedAdventures.Contains(quest.Id))
+            Session.FailedAdventures.Add(quest.Id);
+        if (QuestOf(quest) is { } entry)
+            entry.Status = QuestStatus.Failed;
+        var note = AdventureActions.Failed(quest, why);
+        Log(new AdventureFailed(quest.Id, why, note));
+        outputs.Note(note);
+        TellGm(GmPrompts.EngineTag(Language) + " " + note[Language]);
+        if (!free)
+            Forces.QuestOver(quest.Id, success: false, outputs);
+        Events.QuestOver(quest.Id, failed: true);
+    }
+
+    /// <summary>The adventure being followed ends here, failed. What comes next is <see cref="ContinueCampaignAsync"/>'s.</summary>
+    public void FailAdventure(TurnOutputs outputs, AdventureFailure why)
+    {
+        var progress = Session.Adventure!;
+        progress.Completed = true;
+        progress.Failure = why;
+        progress.PendingScene = null;
+        FailQuest(outputs, Adventure!, why);
+    }
+
+    /// <summary>The deadline of the adventure being followed went by before its final scene, and the player is free to act: it is failed.</summary>
+    private void CheckDeadline(TurnOutputs outputs)
+    {
+        if (Adventure is not null && AwaitsPlayer && Session.Adventure is { Completed: false, Deadline: { } deadline } progress && Session.Story.Time > deadline
+            && !Adventure.FindScene(progress.SceneId)!.IsFinal)
+            FailAdventure(outputs, AdventureFailure.Expired);
+    }
+
+    /// <summary>The adventure being followed begins: how long it may take, shown to the player and kept in the journal.</summary>
+    public void SetDeadline(TurnOutputs outputs)
+    {
+        if (Adventure is null || Session.Adventure is not { Completed: false, Deadline: null } progress
+            || (Events.DueOf(progress.AdventureId) ?? (Session.Setting?.Campaign?.RuleOf(progress.AdventureId)?.Days is { } days
+                ? GameTime.EndOfDay(Session.Story.Time, days) : null)) is not { } deadline)
+            return;
+        progress.Deadline = deadline;
+        var note = AdventureActions.Deadline(deadline);
+        QuestOf(Adventure)?.Notes.Add(note[Language]);
+        outputs.Note(note);
+        Log(new ActionApplied(EngineActions.Deadline, note));
+    }
+
+    /// <summary>What the GM is reminded of an adventure that must be done in time; null without a deadline or in its final scene.</summary>
+    public string? DeadlineReminder() => Adventure is not null && Session.Adventure is { Completed: false, Deadline: { } deadline } progress
+        && !Adventure.FindScene(progress.SceneId)!.IsFinal ? AdventureActions.DeadlineReminder(deadline, Session.Story.Time, Language) : null;
 
     /// <summary>
     /// In a campaign, once the current adventure is completed and the player is free to act: its chapter ends (if the GM did
@@ -257,6 +347,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
     /// </summary>
     public async Task ContinueCampaignAsync(TurnOutputs outputs, CancellationToken cancellationToken)
     {
+        CheckDeadline(outputs);
         if (Town.OpenWorld is not null)
         {
             await Town.ContinueOpenWorldAsync(outputs, cancellationToken);
@@ -270,8 +361,9 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
 
         await Keeper.EndChapterAsync(outputs, Adventure?.Title[Language], cancellationToken);
         LeaveAdventureCompanions(outputs);
+        var (previous, failed) = (Adventure, progress.Failure);
         BeginAdventure(outputs, next);
-        var opening = AdventureActions.NextOpening(next, Language);
+        var opening = (failed is { } why ? AdventureActions.Failed(previous!, why)[Language] + "\n" : "") + AdventureActions.NextOpening(next, Language);
         // Days pass between two adventures: the character recovers as the rules allow.
         Clock.PassTime(GameTime.MinutesPerDay, inScene: false);
         if (PartyRules.Downtime() is { } recovered && recovered[Language].Length > 0)
@@ -300,6 +392,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
         Session.Suggestions.Clear();
         Log(new AdventureStarted(next.Id, next.Title));
         outputs.Note(LocalizedText.Create(l => l.Pick($"Nouvelle aventure : « {next.Title[l]} »", $"New adventure: \"{next.Title[l]}\"")));
+        SetDeadline(outputs);
         Events.QuestBegins(next.Id, outputs);
     }
 

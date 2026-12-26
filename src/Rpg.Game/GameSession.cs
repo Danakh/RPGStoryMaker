@@ -139,6 +139,9 @@ public sealed class GameSession
     /// <summary>Ids of the adventures completed in this game, in order (the current one once completed included).</summary>
     public List<string> CompletedAdventures { get; init; } = [];
 
+    /// <summary>Ids of the adventures failed, given up or refused in this game, in order: not offered again. None in older saves.</summary>
+    public List<string> FailedAdventures { get; init; } = [];
+
     /// <summary>
     /// In an open-world campaign (<see cref="OpenWorldDefinition"/>): the ids of the quests posted on the guild's board while the
     /// character is in town between two adventures, drawn when the town scene starts. Empty otherwise.

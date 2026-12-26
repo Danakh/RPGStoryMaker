@@ -121,9 +121,7 @@ Every tool is a `GameOptions` entry; what is left hooks into what exists.
 
 The base is there: `WorldForces` judges every `WorldCondition` and applies every `WorldEffect`. What comes next plugs into it; no feature reads or moves a threat, a reputation or a standing by itself.
 
-- **Failure**: `AdventureProgress` gets an outcome beside `Completed` (failed, expired, refused); `QuestConsequences` gets `OnFailure`. An adventure left goes through the same door as one completed (`TownDirector.ReturnToTownAsync`), never as a second path.
-- **Imposed quests**: a field of an event's outcome or step (`impose`, with its deadline and whether it may be refused), held in `GameSession` as one entry; the deadline is checked where time passes (`GameClock.PassTime`), its effects applied at the next safe moment, never in the middle of a fight.
-- **Generic quests on the board**: `QuestDirector` fills them for the hub, `TownDirector` posts them; a frame says whom it serves and against whom, which gives its effects.
+- **Imposed generic quests**: an outcome names a frame instead of an adventure; `QuestDirector.Fill` gives the quest when the outcome is applied, and an event that repeats gets a new one each time.
 - **Goals**: definition in the campaign, progress derived from conditions wherever possible rather than stored. A condition on a goal is one more subject of `WorldCondition`.
 - **First companions**: the chances of `StoryEventFamily` (`NoviceChance`…) become the default of a campaign setting.
 - **Moving hub**: `OpenWorldDefinition.Hub` is content; the current hub is state (`GameSession`), read by `TownDirector` alone.

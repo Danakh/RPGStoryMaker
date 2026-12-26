@@ -29,6 +29,9 @@ public sealed class FakeRules : IGameRules
         .. ActionNamed is { } name ? [new GmActionDefinition(name, new("Autre action.", "Another action."), [])] : Array.Empty<GmActionDefinition>(),
     ];
 
+    /// <summary>The generic quests (<see cref="IGameRules.Quests"/>); null: none.</summary>
+    public Rpg.Game.Quests.IQuestRules? Quests { get; init; }
+
     /// <summary>Adds an action without parameters of that name.</summary>
     public string? ActionNamed { get; init; }
 

@@ -18,6 +18,14 @@ public sealed class EventProgress
     public string? Quest { get; set; }
     /// <summary>Id (setting) of the NPC who goes along during the <see cref="Quest"/>.</summary>
     public string? Escort { get; set; }
+    /// <summary>The <see cref="Quest"/> was forced on the hero (<see cref="Settings.ImposedQuest"/>): refusing it has a price.</summary>
+    public bool Imposed { get; set; }
+    /// <summary>The imposed <see cref="Quest"/> starts as soon as the player is free to act.</summary>
+    public bool AtOnce { get; set; }
+    /// <summary>Game time past which the imposed <see cref="Quest"/> is failed; null: none.</summary>
+    public long? Due { get; set; }
+    /// <summary>Nothing comes after the <see cref="Quest"/>: the event ends with it.</summary>
+    public bool Last { get; set; }
     /// <summary>How many times the step was left without an outcome.</summary>
     public int Lapses { get; set; }
     /// <summary>Game time when it began (0 in older saves): an event that repeats counts its days from there.</summary>
@@ -33,4 +41,6 @@ public sealed class EventState
     public int Draws { get; set; }
     /// <summary>Draws in a row that brought nothing: each one makes the next likelier.</summary>
     public int Misses { get; set; }
+    /// <summary>Game time when the latest imposed quest was over: the respite counts from there.</summary>
+    public long? ImposedOverAt { get; set; }
 }

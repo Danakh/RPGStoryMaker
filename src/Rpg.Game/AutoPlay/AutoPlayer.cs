@@ -154,7 +154,7 @@ public sealed class AutoPlayer(Func<GameEngine> load, Action<GameSession> save, 
                 // little slice of life, the player sets off.
                 if ((engine.QuestOffers.Count > 0 ? session.Log.SinceAdventureEnd().Count(e => e is PlayerActed) >= _options.TownInputs + 1 : engine.InTown ? engine.TownInputs >= _options.TownInputs
                         : _options.ForceProgressAfter > 0 && engine.SceneInputs >= _options.ForceProgressAfter)
-                    && engine.ProgressOptions is [var option, ..])
+                    && engine.ProgressOptions.FirstOrDefault(o => !o.GivesUp) is { } option)
                 {
                     inputs++;
                     Report.Inputs.Add(new AutoPlayInputRecord(Report.Inputs.Count + 1, option.Label[l], AutoPlayInputSource.Progress, DateTimeOffset.Now));

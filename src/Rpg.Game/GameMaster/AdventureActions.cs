@@ -1204,6 +1204,28 @@ public static class AdventureActions
             $"{GmPrompts.EngineTag(l)} The previous adventure is over; the campaign goes on with the adventure \"{adventure.Title[l]}\". Hook: {adventure.Hook[l]}\nMake a short transition from the end of the previous adventure (time passing, the journey if the character changes places), without deciding anything for them, then present the first scene \"{first.Title[l]}\" from its notes ({Setup(first, l)}). End by handing the turn to the player.");
     }
 
+    /// <summary>The adventure is failed: what the player sees, and the GM too.</summary>
+    public static LocalizedText Failed(Adventure adventure, AdventureFailure why) => LocalizedText.Create(l => why switch
+    {
+        AdventureFailure.Expired => l.Pick($"Quête échouée, le délai est passé : « {adventure.Title[l]} ».", $"Quest failed, its deadline went by: \"{adventure.Title[l]}\"."),
+        AdventureFailure.Abandoned => l.Pick($"Quête abandonnée : « {adventure.Title[l]} ».", $"Quest given up: \"{adventure.Title[l]}\"."),
+        AdventureFailure.Refused => l.Pick($"Quête refusée : « {adventure.Title[l]} ».", $"Quest refused: \"{adventure.Title[l]}\"."),
+        _ => l.Pick($"Quête échouée : « {adventure.Title[l]} ».", $"Quest failed: \"{adventure.Title[l]}\"."),
+    });
+
+    /// <summary>By when an adventure must reach its final scene.</summary>
+    public static LocalizedText Deadline(long deadline) =>
+        new($"À accomplir au plus tard le jour {GameTime.Day(deadline)}.", $"To be done by day {GameTime.Day(deadline)}.");
+
+    public static string DeadlineReminder(long deadline, long now, Language l)
+    {
+        int left = GameTime.Day(deadline) - GameTime.Day(now);
+        var when = left <= 0 ? l.Pick("c'est le dernier jour", "this is the last day")
+            : l.Pick($"il reste {left} jour{(left > 1 ? "s" : "")}", $"{left} day{(left > 1 ? "s" : "")} left");
+        return l.Pick($"Délai de la quête : jour {GameTime.Day(deadline)} compris, {when} ; fais sentir l'urgence quand elle presse, le moteur dit si le délai est passé.",
+            $"The quest's deadline: day {GameTime.Day(deadline)} included, {when}; let the urgency be felt when it presses, the engine says when it is too late.");
+    }
+
     /// <summary>The GM chose to conclude the adventure: rewards, then an epilogue.</summary>
     /// <param name="gained">What the rule system already applied in the final scene (money, items, XP…), not to grant again.</param>
     /// <param name="planned">The final scene's planned rewards still to give (values of the "rewards" field).</param>

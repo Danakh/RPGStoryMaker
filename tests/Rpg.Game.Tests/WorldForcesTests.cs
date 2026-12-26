@@ -35,7 +35,7 @@ public class WorldForcesTests
         {
           "id": "crew", "world": "sea", "title": { "fr": "L'équipage", "en": "The Crew" }, "summary": { "fr": "Des pirates.", "en": "Pirates." },
           "start": "port", "options": ["story-events", "threats"], "adventures": ["raid"], "openWorld": { "hub": "port", "board": 1 },
-          "consequences": [ { "quest": "raid", "onSuccess": [ { "standing": "infamy", "add": 2 }, { "faction": "smugglers", "add": 1 } ] } ],
+          "questRules": [ { "quest": "raid", "onSuccess": [ { "standing": "infamy", "add": 2 }, { "faction": "smugglers", "add": 1 } ] } ],
           "events": [ { "id": "hunter", "title": { "fr": "Le chasseur", "en": "The Hunter" }, "due": true, "repeatDays": 10, "when": [ { "standing": "infamy", "min": 2 } ],
             "steps": [ { "id": "comes", "moments": ["town", "free"], "text": { "fr": "Un chasseur entre.", "en": "A hunter walks in." }, "outcomes": [
               { "label": { "fr": "battu", "en": "beaten" }, "effects": [ { "standing": "infamy", "add": 1 }, { "threat": "navy", "add": -1 } ] },
@@ -88,7 +88,7 @@ public class WorldForcesTests
         Assert.Contains(When(new() { Quest = "lost" }), e => e.Contains("not one of the campaign's adventures"));
         Assert.Contains(When(new() { Standing = "infamy", Faction = "navy", Min = 1 }), e => e.Contains("a condition is about one of"));
         Assert.Contains(Errors(Campaign with { Events = [hunter with { When = [] }] }), e => e.Contains("needs \"when\""));
-        Assert.Contains(Errors(Campaign with { Consequences = [new("lost", [new() { Standing = "infamy", Add = 0 }])] }), e => e.Contains("consequences of \"lost\""));
+        Assert.Contains(Errors(Campaign with { QuestRules = [new() { Quest = "lost" }] }), e => e.Contains("rule of the quest \"lost\""));
 
         var navy = World.Factions[0];
         var driving = World with { Factions = [navy with { Threat = navy.Threat! with { Effects = [new(1, [new() { Threat = "navy", Add = 1 }])], DrivenBy = "glory" } }, World.Factions[1]] };
