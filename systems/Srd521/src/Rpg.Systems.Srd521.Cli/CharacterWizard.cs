@@ -14,10 +14,13 @@ namespace Rpg.Systems.Srd521.Cli;
 /// <param name="random">Gives the seed of a random generation of the ability scores (reproducible with --seed).</param>
 public sealed class CharacterWizard(RulesCatalog catalog, TextReader input, TextWriter output, IRandomSource random, Language language)
 {
+    /// <summary>The answers given to <see cref="Run"/>, kept with the character (<see cref="CharacterRepository"/>).</summary>
+    public IReadOnlyList<IReadOnlyList<string>> Answers { get; private set; } = [];
+
     public CharacterSheet Run(string id)
     {
         var creator = new Srd521CharacterCreator(new Srd521GameRules(catalog), null, () => random.NextInt(1, int.MaxValue));
-        var answers = new ConsoleCreationWizard(input, output, language).Run(creator.Next);
-        return creator.Build(answers) with { Id = id };
+        Answers = new ConsoleCreationWizard(input, output, language).Run(creator.Next);
+        return creator.Build(Answers) with { Id = id };
     }
 }

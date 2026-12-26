@@ -23,6 +23,15 @@ public interface ICharacterStore
     /// <summary>Creates characters into this store, or null when the system has no creation for graphical interfaces.</summary>
     ICharacterCreator? Creator => null;
 
+    /// <summary>The answers the player's character <paramref name="id"/> was created with, its name first; null: not kept (an older character).</summary>
+    IReadOnlyList<IReadOnlyList<string>>? Answers(string id);
+
+    /// <summary>Gives a character of the player another name (its id stays). Throws <see cref="LocalizedException"/> for a pregenerated one.</summary>
+    void Rename(string id, string name);
+
+    /// <summary>Deletes a character of the player; the games it plays in keep their copy. Throws <see cref="LocalizedException"/> for a pregenerated one.</summary>
+    void Delete(string id);
+
     /// <summary>
     /// Ids of the companions the system suggests for the character <paramref name="heroId"/> (tests and automatic games,
     /// <c>--companions auto</c>); empty by default.

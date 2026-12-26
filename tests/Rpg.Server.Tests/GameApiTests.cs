@@ -826,6 +826,23 @@ public sealed class GameApiTests : IDisposable
 
         var incomplete = await _client.PostAsJsonAsync(characters, new CreationRequest([["Ysolde"]]));
         Assert.Equal(HttpStatusCode.BadRequest, incomplete.StatusCode);
+
+        // The library: its sheet, the choices it was made with, another name.
+        var detail = (await _client.GetFromJsonAsync<CharacterDetailDto>($"{characters}/ysolde"))!;
+        Assert.True(detail is { Name: "Ysolde", Pregenerated: false, CanRecreate: true });
+        Assert.Equal(answers, detail.Answers!);
+        var renamed = await Read<CharacterDetailDto>(await _client.PostAsJsonAsync($"{characters}/ysolde/name", new CharacterNameRequest(" Ysolde la Rousse ")));
+        Assert.Equal(("ysolde", "Ysolde la Rousse", "Ysolde la Rousse"), (renamed.Id, renamed.Name, renamed.Answers![0][0]));
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync($"{characters}/ysolde/name", new CharacterNameRequest(" "))).StatusCode);
+
+        // A pregenerated character is only looked at; what does not exist is an error.
+        Assert.True((await _client.GetFromJsonAsync<CharacterDetailDto>($"{characters}/pregen-korga"))! is { Pregenerated: true, CanRecreate: false, Answers: null });
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.DeleteAsync($"{characters}/pregen-korga")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync($"{characters}/nobody")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"{characters}/ysolde")).StatusCode);
+        Assert.DoesNotContain(await _client.GetFromJsonAsync<List<CharacterSummaryDto>>(characters) ?? [], c => c.Id == "ysolde");
+        Assert.Empty(_system.List("character-answers"));
     }
 
     [Theory]

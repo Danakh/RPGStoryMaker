@@ -1,17 +1,29 @@
 @page "/characters/new/{SystemId}"
+@page "/characters/edit/{SystemId}/{Id}"
 @inherits LocalizedComponent
 @inject ApiClient Api
 @inject NavigationManager Navigation
 @inject ModelsService Models
 
-<PageTitle>Soroto — @T("Nouveau personnage", "New character")</PageTitle>
+<PageTitle>Soroto — @Heading</PageTitle>
 
 <div class="play">
     <section class="panel creation">
         <header class="story-header">
-            <h2>@T("Nouveau personnage", "New character")</h2>
-            <a class="back" href="games">@T("← Parties", "← Games")</a>
+            <h2>@Heading</h2>
+            <a class="back" href="@BackHref">@(Id is not null ? T("← Fiche", "← Character") : FromLibrary ? T("← Bibliothèque", "← Library") : T("← Parties", "← Games"))</a>
         </header>
+        @if (Id is not null && _step is not null)
+        {
+            <p class="muted">
+                @T("Rien ne change tant que vous n’enregistrez pas. Le personnage est alors recréé à partir de ces choix : ce qu’il a gagné depuis sa création (niveaux, objets) est perdu. Les parties en cours gardent leur copie.",
+                    "Nothing changes until you save. The character is then created again from these choices: what they gained since their creation (levels, items) is lost. Games in progress keep their copy.")
+                @if (_answersLost)
+                {
+                    @T(" Les choix de ce personnage n’avaient pas été gardés : il faut les refaire.", " This character’s choices were not kept: they have to be made again.")
+                }
+            </p>
+        }
 
         @if (_step is null)
         {
@@ -19,7 +31,13 @@
         }
         else if (_step.Question is { } question)
         {
-            <CreationQuestionForm Question="question" Busy="_busy" OnSubmit="SubmitAsync" />
+            <CreationQuestionForm Question="question" Previous="_previous" Busy="_busy" OnSubmit="SubmitAsync" />
+        }
+        else if (Id is not null)
+        {
+            <h3>@T("Le personnage est complet.", "The character is complete.")</h3>
+            <p class="muted">@T("Changez un des choix ci-dessous, ou enregistrez.", "Change one of the choices below, or save.")</p>
+            <button disabled="@_busy" @onclick="CreateAsync">@T("Enregistrer le personnage", "Save the character")</button>
         }
         else
         {
@@ -33,14 +51,39 @@
             <p class="error">@_error</p>
         }
 
-        @if (_answers.Count > 0)
+        @if (_changing is not null)
+        {
+            <p><button class="secondary small" disabled="@_busy" @onclick="CancelChangeAsync">@T("Garder le choix actuel", "Keep the current choice")</button></p>
+        }
+        else if (_answers.Count > 0 && _step?.Question is not null)
         {
             <p><button class="secondary small" disabled="@_busy" @onclick="BackAsync">@T("← Revenir à la question précédente", "← Back to the previous question")</button></p>
+        }
+
+        @if ((_changing?.Answered ?? _step?.Answered) is { Count: > 0 } answered)
+        {
+            <details class="creation-answers" open="@(Id is not null || _step?.Question is null)">
+                <summary>@T("Choix faits", "Choices made") (@answered.Count)</summary>
+                <table class="sheet-table">
+                    @for (var i = 0; i < answered.Count; i++)
+                    {
+                        var index = i;
+                        <tr class="@(_changing?.Index == index ? "changing" : "")">
+                            <td><span class="muted small">@answered[index].Section</span><br />@answered[index].Prompt</td>
+                            <td class="value">
+                                @answered[index].Answer
+                                <button class="secondary small sheet-command" disabled="@(_busy || _changing is not null)" aria-label="@T($"Changer : {answered[index].Prompt}", $"Change: {answered[index].Prompt}")"
+                                        @onclick="() => ChangeAsync(index)">@T("Changer", "Change")</button>
+                            </td>
+                        </tr>
+                    }
+                </table>
+            </details>
         }
     </section>
 
     <aside class="sidebar">
-        @if (_portrait is not null || (Models.Current?.Images is not null && _step?.Preview is not null))
+        @if (Id is null && (_portrait is not null || Models.Current?.Images is not null && _step?.Preview is not null))
         {
             <PortraitBox Portrait="_portrait" Name="@Name" CanDraw="@(Models.Current?.Images is not null)" Busy="_drawing" Error="@_portraitError" OnDraw="DrawPortraitAsync" />
         }
@@ -54,7 +97,21 @@
 @code {
     [Parameter] public string SystemId { get; set; } = "";
 
+    /// <summary>The player's character whose choices are changed; null: a new one.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    /// <summary>"library": opened from there, and going back there.</summary>
+    [SupplyParameterFromQuery(Name = "from")] public string? From { get; set; }
+
     private readonly List<IReadOnlyList<string>> _answers = [];
+    /// <summary>The answer being changed: its place, every answer before the change and how they were shown.</summary>
+    private (int Index, List<IReadOnlyList<string>> Answers, IReadOnlyList<AnsweredQuestionDto> Answered)? _changing;
+    /// <summary>The answer given before to the question asked.</summary>
+    private IReadOnlyList<string>? _previous;
+    /// <summary>Answers a change set aside, by question (section, prompt): given again when their question comes back.</summary>
+    private readonly Dictionary<(string Section, string Prompt), IReadOnlyList<string>> _aside = [];
+    private bool _answersLost;
+    private string? _loadedFor;
     private CreationStepDto? _step;
     private bool _busy;
     private string? _error;
@@ -64,12 +121,46 @@
 
     private string Name => _answers.FirstOrDefault()?.FirstOrDefault() ?? "";
 
+    private bool FromLibrary => From == "library";
+
+    private string Heading => Id is null ? T("Nouveau personnage", "New character") : T($"Modifier {Name}", $"Edit {Name}");
+
+    private string CharacterHref(string id) => $"library/{SystemId}/character/{Uri.EscapeDataString(id)}";
+
+    private string BackHref => Id is not null ? CharacterHref(Id) : FromLibrary ? $"library?system={Uri.EscapeDataString(SystemId)}" : "games";
+
     private string Url => $"api/systems/{SystemId}/characters";
 
     protected override async Task OnParametersSetAsync()
     {
         if (Models.Current is null)
             await Models.RefreshAsync();
+        if (_loadedFor == $"{SystemId}/{Id}")
+            return;
+        _loadedFor = $"{SystemId}/{Id}";
+        _answers.Clear();
+        _aside.Clear();
+        (_changing, _previous, _step, _answersLost) = (null, null, null, false);
+        if (Id is not null)
+        {
+            try
+            {
+                var character = await Api.GetAsync<CharacterDetailDto>($"{Url}/{Uri.EscapeDataString(Id)}");
+                if (!character.CanRecreate)
+                {
+                    Navigation.NavigateTo(CharacterHref(Id), replace: true);
+                    return;
+                }
+                // Not kept with an older character: its name, which every creation asks first, then the questions again.
+                _answersLost = character.Answers is null;
+                _answers.AddRange(character.Answers ?? [[character.Name]]);
+            }
+            catch (ApiException ex)
+            {
+                _error = ex.Message;
+                return;
+            }
+        }
         await RefreshAsync();
     }
 
@@ -92,7 +183,25 @@
         }
     }
 
-    protected override Task OnLanguageChangedAsync() => RefreshAsync();
+    protected override async Task OnLanguageChangedAsync()
+    {
+        if (_changing is { } changing && await StepAsync(changing.Answers) is { Answered: { } answered })
+            _changing = changing with { Answered = answered };
+        await RefreshAsync();
+    }
+
+    private async Task<CreationStepDto?> StepAsync(IReadOnlyList<IReadOnlyList<string>> answers)
+    {
+        try
+        {
+            return await Api.PostAsync<CreationStepDto>($"{Url}/creation", new CreationRequest(answers));
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+            return null;
+        }
+    }
 
     private async Task RefreshAsync()
     {
@@ -118,12 +227,85 @@
 
     private async Task SubmitAsync(IReadOnlyList<string> answer)
     {
+        if (_changing is { } changing)
+        {
+            await SubmitChangeAsync(changing.Index, changing.Answers, changing.Answered, answer);
+            return;
+        }
+        _previous = null;
         _answers.Add(answer);
         await RefreshAsync();
+        await AnswerFromAsideAsync();
+    }
+
+    /// <summary>Answers the questions asked before the change as they were, until a new one or a refused answer.</summary>
+    private async Task AnswerFromAsideAsync()
+    {
+        while (_error is null && _step?.Question is { } question && _aside.Remove((question.Section, question.Prompt), out var answer))
+        {
+            _answers.Add(answer);
+            await RefreshAsync();
+            if (_error is not null)
+            {
+                // No longer possible after the change: a plain question, not a mistake of the player.
+                (_error, _previous) = (null, answer);
+                return;
+            }
+        }
+    }
+
+    /// <summary>Asks the question at <paramref name="index"/> again, the other answers waiting.</summary>
+    private async Task ChangeAsync(int index)
+    {
+        _changing = (index, [.. _answers], _step?.Answered ?? []);
+        _previous = _answers[index];
+        _answers.RemoveRange(index, _answers.Count - index);
+        await RefreshAsync();
+    }
+
+    private async Task CancelChangeAsync()
+    {
+        if (_changing is not { } changing)
+            return;
+        _answers.Clear();
+        _answers.AddRange(changing.Answers);
+        (_changing, _previous) = (null, null);
+        await RefreshAsync();
+    }
+
+    /// <summary>
+    /// The new answer in its place. Those after it are kept up to the first question that is no longer the one they answered
+    /// (another class asks others); the others wait for their question to come back.
+    /// </summary>
+    private async Task SubmitChangeAsync(int index, List<IReadOnlyList<string>> before, IReadOnlyList<AnsweredQuestionDto> asked, IReadOnlyList<string> answer)
+    {
+        _busy = true;
+        List<IReadOnlyList<string>> answers = [.. before.Take(index), answer, .. before.Skip(index + 1)];
+        var step = await StepAsync(answers);
+        if (step is null || step.AnswerIndex <= index)
+        {
+            // Refused: the same question again, with the reason.
+            if (step is not null)
+                (_step, _error) = (step, step.Error);
+            _busy = false;
+            return;
+        }
+        var answered = step.Answered ?? [];
+        var kept = index + 1;
+        while (kept < answered.Count && kept < asked.Count && (answered[kept].Section, answered[kept].Prompt) == (asked[kept].Section, asked[kept].Prompt))
+            kept++;
+        _answers.Clear();
+        _answers.AddRange(answers.Take(kept));
+        for (var i = kept; i < before.Count && i < asked.Count; i++)
+            _aside[(asked[i].Section, asked[i].Prompt)] = before[i];
+        (_changing, _previous) = (null, null);
+        await RefreshAsync();
+        await AnswerFromAsideAsync();
     }
 
     private async Task BackAsync()
     {
+        _previous = _answers[^1];
         _answers.RemoveAt(_answers.Count - 1);
         await RefreshAsync();
     }
@@ -134,8 +316,14 @@
         _error = null;
         try
         {
+            if (Id is not null)
+            {
+                await Api.PostAsync<CharacterDetailDto>($"{Url}/{Uri.EscapeDataString(Id)}/choices", new CreationRequest(_answers));
+                Navigation.NavigateTo(CharacterHref(Id));
+                return;
+            }
             var created = await Api.PostAsync<CharacterSummaryDto>(Url, new CreationRequest(_answers, _portrait));
-            Navigation.NavigateTo($"games?character={Uri.EscapeDataString(created.Id)}");
+            Navigation.NavigateTo(FromLibrary ? CharacterHref(created.Id) : $"games?system={Uri.EscapeDataString(SystemId)}&character={Uri.EscapeDataString(created.Id)}");
         }
         catch (ApiException ex)
         {

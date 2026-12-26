@@ -11,6 +11,7 @@ public sealed class CreationReplay<TSheet> where TSheet : class
 {
     // Null: the questions are answered without a player (Automatic).
     private readonly IReadOnlyList<IReadOnlyList<string>>? _answers;
+    private readonly List<AnsweredQuestion> _answered = [];
     private int _index;
 
     private CreationReplay(IReadOnlyList<IReadOnlyList<string>>? answers) => _answers = answers;
@@ -19,13 +20,14 @@ public sealed class CreationReplay<TSheet> where TSheet : class
     /// <param name="preview">The character so far as shown to the player; it receives null while there is nothing to show.</param>
     public static CreationStep Next(IReadOnlyList<IReadOnlyList<string>> answers, Func<CreationReplay<TSheet>, TSheet> build, Func<TSheet?, CharacterView?> preview)
     {
+        var replay = new CreationReplay<TSheet>(answers);
         try
         {
-            return new CreationStep(answers.Count, null, null, preview(build(new(answers))));
+            return new CreationStep(answers.Count, null, null, preview(build(replay))) { Answered = replay._answered };
         }
         catch (AnswerNeeded needed)
         {
-            return new CreationStep(needed.Index, needed.Question, needed.Error, preview(needed.Sheet));
+            return new CreationStep(needed.Index, needed.Question, needed.Error, preview(needed.Sheet)) { Answered = replay._answered };
         }
     }
 
@@ -78,6 +80,7 @@ public sealed class CreationReplay<TSheet> where TSheet : class
         var value = parse(_answers[_index]);
         if (value is null)
             throw new AnswerNeeded(_index, question, detail?.Invoke() ?? invalid ?? new("Réponse invalide.", "Invalid answer."), sheet);
+        _answered.Add(new(question, _answers[_index]));
         _index++;
         return value;
     }

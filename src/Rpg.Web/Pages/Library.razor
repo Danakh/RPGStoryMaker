@@ -18,6 +18,35 @@
         </select>
     </div>
 }
+<section class="panel library-characters">
+    <div class="panel-heading">
+        <h2>@T("Personnages", "Characters")</h2>
+        <a class="button secondary small" href="@($"characters/new/{_systemId}?from=library")">@T("Créer un personnage", "Create a character")</a>
+    </div>
+    @if (_characters is null)
+    {
+        <p class="muted">@T("Chargement…", "Loading…")</p>
+    }
+    else
+    {
+        @if (_characters.All(c => c.Pregenerated))
+        {
+            <p class="muted">@T("Vous n’avez pas encore créé de personnage pour ce système de règles.", "You have not created a character for this rule system yet.")</p>
+        }
+        else
+        {
+            @CharacterList(_characters.Where(c => !c.Pregenerated))
+        }
+        @if (_characters.Any(c => c.Pregenerated))
+        {
+            <details>
+                <summary>@T("Personnages prétirés", "Pregenerated characters") (@_characters.Count(c => c.Pregenerated))</summary>
+                @CharacterList(_characters.Where(c => c.Pregenerated))
+            </details>
+        }
+    }
+</section>
+
 <p class="muted">
     @T("Cliquez sur un monde ou une campagne pour n’afficher que ce qui en fait partie, sur un titre pour ouvrir sa fiche.",
        "Click a world or a campaign to show only what belongs to it, a title to open its page.")
@@ -175,6 +204,8 @@
     private List<CampaignSummaryDto>? _campaigns;
     private List<AdventureSummaryDto>? _adventures;
     private PlayerContentListDto? _content;
+    /// <summary>The player's characters for this system, then the pregenerated ones.</summary>
+    private List<CharacterSummaryDto>? _characters;
     private HashSet<string> _own = [];
     private string? _error;
 
@@ -223,7 +254,7 @@
     private async Task OnSystemChanged(ChangeEventArgs e)
     {
         _systemId = e.Value?.ToString() ?? "";
-        (_worlds, _campaigns, _adventures, _content) = (null, null, null, null);
+        (_worlds, _campaigns, _adventures, _content, _characters) = (null, null, null, null, null);
         Select(null, null);
         await LoadAsync();
     }
@@ -236,6 +267,7 @@
             _worlds = await Api.GetAsync<List<WorldSummaryDto>>($"api/systems/{_systemId}/worlds");
             _campaigns = await Api.GetAsync<List<CampaignSummaryDto>>($"api/systems/{_systemId}/campaigns");
             _adventures = await Api.GetAsync<List<AdventureSummaryDto>>($"api/systems/{_systemId}/adventures");
+            _characters = await Api.GetAsync<List<CharacterSummaryDto>>($"api/systems/{_systemId}/characters");
             _content = await Api.GetAsync<PlayerContentListDto>($"api/systems/{_systemId}/content");
             _own = [.. _content.Items.Select(i => $"{i.Kind}/{i.Id}")];
             // Something deleted since is no longer selected.
@@ -283,6 +315,15 @@
     }
 
     private string Link(string kind, string id) => $"library/{_systemId}/{kind}/{id}";
+
+    private RenderFragment CharacterList(IEnumerable<CharacterSummaryDto> characters) => @<ul class="library-list character-list">
+        @foreach (var character in characters)
+        {
+            <LibraryCard @key="character.Id" Href="@Link("character", Uri.EscapeDataString(character.Id))" Title="@character.Name">
+                <p class="muted">@character.Summary</p>
+            </LibraryCard>
+        }
+    </ul>;
 
     private RenderFragment Tags(string kind, string id, string? language) => @<span class="tags">
         @if (_own.Contains($"{kind}/{id}"))

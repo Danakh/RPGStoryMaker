@@ -12,6 +12,7 @@ public sealed class CharacterRepository(IDocumentStore store) : SheetRepository<
 {
     protected override string IdOf(CharacterSheet sheet) => sheet.Id;
     protected override string NameOf(CharacterSheet sheet) => sheet.Name;
+    protected override CharacterSheet WithIdentity(CharacterSheet sheet, string id, string name) => sheet with { Id = id, Name = name };
     protected override IReadOnlyList<CharacterSheet> Shipped => Pregenerated.All;
 }
 
@@ -27,6 +28,12 @@ public sealed class CharacterStore(IDocumentStore store) : ICharacterStore
 
     public ICharacterCreator Creator => new HitloawCharacterCreator(Repository);
 
+    public IReadOnlyList<IReadOnlyList<string>>? Answers(string id) => Repository.Answers(id);
+
+    public void Rename(string id, string name) => Repository.Rename(id, name);
+
+    public void Delete(string id) => Repository.Delete(id);
+
     /// <summary>None: a game starts without companions (<see cref="HitloawGameRules.StartsWithCompanions"/>).</summary>
     public IReadOnlyList<string> SuggestedCompanions(string heroId) => [];
 }
@@ -39,13 +46,14 @@ public sealed class HitloawCharacterCreator(CharacterRepository repository) : IC
     public CreationStep Next(IReadOnlyList<IReadOnlyList<string>> answers) =>
         Replay.Next(answers, Build, sheet => sheet is null ? null : new HitloawCharacter(sheet).View());
 
-    public CharacterSummary Create(IReadOnlyList<IReadOnlyList<string>> answers)
-    {
-        var sheet = Replay.Complete(answers, Build, T("La création n'est pas terminée.", "The creation is not finished."));
-        sheet = sheet with { Id = repository.NewId(sheet.Name) };
-        repository.Save(sheet);
-        return new CharacterSummary(sheet.Id, sheet.Name, new HitloawCharacter(sheet).Summary);
-    }
+    public CharacterSummary Create(IReadOnlyList<IReadOnlyList<string>> answers) => Summary(repository.Create(Complete(answers), answers));
+
+    public CharacterSummary Replace(string id, IReadOnlyList<IReadOnlyList<string>> answers) => Summary(repository.Replace(id, Complete(answers), answers));
+
+    private static CharacterSheet Complete(IReadOnlyList<IReadOnlyList<string>> answers) =>
+        Replay.Complete(answers, Build, T("La création n'est pas terminée.", "The creation is not finished."));
+
+    private static CharacterSummary Summary(CharacterSheet sheet) => new(sheet.Id, sheet.Name, new HitloawCharacter(sheet).Summary);
 
     private static CharacterSheet Build(Replay replay)
     {

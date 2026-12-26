@@ -26,13 +26,15 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
     public CreationStep Next(IReadOnlyList<IReadOnlyList<string>> answers) =>
         Replay.Next(answers, Build, sheet => sheet is null ? null : Preview(sheet));
 
-    public CharacterSummary Create(IReadOnlyList<IReadOnlyList<string>> answers)
+    public CharacterSummary Create(IReadOnlyList<IReadOnlyList<string>> answers) => Saved(characters => characters.Create(Build(answers), answers));
+
+    public CharacterSummary Replace(string id, IReadOnlyList<IReadOnlyList<string>> answers) => Saved(characters => characters.Replace(id, Build(answers), answers));
+
+    private CharacterSummary Saved(Func<CharacterRepository, CharacterSheet> save)
     {
         if (repository is null)
             throw new InvalidOperationException("This creator has no character repository to save to.");
-        var sheet = Build(answers);
-        sheet = sheet with { Id = repository.NewId(sheet.Name) };
-        repository.Save(sheet);
+        var sheet = save(repository);
         return rules.Characters(repository.Store).List().Single(c => c.Id == sheet.Id);
     }
 

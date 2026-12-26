@@ -1,0 +1,160 @@
+@page "/library/{SystemId}/character/{Id}"
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject NavigationManager Nav
+@inject LibrarySelection Selection
+@inject ModelsService Models
+
+@* A character of the library: its sheet and portrait; the player's own can be renamed, have its choices changed, and be deleted. *@
+<PageTitle>Soroto — @(_character?.Name ?? T("Personnage", "Character"))</PageTitle>
+
+<div class="library-toolbar">
+    <a href="@Selection.Href(SystemId)">← @T("Bibliothèque", "Library")</a>
+    @if (_character is { } shown)
+    {
+        <span class="tags"><span class="tag">@(shown.Pregenerated ? T("prétiré", "pregenerated") : T("à vous", "yours"))</span></span>
+        <span class="library-actions">
+            <a class="button secondary" href="@($"games?system={Uri.EscapeDataString(SystemId)}&character={Uri.EscapeDataString(Id)}")">@T("Nouvelle partie", "New game")</a>
+            @if (!shown.Pregenerated)
+            {
+                <button class="secondary" disabled="@_busy" @onclick="StartRenaming">@T("Renommer", "Rename")</button>
+                @if (shown.CanRecreate)
+                {
+                    <a class="button secondary" href="@($"characters/edit/{SystemId}/{Uri.EscapeDataString(Id)}")">@T("Modifier ses choix", "Change their choices")</a>
+                }
+                @if (_confirmDelete)
+                {
+                    <button disabled="@_busy" @onclick="DeleteAsync">@T("Confirmer la suppression", "Confirm deletion")</button>
+                    <button class="secondary" @onclick="() => _confirmDelete = false">@T("Annuler", "Cancel")</button>
+                }
+                else
+                {
+                    <button class="secondary" @onclick="() => _confirmDelete = true">@T("Supprimer", "Delete")</button>
+                }
+            }
+        </span>
+    }
+</div>
+@if (_confirmDelete)
+{
+    <p class="muted">@T("Les parties en cours gardent leur copie du personnage.", "Games in progress keep their copy of the character.")</p>
+}
+@if (_error is not null)
+{
+    <p class="error">@_error</p>
+}
+
+@if (_character is { } character)
+{
+    @if (_newName is not null)
+    {
+        <form class="player-input" @onsubmit="RenameAsync">
+            <input @bind="_newName" @bind:event="oninput" aria-label="@T("Nouveau nom", "New name")" />
+            <button type="submit" disabled="@(_busy || string.IsNullOrWhiteSpace(_newName))">@T("Enregistrer", "Save")</button>
+            <button type="button" class="secondary" @onclick="() => _newName = null">@T("Annuler", "Cancel")</button>
+        </form>
+    }
+    <div class="play">
+        <CharacterSheetPanel Name="@character.Name" Sheet="character.Sheet" SystemId="@SystemId" />
+        <aside class="sidebar">
+            @if (_portrait is not null || CanDraw)
+            {
+                <section class="panel">
+                    <PortraitBox Portrait="_portrait" Name="@character.Name" CanDraw="CanDraw" Busy="_drawing" Error="@_portraitError" OnDraw="DrawAsync" />
+                </section>
+            }
+        </aside>
+    </div>
+}
+else if (_error is null)
+{
+    <p class="muted">@T("Chargement…", "Loading…")</p>
+}
+
+@code {
+    [Parameter] public string SystemId { get; set; } = "";
+    [Parameter] public string Id { get; set; } = "";
+
+    private CharacterDetailDto? _character;
+    private PortraitDto? _portrait;
+    private string? _error, _portraitError, _newName, _loaded;
+    private bool _busy, _drawing, _confirmDelete;
+
+    private string Url => $"api/systems/{SystemId}/characters/{Uri.EscapeDataString(Id)}";
+
+    /// <summary>A pregenerated character keeps the portrait it is shipped with.</summary>
+    private bool CanDraw => Models.Current?.Images is not null && _character is { Pregenerated: false };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded == Url)
+            return;
+        _loaded = Url;
+        (_character, _portrait, _newName, _confirmDelete) = (null, null, null, false);
+        if (Models.Current is null)
+            await Models.RefreshAsync();
+        await LoadAsync();
+        if (_character is null)
+            return;
+        try
+        {
+            _portrait = await Api.GetAsync<PortraitDto?>($"{Url}/portrait");
+        }
+        catch (ApiException ex)
+        {
+            _portraitError = ex.Message;
+        }
+    }
+
+    protected override Task OnLanguageChangedAsync() => LoadAsync();
+
+    private Task LoadAsync() => RunAsync(async () => _character = await Api.GetAsync<CharacterDetailDto>(Url));
+
+    private void StartRenaming() => _newName = _character?.Name;
+
+    private Task RenameAsync() => RunAsync(async () =>
+    {
+        _character = await Api.PostAsync<CharacterDetailDto>($"{Url}/name", new CharacterNameRequest(_newName));
+        _newName = null;
+    });
+
+    private Task DeleteAsync() => RunAsync(async () =>
+    {
+        await Api.DeleteAsync(Url);
+        Nav.NavigateTo(Selection.Href(SystemId));
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        (_busy, _error) = (true, null);
+        try
+        {
+            await action();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DrawAsync(string? appearance)
+    {
+        (_drawing, _portraitError) = (true, null);
+        try
+        {
+            _portrait = await Api.PostAsync<PortraitDto>($"{Url}/portrait", new PortraitRequest(null, appearance));
+        }
+        catch (ApiException ex)
+        {
+            _portraitError = ex.Message;
+        }
+        finally
+        {
+            _drawing = false;
+        }
+    }
+}

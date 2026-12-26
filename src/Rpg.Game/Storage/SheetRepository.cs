@@ -13,6 +13,9 @@ public abstract class SheetRepository<TSheet>(IDocumentStore store, JsonSerializ
     protected abstract string IdOf(TSheet sheet);
     protected abstract string NameOf(TSheet sheet);
 
+    /// <summary>The same sheet under this id and name.</summary>
+    protected abstract TSheet WithIdentity(TSheet sheet, string id, string name);
+
     /// <summary>The characters shipped with the system.</summary>
     protected abstract IReadOnlyList<TSheet> Shipped { get; }
 
@@ -31,11 +34,12 @@ public abstract class SheetRepository<TSheet>(IDocumentStore store, JsonSerializ
     /// <summary>The player's characters (by name), then the pregenerated ones.</summary>
     public IReadOnlyList<TSheet> All() => [.. List(), .. Shipped];
 
-    /// <summary>A character by id or by name (case and accents ignored): the player's first, then a pregenerated one.</summary>
+    /// <summary>A character by id or by name (case and accents ignored): the player's first, then a pregenerated one. An id wins over a name, which another character may have taken.</summary>
     public TSheet Find(string idOrName)
     {
-        bool Matches(TSheet sheet) => IdOf(sheet) == idOrName || TextKeys.Same(NameOf(sheet), idOrName);
-        return List().FirstOrDefault(Matches) ?? Shipped.FirstOrDefault(Matches)
+        TSheet? In(IReadOnlyList<TSheet> sheets) =>
+            sheets.FirstOrDefault(s => IdOf(s) == idOrName) ?? sheets.FirstOrDefault(s => TextKeys.Same(NameOf(s), idOrName));
+        return In(List()) ?? In(Shipped)
             ?? throw new LocalizedException(
                 $"Personnage introuvable : « {idOrName} ». Voir « rpg character list ».",
                 $"Character not found: \"{idOrName}\". See \"rpg character list\".");
@@ -50,11 +54,65 @@ public abstract class SheetRepository<TSheet>(IDocumentStore store, JsonSerializ
         store.Write(Collections.Characters, IdOf(sheet), JsonSerializer.Serialize(sheet, json));
     }
 
+    /// <summary>Saves a new character under an id of its own, with the answers it was created with.</summary>
+    public TSheet Create(TSheet sheet, IReadOnlyList<IReadOnlyList<string>> answers)
+    {
+        var created = WithIdentity(sheet, NewId(NameOf(sheet)), NameOf(sheet));
+        SaveWithAnswers(created, answers);
+        return created;
+    }
+
+    /// <summary>Puts a character created again in the place of the player's character <paramref name="id"/>, which keeps its id.</summary>
+    public TSheet Replace(string id, TSheet sheet, IReadOnlyList<IReadOnlyList<string>> answers)
+    {
+        Own(id);
+        var replaced = WithIdentity(sheet, id, NameOf(sheet));
+        SaveWithAnswers(replaced, answers);
+        return replaced;
+    }
+
+    /// <summary>The answers the player's character was created with (the first one is its name); null: not kept.</summary>
+    public IReadOnlyList<IReadOnlyList<string>>? Answers(string id) =>
+        store.Exists(Collections.Characters, id) && store.Read(Collections.CharacterAnswers, id) is { } saved
+            ? JsonSerializer.Deserialize<List<List<string>>>(saved)
+            : null;
+
+    /// <summary>Gives a character of the player another name; it keeps its id.</summary>
+    public void Rename(string id, string name)
+    {
+        Save(WithIdentity(Own(id), id, name));
+        if (Answers(id) is { Count: > 0 } answers)
+            WriteAnswers(id, [[name], .. answers.Skip(1)]);
+    }
+
+    /// <summary>Deletes the player's character of exactly this id.</summary>
+    public void Delete(string id) => Delete(Own(id));
+
+    private void SaveWithAnswers(TSheet sheet, IReadOnlyList<IReadOnlyList<string>> answers)
+    {
+        Save(sheet);
+        WriteAnswers(IdOf(sheet), answers);
+    }
+
+    private void WriteAnswers(string id, IReadOnlyList<IReadOnlyList<string>> answers) =>
+        store.Write(Collections.CharacterAnswers, id, JsonSerializer.Serialize(answers));
+
+    /// <summary>The player's character of exactly this id.</summary>
+    private TSheet Own(string id)
+    {
+        if (Shipped.FirstOrDefault(s => IdOf(s) == id) is { } shipped)
+            RefusePregenerated(shipped);
+        return store.Exists(Collections.Characters, id)
+            ? Read(id)
+            : throw new LocalizedException($"Personnage introuvable : « {id} ».", $"Character not found: \"{id}\".");
+    }
+
     /// <summary>Deletes a character of the player; pregenerated characters cannot be deleted.</summary>
     public void Delete(TSheet sheet)
     {
         RefusePregenerated(sheet);
         store.Delete(Collections.Characters, IdOf(sheet));
+        store.Delete(Collections.CharacterAnswers, IdOf(sheet));
     }
 
     /// <summary>Slug of the name (letters and digits of any alphabet), suffixed if already taken.</summary>

@@ -7,5 +7,6 @@ public sealed class CharacterRepository(IDocumentStore store) : SheetRepository<
 {
     protected override string IdOf(CharacterSheet sheet) => sheet.Id;
     protected override string NameOf(CharacterSheet sheet) => sheet.Name;
+    protected override CharacterSheet WithIdentity(CharacterSheet sheet, string id, string name) => sheet with { Id = id, Name = name };
     protected override IReadOnlyList<CharacterSheet> Shipped => Pregenerated.All;
 }

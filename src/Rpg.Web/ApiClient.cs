@@ -103,7 +103,7 @@ public sealed class ApiClient(HttpClient http, UiLanguage language)
                 throw new ApiException(await ErrorOf(response));
             if (text)
                 return (T)(object)await response.Content.ReadAsStringAsync();
-            if (response.Content.Headers.ContentLength == 0 || typeof(T) == typeof(object))
+            if (response.StatusCode == System.Net.HttpStatusCode.NoContent || response.Content.Headers.ContentLength == 0 || typeof(T) == typeof(object))
                 return default!;
             return (await response.Content.ReadFromJsonAsync<T>())!;
         }

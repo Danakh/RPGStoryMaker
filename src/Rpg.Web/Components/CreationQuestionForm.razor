@@ -22,8 +22,8 @@
         <div class="option-list">
             @foreach (var option in Question.Options)
             {
-                <button class="option @(option.Id == Question.Default ? "selected" : "")" disabled="@Busy" @onclick="() => OnSubmit.InvokeAsync([option.Id])">
-                    <strong>@option.Label@(option.Id == Question.Default ? T(" (par défaut)", " (default)") : "")</strong>
+                <button class="option @(option.Id == (Current ?? Question.Default) ? "selected" : "")" disabled="@Busy" @onclick="() => OnSubmit.InvokeAsync([option.Id])">
+                    <strong>@option.Label@(option.Id == Current ? T(" (choix actuel)", " (current choice)") : option.Id == Question.Default ? T(" (par défaut)", " (default)") : "")</strong>
                     @if (option.Description is not null)
                     {
                         <span class="muted">@option.Description</span>
@@ -99,6 +99,12 @@
     /// <summary>The answer to the question (option ids, text or numbers).</summary>
     [Parameter] public EventCallback<IReadOnlyList<string>> OnSubmit { get; set; }
 
+    /// <summary>The answer given before, when the player goes back on this question: shown as the starting point.</summary>
+    [Parameter] public IReadOnlyList<string>? Previous { get; set; }
+
+    /// <summary>The option chosen before, for a choice.</summary>
+    private string? Current => Question.Kind == "choice" && Previous is [var id] && Question.Options.Any(o => o.Id == id) ? id : null;
+
     private CreationQuestionDto? _shown;
     private string _text = "";
     private readonly List<string> _selected = [];
@@ -117,6 +123,29 @@
         Array.Fill(_slots, "");
         _numbers = new int[Question.Kind == "numbers" ? Question.Options.Count : 0];
         Array.Fill(_numbers, Question.Minimum);
+        if (Previous is { } previous)
+            Restore(previous);
+    }
+
+    /// <summary>What still makes sense of an earlier answer.</summary>
+    private void Restore(IReadOnlyList<string> previous)
+    {
+        bool Offered(string id) => Question.Options.Any(o => o.Id == id);
+        switch (Question.Kind)
+        {
+            case "text":
+                _text = previous.FirstOrDefault() ?? "";
+                break;
+            case "multichoice":
+                _selected.AddRange(previous.Where(Offered).Distinct().Take(Question.Count));
+                break;
+            case "assign" when previous.Count == _slots.Length && previous.All(Offered):
+                _slots = [.. previous];
+                break;
+            case "numbers" when previous.Count == _numbers.Length:
+                _numbers = [.. previous.Select(p => int.TryParse(p, out var n) ? Math.Clamp(n, Question.Minimum, Question.Maximum) : Question.Minimum)];
+                break;
+        }
     }
 
     private void Toggle(string id)

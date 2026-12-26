@@ -39,6 +39,35 @@ public class WebInterfaceTests
     }
 
     [Fact]
+    public async Task ACharacter_IsCreatedAgainFromOtherChoices_UnderItsId()
+    {
+        var backend = new DemoBackend([HitloawGameRules.Instance], new RuleSystemRegistry().Register(HitloawSystem.Instance));
+        using var client = new HttpClient(backend.Api) { BaseAddress = new Uri("https://demo.example/") };
+        const string characters = "api/systems/hitloaw/characters";
+        IReadOnlyList<IReadOnlyList<string>> answers = [["Anna"], ["native"], ["catkin"], ["1", "1", "1", "0", "0", "0"], ["explorer"], ["commerce"]];
+        await client.PostAsJsonAsync(characters, new CreationRequest(answers));
+
+        // The choices made, in words.
+        var step = (await (await client.PostAsJsonAsync($"{characters}/creation", new CreationRequest(answers))).Content.ReadFromJsonAsync<CreationStepDto>())!;
+        Assert.Equal(answers.Count, step.Answered!.Count);
+        Assert.Equal("Anna", step.Answered[0].Answer);
+        Assert.StartsWith("Explorer", step.Answered[4].Answer);
+        Assert.Contains(" 1, ", step.Answered[3].Answer);
+
+        IReadOnlyList<IReadOnlyList<string>> changed = [["Anne"], .. answers.Skip(1).Take(3), ["villager"], ["commerce"]];
+        var response = await client.PostAsJsonAsync($"{characters}/anna/choices", new CreationRequest(changed));
+        var character = (await response.Content.ReadFromJsonAsync<CharacterDetailDto>())!;
+        Assert.Equal(("anna", "Anne"), (character.Id, character.Name));
+        Assert.Equal(changed, character.Answers!);
+        Assert.Single((await client.GetFromJsonAsync<List<CharacterSummaryDto>>(characters))!, c => !c.Pregenerated);
+
+        // Unfinished choices, or someone else's character: nothing changes.
+        Assert.False((await client.PostAsJsonAsync($"{characters}/anna/choices", new CreationRequest([["Zoe"]]))).IsSuccessStatusCode);
+        Assert.False((await client.PostAsJsonAsync($"{characters}/pregen-maren/choices", new CreationRequest(changed))).IsSuccessStatusCode);
+        Assert.Equal("Anne", (await client.GetFromJsonAsync<CharacterDetailDto>($"{characters}/anna"))!.Name);
+    }
+
+    [Fact]
     public async Task AGame_StartsWithAPregeneratedHero_ButWithoutCompanions()
     {
         var backend = new DemoBackend([HitloawGameRules.Instance], new RuleSystemRegistry().Register(HitloawSystem.Instance));

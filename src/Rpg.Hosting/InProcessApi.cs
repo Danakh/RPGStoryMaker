@@ -112,6 +112,14 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Post(S + "characters/creation", (m, r) => host.CreationStep(Sys(m), r.Read<CreationRequest>().Answers, r.Language));
         Post(S + "characters", (m, r) => r.Read<CreationRequest>() is var creation ? host.CreateCharacter(Sys(m), creation.Answers, r.Language, creation.Portrait) : null);
         PostAsync(S + "characters/creation/portrait", async (m, r) => await host.DrawCreationPortraitAsync(Sys(m), r.Read<CreationPortraitRequest>(), r.Language, r.Cancellation));
+        Get(S + "characters/{id}", (m, r) => host.Character(Sys(m), Id(m), r.Language));
+        Post(S + "characters/{id}/choices", (m, r) => host.RecreateCharacter(Sys(m), Id(m), r.Read<CreationRequest>().Answers, r.Language));
+        Post(S + "characters/{id}/name", (m, r) => host.RenameCharacter(Sys(m), Id(m), r.Read<CharacterNameRequest>().Name, r.Language));
+        Map(HttpMethod.Delete, S + "characters/{id}", (m, _) =>
+        {
+            host.DeleteCharacter(Sys(m), Id(m));
+            return Task.FromResult<object?>(new NoContent());
+        });
         Get(S + "characters/{id}/portrait", (m, _) => (object?)host.CharacterPortrait(Sys(m), Id(m)) ?? new NoContent());
         PostAsync(S + "characters/{id}/portrait", async (m, r) => await host.DrawCharacterPortraitAsync(Sys(m), Id(m), r.Read<PortraitRequest>(), r.Language, r.Cancellation));
         Get(S + "adventures", (m, r) => host.Adventures(Sys(m), r.Language));

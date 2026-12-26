@@ -17,10 +17,8 @@ public static class CharacterCommands
         var repository = new CharacterRepository(context.Store);
         var wizard = new CharacterWizard(catalog, Console.In, Console.Out, CliOptions.Random(cli), language);
 
-        // The id is derived from the name, which the wizard asks first: use a placeholder and fix it afterwards.
-        var sheet = wizard.Run("_");
-        sheet = sheet with { Id = repository.NewId(sheet.Name) };
-        repository.Save(sheet);
+        // The id is derived from the name, which the wizard asks first: a placeholder until it is saved.
+        var sheet = repository.Create(wizard.Run("_"), wizard.Answers);
 
         Console.WriteLine();
         Console.WriteLine(new SheetFormatter(language).Format(Evaluate(sheet, catalog), catalog));

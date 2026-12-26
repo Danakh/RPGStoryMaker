@@ -822,6 +822,12 @@ public sealed class Srd521GameRules : IGameRules
 
         public ICharacterCreator Creator => new Srd521CharacterCreator(rules, repository);
 
+        public IReadOnlyList<IReadOnlyList<string>>? Answers(string id) => repository.Answers(id);
+
+        public void Rename(string id, string name) => repository.Rename(id, name);
+
+        public void Delete(string id) => repository.Delete(id);
+
         public Rpg.AI.GeneratedImage? ShippedPortrait(string id) => Pregenerated.Portrait(id);
 
         private LocalizedText Summary(CharacterSheet sheet)

@@ -80,6 +80,8 @@ public static class Collections
     public const string Undo = "undo";
     public const string Points = "points";
     public const string Characters = "characters";
+    /// <summary>The answers each character was created with, by its id, to go back on a choice (<see cref="SheetRepository{TSheet}.Answers"/>).</summary>
+    public const string CharacterAnswers = "character-answers";
     public const string Worlds = "worlds";
     public const string Campaigns = "campaigns";
     public const string Adventures = "adventures";

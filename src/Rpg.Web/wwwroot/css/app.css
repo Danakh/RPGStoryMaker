@@ -1330,6 +1330,24 @@ a.button {
     margin-left: 0.5rem;
 }
 
+.library-characters {
+    margin: 1rem 0 1.5rem;
+}
+
+.character-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    column-gap: 1.5rem;
+}
+
+.creation-answers {
+    margin-top: 1rem;
+}
+
+    .creation-answers tr.changing {
+        background: var(--bg);
+    }
+
 .library-files {
     margin-top: 1.5rem;
 }

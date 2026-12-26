@@ -256,6 +256,9 @@
     /// <summary>Character to select, e.g. the one just created.</summary>
     [SupplyParameterFromQuery(Name = "character")] public string? Character { get; set; }
 
+    /// <summary>The rule system to open the page on, e.g. the character's; the default one otherwise.</summary>
+    [SupplyParameterFromQuery(Name = "system")] public string? SystemQuery { get; set; }
+
     private List<RuleSystemDto> _systems = [];
     private string _systemId = "";
     private List<GameSummaryDto>? _games;
@@ -410,7 +413,7 @@
         try
         {
             _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
-            _systemId = (_systems.FirstOrDefault(s => s.IsDefault) ?? _systems.FirstOrDefault())?.Id ?? "";
+            _systemId = (_systems.FirstOrDefault(s => s.Id == SystemQuery) ?? _systems.FirstOrDefault(s => s.IsDefault) ?? _systems.FirstOrDefault())?.Id ?? "";
             await LoadAsync();
         }
         catch (ApiException ex)

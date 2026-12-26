@@ -52,7 +52,30 @@ public sealed record CreationQuestion(LocalizedText Section, LocalizedText Promp
 /// </summary>
 /// <param name="Error">Why the answer at <see cref="AnswerIndex"/> was refused.</param>
 /// <param name="Preview">The character as it stands, when it can already be shown.</param>
-public sealed record CreationStep(int AnswerIndex, CreationQuestion? Question, LocalizedText? Error, CharacterView? Preview);
+public sealed record CreationStep(int AnswerIndex, CreationQuestion? Question, LocalizedText? Error, CharacterView? Preview)
+{
+    /// <summary>The questions answered so far with their accepted answers, in order, to show them and go back to one.</summary>
+    public IReadOnlyList<AnsweredQuestion> Answered { get; init; } = [];
+}
+
+/// <summary>A question of a creation and the answer it was given.</summary>
+public sealed record AnsweredQuestion(CreationQuestion Question, IReadOnlyList<string> Answer)
+{
+    /// <summary>The answer in words: the options chosen, the scores placed.</summary>
+    public LocalizedText Text => LocalizedText.Create(l => string.Join(", ", Question.Kind switch
+    {
+        CreationInputKind.Assign => Answer.Select((slot, i) => $"{Label(slot)[l]} {Question.Values.ElementAtOrDefault(i)}"),
+        CreationInputKind.Numbers => Answer.Select((number, i) => $"{Question.Options.ElementAtOrDefault(i)?.Label[l]} {number}"),
+        CreationInputKind.Text => Answer,
+        _ => Answer.Select(a => Label(a)[l]),
+    }));
+
+    /// <summary>An option may carry a value after a colon (the seed of a roll), another one each time it is asked.</summary>
+    private LocalizedText Label(string id) =>
+        (Question.Options.FirstOrDefault(o => o.Id == id)
+            ?? Question.Options.FirstOrDefault(o => id.Contains(':') && o.Id.Contains(':') && o.Id.Split(':')[0] == id.Split(':')[0]))?.Label
+        ?? LocalizedText.Invariant(id);
+}
 
 /// <summary>
 /// Choices a character in play still has to make (<see cref="IPlayerCharacter.PendingChoices"/>), as a sequence of creation
@@ -76,4 +99,10 @@ public interface ICharacterCreator
 
     /// <summary>Creates and saves the character. Throws <see cref="LocalizedException"/> if the answers are incomplete or invalid.</summary>
     CharacterSummary Create(IReadOnlyList<IReadOnlyList<string>> answers);
+
+    /// <summary>
+    /// Creates the character again in the place of the player's character <paramref name="id"/>, which keeps its id. Throws
+    /// <see cref="LocalizedException"/> as <see cref="Create"/> does, and for a character that is not the player's.
+    /// </summary>
+    CharacterSummary Replace(string id, IReadOnlyList<IReadOnlyList<string>> answers);
 }

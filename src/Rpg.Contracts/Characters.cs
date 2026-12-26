@@ -8,6 +8,14 @@ namespace Rpg.Contracts;
 /// </param>
 public sealed record CharacterSummaryDto(string Id, string Name, string Summary, bool Pregenerated = false, IReadOnlyList<string>? SuggestedCompanions = null);
 
+/// <summary>A character of the library: its sheet and what can be done with it.</summary>
+/// <param name="Answers">The answers it was created with, to go back on a choice; null: not kept (an older character), it is created again from its name.</param>
+/// <param name="CanRecreate">Its creation can be done again: a character of the player, in a system with a creation in the interface.</param>
+public sealed record CharacterDetailDto(string Id, string Name, string Summary, bool Pregenerated, CharacterViewDto Sheet,
+    IReadOnlyList<IReadOnlyList<string>>? Answers, bool CanRecreate);
+
+public sealed record CharacterNameRequest(string? Name);
+
 // ───────────── Character creation ─────────────
 
 public sealed record CreationOptionDto(string Id, string Label, string? Description);
@@ -27,7 +35,11 @@ public sealed record CreationQuestionDto(
     string? Default = null);
 
 /// <summary>Next question of the creation (null when complete), or the error on the answer at <see cref="AnswerIndex"/>.</summary>
-public sealed record CreationStepDto(int AnswerIndex, CreationQuestionDto? Question, string? Error, CharacterViewDto? Preview);
+public sealed record CreationStepDto(int AnswerIndex, CreationQuestionDto? Question, string? Error, CharacterViewDto? Preview,
+    IReadOnlyList<AnsweredQuestionDto>? Answered = null);
+
+/// <summary>A question already answered, and its answer in words.</summary>
+public sealed record AnsweredQuestionDto(string Section, string Prompt, string Answer);
 
 /// <summary>Every answer given so far, in order; each answer is a list of strings (option ids, text or numbers).</summary>
 /// <param name="Portrait">On creation: the portrait drawn meanwhile, kept with the character; null: none.</param>
