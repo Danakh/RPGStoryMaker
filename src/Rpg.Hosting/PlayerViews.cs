@@ -22,7 +22,15 @@ public static class PlayerViews
         [.. journal.Chapters.Select(c => new JournalChapterDto(c.Number, c.Title, c.Summary, c.Digest, c.DigestedScenes,
             [.. c.Scenes.Select(s => new JournalSceneDto(s.Number, s.Title, s.Summary, s.StartedAt is { } at ? GameTime.Describe(at)[l] : null))]))],
         Notes(journal.Notes, l),
-        GameTime.Describe(journal.Time)[l]);
+        GameTime.Describe(journal.Time)[l],
+        journal.Situation.IsEmpty ? null : Situation(journal.Situation, l));
+
+    private static SituationDto Situation(PlayerSituation situation, Language l) => new(
+        [.. situation.Goals.Select(g => new SituationGoalDto(g.Title, g.Summary, g.Final, g.Status.ToString().ToLowerInvariant(), g.StatusLabel[l]))],
+        [.. situation.Standings.Select(s => new GaugeDto(l.Pick($"{s.Name} : {s.Level}", $"{s.Name}: {s.Level}"), s.Value, s.Max))],
+        [.. situation.Reputations.Select(r => new SituationLineDto(r.Faction, Rpg.Game.World.Threat.ReputationLabel(r.Value)[l]))],
+        [.. situation.Deadlines.Select(d => new SituationLineDto(d.Quest, Rpg.Game.GameMaster.AdventureActions.Deadline(d.Due)[l]))],
+        situation.Rumors);
 
     public static IReadOnlyList<PlayerNoteDto> Notes(IReadOnlyList<Rpg.Game.Story.PlayerNote> notes, Language l) =>
         [.. notes.Select((n, i) => new PlayerNoteDto(i, n.Text, GameTime.Describe(n.Time)[l]))];

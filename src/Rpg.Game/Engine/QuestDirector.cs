@@ -109,8 +109,8 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
 
     /// <summary>The generic quest an event's outcome gives now, from the hub of the open world; null when none suits the party.</summary>
     private FilledQuest? MakeGiven(GenericQuestRule given) =>
-        Town.OpenWorld is { } open && Session.Setting?.Resolve() is { } setting && Rules.Quests?.Frames.FirstOrDefault(f => f.Id == given.Frame) is { } frame
-            ? Make(frame, setting, open.Hub, FillRandom(), Played(), given.Background) : null;
+        Town is { OpenWorld: not null, HubId: { } hub } && Session.Setting?.Resolve() is { } setting && Rules.Quests?.Frames.FirstOrDefault(f => f.Id == given.Frame) is { } frame
+            ? Make(frame, setting, hub, FillRandom(), Played(), given.Background) : null;
 
     /// <summary>An event may give <paramref name="given"/> to the party as it stands.</summary>
     public bool CanGive(GenericQuestRule given) => MakeGiven(given) is not null;

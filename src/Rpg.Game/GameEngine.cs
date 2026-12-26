@@ -87,6 +87,7 @@ public sealed class GameEngine
         MemoryEditor = new MemoryEditor(this);
         OptionSetter = new OptionSetter(this);
         Forces = new WorldForces(this);
+        Goals = new GoalDirector(this);
         Threats = new ThreatFamily(this);
         Trading = new TradeFamily(this);
         Events = new StoryEventFamily(this);
@@ -126,6 +127,7 @@ public sealed class GameEngine
     internal MemoryEditor MemoryEditor { get; }
     internal OptionSetter OptionSetter { get; }
     internal WorldForces Forces { get; }
+    internal GoalDirector Goals { get; }
     internal ThreatFamily Threats { get; }
     internal TradeFamily Trading { get; }
     internal StoryEventFamily Events { get; }
@@ -213,6 +215,7 @@ public sealed class GameEngine
         if (Session.IsStarted)
             throw new InvalidOperationException("The game has already started.");
         var outputs = new TurnOutputs(Observer);
+        Events.StartTogether(outputs);
         if (InTown)
         {
             // An open world starts in town: the board drawn again for the party as it starts (companions included).
@@ -462,8 +465,8 @@ public sealed class GameEngine
     public int TownInputs => Town.TownInputs;
 
     /// <summary>
-    /// The open world is done: the last floor of the dungeon is delved and the character is back in town (the game goes on in
-    /// town, with the quests left). False outside an open world.
+    /// The open world is done: its final goal is settled and the epilogue told, or without one the last floor of the dungeon is
+    /// delved, and the character is back in town (the game goes on in town, with the quests left). False outside an open world.
     /// </summary>
     public bool OpenWorldDone => Town.OpenWorldDone;
 

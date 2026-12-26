@@ -30,6 +30,10 @@
                 @TabButton(Tab.Quests, T("Quêtes", "Quests"), _journal.Quests.Count)
                 @TabButton(Tab.Places, T("Lieux", "Places"), glossary.Places.Count)
                 @TabButton(Tab.Npcs, T("PNJ", "NPCs"), glossary.Npcs.Count)
+                @if (_journal.Situation is not null)
+                {
+                    @TabButton(Tab.World, T("Monde", "World"), null)
+                }
                 @TabButton(Tab.Story, T("Récit", "Story"), null)
                 @TabButton(Tab.Notes, T("Notes", "Notes"), _journal.Notes.Count)
                 @TabButton(Tab.Map, T("Carte", "Map"), null)
@@ -48,6 +52,9 @@
                     break;
                 case Tab.Quests:
                     @Quests()
+                    break;
+                case Tab.World:
+                    @World()
                     break;
                 case Tab.Story:
                     @Story()
@@ -75,7 +82,7 @@
     /// <summary>The player wants to go to a place no known way leads to: the play page puts the request in the input.</summary>
     [Parameter] public EventCallback<string> OnAsk { get; set; }
 
-    private enum Tab { Quests, Places, Npcs, Story, Notes, Map }
+    private enum Tab { Quests, Places, Npcs, World, Story, Notes, Map }
 
     /// <summary>A search field is shown past this many entries.</summary>
     private const int SearchFrom = 12;
@@ -123,6 +130,8 @@
                 _journal = await Api.GetAsync<JournalDto>($"api/systems/{SystemId}/games/{GameId}/journal");
                 _portraits ??= await Api.GetAsync<GamePortraitsDto>($"api/systems/{SystemId}/games/{GameId}/portraits");
                 _loadedRevision = Revision;
+                if (_tab == Tab.World && _journal.Situation is null)
+                    _tab = Tab.Quests;
                 _error = null;
             }
             catch (ApiException ex)
@@ -166,6 +175,51 @@
             }
         </ul>
     };
+
+    private RenderFragment World() => __builder =>
+    {
+        if (_journal!.Situation is not { } situation)
+            return;
+        @if (situation.Goals.Count > 0)
+        {
+            <h4>@T("Buts de la campagne", "Goals of the campaign")</h4>
+            <ul class="campaign-glossary-list">
+                @foreach (var goal in situation.Goals)
+                {
+                    <li class="@(goal.Status == "ahead" ? "" : "closed")">
+                        <details open="@(goal.Status == "ahead")">
+                            <summary>
+                                <span class="name">@goal.Title</span>
+                                <span class="tags">
+                                    @if (goal.Final)
+                                    {
+                                        <span class="tag">@T("but final", "final goal")</span>
+                                    }
+                                    <span class="tag @(goal.Status == "ahead" ? "dark" : "")">@goal.StatusLabel</span>
+                                </span>
+                            </summary>
+                            <p>@goal.Summary</p>
+                        </details>
+                    </li>
+                }
+            </ul>
+        }
+        @LinesOf(T("À faire à temps", "To be done in time"), [.. situation.Deadlines.Select(Line)])
+        @if (situation.Standings.Count > 0)
+        {
+            <h4>@T("Ce que l’on sait de vous", "What you are known for")</h4>
+            <ul class="journal-standings">
+                @foreach (var standing in situation.Standings)
+                {
+                    <li><label>@standing.Label <meter min="0" max="@standing.Maximum" value="@standing.Value"></meter></label> <span class="muted">@standing.Value/@standing.Maximum</span></li>
+                }
+            </ul>
+        }
+        @LinesOf(T("Réputation", "Reputation"), [.. situation.Reputations.Select(Line)])
+        @LinesOf(T("Rumeurs de menaces", "Rumors of threats"), situation.Rumors)
+    };
+
+    private string Line(SituationLineDto line) => T($"{line.Name} : {line.Text}", $"{line.Name}: {line.Text}");
 
     private RenderFragment Story() => __builder =>
     {

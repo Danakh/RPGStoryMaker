@@ -158,7 +158,9 @@ internal sealed class ThreatFamily(GameEngine engine) : ActionFamily(engine)
         if (over)
             threat.Reached = 0;
         // A step never moves a threat: two of them could drive each other forever.
-        return Forces.Apply([.. threat.Effects.Where(e => e.Step == reached).SelectMany(e => e.Effects).Where(e => e.Threat is null)]);
+        var changes = threat.Effects.Where(e => e.Step == reached).ToList();
+        return [.. changes.Select(c => c.Rumor).OfType<LocalizedText>().Select(r => LocalizedText.Create(l => l.Pick($"On raconte : {r[l]}", $"Word goes around: {r[l]}"))),
+            .. Forces.Apply([.. changes.SelectMany(e => e.Effects).Where(e => e.Threat is null)])];
     }
 
     /// <summary>The option changed (or the game is loaded): the world shows the threats to the GM, and content threats are set up.</summary>

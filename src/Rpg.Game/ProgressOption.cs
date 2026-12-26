@@ -18,5 +18,6 @@ public sealed record ProgressOption(string Id, LocalizedText Label, LocalizedTex
 /// </summary>
 /// <param name="Asked">Someone asked the hero for it (an event, <see cref="Settings.SettingEventOutcome.Quest"/>): not a contract of the board.</param>
 /// <param name="Imposed">It is forced on the hero (<see cref="Settings.ImposedQuest"/>): refusing it has a price.</param>
+/// <param name="Goal">It decides a goal of the campaign (<see cref="Settings.CampaignGoal.Quest"/>).</param>
 /// <param name="Due">Game time past which it is failed, taken or not; null: none.</param>
-public sealed record TownChoice(Adventure Adventure, int? Floor, bool Asked = false, bool Imposed = false, long? Due = null);
+public sealed record TownChoice(Adventure Adventure, int? Floor, bool Asked = false, bool Imposed = false, long? Due = null, bool Goal = false);

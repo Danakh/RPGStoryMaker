@@ -270,7 +270,20 @@ public sealed record GlossaryNpcDto(string Id, string Name, string Description, 
 /// <param name="Chronicle">The first <paramref name="ChronicledChapters"/> chapters told in one text; null when none were folded.</param>
 /// <param name="Time">The game's clock now, in words.</param>
 public sealed record JournalDto(CampaignGlossaryDto Glossary, IReadOnlyList<JournalQuestDto> Quests, string? Chronicle, int ChronicledChapters,
-    IReadOnlyList<JournalChapterDto> Chapters, IReadOnlyList<PlayerNoteDto> Notes, string Time);
+    IReadOnlyList<JournalChapterDto> Chapters, IReadOnlyList<PlayerNoteDto> Notes, string Time,
+    SituationDto? Situation = null);
+
+/// <summary>Where the hero stands in the world, as they know it (see Rpg.Game.PlayerSituation); null in the journal when there is nothing to say.</summary>
+/// <param name="Rumors">What they heard of the threats.</param>
+public sealed record SituationDto(IReadOnlyList<SituationGoalDto> Goals, IReadOnlyList<GaugeDto> Standings, IReadOnlyList<SituationLineDto> Reputations,
+    IReadOnlyList<SituationLineDto> Deadlines, IReadOnlyList<string> Rumors);
+
+/// <param name="Status">ahead, reached or lost.</param>
+/// <param name="Final">The campaign ends with it.</param>
+public sealed record SituationGoalDto(string Title, string Summary, bool Final, string Status, string StatusLabel);
+
+/// <summary>A name and what is said of it (a faction and its opinion, a quest and its last day).</summary>
+public sealed record SituationLineDto(string Name, string Text);
 
 /// <param name="Status">active, completed or failed.</param>
 /// <param name="StatusLabel">The status in words.</param>

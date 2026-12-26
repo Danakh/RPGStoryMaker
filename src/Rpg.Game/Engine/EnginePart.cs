@@ -46,6 +46,7 @@ internal abstract class EnginePart(GameEngine engine)
     protected TradeFamily Trading => Engine.Trading;
     protected ThreatFamily Threats => Engine.Threats;
     protected WorldForces Forces => Engine.Forces;
+    protected GoalDirector Goals => Engine.Goals;
     protected StoryEventFamily Events => Engine.Events;
     protected GmDialogue Dialogue => Engine.Dialogue;
     protected AnswerReader Reader => Engine.Reader;

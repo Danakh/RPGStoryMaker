@@ -22,10 +22,11 @@ public static class TownPrompts
         $"If the player plainly refuses \"{asked.Adventure.Title[l]}\", \"scene\" = \"{RefuseLabel(asked.Adventure)[l]}\"{(asked.Imposed ? ": the engine applies its price" : "")}.");
 
     /// <summary>One adventure the player may take next, for the GM: its title, its kind, its level, its pitch.</summary>
-    public static string Choice(Adventure adventure, int? floor, Language l, Challenge? challenge = null, bool asked = false, bool imposed = false, long? due = null)
+    public static string Choice(Adventure adventure, int? floor, Language l, Challenge? challenge = null, bool asked = false, bool imposed = false, long? due = null, bool goal = false)
     {
         var fit = challenge is { } c ? l.Pick($", {c.Name()[l]} pour le groupe", $", {c.Name()[l]} for the party") : "";
         var kind = imposed ? l.Pick("quête imposée au personnage, qu'il ne peut refuser sans conséquences", "a quest forced on the character, who cannot refuse it without consequences")
+            : goal ? l.Pick("un but de la campagne, dont l'échec serait définitif", "a goal of the campaign, whose failure would be final")
             : asked ? l.Pick("l'aide promise à quelqu'un", "help someone asked for") : l.Pick("quête de la guilde", "guild quest");
         if (due is { } deadline)
             kind += l.Pick($", au plus tard le jour {World.GameTime.Day(deadline)}", $", by day {World.GameTime.Day(deadline)}");
@@ -54,6 +55,17 @@ public static class TownPrompts
         return l.Pick(
             $"{GmPrompts.EngineTag(l)} {start}{(recovered is null ? "" : $" Il a récupéré : {recovered}.")} Scène de vie en ville, entre deux aventures{(life is null ? "" : $" : {life}")}\nCe que le joueur peut prendre ensuite : {list}.\nPrésente brièvement la ville et l'ambiance du jour, puis laisse le joueur libre : flâner, faire des achats, se reposer à l'auberge, parler aux gens, ou prendre une quête à la guilde, ou se rendre au donjon. N'invente ni quête ni donjon et ne commence rien toi-même. Termine en laissant la main au joueur.",
             $"{GmPrompts.EngineTag(l)} {start}{(recovered is null ? "" : $" They recovered: {recovered}.")} Slice-of-life scene in town, between two adventures{(life is null ? "" : $": {life}")}\nWhat the player may take next: {list}.\nPresent the town and the day's mood briefly, then leave the player free: stroll, shop, rest at the inn, talk to people, or take a quest at the guild, or set off to the dungeon. Invent no quest or dungeon and start nothing yourself. End by handing the turn to the player.");
+    }
+
+    /// <summary>Engine message ending the campaign: its final goal is reached or lost, and the character is back in <paramref name="town"/>.</summary>
+    public static string Epilogue(Settings.CampaignGoal goal, bool reached, string town, Language l)
+    {
+        var how = goal.Epilogue is { } written && reached ? " " + written[l] : "";
+        return reached
+            ? l.Pick($"{GmPrompts.EngineTag(l)} Le personnage est à {town}. La campagne s'achève : son but, « {goal.Title[l]} », est atteint.{how}\nRaconte l'épilogue de la campagne : ce que devient le monde, ceux que le personnage a connus, ce qu'on dira de lui, en rappelant ses moments marquants. Ne décide pas de son avenir : la vie continue ensuite, et le joueur avec elle. Aucune nouvelle intrigue.",
+                $"{GmPrompts.EngineTag(l)} The character is in {town}. The campaign comes to its end: its goal, \"{goal.Title[l]}\", is reached.{how}\nTell the epilogue of the campaign: what becomes of the world, of those the character knew, what will be said of them, recalling its striking moments. Do not decide their future: life then goes on, and the player with it. No new plot.")
+            : l.Pick($"{GmPrompts.EngineTag(l)} Le personnage est à {town}. La campagne s'achève sur un échec : son but, « {goal.Title[l]} », est hors d'atteinte pour toujours.\nRaconte l'épilogue de la campagne : ce que cet échec coûte au monde et à ceux que le personnage a connus, ce qui a malgré tout été sauvé, en rappelant ses moments marquants. N'atténue pas l'échec et ne décide pas de son avenir : la vie continue ensuite, et le joueur avec elle. Aucune nouvelle intrigue.",
+                $"{GmPrompts.EngineTag(l)} The character is in {town}. The campaign ends in failure: its goal, \"{goal.Title[l]}\", is out of reach forever.\nTell the epilogue of the campaign: what this failure costs the world and those the character knew, what was saved all the same, recalling its striking moments. Do not soften the failure nor decide their future: life then goes on, and the player with it. No new plot.");
     }
 
     /// <summary>Reminder while the character is in town: what is offered and how the "scene" field takes it.</summary>

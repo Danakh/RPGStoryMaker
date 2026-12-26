@@ -56,6 +56,8 @@ public sealed record WorldCondition
     public string? Threat { get; init; }
     /// <summary>Id of an adventure of the campaign: completed, not completed when <see cref="Done"/> is false, or failed (<see cref="Failed"/>).</summary>
     public string? Quest { get; init; }
+    /// <summary>Id of a goal of the campaign: reached, or not when <see cref="Done"/> is false.</summary>
+    public string? Goal { get; init; }
     public WorldMeasure? Measure { get; init; }
     public int? Min { get; init; }
     public int? Max { get; init; }
@@ -69,15 +71,21 @@ public sealed record WorldCondition
     /// <summary>Errors (developer-facing, in English): one known subject, bounds it can reach.</summary>
     public IEnumerable<string> Errors(string where, ResolvedSetting setting)
     {
-        if (new object?[] { Standing, Faction, Threat, Quest, Measure }.Count(s => s is not null) != 1)
+        if (new object?[] { Standing, Faction, Threat, Quest, Goal, Measure }.Count(s => s is not null) != 1)
         {
-            yield return $"{where}: a condition is about one of \"standing\", \"faction\", \"threat\", \"quest\" or \"measure\".";
+            yield return $"{where}: a condition is about one of \"standing\", \"faction\", \"threat\", \"quest\", \"goal\" or \"measure\".";
             yield break;
         }
         if (Quest is not null)
         {
             if (setting.Campaign is { } campaign && !campaign.AllAdventures().Contains(Quest))
                 yield return $"{where}: the quest \"{Quest}\" is not one of the campaign's adventures.";
+            yield break;
+        }
+        if (Goal is not null)
+        {
+            if (setting.Campaign is { } campaign && !campaign.Goals.Any(g => g.Id == Goal))
+                yield return $"{where}: the goal \"{Goal}\" is not one of the campaign's.";
             yield break;
         }
         if (Min is null && Max is null)
@@ -128,13 +136,22 @@ public sealed record WorldEffect
     /// <summary>Id of a faction: steps its threat gains, or loses when <see cref="Add"/> is negative.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Threat { get; init; }
-    public required int Add { get; init; }
+    /// <summary>Id of a place of the open world: the hero comes back there from now on (<see cref="OpenWorldDefinition.OtherHubs"/>). No <see cref="Add"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Hub { get; init; }
+    public int Add { get; init; }
 
     /// <param name="ofThreat">The effect of a threat's step: it may not move a threat, or two of them could drive each other forever.</param>
     public IEnumerable<string> Errors(string where, ResolvedSetting setting, bool ofThreat = false)
     {
-        if (new[] { Standing, Faction, Threat }.Count(s => s is not null) != 1)
-            yield return $"{where}: an effect is about one of \"standing\", \"faction\" or \"threat\".";
+        if (new[] { Standing, Faction, Threat, Hub }.Count(s => s is not null) != 1)
+            yield return $"{where}: an effect is about one of \"standing\", \"faction\", \"threat\" or \"hub\".";
+        else if (Hub is not null)
+        {
+            if (setting.Campaign?.OpenWorld is not { } open || open.Hub != Hub && open.OtherHubs?.Any(h => h.Place == Hub) != true)
+                yield return $"{where}: \"{Hub}\" is neither the hub of the open world nor one of its \"otherHubs\".";
+            yield break;
+        }
         else if (Standing is not null && setting.FindStanding(Standing) is null)
             yield return $"{where}: unknown standing \"{Standing}\".";
         else if ((Faction ?? Threat) is { } id && setting.Factions.FirstOrDefault(f => f.Id == id) is var faction && (faction is null || Threat is not null && faction.Threat is null))
@@ -148,7 +165,11 @@ public sealed record WorldEffect
 
 /// <summary>What reaching a step of a threat changes.</summary>
 /// <param name="Step">The step's number, from 1.</param>
-public sealed record ThreatStepEffects(int Step, IReadOnlyList<WorldEffect> Effects);
+/// <param name="Rumor">What the hero hears of it then, wherever they are; null: nothing, the player does not know of the threat through the engine.</param>
+public sealed record ThreatStepEffects(int Step, IReadOnlyList<WorldEffect>? Effects = null, LocalizedText? Rumor = null)
+{
+    public IReadOnlyList<WorldEffect> Effects { get; init; } = Effects ?? [];
+}
 
 /// <summary>What a campaign says of one of its adventures, beside the adventure itself: when it is offered, how long it may take, what it changes in the world.</summary>
 public sealed record QuestRule
@@ -197,8 +218,8 @@ public sealed record GenericQuests
         var where = $"{owner}: generic quests";
         if (Posted < 1 || Posted > open.Board)
             yield return $"{where}: posted {Posted} must be between 1 and the board's {open.Board}.";
-        if (setting.FindLocation(open.Hub) is { Kind: not LocationKind.Settlement })
-            yield return $"{where}: the hub \"{open.Hub}\" must be a settlement.";
+        foreach (var hub in open.Hubs.Where(h => setting.FindLocation(h) is { Kind: not LocationKind.Settlement }))
+            yield return $"{where}: the hub \"{hub}\" must be a settlement.";
         if (rules is { Quests: null })
             yield return $"{where}: this rule system has none.";
         foreach (var twice in Frames.GroupBy(f => f.Frame).Where(g => g.Count() > 1))

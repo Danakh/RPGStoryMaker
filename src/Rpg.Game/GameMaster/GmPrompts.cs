@@ -633,6 +633,18 @@ public static class GmPrompts
             if (campaign.Background is { } background)
                 sb.AppendLine(l.Pick("Vérité cachée (MJ seulement : le personnage l'ignore ; n'en révèle rien, pas même un nom, tant que l'aventure en cours ne le prévoit pas) : ",
                     "Hidden truth (GM only: the character does not know it; reveal nothing of it, not even a name, until the current adventure says so): ") + background[l]);
+            if (campaign is { OpenWorld: not null, Goals.Count: > 0 })
+            {
+                sb.AppendLine(l.Pick("Buts de la campagne (le moteur en suit l'avancée ; un but secret ne se dit pas au joueur) :", "Goals of the campaign (the engine follows their progress; a secret goal is not told to the player):"));
+                foreach (var goal in campaign.Goals)
+                {
+                    var state = session.Goals.Reached.Contains(goal.Id) ? l.Pick("atteint", "reached") : session.Goals.Lost.Contains(goal.Id) ? l.Pick("hors d'atteinte", "out of reach")
+                        : goal.Hidden ? l.Pick("à venir, secret", "ahead, secret") : l.Pick("à venir", "ahead");
+                    sb.AppendLine($"- {goal.Title[l]} ({(goal.Final ? l.Pick("but final, ", "final goal, ") : "")}{state}) : {goal.Summary[l]}");
+                }
+                if (session.Goals.Told)
+                    sb.AppendLine(l.Pick("La campagne est terminée et son épilogue raconté : la partie continue librement.", "The campaign is over and its epilogue told: the game goes on freely."));
+            }
             if (campaign.Adventures.Count > 1)
             {
                 var current = session.Adventure?.AdventureId;

@@ -28,7 +28,31 @@ public static class PlayerKnowledge
                 [.. c.Scenes.Select(s => new JournalScene(s.Number, s.Title, s.Summary, s.StartedAt))]))
             .ToList();
         return new PlayerJournal(CampaignGlossary.Of(session.World), quests, story.Chronicle, story.ChronicledChapters, chapters,
-            [.. story.Notes], story.Time);
+            [.. story.Notes], story.Time, Situation(session));
+    }
+
+    /// <summary>
+    /// Where the hero stands in the world, as they know it: the campaign's goals, what they are known for, who thinks what of them, what must be
+    /// done in time, and the threats they heard of — through a written rumor only, never their clock nor their goal.
+    /// </summary>
+    public static PlayerSituation Situation(GameSession session)
+    {
+        var (world, goals, l) = (session.World, session.Goals, session.Language);
+        var campaign = session.Setting?.Campaign;
+        var deadlines = new List<SituationDeadline>();
+        if (session.Adventure is { Completed: false, Deadline: { } deadline } current && session.Setting?.FindAdventure(current.AdventureId) is { } followed)
+            deadlines.Add(new(followed.Title[l], deadline));
+        if (session.Events.Begun.LastOrDefault() is { Ended: false, Quest: { } waiting, Due: { } due } && session.Adventure?.AdventureId != waiting
+            && !session.CompletedAdventures.Contains(waiting) && session.Setting?.FindAdventure(waiting) is { } imposed)
+            deadlines.Add(new(imposed.Title[l], due));
+        return new PlayerSituation(
+            campaign?.OpenWorld is null ? [] : [.. campaign.Goals.Where(g => !g.Hidden || goals.Reached.Contains(g.Id)).OrderBy(g => g.Final ? 0 : 1).Select(g => new SituationGoal(g.Title[l], g.Summary[l], g.Final,
+                goals.Reached.Contains(g.Id) ? GoalStatus.Reached : goals.Lost.Contains(g.Id) ? GoalStatus.Lost : GoalStatus.Ahead))],
+            !session.Options.Threats ? [] : [.. world.Standings.Select(s => new SituationStanding(s.Name, s.Level, s.Value, s.Max))],
+            !session.Options.Threats ? [] : [.. world.Factions.Where(f => f.Reputation != 0).Select(f => new SituationReputation(f.Name, f.Reputation))],
+            deadlines,
+            !session.Options.Threats ? [] : [.. world.Factions.Select(f => f.Threat is { } threat
+                ? threat.Effects.Where(e => e.Step <= threat.Reached && e.Rumor is not null).MaxBy(e => e.Step)?.Rumor![l] : null).OfType<string>()]);
     }
 
     /// <summary>
@@ -173,7 +197,40 @@ public static class PlayerKnowledge
 /// chapters, scenes) and the player's own notes. <paramref name="Time"/> = the game's clock now.
 /// </summary>
 public sealed record PlayerJournal(CampaignGlossary Glossary, IReadOnlyList<JournalQuest> Quests, string? Chronicle, int ChronicledChapters,
-    IReadOnlyList<JournalChapter> Chapters, IReadOnlyList<PlayerNote> Notes, long Time);
+    IReadOnlyList<JournalChapter> Chapters, IReadOnlyList<PlayerNote> Notes, long Time, PlayerSituation Situation);
+
+/// <summary>Where the hero stands in the world (<see cref="PlayerKnowledge.Situation"/>), in the game's language.</summary>
+/// <param name="Rumors">The latest rumor of each threat the hero heard of.</param>
+public sealed record PlayerSituation(IReadOnlyList<SituationGoal> Goals, IReadOnlyList<SituationStanding> Standings, IReadOnlyList<SituationReputation> Reputations,
+    IReadOnlyList<SituationDeadline> Deadlines, IReadOnlyList<string> Rumors)
+{
+    public bool IsEmpty => Goals.Count + Standings.Count + Reputations.Count + Deadlines.Count + Rumors.Count == 0;
+}
+
+public enum GoalStatus
+{
+    Ahead,
+    Reached,
+    Lost,
+}
+
+public sealed record SituationGoal(string Title, string Summary, bool Final, GoalStatus Status)
+{
+    public LocalizedText StatusLabel => Status switch
+    {
+        GoalStatus.Reached => new("atteint", "reached"),
+        GoalStatus.Lost => new("hors d'atteinte", "out of reach"),
+        _ => new("à venir", "ahead"),
+    };
+}
+
+public sealed record SituationStanding(string Name, string Level, int Value, int Max);
+
+/// <param name="Value">From sworn enemy to devoted (<see cref="Threat.ReputationLabel"/>).</param>
+public sealed record SituationReputation(string Faction, int Value);
+
+/// <param name="Due">Game time past which the quest is failed.</param>
+public sealed record SituationDeadline(string Quest, long Due);
 
 /// <param name="Facts">Facts recorded about the quest during the game.</param>
 public sealed record JournalQuest(string Id, string Title, QuestStatus Status, IReadOnlyList<string> Notes, IReadOnlyList<string> Facts);

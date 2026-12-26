@@ -821,6 +821,13 @@ button.secondary.colored {
     margin-top: 0.5rem;
 }
 
+.journal-standings {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.85rem;
+}
+
 .campaign-glossary-search {
     width: 100%;
     box-sizing: border-box;

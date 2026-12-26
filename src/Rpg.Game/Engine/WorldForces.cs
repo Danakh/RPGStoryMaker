@@ -17,6 +17,8 @@ internal sealed class WorldForces(GameEngine engine) : EnginePart(engine)
 
     private bool Holds(WorldCondition condition)
     {
+        if (condition.Goal is { } goal)
+            return Session.Goals.Reached.Contains(goal) == condition.Done;
         if (condition.Quest is { } quest)
             return condition.Failed ? Session.FailedAdventures.Contains(quest) : Session.CompletedAdventures.Contains(quest) == condition.Done;
         int? value = condition switch
@@ -42,6 +44,10 @@ internal sealed class WorldForces(GameEngine engine) : EnginePart(engine)
     public IReadOnlyList<LocalizedText> Apply(IReadOnlyList<WorldEffect> effects)
     {
         var notes = new List<LocalizedText>();
+        // Where the hero lives depends on no option.
+        foreach (var place in effects.Select(e => e.Hub).OfType<string>())
+            if (Town.MoveHub(place) is { } moved)
+                notes.Add(moved);
         if (!Session.Options.Threats)
             return notes;
         foreach (var effect in effects)

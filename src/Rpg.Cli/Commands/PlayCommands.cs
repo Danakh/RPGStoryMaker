@@ -797,6 +797,7 @@ public static class PlayCommands
                     break;
                 default:
                     var journal = PlayerKnowledge.Journal(session);
+                    Console.Write(DescribeSituation(journal.Situation, l));
                     Console.WriteLine(l.Pick("Quêtes :", "Quests:") + (journal.Quests.Count == 0 ? l.Pick(" aucune", " none") : ""));
                     foreach (var quest in journal.Quests)
                     {
@@ -841,6 +842,28 @@ public static class PlayCommands
             foreach (var line in quest.Notes.Concat(quest.Facts))
                 sb.AppendLine($"    • {line}");
         }
+        return sb.ToString();
+    }
+
+    /// <summary>Where the hero stands in the world: goals, deadlines, standings, reputations, rumors; empty when there is nothing to say.</summary>
+    private static string DescribeSituation(PlayerSituation situation, Language l)
+    {
+        var sb = new System.Text.StringBuilder();
+        void List(LocalizedText title, IEnumerable<string> lines)
+        {
+            var all = lines.ToList();
+            if (all.Count == 0)
+                return;
+            sb.AppendLine(title[l]);
+            foreach (var line in all)
+                sb.AppendLine($"- {line}");
+        }
+        var colon = l.Pick(" : ", ": ");
+        List(new("Buts de la campagne :", "Goals of the campaign:"), situation.Goals.Select(g => $"{g.Title} ({(g.Final ? l.Pick("but final, ", "final goal, ") : "")}{g.StatusLabel[l]}){colon}{g.Summary}"));
+        List(new("À faire à temps :", "To be done in time:"), situation.Deadlines.Select(d => $"{d.Quest}{colon}{AdventureActions.Deadline(d.Due)[l]}"));
+        List(new("Ce que l'on sait de vous :", "What you are known for:"), situation.Standings.Select(s => $"{s.Name}{colon}{s.Level} ({s.Value}/{s.Max})"));
+        List(new("Réputation :", "Reputation:"), situation.Reputations.Select(r => $"{r.Faction}{colon}{Rpg.Game.World.Threat.ReputationLabel(r.Value)[l]}"));
+        List(new("Rumeurs de menaces :", "Rumors of threats:"), situation.Rumors);
         return sb.ToString();
     }
 

@@ -121,10 +121,6 @@ Every tool is a `GameOptions` entry; what is left hooks into what exists.
 
 The base is there: `WorldForces` judges every `WorldCondition` and applies every `WorldEffect`. What comes next plugs into it; no feature reads or moves a threat, a reputation or a standing by itself.
 
-- **Goals**: definition in the campaign, progress derived from conditions wherever possible rather than stored. A condition on a goal is one more subject of `WorldCondition`.
-- **First companions**: the chances of `StoryEventFamily` (`NoviceChance`…) become the default of a campaign setting.
-- **Moving hub**: `OpenWorldDefinition.Hub` is content; the current hub is state (`GameSession`), read by `TownDirector` alone.
-- **"World" panel**: through `PlayerKnowledge`: a threat appears once the character heard of it, never its clock.
 - **Creation in steps**: each step asks the author model for one part of the campaign (`ContentAuthoring.SchemaOf` of that part) and validates it against what is already there; a refused step is asked again alone.
 
 ## 6. Milestone 6 — Structured exploration

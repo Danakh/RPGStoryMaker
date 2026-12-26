@@ -134,8 +134,8 @@ public sealed record SettingEvent
                         yield return $"{how}: a generic quest given by an event has no \"when\": write it on the event.";
                     if (setting.Campaign?.OpenWorld is not { } open)
                         yield return $"{how}: only an event of an open-world campaign offers a quest.";
-                    else if (setting.FindLocation(open.Hub) is { Kind: not LocationKind.Settlement })
-                        yield return $"{how}: the hub \"{open.Hub}\" must be a settlement to give generic quests.";
+                    else if (open.Hubs.FirstOrDefault(h => setting.FindLocation(h) is { Kind: not LocationKind.Settlement }) is { } wild)
+                        yield return $"{how}: the hub \"{wild}\" must be a settlement to give generic quests.";
                     foreach (var error in generic.Errors(how, setting, rules))
                         yield return error;
                 }

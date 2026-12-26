@@ -388,6 +388,12 @@ public sealed record CampaignDefinition : SettingLayer
     /// <summary>When its adventures are offered, their deadline, and what their success or failure changes in the world (option <see cref="GameOptions.Threats"/>).</summary>
     public IReadOnlyList<QuestRule> QuestRules { get; init; } = [];
 
+    /// <summary>What an open-world campaign leads to: milestones, and one final goal that ends it.</summary>
+    public IReadOnlyList<CampaignGoal> Goals { get; init; } = [];
+
+    /// <summary>Where the hero's first companion comes from; null: the events of purpose "companion", in the first adventures.</summary>
+    public FirstCompanion? FirstCompanion { get; init; }
+
     public QuestRule? RuleOf(string adventureId) => QuestRules.FirstOrDefault(r => r.Quest == adventureId);
 
     /// <summary>Ids of every adventure a game of the campaign may play: its own, then the quests of its open world.</summary>
@@ -424,6 +430,14 @@ public sealed record CampaignDefinition : SettingLayer
         foreach (var twice in QuestRules.GroupBy(c => c.Quest).Where(g => g.Count() > 1))
             errors.Add($"{Id}: rule of the quest \"{twice.Key}\" written twice.");
         errors.AddRange(QuestRules.SelectMany(r => r.Errors(this, setting)));
+        if (Goals.Count > 0 && OpenWorld is null)
+            errors.Add($"{Id}: only an open-world campaign has \"goals\".");
+        if (Goals.Count(g => g.Final) > 1)
+            errors.Add($"{Id}: only one goal can be \"final\".");
+        foreach (var twice in Goals.GroupBy(g => g.Id).Where(g => g.Count() > 1))
+            errors.Add($"{Id}: goal \"{twice.Key}\" written twice.");
+        errors.AddRange(Goals.SelectMany(g => g.Errors(this, setting)));
+        errors.AddRange(FirstCompanion?.Errors(this, setting, rules) ?? []);
         foreach (var id in AllAdventures().GroupBy(a => a).Where(g => g.Count() > 1).Select(g => g.Key))
             errors.Add($"{Id}: adventure \"{id}\" listed twice.");
         foreach (var id in AllAdventures().Distinct())

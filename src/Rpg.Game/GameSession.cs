@@ -50,6 +50,17 @@ public sealed class QuestState
     public Dictionary<string, GenericQuestRule> Given { get; init; } = [];
 }
 
+/// <summary>Where the goals of the campaign stand (<see cref="CampaignGoal"/>), by id: their progress is read from the world, only what is settled is kept.</summary>
+public sealed class GoalState
+{
+    public List<string> Reached { get; init; } = [];
+    public List<string> Lost { get; init; } = [];
+    /// <summary>The setbacks suffered, "goal/index".</summary>
+    public List<string> Setbacks { get; init; } = [];
+    /// <summary>The campaign's epilogue was told.</summary>
+    public bool Told { get; set; }
+}
+
 /// <summary>Everything persisted about a game. Serialized as one JSON file by <see cref="GameRepository"/>.</summary>
 public sealed class GameSession
 {
@@ -158,6 +169,12 @@ public sealed class GameSession
 
     /// <summary>The generic quests of a free game (<see cref="Engine.QuestDirector"/>): those offered now and what was played; none in older saves.</summary>
     public QuestState Quests { get; init; } = new();
+
+    /// <summary>The goals of the open-world campaign settled so far; none in older saves.</summary>
+    public GoalState Goals { get; init; } = new();
+
+    /// <summary>In an open world, id of the place the hero now comes back to; null: the campaign's own (<see cref="OpenWorldDefinition.Hub"/>).</summary>
+    public string? Hub { get; set; }
 
     /// <summary>The written events that began in this game (<see cref="SettingEvent"/>); none in older saves.</summary>
     public EventState Events { get; init; } = new();

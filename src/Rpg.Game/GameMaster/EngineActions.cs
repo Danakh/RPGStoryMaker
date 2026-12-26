@@ -33,6 +33,8 @@ public static class EngineActions
     // Logged as applied (ActionApplied) without an action of the GM.
     /// <summary>What the content's effects changed in the world (<see cref="Settings.WorldEffect"/>).</summary>
     public const string WorldChange = "world_change";
+    /// <summary>A goal of the campaign reached, harder or lost (<see cref="Settings.CampaignGoal"/>), and the campaign's end.</summary>
+    public const string CampaignGoal = "campaign_goal";
     /// <summary>Not a GM action: by when the adventure that begins must be done.</summary>
     public const string Deadline = "deadline";
 

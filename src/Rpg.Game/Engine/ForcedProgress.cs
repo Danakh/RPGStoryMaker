@@ -26,7 +26,8 @@ internal sealed class ForcedProgress(GameEngine engine) : EnginePart(engine)
     private IReadOnlyList<ProgressOption> GiveUp => Town.OpenWorld is { } open && !open.Floors.Contains(Session.Adventure!.AdventureId)
         ? [new(AbandonOption, new("Renoncer à la quête", "Give the quest up"),
             LocalizedText.Create(l => l.Pick($"Le personnage rentre à {Town.TownName} : la quête est échouée, avec ses conséquences, et ne sera plus proposée.",
-                $"The character goes back to {Town.TownName}: the quest is failed, with its consequences, and will not be offered again.")), GivesUp: true)]
+                $"The character goes back to {Town.TownName}: the quest is failed, with its consequences, and will not be offered again.")
+                + (Goals.Decides(Session.Adventure.AdventureId) ? l.Pick(" Un but de la campagne sera perdu.", " A goal of the campaign will be lost.") : "")), GivesUp: true)]
         : [];
 
     /// <summary>

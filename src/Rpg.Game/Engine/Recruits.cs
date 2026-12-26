@@ -98,7 +98,7 @@ internal sealed class Recruits(GameEngine engine) : EnginePart(engine)
             + (n.RecruitCost is { } price ? l.Pick($" ; prix : {HirePrice(price, l)}, pris par le moteur", $"; price: {HirePrice(price, l)}, taken by the engine") : "") + ")";
         if (Town.InTown)
         {
-            var inTown = recruits.Where(n => n.Following || n.LocationId == world.CurrentLocationId || Within(world, n.LocationId, Town.OpenWorld!.Hub)).ToList();
+            var inTown = recruits.Where(n => n.Following || n.LocationId == world.CurrentLocationId || Within(world, n.LocationId, Town.HubId!)).ToList();
             if (inTown.Count == 0)
                 return null;
             return LocalizedText.Create(l => l.Pick(

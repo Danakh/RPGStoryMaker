@@ -5,6 +5,11 @@ using Rpg.Localization;
 
 namespace Rpg.Game.Settings;
 
+/// <summary>Another place the hero may live in during an open-world campaign.</summary>
+/// <param name="Guild">Id of the place where quests are taken there; null: anywhere.</param>
+/// <param name="Life">For the GM: what it offers between two adventures.</param>
+public sealed record OtherHub(string Place, string? Guild = null, LocalizedText? Life = null);
+
 /// <summary>
 /// An open-world campaign (<see cref="CampaignDefinition.OpenWorld"/>): instead of playing its adventures in order, the
 /// character lives in a town (the hub) and chooses what to do next among a few quests posted on a guild's board and the next
@@ -21,29 +26,37 @@ namespace Rpg.Game.Settings;
 /// <param name="Board">How many quests are posted at once.</param>
 /// <param name="Life">For the GM: what the town offers between two adventures (shops, inn, temple, rumors, people to meet).</param>
 /// <param name="Generic">Generic quests posted among the written ones; null: none.</param>
+/// <param name="OtherHubs">Where the hero may live later in the campaign (a ship, new headquarters), once an effect moves them there (<see cref="WorldEffect.Hub"/>).</param>
 /// <param name="Respite">Days of the game without a new imposed quest once one is over (<see cref="ImposedQuest"/>).</param>
 public sealed record OpenWorldDefinition(string Hub, string? Guild = null, IReadOnlyList<string>? Dungeon = null, string? DungeonPlace = null,
-    int Board = 3, LocalizedText? Life = null, IReadOnlyList<string>? Quests = null, GenericQuests? Generic = null, int Respite = OpenWorldDefinition.DefaultRespite)
+    int Board = 3, LocalizedText? Life = null, IReadOnlyList<string>? Quests = null, GenericQuests? Generic = null, int Respite = OpenWorldDefinition.DefaultRespite,
+    IReadOnlyList<OtherHub>? OtherHubs = null)
 {
     public const int DefaultRespite = 5;
 
     /// <summary>Most quests posted at once.</summary>
     public const int MaxBoard = 8;
 
+    /// <summary>Every place that is, or may become, the hub.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IEnumerable<string> Hubs => (OtherHubs ?? []).Select(h => h.Place).Prepend(Hub);
+
     /// <summary>The dungeon's floors, in order (never null).</summary>
     public IReadOnlyList<string> Floors => Dungeon ?? [];
 
     /// <summary>
-    /// The quests of the board: neither floors of the dungeon nor offered by an event. In the campaigns copied by older saves
+    /// The quests of the board: neither floors of the dungeon nor offered by an event or a goal. In the campaigns copied by older saves
     /// and written before <see cref="Quests"/>, they are among the campaign's adventures.
     /// </summary>
-    public IEnumerable<string> BoardQuests(CampaignDefinition campaign) => campaign.AllAdventures().Where(id => !Floors.Contains(id) && !campaign.Events.Any(e => e.Quests.Contains(id)));
+    public IEnumerable<string> BoardQuests(CampaignDefinition campaign) => campaign.AllAdventures().Where(id => !Floors.Contains(id) && !campaign.Events.Any(e => e.Quests.Contains(id))
+        && !campaign.Goals.Any(g => g.Quests.Contains(id)));
 
     /// <summary>Errors (developer-facing, in English) of the open world of <paramref name="campaign"/>.</summary>
     public IEnumerable<string> Errors(CampaignDefinition campaign, ResolvedSetting setting, IGameRules? rules = null)
     {
         var where = $"{campaign.Id}: openWorld";
-        foreach (var (id, what) in new[] { (Hub, "hub"), (Guild, "guild"), (DungeonPlace, "dungeonPlace") })
+        foreach (var (id, what) in new[] { (Hub, "hub"), (Guild, "guild"), (DungeonPlace, "dungeonPlace") }
+            .Concat((OtherHubs ?? []).SelectMany(h => new[] { (h.Place, "other hub"), (h.Guild, "guild") })))
             if (id is not null && setting.FindLocation(id) is null)
                 yield return $"{where}: unknown {what} place \"{id}\".";
         foreach (var floor in Floors.Where(f => !campaign.Adventures.Contains(f)))

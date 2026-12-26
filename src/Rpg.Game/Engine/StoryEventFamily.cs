@@ -24,8 +24,11 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
     /// <summary>The same for a hero without a companion who is new to it (<see cref="NoviceAdventures"/>): one by the fifth moment.</summary>
     private const int NoviceChance = 30, NoviceChancePerMiss = 20;
 
+    /// <summary>What the campaign decides of the first companion; null: the default.</summary>
+    private FirstCompanion? First => Session.Setting?.Campaign?.FirstCompanion;
+
     /// <summary>A hero is new to it until they completed this many adventures.</summary>
-    private const int NoviceAdventures = 4;
+    private int NoviceAdventures => First is { From: FirstCompanionFrom.Events } first ? first.Within : FirstCompanion.DefaultWithin;
 
     /// <summary>Player inputs a step waits for its outcome.</summary>
     public const int StepLimit = 10;
@@ -166,7 +169,7 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
         bool alone = Recruits.LivingCompanions == 0;
         var state = Session.Events;
         var fitting = _setting!.Events.Where(e => MayBegin(e) && level >= e.MinLevel && level <= (e.MaxLevel ?? int.MaxValue)
-            && (e.Purpose != EventPurpose.Companion || alone) && Fits(e.Steps[0], moment)
+            && (e.Purpose != EventPurpose.Companion || alone && First?.From != FirstCompanionFrom.Nobody) && Fits(e.Steps[0], moment)
             // Someone the hero already lost, or who already goes with them, does not come in a second time.
             && e.Cast.All(id => NpcOf(id) is null or { Status: NpcStatus.Alive, Companion: false })
             // An adventure done is not offered again.
@@ -184,6 +187,9 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
         var random = new SeededRandomSource(Session.Seed ^ (0xD1B54A32D192ED03UL * (ulong)(state.Draws + 1)));
         state.Draws++;
         int chance = novice ? NoviceChance + NoviceChancePerMiss * state.Misses : Chance + ChancePerMiss * state.Misses;
+        // The campaign promised one by then.
+        if (novice && First is { From: FirstCompanionFrom.Events } && Session.CompletedAdventures.Count >= NoviceAdventures - 1)
+            chance = 100;
         if (random.NextInt(1, 100) > chance)
         {
             state.Misses++;
@@ -308,12 +314,14 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
     }
 
     /// <summary>The NPC joins the party for good, as recruit_companion does, with what the content says of them.</summary>
-    private LocalizedText? Join(string id)
+    private LocalizedText? Join(string id, bool free = false)
     {
         Enter(id);
         if (NpcOf(id) is not { Companion: false } npc || _setting!.FindNpc(id)?.Recruit is not { } recruit)
             return null;
         npc.TakeRecruit(recruit, Language);
+        if (free)
+            npc.RecruitCost = null;
         if (npc.Attitude == NpcAttitude.Hostile)
             npc.Attitude = NpcAttitude.Friendly;
         var hire = new GmAction(EngineActions.RecruitCompanion, JsonSerializer.SerializeToElement(new JsonObject { ["type"] = EngineActions.RecruitCompanion, ["name"] = npc.Name }));
@@ -323,6 +331,19 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
             GmActionRejected rejected => rejected.Reason,
             _ => null,
         };
+    }
+
+    /// <summary>The game starts: whoever the campaign has go with the hero from the start joins them, for nothing (<see cref="FirstCompanionFrom.Start"/>).</summary>
+    public void StartTogether(TurnOutputs outputs)
+    {
+        if (First is not { From: FirstCompanionFrom.Start, Npc: { } id } || NpcOf(id) is { Companion: true } || Recruits.LivingCompanions >= GameSession.MaxCompanions)
+            return;
+        if (Join(id, free: true) is not { } note)
+            return;
+        outputs.Note(note);
+        Log(new ActionApplied(EngineActions.RecruitCompanion, note));
+        TellGm(GmPrompts.EngineTag(Language) + " " + Language.Pick($"Dès le début de la partie, avec le personnage et depuis un certain temps déjà : {note[Language]}", $"From the start of the game, with the character and for some time already: {note[Language]}"));
+        Sync();
     }
 
     // ---- What the player says, and time that passes
