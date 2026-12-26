@@ -1340,13 +1340,86 @@ a.button {
     column-gap: 1.5rem;
 }
 
-.creation-answers {
-    margin-top: 1rem;
+/* Character creation: the choices made, the question, the sheet so far. */
+.creation-layout {
+    grid-template-columns: 16rem minmax(0, 1fr) 20rem;
 }
 
-    .creation-answers tr.changing {
-        background: var(--bg);
+.creation h2:focus {
+    outline: none;
+}
+
+.creation-answers {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+}
+
+    .creation-answers h2 {
+        margin-top: 0;
+        font-size: 1rem;
     }
+
+    .creation-answers ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+.creation-answer {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.35rem 0.5rem;
+    border: 0;
+    border-left: 3px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    font-size: 0.85rem;
+}
+
+    .creation-answer .muted {
+        font-size: 0.75rem;
+    }
+
+    button.creation-answer:hover:not(:disabled), .creation-answer.current {
+        background: var(--bg);
+        border-left-color: var(--accent);
+    }
+
+/* Narrower: the sheet under the question; on a phone, one column with the question first. */
+@media (max-width: 75rem) {
+    .creation-layout {
+        grid-template-columns: 16rem minmax(0, 1fr);
+    }
+
+        .creation-layout > .sidebar {
+            grid-column: 2;
+        }
+}
+
+@media (max-width: 60rem) {
+    .creation-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+        .creation-layout > .creation {
+            order: -1;
+        }
+
+        .creation-layout > .sidebar {
+            grid-column: auto;
+        }
+
+    .creation-answers {
+        position: static;
+        max-height: none;
+    }
+}
 
 .library-files {
     margin-top: 1.5rem;

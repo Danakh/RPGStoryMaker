@@ -7,10 +7,40 @@
 
 <PageTitle>Soroto — @Heading</PageTitle>
 
-<div class="play">
+<div class="play creation-layout">
+    @* The choices made, each one a way back to its question; the question itself in the middle, the sheet so far on the right. *@
+    <nav class="panel creation-answers" aria-label="@T("Choix faits", "Choices made")">
+        <h2>@T("Choix faits", "Choices made")</h2>
+        @if (ShownAnswers.Count == 0)
+        {
+            <p class="muted small">@T("Vos choix s’afficheront ici : cliquez sur l’un d’eux pour y revenir.", "Your choices will show here: click one to go back to it.")</p>
+        }
+        <ol>
+            @for (var i = 0; i < ShownAnswers.Count; i++)
+            {
+                var index = i;
+                var made = ShownAnswers[i];
+                var asked = _changing?.Index == index;
+                <li>
+                    <button class="creation-answer @(asked ? "current" : "")" disabled="@_busy" aria-current="@(asked ? "step" : null)" title="@made.Prompt" @onclick="() => ChangeAsync(index)">
+                        <span class="muted">@made.Prompt</span>
+                        <strong>@made.Answer</strong>
+                    </button>
+                </li>
+            }
+            @if (_changing is null && _step?.Question is { } pending)
+            {
+                <li class="creation-answer current" aria-current="step">
+                    <span class="muted">@pending.Prompt</span>
+                    <strong>…</strong>
+                </li>
+            }
+        </ol>
+    </nav>
+
     <section class="panel creation">
         <header class="story-header">
-            <h2>@Heading</h2>
+            <h2 @ref="_title" tabindex="-1">@Heading</h2>
             <a class="back" href="@BackHref">@(Id is not null ? T("← Fiche", "← Character") : FromLibrary ? T("← Bibliothèque", "← Library") : T("← Parties", "← Games"))</a>
         </header>
         @if (Id is not null && _step is not null)
@@ -36,7 +66,7 @@
         else if (Id is not null)
         {
             <h3>@T("Le personnage est complet.", "The character is complete.")</h3>
-            <p class="muted">@T("Changez un des choix ci-dessous, ou enregistrez.", "Change one of the choices below, or save.")</p>
+            <p class="muted">@T("Cliquez sur un des choix faits pour le changer, ou enregistrez.", "Click one of the choices made to change it, or save.")</p>
             <button disabled="@_busy" @onclick="CreateAsync">@T("Enregistrer le personnage", "Save the character")</button>
         }
         else
@@ -58,27 +88,6 @@
         else if (_answers.Count > 0 && _step?.Question is not null)
         {
             <p><button class="secondary small" disabled="@_busy" @onclick="BackAsync">@T("← Revenir à la question précédente", "← Back to the previous question")</button></p>
-        }
-
-        @if ((_changing?.Answered ?? _step?.Answered) is { Count: > 0 } answered)
-        {
-            <details class="creation-answers" open="@(Id is not null || _step?.Question is null)">
-                <summary>@T("Choix faits", "Choices made") (@answered.Count)</summary>
-                <table class="sheet-table">
-                    @for (var i = 0; i < answered.Count; i++)
-                    {
-                        var index = i;
-                        <tr class="@(_changing?.Index == index ? "changing" : "")">
-                            <td><span class="muted small">@answered[index].Section</span><br />@answered[index].Prompt</td>
-                            <td class="value">
-                                @answered[index].Answer
-                                <button class="secondary small sheet-command" disabled="@(_busy || _changing is not null)" aria-label="@T($"Changer : {answered[index].Prompt}", $"Change: {answered[index].Prompt}")"
-                                        @onclick="() => ChangeAsync(index)">@T("Changer", "Change")</button>
-                            </td>
-                        </tr>
-                    }
-                </table>
-            </details>
         }
     </section>
 
@@ -111,6 +120,11 @@
     /// <summary>Answers a change set aside, by question (section, prompt): given again when their question comes back.</summary>
     private readonly Dictionary<(string Section, string Prompt), IReadOnlyList<string>> _aside = [];
     private bool _answersLost;
+    private ElementReference _title;
+    /// <summary>A choice was opened again: its question is brought into view.</summary>
+    private bool _showQuestion;
+
+    private IReadOnlyList<AnsweredQuestionDto> ShownAnswers => _changing?.Answered ?? _step?.Answered ?? [];
     private string? _loadedFor;
     private CreationStepDto? _step;
     private bool _busy;
@@ -254,10 +268,31 @@
         }
     }
 
-    /// <summary>Asks the question at <paramref name="index"/> again, the other answers waiting.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (!_showQuestion || _busy)
+            return;
+        _showQuestion = false;
+        await _title.FocusAsync();
+    }
+
+    /// <summary>Asks the question at <paramref name="index"/> again, the other answers waiting. Another choice being changed stays as it was.</summary>
     private async Task ChangeAsync(int index)
     {
-        _changing = (index, [.. _answers], _step?.Answered ?? []);
+        _showQuestion = true;
+        if (_changing is { } other)
+        {
+            if (other.Index == index)
+                return;
+            _answers.Clear();
+            _answers.AddRange(other.Answers);
+            _changing = other with { Index = index };
+        }
+        else
+        {
+            _changing = (index, [.. _answers], _step?.Answered ?? []);
+        }
         _previous = _answers[index];
         _answers.RemoveRange(index, _answers.Count - index);
         await RefreshAsync();
