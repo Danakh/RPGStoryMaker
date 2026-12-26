@@ -59,6 +59,8 @@ public sealed record WorldCondition
     /// <summary>Id of a goal of the campaign: reached, or not when <see cref="Done"/> is false.</summary>
     public string? Goal { get; init; }
     public WorldMeasure? Measure { get; init; }
+    /// <summary>Id of a state of the rule system (<see cref="IGameRules.HeroStates"/>): the hero is in it, or not when <see cref="Done"/> is false.</summary>
+    public string? State { get; init; }
     public int? Min { get; init; }
     public int? Max { get; init; }
     public bool Done { get; init; } = true;
@@ -71,9 +73,9 @@ public sealed record WorldCondition
     /// <summary>Errors (developer-facing, in English): one known subject, bounds it can reach.</summary>
     public IEnumerable<string> Errors(string where, ResolvedSetting setting)
     {
-        if (new object?[] { Standing, Faction, Threat, Quest, Goal, Measure }.Count(s => s is not null) != 1)
+        if (new object?[] { Standing, Faction, Threat, Quest, Goal, Measure, State }.Count(s => s is not null) != 1)
         {
-            yield return $"{where}: a condition is about one of \"standing\", \"faction\", \"threat\", \"quest\", \"goal\" or \"measure\".";
+            yield return $"{where}: a condition is about one of \"standing\", \"faction\", \"threat\", \"quest\", \"goal\", \"measure\" or \"state\".";
             yield break;
         }
         if (Quest is not null)
@@ -88,6 +90,9 @@ public sealed record WorldCondition
                 yield return $"{where}: the goal \"{Goal}\" is not one of the campaign's.";
             yield break;
         }
+        // Whether the state exists is the rule system's to say: checked with the whole setting (ResolvedSetting.Validate).
+        if (State is not null)
+            yield break;
         if (Min is null && Max is null)
             yield return $"{where}: a condition needs \"min\" or \"max\".";
         (int Low, int High) range = (0, int.MaxValue);
@@ -198,6 +203,30 @@ public sealed record QuestRule
         if (campaign.OpenWorld?.Floors.Contains(Quest) == true && (Days is not null || OnFailure.Count > 0))
             yield return $"{where}: a floor of the dungeon cannot be failed (no \"days\", no \"onFailure\").";
         foreach (var error in When.SelectMany(c => c.Errors(where, setting)).Concat(OnSuccess.Concat(OnFailure).SelectMany(e => e.Errors(where, setting))))
+            yield return error;
+    }
+}
+
+/// <summary>
+/// What a state the rules put the hero in changes in the world (an outlaw becomes wanted, a pardon brings the price down): the engine applies it
+/// when it sees the state come or go.
+/// </summary>
+public sealed record StateRule
+{
+    /// <summary>Id of the state (<see cref="IGameRules.HeroStates"/>).</summary>
+    public required string State { get; init; }
+    public IReadOnlyList<WorldEffect> OnGained { get; init; } = [];
+    public IReadOnlyList<WorldEffect> OnLost { get; init; } = [];
+
+    /// <summary>Errors (developer-facing, in English) of the rule in <paramref name="campaign"/>.</summary>
+    public IEnumerable<string> Errors(CampaignDefinition campaign, ResolvedSetting setting, IGameRules? rules)
+    {
+        var where = $"{campaign.Id}: rule of the state \"{State}\"";
+        if (rules is not null && rules.HeroStates.All(s => s.Id != State))
+            yield return $"{where}: unknown (known: {(rules.HeroStates.Count == 0 ? "none" : string.Join(", ", rules.HeroStates.Select(s => s.Id)))}).";
+        if (OnGained.Count + OnLost.Count == 0)
+            yield return $"{where}: needs \"onGained\" or \"onLost\".";
+        foreach (var error in OnGained.Concat(OnLost).SelectMany(e => e.Errors(where, setting)))
             yield return error;
     }
 }

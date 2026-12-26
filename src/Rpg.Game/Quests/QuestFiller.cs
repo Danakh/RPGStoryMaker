@@ -81,7 +81,7 @@ public static partial class QuestFiller
         foreach (var (slot, person) in frame.People.OrderBy(p => p.Key, StringComparer.Ordinal))
         {
             var home = person.At == QuestPlace.Start ? start : destination!;
-            var known = request.Setting.Npcs.Where(n => Suits(n, home, request.World) && !cast.Contains(n.Id)).ToList();
+            var known = request.Setting.Npcs.Where(n => !person.Newcomer && Suits(n, home, request.World) && !cast.Contains(n.Id)).ToList();
             if (known.Count > 0)
             {
                 var npc = known[random.NextInt(0, known.Count - 1)];

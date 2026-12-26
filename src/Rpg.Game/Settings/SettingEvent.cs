@@ -102,7 +102,8 @@ public sealed record SettingEvent
                 yield return $"{at}: needs \"outcomes\".";
             foreach (var id in step.Npcs.Where(id => setting.FindNpc(id) is null))
                 yield return $"{at}: unknown NPC \"{id}\".";
-            if (setting.Campaign is not null)
+            // A world's event may name the adventures of any campaign played there: only those of the one under way count.
+            if (setting.Campaign is not null && !setting.World.Events.Contains(this))
                 foreach (var id in step.Adventures.Where(id => !adventures.Contains(id)))
                     yield return $"{at}: \"{id}\" is not one of the campaign's adventures.";
             foreach (var language in Languages.All)

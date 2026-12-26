@@ -25,12 +25,12 @@ The LLM computes nothing and never changes the state: it answers a JSON `{ narra
 7. **Every solo tool is a game option, off by default** (`GameOptions`).
 8. **When there is a story, it is coherent**: an objective and things to do written in advance, by the content or by the author model; the GM improvises around them, and what leaves the story leads back to it (detour scenes). A longer wait is accepted for it.
 
-## State on 2026-12-22
+## State on 2026-12-26
 
 | Area | State |
 |---|---|
 | SRD 5.2.1 | Levels 1 to 20 of the 12 classes, every species, spell, monster and magic item; a party of up to four with followers and mounts; hazards, travel, crafting, trade, resurrection. What is missing or simplified: [COVERAGE.md](../systems/Srd521/docs/COVERAGE.md) |
-| Hitloaw | Rules v0.2 played by the engine, one country, five labyrinths, eight scenarios of levels 5 to 16. In the CLI, the server and the downloaded Soroto; not in the page yet |
+| Hitloaw | Rules v0.2 played by the engine, one country, five labyrinths, scenarios of levels 5 to 16, an open campaign with an end, six generic quests. In the CLI, the server and the downloaded Soroto; not in the page yet |
 | Content | One world of four regions, four campaigns (levels 1 to 20) and an open world (levels 1 to 5, a guild's quests, events that bring a hero alone a first companion); content written by a chatbot, an MCP client, an author model or a form, shared as packages |
 | GM | Constrained JSON answer, planned checks, fights and rewards, safety nets, two qualities of instructions, a scene that drags moved forward, detour scenes by the author model, a model for the key moments, evaluation bench and judge |
 | Memory | Structured world, scenes and chapters condensed, chronicle of each world across games, journal of the player, map of each world to travel from, world MCP server |
@@ -42,10 +42,9 @@ Real games: the automatic player with Claude Haiku (medium quality, hero and com
 ## Order of work
 
 1. **Real tests**: much was finished without ever being played (list below). A feature counts once a model or a player has used it.
-2. **Milestone 5bis** (great open campaigns), under way.
-3. **Milestone 3bis**, what is left of the complete application, the page first.
-4. **Milestone 6** (structured exploration), which builds on the maps of tactical combat.
-5. **Milestone 7** (public server with accounts), last.
+2. **Milestone 3bis**, what is left of the complete application, the page first.
+3. **Milestone 6** (structured exploration), which builds on the maps of tactical combat.
+4. **Milestone 7** (public server with accounts), last.
 
 What is left of milestones 1, 2 and 5 depends almost only on the core and moves forward in parallel.
 
@@ -53,7 +52,7 @@ What is left of milestones 1, 2 and 5 depends almost only on the core and moves 
 
 | With | To try |
 |---|---|
-| A game master | First of all, a whole game: the engine and the play page were restructured on 2026-12-23 and have played only scripted answers and a fake model since. A roll announced and never asked for, sent back once (`unaskedRoll`): does the action then go through? An NPC introduced without being shown, sent back once (`unseenNpc`): are they then in the narration? A scene left while the player still acts there (`earlySceneChange`) and a spirit that fades without its action (`vanishedNpc`), sent back once: does the model stay, and record it? Trade (a night at the inn, a haggle, a priest's care, a passage, a resurrection paid); oracle, random events and likelihood judged by the GM; the judge's check of the narrations; threats, their clocks and reputation; standings and the events they set off, quests failed, late, given up, refused or imposed, generic quests on an open world's board, goals, their finale and the campaign's epilogue, a base that moves (most of it is in `highcairn-guild`; not a base that moves, a quest that starts at once, nor a goal lost for good): does the GM name a failure when there is one, and never refuse a quest for the player; session zero, lethality, X card; memory corrected by the player; Hitloaw's fights in formation, the Labyrinth Lord's Domain, the powers of the advanced jobs; a journey of the map stopped on the way without a fight; the family or the summoner written at the start (their records, good with Haiku on 2026-12-23) still played by the GM many scenes later, and with a small local model; **tactical combat on a map** (its first version has only been played against a fake model: does the GM tell the fight as it went, are the maps right for the places, is it fun; the monsters' tactics: do goblins that strike and go out of sight, archers that keep away and foes that single out the wizard make a good fight or an annoying one; do the companions left to their tactics place themselves well) |
+| A game master | First of all, a whole game: the engine and the play page were restructured on 2026-12-23 and have played only scripted answers and a fake model since. A roll announced and never asked for, sent back once (`unaskedRoll`): does the action then go through? An NPC introduced without being shown, sent back once (`unseenNpc`): are they then in the narration? A scene left while the player still acts there (`earlySceneChange`) and a spirit that fades without its action (`vanishedNpc`), sent back once: does the model stay, and record it? Trade (a night at the inn, a haggle, a priest's care, a passage, a resurrection paid); oracle, random events and likelihood judged by the GM; the judge's check of the narrations; threats, their clocks and reputation; standings and the events they set off, quests failed, late, given up, refused or imposed, generic quests on an open world's board, goals, their finale and the campaign's epilogue, a base that moves (most of it is in `highcairn-guild`; not a base that moves, a quest that starts at once, nor a goal lost for good): does the GM name a failure when there is one, and never refuse a quest for the player; session zero, lethality, X card; memory corrected by the player; Hitloaw's fights in formation, the Labyrinth Lord's Domain, the powers of the advanced jobs; a journey of the map stopped on the way without a fight; the family or the summoner written at the start (their records, good with Haiku on 2026-12-23) still played by the GM many scenes later, and with a small local model; **tactical combat on a map** (its first version has only been played against a fake model: does the GM tell the fight as it went, are the maps right for the places, is it fun; the monsters' tactics: do goblins that strike and go out of sight, archers that keep away and foes that single out the wizard make a good fight or an annoying one; do the companions left to their tactics place themselves well); **`arvance-hunters`** (Hitloaw) up to its epilogue: does the GM tell the price on an Outlaw's head as the engine counts it, give the promised pardon at the end of the penance, offer to talk before the fights of the generic quests, which a hero alone mostly loses |
 | Two models | The key moments model beside an everyday one |
 | An author model | The story maker's prompt; a story's illustrations (are the moments and places well chosen, do people look like their portraits, and the same from one picture to the next); the portraits' prompts (Qwen4), LM Studio's model being unloaded while drawing. The battlefields it draws for the place of a fight (tactical combat on a map): are they like the description, pleasant to play, worth the wait? The open campaign written step by step (`rpg author steps`, library): does a model get each step right within three attempts, are the ideas different and free of spoilers, is the finished campaign coherent and pleasant to play? |
 | An MCP client | The tools of the world chronicle (`chronicle_*`) |
@@ -110,16 +109,7 @@ What a table brings and a lone player facing an LLM lacks: surprise the GM does 
 - [ ] **Adult content (NSFW)**: written but **hidden until milestone 7** (`GameOptionDefinition.Hidden`). Remaining: the absolute prohibitions in the base prompt of every game (kept out so that games without options keep their prompt and bench fingerprint); adult content left out of exports and lists for players without the option
 
 ### Milestone 5bis — Great open campaigns
-An open world whose random quests, written events, threats and reputations answer one another, toward a distant goal (a pirate's fame brings recruits **and** the navy's hunters). Everything reads and changes one **state of the world** kept by the engine, through two vocabularies of the content: conditions and effects. The state itself is done (standings, conditions, effects, threats that repeat or are driven by a standing: `src/Rpg.Game/CLAUDE.md`, "State of the world"), and so are the **quests** (failure, deadlines, quests imposed by an event, conditions on the board, generic quests posted there or given by an event that comes back: "Fate of the quests"), and the **campaign** itself (goals and their setbacks, finale and epilogue, first companion, base that moves, "World" tab of the journal: "Goals of a campaign"). The first campaign to use it is `highcairn-guild`, its pace measured without a model (`HighcairnPaceTests`). A player creates their own in six short steps ("Open campaigns written step by step"). A campaign without any of this plays as before.
-
-Decided on 2026-12-26:
-- **Imposed quests** come in both kinds, as the content says: refused or ignored at a price, or unavoidable (an ambush that starts at once).
-- **The final goal reached** ends the campaign with an epilogue; the character may then go on in open play, without a classic campaign.
-- **A threat that reaches its end** makes the goal harder or makes it impossible: a setting of the campaign.
-- **The existing open campaigns are updated** (`highcairn-guild`, done; then `arvance-hunters`) rather than a new world written.
-
-Steps left, in order:
-- [ ] **Hitloaw**: `arvance-hunters` updated, generic quests (it has none), the Outlaw job tied to a standing ("Renown" is already a trait there: another word)
+An open world whose random quests, written events, threats and reputations answer one another, toward a distant goal (a pirate's fame brings recruits **and** the navy's hunters). **Every step is done**: the state of the world, the fate of the quests, the goals and the epilogue, the creation assistant (`src/Rpg.Game/CLAUDE.md`), and an open campaign in each system (`highcairn-guild`; `arvance-hunters`, where a crime puts a price on the hero's head). None has been played with a model yet (list above).
 
 ### Milestone 6 — Structured exploration
 It builds on the maps of milestone 4, which then also serve outside fights.

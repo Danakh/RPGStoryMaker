@@ -73,7 +73,8 @@ public enum QuestPlace
 
 /// <param name="At">The settlement the person lives in.</param>
 /// <param name="Pool">Who they are when nobody of the world suits: a pool whose entries have an <c>id</c>, a <c>name</c> and a <c>description</c>.</param>
-public sealed record QuestPerson(QuestPlace At, string Pool);
+/// <param name="Newcomer">Always someone of the pool: the frame says things of them (a fraud, an office held) that nobody of the world should inherit.</param>
+public sealed record QuestPerson(QuestPlace At, string Pool, bool Newcomer = false);
 
 /// <summary>A planned fight of a frame: whom it may set against the party; how many and which is the rule system's to say.</summary>
 /// <param name="Strength">"low", "moderate" or "high", for the party.</param>

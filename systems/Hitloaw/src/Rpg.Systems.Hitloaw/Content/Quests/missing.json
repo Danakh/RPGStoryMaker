@@ -1,0 +1,574 @@
+// Generic disappearance: a porter who left with a full bag has not come back; why is the twist. Killers of lone people are on the same trail.
+// Four scenes: the empty place at the table, the last camp, the hiding place where the killers arrive too, the return. The missing person comes back along (follows).
+{
+  "id": "missing",
+  "minLevel": 1,
+  "maxLevel": 20,
+  "people": {
+    "giver": {
+      "at": "start",
+      "pool": "host",
+      "newcomer": true
+    }
+  },
+  "fights": [
+    {
+      "id": "killers",
+      "strength": "moderate",
+      "npc": "killer",
+      "distance": "near",
+      "leaders": [
+        "outlaw"
+      ],
+      "troops": [
+        "outlaw"
+      ]
+    }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": {
+          "fr": "Berthe Lavigne",
+          "en": "Bertha Vine"
+        },
+        "description": {
+          "fr": "Loge des porteurs ; une assiette de trop sur la table, qu'elle ne retire pas.",
+          "en": "Lodges porters; one plate too many on the table, which she does not take away."
+        }
+      },
+      {
+        "id": "quest-host",
+        "name": {
+          "fr": "Anselin Mercier",
+          "en": "Anselin Mercer"
+        },
+        "description": {
+          "fr": "Loge des porteurs ; tient l'ardoise des absents, efface à regret.",
+          "en": "Lodges porters; keeps the slate of those away, wipes it with regret."
+        }
+      }
+    ],
+    "lost": [
+      {
+        "name": {
+          "fr": "Thibaud Lenoir",
+          "en": "Tibald Black"
+        },
+        "description": {
+          "fr": "Porte pour les chasseurs ; dos large, siffle faux.",
+          "en": "Carries for hunters; a broad back, whistles off-key."
+        }
+      },
+      {
+        "name": {
+          "fr": "Margot Cheval",
+          "en": "Margot Palfrey"
+        },
+        "description": {
+          "fr": "Porte pour les chasseurs ; bottes rapiécées, compte sur ses doigts.",
+          "en": "Carries for hunters; patched boots, counts on fingers."
+        }
+      },
+      {
+        "name": {
+          "fr": "Ulric Sanson",
+          "en": "Ulric Samson"
+        },
+        "description": {
+          "fr": "Porte pour les chasseurs ; toujours en retard, jamais de deux jours.",
+          "en": "Carries for hunters; always late, never by two days."
+        }
+      }
+    ],
+    "killer": [
+      {
+        "name": {
+          "fr": "Pied-Léger",
+          "en": "Lightfoot"
+        },
+        "description": {
+          "fr": "Hors-la-loi qui suit les gens seuls ; sourire patient, pas silencieux.",
+          "en": "An Outlaw who follows lone people; a patient smile, a silent step."
+        }
+      },
+      {
+        "name": {
+          "fr": "La Veuve",
+          "en": "The Widow"
+        },
+        "description": {
+          "fr": "Hors-la-loi qui suit les gens seuls ; foulard noir, voix douce.",
+          "en": "An Outlaw who follows lone people; a black scarf, a gentle voice."
+        }
+      }
+    ],
+    "shelter": [
+      {
+        "place": {
+          "fr": "Le four à chaux",
+          "en": "The Lime Kiln"
+        },
+        "look": {
+          "fr": "Un four de pierre éteint, au bord d'une carrière ; on y tient à trois, accroupis.",
+          "en": "A cold stone kiln at the edge of a quarry; three can squat in it."
+        }
+      },
+      {
+        "terrains": [
+          "fields"
+        ],
+        "place": {
+          "fr": "Le moulin sans ailes",
+          "en": "The Sailless Mill"
+        },
+        "look": {
+          "fr": "Une tour ronde au milieu des orges ; l'échelle a été tirée à l'intérieur.",
+          "en": "A round tower amid the barley; the ladder has been pulled up inside."
+        }
+      },
+      {
+        "terrains": [
+          "forest"
+        ],
+        "place": {
+          "fr": "Le chêne creux",
+          "en": "The Hollow Oak"
+        },
+        "look": {
+          "fr": "Un chêne énorme, fendu par la foudre ; des pas s'arrêtent à son pied.",
+          "en": "A huge oak, split by lightning; footprints stop at its foot."
+        }
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "{lost.name} a trouvé une carte de monstre dans le butin des chasseurs et l'a gardée sans le dire : de quoi racheter sa liberté menacée, ou finir en esclavage pour vol.",
+          "en": "{lost.name} found a monster card in the hunters' loot and kept it without a word: enough to buy off a threatened freedom, or to end in slavery for theft."
+        },
+        "clue": {
+          "fr": "une liste de ce que valent les cartes vierges, recopiée d'une main maladroite",
+          "en": "a list of what blank cards are worth, copied in a clumsy hand"
+        },
+        "terms": {
+          "fr": "dire que la carte est déjà déposée à la guilde : il n'y a plus rien à prendre",
+          "en": "say the card is already lodged with the guild: there is nothing left to take"
+        },
+        "choice": {
+          "fr": "Les chasseurs attendent leur butin. Leur rendre la carte en plaidant l'erreur : ils donnent {side}. Laisser {lost.name} dire que les tueurs l'ont prise : {lost.name} la vendra au loin et partage {side} d'avance.",
+          "en": "The hunters are waiting for their loot. Give them the card and plead a mistake: they give {side}. Let {lost.name} say the killers took it: {lost.name} will sell it far away and shares {side} in advance."
+        },
+        "one": {
+          "fr": "Carte rendue",
+          "en": "Card returned"
+        },
+        "two": {
+          "fr": "Carte passée sous silence",
+          "en": "Card kept quiet"
+        }
+      },
+      {
+        "truth": {
+          "fr": "{lost.name} a vu les chasseurs qui l'employaient achever un blessé pour son équipement, et se cache d'eux autant que des tueurs.",
+          "en": "{lost.name} saw the hunters who gave out the work finish off a wounded man for his equipment, and is hiding from them as much as from the killers."
+        },
+        "clue": {
+          "fr": "un gant de cuir gravé d'un nom que personne de l'équipe ne porte",
+          "en": "a leather glove engraved with a name nobody on the team bears"
+        },
+        "terms": {
+          "fr": "promettre que l'affaire sera dite aux Chevaliers : {killer.name} travaille pour ces chasseurs et n'est pas payé pour cela",
+          "en": "promise the matter will be told to the Knights: {killer.name} works for those hunters and is not paid for that"
+        },
+        "choice": {
+          "fr": "Porter le gant aux Chevaliers avec le témoignage {de:lost.name} : ils versent {side}, et les chasseurs sauront qui a parlé. Se taire et faire partir {lost.name} au loin : {giver.name} donne {side} pour la route et pour le silence.",
+          "en": "Take the glove to the Knights with {lost.name}'s testimony: they pay {side}, and the hunters will know who talked. Keep quiet and send {lost.name} far away: {giver.name} gives {side} for the road and for silence."
+        },
+        "one": {
+          "fr": "Crime dénoncé",
+          "en": "Crime reported"
+        },
+        "two": {
+          "fr": "Silence et départ",
+          "en": "Silence and departure"
+        }
+      },
+      {
+        "truth": {
+          "fr": "{lost.name} n'a pas disparu, mais fui : {giver.name} lui réclame une dette déjà payée, et parle de la vendre à un Marchand d'esclaves.",
+          "en": "{lost.name} did not disappear, but fled: {giver.name} claims a debt already paid, and speaks of selling it to a Slave Merchant."
+        },
+        "clue": {
+          "fr": "un reçu plié en huit : la dette envers {giver.name} est éteinte depuis le printemps",
+          "en": "a receipt folded in eight: the debt to {giver.name} was settled in the spring"
+        },
+        "terms": {
+          "fr": "montrer le sac, vide : {lost.name} n'a emporté que des vêtements",
+          "en": "show the bag, empty: {lost.name} took nothing but clothes"
+        },
+        "choice": {
+          "fr": "{giver.name} paie, et tend un papier à signer. Lire le reçu à voix haute : les autres porteurs, qui ont tous la même dette, donnent {side}. Rendre le reçu {a:giver.name} en échange d'une vraie quittance : {giver.name} ajoute {side} pour que cela reste entre eux.",
+          "en": "{giver.name} pays, and holds out a paper to sign. Read the receipt aloud: the other porters, who all have the same debt, give {side}. Hand the receipt to {giver.name} for a proper discharge: {giver.name} adds {side} to keep it between them."
+        },
+        "one": {
+          "fr": "Reçu lu devant les porteurs",
+          "en": "Receipt read before the porters"
+        },
+        "two": {
+          "fr": "Affaire réglée entre soi",
+          "en": "Matter settled privately"
+        }
+      }
+    ]
+  },
+  "adventure": {
+    "title": {
+      "fr": "Le retard {de:lost.name}",
+      "en": "{lost.name} Is Late"
+    },
+    "summary": {
+      "fr": "{lost.name} devait rentrer {a:start.name} il y a deux jours. {giver.name} offre {bounty} à qui ramènera {lost.name}, ou de ses nouvelles.",
+      "en": "{lost.name} was due back in {start.name} two days ago. {giver.name} offers {bounty} to whoever brings {lost.name} back, or news."
+    },
+    "hook": {
+      "fr": "{giver.name} a cloué l'avis de sa main : {lost.name} n'est pas rentré de portage, et l'on parle de tueurs qui suivent les gens seuls. {bounty} pour un retour, et pas de questions sur le sac.",
+      "en": "{giver.name} nailed up the notice in person: {lost.name} has not come back from a carrying job, and there is talk of killers who follow lone people. {bounty} for a return, and no questions about the bag."
+    },
+    "background": {
+      "fr": "{twist.truth} {lost.name} se terre à « {shelter.place} » ; {killer.name} suit la même piste.",
+      "en": "{twist.truth} {lost.name} has gone to ground at \"{shelter.place}\"; {killer.name} is on the same trail."
+    },
+    "quest": {
+      "title": {
+        "fr": "Le retard {de:lost.name}",
+        "en": "{lost.name} Is Late"
+      },
+      "goal": {
+        "fr": "Retrouver {lost.name} et revenir chez {giver.name}, qui paiera {bounty}.",
+        "en": "Find {lost.name} and come back to {giver.name}, who will pay {bounty}."
+      }
+    },
+    "known": [
+      "{giver.id}"
+    ],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-lost",
+        "name": "{lost.name}",
+        "description": "{lost.description}",
+        "attitude": "friendly",
+        "secret": "{twist.truth}"
+      },
+      {
+        "id": "killer",
+        "name": "{killer.name}",
+        "description": "{killer.description}",
+        "attitude": "hostile",
+        "creature": "{leader.killers}",
+        "secret": {
+          "fr": "Pour s'entendre : {twist.terms}.",
+          "en": "To come to terms: {twist.terms}."
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "table",
+        "title": {
+          "fr": "La place vide",
+          "en": "The Empty Place"
+        },
+        "goal": {
+          "fr": "Savoir où {lost.name} a été vu en dernier.",
+          "en": "Find out where {lost.name} was last seen."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{giver.name} répète l'heure du départ, le poids du sac, le chemin. {lost.name} s'arrête toujours au même bivouac. La prime est de {bounty}. Pas de combat ici.",
+          "en": "{giver.name} repeats the hour of departure, the weight of the bag, the way. {lost.name} always stops at the same camp. The bounty is {bounty}. No fight here."
+        },
+        "npcs": [
+          "{giver.id}"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Faire parler les porteurs de passage",
+              "en": "Getting the passing porters to talk"
+            },
+            "check": {
+              "fr": "Esprit (rumeurs), Facile",
+              "en": "Spirit (rumors), Easy"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "rumors",
+              "difficulty": "Easy"
+            },
+            "success": {
+              "fr": "{lost.name} avait peur avant même de partir, et pas de la route",
+              "en": "{lost.name} was afraid even before leaving, and not of the road"
+            },
+            "failure": {
+              "fr": "chacun a son histoire de tueurs, aucune n'est d'ici",
+              "en": "everyone has a story of killers, none of them local"
+            }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "camp",
+            "when": {
+              "fr": "Le personnage part vers le bivouac.",
+              "en": "The character sets out for the camp."
+            }
+          }
+        ]
+      },
+      {
+        "id": "camp",
+        "title": {
+          "fr": "Le dernier bivouac",
+          "en": "The Last Camp"
+        },
+        "goal": {
+          "fr": "Suivre la piste {de:lost.name}.",
+          "en": "Follow {lost.name}'s trail."
+        },
+        "location": {
+          "name": {
+            "fr": "Le bivouac des porteurs",
+            "en": "The Porters' Camp"
+          },
+          "description": {
+            "fr": "Un rond de pierres noircies à l'écart du chemin, un abri de branches.",
+            "en": "A ring of blackened stones off the path, a shelter of branches."
+          }
+        },
+        "notes": {
+          "fr": "Le feu est froid, le repas à peine entamé. Dans l'abri : {twist.clue}. Une piste seule part vers « {shelter.place} » ; une autre, plus récente, la suit de loin. Même sans rien trouver, on finit par voir la fumée du refuge. Pas de combat ici.",
+          "en": "The fire is cold, the meal barely touched. In the shelter: {twist.clue}. A single trail leads toward \"{shelter.place}\"; another, fresher, follows it from afar. Even without finding anything, one ends up seeing the smoke of the hiding place. No fight here."
+        },
+        "checks": [
+          {
+            "action": {
+              "fr": "Lire les traces",
+              "en": "Reading the tracks"
+            },
+            "check": {
+              "fr": "Intelligence (pistage), Normal",
+              "en": "Intelligence (tracking), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Intelligence",
+              "field": "tracking",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "les suiveurs ont une heure de retard : il reste le temps de choisir son terrain",
+              "en": "the followers are an hour behind: there is time to choose one's ground"
+            },
+            "failure": {
+              "fr": "des pas, trop de pas",
+              "en": "footprints, too many footprints"
+            }
+          },
+          {
+            "action": {
+              "fr": "Fouiller l'abri",
+              "en": "Searching the shelter"
+            },
+            "check": {
+              "fr": "Intelligence (enquête), Facile",
+              "en": "Intelligence (investigation), Easy"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Intelligence",
+              "field": "investigation",
+              "difficulty": "Easy"
+            },
+            "success": {
+              "fr": "{twist.clue}",
+              "en": "{twist.clue}"
+            },
+            "failure": {
+              "fr": "une couverture, des miettes",
+              "en": "a blanket, crumbs"
+            }
+          }
+        ],
+        "clues": [
+          {
+            "fr": "{twist.clue}",
+            "en": "{twist.clue}"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "shelter",
+            "when": {
+              "fr": "Le personnage suit la piste jusqu'au refuge.",
+              "en": "The character follows the trail to the hiding place."
+            }
+          }
+        ]
+      },
+      {
+        "id": "shelter",
+        "title": {
+          "fr": "Le refuge",
+          "en": "The Hiding Place"
+        },
+        "goal": {
+          "fr": "Mettre {lost.name} hors de danger.",
+          "en": "Get {lost.name} out of danger."
+        },
+        "location": {
+          "name": "{shelter.place}",
+          "description": "{shelter.look}"
+        },
+        "notes": {
+          "fr": "{shelter.look} {lost.name} tient un bâton à deux mains et n'ouvre qu'à une voix honnête. {killer.name} arrive peu après, poliment. Ce sont des Hors-la-loi, et ils sont dangereux : à qui est seul, parler ou se cacher vaut mieux. Pour s'entendre : {twist.terms}. {lost.name} ne se bat pas. La bande attaque si une tentative échoue ou si on la provoque.",
+          "en": "{shelter.look} {lost.name} grips a stick with both hands and opens only to an honest voice. {killer.name} arrives soon after, politely. They are Outlaws, and dangerous: whoever is alone had better talk or hide. To come to terms: {twist.terms}. {lost.name} does not fight. The band attacks if an attempt fails or if provoked."
+        },
+        "npcs": [
+          "quest-lost",
+          "killer"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Convaincre {killer.name} que cela n'en vaut pas la peine",
+              "en": "Convincing {killer.name} that it is not worth it"
+            },
+            "check": {
+              "fr": "Esprit (persuasion), Normal",
+              "en": "Spirit (persuasion), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "persuasion",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "{killer.name} salue et s'éloigne, sans tourner le dos",
+              "en": "{killer.name} bows and walks off, without turning away"
+            },
+            "failure": {
+              "fr": "« Dommage » : le combat éclate",
+              "en": "\"A pity\": the fight breaks out"
+            }
+          },
+          {
+            "action": {
+              "fr": "Se glisser dehors avec {lost.name} sans être vu",
+              "en": "Slipping out with {lost.name} unseen"
+            },
+            "check": {
+              "fr": "Agilité (discrétion), Normal",
+              "en": "Agility (stealth), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Agility",
+              "field": "stealth",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "quand la bande entre, il n'y a plus que de la paille",
+              "en": "when the band goes in, there is nothing left but straw"
+            },
+            "failure": {
+              "fr": "une pierre roule : le combat éclate",
+              "en": "a stone rolls: the fight breaks out"
+            }
+          }
+        ],
+        "encounters": [
+          {
+            "name": {
+              "fr": "Combat contre les tueurs",
+              "en": "Fight against the killers"
+            },
+            "description": {
+              "fr": "{killer.name} et sa bande ({fight.killers}), si une tentative échoue ou si on la provoque.",
+              "en": "{killer.name} and the band ({fight.killers}), if an attempt fails or if provoked."
+            },
+            "foes": "{foes.killers}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": {
+              "fr": "Les tueurs écartés ou vaincus",
+              "en": "The killers sent away or beaten"
+            },
+            "grants": "{grants.fight.killers}"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "home",
+            "when": {
+              "fr": "Le personnage rentre avec {lost.name}.",
+              "en": "The character goes back with {lost.name}."
+            }
+          }
+        ]
+      },
+      {
+        "id": "home",
+        "title": {
+          "fr": "Le retour",
+          "en": "The Return"
+        },
+        "goal": {
+          "fr": "Ramener {lost.name} et décider quoi dire.",
+          "en": "Bring {lost.name} back and decide what to say."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "(change_location « {giver.placeName} ».) {giver.name} regarde longtemps {lost.name}, puis paie {bounty}. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.",
+          "en": "(change_location \"{giver.placeName}\".) {giver.name} looks at {lost.name} for a long time, then pays {bounty}. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter."
+        },
+        "npcs": [
+          "{giver.id}",
+          "quest-lost"
+        ],
+        "plannedRewards": [
+          {
+            "label": {
+              "fr": "Retour et prime versée",
+              "en": "Return and bounty paid"
+            },
+            "grants": "{grants.bounty}"
+          },
+          {
+            "label": "{twist.one}",
+            "grants": "{grants.side}",
+            "choice": "side"
+          },
+          {
+            "label": "{twist.two}",
+            "grants": "{grants.side}",
+            "choice": "side"
+          }
+        ],
+        "rewards": {
+          "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « Le retard {de:lost.name} » accomplie (update_quest).",
+          "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"{lost.name} Is Late\" completed (update_quest)."
+        },
+        "follows": [
+          "quest-lost"
+        ]
+      }
+    ]
+  }
+}

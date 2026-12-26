@@ -1,0 +1,572 @@
+// Generic theft: the mana stone that runs a pump, an oven or the lamps of the place is gone; who took it and why is the twist.
+// Four scenes: the machine that stopped, the workshop where stones change hands, the receivers' store, the machine started again.
+{
+  "id": "theft",
+  "minLevel": 1,
+  "maxLevel": 20,
+  "people": {
+    "giver": {
+      "at": "start",
+      "pool": "host",
+      "newcomer": true
+    }
+  },
+  "fights": [
+    {
+      "id": "store",
+      "strength": "low",
+      "npc": "receiver-boss",
+      "distance": "near",
+      "leaders": [
+        "outlaw"
+      ],
+      "troops": [
+        "outlaw"
+      ]
+    }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": {
+          "fr": "Clémence Roy",
+          "en": "Clemence King"
+        },
+        "description": {
+          "fr": "Répond des machines de l'endroit ; graisse au front, sommeil en retard.",
+          "en": "Answers for the machines of the place; grease on the forehead, sleep overdue."
+        }
+      },
+      {
+        "id": "quest-host",
+        "name": {
+          "fr": "Barnabé Leduc",
+          "en": "Barnaby Duke"
+        },
+        "description": {
+          "fr": "Répond des machines de l'endroit ; clef à la ceinture, jambe raide.",
+          "en": "Answers for the machines of the place; a wrench at the belt, a stiff leg."
+        }
+      }
+    ],
+    "machine": [
+      {
+        "place": {
+          "fr": "La pompe du puits",
+          "en": "The Well Pump"
+        },
+        "thing": {
+          "fr": "la pompe",
+          "en": "the pump"
+        },
+        "loss": {
+          "fr": "les seaux descendent à la corde et remontent à moitié vides",
+          "en": "buckets go down on a rope and come up half empty"
+        }
+      },
+      {
+        "place": {
+          "fr": "Le four commun",
+          "en": "The Common Oven"
+        },
+        "thing": {
+          "fr": "le four",
+          "en": "the oven"
+        },
+        "loss": {
+          "fr": "la pâte aigrit et chacun mange son grain bouilli",
+          "en": "the dough turns sour and everyone eats boiled grain"
+        }
+      },
+      {
+        "place": {
+          "fr": "La fontaine aux lampes",
+          "en": "The Lamp Fountain"
+        },
+        "thing": {
+          "fr": "le réseau des lampes",
+          "en": "the lamps"
+        },
+        "loss": {
+          "fr": "les rues sont noires et l'on se barricade à la nuit",
+          "en": "the streets are dark and people bar their doors at nightfall"
+        }
+      }
+    ],
+    "thief": [
+      {
+        "name": {
+          "fr": "Félicien Garde",
+          "en": "Felix Ward"
+        },
+        "description": {
+          "fr": "Aide aux machines ; ongles rongés, trop serviable.",
+          "en": "Helps with the machines; bitten nails, too helpful."
+        }
+      },
+      {
+        "name": {
+          "fr": "Lisette Hardy",
+          "en": "Lisette Hardy"
+        },
+        "description": {
+          "fr": "Aide aux machines ; manches trop longues, sursaute au moindre outil qui tombe.",
+          "en": "Helps with the machines; sleeves too long, starts at any dropped tool."
+        }
+      }
+    ],
+    "fence": [
+      {
+        "name": {
+          "fr": "Le Peseur",
+          "en": "The Weigher"
+        },
+        "description": {
+          "fr": "Hors-la-loi qui recèle des pierres ; balance de poche, doigts brûlés.",
+          "en": "An Outlaw who deals in stolen stones; a pocket scale, burned fingers."
+        }
+      },
+      {
+        "name": {
+          "fr": "Grand-Lampe",
+          "en": "Big Lamp"
+        },
+        "description": {
+          "fr": "Hors-la-loi qui recèle des pierres ; toujours éclairé par trois lanternes.",
+          "en": "An Outlaw who deals in stolen stones; always lit by three lanterns."
+        }
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "{thief.name} a pris la pierre pour payer l'impôt d'hiver de sa mère et comptait la remplacer avant qu'on le remarque.",
+          "en": "{thief.name} took the stone to pay a mother's winter tax and meant to replace it before anyone noticed."
+        },
+        "clue": {
+          "fr": "une quittance d'impôt toute neuve au nom de la mère {de:thief.name}",
+          "en": "a brand-new tax receipt in the name of {thief.name}'s mother"
+        },
+        "terms": {
+          "fr": "racheter la pierre au prix payé, sans demander de noms : {fence.name} n'aime pas garder ce qu'on cherche",
+          "en": "buy the stone back at the price paid, asking for no names: {fence.name} dislikes keeping what people are looking for"
+        },
+        "choice": {
+          "fr": "Nommer {thief.name} : un vol découvert finit en esclavage ; {giver.name} donne {side}, sans joie. Dire que la pierre a été retrouvée, sans plus : {thief.name} donne {side} et travaillera gratis tout l'hiver.",
+          "en": "Name {thief.name}: a theft found out ends in slavery; {giver.name} gives {side}, without joy. Say the stone was found, and no more: {thief.name} gives {side} and will work all winter for nothing."
+        },
+        "one": {
+          "fr": "Le vol dénoncé",
+          "en": "The theft reported"
+        },
+        "two": {
+          "fr": "Le vol passé sous silence",
+          "en": "The theft kept quiet"
+        }
+      },
+      {
+        "truth": {
+          "fr": "{giver.name} a vendu la pierre et accuse le vent : la nouvelle, promise par la guilde, arrivera au printemps, et la différence paie des dettes de jeu.",
+          "en": "{giver.name} sold the stone and blames the wind: the new one the guild promised will come in spring, and the difference pays gambling debts."
+        },
+        "clue": {
+          "fr": "la serrure du logement de la pierre ouverte avec sa clef, sans une éraflure",
+          "en": "the lock of the stone's housing opened with its key, without a scratch"
+        },
+        "terms": {
+          "fr": "dire qui a vendu : {fence.name} a payé une pierre volée au prix d'une pierre honnête et n'a pas aimé",
+          "en": "say who sold it: {fence.name} paid for a stolen stone at the price of an honest one, and did not like it"
+        },
+        "choice": {
+          "fr": "Dire devant tous qui avait la clef : les habitants se cotisent, {side}. Laisser {giver.name} rembourser en silence : {giver.name} donne {side}, et jure sur sa carte.",
+          "en": "Say before everyone who had the key: the inhabitants chip in, {side}. Let {giver.name} pay it back in silence: {giver.name} gives {side}, and swears on the card."
+        },
+        "one": {
+          "fr": "Clef montrée à tous",
+          "en": "Key shown to all"
+        },
+        "two": {
+          "fr": "Remboursement en silence",
+          "en": "Silent repayment"
+        }
+      },
+      {
+        "truth": {
+          "fr": "{thief.name} a pris la pierre parce qu'elle se fendait : une pierre fendue éclate. Personne n'a voulu écouter, et le receleur ne le sait pas.",
+          "en": "{thief.name} took the stone because it was cracking: a cracked stone bursts. Nobody would listen, and the receiver does not know."
+        },
+        "clue": {
+          "fr": "des éclats de lumière froide au fond du logement, et trois avertissements écrits, jamais ouverts",
+          "en": "splinters of cold light at the bottom of the housing, and three written warnings, never opened"
+        },
+        "terms": {
+          "fr": "montrer la fente : {fence.name} ne veut pas dormir à côté de cela",
+          "en": "show the crack: {fence.name} does not want to sleep beside that"
+        },
+        "choice": {
+          "fr": "Lire à haute voix les avertissements jamais ouverts : la guilde des Explorateurs, gênée, donne {side} et une pierre saine. Les rendre {a:giver.name} pour lui laisser l'honneur de la découverte : {giver.name} donne {side}, et {thief.name} n'aura qu'un merci.",
+          "en": "Read aloud the warnings nobody opened: the embarrassed Explorers' guild gives {side} and a sound stone. Hand them to {giver.name}, who gets the credit for the discovery: {giver.name} gives {side}, and {thief.name} only a thank-you."
+        },
+        "one": {
+          "fr": "Avertissements lus",
+          "en": "Warnings read"
+        },
+        "two": {
+          "fr": "Avertissements rendus",
+          "en": "Warnings handed back"
+        }
+      }
+    ]
+  },
+  "adventure": {
+    "title": {
+      "fr": "La pierre qui manque",
+      "en": "The Missing Stone"
+    },
+    "summary": {
+      "fr": "La pierre de mana qui faisait marcher {machine.thing}, {a:start.name}, a disparu. {giver.name} offre {bounty} à qui la rapportera.",
+      "en": "In {start.name}, the mana stone that ran {machine.thing} is gone. {giver.name} offers {bounty} to whoever brings it back."
+    },
+    "hook": {
+      "fr": "Depuis deux jours, {machine.loss}. La pierre de mana a été prise dans la nuit. {giver.name} offre {bounty} pour elle ; une pierre pareille coûte une saison de chasse.",
+      "en": "For two days, {machine.loss}. The mana stone was taken in the night. {giver.name} offers {bounty} for it; such a stone costs a season of hunting."
+    },
+    "background": {
+      "fr": "{twist.truth} La pierre est chez {fence.name}, qui attend un acheteur.",
+      "en": "{twist.truth} The stone is with {fence.name}, who is waiting for a buyer."
+    },
+    "quest": {
+      "title": {
+        "fr": "La pierre qui manque",
+        "en": "The Missing Stone"
+      },
+      "goal": {
+        "fr": "Retrouver la pierre de mana et la rapporter {a:giver.name}, qui paiera {bounty}.",
+        "en": "Find the mana stone and bring it back to {giver.name}, who will pay {bounty}."
+      }
+    },
+    "known": [
+      "{giver.id}"
+    ],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-thief",
+        "name": "{thief.name}",
+        "description": "{thief.description}",
+        "attitude": "indifferent",
+        "secret": "{twist.truth}"
+      },
+      {
+        "id": "receiver-boss",
+        "name": "{fence.name}",
+        "description": "{fence.description}",
+        "attitude": "hostile",
+        "creature": "{leader.store}",
+        "secret": {
+          "fr": "Pour s'entendre : {twist.terms}.",
+          "en": "To come to terms: {twist.terms}."
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "stopped",
+        "title": {
+          "fr": "La machine arrêtée",
+          "en": "The Machine That Stopped"
+        },
+        "goal": {
+          "fr": "Constater le vol et entendre {giver.name}.",
+          "en": "See the theft and hear {giver.name} out."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{giver.name} raconte : depuis deux jours, {machine.loss}. {bounty} pour la pierre. {thief.name}, qui aide aux machines, montrera les lieux. Pas de combat ici.",
+          "en": "{giver.name} tells the story: for two days, {machine.loss}. {bounty} for the stone. {thief.name}, who helps with the machines, will show the place. No fight here."
+        },
+        "npcs": [
+          "{giver.id}"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Demander qui rachète des pierres sans poser de questions",
+              "en": "Asking who buys stones without questions"
+            },
+            "check": {
+              "fr": "Esprit (rumeurs), Normal",
+              "en": "Spirit (rumors), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "rumors",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "un nom, dit très bas : {fence.name}",
+              "en": "a name, said very low: {fence.name}"
+            },
+            "failure": {
+              "fr": "tout le monde sait, personne ne dit",
+              "en": "everybody knows, nobody says"
+            }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "housing",
+            "when": {
+              "fr": "Le personnage va voir la machine.",
+              "en": "The character goes to see the machine."
+            }
+          }
+        ]
+      },
+      {
+        "id": "housing",
+        "title": {
+          "fr": "Le logement vide",
+          "en": "The Empty Housing"
+        },
+        "goal": {
+          "fr": "Comprendre comment la pierre est partie, et où.",
+          "en": "Understand how the stone left, and where to."
+        },
+        "location": {
+          "name": "{machine.place}",
+          "description": {
+            "fr": "Un logement de cuivre ouvert et froid, de la taille d'un poing.",
+            "en": "An open copper housing, cold, the size of a fist."
+          }
+        },
+        "notes": {
+          "fr": "{thief.name} tient la lanterne et parle trop. En cherchant : {twist.clue}. {thief.name} finit par dire que ces choses-là se vendent au hangar {de:fence.name}. Pas de combat ici.",
+          "en": "{thief.name} holds the lantern and talks too much. By searching: {twist.clue}. {thief.name} ends up saying that such things are sold at {fence.name}'s shed. No fight here."
+        },
+        "npcs": [
+          "quest-thief"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Examiner le logement de la pierre",
+              "en": "Examining the stone's housing"
+            },
+            "check": {
+              "fr": "Dextérité (artisanat), Normal",
+              "en": "Dexterity (crafting), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Dexterity",
+              "field": "crafting",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "{twist.clue}",
+              "en": "{twist.clue}"
+            },
+            "failure": {
+              "fr": "du cuivre, de la graisse, rien qui parle",
+              "en": "copper, grease, nothing that speaks"
+            }
+          },
+          {
+            "action": {
+              "fr": "Faire taire {thief.name} assez longtemps pour l'entendre",
+              "en": "Getting {thief.name} quiet long enough to be heard"
+            },
+            "check": {
+              "fr": "Esprit (jauger les gens), Facile",
+              "en": "Spirit (judging people), Easy"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "judging-people",
+              "difficulty": "Easy"
+            },
+            "success": {
+              "fr": "{thief.name} sait où est la pierre, et a peur qu'on la rapporte mal",
+              "en": "{thief.name} knows where the stone is, and fears what will be said when it returns"
+            },
+            "failure": {
+              "fr": "un flot de paroles sur les rouages",
+              "en": "a flood of words about gears"
+            }
+          }
+        ],
+        "clues": [
+          {
+            "fr": "{twist.clue}",
+            "en": "{twist.clue}"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "store",
+            "when": {
+              "fr": "Le personnage se rend au hangar {de:fence.name}.",
+              "en": "The character goes to {fence.name}'s shed."
+            }
+          }
+        ]
+      },
+      {
+        "id": "store",
+        "title": {
+          "fr": "Le hangar aux lueurs",
+          "en": "The Glowing Shed"
+        },
+        "goal": {
+          "fr": "Reprendre la pierre.",
+          "en": "Take back the stone."
+        },
+        "location": {
+          "name": {
+            "fr": "Le hangar {de:fence.name}",
+            "en": "{fence.name}'s Shed"
+          },
+          "description": {
+            "fr": "Un hangar bas dont les fentes luisent ; dedans, des pierres volées, rangées par poids.",
+            "en": "A low shed whose cracks glow; inside, stolen stones sorted by weight."
+          }
+        },
+        "notes": {
+          "fr": "{fence.name} vend à qui paie, et rappelle qu'il n'y a pas de loi ici : ce sont des Hors-la-loi. Pour s'entendre : {twist.terms}. On peut aussi reprendre la pierre sans bruit. La bande attaque si une tentative échoue ou si on la provoque ; vaincue, elle se rend.",
+          "en": "{fence.name} sells to whoever pays, and points out that there is no law here: they are Outlaws. To come to terms: {twist.terms}. The stone may also be taken back quietly. The band attacks if an attempt fails or if provoked; beaten, it yields."
+        },
+        "npcs": [
+          "receiver-boss"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Convaincre {fence.name} de rendre la pierre",
+              "en": "Convincing {fence.name} to give up the stone"
+            },
+            "check": {
+              "fr": "Esprit (commerce), Normal",
+              "en": "Spirit (trade), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "commerce",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "la pierre change de main, enveloppée dans un chiffon",
+              "en": "the stone changes hands, wrapped in a rag"
+            },
+            "failure": {
+              "fr": "« Alors dehors » : le combat éclate",
+              "en": "\"Then out\": the fight breaks out"
+            }
+          },
+          {
+            "action": {
+              "fr": "Reprendre la pierre sans se faire voir",
+              "en": "Taking back the stone unseen"
+            },
+            "check": {
+              "fr": "Agilité (discrétion), Difficile",
+              "en": "Agility (stealth), Hard"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Agility",
+              "field": "stealth",
+              "difficulty": "Hard"
+            },
+            "success": {
+              "fr": "une lueur de moins sur l'étagère, personne n'a levé la tête",
+              "en": "one glow fewer on the shelf, nobody looked up"
+            },
+            "failure": {
+              "fr": "la pierre chante contre le métal : le combat éclate",
+              "en": "the stone rings against metal: the fight breaks out"
+            }
+          }
+        ],
+        "encounters": [
+          {
+            "name": {
+              "fr": "Combat contre les receleurs",
+              "en": "Fight against the receivers"
+            },
+            "description": {
+              "fr": "{fence.name} et sa bande ({fight.store}), si une tentative échoue ou si on la provoque.",
+              "en": "{fence.name} and the band ({fight.store}), if an attempt fails or if provoked."
+            },
+            "foes": "{foes.store}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": {
+              "fr": "La pierre reprise",
+              "en": "The stone taken back"
+            },
+            "grants": "{grants.fight.store}"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "restart",
+            "when": {
+              "fr": "Le personnage rapporte la pierre.",
+              "en": "The character brings the stone back."
+            }
+          }
+        ]
+      },
+      {
+        "id": "restart",
+        "title": {
+          "fr": "La machine repart",
+          "en": "The Machine Starts Again"
+        },
+        "goal": {
+          "fr": "Rendre la pierre et décider quoi dire.",
+          "en": "Give back the stone and decide what to say."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "(change_location « {giver.placeName} ».) On remet une pierre en place et tout repart, sous les applaudissements. {giver.name} paie {bounty}. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.",
+          "en": "(change_location \"{giver.placeName}\".) A stone is put in place and everything starts again, to applause. {giver.name} pays {bounty}. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter."
+        },
+        "npcs": [
+          "{giver.id}",
+          "quest-thief"
+        ],
+        "plannedRewards": [
+          {
+            "label": {
+              "fr": "Pierre rapportée, prime versée",
+              "en": "Stone returned, bounty paid"
+            },
+            "grants": "{grants.bounty}"
+          },
+          {
+            "label": "{twist.one}",
+            "grants": "{grants.side}",
+            "choice": "side"
+          },
+          {
+            "label": "{twist.two}",
+            "grants": "{grants.side}",
+            "choice": "side"
+          }
+        ],
+        "rewards": {
+          "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « La pierre qui manque » accomplie (update_quest).",
+          "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"The Missing Stone\" completed (update_quest)."
+        }
+      }
+    ]
+  }
+}

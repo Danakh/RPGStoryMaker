@@ -117,12 +117,6 @@ Every tool is a `GameOptions` entry; what is left hooks into what exists.
 - Correctable memory and journal: `CorrectMemory(id)` already takes stable ids; `PlayerKnowledge.Journal` gives them with the entries the player may correct.
 - Adult content (milestone 7): the public server's setting and account flag, and filtering adult content out of lists and exports.
 
-## 5bis. Milestone 5bis — Great open campaigns
-
-The base is there: `WorldForces` judges every `WorldCondition` and applies every `WorldEffect`. What comes next plugs into it; no feature reads or moves a threat, a reputation or a standing by itself.
-
-- **Hitloaw**: generic quests are an `IQuestRules` of its own, given by `IGameRules.Quests`; the creation assistant then works for it without a change.
-
 ## 6. Milestone 6 — Structured exploration
 
 Reuses `Rpg.Tactics` (milestone 4) and the existing world rather than adding a third model of space.

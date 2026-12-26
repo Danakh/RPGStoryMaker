@@ -273,6 +273,7 @@ public static class CampaignCoherence
         [
             .. campaign.QuestRules.SelectMany(r => r.OnSuccess.Concat(r.OnFailure)),
             .. campaign.Goals.SelectMany(g => g.OnReached),
+            .. campaign.StateRules.SelectMany(r => r.OnGained.Concat(r.OnLost)),
             .. campaign.Events.Where(e => e.RepeatDays is null).SelectMany(Effects),
             .. campaign.Factions.Where(f => f.Threat is { Repeats: false }).SelectMany(f => f.Threat!.Effects).SelectMany(e => e.Effects),
         ];
@@ -282,14 +283,7 @@ public static class CampaignCoherence
             .. campaign.Events.Where(e => e.RepeatDays is not null).SelectMany(Effects),
             .. campaign.Factions.Where(f => f.Threat is { Repeats: true }).SelectMany(f => f.Threat!.Effects).SelectMany(e => e.Effects),
         ];
-        List<WorldCondition> read =
-        [
-            .. campaign.QuestRules.SelectMany(r => r.When),
-            .. generic.SelectMany(g => g.When),
-            .. campaign.Events.SelectMany(e => e.When),
-            .. campaign.Goals.SelectMany(g => g.When.Concat(g.Setbacks.SelectMany(s => s.When.Concat(s.Require)))),
-            .. campaign.Factions.SelectMany(f => f.Threat?.Until ?? []),
-        ];
+        var read = campaign.Conditions().ToList();
         foreach (var standing in campaign.Standings)
         {
             if (!once.Concat(again).Any(e => e.Standing == standing.Id && e.Add > 0))

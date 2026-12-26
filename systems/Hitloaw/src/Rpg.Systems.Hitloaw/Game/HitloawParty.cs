@@ -228,6 +228,8 @@ public sealed partial class HitloawParty : IPartyRules
         return LocalizedText.Create(l => (jobs.Count == 1 ? l.Pick("Classe débloquée : ", "Job unlocked: ") : l.Pick("Classes débloquées : ", "Jobs unlocked: ")) + string.Join(", ", jobs.Select(j => j.Name[l])) + "." + (hunger == LocalizedText.Empty ? "" : " " + hunger[l]));
     }
 
+    public IReadOnlyList<string> HeroStates => Hero.Sheet.Outlaw ? [HitloawGameRules.OutlawState] : [];
+
     /// <summary>What a Wealthy Merchant's Renown adds to the party's sales, in percent (RULES.md, 4.6).</summary>
     public const int RenownPercent = 20;
 
@@ -297,9 +299,13 @@ public sealed partial class HitloawParty : IPartyRules
     public Challenge? ChallengeOf(Adventure adventure)
     {
         // About one ordinary monster of level L − 3 per member is an even fight for a party equipped for it (docs/RULES.md, 11).
-        double strength = Living.Sum(c => (double)Math.Max(10, 10 * (c.Sheet.Level + 1)));
+        double strength = Living.Sum(c => Weight(c.Sheet.Level));
+        // Those the adventure has go along fight at the party's side (FightAllies).
+        strength += adventure.Scenes.SelectMany(s => s.Follows).Distinct().Select(adventure.FindNpc)
+            .Select(n => n?.Creature is { } id ? Catalog.Instance.FindCreature(id) as PersonFoe : null).OfType<PersonFoe>()
+            .Take(Math.Max(0, MaximumInParty - Living.Count())).Sum(p => Weight(p.Level));
         double hardest = adventure.Scenes.SelectMany(s => s.Encounters)
-            .Select(e => e.Foes.Sum(f => (double)(Catalog.Instance.FindCreature(f.Creature)?.Strength ?? 0) * f.Count)).DefaultIfEmpty(0).Max();
+            .Select(e => e.Foes.Sum(f => Threat(Catalog.Instance.FindCreature(f.Creature)) * f.Count)).DefaultIfEmpty(0).Max();
         return (hardest / strength) switch
         {
             <= 0.6 => Challenge.Low,
@@ -307,6 +313,10 @@ public sealed partial class HitloawParty : IPartyRules
             <= 1.5 => Challenge.High,
             _ => Challenge.Deadly,
         };
+
+        static double Weight(int level) => Math.Max(10, 10 * (level + 1));
+        // A boss gives ten times the XP of a monster of its floor, but is not ten times as hard to beat (measured by simulation).
+        static double Threat(IFoe? foe) => (foe?.Strength ?? 0) / (foe switch { MonsterStats { Guardian: true } => 2.0, MonsterStats { Boss: true } => 3.0, _ => 1.0 });
     }
 
     // ───── Fights ─────

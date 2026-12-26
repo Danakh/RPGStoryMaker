@@ -19,12 +19,15 @@ public sealed partial class HitloawGameRules : IGameRules
     private readonly Lazy<IReadOnlyList<WorldDefinition>> _worlds;
     private readonly Lazy<IReadOnlyList<Adventure>> _adventures;
     private readonly Lazy<IReadOnlyList<CampaignDefinition>> _campaigns;
+    private readonly Lazy<HitloawQuests> _quests;
+
     private HitloawGameRules()
     {
         var content = new EmbeddedContent(typeof(HitloawGameRules).Assembly, "Rpg.Systems.Hitloaw");
         _worlds = new(() => content.Worlds(this));
         _adventures = new(() => content.Adventures(this));
         _campaigns = new(() => content.Campaigns(this));
+        _quests = new(() => new HitloawQuests(content.QuestFrames()));
     }
 
     public static HitloawGameRules Instance { get; } = new();
@@ -36,6 +39,14 @@ public sealed partial class HitloawGameRules : IGameRules
     public IReadOnlyList<Adventure> Adventures => _adventures.Value;
     public IReadOnlyList<WorldDefinition> Worlds => _worlds.Value;
     public IReadOnlyList<CampaignDefinition> Campaigns => _campaigns.Value;
+
+    /// <summary>Generic quests embedded in this assembly (Content/Quests/*.json).</summary>
+    public Rpg.Game.Quests.IQuestRules Quests => _quests.Value;
+
+    /// <summary>The state of whoever committed a crime of blood (RULES.md, 9.3), until a pardon.</summary>
+    public const string OutlawState = "outlaw";
+
+    public IReadOnlyList<HeroState> HeroStates { get; } = [new(OutlawState, Catalog.Instance.Job("outlaw").Name)];
 
     private static readonly Lazy<IReadOnlyList<GlossaryCategory>> Categories = new(HitloawGlossary.Categories);
     private static readonly Lazy<CompendiumIndex> Compendium = new(HitloawGlossary.Index);
@@ -302,6 +313,7 @@ public sealed partial class HitloawGameRules : IGameRules
             .
             - Conséquence d'échec : { "type": "hazard", "damage": "1d6", "resist": "Agility", "difficulty": "Normal" } ("condition": "Poisoned" en option).
             - Récompenses : { "type": "award_xp", "amount": 50 } (50 × le niveau de la tâche, partagés), { "type": "give_money", "amount": 5, "currency": "silver" }, { "type": "give_item", "item": "healing-pill", "quantity": 2 }.
+            - État du héros ("state", "stateRules") : outlaw, le héros est Hors-la-loi (un crime de sang l'y met, le pardon d'un noble ou du temple l'en sort).
             - Terrains : labyrinth (chaque étage d'un labyrinthe), road, fields, forest, hills, town, indoors. Tous les personnages sont adultes. Personne dans le monde ne connaît les niveaux ni les conditions exactes des classes.
             - Pouvoir d'une carte dans un objet : « <objet>+<espèce> » (« thread-bracelet+green-caterpillar » : amulette de sacrifice) ; carte seule : « card-<espèce> ».
             - Objets :
@@ -310,6 +322,7 @@ public sealed partial class HitloawGameRules : IGameRules
             .
             - Consequence on failure: { "type": "hazard", "damage": "1d6", "resist": "Agility", "difficulty": "Normal" } ("condition": "Poisoned" optional).
             - Rewards: { "type": "award_xp", "amount": 50 } (50 × the level of the task, shared), { "type": "give_money", "amount": 5, "currency": "silver" }, { "type": "give_item", "item": "healing-pill", "quantity": 2 }.
+            - State of the hero ("state", "stateRules"): outlaw, the hero is an Outlaw (a crime of blood makes them one, the pardon of a noble or of the temple undoes it).
             - Terrains: labyrinth (each floor of a labyrinth), road, fields, forest, hills, town, indoors. Every character is an adult. Nobody in the world knows levels or the exact conditions of jobs.
             - Power of a card in an item: "<item>+<species>" ("thread-bracelet+green-caterpillar": sacrifice charm); a card alone: "card-<species>".
             - Items:

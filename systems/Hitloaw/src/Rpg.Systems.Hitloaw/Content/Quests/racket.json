@@ -1,0 +1,563 @@
+// Generic racket: Outlaws make the people of a place pay to be left alone; who holds them, and how, is the twist.
+// Four scenes: the complaint nobody dares make, what the victims know, the den, the return.
+{
+  "id": "racket",
+  "minLevel": 1,
+  "maxLevel": 20,
+  "people": {
+    "giver": {
+      "at": "start",
+      "pool": "host",
+      "newcomer": true
+    }
+  },
+  "fights": [
+    {
+      "id": "den",
+      "strength": "moderate",
+      "npc": "boss",
+      "distance": "near",
+      "leaders": [
+        "outlaw"
+      ],
+      "troops": [
+        "outlaw"
+      ]
+    }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": {
+          "fr": "Simonne Carrel",
+          "en": "Simone Carroll"
+        },
+        "description": {
+          "fr": "Parle pour les gens de la rue ; mains jointes, regard dur.",
+          "en": "Speaks for the people of the street; clasped hands, a hard look."
+        }
+      },
+      {
+        "id": "quest-host",
+        "name": {
+          "fr": "Lucas Tisserand",
+          "en": "Lucas Weaver"
+        },
+        "description": {
+          "fr": "Parle pour les gens de la rue ; lèvre fendue de frais, sourit quand même.",
+          "en": "Speaks for the people of the street; a freshly split lip, smiles all the same."
+        }
+      }
+    ],
+    "victim": [
+      {
+        "name": {
+          "fr": "Jacotte Fournier",
+          "en": "Jacquetta Baker"
+        },
+        "description": {
+          "fr": "Fait le pain avant l'aube ; volets neufs, déjà marqués à la craie.",
+          "en": "Bakes before dawn; new shutters, already marked with chalk."
+        }
+      },
+      {
+        "name": {
+          "fr": "Renaud Potier",
+          "en": "Reynold Potter"
+        },
+        "description": {
+          "fr": "Tourne des cruches ; la moitié de l'étal en morceaux, balayés en tas.",
+          "en": "Throws jugs; half the stall in pieces, swept into a heap."
+        }
+      }
+    ],
+    "boss": [
+      {
+        "name": {
+          "fr": "Dent-de-Fer",
+          "en": "Iron-Tooth"
+        },
+        "description": {
+          "fr": "Hors-la-loi à la tête d'une bande ; parle bas, fait répéter les autres.",
+          "en": "An Outlaw at the head of a band; speaks low, makes others repeat."
+        }
+      },
+      {
+        "name": {
+          "fr": "Le Percepteur",
+          "en": "The Collector"
+        },
+        "description": {
+          "fr": "Hors-la-loi à la tête d'une bande ; tient un vrai registre, avec des reçus.",
+          "en": "An Outlaw at the head of a band; keeps a real ledger, with receipts."
+        }
+      }
+    ],
+    "den": [
+      {
+        "place": {
+          "fr": "La tannerie fermée",
+          "en": "The Closed Tannery"
+        },
+        "look": {
+          "fr": "Des cuves vides, une odeur qui ne part pas ; une seule porte, une lucarne.",
+          "en": "Empty vats, a smell that never leaves; a single door, a skylight."
+        }
+      },
+      {
+        "terrains": [
+          "fields"
+        ],
+        "place": {
+          "fr": "La grange aux corbeaux",
+          "en": "The Crow Barn"
+        },
+        "look": {
+          "fr": "Une grange isolée au milieu des chaumes ; les corbeaux s'envolent à chaque visite.",
+          "en": "A lone barn in the stubble; the crows take off at every visit."
+        }
+      },
+      {
+        "terrains": [
+          "forest"
+        ],
+        "place": {
+          "fr": "La loge des bûcherons",
+          "en": "The Woodcutters' Lodge"
+        },
+        "look": {
+          "fr": "Une loge de rondins au bout d'une coupe ; des souches fraîches tout autour.",
+          "en": "A log lodge at the end of a clearing; fresh stumps all around."
+        }
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "{victim.name} renseigne {boss.name} : la bande retient son frère Colin, et chaque nom donné lui vaut un jour de vie.",
+          "en": "{victim.name} informs {boss.name}: the band holds a brother, Colin, and every name given buys him a day."
+        },
+        "clue": {
+          "fr": "deux bols sales dans une chambre où personne ne dort, et une chaussure d'homme sur le seuil {de:victim.name}, laissée là comme un avertissement",
+          "en": "two dirty bowls in a room where nobody sleeps, and a man's shoe left on {victim.name}'s doorstep as a warning"
+        },
+        "terms": {
+          "fr": "échanger Colin contre un jour d'avance : {boss.name} sait que les Chevaliers finiront par venir",
+          "en": "trade Colin for a day's head start: {boss.name} knows the Knights will come in the end"
+        },
+        "choice": {
+          "fr": "Colin est libre, et la rue demande qui parlait à la bande. Le dire, avec la raison : {giver.name} remet {side} et la rue décidera. Garder le secret : {victim.name} donne {side}.",
+          "en": "Colin is free, and the street asks who was talking to the band. Say it, and why: {giver.name} hands over {side} and the street will decide. Keep the secret: {victim.name} gives {side}."
+        },
+        "one": {
+          "fr": "L'informateur nommé",
+          "en": "The informer named"
+        },
+        "two": {
+          "fr": "Le secret gardé",
+          "en": "The secret kept"
+        }
+      },
+      {
+        "truth": {
+          "fr": "{boss.name} a payé l'impôt d'hiver de trois familles de la rue, à crédit : sans la bande, elles seraient déjà vendues. La dette, elle, ne finit jamais.",
+          "en": "{boss.name} paid the winter tax of three families of the street, on credit: without the band, they would have been sold already. The debt, though, never ends."
+        },
+        "clue": {
+          "fr": "trois quittances d'impôt payées le même jour, de la même encre",
+          "en": "three tax receipts paid on the same day, in the same ink"
+        },
+        "terms": {
+          "fr": "proposer d'en rester là, dettes éteintes contre silence : {boss.name} a déjà touché le triple",
+          "en": "offer to leave it there, debts cancelled for silence: {boss.name} has already been paid three times over"
+        },
+        "choice": {
+          "fr": "Le registre des dettes est sur la table. Le brûler : les familles réunissent {side}. Le remettre {a:giver.name} pour les Chevaliers : {giver.name} donne {side}, et les familles devront s'expliquer.",
+          "en": "The ledger of debts is on the table. Burn it: the families gather {side}. Hand it to {giver.name} for the Knights: {giver.name} gives {side}, and the families will have to explain themselves."
+        },
+        "one": {
+          "fr": "Registre brûlé",
+          "en": "Ledger burned"
+        },
+        "two": {
+          "fr": "Registre remis",
+          "en": "Ledger handed over"
+        }
+      },
+      {
+        "truth": {
+          "fr": "{giver.name} veut chasser {boss.name} pour prendre la suite : les gens paieraient encore, avec un reçu et un sourire.",
+          "en": "{giver.name} wants {boss.name} out in order to take over: people would go on paying, with a receipt and a smile."
+        },
+        "clue": {
+          "fr": "une liste des boutiques, de la main {de:giver.name}, avec de nouvelles sommes en face de chaque nom",
+          "en": "a list of the shops in {giver.name}'s hand, with new sums beside each name"
+        },
+        "terms": {
+          "fr": "montrer la liste : {boss.name} préfère partir que faire le lit {de:giver.name}",
+          "en": "show the list: {boss.name} would rather leave than make {giver.name}'s bed"
+        },
+        "choice": {
+          "fr": "{giver.name} paie et sourit. Lire la liste devant la rue : {victim.name} et les autres se cotisent, {side}. La rendre contre la promesse d'y renoncer : {giver.name} donne {side}, et tiendra peut-être parole.",
+          "en": "{giver.name} pays and smiles. Read the list before the street: {victim.name} and the others chip in, {side}. Give it back against a promise to drop it: {giver.name} gives {side}, and may keep the promise."
+        },
+        "one": {
+          "fr": "Liste lue devant tous",
+          "en": "List read before everyone"
+        },
+        "two": {
+          "fr": "Liste rendue",
+          "en": "List given back"
+        }
+      }
+    ]
+  },
+  "adventure": {
+    "title": {
+      "fr": "La part {de:boss.name}",
+      "en": "{boss.name}'s Share"
+    },
+    "summary": {
+      "fr": "Des gens paient, {a:start.name}, pour que leurs volets ne brûlent pas. {giver.name} offre {bounty} à qui fera partir la bande {de:boss.name}.",
+      "en": "In {start.name}, people pay so that their shutters do not burn. {giver.name} offers {bounty} to whoever makes {boss.name}'s band leave."
+    },
+    "hook": {
+      "fr": "{giver.name} a réuni {bounty}, pièce par pièce, chez des gens qui n'osent pas le dire tout haut : une bande de Hors-la-loi prélève sa part sur toute la rue, et {boss.name} a doublé la somme.",
+      "en": "{giver.name} has gathered {bounty}, coin by coin, from people who dare not say it aloud: a band of Outlaws takes its share of the whole street, and {boss.name} has doubled the sum."
+    },
+    "background": {
+      "fr": "{twist.truth} La bande se tient à « {den.place} ».",
+      "en": "{twist.truth} The band keeps to \"{den.place}\"."
+    },
+    "quest": {
+      "title": {
+        "fr": "La part {de:boss.name}",
+        "en": "{boss.name}'s Share"
+      },
+      "goal": {
+        "fr": "Faire partir la bande {de:boss.name}, puis retrouver {giver.name}, qui paiera {bounty}.",
+        "en": "Make {boss.name}'s band leave, then go back to {giver.name}, who will pay {bounty}."
+      }
+    },
+    "known": [
+      "{giver.id}"
+    ],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-victim",
+        "name": "{victim.name}",
+        "description": "{victim.description}",
+        "attitude": "indifferent",
+        "secret": "{twist.truth}"
+      },
+      {
+        "id": "boss",
+        "name": "{boss.name}",
+        "description": "{boss.description}",
+        "attitude": "hostile",
+        "creature": "{leader.den}",
+        "secret": {
+          "fr": "Pour s'entendre : {twist.terms}.",
+          "en": "To come to terms: {twist.terms}."
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "complaint",
+        "title": {
+          "fr": "Ce qu'on ne dit pas",
+          "en": "What Goes Unsaid"
+        },
+        "goal": {
+          "fr": "Comprendre qui paie, et combien.",
+          "en": "Understand who pays, and how much."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{giver.name} parle à voix basse et montre {bounty} dans un mouchoir. Personne n'a porté plainte : les Chevaliers viendraient un jour, la bande vient toutes les semaines. {victim.name} a été la dernière personne visitée. Pas de combat ici.",
+          "en": "{giver.name} speaks low and shows {bounty} in a handkerchief. Nobody has complained: the Knights would come one day, the band comes every week. {victim.name} was the last person visited. No fight here."
+        },
+        "npcs": [
+          "{giver.id}"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Faire dire {a:giver.name} ce qui manque au récit",
+              "en": "Getting {giver.name} to say what is missing from the story"
+            },
+            "check": {
+              "fr": "Esprit (jauger les gens), Normal",
+              "en": "Spirit (judging people), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "judging-people",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "quelqu'un renseigne la bande, ou en profite : {giver.name} en est sûr et détourne les yeux",
+              "en": "someone informs the band, or gains by it: {giver.name} is sure of it and looks away"
+            },
+            "failure": {
+              "fr": "la peur, rien que la peur",
+              "en": "fear, nothing but fear"
+            }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "victim",
+            "when": {
+              "fr": "Le personnage va voir {victim.name}.",
+              "en": "The character goes to see {victim.name}."
+            }
+          }
+        ]
+      },
+      {
+        "id": "victim",
+        "title": {
+          "fr": "La marque à la craie",
+          "en": "The Chalk Mark"
+        },
+        "goal": {
+          "fr": "Apprendre où se tient la bande.",
+          "en": "Learn where the band keeps."
+        },
+        "location": {
+          "name": {
+            "fr": "La boutique {de:victim.name}",
+            "en": "{victim.name}'s Shop"
+          },
+          "description": {
+            "fr": "Une petite boutique ; une croix à la craie sur le volet, effacée puis refaite.",
+            "en": "A small shop; a chalk cross on the shutter, wiped off and drawn again."
+          }
+        },
+        "notes": {
+          "fr": "{victim.name} dit que tout va bien, un chiffon à la main. En cherchant ou en écoutant, on comprend : {twist.clue}. Rassurer {victim.name}, ou suivre la craie, mène à « {den.place} ». Pas de combat ici.",
+          "en": "{victim.name} says all is well, a rag in hand. By searching or listening, one understands: {twist.clue}. Reassuring {victim.name}, or following the chalk, leads to \"{den.place}\". No fight here."
+        },
+        "npcs": [
+          "quest-victim"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Rassurer {victim.name}",
+              "en": "Reassuring {victim.name}"
+            },
+            "check": {
+              "fr": "Esprit (persuasion), Facile",
+              "en": "Spirit (persuasion), Easy"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "persuasion",
+              "difficulty": "Easy"
+            },
+            "success": {
+              "fr": "{victim.name} pleure un peu, puis raconte tout, le chemin compris",
+              "en": "{victim.name} weeps a little, then tells everything, the way there included"
+            },
+            "failure": {
+              "fr": "un « tout va bien » de plus, et un regard vers la route {de:den.place}",
+              "en": "one more \"all is well\", and a glance toward the way to {den.place}"
+            }
+          },
+          {
+            "action": {
+              "fr": "Chercher ce qui cloche dans la boutique",
+              "en": "Looking for what is wrong in the shop"
+            },
+            "check": {
+              "fr": "Intelligence (enquête), Normal",
+              "en": "Intelligence (investigation), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Intelligence",
+              "field": "investigation",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "{twist.clue}",
+              "en": "{twist.clue}"
+            },
+            "failure": {
+              "fr": "de la craie, de la vaisselle cassée",
+              "en": "chalk, broken crockery"
+            }
+          }
+        ],
+        "clues": [
+          {
+            "fr": "{twist.clue}",
+            "en": "{twist.clue}"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "den",
+            "when": {
+              "fr": "Le personnage se rend au repaire.",
+              "en": "The character goes to the den."
+            }
+          }
+        ]
+      },
+      {
+        "id": "den",
+        "title": {
+          "fr": "Le repaire",
+          "en": "The Den"
+        },
+        "goal": {
+          "fr": "Faire partir la bande.",
+          "en": "Make the band leave."
+        },
+        "location": {
+          "name": "{den.place}",
+          "description": "{den.look}"
+        },
+        "notes": {
+          "fr": "{den.look} {boss.name} compte des pièces et propose au personnage une part, pour qu'il reparte. Ce sont des Hors-la-loi : aucune loi ne les protège, et ils se battent bien. Pour s'entendre : {twist.terms}. La bande attaque si on la menace sans rien lui offrir ou si une tentative échoue ; vaincue, elle se rend.",
+          "en": "{den.look} {boss.name} is counting coins and offers the character a share to go away. They are Outlaws: no law protects them, and they fight well. To come to terms: {twist.terms}. The band attacks if threatened without any offer or if an attempt fails; beaten, it yields."
+        },
+        "npcs": [
+          "boss"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Convaincre {boss.name} de quitter le pays",
+              "en": "Convincing {boss.name} to leave the country"
+            },
+            "check": {
+              "fr": "Esprit (persuasion), Normal",
+              "en": "Spirit (persuasion), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "persuasion",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "{boss.name} ferme sa bourse : la bande sera loin avant le jour",
+              "en": "{boss.name} closes the purse: the band will be far away before dawn"
+            },
+            "failure": {
+              "fr": "un rire, puis des lames : le combat éclate",
+              "en": "a laugh, then blades: the fight breaks out"
+            }
+          },
+          {
+            "action": {
+              "fr": "Faire croire que les Chevaliers cernent la place",
+              "en": "Making them believe the Knights surround the place"
+            },
+            "check": {
+              "fr": "Esprit (intimidation), Difficile",
+              "en": "Spirit (intimidation), Hard"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "intimidation",
+              "difficulty": "Hard"
+            },
+            "success": {
+              "fr": "la bande file par derrière en laissant sa caisse",
+              "en": "the band slips out the back, leaving its chest"
+            },
+            "failure": {
+              "fr": "personne au-dehors, et {boss.name} le voit bien : le combat éclate",
+              "en": "nobody outside, as {boss.name} can see: the fight breaks out"
+            }
+          }
+        ],
+        "encounters": [
+          {
+            "name": {
+              "fr": "Combat contre la bande du repaire",
+              "en": "Fight against the band of the den"
+            },
+            "description": {
+              "fr": "{boss.name} et sa bande ({fight.den}), si une tentative échoue ou si le personnage attaque.",
+              "en": "{boss.name} and the band ({fight.den}), if an attempt fails or if the character attacks."
+            },
+            "foes": "{foes.den}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": {
+              "fr": "La bande partie ou vaincue",
+              "en": "The band gone or beaten"
+            },
+            "grants": "{grants.fight.den}"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "street",
+            "when": {
+              "fr": "La bande ne nuira plus, le personnage retrouve {giver.name}.",
+              "en": "The band will do no more harm, the character goes back to {giver.name}."
+            }
+          }
+        ]
+      },
+      {
+        "id": "street",
+        "title": {
+          "fr": "La rue",
+          "en": "The Street"
+        },
+        "goal": {
+          "fr": "Toucher la prime et décider quoi faire de ce qu'on a appris.",
+          "en": "Collect the bounty and decide what to do with what was learned."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "Des volets s'ouvrent (change_location « {giver.placeName} »). {giver.name} paie {bounty}. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.",
+          "en": "Shutters open (change_location \"{giver.placeName}\"). {giver.name} pays {bounty}. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter."
+        },
+        "npcs": [
+          "{giver.id}",
+          "quest-victim"
+        ],
+        "plannedRewards": [
+          {
+            "label": {
+              "fr": "Bande chassée, prime versée",
+              "en": "Band driven out, bounty paid"
+            },
+            "grants": "{grants.bounty}"
+          },
+          {
+            "label": "{twist.one}",
+            "grants": "{grants.side}",
+            "choice": "side"
+          },
+          {
+            "label": "{twist.two}",
+            "grants": "{grants.side}",
+            "choice": "side"
+          }
+        ],
+        "rewards": {
+          "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « La part {de:boss.name} » accomplie (update_quest).",
+          "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"{boss.name}'s Share\" completed (update_quest)."
+        }
+      }
+    ]
+  }
+}

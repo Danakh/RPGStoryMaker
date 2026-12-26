@@ -1,0 +1,561 @@
+// Generic injustice: someone is to be sold tomorrow for a winter tax they say they paid; where the money went is the twist. Slavery for an unpaid tax is the law here: what is fought over is the proof.
+// Four scenes: the notice of sale, the register, the collector's hired hands, the hour of the sale. The hired hands are Outlaws under false names.
+{
+  "id": "tax",
+  "minLevel": 1,
+  "maxLevel": 20,
+  "people": {
+    "giver": {
+      "at": "start",
+      "pool": "host",
+      "newcomer": true
+    }
+  },
+  "fights": [
+    {
+      "id": "hands",
+      "strength": "low",
+      "npc": "henchman",
+      "distance": "near",
+      "leaders": [
+        "outlaw"
+      ],
+      "troops": [
+        "outlaw"
+      ]
+    }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": {
+          "fr": "Philippa Gauthier",
+          "en": "Philippa Walters"
+        },
+        "description": {
+          "fr": "Fait vivre une maisonnée ; dos droit, larmes ravalées.",
+          "en": "Keeps a household going; a straight back, swallowed tears."
+        }
+      },
+      {
+        "id": "quest-host",
+        "name": {
+          "fr": "Eudes Marchal",
+          "en": "Eudo Marshall"
+        },
+        "description": {
+          "fr": "Fait vivre une maisonnée ; chapeau tordu entre les mains.",
+          "en": "Keeps a household going; a hat wrung between the hands."
+        }
+      }
+    ],
+    "debtor": [
+      {
+        "name": {
+          "fr": "Benoît Clairval",
+          "en": "Bennet Clearwater"
+        },
+        "description": {
+          "fr": "Travaille la terre ; attend dans l'enclos, plaisante pour les autres.",
+          "en": "Works the land; waits in the pen, jokes for the others' sake."
+        }
+      },
+      {
+        "name": {
+          "fr": "Solange Durand",
+          "en": "Sophie Durant"
+        },
+        "description": {
+          "fr": "File le lin ; attend dans l'enclos, les mains qui filent dans le vide.",
+          "en": "Spins flax; waits in the pen, hands spinning thin air."
+        }
+      }
+    ],
+    "clerk": [
+      {
+        "name": {
+          "fr": "Maître Fulbert",
+          "en": "Master Fulbert"
+        },
+        "description": {
+          "fr": "Tient le registre de l'impôt ; plume neuve, regard ailleurs.",
+          "en": "Keeps the tax register; a new quill, eyes elsewhere."
+        }
+      },
+      {
+        "name": {
+          "fr": "Maîtresse Radegonde",
+          "en": "Mistress Radegund"
+        },
+        "description": {
+          "fr": "Tient le registre de l'impôt ; besicles, sceaux rangés par taille.",
+          "en": "Keeps the tax register; spectacles, seals sorted by size."
+        }
+      }
+    ],
+    "henchman": [
+      {
+        "name": {
+          "fr": "Le Verrou",
+          "en": "Bolt"
+        },
+        "description": {
+          "fr": "Prête ses poings au plus offrant ; ne montre jamais sa carte d'âme.",
+          "en": "Lends fists to the highest bidder; never shows a Soul Card."
+        }
+      },
+      {
+        "name": {
+          "fr": "Belle-Humeur",
+          "en": "Merry"
+        },
+        "description": {
+          "fr": "Prête ses poings au plus offrant ; rit de tout, même des coups.",
+          "en": "Lends fists to the highest bidder; laughs at everything, even blows."
+        }
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "{clerk.name} a empoché l'impôt et rayé la ligne : le Marchand d'esclaves paie une commission sur chaque vente.",
+          "en": "{clerk.name} pocketed the tax and struck out the line: the Slave Merchant pays a commission on every sale."
+        },
+        "clue": {
+          "fr": "une ligne du registre grattée au couteau, puis réécrite d'une encre plus noire",
+          "en": "a line of the register scraped with a knife, then rewritten in blacker ink"
+        },
+        "terms": {
+          "fr": "dire que {clerk.name} est perdu : un patron en prison ne paie personne",
+          "en": "say that {clerk.name} is done for: an employer in jail pays nobody"
+        },
+        "choice": {
+          "fr": "Livrer {clerk.name} aux Chevaliers : ils remettent {side}, et rouvriront toutes les ventes de l'année. Accepter que tout soit rendu sans bruit, tout de suite : {clerk.name} ajoute {side}, et d'autres ventes ne seront jamais revues.",
+          "en": "Hand {clerk.name} over to the Knights: they give {side}, and will reopen every sale of the year. Accept that everything be given back quietly, right now: {clerk.name} adds {side}, and other sales will never be looked at."
+        },
+        "one": {
+          "fr": "Registre livré aux Chevaliers",
+          "en": "Register handed to the Knights"
+        },
+        "two": {
+          "fr": "Arrangement discret",
+          "en": "Quiet arrangement"
+        }
+      },
+      {
+        "truth": {
+          "fr": "{debtor.name} a donné l'argent de l'impôt à quelqu'un de plus pauvre et n'ose pas l'avouer {a:giver.name}. {clerk.name}, au contraire, a menti pour gagner un jour de délai.",
+          "en": "{debtor.name} gave the tax money to someone poorer and dares not tell {giver.name}. {clerk.name}, on the contrary, lied to win a day's delay."
+        },
+        "clue": {
+          "fr": "en marge du registre, de la main {de:clerk.name} : « compter une seconde fois demain »",
+          "en": "in the margin of the register, in {clerk.name}'s hand: \"count again tomorrow\""
+        },
+        "terms": {
+          "fr": "offrir la prime du Marchand d'esclaves en travail : ces gens-là ne sont là que pour être payés",
+          "en": "offer the Slave Merchant's bonus in work: these people are only there to be paid"
+        },
+        "choice": {
+          "fr": "La somme est réunie de justesse. Dire {a:giver.name} où l'argent était passé : {giver.name}, qui rit et pleure, donne {side}. Laisser {debtor.name} choisir son moment : {debtor.name} glisse {side} au personnage.",
+          "en": "The sum is raised just in time. Tell {giver.name} where the money had gone: {giver.name}, laughing and crying, gives {side}. Let {debtor.name} choose the moment: {debtor.name} slips {side} to the character."
+        },
+        "one": {
+          "fr": "Générosité racontée",
+          "en": "Generosity told"
+        },
+        "two": {
+          "fr": "Secret laissé {a:debtor.name}",
+          "en": "Secret left to {debtor.name}"
+        }
+      },
+      {
+        "truth": {
+          "fr": "L'impôt a bien été payé, mais au nom d'un mort : {debtor.name} porte le nom d'un parent pour échapper à une vieille faute, et le registre a raison de s'étonner.",
+          "en": "The tax was indeed paid, but in a dead man's name: {debtor.name} bears a relative's name to escape an old fault, and the register is right to be puzzled."
+        },
+        "clue": {
+          "fr": "deux lignes au même nom, dont l'une porte une croix vieille de dix ans",
+          "en": "two lines with the same name, one of them marked with a cross ten years old"
+        },
+        "terms": {
+          "fr": "faire remarquer qu'eux non plus ne montrent pas leur carte : personne ici n'a intérêt à un contrôle",
+          "en": "point out that they do not show their cards either: nobody here wants an inspection"
+        },
+        "choice": {
+          "fr": "Faire inscrire le vrai nom, faute comprise : {clerk.name} accorde un hiver de délai et remet {side} de trop-perçu. Laisser vivre le nom du mort : {debtor.name} donne {side}, et regardera longtemps par-dessus son épaule.",
+          "en": "Have the real name entered, fault included: {clerk.name} grants a winter's delay and gives back {side} overpaid. Let the dead man's name live on: {debtor.name} gives {side}, with many a glance over the shoulder to come."
+        },
+        "one": {
+          "fr": "Vrai nom inscrit",
+          "en": "Real name entered"
+        },
+        "two": {
+          "fr": "Nom du mort gardé",
+          "en": "Dead man's name kept"
+        }
+      }
+    ]
+  },
+  "adventure": {
+    "title": {
+      "fr": "La dette {de:debtor.name}",
+      "en": "{debtor.name}'s Debt"
+    },
+    "summary": {
+      "fr": "{debtor.name} sera en vente demain, {a:start.name}, pour un impôt d'hiver que {giver.name} dit payé. {bounty} à qui en apportera la preuve avant.",
+      "en": "In {start.name}, {debtor.name} will be sold tomorrow for a winter tax {giver.name} says was paid. {bounty} to whoever brings the proof first."
+    },
+    "hook": {
+      "fr": "Qui ne paie pas l'impôt perd sa liberté, c'est la loi. Mais {giver.name} jure que celui {de:debtor.name} a été payé, et la vente est pour demain. {bounty}, tout ce qui reste à la maison, pour une preuve.",
+      "en": "Whoever does not pay the tax loses their freedom, that is the law. But {giver.name} swears that {debtor.name}'s was paid, and the sale is tomorrow. {bounty}, all that is left in the house, for a proof."
+    },
+    "background": {
+      "fr": "{twist.truth} {henchman.name} garde le registre pour le Marchand d'esclaves, sous un faux nom : sa carte dit Hors-la-loi.",
+      "en": "{twist.truth} {henchman.name} guards the register for the Slave Merchant, under a false name: that card says Outlaw."
+    },
+    "quest": {
+      "title": {
+        "fr": "La dette {de:debtor.name}",
+        "en": "{debtor.name}'s Debt"
+      },
+      "goal": {
+        "fr": "Découvrir où est passé l'impôt {de:debtor.name} avant la vente, et revenir vers {giver.name}, qui paiera {bounty}.",
+        "en": "Find out where {debtor.name}'s tax went before the sale, and go back to {giver.name}, who will pay {bounty}."
+      }
+    },
+    "known": [
+      "{giver.id}"
+    ],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-debtor",
+        "name": "{debtor.name}",
+        "description": "{debtor.description}",
+        "attitude": "friendly",
+        "secret": "{twist.truth}"
+      },
+      {
+        "id": "quest-clerk",
+        "name": "{clerk.name}",
+        "description": "{clerk.description}",
+        "attitude": "indifferent",
+        "secret": "{twist.truth}"
+      },
+      {
+        "id": "henchman",
+        "name": "{henchman.name}",
+        "description": "{henchman.description}",
+        "attitude": "hostile",
+        "creature": "{leader.hands}",
+        "secret": {
+          "fr": "Sa carte d'âme dit Hors-la-loi. Pour s'entendre : {twist.terms}.",
+          "en": "That Soul Card says Outlaw. To come to terms: {twist.terms}."
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "notice",
+        "title": {
+          "fr": "L'avis de vente",
+          "en": "The Notice of Sale"
+        },
+        "goal": {
+          "fr": "Entendre {giver.name} et voir {debtor.name}.",
+          "en": "Hear {giver.name} out and see {debtor.name}."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{giver.name} montre l'avis : vente demain à midi. {debtor.name} attend dans l'enclos tout proche, bien traité, gardé. Payer la dette soi-même coûterait 10 d'or. {clerk.name} tient le registre et ferme tôt. {bounty} pour la preuve. Pas de combat ici.",
+          "en": "{giver.name} shows the notice: sale tomorrow at noon. {debtor.name} waits in the pen nearby, well treated, under guard. Paying the debt oneself would cost 10 gold. {clerk.name} keeps the register and closes early. {bounty} for the proof. No fight here."
+        },
+        "npcs": [
+          "{giver.id}",
+          "quest-debtor"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Observer {debtor.name}",
+              "en": "Watching {debtor.name}"
+            },
+            "check": {
+              "fr": "Esprit (jauger les gens), Normal",
+              "en": "Spirit (judging people), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "judging-people",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "{debtor.name} n'a pas l'air surpris, et regarde {giver.name} avec inquiétude",
+              "en": "{debtor.name} does not look surprised, and watches {giver.name} anxiously"
+            },
+            "failure": {
+              "fr": "un courage de façade, comme tout le monde dans l'enclos",
+              "en": "a brave face, like everyone in the pen"
+            }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "register",
+            "when": {
+              "fr": "Le personnage va voir le registre.",
+              "en": "The character goes to see the register."
+            }
+          }
+        ]
+      },
+      {
+        "id": "register",
+        "title": {
+          "fr": "Le registre",
+          "en": "The Register"
+        },
+        "goal": {
+          "fr": "Lire la ligne {de:debtor.name}.",
+          "en": "Read {debtor.name}'s line."
+        },
+        "location": {
+          "name": {
+            "fr": "Le bureau de l'impôt",
+            "en": "The Tax Office"
+          },
+          "description": {
+            "fr": "Un comptoir, un banc, un registre enchaîné à son pupitre.",
+            "en": "A counter, a bench, a register chained to its desk."
+          }
+        },
+        "notes": {
+          "fr": "{clerk.name} refuse d'abord, puis tourne le registre d'un doigt. La ligne dit « impayé ». En y regardant mieux : {twist.clue}. Pour l'emporter comme preuve, il faudra passer par {henchman.name}, qui dort dans l'arrière-cour. Pas de combat ici.",
+          "en": "{clerk.name} refuses at first, then turns the register around with one finger. The line reads \"unpaid\". On a closer look: {twist.clue}. To take it away as proof, one has to get past {henchman.name}, who sleeps in the back yard. No fight here."
+        },
+        "npcs": [
+          "quest-clerk"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Obtenir de lire le registre",
+              "en": "Getting to read the register"
+            },
+            "check": {
+              "fr": "Esprit (étiquette), Facile",
+              "en": "Spirit (etiquette), Easy"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "etiquette",
+              "difficulty": "Easy"
+            },
+            "success": {
+              "fr": "{clerk.name} soupire et s'éloigne le temps de la lecture",
+              "en": "{clerk.name} sighs and steps away while it is read"
+            },
+            "failure": {
+              "fr": "on ne voit la page qu'à l'envers, un instant",
+              "en": "the page is only seen upside down, for a moment"
+            }
+          },
+          {
+            "action": {
+              "fr": "Examiner la ligne",
+              "en": "Examining the line"
+            },
+            "check": {
+              "fr": "Intelligence (contrats), Normal",
+              "en": "Intelligence (contracts), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Intelligence",
+              "field": "contracts",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "{twist.clue}",
+              "en": "{twist.clue}"
+            },
+            "failure": {
+              "fr": "des chiffres bien alignés, un mot : impayé",
+              "en": "neat figures, one word: unpaid"
+            }
+          }
+        ],
+        "clues": [
+          {
+            "fr": "{twist.clue}",
+            "en": "{twist.clue}"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "yard",
+            "when": {
+              "fr": "Le personnage veut emporter la preuve.",
+              "en": "The character wants to take the proof away."
+            }
+          }
+        ]
+      },
+      {
+        "id": "yard",
+        "title": {
+          "fr": "L'arrière-cour",
+          "en": "The Back Yard"
+        },
+        "goal": {
+          "fr": "Sortir avec la preuve.",
+          "en": "Get out with the proof."
+        },
+        "location": {
+          "name": {
+            "fr": "L'arrière-cour du bureau",
+            "en": "The Office's Back Yard"
+          },
+          "description": {
+            "fr": "Des tonneaux, un portail, un mur trop haut.",
+            "en": "Barrels, a gate, a wall too high."
+          }
+        },
+        "notes": {
+          "fr": "{henchman.name} barre le portail : personne ne sort avec le registre. Demander à voir sa carte d'âme suffit à comprendre à qui l'on a affaire : un Hors-la-loi, que rien ne protège. Pour s'entendre : {twist.terms}. Le combat éclate si une tentative échoue ou si le personnage attaque ; vaincue, la bande se rend.",
+          "en": "{henchman.name} bars the gate: nobody leaves with the register. Asking to see that Soul Card is enough to know whom one is dealing with: an Outlaw, whom nothing protects. To come to terms: {twist.terms}. The fight breaks out if an attempt fails or if the character attacks; beaten, the band yields."
+        },
+        "npcs": [
+          "henchman"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Convaincre {henchman.name} de s'écarter",
+              "en": "Convincing {henchman.name} to step aside"
+            },
+            "check": {
+              "fr": "Esprit (persuasion), Normal",
+              "en": "Spirit (persuasion), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "persuasion",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "{henchman.name} ouvre le portail et regarde ailleurs",
+              "en": "{henchman.name} opens the gate and looks elsewhere"
+            },
+            "failure": {
+              "fr": "« Pas mon problème » : le combat éclate",
+              "en": "\"Not my problem\": the fight breaks out"
+            }
+          },
+          {
+            "action": {
+              "fr": "Passer le mur avec le registre",
+              "en": "Getting over the wall with the register"
+            },
+            "check": {
+              "fr": "Agilité (acrobaties), Difficile",
+              "en": "Agility (acrobatics), Hard"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Agility",
+              "field": "acrobatics",
+              "difficulty": "Hard"
+            },
+            "success": {
+              "fr": "le registre d'abord, le personnage ensuite",
+              "en": "the register first, the character after"
+            },
+            "failure": {
+              "fr": "un tonneau roule : le combat éclate",
+              "en": "a barrel rolls: the fight breaks out"
+            }
+          }
+        ],
+        "encounters": [
+          {
+            "name": {
+              "fr": "Combat contre les gros bras",
+              "en": "Fight against the hired hands"
+            },
+            "description": {
+              "fr": "{henchman.name} et ses complices ({fight.hands}), si une tentative échoue ou si le personnage attaque.",
+              "en": "{henchman.name} and accomplices ({fight.hands}), if an attempt fails or if the character attacks."
+            },
+            "foes": "{foes.hands}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": {
+              "fr": "La preuve emportée",
+              "en": "The proof carried off"
+            },
+            "grants": "{grants.fight.hands}"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "sale",
+            "when": {
+              "fr": "Le personnage arrive avant la vente.",
+              "en": "The character arrives before the sale."
+            }
+          }
+        ]
+      },
+      {
+        "id": "sale",
+        "title": {
+          "fr": "L'heure de la vente",
+          "en": "The Hour of the Sale"
+        },
+        "goal": {
+          "fr": "Faire libérer {debtor.name} et décider quoi dire.",
+          "en": "Have {debtor.name} released and decide what to say."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "(change_location « {giver.placeName} ».) La preuve suffit : on ouvre l'enclos, et {debtor.name} en sort. {giver.name} paie {bounty}. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.",
+          "en": "(change_location \"{giver.placeName}\".) The proof is enough: the pen is opened, and {debtor.name} walks out. {giver.name} pays {bounty}. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter."
+        },
+        "npcs": [
+          "{giver.id}",
+          "quest-debtor"
+        ],
+        "plannedRewards": [
+          {
+            "label": {
+              "fr": "Vente annulée, prime versée",
+              "en": "Sale cancelled, bounty paid"
+            },
+            "grants": "{grants.bounty}"
+          },
+          {
+            "label": "{twist.one}",
+            "grants": "{grants.side}",
+            "choice": "side"
+          },
+          {
+            "label": "{twist.two}",
+            "grants": "{grants.side}",
+            "choice": "side"
+          }
+        ],
+        "rewards": {
+          "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « La dette {de:debtor.name} » accomplie (update_quest).",
+          "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"{debtor.name}'s Debt\" completed (update_quest)."
+        }
+      }
+    ]
+  }
+}

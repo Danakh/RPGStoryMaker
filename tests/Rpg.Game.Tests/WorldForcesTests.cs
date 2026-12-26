@@ -214,4 +214,48 @@ public class WorldForcesTests
         engine.SetOption(GameOptions.ThreatsId, "on");
         Assert.Equal("unknown", Infamy(engine).Level);
     }
+
+    /// <summary>A state the rules put the hero in (an outlaw): the campaign says what it changes, once when it comes and once when it goes.</summary>
+    [Fact]
+    public async Task AStateOfTheHero_ChangesTheWorld_WhenItComesAndGoes()
+    {
+        var rules = new FakeRules { Adventures = [Raid], HeroStates = [new("outlaw", new("hors-la-loi", "outlaw"))] };
+        var hunter = Campaign.Events[0];
+        var campaign = Campaign with
+        {
+            StateRules = [new() { State = "outlaw", OnGained = [new() { Standing = "infamy", Add = 3 }], OnLost = [new() { Standing = "infamy", Add = -2 }] }],
+            QuestRules = [Campaign.QuestRules[0] with { When = [new() { State = "outlaw", Done = false }] }],
+        };
+        IReadOnlyList<string> Check(CampaignDefinition c, IGameRules by) => c.Validate(World, id => id == "raid" ? Raid : null, by);
+        Assert.Empty(Check(campaign, rules));
+        Assert.Contains(Check(campaign, Fake), e => e.Contains("rule of the state \"outlaw\"") && e.Contains("unknown"));
+        Assert.Contains(Check(Campaign with { Events = [hunter with { When = [new() { State = "ghost" }] }] }, rules), e => e.Contains("ghost"));
+        Assert.Contains(Check(campaign with { StateRules = [new() { State = "outlaw" }] }, rules), e => e.Contains("needs \"onGained\" or \"onLost\""));
+
+        var session = GameSession.Create("sea", "Sea", rules, new FakeCharacter(new FakeCharacter.State("Ana", 0)), Language.English, seed: 5,
+            setting: new GameSetting { World = World, Campaign = campaign, Adventures = [Raid] });
+        session.Options.Threats = false;
+        session.Options.StoryEvents = false;
+        var stay = TownPrompts.StayLabel.English;
+        var engine = new GameEngine(session, rules, new ScriptedProvider([.. Enumerable.Repeat(Gm(stay, "The harbor is quiet."), 6)]));
+        await engine.StartAsync();
+
+        // Option off: nothing is counted, so that turning it on catches up.
+        rules.InStates.Add("outlaw");
+        await engine.PlayAsync("I wait.");
+        Assert.Equal((0, 0), (Infamy(engine).Value, session.HeroStates.Count));
+
+        session.Options.Threats = true;
+        Assert.False(engine.Forces.Hold([new() { State = "outlaw", Done = false }]));
+        Assert.True(engine.Forces.Hold([new() { State = "outlaw" }]));
+        await engine.PlayAsync("I wait.");
+        await engine.PlayAsync("I wait.");
+        Assert.Equal(3, Infamy(engine).Value);
+        Assert.Equal(["outlaw"], session.HeroStates);
+
+        rules.InStates.Clear();
+        await engine.PlayAsync("I wait.");
+        Assert.Equal(1, Infamy(engine).Value);
+        Assert.Empty(session.HeroStates);
+    }
 }

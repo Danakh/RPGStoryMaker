@@ -1,0 +1,599 @@
+// Generic pursuit: someone whose Soul Card says Outlaw must be brought back alive before the Knights; whether the card tells the whole story is the twist (it never lies about the crime).
+// Four scenes: the warrant, the last friend, the refuge where people hunting the card arrive too, the judgment. The runaway comes along at the end (follows).
+{
+  "id": "fugitive",
+  "minLevel": 1,
+  "maxLevel": 20,
+  "people": {
+    "giver": {
+      "at": "start",
+      "pool": "host",
+      "newcomer": true
+    }
+  },
+  "fights": [
+    {
+      "id": "refuge",
+      "strength": "moderate",
+      "npc": "rival",
+      "distance": "near",
+      "leaders": [
+        "outlaw"
+      ],
+      "troops": [
+        "outlaw"
+      ]
+    }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": {
+          "fr": "Dame Alix Morel",
+          "en": "Dame Alice Morell"
+        },
+        "description": {
+          "fr": "Rend la justice au nom des Chevaliers ; encre au poignet, patience usée.",
+          "en": "Gives judgment in the Knights' name; ink on the wrist, worn patience."
+        }
+      },
+      {
+        "id": "quest-host",
+        "name": {
+          "fr": "Sieur Hugues Vasseur",
+          "en": "Sir Hugh Vassar"
+        },
+        "description": {
+          "fr": "Rend la justice au nom des Chevaliers ; vieille épée au mur, dossiers bien rangés.",
+          "en": "Gives judgment in the Knights' name; an old sword on the wall, tidy files."
+        }
+      }
+    ],
+    "runaway": [
+      {
+        "name": {
+          "fr": "Josselin Tardif",
+          "en": "Joscelin Slow"
+        },
+        "description": {
+          "fr": "Hors-la-loi depuis trois jours ; ne quitte pas sa main gauche des yeux.",
+          "en": "An Outlaw for three days; cannot stop looking at that left hand."
+        }
+      },
+      {
+        "name": {
+          "fr": "Colombe Aubry",
+          "en": "Columba Avery"
+        },
+        "description": {
+          "fr": "Hors-la-loi depuis trois jours ; cheveux coupés au couteau, voix posée.",
+          "en": "An Outlaw for three days; hair cut with a knife, a steady voice."
+        }
+      }
+    ],
+    "friend": [
+      {
+        "name": {
+          "fr": "Gaspard Lormeau",
+          "en": "Jasper Elm"
+        },
+        "description": {
+          "fr": "Partage sa soupe avec qui frappe ; ment avec application.",
+          "en": "Shares soup with whoever knocks; lies with great care."
+        }
+      },
+      {
+        "name": {
+          "fr": "Nicole Brunet",
+          "en": "Nicola Brownlow"
+        },
+        "description": {
+          "fr": "Raccommode des filets ; répond aux questions par des questions.",
+          "en": "Mends nets; answers questions with questions."
+        }
+      }
+    ],
+    "rival": [
+      {
+        "name": {
+          "fr": "Trois-Doigts",
+          "en": "Three-Fingers"
+        },
+        "description": {
+          "fr": "Hors-la-loi qui revend les cartes des autres ; bourse de cuir pleine de cartes ternies.",
+          "en": "An Outlaw who sells other people's cards; a leather pouch full of tarnished cards."
+        }
+      },
+      {
+        "name": {
+          "fr": "Le Fossoyeur",
+          "en": "The Gravedigger"
+        },
+        "description": {
+          "fr": "Hors-la-loi qui revend les cartes des autres ; pelle au dos, humeur égale.",
+          "en": "An Outlaw who sells other people's cards; a spade slung behind, an even temper."
+        }
+      }
+    ],
+    "refuge": [
+      {
+        "place": {
+          "fr": "La chapelle noyée de lierre",
+          "en": "The Ivy Chapel"
+        },
+        "look": {
+          "fr": "Un ancien sanctuaire sans toit ; une bougie brûle derrière la pierre d'autel.",
+          "en": "An old roofless sanctuary; a candle burns behind the altar stone."
+        }
+      },
+      {
+        "terrains": [
+          "fields"
+        ],
+        "place": {
+          "fr": "Le pigeonnier",
+          "en": "The Dovecote"
+        },
+        "look": {
+          "fr": "Une tour basse entre deux champs ; plus un pigeon, mais des plumes qui bougent.",
+          "en": "A low tower between two fields; not a pigeon left, but feathers that stir."
+        }
+      },
+      {
+        "terrains": [
+          "forest"
+        ],
+        "place": {
+          "fr": "La meule éteinte",
+          "en": "The Dead Kiln"
+        },
+        "look": {
+          "fr": "Une meule de charbonnier froide, une hutte ; de la cendre sur le seuil.",
+          "en": "A cold charcoal kiln, a hut; ash on the doorstep."
+        }
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "{runaway.name} a bien tué, mais pour arrêter quelqu'un qui battait {friend.name} à mort. La loi le reconnaîtrait comme légitime si {friend.name} parlait, et {friend.name} se tait par honte.",
+          "en": "{runaway.name} did kill, but to stop someone who was beating {friend.name} to death. The law would call it lawful if {friend.name} spoke, and {friend.name} stays silent out of shame."
+        },
+        "clue": {
+          "fr": "des bleus au cou {de:friend.name}, vieux de trois jours",
+          "en": "bruises on {friend.name}'s neck, three days old"
+        },
+        "terms": {
+          "fr": "annoncer qu'un pardon est en route : une carte pardonnée ne vaut plus rien",
+          "en": "say that a pardon is on its way: a pardoned card is worth nothing"
+        },
+        "choice": {
+          "fr": "{friend.name} attend derrière la porte. Obtenir son témoignage : {giver.name} recommande le pardon au temple et remet {side}. Respecter son silence : {friend.name} donne {side}, et {runaway.name} ira aux mines du seigneur, en vie.",
+          "en": "{friend.name} is waiting behind the door. Obtain that testimony: {giver.name} recommends the pardon to the temple and hands over {side}. Respect the silence: {friend.name} gives {side}, and {runaway.name} will go to the lord's mines, alive."
+        },
+        "one": {
+          "fr": "Témoignage obtenu",
+          "en": "Testimony obtained"
+        },
+        "two": {
+          "fr": "Silence respecté",
+          "en": "Silence respected"
+        }
+      },
+      {
+        "truth": {
+          "fr": "{runaway.name} a tué pour de l'argent, une seule fois, et le regrette ; la bourse volée est encore pleine, et la famille du mort ne sait pas qu'on peut la lui rendre.",
+          "en": "{runaway.name} killed for money, once, and regrets it; the stolen purse is still full, and the dead man's family does not know it can be returned."
+        },
+        "clue": {
+          "fr": "une bourse brodée, cousue dans la doublure d'un manteau laissé chez {friend.name}",
+          "en": "an embroidered purse, sewn into the lining of a coat left with {friend.name}"
+        },
+        "terms": {
+          "fr": "offrir la moitié de la prime de la carte, payée par les Chevaliers et sans risque",
+          "en": "offer half the card's bounty, paid by the Knights and without risk"
+        },
+        "choice": {
+          "fr": "Remettre la bourse entière à la famille : {giver.name}, qui n'en espérait pas tant, donne {side}. Dire que la bourse est perdue et la laisser {a:friend.name}, qui a deux enfants à nourrir : {friend.name} rend {side} sur le tout.",
+          "en": "Give the whole purse to the family: {giver.name}, who had not hoped for that much, gives {side}. Say the purse is lost and leave it to {friend.name}, who has two children to feed: {friend.name} gives back {side} of it."
+        },
+        "one": {
+          "fr": "Bourse rendue à la famille",
+          "en": "Purse returned to the family"
+        },
+        "two": {
+          "fr": "Bourse laissée",
+          "en": "Purse left"
+        }
+      },
+      {
+        "truth": {
+          "fr": "{runaway.name} a obéi à son ancien maître, qui avait ordonné le vol violent : la loi condamne aussi celui qui donne l'ordre, et ce maître dîne chez {giver.name}.",
+          "en": "{runaway.name} obeyed a former owner who had ordered the violent robbery: the law condemns whoever gives the order too, and that owner dines at {giver.name}'s."
+        },
+        "clue": {
+          "fr": "un billet signé, trois mots : « Prends-la-lui. »",
+          "en": "a signed note, four words: \"Take it from them.\""
+        },
+        "terms": {
+          "fr": "montrer le billet : un maître qui paie pour qu'il disparaisse paiera plus cher que les Chevaliers, mais pas ici",
+          "en": "show the note: an owner who pays to have it vanish will pay more than the Knights, but not here"
+        },
+        "choice": {
+          "fr": "Produire le billet : {giver.name} pâlit, fait appeler les gardes et remet {side}. Le rendre au maître, qui libère en échange un autre esclave : il ajoute {side}, et {runaway.name} portera seul la faute.",
+          "en": "Produce the note: {giver.name} turns pale, sends for the guards and hands over {side}. Give it back to the owner, who frees another slave in exchange: {side} comes with it, and {runaway.name} will bear the blame alone."
+        },
+        "one": {
+          "fr": "Billet produit",
+          "en": "Note produced"
+        },
+        "two": {
+          "fr": "Billet rendu",
+          "en": "Note given back"
+        }
+      }
+    ]
+  },
+  "adventure": {
+    "title": {
+      "fr": "La carte {de:runaway.name}",
+      "en": "{runaway.name}'s Card"
+    },
+    "summary": {
+      "fr": "{giver.name}, {a:start.name}, veut {runaway.name} en vie devant la justice, avant que d'autres ne rapportent sa carte. Prime : {bounty}.",
+      "en": "{giver.name}, in {start.name}, wants {runaway.name} alive before the law, before others bring back the card. Bounty: {bounty}."
+    },
+    "hook": {
+      "fr": "Une carte d'âme ne ment pas : celle {de:runaway.name} dit Hors-la-loi. Mais elle ne dit pas pourquoi, et {giver.name} veut l'entendre. {bounty} pour un retour en vie ; pour une carte seule, d'autres sont déjà partis.",
+      "en": "A Soul Card does not lie: {runaway.name}'s says Outlaw. But it does not say why, and {giver.name} wants to hear it. {bounty} for a return alive; for the card alone, others have already set out."
+    },
+    "background": {
+      "fr": "{twist.truth} {runaway.name} se cache à « {refuge.place} » ; {rival.name} veut la carte pour la vendre.",
+      "en": "{twist.truth} {runaway.name} is hiding at \"{refuge.place}\"; {rival.name} wants the card to sell it."
+    },
+    "quest": {
+      "title": {
+        "fr": "La carte {de:runaway.name}",
+        "en": "{runaway.name}'s Card"
+      },
+      "goal": {
+        "fr": "Ramener {runaway.name} en vie devant {giver.name}, qui paiera {bounty}.",
+        "en": "Bring {runaway.name} back alive before {giver.name}, who will pay {bounty}."
+      }
+    },
+    "known": [
+      "{giver.id}"
+    ],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-friend",
+        "name": "{friend.name}",
+        "description": "{friend.description}",
+        "attitude": "friendly",
+        "secret": "{twist.truth}"
+      },
+      {
+        "id": "quest-runaway",
+        "name": "{runaway.name}",
+        "description": "{runaway.description}",
+        "attitude": "indifferent",
+        "secret": {
+          "fr": "{twist.truth} {runaway.name} revient de son plein gré avec qui promet d'être écouté jusqu'au bout.",
+          "en": "{twist.truth} {runaway.name} comes back willingly with anyone who promises a full hearing."
+        }
+      },
+      {
+        "id": "rival",
+        "name": "{rival.name}",
+        "description": "{rival.description}",
+        "attitude": "hostile",
+        "creature": "{leader.refuge}",
+        "secret": {
+          "fr": "Pour s'entendre : {twist.terms}.",
+          "en": "To come to terms: {twist.terms}."
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "warrant",
+        "title": {
+          "fr": "L'avis",
+          "en": "The Notice"
+        },
+        "goal": {
+          "fr": "Apprendre de quoi il s'agit et par où commencer.",
+          "en": "Learn what it is about and where to begin."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{giver.name} lit l'avis, puis le repose. Tuer un Hors-la-loi n'est pas un crime : c'est bien pour cela que {giver.name} paie {bounty} pour un retour en vie, et rien pour une carte. Une seule piste : {friend.name}, qui a partagé son toit. Pas de combat ici.",
+          "en": "{giver.name} reads the notice, then lays it down. Killing an Outlaw is no crime: that is precisely why {giver.name} pays {bounty} for a return alive, and nothing for a card. There is one lead: {friend.name}, who shared a roof with the runaway. No fight here."
+        },
+        "npcs": [
+          "{giver.id}"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Interroger {giver.name} sur la loi",
+              "en": "Asking {giver.name} about the law"
+            },
+            "check": {
+              "fr": "Intelligence (lois), Normal",
+              "en": "Intelligence (law), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Intelligence",
+              "field": "law",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "une raison légitime, prouvée, vaut un pardon du temple ou d'un noble",
+              "en": "a lawful reason, once proven, is worth a pardon from the temple or a noble"
+            },
+            "failure": {
+              "fr": "des articles, des renvois, un soupir",
+              "en": "articles, cross-references, a sigh"
+            }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "friend",
+            "when": {
+              "fr": "Le personnage va voir {friend.name}.",
+              "en": "The character goes to see {friend.name}."
+            }
+          }
+        ]
+      },
+      {
+        "id": "friend",
+        "title": {
+          "fr": "Le dernier toit",
+          "en": "The Last Roof"
+        },
+        "goal": {
+          "fr": "Découvrir où se cache {runaway.name}.",
+          "en": "Find out where {runaway.name} is hiding."
+        },
+        "location": {
+          "name": {
+            "fr": "La maison {de:friend.name}",
+            "en": "{friend.name}'s House"
+          },
+          "description": {
+            "fr": "Une pièce, deux paillasses ; l'une est défaite à la hâte.",
+            "en": "One room, two straw beds; one was undone in haste."
+          }
+        },
+        "notes": {
+          "fr": "{friend.name} n'a vu personne et propose de la soupe. {rival.name} est déjà passé et reviendra. En cherchant ou en écoutant : {twist.clue}. {friend.name} finit par dire où est le refuge, « {refuge.place} », à qui veut {runaway.name} en vie. Pas de combat ici.",
+          "en": "{friend.name} has seen nobody and offers soup. {rival.name} has already been by and will be back. By searching or listening: {twist.clue}. {friend.name} ends up saying where the refuge is, \"{refuge.place}\", to whoever wants {runaway.name} alive. No fight here."
+        },
+        "npcs": [
+          "quest-friend"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Gagner la confiance {de:friend.name}",
+              "en": "Winning {friend.name}'s trust"
+            },
+            "check": {
+              "fr": "Esprit (persuasion), Facile",
+              "en": "Spirit (persuasion), Easy"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "persuasion",
+              "difficulty": "Easy"
+            },
+            "success": {
+              "fr": "{friend.name} dit tout, et confie un mot que {runaway.name} reconnaîtra",
+              "en": "{friend.name} tells everything, and gives a word {runaway.name} will recognize"
+            },
+            "failure": {
+              "fr": "« Je ne sais rien », et un regard vers le chemin",
+              "en": "\"I know nothing\", and a glance toward the path"
+            }
+          },
+          {
+            "action": {
+              "fr": "Fouiller la pièce du regard",
+              "en": "Searching the room with one's eyes"
+            },
+            "check": {
+              "fr": "Intelligence (remarquer), Normal",
+              "en": "Intelligence (noticing), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Intelligence",
+              "field": "noticing",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "{twist.clue}",
+              "en": "{twist.clue}"
+            },
+            "failure": {
+              "fr": "de la soupe, de la paille, du silence",
+              "en": "soup, straw, silence"
+            }
+          }
+        ],
+        "clues": [
+          {
+            "fr": "{twist.clue}",
+            "en": "{twist.clue}"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "refuge",
+            "when": {
+              "fr": "Le personnage se rend au refuge.",
+              "en": "The character goes to the refuge."
+            }
+          }
+        ]
+      },
+      {
+        "id": "refuge",
+        "title": {
+          "fr": "Le refuge",
+          "en": "The Refuge"
+        },
+        "goal": {
+          "fr": "Ramener {runaway.name} malgré ceux qui veulent sa carte.",
+          "en": "Bring {runaway.name} back despite those who want the card."
+        },
+        "location": {
+          "name": "{refuge.place}",
+          "description": "{refuge.look}"
+        },
+        "notes": {
+          "fr": "{refuge.look} {runaway.name} ne fuit plus, écoute, et raconte. {rival.name} arrive alors avec sa bande et réclame la carte, qui ne sort que d'un mort. Eux aussi sont Hors-la-loi. Pour s'entendre : {twist.terms}. {runaway.name} ne se bat pas. La bande attaque si une tentative échoue ou si on la provoque ; vaincue, elle se rend.",
+          "en": "{refuge.look} {runaway.name} no longer runs, listens, and tells the story. {rival.name} then arrives with the band and claims the card, which only comes out of the dead. They too are Outlaws. To come to terms: {twist.terms}. {runaway.name} does not fight. The band attacks if an attempt fails or if provoked; beaten, it yields."
+        },
+        "npcs": [
+          "quest-runaway",
+          "rival"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Convaincre {rival.name} de renoncer à la carte",
+              "en": "Convincing {rival.name} to give up the card"
+            },
+            "check": {
+              "fr": "Esprit (persuasion), Normal",
+              "en": "Spirit (persuasion), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "persuasion",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "{rival.name} hausse les épaules et rappelle les siens",
+              "en": "{rival.name} shrugs and calls the others back"
+            },
+            "failure": {
+              "fr": "« Une carte est une carte » : le combat éclate",
+              "en": "\"A card is a card\": the fight breaks out"
+            }
+          },
+          {
+            "action": {
+              "fr": "Faire filer {runaway.name} par derrière",
+              "en": "Getting {runaway.name} out the back"
+            },
+            "check": {
+              "fr": "Agilité (discrétion), Difficile",
+              "en": "Agility (stealth), Hard"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Agility",
+              "field": "stealth",
+              "difficulty": "Hard"
+            },
+            "success": {
+              "fr": "la bande fouille un refuge vide",
+              "en": "the band searches an empty refuge"
+            },
+            "failure": {
+              "fr": "une branche casse : le combat éclate",
+              "en": "a branch snaps: the fight breaks out"
+            }
+          }
+        ],
+        "encounters": [
+          {
+            "name": {
+              "fr": "Combat contre les voleurs de cartes",
+              "en": "Fight against the card thieves"
+            },
+            "description": {
+              "fr": "{rival.name} et sa bande ({fight.refuge}), si une tentative échoue ou si on la provoque.",
+              "en": "{rival.name} and the band ({fight.refuge}), if an attempt fails or if provoked."
+            },
+            "foes": "{foes.refuge}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": {
+              "fr": "Les voleurs de cartes écartés ou vaincus",
+              "en": "The card thieves sent away or beaten"
+            },
+            "grants": "{grants.fight.refuge}"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "judgment",
+            "when": {
+              "fr": "{runaway.name} rentre {a:start.name} avec le personnage.",
+              "en": "{runaway.name} goes back to {start.name} with the character."
+            }
+          }
+        ]
+      },
+      {
+        "id": "judgment",
+        "title": {
+          "fr": "Le jugement",
+          "en": "The Judgment"
+        },
+        "goal": {
+          "fr": "Présenter {runaway.name} et décider quoi dire.",
+          "en": "Bring {runaway.name} forward and decide what to say."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "On juge aussitôt (change_location « {giver.placeName} »). {giver.name} paie {bounty} dès que {runaway.name} est là, en vie. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.",
+          "en": "Judgment is given at once (change_location \"{giver.placeName}\"). {giver.name} pays {bounty} as soon as {runaway.name} is there, alive. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter."
+        },
+        "npcs": [
+          "{giver.id}",
+          "quest-runaway"
+        ],
+        "plannedRewards": [
+          {
+            "label": {
+              "fr": "Retour en vie, prime versée",
+              "en": "Return alive, bounty paid"
+            },
+            "grants": "{grants.bounty}"
+          },
+          {
+            "label": "{twist.one}",
+            "grants": "{grants.side}",
+            "choice": "side"
+          },
+          {
+            "label": "{twist.two}",
+            "grants": "{grants.side}",
+            "choice": "side"
+          }
+        ],
+        "rewards": {
+          "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « La carte {de:runaway.name} » accomplie (update_quest).",
+          "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"{runaway.name}'s Card\" completed (update_quest)."
+        },
+        "follows": [
+          "quest-runaway"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,566 @@
+// Generic escort: a load of full mana stones to another settlement, on a road where Outlaws stop carts; what the load really is, is the twist.
+// Four scenes: the departure, the ford where the axle gives, the ambush (they can be talked out of it), the delivery. The carter goes along (follows).
+{
+  "id": "escort",
+  "minLevel": 1,
+  "maxLevel": 20,
+  "travels": true,
+  "maxDays": 4,
+  "people": {
+    "giver": {
+      "at": "start",
+      "pool": "host",
+      "newcomer": true
+    },
+    "receiver": {
+      "at": "destination",
+      "pool": "consignee"
+    }
+  },
+  "fights": [
+    {
+      "id": "ambush",
+      "strength": "moderate",
+      "npc": "robber",
+      "distance": "near",
+      "leaders": [
+        "outlaw"
+      ],
+      "troops": [
+        "outlaw"
+      ]
+    }
+  ],
+  "pools": {
+    "host": [
+      {
+        "id": "quest-host",
+        "name": {
+          "fr": "Aubert Lesage",
+          "en": "Osbert Sayer"
+        },
+        "description": {
+          "fr": "Tient le dépôt de pierres de mana ; compte tout deux fois, dort mal.",
+          "en": "Keeps the mana stone depot; counts everything twice, sleeps badly."
+        }
+      },
+      {
+        "id": "quest-host",
+        "name": {
+          "fr": "Mahaut Grandin",
+          "en": "Maud Granger"
+        },
+        "description": {
+          "fr": "Tient le dépôt de pierres de mana ; voix de foire, tablier plein de clefs.",
+          "en": "Keeps the mana stone depot; a fairground voice, an apron full of keys."
+        }
+      }
+    ],
+    "consignee": [
+      {
+        "id": "quest-consignee",
+        "name": {
+          "fr": "Gilles Fontaine",
+          "en": "Giles Fountain"
+        },
+        "description": {
+          "fr": "Entretient les pompes de l'endroit ; bottes mouillées, soulagement facile.",
+          "en": "Tends the pumps of the place; wet boots, easily relieved."
+        }
+      },
+      {
+        "id": "quest-consignee",
+        "name": {
+          "fr": "Odette Meunier",
+          "en": "Odette Miller"
+        },
+        "description": {
+          "fr": "Entretient les fours de l'endroit ; sourcils roussis, parole brève.",
+          "en": "Tends the ovens of the place; singed eyebrows, few words."
+        }
+      }
+    ],
+    "carter": [
+      {
+        "name": {
+          "fr": "Perrin Charron",
+          "en": "Perrin Wainwright"
+        },
+        "description": {
+          "fr": "Mène la charrette ; parle aux bœufs, se tait avec les gens.",
+          "en": "Drives the cart; talks to the oxen, not to people."
+        }
+      },
+      {
+        "name": {
+          "fr": "Aude Roussel",
+          "en": "Audrey Russell"
+        },
+        "description": {
+          "fr": "Mène la charrette ; chapeau trop grand, connaît chaque ornière.",
+          "en": "Drives the cart; a hat too large, knows every rut."
+        }
+      }
+    ],
+    "robber": [
+      {
+        "name": {
+          "fr": "Main-Froide",
+          "en": "Cold-Hand"
+        },
+        "description": {
+          "fr": "Hors-la-loi qui vit de la route ; gants dépareillés, politesse inquiétante.",
+          "en": "An Outlaw who lives off the road; mismatched gloves, unsettling manners."
+        }
+      },
+      {
+        "name": {
+          "fr": "La Souche",
+          "en": "Stump"
+        },
+        "description": {
+          "fr": "Hors-la-loi qui vit de la route ; épaules de bûcheron, toux d'hiver.",
+          "en": "An Outlaw who lives off the road; a woodcutter's shoulders, a winter cough."
+        }
+      }
+    ],
+    "twist": [
+      {
+        "truth": {
+          "fr": "Les pierres du chargement sont presque vides : {giver.name} les a achetées ainsi, l'a découvert trop tard et espère que personne ne les pèsera avant l'hiver.",
+          "en": "The stones of the load are nearly empty: {giver.name} bought them so, found out too late and hopes nobody will weigh them before winter."
+        },
+        "clue": {
+          "fr": "une pierre sortie de son sac luit à peine, quand une pierre pleine éclaire la main",
+          "en": "a stone out of its bag barely glows, when a full one lights up the hand"
+        },
+        "terms": {
+          "fr": "montrer une pierre presque vide : le butin ne vaut pas une seule blessure",
+          "en": "show a nearly empty stone: the loot is not worth a single wound"
+        },
+        "choice": {
+          "fr": "{receiver.name} tend la main vers les sacs. Dire que les pierres sont presque vides : {receiver.name} remet {side} et réclamera des comptes {a:giver.name}. Se taire : {carter.name}, qui savait, partage {side} de sa cachette, et des pompes s'arrêteront cet hiver.",
+          "en": "{receiver.name} reaches for the bags. Say the stones are nearly empty: {receiver.name} hands over {side} and will ask {giver.name} for an account. Keep quiet: {carter.name}, who knew, gives {side} out of a hidden purse, and pumps will stop this winter."
+        },
+        "one": {
+          "fr": "Pierres vides révélées",
+          "en": "Empty stones revealed"
+        },
+        "two": {
+          "fr": "Pierres vides passées sous silence",
+          "en": "Empty stones kept quiet"
+        }
+      },
+      {
+        "truth": {
+          "fr": "Sous les sacs, {carter.name} cache quelqu'un de sa famille, qui n'a pas pu payer l'impôt et que l'on vendrait demain. {giver.name} l'ignore.",
+          "en": "Under the bags, {carter.name} is hiding a relative who could not pay the tax and would be sold tomorrow. {giver.name} does not know."
+        },
+        "clue": {
+          "fr": "un sac respire, et {carter.name} pose dessus une gourde pleine à chaque halte",
+          "en": "one of the bags is breathing, and {carter.name} sets a full waterskin on it at every halt"
+        },
+        "terms": {
+          "fr": "dire qui se cache là : dans la bande, plus d'un a fui la même vente",
+          "en": "say who is hiding there: more than one of the band fled the same sale"
+        },
+        "choice": {
+          "fr": "{receiver.name} compte un sac de trop. Avouer et plaider pour que l'impôt soit payé en travail : {receiver.name} avance {side} et signe. Laisser le passager filer sans rien dire : {carter.name} donne {side}, toutes ses économies.",
+          "en": "{receiver.name} counts one bag too many. Own up and plead for the tax to be paid in work: {receiver.name} advances {side} and signs. Let the passenger slip away without a word: {carter.name} gives {side}, a life's savings."
+        },
+        "one": {
+          "fr": "Impôt payé en travail",
+          "en": "Tax paid in work"
+        },
+        "two": {
+          "fr": "Passager parti sans bruit",
+          "en": "Passenger gone quietly"
+        }
+      },
+      {
+        "truth": {
+          "fr": "{robber.name} n'est pas là par hasard : {giver.name} a vendu l'heure du départ pour toucher l'assurance de la guilde des Marchands, et le regrette déjà.",
+          "en": "{robber.name} is not there by chance: {giver.name} sold the hour of departure to collect the Merchants' guild's compensation, and already regrets it."
+        },
+        "clue": {
+          "fr": "un ruban rouge noué à la ridelle, que {carter.name} n'a jamais mis là",
+          "en": "a red ribbon tied to the side of the cart, which {carter.name} never put there"
+        },
+        "terms": {
+          "fr": "annoncer que la vente est éventée : {robber.name} n'aime pas les pièges à deux fonds",
+          "en": "say the deal is out: {robber.name} dislikes traps with a second bottom"
+        },
+        "choice": {
+          "fr": "{receiver.name} demande comment la bande savait. Accuser {giver.name} : la guilde des Marchands verse {side}. Parler de malchance et laisser {giver.name} se racheter : {giver.name} fait porter {side} en promettant de ne plus recommencer.",
+          "en": "{receiver.name} asks how the band knew. Accuse {giver.name}: the Merchants' guild pays {side}. Call it bad luck and let {giver.name} make amends: {giver.name} sends {side} with a promise never to do it again."
+        },
+        "one": {
+          "fr": "Trahison dénoncée",
+          "en": "Betrayal exposed"
+        },
+        "two": {
+          "fr": "Seconde chance laissée",
+          "en": "Second chance given"
+        }
+      }
+    ]
+  },
+  "adventure": {
+    "title": {
+      "fr": "Le chargement {de:carter.name}",
+      "en": "{carter.name}'s Load"
+    },
+    "summary": {
+      "fr": "{giver.name}, {a:start.name}, cherche quelqu'un de sûr pour accompagner un chargement de pierres de mana jusqu'{a:destination.name}, {travel}. Prime : {bounty}, payée à l'arrivée.",
+      "en": "{giver.name}, in {start.name}, is looking for someone reliable to go with a load of mana stones to {destination.name}, {travel}. Bounty: {bounty}, paid on arrival."
+    },
+    "hook": {
+      "fr": "La guilde a affiché le contrat {de:giver.name} : deux charrettes n'ont jamais atteint {destination.name} ce mois-ci. {carter.name} part quand même. Prime : {bounty} pour qui arrivera avec le chargement.",
+      "en": "The guild posted {giver.name}'s contract: two carts never reached {destination.name} this month. {carter.name} is leaving all the same. Bounty: {bounty} for whoever arrives with the load."
+    },
+    "background": {
+      "fr": "{twist.truth} {robber.name} arrête les charrettes au passage le plus étroit de la route.",
+      "en": "{twist.truth} {robber.name} stops carts at the narrowest point of the road."
+    },
+    "quest": {
+      "title": {
+        "fr": "Le chargement {de:carter.name}",
+        "en": "{carter.name}'s Load"
+      },
+      "goal": {
+        "fr": "Mener {carter.name} et son chargement {a:destination.name}, où {receiver.name} paiera {bounty}.",
+        "en": "Bring {carter.name} and the load to {destination.name}, where {receiver.name} will pay {bounty}."
+      }
+    },
+    "known": [
+      "{giver.id}"
+    ],
+    "npcs": [
+      "{newcomers}",
+      {
+        "id": "quest-carter",
+        "name": "{carter.name}",
+        "description": "{carter.description}",
+        "attitude": "friendly",
+        "secret": "{twist.truth}"
+      },
+      {
+        "id": "robber",
+        "name": "{robber.name}",
+        "description": "{robber.description}",
+        "attitude": "hostile",
+        "creature": "{leader.ambush}",
+        "secret": {
+          "fr": "Pour s'entendre : {twist.terms}.",
+          "en": "To come to terms: {twist.terms}."
+        }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "departure",
+        "title": {
+          "fr": "Le départ",
+          "en": "The Departure"
+        },
+        "goal": {
+          "fr": "Accepter le contrat et prendre la route.",
+          "en": "Accept the contract and take the road."
+        },
+        "place": "{giver.place}",
+        "notes": {
+          "fr": "{giver.name} montre les sacs sans les ouvrir et répète le prix : {bounty}, payés par {receiver.name} à l'arrivée. Personne d'autre n'a voulu du contrat : à la guilde, on dit que la bande sait toujours quand part une charrette. Pas de combat ici.",
+          "en": "{giver.name} shows the bags without opening them and repeats the price: {bounty}, paid by {receiver.name} on arrival. Nobody else wanted the contract: at the guild, people say the band always knows when a cart leaves. No fight here."
+        },
+        "npcs": [
+          "{giver.id}",
+          "quest-carter"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Sonder {giver.name}",
+              "en": "Sounding out {giver.name}"
+            },
+            "check": {
+              "fr": "Esprit (jauger les gens), Normal",
+              "en": "Spirit (judging people), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "judging-people",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "{giver.name} a hâte de voir partir ce chargement, et honte de cette hâte",
+              "en": "{giver.name} is in a hurry to see this load go, and ashamed of the hurry"
+            },
+            "failure": {
+              "fr": "la fatigue de quelqu'un qui a trop de soucis",
+              "en": "the weariness of someone with too many worries"
+            }
+          }
+        ],
+        "exits": [
+          {
+            "scene": "ford",
+            "when": {
+              "fr": "La charrette quitte {start.name}.",
+              "en": "The cart leaves {start.name}."
+            }
+          }
+        ]
+      },
+      {
+        "id": "ford",
+        "title": {
+          "fr": "L'essieu",
+          "en": "The Axle"
+        },
+        "goal": {
+          "fr": "Remettre la charrette en route.",
+          "en": "Get the cart moving again."
+        },
+        "location": {
+          "name": {
+            "fr": "Le gué aux charrettes",
+            "en": "The Cart Ford"
+          },
+          "description": {
+            "fr": "Un ruisseau large et peu profond ; des ornières pleines d'eau, des saules.",
+            "en": "A broad, shallow stream; ruts full of water, willows."
+          }
+        },
+        "notes": {
+          "fr": "Sur la route {de:start.name} {a:destination.name}, l'essieu cède au milieu du gué. Il faut décharger, donc toucher aux sacs : c'est là qu'on remarque quelque chose, {twist.clue}. {carter.name} ne ment pas à qui demande gentiment. Pas de combat ici : la bande attend plus loin.",
+          "en": "On the road from {start.name} to {destination.name}, the axle gives in the middle of the ford. The cart has to be unloaded, so the bags are handled: that is when something shows, {twist.clue}. {carter.name} does not lie to those who ask kindly. No fight here: the band is waiting farther on."
+        },
+        "follows": [
+          "quest-carter"
+        ],
+        "npcs": [
+          "quest-carter"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Soulever la charrette pour changer l'essieu",
+              "en": "Lifting the cart to change the axle"
+            },
+            "check": {
+              "fr": "Force (forcer), Normal",
+              "en": "Strength (forcing), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Strength",
+              "field": "forcing",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "l'essieu de rechange entre d'un coup, avant la nuit",
+              "en": "the spare axle goes in at once, before nightfall"
+            },
+            "failure": {
+              "fr": "une heure perdue, les pieds dans l'eau froide",
+              "en": "an hour lost, feet in cold water"
+            }
+          },
+          {
+            "action": {
+              "fr": "Observer le chargement",
+              "en": "Looking over the load"
+            },
+            "check": {
+              "fr": "Intelligence (remarquer), Normal",
+              "en": "Intelligence (noticing), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Intelligence",
+              "field": "noticing",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "{twist.clue}",
+              "en": "{twist.clue}"
+            },
+            "failure": {
+              "fr": "des sacs, de la corde, de la boue",
+              "en": "bags, rope, mud"
+            }
+          }
+        ],
+        "clues": [
+          {
+            "fr": "{twist.clue}",
+            "en": "{twist.clue}"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "ambush",
+            "when": {
+              "fr": "La charrette repart.",
+              "en": "The cart sets off again."
+            }
+          }
+        ]
+      },
+      {
+        "id": "ambush",
+        "title": {
+          "fr": "Le passage étroit",
+          "en": "The Narrow Way"
+        },
+        "goal": {
+          "fr": "Passer malgré la bande.",
+          "en": "Get through despite the band."
+        },
+        "location": {
+          "name": {
+            "fr": "Le chemin creux",
+            "en": "The Sunken Lane"
+          },
+          "description": {
+            "fr": "La route s'enfonce entre deux talus de racines ; une charrette y passe, pas deux.",
+            "en": "The road sinks between two banks of roots; one cart gets through, not two."
+          }
+        },
+        "notes": {
+          "fr": "Un arbre barre le chemin creux. {robber.name} en descend et réclame le chargement ; les gens, dit la bande, peuvent partir. Ce sont des Hors-la-loi : la loi ne les protège pas. Ils sont dangereux, et parler vaut mieux à qui est seul. Pour s'entendre : {twist.terms}. {carter.name} ne se bat pas. La bande attaque si l'on refuse sans rien offrir ou si une tentative échoue ; elle se rend une fois vaincue.",
+          "en": "A tree bars the sunken lane. {robber.name} climbs down from it and claims the load; the people, says the band, may leave. They are Outlaws: the law does not protect them. They are dangerous, and whoever is alone had better talk. To come to terms: {twist.terms}. {carter.name} does not fight. The band attacks if refused without any offer or if an attempt fails; it yields once beaten."
+        },
+        "npcs": [
+          "quest-carter",
+          "robber"
+        ],
+        "checks": [
+          {
+            "action": {
+              "fr": "Convaincre {robber.name} de laisser passer la charrette",
+              "en": "Convincing {robber.name} to let the cart through"
+            },
+            "check": {
+              "fr": "Esprit (persuasion), Normal",
+              "en": "Spirit (persuasion), Normal"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Spirit",
+              "field": "persuasion",
+              "difficulty": "Normal"
+            },
+            "success": {
+              "fr": "{robber.name} siffle, et l'arbre est tiré sur le côté",
+              "en": "{robber.name} whistles, and the tree is dragged aside"
+            },
+            "failure": {
+              "fr": "« Assez parlé » : le combat éclate",
+              "en": "\"Enough talk\": the fight breaks out"
+            }
+          },
+          {
+            "action": {
+              "fr": "Repérer les guetteurs et les contourner par le talus",
+              "en": "Spotting the lookouts and going around by the bank"
+            },
+            "check": {
+              "fr": "Agilité (discrétion), Difficile",
+              "en": "Agility (stealth), Hard"
+            },
+            "roll": {
+              "type": "request_check",
+              "attribute": "Agility",
+              "field": "stealth",
+              "difficulty": "Hard"
+            },
+            "success": {
+              "fr": "la charrette est passée quand la bande se retourne",
+              "en": "the cart is through by the time the band turns around"
+            },
+            "failure": {
+              "fr": "un bœuf mugit : le combat éclate",
+              "en": "an ox bellows: the fight breaks out"
+            }
+          }
+        ],
+        "encounters": [
+          {
+            "name": {
+              "fr": "Combat contre la bande",
+              "en": "Fight against the band"
+            },
+            "description": {
+              "fr": "{robber.name} et les siens ({fight.ambush}), si l'on refuse sans rien offrir ou si une tentative échoue.",
+              "en": "{robber.name} and the others ({fight.ambush}), if refused without any offer or if an attempt fails."
+            },
+            "foes": "{foes.ambush}"
+          }
+        ],
+        "plannedRewards": [
+          {
+            "label": {
+              "fr": "La bande écartée, par la parole ou par les armes",
+              "en": "The band out of the way, by words or by arms"
+            },
+            "grants": "{grants.fight.ambush}"
+          }
+        ],
+        "exits": [
+          {
+            "scene": "delivery",
+            "when": {
+              "fr": "La route est libre jusqu'{a:destination.name}.",
+              "en": "The road is clear to {destination.name}."
+            }
+          }
+        ]
+      },
+      {
+        "id": "delivery",
+        "title": {
+          "fr": "La livraison",
+          "en": "The Delivery"
+        },
+        "goal": {
+          "fr": "Livrer le chargement et décider quoi dire.",
+          "en": "Deliver the load and decide what to say."
+        },
+        "place": "{receiver.place}",
+        "notes": {
+          "fr": "{destination.name} (change_location « {receiver.placeName} »). {receiver.name} paie {bounty} dès que les sacs sont à l'abri. {twist.choice} Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions, avant de conclure. Termine sur un court épilogue puis end_chapter.",
+          "en": "{destination.name} (change_location \"{receiver.placeName}\"). {receiver.name} pays {bounty} as soon as the bags are under cover. {twist.choice} The choice is the player's: put the question to them and both ways among your suggestions, before concluding. End with a short epilogue then end_chapter."
+        },
+        "npcs": [
+          "{receiver.id}",
+          "quest-carter"
+        ],
+        "plannedRewards": [
+          {
+            "label": {
+              "fr": "Chargement livré, prime versée",
+              "en": "Load delivered, bounty paid"
+            },
+            "grants": "{grants.bounty}"
+          },
+          {
+            "label": "{twist.one}",
+            "grants": "{grants.side}",
+            "choice": "side"
+          },
+          {
+            "label": "{twist.two}",
+            "grants": "{grants.side}",
+            "choice": "side"
+          }
+        ],
+        "rewards": {
+          "fr": "Un seul des deux paiements de {side}, selon le choix du joueur. Quête « Le chargement {de:carter.name} » accomplie (update_quest).",
+          "en": "Only one of the two payments of {side}, depending on the player's choice. Quest \"{carter.name}'s Load\" completed (update_quest)."
+        }
+      }
+    ]
+  }
+}

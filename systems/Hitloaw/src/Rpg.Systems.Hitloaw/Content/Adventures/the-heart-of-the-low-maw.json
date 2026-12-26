@@ -1,0 +1,417 @@
+// The end of the open campaign arvance-hunters (its final goal; never on the board): two level 7 characters and those who go down with them (follows): two hunters
+// of level 5, who fight at the party's side, and a clerk who does not.
+// Fights: two Kobold Diggers of floor 2 (avoidable), then the guardian of the heart: a party of two has no chance without the hunters and wins with them;
+// a hero alone with them has about three chances in five (ArvanceTests).
+// Destroying the heart or leaving it: the GM is told neither what a job would make of it, nor of any secret one.
+{
+  "id": "the-heart-of-the-low-maw",
+  "title": {
+    "fr": "Le cœur de la Gueule-Basse",
+    "en": "The Heart of the Low Maw"
+  },
+  "world": "arvance",
+  "summary": {
+    "fr": "La guilde avoue enfin ce qu'elle cachait et réunit une équipe pour descendre au bout de la Gueule-Basse. La fin de la campagne « Les chasseurs d'Arvance », pour deux personnages de niveau 7 et ceux qui descendent avec eux.",
+    "en": "The guild at last admits what it was hiding and gathers a team to go down to the end of the Low Maw. The end of the campaign \"The Hunters of Arvance\", for two level 7 characters and those who go down with them."
+  },
+  "level": 7,
+  "partySize": 2,
+  "hook": {
+    "fr": "Lysa a fermé la porte de la guilde et posé sur la table un second registre, que personne n'avait vu. « La Gueule-Basse grandit, dit-elle. Nous le savons depuis deux ans. » Deux chasseurs attendent, déjà équipés, et une greffière avec une lanterne. Il manque quelqu'un que les autres suivront.",
+    "en": "Lysa has closed the guild's door and laid on the table a second register nobody had seen. \"The Low Maw is growing,\" she says. \"We have known for two years.\" Two hunters are waiting, already equipped, and a clerk with a lantern. What is missing is someone the others will follow."
+  },
+  "background": {
+    "fr": "La Gueule-Basse n'a que trois étages, mais son cœur bat trop vite : il grandit, prend des gens et laisse sortir ses monstres. Tant que son gardien, une Araignée des cavernes énorme, veille sur lui, rien ne l'arrêtera avant qu'il déborde sur Trois-Puits et Corvelle. La guilde s'est tue de peur que les chasseurs s'en aillent, et avec eux les pierres de mana. Les trois volontaires descendent pour les leurs, pas pour une solde : Ranulf est né à Trois-Puits, Hedda y a perdu son frère, et Matheline a signé le faux registre.",
+    "en": "The Low Maw has only three floors, but its heart beats too fast: it grows, takes people and lets its monsters out. As long as its guardian, a huge Cave Spider, watches over it, nothing will stop it before it overflows onto Threewells and Corvelle. The guild kept quiet for fear that the hunters would leave, and the mana stones with them. The three volunteers go down for their own people, not for pay: Ranulf was born in Threewells, Hedda lost her brother there, and Matheline signed the false register."
+  },
+  "quest": {
+    "title": {
+      "fr": "Faire taire la Gueule-Basse",
+      "en": "Silence the Low Maw"
+    },
+    "goal": {
+      "fr": "Descendre au troisième étage de la Gueule-Basse, vaincre le gardien et décider du sort du cœur.",
+      "en": "Go down to the third floor of the Low Maw, defeat the guardian and decide the fate of the heart."
+    }
+  },
+  "known": [
+    "lysa"
+  ],
+  "npcs": [
+    {
+      "id": "ranulf",
+      "name": {
+        "fr": "Ranulf",
+        "en": "Ranulf"
+      },
+      "attitude": "friendly",
+      "creature": "warrior-5",
+      "description": {
+        "fr": "Un guerrier de trente-cinq ans né à Trois-Puits, bouclier cabossé, qui compte les gens avant de compter les monstres.",
+        "en": "A warrior of thirty-five born in Threewells, his shield dented, who counts people before he counts monsters."
+      }
+    },
+    {
+      "id": "hedda",
+      "name": {
+        "fr": "Hedda",
+        "en": "Hedda"
+      },
+      "attitude": "friendly",
+      "creature": "swordsman-5",
+      "description": {
+        "fr": "Une bretteuse de vingt-huit ans, un ruban d'homme noué au poignet, qui n'élève jamais la voix.",
+        "en": "A swordswoman of twenty-eight, a man's ribbon tied around her wrist, who never raises her voice."
+      },
+      "secret": {
+        "fr": "Le ruban était à son frère, disparu à l'étage 2 ; la guilde lui a parlé d'un accident.",
+        "en": "The ribbon was her brother's, lost on floor 2; the guild told her it was an accident."
+      }
+    },
+    {
+      "id": "matheline",
+      "name": {
+        "fr": "Matheline",
+        "en": "Matheline"
+      },
+      "attitude": "friendly",
+      "description": {
+        "fr": "Une greffière de quarante ans aux doigts tachés d'encre, qui tenait les comptes de la guilde et n'en dort plus ; elle n'a jamais porté d'arme.",
+        "en": "A clerk of forty with ink-stained fingers, who kept the guild's accounts and no longer sleeps for it; she has never carried a weapon."
+      },
+      "secret": {
+        "fr": "C'est elle qui a signé le faux registre ; elle l'avouera à Hedda avant le dernier étage si personne ne le fait.",
+        "en": "She is the one who signed the false register; she will admit it to Hedda before the last floor if nobody else does."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "second-register",
+      "title": {
+        "fr": "Le second registre",
+        "en": "The Second Register"
+      },
+      "goal": {
+        "fr": "Entendre l'aveu de la guilde et décider de descendre.",
+        "en": "Hear the guild's confession and decide to go down."
+      },
+      "place": "explorers-guild",
+      "notes": {
+        "fr": "Lysa lit les chiffres sans lever les yeux : les disparus, les étages qui s'allongent, les monstres vus dehors. Elle promet 1 d'or à chacun et, surtout, que le registre sera affiché. Ranulf et Hedda descendront avec le personnage et se battront à ses côtés, sans solde ; Matheline porte la lanterne et ne se bat pas. Le gardien est une Araignée des cavernes énorme : son venin tue après le combat, des antidotes valent mieux que de l'or (Orsen en vend au marché). Pas de combat ici.",
+        "en": "Lysa reads the figures without looking up: the missing, the floors growing longer, the monsters seen outside. She promises 1 gold to each and, above all, that the register will be posted. Ranulf and Hedda will go down with the character and fight at their side, without pay; Matheline carries the lantern and does not fight. The guardian is a huge Cave Spider: its venom kills after the fight, antidotes are worth more than gold (Orsen sells some at the market). No fight here."
+      },
+      "npcs": [
+        "lysa",
+        "ranulf",
+        "hedda",
+        "matheline"
+      ],
+      "checks": [
+        {
+          "action": {
+            "fr": "Obtenir de Lysa toute la vérité",
+            "en": "Getting the whole truth out of Lysa"
+          },
+          "check": {
+            "fr": "Esprit (persuasion), Normal",
+            "en": "Spirit (persuasion), Normal"
+          },
+          "roll": {
+            "type": "request_check",
+            "attribute": "Spirit",
+            "field": "persuasion",
+            "difficulty": "Normal"
+          },
+          "success": {
+            "fr": "le registre donne la place du cœur : derrière la troisième salle, là où les toiles sont les plus épaisses",
+            "en": "the register gives the place of the heart: behind the third room, where the webs are thickest"
+          },
+          "failure": {
+            "fr": "elle dit l'essentiel et se tait sur les noms",
+            "en": "she says the essentials and keeps quiet about the names"
+          }
+        }
+      ],
+      "exits": [
+        {
+          "scene": "descent",
+          "when": {
+            "fr": "L'équipe se met en route pour la Gueule-Basse.",
+            "en": "The team sets out for the Low Maw."
+          }
+        }
+      ]
+    },
+    {
+      "id": "descent",
+      "title": {
+        "fr": "Les couloirs qui s'allongent",
+        "en": "The Lengthening Corridors"
+      },
+      "goal": {
+        "fr": "Atteindre l'étage 3 sans s'épuiser.",
+        "en": "Reach floor 3 without wearing out."
+      },
+      "place": "low-maw-2",
+      "notes": {
+        "fr": "Les cartes de la guilde ne valent plus rien : les couloirs ont pris vingt pas en un mois. Les boss des deux premiers étages ont été vaincus ce matin par des chasseurs qui n'iront pas plus loin. Des Kobolds fouisseurs creusent en travers du chemin ; on peut les combattre ou les contourner. La salle calme permet une pause : c'est là que Matheline avoue, et que Hedda se tait longtemps.",
+        "en": "The guild's maps are worthless now: the corridors have gained twenty steps in a month. The bosses of the first two floors were beaten this morning by hunters who will go no farther. Kobold Diggers are digging across the way; they can be fought or avoided. The calm room allows a pause: that is where Matheline confesses, and where Hedda says nothing for a long while."
+      },
+      "follows": [
+        "ranulf",
+        "hedda",
+        "matheline"
+      ],
+      "npcs": [
+        "ranulf",
+        "hedda",
+        "matheline"
+      ],
+      "checks": [
+        {
+          "action": {
+            "fr": "Contourner les galeries des Kobolds",
+            "en": "Going around the Kobolds' galleries"
+          },
+          "check": {
+            "fr": "Intelligence (labyrinthes), Normal",
+            "en": "Intelligence (labyrinths), Normal"
+          },
+          "roll": {
+            "type": "request_check",
+            "attribute": "Intelligence",
+            "field": "labyrinths",
+            "difficulty": "Normal"
+          },
+          "success": {
+            "fr": "un couloir neuf, encore tiède, mène droit à l'escalier (récompense « Kobolds évités » atteinte)",
+            "en": "a new corridor, still warm, leads straight to the stairs (reward \"Kobolds avoided\" reached)"
+          },
+          "failure": {
+            "fr": "la galerie s'ouvre sous les pieds : ils sont là (start_combat)",
+            "en": "the gallery opens underfoot: there they are (start_combat)"
+          }
+        },
+        {
+          "action": {
+            "fr": "Aider Hedda et Matheline à se parler",
+            "en": "Helping Hedda and Matheline talk to each other"
+          },
+          "check": {
+            "fr": "Esprit (juger les gens), Facile",
+            "en": "Spirit (judging people), Easy"
+          },
+          "roll": {
+            "type": "request_check",
+            "attribute": "Spirit",
+            "field": "judging-people",
+            "difficulty": "Easy"
+          },
+          "success": {
+            "fr": "Hedda noue le ruban au poignet de Matheline : elles descendront ensemble",
+            "en": "Hedda ties the ribbon around Matheline's wrist: they will go down together"
+          },
+          "failure": {
+            "fr": "elles marcheront loin l'une de l'autre",
+            "en": "they will walk far apart"
+          }
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Combat contre les Kobolds fouisseurs",
+            "en": "Fight against the Kobold Diggers"
+          },
+          "description": {
+            "fr": "Deux Kobolds fouisseurs d'étage 2.",
+            "en": "Two Kobold Diggers of floor 2."
+          },
+          "foes": [
+            {
+              "creature": "kobold-digger-2",
+              "count": 2,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Kobolds évités",
+            "en": "Kobolds avoided"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 120
+            }
+          ],
+          "avoids": "Combat contre les Kobolds fouisseurs"
+        }
+      ],
+      "exits": [
+        {
+          "scene": "heart",
+          "when": {
+            "fr": "L'équipe descend à l'étage 3.",
+            "en": "The team goes down to floor 3."
+          }
+        }
+      ]
+    },
+    {
+      "id": "heart",
+      "title": {
+        "fr": "Le gardien",
+        "en": "The Guardian"
+      },
+      "goal": {
+        "fr": "Vaincre le gardien du cœur.",
+        "en": "Defeat the guardian of the heart."
+      },
+      "place": "low-maw-3",
+      "notes": {
+        "fr": "Une seule salle, immense, tendue de toiles ; derrière elles, une lueur bat comme un pouls. Le gardien descend du plafond sans un bruit : c'est un boss, seul, et il ne quitte pas la salle. Rien n'oblige à se battre aussitôt : on peut observer, remonter jusqu'à la salle calme et revenir. Qui fuit n'est pas poursuivi. Ne facilite pas ce combat, mais laisse le personnage et les siens s'y préparer.",
+        "en": "A single room, immense, hung with webs; behind them, a glow beats like a pulse. The guardian comes down from the ceiling without a sound: it is a boss, alone, and it does not leave the room. Nothing forces a fight at once: they may watch, go back up to the calm room and return. Whoever flees is not pursued. Do not make this fight easier, but let the character and their people prepare for it."
+      },
+      "npcs": [
+        "ranulf",
+        "hedda",
+        "matheline"
+      ],
+      "checks": [
+        {
+          "action": {
+            "fr": "S'approcher sans toucher une toile",
+            "en": "Drawing near without touching a web"
+          },
+          "check": {
+            "fr": "Agilité (discrétion), Difficile",
+            "en": "Agility (stealth), Hard"
+          },
+          "roll": {
+            "type": "request_check",
+            "attribute": "Agility",
+            "field": "stealth",
+            "difficulty": "Hard"
+          },
+          "success": {
+            "fr": "le gardien leur tourne le dos",
+            "en": "the guardian has its back to them"
+          },
+          "failure": {
+            "fr": "un fil vibre, et il se retourne",
+            "en": "a thread quivers, and it turns around"
+          },
+          "surprise": "foes"
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Combat contre le gardien du cœur",
+            "en": "Fight against the guardian of the heart"
+          },
+          "description": {
+            "fr": "Une Araignée des cavernes, gardienne du cœur à l'étage 3.",
+            "en": "A Cave Spider, guardian of the heart on floor 3."
+          },
+          "foes": [
+            {
+              "creature": "guardian-cave-spider-3",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "choice",
+          "when": {
+            "fr": "Le gardien est vaincu.",
+            "en": "The guardian is defeated."
+          }
+        }
+      ]
+    },
+    {
+      "id": "choice",
+      "title": {
+        "fr": "Ce qui bat",
+        "en": "What Beats"
+      },
+      "goal": {
+        "fr": "Décider du sort du cœur.",
+        "en": "Decide the fate of the heart."
+      },
+      "place": "low-maw-3",
+      "notes": {
+        "fr": "Derrière les toiles, un orbe de la taille d'un poing bat lentement. Sans gardien, il ne grandira plus. Le détruire fait mourir la Gueule-Basse : plus de monstres, plus de disparus, et plus de pierres de mana pour Corvelle. Le laisser, affaibli et surveillé, garde le labyrinthe en vie : les chasseurs auront du travail, et il faudra ne plus jamais mentir sur lui. Hedda veut le détruire, Ranulf hésite, Matheline ne se sent plus le droit de parler. Le choix revient au joueur : pose-lui la question et mets les deux possibilités parmi tes suggestions. Aucun des deux choix n'est le mauvais.",
+        "en": "Behind the webs, an orb the size of a fist beats slowly. Without a guardian, it will grow no more. Destroying it kills the Low Maw: no more monsters, no more missing, and no more mana stones for Corvelle. Leaving it, weakened and watched, keeps the labyrinth alive: the hunters will have work, and nobody must ever lie about it again. Hedda wants it destroyed, Ranulf hesitates, Matheline no longer feels entitled to speak. The choice is the player's: put the question to them and both ways among your suggestions. Neither choice is the wrong one."
+      },
+      "npcs": [
+        "ranulf",
+        "hedda",
+        "matheline"
+      ],
+      "exits": [
+        {
+          "scene": "register-posted",
+          "when": {
+            "fr": "Le personnage a décidé, et l'équipe remonte.",
+            "en": "The character has decided, and the team goes back up."
+          }
+        }
+      ]
+    },
+    {
+      "id": "register-posted",
+      "title": {
+        "fr": "Le registre affiché",
+        "en": "The Register Posted"
+      },
+      "goal": {
+        "fr": "Rentrer et tenir la guilde à sa parole.",
+        "en": "Go home and hold the guild to its word."
+      },
+      "place": "explorers-guild",
+      "notes": {
+        "fr": "Lysa cloue elle-même les pages sur la porte de la guilde (change_location « La guilde des Explorateurs »). On les lit à voix haute ; quelqu'un pleure un nom. Elle paie 1 d'or par personne, puis demande au personnage ce qu'il a fait du cœur, et l'écrit. Termine sur un court épilogue puis end_chapter.",
+        "en": "Lysa nails the pages to the guild's door herself (change_location \"The Explorers' guild\"). They are read aloud; someone weeps for a name. She pays 1 gold to each, then asks the character what became of the heart, and writes it down. End with a short epilogue then end_chapter."
+      },
+      "npcs": [
+        "lysa",
+        "ranulf",
+        "hedda",
+        "matheline"
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "La Gueule-Basse réduite au silence",
+            "en": "The Low Maw silenced"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 700
+            },
+            {
+              "type": "give_money",
+              "amount": 2,
+              "currency": "gold"
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "Quête « Faire taire la Gueule-Basse » accomplie (update_quest).",
+        "en": "Quest \"Silence the Low Maw\" completed (update_quest)."
+      }
+    }
+  ]
+}

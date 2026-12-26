@@ -32,6 +32,12 @@ public sealed class FakeRules : IGameRules
     /// <summary>The generic quests (<see cref="IGameRules.Quests"/>); null: none.</summary>
     public Rpg.Game.Quests.IQuestRules? Quests { get; init; }
 
+    /// <summary>The states the hero may be in (<see cref="IGameRules.HeroStates"/>).</summary>
+    public IReadOnlyList<HeroState> HeroStates { get; init; } = [];
+
+    /// <summary>Ids of the states the hero is in now (<see cref="IPartyRules.HeroStates"/>).</summary>
+    public List<string> InStates { get; } = [];
+
     /// <summary>Adds an action without parameters of that name.</summary>
     public string? ActionNamed { get; init; }
 
@@ -47,7 +53,7 @@ public sealed class FakeRules : IGameRules
 
     public IPlayerCharacter LoadCharacter(JsonElement state) => new FakeCharacter(state.Deserialize<FakeCharacter.State>()!);
 
-    public IPartyRules Party(Party party) => new FakeParty(party, Challenge, Surveyed, OnTheWay);
+    public IPartyRules Party(Party party) => new FakeParty(party, Challenge, Surveyed, OnTheWay, InStates);
 
     /// <summary>What happens on every journey (<see cref="IPartyRules.TravelEvents"/>).</summary>
     public IReadOnlyList<TravelEvent> OnTheWay { get; init; } = [];
@@ -65,8 +71,10 @@ public sealed class FakeRules : IGameRules
 
     /// <summary>The party of a <see cref="FakeCharacter"/>: everything is asked of the hero.</summary>
     private sealed class FakeParty(Party party, Func<Party, Rpg.Game.Adventures.Adventure, Challenge?>? challenge, List<RuledPlace> surveyed,
-        IReadOnlyList<TravelEvent> onTheWay) : IPartyRules
+        IReadOnlyList<TravelEvent> onTheWay, List<string> states) : IPartyRules
     {
+        public IReadOnlyList<string> HeroStates => states;
+
         public IReadOnlyList<TravelEvent> TravelEvents(Journey journey, IRandomSource random) => onTheWay;
 
         public Party Party => party;

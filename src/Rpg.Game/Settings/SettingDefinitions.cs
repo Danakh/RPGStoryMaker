@@ -399,11 +399,24 @@ public sealed record CampaignDefinition : SettingLayer
     /// <summary>When its adventures are offered, their deadline, and what their success or failure changes in the world (option <see cref="GameOptions.Threats"/>).</summary>
     public IReadOnlyList<QuestRule> QuestRules { get; init; } = [];
 
+    /// <summary>What the states the rules put the hero in change in the world (option <see cref="GameOptions.Threats"/>).</summary>
+    public IReadOnlyList<StateRule> StateRules { get; init; } = [];
+
     /// <summary>What an open-world campaign leads to: milestones, and one final goal that ends it.</summary>
     public IReadOnlyList<CampaignGoal> Goals { get; init; } = [];
 
     /// <summary>Where the hero's first companion comes from; null: the events of purpose "companion", in the first adventures.</summary>
     public FirstCompanion? FirstCompanion { get; init; }
+
+    /// <summary>Every condition the campaign reads, whatever it is written on.</summary>
+    public IEnumerable<WorldCondition> Conditions() =>
+    [
+        .. QuestRules.SelectMany(r => r.When),
+        .. (OpenWorld?.Generic?.Frames ?? []).SelectMany(g => g.When),
+        .. Events.SelectMany(e => e.When),
+        .. Goals.SelectMany(g => g.When.Concat(g.Setbacks.SelectMany(s => s.When.Concat(s.Require)))),
+        .. Factions.SelectMany(f => f.Threat?.Until ?? []),
+    ];
 
     public QuestRule? RuleOf(string adventureId) => QuestRules.FirstOrDefault(r => r.Quest == adventureId);
 
@@ -441,6 +454,9 @@ public sealed record CampaignDefinition : SettingLayer
         foreach (var twice in QuestRules.GroupBy(c => c.Quest).Where(g => g.Count() > 1))
             errors.Add($"{Id}: rule of the quest \"{twice.Key}\" written twice.");
         errors.AddRange(QuestRules.SelectMany(r => r.Errors(this, setting)));
+        foreach (var twice in StateRules.GroupBy(r => r.State).Where(g => g.Count() > 1))
+            errors.Add($"{Id}: rule of the state \"{twice.Key}\" written twice.");
+        errors.AddRange(StateRules.SelectMany(r => r.Errors(this, setting, rules)));
         if (Goals.Count > 0 && OpenWorld is null)
             errors.Add($"{Id}: only an open-world campaign has \"goals\".");
         if (Goals.Count(g => g.Final) > 1)
@@ -597,6 +613,12 @@ public sealed class ResolvedSetting
         }
         foreach (var written in Events)
             errors.AddRange(written.Errors(this, rules));
+        if (rules is not null)
+        {
+            var read = (Campaign?.Conditions() ?? []).Concat(World.Events.SelectMany(e => e.When)).Concat(World.Factions.SelectMany(f => f.Threat?.Until ?? []));
+            foreach (var state in read.Select(c => c.State).OfType<string>().Distinct().Where(id => rules.HeroStates.All(s => s.Id != id)))
+                errors.Add($"{owner}: a condition is about the unknown state \"{state}\" (known: {(rules.HeroStates.Count == 0 ? "none" : string.Join(", ", rules.HeroStates.Select(s => s.Id)))}).");
+        }
         foreach (var layer in new SettingLayer?[] { World, Campaign }.OfType<SettingLayer>())
         {
             foreach (var id in layer.Known.Where(id => FindLocation(id) is null && FindNpc(id) is null))

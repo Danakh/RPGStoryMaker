@@ -185,6 +185,9 @@ public interface IPartyRules
     /// </summary>
     LocalizedText TakeNews() => LocalizedText.Empty;
 
+    /// <summary>Ids of the states the hero is in now, among those of the system (<see cref="IGameRules.HeroStates"/>). None by default.</summary>
+    IReadOnlyList<string> HeroStates => [];
+
     /// <summary>
     /// A short note on the party's situation for the end of the GM conversation (e.g. "nobody sees anything: darkness"), where
     /// small models heed it; empty when there is nothing to stress. Empty by default.
@@ -295,6 +298,10 @@ public sealed class SoloPartyRules(Party party) : IPartyRules
 {
     public Party Party { get; } = party;
 }
+
+/// <summary>A state the rules may put the hero in, for good or until they lift it (<see cref="IGameRules.HeroStates"/>).</summary>
+/// <param name="Id">The id the content names it by.</param>
+public sealed record HeroState(string Id, LocalizedText Name);
 
 /// <summary>A place of the game with the rule system's own data (<see cref="IPartyRules.Survey"/>).</summary>
 /// <param name="Id">The place's id in the game (that of <see cref="World.Surroundings.Area"/> and <see cref="World.Surroundings.Place"/>).</param>

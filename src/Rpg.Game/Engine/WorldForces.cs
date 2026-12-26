@@ -17,6 +17,8 @@ internal sealed class WorldForces(GameEngine engine) : EnginePart(engine)
 
     private bool Holds(WorldCondition condition)
     {
+        if (condition.State is { } state)
+            return PartyRules.HeroStates.Contains(state) == condition.Done;
         if (condition.Goal is { } goal)
             return Session.Goals.Reached.Contains(goal) == condition.Done;
         if (condition.Quest is { } quest)
@@ -90,6 +92,28 @@ internal sealed class WorldForces(GameEngine engine) : EnginePart(engine)
             : campaign?.OpenWorld?.Generic?.Frames.FirstOrDefault(f => f.Frame == QuestDirector.FrameOf(id)) is { } generic ? success ? generic.OnSuccess : generic.OnFailure
             : [];
         Show(Apply(effects), outputs);
+    }
+
+    /// <summary>
+    /// The rules put the hero in a state, or lifted it, since the last turn: what the campaign says it changes. Without the option, nothing is
+    /// counted, so that turning it on later catches up.
+    /// </summary>
+    public void WatchStates(TurnOutputs outputs)
+    {
+        if (!Session.Options.Threats || Session.Setting?.Campaign is not { StateRules: { Count: > 0 } rules })
+            return;
+        var now = PartyRules.HeroStates;
+        foreach (var rule in rules)
+        {
+            bool isIn = now.Contains(rule.State);
+            if (isIn == Session.HeroStates.Contains(rule.State))
+                continue;
+            if (isIn)
+                Session.HeroStates.Add(rule.State);
+            else
+                Session.HeroStates.Remove(rule.State);
+            Show(Apply(isIn ? rule.OnGained : rule.OnLost), outputs);
+        }
     }
 
     /// <summary>What <see cref="Apply"/> returned, when nothing else carries it: shown, logged and told to the GM.</summary>

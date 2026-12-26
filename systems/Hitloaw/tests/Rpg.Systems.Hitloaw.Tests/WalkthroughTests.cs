@@ -43,6 +43,8 @@ public class WalkthroughTests
     [Theory]
     [InlineData("the-siege-of-threewells", "Maren", Language.French, 19)]
     [InlineData("the-siege-of-threewells", "Ilwen", Language.English, 20)]
+    [InlineData("the-heart-of-the-low-maw", "Maren", Language.English, 21)]
+    [InlineData("the-heart-of-the-low-maw", "Sive", Language.French, 22)]
     public Task TheAdventureOfAnEvent_IsPlayedToItsEnd(string adventure, string name, Language language, int seed) => Walk(adventure, name, language, seed);
 
     /// <summary>The open world, by a hero alone: an event gives them a first companion, a slave of theirs or someone free, before long.</summary>
@@ -85,7 +87,7 @@ public class WalkthroughTests
         Assert.Equal(companion.Name == "Elswyth" ? null : Rpg.Game.Rules.Party.HeroId, companion.Owner);
     }
 
-    private static CharacterSheet AtLevel(CharacterSheet sheet, int level) =>
+    internal static CharacterSheet AtLevel(CharacterSheet sheet, int level) =>
         sheet.Level >= level ? sheet : sheet with { Jobs = new Dictionary<string, JobLevel>(sheet.Jobs) { [sheet.ActiveJob] = new(level) }, Money = Math.Max(sheet.Money, level * Terms.CopperPerGold) };
 
     /// <summary>The party an adventure advises for <paramref name="hero"/>: its level, and as many other pregenerated characters as it needs.</summary>

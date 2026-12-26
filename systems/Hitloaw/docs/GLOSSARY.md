@@ -120,6 +120,7 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 | Greater Group Heal, Purification | Soin de groupe supérieur, Purification |
 | Empty Hand, Serenity | Main vide, Sérénité |
 | Renown | Renom |
+| Notoriety, price on their head | Notoriété, tête mise à prix (campaign of Arvance) |
 
 ## Combat and magic
 

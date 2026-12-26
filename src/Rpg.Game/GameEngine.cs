@@ -516,6 +516,8 @@ public sealed class GameEngine
             outputs.Note(news);
             Sync();
         }
+        if (Encounter is null && !IsOver)
+            Forces.WatchStates(outputs);
         Quests.Refresh(outputs);
         Inputs.Complete(outputs);
         return new(outputs, [.. Session.PendingRolls], Encounter is not null, AwaitsPlayer ? [.. Session.Remaining] : [],
