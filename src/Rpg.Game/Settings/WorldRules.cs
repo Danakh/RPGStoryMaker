@@ -205,10 +205,7 @@ public sealed record GenericQuests
             yield return $"{where}: the frame \"{twice.Key}\" is listed twice.";
         foreach (var frame in Frames)
         {
-            var at = $"{where}, frame \"{frame.Frame}\"";
-            if (rules?.Quests is { } known && !known.Frames.Any(f => f.Id == frame.Frame))
-                yield return $"{at}: unknown.";
-            foreach (var error in frame.When.SelectMany(c => c.Errors(at, setting)).Concat(frame.OnSuccess.Concat(frame.OnFailure).SelectMany(e => e.Errors(at, setting))))
+            foreach (var error in frame.Errors(where, setting, rules))
                 yield return error;
         }
     }
@@ -225,6 +222,15 @@ public sealed record GenericQuestRule
     public LocalizedText? Background { get; init; }
     public IReadOnlyList<WorldEffect> OnSuccess { get; init; } = [];
     public IReadOnlyList<WorldEffect> OnFailure { get; init; } = [];
+
+    public IEnumerable<string> Errors(string owner, ResolvedSetting setting, IGameRules? rules)
+    {
+        var where = $"{owner}, frame \"{Frame}\"";
+        if (rules is not null && rules.Quests?.Frames.Any(f => f.Id == Frame) != true)
+            yield return $"{where}: unknown.";
+        foreach (var error in When.SelectMany(c => c.Errors(where, setting)).Concat(OnSuccess.Concat(OnFailure).SelectMany(e => e.Errors(where, setting))))
+            yield return error;
+    }
 }
 
 /// <summary>A quest an event forces on the hero (<see cref="SettingEventOutcome.Imposed"/>). One at a time, with a respite after it (<see cref="OpenWorldDefinition.Respite"/>).</summary>

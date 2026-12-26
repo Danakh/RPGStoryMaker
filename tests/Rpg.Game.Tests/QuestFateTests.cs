@@ -275,6 +275,48 @@ public class QuestFateTests
     }
 
     [Fact]
+    public async Task AnEventThatRepeats_ImposesANewGenericQuestEachTime()
+    {
+        var summons = Campaign.Events[0];
+        CampaignDefinition Hunted(GenericQuestRule quest) => Campaign with
+        {
+            QuestRules = [],
+            Events = [summons with { RepeatDays = 1, Steps = [summons.Steps[0] with { Outcomes = [summons.Steps[0].Outcomes[0] with { Quest = null, Generic = quest }] }] }],
+        };
+        var price = new GenericQuestRule { Frame = "feud", Background = new("Les chasseurs.", "The hunters."), OnFailure = [new() { Standing = "infamy", Add = 1 }], OnSuccess = [new() { Standing = "infamy", Add = 2 }] };
+        Assert.Empty(Errors(Hunted(price)));
+        Assert.Contains(Errors(Hunted(price with { OnFailure = [] })), e => e.Contains("costs nothing"));
+        Assert.Contains(Errors(Hunted(price with { Frame = "lost" })), e => e.Contains("frame \"lost\": unknown"));
+
+        var engine = NewGame(Hunted(price), Gm(Stay, "The harbor."), Gm(Stay, "He reads."), Gm(Stay, "Again."), Summary, Summary, Gm("Hold", "The hold."), Gm(Over, "Done."),
+            Gm("Hold", "Over."), Summary, Summary, Gm(Stay, "Home."));
+        await engine.StartAsync();
+        engine.Forces.Apply([new() { Standing = "infamy", Add = 1 }]);
+        engine.Events.Reach(EventMoment.Town, new TurnOutputs(null));
+        await engine.PlayAsync("listen");
+        var first = engine.TownChoices[0];
+        Assert.Equal(("quest-feud-1", true), (first.Adventure.Id, first.Imposed));
+        // The board is drawn again: the forced quest is not one of its offers.
+        engine.Town.DrawBoard();
+        Assert.Equal("quest-feud-1", engine.TownChoices[0].Adventure.Id);
+        await engine.ForceProgressAsync("refuse:quest-feud-1");
+        Assert.Equal(2, Infamy(engine));
+        Assert.Empty(engine.Session.Quests.Given);
+
+        engine.Session.Story.Time += OpenWorldDefinition.DefaultRespite * GameTime.MinutesPerDay;
+        engine.Events.Reach(EventMoment.Town, new TurnOutputs(null));
+        await engine.PlayAsync("listen");
+        Assert.Equal("quest-feud-2", engine.TownChoices[0].Adventure.Id);
+        Assert.Equal("quest-feud-2", GameRepository.Deserialize(GameRepository.Serialize(engine.Session)).Quests.Given.Keys.Single());
+        await engine.ForceProgressAsync("town:quest-feud-2");
+        Assert.Equal(["quest-feud-2"], engine.Session.Quests.Taken);
+        await engine.PlayAsync("I fight.");
+        Assert.Equal(["quest-feud-2"], engine.Session.CompletedAdventures);
+        Assert.Equal(4, Infamy(engine));
+        Assert.True(engine.Session.Events.Begun[^1].Ended);
+    }
+
+    [Fact]
     public async Task GenericQuests_FillTheBoard_WithTheirEffects()
     {
         var campaign = Campaign with

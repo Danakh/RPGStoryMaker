@@ -66,23 +66,20 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         // The offers nobody took leave their place in the setting to the new ones: only what was played stays in the save.
         var free = new Queue<string>(State.Offers);
         State.Offers.Clear();
-        IReadOnlyList<int> levels = [.. Party.Living.Select(m => m.Character.Level ?? 1)];
-        var random = new SeededRandomSource(Session.Seed ^ (0x9E3779B97F4A7C15UL * (ulong)(State.Filled + 1)));
-        var played = State.Taken.SelectMany(t => State.Drawn.GetValueOrDefault(t) ?? []).ToHashSet(StringComparer.Ordinal);
+        var random = FillRandom();
+        var played = Played();
         // The frames least played first, so that two escorts do not follow each other while something else is left.
         foreach (var frame in frames.OrderBy(f => State.Taken.Count(t => FrameOf(t) == f.Id))
             .ThenBy(_ => random.NextInt(0, 1_000_000)).ToList())
         {
             if (State.Offers.Count == most)
                 break;
-            var id = $"{Prefix}{frame.Id}-{State.Filled + 1}";
-            if (QuestFiller.Fill(frame, Rules, new QuestRequest(setting, Session.World, settlement, levels, (ulong)random.NextInt(1, int.MaxValue), id, played)) is not { } quest)
+            if (Make(frame, setting, settlement, random, played, background?.Invoke(frame)) is not { } quest)
                 continue;
-            var adventure = background?.Invoke(frame) is { } added
-                ? quest.Adventure with { Background = LocalizedText.Create(l => quest.Adventure.Background[l] + " " + added[l]) } : quest.Adventure;
+            var adventure = quest.Adventure;
             State.Filled++;
-            State.Offers.Add(id);
-            State.Drawn[id] = quest.Drawn;
+            State.Offers.Add(adventure.Id);
+            State.Drawn[adventure.Id] = quest.Drawn;
             var adventures = Session.Setting!.Adventures;
             if (free.TryDequeue(out var old) && adventures.FindIndex(a => a.Id == old) is >= 0 and var index)
             {
@@ -95,6 +92,47 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         while (free.TryDequeue(out var gone))
             State.Drawn.Remove(gone);
     }
+
+    private SeededRandomSource FillRandom() => new(Session.Seed ^ (0x9E3779B97F4A7C15UL * (ulong)(State.Filled + 1)));
+
+    /// <summary>The variants of the frames already played.</summary>
+    private HashSet<string> Played() => State.Taken.SelectMany(t => State.Drawn.GetValueOrDefault(t) ?? []).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>The next quest filled, of <paramref name="frame"/>, not kept yet; null when it does not suit the place or the party.</summary>
+    private FilledQuest? Make(QuestFrame frame, ResolvedSetting setting, string settlement, SeededRandomSource random, IReadOnlyCollection<string> played, LocalizedText? background)
+    {
+        IReadOnlyList<int> levels = [.. Party.Living.Select(m => m.Character.Level ?? 1)];
+        var request = new QuestRequest(setting, Session.World, settlement, levels, (ulong)random.NextInt(1, int.MaxValue), $"{Prefix}{frame.Id}-{State.Filled + 1}", played);
+        return QuestFiller.Fill(frame, Rules, request) is not { } quest ? null : background is null ? quest
+            : quest with { Adventure = quest.Adventure with { Background = LocalizedText.Create(l => quest.Adventure.Background[l] + " " + background[l]) } };
+    }
+
+    /// <summary>The generic quest an event's outcome gives now, from the hub of the open world; null when none suits the party.</summary>
+    private FilledQuest? MakeGiven(GenericQuestRule given) =>
+        Town.OpenWorld is { } open && Session.Setting?.Resolve() is { } setting && Rules.Quests?.Frames.FirstOrDefault(f => f.Id == given.Frame) is { } frame
+            ? Make(frame, setting, open.Hub, FillRandom(), Played(), given.Background) : null;
+
+    /// <summary>An event may give <paramref name="given"/> to the party as it stands.</summary>
+    public bool CanGive(GenericQuestRule given) => MakeGiven(given) is not null;
+
+    /// <summary>
+    /// An event gives the hero a generic quest, a new one each time: it is not one of the <see cref="QuestState.Offers"/>, which the
+    /// next board replaces. Returns its id; null when none suits the party.
+    /// </summary>
+    public string? Give(GenericQuestRule given)
+    {
+        if (MakeGiven(given) is not { } quest)
+            return null;
+        var id = quest.Adventure.Id;
+        State.Filled++;
+        State.Drawn[id] = quest.Drawn;
+        State.Given[id] = given;
+        Session.Setting!.Adventures.Add(quest.Adventure);
+        return id;
+    }
+
+    /// <summary>The quest <paramref name="id"/> was filled for this game and not taken yet: its texts are still the frame's.</summary>
+    public bool Untouched(string id) => State.Drawn.ContainsKey(id) && !State.Taken.Contains(id);
 
     /// <summary>The frame a filled quest comes from; null for any other adventure.</summary>
     public static string? FrameOf(string id) => id.StartsWith(Prefix, StringComparison.Ordinal) && id.LastIndexOf('-') is var end && end > Prefix.Length ? id[Prefix.Length..end] : null;

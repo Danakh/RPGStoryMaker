@@ -57,6 +57,10 @@ public sealed record SettingEvent
     /// <summary>Ids of the adventures the event offers: never on the board by themselves.</summary>
     public IEnumerable<string> Quests => Steps.SelectMany(s => s.Outcomes).Select(o => o.Quest).OfType<string>().Distinct();
 
+    /// <summary>The generic quests the event gives, a new one each time.</summary>
+    [JsonIgnore]
+    public IEnumerable<GenericQuestRule> GenericQuests => Steps.SelectMany(s => s.Outcomes).Select(o => o.Generic).OfType<GenericQuestRule>();
+
     /// <summary>One of its outcomes forces a quest on the hero.</summary>
     [JsonIgnore]
     public bool Imposes => Steps.SelectMany(s => s.Outcomes).Any(o => o.Imposed is not null);
@@ -122,9 +126,22 @@ public sealed record SettingEvent
                     else if (setting.Campaign.OpenWorld.Floors.Contains(quest))
                         yield return $"{how}: the quest \"{quest}\" is a floor of the dungeon.";
                 }
+                if (outcome.Generic is { } generic)
+                {
+                    if (outcome.Quest is not null)
+                        yield return $"{how}: \"quest\" or \"generic\", not both.";
+                    if (generic.When.Count > 0)
+                        yield return $"{how}: a generic quest given by an event has no \"when\": write it on the event.";
+                    if (setting.Campaign?.OpenWorld is not { } open)
+                        yield return $"{how}: only an event of an open-world campaign offers a quest.";
+                    else if (setting.FindLocation(open.Hub) is { Kind: not LocationKind.Settlement })
+                        yield return $"{how}: the hub \"{open.Hub}\" must be a settlement to give generic quests.";
+                    foreach (var error in generic.Errors(how, setting, rules))
+                        yield return error;
+                }
                 if (outcome.Imposed is { } imposed)
                 {
-                    if (outcome.Quest is null)
+                    if (outcome.Quest is null && outcome.Generic is null)
                         yield return $"{how}: \"imposed\" needs a \"quest\".";
                     if (imposed.Days < 1 || imposed.Days is null && !imposed.AtOnce)
                         yield return $"{how}: an imposed quest that waits needs \"days\", 1 or more.";
@@ -132,6 +149,8 @@ public sealed record SettingEvent
                         yield return $"{how}: a quest that starts \"atOnce\" needs a step whose only moment is \"town\".";
                     if (!imposed.AtOnce && outcome.Quest is { } price && setting.Campaign?.RuleOf(price) is not { OnFailure.Count: > 0 })
                         yield return $"{how}: refusing the imposed quest \"{price}\" costs nothing: its rule needs \"onFailure\".";
+                    if (!imposed.AtOnce && outcome.Generic is { OnFailure.Count: 0 })
+                        yield return $"{how}: refusing the imposed quest costs nothing: \"generic\" needs \"onFailure\".";
                 }
                 foreach (var id in new[] { outcome.Joins, outcome.Follows }.OfType<string>().Where(id => !step.Npcs.Contains(id)))
                     yield return $"{how}: \"{id}\" is not an NPC of the step.";
@@ -177,6 +196,9 @@ public sealed record SettingEventStep
 /// <param name="Follows">Id of an NPC of the step who goes along with the hero: during the <paramref name="Quest"/>, else at once.</param>
 /// <param name="Joins">Id of an NPC of the step who joins the party for good, with the class of their <see cref="SettingNpc.Recruit"/>.</param>
 /// <param name="Effects">What it changes in the world (option <see cref="GameOptions.Threats"/>).</param>
+/// <param name="Generic">Instead of <paramref name="Quest"/>, a generic quest filled then (<see cref="Quests.QuestFrame"/>), another one each time the event
+/// repeats, with its own effects.</param>
 /// <param name="Imposed">The <paramref name="Quest"/> is forced on the hero; null: they are free to leave it.</param>
 public sealed record SettingEventOutcome(LocalizedText Label, LocalizedText? Input = null, string? Next = null, string? Quest = null,
-    string? Follows = null, string? Joins = null, IReadOnlyList<WorldEffect>? Effects = null, ImposedQuest? Imposed = null);
+    string? Follows = null, string? Joins = null, IReadOnlyList<WorldEffect>? Effects = null, ImposedQuest? Imposed = null,
+    GenericQuestRule? Generic = null);

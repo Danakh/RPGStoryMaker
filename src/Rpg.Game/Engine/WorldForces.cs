@@ -79,7 +79,8 @@ internal sealed class WorldForces(GameEngine engine) : EnginePart(engine)
     public void QuestOver(string id, bool success, TurnOutputs outputs)
     {
         var campaign = Session.Setting?.Campaign;
-        var effects = campaign?.RuleOf(id) is { } written ? success ? written.OnSuccess : written.OnFailure
+        var effects = Session.Quests.Given.Remove(id, out var given) ? success ? given.OnSuccess : given.OnFailure
+            : campaign?.RuleOf(id) is { } written ? success ? written.OnSuccess : written.OnFailure
             : campaign?.OpenWorld?.Generic?.Frames.FirstOrDefault(f => f.Frame == QuestDirector.FrameOf(id)) is { } generic ? success ? generic.OnSuccess : generic.OnFailure
             : [];
         Show(Apply(effects), outputs);

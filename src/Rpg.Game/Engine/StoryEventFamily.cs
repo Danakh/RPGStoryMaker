@@ -171,7 +171,7 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
             && e.Cast.All(id => NpcOf(id) is null or { Status: NpcStatus.Alive, Companion: false })
             // An adventure done is not offered again.
             && !e.Quests.Any(q => Session.CompletedAdventures.Contains(q) || Session.FailedAdventures.Contains(q))
-            && !(e.Imposes && Resting) && Forces.Hold(e.When)).ToList();
+            && !(e.Imposes && Resting) && e.GenericQuests.All(Quests.CanGive) && Forces.Hold(e.When)).ToList();
         // What the state of the world calls for happens, in the content's order: no die decides.
         if (fitting.FirstOrDefault(e => e.Due) is { } due)
             return due;
@@ -253,20 +253,21 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
         progress.Open = false;
         progress.Chosen = null;
         progress.Lapses = 0;
+        var quest = outcome.Generic is { } generic ? Quests.Give(generic) : outcome.Quest;
         // A quest offered keeps the event going until it is over, even when nothing follows it.
-        progress.Ended = outcome.Next is null && outcome.Quest is null;
+        progress.Ended = outcome.Next is null && quest is null;
         progress.Last = outcome.Next is null;
         if (outcome.Next is { } next)
             progress.Step = next;
-        progress.Quest = outcome.Quest;
-        progress.Imposed = outcome.Imposed is not null;
-        progress.AtOnce = outcome.Imposed is { AtOnce: true };
-        progress.Due = outcome.Imposed?.Days is { } days ? GameTime.EndOfDay(Session.Story.Time, days) : null;
-        progress.Escort = outcome.Quest is null ? null : outcome.Follows;
+        progress.Quest = quest;
+        progress.Imposed = quest is not null && outcome.Imposed is not null;
+        progress.AtOnce = quest is not null && outcome.Imposed is { AtOnce: true };
+        progress.Due = quest is not null && outcome.Imposed?.Days is { } days ? GameTime.EndOfDay(Session.Story.Time, days) : null;
+        progress.Escort = quest is null ? null : outcome.Follows;
         Log(new StoryEventClosed(played.Id, step.Id, outcome.Label));
 
         var notes = new List<LocalizedText>();
-        if (outcome.Quest is { } quest && Session.Setting?.FindAdventure(quest) is { } offered)
+        if (quest is not null && Session.Setting?.FindAdventure(quest) is { } offered)
             notes.Add(outcome.Imposed is { AtOnce: true }
                 ? LocalizedText.Create(l => l.Pick($"Impossible d'y échapper : « {offered.Title[l]} »", $"There is no way out of it: \"{offered.Title[l]}\""))
                 : progress.Due is { } due

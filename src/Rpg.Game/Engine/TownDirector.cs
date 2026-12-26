@@ -270,7 +270,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
         var recent = Engine.QuestWriter.Recent();
         await Keeper.EndChapterAsync(outputs, TownName, cancellationToken);
         Session.Board.Clear();
-        var adventure = Session.Quests.Offers.Contains(choice.Adventure.Id) ? await Quests.TakeAsync(outputs, choice.Adventure, recent, cancellationToken) : choice.Adventure;
+        var adventure = Quests.Untouched(choice.Adventure.Id) ? await Quests.TakeAsync(outputs, choice.Adventure, recent, cancellationToken) : choice.Adventure;
         Director.BeginAdventure(outputs, adventure);
         TellGm(TownPrompts.Departure(adventure, choice.Floor, Language, forced: Events.Unavoidable == adventure.Id));
         await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NextAdventure), cancellationToken);
