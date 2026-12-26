@@ -15,6 +15,8 @@ public static class ContentDiff
         ["locations"] = new("lieux", "places"),
         ["factions"] = new("factions", "factions"),
         ["npcs"] = new("PNJ", "NPCs"),
+        ["events"] = new("événements", "events"),
+        ["standings"] = new("notoriétés", "standings"),
         ["facts"] = new("faits", "facts"),
         ["scenes"] = new("scènes", "scenes"),
         ["adventures"] = new("aventures", "adventures"),

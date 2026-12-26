@@ -41,6 +41,12 @@ public sealed record SettingEvent
     /// <summary>The hero's level the event is for.</summary>
     public int MinLevel { get; init; } = 1;
     public int? MaxLevel { get; init; }
+    /// <summary>What must be true of the world for the event to begin (all of it); its later steps do not look at it again.</summary>
+    public IReadOnlyList<WorldCondition> When { get; init; } = [];
+    /// <summary>It begins at the first moment that fits once <see cref="When"/> holds, without being drawn.</summary>
+    public bool Due { get; init; }
+    /// <summary>It may happen again this many days after it last began; null: once in a game.</summary>
+    public int? RepeatDays { get; init; }
     /// <summary>The first one starts the event; the others are reached through the outcomes.</summary>
     public required IReadOnlyList<SettingEventStep> Steps { get; init; }
 
@@ -64,6 +70,12 @@ public sealed record SettingEvent
             yield return $"{where}: levels {MinLevel} to {MaxLevel} are not a range.";
         if (Steps.Count == 0)
             yield return $"{where}: an event needs steps.";
+        if (Due && When.Count == 0)
+            yield return $"{where}: an event that is \"due\" needs \"when\".";
+        if (RepeatDays < 1)
+            yield return $"{where}: repeatDays {RepeatDays} must be 1 or more.";
+        foreach (var error in When.SelectMany(c => c.Errors(where, setting)))
+            yield return error;
         foreach (var step in Steps.GroupBy(s => s.Id).Where(g => g.Count() > 1))
             yield return $"{where}: duplicate step \"{step.Key}\".";
         if (Purpose == EventPurpose.Companion && !Steps.SelectMany(s => s.Outcomes).Any(o => o.Joins is not null))
@@ -109,6 +121,8 @@ public sealed record SettingEvent
                     yield return $"{how}: \"{id}\" is not an NPC of the step.";
                 if (outcome.Joins is { } joins && setting.FindNpc(joins) is { Recruit: null })
                     yield return $"{how}: \"{joins}\" joins the party, and needs a \"recruit\" class.";
+                foreach (var error in (outcome.Effects ?? []).SelectMany(e => e.Errors(how, setting)))
+                    yield return error;
                 if (outcome.Joins is not null && outcome.Next is not null)
                     yield return $"{how}: \"joins\" ends the event, no \"next\" after it.";
                 if (outcome.Joins is not null && rules is { CompanionTactics.Count: 0 })
@@ -146,5 +160,6 @@ public sealed record SettingEventStep
 /// <param name="Quest">Id of an adventure of the open world the player may take from now on.</param>
 /// <param name="Follows">Id of an NPC of the step who goes along with the hero: during the <paramref name="Quest"/>, else at once.</param>
 /// <param name="Joins">Id of an NPC of the step who joins the party for good, with the class of their <see cref="SettingNpc.Recruit"/>.</param>
+/// <param name="Effects">What it changes in the world (option <see cref="GameOptions.Threats"/>).</param>
 public sealed record SettingEventOutcome(LocalizedText Label, LocalizedText? Input = null, string? Next = null, string? Quest = null,
-    string? Follows = null, string? Joins = null);
+    string? Follows = null, string? Joins = null, IReadOnlyList<WorldEffect>? Effects = null);

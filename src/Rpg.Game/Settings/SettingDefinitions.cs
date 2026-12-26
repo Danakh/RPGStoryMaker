@@ -135,6 +135,31 @@ public sealed record SettingThreat
     public required IReadOnlyList<LocalizedText> Steps { get; init; }
     /// <summary>Days of game time per step, failures of the character aside.</summary>
     public int Days { get; init; } = 7;
+    /// <summary>What reaching a step changes, for those that change something.</summary>
+    public IReadOnlyList<ThreatStepEffects> Effects { get; init; } = [];
+    /// <summary>A pursuit rather than a goal: once the last step is reached, it starts over.</summary>
+    public bool Repeats { get; init; }
+    /// <summary>
+    /// Id of a standing that drives the clock: stopped at the standing's first level, it runs at its normal pace at the second,
+    /// twice as fast at the third… Null: always the normal pace.
+    /// </summary>
+    public string? DrivenBy { get; init; }
+
+    /// <summary>Errors (developer-facing, in English).</summary>
+    public IEnumerable<string> Errors(string where, ResolvedSetting setting)
+    {
+        if (Steps.Count == 0 || Days is < 1 or > global::Rpg.Game.World.Threat.MaxDays)
+            yield return $"{where}: a threat needs steps and 1 to {(global::Rpg.Game.World.Threat.MaxDays)} days per step.";
+        if (DrivenBy is not null && setting.FindStanding(DrivenBy) is null)
+            yield return $"{where}: the threat is driven by the unknown standing \"{DrivenBy}\".";
+        foreach (var step in Effects)
+        {
+            if (step.Step < 1 || step.Step > Steps.Count)
+                yield return $"{where}: effects of step {step.Step}, but the threat has {Steps.Count} steps.";
+            foreach (var error in step.Effects.SelectMany(e => e.Errors($"{where}, step {step.Step}", setting, ofThreat: true)))
+                yield return error;
+        }
+    }
 }
 
 /// <summary>A nonplayer character of a world or a campaign.</summary>
@@ -274,6 +299,8 @@ public abstract record SettingLayer
     public IReadOnlyList<SettingNpc> Npcs { get; init; } = [];
     /// <summary>What may befall the hero, played with the option <see cref="GameOptions.StoryEvents"/>.</summary>
     public IReadOnlyList<SettingEvent> Events { get; init; } = [];
+    /// <summary>What the hero may become known for, kept with the option <see cref="GameOptions.Threats"/>.</summary>
+    public IReadOnlyList<SettingStanding> Standings { get; init; } = [];
     /// <summary>Canon facts the GM must stay consistent with.</summary>
     public IReadOnlyList<LocalizedText> Facts { get; init; } = [];
     /// <summary>
@@ -291,7 +318,7 @@ public abstract record SettingLayer
     {
         if (!SettingIds.IsSlug(Id))
             errors.Add($"{kind} id \"{Id}\" must be a lowercase slug (letters, digits, hyphens).");
-        foreach (var (ids, what) in new[] { (Locations.Select(x => x.Id), "place"), (Factions.Select(x => x.Id), "faction"), (Npcs.Select(x => x.Id), "NPC"), (Events.Select(x => x.Id), "event") })
+        foreach (var (ids, what) in new[] { (Locations.Select(x => x.Id), "place"), (Factions.Select(x => x.Id), "faction"), (Npcs.Select(x => x.Id), "NPC"), (Events.Select(x => x.Id), "event"), (Standings.Select(x => x.Id), "standing") })
         {
             foreach (var id in ids.Where(i => !SettingIds.IsSlug(i)))
                 errors.Add($"{Id}: {what} id \"{id}\" must be a lowercase slug.");
@@ -358,6 +385,9 @@ public sealed record CampaignDefinition : SettingLayer
     /// </summary>
     public OpenWorldDefinition? OpenWorld { get; init; }
 
+    /// <summary>What completing its adventures changes in the world (option <see cref="GameOptions.Threats"/>).</summary>
+    public IReadOnlyList<QuestConsequences> Consequences { get; init; } = [];
+
     /// <summary>Ids of every adventure a game of the campaign may play: its own, then the quests of its open world.</summary>
     public IEnumerable<string> AllAdventures() => Adventures.Concat(OpenWorld?.Quests ?? []);
 
@@ -389,6 +419,14 @@ public sealed record CampaignDefinition : SettingLayer
             errors.Add($"{Id}: unknown starting place \"{Start}\".");
         if (OpenWorld is { } open)
             errors.AddRange(open.Errors(this, setting));
+        foreach (var twice in Consequences.GroupBy(c => c.Quest).Where(g => g.Count() > 1))
+            errors.Add($"{Id}: consequences of \"{twice.Key}\" written twice.");
+        foreach (var consequence in Consequences)
+        {
+            if (!AllAdventures().Contains(consequence.Quest))
+                errors.Add($"{Id}: consequences of \"{consequence.Quest}\", which is not one of the campaign's adventures.");
+            errors.AddRange(consequence.OnSuccess.SelectMany(e => e.Errors($"{Id}: consequences of \"{consequence.Quest}\"", setting)));
+        }
         foreach (var id in AllAdventures().GroupBy(a => a).Where(g => g.Count() > 1).Select(g => g.Key))
             errors.Add($"{Id}: adventure \"{id}\" listed twice.");
         foreach (var id in AllAdventures().Distinct())
@@ -438,6 +476,7 @@ public sealed class ResolvedSetting
         Factions = Merge(world.Factions, campaign?.Factions, f => f.Id);
         Npcs = Merge(world.Npcs, campaign?.Npcs, n => n.Id);
         Events = Merge(world.Events, campaign?.Events, e => e.Id);
+        Standings = Merge(world.Standings, campaign?.Standings, s => s.Id);
         Facts = [.. world.Facts, .. campaign?.Facts ?? []];
         Known = [.. world.Known.Concat(campaign?.Known ?? []).Distinct()];
     }
@@ -448,11 +487,14 @@ public sealed class ResolvedSetting
     public IReadOnlyList<SettingFaction> Factions { get; }
     public IReadOnlyList<SettingNpc> Npcs { get; }
     public IReadOnlyList<SettingEvent> Events { get; }
+    public IReadOnlyList<SettingStanding> Standings { get; }
     public IReadOnlyList<LocalizedText> Facts { get; }
     /// <summary>The world's and the campaign's <see cref="SettingLayer.Known"/>.</summary>
     public IReadOnlyList<string> Known { get; }
 
     public SettingLocation? FindLocation(string id) => Locations.FirstOrDefault(l => l.Id == id);
+
+    public SettingStanding? FindStanding(string id) => Standings.FirstOrDefault(s => s.Id == id);
 
     public SettingNpc? FindNpc(string id) => Npcs.FirstOrDefault(n => n.Id == id);
 
@@ -505,8 +547,10 @@ public sealed class ResolvedSetting
         foreach (var location in Locations)
             SettingItem.Validate(location.Items, $"{owner}/{location.Id}", items, errors, npcs);
         var factions = Factions.Select(f => f.Id).ToHashSet();
-        foreach (var faction in Factions.Where(f => f.Threat is { } t && (t.Steps.Count == 0 || t.Days is < 1 or > global::Rpg.Game.World.Threat.MaxDays)))
-            errors.Add($"{owner}/{faction.Id}: a threat needs steps and 1 to {(global::Rpg.Game.World.Threat.MaxDays)} days per step.");
+        foreach (var faction in Factions)
+            errors.AddRange(faction.Threat?.Errors($"{owner}/{faction.Id}", this) ?? []);
+        foreach (var standing in Standings)
+            errors.AddRange(standing.Errors(owner));
         foreach (var npc in Npcs)
         {
             var where = $"{owner}/{npc.Id}";

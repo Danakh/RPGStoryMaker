@@ -378,6 +378,12 @@ public static class GmPrompts
                 sb.AppendLine($"- {faction.Name} : {faction.Description}{secret}{(world.ThreatsShown ? ThreatState(faction, l) : "")}");
             }
         }
+        if (world.ThreatsShown && world.Standings.Count > 0)
+        {
+            sb.AppendLine(l.Pick("Ce que l'on sait du personnage (tenu par le moteur ; les gens réagissent en conséquence) :", "What the character is known for (kept by the engine; people react accordingly):"));
+            foreach (var standing in world.Standings)
+                sb.AppendLine($"- {standing.Name} : {standing.Level} ({standing.Value}/{standing.Max}){(standing.Description is { } about ? $". {about}" : "")}");
+        }
 
         var closed = bounded ? world.Quests.Where(q => q.Status != QuestStatus.Active).ToList() : [];
         sb.AppendLine(l.Pick("Quêtes :", "Quests:") + (world.Quests.Count == 0 ? l.Pick(" aucune", " none") : world.Quests.Count == closed.Count ? l.Pick(" aucune en cours", " none in progress") : ""));

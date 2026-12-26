@@ -20,6 +20,8 @@ public sealed class EventProgress
     public string? Escort { get; set; }
     /// <summary>How many times the step was left without an outcome.</summary>
     public int Lapses { get; set; }
+    /// <summary>Game time when it began (0 in older saves): an event that repeats counts its days from there.</summary>
+    public long BegunAt { get; init; }
 }
 
 /// <summary>The written events of a game (option <see cref="GameOptions.StoryEvents"/>).</summary>

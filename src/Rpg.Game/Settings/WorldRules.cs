@@ -1,0 +1,153 @@
+using System.Text.Json.Serialization;
+using Rpg.Game.World;
+using Rpg.Localization;
+
+namespace Rpg.Game.Settings;
+
+/// <summary>
+/// How widely the hero is known for something (option <see cref="GameOptions.Threats"/>): a public gauge from 0 with named levels
+/// ("unknown", "wanted", "legend"), unlike a faction's own opinion of them (<see cref="Faction.Reputation"/>). Only the content's
+/// effects move it (<see cref="WorldEffect"/>); events and threats read it.
+/// </summary>
+public sealed record SettingStanding
+{
+    public required string Id { get; init; }
+    public required LocalizedText Name { get; init; }
+    /// <summary>For the GM: what it is about, and how people react to it.</summary>
+    public LocalizedText? Description { get; init; }
+    /// <summary>The levels in order, the first one at 0; the gauge stops at the last one.</summary>
+    public required IReadOnlyList<SettingStandingLevel> Levels { get; init; }
+
+    public int Max => Levels.Count == 0 ? 0 : Levels[^1].At;
+
+    /// <summary>Errors (developer-facing, in English) of the standing.</summary>
+    public IEnumerable<string> Errors(string owner)
+    {
+        if (Levels.Count < 2 || Levels[0].At != 0 || Levels.Zip(Levels.Skip(1)).Any(p => p.Second.At <= p.First.At))
+            yield return $"{owner}: standing \"{Id}\" needs at least 2 levels, the first at 0 and each one above the one before.";
+    }
+}
+
+/// <param name="At">The value the level starts at.</param>
+public sealed record SettingStandingLevel(int At, LocalizedText Name);
+
+/// <summary>What a condition measures besides the world's forces (<see cref="WorldCondition.Measure"/>).</summary>
+public enum WorldMeasure
+{
+    /// <summary>The hero's level.</summary>
+    Level,
+    /// <summary>The hero's living companions.</summary>
+    Companions,
+    /// <summary>The day of the game, the first one being 1.</summary>
+    Day,
+}
+
+/// <summary>
+/// Something true of the game as it stands: one subject, and the bounds its value keeps to. A list of conditions holds when all of them do.
+/// </summary>
+public sealed record WorldCondition
+{
+    /// <summary>Id of a standing: its value.</summary>
+    public string? Standing { get; init; }
+    /// <summary>Id of a faction: the hero's reputation with it.</summary>
+    public string? Faction { get; init; }
+    /// <summary>Id of a faction: how many steps of its threat are reached.</summary>
+    public string? Threat { get; init; }
+    /// <summary>Id of an adventure of the campaign: completed, or not when <see cref="Done"/> is false.</summary>
+    public string? Quest { get; init; }
+    public WorldMeasure? Measure { get; init; }
+    public int? Min { get; init; }
+    public int? Max { get; init; }
+    public bool Done { get; init; } = true;
+
+    /// <summary>Whether <paramref name="value"/> is within the bounds.</summary>
+    public bool Allows(int value) => value >= (Min ?? int.MinValue) && value <= (Max ?? int.MaxValue);
+
+    /// <summary>Errors (developer-facing, in English): one known subject, bounds it can reach.</summary>
+    public IEnumerable<string> Errors(string where, ResolvedSetting setting)
+    {
+        if (new object?[] { Standing, Faction, Threat, Quest, Measure }.Count(s => s is not null) != 1)
+        {
+            yield return $"{where}: a condition is about one of \"standing\", \"faction\", \"threat\", \"quest\" or \"measure\".";
+            yield break;
+        }
+        if (Quest is not null)
+        {
+            if (setting.Campaign is { } campaign && !campaign.AllAdventures().Contains(Quest))
+                yield return $"{where}: the quest \"{Quest}\" is not one of the campaign's adventures.";
+            yield break;
+        }
+        if (Min is null && Max is null)
+            yield return $"{where}: a condition needs \"min\" or \"max\".";
+        (int Low, int High) range = (0, int.MaxValue);
+        if (Standing is not null)
+        {
+            if (setting.FindStanding(Standing) is not { } standing)
+            {
+                yield return $"{where}: unknown standing \"{Standing}\".";
+                yield break;
+            }
+            range = (0, standing.Max);
+        }
+        else if ((Faction ?? Threat) is { } id)
+        {
+            if (setting.Factions.FirstOrDefault(f => f.Id == id) is not { } faction)
+            {
+                yield return $"{where}: unknown faction \"{id}\".";
+                yield break;
+            }
+            range = (World.Threat.MinReputation, World.Threat.MaxReputation);
+            if (Threat is not null)
+            {
+                if (faction.Threat is not { } threat)
+                {
+                    yield return $"{where}: the faction \"{id}\" has no threat.";
+                    yield break;
+                }
+                // A threat that repeats starts over as soon as its last step is reached.
+                range = (0, threat.Steps.Count - (threat.Repeats ? 1 : 0));
+            }
+        }
+        if (Math.Max(Min ?? range.Low, range.Low) > Math.Min(Max ?? range.High, range.High))
+            yield return $"{where}: a condition from {Min?.ToString() ?? "any"} to {Max?.ToString() ?? "any"} can never hold.";
+    }
+}
+
+/// <summary>A change to the world's forces written in the content, applied by the engine: one subject, and how much it moves.</summary>
+public sealed record WorldEffect
+{
+    /// <summary>Id of a standing.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Standing { get; init; }
+    /// <summary>Id of a faction: the hero's reputation with it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Faction { get; init; }
+    /// <summary>Id of a faction: steps its threat gains, or loses when <see cref="Add"/> is negative.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Threat { get; init; }
+    public required int Add { get; init; }
+
+    /// <param name="ofThreat">The effect of a threat's step: it may not move a threat, or two of them could drive each other forever.</param>
+    public IEnumerable<string> Errors(string where, ResolvedSetting setting, bool ofThreat = false)
+    {
+        if (new[] { Standing, Faction, Threat }.Count(s => s is not null) != 1)
+            yield return $"{where}: an effect is about one of \"standing\", \"faction\" or \"threat\".";
+        else if (Standing is not null && setting.FindStanding(Standing) is null)
+            yield return $"{where}: unknown standing \"{Standing}\".";
+        else if ((Faction ?? Threat) is { } id && setting.Factions.FirstOrDefault(f => f.Id == id) is var faction && (faction is null || Threat is not null && faction.Threat is null))
+            yield return faction is null ? $"{where}: unknown faction \"{id}\"." : $"{where}: the faction \"{id}\" has no threat.";
+        else if (ofThreat && Threat is not null)
+            yield return $"{where}: a threat's step cannot move a threat.";
+        if (Add == 0)
+            yield return $"{where}: an effect's \"add\" cannot be 0.";
+    }
+}
+
+/// <summary>What reaching a step of a threat changes.</summary>
+/// <param name="Step">The step's number, from 1.</param>
+public sealed record ThreatStepEffects(int Step, IReadOnlyList<WorldEffect> Effects);
+
+/// <summary>What an adventure of a campaign changes in the world, whatever happens in it otherwise.</summary>
+/// <param name="Quest">Id of the adventure.</param>
+/// <param name="OnSuccess">Applied when it is completed.</param>
+public sealed record QuestConsequences(string Quest, IReadOnlyList<WorldEffect> OnSuccess);

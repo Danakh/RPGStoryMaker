@@ -138,7 +138,7 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
         }
         if (Draw(moment) is not { } drawn)
             return;
-        var begun = new EventProgress { Event = drawn.Id, Step = drawn.Steps[0].Id };
+        var begun = new EventProgress { Event = drawn.Id, Step = drawn.Steps[0].Id, BegunAt = Session.Story.Time };
         Session.Events.Begun.Add(begun);
         Begin(drawn, drawn.Steps[0], begun, outputs);
     }
@@ -156,12 +156,15 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
         int level = Character.Level ?? 1;
         bool alone = Recruits.LivingCompanions == 0;
         var state = Session.Events;
-        var fitting = _setting!.Events.Where(e => state.Begun.All(b => b.Event != e.Id) && level >= e.MinLevel && level <= (e.MaxLevel ?? int.MaxValue)
+        var fitting = _setting!.Events.Where(e => MayBegin(e) && level >= e.MinLevel && level <= (e.MaxLevel ?? int.MaxValue)
             && (e.Purpose != EventPurpose.Companion || alone) && Fits(e.Steps[0], moment)
             // Someone the hero already lost, or who already goes with them, does not come in a second time.
             && e.Cast.All(id => NpcOf(id) is null or { Status: NpcStatus.Alive, Companion: false })
             // An adventure done is not offered again.
-            && !e.Quests.Any(Session.CompletedAdventures.Contains)).ToList();
+            && !e.Quests.Any(Session.CompletedAdventures.Contains) && Forces.Hold(e.When)).ToList();
+        // What the state of the world calls for happens, in the content's order: no die decides.
+        if (fitting.FirstOrDefault(e => e.Due) is { } due)
+            return due;
         if (fitting.Count == 0)
             return null;
         var companions = fitting.Where(e => e.Purpose == EventPurpose.Companion).ToList();
@@ -180,6 +183,10 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
         int pick = random.NextInt(1, fitting.Sum(e => e.Weight));
         return fitting.First(e => (pick -= e.Weight) <= 0);
     }
+
+    /// <summary>It never began, or it repeats and enough days went by.</summary>
+    private bool MayBegin(SettingEvent written) => Session.Events.Begun.LastOrDefault(b => b.Event == written.Id) is not { } last
+        || written.RepeatDays is { } days && Session.Story.Time - last.BegunAt >= (long)days * GameTime.MinutesPerDay;
 
     /// <summary>Someone the event cannot do without is dead or gone, or joined the party another way.</summary>
     private bool Lost(EventProgress progress) => Definition(progress)!.Steps.SelectMany(s => s.Outcomes).Select(o => o.Joins).OfType<string>()
@@ -244,6 +251,7 @@ internal sealed class StoryEventFamily(GameEngine engine) : ActionFamily(engine)
             Follow(follower, notes);
         if (outcome.Joins is { } joining && Join(joining) is { } joined)
             notes.Add(joined);
+        notes.AddRange(Forces.Apply(outcome.Effects ?? []));
         if (progress.Ended)
             foreach (var npc in played.Cast.Select(NpcOf).OfType<Npc>().Where(n => n.Following && !n.Companion && n.SourceId != outcome.Follows))
             {

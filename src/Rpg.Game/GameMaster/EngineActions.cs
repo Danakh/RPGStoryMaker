@@ -31,6 +31,8 @@ public static class EngineActions
     public const string EventOutcome = "event_outcome";
 
     // Logged as applied (ActionApplied) without an action of the GM.
+    /// <summary>What the content's effects changed in the world (<see cref="Settings.WorldEffect"/>).</summary>
+    public const string WorldChange = "world_change";
 
     /// <summary>The conditions an opening starts in (<see cref="OpeningConditions"/>).</summary>
     public const string Opening = "opening";

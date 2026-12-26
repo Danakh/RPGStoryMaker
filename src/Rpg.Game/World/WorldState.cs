@@ -15,6 +15,8 @@ public sealed class WorldState
     public List<Npc> Npcs { get; init; } = [];
     public List<Quest> Quests { get; init; } = [];
     public List<Faction> Factions { get; init; } = [];
+    /// <summary>What the hero is known for (option threats); none in older saves.</summary>
+    public List<Standing> Standings { get; init; } = [];
 
     /// <summary>The game's threats option, mirrored by the engine: the GM sees the factions' threats and reputation only while it is on.</summary>
     public bool ThreatsShown { get; set; }
@@ -233,13 +235,9 @@ public sealed class WorldState
                 Name = f.Name[language],
                 Description = f.Description[language],
                 Secret = f.Secret?[language],
-                Threat = f.Threat is { } threat ? new Threat
-                {
-                    Name = threat.Name[language],
-                    Steps = [.. threat.Steps.Select(s => s[language])],
-                    MinutesPerStep = threat.Days * GameTime.MinutesPerDay,
-                } : null,
+                Threat = f.Threat is { } threat ? Threat.Of(threat, language) : null,
             })],
+            Standings = [.. setting.Standings.Select(s => Standing.Of(s, language))],
             // Those an event brings in are not in the world before it.
             Npcs = [.. setting.Npcs.Where(n => !setting.Events.Any(e => e.Cast.Contains(n.Id))).Select(n => NpcOf(n, language))],
             Facts = [.. setting.Facts.Select(f => new Fact(f[language]))],
@@ -464,6 +462,23 @@ public sealed class Threat
     /// <summary>How many steps are reached.</summary>
     public int Reached { get; set; }
     public long Progress { get; set; }
+    /// <summary>What reaching a step changes (<see cref="Settings.SettingThreat.Effects"/>); none for a threat of the GM's.</summary>
+    public List<Settings.ThreatStepEffects> Effects { get; init; } = [];
+    /// <summary>Starts over once its last step is reached (<see cref="Settings.SettingThreat.Repeats"/>).</summary>
+    public bool Repeats { get; init; }
+    /// <summary>Id of the standing that drives the clock (<see cref="Settings.SettingThreat.DrivenBy"/>).</summary>
+    public string? DrivenBy { get; init; }
+
+    public static Threat Of(Settings.SettingThreat written, Language language) => new()
+    {
+        Name = written.Name[language],
+        Steps = [.. written.Steps.Select(s => s[language])],
+        MinutesPerStep = written.Days * GameTime.MinutesPerDay,
+        Effects = [.. written.Effects],
+        Repeats = written.Repeats,
+        DrivenBy = written.DrivenBy,
+    };
+
     public bool Done => Reached >= Steps.Count;
 
     /// <summary>The name of a reputation with a faction (<see cref="Faction.Reputation"/>), from sworn enemy (−3) to devoted (+3).</summary>

@@ -50,6 +50,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(ThreatCreated), "threatCreated")]
 [JsonDerivedType(typeof(ThreatAdvanced), "threatAdvanced")]
 [JsonDerivedType(typeof(ReputationChanged), "reputationChanged")]
+[JsonDerivedType(typeof(WorldEffectApplied), "worldEffectApplied")]
 [JsonDerivedType(typeof(MemoryCorrected), "memoryCorrected")]
 public abstract record GameEvent
 {
@@ -256,6 +257,9 @@ public sealed record ThreatAdvanced(string Faction, string Threat, int Reached, 
 
 /// <summary>The character's reputation with a faction changed (option threats).</summary>
 public sealed record ReputationChanged(string Faction, int Reputation, int Chapter, int Scene, LocalizedText Note) : GameEvent;
+
+/// <summary>An effect written in the content changed the world (option threats), its subject now at <paramref name="Value"/>; what the player saw of it is in the action it came with.</summary>
+public sealed record WorldEffectApplied(Settings.WorldEffect Effect, int Value) : GameEvent;
 
 /// <summary>
 /// The player corrected what the GM remembers (option memory-editing, <see cref="GameEngine.CorrectMemory"/>): <see cref="Text"/>

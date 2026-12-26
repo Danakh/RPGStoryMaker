@@ -86,6 +86,7 @@ public sealed class GameEngine
         Rewriter = new NarrationRewriter(this);
         MemoryEditor = new MemoryEditor(this);
         OptionSetter = new OptionSetter(this);
+        Forces = new WorldForces(this);
         Threats = new ThreatFamily(this);
         Trading = new TradeFamily(this);
         Events = new StoryEventFamily(this);
@@ -124,6 +125,7 @@ public sealed class GameEngine
     internal NarrationRewriter Rewriter { get; }
     internal MemoryEditor MemoryEditor { get; }
     internal OptionSetter OptionSetter { get; }
+    internal WorldForces Forces { get; }
     internal ThreatFamily Threats { get; }
     internal TradeFamily Trading { get; }
     internal StoryEventFamily Events { get; }

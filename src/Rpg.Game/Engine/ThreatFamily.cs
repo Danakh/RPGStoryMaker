@@ -98,30 +98,67 @@ internal sealed class ThreatFamily(GameEngine engine) : ActionFamily(engine)
 
     /// <summary>
     /// The threats' clocks move on (option on): <paramref name="minutes"/> of game time, or a failed roll's share of a step
-    /// (<paramref name="failure"/>). Each step reached is logged and told to the GM in an engine entry, not shown to the player.
+    /// (<paramref name="failure"/>), as fast as the standing that drives them says. Returns what the player sees of what the steps
+    /// reached changed; the steps themselves are told to the GM alone.
     /// </summary>
-    public void AdvanceThreats(long minutes, bool failure = false)
+    public IReadOnlyList<LocalizedText> AdvanceThreats(long minutes, bool failure = false)
     {
+        var notes = new List<LocalizedText>();
         if (!Session.Options.Threats)
-            return;
+            return notes;
         foreach (var faction in Session.World.Factions)
         {
             if (faction.Threat is not { Done: false } threat)
                 continue;
-            threat.Progress += failure ? threat.MinutesPerStep / Threat.FailureShare : minutes;
+            int pace = threat.DrivenBy is { } driver ? Session.World.Standings.FirstOrDefault(s => s.Id == driver)?.Rank ?? 0 : 1;
+            threat.Progress += (failure ? threat.MinutesPerStep / Threat.FailureShare : minutes) * pace;
             while (threat.Progress >= threat.MinutesPerStep && !threat.Done)
             {
                 threat.Progress -= threat.MinutesPerStep;
-                var step = threat.Steps[threat.Reached];
-                threat.Reached++;
-                Log(new ThreatAdvanced(faction.Id, threat.Name, threat.Reached, step));
-                TellGm(Language.Pick(
-                    $"{GmPrompts.EngineTag(Language)} Menace (MJ seulement) : {faction.Name} — {threat.Name}, étape {threat.Reached}/{threat.Steps.Count} atteinte : {step}.{(threat.Done ? " Le but est atteint." : "")} Le monde en porte les conséquences ; le personnage ne l'apprend que s'il peut le voir ou l'entendre dire.",
-                    $"{GmPrompts.EngineTag(Language)} Threat (GM only): {faction.Name} — {threat.Name}, step {threat.Reached}/{threat.Steps.Count} reached: {step}.{(threat.Done ? " The goal is reached." : "")} The world bears its consequences; the character learns of it only if they can see it or hear of it."));
+                notes.AddRange(ReachStep(faction, threat));
             }
             if (threat.Done)
                 threat.Progress = 0;
         }
+        return notes;
+    }
+
+    /// <summary>
+    /// The faction's threat gains <paramref name="steps"/> steps, or loses them when negative: the hero set it back. A goal already
+    /// reached is not undone. Returns what the player sees.
+    /// </summary>
+    public IReadOnlyList<LocalizedText> Move(Faction faction, int steps)
+    {
+        var notes = new List<LocalizedText>();
+        if (faction.Threat is not { Done: false } threat)
+            return notes;
+        for (; steps > 0 && !threat.Done; steps--)
+            notes.AddRange(ReachStep(faction, threat));
+        if (steps >= 0)
+            return notes;
+        threat.Reached = Math.Max(0, threat.Reached + steps);
+        threat.Progress = 0;
+        TellGm(Language.Pick(
+            $"{GmPrompts.EngineTag(Language)} Menace (MJ seulement) : {faction.Name} — {threat.Name} recule, étape {threat.Reached}/{threat.Steps.Count}. Le personnage ne l'apprend que s'il peut le voir ou l'entendre dire.",
+            $"{GmPrompts.EngineTag(Language)} Threat (GM only): {faction.Name} — {threat.Name} is set back, step {threat.Reached}/{threat.Steps.Count}. The character learns of it only if they can see it or hear of it."));
+        return notes;
+    }
+
+    /// <summary>The next step of the threat is reached: logged, told to the GM, its effects applied.</summary>
+    private IReadOnlyList<LocalizedText> ReachStep(Faction faction, Threat threat)
+    {
+        var step = threat.Steps[threat.Reached];
+        int reached = ++threat.Reached;
+        bool over = threat.Done && threat.Repeats;
+        Log(new ThreatAdvanced(faction.Id, threat.Name, reached, step));
+        var end = over ? Language.Pick(" Puis tout recommence.", " Then it all starts over.") : threat.Done ? Language.Pick(" Le but est atteint.", " The goal is reached.") : "";
+        TellGm(Language.Pick(
+            $"{GmPrompts.EngineTag(Language)} Menace (MJ seulement) : {faction.Name} — {threat.Name}, étape {reached}/{threat.Steps.Count} atteinte : {step}.{end} Le monde en porte les conséquences ; le personnage ne l'apprend que s'il peut le voir ou l'entendre dire.",
+            $"{GmPrompts.EngineTag(Language)} Threat (GM only): {faction.Name} — {threat.Name}, step {reached}/{threat.Steps.Count} reached: {step}.{end} The world bears its consequences; the character learns of it only if they can see it or hear of it."));
+        if (over)
+            threat.Reached = 0;
+        // A step never moves a threat: two of them could drive each other forever.
+        return Forces.Apply([.. threat.Effects.Where(e => e.Step == reached).SelectMany(e => e.Effects).Where(e => e.Threat is null)]);
     }
 
     /// <summary>The option changed (or the game is loaded): the world shows the threats to the GM, and content threats are set up.</summary>
@@ -130,14 +167,12 @@ internal sealed class ThreatFamily(GameEngine engine) : ActionFamily(engine)
         Session.World.ThreatsShown = Session.Options.Threats;
         if (!Session.Options.Threats || Session.Setting?.World is null)
             return;
-        // Factions of the content whose threat the world does not have yet (a game created before the option was turned on).
+        // What the content has and the world does not yet (a game created before the option was turned on).
+        var setting = new ResolvedSetting(Session.Setting.World, Session.Setting.Campaign);
         foreach (var faction in Session.World.Factions.Where(f => f.Threat is null && f.SourceId is not null))
-            if (new ResolvedSetting(Session.Setting.World, Session.Setting.Campaign).Factions.FirstOrDefault(s => s.Id == faction.SourceId)?.Threat is { } threat)
-                faction.Threat = new Threat
-                {
-                    Name = threat.Name[Language],
-                    Steps = [.. threat.Steps.Select(s => s[Language])],
-                    MinutesPerStep = threat.Days * GameTime.MinutesPerDay,
-                };
+            if (setting.Factions.FirstOrDefault(s => s.Id == faction.SourceId)?.Threat is { } threat)
+                faction.Threat = Threat.Of(threat, Language);
+        foreach (var standing in setting.Standings.Where(s => Session.World.Standings.All(k => k.Id != s.Id)))
+            Session.World.Standings.Add(Standing.Of(standing, Language));
     }
 }

@@ -240,11 +240,14 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
         if (Adventure is null || Session.Adventure is not { Completed: false } progress || !Adventure.FindScene(progress.SceneId)!.IsFinal)
             return;
         progress.Completed = true;
-        if (!Session.CompletedAdventures.Contains(progress.AdventureId))
+        bool first = !Session.CompletedAdventures.Contains(progress.AdventureId);
+        if (first)
             Session.CompletedAdventures.Add(progress.AdventureId);
         Log(new AdventureCompleted(progress.AdventureId));
         var title = Adventure.Title;
         outputs.Note(LocalizedText.Create(l => l.Pick($"Aventure terminée : « {title[l]} »", $"Adventure completed: \"{title[l]}\"")));
+        if (first)
+            Forces.QuestCompleted(progress.AdventureId, outputs);
     }
 
     /// <summary>

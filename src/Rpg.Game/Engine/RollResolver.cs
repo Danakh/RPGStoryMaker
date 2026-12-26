@@ -81,7 +81,7 @@ internal sealed class RollResolver(GameEngine engine) : EnginePart(engine)
             }
             Log(new RollResolved(pending.Action.Type, resolution.Detail, resolution.Success) { Action = pending.Action });
             if (resolution.Success == false)
-                Threats.AdvanceThreats(0, failure: true);
+                Forces.Show(Threats.AdvanceThreats(0, failure: true), outputs);
         }
         Session.PendingRolls.Clear();
         Sync();
