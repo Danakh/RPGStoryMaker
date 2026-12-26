@@ -95,6 +95,27 @@ public static class Endpoints
             Run(context, () => Results.Ok(host.ImportPackage(system, request, LanguageOf(context), save: false))));
         games.MapPost("/content/package", (string system, ContentPackageRequest request, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.ImportPackage(system, request, LanguageOf(context), save: true))));
+        // Open campaigns written step by step; both model calls count as generations.
+        games.MapGet("/campaign-drafts", (string system, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.CampaignDrafts(system, LanguageOf(context)))));
+        games.MapPost("/campaign-drafts", (string system, NewCampaignDraftRequest request, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.NewCampaignDraft(system, request, LanguageOf(context)))));
+        games.MapGet("/campaign-drafts/schema/{step}", (string system, string step, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Content(host.CampaignStepSchema(system, step), "application/json")));
+        games.MapGet("/campaign-drafts/{id}", (string system, string id, string? reveal, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.CampaignDraft(system, id, reveal, LanguageOf(context)))));
+        games.MapDelete("/campaign-drafts/{id}", (string system, string id, GameHost host, HttpContext context) =>
+            Run(context, () =>
+            {
+                host.DeleteCampaignDraft(system, id);
+                return Results.NoContent();
+            }));
+        games.MapPost("/campaign-drafts/{id}/ideas", (string system, string id, DraftStepRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+            RunAsync(context, async () => Results.Ok(await host.CampaignStepIdeasAsync(system, id, request, LanguageOf(context), ct)))).RequireRateLimiting(Security.GenerationPolicy);
+        games.MapPost("/campaign-drafts/{id}/steps", (string system, string id, DraftStepRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+            RunAsync(context, async () => Results.Ok(await host.WriteCampaignStepAsync(system, id, request, LanguageOf(context), ct)))).RequireRateLimiting(Security.GenerationPolicy);
+        games.MapPost("/campaign-drafts/{id}/finish", (string system, string id, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.FinishCampaignDraft(system, id, LanguageOf(context)))));
         games.MapGet("/content/references", (string system, string? world, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.ContentReferences(system, world, LanguageOf(context)))));
         games.MapGet("/content/schema/{kind}", (string system, string kind, GameHost host, HttpContext context) =>

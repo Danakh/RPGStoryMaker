@@ -1,0 +1,301 @@
+@page "/library/steps"
+@using System.Text.Json.Nodes
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject LibrarySelection Selection
+
+@* An open campaign written step by step: each step is picked among the author model's ideas, written in a form, or left to the
+   model — whose text stays hidden, since the player will play it. *@
+
+<PageTitle>Soroto — @T("Campagne ouverte", "Open campaign")</PageTitle>
+
+<div class="library-toolbar">
+    <a href="@Selection.Href(_systemId)">← @T("Bibliothèque", "Library")</a>
+</div>
+<h1 class="creation-title">@T("Créer une campagne ouverte", "Create an open campaign")</h1>
+@if (_error is not null)
+{
+    <p class="error">@_error</p>
+}
+
+@if (_saved is { } saved)
+{
+    <section class="panel">
+        <p>✔ @T($"Campagne enregistrée : {saved.Title}.", $"Campaign saved: {saved.Title}.")
+            <a href="@Selection.Href(_systemId)">@T("Voir dans la bibliothèque", "See it in the library")</a> — <a href="games">@T("Commencer une partie", "Start a game")</a></p>
+    </section>
+}
+else if (_draft is not { } draft)
+{
+    <section class="panel">
+        <p class="muted">@T("Une ville où vivre, des quêtes à choisir, un monde qui bouge sans vous et un grand but au loin. Six étapes courtes : pour chacune, choisissez une idée, écrivez-la, ou laissez faire le modèle auteur, qui ne vous dira rien de ses secrets.",
+            "A town to live in, quests to choose, a world that moves without you and a great goal far ahead. Six short steps: for each one, pick an idea, write it, or leave it to the author model, which will tell you none of its secrets.")</p>
+        <div class="field">
+            <label for="draft-language">@T("Langue du contenu", "Content language")</label>
+            <select id="draft-language" @bind="_language" @bind:after="KeepAWorld">
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="draft-world">@T("Monde", "World")</label>
+            <select id="draft-world" @bind="_worldId">
+                @foreach (var world in Worlds)
+                {
+                    <option value="@world.Id">@world.Title</option>
+                }
+            </select>
+        </div>
+        <button @onclick="CreateAsync" disabled="@(_busy || _worldId.Length == 0)">@T("Commencer", "Begin")</button>
+    </section>
+    @if (_drafts.Count > 0)
+    {
+        <section class="panel">
+            <h2>@T("Brouillons", "Drafts")</h2>
+            <ul class="library-list">
+                @foreach (var kept in _drafts)
+                {
+                    <li>
+                        <button class="secondary small" @onclick="() => Open(kept)" disabled="@_busy">@(kept.Title ?? T("Sans titre", "Untitled"))</button>
+                        <span class="muted">@kept.WorldTitle — @T($"{kept.Steps.Count(s => s.Status == "done")} étapes sur {kept.Steps.Count}", $"{kept.Steps.Count(s => s.Status == "done")} of {kept.Steps.Count} steps")</span>
+                        <button class="secondary small" @onclick="() => DeleteAsync(kept)" disabled="@_busy">@T("Supprimer", "Delete")</button>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+}
+else
+{
+    <p class="muted">@(draft.Title ?? T("Sans titre", "Untitled")) — @draft.WorldTitle</p>
+    @foreach (var (index, step) in draft.Steps.Index())
+    {
+        <section class="panel" @key="step.Id">
+            <h2>@(index + 1). @step.Name @(step.Status switch { "done" => "✔", "review" => "⚠", _ => "" })</h2>
+            <p class="muted">@step.Description</p>
+            @if (step.Status == "review")
+            {
+                <p class="warning">⚠ @T("Une étape précédente a changé : celle-ci ne s’accorde plus avec elle, reprenez-la.", "An earlier step changed: this one no longer agrees with it, go over it again.")</p>
+            }
+            @foreach (var line in step.Outline)
+            {
+                <p>@line</p>
+            }
+            @if (step.ByModel && step.Status != "missing")
+            {
+                @if (step.Json is { } json)
+                {
+                    <textarea rows="10" class="mono" readonly>@json</textarea>
+                }
+                else
+                {
+                    <p class="muted">@T("Écrit par le modèle : le reste vous attend en jeu.", "Written by the model: the rest awaits you in play.")
+                        <button class="secondary small" @onclick="() => RevealAsync(step)" disabled="@_busy">@T("Tout montrer (révèle l’histoire)", "Show it all (spoils the story)")</button></p>
+                }
+            }
+            @if (_open == step.Id)
+            {
+                <div class="field">
+                    <label for="wish">@T("Vos souhaits (facultatif)", "Your wishes (optional)")</label>
+                    <textarea id="wish" rows="2" @bind="_wish"></textarea>
+                </div>
+                <div class="editor-actions">
+                    <button @onclick="() => IdeasAsync(step)" disabled="@_busy">@T("Proposer des idées", "Suggest ideas")</button>
+                    <button @onclick="() => WriteAsync(step, _wish, null)" disabled="@_busy">@T("Laisser faire le modèle", "Leave it to the model")</button>
+                    <button class="secondary" @onclick="() => FormAsync(step)" disabled="@_busy">@T("Écrire moi-même", "Write it myself")</button>
+                </div>
+                @if (_waiting)
+                {
+                    <p class="muted">@T("Le modèle auteur travaille… cela peut prendre quelques minutes.", "The author model is working… this may take a few minutes.")</p>
+                }
+                @foreach (var idea in _ideas)
+                {
+                    <p><strong>@idea.Title</strong> — @idea.Pitch
+                        <button class="small" @onclick="() => WriteAsync(step, Picked(idea), null)" disabled="@_busy">@T("Choisir", "Choose")</button></p>
+                }
+                @if (_schema is not null)
+                {
+                    <CascadingValue Value="_references">
+                        <SchemaField Schema="_schema" Container="_holder" Key="content" Required="true" Changed="StateHasChanged" ItemTitle="@step.Name" />
+                    </CascadingValue>
+                    @foreach (var (list, items) in _references?.Lists ?? new Dictionary<string, IReadOnlyList<ContentReferenceDto>>())
+                    {
+                        <datalist id="@ContentReferenceLists.DataListId(list)">
+                            @foreach (var item in items)
+                            {
+                                <option value="@item.Id">@item.Label</option>
+                            }
+                        </datalist>
+                    }
+                    <button @onclick="() => WriteAsync(step, null, FormText)" disabled="@_busy">@T("Vérifier et garder", "Check and keep")</button>
+                }
+                @if (_errors.Count > 0)
+                {
+                    <ul>
+                        @foreach (var problem in _errors)
+                        {
+                            <li class="error">@problem</li>
+                        }
+                    </ul>
+                }
+            }
+            else if (step.Status != "missing")
+            {
+                <button class="secondary small" @onclick="() => Turn(step.Id)" disabled="@_busy">@T("Reprendre cette étape", "Go over this step")</button>
+            }
+        </section>
+    }
+    <div class="editor-actions">
+        <button @onclick="FinishAsync" disabled="@(_busy || draft.Next is not null)">@T("Terminer et enregistrer la campagne", "Finish and save the campaign")</button>
+        <button class="secondary" @onclick="CloseAsync" disabled="@_busy">@T("Plus tard (le brouillon est gardé)", "Later (the draft is kept)")</button>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "system")] public string? SystemQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "world")] public string? WorldQuery { get; set; }
+
+    private string _systemId = "";
+    private string _language = "en";
+    private string _worldId = "";
+    private List<WorldSummaryDto> _worlds = [];
+    private List<CampaignDraftDto> _drafts = [];
+    private CampaignDraftDto? _draft;
+    private ContentImportDto? _saved;
+    /// <summary>Id of the step being worked on.</summary>
+    private string? _open;
+    private string _wish = "";
+    private IReadOnlyList<StepIdeaDto> _ideas = [];
+    private IReadOnlyList<string> _errors = [];
+    /// <summary>The form of the open step, once asked for.</summary>
+    private JsonObject? _schema;
+    private JsonObject _holder = [];
+    private ContentReferenceLists? _references;
+    private bool _busy;
+    private bool _waiting;
+    private string? _error;
+
+    /// <summary>The step as the form holds it.</summary>
+    private string FormText => _holder["content"]?.ToJsonString() ?? "";
+
+    private string DraftsUrl => $"api/systems/{_systemId}/campaign-drafts";
+
+    private IEnumerable<WorldSummaryDto> Worlds => _worlds.Where(w => w.Language is null || w.Language == _language);
+
+    protected override Task OnInitializedAsync()
+    {
+        _language = L.Current.Code();
+        return RunAsync(async () =>
+        {
+            var systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
+            _systemId = (systems.FirstOrDefault(s => s.Id == SystemQuery) ?? systems.FirstOrDefault(s => s.IsDefault) ?? systems.FirstOrDefault())?.Id ?? "";
+            await LoadAsync();
+            _worldId = WorldQuery ?? "";
+            KeepAWorld();
+        });
+    }
+
+    protected override Task OnLanguageChangedAsync() => RunAsync(async () =>
+    {
+        await LoadAsync();
+        if (_draft is { } draft)
+            _draft = await Api.GetAsync<CampaignDraftDto>($"{DraftsUrl}/{draft.Id}");
+    });
+
+    private async Task LoadAsync()
+    {
+        _worlds = await Api.GetAsync<List<WorldSummaryDto>>($"api/systems/{_systemId}/worlds");
+        _drafts = await Api.GetAsync<List<CampaignDraftDto>>(DraftsUrl);
+    }
+
+    private void KeepAWorld()
+    {
+        if (Worlds.All(w => w.Id != _worldId))
+            _worldId = Worlds.FirstOrDefault()?.Id ?? "";
+    }
+
+    private void Open(CampaignDraftDto draft)
+    {
+        _draft = draft;
+        Turn(draft.Next);
+    }
+
+    /// <summary>Works on another step (null: none).</summary>
+    private void Turn(string? step)
+    {
+        (_open, _wish, _ideas, _errors, _schema) = (step, "", [], [], null);
+    }
+
+    private Task CreateAsync() => RunAsync(async () => Open(await Api.PostAsync<CampaignDraftDto>(DraftsUrl, new NewCampaignDraftRequest(_worldId, _language))));
+
+    private Task DeleteAsync(CampaignDraftDto draft) => RunAsync(async () =>
+    {
+        await Api.DeleteAsync($"{DraftsUrl}/{draft.Id}");
+        await LoadAsync();
+    });
+
+    private Task CloseAsync() => RunAsync(async () =>
+    {
+        _draft = null;
+        await LoadAsync();
+    });
+
+    private Task RevealAsync(DraftStepDto step) => RunAsync(async () => _draft = await Api.GetAsync<CampaignDraftDto>($"{DraftsUrl}/{_draft!.Id}?reveal={step.Id}"));
+
+    /// <summary>The idea as the player's wish, their own words kept beside it.</summary>
+    private string Picked(StepIdeaDto idea) => $"{idea.Title}: {idea.Pitch}" + (string.IsNullOrWhiteSpace(_wish) ? "" : $"\n{_wish}");
+
+    private Task IdeasAsync(DraftStepDto step) => RunAsync(async () =>
+        (_schema, _ideas) = (null, await Api.PostAsync<List<StepIdeaDto>>($"{DraftsUrl}/{_draft!.Id}/ideas", new DraftStepRequest(step.Id, _wish))), waiting: true);
+
+    private Task FormAsync(DraftStepDto step) => RunAsync(async () =>
+    {
+        var schema = await Api.GetAsync<JsonObject>($"{DraftsUrl}/schema/{step.Id}");
+        var content = step.Json is { } json ? JsonNode.Parse(json) : SchemaField.DefaultOf(schema);
+        _holder = new JsonObject { ["content"] = content };
+        var server = await Api.GetAsync<ContentReferencesDto>($"api/systems/{_systemId}/content/references?world={Uri.EscapeDataString(_draft!.WorldId)}");
+        _references = ContentReferenceLists.Of(content as JsonObject ?? [], server, _draft.Language);
+        (_ideas, _schema) = ([], schema);
+    });
+
+    /// <param name="json">The step as written in the form; null: the author model writes it.</param>
+    private Task WriteAsync(DraftStepDto step, string? wish, string? json) => RunAsync(async () =>
+    {
+        _errors = [];
+        var result = await Api.PostAsync<DraftStepResultDto>($"{DraftsUrl}/{_draft!.Id}/steps", new DraftStepRequest(step.Id, wish, json));
+        _draft = result.Draft;
+        if (result.Accepted)
+            Turn(result.Draft.Next);
+        else
+            _errors = result.Errors;
+    }, waiting: json is null);
+
+    private Task FinishAsync() => RunAsync(async () =>
+    {
+        var import = await Api.PostAsync<ContentImportDto>($"{DraftsUrl}/{_draft!.Id}/finish");
+        if (import.Saved)
+        {
+            Selection.Select(_systemId, _draft.WorldId, import.Id);
+            _saved = import;
+        }
+        else
+            _error = string.Join(" ", import.Errors);
+    });
+
+    private async Task RunAsync(Func<Task> action, bool waiting = false)
+    {
+        (_busy, _waiting, _error) = (true, waiting, null);
+        try
+        {
+            await action();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            (_busy, _waiting) = (false, false);
+        }
+    }
+}

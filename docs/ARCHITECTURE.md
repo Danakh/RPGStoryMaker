@@ -121,7 +121,7 @@ Every tool is a `GameOptions` entry; what is left hooks into what exists.
 
 The base is there: `WorldForces` judges every `WorldCondition` and applies every `WorldEffect`. What comes next plugs into it; no feature reads or moves a threat, a reputation or a standing by itself.
 
-- **Creation in steps**: each step asks the author model for one part of the campaign (`ContentAuthoring.SchemaOf` of that part) and validates it against what is already there; a refused step is asked again alone.
+- **Hitloaw**: generic quests are an `IQuestRules` of its own, given by `IGameRules.Quests`; the creation assistant then works for it without a change.
 
 ## 6. Milestone 6 — Structured exploration
 

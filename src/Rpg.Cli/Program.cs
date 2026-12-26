@@ -61,6 +61,8 @@ const string GenericUsageFr = """
           Lit la réponse du chatbot (texte autour accepté), la vérifie et l'enregistre dans vos contenus ; sinon affiche le message de correction à lui renvoyer
       rpg author generate world|campaign|adventure [--request "<souhaits>"] [--world <id>] [--revise <id>] [--corrections N] [--no-schema] [--check] [--out <fichier>] [options LLM]
           Fait écrire le contenu par le modèle configuré (ex. --preset claude-code --model opus) : erreurs renvoyées au modèle (2 corrections par défaut), puis enregistrement
+      rpg author steps --world <id> [--request "<souhaits>"] [--draft <id>] [--corrections N] [--no-schema] [options LLM]
+          Une campagne ouverte écrite étape par étape par le modèle, sans rien vous révéler ; --draft : reprendre un brouillon
       rpg author list                            Vos mondes, campagnes et aventures (et les fichiers refusés)
       rpg mcp [config]
           Serveur MCP de création (stdio) pour un chatbot à outils (Claude Desktop, Claude Code…) ; config : la configuration à lui donner
@@ -121,6 +123,8 @@ const string GenericUsageEn = """
           Reads the chatbot's answer (surrounding text accepted), checks it and saves it into your content; otherwise prints the correction to send back
       rpg author generate world|campaign|adventure [--request "<wishes>"] [--world <id>] [--revise <id>] [--corrections N] [--no-schema] [--check] [--out <file>] [LLM options]
           Has the configured model write the content (e.g. --preset claude-code --model opus): errors sent back to the model (2 corrections by default), then saved
+      rpg author steps --world <id> [--request "<wishes>"] [--draft <id>] [--corrections N] [--no-schema] [LLM options]
+          An open campaign written step by step by the model, giving nothing away; --draft: go on with a draft
       rpg author list                            Your worlds, campaigns and adventures (and rejected files)
       rpg mcp [config]
           Content creation MCP server (stdio) for a chatbot with tools (Claude Desktop, Claude Code…); config: the configuration to give it

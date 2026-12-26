@@ -85,6 +85,8 @@ public static class Collections
     public const string Worlds = "worlds";
     public const string Campaigns = "campaigns";
     public const string Adventures = "adventures";
+    /// <summary>The campaigns being written step by step (<see cref="Settings.CampaignDrafts"/>).</summary>
+    public const string Drafts = "drafts";
     /// <summary>The world chronicles: what each game left in its world, kept after the game is deleted (<see cref="Chronicle.ChronicleArchive"/>).</summary>
     public const string Chronicles = "chronicles";
     /// <summary>The practice fight in progress, one per space (<see cref="Practice.PracticeFight"/>).</summary>

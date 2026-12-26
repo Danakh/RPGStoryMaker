@@ -94,6 +94,7 @@
             <h2>@T("Campagnes", "Campaigns")</h2>
             @if (_world != LibrarySelection.None)
             {
+                <a class="button secondary small" href="@StepsHref">@T("Campagne ouverte, étape par étape", "Open campaign, step by step")</a>
                 <a class="button secondary small" href="@CreateHref("campaign")">@T("Créer une campagne", "Create a campaign")</a>
             }
         </div>
@@ -302,6 +303,9 @@
         Selection.Select(_systemId, world, campaign);
         Nav.NavigateTo(Selection.Href(_systemId), replace: true);
     }
+
+    /// <summary>The assistant writing an open campaign, in the selected world.</summary>
+    private string StepsHref => $"library/steps?system={Uri.EscapeDataString(_systemId)}" + (_world is not null and not LibrarySelection.None ? $"&world={Uri.EscapeDataString(_world)}" : "");
 
     /// <summary>The page creating this kind of content, for what is selected.</summary>
     private string CreateHref(string kind)

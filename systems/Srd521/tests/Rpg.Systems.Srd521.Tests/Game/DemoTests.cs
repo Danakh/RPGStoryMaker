@@ -60,6 +60,42 @@ public class DemoTests
         Assert.Empty(backend.Store(System).List(Collections.Games));
     }
 
+    /// <summary>The campaign assistant without a model: a draft kept from one call to the next, a step refused with its reasons, the campaign saved.</summary>
+    [Fact]
+    public async Task AnOpenCampaign_IsWrittenStepByStep()
+    {
+        var (backend, client) = Demo("en");
+        var url = $"api/systems/{System}/campaign-drafts";
+        var draft = await Read<CampaignDraftDto>(await client.PostAsJsonAsync(url, new NewCampaignDraftRequest("sunreach-lands")));
+        Assert.Equal(("concept", 6), (draft.Next, draft.Steps.Count));
+        var refused = await Read<DraftStepResultDto>(await client.PostAsJsonAsync($"{url}/{draft.Id}/steps", new DraftStepRequest("concept", Json: "{ }")));
+        Assert.False(refused.Accepted);
+        Assert.NotEmpty(refused.Errors);
+        Assert.Equal(HttpStatusCode.BadGateway, (await client.PostAsJsonAsync($"{url}/{draft.Id}/ideas", new DraftStepRequest("concept"))).StatusCode);
+
+        foreach (var (step, json) in new[] { ("concept", CampaignAssistantTests.Concept), ("powers", CampaignAssistantTests.Powers), ("standings", CampaignAssistantTests.Standings),
+            ("goals", CampaignAssistantTests.Goals), ("companions", CampaignAssistantTests.Companions), ("events", CampaignAssistantTests.Events) })
+        {
+            Assert.Contains("properties", await client.GetStringAsync($"{url}/schema/{step}"));
+            var result = await Read<DraftStepResultDto>(await client.PostAsJsonAsync($"{url}/{draft.Id}/steps", new DraftStepRequest(step, Json: json)));
+            Assert.True(result.Accepted, string.Join("\n", result.Errors));
+        }
+        draft = Assert.Single(await client.GetFromJsonAsync<List<CampaignDraftDto>>(url) ?? []);
+        Assert.Equal((null, "The Salt Road"), (draft.Next, draft.Title));
+
+        // A step of the model's gives nothing away until asked.
+        var drafts = new Rpg.Game.Settings.CampaignDrafts(backend.Store(System));
+        var kept = drafts.Find(draft.Id);
+        drafts.Save(kept.With(kept.Steps[1] with { Author = Rpg.Game.Settings.StepAuthor.Model }));
+        var hidden = await client.GetStringAsync($"{url}/{draft.Id}");
+        Assert.DoesNotContain("They serve the council", hidden);
+        Assert.Contains("They serve the council", await client.GetStringAsync($"{url}/{draft.Id}?reveal=powers"));
+
+        Assert.True((await Read<ContentImportDto>(await client.PostAsync($"{url}/{draft.Id}/finish", null))).Saved);
+        Assert.Empty(await client.GetFromJsonAsync<List<CampaignDraftDto>>(url) ?? []);
+        Assert.Contains(await client.GetFromJsonAsync<List<CampaignSummaryDto>>($"api/systems/{System}/campaigns") ?? [], c => c.Id == "the-salt-road");
+    }
+
     /// <summary>The story maker: a game's party and context, then a story refused while no model is plugged in.</summary>
     [Fact]
     public async Task TheStoryMaker_OffersTheGamesParty_AndNeedsAModel()

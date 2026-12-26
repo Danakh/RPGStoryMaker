@@ -5,7 +5,7 @@ using Rpg.Localization;
 namespace Rpg.Cli.Commands;
 
 /// <summary>
-/// rpg author prompt | import | generate | list | export: worlds, campaigns and adventures written by a chatbot (copy and
+/// rpg author prompt | import | generate | steps | list | export: worlds, campaigns and adventures written by a chatbot (copy and
 /// paste) or by a configured model, and files exchanged between players (export, then import).
 /// </summary>
 public static class AuthorCommands
@@ -93,6 +93,43 @@ public static class AuthorCommands
                 return Accepted(generation.Import, library, cli.HasFlag("check"), l);
             }
 
+            case "steps":
+            {
+                // rpg author steps --world <id> [--request …]: an open campaign, one step after the other; --draft <id> goes on with one.
+                var drafts = new CampaignDrafts(context.Store);
+                var draft = cli.Get("draft") is { } kept ? drafts.Find(kept)
+                    : drafts.Create(cli.Get("world") ?? throw new LocalizedException("Une campagne se joue dans un monde : --world <id>.", "A campaign is played in a world: --world <id>."), l, library);
+                Console.WriteLine(l.Pick($"Brouillon : {draft.Id}", $"Draft: {draft.Id}"));
+                var (model, _) = await LlmCommands.CreateChatProviderAsync(cli);
+                while (draft.Next is { } step)
+                {
+                    Console.WriteLine($"{CampaignSteps.Name(step)[l]}…");
+                    var result = await CampaignAssistant.GenerateAsync(model, draft, step, cli.Get("request"), rules, library, useSchema: !cli.HasFlag("no-schema"),
+                        cli.GetInt("corrections", ContentGenerator.DefaultMaxCorrections));
+                    if (!result.Accepted)
+                    {
+                        foreach (var error in result.Errors)
+                            Console.Error.WriteLine("  - " + error);
+                        Console.Error.WriteLine(l.Pick($"Étape refusée après {result.Attempts} essais. Pour reprendre : rpg author steps --draft {draft.Id}",
+                            $"Step refused after {result.Attempts} attempts. To go on: rpg author steps --draft {draft.Id}"));
+                        return 1;
+                    }
+                    drafts.Save(draft = result.Draft);
+                    var campaign = CampaignSteps.Assemble(draft, rules, library)!;
+                    foreach (var line in CampaignSteps.Outline(campaign, step, new ResolvedSetting(library.FindWorld(draft.World), campaign)))
+                        Console.WriteLine("  " + line[l]);
+                }
+                var finished = CampaignAssistant.Finish(draft, rules, library);
+                if (!finished.IsValid)
+                {
+                    Rejected(finished, l);
+                    return 1;
+                }
+                var code = Accepted(finished, library, checkOnly: false, l);
+                drafts.Delete(draft.Id);
+                return code;
+            }
+
             case "list":
             {
                 var mine = library.Worlds.Where(w => w.Language is not null).Select(w => (ContentKind.World, w.Id, w.Title, w.Language))
@@ -136,7 +173,7 @@ public static class AuthorCommands
             }
 
             default:
-                throw new LocalizedException("Sous-commande attendue : prompt, import, generate, list ou export.", "Expected subcommand: prompt, import, generate, list or export.");
+                throw new LocalizedException("Sous-commande attendue : prompt, import, generate, steps, list ou export.", "Expected subcommand: prompt, import, generate, steps, list or export.");
         }
     }
 

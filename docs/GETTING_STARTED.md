@@ -46,6 +46,8 @@ With one graphics card, keep **"Free the graphics card while drawing"** ticked. 
 
 The same image model can illustrate the stories of the **Tools** page (**Stories** tab): set **Pictures** (0 by default, 6 at most) before writing. Once the story is written, the pictures are drawn one by one and placed in the text; the arrows under a picture move it, × removes it. The people of a game keep the looks of the portraits you had drawn (hair, clothes; not exactly the same face). **Illustrate** does the same for a story already written.
 
+**Creating an open campaign.** In the **Library**, "Open campaign, step by step" builds a campaign in a world of your choice: a town to live in, quests to pick, factions that move without you and a great goal far ahead. For each of the six steps, choose one of the author model's ideas, leave it to the model, or write it yourself in a form. What the model writes stays hidden, since you are going to play it. The draft is kept between two sessions.
+
 **Trying a fight.** The **Tools** page, **Fight** tab, plays a fight outside any game, without an AI model. Take the party of one of your games, add characters of the library, choose monsters of the glossary and how many, then "Start the fight". With the SRD the fight is on a grid (or ordinary); with Hitloaw (in the Soroto on your computer) it is in JRPG formation. The fighters are copies: your games and characters do not change.
 
 ## 3. Or: Soroto on your computer
@@ -178,6 +180,8 @@ Choisissez ensuite le modèle de chaque rôle (« Maître du jeu », et si vous 
 Avec une seule carte graphique, laissez cochée **« Libérer la carte graphique pendant l'image »**. Votre modèle de LM Studio ou d'Ollama est alors déchargé le temps du dessin, puis rechargé avec le même contexte. La partie attend pendant ce temps : comptez une à deux minutes par portrait.
 
 Le même modèle d'image peut illustrer les histoires de la page **Outils** (onglet **Récits**) : réglez **Images** (0 par défaut, 6 au plus) avant d'écrire. Une fois l'histoire écrite, les images sont dessinées une à une et placées dans le texte ; les flèches sous une image la déplacent, × la retire. Les personnages d'une partie gardent l'apparence des portraits que vous avez fait dessiner (cheveux, vêtements ; pas exactement le même visage). **Illustrer** fait de même pour une histoire déjà écrite.
+
+**Créer une campagne ouverte.** Dans la **Bibliothèque**, « Campagne ouverte, étape par étape » construit une campagne dans le monde de votre choix : une ville où vivre, des quêtes à choisir, des factions qui avancent sans vous et un grand but au loin. Pour chacune des six étapes, choisissez une idée du modèle auteur, laissez-le faire, ou écrivez-la vous-même dans un formulaire. Ce que le modèle écrit reste caché, puisque c’est vous qui allez y jouer. Le brouillon est gardé d’une séance à l’autre.
 
 **Essayer un combat.** La page **Outils**, onglet **Combat**, joue un combat hors de toute partie, sans modèle d'IA. Reprenez le groupe d'une de vos parties, ajoutez des personnages de la bibliothèque, choisissez des monstres du glossaire et leur nombre, puis « Lancer le combat ». Avec le SRD, le combat est sur une grille (ou ordinaire) ; avec Hitloaw (dans le Soroto installé sur votre ordinateur), il est en formation JRPG. Les combattants sont des copies : vos parties et vos personnages ne changent pas.
 

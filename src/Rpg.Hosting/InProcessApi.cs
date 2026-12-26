@@ -140,6 +140,18 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Get(S + "content/export/{kind}/{id}", (m, r) => File(host.ExportContent(Sys(m), Id(m, "kind"), Id(m), r.Flag("world"))));
         Post(S + "content/package/import", (m, r) => host.ImportPackage(Sys(m), r.Read<ContentPackageRequest>(), r.Language, save: false));
         Post(S + "content/package", (m, r) => host.ImportPackage(Sys(m), r.Read<ContentPackageRequest>(), r.Language, save: true));
+        Get(S + "campaign-drafts", (m, r) => host.CampaignDrafts(Sys(m), r.Language));
+        Post(S + "campaign-drafts", (m, r) => host.NewCampaignDraft(Sys(m), r.Read<NewCampaignDraftRequest>(), r.Language));
+        Get(S + "campaign-drafts/schema/{step}", (m, _) => new RawJson(host.CampaignStepSchema(Sys(m), Id(m, "step"))));
+        Get(S + "campaign-drafts/{id}", (m, r) => host.CampaignDraft(Sys(m), Id(m), r.Query.GetValueOrDefault("reveal"), r.Language));
+        Map(HttpMethod.Delete, S + "campaign-drafts/{id}", (m, _) =>
+        {
+            host.DeleteCampaignDraft(Sys(m), Id(m));
+            return Task.FromResult<object?>(new NoContent());
+        });
+        PostAsync(S + "campaign-drafts/{id}/ideas", async (m, r) => await host.CampaignStepIdeasAsync(Sys(m), Id(m), r.Read<DraftStepRequest>(), r.Language, r.Cancellation));
+        PostAsync(S + "campaign-drafts/{id}/steps", async (m, r) => await host.WriteCampaignStepAsync(Sys(m), Id(m), r.Read<DraftStepRequest>(), r.Language, r.Cancellation));
+        Post(S + "campaign-drafts/{id}/finish", (m, r) => host.FinishCampaignDraft(Sys(m), Id(m), r.Language));
         Get(S + "content/references", (m, r) => host.ContentReferences(Sys(m), r.Query.GetValueOrDefault("world"), r.Language));
         Get(S + "content/schema/{kind}", (m, _) => new RawJson(host.ContentSchema(Sys(m), Id(m, "kind"))));
         Get(S + "content/{kind}/{id}", (m, _) => host.ContentFile(Sys(m), Id(m, "kind"), Id(m)));

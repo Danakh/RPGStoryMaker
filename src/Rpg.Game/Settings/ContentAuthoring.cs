@@ -635,7 +635,7 @@ public static class ContentAuthoring
         }
     }
 
-    private static JsonNode Serialize(object content, JsonSerializerOptions? options = null) =>
+    internal static JsonNode Serialize(object content, JsonSerializerOptions? options = null) =>
         JsonSerializer.SerializeToNode(content, content.GetType(), options ?? Adventure.JsonOptions)!;
 
     /// <summary>A content of the library (the system's or the player's) by exact id; throws when unknown.</summary>
@@ -656,7 +656,7 @@ public static class ContentAuthoring
 
     private static readonly JsonSerializerOptions Compact = new(Adventure.PlayerJsonOptions) { WriteIndented = false };
 
-    private static void AppendJson(StringBuilder sb, JsonNode node, bool indented = true)
+    internal static void AppendJson(StringBuilder sb, JsonNode node, bool indented = true)
     {
         sb.AppendLine("```json");
         sb.AppendLine(node.ToJsonString(indented ? Adventure.PlayerJsonOptions : Compact));
@@ -668,7 +668,7 @@ public static class ContentAuthoring
 
     private static string Article(ContentKind kind, Language l) => l.Pick(kind == ContentKind.World ? "un " : "une ", kind == ContentKind.Adventure ? "an " : "a ");
 
-    private static string Description(ContentKind kind, Language l) => kind switch
+    internal static string Description(ContentKind kind, Language l) => kind switch
     {
         ContentKind.World => l.Pick(
             """
@@ -741,7 +741,7 @@ public static class ContentAuthoring
             """),
     };
 
-    private static string Rules(ContentKind kind, Language l)
+    internal static string Rules(ContentKind kind, Language l)
     {
         var rules = l.Pick(
             $"""

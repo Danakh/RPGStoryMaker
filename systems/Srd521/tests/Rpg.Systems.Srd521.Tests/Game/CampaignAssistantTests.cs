@@ -1,0 +1,166 @@
+using Rpg.AI;
+using Rpg.Game;
+using Rpg.Game.Settings;
+using Rpg.Game.Storage;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Game;
+
+namespace Rpg.Systems.Srd521.Tests.Game;
+
+/// <summary>An open campaign written step by step (<see cref="CampaignAssistant"/>), in the SRD's world and with its generic quests.</summary>
+public sealed class CampaignAssistantTests
+{
+    private static readonly Srd521GameRules Rules = Srd521GameRules.Instance;
+
+    internal const string Concept = """
+        { "title": "The Salt Road", "summary": "Someone taxes the road, and it is not the council.", "hook": "The hero comes to town with a cart nobody paid for.",
+          "background": "The council itself hired the riders.", "hub": "highcairn", "guild": "adventurers-guild", "life": "Market days and gossip.", "level": 1, "partySize": 2 }
+        """;
+    internal const string Powers = """
+        { "factions": [ { "id": "salt-riders", "name": "The Salt Riders", "description": "Masked riders who tax the road.", "secret": "They serve the council.",
+          "threat": { "name": "Own the road", "days": 4, "failures": 20, "steps": [ "A toll is asked.", "A cart burns.", "The road is theirs." ],
+            "effects": [ { "step": 2, "rumor": "a cart burned on the salt road." } ] } } ] }
+        """;
+    internal const string Standings = """
+        { "standings": [ { "id": "trust", "name": "Trust", "levels": [ { "at": 0, "name": "stranger" }, { "at": 3, "name": "friend" }, { "at": 6, "name": "protector" } ] } ],
+          "pursuits": [ { "faction": "salt-riders", "standing": "trust" } ] }
+        """;
+    internal const string Goals = """
+        { "goals": [ { "id": "free-road", "final": true, "title": "Free the road", "summary": "Nobody pays to walk home.", "when": [ { "standing": "trust", "min": 6 } ],
+          "epilogue": "The carts roll again.", "setbacks": [ { "when": [ { "threat": "salt-riders", "min": 3 } ], "text": "The road is theirs.", "require": [ { "measure": "level", "min": 4 } ] } ] } ] }
+        """;
+    internal const string Companions = """{ "firstCompanion": { "from": "nobody" } }""";
+    internal const string Events = """
+        { "events": [ { "id": "the-toll", "title": "The Toll", "due": true, "repeatDays": 8, "when": [ { "standing": "trust", "min": 3 } ],
+            "steps": [ { "id": "asked", "moments": [ "town" ], "text": "A carter weeps at the gate.", "outcomes": [ { "label": "the hero hears them out", "imposed": { "days": 8 },
+              "generic": { "frame": "theft", "background": "The riders took it.", "onSuccess": [ { "threat": "salt-riders", "add": -1 } ], "onFailure": [ { "standing": "trust", "add": -1 } ] } } ] } ] } ],
+          "frames": [ { "frame": "escort", "background": "The riders watch the road.", "onSuccess": [ { "standing": "trust", "add": 1 } ] },
+                      { "frame": "beast", "onSuccess": [ { "standing": "trust", "add": 1 } ] } ] }
+        """;
+
+    private static readonly (CampaignStep Step, string Json)[] Written =
+        [(CampaignStep.Concept, Concept), (CampaignStep.Powers, Powers), (CampaignStep.Standings, Standings), (CampaignStep.Goals, Goals), (CampaignStep.Companions, Companions), (CampaignStep.Events, Events)];
+
+    private static (SettingLibrary Library, CampaignDrafts Drafts, CampaignDraft Draft) New()
+    {
+        var store = new MemoryDocumentStore();
+        var library = new SettingLibrary(Rules, store);
+        var drafts = new CampaignDrafts(store);
+        return (library, drafts, drafts.Create("sunreach-lands", Language.English, library));
+    }
+
+    private static CampaignDraft Through(CampaignDraft draft, CampaignStep last, SettingLibrary library)
+    {
+        foreach (var (step, json) in Written.Where(w => w.Step <= last))
+        {
+            var result = CampaignAssistant.Write(draft, step, json, Rules, library);
+            Assert.Empty(result.Errors);
+            draft = result.Draft;
+        }
+        return draft;
+    }
+
+    [Fact]
+    public void StepByStep_TheCampaignIsWritten_ThenPlayed()
+    {
+        var (library, drafts, draft) = New();
+        draft = Through(draft, CampaignStep.Events, library);
+        drafts.Save(draft);
+        Assert.Null(drafts.Find(draft.Id).Next);
+
+        var import = CampaignAssistant.Finish(drafts.Find(draft.Id), Rules, library);
+        Assert.Empty(import.Errors);
+        ContentAuthoring.Save(import, library);
+
+        var campaign = library.FindCampaign("the-salt-road");
+        Assert.Equal("trust", campaign.Factions.Single().Threat!.DrivenBy);
+        Assert.Equal(["story-events", "threats"], campaign.Options);
+        var (setting, start) = library.Setup(null, campaign.Id, null);
+        var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(Pregenerated.OfClass("rogue")!), Language.English, 1, adventure: start, setting: setting);
+        Assert.True(session.Options.Threats);
+        Assert.Equal("stranger", session.World.Standings.Single().Level);
+    }
+
+    [Fact]
+    public void AStep_IsCheckedAlone_AgainstTheOnesBefore()
+    {
+        var (library, _, draft) = New();
+        Assert.Throws<LocalizedException>(() => CampaignAssistant.Write(draft, CampaignStep.Goals, Goals, Rules, library));
+
+        var refused = CampaignAssistant.Write(draft, CampaignStep.Concept, Concept.Replace("\"hub\": \"highcairn\"", "\"hub\": \"nowhere\""), Rules, library);
+        Assert.Contains(refused.Errors, e => e.Contains("nowhere"));
+        Assert.Same(draft, refused.Draft);
+
+        draft = Through(draft, CampaignStep.Companions, library);
+        // A standing written again under another name: the goals step is the one to go over, not the powers.
+        var renamed = CampaignAssistant.Write(draft, CampaignStep.Standings, Standings.Replace("\"trust\"", "\"fame\""), Rules, library);
+        Assert.True(renamed.Accepted);
+        Assert.Empty(CampaignSteps.Problems(renamed.Draft, CampaignStep.Powers, Rules, library));
+        Assert.Contains(CampaignSteps.Problems(renamed.Draft, CampaignStep.Goals, Rules, library), e => e.Contains("unknown standing \"trust\""));
+        Assert.Throws<LocalizedException>(() => CampaignAssistant.Finish(renamed.Draft, Rules, library));
+    }
+
+    [Fact]
+    public void EveryStanding_NeedsASourceAndAConsequence_AndTheFinalGoalStaysPossible()
+    {
+        var (library, _, draft) = New();
+        draft = Through(draft, CampaignStep.Companions, library);
+        var noSource = CampaignAssistant.Write(draft, CampaignStep.Events, Events.Replace("{ \"standing\": \"trust\", \"add\": 1 }", ""), Rules, library);
+        Assert.Contains(noSource.Errors, e => e.Contains("Nothing raises the standing \"trust\""));
+        Assert.Contains(noSource.Errors, e => e.Contains("can only raise it by 0"));
+
+        // Neither the goals, the pursuit nor an event read a second standing.
+        var idle = Standings.Replace("} ],\n  \"pursuits\"", "}, { \"id\": \"fear\", \"name\": \"Fear\", \"levels\": [ { \"at\": 0, \"name\": \"a\" }, { \"at\": 2, \"name\": \"b\" } ] } ],\n  \"pursuits\"");
+        Assert.NotEqual(Standings, idle);
+        var two = CampaignAssistant.Write(draft, CampaignStep.Standings, idle, Rules, library).Draft;
+        Assert.Contains(CampaignAssistant.Write(two, CampaignStep.Events, Events, Rules, library).Errors, e => e.Contains("Nothing depends on the standing \"fear\""));
+
+        Assert.Empty(CampaignCoherence.Problems(Rules.Campaigns.Single(c => c.Id == "highcairn-guild")));
+    }
+
+    [Fact]
+    public async Task TheModel_WritesAStep_ItsErrorsSentBack_AndNothingItHidesIsOutlined()
+    {
+        var (library, _, draft) = New();
+        draft = Through(draft, CampaignStep.Concept, library);
+        var model = new ScriptedProvider([Powers.Replace("\"step\": 2", "\"step\": 9"), $"```json\n{Powers}\n```"]);
+        var result = await CampaignAssistant.GenerateAsync(model, draft, CampaignStep.Powers, "Riders on the road", Rules, library);
+
+        Assert.True(result.Accepted, string.Join("\n", result.Errors));
+        Assert.Equal((2, StepAuthor.Model), (result.Attempts, result.Draft.Find(CampaignStep.Powers)!.Author));
+        var prompt = model.Requests[0].Messages.Single().Content;
+        Assert.Contains("Riders on the road", prompt);
+        Assert.Contains("The Salt Road", prompt);
+        Assert.Contains("effects of step 9", model.Requests[1].Messages[^1].Content);
+
+        var campaign = CampaignSteps.Assemble(result.Draft, Rules, library)!;
+        var outline = string.Join("\n", CampaignSteps.Outline(campaign, CampaignStep.Concept, new ResolvedSetting(library.FindWorld("sunreach-lands"), campaign))
+            .Concat(CampaignSteps.Outline(campaign, CampaignStep.Powers, new ResolvedSetting(library.FindWorld("sunreach-lands"), campaign))).Select(t => t.English));
+        Assert.Contains("Highcairn", outline);
+        Assert.DoesNotContain("council itself", outline);
+        Assert.DoesNotContain("Salt Riders", outline);
+    }
+
+    [Fact]
+    public async Task TheModel_OffersIdeas_ToChooseFrom()
+    {
+        var (library, _, draft) = New();
+        var model = new ScriptedProvider(["""{ "ideas": [ { "title": "Salt", "pitch": "A road." }, { "title": "Smoke", "pitch": "A fire." } ] }""", "no idea"]);
+        Assert.Equal(["Salt", "Smoke"], (await CampaignAssistant.IdeasAsync(model, draft, CampaignStep.Concept, null, Rules, library)).Select(i => i.Title));
+        Assert.Empty(await CampaignAssistant.IdeasAsync(model, draft, CampaignStep.Concept, null, Rules, library));
+    }
+
+    [Fact]
+    public void EveryStep_HasASchemaAndAPrompt_InBothLanguages()
+    {
+        var (library, _, draft) = New();
+        foreach (var (step, _) in Written)
+        {
+            var before = step == CampaignStep.Concept ? draft : Through(draft, step - 1, library);
+            Assert.NotEmpty(CampaignAssistant.Schema(step, Rules)["properties"]!.AsObject());
+            Assert.Contains(CampaignSteps.Name(step).English, CampaignAssistant.Prompt(before, step, null, Rules, library));
+            Assert.Contains(CampaignSteps.Name(step).French, CampaignAssistant.Prompt(before with { Language = Language.French }, step, null, Rules, library));
+        }
+    }
+}
