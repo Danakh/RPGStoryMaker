@@ -1,10 +1,11 @@
 // Première campagne en monde ouvert de Hitloaw (« openWorld ») : le héros vit à Corvelle, prend un contrat au tableau des Explorateurs et y revient.
 // Les labyrinthes sont des quêtes comme les autres : aucun « donjon » à étages successifs, et rien n'y est à la mesure du groupe.
 // Un héros isekai commence au niveau 1 : le tableau lui montre les contrats les plus faciles, tous trop durs pour lui ; à lui de chasser d'abord.
+// Toutes ses aventures sont indépendantes : elles sont dans « openWorld.quests », et « adventures » (celles qui se suivent) reste vide.
 // Événements (option « story-events ») : ceux du monde (arvance.json) et « the-veterans-gift », qui offre l'aventure the-siege-of-threewells.
 {
   "id": "arvance-hunters",
-  "version": "1.1",
+  "version": "1.2",
   "world": "arvance",
   "worldVersion": "0.4",
   "title": { "fr": "Les chasseurs d'Arvance", "en": "The Hunters of Arvance" },
@@ -52,13 +53,13 @@
           ] }
       ] }
   ],
-  "adventures": [
-    "the-winter-ledger", "the-well-of-threewells", "the-thousand-steps", "the-north-road-outlaw", "the-old-gullet", "the-pilgrims-road", "the-saltgrave", "the-briarpit",
-    "the-siege-of-threewells"
-  ],
   "openWorld": {
     "hub": "corvelle",
     "guild": "explorers-guild",
+    "quests": [
+      "the-winter-ledger", "the-well-of-threewells", "the-thousand-steps", "the-north-road-outlaw", "the-old-gullet", "the-pilgrims-road", "the-saltgrave", "the-briarpit",
+      "the-siege-of-threewells"
+    ],
     "board": 3,
     "life": {
       "fr": "Corvelle vit des labyrinthes. Au marché, Orsen vend armes et armures de cuivre, remèdes et vivres, et rachète le butin ; à la guilde, Lysa pèse les pierres de mana et tient le tableau ; aux Deux Clefs, Tilda loue des chambres et les chasseurs se vantent ; à la cour des Guerriers, Halvard regarde qui s'entraîne. Kael raconte les premiers couloirs à qui l'écoute, mais ne descend plus avec personne : on ne loue pas la loyauté, et les équipes payées se vendent en bas. Au marché aux esclaves, on ne vend qu'à qui a économisé des années. L'impôt d'hiver est dans toutes les conversations.",

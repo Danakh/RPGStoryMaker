@@ -47,7 +47,7 @@ public static class ContentPackages
 {
     /// <summary>
     /// A piece of the player's content to give to someone else: a world; a campaign with the player's adventures it
-    /// lists (the game's adventures are in every installation) and, with <paramref name="withWorld"/>, its world when it
+    /// lists (its open world's quests included) (the game's adventures are in every installation) and, with <paramref name="withWorld"/>, its world when it
     /// is the player's; an adventure, with its world likewise.
     /// </summary>
     /// <exception cref="LocalizedException">Unknown content, or the game's own (it is not exported).</exception>
@@ -71,7 +71,7 @@ public static class ContentPackages
                     System = systemId,
                     Worlds = World(campaign.World) is { } world ? [world] : [],
                     Campaigns = [campaign],
-                    Adventures = [.. campaign.Adventures.Distinct()
+                    Adventures = [.. campaign.AllAdventures().Distinct()
                         .Where(a => library.IsPlayerContent(ContentKind.Adventure, a))
                         .Select(a => library.Adventures.First(x => x.Id == a))],
                 };

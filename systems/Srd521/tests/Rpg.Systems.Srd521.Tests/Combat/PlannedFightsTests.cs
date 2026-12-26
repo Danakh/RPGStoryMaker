@@ -21,7 +21,7 @@ public abstract class PlannedFightsTests(string campaign)
     [InlineData("wizard")]
     public void WithACompanion_AreMostlyWon(string classId)
     {
-        var adventures = Rules.Campaigns.Single(c => c.Id == campaign).Adventures.Select(id => Rules.Adventures.Single(a => a.Id == id));
+        var adventures = Rules.Campaigns.Single(c => c.Id == campaign).AllAdventures().Select(id => Rules.Adventures.Single(a => a.Id == id));
         foreach (var adventure in adventures)
         {
             var hero = Builds.AtLevel(Pregenerated.OfClass(classId)!, adventure.Level, Catalog);

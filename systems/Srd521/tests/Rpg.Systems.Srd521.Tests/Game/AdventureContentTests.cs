@@ -193,7 +193,7 @@ public class AdventureContentTests
         foreach (var campaign in Rules.Campaigns)
         {
             var world = Rules.Worlds.Single(w => w.Id == campaign.World);
-            foreach (var adventure in campaign.Adventures.Select(id => Rules.Adventures.Single(a => a.Id == id)))
+            foreach (var adventure in campaign.AllAdventures().Select(id => Rules.Adventures.Single(a => a.Id == id)))
             {
                 Assert.Equal(world.Id, adventure.World);
                 // An open world's quests go to side places of their own; its first and last scenes are in the world (the guild, the dungeon).
@@ -957,10 +957,12 @@ public class RivenVeilCampaignContentTests
     {
         var campaign = Rules.Campaigns.Single(c => c.Id == "highcairn-guild");
         var open = campaign.OpenWorld!;
-        var adventures = campaign.Adventures.Select(id => Rules.Adventures.Single(a => a.Id == id)).ToList();
+        // The campaign itself holds the floors only, which follow one another: the quests are independent.
+        Assert.Equal(open.Floors, campaign.Adventures);
+        var adventures = campaign.AllAdventures().Select(id => Rules.Adventures.Single(a => a.Id == id)).ToList();
         Assert.Equal([1, 2, 3, 4, 5], open.Floors.Select(id => adventures.Single(a => a.Id == id).Level));
         foreach (var level in Enumerable.Range(1, 5))
-            Assert.InRange(open.Quests(campaign).Count(id => adventures.Single(a => a.Id == id).Level == level), 4, 5);
+            Assert.InRange(open.BoardQuests(campaign).Count(id => adventures.Single(a => a.Id == id).Level == level), 4, 5);
         Assert.All(adventures, a => Assert.Equal(2, a.PartySize));
         // A new game starts in town, the board drawn for a level 1 hero.
         var library = new Rpg.Game.Settings.SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());

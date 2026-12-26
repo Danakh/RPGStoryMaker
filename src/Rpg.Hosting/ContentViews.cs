@@ -57,6 +57,7 @@ public static class ContentViews
             IsOwn(library, ContentKind.World, campaign.World), campaign.PartySize)
         {
             Map = setting is null || campaign.Locations.Count == 0 ? null : PlayerViews.Map(setting.Locations, rules, l),
+            Quests = [.. (campaign.OpenWorld?.Quests ?? []).Select(a => new ContentRefDto(a, library.Adventures.FirstOrDefault(x => x.Id == a)?.Title[l]))],
         };
     }
 
@@ -73,7 +74,7 @@ public static class ContentViews
             adventure.Quest is { } quest ? new QuestViewDto(quest.Title[l], quest.Goal[l]) : null,
             spoilers ? [.. adventure.Npcs.Select(n => new AdventureNpcViewDto(n.Id, n.Name[l], n.Description[l], WorldActions.Label(n.Attitude)[l], n.Secret?[l], n.FromWorld))] : [],
             spoilers ? [.. adventure.Scenes.Select(s => Scene(adventure, s, rules, l))] : [],
-            [.. library.Campaigns.Where(c => c.Adventures.Contains(adventure.Id)).Select(c => new ContentRefDto(c.Id, c.Title[l]))],
+            [.. library.Campaigns.Where(c => c.AllAdventures().Contains(adventure.Id)).Select(c => new ContentRefDto(c.Id, c.Title[l]))],
             adventure.World is { } own && IsOwn(library, ContentKind.World, own), adventure.PartySize);
     }
 

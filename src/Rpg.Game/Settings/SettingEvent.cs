@@ -68,7 +68,7 @@ public sealed record SettingEvent
             yield return $"{where}: duplicate step \"{step.Key}\".";
         if (Purpose == EventPurpose.Companion && !Steps.SelectMany(s => s.Outcomes).Any(o => o.Joins is not null))
             yield return $"{where}: an event for a first companion needs an outcome with \"joins\".";
-        var adventures = setting.Campaign?.Adventures ?? [];
+        var adventures = setting.Campaign?.AllAdventures().ToHashSet(StringComparer.Ordinal) ?? [];
         var reached = new HashSet<string>(StringComparer.Ordinal);
         foreach (var step in Steps)
         {

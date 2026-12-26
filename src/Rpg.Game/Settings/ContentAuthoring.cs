@@ -113,8 +113,8 @@ public sealed class ContentImport
             $"{w.Locations.Count} lieux, {w.Factions.Count} factions, {w.Npcs.Count} PNJ, {w.Facts.Count} faits",
             $"{w.Locations.Count} places, {w.Factions.Count} factions, {w.Npcs.Count} NPCs, {w.Facts.Count} facts")),
         CampaignDefinition c => LocalizedText.Create(l => l.Pick(
-            $"monde « {c.World} », niveau {c.Level}{(c.PartySize > 1 ? $", groupe de {c.PartySize}" : "")}, {c.Adventures.Count} aventures, {c.Locations.Count} lieux et {c.Npcs.Count} PNJ propres",
-            $"world \"{c.World}\", level {c.Level}{(c.PartySize > 1 ? $", party of {c.PartySize}" : "")}, {c.Adventures.Count} adventures, {c.Locations.Count} places and {c.Npcs.Count} NPCs of its own")),
+            $"monde « {c.World} », niveau {c.Level}{(c.PartySize > 1 ? $", groupe de {c.PartySize}" : "")}, {c.AllAdventures().Count()} aventures, {c.Locations.Count} lieux et {c.Npcs.Count} PNJ propres",
+            $"world \"{c.World}\", level {c.Level}{(c.PartySize > 1 ? $", party of {c.PartySize}" : "")}, {c.AllAdventures().Count()} adventures, {c.Locations.Count} places and {c.Npcs.Count} NPCs of its own")),
         Adventure a => LocalizedText.Create(l => l.Pick(
             $"niveau {a.Level}{(a.PartySize > 1 ? $", groupe de {a.PartySize}" : "")}, {a.Scenes.Count} scènes, {a.Npcs.Count} PNJ, {a.Scenes.Sum(s => s.Checks.Count)} tests prévus, {a.Scenes.Sum(s => s.Encounters.Count)} rencontres",
             $"level {a.Level}{(a.PartySize > 1 ? $", party of {a.PartySize}" : "")}, {a.Scenes.Count} scenes, {a.Npcs.Count} NPCs, {a.Scenes.Sum(s => s.Checks.Count)} planned checks, {a.Scenes.Sum(s => s.Encounters.Count)} encounters")),
@@ -482,13 +482,13 @@ public static class ContentAuthoring
     };
 
     /// <summary>
-    /// The campaign with <paramref name="adventure"/> played last. The player's own is changed; the rule system's cannot be: a
+    /// The campaign with <paramref name="adventure"/> played last, or among the quests of its open world. The player's own is changed; the rule system's cannot be: a
     /// copy in one language, theirs, with an id and a title of its own. Unchanged when it already plays the adventure.
     /// </summary>
     /// <param name="language">Language of the copy.</param>
     public static CampaignDefinition WithAdventure(CampaignDefinition campaign, Adventure adventure, Language language, SettingLibrary library)
     {
-        if (campaign.Adventures.Contains(adventure.Id))
+        if (campaign.AllAdventures().Contains(adventure.Id))
             return campaign;
         if (!library.IsPlayerContent(ContentKind.Campaign, campaign.Id))
         {
@@ -501,7 +501,9 @@ public static class ContentAuthoring
             node["title"] = CopyTitle(campaign.Title[language], number, language);
             campaign = node.Deserialize<CampaignDefinition>(Adventure.PlayerJsonOptions)!;
         }
-        return campaign with { Adventures = [.. campaign.Adventures, adventure.Id] };
+        return campaign.OpenWorld is { } open
+            ? campaign with { OpenWorld = open with { Quests = [.. open.Quests ?? [], adventure.Id] } }
+            : campaign with { Adventures = [.. campaign.Adventures, adventure.Id] };
     }
 
     private static string CopyId(string id, int number) => number == 1 ? $"{id}-mine" : $"{id}-mine-{number}";
@@ -514,7 +516,7 @@ public static class ContentAuthoring
     {
         var campaign = (CampaignDefinition)Find(ContentKind.Campaign, campaignId, library);
         var adventure = (Adventure)Find(ContentKind.Adventure, adventureId, library);
-        if (campaign.Adventures.Contains(adventure.Id))
+        if (campaign.AllAdventures().Contains(adventure.Id))
             throw new LocalizedException("Cette aventure est déjà dans la campagne.", "This adventure is already in the campaign.");
         var extended = WithAdventure(campaign, adventure, adventure.Language ?? campaign.Language ?? language, library);
         library.Save(extended);

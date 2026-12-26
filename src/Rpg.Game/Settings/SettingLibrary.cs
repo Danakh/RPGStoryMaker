@@ -155,7 +155,7 @@ public sealed class SettingLibrary
             {
                 World = FindWorld(definition.World),
                 Campaign = definition,
-                Adventures = [.. definition.Adventures.Select(FindAdventure)],
+                Adventures = [.. definition.AllAdventures().Select(FindAdventure)],
             };
             if (adventure is null)
                 return (setting, null);

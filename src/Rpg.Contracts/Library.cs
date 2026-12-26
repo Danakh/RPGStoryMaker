@@ -30,6 +30,12 @@ public sealed record CampaignSummaryDto(string Id, string Title, string Summary,
 {
     /// <summary>Ids of its adventures, in the order of their titles.</summary>
     public IReadOnlyList<string> AdventureIds { get; init; } = [];
+
+    /// <summary>Ids of the independent adventures its open world offers as quests: played in it, not part of it.</summary>
+    public IReadOnlyList<string> QuestIds { get; init; } = [];
+
+    /// <summary>The character lives in a town and chooses among quests, instead of adventures played in order.</summary>
+    public bool OpenWorld { get; init; }
 }
 
 // Detailed views of worlds, campaigns and adventures (library pages). They describe the content, not where it is
@@ -95,6 +101,9 @@ public sealed record CampaignDetailDto(string Id, string Title, string Summary, 
 {
     /// <summary>The map of its world with the campaign's own places; null when the world is not installed or the campaign adds no place.</summary>
     public WorldMapDto? Map { get; init; }
+
+    /// <summary>The independent adventures its open world offers as quests.</summary>
+    public IReadOnlyList<ContentRefDto> Quests { get; init; } = [];
 }
 
 /// <param name="Hook">How the adventure starts (spoilers).</param>

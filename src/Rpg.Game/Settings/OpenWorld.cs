@@ -14,12 +14,14 @@ namespace Rpg.Game.Settings;
 /// <param name="Hub">Id of the town the character comes back to between two adventures (a place of the campaign or its world).</param>
 /// <param name="Guild">Id of the place where quests are taken (the Adventurers' Guild), inside the hub; null: anywhere in town.</param>
 /// <param name="Dungeon">Ids of the adventures that are the floors of the dungeon, in the order they are delved (each one of the
-/// campaign's <see cref="CampaignDefinition.Adventures"/>); the others are the quests of the board.</param>
+/// campaign's <see cref="CampaignDefinition.Adventures"/>).</param>
+/// <param name="Quests">Ids of the independent adventures of the world it offers: on the board, or by an event. They do not follow
+/// one another and stay outside <see cref="CampaignDefinition.Adventures"/>, which holds a sequence only.</param>
 /// <param name="DungeonPlace">Id of the place of the dungeon's entrance; null: none named.</param>
 /// <param name="Board">How many quests are posted at once.</param>
 /// <param name="Life">For the GM: what the town offers between two adventures (shops, inn, temple, rumors, people to meet).</param>
 public sealed record OpenWorldDefinition(string Hub, string? Guild = null, IReadOnlyList<string>? Dungeon = null, string? DungeonPlace = null,
-    int Board = 3, LocalizedText? Life = null)
+    int Board = 3, LocalizedText? Life = null, IReadOnlyList<string>? Quests = null)
 {
     /// <summary>Most quests posted at once.</summary>
     public const int MaxBoard = 8;
@@ -27,8 +29,11 @@ public sealed record OpenWorldDefinition(string Hub, string? Guild = null, IRead
     /// <summary>The dungeon's floors, in order (never null).</summary>
     public IReadOnlyList<string> Floors => Dungeon ?? [];
 
-    /// <summary>The campaign's adventures that are quests of the board: neither floors of the dungeon nor offered by an event.</summary>
-    public IEnumerable<string> Quests(CampaignDefinition campaign) => campaign.Adventures.Where(id => !Floors.Contains(id) && !campaign.Events.Any(e => e.Quests.Contains(id)));
+    /// <summary>
+    /// The quests of the board: neither floors of the dungeon nor offered by an event. In the campaigns copied by older saves
+    /// and written before <see cref="Quests"/>, they are among the campaign's adventures.
+    /// </summary>
+    public IEnumerable<string> BoardQuests(CampaignDefinition campaign) => campaign.AllAdventures().Where(id => !Floors.Contains(id) && !campaign.Events.Any(e => e.Quests.Contains(id)));
 
     /// <summary>Errors (developer-facing, in English) of the open world of <paramref name="campaign"/>.</summary>
     public IEnumerable<string> Errors(CampaignDefinition campaign, ResolvedSetting setting)
@@ -43,8 +48,8 @@ public sealed record OpenWorldDefinition(string Hub, string? Guild = null, IRead
             yield return $"{where}: dungeon floor \"{floor.Key}\" listed twice.";
         if (Board is < 1 or > MaxBoard)
             yield return $"{where}: board {Board} must be between 1 and {MaxBoard}.";
-        if (campaign.Adventures.Count == 0)
-            yield return $"{where}: an open world needs quests or dungeon floors among its adventures.";
+        if (!campaign.AllAdventures().Any())
+            yield return $"{where}: an open world needs \"quests\" or dungeon floors.";
         if (campaign.Start is { } start && start != Hub && !Within(setting, start, Hub))
             yield return $"{where}: the starting place \"{start}\" must be the hub or a place inside it.";
     }
@@ -74,7 +79,7 @@ public sealed record OpenWorldDefinition(string Hub, string? Guild = null, IRead
         if (setting.Campaign is not { } campaign)
             return [];
         var done = completed.ToHashSet(StringComparer.Ordinal);
-        var open = Quests(campaign).Where(id => !done.Contains(id)).Select(setting.FindAdventure).OfType<Adventure>()
+        var open = BoardQuests(campaign).Where(id => !done.Contains(id)).Select(setting.FindAdventure).OfType<Adventure>()
             .ToList();
         // A beginner whose world is harder than them: the easiest quests left, rather than an empty board.
         int reach = open.Count == 0 ? 0 : Math.Max(level + 1, open.Min(a => a.Level));

@@ -96,6 +96,23 @@ public class OpenWorldTests
         Assert.Null(setting.CampaignPosition("rat"));
     }
 
+    /// <summary>The quests are independent adventures, listed apart from the campaign's own: the same board as when an older campaign mixes them.</summary>
+    [Fact]
+    public void TheQuests_AreListedApartFromTheCampaignsAdventures()
+    {
+        var older = Setting();
+        var campaign = older.Campaign! with { Adventures = ["deep-1", "deep-2"], OpenWorld = older.Campaign.OpenWorld! with { Quests = ["rat", "wolf", "bear"] } };
+        IReadOnlyList<string> Errors(CampaignDefinition c) => c.Validate(older.World, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules);
+        Assert.Empty(Errors(campaign));
+        Assert.Empty(Errors(campaign with { Adventures = [], OpenWorld = campaign.OpenWorld with { Dungeon = null } }));
+        Assert.Contains(Errors(campaign with { OpenWorld = campaign.OpenWorld with { Quests = ["rat", "lost"] } }), e => e.Contains("unknown adventure \"lost\""));
+        Assert.Contains(Errors(campaign with { OpenWorld = campaign.OpenWorld with { Quests = ["rat", "deep-1"] } }), e => e.Contains("\"deep-1\" listed twice"));
+
+        var setting = new GameSetting { World = older.World, Campaign = campaign, Adventures = older.Adventures };
+        Assert.Equal(["rat", "wolf", "bear"], campaign.OpenWorld.BoardQuests(campaign));
+        Assert.Equal(older.Campaign.OpenWorld!.DrawBoard(older, 1, [], new SeededRandomSource(1)), campaign.OpenWorld.DrawBoard(setting, 1, [], new SeededRandomSource(1)));
+    }
+
     [Fact]
     public void TheBoard_PostsQuestsOfTheHerosLevelFirst_AndNeverTheDungeon()
     {

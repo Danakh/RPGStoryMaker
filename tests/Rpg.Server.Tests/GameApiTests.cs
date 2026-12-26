@@ -359,6 +359,11 @@ public sealed class GameApiTests : IDisposable
         Assert.True(adventure.InStoryCampaign);
         var guild = Assert.Single(adventures!, a => a.Id == "rats-in-the-granary");
         Assert.Equal((false, "sunreach-lands"), (guild.InStoryCampaign, guild.WorldId));
+        // The guild's campaign holds its dungeon, played in order, and offers the independent adventures as quests.
+        var campaigns = await _client.GetFromJsonAsync<List<CampaignSummaryDto>>("api/systems/srd-5.2.1/campaigns?lang=en");
+        var openWorld = Assert.Single(campaigns!, c => c.OpenWorld);
+        Assert.DoesNotContain(guild.Id, openWorld.AdventureIds);
+        Assert.Contains(guild.Id, openWorld.QuestIds);
 
         var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", AdventureId: "willowford-shrine")));
         Assert.Equal("Le sanctuaire du Gué-aux-Saules", created.Title);

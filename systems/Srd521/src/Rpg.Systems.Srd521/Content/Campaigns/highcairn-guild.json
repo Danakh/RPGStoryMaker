@@ -9,9 +9,10 @@
 // Offerte par un événement, jamais au tableau : the-hawthorn-chapel.
 // PX : deux quêtes et le niveau du donjon de chaque niveau suffisent pour passer au suivant ; le dernier niveau du Sous-Cairn
 // conclut la campagne (le jeu continue ensuite en ville avec les quêtes restantes).
+// Version 1.2 : « adventures » ne liste plus que les niveaux du donjon, qui se suivent ; les quêtes, indépendantes, sont dans « openWorld.quests ».
 {
   "id": "highcairn-guild",
-  "version": "1.1",
+  "version": "1.2",
   "world": "sunreach-lands",
   "worldVersion": "2.1",
   "title": { "fr": "La Guilde de Hautcairn", "en": "The Highcairn Guild" },
@@ -111,19 +112,20 @@
           ] }
       ] }
   ],
-  "adventures": [
-    "undercairn-1", "rats-in-the-granary", "the-missing-shepherdess", "the-bridge-toll", "stirges-in-the-belfry", "the-mushroom-cave",
-    "undercairn-2", "the-hollow-pack", "escort-to-mistmere", "the-drowned-well", "the-standing-stones",
-    "undercairn-3", "the-ogre-of-the-mill", "the-gnoll-raids", "the-false-coin", "the-spider-wood",
-    "undercairn-4", "the-harpy-cliffs", "the-rat-king", "ravens-band", "the-cursed-orchard",
-    "undercairn-5", "the-quarry-ettin", "the-haunted-manor", "the-wolf-moon", "the-abbey-gargoyles",
-    "the-hawthorn-chapel"
-  ],
+  "adventures": ["undercairn-1", "undercairn-2", "undercairn-3", "undercairn-4", "undercairn-5"],
   "openWorld": {
     "hub": "highcairn",
     "guild": "adventurers-guild",
     "dungeonPlace": "undercairn",
     "dungeon": ["undercairn-1", "undercairn-2", "undercairn-3", "undercairn-4", "undercairn-5"],
+    "quests": [
+      "rats-in-the-granary", "the-missing-shepherdess", "the-bridge-toll", "stirges-in-the-belfry", "the-mushroom-cave",
+      "the-hollow-pack", "escort-to-mistmere", "the-drowned-well", "the-standing-stones",
+      "the-ogre-of-the-mill", "the-gnoll-raids", "the-false-coin", "the-spider-wood",
+      "the-harpy-cliffs", "the-rat-king", "ravens-band", "the-cursed-orchard",
+      "the-quarry-ettin", "the-haunted-manor", "the-wolf-moon", "the-abbey-gargoyles",
+      "the-hawthorn-chapel"
+    ],
     "board": 3,
     "life": {
       "fr": "Hautcairn vit de son marché et de ses aventuriers. Au marché du Cairn, Maître Hobb vend armes, armures et matériel, Lune l'herboriste des antidotes, des trousses de soins et des Potions de guérison (50 po), tout aux prix des règles ; à la Bouilloire de pierre, Bram Larron sert le ragoût, loue des chambres et colporte les rumeurs du val ; Sella Vifarc (Rôdeuse) et Dagran Pierrécu (Guerrier) cherchent un groupe. Un long repos à l'auberge est toujours possible. Les jours de marché, les fêtes, les querelles de voisins et les nouvelles du Sous-Cairn donnent de quoi faire sans quitter la ville.",

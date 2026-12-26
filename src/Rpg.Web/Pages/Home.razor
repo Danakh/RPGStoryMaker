@@ -133,6 +133,10 @@
                             {
                                 <p class="muted">@T("Aventures", "Adventures") : @string.Join(", ", selectedCampaign.Adventures)</p>
                             }
+                            @if (selectedCampaign.QuestIds.Count > 0)
+                            {
+                                <p class="muted">@T($"Quêtes au choix : {selectedCampaign.QuestIds.Count}", $"Quests to choose from: {selectedCampaign.QuestIds.Count}")</p>
+                            }
                         }
                     </div>
                     break;

@@ -57,13 +57,15 @@ public sealed class AuthoringTests : IDisposable
         var library = Library;
         foreach (var shipped in Rules.Campaigns)
         {
-            var added = Rules.Adventures.First(a => (a.World is null || a.World == shipped.World) && !shipped.Adventures.Contains(a.Id));
+            var added = Rules.Adventures.First(a => (a.World is null || a.World == shipped.World) && !shipped.AllAdventures().Contains(a.Id));
 
             var copy = ContentAuthoring.AddToCampaign(shipped.Id, added.Id, language, library);
 
             Assert.Equal((shipped.Id + "-mine", language), (copy.Id, copy.Language));
-            Assert.Equal([.. shipped.Adventures, added.Id], copy.Adventures);
-            Assert.DoesNotContain(added.Id, library.FindCampaign(shipped.Id).Adventures);
+            Assert.Equal([.. shipped.AllAdventures(), added.Id], copy.AllAdventures());
+            // An open world gets one more quest, its sequence of adventures is unchanged.
+            Assert.Equal(shipped.OpenWorld is null, copy.Adventures.Contains(added.Id));
+            Assert.DoesNotContain(added.Id, library.FindCampaign(shipped.Id).AllAdventures());
             Assert.Equal(shipped.Id + "-mine-2", ContentAuthoring.AddToCampaign(shipped.Id, added.Id, language, library).Id);
             Assert.Throws<LocalizedException>(() => ContentAuthoring.AddToCampaign(copy.Id, added.Id, language, library));
         }

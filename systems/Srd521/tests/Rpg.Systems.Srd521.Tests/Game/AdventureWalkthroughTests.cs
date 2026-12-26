@@ -11,7 +11,7 @@ namespace Rpg.Systems.Srd521.Tests.Game;
 public abstract class AdventureWalkthroughTests
 {
     private protected static bool IsOfOpenWorld(string adventure) =>
-        Srd521GameRules.Instance.Campaigns.Any(c => c.OpenWorld is not null && c.Adventures.Contains(adventure));
+        Srd521GameRules.Instance.Campaigns.Any(c => c.OpenWorld is not null && c.AllAdventures().Contains(adventure));
 
     private protected static TheoryData<string> Adventures(Func<string, bool> where) =>
         [.. Srd521GameRules.Instance.Adventures.Select(a => a.Id).Where(where)];

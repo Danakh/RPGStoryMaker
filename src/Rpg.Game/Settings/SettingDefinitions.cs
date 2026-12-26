@@ -345,13 +345,19 @@ public sealed record CampaignDefinition : SettingLayer
     public LocalizedText? Background { get; init; }
     /// <summary>Id of the starting place (a place of the campaign or its world).</summary>
     public string? Start { get; init; }
-    /// <summary>Ids of the adventures of the campaign, in the order they are played (none: free play in the world).</summary>
+    /// <summary>
+    /// Ids of the adventures of the campaign, in the order they are played (none: free play in the world). Only adventures that
+    /// follow one another: the independent ones an open world offers are its <see cref="OpenWorldDefinition.Quests"/>.
+    /// </summary>
     public IReadOnlyList<string> Adventures { get; init; } = [];
     /// <summary>
     /// Set for an open-world campaign: the adventures are not played in order, the character chooses them in a town between two
     /// slice-of-life scenes (see <see cref="OpenWorldDefinition"/>). Null: the adventures follow one another in order.
     /// </summary>
     public OpenWorldDefinition? OpenWorld { get; init; }
+
+    /// <summary>Ids of every adventure a game of the campaign may play: its own, then the quests of its open world.</summary>
+    public IEnumerable<string> AllAdventures() => Adventures.Concat(OpenWorld?.Quests ?? []);
 
     /// <param name="world">The campaign's world (<see cref="World"/>).</param>
     /// <param name="adventures">Finds an adventure by id (system's and player's), null when unknown.</param>
@@ -381,9 +387,9 @@ public sealed record CampaignDefinition : SettingLayer
             errors.Add($"{Id}: unknown starting place \"{Start}\".");
         if (OpenWorld is { } open)
             errors.AddRange(open.Errors(this, setting));
-        foreach (var id in Adventures.GroupBy(a => a).Where(g => g.Count() > 1).Select(g => g.Key))
+        foreach (var id in AllAdventures().GroupBy(a => a).Where(g => g.Count() > 1).Select(g => g.Key))
             errors.Add($"{Id}: adventure \"{id}\" listed twice.");
-        foreach (var id in Adventures.Distinct())
+        foreach (var id in AllAdventures().Distinct())
         {
             if (adventures(id) is not { } adventure)
                 errors.Add($"{Id}: unknown adventure \"{id}\".");
@@ -558,7 +564,7 @@ public sealed class GameSetting
 {
     public WorldDefinition? World { get; init; }
     public CampaignDefinition? Campaign { get; init; }
-    /// <summary>The adventures the game may follow: the campaign's, in order, or the single adventure chosen.</summary>
+    /// <summary>The adventures the game may follow: the campaign's, in order (<see cref="CampaignDefinition.AllAdventures"/>), or the single adventure chosen.</summary>
     public List<Adventure> Adventures { get; init; } = [];
 
     public Adventure? FindAdventure(string id) => Adventures.FirstOrDefault(a => a.Id == id);

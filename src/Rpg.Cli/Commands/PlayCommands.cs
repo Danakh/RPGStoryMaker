@@ -174,7 +174,9 @@ public static class PlayCommands
             Console.WriteLine(l.Pick("Aucune campagne pour ce système.", "No campaign for this system."));
         foreach (var campaign in library.Campaigns)
         {
-            var adventures = string.Join(", ", campaign.Adventures.Select(a => library.FindAdventure(a).Title[l]));
+            string Titles(IEnumerable<string> ids) => string.Join(", ", ids.Select(a => library.FindAdventure(a).Title[l]));
+            var adventures = Titles(campaign.Adventures);
+            var quests = Titles(campaign.OpenWorld?.Quests ?? []);
             Console.WriteLine(l.Pick(
                 $"{campaign.Id} — {campaign.Title[l]}{LanguageTag(campaign.Language)} (monde : {library.FindWorld(campaign.World).Title[l]}, niveau {campaign.Level})",
                 $"{campaign.Id} — {campaign.Title[l]}{LanguageTag(campaign.Language)} (world: {library.FindWorld(campaign.World).Title[l]}, level {campaign.Level})"));
@@ -183,6 +185,8 @@ public static class PlayCommands
                 Console.WriteLine("    " + advice[l]);
             if (adventures.Length > 0)
                 Console.WriteLine("    " + l.Pick("Aventures : ", "Adventures: ") + adventures);
+            if (quests.Length > 0)
+                Console.WriteLine("    " + l.Pick("Quêtes : ", "Quests: ") + quests);
         }
         Console.WriteLine(l.Pick(
             $"Jouer : rpg play new <personnage> --campaign <id>. Vos campagnes : {library.CampaignsLocation}",

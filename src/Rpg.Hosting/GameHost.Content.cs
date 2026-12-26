@@ -37,7 +37,7 @@ public sealed partial class GameHost
         var library = Library(systemId);
         var campaigns = library.Campaigns;
         var inStory = campaigns.Where(c => c.OpenWorld is null).SelectMany(c => c.Adventures).ToHashSet();
-        var openWorlds = campaigns.Where(c => c.OpenWorld is not null).SelectMany(c => c.Adventures.Select(a => (Adventure: a, c.World)))
+        var openWorlds = campaigns.Where(c => c.OpenWorld is not null).SelectMany(c => c.AllAdventures().Select(a => (Adventure: a, c.World)))
             .GroupBy(a => a.Adventure).ToDictionary(g => g.Key, g => g.First().World);
         return library.Adventures
             .Select(a => new AdventureSummaryDto(a.Id, AdultMark(a.Title[l], a.Adult), a.Summary[l], a.Level, a.Scenes.Count, a.Language?.Code(), a.PartySize,
@@ -55,7 +55,12 @@ public sealed partial class GameHost
         var library = Library(systemId);
         return library.Campaigns
             .Select(c => new CampaignSummaryDto(c.Id, AdultMark(c.Title[l], c.Adult), c.Summary[l], c.World, library.FindWorld(c.World).Title[l], c.Level, c.Language?.Code(),
-                [.. c.Adventures.Select(a => library.FindAdventure(a).Title[l])], c.Version, c.WorldVersion, c.PartySize) { AdventureIds = c.Adventures })
+                [.. c.Adventures.Select(a => library.FindAdventure(a).Title[l])], c.Version, c.WorldVersion, c.PartySize)
+            {
+                AdventureIds = c.Adventures,
+                QuestIds = c.OpenWorld?.Quests ?? [],
+                OpenWorld = c.OpenWorld is not null,
+            })
             .ToList();
     }
 

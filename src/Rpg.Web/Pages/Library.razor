@@ -90,7 +90,12 @@
                         <p class="muted">@campaign.Summary</p>
                         <p class="muted small">@T("Monde", "World")@Colon @campaign.World
                             — @T($"niveau {campaign.Level}", $"level {campaign.Level}")@PartySuffix(campaign.PartySize)
-                            — @T($"{campaign.Adventures.Count} aventure(s)", $"{campaign.Adventures.Count} adventure(s)")</p>
+                            — @T($"{campaign.Adventures.Count} aventure(s)", $"{campaign.Adventures.Count} adventure(s)")
+                            @if (campaign.QuestIds.Count > 0)
+                            {
+                                <text>, @T($"{campaign.QuestIds.Count} quêtes au choix", $"{campaign.QuestIds.Count} quests to choose from")</text>
+                            }
+                        </p>
                     </LibraryCard>
                 }
             </ul>
@@ -106,7 +111,11 @@
         {
             <p class="muted">@T("Chargement…", "Loading…")</p>
         }
-        else if (ShownAdventures is { Count: 0 })
+        else if (ShownAdventures.Count == 0 && SelectedOpenWorld is not null)
+        {
+            <p class="muted">@T("Aucune aventure à suivre dans l’ordre.", "No adventure to follow in order.")</p>
+        }
+        else if (ShownAdventures.Count == 0)
         {
             <p class="muted">@T("Aucune aventure.", "No adventure.")</p>
         }
@@ -122,6 +131,13 @@
                     </LibraryCard>
                 }
             </ul>
+        }
+        @if (SelectedOpenWorld is { QuestIds.Count: > 0 } openWorld)
+        {
+            <p class="muted">
+                @T($"Ce monde ouvert propose aussi {openWorld.QuestIds.Count} aventures indépendantes comme quêtes.", $"This open world also offers {openWorld.QuestIds.Count} independent adventures as quests.")
+                <button class="secondary small" @onclick="() => Select(openWorld.WorldId, LibrarySelection.None)">@T("Voir les aventures indépendantes", "See the independent adventures")</button>
+            </p>
         }
     </section>
 </div>
@@ -163,6 +179,9 @@
     private string? _error;
 
     private IEnumerable<CampaignSummaryDto> ShownCampaigns => (_campaigns ?? []).Where(c => _world is null || c.WorldId == _world);
+
+    /// <summary>The campaign selected, when it is an open world: its quests are independent adventures, not shown as its own.</summary>
+    private CampaignSummaryDto? SelectedOpenWorld => _campaigns?.FirstOrDefault(c => c.Id == _campaign && c.OpenWorld);
 
     private List<AdventureSummaryDto> ShownAdventures
     {

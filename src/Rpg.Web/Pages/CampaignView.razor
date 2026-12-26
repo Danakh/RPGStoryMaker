@@ -43,7 +43,11 @@ else
                 <p class="secret prose">🔒 @campaign.Background</p>
             }
             <h3>@T("Aventures, dans l’ordre", "Adventures, in order")</h3>
-            @if (campaign.Adventures.Count == 0)
+            @if (campaign.Adventures.Count == 0 && campaign.Quests.Count > 0)
+            {
+                <p class="muted">@T("Aucune : un monde ouvert, où l’on choisit ses quêtes.", "None: an open world, where you choose your quests.")</p>
+            }
+            else if (campaign.Adventures.Count == 0)
             {
                 <p class="muted">@T("Aucune : jeu libre dans le monde.", "None: free play in the world.")</p>
             }
@@ -55,6 +59,17 @@ else
                         <li><a href="@Link("adventure", adventure.Id)">@(adventure.Title ?? adventure.Id)</a></li>
                     }
                 </ol>
+            }
+            @if (campaign.Quests.Count > 0)
+            {
+                <h3>@T("Quêtes proposées, au choix", "Quests offered, in any order")</h3>
+                <p class="muted">@T("Des aventures indépendantes, proposées en ville ou par un événement.", "Independent adventures, offered in town or by an event.")</p>
+                <ul>
+                    @foreach (var quest in campaign.Quests)
+                    {
+                        <li><a href="@Link("adventure", quest.Id)">@(quest.Title ?? quest.Id)</a></li>
+                    }
+                </ul>
             }
         </section>
         @if (campaign.Locations.Count + campaign.Factions.Count + campaign.Npcs.Count + campaign.Facts.Count > 0)

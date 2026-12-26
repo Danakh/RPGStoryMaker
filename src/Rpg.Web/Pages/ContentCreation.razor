@@ -116,7 +116,7 @@ else if (_error is null)
                     <a href="@LibraryHref">@T("Voir dans la bibliothèque", "See it in the library")</a> — <a href="games">@T("Commencer une partie", "Start a game")</a></p>
                 @if (import.Campaign is { } joined)
                 {
-                    <p>@T($"Ajoutée à la fin de la campagne « {joined.Title} ».", $"Added at the end of the campaign \"{joined.Title}\".")</p>
+                    <p>@T(_campaign?.OpenWorld == true ? $"Ajoutée aux quêtes de « {joined.Title} »." : $"Ajoutée à la fin de la campagne « {joined.Title} ».", _campaign?.OpenWorld == true ? $"Added to the quests of \"{joined.Title}\"." : $"Added at the end of the campaign \"{joined.Title}\".")</p>
                 }
             }
             else if (import.Valid)
@@ -257,7 +257,7 @@ else if (_error is null)
     private bool LanguageFixed => _revised is not null || _campaign?.Language is not null;
 
     private List<AdventureSummaryDto> Compatible => _campaign is not { } campaign ? [] :
-        [.. _adventures.Where(a => !campaign.AdventureIds.Contains(a.Id) && (a.WorldId is null || a.WorldId == campaign.WorldId)
+        [.. _adventures.Where(a => !campaign.AdventureIds.Contains(a.Id) && !campaign.QuestIds.Contains(a.Id) && (a.WorldId is null || a.WorldId == campaign.WorldId)
             && (a.Language is null || campaign.Language is null || a.Language == campaign.Language))];
 
     private string LibraryHref => Selection.Href(_systemId);
