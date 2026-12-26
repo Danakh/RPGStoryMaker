@@ -1,6 +1,6 @@
 // Campagne en monde ouvert : la Guilde des aventuriers de Hautcairn, du niveau 1 au niveau 5 (« openWorld »).
 // Entre deux aventures, le personnage vit à Hautcairn (scène de vie : marché, auberge, rumeurs) et choisit la suite :
-// une quête affichée au tableau de la Guilde (trois à la fois, tirées parmi celles de son niveau et des niveaux inférieurs),
+// une quête affichée au tableau de la Guilde (quatre à la fois, dont une générique, tirées parmi celles de son niveau et des niveaux inférieurs),
 // ou le niveau suivant du Sous-Cairn, le donjon sous le fort de la colline (cinq niveaux, un par niveau de personnage).
 // Quêtes par niveau : 1 — rats-in-the-granary, the-missing-shepherdess, the-bridge-toll, stirges-in-the-belfry, the-mushroom-cave ;
 // 2 — the-hollow-pack, escort-to-mistmere, the-drowned-well, the-standing-stones ; 3 — the-ogre-of-the-mill, the-gnoll-raids,
@@ -10,9 +10,11 @@
 // PX : deux quêtes et le niveau du donjon de chaque niveau suffisent pour passer au suivant ; le dernier niveau du Sous-Cairn
 // conclut la campagne (le jeu continue ensuite en ville avec les quêtes restantes).
 // Version 1.2 : « adventures » ne liste plus que les niveaux du donjon, qui se suivent ; les quêtes, indépendantes, sont dans « openWorld.quests ».
+// Version 1.3 (option « threats »): a renown, the march of the garrison, goals (the last floor ends the campaign), duties that are imposed and
+// one generic quest on the board, which never runs dry: the renown the goal's setback asks for can always be earned.
 {
   "id": "highcairn-guild",
-  "version": "1.2",
+  "version": "1.3",
   "world": "sunreach-lands",
   "worldVersion": "2.1",
   "title": { "fr": "La Guilde de Hautcairn", "en": "The Highcairn Guild" },
@@ -32,7 +34,88 @@
     "fr": "Le fort de la colline était Haute-Garde, une forteresse de Sunreach. À la chute de l'empire, le castellan Aldric Vorne refusa de rendre la place ; il fit sceller ses soldats dans les niveaux profonds et jura que la garnison tiendrait « jusqu'au retour de l'empereur ». Ce serment tient encore : au cœur du Cairn, Vorne est devenu un Nécronte qui ne connaît plus que son devoir, et sa volonté réveille les morts et chasse vers la surface les créatures des cavernes. Plus on descend, plus son emprise se sent (vieux ordres gravés, soldats morts qui montent la garde, insignes au faucon de Sunreach). Le vaincre, ou le délivrer de son serment, rend le Sous-Cairn au calme.",
     "en": "The hill fort was Highward, a fortress of Sunreach. When the empire fell, Castellan Aldric Vorne refused to give it up; he had his soldiers sealed in the deep levels and swore the garrison would hold \"until the emperor returns\". That oath still holds: at the heart of the Cairn, Vorne has become a Wight who knows only his duty, and his will wakes the dead and drives the cavern creatures up toward the surface. The deeper one goes, the more his hold is felt (old orders carved in stone, dead soldiers standing guard, badges with Sunreach's falcon). Defeating him, or releasing him from his oath, brings the Undercairn back to quiet."
   },
-  "options": ["story-events"],
+  "options": ["story-events", "threats"],
+  // What the hero is known for: raised by every quest and floor (« questRules »), lowered by failures; it opens events and the way out of the setback of the goal.
+  "standings": [
+    { "id": "renown", "name": { "fr": "Renom", "en": "Renown" },
+      "description": { "fr": "Ce que le val dit du personnage : on ne le connaît pas ; puis on le salue au marché ; puis on lui confie ses soucis avant d'aller à la Guilde ; à la fin, on nomme des enfants d'après lui.", "en": "What the vale says of the character: nobody knows them; then they are greeted at the market; then people bring them their troubles before going to the Guild; in the end, children are named after them." },
+      "levels": [
+        { "at": 0, "name": { "fr": "nouvelle recrue", "en": "new recruit" } },
+        { "at": 4, "name": { "fr": "nom connu", "en": "known name" } },
+        { "at": 8, "name": { "fr": "fine lame de la Guilde", "en": "the Guild's finest" } },
+        { "at": 13, "name": { "fr": "héros du val", "en": "hero of the vale" } } ] }
+  ],
+  "factions": [
+    { "id": "highward-garrison", "name": { "fr": "La garnison de Haute-Garde", "en": "The Garrison of Highward" },
+      "description": { "fr": "Les soldats morts d'une vieille forteresse, dont on dit au val qu'ils marchent encore sous la colline.", "en": "The dead soldiers of an old fortress, who are said in the vale to still march beneath the hill." },
+      "secret": { "fr": "Ils obéissent au castellan Aldric Vorne ; plus on les dérange, plus il rappelle d'hommes à leur poste.", "en": "They obey Castellan Aldric Vorne; the more they are disturbed, the more men he calls back to their posts." },
+      "threat": {
+        "name": { "fr": "Reprendre la garde du val, comme au temps de l'empire", "en": "Stand guard over the vale again, as in the days of the empire" },
+        // The campaign takes about 14 days, 11 adventures and 55 failed rolls (HighcairnPaceTests).
+        "days": 4,
+        "failures": 16,
+        "until": [{ "quest": "undercairn-5" }],
+        "steps": [
+          { "fr": "Des bruits de bottes et de tambour montent la nuit de la porte du Sous-Cairn.", "en": "The sound of boots and a drum rises at night from the gate of the Undercairn." },
+          { "fr": "Des sentinelles mortes sont vues hors de la porte ; des tombes du val sont trouvées ouvertes.", "en": "Dead sentries are seen outside the gate; graves of the vale are found open." },
+          { "fr": "Des patrouilles mortes arrêtent les voyageurs sur la route des collines et leur demandent un mot de passe vieux de deux siècles.", "en": "Dead patrols stop travelers on the hill road and ask them for a password two centuries old." },
+          { "fr": "La garnison tient les collines, bannières déployées : elle ne rentre plus à l'aube.", "en": "The garrison holds the hills, banners unfurled: it no longer goes back in at dawn." } ],
+        "effects": [
+          { "step": 1, "rumor": { "fr": "le gardien de la porte du Sous-Cairn jure entendre un tambour, la nuit.", "en": "the keeper of the Undercairn's gate swears he hears a drum at night." } },
+          { "step": 2, "rumor": { "fr": "on a trouvé des tombes ouvertes dans le val, et personne n'a vu qui les creusait.", "en": "graves were found open in the vale, and nobody saw who was digging." } },
+          { "step": 3, "rumor": { "fr": "des soldats morts arrêtent les voyageurs sur la route des collines.", "en": "dead soldiers stop travelers on the hill road." } },
+          { "step": 4, "rumor": { "fr": "les bannières au faucon flottent sur les collines ; les morts ne rentrent plus à l'aube.", "en": "falcon banners fly over the hills; the dead no longer go back in at dawn." } } ] } },
+    // The world's threats belong to its other campaigns: in this one, those factions pursue nothing.
+    {"id": "ash-court", "name": {"fr": "La Cour de Cendre", "en": "The Ash Court"}, "description": {"fr": "Une société secrète qu'on dit éteinte depuis un siècle.", "en": "A secret society said to have died out a century ago."}, "secret": {"fr": "Elle vit encore : ses fidèles naufragent des navires pour payer l'éveil de ce qui dort sous le Mont Cendré.", "en": "It lives on: its followers wreck ships to pay for the waking of what sleeps under Mount Cinder."}},
+    {"id": "drowned-choir", "name": {"fr": "Le Chœur Noyé", "en": "The Drowned Choir"}, "description": {"fr": "Une secte qu'on dit éteinte depuis la chute d'Aeswick.", "en": "A cult said to have died out when Aeswick fell."}, "secret": {"fr": "Elle vit encore, cachée parmi les Gardes-Fen eux-mêmes : ses fidèles réunissent les pierres de garde qui scellent le pacte d'Hadwin, pour parachever l'éveil de ce qui dort sous le Palais Noyé.", "en": "It lives on, hidden within the Fen Wardens themselves: its followers gather the ward-stones that seal Hadwin's pact, to complete the waking of what sleeps beneath the Drowned Palace."}}
+  ],
+  // The campaign leads to the bottom of the Undercairn.
+  "goals": [
+    { "id": "a-name-in-the-vale", "title": { "fr": "Se faire un nom", "en": "Make a name for yourself" },
+      "summary": { "fr": "Remplir assez de contrats pour qu'on connaisse votre nom à Hautcairn.", "en": "Fulfill enough contracts for Highcairn to know your name." },
+      "when": [{ "standing": "renown", "min": 4 }] },
+    { "id": "past-the-galleries", "title": { "fr": "Passer les galeries", "en": "Get past the galleries" },
+      "summary": { "fr": "Ouvrir la voie jusqu'au troisième niveau du Sous-Cairn, où peu de membres de la Guilde se risquent.", "en": "Open the way down to the third level of the Undercairn, where few members of the Guild venture." },
+      "when": [{ "quest": "undercairn-3" }] },
+    { "id": "quiet-the-undercairn", "final": true, "title": { "fr": "Rendre le Sous-Cairn au calme", "en": "Bring the Undercairn back to quiet" },
+      "summary": { "fr": "Descendre au cinquième niveau du Sous-Cairn, que personne n'a jamais passé, et mettre fin à ce qui en fait remonter les monstres.", "en": "Go down to the fifth level of the Undercairn, which nobody has ever passed, and put an end to what drives the monsters up from it." },
+      "when": [{ "quest": "undercairn-5" }],
+      "setbacks": [
+        { "when": [{ "threat": "highward-garrison", "min": 4 }],
+          "text": { "fr": "Les morts de Haute-Garde sont sortis tenir les collines : vaincre au fond du Sous-Cairn ne suffira plus, il faudra aussi que le val, rallié derrière un héros (renom 13), les ramène au repos.", "en": "The dead of Highward have come out to hold the hills: winning at the bottom of the Undercairn will no longer be enough, the vale must also, rallied behind a hero (renown 13), bring them back to rest." },
+          "require": [{ "standing": "renown", "min": 13 }] } ],
+      "epilogue": { "fr": "Le serment du castellan est rompu, par la force ou par la vérité : la garnison dort enfin, la porte du fort reste ouverte sans qu'on la garde, et Orla Brisefer raye une ligne de son registre qu'elle n'espérait plus rayer. Montre ce que deviennent les gens de Hautcairn que le personnage a aidés, et les compagnons qui l'ont suivi.", "en": "The castellan's oath is broken, by force or by the truth: the garrison sleeps at last, the fort's gate stays open with nobody to guard it, and Orla Ironbreak strikes a line from her register she no longer hoped to strike. Show what becomes of the people of Highcairn the character helped, and of the companions who followed them." } }
+  ],
+  "firstCompanion": { "from": "events", "within": 4 },
+  "questRules": [
+    { "quest": "rats-in-the-granary", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-missing-shepherdess", "days": 6, "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-bridge-toll", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "stirges-in-the-belfry", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-mushroom-cave", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-hollow-pack", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "escort-to-mistmere", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-drowned-well", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-standing-stones", "days": 8, "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-ogre-of-the-mill", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-gnoll-raids", "days": 10, "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-false-coin", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-spider-wood", "days": 8, "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-harpy-cliffs", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-rat-king", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "ravens-band", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-cursed-orchard", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-quarry-ettin", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-haunted-manor", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-wolf-moon", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-abbey-gargoyles", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "the-hawthorn-chapel", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+    { "quest": "undercairn-1", "onSuccess": [{ "standing": "renown", "add": 1 }, { "threat": "highward-garrison", "add": -1 }] },
+    { "quest": "undercairn-2", "onSuccess": [{ "standing": "renown", "add": 1 }, { "threat": "highward-garrison", "add": -1 }] },
+    { "quest": "undercairn-3", "onSuccess": [{ "standing": "renown", "add": 1 }, { "threat": "highward-garrison", "add": -1 }] },
+    { "quest": "undercairn-4", "onSuccess": [{ "standing": "renown", "add": 1 }, { "threat": "highward-garrison", "add": -1 }] },
+    { "quest": "undercairn-5", "onSuccess": [{ "standing": "renown", "add": 1 }] }
+  ],
   // Gens que les événements (« events ») font entrer en scène : absents du monde avant leur étape.
   "npcs": [
     { "id": "ysane-ashford", "name": { "fr": "Ysane Cendregué", "en": "Ysane Ashford" }, "attitude": "friendly", "creature": "guard",
@@ -48,8 +131,56 @@
       "secret": { "fr": "Elle a vu qui a vraiment pris la bourse, mais c'est un enfant affamé et elle refuse de le dénoncer devant la foule.", "en": "She saw who really took the purse, but it is a hungry child and she refuses to denounce them before the crowd." },
       "recruit": { "class": { "fr": "Barde", "en": "Bard" }, "terms": { "fr": "des histoires vraies à chanter", "en": "true stories to sing" }, "options": { "species": { "fr": "Elfe", "en": "Elf" } } } }
   ],
-  // Événements (option « story-events ») : chacun peut donner son premier compagnon à un héros seul.
+  // Events (option « story-events »): the last three may each give a hero alone their first companion.
   "events": [
+    // What the hero's renown and the garrison's march bring about, dice aside (« due »). They come back, each time with another quest.
+    { "id": "guild-duty", "due": true, "repeatDays": 12,
+      "when": [{ "standing": "renown", "min": 4 }, { "faction": "highcairn-guild", "min": -2 }],
+      "title": { "fr": "Le devoir de la Guilde", "en": "The Guild's Duty" },
+      "steps": [
+        { "id": "called", "moments": ["town"],
+          "text": {
+            "fr": "Orla Brisefer fait appeler le personnage, dont le nom commence à compter. Le registre qu'il a signé prévoit un service dû à la Guilde quand le conseil de Hautcairn le réclame, et le conseil le réclame : un accusé s'est enfui la veille de son jugement. Elle n'aime pas plus que lui forcer la main de ses gens, et le dit ; la prime est payée comme les autres, mais refuser se saura.",
+            "en": "Orla Ironbreak sends for the character, whose name is beginning to count. The register they signed provides for a service owed to the Guild when Highcairn's council calls for it, and the council calls: an accused fled the day before the judgment. She likes forcing her people's hand no more than they do, and says so; the bounty is paid like any other, but a refusal will be known." },
+          "outcomes": [
+            { "label": { "fr": "le personnage apprend ce que la Guilde exige de lui", "en": "the character learns what the Guild demands of them" }, "input": { "fr": "écouter ce que la Guilde exige de moi", "en": "hear what the Guild demands of me" }, "imposed": { "days": 10 },
+              "generic": { "frame": "fugitive",
+                "background": { "fr": "Le conseil de Hautcairn a réclamé ce service à la Guilde, qui l'a confié au personnage au titre de son registre.", "en": "Highcairn's council called for this service from the Guild, which gave it to the character under its register." },
+                "onSuccess": [{ "standing": "renown", "add": 1 }, { "faction": "highcairn-guild", "add": 1 }],
+                "onFailure": [{ "standing": "renown", "add": -1 }, { "faction": "highcairn-guild", "add": -1 }] } }
+          ] }
+      ] },
+    { "id": "the-dead-at-the-door", "due": true, "repeatDays": 8,
+      "when": [{ "threat": "highward-garrison", "min": 2 }, { "quest": "undercairn-5", "done": false }],
+      "title": { "fr": "Les morts à la porte", "en": "The Dead at the Door" },
+      "steps": [
+        { "id": "fear", "moments": ["town"],
+          "text": {
+            "fr": "Hautcairn a peur. On frappe la nuit aux volets, trois coups, comme une ronde ; au matin, de la terre de tombe sur les seuils. Une foule se tient devant la Guilde et se tourne vers le personnage : il connaît le Sous-Cairn, c'est à lui de dire ce que veulent les morts, et l'une des maisons n'est déjà plus habitable. Personne ne menace ; mais s'il s'en lave les mains, d'autres maisons suivront.",
+            "en": "Highcairn is afraid. There is knocking on the shutters at night, three knocks, like a watch on its rounds; in the morning, grave dirt on the doorsteps. A crowd stands before the Guild and turns to the character: they know the Undercairn, it is for them to say what the dead want, and one of the houses can no longer be lived in. Nobody threatens; but if they wash their hands of it, other houses will follow." },
+          "outcomes": [
+            { "label": { "fr": "la ville s'en remet au personnage", "en": "the town puts itself in the character's hands" }, "input": { "fr": "demander quelle maison les morts ont prise", "en": "ask which house the dead have taken" }, "imposed": { "days": 7 },
+              "generic": { "frame": "haunting",
+                "background": { "fr": "C'est l'agitation du Sous-Cairn qui a réveillé ce qui hante la maison : la rendre au calme fait reculer les morts.", "en": "It is the unrest of the Undercairn that woke what haunts the house: quieting it drives the dead back." },
+                "onSuccess": [{ "threat": "highward-garrison", "add": -1 }, { "standing": "renown", "add": 1 }],
+                "onFailure": [{ "threat": "highward-garrison", "add": 1 }, { "standing": "renown", "add": -1 }] } }
+          ] }
+      ] },
+    { "id": "the-price-of-a-name", "due": true, "when": [{ "standing": "renown", "min": 8 }],
+      "title": { "fr": "Le prix d'un nom", "en": "The Price of a Name" },
+      "steps": [
+        { "id": "asked", "moments": ["town"],
+          "text": {
+            "fr": "Des commerçants du marché attendent le personnage à l'écart, chapeau en main. Ils ne sont pas allés à la Guilde : on les fait payer pour que leurs boutiques ne brûlent pas, et on leur a promis pire s'ils se plaignaient. Mais on dit du personnage qu'il finit ce qu'il commence. Ils demandent, ils n'exigent rien ; il est libre de refuser.",
+            "en": "Traders of the market wait for the character out of sight, hats in hand. They did not go to the Guild: they are made to pay so that their shops do not burn, and were promised worse if they complained. But the character is said to finish what they start. They ask, they demand nothing; the character is free to refuse." },
+          "outcomes": [
+            { "label": { "fr": "le personnage promet de s'en occuper", "en": "the character promises to see to it" }, "input": { "fr": "promettre aux commerçants de m'en occuper", "en": "promise the traders I will see to it" },
+              "generic": { "frame": "racket",
+                "background": { "fr": "Les commerçants se sont adressés au personnage sur sa seule réputation, sans passer par la Guilde.", "en": "The traders came to the character on their reputation alone, without going through the Guild." },
+                "onSuccess": [{ "standing": "renown", "add": 2 }], "onFailure": [{ "standing": "renown", "add": -2 }] } },
+            { "label": { "fr": "le personnage les renvoie à la Guilde", "en": "the character sends them to the Guild" } }
+          ] }
+      ] },
     { "id": "the-wounded-stranger", "purpose": "companion", "weight": 2, "maxLevel": 4,
       "title": { "fr": "L'inconnue blessée", "en": "The Wounded Stranger" },
       "steps": [
@@ -126,7 +257,18 @@
       "the-quarry-ettin", "the-haunted-manor", "the-wolf-moon", "the-abbey-gargoyles",
       "the-hawthorn-chapel"
     ],
-    "board": 3,
+    "board": 4,
+    "generic": {
+      "posted": 1,
+      "frames": [
+        { "frame": "beast", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+        { "frame": "courier", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+        { "frame": "missing", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+        { "frame": "relic", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+        { "frame": "sickness", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] },
+        { "frame": "theft", "onSuccess": [{ "standing": "renown", "add": 1 }], "onFailure": [{ "standing": "renown", "add": -1 }] }
+      ]
+    },
     "life": {
       "fr": "Hautcairn vit de son marché et de ses aventuriers. Au marché du Cairn, Maître Hobb vend armes, armures et matériel, Lune l'herboriste des antidotes, des trousses de soins et des Potions de guérison (50 po), tout aux prix des règles ; à la Bouilloire de pierre, Bram Larron sert le ragoût, loue des chambres et colporte les rumeurs du val ; Sella Vifarc (Rôdeuse) et Dagran Pierrécu (Guerrier) cherchent un groupe. Un long repos à l'auberge est toujours possible. Les jours de marché, les fêtes, les querelles de voisins et les nouvelles du Sous-Cairn donnent de quoi faire sans quitter la ville.",
       "en": "Highcairn lives off its market and its adventurers. At the Cairn Market, Master Hobb sells weapons, armor and gear, Lune the Herbalist antitoxins, Healer's Kits and Potions of Healing (50 GP), all at the rules' prices; at the Stone Kettle, Bram Larron serves stew, rents rooms and spreads the vale's rumors; Sella Quickbow (Ranger) and Dagran Stoneshield (Fighter) are looking for a party. A Long Rest at the inn is always possible. Market days, feasts, neighbors' quarrels and news from the Undercairn give plenty to do without leaving town."

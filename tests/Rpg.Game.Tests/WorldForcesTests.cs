@@ -121,6 +121,34 @@ public class WorldForcesTests
     }
 
     [Fact]
+    public void AThreat_CountsTheFailuresItsContentSays_AndStopsForGood()
+    {
+        WorldDefinition With(SettingThreat threat) => World with { Factions = [World.Factions[0] with { Threat = threat }, World.Factions[1]] };
+        var written = World.Factions[0].Threat! with { DrivenBy = null, Repeats = false, Failures = 10, Until = [new() { Standing = "infamy", Min = 5 }] };
+        Assert.Empty(Errors(Campaign, With(written)));
+        Assert.Contains(Errors(Campaign, With(written with { Failures = -1 })), e => e.Contains("cannot be negative"));
+        Assert.Contains(Errors(Campaign, With(written with { Until = [new() { Standing = "glory", Min = 1 }] })), e => e.Contains("unknown standing \"glory\""));
+
+        var engine = NewGame();
+        var threat = Navy(engine).Threat = Threat.Of(written, Language.English);
+        for (int i = 0; i < 9; i++)
+            engine.Threats.AdvanceThreats(0, failure: true);
+        Assert.Equal(0, threat.Reached);
+        engine.Threats.AdvanceThreats(0, failure: true);
+        Assert.Equal(1, threat.Reached);
+
+        engine.Forces.Apply([new() { Standing = "infamy", Add = 5 }]);
+        engine.Threats.AdvanceThreats(20 * GameTime.MinutesPerDay);
+        Assert.Equal((1, true, false), (threat.Reached, threat.Ended, threat.Running));
+
+        // Its goal reached, it ends all the same: the world no longer tells the GM of it.
+        var reached = Navy(engine).Threat = Threat.Of(written, Language.English);
+        reached.Reached = reached.Steps.Count;
+        engine.Threats.AdvanceThreats(1);
+        Assert.True(reached.Ended);
+    }
+
+    [Fact]
     public void AnEventTheWorldCallsFor_ComesWithoutADraw_AndAgainLater()
     {
         var engine = NewGame();

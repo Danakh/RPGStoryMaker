@@ -135,6 +135,11 @@ public sealed record SettingThreat
     public required IReadOnlyList<LocalizedText> Steps { get; init; }
     /// <summary>Days of game time per step, failures of the character aside.</summary>
     public int Days { get; init; } = 7;
+    /// <summary>
+    /// How many failed rolls of the character are worth a step, whatever its days; 0: failures do not matter. The default suits an adventure or two:
+    /// a long campaign counts them by the dozen, and its threat needs far more.
+    /// </summary>
+    public int Failures { get; init; } = global::Rpg.Game.World.Threat.DefaultFailures;
     /// <summary>What reaching a step changes, for those that change something.</summary>
     public IReadOnlyList<ThreatStepEffects> Effects { get; init; } = [];
     /// <summary>A pursuit rather than a goal: once the last step is reached, it starts over.</summary>
@@ -144,14 +149,20 @@ public sealed record SettingThreat
     /// twice as fast at the third… Null: always the normal pace.
     /// </summary>
     public string? DrivenBy { get; init; }
+    /// <summary>What puts an end to it (all of it), reached or not: its clock stops for good (whoever led it is dead). None: nothing does.</summary>
+    public IReadOnlyList<WorldCondition> Until { get; init; } = [];
 
     /// <summary>Errors (developer-facing, in English).</summary>
     public IEnumerable<string> Errors(string where, ResolvedSetting setting)
     {
         if (Steps.Count == 0 || Days is < 1 or > global::Rpg.Game.World.Threat.MaxDays)
             yield return $"{where}: a threat needs steps and 1 to {(global::Rpg.Game.World.Threat.MaxDays)} days per step.";
+        if (Failures < 0)
+            yield return $"{where}: failures {Failures} cannot be negative.";
         if (DrivenBy is not null && setting.FindStanding(DrivenBy) is null)
             yield return $"{where}: the threat is driven by the unknown standing \"{DrivenBy}\".";
+        foreach (var error in Until.SelectMany(c => c.Errors($"{where}, \"until\"", setting)))
+            yield return error;
         foreach (var step in Effects)
         {
             if (step.Step < 1 || step.Step > Steps.Count)

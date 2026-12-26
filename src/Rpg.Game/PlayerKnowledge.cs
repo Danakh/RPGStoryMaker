@@ -51,7 +51,7 @@ public static class PlayerKnowledge
             !session.Options.Threats ? [] : [.. world.Standings.Select(s => new SituationStanding(s.Name, s.Level, s.Value, s.Max))],
             !session.Options.Threats ? [] : [.. world.Factions.Where(f => f.Reputation != 0).Select(f => new SituationReputation(f.Name, f.Reputation))],
             deadlines,
-            !session.Options.Threats ? [] : [.. world.Factions.Select(f => f.Threat is { } threat
+            !session.Options.Threats ? [] : [.. world.Factions.Select(f => f.Threat is { Ended: false } threat
                 ? threat.Effects.Where(e => e.Step <= threat.Reached && e.Rumor is not null).MaxBy(e => e.Step)?.Rumor![l] : null).OfType<string>()]);
     }
 

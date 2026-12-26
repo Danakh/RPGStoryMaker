@@ -49,7 +49,7 @@ internal sealed class ThreatFamily(GameEngine engine) : ActionFamily(engine)
             return LocalizedText.Create(l => l.Pick($"faction inconnue « {name} »", $"unknown faction \"{name}\""));
         if (action.Type == EngineActions.CreateThreat)
         {
-            if (faction.Threat is { Done: false } current)
+            if (faction.Threat is { Running: true } current)
                 return LocalizedText.Create(l => l.Pick($"{faction.Name} poursuit déjà : {current.Name}", $"{faction.Name} already pursues: {current.Name}"));
             var steps = Steps(action);
             if (steps.Count is < 2 or > 5)
@@ -108,10 +108,11 @@ internal sealed class ThreatFamily(GameEngine engine) : ActionFamily(engine)
             return notes;
         foreach (var faction in Session.World.Factions)
         {
-            if (faction.Threat is not { Done: false } threat)
+            // One that reached its goal still ends: the GM stops telling of it.
+            if (faction.Threat is not { Ended: false } threat || Ends(faction, threat) || threat.Done)
                 continue;
             int pace = threat.DrivenBy is { } driver ? Session.World.Standings.FirstOrDefault(s => s.Id == driver)?.Rank ?? 0 : 1;
-            threat.Progress += (failure ? threat.MinutesPerStep / Threat.FailureShare : minutes) * pace;
+            threat.Progress += (!failure ? minutes : threat.Failures == 0 ? 0 : threat.MinutesPerStep / threat.Failures) * pace;
             while (threat.Progress >= threat.MinutesPerStep && !threat.Done)
             {
                 threat.Progress -= threat.MinutesPerStep;
@@ -123,6 +124,17 @@ internal sealed class ThreatFamily(GameEngine engine) : ActionFamily(engine)
         return notes;
     }
 
+    /// <summary>What puts an end to the threat came true: its clock stops for good, and the GM is told.</summary>
+    private bool Ends(Faction faction, Threat threat)
+    {
+        if (threat.Until.Count == 0 || !Forces.Hold(threat.Until))
+            return false;
+        threat.Ended = true;
+        TellGm(Language.Pick($"{GmPrompts.EngineTag(Language)} Menace (MJ seulement) : {faction.Name} — {threat.Name} : c'est fini, le personnage y a mis un terme.",
+            $"{GmPrompts.EngineTag(Language)} Threat (GM only): {faction.Name} — {threat.Name}: it is over, the character put an end to it."));
+        return true;
+    }
+
     /// <summary>
     /// The faction's threat gains <paramref name="steps"/> steps, or loses them when negative: the hero set it back. A goal already
     /// reached is not undone. Returns what the player sees.
@@ -130,7 +142,7 @@ internal sealed class ThreatFamily(GameEngine engine) : ActionFamily(engine)
     public IReadOnlyList<LocalizedText> Move(Faction faction, int steps)
     {
         var notes = new List<LocalizedText>();
-        if (faction.Threat is not { Done: false } threat)
+        if (faction.Threat is not { Ended: false } threat || Ends(faction, threat) || threat.Done)
             return notes;
         for (; steps > 0 && !threat.Done; steps--)
             notes.AddRange(ReachStep(faction, threat));

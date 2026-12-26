@@ -26,7 +26,7 @@ internal sealed record Walkthrough(AutoPlayStop Stop, AutoPlayReport Report, Gam
 
     /// <summary>A campaign (or one adventure) played by a pregenerated character, with its suggested companion or alone.</summary>
     public static async Task<Walkthrough> Play(string classId, ulong seed, string? campaign, string? adventure, bool companion, bool fights = true,
-        Language language = Language.French, int maxInputs = 400, Func<GameSession, bool>? until = null)
+        Language language = Language.French, int maxInputs = 400, Func<GameSession, bool>? until = null, Action<GameSession>? prepare = null)
     {
         var library = new SettingLibrary(Rules, new MemoryDocumentStore());
         var (setting, start) = library.Setup(null, campaign, adventure);
@@ -38,6 +38,7 @@ internal sealed record Walkthrough(AutoPlayStop Stop, AutoPlayReport Report, Gam
             : [];
         var session = GameSession.Create("walk", "Walk", Rules, Rules.CreateCharacter(hero), language, seed, adventure: start, setting: setting,
             companions: companions);
+        prepare?.Invoke(session);
         // Saved after each step as an interface does, each save adding to the one before.
         var games = new GameRepository(new MemoryDocumentStore());
         games.Save(session);

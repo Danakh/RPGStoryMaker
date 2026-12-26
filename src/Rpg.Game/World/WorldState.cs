@@ -453,8 +453,8 @@ public sealed class Threat
 {
     public const int MaxDays = 60, MinReputation = -3, MaxReputation = 3;
 
-    /// <summary>The share of a step a failed roll of the character adds to each threat.</summary>
-    public const int FailureShare = 4;
+    /// <summary>Failed rolls of the character worth a step (<see cref="Failures"/>), unless the content says otherwise.</summary>
+    public const int DefaultFailures = 4;
 
     public required string Name { get; init; }
     public required List<string> Steps { get; init; }
@@ -468,6 +468,12 @@ public sealed class Threat
     public bool Repeats { get; init; }
     /// <summary>Id of the standing that drives the clock (<see cref="Settings.SettingThreat.DrivenBy"/>).</summary>
     public string? DrivenBy { get; init; }
+    /// <summary>Failed rolls of the character worth a step (<see cref="Settings.SettingThreat.Failures"/>); 0: they do not matter.</summary>
+    public int Failures { get; init; } = DefaultFailures;
+    /// <summary>What puts an end to it (<see cref="Settings.SettingThreat.Until"/>); none for a threat of the GM's.</summary>
+    public List<Settings.WorldCondition> Until { get; init; } = [];
+    /// <summary>The hero put an end to it: it does not move any more.</summary>
+    public bool Ended { get; set; }
 
     public static Threat Of(Settings.SettingThreat written, Language language) => new()
     {
@@ -477,9 +483,15 @@ public sealed class Threat
         Effects = [.. written.Effects],
         Repeats = written.Repeats,
         DrivenBy = written.DrivenBy,
+        Failures = written.Failures,
+        Until = [.. written.Until],
     };
 
     public bool Done => Reached >= Steps.Count;
+
+    /// <summary>Its clock moves.</summary>
+    [JsonIgnore]
+    public bool Running => !Done && !Ended;
 
     /// <summary>The name of a reputation with a faction (<see cref="Faction.Reputation"/>), from sworn enemy (−3) to devoted (+3).</summary>
     public static LocalizedText ReputationLabel(int reputation) => reputation switch

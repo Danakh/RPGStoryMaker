@@ -970,7 +970,9 @@ public class RivenVeilCampaignContentTests
         var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(Rpg.Systems.Srd521.Characters.Pregenerated.OfClass("rogue")!), Language.English, 1, adventure: start, setting: setting);
         Assert.Null(session.Adventure);
         Assert.Equal("The Adventurers' Guild", session.World.CurrentLocation!.Name);
-        Assert.Equal(open.Board, session.Board.Count);
+        // The generic quest joins the written ones once the engine opens the game (TheHighcairnBoard_MayHoldGenericQuests).
+        Assert.Equal((4, 1), (open.Board, open.Generic!.Posted));
+        Assert.Equal(open.Board - open.Generic.Posted, session.Board.Count);
         Assert.All(session.Board, id => Assert.Equal(1, setting!.FindAdventure(id)!.Level));
     }
 

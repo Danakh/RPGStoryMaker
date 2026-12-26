@@ -58,7 +58,7 @@ public class ThreatTests
 
         var threat = engine.Session.World.Factions[0].Threat!;
         Assert.Equal(1, threat.Reached);
-        Assert.Equal(50 + 60 / Threat.FailureShare - 60, threat.Progress);
+        Assert.Equal(50 + 60 / Threat.DefaultFailures - 60, threat.Progress);
         var advanced = Assert.Single(engine.Session.Log.OfType<ThreatAdvanced>());
         Assert.Equal("Un navire s'échoue.", advanced.Step);
         Assert.Contains(provider.Requests[2].Messages, m => m.Content.Contains("Menace (MJ seulement) : La Cour de Cendre — Payer l'éveil, étape 1/3 atteinte : Un navire s'échoue."));

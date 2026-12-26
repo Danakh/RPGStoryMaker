@@ -188,7 +188,7 @@ public sealed class AutoPlayer(Func<GameEngine> load, Action<GameSession> save, 
     /// </summary>
     private bool Completed(GameSession session) =>
         Engine!.OpenWorldDone && Engine.AwaitsPlayer
-        || session.Adventure is null && Engine.AwaitsPlayer && Engine.QuestsCompleted >= _options.Quests
+        || session.Setting?.Campaign?.OpenWorld is null && session.Adventure is null && Engine.AwaitsPlayer && Engine.QuestsCompleted >= _options.Quests
         || session.Setting?.Campaign?.OpenWorld is null && session.Adventure is { Completed: true } progress && Engine!.AwaitsPlayer
         && session.Setting?.NextAdventure(progress.AdventureId, session.CompletedAdventures) is null;
 

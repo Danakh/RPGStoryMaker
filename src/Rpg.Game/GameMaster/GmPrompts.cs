@@ -567,7 +567,7 @@ public static class GmPrompts
     private static string ThreatState(Faction faction, Language l)
     {
         var reputation = l.Pick($" Réputation du personnage : {Threat.ReputationLabel(faction.Reputation)[l]}.", $" The character's reputation: {Threat.ReputationLabel(faction.Reputation)[l]}.");
-        if (faction.Threat is not { } threat)
+        if (faction.Threat is not { Ended: false } threat)
             return reputation;
         var state = threat.Done
             ? l.Pick($" Menace (MJ) : {threat.Name}, but atteint.", $" Threat (GM): {threat.Name}, goal reached.")
