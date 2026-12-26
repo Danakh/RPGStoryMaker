@@ -733,6 +733,9 @@ public static class WorldActions
                 if ((description is null || description == location.Description) && (destroyed is null || destroyed == location.Destroyed)
                     && (light is null || light == location.Light))
                     return new GmActionApplied(LocalizedText.Empty);
+                // Its ground is no longer the one drawn: a next fight has it drawn again.
+                if (description is not null || destroyed is not null)
+                    location.Map = null;
                 if (description is not null)
                     location.Description = description;
                 if (destroyed is { } value)

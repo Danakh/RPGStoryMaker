@@ -57,6 +57,11 @@ public sealed record GameEngineOptions
     /// already said and done: <see cref="Quests.QuestRewriter"/>), never its structure nor its brief. One more, longer call per quest.
     /// </summary>
     public bool RewriteQuests { get; init; } = true;
+    /// <summary>
+    /// When a fight on a map (<see cref="GameOptions.TacticalCombat"/>) breaks out in a place whose map nobody drew, the author model draws
+    /// it from its description (<see cref="Settings.MapWriter"/>), once per place. The rule system draws one when it fails.
+    /// </summary>
+    public bool WriteMaps { get; init; } = true;
     /// <summary>Scenes <see cref="GenerateScenes"/> writes per adventure, at most.</summary>
     public int MaxGeneratedScenes { get; init; } = 3;
     /// <summary>

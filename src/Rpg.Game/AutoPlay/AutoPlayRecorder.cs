@@ -187,6 +187,10 @@ public sealed class AutoPlayRecorder(AutoPlayReport report, int maxCorrections =
                     ? l.Pick($"{rewritten.Texts} textes, {rewritten.Attempts} appel(s)", $"{rewritten.Texts} texts, {rewritten.Attempts} call(s)") + (rewritten.Errors.Count > 0 ? Colon(l) + OneLine(string.Join(" / ", rewritten.Errors)) : "")
                     : l.Pick("textes d'origine gardés : ", "original texts kept: ") + OneLine(string.Join(" / ", rewritten.Errors)));
                 break;
+            case MapWritten map:
+                Event(AutoPlayEventKind.MapWritten, (map.Written ? map.LocationId : l.Pick("échec", "failed")) + l.Pick($", {map.Attempts} appel(s)", $", {map.Attempts} call(s)")
+                    + (map.Errors.Count > 0 ? Colon(l) + OneLine(string.Join(" / ", map.Errors)) : ""));
+                break;
             case AdventureStarted adventure:
                 Event(AutoPlayEventKind.Adventure, adventure.Title[l]);
                 break;

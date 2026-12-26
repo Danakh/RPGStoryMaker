@@ -215,6 +215,7 @@ public static class AutoPlayReportWriter
         AutoPlayEventKind.CompanionAction => l.Pick("Compagnon", "Companion"),
         AutoPlayEventKind.Party => l.Pick("Groupe", "Party"),
         AutoPlayEventKind.GeneratedScene => l.Pick("Scène écrite hors du cadre", "Scene written off the script"),
+        AutoPlayEventKind.MapWritten => l.Pick("Terrain dessiné", "Battlefield drawn"),
         AutoPlayEventKind.QuestRewritten => l.Pick("Quête réécrite", "Quest rewritten"),
         AutoPlayEventKind.RepeatedReward => l.Pick("Récompense répétée", "Repeated reward"),
         AutoPlayEventKind.Found => l.Pick("Découverte", "Found"),

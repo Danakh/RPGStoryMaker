@@ -52,6 +52,7 @@ const string GenericUsageFr = """
           --no-generate-scenes : hors du cadre de l'aventure, pas de scène de détour écrite par le modèle (par défaut, il en écrit une, bornée : combats et récompenses modestes)
           --no-introduction : au début, pas de fiches écrites par le modèle pour la famille du personnage ou qui l'a invoqué (par défaut, il les écrit : un appel de plus)
           --no-quest-rewrite : en partie libre, une quête acceptée garde les textes du moteur (par défaut, le modèle auteur les accorde à la partie : un appel de plus par quête)
+          --no-map-writing : en combat tactique, le moteur tire les terrains (par défaut, le modèle auteur dessine celui du lieu : un appel de plus par lieu)
 
       rpg author prompt world|campaign|adventure [--request "<souhaits>"] [--world <id>] [--campaign <id>] [--revise <id>] [--no-example] [--out <fichier>]
           --revise <id> : modifier un contenu existant (« ajoute 5 villages à cette région ») ; l'import liste ce qui a changé
@@ -111,6 +112,7 @@ const string GenericUsageEn = """
           --no-generate-scenes: out of the adventure's frame, no detour scene written by the model (by default it writes one, bounded: modest fights and rewards)
           --no-introduction: at the start, no records written by the model for the character's family or summoner (by default it writes them: one more call)
           --no-quest-rewrite: in a free game, an accepted quest keeps the engine's texts (by default the author model fits them to the game: one more call per quest)
+          --no-map-writing: in tactical combat, the engine makes the battlefields (by default the author model draws the place's: one more call per place)
 
       rpg author prompt world|campaign|adventure [--request "<wishes>"] [--world <id>] [--campaign <id>] [--revise <id>] [--no-example] [--out <file>]
           --revise <id>: change an existing content ("add 5 villages to this region"); the import lists what changed

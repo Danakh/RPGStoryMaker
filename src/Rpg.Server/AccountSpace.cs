@@ -39,6 +39,7 @@ public sealed class GameHostFactory(IEnumerable<IGameRules> rules, IAccountModel
     /// "Game:GenerateScenes" (default true): out of an adventure's frame, the author model writes a scene;
     /// "Game:WriteIntroduction" (default true): at the start, the author model writes the hero's family or summoner;
     /// "Game:RewriteQuests" (default true): the author model fits the texts of an accepted quest to the game;
+    /// "Game:WriteMaps" (default true): the author model draws the map of a place where a fight on a map breaks out;
     /// "Game:Quality" (low or medium, default medium): how much the engine asks of the GM model (<see cref="Rpg.Game.GmQuality"/>).</summary>
     private readonly Rpg.Game.GameEngineOptions _engineOptions = new()
     {
@@ -47,6 +48,7 @@ public sealed class GameHostFactory(IEnumerable<IGameRules> rules, IAccountModel
         GenerateScenes = configuration.GetValue("Game:GenerateScenes", true),
         WriteIntroduction = configuration.GetValue("Game:WriteIntroduction", true),
         RewriteQuests = configuration.GetValue("Game:RewriteQuests", true),
+        WriteMaps = configuration.GetValue("Game:WriteMaps", true),
         Quality = Rpg.Game.GmQualities.Parse(configuration.GetValue<string>("Game:Quality")) ?? Rpg.Game.GmQuality.Medium,
     };
 

@@ -376,6 +376,9 @@ public sealed class Location
 
     /// <summary>Id of the land there (<see cref="Rules.Terrain"/>: forest, road…); null when the content does not say.</summary>
     public string? Terrain { get; set; }
+    /// <summary>The ground of the fights there, drawn during the game by the author model (<see cref="Settings.MapWriter"/>); null: none yet.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Settings.TacticalMapDefinition? Map { get; set; }
     /// <summary>Items lying there (from the content, or left by the character with leave_item), until taken: shown to the GM.</summary>
     public List<PlacedItem> Items { get; init; } = [];
     /// <summary>The rule system's own data about the place (<see cref="Settings.SettingLocation.Rules"/>); null: none.</summary>

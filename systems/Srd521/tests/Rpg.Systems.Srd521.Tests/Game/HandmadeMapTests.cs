@@ -125,4 +125,55 @@ public class HandmadeMapTests
         var restored = new GameEngine(GameRepository.Deserialize(GameRepository.Serialize(engine.Session)), rules, new AmbushGm());
         Assert.Equal(2, restored.Encounter!.View.Map!.Features.Count);
     }
+
+    private const string Barn = """
+        { "theme": "room", "width": 16, "height": 12, "walled": true, "parts": [
+          { "name": "the hay cart", "ground": "obstacle", "squares": "h5:i6", "light": 0 },
+          { "name": "the brazier", "ground": "obstacle", "squares": "h9", "light": 4 } ],
+          "party": "b3:c8", "foes": "l3:n8" }
+        """;
+
+    private static async Task<(GameEngine Engine, ScriptedProvider Author)> Ambush(bool write, params string[] answers)
+    {
+        var rules = Srd521GameRules.Instance;
+        var session = GameSession.Create("barn", "Barn", rules, rules.CreateCharacter(Combat.FightTests.Thorin()), Language.English, 3);
+        session.Options.TacticalCombat = true;
+        session.World.Locations.Add(new Rpg.Game.World.Location { Id = "barn", Name = "The Barn", Description = "Hay, a cart, a brazier.", Secret = "A trapdoor." });
+        session.World.CurrentLocationId = "barn";
+        session.Story.CurrentScene.Transcript.Add(new(Rpg.Game.Story.TranscriptRole.GameMaster, """{ "narration": "A horse neighs.", "actions": [ { "type": "note", "text": "ambush" } ] }"""));
+        var author = new ScriptedProvider(answers);
+        var engine = new GameEngine(session, rules, new ModelSet(new AmbushGm(), author: author), options: new GameEngineOptions { NarrateEncounterHighlights = false, WriteMaps = write });
+        await engine.PlayAsync("I walk on.");
+        return (engine, author);
+    }
+
+    [Fact]
+    public async Task APlaceWithoutAMap_GetsOneFromTheAuthor_Once()
+    {
+        // A first answer with a square off the map goes back with what is wrong.
+        var (engine, author) = await Ambush(true, Barn.Replace("l3:n8", "z15"), Barn);
+        var map = engine.Encounter!.View.Map!;
+        Assert.Contains(map.Features, f => f.Name.English == "the hay cart");
+        Assert.Equal(16, map.Rows[0].Length);
+        Assert.Equal(2, author.Requests.Count);
+        Assert.Contains("off the map", author.Requests[1].Messages[^1].Content);
+        var asked = string.Join("\n", author.Requests[0].Messages.Select(m => m.Content));
+        Assert.Contains("Hay, a cart, a brazier.", asked);
+        Assert.Contains("A horse neighs.", asked);
+        Assert.DoesNotContain("trapdoor.", asked);
+        Assert.DoesNotContain("ambush", asked);
+        // Kept with the place, in the save too.
+        Assert.NotNull(GameRepository.Deserialize(GameRepository.Serialize(engine.Session)).World.FindLocation("The Barn")!.Map);
+    }
+
+    [Fact]
+    public async Task WithoutAUsableAnswer_TheEngineDrawsTheMap()
+    {
+        var (engine, _) = await Ambush(true, "no", "no");
+        Assert.NotNull(engine.Encounter!.View.Map);
+        Assert.Null(engine.Session.World.FindLocation("The Barn")!.Map);
+        var (off, author) = await Ambush(false);
+        Assert.NotNull(off.Encounter!.View.Map);
+        Assert.Empty(author.Requests);
+    }
 }

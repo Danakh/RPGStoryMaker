@@ -97,7 +97,8 @@ internal sealed class EncounterRunner(GameEngine engine) : EnginePart(engine)
         var survivors = Session.LostEncounter is { } lost && lost.Chapter == Session.Story.CurrentChapter.Number
             && lost.Scene == Scene.Number && lost.LocationId == Session.World.CurrentLocationId ? lost.Survivors : (JsonElement?)null;
         Session.LostEncounter = null;
-        PartyRules.LayOut(PlannedMap ?? MapOf(Session.World.CurrentLocation));
+        PartyRules.LayOut(PlannedMap ?? MapOf(Session.World.CurrentLocation)
+            ?? await Engine.Battlefields.MapOfAsync(outputs, Session.World.CurrentLocation, descriptions, cancellationToken));
         PlannedMap = null;
         var started = Engine.Encounter = PartyRules.StartEncounter(fights.Select(f => f.Action).ToList(), Random, survivors);
         // Where a planned check left the character, and whom it surprised, only hold for the fight that follows it.

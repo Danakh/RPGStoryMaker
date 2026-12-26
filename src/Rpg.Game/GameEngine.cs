@@ -79,6 +79,7 @@ public sealed class GameEngine
         Town = new TownDirector(this);
         Quests = new QuestDirector(this);
         QuestWriter = new QuestWriter(this);
+        Battlefields = new BattlefieldWriter(this);
         SoloOracle = new SoloOracle(this);
         Recruits = new Recruits(this);
         Inputs = new InputOffers(this);
@@ -116,6 +117,7 @@ public sealed class GameEngine
     internal TownDirector Town { get; }
     internal QuestDirector Quests { get; }
     internal QuestWriter QuestWriter { get; }
+    internal BattlefieldWriter Battlefields { get; }
     internal SoloOracle SoloOracle { get; }
     internal Recruits Recruits { get; }
     internal InputOffers Inputs { get; }
