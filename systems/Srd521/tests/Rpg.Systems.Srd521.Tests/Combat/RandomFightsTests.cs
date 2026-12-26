@@ -30,7 +30,8 @@ public class RandomFightsTests
 
     /// <summary>
     /// One fight per monster: enough for an error met often, not for a rare one. After a change of the fights, play more:
-    /// RPG_RANDOM_FIGHTS = the seeds to play instead ("1-12": 4,200 fights in a minute and a half). RPG_RANDOM_FIGHTS_FILE =
+    /// RPG_RANDOM_FIGHTS = the seeds to play instead ("1-12": 4,200 fights; with -c Release, three times faster).
+    /// RPG_RANDOM_FIGHTS_MONSTERS = only against these ("ogre,werewolf"), to play an error again. RPG_RANDOM_FIGHTS_FILE =
     /// where to write a line per fight: a change that should leave every fight as it was writes the same file before and after.
     /// </summary>
     [Fact]
@@ -43,7 +44,8 @@ public class RandomFightsTests
     private static void PlayAll(bool onMap)
     {
         var seeds = (Environment.GetEnvironmentVariable("RPG_RANDOM_FIGHTS") is { Length: > 0 } spec ? spec : "1").Split('-').Select(int.Parse).ToArray();
-        var fights = from seed in Enumerable.Range(seeds[0], seeds[^1] - seeds[0] + 1) from index in Enumerable.Range(0, Monsters.Count) select (index, seed);
+        var only = Environment.GetEnvironmentVariable("RPG_RANDOM_FIGHTS_MONSTERS") is { Length: > 0 } names ? names.Split(',') : null;
+        var fights = from seed in Enumerable.Range(seeds[0], seeds[^1] - seeds[0] + 1) from index in Enumerable.Range(0, Monsters.Count) where only is null || only.Contains(Monsters[index].Id) select (index, seed);
 
         var played = fights.AsParallel().AsOrdered().Select(f => Play(f.index, f.seed, onMap)).ToList();
 
@@ -96,7 +98,7 @@ public class RandomFightsTests
         catch (Exception ex)
         {
             end = ex.GetType().Name;
-            error = string.Join("\n", (fight?.Log ?? []).TakeLast(3).Select(e => $"  {e.Text.English}")) + $"\n{ex}";
+            error = string.Join("\n", (fight?.Log ?? []).TakeLast(12).Select(e => $"  {e.Text.English}")) + $"\n{ex}";
         }
         if (fight is not null)
         {

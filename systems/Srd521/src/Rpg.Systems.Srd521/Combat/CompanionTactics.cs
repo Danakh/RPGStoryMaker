@@ -265,6 +265,17 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
         foreach (var patient in patients)
             if (TryHeal(fight, healer, patient))
                 return;
+        // On a map: the first of them a heal can reach from somewhere they can walk to.
+        if (fight.Grid is not null)
+        {
+            foreach (var patient in patients.Where(p => p != healer))
+                if (MapTactics.Of(fight, healer)?.Reach(patient, () => Healing(fight, healer, patient) is not null) == true)
+                {
+                    if (!fight.IsOver && !healer.Incapacitated)
+                        TryHeal(fight, healer, patient);
+                    return;
+                }
+        }
         // Gone ahead, nothing reaches the wounded from there: go back to them, and try again.
         if ((fight.Grid is null && !fight.Apart(healer)) || patients.FirstOrDefault(p => p != healer && !fight.InMelee(healer, p)) is not { } far)
             return;
@@ -278,7 +289,7 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
     }
 
     /// <summary>The first healing the companion can give <paramref name="patient"/>: Bonus Action first (Healing Word, Lay On Hands, a potion), then the action; a dying one is at least stabilized.</summary>
-    private static bool TryHeal(Fight fight, Combatant healer, Combatant patient)
+    private static Action? Healing(Fight fight, Combatant healer, Combatant patient)
     {
         string? target = patient == healer ? null : patient.Id;
         var spells = fight.CombatSpells();
@@ -288,25 +299,25 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
         // put a level 18 back on their feet.
         double goal = Math.Min(patient.MaxHitPoints - patient.HitPoints, patient.MaxHitPoints / 2.0);
         if (heals.Where(h => h.Amount >= (h.Bonus ? goal / 2 : goal)).OrderBy(h => h.Bonus ? 0 : 1).ThenBy(h => Cost(h.Plan)).FirstOrDefault() is { Spell: not null } enough)
-            return Do(() => fight.CastSpell(enough.Spell, target, Slot(enough.Plan)));
+            return () => fight.CastSpell(enough.Spell, target, Slot(enough.Plan));
         if (patient == healer && fight.RemainingSecondWinds > 0 && !healer.BonusActionUsed)
-            return Do(fight.SecondWind);
+            return fight.SecondWind;
         if (fight.CanLayOnHands(target) is null)
-            return Do(() => fight.LayOnHands(null, target));
+            return () => fight.LayOnHands(null, target);
         var potion = fight.CarriedConsumables.Select(c => c.Item).Where(i => i.Use is HealItemUse)
             .OrderBy(i => AttackOption.Average(Rpg.Core.Dice.DiceExpression.Parse(((HealItemUse)i.Use!).Dice)))
             .FirstOrDefault(i => fight.CanUseItem(i.Id, target) is null);
         if (potion is not null)
-            return Do(() => fight.UseItem(potion.Id, target));
+            return () => fight.UseItem(potion.Id, target);
         // Nothing heals enough: the heal that does the most (the Bonus Action, then the lowest slot, on a tie).
         if (heals.OrderByDescending(h => h.Amount).ThenBy(h => h.Bonus ? 0 : 1).ThenBy(h => Cost(h.Plan)).FirstOrDefault() is { Spell: not null } best)
-            return Do(() => fight.CastSpell(best.Spell, target, Slot(best.Plan)));
+            return () => fight.CastSpell(best.Spell, target, Slot(best.Plan));
         if (patient.HitPoints > 0 || patient == healer)
-            return false;
+            return null;
         if (spells.FirstOrDefault(s => s.Spell.Effect is SpellSpecialEffect { Id: "stabilize" }) is { } spare && fight.CanCast(spare.Spell.Id, patient.Id) is null)
-            return Do(() => fight.CastSpell(spare.Spell.Id, patient.Id));
+            return () => fight.CastSpell(spare.Spell.Id, patient.Id);
         var kit = fight.CarriedConsumables.Select(c => c.Item).FirstOrDefault(i => i.Use is StabilizeItemUse && fight.CanUseItem(i.Id, patient.Id) is null);
-        return kit is not null && Do(() => fight.UseItem(kit.Id, patient.Id));
+        return kit is not null ? () => fight.UseItem(kit.Id, patient.Id) : null;
     }
 
     /// <summary>
@@ -337,9 +348,11 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
     /// <summary>What a cast spends, to prefer the cheapest: nothing for a cast without a slot, else the slot's level.</summary>
     private static int Cost(CastPlan plan) => plan.Cost == CastCost.Slot ? plan.SlotLevel : 0;
 
-    private static bool Do(Action action)
+    private static bool TryHeal(Fight fight, Combatant healer, Combatant patient)
     {
-        action();
+        if (Healing(fight, healer, patient) is not { } heal)
+            return false;
+        heal();
         return true;
     }
 }

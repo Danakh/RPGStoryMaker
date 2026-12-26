@@ -44,7 +44,7 @@ public static partial class CombatTactics
         var multiattack = monster.Monster?.Traits.OfType<Definitions.MultiattackTrait>().FirstOrDefault();
         bool attacked = false, replaced = false, reeled = false, sought = false;
         // On a map, its role and its Intelligence say whom it strikes and from where.
-        var tactics = fight.Grid is not null && monster.Monster is not null ? new MonsterTactics(fight, monster) : null;
+        var tactics = MapTactics.Of(fight, monster) as MonsterTactics;
         for (int guard = 0; guard < 10 && !fight.IsOver && !monster.IsDown && !monster.Incapacitated && (!monster.ActionUsed || monster.AttacksLeft > 0); guard++)
         {
             // Reel, part of the Multiattack: those its first attacks grappled are pulled within reach of the others.
@@ -199,6 +199,7 @@ public static partial class CombatTactics
     /// </summary>
     public static void PlayAllyTurn(Fight fight, Combatant ally)
     {
+        var tactics = MapTactics.Of(fight, ally) as MonsterTactics;
         for (int guard = 0; guard < 10 && !fight.IsOver && !ally.IsDown && (!ally.ActionUsed || ally.AttacksLeft > 0); guard++)
         {
             // Swallowed: only the swallower can be struck.
@@ -207,14 +208,16 @@ public static partial class CombatTactics
                 targets = [.. fight.PartySide.Where(p => p != ally && !p.IsDown && p.PossessedBy is not null)];
             if (targets.Count == 0)
                 break;
-            var plan = BestPlan(fight, ally, targets);
+            var preferred = tactics?.Preferred(targets, targets.OrderBy(e => fight.Distance(ally, e)).First());
+            var plan = BestPlan(fight, ally, tactics?.Targets(targets, preferred!) ?? targets, preferred, tactics);
             if (plan is null)
             {
-                MoveCloserOrDash(fight, ally, targets.OrderBy(e => fight.Distance(ally, e)).ThenBy(e => e.HitPoints).First());
+                MoveCloserOrDash(fight, ally, tactics?.Toward(targets, preferred!) ?? targets.OrderBy(e => fight.Distance(ally, e)).ThenBy(e => e.HitPoints).First());
                 break;
             }
             Execute(fight, ally, plan);
         }
+        tactics?.Withdraw();
     }
 
     /// <summary>
@@ -253,6 +256,8 @@ public static partial class CombatTactics
             AttackAsBestAsPossible(fight, pc, prefer);
         }
         BonusAttacks(fight, pc);
+        if (!pc.IsDown)
+            MapTactics.Of(fight, pc)?.Withdraw();
     }
 
     /// <summary>The enemy <paramref name="prefer"/> designates among <paramref name="targets"/>, or null for the best attack.</summary>
@@ -324,6 +329,9 @@ public static partial class CombatTactics
 
     private static void AttackAsBestAsPossible(Fight fight, Combatant pc, CompanionTarget prefer)
     {
+        // On a map, what they do best says from where they attack.
+        var tactics = MapTactics.Of(fight, pc) as PartyTactics;
+        bool sought = false;
         // The class abilities come from the registry, phase by phase (Features.ActivatedAbilities: Tactic, TacticPhase); the
         // spells and items the automatic turn uses are interleaved here.
         fight.UseTacticalAbilities(pc, AbilityTacticPhase.Opening);
@@ -361,23 +369,37 @@ public static partial class CombatTactics
             // Possession: with no enemy left to strike, the body a ghost hides in is beaten down to free it.
             if (targets.Count == 0)
                 targets = [.. fight.PartySide.Where(p => p != pc && !p.IsDown && p.PossessedBy is not null)];
-            var preferred = Preferred(fight, pc, targets, prefer);
-            if (preferred is not null && BestPlan(fight, pc, [preferred]) is not null)
+            var preferred = (prefer is CompanionTarget.Nearest ? tactics?.Threat(targets) : null) ?? Preferred(fight, pc, targets, prefer);
+            if (preferred is not null && BestPlan(fight, pc, [preferred], tactics: tactics) is not null)
                 targets = [preferred];
-            var plan = BestPlan(fight, pc, targets);
+            var first = tactics?.Preferred(targets);
+            Plan? Best() => BestPlan(fight, pc, targets, first, tactics);
+            var plan = Best();
             // A damaging save cantrip (Sacred Flame…): what freeing a hand must beat too.
             var cantrip = !pc.ActionUsed && !pc.SurgeUsed ? BestSaveCantrip(fight, targets) : null;
             double toBeat = Math.Max(plan?.Score ?? 0, cantrip?.Score ?? 0);
+            // On a map, a spell may be worth a few steps first.
+            if (tactics is not null && !sought && !pc.ActionUsed && !pc.SurgeUsed)
+            {
+                sought = true;
+                if (SeekSpell(fight, pc, tactics, targets, toBeat))
+                {
+                    // Struck down on the way: the turn stops there.
+                    if (pc.IsDown || pc.Incapacitated)
+                        break;
+                    continue;
+                }
+            }
             // Setting down a held light source (free, it keeps lighting) when the freed hand lets a better weapon be drawn
             // with the attack (a lamp and a shield leave no hand for the mace).
             if (fight.CanDrop)
                 foreach (var light in fight.HeldLights)
                 {
-                    var freed = fight.IfDropped(light.Id, () => BestPlan(fight, pc, targets));
+                    var freed = fight.IfDropped(light.Id, Best);
                     if (freed is not null && freed.Score > toBeat + 1e-9)
                     {
                         fight.Drop(light.Id);
-                        plan = BestPlan(fight, pc, targets);
+                        plan = Best();
                         break;
                     }
                 }
@@ -386,11 +408,11 @@ public static partial class CombatTactics
             if (fight.WeaponHandlingCost == HandlingCost.Manipulation)
                 foreach (var weapon in fight.WeaponsInHand)
                 {
-                    var freed = fight.IfStowed(weapon.Id, () => BestPlan(fight, pc, targets));
+                    var freed = fight.IfStowed(weapon.Id, Best);
                     if (freed is not null && freed.Score > toBeat + 1e-9)
                     {
                         fight.Stow(weapon.Id);
-                        plan = BestPlan(fight, pc, targets);
+                        plan = Best();
                         break;
                     }
                 }
@@ -443,7 +465,7 @@ public static partial class CombatTactics
                 if (targets.Any(e => e.Monster?.Attacks.Any(a => a.IsMelee) == true) && fight.CanReady() is null)
                 {
                     MoveCloser(fight, pc, nearest);
-                    if (!fight.IsOver && BestPlan(fight, pc, targets) is not null)
+                    if (!fight.IsOver && Best() is not null)
                         continue;
                     if (!fight.IsOver && fight.CanReady() is null)
                         fight.Ready();
@@ -497,8 +519,8 @@ public static partial class CombatTactics
     }
 
     /// <param name="preferred">A target whose expected damage counts a quarter more (monsters spreading their attacks).</param>
-    /// <param name="tactics">On a map, how a monster weighs its plans.</param>
-    private static Plan? BestPlan(Fight fight, Combatant attacker, IReadOnlyList<Combatant> targets, Combatant? preferred = null, MonsterTactics? tactics = null)
+    /// <param name="tactics">On a map, how whoever plays weighs its plans.</param>
+    private static Plan? BestPlan(Fight fight, Combatant attacker, IReadOnlyList<Combatant> targets, Combatant? preferred = null, MapTactics? tactics = null)
     {
         if (fight.Grid is not null)
             return BestGridPlan(fight, attacker, targets, preferred, tactics);
@@ -544,12 +566,13 @@ public static partial class CombatTactics
     /// Weapon attacks (for the player character, also those drawing a weapon put away into a free hand), plus the player
     /// character's attack cantrips while the action is unused.
     /// </summary>
-    private static IEnumerable<AttackOption> OptionsOf(Fight fight, Combatant attacker)
+    /// <param name="whole">Whatever is spent already: what the character can do, not what is left of the turn.</param>
+    internal static IEnumerable<AttackOption> OptionsOf(Fight fight, Combatant attacker, bool whole = false)
     {
         // A Multiattack that limits an attack ("two Bite attacks"): spent ones are left out.
         var options = fight.AttacksOf(attacker).Where(o => !Fight.AttackSpent(attacker, o)).Concat(fight.DrawableAttacksOf(attacker));
         // Not with the action of Action Surge (no Magic action).
-        if (attacker.IsPlayer && !attacker.ActionUsed && !attacker.SurgeUsed)
+        if (attacker.IsPlayer && (whole || !attacker.ActionUsed && !attacker.SurgeUsed))
             options = options.Concat(fight.CombatSpells()
                 .Where(s => s.Spell.IsCantrip && s.Spell.Effect is Definitions.SpellAttackEffect or Definitions.SpellRaysEffect { Beams: true })
                 .Select(s => fight.SpellAttackOption(s)));
@@ -566,6 +589,22 @@ public static partial class CombatTactics
             .OrderByDescending(x => x.Score)
             .FirstOrDefault();
         return best.Spell is null ? null : best;
+    }
+
+    /// <summary>
+    /// On a map, before the action: walks to where a spell worth casting does better than anything from here
+    /// (<paramref name="toBeat"/>: the best attack or cantrip). Returns whether they moved.
+    /// </summary>
+    private static bool SeekSpell(Fight fight, Combatant pc, PartyTactics tactics, IReadOnlyList<Combatant> targets, double toBeat)
+    {
+        if (!fight.CombatSpells().Any(s => s.Spell.Effect is Definitions.SpellSaveEffect { Damage: not null } || !s.Spell.IsCantrip))
+            return false;
+        // A slot counts for as much as the choice below asks of it.
+        double Casts() => Math.Max(BestSaveCantrip(fight, targets)?.Score ?? 0, SlotSpells(fight, targets)
+            .Where(x => x.Score >= (x.Free ? 1 : HardPressed(pc, targets, toBeat) ? SlotSpellFactor : CalmSlotSpellFactor) * Math.Max(toBeat, 1))
+            .Select(x => x.Score).FirstOrDefault());
+        // Not for a trifle: one place is as good as another.
+        return tactics.Seek(targets, 1.2 * Math.Max(toBeat, Casts()), Casts);
     }
 
     /// <summary>A spell slot is spent when the spell is expected to deal this many times the damage of the best attack or cantrip.</summary>

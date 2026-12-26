@@ -59,6 +59,23 @@ public class TacticalGameTests
     }
 
     [Fact]
+    public async Task TheAutomaticPlayer_FinishesAFightOnAMap()
+    {
+        for (ulong seed = 1; seed <= 12; seed++)
+        {
+            var engine = await Ambush(true, seed);
+            int commands = 0;
+            while (engine.Encounter is { AutoCommand: { } auto })
+            {
+                Assert.True(++commands < 100, $"seed {seed}: endless fight");
+                int before = engine.Session.Log.Count;
+                await engine.ActAsync(auto);
+                Assert.True(engine.Session.Log.Count > before, $"seed {seed}: the turn changed nothing");
+            }
+        }
+    }
+
+    [Fact]
     public async Task EveryButton_IsACommandTheFightAccepts()
     {
         for (ulong seed = 1; seed <= 6; seed++)

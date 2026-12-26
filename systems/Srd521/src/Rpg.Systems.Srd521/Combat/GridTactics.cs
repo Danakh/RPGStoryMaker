@@ -5,7 +5,7 @@ namespace Rpg.Systems.Srd521.Combat;
 /// <summary>
 /// Where to attack from, on a map: for each attack and each target, from the square one stands on, else from the nearest square within
 /// reach or range and in sight. A shooter with an enemy next to it looks for a square nobody threatens; what the way there provokes
-/// counts against the plan. A monster's <see cref="MonsterTactics"/> weighs the same plans its own way, and looks at more squares.
+/// counts against the plan. <see cref="MapTactics"/> weighs the same plans its own way, and looks at more squares.
 /// </summary>
 public static partial class CombatTactics
 {
@@ -15,7 +15,7 @@ public static partial class CombatTactics
     /// <summary>What ending the turn in an area that hurts leaves of a plan's worth.</summary>
     private const double HarmPenalty = 0.6;
 
-    private static Plan? BestGridPlan(Fight fight, Combatant attacker, IReadOnlyList<Combatant> targets, Combatant? preferred, MonsterTactics? tactics)
+    private static Plan? BestGridPlan(Fight fight, Combatant attacker, IReadOnlyList<Combatant> targets, Combatant? preferred, MapTactics? tactics)
     {
         var grid = fight.Grid!;
         var options = OptionsOf(fight, attacker).ToList();
@@ -26,12 +26,18 @@ public static partial class CombatTactics
         var squares = reach?.Cells.Where(x => x.Value.CanStop && x.Key != here).OrderBy(x => x.Value.Cost).ThenBy(x => x.Key.Y).ThenBy(x => x.Key.X).ToList() ?? [];
         var foes = fight.Opponents(attacker).Where(o => !o.IsDown && !o.Incapacitated).ToList();
         bool pressed = foes.Any(o => fight.InMelee(attacker, o));
-        bool slips = pressed && !attacker.Disengaged && !attacker.BonusActionUsed && fight.CanDisengageAsBonus(attacker);
+        bool slips = pressed && !attacker.Disengaged && !attacker.BonusActionUsed && !attacker.OneActionOnly && fight.CanDisengageAsBonus(attacker);
         bool harmedHere = tactics is not null && fight.LingeringAreas.Count > 0 && fight.InHarmsWay(attacker);
+        var foeSpaces = foes.Select(grid.Space).ToList();
+        var threatened = new Dictionary<Cell, bool>();
+        bool Threatened(Cell cell) => threatened.TryGetValue(cell, out bool known) ? known
+            : threatened[cell] = foeSpaces.Exists(o => new Footprint(cell, side).Distance(o) <= 1);
         Plan? best = null;
         foreach (var target in targets)
         {
             var goal = grid.Space(target);
+            // Every attack looks at the same squares: whether the target is seen from each is worked out once.
+            var seen = new Dictionary<Cell, bool>();
             foreach (var option in options)
             {
                 if (option.CanReach(fight.Distance(attacker, target)) && grid.Sees(attacker, target))
@@ -43,8 +49,10 @@ public static partial class CombatTactics
                 bool Good(Cell cell)
                 {
                     var space = new Footprint(cell, side);
-                    return option.CanReach(Math.Max(GridField.Feet, GridField.Feet * space.Distance(goal))) && grid.Sees(space, goal)
-                        && (option.Melee || foes.All(o => space.Distance(grid.Space(o)) > 1));
+                    int feet = Math.Max(GridField.Feet, GridField.Feet * space.Distance(goal));
+                    if (!option.CanReach(feet) || !option.Melee && Threatened(cell))
+                        return false;
+                    return seen.TryGetValue(cell, out bool sees) ? sees : seen[cell] = grid.Sees(space, goal);
                 }
                 if (tactics is not null)
                 {

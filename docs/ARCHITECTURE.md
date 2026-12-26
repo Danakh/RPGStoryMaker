@@ -27,7 +27,7 @@ Measures taken on the code on 2026-12-22 (lines), in the order in which the work
 | T10 | **Several vocabularies of effects**: magic weapons' hits are written with the primitives (`Definitions/Effects.cs`), item uses and monster actions still with each family's own fields, turned into a `SaveEffect` by a property | — | New content, when it is written |
 | T11 | **The whole catalog in the GM's schema and prompt**, but for `start_combat`, filtered by context | 330 monsters (filtered), every item | Small models under grammar |
 | T13 | **`GameHost` is a single class** (characters, content, games, views, portraits, stories) | ≈ 1,000 lines in 6 files | Pictures after the turn, budgets (3bis): give each a class of its own (`GameHost` asks it), not a seventh file |
-| T14 | **The SRD's `Fight` is a single class**: partial files over one shared state (its geometry left it on 2026-12-23) | ≈ 13,900 lines in 58 files | Nothing planned, by itself. What the grid still brings gets classes of its own, given the fight, like `MonsterTactics` |
+| T14 | **The SRD's `Fight` is a single class**: partial files over one shared state (its geometry left it on 2026-12-23) | ≈ 13,900 lines in 58 files | Nothing planned, by itself. What the grid still brings gets classes of its own, given the fight, like `MapTactics` |
 
 ### What the review of 2026-12-22 changes in the plan
 

@@ -17,14 +17,12 @@ public sealed class SquareTopology : IGridTopology
 
     public int Distance(Cell a, Cell b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 
+    private static readonly (int X, int Y)[] Steps = [(0, -1), (1, 0), (0, 1), (-1, 0), (1, -1), (1, 1), (-1, 1), (-1, -1)];
+
     public IEnumerable<(Cell Cell, IReadOnlyList<Cell> Corners)> Neighbors(Cell c)
     {
-        yield return (c.Offset(0, -1), []);
-        yield return (c.Offset(1, 0), []);
-        yield return (c.Offset(0, 1), []);
-        yield return (c.Offset(-1, 0), []);
-        foreach (var (dx, dy) in new[] { (1, -1), (1, 1), (-1, 1), (-1, -1) })
-            yield return (c.Offset(dx, dy), [c.Offset(dx, 0), c.Offset(0, dy)]);
+        foreach (var (dx, dy) in Steps)
+            yield return (c.Offset(dx, dy), dx == 0 || dy == 0 ? [] : [c.Offset(dx, 0), c.Offset(0, dy)]);
     }
 }
 
@@ -101,39 +99,67 @@ public static class GridPaths
     public static ReachMap Flood(TacticalMap map, Cell start, IGridMover mover, int budget = int.MaxValue, IGridTopology? topology = null)
     {
         topology ??= SquareTopology.Instance;
-        var best = new Dictionary<Cell, Reached> { [start] = new(0, null, true) };
-        var done = new HashSet<Cell>();
+        // Asked many times a turn: arrays over the map, and each square's way in looked at once.
+        int width = map.Width, squares = width * map.Height;
+        const int Unknown = -2, Closed = -1;
+        var enter = new int[squares];
+        Array.Fill(enter, Unknown);
+        var found = new Reached[squares];
+        var known = new bool[squares];
+        var done = new bool[squares];
+        var order = new List<Cell>();
         var queue = new PriorityQueue<Cell, (int Cost, int Order)>();
-        int order = 0;
-        queue.Enqueue(start, (0, order++));
+        int Index(Cell cell) => cell.Y * width + cell.X;
+        int rank = 0;
+        if (!map.Contains(start))
+            return new ReachMap(start, new Dictionary<Cell, Reached> { [start] = new(0, null, true) });
+        found[Index(start)] = new(0, null, true);
+        known[Index(start)] = true;
+        order.Add(start);
+        queue.Enqueue(start, (0, rank++));
         while (queue.TryDequeue(out var cell, out _))
         {
-            if (!done.Add(cell))
+            int at = Index(cell);
+            if (done[at])
                 continue;
-            int cost = best[cell].Cost;
+            done[at] = true;
+            int cost = found[at].Cost;
             foreach (var (next, corners) in topology.Neighbors(cell))
             {
-                if (done.Contains(next) || Enter(map, mover, next) is not { } enter || !CornersFree(mover, corners))
+                if (!map.Contains(next))
                     continue;
-                int total = cost + enter;
-                if (total > budget || best.TryGetValue(next, out var known) && known.Cost <= total)
+                int to = Index(next);
+                if (done[to])
                     continue;
-                best[next] = new(total, cell, mover.CanStop(new Footprint(next, mover.Side)));
-                queue.Enqueue(next, (total, order++));
+                if (enter[to] == Unknown)
+                    enter[to] = Enter(map, mover, next) ?? Closed;
+                int total = cost + enter[to];
+                if (enter[to] == Closed || total > budget || known[to] && found[to].Cost <= total || !CornersFree(mover, corners))
+                    continue;
+                if (!known[to])
+                    order.Add(next);
+                known[to] = true;
+                found[to] = new(total, cell, mover.CanStop(new Footprint(next, mover.Side)));
+                queue.Enqueue(next, (total, rank++));
             }
         }
-        return new ReachMap(start, best);
+        var cells = new Dictionary<Cell, Reached>(order.Count);
+        foreach (var cell in order)
+            cells[cell] = found[Index(cell)];
+        return new ReachMap(start, cells);
     }
 
     private static int? Enter(TacticalMap map, IGridMover mover, Cell anchor)
     {
         int cost = 0;
-        foreach (var cell in new Footprint(anchor, mover.Side).Cells())
-        {
-            if (!map.Contains(cell) || mover.Cost(cell) is not { } one)
-                return null;
-            cost = Math.Max(cost, one);
-        }
+        for (int y = 0; y < mover.Side; y++)
+            for (int x = 0; x < mover.Side; x++)
+            {
+                var cell = anchor.Offset(x, y);
+                if (!map.Contains(cell) || mover.Cost(cell) is not { } one)
+                    return null;
+                cost = Math.Max(cost, one);
+            }
         return cost;
     }
 
@@ -141,9 +167,10 @@ public static class GridPaths
     private static bool CornersFree(IGridMover mover, IReadOnlyList<Cell> corners)
     {
         foreach (var corner in corners)
-            foreach (var cell in new Footprint(corner, mover.Side).Cells())
-                if (!mover.CanPassCorner(cell))
-                    return false;
+            for (int y = 0; y < mover.Side; y++)
+                for (int x = 0; x < mover.Side; x++)
+                    if (!mover.CanPassCorner(corner.Offset(x, y)))
+                        return false;
         return true;
     }
 }

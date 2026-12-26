@@ -11,8 +11,9 @@ public static class TextKeys
     /// </summary>
     public static string Normalize(string text)
     {
-        var sb = new StringBuilder();
-        foreach (var c in text.Normalize(NormalizationForm.FormD))
+        var sb = new StringBuilder(text.Length);
+        // Plain ASCII (every id, most English names) has no accent to take apart.
+        foreach (var c in Ascii.IsValid(text) ? text : text.Normalize(NormalizationForm.FormD))
         {
             if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
                 continue;

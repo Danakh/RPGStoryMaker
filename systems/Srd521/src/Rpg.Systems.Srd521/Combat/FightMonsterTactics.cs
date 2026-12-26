@@ -269,6 +269,8 @@ public sealed partial class Fight
         monster.BonusActionUsed = true;
         monster.Form = formId == shift.Forms[0].Id ? null : formId;
         monster.MovementLeft = Math.Max(0, monster.MovementLeft + Speed(monster) - before);
+        // On a map, whoever grew finds room.
+        Grid?.Settle(monster);
         var size = RulesText.Name(Size(monster));
         Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} : {shift.Name[l]} (action Bonus) → {form.Name[l]} (taille {size[l]}, Vitesse {RulesText.Distance(Speed(monster), l)}).",
                 $"{monster.Name[l]}: {shift.Name[l]} (Bonus Action) → {form.Name[l]} ({size[l]}, Speed {RulesText.Distance(Speed(monster), l)}).")),

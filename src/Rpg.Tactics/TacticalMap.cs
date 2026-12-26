@@ -41,7 +41,18 @@ public sealed record TacticalMap
     /// One string per row, one character per square: "." open, "," difficult, "~" water, "o" obstacle, "#" wall, "+" closed door,
     /// "/" open door.
     /// </summary>
-    public required IReadOnlyList<string> Rows { get; init; }
+    public required IReadOnlyList<string> Rows
+    {
+        get;
+        init
+        {
+            field = value;
+            _terrain = [.. value.Select(row => row.Select(c => (Terrain)Legend.IndexOf(c)).ToArray())];
+        }
+    }
+
+    // Read once: sight and paths ask for a square thousands of times a turn.
+    private readonly Terrain[][] _terrain = [];
 
     /// <summary>Where the party starts: the others are placed from there.</summary>
     public required Cell Start { get; init; }
@@ -53,7 +64,7 @@ public sealed record TacticalMap
 
     /// <summary>The terrain of a square; outside the map, a wall.</summary>
     [JsonIgnore]
-    public Terrain this[Cell cell] => Contains(cell) ? (Terrain)Legend.IndexOf(Rows[cell.Y][cell.X]) : Terrain.Wall;
+    public Terrain this[Cell cell] => Contains(cell) ? _terrain[cell.Y][cell.X] : Terrain.Wall;
 
     public bool Contains(Cell cell) => cell.X >= 0 && cell.Y >= 0 && cell.Y < Height && cell.X < Width;
 

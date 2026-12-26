@@ -132,6 +132,9 @@ public static class Spellcasting
     {
         if (string.IsNullOrWhiteSpace(text))
             return null;
+        // By its id: what automatic turns ask for, hundreds of times each.
+        if (catalog.Spells.TryGetValue(text, out var known))
+            return known;
         var key = RulesText.Normalize(text);
         return catalog.Spells.Values.FirstOrDefault(s => s.Id == text || RulesText.Normalize(s.Id) == key
             || RulesText.Normalize(s.Name.French) == key || RulesText.Normalize(s.Name.English) == key);
