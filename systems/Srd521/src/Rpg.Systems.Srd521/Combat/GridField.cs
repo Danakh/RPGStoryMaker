@@ -130,6 +130,9 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
         var start = Nearest(c, map.Start) ?? map.Start;
         var ground = GridPaths.Flood(map, start, new Walker(this, c, ignoreCreatures: true));
         var spots = map.Cells().Where(cell => Free(c, cell) && ground.Cells.ContainsKey(cell)).ToList();
+        // Where the map puts them; one the party walked into (in melee) is next to it all the same.
+        if (map.FoeZone.Count > 0 && range != CombatRange.Melee && spots.Where(map.FoeZone.Contains).ToList() is { Count: > 0 } zone)
+            spots = zone;
         if (spots.Count == 0)
             spots = [.. map.Cells().Where(cell => Free(c, cell))];
         if (spots.Count == 0)
@@ -163,7 +166,8 @@ internal sealed class GridField(TacticalMap map, Fight fight) : IBattlefield
                 Settle(other.MountId == c.Id ? other : c);
             return;
         }
-        _at[c] = Nearest(c, cell) ?? cell;
+        // The party gathers on the squares the map gives it, while the fight is set up.
+        _at[c] = (fight.Order.Count == 0 && c.OnPartySide && map.PartyZone.Count > 0 ? Nearest(c, cell, map.PartyZone) : null) ?? Nearest(c, cell) ?? cell;
     }
 
     // ───────────── Distances and sight ─────────────

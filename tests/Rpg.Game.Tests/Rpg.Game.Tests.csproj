@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rpg.Storage\Rpg.Storage.csproj" />
     <ProjectReference Include="..\..\src\Rpg.Game\Rpg.Game.csproj" />
+    <ProjectReference Include="..\..\src\Rpg.Tactics\Rpg.Tactics.csproj" />
   </ItemGroup>
 
 </Project>

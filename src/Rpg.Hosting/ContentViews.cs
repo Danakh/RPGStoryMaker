@@ -86,7 +86,11 @@ public static class ContentViews
             [.. location.Links.Select(link => new LinkViewDto(PlaceRef(link.To, setting, l), link.Travel[l], TerrainName(link.Terrain, rules, l)))],
             spoilers ? location.Secret?[l] : null,
             spoilers ? [.. location.Items.Select(i => Item(i, [], id => setting?.FindNpc(id)?.Name[l], l))] : [],
-            TerrainName(location.Terrain, rules, l));
+            TerrainName(location.Terrain, rules, l), spoilers ? DrawnMap(location.Map, l) : null);
+
+    private static DrawnMapDto? DrawnMap(TacticalMapDefinition? map, Language l) => map is null ? null
+        : new(map.Rows, map.Party, map.Foes, [.. map.Features.Select(f => new DrawnMapFeatureDto(f.Name[l], f.Squares))],
+            map.Lights.Count == 0 ? null : string.Join(", ", map.Lights.Select(x => x.Squares)));
 
     /// <summary>A terrain id in the rule system's words (the id itself when the system does not know it).</summary>
     private static string? TerrainName(string? terrain, IGameRules rules, Language l) =>
@@ -122,7 +126,7 @@ public static class ContentViews
             [.. scene.Npcs.Select(n => new ContentRefDto(n, adventure.FindNpc(n)?.Name[l]))],
             [.. scene.Checks.Select(c => new CheckViewDto(c.Action[l], c.Check[l], c.Success?[l], c.Failure?[l], c.Roll is not null, c.Distance, Consequences(c, rules, l)))],
             [.. scene.Clues.Select(c => c[l])],
-            [.. scene.Encounters.Select(e => new EncounterViewDto(e.Label[l], e.Description[l], [.. e.Foes.Select(f => Foe(adventure, f, rules, l))]))],
+            [.. scene.Encounters.Select(e => new EncounterViewDto(e.Label[l], e.Description[l], [.. e.Foes.Select(f => Foe(adventure, f, rules, l))], DrawnMap(e.Map, l)))],
             scene.Rewards?[l],
             [.. scene.Exits.Select(e => new ExitViewDto(new ContentRefDto(e.Scene, adventure.FindScene(e.Scene)?.Title[l]), e.When[l]))],
             [.. scene.Items.Select(i => Item(i, scene.Checks, id => adventure.FindNpc(id)?.Name[l], l))],

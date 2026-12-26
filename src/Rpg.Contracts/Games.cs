@@ -92,10 +92,14 @@ public sealed record EncounterAreaDto(string Shape, int Size, int Width, bool Fr
 /// <param name="Token">On a map, the token these commands are about.</param>
 public sealed record EncounterCommandGroupDto(string Title, IReadOnlyList<EncounterCommandDto> Commands, string? Token = null);
 
+public sealed record EncounterFeatureDto(string Name, IReadOnlyList<EncounterSquareDto> Squares);
+
 /// <summary>A fight on a map (see Rpg.Game.Rules.EncounterMap); positions are 0-based, a square's name is "e5".</summary>
 public sealed record EncounterMapDto(IReadOnlyList<string> Rows, IReadOnlyList<EncounterTokenDto> Tokens, IReadOnlyList<EncounterMoveDto> Moves,
     IReadOnlyList<EncounterSquareDto> Lights, IReadOnlyList<EncounterSquareDto> Areas)
 {
+    /// <summary>What the place is known by (the altar), with the squares it fills.</summary>
+    public IReadOnlyList<EncounterFeatureDto> Features { get; init; } = [];
     [System.Text.Json.Serialization.JsonIgnore] public int Height => Rows.Count;
     [System.Text.Json.Serialization.JsonIgnore] public int Width => Rows.Count == 0 ? 0 : Rows[0].Length;
 }

@@ -38,14 +38,126 @@
       "links": [
         { "to": "shrine-ruins", "travel": { "fr": "deux heures de marche en montée", "en": "a two-hour uphill walk" } },
         { "to": "greywood", "travel": { "fr": "une heure de marche hors du sentier", "en": "an hour's walk off the trail" } }
-      ] },
+      ],
+      "map": {
+        "theme": "forest",
+        "rows": [
+          ",,,o,,,,,,o,,,,,o,,,....",
+          ",o,,,,o,,,,,,,o,,,,.....",
+          ",,,,,,,,,o,,,,,,......,,",
+          ",,,o,,,,,,,,,,,.....,,,,",
+          ",,,,,,,o,,,,,.....,,,,o,",
+          ",o,,,,,,,,,......,,,,,,,",
+          ",,,,,o,,,.....,o,,,,,,,,",
+          ",,,,,,,.....,,,,,,,o,,,,",
+          ",,o,,.....,,,,,,,,,,,,o,",
+          ",,,.....,,,,,o,,o,,,,,,,",
+          ",.....,,,,,,,,,,,,,,,,,,",
+          ".....,,o,,,,,o,,,,,o,,,,",
+          "...,,,,,,,,,,,,,,,,,,,,,",
+          ",,,,,o,,,,o,,,,,o,,,,o,,"
+        ],
+        "party": "c10:e11",
+        "foes": "j4:v9",
+        "features": [
+          { "name": { "fr": "le vieux chêne", "en": "the old oak" }, "squares": "o7" },
+          { "name": { "fr": "le chêne penché", "en": "the leaning oak" }, "squares": "h5" }
+        ]
+      }
+    },
     { "id": "shrine-ruins", "kind": "site", "mapPosition": { "x": 55, "y": 50 }, "terrain": "hill", "parent": "willow-vale", "name": { "fr": "Ruines du sanctuaire de Mélisse", "en": "Ruins of the Shrine of Melissa" },
-      "description": { "fr": "Les murs écroulés d'un sanctuaire des moissons au sommet de la colline, envahis de lierre.", "en": "The collapsed walls of a harvest shrine on the hilltop, overgrown with ivy." } },
+      "description": { "fr": "Les murs écroulés d'un sanctuaire des moissons au sommet de la colline, envahis de lierre.", "en": "The collapsed walls of a harvest shrine on the hilltop, overgrown with ivy." },
+      "map": {
+        "theme": "hills",
+        "rows": [
+          ",,,,,,,,,,,,,,,,,,,,,,,,",
+          ",,,,####.#######,###,,,,",
+          ",,,,#..,.........,.#,,,,",
+          ",,,,#..............#,,,,",
+          ",,,....,.o....o....#,,,,",
+          ",,,,#..............#,,,,",
+          "......,......,...../,,,,",
+          "....................,,,,",
+          "......,.......,..../,,,,",
+          ",,,,#..............#,,,,",
+          ",,,....,.o....o....#,,,,",
+          ",,,,#..............,,,,,",
+          ",,,,#,............,#,,,,",
+          ",,,,######,.#######,,,,,",
+          ",,,,,,,,,,,,,,,,,,,,,,,,"
+        ],
+        "party": "c7:d9",
+        "foes": "i5:r11",
+        "features": [
+          { "name": { "fr": "le feu de camp", "en": "the campfire" }, "squares": "m8" },
+          { "name": { "fr": "l’escalier de la crypte", "en": "the crypt stair" }, "squares": "t7:t9" },
+          { "name": { "fr": "le pilier du nord", "en": "the north pillar" }, "squares": "o5" },
+          { "name": { "fr": "le pilier du sud", "en": "the south pillar" }, "squares": "o11" }
+        ],
+        "lights": [ { "squares": "m8", "bright": 4, "dim": 8 } ]
+      }
+    },
     { "id": "melissa-crypt", "kind": "site", "terrain": "underground", "light": "darkness", "parent": "shrine-ruins", "name": { "fr": "Crypte de Mélisse", "en": "Crypt of Melissa" },
-      "description": { "fr": "La crypte scellée sous le sanctuaire, où reposent les morts de l'épidémie.", "en": "The sealed crypt under the shrine, where the plague dead lie." } },
+      "description": { "fr": "La crypte scellée sous le sanctuaire, où reposent les morts de l'épidémie.", "en": "The sealed crypt under the shrine, where the plague dead lie." },
+      "map": {
+        "theme": "corridor",
+        "rows": [
+          "###########################",
+          "###########################",
+          "#######.###.###.###.#######",
+          "#####.###.###.###..........",
+          "##..................,......",
+          "##.........................",
+          "##.........,...............",
+          "##.........................",
+          "##......,..................",
+          "##.........................",
+          "#####.###.###.###..........",
+          "#######.###.###.###.#######",
+          "###########################"
+        ],
+        "party": "c6:d9",
+        "foes": "i5:u10",
+        "features": [
+          { "name": { "fr": "l’autel des morts", "en": "the altar of the dead" }, "squares": "v7:v8" },
+          { "name": { "fr": "les niches", "en": "the burial niches" }, "squares": "h3, l3, p3, h12, l12, p12" }
+        ]
+      }
+    },
     { "id": "greywood", "kind": "site", "mapPosition": { "x": 46, "y": 51 }, "terrain": "forest", "parent": "willow-vale", "name": { "fr": "Le Bois Gris", "en": "Greywood" },
       "description": { "fr": "Une forêt de vieux chênes où l'on chasse le sanglier et où les loups rôdent l'hiver.", "en": "A forest of old oaks where boar are hunted and wolves prowl in winter." },
-      "secret": { "fr": "Un ancien autel de Mélisse y est caché sous un chêne foudroyé ; on y trouve encore des offrandes de grain récentes.", "en": "An old altar of Melissa is hidden there under a lightning-struck oak; recent grain offerings still lie on it." } },
+      "secret": { "fr": "Un ancien autel de Mélisse y est caché sous un chêne foudroyé ; on y trouve encore des offrandes de grain récentes.", "en": "An old altar of Melissa is hidden there under a lightning-struck oak; recent grain offerings still lie on it." },
+      "map": {
+        "theme": "forest",
+        "rows": [
+          "o,,o,,,o,,,,,o,,,,o,,o,,",
+          ",,,,,o,,,,,,,,,,o,,,,,,,",
+          ",o,,,,,,,o,,,,,,,,,,,o,,",
+          ",,,o,,,,,,,......,,,,,,o",
+          "o,,,,,o,,,.........,,,,,",
+          ",,,,,,,,,...........,o,,",
+          ",,o,,,,.............,,,,",
+          ".......................,",
+          ".................oo....,",
+          ".......................,",
+          ",,o,,,,.............,,,,",
+          ",,,,,,,,,...........,,o,",
+          "o,,,o,,,,,.........,,,,,",
+          ",,,,,,,o,,,......,,,,o,,",
+          ",o,,,,,,,,,,,o,,,,,,,,,,",
+          ",,,,o,,,o,,,,,,,o,,o,,,o"
+        ],
+        "party": "c8:e10",
+        "foes": "j6:r12",
+        "features": [
+          { "name": { "fr": "le chêne foudroyé", "en": "the lightning-struck oak" }, "squares": "r9:s9" },
+          { "name": { "fr": "le trou entre les racines", "en": "the hole between the roots" }, "squares": "q9" },
+          { "name": { "fr": "le feu", "en": "the fire" }, "squares": "m9" },
+          { "name": { "fr": "la tente", "en": "the tent" }, "squares": "p5:q5" }
+        ],
+        "lights": [ { "squares": "m9", "bright": 4, "dim": 8 } ]
+      }
+    },
     { "id": "lightning-oak", "kind": "site", "terrain": "forest", "parent": "greywood", "name": { "fr": "Le chêne foudroyé", "en": "The Lightning-Struck Oak" },
       "description": { "fr": "Un vieux chêne fendu par la foudre au fond d'une clairière, entre les racines duquel s'ouvre une trappe de pierre gravée d'épis.", "en": "An old oak split by lightning at the back of a clearing; a stone trapdoor carved with ears of wheat opens between its roots." },
       "secret": { "fr": "La trappe mène à un ossuaire de l'épidémie, gardé en repos par un calice d'argent posé sur son autel.", "en": "The trapdoor leads to a plague ossuary, kept at rest by a silver chalice set on its altar." } },
@@ -57,7 +169,35 @@
         { "to": "highcairn", "terrain": "road", "travel": { "fr": "une journée de marche vers l'est par la route des collines", "en": "a day's walk east along the hill road" } }
       ] },
     { "id": "harvest-temple", "kind": "building", "parent": "mistmere", "name": { "fr": "Le temple des Moissons", "en": "The Harvest Temple" },
-      "description": { "fr": "Le dernier temple de Mélisse du val : une petite chapelle de pierre blonde près du marché.", "en": "Melissa's last temple in the vale: a small chapel of pale stone by the market." } },
+      "description": { "fr": "Le dernier temple de Mélisse du val : une petite chapelle de pierre blonde près du marché.", "en": "Melissa's last temple in the vale: a small chapel of pale stone by the market." },
+      "map": {
+        "theme": "room",
+        "rows": [
+          ",,,,,,,,,,,,,,,,,,,,,,,,,,",
+          ",,,,,,,,,,################",
+          ",,,,,,,,,,#..............#",
+          "......,,,,#..oo.oo.oo....#",
+          ".......,,.#..............#",
+          ".........................#",
+          "..........................",
+          ".........................#",
+          ".......,,.#..............#",
+          "......,,,,#..oo.oo.oo....#",
+          ",,,,,,,,,,#..............#",
+          ",,,,,,,,,,################",
+          ",,,,,,,,,,,,,,,,,,,,,,,,,,"
+        ],
+        "party": "l6:n8",
+        "foes": "a4:i10",
+        "features": [
+          { "name": { "fr": "la grille", "en": "the gate" }, "squares": "k6:k8" },
+          { "name": { "fr": "l’autel de Mélisse", "en": "the altar of Melissa" }, "squares": "x7" },
+          { "name": { "fr": "les bancs", "en": "the pews" }, "squares": "n4:v4, n10:v10" },
+          { "name": { "fr": "la porte de la sacristie", "en": "the sacristy door" }, "squares": "z7" }
+        ],
+        "lights": [ { "squares": "x7, l3, l11", "bright": 4, "dim": 8 } ]
+      }
+    },
     { "id": "mudbridge", "kind": "settlement", "mapPosition": { "x": 45, "y": 66 }, "terrain": "urban", "parent": "willow-vale", "name": { "fr": "Pontvase", "en": "Mudbridge" },
       "description": { "fr": "Une douzaine de huttes sur pilotis reliées par des passerelles de planches, au bord d'une mer de roseaux ; des filets sèchent partout et l'air sent la vase.", "en": "A dozen huts on stilts linked by plank walkways, on the edge of a sea of reeds; nets dry everywhere and the air smells of mud." },
       "links": [
@@ -66,22 +206,201 @@
       ] },
     { "id": "mudflats", "kind": "site", "mapPosition": { "x": 42, "y": 63 }, "terrain": "swamp", "parent": "willow-vale", "name": { "fr": "Les roselières de la Vasière", "en": "The reed beds of the Mudflats" },
       "description": { "fr": "Un labyrinthe de chenaux d'eau brune entre des roseaux de trois mètres, des îlots de saules morts et de la brume basse, au nord du lac de Brumelac.", "en": "A maze of brown-water channels between 10-foot reeds, islets of dead willows and low mist, north of Mistmere's lake." },
-      "secret": { "fr": "Lors de l'épidémie, des centaines de morts ont été jetés dans les marais, sur un sanctuaire de Mélisse aujourd'hui englouti.", "en": "During the plague, hundreds of dead were thrown into the marshes, over a shrine of Melissa that is now sunken." } },
+      "secret": { "fr": "Lors de l'épidémie, des centaines de morts ont été jetés dans les marais, sur un sanctuaire de Mélisse aujourd'hui englouti.", "en": "During the plague, hundreds of dead were thrown into the marshes, over a shrine of Melissa that is now sunken." },
+      "map": {
+        "theme": "marsh",
+        "rows": [
+          "~~~~,,,~~~~~~~~~~,,,~~~~",
+          "~~~,,,,,~~~~~~~~,,o,,~~~",
+          "~~,,o,,,~~~~~~~~~,,,~~~~",
+          "~~~,,,,~~~~~,,,~~~~~~~~~",
+          "~~~~~~~~~~~,,,,,~~~~~~~~",
+          "~~~~~~~~~~~,,o,,~~~~,,~~",
+          ",,,,~~~~~~~~,,,~~~~,,,,~",
+          "......,,..............,~",
+          "......................,~",
+          ",,,,~~~~~~~~~~~~~~~,,,,~",
+          "~~~~~~~~,,,~~~~~~~~~,,~~",
+          "~~~~~~~,,o,,~~~~~~~~~~~~",
+          "~~~,,~~~,,,~~~~~,,,,~~~~",
+          "~~,,o,~~~~~~~~~,,o,,,~~~",
+          "~~~,,~~~~~~~~~~~,,,~~~~~"
+        ],
+        "party": "b7:d10",
+        "foes": "h5:p12",
+        "features": [
+          { "name": { "fr": "le saule mort", "en": "the dead willow" }, "squares": "n6" },
+          { "name": { "fr": "la chaussée", "en": "the causeway" }, "squares": "g8:s9" },
+          { "name": { "fr": "l’îlot du sud", "en": "the southern islet" }, "squares": "i11:k13" }
+        ]
+      }
+    },
     { "id": "heron-pass", "kind": "site", "mapPosition": { "x": 39, "y": 60 }, "terrain": "swamp", "parent": "mudflats", "name": { "fr": "La passe des Hérons", "en": "Heron Pass" },
-      "description": { "fr": "Un îlot de saules tordus, quelques huttes de roseaux et un embarcadère glissant qui s'enfonce vers une porte de pierre moussue.", "en": "An islet of twisted willows, a few reed huts and a slippery landing that sinks toward a mossy stone door." } },
+      "description": { "fr": "Un îlot de saules tordus, quelques huttes de roseaux et un embarcadère glissant qui s'enfonce vers une porte de pierre moussue.", "en": "An islet of twisted willows, a few reed huts and a slippery landing that sinks toward a mossy stone door." },
+      "map": {
+        "theme": "marsh",
+        "rows": [
+          "~~~~~~~~~~~~~~~~~~~~~~~~",
+          "~~~~~~~~,,,,,,,,,~~~~~~~",
+          "~~~~~~,,,,o,,,,,,,,~~~~~",
+          "~~~~~,,,.......o,,,,~~~~",
+          "~~~~,,,...oo......,,,~~~",
+          "~~~~,,....oo.......,,~~~",
+          "~~~,,...............####",
+          "........................",
+          "........................",
+          "~~~,,...............####",
+          "~~~~,,......oo.....,,~~~",
+          "~~~~,,,.....oo....,,,~~~",
+          "~~~~~,,,o......,,,,,~~~~",
+          "~~~~~~,,,,,,,o,,,,~~~~~~",
+          "~~~~~~~~~,,,,,,~~~~~~~~~"
+        ],
+        "party": "b8:d9",
+        "foes": "h5:q12",
+        "features": [
+          { "name": { "fr": "la passerelle", "en": "the plank" }, "squares": "a8:d9" },
+          { "name": { "fr": "la hutte du nord", "en": "the northern hut" }, "squares": "k5:l6" },
+          { "name": { "fr": "la hutte du sud", "en": "the southern hut" }, "squares": "m11:n12" },
+          { "name": { "fr": "la porte de pierre", "en": "the stone door" }, "squares": "x8:x9" }
+        ],
+        "lights": [ { "squares": "o9", "bright": 4, "dim": 8 } ]
+      }
+    },
     { "id": "sunken-shrine", "kind": "site", "terrain": "underground", "light": "dim", "parent": "heron-pass", "name": { "fr": "Le sanctuaire englouti de Mélisse", "en": "The sunken shrine of Melissa" },
       "description": { "fr": "Une nef à moitié noyée aux piliers gravés d'épis de blé ; au fond, un autel immergé et une cave à grille.", "en": "A half-drowned nave with pillars carved with ears of wheat; at the far end, a submerged altar and a cellar behind a grate." },
-      "secret": { "fr": "Un calice d'argent posé sur l'autel immergé gardait en repos les morts jetés dans les marais.", "en": "A silver chalice set on the submerged altar kept the dead thrown into the marshes at rest." } },
+      "secret": { "fr": "Un calice d'argent posé sur l'autel immergé gardait en repos les morts jetés dans les marais.", "en": "A silver chalice set on the submerged altar kept the dead thrown into the marshes at rest." },
+      "map": {
+        "theme": "room",
+        "rows": [
+          "##########################",
+          "#........................#",
+          "#........................#",
+          "#...o....o....o..........#",
+          "#~~~~~~~~~~~~~~~.........#",
+          "#~~~~~~~~~~~~~~~~....#####",
+          "#~~~~~~~~~~~~~~~~....+...#",
+          ".~~~~~~~~~~~~~~~~.o..#...#",
+          ".~~~~~~~~~~~~~~~~.o..#...#",
+          "#~~~~~~~~~~~~~~~~....#...#",
+          "#~~~~~~~~~~~~~~~~....#####",
+          "#~~~~~~~~~~~~~~~.........#",
+          "#...o....o....o..........#",
+          "#........................#",
+          "#........................#",
+          "##########################"
+        ],
+        "party": "b7:c10",
+        "foes": "g5:t13",
+        "features": [
+          { "name": { "fr": "l’autel submergé", "en": "the submerged altar" }, "squares": "s8:s9" },
+          { "name": { "fr": "la cave aux captifs", "en": "the captives’ cellar" }, "squares": "w7:y10" },
+          { "name": { "fr": "les piliers du nord", "en": "the northern pillars" }, "squares": "e4, j4, o4" },
+          { "name": { "fr": "les piliers du sud", "en": "the southern pillars" }, "squares": "e13, j13, o13" }
+        ],
+        "lights": [ { "squares": "s4, s13", "bright": 4, "dim": 8 } ]
+      }
+    },
     { "id": "hill-watchtower", "kind": "site", "mapPosition": { "x": 44, "y": 46 }, "terrain": "hill", "parent": "willow-vale", "name": { "fr": "La tour de guet des collines", "en": "The hill watchtower" },
       "description": { "fr": "Une tour carrée de pierre sombre couronnée de créneaux ébréchés, bâtie jadis pour surveiller le col au nord du val ; une cour de terre battue et une palissade bricolée de planches et de chariots.", "en": "A square tower of dark stone crowned with chipped battlements, built long ago to watch the pass north of the vale; a yard of beaten earth and a makeshift palisade of planks and carts." },
       "links": [
         { "to": "bramble-path", "travel": { "fr": "deux heures par le sentier des Ronces, puis une crête rocheuse", "en": "two hours along the Bramble Path, then a rocky ridge" } },
         { "to": "giants-pass", "terrain": "mountain", "travel": { "fr": "quatre jours vers le nord-ouest par le vieux col, jusqu'aux montagnes des Landes d'Ardoise", "en": "four days north-west over the old pass, into the mountains of the Slate Reach" } }
-      ] },
+      ],
+      "map": {
+        "theme": "hills",
+        "rows": [
+          ",,,,,,,,,,,,,,,,,,,,,,,,,,",
+          ",,,#######.#######,,,,,,,,",
+          ",,,#.............#########",
+          "....................#....#",
+          ",,,#..oo............#....#",
+          ",,,#..oo............#....#",
+          ",,,#................##.###",
+          "..........................",
+          "...........o..............",
+          "..........................",
+          ",,,#................##.###",
+          ",,,#..........oo....#....#",
+          "....................#....#",
+          ",,,#..........oo....#....#",
+          ",,,#.............#########",
+          ",,,#######.#######,,,,,,,,",
+          ",,,,,,,,,,,,,,,,,,,,,,,,,,"
+        ],
+        "party": "b8:d10",
+        "foes": "i5:t13",
+        "features": [
+          { "name": { "fr": "la porte de la tour", "en": "the tower gate" }, "squares": "u8:u10" },
+          { "name": { "fr": "le puits", "en": "the well" }, "squares": "l9" },
+          { "name": { "fr": "la charrette du nord", "en": "the northern cart" }, "squares": "g5:h6" },
+          { "name": { "fr": "les caisses du butin", "en": "the loot crates" }, "squares": "o12:p12, o14:p14" }
+        ]
+      }
+    },
     { "id": "watchtower-hall", "kind": "building", "parent": "hill-watchtower", "name": { "fr": "La grande salle de la tour", "en": "The tower's great hall" },
-      "description": { "fr": "Une salle voûtée aux fenêtres murées, un feu au centre.", "en": "A vaulted hall with walled-up windows, a fire in the middle." } },
+      "description": { "fr": "Une salle voûtée aux fenêtres murées, un feu au centre.", "en": "A vaulted hall with walled-up windows, a fire in the middle." },
+      "map": {
+        "theme": "room",
+        "rows": [
+          "########################",
+          "#......................#",
+          "#......................#",
+          "#...#....o....o....#...#",
+          "#......................#",
+          "#.................oo...#",
+          "...................o...#",
+          "...........,...........#",
+          "...................o...#",
+          "#.................oo...#",
+          "#......................#",
+          "#...#....o....o....#...#",
+          "#......................#",
+          "#......................#",
+          "########################"
+        ],
+        "party": "b7:d9",
+        "foes": "h5:s11",
+        "features": [
+          { "name": { "fr": "le feu central", "en": "the central fire" }, "squares": "l8" },
+          { "name": { "fr": "la table de Vrikka", "en": "Vrikka’s table" }, "squares": "s6:t10" },
+          { "name": { "fr": "les piliers", "en": "the pillars" }, "squares": "j4, o4, j12, o12" }
+        ],
+        "lights": [ { "squares": "l8", "bright": 6, "dim": 12 } ]
+      }
+    },
     { "id": "watchtower-cellar", "kind": "building", "terrain": "underground", "light": "darkness", "parent": "hill-watchtower", "name": { "fr": "La cave de la tour", "en": "The tower's cellar" },
-      "description": { "fr": "Une pièce basse et humide, des jarres de grain et un couloir de pierre vers une citerne asséchée.", "en": "A low, damp room, jars of grain and a stone corridor toward a dried-up cistern." } },
+      "description": { "fr": "Une pièce basse et humide, des jarres de grain et un couloir de pierre vers une citerne asséchée.", "en": "A low, damp room, jars of grain and a stone corridor toward a dried-up cistern." },
+      "map": {
+        "theme": "corridor",
+        "rows": [
+          "##########################",
+          "##########.....oo........#",
+          "##########...............#",
+          "##########..oo.......##..#",
+          "###.....##...........##..#",
+          "###.....##...............#",
+          "...........,.............#",
+          ".........................#",
+          "...........,.............#",
+          "###.....##...............#",
+          "###.....##..........oo...#",
+          "##########..oo.......o...#",
+          "##########...............#",
+          "##########.....oo........#",
+          "##########################"
+        ],
+        "party": "b7:e9",
+        "foes": "k4:x13",
+        "features": [
+          { "name": { "fr": "la cage de bois", "en": "the wooden cage" }, "squares": "u11:v12" },
+          { "name": { "fr": "les jarres de grain", "en": "the grain jars" }, "squares": "p2:q2, m4:n4, m12:n12, p14:q14" },
+          { "name": { "fr": "l’escalier", "en": "the stairs" }, "squares": "x7:y8" },
+          { "name": { "fr": "le couloir de la citerne", "en": "the cistern corridor" }, "squares": "f7:k9" }
+        ],
+        "lights": [ { "squares": "r8", "bright": 4, "dim": 8 } ]
+      }
+    },
     { "id": "highcairn", "kind": "settlement", "mapPosition": { "x": 60, "y": 70 }, "terrain": "urban", "parent": "willow-vale", "name": { "fr": "Hautcairn", "en": "Highcairn" },
       "description": { "fr": "Une bourgade de marché à l'est du val, bâtie au pied d'une colline couronnée des ruines d'un fort de Sunreach ; ses rues pentues mènent toutes à la place du Cairn, où se tiennent le marché et la Guilde des aventuriers.", "en": "A market town east of the vale, built at the foot of a hill crowned with the ruins of a Sunreach fort; its steep streets all lead to Cairn Square, where the market and the Adventurers' Guild stand." },
       "links": [

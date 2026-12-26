@@ -59,6 +59,8 @@ public sealed record SettingLocation
     /// rules (<see cref="IPartyRules.Survey"/>). Null: none.
     /// </summary>
     public JsonElement? Rules { get; init; }
+    /// <summary>The ground of the fights there, when they are played on a map; missing: drawn by the rule system from the kind of place.</summary>
+    public TacticalMapDefinition? Map { get; init; }
 }
 
 /// <summary>
@@ -488,6 +490,8 @@ public sealed class ResolvedSetting
             }
             if (location.Rules is { } data && rules is not null && rules.ValidatePlace(data) is { } placeError)
                 errors.Add($"{where}: {placeError.English}");
+            if (location.Map is { } map)
+                errors.AddRange(map.Problems().Select(p => $"{where}: map: {p}."));
             foreach (var link in location.Links)
             {
                 if (link.To == location.Id)

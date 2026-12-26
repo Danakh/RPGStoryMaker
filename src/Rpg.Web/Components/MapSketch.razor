@@ -1,0 +1,73 @@
+@using Rpg.Tactics
+@inherits LocalizedComponent
+@* A map written in the content, as its author drew it: the ground, where each side starts, what the place is known by. Used by the
+   library and by the form editor, where it follows what is typed: what cannot be read yet is simply not drawn. *@
+
+@if (Height > 0)
+{
+    <div class="battle-map-frame map-sketch">
+        <svg class="battle-map" viewBox="-1 -1 @(Width + 1) @(Height + 1)" role="img" aria-label="@T("Carte dessinée", "Drawn map")">
+            <rect class="ground" width="@Width" height="@Height" />
+            @for (int y = 0; y < Height; y++)
+            {
+                for (int x = 0; x < Map.Rows[y].Length; x++)
+                {
+                    if (BattleMap.Ground(Map.Rows[y][x]) is { } kind)
+                    {
+                        <rect class="@kind" x="@x" y="@y" width="1" height="1" />
+                    }
+                }
+            }
+            <path class="grid" d="@BattleMap.Lines(Width, Height)" />
+            @foreach (var cell in Squares(Map.Party))
+            {
+                <rect class="zone party" x="@cell.X" y="@cell.Y" width="1" height="1"><title>@T("Départ du groupe", "The party starts here")</title></rect>
+            }
+            @foreach (var cell in Squares(Map.Foes))
+            {
+                <rect class="zone foes" x="@cell.X" y="@cell.Y" width="1" height="1"><title>@T("Départ des adversaires", "The foes start here")</title></rect>
+            }
+            @foreach (var feature in Map.Features)
+            {
+                foreach (var cell in Squares(feature.Squares))
+                {
+                    <rect class="feature" x="@cell.X" y="@cell.Y" width="1" height="1"><title>@feature.Name</title></rect>
+                }
+            }
+            @foreach (var cell in Squares(Map.Lights))
+            {
+                <circle class="fire" cx="@BattleMap.F(cell.X + 0.5)" cy="@BattleMap.F(cell.Y + 0.5)" r="0.2" />
+            }
+            @for (int x = 0; x < Width; x++)
+            {
+                <g><text class="axis" x="@BattleMap.F(x + 0.5)" y="-0.25">@Cell.Column(x)</text></g>
+            }
+            @for (int y = 0; y < Height; y++)
+            {
+                <g><text class="axis" x="-0.5" y="@BattleMap.F(y + 0.7)">@(y + 1)</text></g>
+            }
+        </svg>
+    </div>
+    <p class="muted small">
+        <span class="map-key party"></span> @T("départ du groupe", "the party starts")
+        @if (Map.Foes is not null)
+        {
+            <span class="map-key foes"></span> @T("départ des adversaires", "the foes start")
+        }
+        @if (Map.Features.Count > 0)
+        {
+            <text>— @string.Join(", ", Map.Features.Select(f => $"{f.Name} ({f.Squares})"))</text>
+        }
+    </p>
+}
+
+@code {
+    [Parameter, EditorRequired] public DrawnMapDto Map { get; set; } = null!;
+
+    private int Height => Math.Min(Map.Rows.Count, TacticalMap.MaxSide);
+
+    private int Width => Map.Rows.Select(r => r.Length).DefaultIfEmpty(0).Max();
+
+    private IEnumerable<Cell> Squares(string? text) =>
+        (text is null ? null : CellRange.Parse(text))?.Where(c => c.X < Width && c.Y < Height) ?? [];
+}

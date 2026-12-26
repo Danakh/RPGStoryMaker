@@ -458,6 +458,7 @@ public sealed partial class Fight
             Say(intro);
         SayLighting();
         SayCover();
+        SayFeatures();
 
         // Initiative: a Dexterity check, with Disadvantage for the surprised. Ties: higher modifier first, then the player
         // character, then creation order.

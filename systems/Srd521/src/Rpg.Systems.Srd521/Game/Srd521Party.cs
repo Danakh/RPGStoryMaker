@@ -72,6 +72,8 @@ public sealed partial class Srd521Party : IPartyRules
             member.Sheet = Magic.Spellcasting.DropOrphanedSpells(member.Sheet, sheets, member.Catalog);
     }
 
+    public void LayOut(global::Rpg.Game.Settings.TacticalMapDefinition? map) => Hero.Ground = map;
+
     public LocalizedText Perceive(Surroundings surroundings)
     {
         // Companions are where the character is (what they notice is not told).

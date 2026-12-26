@@ -186,6 +186,13 @@ else
                                                 <li>@foe</li>
                                             }
                                         </ul>
+                                        @if (encounter.Map is { } map)
+                                        {
+                                            <details>
+                                                <summary>@T("Carte du combat", "Map of the fight")</summary>
+                                                <MapSketch Map="map" />
+                                            </details>
+                                        }
                                     </li>
                                 }
                             </ul>

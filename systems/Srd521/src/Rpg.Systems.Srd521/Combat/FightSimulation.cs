@@ -43,7 +43,7 @@ public static class FightSimulation
             .Select(n => new FightAlly(n.Name.English, n.Creature))];
 
     /// <summary>One fight played <paramref name="runs"/> times, with the seeds <paramref name="firstSeed"/>, +1, +2…</summary>
-    /// <param name="maps">Fought on a map: its themes, one after the other from seed to seed (<see cref="Rpg.Tactics.MapThemes"/>); null: on zones.</param>
+    /// <param name="maps">Fought on a map: its themes, one after the other from seed to seed (<see cref="Rpg.Tactics.MapThemes"/>); empty: the map the content gives the fight, else every theme; null: on zones.</param>
     /// <param name="withAllies">The scene's NPCs who can fight (<see cref="Allies"/>) are at the party's side.</param>
     public static SimulatedFight Run(RulesCatalog catalog, CharacterSheet hero, IReadOnlyList<FightCompanion> companions, Adventure adventure,
         AdventureScene scene, AdventureEncounter encounter, int runs, ulong firstSeed = 1, bool withAllies = false, bool sceneLight = false, IReadOnlyList<string>? maps = null)
@@ -58,7 +58,7 @@ public static class FightSimulation
         Parallel.For(0, runs, i =>
         {
             var fight = Fight.Start(catalog, hero, groups, new SeededRandomSource(firstSeed + (ulong)i), light: light, companions: companions, allies: allies,
-                map: MapOf(catalog, maps, groups, light, firstSeed + (ulong)i));
+                map: MapOf(catalog, maps, encounter, groups, light, firstSeed + (ulong)i));
             Resolve(fight);
             var after = fight.ResultingSheet;
             bool won = fight.Outcome == CombatOutcome.Victory;
@@ -80,9 +80,10 @@ public static class FightSimulation
             CombatTactics.PlayPlayerTurn(fight);
     }
 
-    /// <summary>The map of one seed, drawn with dice of its own.</summary>
-    private static Rpg.Tactics.TacticalMap? MapOf(RulesCatalog catalog, IReadOnlyList<string>? maps, IReadOnlyList<EnemyGroup> groups, Rpg.Game.World.LightLevel light, ulong seed) =>
-        maps is not { Count: > 0 } ? null : Game.BattleMaps.Draw(maps[(int)(seed % (ulong)maps.Count)], light, groups, catalog, new SeededRandomSource(seed + 1_000_000));
+    /// <summary>The map of one seed: the one the content gives the fight, unless themes are asked for, else drawn with dice of its own.</summary>
+    private static Rpg.Tactics.TacticalMap? MapOf(RulesCatalog catalog, IReadOnlyList<string>? maps, AdventureEncounter encounter, IReadOnlyList<EnemyGroup> groups, Rpg.Game.World.LightLevel light, ulong seed) =>
+        maps is null ? null : maps.Count == 0 ? encounter.Map?.ToMap() ?? MapOf(catalog, Rpg.Tactics.MapThemes.All, encounter, groups, light, seed)
+            : Game.BattleMaps.Draw(maps[(int)(seed % (ulong)maps.Count)], light, groups, catalog, new SeededRandomSource(seed + 1_000_000));
 
     /// <summary>The log of one fight played automatically with <paramref name="seed"/>, to see how a class fares.</summary>
     public static IReadOnlyList<LocalizedText> Log(RulesCatalog catalog, CharacterSheet hero, IReadOnlyList<FightCompanion> companions, Adventure adventure,
@@ -91,7 +92,7 @@ public static class FightSimulation
         var groups = Groups(adventure, encounter);
         var light = sceneLight ? scene.Light ?? Rpg.Game.World.LightLevel.Bright : Rpg.Game.World.LightLevel.Bright;
         var fight = Fight.Start(catalog, hero, groups, new SeededRandomSource(seed), light: light,
-            companions: companions, allies: withAllies ? Allies(adventure, scene, encounter) : [], map: MapOf(catalog, maps, groups, light, seed));
+            companions: companions, allies: withAllies ? Allies(adventure, scene, encounter) : [], map: MapOf(catalog, maps, encounter, groups, light, seed));
         Resolve(fight);
         return [.. fight.Log.Select(entry => entry.Text)];
     }

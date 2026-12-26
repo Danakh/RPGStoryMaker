@@ -41,7 +41,7 @@ public static class SceneGenerator
     {
         var l = request.Language;
         var messages = new List<LlmMessage> { LlmMessage.System(Instructions(request, rules)), LlmMessage.User(Material(request)) };
-        var schema = new LlmJsonSchema("adventure_scene", JsonSerializer.SerializeToElement(ContentAuthoring.SchemaOf(typeof(AdventureScene), rules)));
+        var schema = new LlmJsonSchema("adventure_scene", JsonSerializer.SerializeToElement(ContentAuthoring.WithoutMaps(ContentAuthoring.SchemaOf(typeof(AdventureScene), rules))));
         IReadOnlyList<string> errors = [];
         for (int attempt = 1; ; attempt++)
         {

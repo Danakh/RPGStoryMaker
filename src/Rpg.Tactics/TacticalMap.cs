@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Rpg.Localization;
 
 namespace Rpg.Tactics;
 
@@ -21,6 +22,9 @@ public enum Terrain
 
 /// <summary>A light set on the map (a fire, a torch on a wall): how far it shines brightly, then dimly, in squares.</summary>
 public sealed record MapLight(Cell Cell, int Bright, int Dim);
+
+/// <summary>Something the place is known by (the altar, the well) and the squares it fills; its name comes with its article.</summary>
+public sealed record MapFeature(LocalizedText Name, IReadOnlyList<Cell> Cells);
 
 /// <summary>
 /// The ground of a fight, in squares. Knows nothing of any rule system: what a square costs, who may pass and how large a creature
@@ -59,6 +63,14 @@ public sealed record TacticalMap
 
     public IReadOnlyList<MapLight> Lights { get; init; } = [];
 
+    /// <summary>The squares the party starts on, when the map says it; empty: around <see cref="Start"/>.</summary>
+    public IReadOnlyList<Cell> PartyZone { get; init; } = [];
+
+    /// <summary>The squares the foes start on, when the map says it; empty: anywhere.</summary>
+    public IReadOnlyList<Cell> FoeZone { get; init; } = [];
+
+    public IReadOnlyList<MapFeature> Features { get; init; } = [];
+
     [JsonIgnore] public int Width => Rows.Count == 0 ? 0 : Rows[0].Length;
     [JsonIgnore] public int Height => Rows.Count;
 
@@ -84,7 +96,11 @@ public sealed record TacticalMap
     }
 
     /// <summary>What is wrong with this map, in English (content validation); empty when it can be played.</summary>
-    public IReadOnlyList<string> Problems()
+    public IReadOnlyList<string> Problems() =>
+        GroundProblems() is { Count: > 0 } problems ? problems : !Contains(Start) || Blocks(Start) ? [$"the party cannot start at {Start}"] : [];
+
+    /// <summary>What is wrong with the ground itself, wherever one starts.</summary>
+    public IReadOnlyList<string> GroundProblems()
     {
         var problems = new List<string>();
         if (Height is 0 or > MaxSide || Width is 0 or > MaxSide)
@@ -93,8 +109,6 @@ public sealed record TacticalMap
             problems.Add("every row must have the same length");
         else if (Rows.SelectMany(r => r).Where(c => !Legend.Contains(c)).Distinct().ToList() is { Count: > 0 } unknown)
             problems.Add($"unknown characters: {string.Join(" ", unknown)} (known: {Legend})");
-        else if (!Contains(Start) || Blocks(Start))
-            problems.Add($"the party cannot start at {Start}");
         return problems;
     }
 }

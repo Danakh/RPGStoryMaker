@@ -63,7 +63,7 @@ public sealed record Adventure
 
     /// <summary>
     /// The adventure as a game plays it in <paramref name="setting"/>: scenes set in a place of the world get that place
-    /// (<see cref="AdventureScene.Location"/>), and the world's NPCs the scenes or foes refer to are added to
+    /// (<see cref="AdventureScene.Location"/>) and its map for the fights without their own, and the world's NPCs the scenes or foes refer to are added to
     /// <see cref="Npcs"/> (marked <see cref="AdventureNpc.FromWorld"/>). Unchanged without a setting or references.
     /// </summary>
     public Adventure Bind(ResolvedSetting? setting)
@@ -79,7 +79,11 @@ public sealed record Adventure
             .Select(n => new AdventureNpc { Id = n.Id, Name = n.Name, Description = n.Description, Attitude = n.Attitude, Secret = n.Secret, FromWorld = true })
             .ToList();
         var scenes = Scenes.Select(s => s.Place is { } place && setting.FindLocation(place) is { } location
-            ? s with { Location = new AdventureLocation(location.Name, location.Description) }
+            ? s with
+            {
+                Location = new AdventureLocation(location.Name, location.Description),
+                Encounters = location.Map is null ? s.Encounters : [.. s.Encounters.Select(e => e.Map is null ? e with { Map = location.Map } : e)],
+            }
             : s).ToList();
         return this with { Npcs = [.. Npcs, .. referenced], Scenes = scenes };
     }
@@ -206,6 +210,8 @@ public sealed record Adventure
                 else if (FindScene(exit.Scene) is null)
                     errors.Add($"{where}: exit toward unknown scene \"{exit.Scene}\".");
             }
+            foreach (var encounter in scene.Encounters.Where(e => e.Map is not null))
+                errors.AddRange(encounter.Map!.Problems().Select(p => $"{where}: map of \"{encounter.Label.English}\": {p}."));
             foreach (var foe in scene.Encounters.SelectMany(e => e.Foes))
             {
                 if (foe.Count is < 1 or > 10)
@@ -523,6 +529,9 @@ public sealed record AdventureEncounter(LocalizedText Description, IReadOnlyList
 {
     [JsonIgnore]
     public LocalizedText Label => Name ?? Description;
+
+    /// <summary>The ground of this fight, when it is played on a map; missing: that of the place (<see cref="SettingLocation.Map"/>), else drawn by the rule system.</summary>
+    public TacticalMapDefinition? Map { get; init; }
 }
 
 /// <param name="Creature">Id of a creature of the rule system.</param>

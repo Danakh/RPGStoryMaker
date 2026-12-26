@@ -50,16 +50,17 @@ public static class SimulateCommands
         }
         var companionsOption = cli.Get("companions");
         bool allies = cli.HasFlag("allies"), sceneLight = cli.HasFlag("scene-light");
-        // --map [theme]: on maps drawn at random, of this kind or of each kind in turn.
+        // --map [theme]: on the maps of the content, else drawn at random, of each kind in turn; with a theme, all drawn, of this kind.
         IReadOnlyList<string>? maps = null;
         if (cli.Get("map") is { } theme)
             maps = Rpg.Tactics.MapThemes.All.Contains(theme) ? [theme]
                 : throw new LocalizedException($"--map : {string.Join(", ", Rpg.Tactics.MapThemes.All)}.", $"--map: {string.Join(", ", Rpg.Tactics.MapThemes.All)}.");
         else if (cli.HasFlag("map"))
-            maps = Rpg.Tactics.MapThemes.All;
+            maps = [];
 
-        foreach (var adventure in adventures)
+        foreach (var written in adventures)
         {
+            var adventure = written.World is { } world ? written.Bind(new(library.FindWorld(world), null)) : written;
             int at = level ?? Math.Clamp(adventure.Level, 1, Advancement.ExperienceThresholds.Count);
             output.WriteLine(language.Pick(
                 $"## {adventure.Title[language]} ({adventure.Id}) — niveau {at}, {runs} combats par case",

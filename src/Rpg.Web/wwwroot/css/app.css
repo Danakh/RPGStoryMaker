@@ -2459,6 +2459,52 @@ pre.command {
         fill: #f59e0b;
     }
 
+    /* What the place is known by (the altar): a dashed edge over the ground. */
+    .battle-map .feature {
+        fill: transparent;
+        stroke: var(--accent);
+        stroke-width: 0.06;
+        stroke-dasharray: 0.2 0.12;
+    }
+
+    .battle-map .zone.party {
+        fill: #22a06b;
+        fill-opacity: 0.25;
+    }
+
+    .battle-map .zone.foes {
+        fill: #d9534f;
+        fill-opacity: 0.2;
+    }
+
+    .battle-map .axis {
+        font-size: 0.55px;
+        text-anchor: middle;
+        fill: var(--ink);
+        opacity: 0.7;
+    }
+
+.map-sketch .battle-map {
+    min-width: 24rem;
+    max-width: 46rem;
+}
+
+.map-key {
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    border-radius: 2px;
+    vertical-align: -0.05em;
+}
+
+    .map-key.party {
+        background: rgba(34, 160, 107, 0.45);
+    }
+
+    .map-key.foes {
+        background: rgba(217, 83, 79, 0.45);
+    }
+
     .battle-map .area {
         fill: #a855f7;
         fill-opacity: 0.25;

@@ -508,7 +508,10 @@ public sealed class Srd521Encounter : IEncounter
             // An enemy nobody sees gives no warning.
             [.. m.Provokes.Where(Fight.Spotted).Select(o => LocalizedText.Create(l => l.Pick($"attaque d’Opportunité : {o.DisplayName[l]}", $"Opportunity Attack: {o.DisplayName[l]}")))],
             $"move {m.Cell}")).ToList();
-        return new(map.Rows, tokens, moves, [.. map.Lights.Select(x => x.Cell.ToString())], [.. Fight.LingeringAreas.SelectMany(a => a.Squares ?? []).Distinct()]);
+        return new(map.Rows, tokens, moves, [.. map.Lights.Select(x => x.Cell.ToString())], [.. Fight.LingeringAreas.SelectMany(a => a.Squares ?? []).Distinct()])
+        {
+            Features = [.. map.Features.Select(f => new EncounterFeature(f.Name, [.. f.Cells.Select(c => c.ToString())]))],
+        };
     }
 
     public IReadOnlyList<EncounterLine> TakeNewLines()
@@ -601,6 +604,8 @@ public sealed class Srd521Encounter : IEncounter
             lines.Add($"{enemy.Name[l]}{(enemy.Npc is null ? "" : ", " + enemy.Monster!.Name[l])} ({string.Join(", ", enemy.Monster!.Attacks.Select(a => a.Name[l]))}){l.Pick(" : ", ": ")}" + (enemy.Dead
                 ? Fight.OutOfFightName(enemy)[l]
                 : l.Pick($"vivant, {enemy.HitPoints}/{enemy.MaxHitPoints} PV", $"alive, {enemy.HitPoints}/{enemy.MaxHitPoints} HP")) + ".");
+        if (Fight.Whereabouts() is { } where)
+            lines.Add(where[l]);
         // Knocking Out a Creature: Unconscious through a Short Rest, unless first aid wakes it sooner.
         if (Fight.Enemies.Any(e => e.KnockedOut))
             lines.Add(l.Pick("Un adversaire assommé reste Inconscient le temps d'un Repos court (1 heure), puis se réveille ; il se réveille plus tôt s'il récupère des PV, ou si quelqu'un lui administre les premiers secours (une action, test de Sagesse (Médecine) DD 10 : request_check).",

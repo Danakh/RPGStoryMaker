@@ -50,7 +50,7 @@ public sealed record ContentRefDto(string Id, string? Title);
 /// <param name="Items">Notable items lying there (spoilers only).</param>
 /// <param name="Terrain">The land there, in the rule system's words ("forêt"); null when the content names none.</param>
 public sealed record LocationViewDto(string Id, string Name, string Description, string Kind, ContentRefDto? Parent, IReadOnlyList<LinkViewDto> Links, string? Secret,
-    IReadOnlyList<ItemViewDto> Items, string? Terrain = null);
+    IReadOnlyList<ItemViewDto> Items, string? Terrain = null, DrawnMapDto? Map = null);
 
 /// <summary>A notable item written in the content (a place's or a scene's).</summary>
 /// <param name="Spot">Where exactly; for a hidden item, where searching finds it.</param>
@@ -135,7 +135,12 @@ public sealed record RewardViewDto(string Label, string Grants, string? Item, st
 public sealed record CheckViewDto(string Action, string Check, string? Success, string? Failure, bool Planned, string? Distance, IReadOnlyList<string>? OnFailure = null);
 
 /// <param name="Foes">One line per group ("2 × Wolf (CR 1/4, 50 XP)").</param>
-public sealed record EncounterViewDto(string Name, string Description, IReadOnlyList<string> Foes);
+public sealed record EncounterViewDto(string Name, string Description, IReadOnlyList<string> Foes, DrawnMapDto? Map = null);
+
+/// <summary>A map drawn in the content (see Rpg.Game.Settings.TacticalMapDefinition), squares written "c3:e5, g2".</summary>
+public sealed record DrawnMapDto(IReadOnlyList<string> Rows, string Party, string? Foes, IReadOnlyList<DrawnMapFeatureDto> Features, string? Lights = null);
+
+public sealed record DrawnMapFeatureDto(string Name, string Squares);
 
 /// <param name="When">When the story moves on to the scene.</param>
 public sealed record ExitViewDto(ContentRefDto Scene, string When);

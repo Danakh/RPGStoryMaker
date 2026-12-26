@@ -131,7 +131,10 @@ public sealed partial class GameHost
             [.. map.Tokens.Select(t => (Token: t, Square: At(t.Cell))).Select(t => new EncounterTokenDto(t.Token.Id, t.Token.Name[l], t.Token.Mark, t.Square.X, t.Square.Y, t.Token.Side,
                 t.Token.IsPlayer, t.Token.IsActive, t.Token.IsDown, t.Token.HitPoints, t.Token.MaxHitPoints))],
             [.. map.Moves.Select(m => new EncounterMoveDto(m.Cell, m.Cost[l], m.Path, [.. m.Warnings.Select(w => w[l])], m.Command))],
-            [.. map.Lights.Select(At)], [.. map.Areas.Select(At)]);
+            [.. map.Lights.Select(At)], [.. map.Areas.Select(At)])
+        {
+            Features = [.. map.Features.Select(f => new EncounterFeatureDto(f.Name[l], [.. f.Cells.Select(At)]))],
+        };
     }
 
     private static string? ColorName(CommandColor color) => color == CommandColor.None ? null : color.ToString().ToLowerInvariant();

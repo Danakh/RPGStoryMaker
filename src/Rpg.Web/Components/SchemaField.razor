@@ -64,6 +64,10 @@
                 {
                     <SchemaField Schema="schema" Container="obj" Key="@key" Required="@RequiredKeys.Contains(key)" Depth="Depth + 1" Changed="Changed" />
                 }
+                @if (Key == "map" && Drawn(obj) is { } drawn)
+                {
+                    <MapSketch Map="drawn" />
+                }
                 @if (Optional)
                 {
                     <button class="secondary" @onclick="() => Set(null)">@T("Retirer", "Remove") @Title</button>
@@ -80,6 +84,14 @@
             {
                 <span class="error">@_rawError</span>
             }
+        </div>
+        break;
+
+    case "array" when Key == "rows":
+        <div class="field schema-field">
+            <label>@Title</label>
+            <textarea class="mono" rows="@Math.Clamp((Value as JsonArray)?.Count ?? 0, 8, 30)" spellcheck="false" value="@string.Join('\n', (Value as JsonArray)?.Select(r => r?.ToString()) ?? [])" @onchange="e => SetRows(e.Value?.ToString())"></textarea>
+            <span class="muted small">@T(". libre · , terrain difficile · ~ eau · o obstacle · # mur · + porte fermée · / porte ouverte", ". open · , Difficult Terrain · ~ water · o obstacle · # wall · + closed door · / open door")</span>
         </div>
         break;
 
@@ -155,6 +167,9 @@
         ["links"] = ("Accès", "Ways"), ["to"] = ("Vers (id)", "To (id)"), ["travel"] = ("Trajet", "Travel"), ["factions"] = ("Factions", "Factions"),
         ["status"] = ("État", "Status"), ["relations"] = ("Liens", "Ties"), ["relation"] = ("Lien", "Tie"), ["facts"] = ("Faits", "Facts"),
         ["hookText"] = ("Accroche", "Hook"), ["start"] = ("Lieu de départ (id)", "Starting place (id)"), ["adventures"] = ("Aventures (ids)", "Adventures (ids)"),
+        ["map"] = ("Carte du combat", "Map of the fight"), ["theme"] = ("Genre de lieu", "Kind of place"), ["rows"] = ("Terrain, une ligne par rangée", "Ground, one line per row"),
+        ["party"] = ("Départ du groupe (cases : b5:d8)", "The party starts on (squares: b5:d8)"), ["features"] = ("Éléments nommés", "Named features"),
+        ["squares"] = ("Cases (c3:e5, g2)", "Squares (c3:e5, g2)"), ["lights"] = ("Lumières", "Lights"), ["bright"] = ("Lumière vive (cases)", "Bright light (squares)"), ["dim"] = ("Lumière faible (cases)", "Dim light (squares)"),
     };
 
     private JsonNode? Value => Container switch
@@ -254,6 +269,18 @@
     private Task SetText(string? text) => Set(string.IsNullOrEmpty(text) && Optional ? null : JsonValue.Create(text ?? ""));
 
     private Task SetInteger(string? text) => Set(int.TryParse(text, out var number) ? JsonValue.Create(number) : Optional ? null : JsonValue.Create(0));
+
+    private Task SetRows(string? text) =>
+        Set(new JsonArray([.. (text ?? "").ReplaceLineEndings("\n").Split('\n').Select(r => r.TrimEnd()).Where(r => r.Length > 0).Select(r => (JsonNode)JsonValue.Create(r))]));
+
+    /// <summary>The map being written, as far as it can be drawn.</summary>
+    private static DrawnMapDto? Drawn(JsonObject map)
+    {
+        static string? Text(JsonNode? node) => node is JsonValue value ? value.ToString() : null;
+        return map["rows"] is not JsonArray { Count: > 0 } rows ? null
+            : new([.. rows.Select(r => Text(r) ?? "")], Text(map["party"]) ?? "", Text(map["foes"]),
+                [.. (map["features"] as JsonArray ?? []).OfType<JsonObject>().Select(f => new DrawnMapFeatureDto(Text(f["name"]) ?? "?", Text(f["squares"]) ?? ""))]);
+    }
 
     private Task SetRaw(string? text)
     {

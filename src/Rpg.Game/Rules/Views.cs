@@ -82,7 +82,13 @@ public sealed record EncounterCommandGroup(LocalizedText Title, IReadOnlyList<En
 /// <param name="Moves">Where the one playing can walk now.</param>
 /// <param name="Lights">The squares of the map's own lights.</param>
 /// <param name="Areas">The squares under a lasting effect.</param>
-public sealed record EncounterMap(IReadOnlyList<string> Rows, IReadOnlyList<EncounterToken> Tokens, IReadOnlyList<EncounterMove> Moves, IReadOnlyList<string> Lights, IReadOnlyList<string> Areas);
+public sealed record EncounterMap(IReadOnlyList<string> Rows, IReadOnlyList<EncounterToken> Tokens, IReadOnlyList<EncounterMove> Moves, IReadOnlyList<string> Lights, IReadOnlyList<string> Areas)
+{
+    /// <summary>What the place is known by (the altar), with the squares it fills.</summary>
+    public IReadOnlyList<EncounterFeature> Features { get; init; } = [];
+}
+
+public sealed record EncounterFeature(LocalizedText Name, IReadOnlyList<string> Cells);
 
 /// <summary>Someone on the map; an enemy nobody in the party sees has no token.</summary>
 /// <param name="Cell">The top left square of its space.</param>

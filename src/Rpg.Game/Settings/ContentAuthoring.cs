@@ -184,6 +184,30 @@ public static class ContentAuthoring
         return schema;
     }
 
+    /// <summary>
+    /// A content or a schema without the maps drawn for the fights: they are long, and mean nothing to a model that writes something else.
+    /// The one given is changed.
+    /// </summary>
+    internal static JsonNode WithoutMaps(JsonNode node)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                // Content: a map has its rows; a schema: the property describing it has them among its own.
+                if (obj["map"] is JsonObject map && (map.ContainsKey("rows") || map["properties"] is JsonObject described && described.ContainsKey("rows")))
+                    obj.Remove("map");
+                foreach (var (_, child) in obj.ToList())
+                    if (child is not null)
+                        WithoutMaps(child);
+                break;
+            case JsonArray array:
+                foreach (var child in array.OfType<JsonNode>())
+                    WithoutMaps(child);
+                break;
+        }
+        return node;
+    }
+
     private static JsonNode SchemaOf(Type type)
     {
         var options = new JsonSerializerOptions(ImportJsonOptions) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
@@ -199,6 +223,8 @@ public static class ContentAuthoring
                     return new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("fr", "en") };
                 if (type == typeof(JsonElement) || type == typeof(JsonElement?))
                     return new JsonObject { ["type"] = "object" };
+                if (type == typeof(TacticalMapDefinition) && node is JsonObject map && map["properties"]?["theme"] is JsonObject theme)
+                    theme["enum"] = new JsonArray([.. Rpg.Tactics.MapThemes.All.Select(t => (JsonNode)JsonValue.Create(t))]);
                 return node;
             },
         }), type, options);
@@ -310,11 +336,11 @@ public static class ContentAuthoring
                 : l.Pick(
                     $"Mets \"world\": \"{world.Id}\" et fais référence au monde par ses ids au lieu de le recopier : une scène qui se passe dans un lieu du monde a \"place\" (id du lieu) au lieu de \"location\" (ses détails propres à la scène vont dans les notes) ; un PNJ du monde présent dans une scène est cité par son id dans les \"npcs\" de la scène, sans être redéfini dans les \"npcs\" de l'aventure (ni sous le même nom) ; un adversaire qui est un PNJ (du monde ou de l'aventure) porte \"npc\" (son id, \"count\" 1) : le combat le nomme et le moteur enregistre sa mort.",
                     $"Set \"world\": \"{world.Id}\" and refer to the world by its ids instead of copying it: a scene set in a place of the world has \"place\" (the place's id) instead of \"location\" (its scene-specific details go in the notes); a world NPC present in a scene is listed by id in the scene's \"npcs\", without being redefined in the adventure's \"npcs\" (nor under the same name); a foe that is an NPC (of the world or the adventure) has \"npc\" (its id, \"count\" 1): the fight names it and the engine records its death."));
-            AppendJson(sb, ToLanguage(Serialize(world), l));
+            AppendJson(sb, ToLanguage(WithoutMaps(Serialize(world)), l));
             if (campaign is not null)
             {
                 sb.AppendLine(l.Pick("La campagne :", "The campaign:"));
-                AppendJson(sb, ToLanguage(Serialize(campaign), l));
+                AppendJson(sb, ToLanguage(WithoutMaps(Serialize(campaign)), l));
             }
         }
 
@@ -354,7 +380,7 @@ public static class ContentAuthoring
             sb.AppendLine(l.Pick(
                 "## Exemple (contenu existant : ne le recopie pas, invente le tien avec d'autres ids)",
                 "## Example (existing content: do not copy it, make up your own with other ids)"));
-            var node = ToLanguage(example, l);
+            var node = ToLanguage(WithoutMaps(example), l);
             node["language"] = l.Code();
             AppendJson(sb, node);
         }
@@ -584,7 +610,7 @@ public static class ContentAuthoring
     public static string InLanguage(Adventure adventure, Language language)
     {
         var options = new JsonSerializerOptions(adventure.Language is null ? Adventure.JsonOptions : Adventure.PlayerJsonOptions) { WriteIndented = false };
-        var node = JsonSerializer.SerializeToNode(adventure, options)!;
+        var node = WithoutMaps(JsonSerializer.SerializeToNode(adventure, options)!);
         return ToLanguage(node, language).ToJsonString(Compact);
     }
 
@@ -716,6 +742,7 @@ public static class ContentAuthoring
             - Textes pour le MJ : précis et utiles en jeu, sans remplissage. Les "secret" ne sont jamais dits au joueur directement.
             - "version" (monde, campagne) : numéro choisi par le joueur ; garde celui du contenu modifié, sinon laisse-le absent.
             - "light" (lieu, scène) : "dim" (crépuscule, pleine lune) ou "darkness" (grotte, crypte, souterrain, dehors la nuit) quand on n'y voit pas sans lumière ; absent = éclairé.
+            - "map" (lieu, combat prévu) : la carte des combats qui s'y livrent ; facultative, ne l'écris que si la demande parle de cartes (sinon le moteur en dessine une). "rows" : 8 à 30 rangées de même longueur (8 à 30 cases de 1,50 m), un caractère par case : "." libre, "," terrain difficile, "~" eau, "o" obstacle, "#" mur, "+" porte fermée, "/" porte ouverte. Une case s'écrit "e5" (colonne a, b, c… puis rangée depuis le haut, dès 1), un rectangle "c3:e5", plusieurs "c3:e5, g2". "party" et "foes" : où commence chaque camp, à 6 cases environ l'un de l'autre, reliés à pied ; "features" : ce qu'on nomme dans le lieu, avec son article (« l'autel ») ; "lights" : feux et torches.
             """,
             $"""
             - A single JSON object, matching the schema, without comments. "language": "en"; every text in English, as plain strings.
@@ -725,6 +752,7 @@ public static class ContentAuthoring
             - Texts for the GM: precise and useful in play, no filler. "secret" texts are never told to the player directly.
             - "version" (world, campaign): a number chosen by the player; keep the one of the content changed, else leave it out.
             - "light" (place, scene): "dim" (twilight, full moon) or "darkness" (cave, crypt, underground, outdoors at night) when one cannot see there without a light; absent = lit.
+            - "map" (place, planned fight): the map of the fights there; optional, write one only when the request speaks of maps (else the engine draws one). "rows": 8 to 30 rows of the same length (8 to 30 squares of 5 feet), one character per square: "." open, "," difficult terrain, "~" water, "o" obstacle, "#" wall, "+" closed door, "/" open door. A square is written "e5" (column a, b, c… then the row from the top, from 1), a rectangle "c3:e5", several "c3:e5, g2". "party" and "foes": where each side starts, about 6 squares apart, joined on foot; "features": what the place is known by, with its article ("the altar"); "lights": fires and torches.
             """);
         return kind == ContentKind.World
             ? rules + Environment.NewLine + l.Pick(

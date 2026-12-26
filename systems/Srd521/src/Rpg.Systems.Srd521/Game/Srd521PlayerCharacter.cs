@@ -1464,9 +1464,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// <summary>The next fights are played on a map (<see cref="global::Rpg.Game.GameOptions.TacticalCombat"/>), set by the party.</summary>
     public bool TacticalCombat { get; set; }
 
-    /// <summary>The ground of a fight starting here, drawn for the place; null on zones.</summary>
+    /// <summary>The map the content gives the next fight; null: it is drawn for the place.</summary>
+    public global::Rpg.Game.Settings.TacticalMapDefinition? Ground { get; set; }
+
+    /// <summary>The ground of a fight starting here; null on zones.</summary>
     private Rpg.Tactics.TacticalMap? BattleMap(IReadOnlyList<EnemyGroup> enemies, IRandomSource random) =>
-        TacticalCombat ? BattleMaps.Draw(BattleMaps.ThemeOf(_surroundings, random), Ambient, enemies, catalog, random) : null;
+        !TacticalCombat ? null : Ground is { } written ? written.ToMap() : BattleMaps.Draw(BattleMaps.ThemeOf(_surroundings, random), Ambient, enemies, catalog, random);
 
     /// <summary>The cover of a fight: the best one its start_combat actions name; missing (planned fights, older scripts) = none.</summary>
     private static FightCover CoverOf(IReadOnlyList<GmAction> actions) =>

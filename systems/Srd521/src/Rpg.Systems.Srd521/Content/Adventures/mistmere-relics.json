@@ -154,7 +154,31 @@
         {
           "name": { "fr": "Combat contre les bandits de la route", "en": "Fight against the road bandits" },
           "description": { "fr": "Les quatre bandits de Varek, s'ils ne sont ni trompés ni effrayés. Un bandit seul et blessé se rend.", "en": "Varek's four bandits, unless fooled or frightened. A lone, wounded bandit surrenders." },
-          "foes": [ { "creature": "bandit", "count": 4, "distance": "near" } ]
+          "foes": [ { "creature": "bandit", "count": 4, "distance": "near" } ],
+          "map": {
+            "theme": "road",
+            "rows": [
+              ",,,,,,,,o,,,,,,,,,o,,,,,",
+              ",,o,,,,,,,,,,,,,,,,,,,o,",
+              ",,,,,,o,,,,,o,,,,,,,,,,,",
+              ",,,,,,,,,,,,,,,,o,,,,,,,",
+              ",,,,,,,,,,,,,,,,,,,,,,,,",
+              "........................",
+              "........................",
+              "............oo..........",
+              "........................",
+              ",,,,,,,,,,,,,,,,,,,,,,,,",
+              ",~~~,,,,~~~~~,,,,~~~~,,,",
+              "~~~~~~~~~~~~~~~~~~~~~~~~",
+              "~~~~~~~~~~~~~~~~~~~~~~~~"
+            ],
+            "party": "c6:e9",
+            "foes": "h5:p10",
+            "features": [
+              { "name": { "fr": "la charrette de Pell", "en": "Pell’s cart" }, "squares": "m8:n8" },
+              { "name": { "fr": "les roseaux", "en": "the reeds" }, "squares": "a11:x11" }
+            ]
+          }
         }
       ],
       "clues": [
@@ -253,7 +277,32 @@
         {
           "name": { "fr": "Combat contre les morts de l'ossuaire", "en": "Fight against the dead of the ossuary" },
           "description": { "fr": "Les deux zombis et le squelette gardien de l'ossuaire, sauf si le calice est posé sur l'autel à temps ou s'ils sont repoussés.", "en": "The two zombies and the skeleton guardian of the ossuary, unless the chalice is set on the altar in time or they are turned back." },
-          "foes": [ { "creature": "zombie", "count": 2, "distance": "near" }, { "creature": "skeleton", "count": 1, "distance": "near" } ]
+          "foes": [ { "creature": "zombie", "count": 2, "distance": "near" }, { "creature": "skeleton", "count": 1, "distance": "near" } ],
+          "map": {
+            "theme": "cave",
+            "rows": [
+              "####################",
+              "#####....######..###",
+              "###..........##....#",
+              "##.................#",
+              "#..............o...#",
+              ".................#.#",
+              ".............oo..#.#",
+              ".............oo..#.#",
+              ".................#.#",
+              "#..............o...#",
+              "##.................#",
+              "###..........##....#",
+              "#####....######..###",
+              "####################"
+            ],
+            "party": "a6:c9",
+            "foes": "g4:p11",
+            "features": [
+              { "name": { "fr": "l’autel aux feuilles de chêne", "en": "the oak-leaf altar" }, "squares": "n7:o8" },
+              { "name": { "fr": "la brèche de Varek", "en": "Varek’s breach" }, "squares": "s6:s9" }
+            ]
+          }
         }
       ],
       "plannedRewards": [

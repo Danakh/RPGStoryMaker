@@ -270,6 +270,12 @@ public interface IPartyRules
     LocalizedText Dawn(Core.Dice.IRandomSource random) => LocalizedText.Empty;
 
     /// <summary>
+    /// The ground of the encounter about to start, drawn by the author of the content; null: nobody drew it. Told just before each
+    /// <see cref="StartEncounter"/>; a system without maps ignores it.
+    /// </summary>
+    void LayOut(Settings.TacticalMapDefinition? map) { }
+
+    /// <summary>
     /// Starts the encounter requested by the actions of one GM answer for which <see cref="IPlayerCharacter.Apply"/> returned
     /// <see cref="GmEncounterRequired"/> (e.g. one action per group of enemies), the living members fighting together and the
     /// followers who fight at their side. The encounter updates the members when it ends.

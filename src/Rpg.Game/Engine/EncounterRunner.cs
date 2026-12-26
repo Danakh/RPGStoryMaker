@@ -15,6 +15,9 @@ namespace Rpg.Game.Engine;
 /// </summary>
 internal sealed class EncounterRunner(GameEngine engine) : EnginePart(engine)
 {
+    /// <summary>The map written for the planned fight the answer being applied starts; null: the place's.</summary>
+    public Settings.TacticalMapDefinition? PlannedMap { get; set; }
+
     /// <summary>
     /// A command of the player during an encounter, resolved by the rule system without the GM.
     /// When the encounter ends, its report is sent to the GM, who narrates the outcome.
@@ -94,6 +97,8 @@ internal sealed class EncounterRunner(GameEngine engine) : EnginePart(engine)
         var survivors = Session.LostEncounter is { } lost && lost.Chapter == Session.Story.CurrentChapter.Number
             && lost.Scene == Scene.Number && lost.LocationId == Session.World.CurrentLocationId ? lost.Survivors : (JsonElement?)null;
         Session.LostEncounter = null;
+        PartyRules.LayOut(PlannedMap ?? MapOf(Session.World.CurrentLocation));
+        PlannedMap = null;
         var started = Engine.Encounter = PartyRules.StartEncounter(fights.Select(f => f.Action).ToList(), Random, survivors);
         // Where a planned check left the character, and whom it surprised, only hold for the fight that follows it.
         if (Session.Adventure is not null)
@@ -116,6 +121,10 @@ internal sealed class EncounterRunner(GameEngine engine) : EnginePart(engine)
         Observer?.EncounterUpdated(started, Character);
         await Dialogue.NarrateOnlyAsync(outputs, GmPrompts.EncounterOpening(Language, lines.Select(line => line.Text[Language])), GmTurnKind.Fight, cancellationToken);
     }
+
+    /// <summary>The map the content draws for a place, whoever fights there.</summary>
+    private Settings.TacticalMapDefinition? MapOf(Location? place) => place?.SourceId is not { } id ? null
+        : (Session.Setting?.Resolve() ?? (Session.Adventure is { } progress ? Engine.WorldOf(progress.AdventureId) : null))?.FindLocation(id)?.Map;
 
     /// <summary>The engine's lines of the encounter in progress (from its start), the last <see cref="MaxCourseLines"/> of them.</summary>
     private (IReadOnlyList<string> Lines, int Omitted) EncounterCourse()

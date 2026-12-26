@@ -114,6 +114,7 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
         {
             answer.Planned.AddRange(fight);
             progress.Used.Add(fightKey!);
+            Fights.PlannedMap = Adventure.FindScene(progress.SceneId)!.Encounters.Where((_, i) => AdventureProgress.FightKey(progress.SceneId, i) == fightKey).First().Map;
         }
     }
 
