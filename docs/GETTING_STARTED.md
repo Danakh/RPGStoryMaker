@@ -67,7 +67,7 @@ Soroto keeps the GM's prompt within the model's context (it reads LM Studio's; g
 
 ## 4. A character
 
-**Games** page → "Create a character": species, class, background, abilities, equipment, one question at a time, with the sheet as a preview. Four **pregenerated** characters are ready to play: Thorin (Fighter), Elora (Wizard), Pip (Rogue), Mira (Cleric).
+**Games** page → "Create a character": species, class, background, abilities, equipment, one question at a time, with the sheet as a preview. Suggestions are already filled in where they help (a name, where the scores go, skills and spells of the class): keep them or change them. The "?" beside a choice explains what it is for. Four **pregenerated** characters are ready to play: Thorin (Fighter), Elora (Wizard), Pip (Rogue), Mira (Cleric).
 
 ## 5. The first game
 
@@ -202,7 +202,7 @@ Soroto tient le prompt du MJ dans le contexte du modèle (il lit celui de LM Stu
 
 ### 4. Un personnage
 
-Page **Parties** → « Créer un personnage » : espèce, classe, historique, caractéristiques, équipement, une question à la fois, avec la fiche en aperçu. Quatre personnages **prétirés** sont prêts à jouer : Thorin (Guerrier), Elora (Magicienne), Pip (Roublard), Mira (Clerc).
+Page **Parties** → « Créer un personnage » : espèce, classe, historique, caractéristiques, équipement, une question à la fois, avec la fiche en aperçu. Des suggestions sont proposées là où elles aident (un nom, où placer les valeurs, les compétences et les sorts de la classe) : gardez-les ou changez-les. Le « ? » à côté d’un choix explique à quoi il sert. Quatre personnages **prétirés** sont prêts à jouer : Thorin (Guerrier), Elora (Magicienne), Pip (Roublard), Mira (Clerc).
 
 ### 5. La première partie
 

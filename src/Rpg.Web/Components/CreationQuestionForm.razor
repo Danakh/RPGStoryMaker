@@ -16,12 +16,23 @@
             <input @bind="_text" @bind:event="oninput" @onkeydown="OnTextKeyDown" />
             <button disabled="@(Busy || string.IsNullOrWhiteSpace(_text))" @onclick="() => OnSubmit.InvokeAsync([_text.Trim()])">@T("Suivant", "Next")</button>
         </div>
+        @if (Question.Suggestions is { Count: > 0 } suggestions)
+        {
+            <p class="muted small">@T("Suggestions : cliquez sur l’une d’elles pour la reprendre, puis changez-la si vous voulez.", "Suggestions: click one to use it, then change it if you like.")</p>
+            <div class="suggestions">
+                @foreach (var suggestion in suggestions)
+                {
+                    <button type="button" class="secondary small" disabled="@Busy" @onclick="() => _text = suggestion">@suggestion</button>
+                }
+            </div>
+        }
         break;
 
     case "choice":
         <div class="option-list">
             @foreach (var option in Question.Options)
             {
+                <div class="option-row">
                 <button class="option @(option.Id == (Current ?? Question.Default) ? "selected" : "")" disabled="@Busy" @onclick="() => OnSubmit.InvokeAsync([option.Id])">
                     <strong>@option.Label@(option.Id == Current ? T(" (choix actuel)", " (current choice)") : option.Id == Question.Default ? T(" (par défaut)", " (default)") : "")</strong>
                     @if (option.Description is not null)
@@ -29,15 +40,19 @@
                         <span class="muted">@option.Description</span>
                     }
                 </button>
+                <InfoTip Subject="@option.Label" Text="@option.Tooltip" />
+                </div>
             }
         </div>
         break;
 
     case "multichoice":
+        @SuggestionNote
         <p class="muted">@T($"{_selected.Count} / {Question.Count} sélectionné(s)", $"{_selected.Count} / {Question.Count} selected")</p>
         <div class="option-list">
             @foreach (var option in Question.Options)
             {
+                <div class="option-row">
                 <label class="option @(_selected.Contains(option.Id) ? "selected" : "")">
                     <input type="checkbox" checked="@_selected.Contains(option.Id)"
                            disabled="@(!_selected.Contains(option.Id) && _selected.Count >= Question.Count)"
@@ -48,12 +63,24 @@
                         <span class="muted">@option.Description</span>
                     }
                 </label>
+                <InfoTip Subject="@option.Label" Text="@option.Tooltip" />
+                </div>
             }
         </div>
         <button disabled="@(Busy || _selected.Count != Question.Count)" @onclick="() => OnSubmit.InvokeAsync([.. _selected])">@T("Suivant", "Next")</button>
         break;
 
     case "assign":
+        @SuggestionNote
+        @if (Question.Options.Any(o => o.Tooltip is not null))
+        {
+            <ul class="assign-legend">
+                @foreach (var option in Question.Options)
+                {
+                    <li>@option.Label <InfoTip Subject="@option.Label" Text="@option.Tooltip" /></li>
+                }
+            </ul>
+        }
         <table class="assign-table">
             @for (int i = 0; i < Question.Values.Count; i++)
             {
@@ -61,11 +88,11 @@
                 <tr>
                     <td class="assign-value">@Question.Values[index]</td>
                     <td>
-                        <select value="@_slots[index]" @onchange="e => _slots[index] = e.Value?.ToString() ?? string.Empty">
+                        <select value="@_slots[index]" @onchange="e => Place(index, e.Value?.ToString() ?? string.Empty)">
                             <option value="">—</option>
                             @foreach (var option in Question.Options)
                             {
-                                <option value="@option.Id" disabled="@(_slots.Contains(option.Id) && _slots[index] != option.Id)">@option.Label</option>
+                                <option value="@option.Id">@option.Label</option>
                             }
                         </select>
                     </td>
@@ -76,14 +103,19 @@
         break;
 
     case "numbers":
+        @SuggestionNote
         <table class="assign-table">
             @for (int i = 0; i < Question.Options.Count; i++)
             {
                 var index = i;
-                <tr>
-                    <td>@Question.Options[index].Label</td>
+                <tr class="tip-host">
+                    <td>@Question.Options[index].Label <InfoTip Subject="@Question.Options[index].Label" Text="@Question.Options[index].Tooltip" /></td>
                     <td><input type="number" min="@Question.Minimum" max="@Question.Maximum" value="@_numbers[index]"
                                @onchange="e => _numbers[index] = int.TryParse(e.Value?.ToString(), out var n) ? n : Question.Minimum" /></td>
+                    @if (Question.Options[index].Description is { } role)
+                    {
+                        <td class="muted small">@role</td>
+                    }
                 </tr>
             }
         </table>
@@ -105,6 +137,26 @@
     /// <summary>The option chosen before, for a choice.</summary>
     private string? Current => Question.Kind == "choice" && Previous is [var id] && Question.Options.Any(o => o.Id == id) ? id : null;
 
+    /// <summary>The inputs hold the suggested answer, untouched.</summary>
+    private bool IsSuggested => Question.Suggested is { } suggested && Question.Kind switch
+    {
+        "multichoice" => _selected.ToHashSet().SetEquals(suggested),
+        "assign" => _slots.SequenceEqual(suggested),
+        _ => _numbers.Select(n => n.ToString()).SequenceEqual(suggested),
+    };
+
+    /// <summary>Says that the inputs start from a suggestion, or offers to come back to it.</summary>
+    private RenderFragment SuggestionNote => @<text>
+        @if (IsSuggested)
+        {
+            <p class="muted small">@T("Une suggestion est déjà remplie : gardez-la, ou changez ce que vous voulez.", "A suggestion is already filled in: keep it, or change what you like.")</p>
+        }
+        else if (Question.Suggested is { } suggested)
+        {
+            <p><button type="button" class="secondary small" disabled="@Busy" @onclick="() => Restore(suggested)">@T("Reprendre la suggestion", "Use the suggestion")</button></p>
+        }
+    </text>;
+
     private CreationQuestionDto? _shown;
     private string _text = "";
     private readonly List<string> _selected = [];
@@ -113,7 +165,7 @@
 
     protected override void OnParametersSet()
     {
-        // A new question (or the same one asked again after a refused answer): empty inputs.
+        // A new question (or the same one asked again after a refused answer): the suggested answer, or empty inputs.
         if (ReferenceEquals(_shown, Question))
             return;
         _shown = Question;
@@ -123,6 +175,8 @@
         Array.Fill(_slots, "");
         _numbers = new int[Question.Kind == "numbers" ? Question.Options.Count : 0];
         Array.Fill(_numbers, Question.Minimum);
+        if (Question.Suggested is { } suggested)
+            Restore(suggested);
         if (Previous is { } previous)
             Restore(previous);
     }
@@ -137,6 +191,7 @@
                 _text = previous.FirstOrDefault() ?? "";
                 break;
             case "multichoice":
+                _selected.Clear();
                 _selected.AddRange(previous.Where(Offered).Distinct().Take(Question.Count));
                 break;
             case "assign" when previous.Count == _slots.Length && previous.All(Offered):
@@ -146,6 +201,15 @@
                 _numbers = [.. previous.Select(p => int.TryParse(p, out var n) ? Math.Clamp(n, Question.Minimum, Question.Maximum) : Question.Minimum)];
                 break;
         }
+    }
+
+    /// <summary>Puts the value on an option; the value that was there takes the place this one leaves.</summary>
+    private void Place(int index, string id)
+    {
+        var other = id.Length == 0 ? -1 : Array.IndexOf(_slots, id);
+        if (other >= 0)
+            _slots[other] = _slots[index];
+        _slots[index] = id;
     }
 
     private void Toggle(string id)

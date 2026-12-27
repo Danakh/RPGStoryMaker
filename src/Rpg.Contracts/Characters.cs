@@ -18,10 +18,13 @@ public sealed record CharacterNameRequest(string? Name);
 
 // ───────────── Character creation ─────────────
 
-public sealed record CreationOptionDto(string Id, string Label, string? Description);
+/// <param name="Tooltip">What the option is for, shown on demand; null: nothing more to say.</param>
+public sealed record CreationOptionDto(string Id, string Label, string? Description, string? Tooltip = null);
 
 /// <param name="Kind">"text", "choice", "multichoice", "assign" or "numbers" (see Rpg.Game.Rules.CreationInputKind).</param>
 /// <param name="Default">Id of the option proposed by default, for a choice; null: none.</param>
+/// <param name="Suggestions">Texts proposed as an answer, for a text.</param>
+/// <param name="Suggested">The answer the inputs start from, for a multichoice, assign or numbers; null: none.</param>
 public sealed record CreationQuestionDto(
     string Section,
     string Prompt,
@@ -32,7 +35,9 @@ public sealed record CreationQuestionDto(
     int Minimum,
     int Maximum,
     string? Help,
-    string? Default = null);
+    string? Default = null,
+    IReadOnlyList<string>? Suggestions = null,
+    IReadOnlyList<string>? Suggested = null);
 
 /// <summary>Next question of the creation (null when complete), or the error on the answer at <see cref="AnswerIndex"/>.</summary>
 public sealed record CreationStepDto(int AnswerIndex, CreationQuestionDto? Question, string? Error, CharacterViewDto? Preview,

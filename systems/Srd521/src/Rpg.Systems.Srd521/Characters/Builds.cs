@@ -1,4 +1,5 @@
 using Rpg.Game.AutoPlay;
+using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Game;
 
@@ -221,6 +222,23 @@ public static class Builds
             ("class.warlock.prepared19", ["planar-binding"]),
         ],
     };
+
+    /// <summary>
+    /// What to propose to a player for a pending choice: the choice of the class's pregenerated character, else of its
+    /// recommended build; null when neither has one that is offered here.
+    /// </summary>
+    internal static IReadOnlyList<string>? Advised(CharacterSheet sheet, PendingChoice choice)
+    {
+        // A multiclassed character: the choice says which class it is for ("class.fighter.skills").
+        var classId = choice.ChoiceId.Split('.') is ["class", var id, ..] ? id : sheet.ClassId;
+        var advised = Pregenerated.OfClass(classId)?.Choices.GetValueOrDefault(choice.ChoiceId)
+            ?? (Recommended.GetValueOrDefault(classId) ?? []).FirstOrDefault(r => r.Choice == choice.ChoiceId).Selection;
+        if (choice.Kind == PendingChoiceKind.Skills && advised is not null && Pregenerated.OfClass(classId)?.BaseAbilityScores is { } scores)
+            // The background may already give an advised skill: another one the class is good at takes its place.
+            advised = [.. choice.Options.Select(o => o.Id).OrderByDescending(advised.Contains)
+                .ThenByDescending(id => scores[Skills.AbilityOf(Enum.Parse<Skill>(id))]).Take(choice.Count)];
+        return advised is not null && advised.Count == choice.Count && advised.All(a => choice.Options.Any(o => o.Id == a)) ? advised : null;
+    }
 
     /// <summary>
     /// <paramref name="sheet"/> at <paramref name="level"/> (never lowered), with the Experience Points of that level, every

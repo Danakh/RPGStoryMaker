@@ -1,0 +1,17 @@
+@inherits LocalizedComponent
+
+@* A "?" that explains a choice when it is pointed at, focused or tapped. The text unfolds under the nearest "tip-host" or "option-row". *@
+
+@if (!string.IsNullOrWhiteSpace(Text))
+{
+    <span class="info-tip" tabindex="0" role="note" aria-label="@($"{Subject}{T(" : ", ": ")}{Text}")">?</span>
+    <span class="info-tip-text" aria-hidden="true">@Text</span>
+}
+
+@code {
+    /// <summary>What is explained, for screen readers.</summary>
+    [Parameter, EditorRequired] public string Subject { get; set; } = "";
+
+    /// <summary>The explanation; null: nothing is shown.</summary>
+    [Parameter] public string? Text { get; set; }
+}

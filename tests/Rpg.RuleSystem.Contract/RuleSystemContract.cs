@@ -226,6 +226,40 @@ public abstract class RuleSystemContract
         Assert.Throws<LocalizedException>(() => store.Load("nobody"));
     }
 
+    /// <summary>A player who keeps whatever is proposed gets a character: no suggestion is refused, whichever world they come from.</summary>
+    [Theory]
+    [InlineData("native", null)]
+    [InlineData("isekai", "reincarnated")]
+    [InlineData("isekai", "transported")]
+    [InlineData("isekai", "summoned")]
+    public void EverySuggestionOfTheCreation_IsAccepted(string world, string? way)
+    {
+        var creator = Rules.Characters(new MemoryDocumentStore()).Creator!;
+        var answers = new List<IReadOnlyList<string>>();
+        while (creator.Next(answers) is { Question: { } question })
+        {
+            Assert.True(answers.Count < 200, "The creation never ends.");
+            Assert.All(question.Suggestions, s => Assert.Null(creator.Next([.. answers, [s.French]]).Error));
+            Assert.All(question.Suggestions, s => Assert.Null(creator.Next([.. answers, [s.English]]).Error));
+            var origin = question.Options.FirstOrDefault(o => o.Id == world || o.Id == way)?.Id;
+            var proposed = question.Suggested
+                ?? (origin ?? question.Default ?? question.Suggestions.FirstOrDefault()?.English) switch { { } one => [one], null => null };
+            if (question.Kind is CreationInputKind.Text)
+                Assert.NotNull(proposed);
+            if (proposed is not null)
+            {
+                Assert.Null(creator.Next([.. answers, proposed]).Error);
+                answers.Add(proposed);
+                continue;
+            }
+            // Nothing proposed: the first options the rules accept.
+            answers.Add(Enumerable.Range(0, question.Options.Count)
+                .Select(n => (IReadOnlyList<string>)[.. question.Options.Skip(n).Take(question.Count).Select(o => o.Id)])
+                .First(a => creator.Next([.. answers, a]).Error is null));
+        }
+        Assert.NotNull(creator.Create(answers));
+    }
+
     [Fact]
     public void AnUnfinishedCreation_CreatesNothing()
     {

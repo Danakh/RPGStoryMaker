@@ -70,17 +70,22 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
 
     private CharacterSheet Build(Replay replay)
     {
-        var name = replay.Ask(new CreationQuestion(T("Identité", "Identity"), T("Nom du personnage", "Character name"), CreationInputKind.Text),
+        var name = replay.Ask(new CreationQuestion(T("Identité", "Identity"), T("Nom du personnage", "Character name"), CreationInputKind.Text) { Suggestions = CreationSuggestions.Names },
             answer => answer.Count == 1 && answer[0].Trim().Length is > 0 and <= 60 ? answer[0].Trim() : null,
             T("Entrez un nom (60 caractères au plus).", "Enter a name (at most 60 characters)."));
 
         var species = Choose(replay, T("Espèce", "Species"), T("Choisissez une espèce", "Choose a species"), Catalog.Species.Values.ToList(), s => s.Id, s => s.Name,
-            s => LocalizedText.Create(l => $"{string.Join("/", s.Sizes.Select(z => RulesText.Name(z)[l]))}, {RulesText.Distance(s.Speed, l)} — {string.Join(", ", s.Traits.Select(t => t.Name[l]))}"));
+            s => LocalizedText.Create(l => $"{string.Join("/", s.Sizes.Select(z => RulesText.Name(z)[l]))}, {RulesText.Distance(s.Speed, l)} — {string.Join(", ", s.Traits.Select(t => t.Name[l]))}"),
+            tooltip: s => LocalizedText.Create(l => string.Join("\n", s.Traits.Select(t => $"{t.Name[l]}{l.Pick(" : ", ": ")}{t.Description[l]}"))));
         var background = Choose(replay, T("Historique", "Background"), T("Choisissez un historique", "Choose a background"), Catalog.Backgrounds.Values.ToList(), b => b.Id, b => b.Name,
-            b => LocalizedText.Create(l => $"{string.Join(", ", b.Abilities.Select(a => RulesText.Abbreviation(a)[l]))} — {l.Pick("don", "feat")} {Catalog.Feats[b.FeatId].Name[l]}"));
+            b => LocalizedText.Create(l => $"{string.Join(", ", b.Abilities.Select(a => RulesText.Abbreviation(a)[l]))} — {l.Pick("don", "feat")} {Catalog.Feats[b.FeatId].Name[l]}"),
+            tooltip: b => LocalizedText.Create(l => l.Pick("Ce qu’il faisait avant l’aventure. Il augmente les caractéristiques indiquées, donne des maîtrises et un don.",
+                "What they did before adventuring. It raises the abilities shown and gives proficiencies and a feat.")
+                + $"\n{Catalog.Feats[b.FeatId].Name[l]}{l.Pick(" : ", ": ")}{Catalog.Feats[b.FeatId].Description[l]}"));
         var @class = Choose(replay, T("Classe", "Class"), T("Choisissez une classe", "Choose a class"), Catalog.Classes.Values.ToList(), c => c.Id, c => c.Name,
             c => LocalizedText.Create(l => l.Pick($"d{c.HitDie}, caractéristique principale : ", $"d{c.HitDie}, primary ability: ")
-                + string.Join(l.Pick(" ou ", " or "), c.PrimaryAbilities.Select(a => RulesText.Name(a)[l]))));
+                + string.Join(l.Pick(" ou ", " or "), c.PrimaryAbilities.Select(a => RulesText.Name(a)[l]))),
+            tooltip: c => CreationHelp.OfClass(c.Id));
 
         var sheet = new CharacterSheet
         {
@@ -97,9 +102,9 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
         sheet = ResolveChoices(replay, sheet);
 
         var classOption = Choose(replay, T("Équipement", "Equipment"), LocalizedText.Create(l => l.Pick($"Équipement de départ ({@class.Name[l]})", $"Starting equipment ({@class.Name[l]})")),
-            @class.Equipment.ToList(), o => o.Id, o => LocalizedText.Invariant($"Option {o.Id}"), DescribeEquipment, sheet);
+            @class.Equipment.ToList(), o => o.Id, o => LocalizedText.Invariant($"Option {o.Id}"), DescribeEquipment, sheet, usual: @class.Equipment[0].Id);
         var backgroundOption = Choose(replay, T("Équipement", "Equipment"), LocalizedText.Create(l => l.Pick($"Équipement de départ ({background.Name[l]})", $"Starting equipment ({background.Name[l]})")),
-            background.Equipment.ToList(), o => o.Id, o => LocalizedText.Invariant($"Option {o.Id}"), DescribeEquipment, sheet);
+            background.Equipment.ToList(), o => o.Id, o => LocalizedText.Invariant($"Option {o.Id}"), DescribeEquipment, sheet, usual: background.Equipment[0].Id);
         sheet = CharacterCreation.ApplyStartingEquipment(sheet, Catalog, classOption.Id, backgroundOption.Id);
         sheet = CharacterCreation.WithFullHitPoints(sheet, Catalog);
         // Pronouns then origin last, so that answers replayed by position before them keep their place.
@@ -123,7 +128,7 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
     private AbilityScores AbilityScores(Replay replay, ClassDefinition @class)
     {
         var section = T("Caractéristiques", "Abilities");
-        var tip = LocalizedText.Create(l => l.Pick("Conseil : placez votre meilleure valeur en ", "Tip: put your highest score in ")
+        var tipOfClass = LocalizedText.Create(l => l.Pick("Conseil : placez votre meilleure valeur en ", "Tip: put your highest score in ")
             + string.Join(l.Pick(" ou ", " or "), @class.PrimaryAbilities.Select(a => RulesText.Name(a)[l])) + ".");
         // A new seed each time the question is asked; once chosen, it is part of the answer.
         var rollId = RollPrefix + (seeds?.Invoke() ?? Random.Shared.NextInt64(1, long.MaxValue));
@@ -131,17 +136,23 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
             {
                 Options =
                 [
-                    new(Standard, T("Série standard (15, 14, 13, 12, 10, 8)", "Standard array (15, 14, 13, 12, 10, 8)")),
+                    new(Standard, T("Série standard (15, 14, 13, 12, 10, 8)", "Standard array (15, 14, 13, 12, 10, 8)"))
+                        { Tooltip = T("Six valeurs équilibrées, à placer où vous voulez. Le plus simple.", "Six balanced scores to place where you like. The simplest.") },
                     new(PointBuy, LocalizedText.Create(l => l.Pick($"Achat de points ({AbilityScoreGeneration.PointBuyBudget} points, valeurs de 8 à 15)",
-                        $"Point buy ({AbilityScoreGeneration.PointBuyBudget} points, scores from 8 to 15)"))),
-                    new(rollId, T("Tirage aléatoire (4d6, on garde les 3 meilleurs, six fois)", "Random generation (4d6, keep the 3 highest, six times)")),
+                        $"Point buy ({AbilityScoreGeneration.PointBuyBudget} points, scores from 8 to 15)")))
+                        { Tooltip = T("Vous composez vos valeurs vous-même : plus une valeur est haute, plus elle coûte.", "You make up your own scores: the higher a score, the more it costs.") },
+                    new(rollId, T("Tirage aléatoire (4d6, on garde les 3 meilleurs, six fois)", "Random generation (4d6, keep the 3 highest, six times)"))
+                        { Tooltip = T("Le hasard décide : le personnage peut être plus fort, ou plus faible, que la moyenne.", "Chance decides: the character may be stronger, or weaker, than average.") },
                 ],
-                Help = tip,
+                Default = Standard,
+                Help = tipOfClass,
             },
             answer => answer.Count == 1 && (answer[0] is Standard or PointBuy || (answer[0].StartsWith(RollPrefix, StringComparison.Ordinal) && ulong.TryParse(answer[0][RollPrefix.Length..], out _)))
                 ? answer[0] : null);
 
-        var slots = Abilities.AbilityScores.All.Select(a => new CreationOption(a.ToString(), RulesText.Name(a))).ToList();
+        var slots = Abilities.AbilityScores.All.Select(a => new CreationOption(a.ToString(), RulesText.Name(a)) { Tooltip = CreationHelp.Of(a) }).ToList();
+        var tip = LocalizedText.Create(l => tipOfClass[l] + " " + CreationHelp.Modifier[l]);
+        var advised = Pregenerated.OfClass(@class.Id)?.BaseAbilityScores;
         if (method == PointBuy)
         {
             LocalizedText? error = null;
@@ -150,6 +161,7 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
                 Options = slots,
                 Minimum = 8,
                 Maximum = 15,
+                Suggested = advised is null ? null : [.. Abilities.AbilityScores.All.Select(a => advised[a].ToString())],
                 Help = LocalizedText.Create(l => tip[l] + l.Pick(
                     $" Coût : 8 → 0, 9 → 1, 10 → 2, 11 → 3, 12 → 4, 13 → 5, 14 → 7, 15 → 9 ; budget {AbilityScoreGeneration.PointBuyBudget} points.",
                     $" Cost: 8 → 0, 9 → 1, 10 → 2, 11 → 3, 12 → 4, 13 → 5, 14 → 7, 15 → 9; budget {AbilityScoreGeneration.PointBuyBudget} points.")),
@@ -189,6 +201,8 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
         {
             Options = slots,
             Values = values.Select(v => v.ToString()).ToList(),
+            // The highest value on the ability the class needs most, and so on.
+            Suggested = advised is null ? null : [.. Abilities.AbilityScores.All.OrderByDescending(a => advised[a]).Select(a => a.ToString())],
             Help = help,
         };
         return replay.Ask(assign, answer =>
@@ -214,7 +228,8 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
             }
 
             var choice = evaluation.PendingChoices[0];
-            var options = choice.Options.Select(o => new CreationOption(o.Id, o.Name, o.Description)).ToList();
+            var options = choice.Options.Select(o => new CreationOption(o.Id, o.Name, o.Description) { Tooltip = Tooltip(choice.Kind, o.Id) }).ToList();
+            var advised = Builds.Advised(sheet, choice);
             CharacterSheet updated;
             switch (choice.Kind)
             {
@@ -229,7 +244,7 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
                     break;
 
                 case PendingChoiceKind.AbilityScoreIncrease:
-                    updated = sheet.WithChoice(choice.ChoiceId, ScoreIncrease(replay, sheet, choice, options));
+                    updated = sheet.WithChoice(choice.ChoiceId, ScoreIncrease(replay, sheet, choice, options, advised));
                     break;
 
                 default:
@@ -239,6 +254,8 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
                     {
                         Options = options,
                         Count = choice.Count,
+                        Default = choice.Count == 1 ? advised?[0] : null,
+                        Suggested = choice.Count == 1 ? null : advised,
                     };
                     // A selection can be valid on its own but conflict with another one (e.g. a skill obtained twice).
                     LocalizedText? conflict = null;
@@ -266,8 +283,12 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
         var abilities = options.Select(o => Enum.Parse<Ability>(o.Id)).ToList();
         var current = LocalizedText.Create(l => l.Pick("Valeurs actuelles : ", "Current scores: ")
             + string.Join(", ", abilities.Select(a => $"{RulesText.Abbreviation(a)[l]} {sheet.BaseAbilityScores[a]}")));
+        var needed = Pregenerated.OfClass(sheet.ClassId)?.BaseAbilityScores;
+        string? Usual(IEnumerable<CreationOption> among) =>
+            needed is null ? null : among.MaxBy(o => needed[Enum.Parse<Ability>(o.Id)])?.Id;
         var pattern = replay.Ask(new CreationQuestion(choice.Source, choice.Prompt, CreationInputKind.Choice)
             {
+                Default = "2-1",
                 Options = [new("2-1", T("+2 à l’une, +1 à une autre", "+2 to one, +1 to another")), new("1-1-1", T("+1 à chacune des trois", "+1 to all three"))],
                 Help = current,
             },
@@ -275,11 +296,12 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
         if (pattern == "1-1-1")
             return abilities.ToDictionary(a => a, _ => 1);
 
-        var plusTwo = replay.Ask(new CreationQuestion(choice.Source, T("Caractéristique recevant +2", "Ability receiving +2"), CreationInputKind.Choice) { Options = options, Help = current },
+        var plusTwo = replay.Ask(new CreationQuestion(choice.Source, T("Caractéristique recevant +2", "Ability receiving +2"), CreationInputKind.Choice) { Options = options, Default = Usual(options), Help = current },
             answer => answer.Count == 1 && options.Any(o => o.Id == answer[0]) ? answer[0] : null, sheet: sheet);
         var plusOne = replay.Ask(new CreationQuestion(choice.Source, T("Caractéristique recevant +1", "Ability receiving +1"), CreationInputKind.Choice)
             {
                 Options = options.Where(o => o.Id != plusTwo).ToList(),
+                Default = Usual(options.Where(o => o.Id != plusTwo)),
                 Help = current,
             },
             answer => answer.Count == 1 && answer[0] != plusTwo && options.Any(o => o.Id == answer[0]) ? answer[0] : null, sheet: sheet);
@@ -290,7 +312,7 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
     /// An Ability Score Improvement (2 points: +2 to one ability or +1 to two) or a single +1 (Grappler): one ability id per
     /// point. The options' descriptions are the current scores; an ability at the maximum is not offered.
     /// </summary>
-    private static List<string> ScoreIncrease(Replay replay, CharacterSheet sheet, PendingChoice choice, List<CreationOption> options)
+    private static List<string> ScoreIncrease(Replay replay, CharacterSheet sheet, PendingChoice choice, List<CreationOption> options, IReadOnlyList<string>? advised)
     {
         if (options.Count == 0)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Aucune option disponible pour : {choice.Prompt[l]}.", $"No option available for: {choice.Prompt[l]}.")));
@@ -300,34 +322,46 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
             answer => answer.Count == 1 && among.Any(o => o.Id == answer[0]) ? answer[0] : null;
 
         if (choice.Count == 1)
-            return [replay.Ask(new CreationQuestion(choice.Source, choice.Prompt, CreationInputKind.Choice) { Options = options, Help = current }, one(options), sheet: sheet)];
+            return [replay.Ask(new CreationQuestion(choice.Source, choice.Prompt, CreationInputKind.Choice) { Options = options, Default = advised?[0], Help = current }, one(options), sheet: sheet)];
 
         // +2 only to an ability that stays at 20 or less.
         var plusTwoOptions = options.Where(o => int.TryParse(o.Description?.English, out int score) && score <= 18).ToList();
+        var usualPattern = advised is [var first, var second] ? first == second ? "2" : "1-1" : null;
         var patterns = new List<CreationOption>();
         if (plusTwoOptions.Count > 0)
             patterns.Add(new("2", T("+2 à une caractéristique", "+2 to one ability score")));
         if (options.Count > 1)
             patterns.Add(new("1-1", T("+1 à deux caractéristiques", "+1 to two ability scores")));
-        var pattern = replay.Ask(new CreationQuestion(choice.Source, choice.Prompt, CreationInputKind.Choice) { Options = patterns, Help = current }, one(patterns), sheet: sheet);
+        var pattern = replay.Ask(new CreationQuestion(choice.Source, choice.Prompt, CreationInputKind.Choice) { Options = patterns, Default = patterns.FirstOrDefault(p => p.Id == usualPattern)?.Id, Help = current }, one(patterns), sheet: sheet);
         if (pattern == "2")
         {
-            var ability = replay.Ask(new CreationQuestion(choice.Source, T("Caractéristique recevant +2", "Ability receiving +2"), CreationInputKind.Choice) { Options = plusTwoOptions, Help = current },
+            var ability = replay.Ask(new CreationQuestion(choice.Source, T("Caractéristique recevant +2", "Ability receiving +2"), CreationInputKind.Choice) { Options = plusTwoOptions, Default = usualPattern == "2" ? plusTwoOptions.FirstOrDefault(o => o.Id == advised![0])?.Id : null, Help = current },
                 one(plusTwoOptions), sheet: sheet);
             return [ability, ability];
         }
-        var pair = replay.Ask(new CreationQuestion(choice.Source, T("Caractéristiques recevant +1", "Abilities receiving +1"), CreationInputKind.MultiChoice) { Options = options, Count = 2, Help = current },
+        var pair = replay.Ask(new CreationQuestion(choice.Source, T("Caractéristiques recevant +1", "Abilities receiving +1"), CreationInputKind.MultiChoice) { Options = options, Count = 2, Suggested = usualPattern == "1-1" ? advised : null, Help = current },
             answer => answer.Count == 2 && answer[0] != answer[1] && answer.All(a => options.Any(o => o.Id == a)) ? answer.ToList() : null,
             T("Choisissez deux caractéristiques différentes.", "Choose two different abilities."), sheet: sheet);
         return pair;
     }
 
+    /// <summary>What an option of a pending choice is for, when its name does not say it and its description neither.</summary>
+    private LocalizedText? Tooltip(PendingChoiceKind kind, string id) => kind switch
+    {
+        PendingChoiceKind.Skills or PendingChoiceKind.Expertise => CreationHelp.Of(Enum.Parse<Skill>(id)),
+        PendingChoiceKind.AbilityIncreases or PendingChoiceKind.AbilityScoreIncrease or PendingChoiceKind.SpellcastingAbility => CreationHelp.Of(Enum.Parse<Ability>(id)),
+        PendingChoiceKind.WeaponMastery when Catalog.Items[id] is WeaponDefinition { Mastery: { } mastery } => CreationHelp.Of(mastery),
+        _ => null,
+    };
+
     private static TItem Choose<TItem>(Replay replay, LocalizedText section, LocalizedText prompt, IReadOnlyList<TItem> items,
-        Func<TItem, string> id, Func<TItem, LocalizedText> label, Func<TItem, LocalizedText> description, CharacterSheet? sheet = null)
+        Func<TItem, string> id, Func<TItem, LocalizedText> label, Func<TItem, LocalizedText> description, CharacterSheet? sheet = null,
+        Func<TItem, LocalizedText?>? tooltip = null, string? usual = null)
     {
         var question = new CreationQuestion(section, prompt, CreationInputKind.Choice)
         {
-            Options = items.Select(i => new CreationOption(id(i), label(i), description(i))).ToList(),
+            Options = items.Select(i => new CreationOption(id(i), label(i), description(i)) { Tooltip = tooltip?.Invoke(i) }).ToList(),
+            Default = usual,
         };
         return replay.Ask(question, answer => answer.Count == 1 ? items.FirstOrDefault(i => id(i) == answer[0]) : default, sheet: sheet)!;
     }

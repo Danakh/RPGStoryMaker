@@ -55,6 +55,38 @@ public sealed class CharacterCreatorTests : IDisposable
         throw new InvalidOperationException("The creation never ends.");
     }
 
+    /// <summary>Every class is advised where its scores go, by placing them as by buying them, and its skills.</summary>
+    [Theory]
+    [InlineData("standard")]
+    [InlineData("pointbuy")]
+    public void EveryClass_IsAdvised_AndItsAdviceIsAccepted(string method)
+    {
+        foreach (var @class in Srd521System.Instance.Catalog.Classes.Values)
+        {
+            var advised = new List<string>();
+            var answers = Complete(question =>
+            {
+                Assert.All(question.Options.Where(_ => question.Kind is CreationInputKind.Assign or CreationInputKind.Numbers), o => Assert.NotNull(o.Tooltip));
+                if (question.Options.Any(o => o.Id == @class.Id))
+                {
+                    Assert.All(question.Options, o => Assert.NotNull(o.Tooltip));
+                    return [@class.Id];
+                }
+                if (question.Options.Any(o => o.Id == method))
+                    return [method];
+                if (question.Suggested is { } suggested)
+                {
+                    advised.Add(question.Prompt.English);
+                    return suggested;
+                }
+                return question.Default is { } usual ? [usual] : null;
+            });
+            var sheet = Assert.IsType<Srd521PlayerCharacter>(_store.Load(_creator.Create(answers).Id)).Sheet;
+            Assert.Equal(Pregenerated.OfClass(@class.Id)!.BaseAbilityScores, sheet.BaseAbilityScores);
+            Assert.Contains(advised, prompt => prompt.Contains("skill", StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
     [Fact]
     public void ACharacter_IsCreatedQuestionByQuestion()
     {

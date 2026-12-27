@@ -46,15 +46,26 @@ public sealed class ConsoleCreationWizard(TextReader input, TextWriter output, L
         switch (question.Kind)
         {
             case CreationInputKind.Text:
-                return [Read(prompt, text => text.Length > 0 ? text : null)];
+                if (question.Suggestions.Count == 0)
+                    return [Read(prompt, text => text.Length > 0 ? text : null)];
+                output.WriteLine();
+                output.WriteLine(T("Suggestions (entrez un numéro, ou votre propre texte) :", "Suggestions (enter a number, or your own text):"));
+                for (int i = 0; i < question.Suggestions.Count; i++)
+                    output.WriteLine($"  {i + 1}. {question.Suggestions[i][language]}");
+                return [Read(prompt, text => int.TryParse(text, out int number) && number >= 1 && number <= question.Suggestions.Count
+                    ? question.Suggestions[number - 1][language]
+                    : text.Length > 0 ? text : null)];
 
             case CreationInputKind.Choice:
                 return [Menu(prompt, question.Options, question.Default).Id];
 
             case CreationInputKind.MultiChoice:
                 PrintOptions(prompt, question.Options);
-                return Read(T($"Entrez {question.Count} numéros séparés par des espaces", $"Enter {question.Count} numbers separated by spaces"), text =>
+                var usual = question.Suggested?.Select(id => question.Options.ToList().FindIndex(o => o.Id == id) + 1).ToList();
+                return Read(T($"Entrez {question.Count} numéros séparés par des espaces", $"Enter {question.Count} numbers separated by spaces") + Usual(usual), text =>
                 {
+                    if (text.Length == 0 && question.Suggested is { } suggested)
+                        return suggested.ToList();
                     var indexes = text.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries).Select(p => int.TryParse(p, out var i) ? i : -1).ToList();
                     if (indexes.Count != question.Count || indexes.Distinct().Count() != indexes.Count || indexes.Any(i => i < 1 || i > question.Options.Count))
                         return Invalid<List<string>>(T($"{question.Count} numéros distincts entre 1 et {question.Options.Count} attendus",
@@ -64,20 +75,24 @@ public sealed class ConsoleCreationWizard(TextReader input, TextWriter output, L
 
             case CreationInputKind.Assign:
                 // Each value in turn goes to a slot not used yet; the last one takes the last slot.
+                PrintTooltips(question.Options);
                 var free = question.Options.ToList();
                 var slots = new List<string>();
-                foreach (var value in question.Values)
+                for (int i = 0; i < question.Values.Count; i++)
                 {
-                    var slot = free.Count == 1 ? free[0] : Menu($"{prompt} — {value}", free);
+                    var slot = free.Count == 1 ? free[0] : Menu($"{prompt} — {question.Values[i]}", free, question.Suggested?.ElementAtOrDefault(i), tooltips: false);
                     slots.Add(slot.Id);
                     free.Remove(slot);
                 }
                 return slots;
 
             case CreationInputKind.Numbers:
+                PrintTooltips(question.Options);
                 var order = string.Join(" ", question.Options.Select(o => o.Label[language]));
-                return Read($"{prompt} ({order})", text =>
+                return Read($"{prompt} ({order})" + Usual(question.Suggested), text =>
                 {
+                    if (text.Length == 0 && question.Suggested is { } suggested)
+                        return suggested.ToList();
                     var parts = text.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries);
                     return parts.Length == question.Options.Count && parts.All(p => int.TryParse(p, out _))
                         ? parts.ToList()
@@ -90,10 +105,13 @@ public sealed class ConsoleCreationWizard(TextReader input, TextWriter output, L
         }
     }
 
+    /// <summary>The answer an empty line gives, after the prompt.</summary>
+    private static string Usual<TValue>(IReadOnlyList<TValue>? answer) => answer is null ? "" : $" [{string.Join(" ", answer)}]";
+
     /// <param name="usual">Id of the option an empty line takes; null: none.</param>
-    private CreationOption Menu(string title, IReadOnlyList<CreationOption> options, string? usual = null)
+    private CreationOption Menu(string title, IReadOnlyList<CreationOption> options, string? usual = null, bool tooltips = true)
     {
-        PrintOptions(title, options);
+        PrintOptions(title, options, tooltips);
         int byDefault = options.ToList().FindIndex(o => o.Id == usual);
         return Read(T("Votre choix", "Your choice") + (byDefault < 0 ? "" : $" [{byDefault + 1}]"), text =>
             text.Length == 0 && byDefault >= 0 ? options[byDefault]
@@ -102,13 +120,22 @@ public sealed class ConsoleCreationWizard(TextReader input, TextWriter output, L
                 : Invalid<CreationOption>(T($"entrez un numéro entre 1 et {options.Count}", $"enter a number between 1 and {options.Count}")));
     }
 
-    private void PrintOptions(string title, IReadOnlyList<CreationOption> options)
+    /// <summary>What each option is for, once before a question that names them several times.</summary>
+    private void PrintTooltips(IReadOnlyList<CreationOption> options)
+    {
+        output.WriteLine();
+        foreach (var option in options)
+            if ((option.Tooltip ?? option.Description) is { } help)
+                output.WriteLine($"  {option.Label[language]} — {help[language]}");
+    }
+
+    private void PrintOptions(string title, IReadOnlyList<CreationOption> options, bool tooltips = true)
     {
         output.WriteLine();
         output.WriteLine($"{title}{T(" :", ":")}");
         for (int i = 0; i < options.Count; i++)
         {
-            var details = options[i].Description?[language];
+            var details = (options[i].Description ?? (tooltips ? options[i].Tooltip : null))?[language];
             output.WriteLine($"  {i + 1}. {options[i].Label[language]}{(string.IsNullOrEmpty(details) ? "" : $" — {details}")}");
         }
     }

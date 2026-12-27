@@ -1164,6 +1164,91 @@ label.option {
         padding-left: 1.6rem;
     }
 
+/* An option and its "?" beside it; the explanation unfolds under the row. */
+.option-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+    .option-row > .option {
+        flex: 1;
+        min-width: 0;
+    }
+
+.tip-host {
+    position: relative;
+}
+
+.info-tip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.3rem;
+    height: 1.3rem;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 0.8rem;
+    cursor: help;
+}
+
+    .info-tip:hover, .info-tip:focus {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+
+.info-tip-text {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 20;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(100%, 32rem);
+    max-height: 20rem;
+    overflow-y: auto;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--accent);
+    border-radius: 0.3rem;
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 0.85rem;
+    font-weight: normal;
+    text-align: left;
+    white-space: pre-line;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+}
+
+    .info-tip:hover + .info-tip-text, .info-tip:focus + .info-tip-text, .info-tip-text:hover {
+        display: block;
+    }
+
+.assign-legend {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    list-style: none;
+}
+
+.suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+}
+
+    .suggestions button {
+        text-align: left;
+    }
+
 .assign-table {
     margin-bottom: 0.75rem;
 }

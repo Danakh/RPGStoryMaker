@@ -19,7 +19,11 @@ public enum CreationInputKind
     Numbers,
 }
 
-public sealed record CreationOption(string Id, LocalizedText Label, LocalizedText? Description = null);
+public sealed record CreationOption(string Id, LocalizedText Label, LocalizedText? Description = null)
+{
+    /// <summary>What the option is for, for a player who does not know the rules: shown on demand, unlike <see cref="Description"/>.</summary>
+    public LocalizedText? Tooltip { get; init; }
+}
 
 /// <param name="Section">Step of the creation, e.g. "Class".</param>
 public sealed record CreationQuestion(LocalizedText Section, LocalizedText Prompt, CreationInputKind Kind)
@@ -31,6 +35,15 @@ public sealed record CreationQuestion(LocalizedText Section, LocalizedText Promp
 
     /// <summary>Id of the option proposed by default (<see cref="CreationInputKind.Choice"/>), shown as such; null: none.</summary>
     public string? Default { get; init; }
+
+    /// <summary>Answers proposed to a <see cref="CreationInputKind.Text"/>: the player takes one, changes it or writes their own.</summary>
+    public IReadOnlyList<LocalizedText> Suggestions { get; init; } = [];
+
+    /// <summary>
+    /// A sensible answer to a <see cref="CreationInputKind.MultiChoice"/>, <see cref="CreationInputKind.Assign"/> or
+    /// <see cref="CreationInputKind.Numbers"/>, in the form of its answer: the inputs start from it. Null: none.
+    /// </summary>
+    public IReadOnlyList<string>? Suggested { get; init; }
 
     /// <summary>Values to place (<see cref="CreationInputKind.Assign"/>).</summary>
     public IReadOnlyList<string> Values { get; init; } = [];

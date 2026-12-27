@@ -72,12 +72,13 @@ public sealed record HeroOrigin(HeroOriginKind Kind, string? Detail = null)
         return kind switch
         {
             HeroOriginKind.Transported => new(kind, Text(new("Où est-il arrivé ?", "Where did they arrive?"),
-                new("Un lieu en quelques mots : une clairière à l'aube, une ruelle un jour de marché…", "A place in a few words: a clearing at dawn, an alley on market day…"))),
-            HeroOriginKind.Summoned => new(kind, Text(new("Qui l'a invoqué, et pourquoi ?", "Who summoned them, and why?"), SummonedWarning)),
+                new("Un lieu en quelques mots : une clairière à l'aube, une ruelle un jour de marché…", "A place in a few words: a clearing at dawn, an alley on market day…"), CreationSuggestions.Arrivals)),
+            HeroOriginKind.Summoned => new(kind, Text(new("Qui l'a invoqué, et pourquoi ?", "Who summoned them, and why?"), SummonedWarning, CreationSuggestions.Summoners)),
             _ => new(kind),
         };
 
-        string Text(LocalizedText prompt, LocalizedText help) => replay.Answer(new(section, prompt, CreationInputKind.Text) { Help = help }, sheet: sheet)[0].Trim();
+        string Text(LocalizedText prompt, LocalizedText help, IReadOnlyList<LocalizedText> suggestions) =>
+            replay.Answer(new(section, prompt, CreationInputKind.Text) { Help = help, Suggestions = suggestions }, sheet: sheet)[0].Trim();
     }
 
     private static string IdOf(HeroOriginKind kind) => kind.ToString().ToLowerInvariant();
