@@ -56,6 +56,8 @@ public static class AutoPlayRole
     public const string Narration = "narration";
     /// <summary>The suggestions an answer left empty, asked for alone.</summary>
     public const string Suggestions = "suggestions";
+    /// <summary>What the player attempts, sorted by kind for the nets.</summary>
+    public const string Intents = "intents";
     /// <summary>The "forgotten rewards" call when leaving a scene.</summary>
     public const string Rewards = "rewards";
     /// <summary>A scene or chapter summary.</summary>

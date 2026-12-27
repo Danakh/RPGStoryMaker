@@ -865,10 +865,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// when the sentence also moves the character. A fight started by the answer covers it (spells are cast with the fight's
     /// commands).
     /// </summary>
-    public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining)
+    public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmIntent>? intents = null)
     {
         var words = Words(playerInput);
-        if (ForgottenRest(playerInput, actions, remaining) is { } rest)
+        if (ForgottenRest(playerInput, actions, remaining, intents) is { } rest)
             return rest;
         var companions = Group.LivingCompanions.Select(c => c.Character).ToList();
         if (companions.Count == 0)
@@ -962,7 +962,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// A rest the player announces and the answer misses (<see cref="RestIntent"/>), while a Short Rest gives something back to
     /// the party: Hit Points, a feature's uses, Hit Point Dice.
     /// </summary>
-    private LocalizedText? ForgottenRest(string input, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining) => RestIntent.Missed(input, actions, remaining,
+    private LocalizedText? ForgottenRest(string input, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmIntent>? intents) => RestIntent.Missed(input, intents, actions, remaining,
         isNight: a => ParseRest(a.GetString("kind")) is { } kind ? kind == RestKind.Long : null,
         recovers: PartyMembers.Any(m => m.Sheet.CurrentHitPoints < m.Stats().MaxHitPoints || m.Sheet.ExpendedHitDice != 0 || m.Sheet.ExpendedUses.Values.Any(v => v != 0))) switch
     {

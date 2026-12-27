@@ -35,6 +35,11 @@ public sealed record GameEngineOptions
     /// </summary>
     public bool CheckSceneRewards { get; init; }
     /// <summary>
+    /// Before the nets look at an answer to the player, a short extra call has the GM's model sort what the player attempts by kind
+    /// (<see cref="Rules.GmIntent"/>), so that they read no words for rests and items. Off: they read the words.
+    /// </summary>
+    public bool ReadIntents { get; init; }
+    /// <summary>
     /// Read-only MCP servers over the game's world (e.g. <c>rpg mcp world &lt;game&gt;</c>) offered to the GM when its provider
     /// supports tools (Claude Code); the GM prompt then tells it how to use them. Empty: none.
     /// </summary>

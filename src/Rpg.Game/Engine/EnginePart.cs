@@ -52,6 +52,7 @@ internal abstract class EnginePart(GameEngine engine)
     protected AnswerReader Reader => Engine.Reader;
     protected AnswerNets Nets => Engine.Nets;
     protected NarrationJudge Judge => Engine.Judge;
+    protected IntentReader Intents => Engine.Intents;
     protected AnswerApplier Applier => Engine.Applier;
     protected RollResolver Rolls => Engine.Rolls;
     protected EncounterRunner Fights => Engine.Fights;

@@ -1,3 +1,4 @@
+using Rpg.Game.GameMaster;
 using Rpg.Localization;
 
 namespace Rpg.Game.Rules;
@@ -13,8 +14,10 @@ public enum MissedRest
 }
 
 /// <summary>
-/// Rests announced in a player's input, in either language and often without the word ("je panse mes blessures", "I go to bed").
-/// Small models narrate them and forget the action. The rule system says what a rest is worth and words the remark.
+/// Rests announced in a player's input. Small models narrate them and forget the action. They are read in the kinds of
+/// what the input attempts (<see cref="GmIntent.Rest"/>, <see cref="GmIntent.Sleep"/>); when not known, in its words, in
+/// either language ("je panse mes blessures", "I go to bed"), which mistakes "lay the dead to rest" for one. The rule system says
+/// what a rest is worth and words the remark.
 /// </summary>
 public static class RestIntent
 {
@@ -47,12 +50,23 @@ public static class RestIntent
     /// started by the answer, covers it. A night counts even when nothing is to be recovered (its hours pass), except one still
     /// to come ("a drink before going to bed").
     /// </summary>
+    /// <param name="intents">What the input attempts, by kind: read instead of its words when known (null: not known).</param>
     /// <param name="isNight">Whether a rest action is a night's sleep; null when the action's rest is unknown.</param>
     /// <param name="recovers">Whether a short break would give something back to the party now.</param>
-    public static MissedRest Missed(string input, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, Func<GmAction, bool?> isNight, bool recovers)
+    public static MissedRest Missed(string input, IReadOnlyList<GmIntent>? intents, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, Func<GmAction, bool?> isNight, bool recovers)
     {
-        var words = TextKeys.Words(input).ToArray();
         var rests = actions.Where(a => a.Type == GmActionNames.Rest).Select(isNight).ToList();
+        if (intents is not null)
+        {
+            var announced = intents.Where(i => i.Kind is GmIntent.Rest or GmIntent.Sleep).ToList();
+            bool sleeps = announced.Any(i => i.Kind == GmIntent.Sleep);
+            if (sleeps && rests.Contains(false) && !rests.Contains(true))
+                return MissedRest.NightTakenAsBreak;
+            return announced.Count == 0 || actions.Any(a => a.Type is GmActionNames.Rest or GmActionNames.StartCombat)
+                || announced.All(i => remaining.Any(r => Likeness.ComesFrom(i.Text, r))) || !sleeps && !recovers
+                    ? MissedRest.None : MissedRest.Forgotten;
+        }
+        var words = TextKeys.Words(input).ToArray();
         if (words.Any(SleepWords.Contains) && rests.Contains(false) && !rests.Contains(true))
             return MissedRest.NightTakenAsBreak;
         if (!Announces(words) || actions.Any(a => a.Type is GmActionNames.Rest or GmActionNames.StartCombat) || remaining.Any(r => Announces([.. TextKeys.Words(r)])))

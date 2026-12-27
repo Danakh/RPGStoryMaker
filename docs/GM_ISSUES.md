@@ -106,6 +106,10 @@ A wrong remark is not harmless: the GM obeyed 30 of the 43 wrong ones about NPCs
 
 **Kinds given by the model instead** (trial of 2026-12-27, Qwen4 35B A3B, thinking off, temperature 0, one input per call): each intent of the player's input with a kind from a closed list (go, talk, search, take, give, rest, cast, use, attack, other). 164 inputs (70 that had triggered a net, 50 at random, 28 of the French bench, 16 written for the trial), labelled by hand beforehand for four kinds, doubtful ones set aside: rest, give, take and go **found 62 times out of 63, 3 wrong**. The net on rests had sent back 17 of these inputs wrongly ("lay the dead to rest", "ask Giles where he means to spend the night"): none is a rest for the model. Errors: "We make camp for the night" is "other"; "show the silver medal" and "lay the dead to rest with the chalice" are "give"; « Le garçon attendra » is a rest. French is as good as English (20 out of 20, 1 wrong). Limits: a short prompt with this single task, not the GM's; one reader; what the narration does (who goes along at the end) was not tried.
 
+**The kinds inside the GM's answer: worse** (English bench of 2026-12-27, Qwen4 35B A3B, Sonnet as judge, 6 cases out of 8, one game per case and version; `intents` as `{text, kind}`, fingerprint `6c3758baa1d5`, against plain texts, `e055149ecbea`): **2.69 against 3.03**, lower in 5 cases, equal in 1. Rules 2.83 against 3.50, continuity 1.67 against 2.33, NPCs and agency 0.33 lower, scenario and writing equal. The kinds themselves were nearly all right. Taken out of the prompt the same day.
+
+**The kinds in a call of their own** (`IntentReader`, option `ReadIntents`, off by default): the GM's prompt does not change. With the engine's own list (rest and sleep told apart), 54 of the 164 inputs above, every rest and item among them: all 31 rests, gifts and takings found, none wrong; one night (« Je m'allonge près du feu jusqu'à l'aube ») is taken for a break. The call reads ≈ 25 new tokens and writes ≈ 22; the GM's prompt stays in the cache of `llama-server` (8 times out of 8 with a fixed prompt of 13,000 to 20,000 tokens growing between the calls). One game played with it (`elsewhere-npc-en`, not graded: same prompt as before): 9 inputs sorted, 2.7 s each (median), no net fired. Measured with four games open beside, the graphics card full; to be measured on a free one.
+
 ### The model declines its own suggestion
 
 | Problem | Model | Lead |
@@ -117,6 +121,7 @@ A wrong remark is not harmless: the GM obeyed 30 of the 43 wrong ones about NPCs
 | Problem | Model | Lead |
 |---|---|---|
 | Generic escort: the last scene's choice made in the player's place (the receiver already knows of the sham robbery, the reward of the truth is given while the player was asking the companion to look around) | Qwen4 35B A3B (`q1`) | The engine cannot tell who chose; to see whether it comes back |
+| The wrong planned check named for an action that has its own: "Sneak toward Toby while they bicker" rolls "Stealing the chalice from Grisk's neck" (Sleight of Hand) instead of "Sneaking up to Toby and freeing him" (Stealth), and the theft is narrated (`willowford-shrine`) | Qwen4 35B A3B (more than half of the time in the bench games up to 2026-12-27), Gemma 4 12B and 26B, Qwen3-14B (every time); Haiku, Sonnet and Muse name the right one | None yet. Both checks are on the same list, one line apart; `check` is chosen before the narration |
 | "An hour tending their wounds" without a short rest | Qwen3-14B | The `AnnouncesRest` safety net covers the player's input, not a duration narrated by the GM: extend it to the narration |
 
 ## 2. Fixed, to check in a real game

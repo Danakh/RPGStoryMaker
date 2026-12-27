@@ -102,6 +102,31 @@ public abstract class RuleSystemContract
         Assert.NotNull(hero.Validate(Action(GmActionNames.TakeItem, new { item = "old key", quantity = 3 })));
     }
 
+    /// <summary>
+    /// The kinds of the intents say whether the player rests, whatever the words: "lay the dead to rest" and "where he means to
+    /// spend the night" were taken for rests 17 times in saved games.
+    /// </summary>
+    [Fact]
+    public void ARest_IsReadInTheKindsOfTheIntents_NotInTheWords()
+    {
+        var party = PartyOf(Hero(hurt: true));
+
+        Assert.Null(party.MissedIntent("Go down into the crypt to lay the dead to rest", [], [], [new("go down into the crypt", GmIntent.Go), new("lay the dead to rest", GmIntent.Other)]));
+        Assert.Null(party.MissedIntent("Ask Giles where he means to spend the night", [], [], [new("ask Giles where he sleeps", GmIntent.Talk)]));
+        // Words no list holds, a rest all the same.
+        GmIntent[] nap = [new("fermer les yeux un moment", GmIntent.Rest)];
+        Assert.NotNull(party.MissedIntent("Je ferme les yeux un moment, adossé au mur.", [], [], nap));
+        Assert.Null(party.MissedIntent("Je ferme les yeux un moment, adossé au mur.", [RestAction(night: false)], [], nap));
+        Assert.Null(party.MissedIntent("Je ferme les yeux un moment, adossé au mur.", [], ["fermer les yeux un moment"], nap));
+        GmIntent[] night = [new("make camp until dawn", GmIntent.Sleep)];
+        Assert.NotNull(party.MissedIntent("We make camp until dawn.", [RestAction(night: false)], [], night));
+        Assert.Null(party.MissedIntent("We make camp until dawn.", [RestAction(night: true)], [], night));
+        // A night passes even when nothing is to be recovered, a short rest is not asked for.
+        var whole = PartyOf(Hero(hurt: false));
+        Assert.NotNull(whole.MissedIntent("We make camp until dawn.", [], [], night));
+        Assert.Null(whole.MissedIntent("Je ferme les yeux un moment, adossé au mur.", [], [], nap));
+    }
+
     /// <summary>"Rations (x3)" adds three rations to those carried, not a new item; a place keeps the count it was left with.</summary>
     [Fact]
     public void ACountInTheNameOfAnItem_IsAQuantity()

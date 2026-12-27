@@ -192,6 +192,31 @@ public class PartyAndItemsTests
         Assert.Null(ContinuityChecks.Missed(input, new GmResponse(narration, []), [], world, []));
     }
 
+    /// <summary>With the kinds of the intents, an item given or taken is not looked for in the words of the input.</summary>
+    [Fact]
+    public void AnItemGivenOrTaken_IsReadInTheKindsOfTheIntents()
+    {
+        var world = NewWorld();
+        IReadOnlyList<LocalizedText> carried = [new("Médaille d'argent", "Silver Medal"), new("Calice d'argent", "Silver Chalice"), new("Registre du sceau", "Register of the Seal")];
+        LocalizedText? Check(string input, string text, string kind, params GmAction[] actions) =>
+            ContinuityChecks.Missed(input, new GmResponse("…", actions), actions, world, carried, intents: [new(text, kind)]);
+
+        // The item named best, not the first one sharing a word.
+        Assert.Contains("\"Silver Chalice\"", Check("Put the silver chalice back on the altar", "put the silver chalice back", GmIntent.Give)?.English);
+        Assert.Contains("\"Silver Chalice\"", Check("I let the chalice slip into the well", "let the chalice fall", GmIntent.Give)?.English);
+        Assert.Null(Check("Put the silver chalice back on the altar", "put the silver chalice back", GmIntent.Give,
+            Action(WorldActions.LeaveItem, new { item = "Silver Chalice", quantity = 1, where = "" })));
+        // Sentences of saved games the words took for a gift.
+        Assert.Null(Check("Step closer to the broken seal to place the key", "look at the seal", GmIntent.Search));
+        Assert.Null(Check("Show the silver medal on your chest, set to be taken for a follower", "show the medal", GmIntent.Talk));
+        // Nothing carried is named: nothing to say.
+        Assert.Null(Check("Give the sergeant the watchword", "give the watchword", GmIntent.Give));
+
+        world.CurrentLocation!.Items.Add(new PlacedItem("Lanterne de cuivre"));
+        Assert.StartsWith("le joueur reprend « Lanterne de cuivre »", Check("La lanterne me servira encore.", "emporter la lanterne", GmIntent.Take)?.French);
+        Assert.Null(Check("Je prends le temps de regarder la lanterne.", "regarder la lanterne", GmIntent.Search));
+    }
+
     [Fact]
     public void AnItemPutDownOverThere_WaitsForTheNextScene()
     {

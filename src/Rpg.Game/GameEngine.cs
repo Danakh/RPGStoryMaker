@@ -66,6 +66,7 @@ public sealed class GameEngine
         Reader = new AnswerReader(this);
         Nets = new AnswerNets(this);
         Judge = new NarrationJudge(this);
+        Intents = new IntentReader(this);
         Applier = new AnswerApplier(this);
         Rolls = new RollResolver(this);
         Fights = new EncounterRunner(this);
@@ -110,6 +111,7 @@ public sealed class GameEngine
     internal AnswerReader Reader { get; }
     internal AnswerNets Nets { get; }
     internal NarrationJudge Judge { get; }
+    internal IntentReader Intents { get; }
     internal AnswerApplier Applier { get; }
     internal RollResolver Rolls { get; }
     internal EncounterRunner Fights { get; }

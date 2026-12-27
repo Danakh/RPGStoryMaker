@@ -15,8 +15,11 @@ namespace Rpg.Game.Engine;
 /// </summary>
 internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
 {
-    /// <summary>A GM answer under check: the answer, the player input it answers (null: none, or a narration-only call).</summary>
-    public sealed record AnswerContext(GmResponse Answer, string? PlayerInput, bool NarrationOnly);
+    /// <summary>
+    /// A GM answer under check: the answer, the player input it answers (null: none, or a narration-only call) and what that
+    /// input attempts, by kind (<see cref="IntentReader"/>; null: not known, the nets read the words).
+    /// </summary>
+    public sealed record AnswerContext(GmResponse Answer, string? PlayerInput, bool NarrationOnly, IReadOnlyList<GmIntent>? Intents = null);
 
     /// <summary>
     /// A net: a deterministic check of an otherwise valid GM answer, which sends it back once with what it found (the GM may
@@ -44,7 +47,7 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         // A part of the player's input the rule system sees forgotten (a spell named, a rest announced…); what a service
         // bought in the answer gives (the inn's night) counts as done.
         new(GmAnswerRejected.MissedIntent, c => c.PlayerInput is null ? null
-            : PartyRules.MissedIntent(c.PlayerInput, Trading.WithServiceEffects(Reader.DecidedActions(c.Answer)).Actions, c.Answer.Remaining ?? [])?[Language]),
+            : PartyRules.MissedIntent(c.PlayerInput, Trading.WithServiceEffects(Reader.DecidedActions(c.Answer)).Actions, c.Answer.Remaining ?? [], c.Intents)?[Language]),
         new(GmAnswerRejected.RepeatedReward, c => c.NarrationOnly ? null : RepeatsPlannedReward(c.Answer)),
         new(GmAnswerRejected.RepeatedReward, c => c.NarrationOnly ? null : RepeatsHirePrice(c.Answer)),
         new(GmAnswerRejected.RepeatedFight, c =>
@@ -64,7 +67,7 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         new(GmAnswerRejected.Continuity, c => c.NarrationOnly ? null : RepeatedGift(c.Answer)),
         new(GmAnswerRejected.QuestPaid, c => c.NarrationOnly ? null : QuestPaid(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.PlayerInput is null ? null
-            : ContinuityChecks.Missed(c.PlayerInput, c.Answer, Reader.DerivedActions(c.Answer), Session.World, PartyCarriedItems, Reader.Leaves(c.Answer))?[Language]),
+            : ContinuityChecks.Missed(c.PlayerInput, c.Answer, Reader.DerivedActions(c.Answer), Session.World, PartyCarriedItems, Reader.Leaves(c.Answer), c.Intents)?[Language]),
         new(GmAnswerRejected.MissedSceneChange, c => c.NarrationOnly || Adventure is null || AdventureActions.IsGivenUp(c.Answer.Scene) || Detours.CanGenerateScene && AdventureActions.IsOffScript(c.Answer.Scene)
             || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type))
             // A scene change asked along with the rolls happens once their result is narrated (PendingScene).

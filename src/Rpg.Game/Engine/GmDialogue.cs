@@ -165,7 +165,8 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
                 if (!netsRan && attempt <= Options.MaxCorrections && errors.Count == 0)
                 {
                     netsRan = true;
-                    var answer = new AnswerNets.AnswerContext(parsed, playerInput, narrationOnly);
+                    var answer = new AnswerNets.AnswerContext(parsed, playerInput, narrationOnly,
+                        playerInput is null ? null : await Intents.ReadAsync(playerInput, cancellationToken));
                     foreach (var check in Nets.FirstAnswerChecks)
                     {
                         if (check.Check(answer) is not { } found)

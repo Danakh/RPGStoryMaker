@@ -65,8 +65,9 @@ public static partial class ContinuityChecks
     /// <param name="carried">What the character carries (<see cref="IPlayerCharacter.CarriedItems"/>).</param>
     /// <param name="leaving">The answer takes the character to another adventure scene or place: what the player means to do
     /// with an item over there waits for the next scene (small models narrate it in the departing answer).</param>
+    /// <param name="intents">What the input attempts, by kind: read instead of its words when known.</param>
     public static LocalizedText? Missed(string playerInput, GmResponse answer, IReadOnlyList<GmAction> actions, WorldState world,
-        IReadOnlyList<LocalizedText> carried, bool leaving = false)
+        IReadOnlyList<LocalizedText> carried, bool leaving = false, IReadOnlyList<GmIntent>? intents = null)
     {
         var input = Sentences(playerInput);
         var ordered = SentenceSplit().Split(playerInput).Select(t => Words(t).ToList()).Where(t => t.Count > 0).ToList();
@@ -76,33 +77,39 @@ public static partial class ContinuityChecks
 
         // An item the player puts down or gives away, still on the sheet. Not when the player asks someone ("Ask Thorin where
         // he would lay the caltrops", "Proposer à Varek de poser sa lance"): a question or a request is no gesture.
+        // With the kinds of the intents, none of this is read in the words: the item named by an intent to part with something.
         bool request = Words(playerInput).Take(2).Any(RequestWords.Contains);
         // Words of NPCs' names do not name an item ("Letter of introduction to Sister Ysolde" and "Give Sister Ysolde the names").
         var npcWords = world.Npcs.SelectMany(n => Words(n.Name)).ToHashSet(StringComparer.Ordinal);
-        foreach (var item in request ? [] : carried)
+        if (intents is not null)
+        {
+            foreach (var intent in intents.Where(i => i.Kind == GmIntent.Give))
+                if (NamedIn(intent.Text, carried, i => ItemWords(i.French).Concat(ItemWords(i.English)).Except(npcWords)) is { } given
+                    && !Handled(ItemWords(given.French).Concat(ItemWords(given.English)).Except(npcWords)))
+                    return Parted(given, leaving);
+        }
+        else foreach (var item in request ? [] : carried)
         {
             var words = ItemWords(item.French).Concat(ItemWords(item.English)).Distinct().Where(w => !npcWords.Contains(w)).ToList();
             // A word of the item that is itself a drop word does not name it ("I set out" is not about the Gaming Set).
             if (words.Count > 0 && ordered.Any(s => Drops(s) && words.Any(w => !DropWords.Contains(w) && NamesItem(s, w))) && !Handled(words))
-                return leaving
-                    ? LocalizedText.Create(l => l.Pick(
-                        $"le joueur veut se séparer de « {item[l]} », mais ta réponse emmène le personnage ailleurs : arrête ta narration au départ et mets ce qu'il fera de « {item[l]} » là-bas dans « remaining » (le moteur te donnera ensuite la scène suivante, où tu le raconteras avec l'action qui le lui retire). Ne le pose pas ici (pas de {WorldActions.LeaveItem}), sauf si le joueur dit bien le laisser ici avant de partir. S'il le garde, renvoie ta réponse telle quelle.",
-                        $"the player means to part with \"{item[l]}\", but your answer takes the character elsewhere: stop your narration at the departure and put what they will do with \"{item[l]}\" over there in \"remaining\" (the engine will then give you the next scene, where you narrate it with the action that takes it away). Do not put it down here (no {WorldActions.LeaveItem}), unless the player does say they leave it here before going. If they keep it, send your answer again unchanged."))
-                    : LocalizedText.Create(l => l.Pick(
-                    $"le joueur se sépare de « {item[l]} » (posé, replacé, donné…) mais aucune action ne le lui retire : ajoute {WorldActions.LeaveItem} s'il reste dans le lieu, ou l'action des règles qui retire un objet s'il est donné, perdu ou consommé (ou mets-le dans « remaining »). S'il le garde, renvoie ta réponse telle quelle.",
-                    $"the player parts with \"{item[l]}\" (put down, put back, given…) but no action takes it away: add {WorldActions.LeaveItem} if it stays at the place, or the rules' action that removes an item if it is given away, lost or used up (or put it in \"remaining\"). If they keep it, send your answer again unchanged."));
+                return Parted(item, leaving);
         }
 
         // An item left here that the player takes back.
         if (world.CurrentLocation is { } here)
-            foreach (var item in here.Items.Where(i => !i.Hidden && !GmPrompts.IsCarried(world, i)))
-            {
-                var words = ItemWords(item.Name).ToList();
-                if (words.Count > 0 && input.Any(s => s.Overlaps(TakeWords) && words.Any(s.Contains)) && !Handled(words))
-                    return LocalizedText.Create(l => l.Pick(
-                        $"le joueur reprend « {item.Name} », laissé ici : ajoute {WorldActions.PickUpItem} (ou mets-le dans « remaining »). S'il ne le prend pas, renvoie ta réponse telle quelle.",
-                        $"the player takes back \"{item.Name}\", left here: add {WorldActions.PickUpItem} (or put it in \"remaining\"). If they do not take it, send your answer again unchanged."));
-            }
+        {
+            var lying = here.Items.Where(i => !i.Hidden && !GmPrompts.IsCarried(world, i)).ToList();
+            var taken = intents is not null
+                ? intents.Where(i => i.Kind == GmIntent.Take).Select(i => NamedIn(i.Text, lying, item => ItemWords(item.Name))).OfType<PlacedItem>()
+                    .FirstOrDefault(item => !Handled(ItemWords(item.Name)))
+                : lying.FirstOrDefault(item => ItemWords(item.Name).ToList() is { Count: > 0 } words
+                    && input.Any(s => s.Overlaps(TakeWords) && words.Any(s.Contains)) && !Handled(words));
+            if (taken is not null)
+                return LocalizedText.Create(l => l.Pick(
+                    $"le joueur reprend « {taken.Name} », laissé ici : ajoute {WorldActions.PickUpItem} (ou mets-le dans « remaining »). S'il ne le prend pas, renvoie ta réponse telle quelle.",
+                    $"the player takes back \"{taken.Name}\", left here: add {WorldActions.PickUpItem} (or put it in \"remaining\"). If they do not take it, send your answer again unchanged."));
+        }
 
         // An item left at another place that the narration has the character find, take or hold here.
         if (world.CurrentLocation is { } current)
@@ -124,6 +131,27 @@ public static partial class ContinuityChecks
                 }
         }
         return null;
+    }
+
+    /// <summary>The remark for an item the player parts with, still on the sheet.</summary>
+    private static LocalizedText Parted(LocalizedText item, bool leaving) => leaving
+        ? LocalizedText.Create(l => l.Pick(
+            $"le joueur veut se séparer de « {item[l]} », mais ta réponse emmène le personnage ailleurs : arrête ta narration au départ et mets ce qu'il fera de « {item[l]} » là-bas dans « remaining » (le moteur te donnera ensuite la scène suivante, où tu le raconteras avec l'action qui le lui retire). Ne le pose pas ici (pas de {WorldActions.LeaveItem}), sauf si le joueur dit bien le laisser ici avant de partir. S'il le garde, renvoie ta réponse telle quelle.",
+            $"the player means to part with \"{item[l]}\", but your answer takes the character elsewhere: stop your narration at the departure and put what they will do with \"{item[l]}\" over there in \"remaining\" (the engine will then give you the next scene, where you narrate it with the action that takes it away). Do not put it down here (no {WorldActions.LeaveItem}), unless the player does say they leave it here before going. If they keep it, send your answer again unchanged."))
+        : LocalizedText.Create(l => l.Pick(
+            $"le joueur se sépare de « {item[l]} » (posé, replacé, donné…) mais aucune action ne le lui retire : ajoute {WorldActions.LeaveItem} s'il reste dans le lieu, ou l'action des règles qui retire un objet s'il est donné, perdu ou consommé (ou mets-le dans « remaining »). S'il le garde, renvoie ta réponse telle quelle.",
+            $"the player parts with \"{item[l]}\" (put down, put back, given…) but no action takes it away: add {WorldActions.LeaveItem} if it stays at the place, or the rules' action that removes an item if it is given away, lost or used up (or put it in \"remaining\"). If they keep it, send your answer again unchanged."));
+
+    /// <summary>
+    /// The item of <paramref name="items"/> that <paramref name="text"/> names best: the most of its words, then the fewest words
+    /// left out ("the silver chalice" is the Silver Chalice, neither the Silver Medal nor the Oak-Leaf Chalice). Null: none.
+    /// </summary>
+    private static T? NamedIn<T>(string text, IEnumerable<T> items, Func<T, IEnumerable<string>> words) where T : class
+    {
+        var said = Words(text).ToHashSet(StringComparer.Ordinal);
+        return items.Select(item => (Item: item, Words: words(item).ToHashSet(StringComparer.Ordinal)))
+            .Select(x => (x.Item, Named: x.Words.Count(said.Contains), x.Words.Count))
+            .Where(x => x.Named > 0).OrderByDescending(x => x.Named).ThenBy(x => x.Count).Select(x => x.Item).FirstOrDefault();
     }
 
     /// <summary>Words of a move toward or away from a place (a departure narrated), in either language.</summary>
