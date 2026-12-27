@@ -40,7 +40,7 @@ public class IntentReaderTests
         // The opening has no player input to sort; the correction is not sorted again.
         Assert.Equal(4, provider.Requests.Count);
         var asked = provider.Requests[2];
-        Assert.Equal((IntentReader.Schema.Name, 0d), (asked.JsonSchema!.Name, asked.Temperature));
+        Assert.Equal((IntentReader.SchemaName, 0d), (asked.JsonSchema!.Name, asked.Temperature));
         Assert.Equal(["Le calice retrouve l'autel."], asked.Messages.Skip(1).Select(m => m.Content));
         Assert.Equal([GmAnswerRejected.Continuity], Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>()).Nets);
         Assert.Contains("Calice d'argent", provider.Requests[3].Messages[^1].Content);
@@ -73,17 +73,31 @@ public class IntentReaderTests
     public void Parse_WantsATextAndAKnownKindEverywhere()
     {
         Assert.Equal([new GmIntent("sortir", GmIntent.Go), new GmIntent("parler à Bob", GmIntent.Talk)],
-            IntentReader.Parse("""```json { "intents": [{ "text": " sortir ", "kind": "go" }, { "text": "parler à Bob", "kind": "talk" }] } ```"""));
+            IntentReader.Parse("""```json { "intents": [{ "text": " sortir ", "kind": "go" }, { "text": "parler à Bob", "kind": "talk" }] } ```""", ["Ana"]));
         foreach (var unreadable in new[] { "", "non", "{ }", """{ "intents": [] }""", """{ "intents": ["sortir"] }""", """{ "intents": "sortir" }""",
             """{ "intents": [{ "text": "rire", "kind": "laugh" }] }""", """{ "intents": [{ "text": "", "kind": "go" }] }""", """{ "intents": [{ "text": 3, "kind": "go" }] }""" })
-            Assert.Null(IntentReader.Parse(unreadable));
+            Assert.Null(IntentReader.Parse(unreadable, ["Ana"]));
     }
 
     [Fact]
     public void TheInstructions_NameEveryKind_InBothLanguages()
     {
         foreach (var l in new[] { Language.French, Language.English })
-            Assert.All(GmIntent.Kinds, k => Assert.Contains($"- {k.Kind}: {k.Meaning[l]}", IntentReader.Instructions(l)));
-        Assert.Equal(AutoPlayRole.Intents, AutoPlayRecorder.RoleOf(new LlmRequest([]) { JsonSchema = IntentReader.Schema }));
+            Assert.All(GmIntent.Kinds, k => Assert.Contains($"- {k.Kind}: {k.Meaning[l]}", IntentReader.Instructions(l, ["Ana"])));
+        Assert.Equal(AutoPlayRole.Intents, AutoPlayRecorder.RoleOf(new LlmRequest([]) { JsonSchema = IntentReader.Schema(["Ana"]) }));
+    }
+
+    [Fact]
+    public void WithCompanions_TheAnswerSaysWhoActs()
+    {
+        string[] party = ["Ana", "Mira Vell"];
+
+        Assert.Contains("\"by\":{\"type\":\"string\",\"enum\":[\"Ana\",\"Mira Vell\"]}", IntentReader.Schema(party).Schema.GetRawText());
+        Assert.DoesNotContain("\"by\"", IntentReader.Schema(["Ana"]).Schema.GetRawText());
+        Assert.Contains("(\"Mira Vell, open the door\")", IntentReader.Instructions(Language.English, party));
+        Assert.DoesNotContain("\"by\"", IntentReader.Instructions(Language.English, ["Ana"]));
+        // The player's character acts unless a companion is named.
+        Assert.Equal([new GmIntent("allumer la lampe", GmIntent.Use, "Mira Vell"), new GmIntent("descendre", GmIntent.Go)],
+            IntentReader.Parse("""{ "intents": [{ "by": "Mira Vell", "text": "allumer la lampe", "kind": "use" }, { "by": "Ana", "text": "descendre", "kind": "go" }] }""", party));
     }
 }

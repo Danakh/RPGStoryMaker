@@ -576,9 +576,12 @@ public static class AdventureActions
     /// <param name="announced">The player's last input and the intents listed since.</param>
     /// <param name="motion">The exit's word must stand in a narration sentence with a word of motion (<see cref="ContinuityChecks.MotionWords"/>):
     /// medium quality, where Claude Haiku's NPCs telling of the next place in indirect speech were taken for departures.</param>
+    /// <param name="intents">What the player's latest input attempts, by kind (null: not known): without a departure among them, the character stays.</param>
     public static LocalizedText? MissedSceneChange(Adventure adventure, AdventureProgress progress, GmResponse response, IReadOnlyList<string> announced,
-        bool motion = false)
+        bool motion = false, IReadOnlyList<GmIntent>? intents = null)
     {
+        if (intents is not null && !Departs(intents))
+            return null;
         if (progress.Completed || response.Narration.Length == 0 || Resolve(response.Scene, adventure, progress) is not { Next: null, End: false })
             return null;
         var current = adventure.FindScene(progress.SceneId)!;
@@ -625,15 +628,16 @@ public static class AdventureActions
     /// An input that only acts on what is at hand (<see cref="ActsOnTheSpot"/>) is protected even from a narration that leaves:
     /// "pick up the coins" had the character walk home.
     /// </summary>
-    public static LocalizedText? EarlySceneChange(Adventure adventure, AdventureProgress progress, GmResponse response, string input)
+    /// <param name="intents">What the input attempts, by kind: read instead of its verbs when known.</param>
+    public static LocalizedText? EarlySceneChange(Adventure adventure, AdventureProgress progress, GmResponse response, string input, IReadOnlyList<GmIntent>? intents = null)
     {
         if (progress.Completed || response.Narration.Length == 0 || Resolve(response.Scene, adventure, progress).Next is not { } next
-            || AnnouncesDeparture(adventure, progress, input))
+            || (intents is null ? AnnouncesDeparture(adventure, progress, input) : Departs(intents) || NamesExit(adventure, progress, input)))
             return null;
         var current = adventure.FindScene(progress.SceneId)!;
         var words = Words(WithoutLaterDeparture(input)).ToHashSet(StringComparer.Ordinal);
-        bool onTheSpot = ActsOnTheSpot(input);
-        if (!onTheSpot && (words.Overlaps(ContinuityChecks.MotionWords) || words.Overlaps(SetOutWords) || TellsTheWay(response.Narration)))
+        bool onTheSpot = ActsOnTheSpot(input, intents);
+        if (!onTheSpot && (intents is null && (words.Overlaps(ContinuityChecks.MotionWords) || words.Overlaps(SetOutWords)) || TellsTheWay(response.Narration)))
             return null;
         var here = Words(current).Concat(new[] { current.Goal.French, current.Goal.English, current.Notes.French, current.Notes.English }.SelectMany(Words))
             .ToHashSet(StringComparer.Ordinal);
@@ -680,14 +684,20 @@ public static class AdventureActions
     /// Whether the input is only an action on what is at hand ("ramasser les pièces", "je prends la bourse"), with no word of
     /// going anywhere: a departure in the answer is then the GM's own idea.
     /// </summary>
-    internal static bool ActsOnTheSpot(string input)
+    /// <param name="intents">What the input attempts, by kind: read instead of its words when known.</param>
+    internal static bool ActsOnTheSpot(string input, IReadOnlyList<GmIntent>? intents = null)
     {
+        if (intents is not null)
+            return intents.All(i => i.Kind is GmIntent.Search or GmIntent.Take);
         var words = Words(WithoutLaterDeparture(input)).ToHashSet(StringComparer.Ordinal);
         if (!words.Overlaps(OnTheSpotWords) && !words.Overlaps(TakeWords))
             return false;
         words.ExceptWith(TakeWords);
         return !words.Overlaps(WayWords) && !words.Overlaps(ContinuityChecks.MotionWords) && !words.Overlaps(SetOutWords);
     }
+
+    /// <summary>Whether the player's character leaves for another place, in what an input attempts.</summary>
+    private static bool Departs(IReadOnlyList<GmIntent> intents) => intents.Any(i => i is { Kind: GmIntent.Go, By: null });
 
     /// <summary>The narration itself moves the character: "vous" or "you" right before a word of motion ("Vous descendez", "you both leave").</summary>
     private static bool TellsTheWay(string narration)
@@ -884,10 +894,14 @@ public static class AdventureActions
     /// </summary>
     public static bool LeadsAway(Adventure adventure, AdventureProgress progress, string input)
     {
+        return Words(WithoutLaterDeparture(input)).Any(LeaveWords.Contains) || NamesExit(adventure, progress, input);
+    }
+
+    /// <summary>Whether an input names one of the current scene's exits, by a word of its title or place that the current scene does not have.</summary>
+    private static bool NamesExit(Adventure adventure, AdventureProgress progress, string input)
+    {
         var current = adventure.FindScene(progress.SceneId)!;
         var words = Words(WithoutLaterDeparture(input)).ToHashSet(StringComparer.Ordinal);
-        if (words.Overlaps(LeaveWords))
-            return true;
         var own = Words(current).ToHashSet(StringComparer.Ordinal);
         var here = new[] { current.Goal.French, current.Goal.English, current.Notes.French, current.Notes.English }.SelectMany(Words).ToHashSet(StringComparer.Ordinal);
         return current.Exits.Select(e => adventure.FindScene(e.Scene)!)

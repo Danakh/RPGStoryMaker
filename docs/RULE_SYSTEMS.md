@@ -46,7 +46,7 @@ The contracts say what a system must answer; these classes of the core do the pa
 | Names of the actions the engine's texts mention | `GmActionNames` |
 | Glossary terms a text names, as links to their articles | `CompendiumIndex` (`Rpg.Game/Rules`; the system gives its terms, without the ordinary words nor what the player must not learn) |
 | A foe that is an NPC, the difficulty option | `FoeGroups` |
-| A rest the player announced and the GM forgot, or a night taken as a break | `RestIntent` (reads the kinds of the player's intents when `IPartyRules.MissedIntent` receives them, else the words; the system words the remark and says what a break gives back) |
+| A rest the player announced and the GM forgot, or a night taken as a break | `RestIntent` (reads the kinds of the player's intents when `IPartyRules.MissedIntent` receives them, else the words, and who acts in `GmIntent.By`; the system words the remark and says what a break gives back) |
 | An advance paid on a quest's reward, taken off the final payment | `ITradeRules.MoneyGained` and `Payment` (`QuestAdvance`) |
 | XP given twice after a fight; XP or money given as an item | `FightExperienceGuard`, `NotAnItem` |
 | A count written in an item's name ("Ration (3 jours)" = 3 Rations) | `CountedName` (`Rpg.Game/Rules`; the system says which names its catalog knows) |

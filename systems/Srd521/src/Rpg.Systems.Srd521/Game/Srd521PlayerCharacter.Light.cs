@@ -427,12 +427,12 @@ public sealed partial class Srd521PlayerCharacter
     };
 
     /// <summary>
-    /// A light source the character owns but does not hold, named in the player's input with a lighting word ("j'allume une
+    /// A light source the character owns but does not hold, said to be lit ("j'allume une
     /// torche et je descends"), without a light_source action.
     /// </summary>
     private LocalizedText? MissedLight(string[] words, IReadOnlyList<GmAction> actions)
     {
-        if (!words.Any(LightingWords.Contains) || actions.Any(a => a.Type == LightSource))
+        if (words.Length == 0 || actions.Any(a => a.Type == LightSource))
             return null;
         var named = Vision.UnlitLights(Sheet, catalog)
             .Concat(Sheet.Ground.Select(e => catalog.Items.GetValueOrDefault(e.ItemId)).Where(Vision.IsLightSource).OfType<ItemDefinition>())

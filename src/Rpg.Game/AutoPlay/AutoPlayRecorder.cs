@@ -60,7 +60,7 @@ public sealed class AutoPlayRecorder(AutoPlayReport report, int maxCorrections =
             : AutoPlayRole.Summary,
         var name when name == GmResponse.NarrationSchema.Name => AutoPlayRole.Narration,
         var name when name == GmResponse.SuggestionsSchema.Name => AutoPlayRole.Suggestions,
-        var name when name == Engine.IntentReader.Schema.Name => AutoPlayRole.Intents,
+        Engine.IntentReader.SchemaName => AutoPlayRole.Intents,
         "gm_actions" => AutoPlayRole.Rewards,
         "adventure_scene" => AutoPlayRole.Scene,
         _ => AutoPlayRole.Gm,

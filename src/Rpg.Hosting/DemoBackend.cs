@@ -1,6 +1,7 @@
 ﻿using Rpg.AI;
 using Rpg.Contracts;
 using Rpg.Core.Systems;
+using Rpg.Game;
 using Rpg.Game.Rules;
 using Rpg.Game.Storage;
 using Rpg.Localization;
@@ -29,7 +30,7 @@ public sealed class DemoBackend
         _newStore = newStore ?? (_ => new MemoryDocumentStore("demo"));
         _newImageStore = newImageStore ?? (_ => new MemoryDocumentStore("demo"));
         Models = models ?? new PageModels();
-        Host = new GameHost(rules, Models, new Space(this), images: Models);
+        Host = new GameHost(rules, Models, new Space(this), new GameEngineOptions { ReadIntents = true }, images: Models);
         Api = new InProcessApi(Host, systems, new SessionDto(true), Models);
     }
 

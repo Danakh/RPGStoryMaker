@@ -58,7 +58,7 @@ public static class RestIntent
         var rests = actions.Where(a => a.Type == GmActionNames.Rest).Select(isNight).ToList();
         if (intents is not null)
         {
-            var announced = intents.Where(i => i.Kind is GmIntent.Rest or GmIntent.Sleep).ToList();
+            var announced = intents.Where(i => i is { By: null, Kind: GmIntent.Rest or GmIntent.Sleep }).ToList();
             bool sleeps = announced.Any(i => i.Kind == GmIntent.Sleep);
             if (sleeps && rests.Contains(false) && !rests.Contains(true))
                 return MissedRest.NightTakenAsBreak;

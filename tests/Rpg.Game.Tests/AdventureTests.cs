@@ -878,6 +878,11 @@ public class AdventureTests
         Assert.NotNull(AdventureActions.MissedSceneChange(Sample, progress, account, ["Je demande à Jacques ce qu'il sait de la grotte, droit au but."]));
         Assert.Null(AdventureActions.MissedSceneChange(Sample, progress, account, ["Je demande à Jacques ce qu'il sait de la grotte, droit au but."], motion: true));
         Assert.NotNull(AdventureActions.MissedSceneChange(Sample, progress, Answer("Vous filez droit vers la grotte."), ["Je vais droit à la grotte."], motion: true));
+        // The kinds of the intents tell a question from a departure, whatever the narration names.
+        string[] asked = ["Je demande à Jacques ce qu'il sait de la grotte, droit au but."];
+        Assert.Null(AdventureActions.MissedSceneChange(Sample, progress, account, asked, intents: [new("demander à Jacques ce qu'il sait de la grotte", GmIntent.Talk)]));
+        Assert.Null(AdventureActions.MissedSceneChange(Sample, progress, Answer("Vous filez droit vers la grotte."), ["Thorin, va droit à la grotte."], intents: [new("aller à la grotte", GmIntent.Go, "Thorin")]));
+        Assert.NotNull(AdventureActions.MissedSceneChange(Sample, progress, Answer("Vous filez droit vers la grotte."), ["Je vais droit à la grotte."], intents: [new("aller à la grotte", GmIntent.Go)]));
     }
 
     [Fact]

@@ -75,7 +75,7 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
             // Held back from the journey asked from the map: the player's words name a place, the character stays.
             || Journeys.Asked is not null && c.Answer.HeldBack(Language)
                 ? null
-                : AdventureActions.MissedSceneChange(Adventure, Session.Adventure!, c.Answer, Reader.Announced(c.Answer), motion: Medium)?[Language]),
+                : AdventureActions.MissedSceneChange(Adventure, Session.Adventure!, c.Answer, Reader.Announced(c.Answer), motion: Medium, Intents.OfLatestInput())?[Language]),
         // In an open world's town: a quest written in the journal, "scene" still in town. Taken, or only heard of?
         new(GmAnswerRejected.QuestNotTaken, c => c.NarrationOnly || c.PlayerInput is null ? null : Town.QuestNotTaken(c.Answer)),
         // The reverse: the scene moves on while the player only acts here. Not when the answer itself ends the scene, nor on a
@@ -83,9 +83,9 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         new(GmAnswerRejected.EarlySceneChange, c => c.PlayerInput is null || Adventure is null || Journeys.Asked is not null
             || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type)
                 || a.Type is WorldActions.EndScene or WorldActions.EndChapter
-                || a.Type is WorldActions.ChangeLocation or WorldActions.Travel && !AdventureActions.ActsOnTheSpot(c.PlayerInput))
+                || a.Type is WorldActions.ChangeLocation or WorldActions.Travel && !AdventureActions.ActsOnTheSpot(c.PlayerInput, c.Intents))
                 ? null
-                : AdventureActions.EarlySceneChange(Adventure, Session.Adventure!, c.Answer, c.PlayerInput)?[Language]),
+                : AdventureActions.EarlySceneChange(Adventure, Session.Adventure!, c.Answer, c.PlayerInput, c.Intents)?[Language]),
         // An NPC of an exit scene played on the spot without changing scene (medium quality: one more call when it fires).
         new(GmAnswerRejected.ElsewhereNpc, c => !Medium || c.NarrationOnly || Adventure is null || Detours.CanGenerateScene && AdventureActions.IsOffScript(c.Answer.Scene)
             || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type))

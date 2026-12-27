@@ -3,6 +3,8 @@ using System.Text.Json.Nodes;
 using Rpg.AI;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Rules;
+using Rpg.Game.Story;
+using Rpg.Game.World;
 using Rpg.Localization;
 
 namespace Rpg.Game.Engine;
@@ -14,35 +16,61 @@ namespace Rpg.Game.Engine;
 /// </summary>
 internal sealed class IntentReader(GameEngine engine) : EnginePart(engine)
 {
-    /// <summary>The answer's schema; its name tells the call apart (reports, scripted game masters).</summary>
-    public static LlmJsonSchema Schema { get; } = new("player_intents", JsonSerializer.SerializeToElement(new JsonObject
-    {
-        ["type"] = "object",
-        ["properties"] = new JsonObject
-        {
-            ["intents"] = new JsonObject
-            {
-                ["type"] = "array",
-                ["items"] = new JsonObject
-                {
-                    ["type"] = "object",
-                    ["properties"] = new JsonObject { ["text"] = GmSchema.String(), ["kind"] = GmSchema.Enum(GmIntent.Kinds.Select(k => k.Kind)) },
-                    ["required"] = new JsonArray("text", "kind"),
-                    ["additionalProperties"] = false,
-                },
-                ["minItems"] = 1,
-                ["maxItems"] = 4,
-            },
-        },
-        ["required"] = new JsonArray("intents"),
-        ["additionalProperties"] = false,
-    }));
+    /// <summary>The name of the answer's schema: it tells the call apart (reports, game masters without a model).</summary>
+    public const string SchemaName = "player_intents";
 
-    /// <summary>The instructions of the call: the kinds and what they mean.</summary>
-    public static string Instructions(Language l) => l.Pick(
-        "Tu lis le message d'un joueur de jeu de rôle solo. « intents » : une entrée par chose que tente son personnage maintenant, dans l'ordre, en quelques mots, avec son type. Le type dit ce que fait le personnage, pas les mots employés.",
-        "You read the message of a player of a solo roleplaying game. \"intents\": one entry per thing their character attempts now, in order, in a few words, with its kind. The kind says what the character does, not the words used.")
-        + "\n" + string.Join("\n", GmIntent.Kinds.Select(k => $"- {k.Kind}: {k.Meaning[l]}"));
+    /// <summary>The latest input read, with its intents: the calls after a roll look at the same input again.</summary>
+    private (string Input, IReadOnlyList<GmIntent>? Intents)? _latest;
+
+    /// <summary>The answer's schema: a text and a kind for each intent, and who does it when companions go along.</summary>
+    /// <param name="members">The names of the party's members, the player's character first.</param>
+    public static LlmJsonSchema Schema(IReadOnlyList<string> members)
+    {
+        var properties = new JsonObject();
+        if (members.Count > 1)
+            properties["by"] = GmSchema.Enum(members);
+        properties["text"] = GmSchema.String();
+        properties["kind"] = GmSchema.Enum(GmIntent.Kinds.Select(k => k.Kind));
+        return new LlmJsonSchema(SchemaName, JsonSerializer.SerializeToElement(new JsonObject
+        {
+            ["type"] = "object",
+            ["properties"] = new JsonObject
+            {
+                ["intents"] = new JsonObject
+                {
+                    ["type"] = "array",
+                    ["items"] = new JsonObject
+                    {
+                        ["type"] = "object",
+                        ["required"] = new JsonArray([.. properties.Select(p => (JsonNode)p.Key)]),
+                        ["properties"] = properties,
+                        ["additionalProperties"] = false,
+                    },
+                    ["minItems"] = 1,
+                    ["maxItems"] = 4,
+                },
+            },
+            ["required"] = new JsonArray("intents"),
+            ["additionalProperties"] = false,
+        }));
+    }
+
+    /// <summary>The instructions of the call: the kinds and what they mean, and who may act when companions go along.</summary>
+    /// <param name="members">The names of the party's members, the player's character first.</param>
+    public static string Instructions(Language l, IReadOnlyList<string> members)
+    {
+        var text = l.Pick(
+            "Tu lis le message d'un joueur de jeu de rôle solo. « intents » : une entrée par chose que tente son personnage maintenant, dans l'ordre. « text » : en quelques mots, en gardant les noms (objet, sort, lieu, personne). « kind » : ce que fait le personnage, pas les mots employés.",
+            "You read the message of a player of a solo roleplaying game. \"intents\": one entry per thing their character attempts now, in order. \"text\": in a few words, keeping the names (object, spell, place, person). \"kind\": what the character does, not the words used.") + "\n";
+        if (members.Count > 1)
+        {
+            var (hero, first, others) = (members[0], members[1], string.Join(", ", members.Skip(1)));
+            text += l.Pick(
+                $"« by » : qui le fait. Le joueur joue {hero} ; avec {hero} : {others}. Un ordre donné à l'un d'eux (« {first}, ouvre la porte ») est une entrée faite par lui ; lui poser une question ou lui demander son avis, c'est « talk », fait par {hero}.",
+                $"\"by\": who does it. The player plays {hero}; with {hero}: {others}. An order given to one of them (\"{first}, open the door\") is an entry done by them; asking them a question or their opinion is \"talk\", done by {hero}.") + "\n";
+        }
+        return text + string.Join("\n", GmIntent.Kinds.Select(k => $"- {k.Kind}: {k.Meaning[l]}"));
+    }
 
     /// <summary>
     /// The kinds of what <paramref name="playerInput"/> attempts; null when they are not known (option off, a model that failed
@@ -52,23 +80,31 @@ internal sealed class IntentReader(GameEngine engine) : EnginePart(engine)
     {
         if (!Options.ReadIntents)
             return null;
+        IReadOnlyList<GmIntent>? intents = null;
+        IReadOnlyList<string> members = [Character.Name, .. Party.Living.Where(m => !m.IsHero).Select(m => m.Name)];
         try
         {
-            return Parse((await Models.For(ModelRole.GameMaster).CompleteAsync(new LlmRequest([LlmMessage.System(Instructions(Language)), LlmMessage.User(playerInput)])
+            intents = Parse((await Models.For(ModelRole.GameMaster).CompleteAsync(new LlmRequest([LlmMessage.System(Instructions(Language, members)), LlmMessage.User(playerInput)])
             {
-                JsonSchema = Schema,
+                JsonSchema = Schema(members),
                 Temperature = 0,
-                MaxTokens = 220,
-            }, cancellationToken)).Content);
+                MaxTokens = 260,
+            }, cancellationToken)).Content, members);
         }
         catch (LlmException)
         {
-            return null;
         }
+        _latest = (playerInput, intents);
+        return intents;
     }
 
+    /// <summary>The intents of the player's latest input when they were read, without asking again; else null.</summary>
+    public IReadOnlyList<GmIntent>? OfLatestInput() =>
+        _latest is { } latest && Scene.Transcript.LastOrDefault(e => e.Role == TranscriptRole.Player)?.Content == latest.Input ? latest.Intents : null;
+
     /// <summary>The intents of an answer; null when it cannot be read, or holds an entry without a text or a known kind.</summary>
-    public static IReadOnlyList<GmIntent>? Parse(string content)
+    /// <param name="members">The names of the party's members, the player's character first: who may act.</param>
+    public static IReadOnlyList<GmIntent>? Parse(string content, IReadOnlyList<string> members)
     {
         int start = content.IndexOf('{'), end = content.LastIndexOf('}');
         if (start < 0 || end < start)
@@ -77,7 +113,8 @@ internal sealed class IntentReader(GameEngine engine) : EnginePart(engine)
         {
             using var answer = JsonDocument.Parse(content[start..(end + 1)]);
             var intents = answer.RootElement.GetProperty("intents").EnumerateArray()
-                .Select(i => new GmIntent(i.GetProperty("text").GetString()?.Trim() ?? "", i.GetProperty("kind").GetString() ?? "")).ToList();
+                .Select(i => new GmIntent(i.GetProperty("text").GetString()?.Trim() ?? "", i.GetProperty("kind").GetString() ?? "",
+                    i.TryGetProperty("by", out var by) && by.GetString() is { } name ? members.Skip(1).FirstOrDefault(m => WorldState.SameName(m, name)) : null)).ToList();
             return intents.Count > 0 && intents.All(i => i.Text.Length > 0 && GmIntent.Kinds.Any(k => k.Kind == i.Kind)) ? intents : null;
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)

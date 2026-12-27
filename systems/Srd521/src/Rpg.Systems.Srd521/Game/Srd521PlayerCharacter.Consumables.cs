@@ -329,7 +329,7 @@ public sealed partial class Srd521PlayerCharacter
     /// </summary>
     private LocalizedText? MissedConsumable(string[] words, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining)
     {
-        if (!words.Any(UseWords.Contains) || actions.Any(a => a.Type == StartCombat))
+        if (words.Length == 0 || actions.Any(a => a.Type == StartCombat))
             return null;
         var used = actions.Where(a => a.Type == UseItem).Select(a => FindCatalogItem(a.GetString("item") ?? "")).OfType<ItemDefinition>().ToHashSet();
         var later = remaining.Select(Words).ToList();

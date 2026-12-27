@@ -100,8 +100,11 @@ public sealed class GameApiTests : IDisposable
 
         public ILlmProvider For(ModelRole role) => this;
 
+        /// <summary>The recorded answers play the game master; what the player attempts is always sorted the same way.</summary>
         public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default) =>
-            Answers.TryDequeue(out var answer)
+            request.JsonSchema?.Name == "player_intents"
+                ? Task.FromResult(new LlmResponse("""{ "intents": [{ "text": "agir", "kind": "other" }] }""", "stop", null))
+            : Answers.TryDequeue(out var answer)
                 ? Task.FromResult(new LlmResponse(answer, "stop", null))
                 : throw new LlmException("Modèle injoignable (test).", "Model unreachable (test).");
 
@@ -933,8 +936,10 @@ public sealed class GameApiTests : IDisposable
 
         var turn = Assert.Single(await Read<List<LlmTraceTurnDto>>(await local.GetAsync(trace)));
         Assert.Equal(("input", "J’avance."), (turn.Kind, turn.Input));
-        Assert.Equal(2, turn.Calls.Count);
+        // The answer, its correction, then what the player attempts, sorted for the checks of the valid answer (Game:ReadIntents).
+        Assert.Equal(["gm_response", "gm_response", "player_intents"], turn.Calls.Select(c => c.Schema));
         var (call, correction) = (turn.Calls[0], turn.Calls[1]);
+        Assert.False(turn.Calls[2].Correction);
         Assert.False(call.Correction);
         Assert.Equal("system", call.Messages[0].Role);
         Assert.Contains(call.Messages, m => m.Role == "user" && m.Content.Contains("J’avance."));

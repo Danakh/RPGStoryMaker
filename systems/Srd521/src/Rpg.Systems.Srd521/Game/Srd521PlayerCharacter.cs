@@ -867,15 +867,46 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// </summary>
     public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmIntent>? intents = null)
     {
-        var words = Words(playerInput);
         if (ForgottenRest(playerInput, actions, remaining, intents) is { } rest)
             return rest;
         var companions = Group.LivingCompanions.Select(c => c.Character).ToList();
         if (companions.Count == 0)
-            return MissedOwn(words, actions, remaining);
+            return MissedOwn(intents is null ? Deeds.Announced(Words(playerInput)) : Deeds.Of(intents), actions, remaining);
         // With companions, each clause of the input is the deed of the companion it names ("Mira, allume ta lampe",
         // "je bois ma potion puis Mira lance Bénédiction"), the others the character's; each is checked against the
         // actions done by that member ("by").
+        // The kinds of the intents, when known, say who acts (GmIntent.By).
+        Deeds heroes;
+        Dictionary<Srd521PlayerCharacter, Deeds> theirs;
+        if (intents is not null)
+        {
+            theirs = companions.ToDictionary(c => c, c => intents.Where(i => i.By is { } by && SameName(by, c.Name)).ToList() is { Count: > 0 } done
+                ? Deeds.Of(done) : Ordered(intents, c));
+            heroes = Deeds.Of(intents.Where(i => i.By is null));
+        }
+        else
+            (heroes, theirs) = AnnouncedByMember(playerInput, companions);
+        if (MissedOwn(heroes, ActionsBy(this, actions), remaining) is { } own)
+            return own;
+        foreach (var companion in companions)
+            if (companion.MissedOwn(theirs[companion], ActionsBy(companion, actions), remaining) is { } missed)
+                return LocalizedText.Create(l => missed[l] + l.Pick(
+                    $" C'est {companion.Name} qui agit : « {GmAction.ActorParameter} » = « {companion.Name} ».",
+                    $" {companion.Name} is the one acting: \"{GmAction.ActorParameter}\" = \"{companion.Name}\"."));
+        return null;
+    }
+
+    /// <summary>
+    /// What the character asks a companion to do, when the model saw only talk in it, as it often does ("ask Mira to light her
+    /// lamp"): read in the words of that intent.
+    /// </summary>
+    private static Deeds Ordered(IReadOnlyList<GmIntent> intents, Srd521PlayerCharacter companion) =>
+        Deeds.Announced([.. intents.Where(i => i.Kind == GmIntent.Talk && Words(companion.Name) is { Length: > 0 } name && Words(i.Text).Contains(name[0]))
+            .SelectMany(i => Words(i.Text).Append(""))]);
+
+    /// <summary>What an input announces, clause by clause: the deed of the companion the clause names, else the character's.</summary>
+    private static (Deeds Hero, Dictionary<Srd521PlayerCharacter, Deeds> Companions) AnnouncedByMember(string playerInput, IReadOnlyList<Srd521PlayerCharacter> companions)
+    {
         var heroWords = new List<string>();
         var theirWords = companions.ToDictionary(c => c, _ => new List<string>());
         foreach (var clause in Clauses(playerInput))
@@ -883,14 +914,29 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             var named = companions.FirstOrDefault(c => Words(c.Name) is { Length: > 0 } name && clause.Contains(name[0]));
             (named is null ? heroWords : theirWords[named]).AddRange(clause);
         }
-        if (heroWords.Count > 0 && MissedOwn([.. heroWords], ActionsBy(this, actions), remaining) is { } own)
-            return own;
-        foreach (var companion in companions)
-            if (theirWords[companion].Count > 0 && companion.MissedOwn([.. theirWords[companion]], ActionsBy(companion, actions), remaining) is { } theirs)
-                return LocalizedText.Create(l => theirs[l] + l.Pick(
-                    $" C'est {companion.Name} qui agit : « {GmAction.ActorParameter} » = « {companion.Name} ».",
-                    $" {companion.Name} is the one acting: \"{GmAction.ActorParameter}\" = \"{companion.Name}\"."));
-        return null;
+        return (Deeds.Announced([.. heroWords]), theirWords.ToDictionary(x => x.Key, x => Deeds.Announced([.. x.Value])));
+    }
+
+    /// <summary>
+    /// What a member is said to do with their own things and spells: the words among which a light, a consumable and a spell are
+    /// looked for by name; empty when nothing of that sort is announced.
+    /// </summary>
+    private sealed record Deeds(string[] Lit, string[] Used, string[] Cast)
+    {
+        /// <summary>Read in the words of the input: the sort of deed is told by its verb.</summary>
+        public static Deeds Announced(string[] words) => new(
+            words.Any(LightingWords.Contains) ? words : [], words.Any(UseWords.Contains) ? words : [], words.Any(CastingWords.Contains) ? words : []);
+
+        /// <summary>Read in the kinds of the intents: no verb is looked for.</summary>
+        public static Deeds Of(IEnumerable<GmIntent> intents)
+        {
+            var all = intents.ToList();
+            var used = WordsOf(all, GmIntent.Use);
+            return new(used, used, WordsOf(all, GmIntent.Cast));
+        }
+
+        // An empty word between two intents: a name does not run from one to the next.
+        private static string[] WordsOf(IEnumerable<GmIntent> intents, string kind) => [.. intents.Where(i => i.Kind == kind).SelectMany(i => Words(i.Text).Append(""))];
     }
 
     /// <summary>Words joining two deeds in a player's input ("je bois ma potion puis Mira lance…").</summary>
@@ -929,13 +975,13 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         .ToList();
 
     /// <summary>What this member was asked to do with their own things and spells (a light, a consumable, a spell), without its action.</summary>
-    private LocalizedText? MissedOwn(string[] words, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining) =>
-        MissedLight(words, actions) ?? MissedConsumable(words, actions, remaining) ?? MissedSpell(words, actions, remaining);
+    private LocalizedText? MissedOwn(Deeds deeds, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining) =>
+        MissedLight(deeds.Lit, actions) ?? MissedConsumable(deeds.Used, actions, remaining) ?? MissedSpell(deeds.Cast, actions, remaining);
 
-    /// <summary>A spell the member can cast outside a fight, named with a casting word, neither cast nor left for later.</summary>
+    /// <summary>A spell the member can cast outside a fight, said to be cast, neither cast nor left for later.</summary>
     private LocalizedText? MissedSpell(string[] words, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining)
     {
-        if (!words.Any(CastingWords.Contains) || actions.Any(a => a.Type == StartCombat))
+        if (words.Length == 0 || actions.Any(a => a.Type == StartCombat))
             return null;
         var cast = actions.Where(a => a.Type == CastSpell).Select(a => Spellcasting.Find(catalog, a.GetString("spell"))).OfType<SpellDefinition>().ToHashSet();
         var later = remaining.Select(Words).ToList();

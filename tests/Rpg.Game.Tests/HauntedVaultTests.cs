@@ -2,6 +2,7 @@ using System.Text.Json;
 using Rpg.AI;
 using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
+using Rpg.Game.Rules;
 using Rpg.Game.World;
 using Rpg.Localization;
 
@@ -127,6 +128,19 @@ public class HauntedVaultTests
         var answer = new GmResponse("Vous empochez les pièces. Vous remontez, puis vous sortez dans l'aube.", []) { Scene = Morning };
 
         Assert.Equal(early, AdventureActions.EarlySceneChange(Sample, AdventureProgress.Start(Sample), answer, input) is not null);
+    }
+
+    /// <summary>With the kinds of the intents, no verb of the input is read: neither "leaves" nor "takes".</summary>
+    [Theory]
+    [InlineData("Je mets les voiles", GmIntent.Go, false)]
+    [InlineData("Je quitte la statue des yeux et je scrute les niches", GmIntent.Search, true)]
+    [InlineData("Les pièces finissent dans ma bourse", GmIntent.Take, true)]
+    [InlineData("J'attends que vienne le matin", GmIntent.Other, false)]       // named by the exit's title
+    public void ASceneChange_IsEarly_WhenNoIntentLeaves(string input, string kind, bool early)
+    {
+        var answer = new GmResponse(Search, []) { Scene = Morning };
+
+        Assert.Equal(early, AdventureActions.EarlySceneChange(Sample, AdventureProgress.Start(Sample), answer, input, [new(input, kind)]) is not null);
     }
 
     [Fact]
