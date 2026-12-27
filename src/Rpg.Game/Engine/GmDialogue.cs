@@ -272,6 +272,8 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
         var scenes = AdventureActions.SceneChoices(Adventure, Session.Adventure!, Language);
         if (scenes is not null && Detours.CanGenerateScene)
             scenes = [.. scenes, AdventureActions.OffScriptLabel[Language]];
+        if (scenes is not null && Director.GmMayGiveUp)
+            scenes = [.. scenes, AdventureActions.GiveUpLabel[Language]];
         var checks = AdventureActions.CheckChoices(Adventure, Session.Adventure!, Language);
         var fights = AdventureActions.FightChoices(Adventure, Session.Adventure!, Rules, Language, Session.World);
         var rewards = AdventureActions.RewardChoices(Adventure, Session.Adventure!, Language, Director.Concluding);
@@ -405,6 +407,8 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
             reminder += " " + departure;
         if (Detours.CanGenerateScene)
             reminder += " " + AdventureActions.OffScriptReminder(Language);
+        if (Director.GmMayGiveUp)
+            reminder += " " + AdventureActions.GiveUpReminder(Town.TownName, Language);
         if (PartyRules.Situation[Language] is { Length: > 0 } situation)
             reminder += " " + situation;
         if (Recruits.RecruitReminder() is { } recruits)

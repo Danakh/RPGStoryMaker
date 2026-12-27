@@ -314,6 +314,32 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
         FailQuest(outputs, Adventure!, why);
     }
 
+    /// <summary>The adventure being followed may be given up: a quest of an open world, not a floor of its dungeon.</summary>
+    public bool MayGiveUp => Town.OpenWorld is { } open && Session.Adventure is { Completed: false } progress && !open.Floors.Contains(progress.AdventureId);
+
+    /// <summary>
+    /// The GM may say in its "scene" field that the player gives the quest up. Not in the final scene, where leaving is how a story ends.
+    /// </summary>
+    public bool GmMayGiveUp => MayGiveUp && Adventure?.FindScene(Session.Adventure!.SceneId) is { IsFinal: false };
+
+    /// <summary>The GM's latest answer had the player give the quest up: it is failed once the turn leaves them free.</summary>
+    private bool _givenUp;
+
+    /// <summary>
+    /// What the GM's answer says of it. Without this way out, Claude Haiku had a party that went home for good walk up galleries made up
+    /// one after the other, the quest still going on.
+    /// </summary>
+    public void TakeGiveUp(GmResponse response) => _givenUp = GmMayGiveUp && AdventureActions.IsGivenUp(response.Scene);
+
+    private void GiveUpIfSaid(TurnOutputs outputs)
+    {
+        if (!_givenUp || !AwaitsPlayer)
+            return;
+        _givenUp = false;
+        if (MayGiveUp)
+            FailAdventure(outputs, AdventureFailure.Abandoned);
+    }
+
     /// <summary>The deadline of the adventure being followed went by before its final scene, and the player is free to act: it is failed.</summary>
     private void CheckDeadline(TurnOutputs outputs)
     {
@@ -347,6 +373,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
     /// </summary>
     public async Task ContinueCampaignAsync(TurnOutputs outputs, CancellationToken cancellationToken)
     {
+        GiveUpIfSaid(outputs);
         CheckDeadline(outputs);
         if (Town.OpenWorld is not null)
         {
@@ -415,7 +442,8 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
         {
             npc.Following = false;
             var place = Session.World.LocationById(npc.SourceId is { } source ? Session.Setting?.Resolve()?.FindNpc(source)?.Location : null)
-                ?? Session.World.CurrentLocation;
+                // Whoever came along goes back to town with the character: a finale given up left three people on a labyrinth's stair.
+                ?? (home ? Session.World.LocationById(Town.HubId) : null) ?? Session.World.CurrentLocation;
             npc.LocationId = place?.Id ?? npc.LocationId;
             var where = place?.Name;
             var note = new LocalizedText($"{npc.Name} quitte le personnage" + (where is null ? "" : $" (reste à : {where})"),

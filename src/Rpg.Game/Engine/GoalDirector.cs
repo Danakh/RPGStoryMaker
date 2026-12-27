@@ -113,7 +113,8 @@ internal sealed class GoalDirector(GameEngine engine) : EnginePart(engine)
     public async Task TellEpilogueAsync(TurnOutputs outputs, CancellationToken cancellationToken)
     {
         var final = Final!;
-        await Dialogue.NarrateOnlyAsync(outputs, TownPrompts.Epilogue(final, State.Reached.Contains(final.Id), Town.TownName, Language), GmTurnKind.Ending, cancellationToken);
+        var failed = QuestOf(final) is { } quest ? Session.Log.OfType<AdventureFailed>().LastOrDefault(f => f.AdventureId == quest)?.Note[Language] : null;
+        await Dialogue.NarrateOnlyAsync(outputs, TownPrompts.Epilogue(final, State.Reached.Contains(final.Id), Town.TownName, Language, failed), GmTurnKind.Ending, cancellationToken);
         State.Told = true;
         var note = LocalizedText.Create(l => l.Pick($"La campagne est terminée. La partie peut continuer librement depuis {Town.TownName}.", $"The campaign is over. The game may go on freely from {Town.TownName}."));
         outputs.Note(note);

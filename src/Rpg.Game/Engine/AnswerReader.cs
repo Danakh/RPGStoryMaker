@@ -65,6 +65,7 @@ internal sealed class AnswerReader(GameEngine engine) : EnginePart(engine)
     /// <summary>Whether the answer takes the character away: to another adventure scene, or another place.</summary>
     public bool Leaves(GmResponse response) =>
         Adventure is not null && (AdventureActions.Resolve(response.Scene, Adventure, Session.Adventure!).Next is not null || Detours.CanGenerateScene && AdventureActions.IsOffScript(response.Scene))
+        || Director.GmMayGiveUp && AdventureActions.IsGivenUp(response.Scene)
         || response.Actions.Any(a => a.Type is WorldActions.ChangeLocation or WorldActions.Travel);
 
     /// <summary>

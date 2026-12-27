@@ -71,7 +71,7 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
             || c.Answer.Roll is { } roll && !WorldState.SameName(roll, AdventureActions.NoCheck[Language]) || Reader.Leaves(c.Answer)
                 ? null
                 : AdventureActions.SkippedCheck(Adventure, Session.Adventure!, c.Answer, Reader.Announced(c.Answer))?[Language]),
-        new(GmAnswerRejected.MissedSceneChange, c => c.NarrationOnly || Adventure is null || Detours.CanGenerateScene && AdventureActions.IsOffScript(c.Answer.Scene)
+        new(GmAnswerRejected.MissedSceneChange, c => c.NarrationOnly || Adventure is null || AdventureActions.IsGivenUp(c.Answer.Scene) || Detours.CanGenerateScene && AdventureActions.IsOffScript(c.Answer.Scene)
             || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type))
             // A scene change asked along with the rolls happens once their result is narrated (PendingScene).
             || Session.Adventure!.PendingScene is not null || Rolls.PendingScene is not null
@@ -79,6 +79,8 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
             || Journeys.Asked is not null && c.Answer.HeldBack(Language)
                 ? null
                 : AdventureActions.MissedSceneChange(Adventure, Session.Adventure!, c.Answer, Reader.Announced(c.Answer), motion: Medium)?[Language]),
+        // In an open world's town: a quest written in the journal, "scene" still in town. Taken, or only heard of?
+        new(GmAnswerRejected.QuestNotTaken, c => c.NarrationOnly || c.PlayerInput is null ? null : Town.QuestNotTaken(c.Answer)),
         // The reverse: the scene moves on while the player only acts here. Not when the answer itself moves the character or
         // ends the scene, nor on a journey asked from the map.
         new(GmAnswerRejected.EarlySceneChange, c => c.PlayerInput is null || Adventure is null || Journeys.Asked is not null

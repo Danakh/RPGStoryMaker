@@ -24,7 +24,8 @@ public sealed class FakeRules : IGameRules
             [new("amount", GmSchema.Integer(1, 1000), new("PX", "XP")), new("reason", GmSchema.String(), new("raison", "reason"))], PlannedOnly: true),
             new GmActionDefinition("gain_item", new("Reçoit un objet.", "Receives an item."), [new("item", GmSchema.String(), new("objet", "item"))], GrantsItem: true)]
             : Array.Empty<GmActionDefinition>(),
-        .. WithTime ? [new GmActionDefinition("nap", new("Le personnage fait une sieste de deux heures.", "The character naps for two hours."), [], Peaceful: true)]
+        .. WithTime ? [new GmActionDefinition("nap", new("Le personnage fait une sieste de deux heures.", "The character naps for two hours."), [], Peaceful: true),
+            new GmActionDefinition("days_off", new("Le personnage se repose deux jours.", "The character rests for two days."), [])]
             : Array.Empty<GmActionDefinition>(),
         .. ActionNamed is { } name ? [new GmActionDefinition(name, new("Autre action.", "Another action."), [])] : Array.Empty<GmActionDefinition>(),
     ];
@@ -41,7 +42,7 @@ public sealed class FakeRules : IGameRules
     /// <summary>Adds an action without parameters of that name.</summary>
     public string? ActionNamed { get; init; }
 
-    /// <summary>Adds "nap" (two hours of game time) and a second travel pace, "allure rapide" (half the time).</summary>
+    /// <summary>Adds "nap" (two hours of game time), "days_off" (two days) and a second travel pace, "allure rapide" (half the time).</summary>
     public bool WithTime { get; init; }
 
     public IReadOnlyList<TravelPace> TravelPaces => WithTime
@@ -206,7 +207,7 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
         "focus" => null,
         "gain_xp" => action.GetInt("amount") is >= 1 ? null : new("PX invalides", "invalid XP"),
         "gain_item" => action.GetText("item") is not null ? null : new("objet manquant", "missing item"),
-        "nap" => null,
+        "nap" or "days_off" => null,
         _ => throw new ArgumentException(action.Type),
     };
 
@@ -216,6 +217,8 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
             return new GmActionRejected(error);
         if (action.Type == "nap")
             return new GmActionApplied(new("Sieste", "Nap")) { Elapsed = 120 };
+        if (action.Type == "days_off")
+            return new GmActionApplied(new("Repos", "Rest")) { Elapsed = 2 * 24 * 60 };
         if (action.Type == "focus")
         {
             Current = Current with { Focused = true };

@@ -44,6 +44,15 @@ public class PeopleTests
     private static bool AllSpared(HitloawEncounter e) => e.Fight.Outcome == FightOutcome.Victory && e.Fight.Foes.All(f => !f.Dead);
     private static bool SomeoneDied(HitloawEncounter e) => e.Fight.Outcome == FightOutcome.Victory && e.Fight.Foes.Any(f => f.Dead);
 
+    /// <summary>The value says who is surprised; "the party" alone was taken for whoever attacks. The answers of older games still count.</summary>
+    [Theory]
+    [InlineData("opponents surprised", Surprised.Foes)]
+    [InlineData("party surprised", Surprised.Character)]
+    [InlineData("the monsters", Surprised.Foes)]
+    [InlineData("the party", Surprised.Character)]
+    [InlineData("none", null)]
+    public void WhoIsSurprised_IsSaidPlainly(string value, Surprised? expected) => Assert.Equal(expected, HitloawGameRules.ParseSurprise(value));
+
     [Fact]
     public void EveryJob_MakesAFoeWhoFightsByTheRulesOfCharacters()
     {

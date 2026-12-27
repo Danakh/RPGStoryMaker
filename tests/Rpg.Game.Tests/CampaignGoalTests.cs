@@ -3,6 +3,7 @@ using Rpg.AI;
 using Rpg.Game.Adventures;
 using Rpg.Game.Engine;
 using Rpg.Game.GameMaster;
+using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Game.World;
 using Rpg.Localization;
@@ -164,6 +165,8 @@ public class CampaignGoalTests
         Assert.Equal(["king"], engine.Session.Goals.Lost);
         Assert.True(engine.OpenWorldDone);
         Assert.Contains("The campaign ends in failure", LastPrompt(engine));
+        // The GM knows it was given up, not fought to the end.
+        Assert.Contains("Quest given up", LastPrompt(engine)[LastPrompt(engine).IndexOf("The campaign ends in failure", StringComparison.Ordinal)..]);
     }
 
     [Fact]
@@ -179,6 +182,12 @@ public class CampaignGoalTests
 
         var notes = engine.Forces.Apply([new() { Threat = "navy", Add = 1 }, new() { Faction = "navy", Add = -1 }, new() { Standing = "fame", Add = 5 }]);
         Assert.Contains(notes, n => n.English == "Word goes around: the Navy arms ships.");
+        // The GM lowers it by hand in the turn whose price the content then applies: counted once.
+        engine.Session.World.Factions.Single(f => f.SourceId == "navy").Reputation = 0;
+        engine.Session.Turn++;
+        var navy = new { type = "faction_reputation", faction = "the Navy", change = "-1", reason = "A refusal." };
+        Assert.IsType<GmActionApplied>(engine.Threats.Apply(new GmAction("faction_reputation", JsonSerializer.SerializeToElement(navy))));
+        Assert.Empty(engine.Forces.Apply([new() { Faction = "navy", Add = -1 }]));
         engine.Goals.Check(new TurnOutputs(null));
         var after = PlayerKnowledge.Journal(engine.Session).Situation;
         Assert.Equal(["the Navy arms ships."], after.Rumors);

@@ -21,7 +21,7 @@ public sealed partial class HitloawGameRules
         "blacksmith", "beast-warrior", "fisher", "dragon-knight", "forest-ranger", "innkeeper", "epicurean", "mage", "bounty-hunter"];
 
     private static readonly LocalizedText None = new("aucun", "none"), Ordinary = new("ordinaire", "ordinary"), Boss = new("boss", "boss"), HeartGuardian = new("gardien du cœur", "heart guardian"),
-        FoesSurprised = new("les monstres", "the monsters"), PartySurprised = new("le groupe", "the party"), Poisoned = new("Empoisonné", "Poisoned");
+        FoesSurprised = new("adversaires surpris", "opponents surprised"), PartySurprised = new("groupe surpris", "party surprised"), Poisoned = new("Empoisonné", "Poisoned");
 
     private static readonly LocalizedText Yes = new("oui", "yes"), No = new("non", "no"),
         HiredSmith = new("un Forgeron du lieu, payé", "a Blacksmith of the place, paid"), MemberSmith = new("un membre du groupe", "a party member");
@@ -283,7 +283,14 @@ public sealed partial class HitloawGameRules
 
     public static RestKind? ParseRest(string? kind) => Enum.GetValues<RestKind>().Where(k => Terms.Same(kind, RestName(k))).Select(k => (RestKind?)k).FirstOrDefault();
 
-    public static Surprised? ParseSurprise(string? text) => Terms.Same(text, FoesSurprised) ? Surprised.Foes : Terms.Same(text, PartySurprised) ? Surprised.Character : null;
+    public static Surprised? ParseSurprise(string? text) => Terms.Same(text, FoesSurprised) || Terms.Same(text, FormerFoesSurprised) ? Surprised.Foes
+        : Terms.Same(text, PartySurprised) || Terms.Same(text, FormerPartySurprised) ? Surprised.Character : null;
+
+    /// <summary>
+    /// The values of "surprise" in the answers of older games. "the party" was read as whoever springs the surprise: Claude Haiku had a party
+    /// that attacked first lose its first turn.
+    /// </summary>
+    private static readonly LocalizedText FormerFoesSurprised = new("les monstres", "the monsters"), FormerPartySurprised = new("le groupe", "the party");
 
     private static LocalizedText? TooManyBosses(int floor, int count, bool boss, bool guardian) => !boss || count <= (guardian ? 1 : MonsterStats.MaximumBosses(floor)) ? null
         : guardian ? new("Un labyrinthe n'a qu'un gardien du cœur.", "A labyrinth has one heart guardian only.")

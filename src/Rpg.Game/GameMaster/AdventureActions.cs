@@ -26,6 +26,20 @@ public static class AdventureActions
     public static bool IsOffScript(string? title) =>
         title is not null && (WorldState.SameName(title, OffScriptLabel.French) || WorldState.SameName(title, OffScriptLabel.English));
 
+    /// <summary>
+    /// Value of the "scene" field when the player gives the quest up (open worlds only): the engine fails it and brings them back to town.
+    /// </summary>
+    public static LocalizedText GiveUpLabel { get; } = new("(renoncer à la quête)", "(give the quest up)");
+
+    /// <summary>Whether the "scene" field says that the player gives the quest up.</summary>
+    public static bool IsGivenUp(string? title) =>
+        title is not null && (WorldState.SameName(title, GiveUpLabel.French) || WorldState.SameName(title, GiveUpLabel.English));
+
+    /// <summary>For the reminder, while the quest may be given up: when to answer <see cref="GiveUpLabel"/>.</summary>
+    public static string GiveUpReminder(string town, Language l) => l.Pick(
+        $"« scene » = « {GiveUpLabel[l]} » dès que le joueur renonce clairement à la quête (il arrête là, rentre pour de bon, dit qu'il n'ira pas) : raconte sa décision, le moteur le ramène à {town} et applique le prix de l'échec ; n'invente pas de trajet de retour. Pas pour un repli dont il compte revenir, ni pour une hésitation.",
+        $"\"scene\" = \"{GiveUpLabel[l]}\" as soon as the player plainly gives the quest up (they stop there, go home for good, say they will not do it): narrate their decision, the engine brings them back to {town} and applies the price of failure; do not make up a journey home. Not for a retreat they mean to come back from, nor for a hesitation.");
+
     /// <summary>Prefix of the ids of scenes written during a game (<see cref="Settings.SceneGenerator"/>).</summary>
     public const string GeneratedScenePrefix = "generated-";
 
@@ -58,7 +72,7 @@ public static class AdventureActions
     public static SceneChange Resolve(string? title, Adventure adventure, AdventureProgress progress)
     {
         var none = new SceneChange(null, false, null);
-        if (title is null || progress.Completed)
+        if (title is null || progress.Completed || IsGivenUp(title))
             return none;
         var current = adventure.FindScene(progress.SceneId)!;
         if (SameTitle(current, title))

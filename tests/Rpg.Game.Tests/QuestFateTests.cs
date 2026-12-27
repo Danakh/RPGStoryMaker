@@ -75,16 +75,18 @@ public class QuestFateTests
         public IReadOnlyDictionary<string, JsonNode> Values(QuestFrame frame, IReadOnlyList<int> levels, IRandomSource random) => new Dictionary<string, JsonNode>();
     }
 
-    private static readonly FakeRules Fake = new() { Adventures = [Quest("raid", "Raid"), Quest("vault", "Vault"), Quest("trial", "Trial"), Quest("ambush", "Ambush")], Quests = new Frames("cargo", "feud") };
+    private static readonly FakeRules Fake = new() { Adventures = [Quest("raid", "Raid"), Quest("vault", "Vault"), Quest("trial", "Trial"), Quest("ambush", "Ambush")], Quests = new Frames("cargo", "feud"), WithTime = true };
 
     private static WorldDefinition World => JsonSerializer.Deserialize<WorldDefinition>(WorldJson, Adventure.JsonOptions)!;
     private static CampaignDefinition Campaign => JsonSerializer.Deserialize<CampaignDefinition>(CampaignJson, Adventure.JsonOptions)!;
 
-    private static GameEngine NewGame(CampaignDefinition campaign, params string[] answers)
+    private static GameEngine NewGame(CampaignDefinition campaign, params string[] answers) => NewGame(campaign, new ScriptedProvider(answers));
+
+    private static GameEngine NewGame(CampaignDefinition campaign, ScriptedProvider provider)
     {
         var session = GameSession.Create("sea", "Sea", Fake, new FakeCharacter(new FakeCharacter.State("Ana", 0)), Language.English, seed: 5,
             setting: new GameSetting { World = World, Campaign = campaign, Adventures = [.. Fake.Adventures] });
-        return new GameEngine(session, Fake, new ScriptedProvider(answers), options: new GameEngineOptions { RewriteQuests = false });
+        return new GameEngine(session, Fake, provider, options: new GameEngineOptions { RewriteQuests = false });
     }
 
     private static string Gm(string scene, string narration, params object[] actions) => JsonSerializer.Serialize(new { narration, actions, scene });
@@ -189,6 +191,42 @@ public class QuestFateTests
         Assert.True(engine.InTown);
         Assert.Equal(["raid"], engine.Session.FailedAdventures);
         Assert.Equal(2, Infamy(engine));
+    }
+
+    /// <summary>The player says so in the story: the GM's "scene" field gives the quest up, except where leaving ends the story.</summary>
+    [Fact]
+    public async Task AQuest_IsGivenUpThroughTheGm()
+    {
+        var provider = new ScriptedProvider([.. Leaving, Gm("(give the quest up)", "You turn back for good."), Summary, Summary, Gm(Stay, "Back already?")]);
+        var engine = NewGame(Campaign with { Events = [] }, provider);
+        await engine.StartAsync();
+        await engine.ForceProgressAsync("town:raid");
+        await engine.PlayAsync("It is beyond me. I go home and give up.");
+        Assert.Contains("(give the quest up)", provider.Requests[4].JsonSchema!.Schema.ToString());
+        Assert.True(engine.InTown);
+        Assert.Equal(AdventureFailure.Abandoned, engine.Session.Log.OfType<AdventureFailed>().Single().Why);
+        Assert.Equal(2, Infamy(engine));
+
+        var final = NewGame(Campaign with { Events = [] }, [.. Leaving, Gm("Loot", "Onward."), Summary, Gm("Loot", "There.")]);
+        await final.StartAsync();
+        await final.ForceProgressAsync("town:raid");
+        Assert.True(final.Director.GmMayGiveUp);
+        await final.PlayAsync("I walk on.");
+        Assert.False(final.Director.GmMayGiveUp);
+        Assert.True(final.Director.MayGiveUp);
+    }
+
+    /// <summary>Resting for days ends no scene: what the state of the world calls for comes all the same.</summary>
+    [Theory]
+    [InlineData("days_off", true)]
+    [InlineData("nap", false)]
+    public async Task DaysSpentInTown_BringWhatIsDue(string rest, bool comes)
+    {
+        var engine = NewGame(Campaign, Gm(Stay, "The harbor."), Gm(Stay, "You rest.", new { type = rest }));
+        await engine.StartAsync();
+        engine.Forces.Apply([new() { Standing = "infamy", Add = 1 }]);
+        await engine.PlayAsync("I rest.");
+        Assert.Equal(comes, engine.Session.Events.Begun.Count == 1);
     }
 
     /// <summary>In town, the herald's summons heard: the trial is imposed, and waits.</summary>

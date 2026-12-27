@@ -66,7 +66,11 @@ internal sealed class WorldForces(GameEngine engine) : EnginePart(engine)
             }
             else if (effect.Faction is { } factionId && FactionOf(factionId) is { } faction)
             {
-                int reputation = Math.Clamp(faction.Reputation + effect.Add, Threat.MinReputation, Threat.MaxReputation);
+                // What the GM already counted of it this turn: Claude Haiku lowered it for a refusal whose price the engine then applied.
+                int counted = Session.Log.OfType<ReputationChanged>().Where(r => r.Turn == Session.Turn && r.Faction == faction.Id
+                    && Math.Sign(r.Change) == Math.Sign(effect.Add)).Sum(r => r.Change);
+                int add = Math.Abs(counted) >= Math.Abs(effect.Add) ? 0 : effect.Add - counted;
+                int reputation = Math.Clamp(faction.Reputation + add, Threat.MinReputation, Threat.MaxReputation);
                 if (reputation == faction.Reputation)
                     continue;
                 faction.Reputation = reputation;

@@ -92,7 +92,7 @@ internal sealed class ThreatFamily(GameEngine engine) : ActionFamily(engine)
         var note = LocalizedText.Create(l => l.Pick(
             $"Réputation auprès de {faction.Name} : {Threat.ReputationLabel(reputation)[l]} ({action.GetText("reason")}).",
             $"Reputation with {faction.Name}: {Threat.ReputationLabel(reputation)[l]} ({action.GetText("reason")})."));
-        Log(new ReputationChanged(faction.Id, reputation, Session.Story.CurrentChapter.Number, Scene.Number, note));
+        Log(new ReputationChanged(faction.Id, reputation, Session.Story.CurrentChapter.Number, Scene.Number, note, change));
         return new GmActionApplied(note);
     }
 

@@ -137,6 +137,8 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     public const string MissedJourney = "missedJourney";
     /// <summary>A quest paid or closed outside an adventure, left active or with those who came along for it still following.</summary>
     public const string QuestPaid = "questPaid";
+    /// <summary>In an open world's town, a quest offered there opened in the journal while "scene" stays in town.</summary>
+    public const string QuestNotTaken = "questNotTaken";
     /// <summary>"roll" announces dice or a fight that nothing in the answer asks for: the narration stops at its setup and nothing follows.</summary>
     public const string UnaskedRoll = "unaskedRoll";
     /// <summary>The judge model found the narration contradicting the oracle's answer or the session zero's lines and veils (option judge-checks).</summary>
@@ -144,7 +146,7 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
 
     /// <summary>Every net name, for tables that list them all (zeros included).</summary>
     public static IReadOnlyList<string> AllNets { get; } =
-        [MissedIntent, Continuity, MissedSceneChange, EarlySceneChange, RepeatedReward, MissedRewards, RepeatedFight, FightAhead, ForeignScript, InventedRoll, PeacefulNearFoe, HandPurchase, SkippedCheck, ElsewhereNpc, UnseenNpc, VanishedNpc, RecruitFollow, PaidHire, MissedJourney, QuestPaid, UnaskedRoll, Judge];
+        [MissedIntent, Continuity, MissedSceneChange, EarlySceneChange, RepeatedReward, MissedRewards, RepeatedFight, FightAhead, ForeignScript, InventedRoll, PeacefulNearFoe, HandPurchase, SkippedCheck, ElsewhereNpc, UnseenNpc, VanishedNpc, RecruitFollow, PaidHire, MissedJourney, QuestPaid, QuestNotTaken, UnaskedRoll, Judge];
 
     /// <summary>Which engine checks caused the rejection, among the constants above (for reports); empty for other errors.</summary>
     public IReadOnlyList<string> Nets { get; init; } = [];
@@ -259,8 +261,8 @@ public sealed record ThreatCreated(string Faction, string Name, IReadOnlyList<st
 /// <summary>A faction's threat reached a step (option threats); told to the GM only.</summary>
 public sealed record ThreatAdvanced(string Faction, string Threat, int Reached, string Step) : GameEvent;
 
-/// <summary>The character's reputation with a faction changed (option threats).</summary>
-public sealed record ReputationChanged(string Faction, int Reputation, int Chapter, int Scene, LocalizedText Note) : GameEvent;
+/// <summary>The character's reputation with a faction changed by <paramref name="Change"/> (0 in older saves), as the GM decided (option threats).</summary>
+public sealed record ReputationChanged(string Faction, int Reputation, int Chapter, int Scene, LocalizedText Note, int Change = 0) : GameEvent;
 
 /// <summary>An effect written in the content changed the world (option threats), its subject now at <paramref name="Value"/>; what the player saw of it is in the action it came with.</summary>
 public sealed record WorldEffectApplied(Settings.WorldEffect Effect, int Value) : GameEvent;

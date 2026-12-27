@@ -5,6 +5,7 @@ using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Rules;
 using Rpg.Game.Settings;
+using Rpg.Game.World;
 using Rpg.Localization;
 
 namespace Rpg.Game.Tests;
@@ -263,7 +264,7 @@ public class OpenWorldTests
         Assert.True(Assert.Single(engine.ProgressOptions).GivesUp);
     }
 
-    /// <summary>The "scene" field stayed in town, but the quest was taken: opened in the journal, or accepted in the engine's own words.</summary>
+    /// <summary>The "scene" field stayed in town, but the quest was taken: accepted in the engine's own words, or opened in the journal and asked about.</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -275,6 +276,7 @@ public class OpenWorldTests
         var engine = new GameEngine(session, Rules, new ScriptedProvider([
             GmIn("(rester en ville)", "Moulinet s'éveille."),
             GmIn("(rester en ville)", "Le contrat est à vous.", actions),
+            .. journal ? new[] { GmIn(quest.Title.French, "Le contrat est à vous.") } : [],
             "Résumé de la ville.",
             "Résumé du chapitre en ville.",
             GmIn(quest.Scenes[0].Title.French, "Vous voici en route."),
@@ -286,6 +288,26 @@ public class OpenWorldTests
         Assert.Equal(quest.Id, session.Adventure?.AdventureId);
     }
 
+    /// <summary>"I must think about it": a quest opened in the journal does not start by itself.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AQuestThePlayerHesitatesOver_DoesNotStart(bool corrected)
+    {
+        var session = NewGame();
+        var quest = session.Setting!.FindAdventure(session.Board[0])!;
+        var opened = GmIn("(rester en ville)", "On vous laisse réfléchir.", new { type = "update_quest", title = quest.Title.French, status = "en cours" });
+        var engine = new GameEngine(session, Rules, new ScriptedProvider([
+            GmIn("(rester en ville)", "Moulinet s'éveille."), opened, corrected ? GmIn("(rester en ville)", "On vous laisse réfléchir.") : opened]));
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je vais y réfléchir devant un verre.");
+
+        Assert.True(engine.InTown);
+        Assert.Contains(session.Log.OfType<GmAnswerRejected>(), r => r.Nets.Contains(GmAnswerRejected.QuestNotTaken));
+        Assert.Equal(corrected, session.World.Quests.All(q => q.Title != quest.Title.French));
+    }
+
     /// <summary>A world NPC the adventure brought along goes home when the hero is back in town; one who went along before it stays.</summary>
     [Theory]
     [InlineData(false)]
@@ -293,7 +315,11 @@ public class OpenWorldTests
     public async Task TheWorldsPeopleOfAnAdventure_GoHomeWithItsEnd(bool before)
     {
         var miller = new SettingNpc { Id = "miller", Name = new("Odon", "Odo"), Description = new("Un meunier.", "A miller."), Location = "pit" };
-        var deep = Deep1 with { Scenes = [Deep1.Scenes[0] with { Npcs = ["miller"] }] };
+        var deep = Deep1 with
+        {
+            Scenes = [Deep1.Scenes[0] with { Npcs = ["miller", "digger"] }],
+            Npcs = [.. Deep1.Npcs, new AdventureNpc { Id = "digger", Name = new("Gaspard", "Jasper"), Description = new("Un mineur.", "A miner.") }],
+        };
         var setting = Setting();
         setting = new() { World = setting.World! with { Npcs = [miller] }, Campaign = setting.Campaign, Adventures = [deep, Rat, Wolf, Bear, Deep2] };
         var session = GameSession.Create("open", "Open", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))),
@@ -315,11 +341,15 @@ public class OpenWorldTests
         odo.Following = before;
         await engine.ForceProgressAsync("town:deep-1");
         odo.Following = true;
+        var digger = new Npc { Id = "digger", Name = "Gaspard", Description = "", Following = true, LocationId = "pit" };
+        session.World.Npcs.Add(digger);
 
         await engine.PlayAsync("Je nettoie les caves.");
 
         Assert.True(engine.InTown);
         Assert.Equal(before, odo.Following);
+        // The adventure's own people come back with the hero, not left below.
+        Assert.Equal((false, session.Setting!.Campaign!.OpenWorld!.Hub), (digger.Following, digger.LocationId));
         if (!before)
             Assert.Equal("pit", odo.LocationId);
     }

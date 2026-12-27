@@ -152,8 +152,8 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
 
     /// <summary>
     /// The GM's answer in town named a choice in its "scene" field: it starts once the turn leaves the player free. So does a
-    /// quest whose "scene" stayed in town although it was taken: the GM opened it in the journal, or the player's words are the
-    /// engine's own suggestion. Claude Haiku did so with one quest out of three, and the player was then asked to accept it again.
+    /// quest whose "scene" stayed in town although the player accepted it in the engine's own words (one only opened in the journal is
+    /// asked about: <see cref="QuestNotTaken"/>).
     /// </summary>
     public void TakeTownPick(GmResponse response)
     {
@@ -161,13 +161,28 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
             return;
         if (response.Scene is not { } scene || WorldState.SameName(scene, TownPrompts.StayLabel[Language]))
         {
-            var said = Session.Log.SinceTown().OfType<PlayerActed>().LastOrDefault()?.Text;
-            _townPick = TownChoices.FirstOrDefault(c => said is not null && WorldState.SameName(said, TownPrompts.Accept(c.Adventure, c.Floor, Language))
-                || response.Actions.Any(a => WorldActions.OpensQuest(a, c.Adventure.Title[Language]) || c.Adventure.Quest is { } quest && WorldActions.OpensQuest(a, quest.Title[Language])))?.Adventure ?? _townPick;
+            _townPick = AcceptedInWords ?? _townPick;
             return;
         }
         _refused = Asked is { } asked && Languages.All.Any(l => WorldState.SameName(scene, TownPrompts.RefuseLabel(asked.Adventure)[l]));
         _townPick = TownChoices.FirstOrDefault(c => WorldState.SameName(c.Adventure.Title[Language], scene))?.Adventure;
+    }
+
+    /// <summary>The choice the player's latest words accept as the engine suggests it (<see cref="TownPrompts.Accept"/>).</summary>
+    private Adventure? AcceptedInWords => Session.Log.SinceTown().OfType<PlayerActed>().LastOrDefault()?.Text is { } said
+        ? TownChoices.FirstOrDefault(c => WorldState.SameName(said, TownPrompts.Accept(c.Adventure, c.Floor, Language)))?.Adventure : null;
+
+    /// <summary>
+    /// One-shot net: the answer opens in the journal a quest offered here, and stays in town. Claude Haiku did so both for a quest the player
+    /// had just accepted, which did not start, and for one they wanted to think about: only the GM can tell.
+    /// </summary>
+    public string? QuestNotTaken(GmResponse response)
+    {
+        if (!InTown || response.Scene is { } scene && !WorldState.SameName(scene, TownPrompts.StayLabel[Language]) || AcceptedInWords is not null)
+            return null;
+        var opened = TownChoices.FirstOrDefault(c => response.Actions.Any(a => WorldActions.OpensQuest(a, c.Adventure.Title[Language])
+            || c.Adventure.Quest is { } quest && WorldActions.OpensQuest(a, quest.Title[Language])))?.Adventure;
+        return opened is null ? null : TownPrompts.TakenOrNot(opened, Language);
     }
 
     /// <summary>
@@ -212,6 +227,10 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
         }
         if (InTown && Goals.EpilogueDue)
             await Goals.TellEpilogueAsync(outputs, cancellationToken);
+        // Days spent in town bring what a scene's end would: resting for weeks, a hunted hero met nobody.
+        if (InTown && !Goals.EpilogueDue && Session.Log.OfType<PlayerActed>().LastOrDefault() is { } acted && acted.Turn == Session.Turn
+            && Session.Story.Time - acted.Time >= GameTime.MinutesPerDay && !Session.Log.SinceInput().Any(e => e is SceneEnded or StoryEventBegun or StoryEventClosed))
+            Events.Reach(EventMoment.Town, outputs);
         if (InTown && Session.BoardParty is { } drawnFor && drawnFor != PartyKey)
         {
             // A recruit joined, a companion fell or a level was gained in town: the guild's board suits the party as it now stands.
