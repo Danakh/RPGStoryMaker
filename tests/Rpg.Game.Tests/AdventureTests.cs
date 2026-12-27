@@ -451,6 +451,26 @@ public class AdventureTests
     }
 
     [Fact]
+    public async Task TheNextScene_IsToldOnlyWhatThePlayerStillWanted_AndLeavesTheCharacterWhereTheyStopped()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le moulin grince."),
+            GmFull("La grotte", "aucun", "Vous arrivez devant la grotte.", ["aller à la grotte"], ["chasser le rat", "allumer une torche"]),
+            "Résumé du village.",
+            Gm("La grotte est sombre."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je vais à la grotte puis j'allume une torche.");
+
+        var start = provider.Requests[^1].Messages[^1].Content;
+        Assert.Contains("Le joueur voulait aussi (pas encore traité) : allumer une torche.", start);
+        Assert.DoesNotContain("chasser le rat", start);
+        Assert.Contains("ne le fais ni entrer ni approcher", start);
+    }
+
+    [Fact]
     public async Task LeavingASceneWithRewards_TheGmAppliesThoseForgotten_InAShortCall()
     {
         var adventure = Adventure.Parse(Json.Replace("\"clues\": [ { \"fr\": \"Des traces",

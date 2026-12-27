@@ -103,7 +103,7 @@ public class AutoPlayerTests
     public async Task FollowsRemainingThenSuggestions_ConfirmsRolls_StopsAtMaxInputs()
     {
         var harness = new Harness([
-            Gm("Une porte.", suggestions: ["Ouvrir la porte", "Fouiller"]),
+            Gm("Une porte.", suggestions: ["Ouvrir la porte et parler au garde", "Fouiller"]),
             Gm("Tu forces la porte.", [new { type = "roll", dc = 1 }], remaining: ["Parler au garde"]),
             Gm("Elle s'ouvre.", remaining: ["Parler au garde"], suggestions: ["Entrer"]),
             Gm("Le garde grogne."),
@@ -113,7 +113,7 @@ public class AutoPlayerTests
 
         // The third input (the generic one: no suggestion left) finds no answer in the script: a failure, then the budget is spent.
         Assert.Equal(AutoPlayStopReason.MaxInputs, stop.Reason);
-        Assert.Equal(["Ouvrir la porte", "Parler au garde", SuggestionPolicy.FallbackInput(Language.French)], harness.Report.Inputs.Take(3).Select(i => i.Text));
+        Assert.Equal(["Ouvrir la porte et parler au garde", "Parler au garde", SuggestionPolicy.FallbackInput(Language.French)], harness.Report.Inputs.Take(3).Select(i => i.Text));
         Assert.Equal([AutoPlayInputSource.Suggestion, AutoPlayInputSource.Remaining, AutoPlayInputSource.Fallback], harness.Report.Inputs.Take(3).Select(i => i.Source));
         Assert.Equal(1, harness.Report.Rolls);
         Assert.Contains(AutoPlayEventKind.Roll, harness.Kinds);
@@ -247,7 +247,7 @@ public class AutoPlayerTests
     public async Task RemainingJustSent_IsNotSentAgain()
     {
         var harness = new Harness([
-            Gm("Une porte.", remaining: ["Crier"]),
+            Gm("Une porte.", suggestions: ["Crier"]),
             Gm("Personne.", remaining: ["Crier"], suggestions: ["Partir"]),
             Gm("Tu pars."),
         ], options: new AutoPlayerOptions { MaxInputs = 2 });

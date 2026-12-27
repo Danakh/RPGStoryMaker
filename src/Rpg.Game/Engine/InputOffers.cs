@@ -25,14 +25,22 @@ internal sealed class InputOffers(GameEngine engine) : EnginePart(engine)
         Session.Suggestions.Clear();
     }
 
-    /// <summary>What an answer of the GM leaves for later and suggests.</summary>
+    /// <summary>
+    /// What an answer of the GM leaves for later and suggests. Only what the player asked for can be left for later: a model put the
+    /// scene's objective there ("drive the gang off"), shown as the player's own wish, then told to the GM as such
+    /// (<see cref="GmPrompts.StillWanted"/>), who opened the next scene with the character already inside the lair.
+    /// </summary>
     public void Take(GmResponse response)
     {
         Session.Remaining.Clear();
-        Session.Remaining.AddRange(response.Remaining ?? []);
+        Session.Remaining.AddRange((response.Remaining ?? []).Where(AskedByPlayer));
         _remainingChanged = true;
         Suggest(response.Suggestions ?? []);
     }
+
+    /// <summary>Whether the player's last input holds this intent; false when they have not spoken yet.</summary>
+    private bool AskedByPlayer(string intent) =>
+        Session.Log.OfType<PlayerActed>().LastOrDefault() is { } input && Likeness.ComesFrom(intent, input.Text);
 
     /// <summary>Offers what the GM suggests, without what was left for later nor the same thing twice.</summary>
     public void Suggest(IReadOnlyList<string> suggestions)

@@ -33,6 +33,17 @@ internal static class Likeness
         return first.Count > 0 && second.Count > 0 && (first.IsSubsetOf(second) || second.IsSubsetOf(first));
     }
 
+    /// <summary>
+    /// Whether <paramref name="intent"/> may come from what the player wrote: one significant word in common, by its first four
+    /// letters ("ouvrir"/"j'ouvre"). Lenient on purpose, the GM rewords; true when the intent has no significant word to compare.
+    /// </summary>
+    public static bool ComesFrom(string intent, string input)
+    {
+        static HashSet<string> Roots(string text) => Stems(text).Select(w => w.Length > 4 ? w[..4] : w).ToHashSet(StringComparer.Ordinal);
+        var wanted = Roots(intent);
+        return wanted.Count == 0 || wanted.Overlaps(Roots(input));
+    }
+
     /// <summary>The same payment: the same action type with the same amounts.</summary>
     public static bool SamePayment(GmAction action, GmAction price) => action.Type == price.Type
         && Amounts(action.Arguments) is { Count: > 0 } paid && SameAmounts(paid, Amounts(price.Arguments));

@@ -776,6 +776,23 @@ public class RemainingIntentsTests
         Assert.Equal(2, provider.Requests.Count);
         Assert.Equal(["prendre le trésor"], outcome.Remaining);
     }
+
+    /// <summary>The GM leaves for later what the player never asked for (the scene's objective): it is not offered as their wish.</summary>
+    [Fact]
+    public async Task WhatThePlayerNeverAskedFor_IsNotLeftForLater()
+    {
+        var provider = new ScriptedProvider([
+            Gm([], "Une rue.", ["trouver le repaire"]),
+            Gm(["suivre le chemin"], "Une tannerie aux volets clos.", ["faire partir la bande", "ouvrir la porte"]),
+        ]);
+        var engine = Engine(provider);
+
+        Assert.Empty((await engine.StartAsync()).Remaining!);
+        var outcome = await engine.PlayAsync("Je suis le chemin jusqu'à la tannerie et j'ouvre.");
+
+        Assert.Equal(["ouvrir la porte"], outcome.Remaining);
+        Assert.Equal(["ouvrir la porte"], Assert.Single(engine.Session.Log.OfType<InputDeferred>()).Remaining);
+    }
 }
 
 public class SuggestionTests
