@@ -472,7 +472,7 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 Sheet = Sheet with { Money = Sheet.Money + (gain ? amount : -amount) };
                 if (gain && action.GetText(HitloawTrade.SaleMark) is not null)
                     Sheet = Sheet.With(Deeds.Sale);
-                return new GmActionApplied(LocalizedText.Create(l => $"{(gain ? "+" : "−")}{Terms.Money(amount)[l]} ({l.Pick("reste", "now")} {Terms.Money(Sheet.Money)[l]})"));
+                return new GmActionApplied(LocalizedText.Create(l => $"{(gain ? "+" : "−")}{Terms.Money(amount)[l]} ({l.Pick("bourse :", "purse:")} {Terms.Money(Sheet.Money)[l]})"));
             }
             case HitloawGameRules.AwardXp:
             {
