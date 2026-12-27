@@ -298,6 +298,8 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
         {
             case GmActionApplied applied when applied.Note != LocalizedText.Empty:
                 TellApplied(answer, action, applied);
+                if (Quests.KeepAdvance(Quests.AdvanceOf(action)) is { } advance)
+                    answer.Tell(advance);
                 if (trip is not null)
                     Make(answer, trip);
                 break;

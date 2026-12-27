@@ -36,6 +36,16 @@ internal sealed class HitloawTrade : ITradeRules
 
     public bool PaysMoney(GmAction action) => action.Type == HitloawGameRules.TakeMoney;
 
+    public long? MoneyGained(GmAction action) => action.Type == HitloawGameRules.GiveMoney ? HitloawGameRules.ParseMoney(action) : null;
+
+    /// <summary>Not a sale, which is a deed; in the largest coin that counts the amount exactly.</summary>
+    public GmAction Payment(long amount)
+    {
+        var (value, currency) = amount % Terms.CopperPerGold == 0 ? (amount / Terms.CopperPerGold, "gold")
+            : amount % Terms.CopperPerSilver == 0 ? (amount / Terms.CopperPerSilver, "silver") : (amount, "copper");
+        return GmAction.Create(HitloawGameRules.GiveMoney, new { amount = value, currency });
+    }
+
     public TradeService? FindService(string nameOrId) => Services.FirstOrDefault(s => s.Id == nameOrId || Terms.Same(nameOrId, s.Name));
 
     public TradeServiceEffect ServiceEffect(TradeService service, string? detail) =>

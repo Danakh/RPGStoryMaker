@@ -38,6 +38,8 @@ internal sealed class Srd521Trade(RulesCatalog catalog) : ITradeRules
 
     public bool PaysMoney(GmAction action) => action.Type == Srd521GameRules.TakeMoney;
 
+    public long? MoneyGained(GmAction action) => action.Type == Srd521GameRules.GiveMoney ? Srd521PlayerCharacter.ParseMoney(action)?.CopperPieces : null;
+
     /// <summary>The prefix of a spellcasting service's id ("spell:cure-wounds").</summary>
     public const string SpellPrefix = "spell:";
 

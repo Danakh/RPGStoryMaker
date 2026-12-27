@@ -75,6 +75,20 @@ public abstract class RuleSystemContract
     public void AnItemMadeOfGold_IsAnItem(string name) =>
         Assert.Null(Hero(false).Validate(Action(GmActionNames.GiveItem, new { item = name, quantity = 1 })));
 
+    /// <summary>What is left of a quest's reward once an advance is taken off is paid to the coin (<c>QuestAdvance</c>).</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(70)]
+    [InlineData(800)]
+    [InlineData(1234)]
+    public void APayment_GivesItsAmount(long amount)
+    {
+        var payment = Rules.Trade!.Payment(amount);
+        Assert.Equal(amount, Rules.Trade.MoneyGained(payment));
+        Assert.Null(Rules.ValidateReward(payment));
+        Assert.Null(Rules.Trade.MoneyGained(Rules.Trade.MoneyAction(amount, gain: false)));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-3)]

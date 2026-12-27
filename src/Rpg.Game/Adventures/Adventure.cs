@@ -562,7 +562,12 @@ public sealed record AdventureFoe(string Creature, int Count = 1, string? Distan
 /// of getting past it without fighting, lost once that fight starts (a won fight already grants its XP).</param>
 /// <param name="Choice">Name shared by the scene's rewards that are the ways of one decision of the player (tell the truth or keep
 /// quiet): the engine grants only one of them, and the final scene does not conclude before the player was asked.</param>
-public sealed record AdventureReward(LocalizedText Label, IReadOnlyList<JsonElement> Grants, string? Item = null, string? Avoids = null, string? Choice = null);
+public sealed record AdventureReward(LocalizedText Label, IReadOnlyList<JsonElement> Grants, string? Item = null, string? Avoids = null, string? Choice = null)
+{
+    /// <summary>What was promised, when an advance was taken off <see cref="Grants"/> (<see cref="QuestAdvance"/>); null: nothing was.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<JsonElement>? Promised { get; init; }
+}
 
 /// <param name="When">For the GM: when the story moves on to <paramref name="Scene"/>.</param>
 public sealed record AdventureExit(string Scene, LocalizedText When);

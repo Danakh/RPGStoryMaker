@@ -213,13 +213,16 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
         var paid = Session.Log.SinceInput().OfType<ActionApplied>().Select(a => a.Action).OfType<GmAction>()
             .Where(a => !granted.Any(g => Likeness.SamePayment(a, g))).ToList();
         foreach (var (reward, key) in AdventureActions.AvailableRewards(Adventure!, progress).ToList())
-            if (reward.Grants.Count > 0 && reward.Grants.Select(AsAction).All(g => paid.Any(a => Likeness.SamePayment(a, g))))
+            // With an advance taken off, the GM may pay what is left or, wrongly, the whole sum: the reward is given either way.
+            if (Paid(reward.Grants) || reward.Promised is { } promised && Paid(promised))
             {
                 progress.Used.Add(key);
                 // The other ways of the choice go with it.
                 progress.Used.AddRange(AdventureActions.AvailableRewards(Adventure!, progress)
                     .Where(r => reward.Choice is not null && r.Reward.Choice == reward.Choice).Select(r => r.Key).ToList());
             }
+
+        bool Paid(IReadOnlyList<System.Text.Json.JsonElement> grants) => grants.Count > 0 && grants.Select(AsAction).All(g => paid.Any(a => Likeness.SamePayment(a, g)));
 
         static GmAction AsAction(System.Text.Json.JsonElement grant) => new(grant.GetProperty("type").GetString()!, grant);
     }
@@ -411,7 +414,7 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
     public void BeginAdventure(TurnOutputs outputs, Adventure next)
     {
         Session.Adventure = AdventureProgress.Start(next, Session.World.Party.Select(n => n.Id));
-        var followed = Engine.Adventure = next.Bind(Session.Setting?.Resolve());
+        var followed = Engine.Adventure = Engine.LessAdvances(next.Bind(Session.Setting?.Resolve()));
         GameSession.AddQuest(Session.World, next, Language);
         GameSession.AddKnown(Session.World, followed, Language);
         FurnishScene(atCurrentPlace: false);

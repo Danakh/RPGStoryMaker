@@ -531,6 +531,61 @@ public class PlannedRewardTests
         Assert.Equal([GmAnswerRejected.RepeatedReward], Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>()).Nets);
     }
 
+    /// <summary>Gold is the only coin.</summary>
+    private sealed class GoldTrade : ITradeRules
+    {
+        public TradeItem? FindItem(string nameOrId) => null;
+        public LocalizedText DescribeMoney(long amount) => new($"{amount} or", $"{amount} gold");
+        public GmAction MoneyAction(long amount, bool gain) => GmAction.Create(gain ? "gain_gold" : "lose_gold", new { amount });
+        public GmAction ItemAction(TradeItem item, int quantity, bool gain) => throw new NotSupportedException();
+        public long? MoneyGained(GmAction action) => action.Type == "gain_gold" ? action.GetInt("amount") : null;
+    }
+
+    /// <summary>"Thirty, ten of them now": the advance is told as such, kept by the save, and taken off the 30 of the final scene.</summary>
+    [Theory]
+    [InlineData("L'idole", 30)]
+    [InlineData("aucune", 40)]
+    public async Task AnAdvance_IsTakenOffTheFinalReward(string advanceOn, int gold)
+    {
+        var rules = new FakeRules { Adventures = [Sample], WithXp = true, Trade = new GoldTrade() };
+        var session = GameSession.Create("test", "Test", rules, rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))),
+            Language.French, seed: 7, adventure: Sample);
+        bool advance = advanceOn != "aucune";
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("Le camp", "Le maire vous avance dix pièces.", null, new { type = "gain_gold", amount = 10, advance_on = advanceOn }),
+        ]);
+        var engine = new GameEngine(session, rules, provider);
+        await engine.StartAsync();
+        Assert.Contains("advance_on", SchemaOf(provider.Requests[0]));
+
+        var outcome = await engine.PlayAsync("Je demande une avance.");
+
+        Assert.Equal(10, Ana(engine).Gold);
+        Assert.Equal(advance, outcome.Outputs.Any(o => o.Text.French == "Avance sur « L'idole » : il restera 20 or à toucher à la fin."));
+
+        // Loaded again, then the last scene.
+        var back = GameRepository.Deserialize(GameRepository.Serialize(session));
+        back.Adventure!.SceneId = "end";
+        var last = new ScriptedProvider([Gm("La fin", "Le maire vous paie."), Gm("La fin", "Le village fête.", ["Retour au village"]), Gm("La fin", "Le village fête.")]);
+        var again = new GameEngine(back, rules, last);
+        await again.PlayAsync("Je salue le maire.");
+        Assert.Equal(advance, last.Requests[0].Messages[0].Content.Contains("promis : gain_gold 30"));
+        await again.PlayAsync("Je demande ma récompense.");
+        Assert.Equal(gold, Ana(again).Gold);
+    }
+
+    [Fact]
+    public void AnAdvanceOfTheWholeReward_LeavesNoMoneyToPay_AndIsNotTakenOffTwice()
+    {
+        var trade = new GoldTrade();
+        var less = QuestAdvance.Deduct(QuestAdvance.Deduct(Sample, trade, 10), trade, 10);
+        Assert.Equal("gain_gold 20 ; gain_xp 40", AdventureActions.DescribeGrants(less.Scenes[1].PlannedRewards[0]));
+        Assert.Equal("gain_xp 40", AdventureActions.DescribeGrants(QuestAdvance.Deduct(Sample, trade, 50).Scenes[1].PlannedRewards[0]));
+        Assert.Equal(30, QuestAdvance.Promised(less, trade));
+        Assert.Equal(Sample.Scenes[0].PlannedRewards, less.Scenes[0].PlannedRewards);
+    }
+
     [Fact]
     public void AnAcceptedQuest_TellsTheGmItsRewardIsPaidLater()
     {

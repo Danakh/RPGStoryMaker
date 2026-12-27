@@ -30,6 +30,12 @@ public interface ITradeRules
     /// <summary>Whether one of the system's actions takes money from a member (its money action without a gain).</summary>
     bool PaysMoney(GmAction action) => false;
 
+    /// <summary>What one of the system's actions gives a member in money, in the smallest coin; null for any other action.</summary>
+    long? MoneyGained(GmAction action) => null;
+
+    /// <summary>The system action by which a member is paid <paramref name="amount"/> for something else than a sale (a quest's reward).</summary>
+    GmAction Payment(long amount) => MoneyAction(amount, gain: true);
+
     /// <summary>
     /// The service named (its id, or its name in either language) among those the system prices (an inn's night, a meal, a
     /// spell cast for pay); null when it has no such service. Content lists a merchant's services by id (<see cref="Settings.SettingShop.Offers"/>).

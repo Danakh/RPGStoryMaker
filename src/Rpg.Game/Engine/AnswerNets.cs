@@ -288,7 +288,10 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
             var amounts = Likeness.Amounts(action.Arguments);
             if (amounts.Count == 0)
                 continue;
-            bool Matches(AdventureReward r) => r.Grants.Any(g => g.TryGetProperty("type", out var type) && type.GetString() == action.Type
+            // An advance told as such is taken off the reward, not paid besides it.
+            if (Quests.AdvanceOf(action) is { Whole: false })
+                continue;
+            bool Matches(AdventureReward r) => r.Grants.Concat(r.Promised ?? []).Any(g => g.TryGetProperty("type", out var type) && type.GetString() == action.Type
                 && Likeness.SameAmounts(amounts, Likeness.Amounts(g)));
             if (given.FirstOrDefault(Matches) is { } reward)
                 return Language.Pick(

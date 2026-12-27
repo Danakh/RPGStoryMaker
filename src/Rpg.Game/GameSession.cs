@@ -48,6 +48,8 @@ public sealed class QuestState
     public Dictionary<string, IReadOnlyList<string>> Drawn { get; init; } = [];
     /// <summary>The quests an event gave, not over yet, by id, with what they change in the world (<see cref="SettingEventOutcome.Generic"/>).</summary>
     public Dictionary<string, GenericQuestRule> Given { get; init; } = [];
+    /// <summary>What was paid in advance on a quest's reward, by adventure id, in the system's smallest coin (<see cref="QuestAdvance"/>).</summary>
+    public Dictionary<string, long> Advances { get; init; } = [];
 }
 
 /// <summary>Where the goals of the campaign stand (<see cref="CampaignGoal"/>), by id: their progress is read from the world, only what is settled is kept.</summary>

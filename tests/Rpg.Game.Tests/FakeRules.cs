@@ -13,6 +13,8 @@ public sealed class FakeRules : IGameRules
 
     public LocalizedText Name { get; } = LocalizedText.Invariant("Fake");
 
+    public ITradeRules? Trade { get; init; }
+
     public LocalizedText GmGuidelines { get; } = new("Règles factices.", "Fake rules.");
 
     public IReadOnlyList<GmActionDefinition> Actions(Language language) =>

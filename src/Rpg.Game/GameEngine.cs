@@ -57,6 +57,7 @@ public sealed class GameEngine
                     $"L'aventure « {progress.AdventureId} » de cette partie n'existe plus dans le système {rules.SystemId}.",
                     $"The adventure \"{progress.AdventureId}\" of this game no longer exists in the {rules.SystemId} system."))
                 .Bind(session.Setting?.Resolve() ?? WorldOf(progress.AdventureId));
+            Adventure = LessAdvances(Adventure);
             if (Adventure.FindScene(progress.SceneId) is null)
                 throw new InvalidDataException($"Game {session.Id}: unknown scene \"{progress.SceneId}\" in adventure {progress.AdventureId}.");
         }
@@ -99,6 +100,9 @@ public sealed class GameEngine
         Director.FurnishScene(atCurrentPlace: false);
         Perceive();
     }
+
+    /// <summary><paramref name="adventure"/> with what was already paid of its reward taken off (<see cref="QuestAdvance"/>).</summary>
+    internal Adventure LessAdvances(Adventure adventure) => QuestAdvance.Deduct(adventure, Rules.Trade, Session.Quests.Advances.GetValueOrDefault(adventure.Id));
 
     // The parts of the engine.
     internal GmDialogue Dialogue { get; }

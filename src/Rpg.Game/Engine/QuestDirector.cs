@@ -2,6 +2,7 @@ using Rpg.Core.Dice;
 using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Quests;
+using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Game.Story;
 using Rpg.Game.World;
@@ -145,6 +146,39 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         State.Offers.Remove(quest.Id);
         State.Taken.Add(quest.Id);
         return await Engine.QuestWriter.RewriteAsync(outputs, quest, recent, cancellationToken);
+    }
+
+    /// <summary>The quests whose money may be paid in advance now: the one being played until its reward is given, else those the player may take.</summary>
+    public IReadOnlyList<Adventure> PaidInAdvance => Rules.Trade is not { } trade ? []
+        : [.. (Adventure is { } current ? Session.Adventure is { Completed: false } ? [current] : Array.Empty<Adventure>()
+            : Town.InTown ? Town.TownChoices.Where(c => c.Floor is null).Select(c => c.Adventure) : Offers).Where(q => QuestAdvance.Promised(q, trade) > 0)];
+
+    /// <summary>The quest <paramref name="action"/> pays an advance on, the sum, and whether it is the whole reward; null when it is no advance.</summary>
+    public (Adventure Quest, long Money, bool Whole)? AdvanceOf(GmAction action)
+    {
+        if (action.GetText(QuestAdvance.Parameter) is not { } title || Rules.Trade is not { } trade || trade.MoneyGained(action) is not (> 0 and var money)
+            || PaidInAdvance.FirstOrDefault(q => WorldState.SameName(q.Title[Language], title)) is not { } quest)
+            return null;
+        // An advance the scene's own text plans is counted there already ("the rest of the promise is the final reward").
+        if (Adventure is not null && Adventure.FindScene(Session.Adventure!.SceneId)?.Rewards is { } text && action.GetInt("amount") is { } amount
+            && System.Text.RegularExpressions.Regex.IsMatch(text[Language], $@"(?<!\d){amount}(?!\d)"))
+            return null;
+        return (quest, money, money + State.Advances.GetValueOrDefault(quest.Id) >= QuestAdvance.Promised(quest, trade));
+    }
+
+    /// <summary>Keeps the advance an action just paid; what the player and the GM are told of it, null when it was none.</summary>
+    /// <param name="advance">What <see cref="AdvanceOf"/> read of the action.</param>
+    public LocalizedText? KeepAdvance((Adventure Quest, long Money, bool Whole)? advance)
+    {
+        if (advance is not { } paid)
+            return null;
+        var trade = Rules.Trade!;
+        long total = State.Advances[paid.Quest.Id] = State.Advances.GetValueOrDefault(paid.Quest.Id) + paid.Money;
+        if (Adventure is { } current && current.Id == paid.Quest.Id)
+            Engine.Adventure = Engine.LessAdvances(current);
+        var left = trade.DescribeMoney(Math.Max(0, QuestAdvance.Promised(paid.Quest, trade) - total));
+        return LocalizedText.Create(l => l.Pick($"Avance sur « {paid.Quest.Title[l]} » : il restera {left[l]} à toucher à la fin.",
+            $"Advance on \"{paid.Quest.Title[l]}\": {left[l]} will be left to collect at the end."));
     }
 
     /// <summary>The GM's answer named a quest in its "scene" field: it starts once the turn leaves the player free.</summary>
