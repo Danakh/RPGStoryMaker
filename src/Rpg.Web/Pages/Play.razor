@@ -55,7 +55,7 @@
     </section>
 
     <aside class="sidebar">
-        @if (State is { PendingChoices: not null, Encounter: null, IsOver: false })
+        @if (State is { PendingChoices: not null, ChoicesOptional: false, Encounter: null, IsOver: false })
         {
             <ChoicesPanel @key="_game.Undone" Game="_game" />
         }
@@ -74,6 +74,10 @@
             {
                 <PartySheetsPanel Name="@State.CharacterName" Sheet="State.Sheet" SystemId="@SystemId" Companions="@(State.Companions ?? [])"
                                   Busy="_game.Busy" OnCommand="_game.SheetCommandAsync" OnTactics="_game.SetTacticsAsync" />
+            }
+            @if (State is { PendingChoices: not null, ChoicesOptional: true, Encounter: null, IsOver: false })
+            {
+                <ChoicesPanel @key="_game.Undone" Game="_game" />
             }
             @if (State.Options is { Count: > 0 } options)
             {

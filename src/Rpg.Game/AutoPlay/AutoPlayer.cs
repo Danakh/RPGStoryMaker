@@ -116,7 +116,7 @@ public sealed class AutoPlayer(Func<GameEngine> load, Action<GameSession> save, 
                 encounterCommands = 0;
                 unchanged = 0;
 
-                if (engine.Character.PendingChoices is { } choices && choices.Title[l] != refusedChoices)
+                if (engine.Character.PendingChoices is { Optional: false } choices && choices.Title[l] != refusedChoices)
                 {
                     if (++choicesInARow > 10 || policy.AnswerChoices(engine, choices) is not { } answers)
                     {

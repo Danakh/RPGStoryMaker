@@ -102,6 +102,38 @@
         <button disabled="@(Busy || _slots.Any(string.IsNullOrEmpty))" @onclick="() => OnSubmit.InvokeAsync([.. _slots])">@T("Suivant", "Next")</button>
         break;
 
+    case "numbers" when Question.Budget is { } budget:
+        <p class="budget @(Spent > budget ? "error" : "")" aria-live="polite"><strong>@T($"{Spent} / {budget} points dépensés", $"{Spent} / {budget} points spent")</strong></p>
+        <table class="assign-table budget-table">
+            @for (int i = 0; i < Question.Options.Count; i++)
+            {
+                var index = i;
+                var option = Question.Options[index];
+                var most = (option.Costs?.Count ?? 1) - 1;
+                @if (option.Group is { } group && (index == 0 || Question.Options[index - 1].Group != group))
+                {
+                    <tr><th colspan="3">@group</th></tr>
+                }
+                <tr class="tip-host">
+                    <td>@option.Label <InfoTip Subject="@option.Label" Text="@option.Tooltip" /></td>
+                    <td>
+                        @if (most <= 1)
+                        {
+                            <input type="checkbox" aria-label="@option.Label" checked="@(_numbers[index] > 0)" disabled="@(Busy || most == 0)" @onchange="e => _numbers[index] = e.Value is true ? 1 : 0" />
+                        }
+                        else
+                        {
+                            <input type="number" aria-label="@option.Label" min="0" max="@most" value="@_numbers[index]" disabled="@Busy"
+                                   @onchange="e => _numbers[index] = int.TryParse(e.Value?.ToString(), out var n) ? Math.Clamp(n, 0, most) : 0" />
+                        }
+                    </td>
+                    <td class="muted small">@(_numbers[index] > 0 ? $"{CostOf(index)} pt" : "")</td>
+                </tr>
+            }
+        </table>
+        <button disabled="@(Busy || Spent > budget)" @onclick="() => OnSubmit.InvokeAsync([.. _numbers.Select(n => n.ToString())])">@T("Suivant", "Next")</button>
+        break;
+
     case "numbers":
         @SuggestionNote
         <table class="assign-table">
@@ -156,6 +188,11 @@
             <p><button type="button" class="secondary small" disabled="@Busy" @onclick="() => Restore(suggested)">@T("Reprendre la suggestion", "Use the suggestion")</button></p>
         }
     </text>;
+
+    /// <summary>What a number costs, out of the question's budget.</summary>
+    private int CostOf(int index) => Question.Options[index].Costs?.ElementAtOrDefault(_numbers[index]) ?? 0;
+
+    private int Spent => Enumerable.Range(0, _numbers.Length).Sum(CostOf);
 
     private CreationQuestionDto? _shown;
     private string _text = "";

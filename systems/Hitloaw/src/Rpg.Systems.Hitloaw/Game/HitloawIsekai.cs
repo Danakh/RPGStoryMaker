@@ -20,7 +20,7 @@ public sealed partial class HitloawGameRules
                 new("options", GmSchema.String(), new("Toutes les options gardées, avec leur niveau : « greater-gain 4, appraisal, attribute-str 2, reserve-hp 3 » ; vide : aucune", "Every option kept, with its level: \"greater-gain 4, appraisal, attribute-str 2, reserve-hp 3\"; empty: none")),
                 new("job", GmSchema.String(), new("Avec Réglage de classe : la classe prise", "With Job Setting: the job taken"), Optional: true),
                 new("extra_jobs", GmSchema.String(), new("Avec Classes supplémentaires : les autres classes actives, séparées par des virgules ; la carte d'âme ne montre que la première", "With Additional Jobs: the other active jobs, separated by commas; the Soul Card shows only the first"), Optional: true),
-                new("shape", GmSchema.String(), new("Avec une arme bonus : sa forme (dagger, short-sword, spear, long-sword, hammer, axe, two-handed-sword, bow, staff)", "With a bonus weapon: its shape (dagger, short-sword, spear, long-sword, hammer, axe, two-handed-sword, bow, staff)"), Optional: true),
+                new("shape", GmSchema.String(), new("Avec une arme bonus : sa forme (dagger, short-sword, spear, long-sword, hammer, axe, two-handed-sword, bow, staff) ; vide : celle qu'il tient est gardée", "With a bonus weapon: its shape (dagger, short-sword, spear, long-sword, hammer, axe, two-handed-sword, bow, staff); empty: the one held is kept"), Optional: true),
             ]),
         new(SetPartyJob, new("Héros venu de notre monde, avec Réglage de classe du groupe : il change la classe d'un compagnon parmi celles que ce compagnon a débloquées, sans autel ni offrande, hors combat. Le compagnon ne le remarque pas de lui-même.",
                 "Hero from our world, with Party Job Setting: they change a companion's job among those this companion unlocked, without altar or fee, out of a fight. The companion does not notice by themselves."),
@@ -73,10 +73,18 @@ public sealed partial class HitloawCharacter
                 return new($"« {unknown} » n'est pas une classe que {Name} a débloquée.", $"\"{unknown}\" is not a job {Name} unlocked.");
         }
         if (action.GetText("job") is not { Length: > 0 } named)
-            return null;
+            return CannotAfford(options!, Sheet.ActiveJob, action);
         if (Sheet.Level(Isekai.JobSetting) == 0 && !(Isekai.Parse(action.GetText("options"), Isekai.Points(Sheet)).Options?.ContainsKey(Isekai.JobSetting) ?? false))
             return new($"Sans Réglage de classe, {Name} ne change de classe qu'à un autel.", $"Without Job Setting, {Name} changes job only at an altar.");
-        return SeenJob(named) is null ? new($"« {named} » n'est pas une classe que {Name} a débloquée.", $"\"{named}\" is not a job {Name} unlocked.") : null;
+        return SeenJob(named) is null ? new($"« {named} » n'est pas une classe que {Name} a débloquée.", $"\"{named}\" is not a job {Name} unlocked.") : CannotAfford(options!, SeenJob(named)!.Id, action);
+    }
+
+    /// <summary>The points follow the level of the jobs taken: those of a lower one may no longer pay for the options.</summary>
+    private LocalizedText? CannotAfford(IReadOnlyDictionary<string, int> options, string job, GmAction action)
+    {
+        var jobs = (action.GetText("extra_jobs") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(n => SeenJob(n)?.Id).OfType<string>().Append(job);
+        int level = jobs.Max(j => Sheet.Jobs.TryGetValue(j, out var held) ? held.Level : 1), points = Isekai.StartingPoints + level - 1, spent = Isekai.Spent(options);
+        return spent <= points ? null : new($"{spent} points dépensés, mais au niveau {level} {Name} n'en aurait que {points}.", $"{spent} points spent, but at level {level} {Name} would only have {points}.");
     }
 
     private static IEnumerable<(string Slot, int Level)> Equipment(IReadOnlyDictionary<string, int> options) =>
@@ -108,7 +116,7 @@ public sealed partial class HitloawCharacter
         foreach (var item in sheet.BonusItems)
         {
             var slot = Catalog.Instance.Item(item).BodySlot;
-            if (!Holds(item) || slot is not null && options.GetValueOrDefault(Isekai.EquipmentOption(slot)) == sheet.Bonus.GetValueOrDefault(Isekai.EquipmentOption(slot)) && slot != Slots.Weapon)
+            if (!Holds(item) || slot is not null && options.GetValueOrDefault(Isekai.EquipmentOption(slot)) == sheet.Bonus.GetValueOrDefault(Isekai.EquipmentOption(slot)) && (slot != Slots.Weapon || string.IsNullOrWhiteSpace(shape)))
             {
                 kept.Add(item);
                 continue;

@@ -86,6 +86,24 @@ public sealed class ConsoleCreationWizard(TextReader input, TextWriter output, L
                 }
                 return slots;
 
+            case CreationInputKind.Numbers when question.Budget is { } budget:
+                // Too many to be typed in order: only what is bought, by its id.
+                foreach (var option in question.Options)
+                    output.WriteLine($"  {option.Id} (0-{option.Costs!.Count - 1}) : {option.Label[language]}");
+                var held = question.Suggested is null ? "" : string.Join(", ", question.Options.Zip(question.Suggested).Where(p => p.Second != "0").Select(p => $"{p.First.Id} {p.Second}"));
+                return Read($"{prompt} ({budget} points ; « id {T("nombre", "number")}, id… »)" + (held.Length == 0 ? "" : $" [{held}]"), text =>
+                {
+                    var bought = question.Options.ToDictionary(o => o.Id, _ => "0");
+                    foreach (var part in (text.Length == 0 ? held : text).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    {
+                        var words = part.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                        if (words.Length > 2 || !bought.ContainsKey(words[0]) || words.Length == 2 && !int.TryParse(words[1], out _))
+                            return Invalid<List<string>>(T($"« {part} » : un id de la liste puis un nombre", $"\"{part}\": an id of the list, then a number"));
+                        bought[words[0]] = words.Length == 2 ? words[1] : "1";
+                    }
+                    return question.Options.Select(o => bought[o.Id]).ToList();
+                });
+
             case CreationInputKind.Numbers:
                 PrintTooltips(question.Options);
                 var order = string.Join(" ", question.Options.Select(o => o.Label[language]));

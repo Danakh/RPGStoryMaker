@@ -243,6 +243,12 @@ public static partial class HitloawGlossary
         return new(option.Name, Hidden(Name(FamilyOf(option))), facts, OptionText(option), levels.Count == 0 ? [] : [new(L("Niveaux, avec leur coût total", "Levels, with their total cost"), levels)]);
     }
 
+    /// <summary>An option in a Character Reset: its family, and what it does, level by level.</summary>
+    internal static (LocalizedText Family, LocalizedText Help) InReset(IsekaiOption option) => (Name(FamilyOf(option)), LocalizedText.Create(l =>
+        OptionText(option)[l]
+        + (option.Requires is { } required ? l.Pick(" Demande : ", " Requires: ") + Isekai.Find(required)!.Name[l] + "." : "")
+        + string.Concat(Enumerable.Range(1, option.Levels).Where(n => Isekai.EffectAt(option, n) is not null).Select(n => $"\n{n} ({Points(option.CostOf(n))[l]}){l.Pick(" : ", ": ")}{Isekai.EffectAt(option, n)![l]}"))));
+
     private static LocalizedText SpellCost(string spell)
     {
         int first = Isekai.SpellCost(spell, 1)!.Value, perRank = Isekai.SpellCost(spell, 2)!.Value - first;

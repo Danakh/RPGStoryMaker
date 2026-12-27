@@ -82,6 +82,53 @@ public class IsekaiTests
         Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "appraisal", job = "Explorer" }));
     }
 
+    private static string[] Numbers(CreationQuestion question, params (string Id, int Level)[] bought) =>
+        [.. question.Options.Select(o => bought.FirstOrDefault(b => b.Id == o.Id).Level.ToString())];
+
+    [Fact]
+    public void ThePlayer_SpreadsThePoints_WithoutTheGm()
+    {
+        var (_, hero) = Arrived();
+        hero.Sheet = hero.Sheet.With(Deeds.ThreeNarrowWins);
+        var reset = hero.PendingChoices!;
+        Assert.True(reset.Optional);
+        Assert.Equal("Character Reset: 29 free points", reset.Title[Language.English]);
+        var points = reset.Next([]).Question!;
+        Assert.Equal(29, points.Budget);
+        Assert.All(points.Options, o => Assert.False(string.IsNullOrWhiteSpace(o.Tooltip![Language.French])));
+        // Too dear, and an option without the one it requires.
+        Assert.NotNull(reset.Next([Numbers(points, ("greater-gain", 4), ("lower-need", 4))]).Error);
+        Assert.NotNull(reset.Next([Numbers(points, ("silent-casting", 1))]).Error);
+
+        var spent = Numbers(points, ("bonus-weapon", 3), ("job-setting", 1), ("additional-jobs", 1), ("attribute-str", 2));
+        Assert.Equal(CreationInputKind.Choice, reset.Next([spent]).Question!.Kind);
+        Assert.Contains(reset.Next([spent, ["spear"]]).Question!.Options, o => o.Id == "survivor");
+        Assert.Equal(CreationInputKind.MultiChoice, reset.Next([spent, ["spear"], ["survivor"]]).Question!.Kind);
+        Assert.Null(reset.Next([spent, ["spear"], ["survivor"], ["villager"]]).Question);
+        Assert.Contains("Character Reset", reset.Apply([spent, ["spear"], ["survivor"], ["villager"]])[Language.English]);
+        Assert.Equal(["survivor", "villager"], hero.Sheet.ActiveJobIds);
+        Assert.EndsWith("-spear", hero.Sheet.Weapon!.Id);
+
+        // What is held is where the next reset starts, and the weapon kept is the same one.
+        var again = hero.PendingChoices!;
+        Assert.Equal(spent, again.Next([]).Question!.Suggested);
+        Assert.Equal("keep", again.Next([spent]).Question!.Default);
+        var weapon = hero.Sheet.Weapon.Id;
+        again.Apply([spent, ["keep"], ["villager"], ["survivor"]]);
+        Assert.Equal((weapon, 1), (hero.Sheet.Weapon!.Id, hero.Sheet.Count(weapon)));
+        Assert.Null(new HitloawCharacter(Pregenerated.All[0]).PendingChoices);
+    }
+
+    [Fact]
+    public void AJobOfALowerLevel_MayNotPayForTheOptions()
+    {
+        var (_, hero) = Arrived();
+        hero.Sheet = hero.Sheet.With(Deeds.ThreeNarrowWins) with { Jobs = new Dictionary<string, JobLevel> { ["villager"] = new(10) } };
+        Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "job-setting, greater-gain 4, reserve-hp 15", job = "survivor" }));
+        Assert.IsType<GmActionApplied>(Do(hero, HitloawGameRules.CharacterReset, new { options = "job-setting, greater-gain 4, reserve-hp 15" }));
+        Assert.IsType<GmActionApplied>(Do(hero, HitloawGameRules.CharacterReset, new { options = "job-setting, greater-gain 4", job = "survivor" }));
+    }
+
     [Fact]
     public void TheOptions_ChangeTheFigures_AndAResetRestoresNothing()
     {

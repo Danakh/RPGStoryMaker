@@ -35,9 +35,9 @@ public sealed partial class GameHost
     {
         var question = step.Question is { } q
             ? new CreationQuestionDto(q.Section[l], q.Prompt[l], q.Kind.ToString().ToLowerInvariant(),
-                q.Options.Select(o => new CreationOptionDto(o.Id, o.Label[l], o.Description?[l], o.Tooltip?[l])).ToList(),
+                q.Options.Select(o => new CreationOptionDto(o.Id, o.Label[l], o.Description?[l], o.Tooltip?[l], o.Costs, o.Group?[l])).ToList(),
                 q.Count, q.Values, q.Minimum, q.Maximum, q.Help?[l], q.Default,
-                [.. q.Suggestions.Select(s => s[l])], q.Suggested)
+                [.. q.Suggestions.Select(s => s[l])], q.Suggested, q.Budget)
             : null;
         return new CreationStepDto(step.AnswerIndex, question, step.Error?[l], step.Preview is { } preview ? Sheet(preview, l) : null,
             [.. step.Answered.Select(a => new AnsweredQuestionDto(a.Question.Section[l], a.Question.Prompt[l], a.Text[l]))]);

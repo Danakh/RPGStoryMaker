@@ -328,7 +328,7 @@ public static class PlayCommands
                 Console.WriteLine(l.Pick("(combat : commandes avec « aide »)", "(fight: commands with \"help\")"));
             }
             if (engine.AwaitsPlayer && showStatus && engine.Character.PendingChoices is { } pendingChoices)
-                Console.WriteLine($"  ★ {pendingChoices.Title[l]}" + l.Pick(" — tapez « choix ».", " — type \"choices\"."));
+                Console.WriteLine($"  {(pendingChoices.Optional ? "☆" : "★")} {pendingChoices.Title[l]}" + l.Pick(" — tapez « choix ».", " — type \"choices\"."));
             if (showStatus)
                 PrintProgressOptions(engine, l);
             showStatus = true;

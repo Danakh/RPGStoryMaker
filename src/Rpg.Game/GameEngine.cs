@@ -346,6 +346,8 @@ public sealed class GameEngine
         Fate.ThrowIfOver();
         var choices = Character.PendingChoices
             ?? throw new LocalizedException("Aucun choix à faire pour ce personnage.", "This character has no choice to make.");
+        if (choices.Optional && Encounter is not null)
+            throw new LocalizedException("Pas pendant une rencontre.", "Not during an encounter.");
         var note = choices.Apply(answers);
         Sync();
         Log(new ChoicesMade([.. answers.Select(a => (IReadOnlyList<string>)[.. a])], note));

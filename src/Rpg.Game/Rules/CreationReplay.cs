@@ -107,6 +107,10 @@ public sealed class CreationReplay<TSheet> where TSheet : class
         CreationInputKind.Numbers when answer.Count != question.Options.Count || answer.Any(a => !int.TryParse(a, out int n) || n < question.Minimum || n > question.Maximum)
             => new($"{question.Options.Count} nombres de {question.Minimum} à {question.Maximum}.", $"{question.Options.Count} numbers from {question.Minimum} to {question.Maximum}."),
         CreationInputKind.Numbers when question.Total is { } total && answer.Sum(int.Parse) != total => new($"Le total doit faire {total}.", $"The total must be {total}."),
+        CreationInputKind.Numbers when question.Options.Zip(answer).FirstOrDefault(p => p.First.Costs is { } costs && int.Parse(p.Second) >= costs.Count) is { First: { } over }
+            => LocalizedText.Create(l => l.Pick($"{over.Label[l]} : {over.Costs!.Count - 1} au plus.", $"{over.Label[l]}: {over.Costs!.Count - 1} at most.")),
+        CreationInputKind.Numbers when question.Budget is { } budget && question.Options.Zip(answer).Sum(p => p.First.Costs?[int.Parse(p.Second)] ?? 0) is var spent && spent > budget
+            => new($"{spent} points dépensés pour {budget}.", $"{spent} points spent out of {budget}."),
         _ => null,
     };
 

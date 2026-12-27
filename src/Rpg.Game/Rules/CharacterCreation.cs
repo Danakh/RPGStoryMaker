@@ -23,6 +23,15 @@ public sealed record CreationOption(string Id, LocalizedText Label, LocalizedTex
 {
     /// <summary>What the option is for, for a player who does not know the rules: shown on demand, unlike <see cref="Description"/>.</summary>
     public LocalizedText? Tooltip { get; init; }
+
+    /// <summary>
+    /// <see cref="CreationInputKind.Numbers"/> paid from a <see cref="CreationQuestion.Budget"/>: the total cost of each number, from 0
+    /// to the highest allowed for this option. Null: numbers are not bought.
+    /// </summary>
+    public IReadOnlyList<int>? Costs { get; init; }
+
+    /// <summary>The heading the option is listed under, with its neighbors of the same group; null: none.</summary>
+    public LocalizedText? Group { get; init; }
 }
 
 /// <param name="Section">Step of the creation, e.g. "Class".</param>
@@ -54,6 +63,9 @@ public sealed record CreationQuestion(LocalizedText Section, LocalizedText Promp
 
     /// <summary>What the numbers must add up to (<see cref="CreationInputKind.Numbers"/>); null: the system checks them its own way.</summary>
     public int? Total { get; init; }
+
+    /// <summary>The most the numbers may cost together (<see cref="CreationOption.Costs"/>); null: nothing is paid.</summary>
+    public int? Budget { get; init; }
 
     /// <summary>Advice or context (rolled dice, current scores…).</summary>
     public LocalizedText? Help { get; init; }
@@ -98,6 +110,9 @@ public interface ICharacterChoices
 {
     /// <summary>What the choices are for, e.g. "Level 2".</summary>
     LocalizedText Title { get; }
+
+    /// <summary>The player may make them whenever they like, or never: nothing waits for them (a Character Reset). Not offered during an encounter.</summary>
+    bool Optional => false;
 
     CreationStep Next(IReadOnlyList<IReadOnlyList<string>> answers);
 

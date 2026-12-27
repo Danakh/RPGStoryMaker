@@ -137,6 +137,7 @@ public sealed record EncounterDto(
 /// <param name="Remaining">What the GM left for later in the player's last input (game language), offered as suggestions.</param>
 /// <param name="Suggestions">Short actions the GM suggests next (game language), not repeating <paramref name="Remaining"/>.</param>
 /// <param name="PendingChoices">Title of the choices the character still has to make (e.g. after gaining a level), or null.</param>
+/// <param name="ChoicesOptional">Nothing waits for these choices: the player makes them whenever they like (a Character Reset).</param>
 /// <param name="Time">Game time in words ("jour 2, après-midi (vers 14 h)"), moved by scenes, rests and journeys.</param>
 /// <param name="Recap">"Previously…" of a game whose scenes have ended (<c>GameHistory.Recap</c>), for a player coming back to it; null before.</param>
 /// <param name="EarlierOutputs">Outputs of the start of a long game left out of <paramref name="History"/> (its last ones are sent).</param>
@@ -169,7 +170,8 @@ public sealed record GameStateDto(
     bool CanUndo = false,
     IReadOnlyList<GameOptionDto>? Options = null,
     bool CanRewrite = false,
-    bool CanXCard = false);
+    bool CanXCard = false,
+    bool ChoicesOptional = false);
 
 /// <summary>Tells the GM's last narration again: <paramref name="XCard"/> = struck with the X card (its subject never comes back), else another telling.</summary>
 public sealed record RewriteRequest(bool XCard);

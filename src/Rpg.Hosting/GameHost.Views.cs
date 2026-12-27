@@ -54,7 +54,8 @@ public sealed partial class GameHost
             games.CanUndo(session),
             OptionViews(session.Options, engine.Rules, language),
             engine.CanRewriteNarration,
-            engine.CanStrikeNarration);
+            engine.CanStrikeNarration,
+            engine.Character.PendingChoices?.Optional ?? false);
     }
 
     /// <summary>Every option of a game of these rules, on or off, in the language asked.</summary>
