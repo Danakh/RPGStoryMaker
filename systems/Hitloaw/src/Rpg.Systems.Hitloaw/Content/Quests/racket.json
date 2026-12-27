@@ -277,8 +277,8 @@
         },
         "place": "{giver.place}",
         "notes": {
-          "fr": "{giver.name} parle à voix basse et montre {bounty} dans un mouchoir. Personne n'a porté plainte : les Chevaliers viendraient un jour, la bande vient toutes les semaines. {victim.name} a été la dernière personne visitée. Pas de combat ici.",
-          "en": "{giver.name} speaks low and shows {bounty} in a handkerchief. Nobody has complained: the Knights would come one day, the band comes every week. {victim.name} was the last person visited. No fight here."
+          "fr": "{giver.name} parle à voix basse et promet {bounty} une fois la bande partie, pas avant. Personne n'a porté plainte : les Chevaliers viendraient un jour, la bande vient toutes les semaines. {victim.name} a été la dernière personne visitée. Pas de combat ici.",
+          "en": "{giver.name} speaks low and promises {bounty} once the band is gone, not before. Nobody has complained: the Knights would come one day, the band comes every week. {victim.name} was the last person visited. No fight here."
         },
         "npcs": [
           "{giver.id}"

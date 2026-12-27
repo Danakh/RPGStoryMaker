@@ -27,14 +27,22 @@ public static class QuestPrompts
             $"Free play, in {settlement}. Quests already written, to be offered here: {list} When the player looks for work or adventure, or when the scene lends itself to it, have the person named offer one, with this exact place, objective and reward, without playing its beginning; invent no other quest. \"scene\" = \"{FreeLabel[l]}\" while the player has accepted nothing; the quest's title as soon as they accept it: the engine then starts it and gives you what follows.");
     }
 
+    /// <summary>
+    /// For the message that starts an accepted quest: its reward is only promised. A giver "with the coins on the table" had the GM
+    /// offer them at once (2026-12-27). Empty when the quest has a single scene.
+    /// </summary>
+    public static string PaidLater(Adventure quest, Language l) => quest.Scenes[0].IsFinal ? "" : l.Pick(
+        " La récompense annoncée n'est que promise : elle se paie une fois l'objectif atteint, personne ne la remet ni ne la propose maintenant (sauf une avance prévue par les notes).",
+        " The announced reward is only promised: it is paid once the objective is reached, nobody hands it over or offers it now (except an advance the notes plan).");
+
     /// <summary>Engine message once the player took a quest: the GM goes on from where the character is.</summary>
     /// <param name="quest">The quest, bound to the game's world.</param>
     public static string Departure(Adventure quest, Language l)
     {
         var first = quest.Scenes[0];
         return l.Pick(
-            $"{GmPrompts.EngineTag(l)} Le joueur a accepté la quête « {quest.Title[l]} ». {quest.Hook[l]}\nEnchaîne depuis l'instant présent, sans répéter ce qui vient d'être dit ni rien décider à la place du personnage, et présente la première scène « {first.Title[l]} » à partir de ses notes ({AdventureActions.Setup(first, l)}). Termine en laissant la main au joueur.",
-            $"{GmPrompts.EngineTag(l)} The player accepted the quest \"{quest.Title[l]}\". {quest.Hook[l]}\nGo on from the present moment, without repeating what was just said or deciding anything for the character, and present the first scene \"{first.Title[l]}\" from its notes ({AdventureActions.Setup(first, l)}). End by handing the turn to the player.");
+            $"{GmPrompts.EngineTag(l)} Le joueur a accepté la quête « {quest.Title[l]} ». {quest.Hook[l]}\nEnchaîne depuis l'instant présent, sans répéter ce qui vient d'être dit ni rien décider à la place du personnage, et présente la première scène « {first.Title[l]} » à partir de ses notes ({AdventureActions.Setup(first, l)}).{PaidLater(quest, l)} Termine en laissant la main au joueur.",
+            $"{GmPrompts.EngineTag(l)} The player accepted the quest \"{quest.Title[l]}\". {quest.Hook[l]}\nGo on from the present moment, without repeating what was just said or deciding anything for the character, and present the first scene \"{first.Title[l]}\" from its notes ({AdventureActions.Setup(first, l)}).{PaidLater(quest, l)} End by handing the turn to the player.");
     }
 
     /// <summary>Engine message once a quest is over: free play again.</summary>

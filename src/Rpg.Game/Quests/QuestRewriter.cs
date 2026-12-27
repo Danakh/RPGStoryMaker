@@ -212,6 +212,7 @@ public static partial class QuestRewriter
         - L'intrigue : qui a fait quoi et pourquoi, ce que prouve chaque indice, comment éviter le combat, les deux issues du choix final et ce que chacune rapporte.
         - Le lieu de chaque scène, donné plus bas : la scène s'y passe et nulle part ailleurs, même si un texte parle d'un autre endroit.
         - Ce qui a été annoncé au joueur (titre, résumé, objectif), et les noms de personnes et de lieux de chaque texte : garde-les tels quels, comme les noms d'actions (change_location…) et de récompenses.
+        - Le moment du paiement : une récompense annoncée est promise, et versée seulement quand un texte dit qu'elle est payée. Avant, l'argent ne change pas de mains : personne ne le pose sur la table, ne le tend ni ne l'avance.
         - Les nombres en chiffres (sommes, DD, effectifs) : tous gardés, aucun ajouté. Une durée s'écrit en lettres.
 
         Ce que tu peux faire :
@@ -232,6 +233,7 @@ public static partial class QuestRewriter
         - The plot: who did what and why, what each clue proves, how to avoid the fight, the two ways of the final choice and what each one pays.
         - The place of each scene, given below: the scene happens there and nowhere else, even if a text speaks of another spot.
         - What the player was told (title, summary, goal), and the names of people and places in each text: keep them as they are, like the names of actions (change_location…) and of rewards.
+        - When the pay comes: an announced reward is promised, and handed over only where a text says it is paid. Until then no money changes hands: nobody lays it on the table, holds it out or advances it.
         - Numbers in figures (sums, DCs, headcounts): all kept, none added. Write a duration in words.
 
         What you may do:

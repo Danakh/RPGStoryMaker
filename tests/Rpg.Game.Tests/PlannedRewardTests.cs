@@ -532,6 +532,14 @@ public class PlannedRewardTests
     }
 
     [Fact]
+    public void AnAcceptedQuest_TellsTheGmItsRewardIsPaidLater()
+    {
+        Assert.Contains("La récompense annoncée n'est que promise", QuestPrompts.Departure(Sample, Language.French));
+        Assert.Contains("The announced reward is only promised", TownPrompts.Departure(Sample, floor: null, Language.English));
+        Assert.DoesNotContain("only promised", TownPrompts.Departure(Sample, floor: 2, Language.English));
+    }
+
+    [Fact]
     public async Task PayingTheCurrentSceneRewardYourself_AsksToNameIt()
     {
         var provider = new ScriptedProvider([

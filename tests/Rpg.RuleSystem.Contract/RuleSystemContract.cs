@@ -61,12 +61,19 @@ public abstract class RuleSystemContract
     [InlineData("Pièces d'or")]
     [InlineData("silver coins")]
     [InlineData("argent")]
+    [InlineData("Dix pièces d'argent")]
+    [InlineData("10 d'argent")]
+    [InlineData("ten silver coins")]
+    [InlineData("A few gold pieces")]
     public void ExperienceAndMoney_AreNotItems(string name) =>
         Assert.NotNull(Hero(false).Validate(Action(GmActionNames.GiveItem, new { item = name, quantity = 25 })));
 
-    [Fact]
-    public void AnItemMadeOfGold_IsAnItem() =>
-        Assert.Null(Hero(false).Validate(Action(GmActionNames.GiveItem, new { item = "Gold Ring", quantity = 1 })));
+    [Theory]
+    [InlineData("Gold Ring")]
+    [InlineData("Dix anneaux d'argent")]
+    [InlineData("Bourse de pièces anciennes")]
+    public void AnItemMadeOfGold_IsAnItem(string name) =>
+        Assert.Null(Hero(false).Validate(Action(GmActionNames.GiveItem, new { item = name, quantity = 1 })));
 
     [Theory]
     [InlineData(0)]

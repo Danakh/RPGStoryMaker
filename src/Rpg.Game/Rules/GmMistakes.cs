@@ -42,7 +42,8 @@ public sealed class FightExperienceGuard
 
 /// <summary>
 /// Names that are experience or money, not an item: a give_item "XP" ×25 handed to a companion besides award_xp (Gemma 4 12B,
-/// 2026-12-04) put an item "XP" in their inventory. Only the bare name is refused ("Gold Ring" is an item).
+/// 2026-12-04) put an item "XP" in their inventory. Only the bare name is refused, counted or not (« Dix pièces d'argent » ×10,
+/// 2026-12-27, which also slipped past the net on rewards paid in advance); "Gold Ring" is an item.
 /// </summary>
 public static class NotAnItem
 {
@@ -51,11 +52,20 @@ public static class NotAnItem
 
     private static readonly HashSet<string> Money = ["coin", "coins", "money", "piece", "pieces", "argent"];
 
+    /// <summary>Words that count or introduce what follows, left out before the name is read (digits are never part of it).</summary>
+    private static readonly HashSet<string> Counts =
+    [
+        "un", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "quinze", "vingt", "trente", "quarante",
+        "cinquante", "soixante", "cent", "cents", "mille", "quelques", "plusieurs", "les", "des", "vos", "ses",
+        "a", "an", "one", "two", "three", "four", "five", "seven", "eight", "nine", "ten", "eleven", "twelve", "fifteen", "twenty", "thirty", "forty",
+        "fifty", "sixty", "hundred", "thousand", "few", "some", "several", "the", "your",
+    ];
+
     /// <summary>Why <paramref name="name"/> cannot be given as an item, null when it can.</summary>
     /// <param name="coins">The system's coins, normalized (<see cref="Coin"/>, abbreviations).</param>
     public static LocalizedText? Check(string name, IReadOnlySet<string> coins)
     {
-        var key = new string(TextKeys.Normalize(name).Where(char.IsLetter).ToArray());
+        var key = new string(string.Concat(TextKeys.Words(name).SkipWhile(w => Counts.Contains(w) || w.All(char.IsDigit))).Where(char.IsLetter).ToArray());
         if (Experience.Contains(key))
             return new($"« {name} » est de l'expérience, pas un objet : utilise {GmActionNames.AwardXp} (le moteur partage l'XP avec les compagnons), ou retire cette action si l'XP est déjà accordée.",
                 $"\"{name}\" is experience, not an item: use {GmActionNames.AwardXp} (the engine shares XP with the companions), or remove this action if the XP is already granted.");
@@ -65,11 +75,11 @@ public static class NotAnItem
             : null;
     }
 
-    /// <summary>The names of a coin made of <paramref name="metal"/>: "gold", "gold piece(s)", "gold coin(s)", "pièce(s) d'or".</summary>
+    /// <summary>The names of a coin made of <paramref name="metal"/>: "gold", "gold piece(s)", "gold coin(s)", "pièce(s) d'or", « d'or » (« 10 d'or »).</summary>
     public static IEnumerable<string> Coin(LocalizedText metal)
     {
         var (fr, en) = (TextKeys.Normalize(metal.French), TextKeys.Normalize(metal.English));
         var of = fr.Length > 0 && "aeiou".Contains(fr[0]) ? "d" : "de";
-        return [fr, en, en + "piece", en + "pieces", en + "coin", en + "coins", $"piece{of}{fr}", $"pieces{of}{fr}"];
+        return [fr, en, en + "piece", en + "pieces", en + "coin", en + "coins", of + fr, $"piece{of}{fr}", $"pieces{of}{fr}"];
     }
 }

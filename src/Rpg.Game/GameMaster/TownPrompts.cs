@@ -105,8 +105,9 @@ public static class TownPrompts
         var what = floor is { } number
             ? l.Pick($"le joueur descend au niveau {number} du donjon : « {adventure.Title[l]} »", $"the player goes down to floor {number} of the dungeon: \"{adventure.Title[l]}\"")
             : l.Pick($"le joueur a pris la quête « {adventure.Title[l]} »", $"the player took the quest \"{adventure.Title[l]}\"");
+        var pay = floor is null ? QuestPrompts.PaidLater(adventure, l) : "";
         return l.Pick(
-            $"{GmPrompts.EngineTag(l)} Le personnage quitte la ville : {what}. Accroche : {adventure.Hook[l]}\nFais une courte transition (la quête acceptée, le trajet), sans rien décider à sa place, puis présente la première scène « {first.Title[l]} » à partir de ses notes ({AdventureActions.Setup(first, l)}). Termine en laissant la main au joueur.",
-            $"{GmPrompts.EngineTag(l)} The character leaves town: {what}. Hook: {adventure.Hook[l]}\nMake a short transition (the quest accepted, the way there), without deciding anything for them, then present the first scene \"{first.Title[l]}\" from its notes ({AdventureActions.Setup(first, l)}). End by handing the turn to the player.");
+            $"{GmPrompts.EngineTag(l)} Le personnage quitte la ville : {what}. Accroche : {adventure.Hook[l]}\nFais une courte transition (la quête acceptée, le trajet), sans rien décider à sa place, puis présente la première scène « {first.Title[l]} » à partir de ses notes ({AdventureActions.Setup(first, l)}).{pay} Termine en laissant la main au joueur.",
+            $"{GmPrompts.EngineTag(l)} The character leaves town: {what}. Hook: {adventure.Hook[l]}\nMake a short transition (the quest accepted, the way there), without deciding anything for them, then present the first scene \"{first.Title[l]}\" from its notes ({AdventureActions.Setup(first, l)}).{pay} End by handing the turn to the player.");
     }
 }
