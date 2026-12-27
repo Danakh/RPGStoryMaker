@@ -1,4 +1,4 @@
-@inherits LocalizedComponent
+@inherits SystemComponent
 @inject ApiClient Api
 @inject FightDraft Draft
 @inject IJSRuntime JS
@@ -15,19 +15,6 @@
         </div>
         <p class="muted">@T("Un combat hors de toute partie, joué par les règles seules, sans modèle d’IA. Les combattants sont des copies : rien ne change dans vos parties ni dans vos personnages.",
             "A fight outside any game, played by the rules alone, without an AI model. The fighters are copies: nothing changes in your games nor in your characters.")</p>
-
-        @if (_systems.Count > 1)
-        {
-            <div class="field">
-                <label for="fight-system">@T("Système de règles", "Rule system")</label>
-                <select id="fight-system" value="@Draft.SystemId" @onchange="e => ChooseSystemAsync(Text(e))" disabled="@_busy">
-                    @foreach (var system in _systems)
-                    {
-                        <option value="@system.Id">@system.Name</option>
-                    }
-                </select>
-            </div>
-        }
 
         <h3>@T("Le groupe", "The party")</h3>
         <div class="field">
@@ -200,7 +187,6 @@
     /// <summary>How many creatures the search shows.</summary>
     private const int MaxFound = 30;
 
-    private List<RuleSystemDto> _systems = [];
     private List<GameSummaryDto> _games = [];
     private List<DraftFighter> _characters = [];
     private PracticeSetupDto? _setup;
@@ -245,10 +231,10 @@
     {
         await TryAsync(async () =>
         {
-            _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
-            bool back = _systems.Any(s => s.Id == Draft.SystemId);
+            var system = await Systems.UseAsync(null);
+            bool back = Draft.SystemId == system;
             if (!back)
-                Draft.Reset((_systems.FirstOrDefault(s => s.IsDefault) ?? _systems.FirstOrDefault())?.Id ?? "");
+                Draft.Reset(system);
             await LoadAsync();
             // The page reloaded: the fight kept goes on.
             if (!back)
@@ -258,7 +244,6 @@
 
     protected override Task OnLanguageChangedAsync() => TryAsync(async () =>
     {
-        _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
         await LoadAsync();
         // An ended fight keeps its last state, which can no longer be read again.
         if (Draft.Fight is { IsOver: false })
@@ -295,9 +280,12 @@
             Show(fight, fromStart: true);
     }
 
-    private Task ChooseSystemAsync(string system)
+    /// <summary>Changed during a request: <see cref="TryAsync"/> comes back here once it has ended.</summary>
+    protected override Task OnSystemChangedAsync()
     {
-        Draft.Reset(system);
+        if (_busy || Draft.SystemId == Systems.Id)
+            return Task.CompletedTask;
+        Draft.Reset(Systems.Id);
         _search = "";
         return TryAsync(async () =>
         {
@@ -376,6 +364,7 @@
         {
             _busy = false;
         }
+        await OnSystemChangedAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

@@ -1,23 +1,11 @@
 @page "/library"
-@inherits LocalizedComponent
+@inherits SystemComponent
 @inject ApiClient Api
 @inject NavigationManager Nav
 @inject LibrarySelection Selection
 
 <PageTitle>Soroto — @T("Bibliothèque", "Library")</PageTitle>
 
-@if (_systems.Count > 1)
-{
-    <div class="field library-system">
-        <label for="system">@T("Système de règles", "Rule system")</label>
-        <select id="system" value="@_systemId" @onchange="OnSystemChanged">
-            @foreach (var system in _systems)
-            {
-                <option value="@system.Id">@system.Name</option>
-            }
-        </select>
-    </div>
-}
 <section class="panel library-characters">
     <div class="panel-heading">
         <h2>@T("Personnages", "Characters")</h2>
@@ -197,7 +185,6 @@
     [SupplyParameterFromQuery(Name = "campaign")]
     public string? CampaignQuery { get; set; }
 
-    private List<RuleSystemDto> _systems = [];
     private string _systemId = "";
     /// <summary>Selected world and campaign: an id, <see cref="LibrarySelection.None"/>, or null (all).</summary>
     private string? _world, _campaign;
@@ -237,9 +224,7 @@
     {
         try
         {
-            _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
-            _systemId = _systems.FirstOrDefault(s => s.Id == (SystemQuery ?? Selection.SystemId))?.Id
-                ?? (_systems.FirstOrDefault(s => s.IsDefault) ?? _systems.FirstOrDefault())?.Id ?? "";
+            _systemId = await Systems.UseAsync(SystemQuery);
             // The address first (a link, the browser's "back"), else what was selected when leaving the library.
             (_world, _campaign) = SystemQuery is null && Selection.SystemId == _systemId ? (Selection.WorldId, Selection.CampaignId) : (WorldQuery, CampaignQuery);
             await LoadAsync();
@@ -252,9 +237,12 @@
 
     protected override Task OnLanguageChangedAsync() => LoadAsync();
 
-    private async Task OnSystemChanged(ChangeEventArgs e)
+    protected override async Task OnSystemChangedAsync()
     {
-        _systemId = e.Value?.ToString() ?? "";
+        // Still opening, or the page's own address chose it.
+        if (_systemId.Length == 0 || _systemId == Systems.Id)
+            return;
+        _systemId = Systems.Id;
         (_worlds, _campaigns, _adventures, _content, _characters) = (null, null, null, null, null);
         Select(null, null);
         await LoadAsync();

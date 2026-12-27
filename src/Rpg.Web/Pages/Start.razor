@@ -1,38 +1,15 @@
 @page "/"
-@inject ApiClient Api
+@inject ActiveSystem Systems
 @inject SessionService Session
 @inject NavigationManager Navigation
 
-@* Default page: the games list when there is a game in progress, else the introduction (also for signed-out visitors). *@
+@* Default page: the game last played, else the introduction (also for signed-out visitors). *@
 <PageTitle>Soroto</PageTitle>
 
 @code {
     protected override async Task OnInitializedAsync()
     {
         await Session.EnsureLoadedAsync();
-        if (!Session.SignedIn)
-        {
-            Navigation.NavigateTo("about", replace: true);
-            return;
-        }
-        var hasGames = false;
-        try
-        {
-            var systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
-            foreach (var system in systems)
-            {
-                if ((await Api.GetAsync<List<GameSummaryDto>>($"api/systems/{system.Id}/games")).Count > 0)
-                {
-                    hasGames = true;
-                    break;
-                }
-            }
-        }
-        catch (ApiException)
-        {
-            // The games page shows the error.
-            hasGames = true;
-        }
-        Navigation.NavigateTo(hasGames ? "games" : "about", replace: true);
+        Navigation.NavigateTo(Session.SignedIn ? await Systems.StartPageAsync() : "about", replace: true);
     }
 }

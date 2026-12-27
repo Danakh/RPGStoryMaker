@@ -110,6 +110,7 @@ body {
 
 .app-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: 1rem;
     padding: 0.8rem 1.5rem;
@@ -216,6 +217,24 @@ body {
     grid-template-columns: minmax(0, 28rem);
     justify-content: center;
 }
+
+/* The active rule system, chosen for every page. */
+.system-switch {
+    max-width: 14rem;
+    min-width: 0;
+    padding: 0.2rem 0.4rem;
+    font: inherit;
+    font-size: 0.9rem;
+    background: transparent;
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 0.3rem;
+}
+
+    .system-switch option {
+        background: var(--panel);
+        color: var(--ink);
+    }
 
 .app-version {
     color: white;
@@ -1392,10 +1411,6 @@ a.button {
     }
 
 /* --- Library (worlds, campaigns, adventures) --- */
-
-.library-system {
-    max-width: 22rem;
-}
 
 .library-list {
     list-style: none;

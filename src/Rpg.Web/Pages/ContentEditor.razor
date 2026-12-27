@@ -3,6 +3,7 @@
 @using System.Text.Json.Nodes
 @inherits LocalizedComponent
 @inject ApiClient Api
+@inject ActiveSystem Systems
 @inject LibrarySelection Selection
 
 <PageTitle>Soroto — @T("Éditer", "Edit")</PageTitle>
@@ -129,13 +130,7 @@
         _campaignId = CampaignParameter;
         try
         {
-            if (SystemParameter is { Length: > 0 })
-                _systemId = SystemParameter;
-            else
-            {
-                var systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
-                _systemId = (systems.FirstOrDefault(s => s.IsDefault) ?? systems.FirstOrDefault())?.Id ?? "";
-            }
+            _systemId = await Systems.UseAsync(SystemParameter);
             _schema = await Api.GetAsync<JsonObject>($"api/systems/{_systemId}/content/schema/{Kind}");
             if (Id is null)
             {

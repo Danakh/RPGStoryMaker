@@ -1,5 +1,5 @@
 @page "/games"
-@inherits LocalizedComponent
+@inherits SystemComponent
 @inject ApiClient Api
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
@@ -9,18 +9,6 @@
 <div class="panels">
     <section class="panel">
         <h2>@T("Parties", "Games")</h2>
-        @if (_systems.Count > 1)
-        {
-            <div class="field">
-                <label for="system">@T("Système de règles", "Rule system")</label>
-                <select id="system" value="@_systemId" @onchange="OnSystemChanged">
-                    @foreach (var system in _systems)
-                    {
-                        <option value="@system.Id">@system.Name</option>
-                    }
-                </select>
-            </div>
-        }
         @if (_games is null)
         {
             <p class="muted">@T("Chargement…", "Loading…")</p>
@@ -256,10 +244,9 @@
     /// <summary>Character to select, e.g. the one just created.</summary>
     [SupplyParameterFromQuery(Name = "character")] public string? Character { get; set; }
 
-    /// <summary>The rule system to open the page on, e.g. the character's; the default one otherwise.</summary>
+    /// <summary>The rule system to open the page on, e.g. the character's; the active one otherwise.</summary>
     [SupplyParameterFromQuery(Name = "system")] public string? SystemQuery { get; set; }
 
-    private List<RuleSystemDto> _systems = [];
     private string _systemId = "";
     private List<GameSummaryDto>? _games;
     private List<CharacterSummaryDto>? _characters;
@@ -287,7 +274,7 @@
 
     /// <summary>The system has companions, and lets the player take some along from the start.</summary>
     [System.Diagnostics.CodeAnalysis.MemberNotNullWhen(true, nameof(_tactics))]
-    private bool OffersCompanions => _tactics is { Count: > 0 } && _systems.FirstOrDefault(s => s.Id == _systemId) is not { StartsWithCompanions: false };
+    private bool OffersCompanions => _tactics is { Count: > 0 } && Systems.Current is not { StartsWithCompanions: false };
 
     /// <summary>Characters chosen as companions, with their tactics.</summary>
     private readonly Dictionary<string, string> _companions = [];
@@ -412,8 +399,7 @@
         _language = L.Current.Code();
         try
         {
-            _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
-            _systemId = (_systems.FirstOrDefault(s => s.Id == SystemQuery) ?? _systems.FirstOrDefault(s => s.IsDefault) ?? _systems.FirstOrDefault())?.Id ?? "";
+            _systemId = await Systems.UseAsync(SystemQuery);
             await LoadAsync();
         }
         catch (ApiException ex)
@@ -422,22 +408,14 @@
         }
     }
 
-    protected override async Task OnLanguageChangedAsync()
-    {
-        try
-        {
-            _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
-            await LoadAsync();
-        }
-        catch (ApiException ex)
-        {
-            _error = ex.Message;
-        }
-    }
+    protected override Task OnLanguageChangedAsync() => LoadAsync();
 
-    private async Task OnSystemChanged(ChangeEventArgs e)
+    protected override async Task OnSystemChangedAsync()
     {
-        _systemId = e.Value?.ToString() ?? "";
+        // Still opening, or the page's own address chose it.
+        if (_systemId.Length == 0 || _systemId == Systems.Id)
+            return;
+        _systemId = Systems.Id;
         await LoadAsync();
     }
 

@@ -1,6 +1,7 @@
 @page "/library/create/{Kind}"
 @inherits LocalizedComponent
 @inject ApiClient Api
+@inject ActiveSystem Systems
 @inject IJSRuntime JS
 @inject LibrarySelection Selection
 @inject NavigationManager Nav
@@ -277,8 +278,7 @@ else if (_error is null)
         _language = L.Current.Code();
         await RunAsync(async () =>
         {
-            var systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
-            _systemId = (systems.FirstOrDefault(s => s.Id == SystemQuery) ?? systems.FirstOrDefault(s => s.IsDefault) ?? systems.FirstOrDefault())?.Id ?? "";
+            _systemId = await Systems.UseAsync(SystemQuery);
             await LoadAsync(Kind == "adventure" ? CampaignQuery : null);
             _worldId = _campaign?.WorldId ?? _worlds.FirstOrDefault(w => w.Id == WorldQuery)?.Id ?? "";
             _language = _revised?.Language ?? _campaign?.Language ?? _worlds.FirstOrDefault(w => w.Id == _worldId)?.Language ?? _language;

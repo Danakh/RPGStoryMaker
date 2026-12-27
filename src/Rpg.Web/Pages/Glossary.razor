@@ -1,23 +1,11 @@
 @page "/glossary"
-@inherits LocalizedComponent
+@inherits SystemComponent
 @inject ApiClient Api
 @inject NavigationManager Nav
 
 <PageTitle>Soroto — @(_article?.Name ?? T("Glossaire", "Glossary"))</PageTitle>
 
 <div class="glossary-toolbar">
-    @if (_systems.Count > 1)
-    {
-        <div class="field library-system">
-            <label for="system">@T("Système de règles", "Rule system")</label>
-            <select id="system" value="@_systemId" @onchange="OnSystemChanged">
-                @foreach (var system in _systems)
-                {
-                    <option value="@system.Id">@system.Name</option>
-                }
-            </select>
-        </div>
-    }
     @if (_categories is { Count: > 0 })
     {
         <div class="sheet-tabs" role="tablist">
@@ -153,7 +141,6 @@ else if (_category is { } current)
     [SupplyParameterFromQuery(Name = "entry")]
     public string? EntryQuery { get; set; }
 
-    private List<RuleSystemDto> _systems = [];
     private string _systemId = "";
     private List<GlossaryCategoryDto>? _categories;
     private GlossaryCategoryDto? _category;
@@ -170,9 +157,7 @@ else if (_category is { } current)
     {
         try
         {
-            _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
-            _systemId = _systems.FirstOrDefault(s => s.Id == SystemQuery)?.Id
-                ?? (_systems.FirstOrDefault(s => s.IsDefault) ?? _systems.FirstOrDefault())?.Id ?? "";
+            _systemId = await Systems.UseAsync(SystemQuery);
             _entryId = EntryQuery;
             await LoadAsync(CategoryQuery);
         }
@@ -190,9 +175,12 @@ else if (_category is { } current)
         return LoadAsync(_category?.Id);
     }
 
-    private async Task OnSystemChanged(ChangeEventArgs e)
+    protected override async Task OnSystemChangedAsync()
     {
-        _systemId = e.Value?.ToString() ?? "";
+        // Still opening, or the page's own address chose it.
+        if (_systemId.Length == 0 || _systemId == Systems.Id)
+            return;
+        _systemId = Systems.Id;
         _entryId = null;
         await LoadAsync(null);
     }

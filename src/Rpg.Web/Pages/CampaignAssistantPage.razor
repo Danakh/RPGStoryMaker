@@ -2,6 +2,7 @@
 @using System.Text.Json.Nodes
 @inherits LocalizedComponent
 @inject ApiClient Api
+@inject ActiveSystem Systems
 @inject LibrarySelection Selection
 
 @* An open campaign written step by step: each step is picked among the author model's ideas, written in a form, or left to the
@@ -187,8 +188,7 @@ else
         _language = L.Current.Code();
         return RunAsync(async () =>
         {
-            var systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
-            _systemId = (systems.FirstOrDefault(s => s.Id == SystemQuery) ?? systems.FirstOrDefault(s => s.IsDefault) ?? systems.FirstOrDefault())?.Id ?? "";
+            _systemId = await Systems.UseAsync(SystemQuery);
             await LoadAsync();
             _worldId = WorldQuery ?? "";
             KeepAWorld();

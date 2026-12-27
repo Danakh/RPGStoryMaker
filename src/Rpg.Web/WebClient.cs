@@ -38,6 +38,7 @@ public static class WebClient
         builder.Services.AddSingleton(language);
         builder.Services.AddSingleton(session);
         builder.Services.AddSingleton<ApiClient>();
+        builder.Services.AddSingleton<ActiveSystem>();
         builder.Services.AddSingleton<ModelsService>();
         builder.Services.AddSingleton<AdminService>();
         builder.Services.AddSingleton<RunningTurns>();
