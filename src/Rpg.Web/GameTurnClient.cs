@@ -103,7 +103,9 @@ public sealed class GameTurnLine(string systemId, string gameId, IGameTurnEvents
         using var stop = ct.Register(() => _ = open.StopAsync(CancellationToken.None));
         try
         {
-            return await open.InvokeCoreAsync<GameTurnResponse>(kind.ToString(), arguments, CancellationToken.None);
+            var played = await open.InvokeCoreAsync<GameTurnResponse?>(kind.ToString(), arguments, CancellationToken.None);
+            // The server gives no result for a turn it stopped.
+            return played ?? throw new OperationCanceledException(ct);
         }
         catch (Exception ex) when (ct.IsCancellationRequested)
         {

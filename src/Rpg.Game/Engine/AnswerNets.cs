@@ -81,11 +81,12 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
                 : AdventureActions.MissedSceneChange(Adventure, Session.Adventure!, c.Answer, Reader.Announced(c.Answer), motion: Medium)?[Language]),
         // In an open world's town: a quest written in the journal, "scene" still in town. Taken, or only heard of?
         new(GmAnswerRejected.QuestNotTaken, c => c.NarrationOnly || c.PlayerInput is null ? null : Town.QuestNotTaken(c.Answer)),
-        // The reverse: the scene moves on while the player only acts here. Not when the answer itself moves the character or
-        // ends the scene, nor on a journey asked from the map.
+        // The reverse: the scene moves on while the player only acts here. Not when the answer itself ends the scene, nor on a
+        // journey asked from the map; one that moves the character is only sent back when the input was an action on the spot.
         new(GmAnswerRejected.EarlySceneChange, c => c.PlayerInput is null || Adventure is null || Journeys.Asked is not null
             || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type)
-                || a.Type is WorldActions.ChangeLocation or WorldActions.Travel or WorldActions.EndScene or WorldActions.EndChapter)
+                || a.Type is WorldActions.EndScene or WorldActions.EndChapter
+                || a.Type is WorldActions.ChangeLocation or WorldActions.Travel && !AdventureActions.ActsOnTheSpot(c.PlayerInput))
                 ? null
                 : AdventureActions.EarlySceneChange(Adventure, Session.Adventure!, c.Answer, c.PlayerInput)?[Language]),
         // An NPC of an exit scene played on the spot without changing scene (medium quality: one more call when it fires).

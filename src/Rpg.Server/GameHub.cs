@@ -66,8 +66,9 @@ public sealed class GameHub(GameHostFactory hosts, PlayerConnections players, Hu
         }
         catch (OperationCanceledException) when (Context.ConnectionAborted.IsCancellationRequested)
         {
-            // Interrupted by the player (the play page closes its connection) or tab closed: nobody to tell, not a server error.
-            throw new HubException(language.Pick("MJ interrompu.", "GM interrupted."));
+            // Interrupted by the player (the play page closes its connection) or tab closed: nobody is there to read a result. Not
+            // an exception: SignalR would log it as a server error, and a debugger stops the whole server on it, the page waiting.
+            return null!;
         }
         catch (LlmException ex)
         {

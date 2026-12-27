@@ -114,6 +114,33 @@ public class HauntedVaultTests
         Assert.Null(AdventureActions.EarlySceneChange(Sample, AdventureProgress.Start(Sample),
             new GmResponse("La maison s'apaise. Vous remontez, puis vous sortez dans l'aube.", []) { Scene = Morning }, "Je souffle la bougie"));
 
+    [Theory]
+    [InlineData("Ramasser les pièces", true)]
+    [InlineData("Je prends les pièces", true)]
+    [InlineData("I take the coins", true)]
+    [InlineData("Je prends la route", false)]
+    [InlineData("Je prends l'escalier", false)]
+    [InlineData("Je ramasse les pièces et je rentre au village", false)]
+    [InlineData("Je ramasse les pièces, puis je pars", false)]
+    public void ADepartureThePlayerDidNotAskFor_IsSentBack_EvenNarrated(string input, bool early)
+    {
+        var answer = new GmResponse("Vous empochez les pièces. Vous remontez, puis vous sortez dans l'aube.", []) { Scene = Morning };
+
+        Assert.Equal(early, AdventureActions.EarlySceneChange(Sample, AdventureProgress.Start(Sample), answer, input) is not null);
+    }
+
+    [Fact]
+    public async Task PickingUpCoins_DoesNotTakeTheCharacterHome()
+    {
+        var home = new { type = "change_location", location = "Le village", description = "Des toits dans l'aube." };
+        var (engine, _) = await InTheVault(Gm(Morning, "Vous empochez les pièces, puis vous sortez dans l'aube.", "aucun", home), Gm(Vault, "Les pièces tintent dans votre main."));
+
+        await engine.PlayAsync("Ramasser les pièces");
+
+        Assert.Equal([GmAnswerRejected.EarlySceneChange], Nets(engine));
+        Assert.Equal("cellar", engine.Session.Adventure!.SceneId);
+    }
+
     [Fact]
     public async Task ASpiritThatFades_WithoutItsAction_IsAskedFor()
     {

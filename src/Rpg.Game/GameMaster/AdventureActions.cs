@@ -622,6 +622,8 @@ public static class AdventureActions
     /// names where that exit leads. The haunted house's vault, once quiet: "examine the bones before leaving" was narrated in
     /// the vault with "scene" at the village the next morning. The GM may keep its answer: an exit's condition may be met
     /// without the player going anywhere. In 1212 saved answers, 3 of the 99 scene changes are caught, all three too early.
+    /// An input that only acts on what is at hand (<see cref="ActsOnTheSpot"/>) is protected even from a narration that leaves:
+    /// "pick up the coins" had the character walk home.
     /// </summary>
     public static LocalizedText? EarlySceneChange(Adventure adventure, AdventureProgress progress, GmResponse response, string input)
     {
@@ -630,13 +632,19 @@ public static class AdventureActions
             return null;
         var current = adventure.FindScene(progress.SceneId)!;
         var words = Words(WithoutLaterDeparture(input)).ToHashSet(StringComparer.Ordinal);
-        if (words.Overlaps(ContinuityChecks.MotionWords) || words.Overlaps(SetOutWords) || TellsTheWay(response.Narration))
+        bool onTheSpot = ActsOnTheSpot(input);
+        if (!onTheSpot && (words.Overlaps(ContinuityChecks.MotionWords) || words.Overlaps(SetOutWords) || TellsTheWay(response.Narration)))
             return null;
         var here = Words(current).Concat(new[] { current.Goal.French, current.Goal.English, current.Notes.French, current.Notes.English }.SelectMany(Words))
             .ToHashSet(StringComparer.Ordinal);
         var condition = current.Exits.Where(e => e.Scene == next.Id).SelectMany(e => Words(e.When.French).Concat(Words(e.When.English)));
         if (condition.Any(w => w.Length >= 4 && !here.Contains(w) && !ConditionWords.Contains(w) && words.Contains(w)))
             return null;
+        // Told on the way already: the same narration would not do, the departure has to go.
+        if (onTheSpot && (TellsTheWay(response.Narration) || response.Actions.Any(a => a.Type is WorldActions.ChangeLocation or WorldActions.Travel)))
+            return LocalizedText.Create(l => l.Pick(
+                $"ta réponse emmène le personnage vers « {next.Title[l]} », alors que le joueur a seulement dit « {input} » : c'est lui qui décide de partir. Récris la réponse avec scene = « {current.Title[l]} » : raconte ce qu'il fait ici et ce que cela donne, sans départ ni trajet ni changement de lieu, puis rends-lui la main.",
+                $"your answer takes the character to \"{next.Title[l]}\", while the player only said \"{input}\": leaving is their decision. Write the answer again with scene = \"{current.Title[l]}\": tell what they do here and what comes of it, without any departure, journey or change of place, then give them the turn back."));
         return LocalizedText.Create(l => l.Pick(
             $"« scene » passe à « {next.Title[l]} », alors que le joueur agit encore ici (« {input} ») et n'annonce pas son départ : le personnage serait emmené ailleurs aussitôt, sans pouvoir poursuivre. Renvoie la même réponse avec scene = « {current.Title[l]} » ; la scène changera quand le joueur partira. Garde « {next.Title[l]} » seulement si ta narration emmène vraiment le personnage là-bas.",
             $"\"scene\" moves to \"{next.Title[l]}\", while the player still acts here (\"{input}\") and does not say they leave: the character would be taken elsewhere at once, unable to go on. Send the same answer with scene = \"{current.Title[l]}\"; the scene will change when the player leaves. Keep \"{next.Title[l]}\" only if your narration really takes the character there."));
@@ -649,6 +657,37 @@ public static class AdventureActions
         "avancer", "avancons", "traverser", "suivre", "suis", "gagner", "marcher", "continuer", "continue", "continuons", "accompagner",
         "accompagne", "travel", "continue", "proceed", "move", "ride", "sail", "accompany",
     };
+
+    /// <summary>Verbs of a player busy with what is in front of them: they stay, whatever the GM narrates next.</summary>
+    private static readonly HashSet<string> OnTheSpotWords = new(StringComparer.Ordinal)
+    {
+        "ramasser", "ramasse", "ramassons", "recuperer", "recupere", "recuperons", "fouiller", "fouille", "fouillons", "examiner", "examine", "examinons",
+        "inspecter", "inspecte", "empocher", "empoche", "depouiller", "depouille", "compter", "compte",
+        "gather", "collect", "grab", "pick", "search", "loot", "examine", "inspect", "pocket", "count",
+    };
+
+    /// <summary>Taking something ("je prends les pièces"), which <see cref="ContinuityChecks.MotionWords"/> hold for "prendre la route".</summary>
+    private static readonly HashSet<string> TakeWords = new(StringComparer.Ordinal) { "prendre", "prends", "prend", "prenons", "take", "takes" };
+
+    /// <summary>With a word of taking or gathering, these still say that the character goes somewhere.</summary>
+    private static readonly HashSet<string> WayWords = new(StringComparer.Ordinal)
+    {
+        "chemin", "sentier", "piste", "direction", "escalier", "porte", "couloir", "chez", "vers", "fuite", "large", "conge",
+        "path", "trail", "road", "stairs", "door", "corridor", "to",
+    };
+
+    /// <summary>
+    /// Whether the input is only an action on what is at hand ("ramasser les pièces", "je prends la bourse"), with no word of
+    /// going anywhere: a departure in the answer is then the GM's own idea.
+    /// </summary>
+    internal static bool ActsOnTheSpot(string input)
+    {
+        var words = Words(WithoutLaterDeparture(input)).ToHashSet(StringComparer.Ordinal);
+        if (!words.Overlaps(OnTheSpotWords) && !words.Overlaps(TakeWords))
+            return false;
+        words.ExceptWith(TakeWords);
+        return !words.Overlaps(WayWords) && !words.Overlaps(ContinuityChecks.MotionWords) && !words.Overlaps(SetOutWords);
+    }
 
     /// <summary>The narration itself moves the character: "vous" or "you" right before a word of motion ("Vous descendez", "you both leave").</summary>
     private static bool TellsTheWay(string narration)
