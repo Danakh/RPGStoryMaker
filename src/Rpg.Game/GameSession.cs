@@ -11,7 +11,16 @@ using Rpg.Localization;
 namespace Rpg.Game;
 
 /// <summary>A roll requested by the GM, waiting for the player's confirmation.</summary>
-public sealed record PendingRoll(GmAction Action, LocalizedText Description);
+public sealed record PendingRoll(GmAction Action, LocalizedText Description)
+{
+    /// <summary>The quest's reward this roll haggles over; null for any other roll.</summary>
+    public RewardBargain? Bargain { get; init; }
+}
+
+/// <summary>What the player asks for a quest (<see cref="Engine.QuestFamily"/>).</summary>
+/// <param name="Quest">Id of its adventure.</param>
+/// <param name="Total">The whole reward asked for, in the system's smallest coin.</param>
+public sealed record RewardBargain(string Quest, long Total);
 
 /// <summary>Foes left standing by a lost encounter (<see cref="IEncounter.Survivors"/>), where and when it was lost.</summary>
 public sealed record LostEncounter(int Chapter, int Scene, string? LocationId, JsonElement Survivors);
@@ -50,6 +59,8 @@ public sealed class QuestState
     public Dictionary<string, GenericQuestRule> Given { get; init; } = [];
     /// <summary>What was paid in advance on a quest's reward, by adventure id, in the system's smallest coin (<see cref="QuestAdvance"/>).</summary>
     public Dictionary<string, long> Advances { get; init; } = [];
+    /// <summary>The reward of the quests haggled over, by adventure id, in the smallest coin: raised, or the same after a failure (one attempt each).</summary>
+    public Dictionary<string, long> Agreed { get; init; } = [];
 }
 
 /// <summary>Where the goals of the campaign stand (<see cref="CampaignGoal"/>), by id: their progress is read from the world, only what is settled is kept.</summary>

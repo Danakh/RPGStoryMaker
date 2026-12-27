@@ -414,8 +414,9 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
     public void BeginAdventure(TurnOutputs outputs, Adventure next)
     {
         Session.Adventure = AdventureProgress.Start(next, Session.World.Party.Select(n => n.Id));
-        var followed = Engine.Adventure = Engine.LessAdvances(next.Bind(Session.Setting?.Resolve()));
+        var followed = Engine.Adventure = Engine.SettleReward(next.Bind(Session.Setting?.Resolve()));
         GameSession.AddQuest(Session.World, next, Language);
+        Quests.NoteAgreed(next);
         GameSession.AddKnown(Session.World, followed, Language);
         FurnishScene(atCurrentPlace: false);
         Session.Remaining.Clear();

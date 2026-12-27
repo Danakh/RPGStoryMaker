@@ -151,7 +151,51 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>The quests whose money may be paid in advance now: the one being played until its reward is given, else those the player may take.</summary>
     public IReadOnlyList<Adventure> PaidInAdvance => Rules.Trade is not { } trade ? []
         : [.. (Adventure is { } current ? Session.Adventure is { Completed: false } ? [current] : Array.Empty<Adventure>()
-            : Town.InTown ? Town.TownChoices.Where(c => c.Floor is null).Select(c => c.Adventure) : Offers).Where(q => QuestAdvance.Promised(q, trade) > 0)];
+            : Town.InTown ? Town.TownChoices.Where(c => c.Floor is null).Select(c => c.Adventure) : Offers).Select(Engine.SettleReward).Where(q => QuestAdvance.Promised(q, trade) > 0)];
+
+    /// <summary>The quests whose reward the player may haggle over now: once each, unless their texts fix it.</summary>
+    public IReadOnlyList<Adventure> Negotiable => [.. PaidInAdvance.Where(q => !q.FixedReward && !State.Agreed.ContainsKey(q.Id))];
+
+    /// <summary>The check of a negotiation was rolled: the reward it leaves, told to the player and the GM.</summary>
+    public LocalizedText? SettleBargain(RewardBargain bargain, bool success)
+    {
+        if (Rules.Trade is not { } trade || Negotiable.FirstOrDefault(q => q.Id == bargain.Quest) is not { } quest)
+            return null;
+        long promised = QuestAdvance.Promised(quest, trade);
+        long agreed = State.Agreed[quest.Id] = success ? Math.Max(promised, Math.Min(bargain.Total, Trade.WithBonus(promised, Trade.MaxHagglePercent))) : promised;
+        if (Adventure is { } current && current.Id == quest.Id)
+            Engine.Adventure = Engine.SettleReward(current);
+        if (!success)
+            return LocalizedText.Create(l => l.Pick($"Négociation manquée : la récompense de « {quest.Title[l]} » reste de {trade.DescribeMoney(promised)[l]}.",
+                $"Haggling failed: the reward of \"{quest.Title[l]}\" stays at {trade.DescribeMoney(promised)[l]}."));
+        NoteAgreed(quest);
+        var left = State.Advances.GetValueOrDefault(quest.Id) is > 0 and var paid
+            ? LocalizedText.Create(l => l.Pick($", dont {trade.DescribeMoney(Math.Max(0, agreed - paid))[l]} à toucher à la fin", $", {trade.DescribeMoney(Math.Max(0, agreed - paid))[l]} of it to collect at the end")) : LocalizedText.Empty;
+        return LocalizedText.Create(l => l.Pick($"Récompense de « {quest.Title[l]} » négociée : {trade.DescribeMoney(agreed)[l]} au lieu de {trade.DescribeMoney(promised)[l]}{left[l]}.",
+            $"Reward of \"{quest.Title[l]}\" negotiated: {trade.DescribeMoney(agreed)[l]} instead of {trade.DescribeMoney(promised)[l]}{left[l]}."));
+    }
+
+    /// <summary>The journal's quest, whose goal says the first sum, keeps the one agreed.</summary>
+    public void NoteAgreed(Adventure adventure)
+    {
+        if (AgreedOn(adventure) is { } agreed && adventure.Quest is { } own && Session.World.Quests.FirstOrDefault(q => WorldState.SameName(q.Title, own.Title[Language])) is { } quest
+            && !quest.Notes.Contains(agreed[Language]))
+            quest.Notes.Add(agreed[Language]);
+    }
+
+    /// <summary>For the GM while no quest is played: the rewards agreed on, which the quests' texts do not say.</summary>
+    public string? AgreedReminder() => Adventure is not null || State.Agreed.Count == 0 ? null
+        : string.Join(" ", PaidInAdvance.Select(q => AgreedOn(q) is { } agreed ? $"{Language.Pick($"« {q.Title[Language]} »", $"\"{q.Title[Language]}\"")} : {agreed[Language]}" : null).OfType<string>()) is { Length: > 0 } text ? text : null;
+
+    private LocalizedText? AgreedOn(Adventure adventure)
+    {
+        if (Rules.Trade is not { } trade)
+            return null;
+        var settled = Engine.SettleReward(adventure);
+        return !settled.Scenes.Any(s => s.PlannedRewards.Any(r => r.Written is not null)) ? null
+            : LocalizedText.Create(l => l.Pick($"Récompense négociée : {trade.DescribeMoney(QuestAdvance.Promised(settled, trade))[l]}, au lieu de la somme annoncée d'abord.",
+                $"Reward negotiated: {trade.DescribeMoney(QuestAdvance.Promised(settled, trade))[l]}, instead of the sum first announced."));
+    }
 
     /// <summary>The quest <paramref name="action"/> pays an advance on, the sum, and whether it is the whole reward; null when it is no advance.</summary>
     public (Adventure Quest, long Money, bool Whole)? AdvanceOf(GmAction action)
@@ -175,7 +219,7 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         var trade = Rules.Trade!;
         long total = State.Advances[paid.Quest.Id] = State.Advances.GetValueOrDefault(paid.Quest.Id) + paid.Money;
         if (Adventure is { } current && current.Id == paid.Quest.Id)
-            Engine.Adventure = Engine.LessAdvances(current);
+            Engine.Adventure = Engine.SettleReward(current);
         var left = trade.DescribeMoney(Math.Max(0, QuestAdvance.Promised(paid.Quest, trade) - total));
         return LocalizedText.Create(l => l.Pick($"Avance sur « {paid.Quest.Title[l]} » : il restera {left[l]} à toucher à la fin.",
             $"Advance on \"{paid.Quest.Title[l]}\": {left[l]} will be left to collect at the end."));

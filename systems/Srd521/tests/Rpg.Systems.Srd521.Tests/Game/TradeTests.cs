@@ -172,6 +172,23 @@ public class TradeTests
         Assert.Equal(Money.Cp(3650), Hero(engine).Sheet.Purse);
     }
 
+    /// <summary>The GM says what the hero's reputation is worth; the engine keeps it between a tenth and a fifth, and only after a successful check.</summary>
+    [Theory]
+    [InlineData(15, "Persuasion", "for 12 GP 7 SP 5 CP (haggled: 15%)")]
+    [InlineData(60, "Persuasion", "for 12 GP (haggled: 20%)")]
+    [InlineData(1, "Persuasion", "for 13 GP 5 SP (haggled)")]
+    [InlineData(20, "no", "for 15 GP")]
+    public async Task AGoodReputation_ImprovesASuccessfulHaggle(int percent, string check, string expected)
+    {
+        var (engine, _) = AtTheMarket(50, Buy("Longsword", 1, haggle: check).Replace("\"haggle_check\"", $"\"haggle_percent\": {percent}, \"haggle_check\"", StringComparison.Ordinal), Nothing);
+        engine.Session.Log.Add(new RollResolved("request_check", LocalizedText.Empty, true)
+            { Action = GmAction.Create("request_check", new { test = "Persuasion", dc = 12 }) });
+
+        var outputs = (await engine.PlayAsync("I haggle for the longsword.")).Outputs.Select(o => o.Text.English).ToList();
+
+        Assert.Contains(outputs, o => o.StartsWith("Bought from Master Hobb: Longsword ×1 " + expected, StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task TradeActions_AreOfferedOnlyWhileAMerchantIsHere()
     {
@@ -219,10 +236,10 @@ public class TradeTests
         var sword = Rules.Trade.FindItem("longsword")!;
 
         Assert.Equal(1500, sword.Price);
-        Assert.Equal(1500, Rpg.Game.Rules.Trade.BuyingPrice(sword, 1, haggled: false));
-        Assert.Equal(1350, Rpg.Game.Rules.Trade.BuyingPrice(sword, 1, haggled: true));
-        Assert.Equal(750, Rpg.Game.Rules.Trade.SellingPrice(sword, 1, haggled: false));
-        Assert.Equal(900, Rpg.Game.Rules.Trade.SellingPrice(sword, 1, haggled: true));
+        Assert.Equal(1500, Rpg.Game.Rules.Trade.BuyingPrice(sword, 1));
+        Assert.Equal(1350, Rpg.Game.Rules.Trade.BuyingPrice(sword, 1, haggle: Rpg.Game.Rules.Trade.HagglePercent));
+        Assert.Equal(750, Rpg.Game.Rules.Trade.SellingPrice(sword, 1));
+        Assert.Equal(900, Rpg.Game.Rules.Trade.SellingPrice(sword, 1, haggle: Rpg.Game.Rules.Trade.HagglePercent));
         Assert.Equal("take_money", Rules.Trade.MoneyAction(1350, gain: false).Type);
         Assert.Equal("sp", Rules.Trade.MoneyAction(1350, gain: false).GetString("currency"));
         Assert.Equal(135, Rules.Trade.MoneyAction(1350, gain: false).GetInt("amount"));
@@ -391,8 +408,8 @@ public class TradeTests
         Assert.Equal(30000, trade.FindService("spell:remove-curse")!.Price);
         Assert.Null(trade.FindService("spell:fireball"));
         Assert.Null(trade.FindService("spell:mass-cure-wounds"));
-        Assert.Equal(100, Rpg.Game.Rules.Trade.ServicePrice(trade.FindService("inn-stay-modest")!, 2, haggled: false));
-        Assert.Equal(5000, Rpg.Game.Rules.Trade.ServicePrice(trade.FindService("spell:cure-wounds")!, 3, haggled: false));
+        Assert.Equal(100, Rpg.Game.Rules.Trade.ServicePrice(trade.FindService("inn-stay-modest")!, 2));
+        Assert.Equal(5000, Rpg.Game.Rules.Trade.ServicePrice(trade.FindService("spell:cure-wounds")!, 3));
         Assert.Equal("rest", trade.ServiceEffect(trade.FindService("inn-stay-poor")!, null).Action!.Type);
         Assert.Null(trade.ServiceEffect(trade.FindService("meal-poor")!, null).Action);
         Assert.NotNull(trade.ServiceEffect(trade.FindService("spell:greater-restoration")!, "Blinded").Error);

@@ -403,6 +403,8 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
             reminder += " " + goals;
         if (Events.Reminder() is { } happening)
             reminder += " " + happening;
+        if (Quests.AgreedReminder() is { } agreed)
+            reminder += " " + agreed;
         if (DepartureRewards() is { } departure)
             reminder += " " + departure;
         if (Detours.CanGenerateScene)

@@ -328,7 +328,7 @@ public class CharacterTests
     [InlineData("cloak", 1000)]
     [InlineData("worn-clothes", 20)]
     public void Trade_BuysEquipmentAtHalfPrice_AndClothesAtAQuarter(string item, long paid) =>
-        Assert.Equal(paid, Rpg.Game.Rules.Trade.SellingPrice(HitloawGameRules.Instance.Trade!.FindItem(item)!, 1, haggled: false));
+        Assert.Equal(paid, Rpg.Game.Rules.Trade.SellingPrice(HitloawGameRules.Instance.Trade!.FindItem(item)!, 1));
 
     [Fact]
     public void Trade_KnowsItsItemsAndServices()

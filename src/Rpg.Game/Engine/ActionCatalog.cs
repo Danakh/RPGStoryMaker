@@ -22,12 +22,15 @@ internal sealed class ActionCatalog : EnginePart
     public ActionCatalog(GameEngine engine) : base(engine)
     {
         _rules = new RulesFamily(engine);
-        _families = [new WorldFamily(engine), _rules, new PartyFamily(engine), engine.Threats, engine.Trading, engine.Events];
+        Bargains = new QuestFamily(engine);
+        _families = [new WorldFamily(engine), _rules, new PartyFamily(engine), engine.Threats, engine.Trading, Bargains, engine.Events];
         Decisions = Rules.Decisions(Language);
         if (Decisions.Select(d => d.Name).Distinct(StringComparer.Ordinal).Count() != Decisions.Count
             || Decisions.Any(d => GmResponse.ReservedNames.Contains(d.Name)))
             throw new InvalidOperationException($"Duplicate or reserved decision field names in system {Rules.SystemId}.");
     }
+
+    public QuestFamily Bargains { get; }
 
     /// <summary>The actions offered to the GM.</summary>
     public IReadOnlyList<GmActionDefinition> Actions { get; private set; } = [];
@@ -106,6 +109,8 @@ internal sealed class ActionCatalog : EnginePart
                 errors.Add(Language.Pick($"action inconnue « {action.Type} »", $"unknown action \"{action.Type}\""));
             else if (family.Validate(action, world) is { } error)
                 errors.Add($"{action.Type} : {error[Language]}");
+        if (errors.Count == 0 && actions.Any(a => a.Type == EngineActions.NegotiateReward) && actions.All(a => a.Type != GmActionNames.RequestCheck))
+            errors.Add(QuestFamily.CheckMissing[Language]);
         return errors;
     }
 

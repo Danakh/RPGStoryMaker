@@ -270,6 +270,11 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
             if (action.Type == EngineActions.BuyService)
                 paidServices.Add(action);
         }
+        if (Catalog.Bargains.Bind(answer.PendingBefore) is { } unasked)
+        {
+            answer.Outputs.Warn(unasked);
+            answer.Reports.Add(unasked[Language]);
+        }
         Sync();
     }
 

@@ -53,6 +53,8 @@ public sealed record Adventure
     public IReadOnlyList<string> Known { get; init; } = [];
     /// <summary>Game options the adventure asks for ("tone=dark", "pace=dialogue"…), set at creation where the player left them off (<see cref="GameOptions.Requesting"/>).</summary>
     public IReadOnlyList<string> Options { get; init; } = [];
+    /// <summary>The reward is not up for haggling (<see cref="Engine.QuestFamily"/>): the texts say so.</summary>
+    public bool FixedReward { get; init; }
     /// <summary>Adult content (player content only): played only in a game with the adult content option on.</summary>
     public bool Adult { get; init; }
     public required IReadOnlyList<AdventureScene> Scenes { get; init; }
@@ -564,9 +566,13 @@ public sealed record AdventureFoe(string Creature, int Count = 1, string? Distan
 /// quiet): the engine grants only one of them, and the final scene does not conclude before the player was asked.</param>
 public sealed record AdventureReward(LocalizedText Label, IReadOnlyList<JsonElement> Grants, string? Item = null, string? Avoids = null, string? Choice = null)
 {
-    /// <summary>What was promised, when an advance was taken off <see cref="Grants"/> (<see cref="QuestAdvance"/>); null: nothing was.</summary>
+    /// <summary>What was promised, when an advance was taken off <see cref="Grants"/> or the reward was negotiated (<see cref="QuestAdvance"/>); null: neither.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<JsonElement>? Promised { get; init; }
+
+    /// <summary>What the content wrote, when haggling raised <see cref="Promised"/>; null: it did not.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<JsonElement>? Written { get; init; }
 }
 
 /// <param name="When">For the GM: when the story moves on to <paramref name="Scene"/>.</param>

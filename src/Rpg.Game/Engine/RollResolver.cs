@@ -52,6 +52,12 @@ internal sealed class RollResolver(GameEngine engine) : EnginePart(engine)
                 return Engine.Finish(outputs);
             }
             reports.Add(resolution.GmReport[Language]);
+            if (pending.Bargain is { } bargain && Quests.SettleBargain(bargain, resolution.Success == true) is { } settled)
+            {
+                outputs.Note(settled);
+                reports.Add(settled[Language]);
+                Log(new ActionApplied(EngineActions.NegotiateReward, settled));
+            }
             if (resolution.Elapsed > 0 && Clock.PassTime(resolution.Elapsed) is { } ended && ended != LocalizedText.Empty)
             {
                 outputs.Note(ended);

@@ -27,6 +27,9 @@ public static class EngineActions
     /// <summary>A purchase, a sale or a service at the system's prices (offered while a merchant keeping a shop is here).</summary>
     public const string BuyItem = "buy_item", SellItem = "sell_item", BuyService = "buy_service";
 
+    /// <summary>The player haggles over a quest's reward (offered while one may be: <see cref="Engine.QuestFamily"/>).</summary>
+    public const string NegotiateReward = "negotiate_reward";
+
     /// <summary>How a step of a written event came out (offered while one is played, option <see cref="GameOptions.StoryEvents"/>).</summary>
     public const string EventOutcome = "event_outcome";
 

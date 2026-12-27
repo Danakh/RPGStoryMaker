@@ -575,13 +575,80 @@ public class PlannedRewardTests
         Assert.Equal(gold, Ana(again).Gold);
     }
 
+    /// <summary>
+    /// "Thirty-six, twelve of them now": the check decides, the engine raises by a fifth at most (even when more is asked), once,
+    /// and the advance comes off the new sum.
+    /// </summary>
+    [Theory]
+    [InlineData(36, 1, 36)]
+    [InlineData(33, 1, 33)]
+    [InlineData(90, 1, 36)]
+    [InlineData(36, 30, 30)]
+    public async Task ANegotiatedReward_IsRaisedByTheEngine_OnceAndByAFifthAtMost(int asked, int dc, int paid)
+    {
+        var withQuest = Sample with { Quest = new AdventureQuest(new("L'idole", "The Idol"), new("Rapporter l'idole pour 30 or.", "Bring the idol back for 30 gold.")) };
+        var (engine, provider, session, rules) = Haggling(withQuest,
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("Le camp", "Il soupire.", null, new { type = "negotiate_reward", quest = "L'idole", total = asked }, new { type = "request_check", dc }),
+            Gm("Le camp", "Le maire vous répond.", null, new { type = "gain_gold", amount = 12, advance_on = "L'idole" }));
+        await engine.StartAsync();
+        Assert.Contains("negotiate_reward", SchemaOf(provider.Requests[0]));
+
+        var before = await engine.PlayAsync("Je demande plus.");
+        Assert.NotNull(before.PendingRolls.Single().Bargain);
+        Assert.Empty(session.Quests.Agreed);
+        // Kept by the save while the roll waits for the player.
+        Assert.Equal(before.PendingRolls[0].Bargain, GameRepository.Deserialize(GameRepository.Serialize(session)).PendingRolls.Single().Bargain);
+
+        var after = await engine.RollAsync();
+
+        Assert.Contains(after.Outputs, o => o.Text.French.StartsWith(paid > 30 ? $"Récompense de « L'idole » négociée : {paid} or au lieu de 30 or" : "Négociation manquée", StringComparison.Ordinal));
+        Assert.Contains(after.Outputs, o => o.Text.French == $"Avance sur « L'idole » : il restera {paid - 12} or à toucher à la fin.");
+        Assert.DoesNotContain("negotiate_reward", SchemaOf(provider.Requests[^1])); // one attempt
+        Assert.Equal(paid > 30, session.World.Quests.SelectMany(q => q.Notes).Any(n => n.Contains("négociée")));
+
+        var back = GameRepository.Deserialize(GameRepository.Serialize(session));
+        back.Adventure!.SceneId = "end";
+        var last = new ScriptedProvider([Gm("La fin", "Le maire vous paie."), Gm("La fin", "Le village fête.", ["Retour au village"]), Gm("La fin", "Le village fête.")]);
+        var again = new GameEngine(back, rules, last);
+        await again.PlayAsync("Je salue le maire.");
+        Assert.Equal(paid > 30, last.Requests[0].Messages[0].Content.Contains("récompense négociée"));
+        await again.PlayAsync("Je demande ma récompense.");
+        Assert.Equal(paid, Ana(again).Gold);
+    }
+
+    [Fact]
+    public async Task ANegotiationWithoutACheck_IsSentBack_AndAFixedRewardIsNotOffered()
+    {
+        var ask = new { type = "negotiate_reward", quest = "L'idole", total = 36 };
+        var (engine, provider, session, _) = Haggling(Sample, Gm("Le camp", "Un loup garde l'autel."), Gm("Le camp", "D'accord pour 36.", null, ask), Gm("Le camp", "Il attend."));
+        await engine.StartAsync();
+        await engine.PlayAsync("Je demande plus.");
+        Assert.Contains("demande un test dans la même réponse", provider.Requests[2].Messages[^1].Content);
+        Assert.Empty(session.Quests.Agreed);
+
+        var (set, fixedGm, _, _) = Haggling(Sample with { FixedReward = true }, Gm("Le camp", "Un loup garde l'autel."));
+        await set.StartAsync();
+        Assert.DoesNotContain("negotiate_reward", SchemaOf(fixedGm.Requests[0]));
+        Assert.Contains("advance_on", SchemaOf(fixedGm.Requests[0]));
+    }
+
+    private static (GameEngine Engine, ScriptedProvider Gm, GameSession Session, FakeRules Rules) Haggling(Adventure adventure, params string[] answers)
+    {
+        var rules = new FakeRules { Adventures = [adventure], WithXp = true, Trade = new GoldTrade(), ActionNamed = "request_check" };
+        var session = GameSession.Create("test", "Test", rules, rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))),
+            Language.French, seed: 7, adventure: adventure);
+        var provider = new ScriptedProvider(answers);
+        return (new GameEngine(session, rules, provider), provider, session, rules);
+    }
+
     [Fact]
     public void AnAdvanceOfTheWholeReward_LeavesNoMoneyToPay_AndIsNotTakenOffTwice()
     {
         var trade = new GoldTrade();
-        var less = QuestAdvance.Deduct(QuestAdvance.Deduct(Sample, trade, 10), trade, 10);
+        var less = QuestAdvance.Settle(QuestAdvance.Settle(Sample, trade, 10), trade, 10);
         Assert.Equal("gain_gold 20 ; gain_xp 40", AdventureActions.DescribeGrants(less.Scenes[1].PlannedRewards[0]));
-        Assert.Equal("gain_xp 40", AdventureActions.DescribeGrants(QuestAdvance.Deduct(Sample, trade, 50).Scenes[1].PlannedRewards[0]));
+        Assert.Equal("gain_xp 40", AdventureActions.DescribeGrants(QuestAdvance.Settle(Sample, trade, 50).Scenes[1].PlannedRewards[0]));
         Assert.Equal(30, QuestAdvance.Promised(less, trade));
         Assert.Equal(Sample.Scenes[0].PlannedRewards, less.Scenes[0].PlannedRewards);
     }

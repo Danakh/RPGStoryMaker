@@ -85,28 +85,36 @@ public static class Trade
 
     /// <summary>
     /// How many hundredths a successful haggle moves the price (the game's rule: the SRD gives none): a tenth off when
-    /// buying, a tenth more when selling.
+    /// buying, a tenth more when selling; up to <see cref="MaxHagglePercent"/> when the GM finds that the character's
+    /// reputation with the merchant deserves it. A quest's reward is raised by that much at most.
     /// </summary>
-    public const int HagglePercent = 10;
+    public const int HagglePercent = 10, MaxHagglePercent = 20;
 
-    /// <summary>The price of <paramref name="quantity"/> items bought, haggled or not.</summary>
-    public static long BuyingPrice(TradeItem item, int quantity, bool haggled) =>
-        Percent(item.Price * quantity, haggled ? 100 - HagglePercent : 100);
+    /// <summary>Haggling never has a merchant pay more than this share of the price: what was bought haggled is not resold at a profit.</summary>
+    private const int MostHaggledSale = 75;
+
+    /// <summary>The price of <paramref name="quantity"/> items bought.</summary>
+    /// <param name="haggle">What haggling won, in hundredths of the price (0: nothing).</param>
+    public static long BuyingPrice(TradeItem item, int quantity, int haggle = 0) => Percent(item.Price * quantity, 100 - haggle);
 
     /// <summary>The most units of a service counted by the unit (<see cref="TradeService.Per"/>) bought at once.</summary>
     public const int MaxUnits = 1000;
 
     /// <summary>
     /// The price of a service bought for <paramref name="members"/> (once when it is not per member), <paramref name="units"/>
-    /// times when it is counted by the unit, haggled or not.
+    /// times when it is counted by the unit, less what haggling won.
     /// </summary>
-    public static long ServicePrice(TradeService service, int members, bool haggled, int units = 1) =>
-        Percent(service.Price * (service.PerMember ? Math.Max(1, members) : 1) * Math.Max(1, units), haggled ? 100 - HagglePercent : 100);
+    public static long ServicePrice(TradeService service, int members, int haggle = 0, int units = 1) =>
+        Percent(service.Price * (service.PerMember ? Math.Max(1, members) : 1) * Math.Max(1, units), 100 - haggle);
 
-    /// <summary>What a merchant pays for <paramref name="quantity"/> items sold, haggled or not.</summary>
+    /// <summary>What a merchant pays for <paramref name="quantity"/> items sold.</summary>
+    /// <param name="haggle">What haggling won, in hundredths of the list price (0: nothing).</param>
     /// <param name="bonus">What they pay more, in percent of that price (<see cref="IPartyRules.SellingBonusPercent"/>).</param>
-    public static long SellingPrice(TradeItem item, int quantity, bool haggled, int bonus = 0) =>
-        WithBonus(Percent(item.Price * quantity, haggled ? item.SalePercent + HagglePercent : item.SalePercent), bonus);
+    public static long SellingPrice(TradeItem item, int quantity, int haggle = 0, int bonus = 0)
+    {
+        long list = item.Price * quantity, plain = WithBonus(Percent(list, item.SalePercent), bonus);
+        return haggle <= 0 ? plain : Math.Max(plain, Math.Min(WithBonus(Percent(list, item.SalePercent + haggle), bonus), Percent(list, MostHaggledSale)));
+    }
 
     /// <summary>A price raised by <paramref name="bonus"/> percent.</summary>
     public static long WithBonus(long price, int bonus) => bonus == 0 ? price : Percent(price, 100 + bonus);

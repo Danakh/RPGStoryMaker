@@ -198,9 +198,10 @@ public class AdvancedJobTests
         IPartyRules party = Together([seller, merchant]);
         Assert.Equal(20, party.SellingBonusPercent);
         var sword = HitloawGameRules.Instance.Trade!.FindItem("iron-long-sword")!;
-        Assert.Equal(Trade.SellingPrice(sword, 1, false) * 6 / 5, Trade.SellingPrice(sword, 1, false, party.SellingBonusPercent));
+        Assert.Equal(Trade.SellingPrice(sword, 1) * 6 / 5, Trade.SellingPrice(sword, 1, 0, party.SellingBonusPercent));
         // Never dearer than it was bought.
-        Assert.True(Trade.SellingPrice(sword, 1, true, 20) < Trade.BuyingPrice(sword, 1, true));
+        foreach (int haggle in (int[])[Trade.HagglePercent, 15, Trade.MaxHagglePercent])
+            Assert.True(Trade.SellingPrice(sword, 1, haggle, 20) < Trade.BuyingPrice(sword, 1, haggle));
 
         seller.Receive("iron-long-sword", 1);
         seller.Sheet = seller.Sheet with { Money = 0 };

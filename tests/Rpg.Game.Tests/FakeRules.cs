@@ -205,7 +205,7 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
     public LocalizedText? Validate(GmAction action) => action.Type switch
     {
         "gain_gold" => action.GetInt("amount") is >= 1 ? null : new("montant invalide", "invalid amount"),
-        "roll" => action.GetInt("dc") is >= 1 ? null : new("DD invalide", "invalid DC"),
+        "roll" or "request_check" => action.GetInt("dc") is >= 1 ? null : new("DD invalide", "invalid DC"),
         "focus" => null,
         "gain_xp" => action.GetInt("amount") is >= 1 ? null : new("PX invalides", "invalid XP"),
         "gain_item" => action.GetText("item") is not null ? null : new("objet manquant", "missing item"),
@@ -236,7 +236,7 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
             Current = Current with { Xp = Current.Xp + action.GetInt("amount")!.Value };
             return new GmActionApplied(new($"+{action.GetInt("amount")} PX", $"+{action.GetInt("amount")} XP"));
         }
-        if (action.Type == "roll")
+        if (action.Type is "roll" or "request_check")
             return new GmRollRequired(new($"d20 DD {action.GetInt("dc")}", $"d20 DC {action.GetInt("dc")}"));
         Current = Current with { Gold = Current.Gold + action.GetInt("amount")!.Value };
         return new GmActionApplied(new($"+{action.GetInt("amount")} or", $"+{action.GetInt("amount")} gold"));

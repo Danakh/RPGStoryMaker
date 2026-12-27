@@ -121,6 +121,7 @@
     ]
   },
   "adventure": {
+    "fixedReward": true,
     "title": { "fr": "L'escorte {de:merchant.name}", "en": "{merchant.name}'s Escort" },
     "summary": {
       "fr": "{giver.name}, {a:start.name}, cherche une escorte pour le chariot {de:merchant.name} : {cargo.goods} à mener {a:destination.name}, {travel}. Prime : {bounty}, payée à l'arrivée.",

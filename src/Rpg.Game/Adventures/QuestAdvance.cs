@@ -8,7 +8,7 @@ namespace Rpg.Game.Adventures;
 /// <summary>
 /// An advance on a quest's reward: the GM says so when paying it (<see cref="Parameter"/>), the engine keeps the sum
 /// (<see cref="QuestState.Advances"/>) and takes it off the money the final scene's planned reward pays. Without it the giver who
-/// promised "ten, two of them now" paid twelve.
+/// promised "ten, two of them now" paid twelve. The same for a reward negotiated (<see cref="QuestState.Agreed"/>): the bounty is raised first.
 /// </summary>
 public static class QuestAdvance
 {
@@ -27,12 +27,31 @@ public static class QuestAdvance
     public static long Promised(Adventure adventure, ITradeRules trade) =>
         adventure.Scenes.Select(s => Bounty(s, trade) is { } index ? Money(s.PlannedRewards[index], trade) : 0).DefaultIfEmpty().Max();
 
-    /// <summary>The adventure with <paramref name="advance"/> taken off the bounty of its final scenes; the same for an adventure already deducted.</summary>
-    public static Adventure Deduct(Adventure adventure, ITradeRules? trade, long advance) => trade is null || advance <= 0 ? adventure : adventure with
+    /// <summary>
+    /// The adventure with the bounty of its final scenes raised to <paramref name="agreed"/> (a lesser ending's in proportion) and
+    /// <paramref name="advance"/> taken off it. Counted from what the content wrote: the same for an adventure already settled.
+    /// </summary>
+    public static Adventure Settle(Adventure adventure, ITradeRules? trade, long advance, long agreed = 0)
     {
-        Scenes = [.. adventure.Scenes.Select(s => Bounty(s, trade) is not { } bounty ? s
-            : s with { PlannedRewards = [.. s.PlannedRewards.Select((r, i) => i == bounty ? Less(r, trade, advance) : r)] })],
-    };
+        if (trade is null)
+            return adventure;
+        long written = adventure.Scenes.Select(s => Bounty(s, trade) is { } index ? Written(s.PlannedRewards[index]).Sum(g => Money(g, trade)) : 0).DefaultIfEmpty().Max();
+        bool raised = written > 0 && agreed > written;
+        return advance <= 0 && !raised ? adventure : adventure with
+        {
+            Scenes = [.. adventure.Scenes.Select(s => Bounty(s, trade) is not { } bounty ? s
+                : s with { PlannedRewards = [.. s.PlannedRewards.Select((r, i) => i == bounty ? Less(raised ? Raise(r, trade, agreed, written) : r, trade, advance) : r)] })],
+        };
+    }
+
+    private static IReadOnlyList<JsonElement> Written(AdventureReward reward) => reward.Written ?? reward.Promised ?? reward.Grants;
+
+    /// <summary>The reward's money multiplied by <paramref name="agreed"/> / <paramref name="written"/>.</summary>
+    private static AdventureReward Raise(AdventureReward reward, ITradeRules trade, long agreed, long written)
+    {
+        var grants = Written(reward).Select(g => Money(g, trade) is > 0 and var money ? TypeFirst(trade.Payment((money * agreed + written / 2) / written)) : g).ToList();
+        return reward with { Grants = grants, Promised = grants, Written = Written(reward) };
+    }
 
     /// <summary>The final scene's reward an advance is paid on: the one that pays the most, a way of the player's choice only for want of another.</summary>
     private static int? Bounty(AdventureScene scene, ITradeRules trade) => !scene.IsFinal ? null

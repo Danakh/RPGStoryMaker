@@ -11,7 +11,7 @@ namespace Rpg.Game.Engine;
 /// Trade: the GM's buy_item, sell_item and buy_service, offered when the rule system has prices (<see cref="IGameRules.Trade"/>)
 /// and a merchant is here. The engine checks the merchant (here, alive, not hostile), the item (in the system's catalog, in
 /// their stock when they keep a shop) or the service (among their offers), the price (the system's list price; half of it when
-/// selling; a tenth better after a successful haggling check of the scene) and the hero's purse, then applies the system's own
+/// selling; a tenth better after a successful haggling check of the scene, up to a fifth if the GM says the hero's reputation deserves it) and the hero's purse, then applies the system's own
 /// money and item actions and lowers the shop's stock.
 /// </summary>
 internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
@@ -58,10 +58,13 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
             yield break;
         var haggle = new GmActionParameter("haggle_check", GmSchema.String(),
             LocalizedText.Create(l => l.Pick(
-                $"le test de marchandage que tu as demandé (request_check : Persuasion, Tromperie, Intimidation…) et qui a réussi dans cette scène, nommé par sa compétence : un dixième de mieux sur le prix ; sinon « {NoHaggle(l)} »",
-                $"the haggling check you asked for (request_check: Persuasion, Deception, Intimidation…) that succeeded in this scene, named by its skill: a tenth better on the price; otherwise \"{NoHaggle(l)}\"")));
+                $"le test de marchandage que tu as demandé (request_check : Persuasion, Tromperie, Intimidation…) et qui a réussi dans cette scène, nommé par sa compétence : le prix s'améliore de « haggle_percent » ; sinon « {NoHaggle(l)} »",
+                $"the haggling check you asked for (request_check: Persuasion, Deception, Intimidation…) that succeeded in this scene, named by its skill: the price gets \"haggle_percent\" better; otherwise \"{NoHaggle(l)}\"")));
+        var percent = new GmActionParameter("haggle_percent", GmSchema.Integer(Trade.HagglePercent, Trade.MaxHagglePercent), new(
+            $"de combien le marchandage réussi améliore le prix, en % : {Trade.HagglePercent} d'ordinaire ; plus, jusqu'à {Trade.MaxHagglePercent}, seulement si la réputation du personnage auprès de ce marchand le mérite (service rendu, hauts faits connus ici, faction qui l'apprécie)",
+            $"how much the successful haggling improves the price, in %: {Trade.HagglePercent} usually; more, up to {Trade.MaxHagglePercent}, only if the character's reputation with this merchant deserves it (a favor done, deeds known here, a faction that thinks well of them)"));
         if (TradeOffered)
-            foreach (var definition in ItemActions(haggle))
+            foreach (var definition in ItemActions(haggle, percent))
                 yield return definition;
         if (!ServicesOffered)
             yield break;
@@ -74,10 +77,11 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
                 new("target", GmSchema.String(), new("qui le reçoit (un sort) : nom exact d'un membre du groupe ; pour l'auberge et les repas, le personnage", "who receives it (a spell): exact name of a member of the party; for the inn and meals, the character")),
                 new("detail", GmSchema.String(), new("ce que le service demande de choisir (l'état auquel le sort met fin, le nombre de jours d'un employé), sinon « aucun »", "what the service asks to choose (the condition the spell ends, the number of days of a hireling), otherwise \"none\"")),
                 haggle,
+                percent,
             ]);
     }
 
-    private static IEnumerable<GmActionDefinition> ItemActions(GmActionParameter haggle)
+    private static IEnumerable<GmActionDefinition> ItemActions(GmActionParameter haggle, GmActionParameter percent)
     {
         yield return new GmActionDefinition(EngineActions.BuyItem,
             new("Le personnage achète un objet à un PNJ présent : le moteur prend le prix du catalogue dans sa bourse et lui donne l'objet (n'ajoute ni take_money ni give_item). Pour marchander, demande d'abord le test toi-même (avec avantage si quelqu'un aide), puis nomme-le ici.",
@@ -87,6 +91,7 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
                 new("quantity", GmSchema.Integer(1, 100), new("quantité", "quantity")),
                 new("merchant", GmSchema.String(), new("nom exact du PNJ qui vend", "exact name of the NPC selling")),
                 haggle,
+                percent,
             ]);
         yield return new GmActionDefinition(EngineActions.SellItem,
             new("Le personnage vend un objet qu'il possède à un PNJ présent : le moteur lui retire l'objet et lui donne le prix de reprise, la moitié du prix du catalogue au plus (n'ajoute ni take_item ni give_money).",
@@ -96,11 +101,12 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
                 new("quantity", GmSchema.Integer(1, 100), new("quantité", "quantity")),
                 new("merchant", GmSchema.String(), new("nom exact du PNJ qui achète", "exact name of the NPC buying")),
                 haggle,
+                percent,
             ]);
     }
 
     /// <summary>What a trade action asks, checked; <see cref="TradeDeal.Error"/> says why it cannot be done.</summary>
-    private sealed record TradeDeal(LocalizedText? Error, Npc? Merchant = null, TradeItem? Item = null, int Quantity = 0, long Price = 0, bool Haggled = false,
+    private sealed record TradeDeal(LocalizedText? Error, Npc? Merchant = null, TradeItem? Item = null, int Quantity = 0, long Price = 0, int Haggle = 0,
         ShopStock? Stock = null);
 
     /// <param name="world">The world as the answer's earlier actions left it (validation), else the game's.</param>
@@ -134,15 +140,15 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
             if (stock.Quantity < quantity)
                 return new(LocalizedText.Create(l => l.Pick($"{merchant.Name} n'a que {stock.Quantity} {item.Name[l]}.", $"{merchant.Name} only has {stock.Quantity} {item.Name[l]}.")));
         }
-        if (HaggleError(action, out bool haggled) is { } badHaggle)
+        if (HaggleError(action, out int haggle) is { } badHaggle)
             return new(badHaggle);
-        long price = buying ? Trade.BuyingPrice(item, quantity, haggled) : Trade.SellingPrice(item, quantity, haggled, PartyRules.SellingBonusPercent);
+        long price = buying ? Trade.BuyingPrice(item, quantity, haggle) : Trade.SellingPrice(item, quantity, haggle, PartyRules.SellingBonusPercent);
         var check = buying ? trade.MoneyAction(price, gain: false) : trade.ItemAction(item, quantity, gain: false);
         if (Character.Validate(check) is { } cannot)
             return new(LocalizedText.Create(l => l.Pick(
                 $"{(buying ? $"{item.Name[l]} ×{quantity} coûte {trade.DescribeMoney(price)[l]}" : $"vendre {item.Name[l]} ×{quantity}")} : {cannot[l]}",
                 $"{(buying ? $"{item.Name[l]} ×{quantity} costs {trade.DescribeMoney(price)[l]}" : $"selling {item.Name[l]} ×{quantity}")}: {cannot[l]}")));
-        return new(null, merchant, item, quantity, price, haggled, stock);
+        return new(null, merchant, item, quantity, price, haggle, stock);
     }
 
     /// <summary>The merchant an action names, checked: here (or following, or in the scene), alive, not a companion nor hostile.</summary>
@@ -163,10 +169,14 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
         return null;
     }
 
-    /// <summary>Whether the action's "haggle_check" names a successful check of the scene; the error when it names another.</summary>
-    private LocalizedText? HaggleError(GmAction action, out bool haggled)
+    /// <summary>
+    /// What haggling won: nothing, or the action's "haggle_percent" (kept between a tenth and a fifth) when its "haggle_check"
+    /// names a successful check of the scene; the error when it names another.
+    /// </summary>
+    private LocalizedText? HaggleError(GmAction action, out int haggle)
     {
-        haggled = action.GetText("haggle_check") is { } named && !Languages.All.Any(l => WorldState.SameName(named, NoHaggle(l)));
+        bool haggled = action.GetText("haggle_check") is { } named && !Languages.All.Any(l => WorldState.SameName(named, NoHaggle(l)));
+        haggle = haggled ? Math.Clamp(action.GetInt("haggle_percent") ?? Trade.HagglePercent, Trade.HagglePercent, Trade.MaxHagglePercent) : 0;
         if (!haggled || HaggledInScene(action.GetText("haggle_check")!))
             return null;
         var rolled = SuccessfulChecksOfScene();
@@ -205,7 +215,7 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
     /// What a buy_service asks, checked; <see cref="ServiceDeal.Error"/> says why it cannot be done. <see cref="ServiceDeal.Effect"/>
     /// is the system's action giving the service, already naming its target (<see cref="GmAction.ActorParameter"/>).
     /// </summary>
-    private sealed record ServiceDeal(LocalizedText? Error, Npc? Merchant = null, TradeService? Service = null, long Price = 0, bool Haggled = false,
+    private sealed record ServiceDeal(LocalizedText? Error, Npc? Merchant = null, TradeService? Service = null, long Price = 0, int Haggle = 0,
         GmAction? Effect = null, PartyMember? Target = null, int Units = 1);
 
     private ServiceDeal ServiceDealOf(GmAction action, WorldState? world = null)
@@ -242,9 +252,9 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
         var effect = trade.ServiceEffect(service, detail);
         if (effect.Error is { } wrong)
             return new(LocalizedText.Create(l => $"{service.Name[l]} : {wrong[l]}"));
-        if (HaggleError(action, out bool haggled) is { } badHaggle)
+        if (HaggleError(action, out int haggle) is { } badHaggle)
             return new(badHaggle);
-        long price = Trade.ServicePrice(service, living.Count, haggled, units);
+        long price = Trade.ServicePrice(service, living.Count, haggle, units);
         if (Character.Validate(trade.MoneyAction(price, gain: false)) is { } cannotPay)
             return new(LocalizedText.Create(l => l.Pick(
                 $"{service.Name[l]}{(service.PerMember && living.Count > 1 ? $" ×{living.Count}" : "")} coûte {trade.DescribeMoney(price)[l]} : {cannotPay[l]}",
@@ -252,7 +262,7 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
         var given = effect.Action is { } system && !target.IsHero ? WithActor(system, target.Name) : effect.Action;
         if (given is not null && target.Character.Validate(given) is { } useless)
             return new(LocalizedText.Create(l => $"{service.Name[l]} : {useless[l]}"));
-        return new(null, merchant, service, price, haggled, given, target, units);
+        return new(null, merchant, service, price, haggle, given, target, units);
     }
 
     /// <summary>The value of "detail" when the service asks for nothing.</summary>
@@ -274,6 +284,14 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
         $"{type} : aucun marchand tenant boutique n'est ici. Pour un échange de l'histoire, give_item ou take_item avec take_money ou give_money.",
         $"{type}: no merchant keeping a shop is here. For a story exchange, give_item or take_item with take_money or give_money."));
 
+    /// <summary>The usual tenth goes without saying; more is told, the player sees what their reputation is worth.</summary>
+    private static LocalizedText HaggleNote(int haggle) => haggle switch
+    {
+        0 => LocalizedText.Empty,
+        Trade.HagglePercent => new(" (marchandé)", " (haggled)"),
+        _ => new($" (marchandé : {haggle} %)", $" (haggled: {haggle}%)"),
+    };
+
     private GmActionResult ApplyTrade(GmAction action)
     {
         var deal = Deal(action, Session.World);
@@ -287,7 +305,7 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
         if (deal.Stock is { Quantity: { } left } stock)
             stock.Quantity = left - deal.Quantity;
         var paid = trade.DescribeMoney(deal.Price);
-        var haggle = deal.Haggled ? new LocalizedText(" (marchandé)", " (haggled)") : LocalizedText.Empty;
+        var haggle = HaggleNote(deal.Haggle);
         var note = LocalizedText.Create(l => (buying
             ? l.Pick($"Achat à {deal.Merchant!.Name} : {item.Name[l]} ×{deal.Quantity} pour {paid[l]}", $"Bought from {deal.Merchant!.Name}: {item.Name[l]} ×{deal.Quantity} for {paid[l]}")
             : l.Pick($"Vente à {deal.Merchant!.Name} : {item.Name[l]} ×{deal.Quantity} pour {paid[l]}", $"Sold to {deal.Merchant!.Name}: {item.Name[l]} ×{deal.Quantity} for {paid[l]}"))
@@ -308,7 +326,7 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
         var service = deal.Service!;
         int members = Party.Living.Count();
         var paid = trade.DescribeMoney(deal.Price);
-        var haggle = deal.Haggled ? new LocalizedText(" (marchandé)", " (haggled)") : LocalizedText.Empty;
+        var haggle = HaggleNote(deal.Haggle);
         var count = service.PerMember && members > 1 ? $" ×{members}" : "";
         var units = service.Per is { } per ? LocalizedText.Create(l => $" ({deal.Units} × {trade.DescribeMoney(service.Price)[l]} {per[l]})") : LocalizedText.Empty;
         var forWhom = !service.PerMember && !deal.Target!.IsHero ? deal.Target.Name : null;

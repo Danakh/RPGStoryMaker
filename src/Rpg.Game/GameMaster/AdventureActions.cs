@@ -1094,7 +1094,8 @@ public static class AdventureActions
                     : Chosen(current, progress, reward) ? l.Pick(" — perdue (le joueur a choisi l'autre issue)", " — lost (the player chose the other way)")
                     : l.Pick(" — perdue (le combat a eu lieu)", " — lost (the fight took place)");
                 var condition = conditions.Count > 0 ? $" ({string.Join(" ; ", conditions)})" : "";
-                var advance = reward.Promised is { } promised
+                var advance = reward.Written is null ? "" : l.Pick(" (récompense négociée : cette somme remplace celle des textes)", " (reward negotiated: this sum replaces the one in the texts)");
+                advance += reward.Promised is { } promised && DescribeGrants(reward with { Grants = promised }) != DescribeGrants(reward)
                     ? l.Pick($" (promis : {DescribeGrants(reward with { Grants = promised })} ; l'avance déjà versée est déduite : raconte le paiement du reste)",
                         $" (promised: {DescribeGrants(reward with { Grants = promised })}; the advance already paid is taken off: narrate the payment of what is left)") : "";
                 sb.AppendLine($"- « {reward.Label[l]} »{condition} → {DescribeGrants(reward)}{advance}{state}");

@@ -60,7 +60,7 @@ internal sealed class DetourWriter(GameEngine engine) : EnginePart(engine)
         {
             int index = Session.Setting.Adventures.FindIndex(a => a.Id == source.Id);
             Session.Setting.Adventures[index] = written;
-            Engine.Adventure = Engine.LessAdvances(written.Bind(Session.Setting.Resolve() ?? Engine.WorldOf(written.Id)));
+            Engine.Adventure = Engine.SettleReward(written.Bind(Session.Setting.Resolve() ?? Engine.WorldOf(written.Id)));
             Log(new SceneGenerated(written.Id, scene.Id, scene.Title[Language], intent));
             return response with { Scene = scene.Title[Language] };
         }

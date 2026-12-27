@@ -57,7 +57,7 @@ public sealed class GameEngine
                     $"L'aventure « {progress.AdventureId} » de cette partie n'existe plus dans le système {rules.SystemId}.",
                     $"The adventure \"{progress.AdventureId}\" of this game no longer exists in the {rules.SystemId} system."))
                 .Bind(session.Setting?.Resolve() ?? WorldOf(progress.AdventureId));
-            Adventure = LessAdvances(Adventure);
+            Adventure = SettleReward(Adventure);
             if (Adventure.FindScene(progress.SceneId) is null)
                 throw new InvalidDataException($"Game {session.Id}: unknown scene \"{progress.SceneId}\" in adventure {progress.AdventureId}.");
         }
@@ -101,8 +101,9 @@ public sealed class GameEngine
         Perceive();
     }
 
-    /// <summary><paramref name="adventure"/> with what was already paid of its reward taken off (<see cref="QuestAdvance"/>).</summary>
-    internal Adventure LessAdvances(Adventure adventure) => QuestAdvance.Deduct(adventure, Rules.Trade, Session.Quests.Advances.GetValueOrDefault(adventure.Id));
+    /// <summary><paramref name="adventure"/> with its reward as negotiated, less what was already paid of it (<see cref="QuestAdvance"/>).</summary>
+    internal Adventure SettleReward(Adventure adventure) => QuestAdvance.Settle(adventure, Rules.Trade,
+        Session.Quests.Advances.GetValueOrDefault(adventure.Id), Session.Quests.Agreed.GetValueOrDefault(adventure.Id));
 
     // The parts of the engine.
     internal GmDialogue Dialogue { get; }
