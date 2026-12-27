@@ -86,8 +86,25 @@ Continuity is everyone's weakest criterion. Claude goes further in the cases (So
 | French mistakes ("vous courrez", "Il faut que vous tiennent", "s'advance", "un grand cloche"); Chinese tokens despite the `foreignScript` safety net (138 send-backs in the pass, all in French) | Qwen3-14B; Qwen4 35B A3B: 2 Chinese words in English narrations (陈列, 地图), caught by the net; French bench of 2026-12-22: English words and sentences inside French narrations ("dangerous", "explain-je", "when vous"), not caught (the net looks for other scripts); Mistral 5 Nano: grammar mistakes ("Vous cours", "vous avez abattre") | Limit of the model. Detecting English words inside French text (a list of frequent English words) was considered and declined on 2026-12-22 (false positives: proper names, words both languages share). Qwen4 stays the recommended open-weight model, French included |
 | Narrations of decisive moments almost identical in a long fight | Not recorded | Give the GM its last decisive-moment narrations, ask it to vary |
 | Pays a planned reward itself (`give_money`) instead of naming it in `rewards` (`repeatedReward` safety net, 1 to 3 per game) | Claude Haiku (passes of levels 6 to 20) | Instruction: a planned reward goes in `rewards` only |
-| Planned check not asked while the player attempts it (`skippedCheck`: the three stones of the plinth, Arcana DC 19, in `korga11auto`); NPC who follows without `npc_follow` (Sela Dree, Ilsabet Voss: `continuity`); foreign script in a French narration (`foreignScript`: a Cyrillic "д" in `korga11auto`, once in `korga16auto`) | Claude Haiku (passes of levels 6 to 20) | Caught by the safety nets, fixed when sent back |
+| Planned check not asked while the player attempts it (the three stones of the plinth, Arcana DC 19, in `korga11auto`) and NPC who follows without `npc_follow` (Sela Dree, Ilsabet Voss): no longer caught since 2026-12-27, see "Nets that read words" below; foreign script in a French narration (`foreignScript`: a Cyrillic "д" in `korga11auto`, once in `korga16auto`) | Claude Haiku (passes of levels 6 to 20) | The foreign script is caught by its net, fixed when sent back |
 | **Hitloaw** (four games of 2026-12-22, 32 answers sent back): an ordinary encounter told as the floor's boss ("opening the way to floor 2"); a planned Hard stealth check never asked, its reward paid; an ambush prepared by the player started without `surprise`; half the bounty taken from the hero and never given to the companion; a whole return journey played after "we rest in the calm room". Replays of the same day (20 more sent back): a five-hour walk told but not counted by the clock; a club "back in hand" without the equip action; a board of first treaders wiped for the hero | Claude Sonnet | The boss: the engine knows whether a boss fell (`Bosses`), say so in the encounter's report. Also about 12 of the 32 send-backs are "the player parts with X" for an item drawn, shown or put on: look at that net first |
+
+### Nets that read words
+
+Measured on 2026-12-27 on the 55 games of `saves.db` (played up to 2026-12-22, 10,758 inputs, all in English): answers sent back, read again by hand on a random sample.
+
+| Net | Sent back | Read | Right | Wrong | Doubtful |
+|---|---|---|---|---|---|
+| `continuity`: an NPC goes along with the character | 92 | 30 | 7 | 20 | 3 |
+| `continuity`: an NPC leaves the character | 46 | 30 | 3 | 23 | 4 |
+| `continuity`: an item put down or given | 93 | 20 | 9 | 11 | 0 |
+| `missedIntent`: a rest | 50 | 15 | 8 | 6 | 1 |
+| `skippedCheck` | 20 | 12 | 2 | 9 | 1 |
+| `missedSceneChange` | 27 | 12 | 6 | 5 | 1 |
+
+A wrong remark is not harmless: the GM obeyed 30 of the 43 wrong ones about NPCs ("Follow Nerys's trail" made the fleeing enemy a follower; "Hroth's voice follows you" took Hroth along). What the nets let through was not measured. The two checks on NPCs and `skippedCheck` were removed that day; an NPC who really joins without `npc_follow`, or a planned check played without its roll, is not caught any more. What replaces the word lists: [ROADMAP.md](ROADMAP.md), milestone 3bis.
+
+**Kinds given by the model instead** (trial of 2026-12-27, Qwen4 35B A3B, thinking off, temperature 0, one input per call): each intent of the player's input with a kind from a closed list (go, talk, search, take, give, rest, cast, use, attack, other). 164 inputs (70 that had triggered a net, 50 at random, 28 of the French bench, 16 written for the trial), labelled by hand beforehand for four kinds, doubtful ones set aside: rest, give, take and go **found 62 times out of 63, 3 wrong**. The net on rests had sent back 17 of these inputs wrongly ("lay the dead to rest", "ask Giles where he means to spend the night"): none is a rest for the model. Errors: "We make camp for the night" is "other"; "show the silver medal" and "lay the dead to rest with the chalice" are "give"; « Le garçon attendra » is a rest. French is as good as English (20 out of 20, 1 wrong). Limits: a short prompt with this single task, not the GM's; one reader; what the narration does (who goes along at the end) was not tried.
 
 ### The model declines its own suggestion
 

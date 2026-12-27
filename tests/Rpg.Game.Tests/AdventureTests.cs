@@ -881,49 +881,26 @@ public class AdventureTests
     }
 
     [Fact]
-    public void APlannedCheckTheInputAttempts_ResolvedWithoutItsRoll_IsFound()
-    {
-        var progress = AdventureProgress.Start(Sample);
-        GmResponse Answer(string check, IReadOnlyList<string>? remaining = null) => new("Vous trouvez des traces.", []) { Check = check, Remaining = remaining };
-
-        var skipped = AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je fouille partout dans le moulin."]);
-        Assert.StartsWith("le joueur semble tenter une action des tests prévus : « Fouiller le moulin » (Investigation, DD 10). S'il la tente vraiment maintenant, mets-la dans « check »", skipped?.French);
-        // The check is asked, left for later, or the input shares a single word with it.
-        Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("Fouiller le moulin"), ["Je fouille le moulin."]));
-        Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun", ["fouiller le moulin"]), ["Je fouille le moulin."]));
-        Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je regarde le moulin."]));
-        // A question about it is not the attempt, a name is not what is attempted.
-        Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je demande à Jacques s'il a déjà fouillé le moulin."]));
-        // Shared nouns without the check's verb are not the attempt.
-        Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je m'approche du moulin pour regarder la meule du moulin."]));
-        // A check already rolled is not asked again.
-        AdventureActions.UseCheck(Sample, progress, AdventureProgress.CheckKey("village", 0));
-        Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je fouille partout dans le moulin."]));
-    }
-
-    [Fact]
-    public async Task TheSkippedCheckNet_IsForTheMediumQualityOnly()
+    public async Task TheMediumReminder_HoldsThePlayersFreedom_AndWhatIsLeftToDiscover()
     {
         async Task<ScriptedProvider> Play(GmQuality quality)
         {
             var provider = new ScriptedProvider([
                 Gm("Le moulin grince."),
                 GmFull("Le village", "aucun", "Vous trouvez des traces.", ["fouiller le moulin"], []),
-                GmFull("Le village", "Fouiller le moulin", "Vous fouillez.", ["fouiller le moulin"], []),
             ]);
             var engine = new GameEngine(NewSession(), Rules, provider, options: new GameEngineOptions { Quality = quality });
             await engine.StartAsync();
             await engine.PlayAsync("Je fouille partout dans le moulin.");
+            // The words shared with the planned check "Fouiller le moulin" send nothing back, whatever the quality.
+            Assert.Equal(2, provider.Requests.Count);
             return provider;
         }
 
         var medium = await Play(GmQuality.Medium);
-        Assert.Contains("le joueur semble tenter une action des tests prévus : « Fouiller le moulin »", medium.Requests[2].Messages[^1].Content);
-        // The medium reminder: the player's freedom, what is left to discover.
         Assert.Contains("Liberté du joueur : raconte de Ana seulement ce que le joueur a annoncé", medium.Requests[1].Messages[^1].Content);
         Assert.Contains("Encore à découvrir dans cette scène", medium.Requests[1].Messages[^1].Content);
         var low = await Play(GmQuality.Low);
-        Assert.Equal(2, low.Requests.Count);
         Assert.DoesNotContain("Liberté du joueur", low.Requests[1].Messages[^1].Content);
     }
 

@@ -99,7 +99,7 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     /// <summary>A rejection by the engine's one-shot continuity nets (absent from older saves): what the player asked for and the
     /// answer forgot (<see cref="Rules.IPartyRules.MissedIntent"/>).</summary>
     public const string MissedIntent = "missedIntent";
-    /// <summary>An item or companion the narration moved without its action (<see cref="GameMaster.ContinuityChecks"/>).</summary>
+    /// <summary>An item the narration moved without its action (<see cref="GameMaster.ContinuityChecks"/>); before 2026-12-27, an NPC joining or leaving too.</summary>
     public const string Continuity = "continuity";
     /// <summary>A departure to an adventure exit narrated while the scene stays put (<see cref="GameMaster.AdventureActions.MissedSceneChange"/>).</summary>
     public const string MissedSceneChange = "missedSceneChange";
@@ -121,7 +121,7 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     public const string PeacefulNearFoe = "peacefulNearFoe";
     /// <summary>A catalog item bought by hand (an item given and money taken) while a merchant is here: buy_item does it.</summary>
     public const string HandPurchase = "handPurchase";
-    /// <summary>A planned check the player attempts, resolved without its roll (<c>AdventureActions.SkippedCheck</c>, medium quality).</summary>
+    /// <summary>A planned check the player attempts, resolved without its roll: a net removed on 2026-12-27, kept for the reports of older games.</summary>
     public const string SkippedCheck = "skippedCheck";
     /// <summary>An NPC of an exit scene speaking or acting on the spot while the scene stays put (<see cref="GameMaster.AdventureActions.ElsewhereNpc"/>, medium quality).</summary>
     public const string ElsewhereNpc = "elsewhereNpc";

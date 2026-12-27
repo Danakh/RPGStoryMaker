@@ -7,9 +7,10 @@ namespace Rpg.Game.GameMaster;
 
 /// <summary>
 /// Deterministic checks of the GM's first answer to a player input, for what small models narrate without the action that
-/// records it: an item put down or given away (still carried), an item taken back from the place (still there), an NPC who
-/// joins or leaves the character. Sent back once as a remark, which the GM may ignore by sending its answer again.
-/// Words are matched within a sentence, in either language, case and accents ignored.
+/// records it: an item put down or given away (still carried), an item taken back from the place (still there). Sent back once
+/// as a remark, which the GM may ignore by sending its answer again. Words are matched within a sentence, in either language,
+/// case and accents ignored. An NPC who joins or leaves the character is not looked for in the words: that check was removed on
+/// 2026-12-27, two times in three wrong ("Hroth's voice follows you") and mostly obeyed by the GM.
 /// </summary>
 public static partial class ContinuityChecks
 {
@@ -28,16 +29,6 @@ public static partial class ContinuityChecks
     private static readonly HashSet<string> FindWords = Set([.. TakeWords,
         "trouve", "trouves", "trouvez", "trouvons", "retrouve", "retrouves", "retrouvez", "retire", "retires", "retirez", "decouvre", "decouvrez",
         "mains", "tenez", "tiens", "tient", "find", "finds", "found", "discover", "discovers", "hold", "holds", "holding", "hands"]);
-
-    private static readonly HashSet<string> FollowWords = Set(
-        "suis", "suit", "suivre", "suivez", "suivent", "accompagne", "accompagnes", "accompagner", "accompagnez", "accompagnent",
-        "emmene", "emmener", "emmenez", "follow", "follows", "following", "accompany", "accompanies", "join", "joins");
-
-    private static readonly HashSet<string> LeaveWords = Set(
-        "renvoie", "renvoi", "renvoies", "renvoyer", "renvoyez", "rentre", "rentrer", "rentrez", "quitte", "quitter", "quittez", "quittent",
-        "eloigne", "eloignent", "eloignant", "eloigner", "repart", "repartent", "repartir", "retourne", "retourner", "retournez",
-        "congedie", "congedier", "laisse", "laisser", "laissez",
-        "send", "sends", "sent", "dismiss", "dismisses", "leave", "leaves", "leaving", "stay", "stays", "home");
 
     private static readonly HashSet<string> SearchWords = Set(
         "fouille", "fouilles", "fouiller", "fouillez", "cherche", "cherches", "chercher", "cherchez", "examine", "examines", "examiner", "examinez",
@@ -132,36 +123,6 @@ public static partial class ContinuityChecks
                         $"\"{item.Name}\" was left at {place.Name}{spot} and the character does not have it: your narration cannot have them find, take or hold it here. Correct it, keeping in mind where it is."));
                 }
         }
-
-        // An NPC who joins or leaves the character, said by the player or narrated (a recruited companion joins through its action).
-        var follows = actions.Where(a => a.Type is WorldActions.NpcFollow or EngineActions.RecruitCompanion).Select(a => a.GetText("name")).OfType<string>()
-            .Select(world.FindNpc).OfType<Npc>().ToHashSet();
-        // Each sentence with the NPCs it names (the prompt's rules: a word of the name, common words aside); what characters
-        // say in the narration is no move ("Osric has told us where his trail goes", said by Mira).
-        var names = new GmPrompts.WorldNames(world);
-        var sentences = SentenceSplit().Split(playerInput).Concat(SentenceSplit().Split(WithoutSpeech(answer.Narration)))
-            .Select(s => (Ordered: Words(s).ToList(), Npcs: names.In([s])))
-            .Where(s => s.Ordered.Count > 0)
-            .Select(s => (s.Ordered, Words: s.Ordered.ToHashSet(StringComparer.Ordinal), s.Npcs))
-            .ToList();
-        foreach (var npc in world.Npcs.Where(n => n.Met && n.Status == NpcStatus.Alive && !follows.Contains(n)))
-        {
-            var subject = Fact.NpcSubject(npc.Id);
-            // "Tobie suit chacun de vos gestes", "ne quitte pas la porte des yeux": a look, not a move.
-            var about = sentences.Where(s => s.Npcs.Contains(subject) && !s.Words.Overlaps(LookWords)).ToList();
-            if (about.Count == 0)
-                continue;
-            if (!npc.Following && about.Any(s => Says(s.Ordered, FollowWords) && !s.Words.Overlaps(LeaveWords)))
-                return LocalizedText.Create(l => l.Pick(
-                    $"{npc.Name} accompagne le personnage : ajoute {WorldActions.NpcFollow} (« rejoint le personnage ») pour que le moteur l'emmène avec lui. Sinon, renvoie ta réponse telle quelle.",
-                    $"{npc.Name} goes along with the character: add {WorldActions.NpcFollow} (\"joins the character\") so that the engine takes them along. Otherwise, send your answer again unchanged."));
-            // "Je retourne vers Tobie": the NPC is where the character goes, not someone who leaves. A companion never leaves
-            // through the GM ("Mira stays at the threshold" is a position in the scene, not a parting).
-            if (npc.Following && !npc.Companion && about.Any(s => Says(s.Ordered, LeaveWords) && !IsDestination(s.Ordered, npc.Name)))
-                return LocalizedText.Create(l => l.Pick(
-                    $"{npc.Name} quitte le personnage : ajoute {WorldActions.NpcFollow} (« quitte le personnage ») pour que le moteur le laisse ici. S'il reste avec lui, renvoie ta réponse telle quelle.",
-                    $"{npc.Name} leaves the character: add {WorldActions.NpcFollow} (\"leaves the character\") so that the engine leaves them here. If they stay with the character, send your answer again unchanged."));
-        }
         return null;
     }
 
@@ -194,42 +155,6 @@ public static partial class ContinuityChecks
     private static bool NamesItem(List<string> sentence, string word) =>
         sentence.Select((w, i) => (w, i)).Any(x => x.w == word
             && !(x.i >= 1 && FromWords.Contains(sentence[x.i - 1])) && !(x.i >= 2 && FromWords.Contains(sentence[x.i - 2])));
-
-    /// <summary>Words of a sentence about looking: following or leaving is then with the eyes.</summary>
-    private static readonly HashSet<string> LookWords = Set(
-        "yeux", "regard", "regards", "gestes", "mouvements", "eyes", "gaze", "glance", "gestures", "sight");
-
-    /// <summary>Negations just before a word ("n'a pas quitté", "never leaves").</summary>
-    private static readonly HashSet<string> NotWords = Set("ne", "n", "pas", "jamais", "not", "never", "doesn", "don", "didn", "won", "t");
-
-    /// <summary>The sentence has one of <paramref name="words"/> not negated by one of the three words before it.</summary>
-    private static bool Says(List<string> sentence, HashSet<string> words) =>
-        sentence.Select((w, i) => (w, i)).Any(x => words.Contains(x.w) && !sentence.Skip(Math.Max(0, x.i - 3)).Take(Math.Min(3, x.i)).Any(NotWords.Contains));
-
-    /// <summary>Words before a name that make it a destination ("vers Tobie", "rejoindre Tobie", "back to Toby").</summary>
-    private static readonly HashSet<string> TowardWords = Set(
-        "vers", "aupres", "chez", "rejoindre", "rejoins", "rejoignez", "rejoignons", "retrouver", "retrouve", "retrouves", "retrouvez", "voir",
-        "to", "toward", "towards", "meet", "rejoin");
-
-    /// <summary>Small words between a toward word and the name ("auprès de la vieille Wenna").</summary>
-    private static readonly HashSet<string> LinkWords = Set("de", "du", "d", "la", "le", "l", "les", "the", "old", "vieille", "vieux", "petit", "petite");
-
-    /// <summary>The sentence names the NPC first right after a toward word: the character goes to them.</summary>
-    private static bool IsDestination(List<string> sentence, string npcName)
-    {
-        var name = ItemWords(npcName).ToHashSet(StringComparer.Ordinal);
-        int at = sentence.FindIndex(name.Contains);
-        if (at < 0)
-            return false;
-        for (int i = at - 1; i >= 0; i--)
-        {
-            if (TowardWords.Contains(sentence[i]))
-                return true;
-            if (!LinkWords.Contains(sentence[i]) && !name.Contains(sentence[i]))
-                return false;
-        }
-        return false;
-    }
 
     /// <summary>The text without its quoted speech (« … », “ … ”, " … "): what the characters say, not what happens.</summary>
     public static string WithoutSpeech(string text) => Speech().Replace(text, " ");

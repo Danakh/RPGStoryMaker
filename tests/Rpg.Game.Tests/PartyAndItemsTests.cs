@@ -144,10 +144,9 @@ public class PartyAndItemsTests
     }
 
     [Fact]
-    public void TheChecks_SpotAnItemPutDown_OrAnNpcFollowing_WithoutTheirAction()
+    public void TheChecks_SpotAnItemPutDownOrTakenBack_WithoutItsAction()
     {
         var world = NewWorld();
-        world.FindNpc("Tobie")!.Met = true;
         IReadOnlyList<LocalizedText> carried = [LocalizedText.Invariant("Calice d'argent")];
         GmResponse Answer(string narration, IReadOnlyList<string>? remaining = null) => new(narration, []) { Remaining = remaining };
 
@@ -171,30 +170,26 @@ public class PartyAndItemsTests
         Assert.Null(ContinuityChecks.Missed("I set out: The Mistmere Market.", Answer("You walk."), [], world, [new LocalizedText("Jeu (dés)", "Gaming Set (Dice)")]));
         Assert.NotNull(ContinuityChecks.Missed("I set the dice on the table.", Answer("You play."), [], world, [new LocalizedText("Jeu (dés)", "Gaming Set (Dice)")]));
 
-        Assert.Null(ContinuityChecks.Missed("Je panse mes plaies.", Answer("Contre son pilier, Tobie suit chacun de vos gestes."), [], world, []));
-        var follows = ContinuityChecks.Missed("Je pars vers la crypte.", Answer("Tobie vous suit sans un mot."), [], world, []);
-        Assert.StartsWith("Tobie accompagne le personnage : ajoute npc_follow", follows?.French);
-        Assert.Null(ContinuityChecks.Missed("Je pars vers la crypte.", Answer("Tobie vous suit sans un mot."),
-            [Action(WorldActions.NpcFollow, new { name = "Tobie", party = "rejoint le personnage" })], world, []));
-
-        world.FindNpc("Tobie")!.Following = true;
-        var leaves = ContinuityChecks.Missed("Je renvoie Tobie au village.", Answer("Il s'éloigne."), [], world, []);
-        Assert.StartsWith("Tobie quitte le personnage : ajoute npc_follow", leaves?.French);
-        Assert.Null(ContinuityChecks.Missed("Je pars vers la crypte.", Answer("Tobie vous suit."), [], world, []));
-        // Tobie is where the character goes, not someone who leaves.
-        Assert.Null(ContinuityChecks.Missed("Je retourne vers Tobie.", Answer("Vous retrouvez Tobie près de l'entrée."), [], world, []));
-        Assert.Null(ContinuityChecks.Missed("I leave the cellar and go back to Tobie.", Answer("Tobie smiles."), [], world, []));
-        Assert.NotNull(ContinuityChecks.Missed("Je reste ici.", Answer("Tobie repart vers le village."), [], world, []));
-        // Following or leaving with the eyes, or negated, is no move (Claude Haiku's bench, 2026-11-20).
-        Assert.Null(ContinuityChecks.Missed("Je coupe les liens.", Answer("Tobie n'a pas quitté la porte des yeux."), [], world, []));
-        Assert.Null(ContinuityChecks.Missed("Je descends.", Answer("Tobie, toujours près de vous, ne quitte pas l'escalier."), [], world, []));
-        // A companion never leaves through the GM: where they stand in the scene is not a parting (Claude Haiku's bench, 2026-11-20).
-        world.FindNpc("Tobie")!.Companion = true;
-        Assert.Null(ContinuityChecks.Missed("I step into the shop.", Answer("Tobie stays at the threshold, his eyes on the street."), [], world, []));
-        world.FindNpc("Tobie")!.Companion = false;
-
         world.CurrentLocation!.Items.Add(new PlacedItem("Calice d'argent"));
         Assert.StartsWith("le joueur reprend « Calice d'argent »", ContinuityChecks.Missed("Je reprends le calice.", Answer("Voilà."), [], world, [])?.French);
+    }
+
+    /// <summary>
+    /// Sentences of saved games (up to 2026-12-22) that sent the answer back as "X goes along with the character" or "X leaves
+    /// the character": whoever is with the character is never guessed from words.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "Follow Tobie's trail into the dark passage", "A thread of grey wool snags on a jagged edge.")]
+    [InlineData(false, "Head for the western drain", "Tobie's voice follows you across the wet slate.")]
+    [InlineData(true, "Take the southern lane", "You leave the square, Tobie swinging his pole over one shoulder.")]
+    [InlineData(true, "Look at the purse", "Tobie's hand stays on the purse while he thinks.")]
+    public void WhoGoesAlong_IsNotGuessedFromWords(bool following, string input, string narration)
+    {
+        var world = NewWorld();
+        var npc = world.FindNpc("Tobie")!;
+        (npc.Met, npc.Following) = (true, following);
+
+        Assert.Null(ContinuityChecks.Missed(input, new GmResponse(narration, []), [], world, []));
     }
 
     [Fact]

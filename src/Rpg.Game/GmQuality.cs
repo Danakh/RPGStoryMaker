@@ -12,7 +12,7 @@ public enum GmQuality
     Low,
     /// <summary>
     /// Hosted models (Claude Haiku and up): a longer reminder (the player's freedom, what is still to discover in the scene, the
-    /// state of the NPCs with the character, the engine's report only when narrating a fight), the <c>skippedCheck</c> net, and
+    /// state of the NPCs with the character, the engine's report only when narrating a fight), and
     /// the moment of the day a new adventure scene starts at (<c>start_time</c> field, as for an opening).
     /// </summary>
     Medium,

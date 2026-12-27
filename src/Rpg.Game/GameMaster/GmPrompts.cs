@@ -133,7 +133,6 @@ public static class GmPrompts
                 if (suggestions)
                     sb.AppendLine(AdventureActions.OpenGoals(l, "{goals}"));
                 sb.AppendLine(AdventureActions.DepartureRewards(l, "{rewards}"));
-                sb.AppendLine(AdventureActions.SkippedCheck(l, "{action}", "{check}"));
             }
         }
         return Hash(sb);

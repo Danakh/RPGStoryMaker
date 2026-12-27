@@ -800,63 +800,6 @@ public static class AdventureActions
     private static IEnumerable<string> NameKeys(string name) => Words(name).Where(w => w.Length >= 4 && !GmPrompts.CommonWords.Contains(w));
 
     /// <summary>
-    /// A planned check resolved without its roll (<see cref="GmQuality.Medium"/>): what the player announced shares at least two
-    /// significant words with a planned check still to roll (« barricader le portail » and « Organiser une barricade et placer
-    /// les gardes pour tenir le portail »), and the answer requests no roll, fight or later handling of it. Claude Haiku and
-    /// Sonnet narrated the preparations of the siege, the inquiry at the mill or facing the wolf without the planned check.
-    /// Returns the correction for the GM, who may keep its answer when it is not that action.
-    /// </summary>
-    /// <param name="announced">The player's last input and the intents listed since.</param>
-    public static LocalizedText? SkippedCheck(Adventure adventure, AdventureProgress progress, GmResponse response, IReadOnlyList<string> announced)
-    {
-        if (progress.Completed || announced.Count == 0 || !string.IsNullOrEmpty(response.Check) && !WorldState.SameName(response.Check, NoCheck.French)
-            && !WorldState.SameName(response.Check, NoCheck.English))
-            return null;
-        var player = announced.SelectMany(a => Stems(a)).ToHashSet(StringComparer.Ordinal);
-        var later = (response.Remaining ?? []).SelectMany(Stems).ToHashSet(StringComparer.Ordinal);
-        // A name tells who, not what is attempted ("ask Grisk where he found the chalice" is no theft of Grisk's chalice).
-        var names = adventure.Npcs.SelectMany(n => Stems(n.Name.French).Concat(Stems(n.Name.English))).ToHashSet(StringComparer.Ordinal);
-        // A question asked is only a planned check that is itself a question ("Ask Hobb who consulted the register").
-        bool asks = announced.Take(1).SelectMany(Words).Take(2).Any(AskWords.Contains);
-        foreach (var (check, _) in AvailableChecks(adventure, progress))
-        {
-            var words = Stems(check.Action.French).Concat(Stems(check.Action.English)).ToHashSet(StringComparer.Ordinal);
-            if (asks && !Words(check.Action.French).Concat(Words(check.Action.English)).Any(AskWords.Contains))
-                continue;
-            var common = words.Where(w => player.Contains(w) && !names.Contains(w)).ToList();
-            // Two shared nouns are not the attempt ("approach the cellar grate to look at it" is not "Force or pick the cellar
-            // grate"): three shared words, or two with the check's leading verb.
-            var verbs = new[] { check.Action.French, check.Action.English }.Select(a => Stems(a).FirstOrDefault()).OfType<string>().ToHashSet(StringComparer.Ordinal);
-            if (common.Count < 2 || common.Count < 3 && !common.Any(verbs.Contains) || common.Any(later.Contains))
-                continue;
-            return LocalizedText.Create(l => SkippedCheck(l, check.Action[l], check.Check[l]));
-        }
-        return null;
-    }
-
-    public static string SkippedCheck(Language l, string action, string check) => l.Pick(
-        $"le joueur semble tenter une action des tests prévus : « {action} » ({check}). S'il la tente vraiment maintenant, mets-la dans « check » : le moteur demande le jet, ta narration n'est pas affichée et tu raconteras la tentative selon son résultat ; n'en donne pas l'issue sans le jet. Si ce n'est pas cette action (une question posée à son sujet, une préparation, un autre geste), renvoie ta réponse telle quelle.",
-        $"the player seems to attempt an action of the planned checks: \"{action}\" ({check}). If they really attempt it now, put it in \"check\": the engine requests the roll, your narration is not shown and you will narrate the attempt from its result; do not give its outcome without the roll. If it is not that action (a question asked about it, a preparation, another gesture), send your answer back unchanged.");
-
-    /// <summary>Words of a question asked to someone (the first words of an input), in either language.</summary>
-    private static readonly HashSet<string> AskWords = new(StringComparer.Ordinal)
-    {
-        "demander", "demande", "demandes", "demandez", "interroger", "interroge", "questionner", "questionne",
-        "ask", "asks", "question", "questions", "inquire",
-    };
-
-    /// <summary>Words too common to tie an input to a planned check.</summary>
-    private static readonly HashSet<string> CheckCommonWords = new(StringComparer.Ordinal)
-    {
-        "dans", "avec", "pour", "sans", "vers", "chez", "sous", "leur", "leurs", "cette", "plus", "tout", "elle", "faire", "personnage",
-        "from", "with", "into", "that", "this", "their", "them", "they", "have", "what", "your", "character", "make", "over", "through",
-    };
-
-    /// <summary>Significant words of a text (4 letters or more), compared by their first five letters (« barricade », « barricader »).</summary>
-    private static IEnumerable<string> Stems(string text) =>
-        Words(text).Where(w => w.Length >= 4 && !CheckCommonWords.Contains(w)).Select(w => w.Length > 5 ? w[..5] : w);
-
-    /// <summary>
     /// For the reminder (<see cref="GmQuality.Medium"/>): what the current scene still holds that the character has not met or
     /// found — its NPCs not met yet, the hidden things of the place —, lest the GM skip them (Wenna never questioned, Hedda never
     /// met, the archivist's key never found). Empty when nothing is left.

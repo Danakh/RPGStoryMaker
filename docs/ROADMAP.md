@@ -88,6 +88,11 @@ Everything here must work without an account: in the page, in the downloaded Sor
 - [ ] **Sound**: narration read aloud (local or online text-to-speech, a voice per NPC), voice input
 - [ ] **Models**: token budget per game and per day, cost of a game with a paid provider; the bench of a pair of models; the author model in `rpg play`
 - [ ] **Local models (low quality)**: the problems of Qwen4 35B A3B in [GM_ISSUES.md](GM_ISSUES.md) (empty answers sent back, planned rewards forgone)
+- [ ] **Nets without word lists** (they are wrong too often and tie the engine to two languages; measured in [GM_ISSUES.md](GM_ISSUES.md), "Nets that read words"). The nets that compare actions with the state of the game stay. In order, the English bench before and after each step, a word list being deleted only once its replacement does better:
+  - `intents` with a **kind** from a closed list (the rule system adds its own), compared with the actions: replaces the words for rests, spells, items put down, given or taken, departures (`RestIntent`, `ContinuityChecks`, `EarlySceneChange`…) and brings back the planned check not asked for. Tried alone with Qwen4, reliable; to confirm inside the GM's prompt
+  - **who is with the character, and who is here**, declared after the narration and compared with what the engine knows: brings back the NPC who joins or leaves without `npc_follow`, replaces `unseenNpc`, `vanishedNpc`, `elsewhereNpc`. Not tried yet
+  - a remark **asks**, it never asserts ("Ned was with you and is not named any more: does he stay here?"): models obey a wrong remark two times in three
+  - last resort, at medium quality only: a second reading by the judge's model (`NarrationJudge`)
 - [ ] **Models on another machine of the network**: the page is served over HTTPS, so it cannot call an `http://` server other than `localhost`; say so on the LLM page, with the ways around it (the downloaded Soroto, a tunnel)
 - [ ] **Content editor**: suggestions inside lists of plain ids (a campaign's `adventures`, a world's `known`, an NPC's `factions`), the catalog's items (shops, rewards), the recruits' classes; an unknown id said on the spot
 - [ ] **Generated content**: dungeons, SRD random tables (encounters, loot, NPCs, names)

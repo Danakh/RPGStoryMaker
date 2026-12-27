@@ -65,12 +65,6 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         new(GmAnswerRejected.QuestPaid, c => c.NarrationOnly ? null : QuestPaid(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.PlayerInput is null ? null
             : ContinuityChecks.Missed(c.PlayerInput, c.Answer, Reader.DerivedActions(c.Answer), Session.World, PartyCarriedItems, Reader.Leaves(c.Answer))?[Language]),
-        // A planned check the player attempts, narrated without its roll (medium quality: one more call when it fires).
-        new(GmAnswerRejected.SkippedCheck, c => Options.Quality < GmQuality.Medium || c.NarrationOnly || c.PlayerInput is null || Adventure is null
-            || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type))
-            || c.Answer.Roll is { } roll && !WorldState.SameName(roll, AdventureActions.NoCheck[Language]) || Reader.Leaves(c.Answer)
-                ? null
-                : AdventureActions.SkippedCheck(Adventure, Session.Adventure!, c.Answer, Reader.Announced(c.Answer))?[Language]),
         new(GmAnswerRejected.MissedSceneChange, c => c.NarrationOnly || Adventure is null || AdventureActions.IsGivenUp(c.Answer.Scene) || Detours.CanGenerateScene && AdventureActions.IsOffScript(c.Answer.Scene)
             || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type))
             // A scene change asked along with the rolls happens once their result is narrated (PendingScene).
