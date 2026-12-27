@@ -3,6 +3,12 @@ using Rpg.Localization;
 
 namespace Rpg.Game.GameMaster;
 
+/// <summary>An accepted quest whose first scene happens where the character already is, or elsewhere in the same settlement.</summary>
+/// <param name="Place">Where the character is.</param>
+/// <param name="Present">The people of the first scene who are right there: the talk with them goes on.</param>
+/// <param name="LastExchange">What was just said, which the new chapter's transcript does not hold; null when nothing was.</param>
+public sealed record QuestStart(string Place, IReadOnlyList<string> Present, string? LastExchange);
+
 /// <summary>What the GM is told of the quests of a free game (<see cref="Engine.QuestDirector"/>): they exist before the GM speaks of them.</summary>
 public static class QuestPrompts
 {
@@ -43,6 +49,26 @@ public static class QuestPrompts
         return l.Pick(
             $"{GmPrompts.EngineTag(l)} Le joueur a accepté la quête « {quest.Title[l]} ». {quest.Hook[l]}\nEnchaîne depuis l'instant présent, sans répéter ce qui vient d'être dit ni rien décider à la place du personnage, et présente la première scène « {first.Title[l]} » à partir de ses notes ({AdventureActions.Setup(first, l)}).{PaidLater(quest, l)} Termine en laissant la main au joueur.",
             $"{GmPrompts.EngineTag(l)} The player accepted the quest \"{quest.Title[l]}\". {quest.Hook[l]}\nGo on from the present moment, without repeating what was just said or deciding anything for the character, and present the first scene \"{first.Title[l]}\" from its notes ({AdventureActions.Setup(first, l)}).{PaidLater(quest, l)} End by handing the turn to the player.");
+    }
+
+    /// <summary>
+    /// The same when the first scene happens here (<see cref="QuestStart"/>): told that the character left town, the GM had them walk
+    /// away from the giver they were talking to and find the same person again a few steps further (2026-12-27).
+    /// </summary>
+    public static string DepartureHere(Adventure quest, QuestStart start, Language l)
+    {
+        var first = quest.Scenes[0];
+        var people = string.Join(", ", start.Present);
+        var last = start.LastExchange is { } said
+            ? l.Pick($"\nDernier échange, que le joueur a déjà lu :\n{said}", $"\nLatest exchange, which the player already read:\n{said}") : "";
+        var how = start.Present.Count > 0
+            ? l.Pick($"La première scène « {first.Title[l]} » est la suite immédiate de cette conversation : le personnage est toujours à « {start.Place} », avec {people}, au même moment. Ni départ, ni trajet, ni retrouvailles, ni nouvelle présentation, ni change_location, ni create_npc pour {people}. Ce qui a déjà été dit est acquis : ne le fais pas répéter, apporte ce que les notes de la scène contiennent de nouveau.",
+                $"The first scene \"{first.Title[l]}\" goes straight on from this conversation: the character is still at \"{start.Place}\", with {people}, at the same moment. No departure, no journey, no meeting again, no new introduction, no change_location, no create_npc for {people}. What was already said stands: do not have it repeated, bring what is new in the scene's notes.")
+            : l.Pick($"Le personnage est toujours à « {start.Place} » et la première scène « {first.Title[l]} » se passe dans la même localité : il ne quitte pas les lieux. Enchaîne depuis l'instant présent, sans répéter ce qui a déjà été dit, mène-le en une phrase à qui l'attend, puis présente la scène à partir de ses notes ({AdventureActions.Setup(first, l)}).",
+                $"The character is still at \"{start.Place}\" and the first scene \"{first.Title[l]}\" happens in the same settlement: they do not leave it. Go on from the present moment, without repeating what was already said, take them in one sentence to whoever awaits them, then present the scene from its notes ({AdventureActions.Setup(first, l)}).");
+        return l.Pick(
+            $"{GmPrompts.EngineTag(l)} Le joueur a accepté la quête « {quest.Title[l]} ». {quest.Hook[l]}{last}\n{how} Ne décide rien à la place du personnage.{PaidLater(quest, l)} Termine en laissant la main au joueur.",
+            $"{GmPrompts.EngineTag(l)} The player accepted the quest \"{quest.Title[l]}\". {quest.Hook[l]}{last}\n{how} Decide nothing for the character.{PaidLater(quest, l)} End by handing the turn to the player.");
     }
 
     /// <summary>Engine message once a quest is over: free play again.</summary>

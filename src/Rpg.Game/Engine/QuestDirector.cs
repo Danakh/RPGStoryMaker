@@ -3,6 +3,7 @@ using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Quests;
 using Rpg.Game.Settings;
+using Rpg.Game.Story;
 using Rpg.Game.World;
 using Rpg.Localization;
 
@@ -180,15 +181,54 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         return true;
     }
 
+    /// <summary>The latest input of the player and the narration that answered it, read before the chapter ends; null when there is none.</summary>
+    public string? LastExchange()
+    {
+        var entries = Scene.Transcript;
+        int input = entries.FindLastIndex(e => e.Role == TranscriptRole.Player);
+        var lines = new List<string>();
+        if (input >= 0)
+            lines.Add(Language.Pick("Joueur : ", "Player: ") + entries[input].Content);
+        foreach (var entry in entries.Skip(input + 1).Where(e => e.Role == TranscriptRole.GameMaster))
+            if (GmResponse.TryParse(entry.Content, out var answer, out _) && answer.Narration.Length > 0)
+                lines.Add(Language.Pick("MJ : ", "GM: ") + answer.Narration);
+        return lines.Count == 0 ? null : string.Join("\n", lines);
+    }
+
+    /// <summary>How the adventure just begun starts when its first scene happens in the settlement the character is in; null when it is elsewhere.</summary>
+    private QuestStart? StartsHere(string? lastExchange)
+    {
+        var world = Session.World;
+        var first = Adventure!.Scenes[0];
+        if (world.CurrentLocation is not { } here || first.Place is not { } id || world.LocationById(id) is not { } place
+            || place.Id != here.Id && (QuestFiller.SettlementOf(world, here) is not { } settlement || QuestFiller.SettlementOf(world, place)?.Id != settlement.Id))
+            return null;
+        var present = first.Npcs.Select(Adventure.FindNpc).OfType<AdventureNpc>()
+            .Select(n => world.Npcs.FirstOrDefault(o => o.SourceId == n.Id || WorldState.SameName(o.Name, n.Name[Language])))
+            .OfType<Npc>().Where(n => n is { Met: true, Status: NpcStatus.Alive } && (n.Following || n.LocationId == here.Id)).Select(n => n.Name).Distinct().ToList();
+        return new QuestStart(here.Name, present, lastExchange);
+    }
+
+    /// <summary>
+    /// The GM presents the first scene of the quest just begun: straight on from the present moment when it happens here (a moment
+    /// of the day chosen by the GM would put the clock on to the next day), else after <paramref name="departure"/>.
+    /// </summary>
+    public async Task PresentAsync(TurnOutputs outputs, string? lastExchange, string departure, CancellationToken cancellationToken)
+    {
+        var start = StartsHere(lastExchange);
+        TellGm(start is null ? departure : QuestPrompts.DepartureHere(Adventure!, start, Language));
+        await Applier.GmStepAsync(outputs, new GmCall(Opening: start is null ? Opening.NextAdventure : start.Present.Count > 0 ? Opening.None : Opening.Scene), cancellationToken);
+    }
+
     private async Task BeginAsync(TurnOutputs outputs, Adventure quest, CancellationToken cancellationToken)
     {
         Events.Settle(outputs, leaving: true);
         var recent = Engine.QuestWriter.Recent();
+        var last = LastExchange();
         await Keeper.EndChapterAsync(outputs, Settlement?.Name, cancellationToken);
         quest = await TakeAsync(outputs, quest, recent, cancellationToken);
         Director.BeginAdventure(outputs, quest);
-        TellGm(QuestPrompts.Departure(Adventure!, Language));
-        await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NextAdventure), cancellationToken);
+        await PresentAsync(outputs, last, QuestPrompts.Departure(Adventure!, Language), cancellationToken);
     }
 
     /// <summary>The player takes a quest through the engine (id <c>quest:&lt;adventure&gt;</c>) instead of telling the GM.</summary>

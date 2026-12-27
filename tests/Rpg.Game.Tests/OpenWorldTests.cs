@@ -264,6 +264,59 @@ public class OpenWorldTests
         Assert.True(Assert.Single(engine.ProgressOptions).GivesUp);
     }
 
+    /// <summary>
+    /// The first scene is the talk with the giver, whom the hero is speaking to: it goes on at the same moment, instead of leaving
+    /// town, sleeping until "morning" and meeting them again (Hitloaw's racket, 2026-12-27).
+    /// </summary>
+    [Theory]
+    [InlineData("town", "guild", true)]
+    [InlineData("town", "town", false)]
+    [InlineData("pit", "guild", false)]
+    public async Task AQuestThatBeginsHere_GoesOnFromTheConversation(string place, string giverAt, bool talking)
+    {
+        var talk = Adventure.Parse("""
+            {
+              "id": "racket", "title": { "fr": "La part", "en": "The share" }, "summary": { "fr": "Dix d'argent.", "en": "Ten silver." },
+              "hook": { "fr": "Une bande rançonne la rue.", "en": "A band robs the street." }, "background": { "fr": "Fond.", "en": "Background." },
+              "quest": { "title": { "fr": "La part", "en": "The share" }, "goal": { "fr": "Réussir.", "en": "Succeed." } },
+              "npcs": [ { "id": "host", "name": { "fr": "Simonne", "en": "Simone" }, "description": { "fr": "Une marchande.", "en": "A trader." } } ],
+              "scenes": [
+                { "id": "complaint", "title": { "fr": "La plainte", "en": "The complaint" }, "goal": { "fr": "But.", "en": "Goal." }, "notes": { "fr": "Notes.", "en": "Notes." },
+                  "place": "PLACE", "npcs": ["host"], "exits": [ { "scene": "end", "when": { "fr": "Il part.", "en": "They leave." } } ] },
+                { "id": "end", "title": { "fr": "La fin", "en": "The end" }, "goal": { "fr": "But.", "en": "Goal." }, "notes": { "fr": "Notes.", "en": "Notes." } }
+              ]
+            }
+            """.Replace("PLACE", place));
+        var rules = new FakeRules { Adventures = [Deep1, talk, Deep2] };
+        var setting = Setting();
+        setting = new GameSetting { World = setting.World, Campaign = setting.Campaign! with { Adventures = ["deep-1", "racket", "deep-2"] }, Adventures = [Deep1, talk, Deep2] };
+        var session = GameSession.Create("open", "Open", rules, rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))),
+            Language.French, seed: 5, setting: setting);
+        session.World.Npcs.Add(new Npc { Id = "simonne", Name = "Simonne", Description = "Une marchande.", LocationId = giverAt });
+        var provider = new ScriptedProvider([
+            GmIn("(rester en ville)", "Simonne vous parle de la bande."),
+            GmIn("La part", "« Marché conclu », dit Simonne."),
+            "Résumé de la ville.",
+            "Résumé du chapitre en ville.",
+            JsonSerializer.Serialize(new { start_time = "matin", scene = "La plainte", narration = "Elle baisse la voix.", actions = Array.Empty<object>() }),
+        ]);
+        var engine = new GameEngine(session, rules, provider);
+        await engine.StartAsync();
+        session.Story.Time = 9 * 60;
+
+        await engine.PlayAsync("J'accepte.");
+
+        var told = provider.Requests[^1].Messages[^1].Content;
+        Assert.Equal("racket", session.Adventure!.AdventureId);
+        bool here = place != "pit";
+        Assert.Equal(here, !told.Contains("quitte la ville"));
+        Assert.Equal(here, told.Contains("MJ : « Marché conclu », dit Simonne."));
+        Assert.Equal(talking, told.Contains("suite immédiate de cette conversation : le personnage est toujours à « La Guilde », avec Simonne"));
+        Assert.Equal(talking, !provider.Requests[^1].JsonSchema!.Schema.GetRawText().Contains("start_time"));
+        // "Morning" at 9 am is the next day's: only a real departure may wait for it.
+        Assert.Equal(here, session.Story.Time < GameTime.MinutesPerDay);
+    }
+
     /// <summary>The "scene" field stayed in town, but the quest was taken: accepted in the engine's own words, or opened in the journal and asked about.</summary>
     [Theory]
     [InlineData(true)]

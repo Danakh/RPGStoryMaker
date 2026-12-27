@@ -348,11 +348,19 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
         if (Events.Unavoidable is not null && Asked is { } forced)
             choice = forced;
         var recent = Engine.QuestWriter.Recent();
+        var last = Quests.LastExchange();
         await Keeper.EndChapterAsync(outputs, TownName, cancellationToken);
         Session.Board.Clear();
         var adventure = Quests.Untouched(choice.Adventure.Id) ? await Quests.TakeAsync(outputs, choice.Adventure, recent, cancellationToken) : choice.Adventure;
         Director.BeginAdventure(outputs, adventure);
-        TellGm(TownPrompts.Departure(adventure, choice.Floor, Language, forced: Events.Unavoidable == adventure.Id));
+        bool imposed = Events.Unavoidable == adventure.Id;
+        var departure = TownPrompts.Departure(adventure, choice.Floor, Language, forced: imposed);
+        if (choice.Floor is null && !imposed)
+        {
+            await Quests.PresentAsync(outputs, last, departure, cancellationToken);
+            return;
+        }
+        TellGm(departure);
         await Applier.GmStepAsync(outputs, new GmCall(Opening: Opening.NextAdventure), cancellationToken);
     }
 
