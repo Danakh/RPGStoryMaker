@@ -48,7 +48,7 @@ public sealed partial class HitloawCharacter
 
         private GmAction Build(Replay replay)
         {
-            int budget = Isekai.Points - Isekai.ResetCost;
+            int budget = Isekai.Points;
             var asked = Isekai.Options.Select(o => (Option: o, Costs: Enumerable.Range(0, o.Maximum + 1).Select(o.CostOf).TakeWhile(c => c <= budget).ToList())).ToList();
             Dictionary<string, int> Chosen(IReadOnlyList<string> numbers) => asked.Zip(numbers, (a, n) => (a.Option.Id, Level: int.Parse(n))).Where(o => o.Level > 0).ToDictionary(o => o.Id, o => o.Level);
             // The other jobs held now, as far as the options still allow them.
@@ -60,8 +60,8 @@ public sealed partial class HitloawCharacter
                     Maximum = asked.Max(a => a.Costs.Count - 1),
                     Budget = budget,
                     Suggested = [.. asked.Select(a => $"{Math.Min(Sheet.Bonus.GetValueOrDefault(a.Option.Id), a.Costs.Count - 1)}")],
-                    Help = new("Une minute de concentration, hors combat, aussi souvent que vous voulez. Ni les PV ni les PM ne reviennent. La réinitialisation elle-même prend 1 point, déjà retiré.",
-                        "A minute of concentration, outside a fight, as often as you like. No HP or MP come back. The reset itself takes 1 point, already taken off."),
+                    Help = new("Une minute de concentration, hors combat, aussi souvent que vous voulez. Ni les PV ni les PM ne reviennent.",
+                        "A minute of concentration, outside a fight, as often as you like. No HP or MP come back."),
                 }, numbers => Chosen(numbers) is var chosen ? hero.Validate(Reset(chosen, extras: Extras(chosen))) : null));
 
             string? shape = null;

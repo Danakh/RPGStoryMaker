@@ -52,7 +52,7 @@ None for now.
 - **The reference is authoritative for the rules** (v0.2). It settled question 5: Accelerated Growth is split in two, and the party benefits from the first half only, with Party Sharing.
 - **Slavery exists**, written in RULES.md 7.3. The rules are amoral about it: making it an evil to fight is up to the campaign. No absolute rule on obedience: the GM decides, Trust guides them, good treatment pays, revolts are very rare. Every companion is an adult, and so is anyone sold. A slave may refuse any order and bears the consequences, up to death. Without a will, slaves die with their owner. The hero can become a slave.
 - **A slave is a distant goal**: 15 to 30 gold for a fighter, 60 and more for an exceptional one. The low end went down from 5 to 3 gold with the reference.
-- **Isekai bonus points**: a fixed 40, at every level (decided on 2026-12-27; before, 30 + the level − 1; the hero of the reference has 99, after many re-rolls); its costs are used as they are.
+- **Isekai bonus points**: a fixed 40, at every level, and Character Reset costs none (decided on 2026-12-27; before, 30 + the level − 1; the hero of the reference has 99, after many re-rolls); its costs are used as they are.
 - **One skill per fighting job, or few**: we stay faithful to the reference for now; variety comes from equipment, cards and the mix of jobs.
 - **Levels also come from ordinary life** (slowed down on 2026-12-22). Natives start at level 5, Villager or Explorer; that is worth a monster of floor 1. A level 1 Villager does not survive a labyrinth.
 - **Changing job may lower power**, advanced jobs included: Explorer 50 to Adventurer starts at level 1.
@@ -103,7 +103,7 @@ What this says: floor 1 is a duel without equipment, and two monsters kill a lon
 |---|---|
 | Four natives, silver per head and per day before expenses, level 5 floor 1 / 10 floor 5 / 20 floor 15 / 30 floor 22 | 0.6 / 1.8 / 6.7 / 11.9 |
 | The same party's career, one day in two, never hurt, tax paid | 5 gold in debt after a year, 2 gold saved after two, 13 after three |
-| Isekai hero alone, Tier 5 weapon from arrival, Crystallization from level 12, careful (40 fixed points) | level 20 and floor 7 in a month, 1 gold on day 40 |
+| Isekai hero alone, Tier 5 weapon from arrival, Crystallization from level 12, careful (40 fixed points) | level 16 and floor 3 on day 40, nothing saved: the 9 points left go to Crystallization × 8 and leave none for growth |
 | Bandits: two natives of level 6 against one / two of level 5 | 100% / 67% of wins |
 | Isekai alone, level 5, Tier 5 weapon, against two of level 5 / two of level 10 | 75% / 33% of wins |
 

@@ -16,7 +16,7 @@ public sealed record IsekaiOption(string Id, LocalizedText Name, int Levels = 0,
 /// <summary>Part II, isekai mode (RULES.md, 12 to 14): only for the hero, only when they come from our world.</summary>
 public static class Isekai
 {
-    public const int ResetCost = 1, RumorQuestions = 3, RumorWanted = 6, RumorTemple = 10;
+    public const int RumorQuestions = 3, RumorWanted = 6, RumorTemple = 10;
 
     public const string AdditionalJobs = "additional-jobs", GreaterGain = "greater-gain", LowerNeed = "lower-need", ManaFlow = "mana-flow", CriticalEdge = "critical-edge",
         BuyingDiscount = "buying-discount", SellingBonus = "selling-bonus", Crystallization = "crystallization",
@@ -91,7 +91,7 @@ public static class Isekai
     /// <summary>Points left; never below 0, since an old save may hold more options than the points now pay for.</summary>
     public static int Free(CharacterSheet sheet) => Math.Max(0, Points - Spent(sheet.Bonus));
 
-    public static int Spent(IReadOnlyDictionary<string, int> options) => ResetCost + options.Sum(o => Find(o.Key) is { } option ? option.CostOf(o.Value) : 0);
+    public static int Spent(IReadOnlyDictionary<string, int> options) => options.Sum(o => Find(o.Key) is { } option ? option.CostOf(o.Value) : 0);
 
     /// <summary>The level of an option the hero holds, 0 for anyone else than a hero from our world.</summary>
     public static int Level(this CharacterSheet sheet, string option) => sheet.Isekai && sheet.Bonus.TryGetValue(option, out int level) ? level : 0;
@@ -148,7 +148,7 @@ public static class Isekai
         foreach (var option in options.Keys.Select(Find).Where(o => o!.Requires is not null && !options.ContainsKey(o.Requires)))
             return (null, LocalizedText.Create(l => l.Pick($"{option!.Name[l]} demande {Find(option.Requires)!.Name[l]}.", $"{option!.Name[l]} requires {Find(option.Requires)!.Name[l]}.")));
         int spent = Spent(options);
-        return spent > points ? (null, new($"{spent} points pour {points} (la Remise à zéro en coûte 1).", $"{spent} points for {points} (Character Reset costs 1).")) : (options, null);
+        return spent > points ? (null, new($"{spent} points pour {points}.", $"{spent} points for {points}.")) : (options, null);
     }
 
     public static LocalizedText Describe(IReadOnlyDictionary<string, int> options) => LocalizedText.Create(l => options.Count == 0 ? l.Pick("aucune option", "no option")

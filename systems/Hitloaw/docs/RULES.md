@@ -775,7 +775,7 @@ Everything in part I applies to them: death, crime, taxes, chanting, racial jobs
 
 The hero has **40 bonus points**, from their arrival on and **at every level**: neither levels nor a change of job adds or takes any.
 
-**Character Reset** costs 1 of these points and cannot be removed. It lets the hero take back all the others and distribute them again among the options below.
+**Character Reset** costs none of these points and cannot be removed. It lets the hero take them all back and distribute them again among the options below.
 
 - Outside a fight: one minute of concentration, as often as they like.
 - In a fight: it takes their **action**.
@@ -857,16 +857,16 @@ Each slot is a separate option, on the scale of 13. The item appears on the hero
 - Each active job receives the full XP; the levels of all active jobs therefore rise together, the lowest fastest.
 - A job whose Item Box is not empty cannot be set aside.
 
-*Four ways to spend the 40 points, after Character Reset, Job Setting and Appraisal (3 in all, 37 left):*
+*Four ways to spend the 40 points, after Job Setting and Appraisal (2 in all, 38 left):*
 
 | Style | Points |
 |---|---|
-| Growth | Greater Gain × 10 (15), Lower Need ÷ 5 (7), 3 jobs (3), Tier 3 weapon (7), Party Sharing (1), 4 attributes (4) |
-| Slayer | Tier 4 weapon (15), Critical Edge 15+ (7), 3 jobs (3), 12 attributes (12) |
-| Magic | Mana Flow × 10 (15), 3 jobs (3), Silent Casting (3), Starfall and Total Release (2), INT + 5 (5), + 45 MP (9) |
-| Fortune | Selling Bonus 20% (7), Buying Discount 20% (7), Crystallization × 16 (15), Tier 2 weapon (3), 2 jobs (1), 4 attributes (4) |
+| Growth | Greater Gain × 10 (15), Lower Need ÷ 5 (7), 3 jobs (3), Tier 3 weapon (7), Party Sharing (1), 5 attributes (5) |
+| Slayer | Tier 4 weapon (15), Critical Edge 15+ (7), 3 jobs (3), 13 attributes (13) |
+| Magic | Mana Flow × 10 (15), 3 jobs (3), Silent Casting (3), Starfall and Total Release (2), INT + 5 (5), + 50 MP (10) |
+| Fortune | Selling Bonus 20% (7), Buying Discount 20% (7), Crystallization × 16 (15), Tier 2 weapon (3), 2 jobs (1), 5 attributes (5) |
 
-*The level 5 weapon can be taken from arrival: one point for the Reset, 31 for the weapon, 8 left. Level 6 of any option (63) is out of reach.*
+*The level 5 weapon can be taken from arrival: 31 points, 9 left. Level 6 of any option (63) is out of reach.*
 
 ## 14. Living hidden
 

@@ -187,8 +187,8 @@ public sealed partial class HitloawCharacter
 
     /// <summary>What the GM knows of a hero from our world: they see their own status.</summary>
     private LocalizedText? DescribeIsekai() => !Sheet.Isekai ? null : LocalizedText.Create(l =>
-        l.Pick($"Venu de notre monde : {Name} voit son propre statut en y pensant (niveau, attributs, compétences, points), et lui seul. Points bonus : {Isekai.Free(Sheet)} libres sur {Isekai.Points} (la Réinitialisation elle-même en prend {Isekai.ResetCost}). Pris : {Isekai.Describe(Sheet.Bonus)[l]}. Rumeur {Sheet.Rumor}.",
-            $"From our world: {Name} sees their own status by thinking of it (level, attributes, skills, points), and nobody else does. Bonus points: {Isekai.Free(Sheet)} free out of {Isekai.Points} (Character Reset itself takes {Isekai.ResetCost}). Taken: {Isekai.Describe(Sheet.Bonus)[l]}. Rumor {Sheet.Rumor}.")
+        l.Pick($"Venu de notre monde : {Name} voit son propre statut en y pensant (niveau, attributs, compétences, points), et lui seul. Points bonus : {Isekai.Free(Sheet)} libres sur {Isekai.Points}. Pris : {Isekai.Describe(Sheet.Bonus)[l]}. Rumeur {Sheet.Rumor}.",
+            $"From our world: {Name} sees their own status by thinking of it (level, attributes, skills, points), and nobody else does. Bonus points: {Isekai.Free(Sheet)} free out of {Isekai.Points}. Taken: {Isekai.Describe(Sheet.Bonus)[l]}. Rumor {Sheet.Rumor}.")
         + (Isekai.Points > Isekai.Spent(Sheet.Bonus) ? l.Pick(" Prix, qu'il voit aussi. ", " Prices, which they see too. ") + Isekai.Prices[l] + "." : "")
         + (Sheet.BonusItems.Count > 0 ? l.Pick(" Objets nés de ces points, qui ne se vendent jamais : ", " Items born of these points, never sold: ") + string.Join(", ", Sheet.BonusItems.Select(i => Catalog.Instance.Item(i).Name[l])) + "." : "")
         // Without a word on it, the GM lets them pay altar after altar that cannot answer.
