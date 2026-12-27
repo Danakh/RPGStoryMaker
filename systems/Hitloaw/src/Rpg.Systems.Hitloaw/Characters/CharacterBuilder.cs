@@ -35,7 +35,7 @@ public static class CharacterBuilder
         return sheet.Receive("club", 1).Receive("worn-clothes", 1).Receive("travel-food", 3);
     }
 
-    /// <summary>Someone brought from our world as they were (RULES.md, 12): a human, level 1 Villager, with a club and 3 silver.</summary>
+    /// <summary>Someone brought from our world as they were (RULES.md, 12): a human, level 1 Villager, with a club and 3 silver, and no mana stone.</summary>
     public static CharacterSheet Arrival(string id, string name, IReadOnlyDictionary<Stat, int> attributes) => new CharacterSheet
     {
         Id = id,
@@ -45,7 +45,6 @@ public static class CharacterBuilder
         ActiveJob = Villager,
         Jobs = new Dictionary<string, JobLevel> { [Villager] = new(1) },
         Money = 3 * Terms.CopperPerSilver,
-        ManaStone = 0,
     }.Receive("club", 1);
 
     /// <summary>A person of the world with a job at a level, equipped for it: a companion.</summary>

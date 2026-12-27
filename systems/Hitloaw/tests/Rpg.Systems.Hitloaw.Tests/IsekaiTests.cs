@@ -46,6 +46,22 @@ public class IsekaiTests
     }
 
     [Fact]
+    public void AHeroFromOurWorld_HasNoManaStone_AndBuysOneAtTheGuild()
+    {
+        var (_, hero) = Arrived();
+        Assert.Null(hero.Sheet.ManaStone);
+        long money = hero.Sheet.Money;
+        hero.Sheet = hero.Sheet with { Money = 9 };
+        Assert.NotNull(hero.Validate(GmAction.Create(HitloawGameRules.SellManaStone, new { })));
+        hero.Sheet = hero.Sheet with { Money = money };
+        Assert.Null(hero.Validate(GmAction.Create(HitloawGameRules.SellManaStone, new { })));
+        Assert.IsType<GmActionApplied>(Do(hero, HitloawGameRules.SellManaStone, new { }));
+        Assert.Equal((0, money - HitloawCharacter.ManaStonePrice), (hero.Sheet.ManaStone, hero.Sheet.Money));
+        // An empty stone is worth nothing yet.
+        Assert.NotNull(hero.Validate(GmAction.Create(HitloawGameRules.SellManaStone, new { })));
+    }
+
+    [Fact]
     public void TheActions_AreOfferedOnlyInAnIsekaiGame()
     {
         var rules = HitloawGameRules.Instance;

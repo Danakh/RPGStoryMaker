@@ -194,7 +194,7 @@ public sealed partial class HitloawGameRules
                     Choice("job", Altars.Select(id => catalog.Job(id).Name), new("La classe de la guilde", "The guild's job")),
                     Choice("warned", [Yes, No], new("« oui » seulement si le joueur a déjà entendu dans l'histoire qu'une classe nouvelle fait repartir débutant, et le veut quand même", "\"yes\" only if the player already heard in the story that a new job means starting over as a beginner, and still wants it")),
                 ], CompanionsMayAct: true),
-            new(SellManaStone, new("À la guilde des Explorateurs : la pierre de mana est vendue selon sa couleur et remplacée par une noire.", "At the Explorers' guild: the mana stone is sold by its color and replaced with a black one."), []),
+            new(SellManaStone, new("À la guilde des Explorateurs : la pierre de mana est vendue selon sa couleur et remplacée par une noire. Un personnage qui n'en a pas en achète une noire (10 de cuivre).", "At the Explorers' guild: the mana stone is sold by its color and replaced with a black one. A character without one buys a black one (10 copper)."), []),
         ];
     }
 

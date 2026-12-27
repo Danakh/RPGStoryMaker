@@ -761,7 +761,7 @@ The hero comes from our world, in one of three ways chosen at creation:
 
 All three have knowledge that no one here shares, and what follows in this part. The **reincarnated** start as a native does: Villager or Explorer, level 5, with the same money and equipment (3).
 
-The **transported** and the **summoned** start as a **level 1 Villager** with their clothes, a club and 3 silver. They speak and understand the **High Tongue** as if it were their own, but **can neither read nor write it**, and understand no other language. They too have a Soul Card: it gives their name and age, and nothing about their origin.
+The **transported** and the **summoned** start as a **level 1 Villager** with their clothes, a club and 3 silver, and no **mana stone**: until they buy one at the Explorers' guild (10 copper), the charges of what they defeat are lost. They speak and understand the **High Tongue** as if it were their own, but **can neither read nor write it**, and understand no other language. They too have a Soul Card: it gives their name and age, and nothing about their origin.
 
 At level 1, a labyrinth kills. Their bonus points (13) are what makes the difference, and levels come fast: a single monster of floor 1 takes them almost to level 2.
 

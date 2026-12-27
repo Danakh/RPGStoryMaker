@@ -57,7 +57,8 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
             + (bag > CharacterStats.BagBoxes ? l.Pick(", trop chargé pour ramasser du butin", ", too loaded to pick up loot") : "") + l.Pick(" : ", ": ")
             + string.Join(", ", Bag().Select(i => i.Quantity > 1 ? $"{i.Name[l]} × {i.Quantity}" : i.Name[l])));
         lines.Add(l.Pick("Argent : ", "Money: ") + Terms.Money(Sheet.Money)[l]
-            + (Sheet.ManaStone is { } charges ? l.Pick($" ; pierre de mana {Terms.ManaStoneColor(charges).Name[l]}", $"; {Terms.ManaStoneColor(charges).Name[l]} mana stone") : ""));
+            + (Sheet.ManaStone is { } charges ? l.Pick($" ; pierre de mana {Terms.ManaStoneColor(charges).Name[l]}", $"; {Terms.ManaStoneColor(charges).Name[l]} mana stone")
+                : l.Pick(" ; pas de pierre de mana", "; no mana stone")));
         if (Sheet.Outlaw)
             lines.Add(l.Pick("Hors-la-loi : sa carte d'âme le dit, aucune loi ne le protège, seul le pardon d'un noble ou du temple l'en lave", "Outlaw: their Soul Card says so, no law protects them, only the pardon of a noble or of the temple cleanses it"));
         if (Sheet.Resident)
@@ -399,6 +400,9 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                 return Sheet.Money < AltarFee ? LocalizedText.Create(l => l.Pick(
                     $"L'offrande à l'autel est de {Terms.Money(AltarFee)[l]} ; {Name} n'a que {Terms.Money(Sheet.Money)[l]}.", $"The altar's fee is {Terms.Money(AltarFee)[l]}; {Name} only has {Terms.Money(Sheet.Money)[l]}.")) : null;
             }
+            case HitloawGameRules.SellManaStone when Sheet.ManaStone is null:
+                return Sheet.Money >= ManaStonePrice ? null : LocalizedText.Create(l => l.Pick(
+                    $"Une pierre de mana noire coûte {Terms.Money(ManaStonePrice)[l]} ; {Name} n'a que {Terms.Money(Sheet.Money)[l]}.", $"A black mana stone costs {Terms.Money(ManaStonePrice)[l]}; {Name} only has {Terms.Money(Sheet.Money)[l]}."));
             case HitloawGameRules.SellManaStone:
                 return Sheet.ManaStone is { } charges && Terms.ManaStoneColor(charges).Charges > ManaStonePrice ? null
                     : new("La pierre de mana n'a pas encore atteint une couleur qui vaille plus qu'une pierre neuve.", "The mana stone has not reached a color worth more than a new one yet.");
@@ -556,6 +560,9 @@ public sealed partial class HitloawCharacter(CharacterSheet sheet) : IPlayerChar
                     $"{Name} devient {job.Name[l]}, niveau {Sheet.Level} : {Stats.HitPoints}/{Stats.MaxHitPoints} PV. Le niveau {reached} de {left.Name[l]} est gardé pour qui y revient.",
                     $"{Name} is now {Article(job.Name[l])} {job.Name[l]}, level {Sheet.Level}: {Stats.HitPoints}/{Stats.MaxHitPoints} HP. Level {reached} as {left.Name[l]} is kept for whoever comes back to it.")));
             }
+            case HitloawGameRules.SellManaStone when Sheet.ManaStone is null:
+                Sheet = Sheet with { ManaStone = 0, Money = Sheet.Money - ManaStonePrice };
+                return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{Name} achète une pierre de mana noire pour {Terms.Money(ManaStonePrice)[l]}.", $"{Name} buys a black mana stone for {Terms.Money(ManaStonePrice)[l]}.")));
             case HitloawGameRules.SellManaStone:
             {
                 int worth = Terms.ManaStoneColor(Sheet.ManaStone!.Value).Charges;
