@@ -54,7 +54,7 @@ public sealed partial class HitloawCharacter
                 : taken.Id == companion.Sheet.ActiveJob ? new($"{companion.Name} a déjà cette classe.", $"{companion.Name} already has this job.") : null;
         if (action.Type == HitloawGameRules.RaiseRumor)
             return HitloawGameRules.IsCrowd(action.GetText("seen_by")) || HitloawGameRules.IsWitnesses(action.GetText("seen_by")) ? null : Missing("seen_by");
-        var (options, error) = Isekai.Parse(action.GetText("options"), Isekai.Points(Sheet));
+        var (options, error) = Isekai.Parse(action.GetText("options"), Isekai.Points);
         if (error is not null)
             return error;
         foreach (var (slot, level) in Equipment(options!))
@@ -73,18 +73,10 @@ public sealed partial class HitloawCharacter
                 return new($"« {unknown} » n'est pas une classe que {Name} a débloquée.", $"\"{unknown}\" is not a job {Name} unlocked.");
         }
         if (action.GetText("job") is not { Length: > 0 } named)
-            return CannotAfford(options!, Sheet.ActiveJob, action);
-        if (Sheet.Level(Isekai.JobSetting) == 0 && !(Isekai.Parse(action.GetText("options"), Isekai.Points(Sheet)).Options?.ContainsKey(Isekai.JobSetting) ?? false))
+            return null;
+        if (Sheet.Level(Isekai.JobSetting) == 0 && !(Isekai.Parse(action.GetText("options"), Isekai.Points).Options?.ContainsKey(Isekai.JobSetting) ?? false))
             return new($"Sans Réglage de classe, {Name} ne change de classe qu'à un autel.", $"Without Job Setting, {Name} changes job only at an altar.");
-        return SeenJob(named) is null ? new($"« {named} » n'est pas une classe que {Name} a débloquée.", $"\"{named}\" is not a job {Name} unlocked.") : CannotAfford(options!, SeenJob(named)!.Id, action);
-    }
-
-    /// <summary>The points follow the level of the jobs taken: those of a lower one may no longer pay for the options.</summary>
-    private LocalizedText? CannotAfford(IReadOnlyDictionary<string, int> options, string job, GmAction action)
-    {
-        var jobs = (action.GetText("extra_jobs") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(n => SeenJob(n)?.Id).OfType<string>().Append(job);
-        int level = jobs.Max(j => Sheet.Jobs.TryGetValue(j, out var held) ? held.Level : 1), points = Isekai.StartingPoints + level - 1, spent = Isekai.Spent(options);
-        return spent <= points ? null : new($"{spent} points dépensés, mais au niveau {level} {Name} n'en aurait que {points}.", $"{spent} points spent, but at level {level} {Name} would only have {points}.");
+        return SeenJob(named) is null ? new($"« {named} » n'est pas une classe que {Name} a débloquée.", $"\"{named}\" is not a job {Name} unlocked.") : null;
     }
 
     private static IEnumerable<(string Slot, int Level)> Equipment(IReadOnlyDictionary<string, int> options) =>
@@ -166,7 +158,7 @@ public sealed partial class HitloawCharacter
             Sheet = Sheet with { Rumor = rumor + (HitloawGameRules.IsCrowd(action.GetText("seen_by")) ? 3 : 1) };
             return new GmActionApplied(new($"Rumeur {Sheet.Rumor}.", $"Rumor {Sheet.Rumor}."), RumorStep(rumor, Sheet.Rumor));
         }
-        var options = Isekai.Parse(action.GetText("options"), Isekai.Points(Sheet)).Options!;
+        var options = Isekai.Parse(action.GetText("options"), Isekai.Points).Options!;
         // Nothing for free: the current HP and MP stay, down to a lower maximum.
         var before = Stats;
         int hp = before.HitPoints, mp = before.MagicPoints;
@@ -183,7 +175,7 @@ public sealed partial class HitloawCharacter
         };
         var after = Stats;
         Sheet = Sheet with { MissingHitPoints = after.MaxHitPoints - Math.Min(hp, after.MaxHitPoints), MissingMagicPoints = after.MaxMagicPoints - Math.Min(mp, after.MaxMagicPoints) };
-        int points = Isekai.Points(Sheet), spent = Isekai.Spent(options);
+        int points = Isekai.Points, spent = Isekai.Spent(options);
         return new GmActionApplied(LocalizedText.Create(l => l.Pick($"Remise à zéro : {Isekai.Describe(options)[l]} ({spent}/{points} points), {string.Join(" + ", Sheet.ActiveJobs.Select(j => j.Name[l]))} niveau {Sheet.Level}.",
             $"Character Reset: {Isekai.Describe(options)[l]} ({spent}/{points} points), {string.Join(" + ", Sheet.ActiveJobs.Select(j => j.Name[l]))} level {Sheet.Level}.")));
     }
@@ -195,9 +187,9 @@ public sealed partial class HitloawCharacter
 
     /// <summary>What the GM knows of a hero from our world: they see their own status.</summary>
     private LocalizedText? DescribeIsekai() => !Sheet.Isekai ? null : LocalizedText.Create(l =>
-        l.Pick($"Venu de notre monde : {Name} voit son propre statut en y pensant (niveau, attributs, compétences, points), et lui seul. Points bonus : {Isekai.Points(Sheet) - Isekai.Spent(Sheet.Bonus)} libres sur {Isekai.Points(Sheet)} (la Réinitialisation elle-même en prend {Isekai.ResetCost}). Pris : {Isekai.Describe(Sheet.Bonus)[l]}. Rumeur {Sheet.Rumor}.",
-            $"From our world: {Name} sees their own status by thinking of it (level, attributes, skills, points), and nobody else does. Bonus points: {Isekai.Points(Sheet) - Isekai.Spent(Sheet.Bonus)} free out of {Isekai.Points(Sheet)} (Character Reset itself takes {Isekai.ResetCost}). Taken: {Isekai.Describe(Sheet.Bonus)[l]}. Rumor {Sheet.Rumor}.")
-        + (Isekai.Points(Sheet) > Isekai.Spent(Sheet.Bonus) ? l.Pick(" Prix, qu'il voit aussi. ", " Prices, which they see too. ") + Isekai.Prices[l] + "." : "")
+        l.Pick($"Venu de notre monde : {Name} voit son propre statut en y pensant (niveau, attributs, compétences, points), et lui seul. Points bonus : {Isekai.Free(Sheet)} libres sur {Isekai.Points} (la Réinitialisation elle-même en prend {Isekai.ResetCost}). Pris : {Isekai.Describe(Sheet.Bonus)[l]}. Rumeur {Sheet.Rumor}.",
+            $"From our world: {Name} sees their own status by thinking of it (level, attributes, skills, points), and nobody else does. Bonus points: {Isekai.Free(Sheet)} free out of {Isekai.Points} (Character Reset itself takes {Isekai.ResetCost}). Taken: {Isekai.Describe(Sheet.Bonus)[l]}. Rumor {Sheet.Rumor}.")
+        + (Isekai.Points > Isekai.Spent(Sheet.Bonus) ? l.Pick(" Prix, qu'il voit aussi. ", " Prices, which they see too. ") + Isekai.Prices[l] + "." : "")
         + (Sheet.BonusItems.Count > 0 ? l.Pick(" Objets nés de ces points, qui ne se vendent jamais : ", " Items born of these points, never sold: ") + string.Join(", ", Sheet.BonusItems.Select(i => Catalog.Instance.Item(i).Name[l])) + "." : "")
         // Without a word on it, the GM lets them pay altar after altar that cannot answer.
         + (Sheet.Level(Isekai.JobSetting) == 0 && Sheet.Announced.Count == 0 ? l.Pick(" Son statut ne montre aucune autre classe débloquée : il sait qu'aucun autel ne lui répondrait encore.", " Their status shows no other unlocked job: they know that no altar would answer them yet.") : "")

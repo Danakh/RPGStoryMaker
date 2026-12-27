@@ -219,7 +219,7 @@ Authoritative for wording: rules, content, code and interface use exactly these 
 |---|---|---|
 | Isekai mode | Mode Isekai | The hero comes from our world (chosen at creation), part II applies |
 | Status | Statut | The hero's own sheet, which only they see |
-| Bonus points | Points bonus | 30 on arrival, + the level of the first job − 1 |
+| Bonus points | Points bonus | 40, at every level |
 | First job | Première classe | The one the Soul Card shows |
 | Character Reset | Réinitialisation du personnage | Take the points back and distribute them again |
 | Job Setting, Additional Jobs, Party Sharing, Party Job Setting | Réglage de classe, Classes supplémentaires, Partage au groupe, Réglage de classe du groupe | |

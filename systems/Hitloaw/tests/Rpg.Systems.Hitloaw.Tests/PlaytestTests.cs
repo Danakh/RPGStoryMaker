@@ -213,7 +213,7 @@ public class PlaytestTests
     {
         var hero = Someone("Ren", "villager", 5);
         hero.Sheet = hero.Sheet with { OriginKind = HeroOriginKind.Transported, Isekai = true };
-        Assert.Contains($"{Isekai.Points(hero.Sheet) - Isekai.ResetCost} free out of {Isekai.Points(hero.Sheet)}", hero.Describe()[Language.English]);
+        Assert.Contains($"{Isekai.Points - Isekai.ResetCost} free out of {Isekai.Points}", hero.Describe()[Language.English]);
         // With what the options cost, and that no altar would answer yet.
         Assert.Contains(Isekai.Prices[Language.English], hero.Describe()[Language.English]);
         Assert.Contains("1, 3, 7, 15, 31, 63 points in all", Isekai.Prices[Language.English]);

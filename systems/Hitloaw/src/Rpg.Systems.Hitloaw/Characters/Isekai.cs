@@ -16,7 +16,7 @@ public sealed record IsekaiOption(string Id, LocalizedText Name, int Levels = 0,
 /// <summary>Part II, isekai mode (RULES.md, 12 to 14): only for the hero, only when they come from our world.</summary>
 public static class Isekai
 {
-    public const int StartingPoints = 30, ResetCost = 1, RumorQuestions = 3, RumorWanted = 6, RumorTemple = 10;
+    public const int ResetCost = 1, RumorQuestions = 3, RumorWanted = 6, RumorTemple = 10;
 
     public const string AdditionalJobs = "additional-jobs", GreaterGain = "greater-gain", LowerNeed = "lower-need", ManaFlow = "mana-flow", CriticalEdge = "critical-edge",
         BuyingDiscount = "buying-discount", SellingBonus = "selling-bonus", Crystallization = "crystallization",
@@ -85,8 +85,11 @@ public static class Isekai
 
     public static IsekaiOption? Find(string? id) => Options.FirstOrDefault(o => o.Id == id?.Trim().ToLowerInvariant() || Terms.Same(id, o.Name));
 
-    /// <summary>30 points, plus the level of the first job minus 1.</summary>
-    public static int Points(CharacterSheet sheet) => StartingPoints + sheet.Level - 1;
+    /// <summary>The points of a hero from our world: the same at every level.</summary>
+    public const int Points = 40;
+
+    /// <summary>Points left; never below 0, since an old save may hold more options than the points now pay for.</summary>
+    public static int Free(CharacterSheet sheet) => Math.Max(0, Points - Spent(sheet.Bonus));
 
     public static int Spent(IReadOnlyDictionary<string, int> options) => ResetCost + options.Sum(o => Find(o.Key) is { } option ? option.CostOf(o.Value) : 0);
 

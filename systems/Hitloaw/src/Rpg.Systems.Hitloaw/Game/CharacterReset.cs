@@ -25,7 +25,7 @@ public sealed partial class HitloawCharacter
 
         public bool Optional => true;
 
-        public LocalizedText Title => LocalizedText.Create(l => Name[l] + (Isekai.Points(Sheet) - Isekai.Spent(Sheet.Bonus)) switch
+        public LocalizedText Title => LocalizedText.Create(l => Name[l] + Isekai.Free(Sheet) switch
         {
             > 1 and var free => l.Pick($" : {free} points libres", $": {free} free points"),
             1 => l.Pick(" : 1 point libre", ": 1 free point"),
@@ -48,7 +48,7 @@ public sealed partial class HitloawCharacter
 
         private GmAction Build(Replay replay)
         {
-            int budget = Isekai.Points(Sheet) - Isekai.ResetCost;
+            int budget = Isekai.Points - Isekai.ResetCost;
             var asked = Isekai.Options.Select(o => (Option: o, Costs: Enumerable.Range(0, o.Maximum + 1).Select(o.CostOf).TakeWhile(c => c <= budget).ToList())).ToList();
             Dictionary<string, int> Chosen(IReadOnlyList<string> numbers) => asked.Zip(numbers, (a, n) => (a.Option.Id, Level: int.Parse(n))).Where(o => o.Level > 0).ToDictionary(o => o.Id, o => o.Level);
             // The other jobs held now, as far as the options still allow them.

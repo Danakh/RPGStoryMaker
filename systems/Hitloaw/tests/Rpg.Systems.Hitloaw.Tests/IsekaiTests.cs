@@ -29,14 +29,16 @@ public class IsekaiTests
     private static GmActionResult Do(HitloawCharacter actor, string type, object arguments) => actor.Apply(GmAction.Create(type, arguments));
 
     [Fact]
-    public void AHeroFromOurWorld_WakesUpAsALevelOneVillager_WithThirtyPoints()
+    public void AHeroFromOurWorld_WakesUpAsALevelOneVillager_WithFortyPoints()
     {
         var (party, hero) = Arrived();
         Assert.True(hero.Sheet.Isekai);
         Assert.Equal(("villager", 1), (hero.Sheet.ActiveJob, hero.Sheet.Level));
         Assert.Equal(3L * Terms.CopperPerSilver, hero.Sheet.Money);
         Assert.Equal("club", hero.Sheet.Weapon?.Id);
-        Assert.Equal(30, Isekai.Points(hero.Sheet));
+        Assert.Equal(40, Isekai.Points);
+        // The same at every level.
+        Assert.Equal((39, 39), (Isekai.Free(hero.Sheet), Isekai.Free(hero.Sheet with { Jobs = new Dictionary<string, JobLevel> { ["villager"] = new(50) } })));
         Assert.Contains("sees their own status", party.Describe()[Language.English] + hero.Describe()[Language.English]);
         // Taken along by someone else, they have no such power.
         var companion = new HitloawCharacter(hero.Sheet with { Isekai = false });
@@ -73,10 +75,10 @@ public class IsekaiTests
     public void CharacterReset_SpendsThePoints_OnTheScaleOfLevels()
     {
         var (_, hero) = Arrived();
-        // 1 for the Reset, 15 for Greater Gain 4, 1 for Appraisal, 2 attributes, 3 for Reserve HP 3: 22 of 30.
+        // 1 for the Reset, 15 for Greater Gain 4, 1 for Appraisal, 2 attributes, 3 for Reserve HP 3: 22 of 40.
         Assert.IsType<GmActionApplied>(Do(hero, HitloawGameRules.CharacterReset, new { options = "greater-gain 4, appraisal, attribute-str 2, reserve-hp 3" }));
         Assert.Equal(22, Isekai.Spent(hero.Sheet.Bonus));
-        Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "greater-gain 5" }));
+        Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "greater-gain 5, crystallization 4" }));
         Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "silent-casting" }));
         Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "flight 1" }));
         Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "appraisal", job = "Explorer" }));
@@ -92,12 +94,12 @@ public class IsekaiTests
         hero.Sheet = hero.Sheet.With(Deeds.ThreeNarrowWins);
         var reset = hero.PendingChoices!;
         Assert.True(reset.Optional);
-        Assert.Equal("Character Reset: 29 free points", reset.Title[Language.English]);
+        Assert.Equal("Character Reset: 39 free points", reset.Title[Language.English]);
         var points = reset.Next([]).Question!;
-        Assert.Equal(29, points.Budget);
+        Assert.Equal(39, points.Budget);
         Assert.All(points.Options, o => Assert.False(string.IsNullOrWhiteSpace(o.Tooltip![Language.French])));
         // Too dear, and an option without the one it requires.
-        Assert.NotNull(reset.Next([Numbers(points, ("greater-gain", 4), ("lower-need", 4))]).Error);
+        Assert.NotNull(reset.Next([Numbers(points, ("greater-gain", 5), ("lower-need", 4))]).Error);
         Assert.NotNull(reset.Next([Numbers(points, ("silent-casting", 1))]).Error);
 
         var spent = Numbers(points, ("bonus-weapon", 3), ("job-setting", 1), ("additional-jobs", 1), ("attribute-str", 2));
@@ -120,13 +122,14 @@ public class IsekaiTests
     }
 
     [Fact]
-    public void AJobOfALowerLevel_MayNotPayForTheOptions()
+    public void AJobOfALowerLevel_StillPaysForTheOptions()
     {
         var (_, hero) = Arrived();
         hero.Sheet = hero.Sheet.With(Deeds.ThreeNarrowWins) with { Jobs = new Dictionary<string, JobLevel> { ["villager"] = new(10) } };
-        Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "job-setting, greater-gain 4, reserve-hp 15", job = "survivor" }));
-        Assert.IsType<GmActionApplied>(Do(hero, HitloawGameRules.CharacterReset, new { options = "job-setting, greater-gain 4, reserve-hp 15" }));
-        Assert.IsType<GmActionApplied>(Do(hero, HitloawGameRules.CharacterReset, new { options = "job-setting, greater-gain 4", job = "survivor" }));
+        // 40 points, the Reset included: 1 + 1 + 15 + 23.
+        Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "job-setting, greater-gain 4, reserve-hp 24" }));
+        Assert.IsType<GmActionApplied>(Do(hero, HitloawGameRules.CharacterReset, new { options = "job-setting, greater-gain 4, reserve-hp 23", job = "survivor" }));
+        Assert.Equal((1, 0), (hero.Sheet.Level, Isekai.Free(hero.Sheet)));
     }
 
     [Fact]
@@ -222,11 +225,10 @@ public class IsekaiTests
     }
 
     [Fact]
-    public void TheMightiestWeapon_TakesEveryPoint_OfALevelThreeHero()
+    public void TheMightyWeapon_IsWithinReachOnArrival_TheMightiestNever()
     {
         var (_, hero) = Arrived();
-        Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "bonus-weapon 5" }));
-        hero.Sheet = hero.Sheet with { Jobs = new Dictionary<string, JobLevel> { ["villager"] = new(3) } };
+        Assert.IsType<GmActionRejected>(Do(hero, HitloawGameRules.CharacterReset, new { options = "bonus-weapon 6" }));
         Assert.IsType<GmActionApplied>(Do(hero, HitloawGameRules.CharacterReset, new { options = "bonus-weapon 5" }));
         Assert.Equal(5, Isekai.MightyWeapon(hero.Sheet));
         var fight = Start(hero, "horned-rabbit-1", 1);

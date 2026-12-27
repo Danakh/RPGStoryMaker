@@ -257,7 +257,7 @@ public sealed class HitloawCliModule : ICliModule
                 () => Livelihood.Career(Livelihood.Natives(5), labyrinth, 8 * Calendar.DaysPerYear, Livelihood.ResidentCost, 5, 0.5, Calendar.DaysPerYear)),
             (l.Pick("Héros isekai seul, tous les jours, 40 jours", "Isekai hero alone, every day, 40 days"),
                 () => Livelihood.Career([Livelihood.Isekai()], labyrinth, 40, Livelihood.TravelerCost, 0, 1, 4, s => Livelihood.Spend(s, RichFrom))),
-            (l.Pick("Le même, avec l'arme de Palier 5 dès le niveau 3", "The same, with the Tier 5 weapon from level 3"),
+            (l.Pick("Le même, avec l'arme de Palier 5 dès l'arrivée", "The same, with the Tier 5 weapon from arrival"),
                 () => Livelihood.Career([Livelihood.Isekai()], labyrinth, 40, Livelihood.TravelerCost, 0, 1, 4, s => Livelihood.Spend(s, RichFrom, mighty: true))),
         };
         foreach (var career in careers)

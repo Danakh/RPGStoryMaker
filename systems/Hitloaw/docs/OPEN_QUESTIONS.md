@@ -34,7 +34,7 @@ None for now.
 - **Changing job goes back to level 1**, and the player is warned before the fee.
 - **A bonus item is never sold**, in a shop or at auction, whoever holds it. Ours: a card fused into it stays with it and goes when its points are taken back; a failed fusion leaves no materials.
 - **An inn's night counts as "with a meal"**, supper refused or not.
-- **Isekai stays powerful**: no change to its bonus points after the first playtest.
+- **Isekai stays powerful**: no change to its bonus points after the first playtest (a fixed 40 since 2026-12-27).
 - **Fights without choices at low level** are accepted: a job without a skill has 2 or 3 rounds of "attack 1".
 - **New clothes and cloaks keep the reference's prices** (dearer than a copper sword) and sell back at a quarter, like any goods. Ours: a hero starts in worn clothes, worth 20 copper, so that the first day is not paid by selling them.
 - **Rules made playable last**, where the text left room; ours, and free to change. *Bond*: never a boss; the ally joins with the HP it has left, is whole at the next fight, stays out of duels, takes a share of the XP and one of the six places, is lost for good if it falls, and only follows while its tamer is in that job; one per party. *Character Reset in a fight*: Greater Gain, Lower Need, Crystallization and Party Sharing count at the lowest level held during the fight. *Double Chant*: a wound that breaks concentration loses both spells. *Resident*: a lord records the standing at the hero's request, never while a tax is owed. *Two moves per turn* (Ox card, boots) only matter in formation.
@@ -52,7 +52,7 @@ None for now.
 - **The reference is authoritative for the rules** (v0.2). It settled question 5: Accelerated Growth is split in two, and the party benefits from the first half only, with Party Sharing.
 - **Slavery exists**, written in RULES.md 7.3. The rules are amoral about it: making it an evil to fight is up to the campaign. No absolute rule on obedience: the GM decides, Trust guides them, good treatment pays, revolts are very rare. Every companion is an adult, and so is anyone sold. A slave may refuse any order and bears the consequences, up to death. Without a will, slaves die with their owner. The hero can become a slave.
 - **A slave is a distant goal**: 15 to 30 gold for a fighter, 60 and more for an exceptional one. The low end went down from 5 to 3 gold with the reference.
-- **Isekai bonus points**: 30 on arrival, for now (the hero of the reference has 99, after many re-rolls); its costs are used as they are.
+- **Isekai bonus points**: a fixed 40, at every level (decided on 2026-12-27; before, 30 + the level − 1; the hero of the reference has 99, after many re-rolls); its costs are used as they are.
 - **One skill per fighting job, or few**: we stay faithful to the reference for now; variety comes from equipment, cards and the mix of jobs.
 - **Levels also come from ordinary life** (slowed down on 2026-12-22). Natives start at level 5, Villager or Explorer; that is worth a monster of floor 1. A level 1 Villager does not survive a labyrinth.
 - **Changing job may lower power**, advanced jobs included: Explorer 50 to Adventurer starts at level 1.
@@ -103,7 +103,7 @@ What this says: floor 1 is a duel without equipment, and two monsters kill a lon
 |---|---|
 | Four natives, silver per head and per day before expenses, level 5 floor 1 / 10 floor 5 / 20 floor 15 / 30 floor 22 | 0.6 / 1.8 / 6.7 / 11.9 |
 | The same party's career, one day in two, never hurt, tax paid | 5 gold in debt after a year, 2 gold saved after two, 13 after three |
-| Isekai hero alone, Tier 5 weapon from level 3, Crystallization from level 12, careful | level 20 and floor 7 in a month, 5 gold on day 40 |
+| Isekai hero alone, Tier 5 weapon from arrival, Crystallization from level 12, careful (40 fixed points) | level 20 and floor 7 in a month, 1 gold on day 40 |
 | Bandits: two natives of level 6 against one / two of level 5 | 100% / 67% of wins |
 | Isekai alone, level 5, Tier 5 weapon, against two of level 5 / two of level 10 | 75% / 33% of wins |
 
@@ -114,7 +114,7 @@ An isekai hero alone is held back by the number of monsters (two from floor 2, t
 The engine can now run tests 3 and 7, and the native half of 1, with *The Well of Threewells*.
 
 1. **First day**: native of level 5, as a Villager then as an Explorer, floor 1. Can they equip themselves and reach level 6? Is one start clearly better?
-2. **The same in isekai mode**, with each of the four styles in 13.6. Is one of them always better? Do Gain and Need together (× 50 at 30 points) skip the first floors entirely?
+2. **The same in isekai mode**, with each of the four styles in 13.6. Is one of them always better? Do Gain and Need together (× 100 at 40 points) skip the first floors entirely?
 3. **First party**: two level 5 characters explore floors 3 to 5, boss included. Do the progress track and encounters keep a good pace?
 4. **Changing job** at level 10: is starting over interesting or just painful? Is 50 silver a goal or a wall?
 5. **A secret job** in native mode: can the clue and the Oracle be followed without help?

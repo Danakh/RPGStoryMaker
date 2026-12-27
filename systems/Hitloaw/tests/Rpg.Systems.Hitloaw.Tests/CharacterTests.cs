@@ -125,7 +125,7 @@ public class CharacterTests
         Assert.Equal(("explorer", 5), (explorer.Sheet.ActiveJob, explorer.Sheet.Level));
         _ = new HitloawParty(new Party(explorer));
         Assert.True(explorer.Sheet.Isekai);
-        Assert.Equal(34, Isekai.Points(explorer.Sheet));
+        Assert.Equal(39, Isekai.Free(explorer.Sheet));
     }
 
     [Fact]

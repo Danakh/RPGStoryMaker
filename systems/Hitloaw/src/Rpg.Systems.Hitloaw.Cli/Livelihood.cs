@@ -175,12 +175,11 @@ public static class Livelihood
     /// </summary>
     public static CharacterSheet Spend(CharacterSheet sheet, int rich, bool mighty = false)
     {
-        int points = Characters.Isekai.Points(sheet);
-        var options = new Dictionary<string, int> { [Characters.Isekai.EquipmentOption(Slots.Weapon)] = mighty && points >= 32 ? 5 : 4 };
+        var options = new Dictionary<string, int> { [Characters.Isekai.EquipmentOption(Slots.Weapon)] = mighty ? 5 : 4 };
         void Take(string option, int most)
         {
             for (int level = options.GetValueOrDefault(option) + 1; level <= most; level++)
-                if (Characters.Isekai.Spent(new Dictionary<string, int>(options) { [option] = level }) <= points)
+                if (Characters.Isekai.Spent(new Dictionary<string, int>(options) { [option] = level }) <= Characters.Isekai.Points)
                     options[option] = level;
         }
         Take(Characters.Isekai.JobSetting, 1);

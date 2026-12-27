@@ -141,8 +141,8 @@ public sealed partial class Fight
         {
             var held = character.Sheet;
             Say(LocalizedText.Create(l => l.Pick(
-                $"Points bonus de {member.Name[l]} : {Isekai.Spent(held.Bonus)}/{Isekai.Points(held)}, {Isekai.Describe(held.Bonus)[l]}. « remise <toutes les options gardées> » les redistribue et prend l'action (« remise aucune » : tout reprendre). Gain accru, Besoin réduit et Cristallisation ne comptent que gardés du début à la fin du combat. ",
-                $"{member.Name[l]}'s bonus points: {Isekai.Spent(held.Bonus)}/{Isekai.Points(held)}, {Isekai.Describe(held.Bonus)[l]}. \"reset <every option kept>\" distributes them again and takes the action (\"reset none\": take everything back). Greater Gain, Lower Need and Crystallization only count when kept from the start to the end of the fight. ")
+                $"Points bonus de {member.Name[l]} : {Isekai.Spent(held.Bonus)}/{Isekai.Points}, {Isekai.Describe(held.Bonus)[l]}. « remise <toutes les options gardées> » les redistribue et prend l'action (« remise aucune » : tout reprendre). Gain accru, Besoin réduit et Cristallisation ne comptent que gardés du début à la fin du combat. ",
+                $"{member.Name[l]}'s bonus points: {Isekai.Spent(held.Bonus)}/{Isekai.Points}, {Isekai.Describe(held.Bonus)[l]}. \"reset <every option kept>\" distributes them again and takes the action (\"reset none\": take everything back). Greater Gain, Lower Need and Crystallization only count when kept from the start to the end of the fight. ")
                 + Isekai.Prices[l] + "."));
             return false;
         }
