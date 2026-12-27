@@ -63,7 +63,7 @@ public sealed record CompendiumLinkDto(string Category, string Id, string Name);
 /// <param name="Links">The glossary terms the line names; null when it names none.</param>
 public sealed record GameOutputDto(string Kind, string Text, IReadOnlyList<CompendiumLinkDto>? Links = null);
 
-public sealed record GaugeDto(string Label, int Value, int Maximum);
+public sealed record GaugeDto(string Label, int Value, int Maximum, string? Hint = null);
 
 /// <summary>A button of a sheet line (see Rpg.Game.Rules.SheetCommand): out of encounters <see cref="Command"/> goes to
 /// <c>POST games/{id}/command</c>, during one it is sent as the player's input.</summary>
@@ -72,7 +72,7 @@ public sealed record SheetCommandDto(string Label, string Command, string? Hint,
 public sealed record SheetEntryDto(string Label, string Value, string? Hint, IReadOnlyList<SheetCommandDto>? Commands = null,
     IReadOnlyList<CompendiumLinkDto>? Links = null);
 
-public sealed record SheetSectionDto(string Title, IReadOnlyList<SheetEntryDto> Entries);
+public sealed record SheetSectionDto(string Title, IReadOnlyList<SheetEntryDto> Entries, bool HintTips = false);
 
 /// <summary>Structured character sheet (see Rpg.Game.Rules.CharacterView).</summary>
 public sealed record CharacterViewDto(string Subtitle, IReadOnlyList<GaugeDto> Gauges, IReadOnlyList<SheetEntryDto> Stats, IReadOnlyList<SheetSectionDto> Sections);

@@ -14,6 +14,28 @@ namespace Rpg.Systems.Hitloaw.Tests;
 
 public class CharacterTests
 {
+    /// <summary>Every figure of the sheet says how it is worked out, and the sum is right for every pregenerated character.</summary>
+    [Fact]
+    public void TheSheet_ExplainsItsFigures_AndTheSumsAreRight()
+    {
+        foreach (var sheet in Pregenerated.All)
+        {
+            var view = new HitloawCharacter(sheet).View();
+            Assert.All(view.Gauges, g => Assert.NotNull(g.Hint));
+            Assert.All(view.Stats.Concat(view.Sections[0].Entries), e => Assert.NotNull(e.Hint));
+            var sums = view.Gauges.Take(2).Select(g => (Total: g.Maximum.ToString(), Hint: g.Hint!))
+                .Concat(view.Stats.Where(s => s.Label[Language.English] is "Accuracy" or "Evasion").Concat(view.Sections[0].Entries).Select(e => (Total: e.Value[Language.English], Hint: e.Hint!)));
+            foreach (var (total, hint) in sums)
+            {
+                string line = hint[Language.English].Split('\n')[^1];
+                Assert.StartsWith($"{total} = ", line);
+                int sum = line.Split(" = ")[1].Replace(" − ", " + -").Split(" + ")
+                    .Sum(part => int.Parse(part.Split(' ')[0]));
+                Assert.Equal(total, sum.ToString());
+            }
+        }
+    }
+
     private static HitloawCharacter Character(string name) => new(Pregenerated.All.Single(c => c.Name == name));
 
     private static GmAction Action(string type, object parameters) => GmAction.Create(type, parameters);

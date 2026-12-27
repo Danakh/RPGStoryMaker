@@ -10,18 +10,22 @@
 
     @foreach (var gauge in Sheet.Gauges)
     {
-        <GaugeBar Label="@gauge.Label" Value="gauge.Value" Maximum="gauge.Maximum" />
+        <GaugeBar Label="@gauge.Label" Value="gauge.Value" Maximum="gauge.Maximum" Hint="@gauge.Hint" />
     }
 
     @if (Sheet.Stats.Count > 0)
     {
-        <div class="stat-tiles">
+        <div class="stat-tiles tip-host">
             @foreach (var stat in Sheet.Stats)
             {
-                <div class="stat-tile" title="@stat.Hint">
+                <div class="stat-tile @(stat.Hint is null ? "" : "tip-target")" tabindex="@(stat.Hint is null ? null : "0")">
                     <span class="stat-value">@stat.Value</span>
                     <span class="stat-label">@stat.Label</span>
                 </div>
+                @if (stat.Hint is not null)
+                {
+                    <span class="info-tip-text" role="note">@stat.Hint</span>
+                }
             }
         </div>
     }
@@ -33,8 +37,19 @@
             <table class="sheet-table">
                 @foreach (var entry in section.Entries)
                 {
-                    <tr title="@entry.Hint">
-                        <td>@entry.Label</td>
+                    var tip = section.HintTips ? entry.Hint : null;
+                    <tr class="@(tip is null ? "" : "tip-host")" title="@(tip is null ? entry.Hint : null)">
+                        <td>
+                            @if (tip is null)
+                            {
+                                @entry.Label
+                            }
+                            else
+                            {
+                                <span class="tip-target" tabindex="0">@entry.Label</span>
+                                <span class="info-tip-text" role="note">@tip</span>
+                            }
+                        </td>
                         <td class="value">
                             <CompendiumText Text="@entry.Value" Links="entry.Links" SystemId="@SystemId" />
                             @if (entry.Commands is { Count: > 0 } commands && OnCommand.HasDelegate)
@@ -66,5 +81,5 @@
     [Parameter] public bool Busy { get; set; }
 
     /// <summary>Long explanations (feature descriptions) are shown under the line; short ones stay as tooltips.</summary>
-    private static bool ShowHints(SheetSectionDto section) => section.Entries.Any(e => e.Hint is { Length: > 60 });
+    private static bool ShowHints(SheetSectionDto section) => !section.HintTips && section.Entries.Any(e => e.Hint is { Length: > 60 });
 }

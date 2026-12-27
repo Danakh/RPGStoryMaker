@@ -86,9 +86,9 @@ public sealed partial class GameHost
 
     public static CharacterViewDto Sheet(CharacterView view, Language l, IGameRules? rules = null) => new(
         view.Subtitle[l],
-        view.Gauges.Select(g => new GaugeDto(g.Label[l], g.Value, g.Maximum)).ToList(),
+        view.Gauges.Select(g => new GaugeDto(g.Label[l], g.Value, g.Maximum, g.Hint?[l])).ToList(),
         Entries(view.Stats, l, rules),
-        view.Sections.Select(s => new SheetSectionDto(s.Title[l], Entries(s.Entries, l, rules))).ToList());
+        view.Sections.Select(s => new SheetSectionDto(s.Title[l], Entries(s.Entries, l, rules), s.HintTips)).ToList());
 
     /// <summary>A companion's sheet: only the commands that name them are left, the others act on the hero.</summary>
     private static CharacterView OfCompanion(CharacterView view) => view with

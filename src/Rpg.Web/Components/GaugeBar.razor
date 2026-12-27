@@ -1,15 +1,24 @@
-@* A value with a maximum, as a bar. *@
-<div class="gauge" title="@Label">
-    <div class="gauge-label"><span>@Label</span><span>@Value / @Maximum</span></div>
-    <div class="gauge-track">
-        <div class="gauge-fill @Level" style="width: @(Percent)%"></div>
+@* A value with a maximum, as a bar; its explanation unfolds when it is pointed at, focused or tapped. *@
+<div class="tip-host">
+    <div class="gauge @(Hint is null ? "" : "tip-target")" title="@(Hint is null ? Label : null)" tabindex="@(Hint is null ? null : "0")">
+        <div class="gauge-label"><span>@Label</span><span>@Value / @Maximum</span></div>
+        <div class="gauge-track">
+            <div class="gauge-fill @Level" style="width: @(Percent)%"></div>
+        </div>
     </div>
+    @if (Hint is not null)
+    {
+        <span class="info-tip-text" role="note">@Hint</span>
+    }
 </div>
 
 @code {
     [Parameter, EditorRequired] public string Label { get; set; } = "";
     [Parameter] public int Value { get; set; }
     [Parameter] public int Maximum { get; set; }
+
+    /// <summary>What it is for and how it is worked out; null: nothing to say.</summary>
+    [Parameter] public string? Hint { get; set; }
 
     private int Percent => Maximum <= 0 ? 0 : Math.Clamp(Value * 100 / Maximum, 0, 100);
 

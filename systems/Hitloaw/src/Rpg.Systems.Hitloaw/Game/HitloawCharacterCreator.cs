@@ -75,7 +75,7 @@ public sealed class HitloawCharacterCreator(CharacterRepository repository) : IC
 
         var points = replay.Answer(new(T("Attributs", "Attributes"), T("Répartissez 3 points, 2 au plus dans un attribut", "Spread 3 points, at most 2 in one attribute"), CreationInputKind.Numbers)
             {
-                Options = [.. stats.Select((s, i) => statOptions[i] with { Description = StatRole(s), Tooltip = StatHelp(s) })],
+                Options = [.. stats.Select((s, i) => statOptions[i] with { Description = StatRole(s), Tooltip = SheetHelp.Of(s) })],
                 Minimum = 0,
                 Maximum = CharacterBuilder.MaximumPerAttribute,
                 Total = CharacterBuilder.Points,
@@ -108,23 +108,6 @@ public sealed class HitloawCharacterCreator(CharacterRepository repository) : IC
 
         return CharacterBuilder.Native("new", name[0].Trim(), species, attributes, start, trade) with { OriginKind = origin.Kind };
     }
-
-    /// <summary>What an attribute does in play (RULES.md, 2), and who needs it.</summary>
-    private static LocalizedText StatHelp(Stat stat) => stat switch
-    {
-        Stat.Str => T("Frapper plus fort avec une arme, soulever, forcer une porte. Pour qui se bat au corps à corps.",
-            "Striking harder with a weapon, lifting, forcing a door. For whoever fights hand to hand."),
-        Stat.Vit => T("Chaque point donne 3 PV ; aide aussi à résister au poison, à la maladie et à la fatigue. Utile à tous.",
-            "Each point gives 3 HP; it also helps resist poison, disease and fatigue. Useful to everyone."),
-        Stat.Agi => T("Éviter les coups, agir tôt dans un combat, se déplacer sans bruit, faire des acrobaties.",
-            "Avoiding blows, acting early in a fight, moving silently, acrobatics."),
-        Stat.Dex => T("Toucher sa cible, blesser avec un arc, fabriquer, ouvrir les serrures et désamorcer les pièges.",
-            "Hitting the target, hurting with a bow, crafting, opening locks and disarming traps."),
-        Stat.Int => T("Les dégâts de la magie, savoir, raisonner, remarquer ce qui cloche. Pour les mages et les curieux.",
-            "Magic damage, knowledge, reasoning, noticing what is wrong. For mages and the curious."),
-        _ => T("Les PM, qui paient sorts et compétences, les soins, la volonté, et les rapports avec les gens.",
-            "MP, which pay for spells and skills, healing, willpower, and dealing with people."),
-    };
 
     private static LocalizedText StatRole(Stat stat) => stat switch
     {

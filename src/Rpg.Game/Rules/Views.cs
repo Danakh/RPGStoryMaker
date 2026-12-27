@@ -6,7 +6,8 @@ namespace Rpg.Game.Rules;
 // The text forms (IPlayerCharacter.Describe, IEncounter.Status) stay the reference for the GM prompt and the CLI.
 
 /// <summary>A value with a maximum, shown as a bar: hit points, uses of a feature…</summary>
-public sealed record Gauge(LocalizedText Label, int Value, int Maximum);
+/// <param name="Hint">What it is for and how its maximum is worked out; null: nothing to say.</param>
+public sealed record Gauge(LocalizedText Label, int Value, int Maximum, LocalizedText? Hint = null);
 
 /// <summary>
 /// A button on a line of the sheet (equip an item…). Out of encounters <see cref="Command"/> goes to
@@ -25,7 +26,8 @@ public sealed record SheetEntry(LocalizedText Label, LocalizedText Value, Locali
     public IReadOnlyList<SheetCommand> Commands { get; init; } = [];
 }
 
-public sealed record SheetSection(LocalizedText Title, IReadOnlyList<SheetEntry> Entries);
+/// <param name="HintTips">The hints only show when a line is pointed at, however long; otherwise long ones are written under the lines.</param>
+public sealed record SheetSection(LocalizedText Title, IReadOnlyList<SheetEntry> Entries, bool HintTips = false);
 
 /// <summary>The character sheet as the player sees it.</summary>
 /// <param name="Subtitle">E.g. "Dwarf, level 1 Fighter".</param>

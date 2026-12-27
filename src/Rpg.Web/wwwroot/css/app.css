@@ -1227,7 +1227,13 @@ label.option {
     box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
 }
 
-    .info-tip:hover + .info-tip-text, .info-tip:focus + .info-tip-text, .info-tip-text:hover {
+/* What is explained without a "?" beside it: a figure or a gauge of the character sheet. */
+.tip-target {
+    cursor: help;
+}
+
+    .info-tip:hover + .info-tip-text, .info-tip:focus + .info-tip-text, .info-tip-text:hover,
+    .tip-target:hover + .info-tip-text, .tip-target:focus + .info-tip-text, .sheet-table tr.tip-host:hover .info-tip-text {
         display: block;
     }
 
