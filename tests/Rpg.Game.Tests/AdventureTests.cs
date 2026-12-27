@@ -455,7 +455,7 @@ public class AdventureTests
     {
         var provider = new ScriptedProvider([
             Gm("Le moulin grince."),
-            GmFull("La grotte", "aucun", "Vous arrivez devant la grotte.", ["aller à la grotte"], ["chasser le rat", "allumer une torche"]),
+            GmFull("La grotte", "aucun", "Vous arrivez devant la grotte.", ["aller à la grotte", "allumer une torche"], ["chasser le rat", "allumer une torche"]),
             "Résumé du village.",
             Gm("La grotte est sombre."),
         ]);
@@ -468,6 +468,45 @@ public class AdventureTests
         Assert.Contains("Le joueur voulait aussi (pas encore traité) : allumer une torche.", start);
         Assert.DoesNotContain("chasser le rat", start);
         Assert.Contains("ne le fais ni entrer ni approcher", start);
+    }
+
+    /// <summary>
+    /// "Follow the path to the closed tannery": the answer told the arrival, outside, and suggested what to do; asked to present the
+    /// scene as well, the GM had the character walk in.
+    /// </summary>
+    [Theory]
+    [InlineData("Humide.")]
+    [InlineData("")]
+    public async Task AnArrivalAlreadyTold_GivesTheTurnBack_WithoutTheGmSpeakingAgain(string description)
+    {
+        const string arrival = "Vous suivez le sentier pendant deux heures, entre les genêts et les pierres sèches, sans croiser personne. "
+            + "Il débouche enfin devant la grotte : une ouverture basse, noire, d'où sort un air froid. Quelque chose gratte la roche, loin à l'intérieur.";
+        var provider = new ScriptedProvider([
+            Gm("Le moulin grince."),
+            JsonSerializer.Serialize(new
+            {
+                intents = new[] { "aller à la grotte" }, scene = "La grotte", check = "aucun", narration = arrival,
+                actions = new object[] { new { type = "change_location", location = "Grotte", description } },
+                remaining = new[] { "aller à la grotte" }, suggestions = new[] { "écouter à l'entrée", "allumer une torche" },
+            }),
+            "Résumé du village.",
+            GmIn("La grotte", "Le grattement s'arrête."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je vais à la grotte.");
+
+        Assert.Equal(3, provider.Requests.Count);
+        Assert.Equal("cave", engine.Session.Adventure!.SceneId);
+        Assert.Equal("Grotte", engine.Session.World.CurrentLocation?.Name);
+        Assert.Equal(arrival, Assert.Single(outcome.Outputs, o => o.Kind == GameOutputKind.Narration).Text.French);
+        Assert.Empty(outcome.Remaining!);
+        Assert.Equal(["écouter à l'entrée", "allumer une torche"], outcome.Suggestions);
+
+        // The GM goes on from the arrival it told, which the new scene's transcript would not hold otherwise.
+        await engine.PlayAsync("J'écoute à l'entrée.");
+        Assert.Contains(provider.Requests[^1].Messages, m => m.Content.Contains("Tu as déjà raconté l'arrivée : « " + arrival));
     }
 
     [Fact]

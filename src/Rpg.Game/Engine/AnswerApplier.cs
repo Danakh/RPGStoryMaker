@@ -406,7 +406,12 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
         else if (goesOn)
             await GmStepAsync(outputs, new GmCall(FollowUp: call.FollowUp + 1), cancellationToken);
         else if (next is not null)
-            await Director.NextAdventureSceneAsync(outputs, next, answer.End, call.FollowUp, cancellationToken, answer.SystemNotes);
+        {
+            // The only thing the player asked for was the departure: nothing is left of it ("go to the tannery", once there).
+            if (answer.Response.Intents is { Count: <= 1 })
+                Session.Remaining.Clear();
+            await Director.NextAdventureSceneAsync(outputs, next, answer.End, call.FollowUp, cancellationToken, answer.SystemNotes, Arrival(answer, next));
+        }
         else if (answer.Change is { End: true } || answer.QuestClosed && answer.End is null)
             await Director.ConcludeAdventureAsync(outputs, call.FollowUp, rewardsGiven: answer.SystemNotes.Count > 0, cancellationToken);
         else if (answer.End is { } end)
@@ -422,6 +427,26 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
             await Keeper.EndSceneAsync(outputs, null, endChapter: false, cancellationToken);
             TellGm(carryOver);
         }
+    }
+
+    /// <summary>Shortest narration taken for an arrival told in full; a shorter one ("You set off.") leaves the scene to present.</summary>
+    private const int ArrivalLength = 200;
+
+    /// <summary>
+    /// The leaving answer when it already told the arrival at the next scene's own place and gave the turn back there (it moves the
+    /// character to that very place and suggests what to do next); null when the scene is still to present.
+    /// </summary>
+    private GmResponse? Arrival(Answer answer, AdventureScene next)
+    {
+        var response = answer.Response;
+        bool generated = next.Id.StartsWith(AdventureActions.GeneratedScenePrefix, StringComparison.Ordinal);
+        if (generated || response.Narration.Length < ArrivalLength || response.Suggestions is not { Count: > 0 })
+            return null;
+        bool there = next.Location is { } own
+            ? response.Actions.Any(a => a.Type == WorldActions.ChangeLocation && a.GetText("location") is { } name && WorldState.SameName(name, own.Name[Language]))
+            : next.Place is { } place && Session.World.CurrentLocation?.Id == place
+                && response.Actions.Any(a => a.Type is WorldActions.ChangeLocation or WorldActions.Travel);
+        return there ? response : null;
     }
 
     /// <summary>

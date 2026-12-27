@@ -1308,6 +1308,20 @@ public static class AdventureActions
             $"{GmPrompts.EngineTag(l)} New scene of the adventure: \"{scene.Title[l]}\". Present it from its notes ({Setup(scene, l)}), without repeating the previous narration or adding what is not in them, then stop where the player has to act (without telling them so). The character has just arrived: they have taken or attempted nothing here yet (a described item stays in place until the player takes it). They are still where the previous narration left them: if that is outside, at a door or at a distance, do not make them go in or come closer, describe what they perceive from there.{already}");
     }
 
+    /// <summary>
+    /// The scene begins with the character already there, told by the answer that left the previous one: the GM reads it with the
+    /// player's next input, and goes on from its own <paramref name="narration"/> (the new scene's transcript does not hold it).
+    /// </summary>
+    public static string SceneReached(AdventureScene scene, Language l, string narration, IReadOnlyList<string> applied)
+    {
+        var already = applied.Count > 0
+            ? l.Pick(" Déjà appliqué, ne le refais pas : ", " Already applied, do not do it again: ") + string.Join(" ; ", applied.Select(a => a.Replace('\n', ' ').TrimEnd('.'))) + "."
+            : "";
+        return l.Pick(
+            $"{GmPrompts.EngineTag(l)} Nouvelle scène de l'aventure : « {scene.Title[l]} ». Tu as déjà raconté l'arrivée : « {narration.Trim()} » Le personnage est exactement là, et le joueur va dire ce qu'il fait. Continue de là selon les notes de la scène, sans raconter l'arrivée de nouveau ; crée les PNJ de la scène (create_npc) quand le personnage les perçoit.{already}",
+            $"{GmPrompts.EngineTag(l)} New scene of the adventure: \"{scene.Title[l]}\". You already told the arrival: \"{narration.Trim()}\" The character is exactly there, and the player is about to say what they do. Go on from there with the scene's notes, without telling the arrival again; create the scene's NPCs (create_npc) when the character perceives them.{already}");
+    }
+
     /// <summary>"change_location « Auberge du Saule Penché », create_npc pour les PNJ présents, que ta narration montre".</summary>
     internal static string Setup(AdventureScene scene, Language l)
     {

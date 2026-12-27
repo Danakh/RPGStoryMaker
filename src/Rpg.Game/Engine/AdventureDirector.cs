@@ -46,8 +46,10 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
     /// </summary>
     /// <param name="applied">What the leaving answer applied (money, items, XP…): the new scene's transcript does not show it,
     /// so the GM is told, lest it grant the same rewards again.</param>
+    /// <param name="arrival">The leaving answer when it already told the arrival at the scene's place: the player acts next. Asked
+    /// to present the scene all the same, the GM moved the character on without them (into the lair they had stopped in front of).</param>
     public async Task NextAdventureSceneAsync(TurnOutputs outputs, AdventureScene next, GmAction? end, int followUp, CancellationToken cancellationToken,
-        IReadOnlyList<string>? applied = null)
+        IReadOnlyList<string>? applied = null, GmResponse? arrival = null)
     {
         var progress = Session.Adventure!;
         var current = Adventure!.FindScene(progress.SceneId)!;
@@ -70,6 +72,12 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
 
         FollowFrom(next, outputs);
 
+        if (arrival is not null && Arrive(outputs, next, arrival))
+        {
+            TellGm(AdventureActions.SceneReached(next, Language, arrival.Narration, applied ?? []));
+            return;
+        }
+
         var start = AdventureActions.SceneStart(next, Language, applied ?? []);
         if (Session.Remaining.Count > 0)
             start += GmPrompts.StillWanted(Language, Session.Remaining);
@@ -81,6 +89,27 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
             return;
         // Medium quality: the scene's text may say it starts later (« le matin », after a siege at night): the answer says when.
         await Applier.GmStepAsync(outputs, new GmCall(Opening: Medium ? Opening.Scene : Opening.None, FollowUp: followUp + 1), cancellationToken);
+    }
+
+    /// <summary>
+    /// Puts the character in the scene's own place, with the move of the answer that told the arrival (held back until the scene
+    /// changed); a place of the world was reached already. False when the move is refused: the GM presents the scene.
+    /// </summary>
+    private bool Arrive(TurnOutputs outputs, AdventureScene next, GmResponse arrival)
+    {
+        if (next.Location is not { } own)
+            return true;
+        var told = arrival.Actions.First(a => a.Type == WorldActions.ChangeLocation && a.GetText("location") is { } name && WorldState.SameName(name, own.Name[Language]));
+        var move = told.GetText("description") is null && WorldActions.Destination(told, Session.World) is null
+            ? GmAction.Create(WorldActions.ChangeLocation, new { location = own.Name[Language], description = own.Description[Language] })
+            : told;
+        if (Catalog.Apply(move) is not GmActionApplied applied)
+            return false;
+        outputs.Note(applied.Note);
+        Log(new ActionApplied(move.Type, applied.Note) { Action = move });
+        if (Perceive() is { } notice && notice != LocalizedText.Empty)
+            outputs.Note(notice);
+        return true;
     }
 
     /// <summary>
