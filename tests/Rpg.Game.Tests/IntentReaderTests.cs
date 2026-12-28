@@ -50,23 +50,25 @@ public class IntentReaderTests
     }
 
     [Fact]
-    public async Task AKind_SilencesWhatTheWordsWouldHaveSaid()
+    public async Task AnotherKind_AsksForNothing()
     {
-        const string input = "Je pose le calice devant mes yeux pour mieux le regarder.";
+        var (engine, _) = await Play(read: true, "Je pose le calice devant mes yeux pour mieux le regarder.",
+            PutsItDown, """{ "intents": [{ "text": "examiner le calice", "kind": "search" }] }""");
 
-        var (byWords, _) = await Play(read: false, input, PutsItDown, Kept);
-        Assert.Single(byWords.Session.Log.OfType<GmAnswerRejected>());
-
-        var (byKinds, _) = await Play(read: true, input, PutsItDown, """{ "intents": [{ "text": "examiner le calice", "kind": "search" }] }""");
-        Assert.Empty(byKinds.Session.Log.OfType<GmAnswerRejected>());
+        Assert.Empty(engine.Session.Log.OfType<GmAnswerRejected>());
     }
 
+    /// <summary>Not asked for, or not understood: nothing is guessed from the player's words.</summary>
     [Fact]
-    public async Task AnUnreadableAnswer_LeavesTheNetsToTheWords()
+    public async Task WithoutTheKinds_TheNetsStayQuiet()
     {
-        var (engine, _) = await Play(read: true, "Je pose le calice sur l'autel.", PutsItDown, "Je ne sais pas.", Kept);
+        const string input = "Je pose le calice sur l'autel.";
 
-        Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>());
+        var (unread, _) = await Play(read: false, input, PutsItDown);
+        Assert.Empty(unread.Session.Log.OfType<GmAnswerRejected>());
+
+        var (unreadable, _) = await Play(read: true, input, PutsItDown, "Je ne sais pas.");
+        Assert.Empty(unreadable.Session.Log.OfType<GmAnswerRejected>());
     }
 
     [Fact]
@@ -99,5 +101,25 @@ public class IntentReaderTests
         // The player's character acts unless a companion is named.
         Assert.Equal([new GmIntent("allumer la lampe", GmIntent.Use, "Mira Vell"), new GmIntent("descendre", GmIntent.Go)],
             IntentReader.Parse("""{ "intents": [{ "by": "Mira Vell", "text": "allumer la lampe", "kind": "use" }, { "by": "Ana", "text": "descendre", "kind": "go" }] }""", party));
+    }
+
+    /// <summary>What the player tells a companion to do is that companion's deed, whoever the model says acts.</summary>
+    [Theory]
+    [InlineData("demander à Mira d'allumer sa lampe", "talk", "use", GmIntent.Use, "Mira Vell")]
+    [InlineData("dire à Mira de donner sa corde à Bran", "talk", "give", GmIntent.Give, "Mira Vell")]
+    [InlineData("demander à Bran de passer sa corde à Mira", "talk", "give", GmIntent.Give, "Bran")]
+    [InlineData("demander à Mira où est sa lampe", "talk", "none", GmIntent.Talk, null)]
+    // Someone who is not a companion.
+    [InlineData("demander à Hobb d'allumer une torche", "talk", "use", GmIntent.Talk, null)]
+    // Only words said to someone are an order.
+    [InlineData("lancer Soins sur Mira", "cast", "cast", GmIntent.Cast, null)]
+    public void AnOrderToACompanion_IsTheirDeed(string text, string kind, string order, string expected, string? by)
+    {
+        string[] party = ["Ana", "Mira Vell", "Bran"];
+
+        Assert.Equal([new GmIntent(text, expected, by)],
+            IntentReader.Parse($$"""{ "intents": [{ "by": "Ana", "text": "{{text}}", "kind": "{{kind}}", "order": "{{order}}" }] }""", party));
+        Assert.Contains("\"order\"", IntentReader.Schema(party).Schema.GetRawText());
+        Assert.DoesNotContain("\"order\"", IntentReader.Schema(["Ana"]).Schema.GetRawText());
     }
 }

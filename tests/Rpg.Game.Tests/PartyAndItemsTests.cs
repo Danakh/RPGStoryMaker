@@ -150,28 +150,21 @@ public class PartyAndItemsTests
         IReadOnlyList<LocalizedText> carried = [LocalizedText.Invariant("Calice d'argent")];
         GmResponse Answer(string narration, IReadOnlyList<string>? remaining = null) => new(narration, []) { Remaining = remaining };
 
-        var put = ContinuityChecks.Missed("Je replace le calice sur l'autel.", Answer("Vous le posez."), [], world, carried);
-        Assert.StartsWith("le joueur se sépare de « Calice d'argent »", put?.French);
-        Assert.Null(ContinuityChecks.Missed("Je replace le calice sur l'autel.", Answer("Vous le posez."),
+        IReadOnlyList<GmIntent> put = [new("replacer le calice sur l'autel", GmIntent.Give)];
+        Assert.StartsWith("le joueur se sépare de « Calice d'argent »", ContinuityChecks.Missed(put, Answer("Vous le posez."), [], world, carried)?.French);
+        Assert.Null(ContinuityChecks.Missed(put, Answer("Vous le posez."),
             [Action(WorldActions.LeaveItem, new { item = "Calice d'argent", quantity = 1, where = "" })], world, carried));
-        Assert.Null(ContinuityChecks.Missed("Je replace le calice sur l'autel.", Answer("…", ["replacer le calice"]), [], world, carried));
-        Assert.Null(ContinuityChecks.Missed("Je regarde le calice.", Answer("Il brille."), [], world, carried));
-        // The container something is taken out of is not put down ("une ration dans votre sac").
-        IReadOnlyList<LocalizedText> pack = [new LocalizedText("Sac à dos", "Backpack"), new LocalizedText("Rations", "Rations")];
-        Assert.Null(ContinuityChecks.Missed("Je prends une ration dans mon sac pour la poser à l'entrée.", Answer("Vous la posez."), [GmAction.Create("drop_item", new { item = "Rations" })], world, pack));
-        Assert.NotNull(ContinuityChecks.Missed("Je pose mon sac à l'entrée.", Answer("Vous le posez."), [], world, pack));
-        // A question or a request to someone, an item named after an NPC, an idiom (automatic games with Claude Haiku, 2026-11-21).
-        IReadOnlyList<LocalizedText> kit = [new LocalizedText("Chausse-trappes", "Caltrops"), new LocalizedText("Lettre pour Tobie", "Letter for Tobie"), new LocalizedText("Outils de voleur", "Thieves' Tools")];
-        Assert.Null(ContinuityChecks.Missed("Ask Thorin where he would lay the caltrops.", Answer("He points."), [], world, kit));
-        Assert.Null(ContinuityChecks.Missed("Give Tobie the names you remember.", Answer("He listens."), [], world, kit));
-        Assert.Null(ContinuityChecks.Missed("Set to work on the lock with your Thieves' Tools.", Answer("Click."), [], world, kit));
-        Assert.NotNull(ContinuityChecks.Missed("I lay the caltrops across the path.", Answer("Done."), [], world, kit));
-        // "set" names no Gaming Set when the player sets out.
-        Assert.Null(ContinuityChecks.Missed("I set out: The Mistmere Market.", Answer("You walk."), [], world, [new LocalizedText("Jeu (dés)", "Gaming Set (Dice)")]));
-        Assert.NotNull(ContinuityChecks.Missed("I set the dice on the table.", Answer("You play."), [], world, [new LocalizedText("Jeu (dés)", "Gaming Set (Dice)")]));
+        Assert.Null(ContinuityChecks.Missed(put, Answer("…", ["replacer le calice"]), [], world, carried));
+        Assert.Null(ContinuityChecks.Missed([new("regarder le calice", GmIntent.Search)], Answer("Il brille."), [], world, carried));
+        // An item named after an NPC, whom the player gives something else.
+        IReadOnlyList<LocalizedText> kit = [new LocalizedText("Lettre pour Tobie", "Letter for Tobie")];
+        Assert.Null(ContinuityChecks.Missed([new("give Tobie the names", GmIntent.Give)], Answer("He listens."), [], world, kit));
 
         world.CurrentLocation!.Items.Add(new PlacedItem("Calice d'argent"));
-        Assert.StartsWith("le joueur reprend « Calice d'argent »", ContinuityChecks.Missed("Je reprends le calice.", Answer("Voilà."), [], world, [])?.French);
+        IReadOnlyList<GmIntent> taken = [new("reprendre le calice", GmIntent.Take)];
+        Assert.StartsWith("le joueur reprend « Calice d'argent »", ContinuityChecks.Missed(taken, Answer("Voilà."), [], world, [])?.French);
+        // Kinds not known: nothing is guessed from the words.
+        Assert.Null(ContinuityChecks.Missed(null, Answer("Voilà."), [], world, carried));
     }
 
     /// <summary>
@@ -189,32 +182,31 @@ public class PartyAndItemsTests
         var npc = world.FindNpc("Tobie")!;
         (npc.Met, npc.Following) = (true, following);
 
-        Assert.Null(ContinuityChecks.Missed(input, new GmResponse(narration, []), [], world, []));
+        Assert.Null(ContinuityChecks.Missed([new(input, GmIntent.Other)], new GmResponse(narration, []), [], world, []));
     }
 
-    /// <summary>With the kinds of the intents, an item given or taken is not looked for in the words of the input.</summary>
+    /// <summary>An item given or taken is looked for in the intents of that kind only.</summary>
     [Fact]
     public void AnItemGivenOrTaken_IsReadInTheKindsOfTheIntents()
     {
         var world = NewWorld();
         IReadOnlyList<LocalizedText> carried = [new("Médaille d'argent", "Silver Medal"), new("Calice d'argent", "Silver Chalice"), new("Registre du sceau", "Register of the Seal")];
-        LocalizedText? Check(string input, string text, string kind, params GmAction[] actions) =>
-            ContinuityChecks.Missed(input, new GmResponse("…", actions), actions, world, carried, intents: [new(text, kind)]);
+        LocalizedText? Check(string text, string kind, params GmAction[] actions) =>
+            ContinuityChecks.Missed([new(text, kind)], new GmResponse("…", actions), actions, world, carried);
 
         // The item named best, not the first one sharing a word.
-        Assert.Contains("\"Silver Chalice\"", Check("Put the silver chalice back on the altar", "put the silver chalice back", GmIntent.Give)?.English);
-        Assert.Contains("\"Silver Chalice\"", Check("I let the chalice slip into the well", "let the chalice fall", GmIntent.Give)?.English);
-        Assert.Null(Check("Put the silver chalice back on the altar", "put the silver chalice back", GmIntent.Give,
+        Assert.Contains("\"Silver Chalice\"", Check("put the silver chalice back", GmIntent.Give)?.English);
+        Assert.Contains("\"Silver Chalice\"", Check("let the chalice fall", GmIntent.Give)?.English);
+        Assert.Null(Check("put the silver chalice back", GmIntent.Give,
             Action(WorldActions.LeaveItem, new { item = "Silver Chalice", quantity = 1, where = "" })));
-        // Sentences of saved games the words took for a gift.
-        Assert.Null(Check("Step closer to the broken seal to place the key", "look at the seal", GmIntent.Search));
-        Assert.Null(Check("Show the silver medal on your chest, set to be taken for a follower", "show the medal", GmIntent.Talk));
+        Assert.Null(Check("look at the seal", GmIntent.Search));
+        Assert.Null(Check("show the medal", GmIntent.Talk));
         // Nothing carried is named: nothing to say.
-        Assert.Null(Check("Give the sergeant the watchword", "give the watchword", GmIntent.Give));
+        Assert.Null(Check("give the watchword", GmIntent.Give));
 
         world.CurrentLocation!.Items.Add(new PlacedItem("Lanterne de cuivre"));
-        Assert.StartsWith("le joueur reprend « Lanterne de cuivre »", Check("La lanterne me servira encore.", "emporter la lanterne", GmIntent.Take)?.French);
-        Assert.Null(Check("Je prends le temps de regarder la lanterne.", "regarder la lanterne", GmIntent.Search));
+        Assert.StartsWith("le joueur reprend « Lanterne de cuivre »", Check("emporter la lanterne", GmIntent.Take)?.French);
+        Assert.Null(Check("regarder la lanterne", GmIntent.Search));
     }
 
     [Fact]
@@ -223,11 +215,11 @@ public class PartyAndItemsTests
         IReadOnlyList<LocalizedText> carried = [LocalizedText.Invariant("Calice d'argent")];
         var answer = new GmResponse("Vous descendez et posez le calice sur l'autel.", []);
 
-        var remark = ContinuityChecks.Missed("Je descends dans la crypte pour rendre le calice.", answer, [], NewWorld(), carried, leaving: true);
+        var remark = ContinuityChecks.Missed([new("rendre le calice", GmIntent.Give)], answer, [], NewWorld(), carried, leaving: true);
 
         Assert.StartsWith("le joueur veut se séparer de « Calice d'argent », mais ta réponse emmène le personnage ailleurs", remark?.French);
         Assert.Contains("« remaining »", remark!.French);
-        Assert.Null(ContinuityChecks.Missed("Je descends dans la crypte pour rendre le calice.", answer with { Remaining = ["poser le calice sur l'autel"] },
+        Assert.Null(ContinuityChecks.Missed([new("rendre le calice", GmIntent.Give)], answer with { Remaining = ["poser le calice sur l'autel"] },
             [], NewWorld(), carried, leaving: true));
     }
 
@@ -238,15 +230,15 @@ public class PartyAndItemsTests
         world.FindLocation("Crypte")!.Items.Add(new PlacedItem("Calice d'argent", Spot: "sur l'autel"));
         GmResponse Answer(string narration) => new(narration, []);
 
-        var found = ContinuityChecks.Missed("Je cherche le calice.", Answer("Sous une niche, vous le retirez avec précaution : c'est le calice d'argent cabossé."), [], world, []);
+        var found = ContinuityChecks.Missed([], Answer("Sous une niche, vous le retirez avec précaution : c'est le calice d'argent cabossé."), [], world, []);
 
         Assert.StartsWith("« Calice d'argent » est resté à Crypte (sur l'autel) et le personnage ne l'a pas", found?.French);
         // Only mentioned, carried anyway, or one of the same kind lies here: nothing to say.
-        Assert.Null(ContinuityChecks.Missed("Je pense au calice.", Answer("Le calice d'argent est resté dans la crypte, sur l'autel."), [], world, []));
-        Assert.Null(ContinuityChecks.Missed("Je cherche le calice.", Answer("Vous trouvez le calice d'argent dans votre sac."), [], world,
+        Assert.Null(ContinuityChecks.Missed([], Answer("Le calice d'argent est resté dans la crypte, sur l'autel."), [], world, []));
+        Assert.Null(ContinuityChecks.Missed([], Answer("Vous trouvez le calice d'argent dans votre sac."), [], world,
             [LocalizedText.Invariant("Calice d'argent")]));
         world.CurrentLocation!.Items.Add(new PlacedItem("Calice d'argent"));
-        Assert.Null(ContinuityChecks.Missed("Je ramasse le calice.", Answer("Vous trouvez le calice d'argent."),
+        Assert.Null(ContinuityChecks.Missed([], Answer("Vous trouvez le calice d'argent."),
             [Action(WorldActions.PickUpItem, new { item = "Calice d'argent", quantity = 1 })], world, []));
     }
 
@@ -258,9 +250,10 @@ public class PartyAndItemsTests
         var provider = new ScriptedProvider([
             Gm("Une crypte.", new { type = "change_location", location = "Crypte", description = "Un autel nu.", light = "inchangée" }),
             Gm("Vous posez le calice sur l'autel."),
+            """{ "intents": [{ "text": "poser le calice sur l'autel", "kind": "give" }] }""",
             Gm("Vous posez le calice sur l'autel.", new { type = "leave_item", item = "Calice d'argent", quantity = 1, where = "sur l'autel" }),
         ]);
-        var engine = new GameEngine(session, Rules, provider);
+        var engine = new GameEngine(session, Rules, provider, options: new GameEngineOptions { ReadIntents = true });
 
         await engine.StartAsync();
         var outcome = await engine.PlayAsync("Je pose le calice sur l'autel.");

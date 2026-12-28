@@ -241,12 +241,13 @@ public class PlannedRewardTests
         var provider = new ScriptedProvider([
             Gm("Le camp", "Un loup garde l'autel."),
             Gm("La fin", "Vous prenez le trésor et repartez."),                                             // missed intent (FakeCharacter: "trésor")
+            """{ "intents": [{ "text": "prendre le trésor", "kind": "take" }, { "text": "repartir", "kind": "go" }] }""",
             Gm("La fin", "Vous prenez le trésor et repartez.", null, new { type = "gain_gold", amount = 3 }), // rewards net
             Gm("La fin", "Vous prenez le trésor et repartez.", null, new { type = "gain_gold", amount = 3 }), // sent back: forgone
             "Résumé.",
             Gm("La fin", "Le village vous accueille."),
         ]);
-        var engine = new GameEngine(NewSession(), Rules, provider);
+        var engine = new GameEngine(NewSession(), Rules, provider, options: new GameEngineOptions { ReadIntents = true });
         await engine.StartAsync();
 
         await engine.PlayAsync("Je prends le trésor et je repars.");

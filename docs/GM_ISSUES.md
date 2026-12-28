@@ -132,6 +132,8 @@ One game applies 12 to 19 deeds with the same version: the last two columns do n
 
 Kept: a call for every input. Listing the kinds to the GM brings nothing. Asking only when a net has fired on the words saves nearly all the calls, but keeps the word lists and misses what they miss (2 of the 3 catches of the ordinary cases).
 
+**The word lists deleted** (2026-12-28): the player's verbs for rests, gifts, takings, spells, consumables, lights and departures are not read any more, even when the call fails (the check is then skipped; no call failed in these games). One use was left, orders to a companion, which Qwen4 takes for talk ("asks Thorin to light his torch"). 26 inputs written for it, half French: 19 right as it was; 23 with the text rewritten around who acts; **25 with a field `order`**, the kind of what the talk tells a companion to do (counted only when the text names a companion). With the final wording: 25 out of these 26, 22 out of 24 never seen before ("Your torch, Thorin, quickly!" is Thorin handing it over; "leave the lantern by the stairs" is "other"), 8 out of 8 with two companions. One game of `deeds-willowford-en` played with it (seed 31, 24 inputs): 18 deeds out of 19, none wrongly, 9 answers sent back, no fallback, judge 2.67; the two remarks drawn from the kinds (a lamp not lit, a scene left too early) were right.
+
 Seen in the same games: a **potion refused at full hit points** was asked for again by `missedIntent`, in a loop, in 9 games out of 9 (fixed on 2026-12-28: what the engine has just refused is not claimed again).
 
 ### The model declines its own suggestion

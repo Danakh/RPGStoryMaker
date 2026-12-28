@@ -420,12 +420,6 @@ public sealed partial class Srd521PlayerCharacter
         text is null ? null
         : LightStates.Where(s => SameName(text, s.Label.French) || SameName(text, s.Label.English)).Select(s => (LightSourceState?)s.State).FirstOrDefault();
 
-    /// <summary>Words announcing that a light is lit (normalized, either language).</summary>
-    private static readonly HashSet<string> LightingWords = new(StringComparer.Ordinal)
-    {
-        "allume", "allumer", "allumes", "allumez", "rallume", "rallumer", "light", "lights", "kindle", "kindles", "brandis", "brandit",
-    };
-
     /// <summary>
     /// A light source the character owns but does not hold, said to be lit ("j'allume une
     /// torche et je descends"), without a light_source action.

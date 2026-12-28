@@ -61,21 +61,21 @@ public class PartyTests
     public void ACompanionAskedToLightTheirLamp_WithoutAction_IsSentBackWithWhoActs()
     {
         var (hero, _) = Party();
-        var missed = hero.MissedIntent("Mira, allume ta lampe.", [], []);
+        var missed = hero.MissedIntent([new("allumer sa lampe", GmIntent.Use, "Mira")], [], []);
         Assert.NotNull(missed);
         Assert.Contains("light_source", missed.French);
         Assert.Contains("« by » = « Mira »", missed.French);
 
         var byMira = GmAction.Create(Srd521GameRules.LightSource, new { by = "Mira", item = "lampe", state = "allumée en main" });
-        Assert.Null(hero.MissedIntent("Mira, allume ta lampe.", [byMira], []));
-        // The hero has no lamp: their own clause asks nothing.
-        Assert.Null(hero.MissedIntent("J'allume ma lampe et je descends.", [], []));
+        Assert.Null(hero.MissedIntent([new("allumer sa lampe", GmIntent.Use, "Mira")], [byMira], []));
+        // The hero has no lamp: their own intent asks nothing.
+        Assert.Null(hero.MissedIntent([new("allumer ma lampe", GmIntent.Use)], [], []));
     }
 
     [Fact]
     public void ARest_IsNettedWhileACompanionHasSomethingToRecover()
     {
-        Assert.Null(Party().Hero.MissedIntent("Je me repose un peu.", [], []));
-        Assert.NotNull(Party(miraHitPoints: 1).Hero.MissedIntent("Je me repose un peu.", [], []));
+        Assert.Null(Party().Hero.MissedIntent([new("me reposer un peu", GmIntent.Rest)], [], []));
+        Assert.NotNull(Party(miraHitPoints: 1).Hero.MissedIntent([new("me reposer un peu", GmIntent.Rest)], [], []));
     }
 }

@@ -199,14 +199,14 @@ public class SpellActionTests
     // ───── MissedIntent: a spell announced in the player's input but forgotten by the GM ─────
 
     [Theory]
-    [InlineData("Je lance Bénédiction et je descends dans la crypte.")]
-    [InlineData("je jette un sort de benediction puis j'avance")]
-    [InlineData("I cast Bless and walk down into the crypt.")]
-    public void ASpellAnnouncedWithAMove_ButNotCast_IsReported(string input)
+    [InlineData("lancer Bénédiction")]
+    [InlineData("jeter un sort de benediction")]
+    [InlineData("cast Bless")]
+    public void ASpellAnnouncedWithAMove_ButNotCast_IsReported(string text)
     {
         var mira = Character(Mira());
 
-        var missed = mira.MissedIntent(input, [GmAction.Create("change_location", new { location = "Crypte", description = "" })], []);
+        var missed = mira.MissedIntent([new(text, GmIntent.Cast), new("descendre dans la crypte", GmIntent.Go)], [GmAction.Create("change_location", new { location = "Crypte", description = "" })], []);
 
         Assert.NotNull(missed);
         Assert.Contains("« Bénédiction »", missed.French);
@@ -217,55 +217,19 @@ public class SpellActionTests
     public void SleepingTakenAsAShortRest_IsReported()
     {
         var mira = Character(Mira());
-        const string input = "Je panse mes blessures et je dors sur place jusqu'au matin.";
+        GmIntent[] intents = [new("panser mes blessures", GmIntent.Rest), new("dormir sur place jusqu'au matin", GmIntent.Sleep)];
 
-        var missed = mira.MissedIntent(input, [GmAction.Create("rest", new { kind = "court" })], []);
+        var missed = mira.MissedIntent(intents, [GmAction.Create("rest", new { kind = "court" })], []);
 
         Assert.Contains("une nuit de sommeil est un repos long", missed!.French);
-        Assert.Null(mira.MissedIntent(input, [GmAction.Create("rest", new { kind = "long" })], []));
-        Assert.Null(mira.MissedIntent("Je panse mes blessures une heure.", [GmAction.Create("rest", new { kind = "court" })], []));
+        Assert.Null(mira.MissedIntent(intents, [GmAction.Create("rest", new { kind = "long" })], []));
+        Assert.Null(mira.MissedIntent([new("panser mes blessures une heure", GmIntent.Rest)], [GmAction.Create("rest", new { kind = "court" })], []));
     }
 
-    [Theory]
-    [InlineData("Je récupère un peu d'énergie avant de repartir.")]
-    [InlineData("Je me repose contre le mur de la crypte.")]
-    [InlineData("Je prends un peu de repos.")]
-    [InlineData("Je panse mes blessures.")]
-    [InlineData("I take a short rest by the fire.")]
-    public void ARestNarratedWithoutTheRestField_IsReported(string input)
-    {
-        var mira = Character(Mira() with { CurrentHitPoints = 1 });
-
-        var missed = mira.MissedIntent(input, [], []);
-
-        Assert.StartsWith("le joueur se repose : choisis la valeur de « rest »", missed?.French);
-        Assert.Null(mira.MissedIntent(input, [GmAction.Create("rest", new { kind = "court" })], []));
-        Assert.Null(mira.MissedIntent(input, [], ["me reposer une heure"]));
-        // Nothing to recover: no remark.
-        Assert.Null(Character(Mira()).MissedIntent(input, [], []));
-    }
-
-    [Theory]
-    [InlineData("Je mange un repas et je vais me coucher. Le lendemain, je vais voir le marchand.")]
-    [InlineData("I eat and go to bed.")]
-    public void ANightNarratedWithoutTheRestField_IsReported_EvenInFullHealth(string input)
-    {
-        var mira = Character(Mira());
-
-        Assert.NotNull(mira.MissedIntent(input, [], []));
-        Assert.Null(mira.MissedIntent(input, [GmAction.Create("rest", new { kind = "long" })], []));
-        Assert.Null(mira.MissedIntent("Je bois une chope avant d'aller dormir.", [], []));
-    }
-
-    [Theory]
-    [InlineData("Je repose le calice sur l'autel pour rendre le repos aux morts.")]
-    [InlineData("Je lance Sommeil sur les gobelins.")]
-    [InlineData("Je récupère le calice.")]
-    [InlineData("I take the rest of the gold.")]
-    public void NoRestAnnounced_IsNotReported(string input)
-    {
-        Assert.Null(Character(Mira() with { CurrentHitPoints = 1 }).MissedIntent(input, [], []));
-    }
+    [Fact]
+    public void ARestNarratedWithoutTheRestField_IsReported() =>
+        Assert.StartsWith("le joueur se repose : choisis la valeur de « rest »",
+            Character(Mira() with { CurrentHitPoints = 1 }).MissedIntent([new("me reposer contre le mur de la crypte", GmIntent.Rest)], [], [])?.French);
 
     [Fact]
     public void AfterALostFight_TheGmCannotAwardTheFoesXp()
@@ -300,34 +264,32 @@ public class SpellActionTests
     public void ASpellCastByTheAnswer_OrLeftForLater_OrAFight_IsNotReported()
     {
         var mira = Character(Mira());
-        const string input = "Je lance Bénédiction et je descends dans la crypte.";
+        GmIntent[] cast = [new("lancer Bénédiction", GmIntent.Cast)];
 
-        Assert.Null(mira.MissedIntent(input, [Cast("Bénédiction")], []));
-        Assert.Null(mira.MissedIntent(input, [Cast("Bless")], []));
-        Assert.Null(mira.MissedIntent(input, [], ["lancer bénédiction"]));
-        Assert.Null(mira.MissedIntent(input, [GmAction.Create(Srd521GameRules.StartCombat, new { monster = "Gobelin", count = 1, distance = "proche" })], []));
+        Assert.Null(mira.MissedIntent(cast, [Cast("Bénédiction")], []));
+        Assert.Null(mira.MissedIntent(cast, [Cast("Bless")], []));
+        Assert.Null(mira.MissedIntent(cast, [], ["lancer bénédiction"]));
+        Assert.Null(mira.MissedIntent(cast, [GmAction.Create(Srd521GameRules.StartCombat, new { monster = "Gobelin", count = 1, distance = "proche" })], []));
     }
 
     [Theory]
-    // No casting word: the name is an ordinary word here.
-    [InlineData("Je me dirige vers la lumière.")]
     // A spell the character does not know.
-    [InlineData("Je lance Armure du mage.")]
+    [InlineData("lancer Armure du mage")]
     // Part of a name only.
-    [InlineData("Je lance un mot à Bob.")]
-    public void NoKnownSpellAnnounced_IsNotReported(string input)
+    [InlineData("lancer un mot à Bob")]
+    public void NoKnownSpellAnnounced_IsNotReported(string text)
     {
-        Assert.Null(Character(Mira()).MissedIntent(input, [], []));
+        Assert.Null(Character(Mira()).MissedIntent([new(text, GmIntent.Cast)], [], []));
     }
 
     [Fact]
     public void AnItemNamedAfterASpell_IsNotACasting()
     {
         var mira = Character(Mira());
-        // Mira knows Cure Wounds (« Soins »): the same input with the spell itself is reported.
-        Assert.NotNull(mira.MissedIntent("Je lance Soins puis je jette l'eau bénite sur le zombi.", [], []));
+        // Mira knows Cure Wounds (« Soins »): the spell itself is reported.
+        Assert.NotNull(mira.MissedIntent([new("lancer Soins", GmIntent.Cast)], [], []));
 
-        Assert.Null(mira.MissedIntent("Je bois ma potion de soins puis je jette l'eau bénite sur le zombi.", [], []));
-        Assert.Null(mira.MissedIntent("Je lance une fiole de soins à Bran.", [], []));
+        // A throw, taken for a casting.
+        Assert.Null(mira.MissedIntent([new("lancer une fiole de soins à Bran", GmIntent.Cast)], [], []));
     }
 }

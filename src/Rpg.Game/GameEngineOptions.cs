@@ -36,9 +36,9 @@ public sealed record GameEngineOptions
     public bool CheckSceneRewards { get; init; }
     /// <summary>
     /// Before the nets look at an answer to the player, a short extra call has the GM's model sort what the player attempts by kind
-    /// (<see cref="Rules.GmIntent"/>), so that they read no verbs for rests, items given or taken, spells, consumables, lights and
-    /// departures. Off here, for scripted answers; the applications turn it on with a real model. Off, or when that call fails:
-    /// they read the words.
+    /// (<see cref="Rules.GmIntent"/>): rests, items given or taken, spells, consumables, lights and departures, compared with what
+    /// the answer does. Off here, for scripted answers; the applications turn it on with a real model. Off, or when that call
+    /// fails, nothing is looked for: the verbs of the input are never read.
     /// </summary>
     public bool ReadIntents { get; init; }
     /// <summary>

@@ -285,13 +285,14 @@ public class LightTests
     public void LightingATorch_ForgottenByTheGm_IsPointedOut()
     {
         var mira = Character(Mira());
-        var missed = mira.MissedIntent("J'allume une torche et je descends l'escalier.", [], []);
+        GmIntent[] light = [new("allumer une torche", GmIntent.Use), new("descendre l'escalier", GmIntent.Go)];
+        var missed = mira.MissedIntent(light, [], []);
         Assert.Contains("light_source", missed!.French);
-        Assert.Null(mira.MissedIntent("J'allume une torche et je descends l'escalier.", [LightSource("torche", "allumée en main")], []));
-        Assert.Null(mira.MissedIntent("Je descends l'escalier.", [], []));
+        Assert.Null(mira.MissedIntent(light, [LightSource("torche", "allumée en main")], []));
+        Assert.Null(mira.MissedIntent([new("descendre l'escalier", GmIntent.Go)], [], []));
         // A torch already burns in hand, others in the pack: "I light my torch" again forgets nothing (Claude Haiku's bench, 2026-11-20).
         Assert.IsType<GmActionApplied>(mira.Apply(LightSource("torche", "allumée en main")));
-        Assert.Null(mira.MissedIntent("J'allume une torche et je descends l'escalier.", [], []));
+        Assert.Null(mira.MissedIntent(light, [], []));
     }
 
     [Fact]

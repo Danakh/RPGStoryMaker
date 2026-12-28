@@ -690,9 +690,9 @@ public class RemainingIntentsTests
 {
     private static readonly FakeRules Rules = new();
 
-    private static GameEngine Engine(ScriptedProvider provider) => new(
+    private static GameEngine Engine(ScriptedProvider provider, GameEngineOptions? options = null) => new(
         GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.French, seed: 7),
-        Rules, provider);
+        Rules, provider, options: options);
 
     private static string Gm(string[] intents, string narration, string[] remaining, params object[] actions) =>
         JsonSerializer.Serialize(new { intents, narration, actions, remaining });
@@ -749,14 +749,14 @@ public class RemainingIntentsTests
     public async Task APartOfTheInputTheSystemSeesForgotten_IsSentBackOnce_AndTheGmMayKeepItsAnswer()
     {
         var forgetful = Gm(["prendre le trésor", "sortir"], "Vous sortez.", []);
-        var provider = new ScriptedProvider([Gm([], "Une salle.", []), forgetful, forgetful]);
-        var engine = Engine(provider);
+        var provider = new ScriptedProvider([Gm([], "Une salle.", []), forgetful, """{ "intents": [{ "text": "prendre le trésor", "kind": "take" }, { "text": "sortir", "kind": "go" }] }""", forgetful]);
+        var engine = Engine(provider, new GameEngineOptions { ReadIntents = true });
         await engine.StartAsync();
 
         var outcome = await engine.PlayAsync("Je prends le trésor et je sors.");
 
-        Assert.Equal(3, provider.Requests.Count);
-        Assert.Contains("le joueur prend le trésor : gain_gold", provider.Requests[2].Messages[^1].Content);
+        Assert.Equal(4, provider.Requests.Count);
+        Assert.Contains("le joueur prend le trésor : gain_gold", provider.Requests[3].Messages[^1].Content);
         Assert.Equal("Vous sortez.", outcome.Outputs[0].Text.French);
         Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>());
     }
@@ -767,13 +767,14 @@ public class RemainingIntentsTests
         var provider = new ScriptedProvider([
             Gm([], "Une salle.", []),
             Gm(["sortir", "prendre le trésor"], "Vous sortez.", ["prendre le trésor"]),
+            """{ "intents": [{ "text": "prendre le trésor", "kind": "take" }, { "text": "sortir", "kind": "go" }] }""",
         ]);
-        var engine = Engine(provider);
+        var engine = Engine(provider, new GameEngineOptions { ReadIntents = true });
         await engine.StartAsync();
 
         var outcome = await engine.PlayAsync("Je sors puis je prends le trésor.");
 
-        Assert.Equal(2, provider.Requests.Count);
+        Assert.Equal(3, provider.Requests.Count);
         Assert.Equal(["prendre le trésor"], outcome.Remaining);
     }
 

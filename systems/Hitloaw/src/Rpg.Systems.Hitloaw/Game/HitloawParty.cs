@@ -240,10 +240,9 @@ public sealed partial class HitloawParty : IPartyRules
     public IReadOnlyList<LocalizedText> SuggestedInputs => Living.Any(c => c.Stats.HitPoints * 2 < c.Stats.MaxHitPoints) && CanPause
         ? [new("Je fais une pause d'une heure pour souffler et panser les blessures.", "I take a one-hour pause to catch my breath and tend the wounds.")] : [];
 
-    public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmIntent>? intents = null,
-        IReadOnlyList<GmAction>? refused = null)
+    public LocalizedText? MissedIntent(IReadOnlyList<GmIntent> intents, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmAction>? refused = null)
     {
-        var missed = RestIntent.Missed(playerInput, intents, actions, remaining,
+        var missed = RestIntent.Missed(intents, actions, remaining,
             isNight: a => HitloawGameRules.ParseRest(a.GetText("kind")) is { } kind ? kind != RestKind.Pause : null, recovers: Worn && CanPause);
         return missed switch
         {

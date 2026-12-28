@@ -315,13 +315,6 @@ public sealed partial class Srd521PlayerCharacter
     private string? ItemEffectsText(Language l) => Sheet.ItemEffects.Count == 0 ? null
         : l.Pick("Effets d’objets : ", "Item effects: ") + string.Join(", ", Sheet.ItemEffects.Select(e => ItemEffectName(e)[l])) + ".";
 
-    /// <summary>Words of a player using an item ("je bois ma potion", "I drink the antitoxin").</summary>
-    private static readonly HashSet<string> UseWords = new(StringComparer.Ordinal)
-    {
-        "bois", "boit", "boire", "buvons", "bu", "avale", "avaler", "utilise", "utiliser", "applique", "appliquer", "enduis", "enduit", "enduire",
-        "mange", "manger", "drink", "drinks", "quaff", "quaffs", "gulp", "use", "uses", "apply", "applies", "coat", "coats", "eat", "eats",
-    };
-
     /// <summary>
     /// A carried consumable (potion, Antitoxin, poison, Healer's Kit) the player uses in their input ("je bois ma potion")
     /// with neither use_item nor a place in "remaining": the potion is otherwise narrated without its effect. A fight started

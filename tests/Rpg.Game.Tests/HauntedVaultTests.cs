@@ -59,10 +59,14 @@ public class HauntedVaultTests
         var session = GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))),
             Language.French, seed: 7, adventure: Sample);
         var provider = new ScriptedProvider([Gm(Vault, "Aliénor Dormoy se tient dans le caveau.", "aucun", new { type = "change_location", location = "Le caveau sous la maison", description = "Une voûte basse." }, Meeting), .. answers]);
-        var engine = new GameEngine(session, Rules, provider);
+        // The kinds are asked for in the tests that give them.
+        var engine = new GameEngine(session, Rules, provider, options: new GameEngineOptions { ReadIntents = answers.Any(a => a.StartsWith("""{ "intents": """)) });
         await engine.StartAsync();
         return (engine, provider);
     }
+
+    /// <summary>What the model answers when asked for the kinds of the player's input.</summary>
+    private static string Sorted(string text, string kind) => $$"""{ "intents": [{ "text": "{{text}}", "kind": "{{kind}}" }] }""";
 
     private static IEnumerable<string> Nets(GameEngine engine) => engine.Session.Log.OfType<GmAnswerRejected>().SelectMany(r => r.Nets);
 
@@ -72,7 +76,7 @@ public class HauntedVaultTests
     [Fact]
     public async Task ExaminingBeforeLeaving_KeepsTheCharacterThere()
     {
-        var (engine, _) = await InTheVault(Gm(Morning, Search), Gm(Vault, Search));
+        var (engine, _) = await InTheVault(Gm(Morning, Search), Sorted("examiner les ossements", GmIntent.Search), Gm(Vault, Search));
 
         await engine.PlayAsync("Examiner les ossements et la terre remuée avant de partir");
 
@@ -83,7 +87,7 @@ public class HauntedVaultTests
     [Fact]
     public async Task AnEarlySceneChange_SentAgain_IsAccepted()
     {
-        var (engine, _) = await InTheVault(Gm(Morning, Search), Gm(Morning, Search), "Résumé.", Gm(Morning, "Le village s'éveille."));
+        var (engine, _) = await InTheVault(Gm(Morning, Search), Sorted("examiner les ossements", GmIntent.Search), Gm(Morning, Search), "Résumé.", Gm(Morning, "Le village s'éveille."));
         // The reward is lost to the fight: nothing else to ask when leaving.
         engine.Session.Adventure!.Used.Add(AdventureProgress.FightKey("cellar", 0));
 
@@ -93,49 +97,33 @@ public class HauntedVaultTests
         Assert.Equal("reckoning", engine.Session.Adventure!.SceneId);
     }
 
-    [Theory]
-    [InlineData("Retourner voir Mère Tanaisie", false)]
-    [InlineData("Parler à Mère Tanaisie", false)]              // named by the exit's condition
-    [InlineData("J'attends que vienne le matin", false)]       // named by the exit's title
-    [InlineData("Je quitte la maison", false)]
-    [InlineData("Je descends", false)]
-    [InlineData("Avant de partir, je fouille les niches", true)]
-    [InlineData("Search the niches before heading back", true)]
-    [InlineData("Je fouille les niches, puis je pars", false)]
-    [InlineData("Avant de fouiller les niches, je pars", false)]
-    public void OnlyAnInputThatStays_MakesASceneChangeEarly(string input, bool early)
-    {
-        var answer = new GmResponse(Search, []) { Scene = Morning };
-
-        Assert.Equal(early, AdventureActions.EarlySceneChange(Sample, AdventureProgress.Start(Sample), answer, input) is not null);
-    }
-
     [Fact]
     public void ANarrationThatTakesTheCharacterAway_IsNotEarly() =>
         Assert.Null(AdventureActions.EarlySceneChange(Sample, AdventureProgress.Start(Sample),
-            new GmResponse("La maison s'apaise. Vous remontez, puis vous sortez dans l'aube.", []) { Scene = Morning }, "Je souffle la bougie"));
+            new GmResponse("La maison s'apaise. Vous remontez, puis vous sortez dans l'aube.", []) { Scene = Morning }, "Je souffle la bougie", [new("souffler la bougie", GmIntent.Other)]));
 
     [Theory]
-    [InlineData("Ramasser les pièces", true)]
-    [InlineData("Je prends les pièces", true)]
-    [InlineData("I take the coins", true)]
-    [InlineData("Je prends la route", false)]
-    [InlineData("Je prends l'escalier", false)]
-    [InlineData("Je ramasse les pièces et je rentre au village", false)]
-    [InlineData("Je ramasse les pièces, puis je pars", false)]
-    public void ADepartureThePlayerDidNotAskFor_IsSentBack_EvenNarrated(string input, bool early)
+    [InlineData(true, GmIntent.Take)]
+    [InlineData(true, GmIntent.Search, GmIntent.Take)]
+    [InlineData(false, GmIntent.Go)]
+    [InlineData(false, GmIntent.Take, GmIntent.Go)]
+    [InlineData(false, GmIntent.Other)]       // may end the scene: the narration that leaves is the GM's to judge
+    public void ADepartureThePlayerDidNotAskFor_IsSentBack_EvenNarrated(bool early, params string[] kinds)
     {
         var answer = new GmResponse("Vous empochez les pièces. Vous remontez, puis vous sortez dans l'aube.", []) { Scene = Morning };
 
-        Assert.Equal(early, AdventureActions.EarlySceneChange(Sample, AdventureProgress.Start(Sample), answer, input) is not null);
+        Assert.Equal(early, AdventureActions.EarlySceneChange(Sample, AdventureProgress.Start(Sample), answer, "Ramasser les pièces", [.. kinds.Select(k => new GmIntent("ramasser les pièces", k))]) is not null);
     }
 
-    /// <summary>With the kinds of the intents, no verb of the input is read: neither "leaves" nor "takes".</summary>
+    /// <summary>Read in the kinds of the intents, not in the verbs of the input: neither "leaves" nor "takes".</summary>
     [Theory]
     [InlineData("Je mets les voiles", GmIntent.Go, false)]
     [InlineData("Je quitte la statue des yeux et je scrute les niches", GmIntent.Search, true)]
     [InlineData("Les pièces finissent dans ma bourse", GmIntent.Take, true)]
     [InlineData("J'attends que vienne le matin", GmIntent.Other, false)]       // named by the exit's title
+    [InlineData("Parler à Mère Tanaisie", GmIntent.Talk, false)]               // named by the exit's condition
+    [InlineData("Avant de partir, je fouille les niches", GmIntent.Search, true)]
+    [InlineData("Search the niches before heading back", GmIntent.Search, true)]
     public void ASceneChange_IsEarly_WhenNoIntentLeaves(string input, string kind, bool early)
     {
         var answer = new GmResponse(Search, []) { Scene = Morning };
@@ -147,7 +135,7 @@ public class HauntedVaultTests
     public async Task PickingUpCoins_DoesNotTakeTheCharacterHome()
     {
         var home = new { type = "change_location", location = "Le village", description = "Des toits dans l'aube." };
-        var (engine, _) = await InTheVault(Gm(Morning, "Vous empochez les pièces, puis vous sortez dans l'aube.", "aucun", home), Gm(Vault, "Les pièces tintent dans votre main."));
+        var (engine, _) = await InTheVault(Gm(Morning, "Vous empochez les pièces, puis vous sortez dans l'aube.", "aucun", home), Sorted("ramasser les pièces", GmIntent.Take), Gm(Vault, "Les pièces tintent dans votre main."));
 
         await engine.PlayAsync("Ramasser les pièces");
 

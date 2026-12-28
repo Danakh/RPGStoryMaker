@@ -96,8 +96,8 @@ public sealed class FakeRules : IGameRules
 
         public LocalizedText Situation => Hero.Situation;
 
-        public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmIntent>? intents = null, IReadOnlyList<GmAction>? refused = null) =>
-            Hero.MissedIntent(playerInput, actions, remaining, intents);
+        public LocalizedText? MissedIntent(IReadOnlyList<GmIntent> intents, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmAction>? refused = null) =>
+            Hero.MissedIntent(intents, actions, remaining, refused);
 
         public LocalizedText? Downtime() => Hero.Downtime();
 
@@ -242,9 +242,9 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
         return new GmActionApplied(new($"+{action.GetInt("amount")} or", $"+{action.GetInt("amount")} gold"));
     }
 
-    /// <summary>"trésor" in the input needs a gain_gold action, or "trésor" in the remaining intents.</summary>
-    public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmIntent>? intents = null, IReadOnlyList<GmAction>? refused = null) =>
-        playerInput.Contains("trésor") && actions.All(a => a.Type != "gain_gold") && !remaining.Any(r => r.Contains("trésor"))
+    /// <summary>"trésor" in an intent needs a gain_gold action, or "trésor" in the remaining intents.</summary>
+    public LocalizedText? MissedIntent(IReadOnlyList<GmIntent> intents, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmAction>? refused = null) =>
+        intents.Any(i => i.Text.Contains("trésor")) && actions.All(a => a.Type != "gain_gold") && !remaining.Any(r => r.Contains("trésor"))
             ? new("le joueur prend le trésor : gain_gold", "the player takes the treasure: gain_gold")
             : null;
 

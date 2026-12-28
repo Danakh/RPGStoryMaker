@@ -22,7 +22,13 @@ internal sealed class IntentReader(GameEngine engine) : EnginePart(engine)
     /// <summary>The latest input read, with its intents: the calls after a roll look at the same input again.</summary>
     private (string Input, IReadOnlyList<GmIntent>? Intents)? _latest;
 
-    /// <summary>The answer's schema: a text and a kind for each intent, and who does it when companions go along.</summary>
+    /// <summary>The value of "order" when the intent tells a companion to do nothing.</summary>
+    private const string NoOrder = "none";
+
+    /// <summary>
+    /// The answer's schema: a text and a kind for each intent; when companions go along, who does it and, for words said to a
+    /// companion, the kind of what they are told to do.
+    /// </summary>
     /// <param name="members">The names of the party's members, the player's character first.</param>
     public static LlmJsonSchema Schema(IReadOnlyList<string> members)
     {
@@ -31,6 +37,8 @@ internal sealed class IntentReader(GameEngine engine) : EnginePart(engine)
             properties["by"] = GmSchema.Enum(members);
         properties["text"] = GmSchema.String();
         properties["kind"] = GmSchema.Enum(GmIntent.Kinds.Select(k => k.Kind));
+        if (members.Count > 1)
+            properties["order"] = GmSchema.Enum([NoOrder, .. GmIntent.Kinds.Select(k => k.Kind)]);
         return new LlmJsonSchema(SchemaName, JsonSerializer.SerializeToElement(new JsonObject
         {
             ["type"] = "object",
@@ -68,13 +76,17 @@ internal sealed class IntentReader(GameEngine engine) : EnginePart(engine)
             text += l.Pick(
                 $"« by » : qui le fait. Le joueur joue {hero} ; avec {hero} : {others}. Un ordre donné à l'un d'eux (« {first}, ouvre la porte ») est une entrée faite par lui ; lui poser une question ou lui demander son avis, c'est « talk », fait par {hero}.",
                 $"\"by\": who does it. The player plays {hero}; with {hero}: {others}. An order given to one of them (\"{first}, open the door\") is an entry done by them; asking them a question or their opinion is \"talk\", done by {hero}.") + "\n";
+            // Qwen4 35B A3B takes most orders for talk, whatever "by" is told to be (trials of 2026-12-27 and 28): it is asked what the talk orders.
+            text += l.Pick(
+                $"« order » : pour un « talk » où {hero} dit à l'un d'eux de faire quelque chose maintenant (« je demande à {first} d'ouvrir la porte »), ce que ce compagnon doit faire, parmi les mêmes sortes. « {NoOrder} » pour tout le reste : une question, un avis, une chose déjà faite, quelqu'un d'autre qu'eux.",
+                $"\"order\": for a \"talk\" in which {hero} tells one of them to do something now (\"I ask {first} to open the door\"), what that companion is to do, among the same kinds. \"{NoOrder}\" for all the rest: a question, an opinion, something already done, someone other than them.") + "\n";
         }
         return text + string.Join("\n", GmIntent.Kinds.Select(k => $"- {k.Kind}: {k.Meaning[l]}"));
     }
 
     /// <summary>
     /// The kinds of what <paramref name="playerInput"/> attempts; null when they are not known (option off, a model that failed
-    /// or answered something else): the nets then read the words. Never blocks the game.
+    /// or answered something else): the nets that look for them then stay quiet. Never blocks the game.
     /// </summary>
     public async Task<IReadOnlyList<GmIntent>?> ReadAsync(string playerInput, CancellationToken cancellationToken)
     {
@@ -102,6 +114,20 @@ internal sealed class IntentReader(GameEngine engine) : EnginePart(engine)
     public IReadOnlyList<GmIntent>? OfLatestInput() =>
         _latest is { } latest && Scene.Transcript.LastOrDefault(e => e.Role == TranscriptRole.Player)?.Content == latest.Input ? latest.Intents : null;
 
+    /// <summary>
+    /// An order given to a companion is what they do: the talk becomes a deed of its kind, done by the companion its text names
+    /// first. Naming none ("asks Hobb to light a torch"), it stays talk.
+    /// </summary>
+    private static GmIntent Ordered(GmIntent talk, string kind, IReadOnlyList<string> members)
+    {
+        if (talk.Kind != GmIntent.Talk)
+            return talk;
+        var words = TextKeys.Words(talk.Text).ToList();
+        var companion = members.Skip(1).Select(m => (Name: m, At: TextKeys.Words(m).FirstOrDefault() is { } first ? words.IndexOf(first) : -1))
+            .Where(m => m.At >= 0).OrderBy(m => m.At).Select(m => m.Name).FirstOrDefault();
+        return companion is null ? talk : talk with { Kind = kind, By = companion };
+    }
+
     /// <summary>The intents of an answer; null when it cannot be read, or holds an entry without a text or a known kind.</summary>
     /// <param name="members">The names of the party's members, the player's character first: who may act.</param>
     public static IReadOnlyList<GmIntent>? Parse(string content, IReadOnlyList<string> members)
@@ -114,7 +140,8 @@ internal sealed class IntentReader(GameEngine engine) : EnginePart(engine)
             using var answer = JsonDocument.Parse(content[start..(end + 1)]);
             var intents = answer.RootElement.GetProperty("intents").EnumerateArray()
                 .Select(i => new GmIntent(i.GetProperty("text").GetString()?.Trim() ?? "", i.GetProperty("kind").GetString() ?? "",
-                    i.TryGetProperty("by", out var by) && by.GetString() is { } name ? members.Skip(1).FirstOrDefault(m => WorldState.SameName(m, name)) : null)).ToList();
+                    i.TryGetProperty("by", out var by) && by.GetString() is { } name ? members.Skip(1).FirstOrDefault(m => WorldState.SameName(m, name)) : null) is var intent
+                    && i.TryGetProperty("order", out var order) && order.GetString() is { } told and not NoOrder ? Ordered(intent, told, members) : intent).ToList();
             return intents.Count > 0 && intents.All(i => i.Text.Length > 0 && GmIntent.Kinds.Any(k => k.Kind == i.Kind)) ? intents : null;
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)

@@ -205,11 +205,10 @@ public interface IPartyRules
     /// spell a member knows) that the answer neither handles with <paramref name="actions"/> nor leaves for later in
     /// <paramref name="remaining"/>. Sent back once to the GM as a remark, which may keep its answer. Null when nothing is missing.
     /// </summary>
+    /// <param name="intents">What the player's input attempts, by kind (not asked when it is not known).</param>
     /// <param name="actions">The answer's actions, including those the engine derives from it (planned checks and fights).</param>
-    /// <param name="intents">What the input attempts, by kind: read instead of its words when known (null: not known).</param>
     /// <param name="refused">The actions the engine refused in the GM's earlier tries at this answer: the GM took them out as told, they are not asked for again.</param>
-    LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmIntent>? intents = null,
-        IReadOnlyList<GmAction>? refused = null) => null;
+    LocalizedText? MissedIntent(IReadOnlyList<GmIntent> intents, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmAction>? refused = null) => null;
 
     /// <summary>
     /// Time passes between two adventures of a campaign (days of travel and quiet): the system lets every member recover as its

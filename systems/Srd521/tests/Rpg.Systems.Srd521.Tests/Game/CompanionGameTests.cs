@@ -91,14 +91,13 @@ public class CompanionGameTests
 
         var rest = Assert.Single(hero.SuggestedInputs);
         Assert.Equal("Je prends un repos court pour panser les blessures.", rest.French);
-        // The rule system hears it as a rest, and the rest decision answers it.
-        Assert.NotNull(hero.MissedIntent(rest.French, [], []));
-        Assert.NotNull(hero.MissedIntent(rest.English, [], []));
-        Assert.Null(hero.MissedIntent(rest.French, [Rules.Decisions(Language.French)[0].Choices[1].Action!], []));
+        // The rest decision answers it.
+        Assert.NotNull(hero.MissedIntent([new(rest.French, GmIntent.Rest)], [], []));
+        Assert.Null(hero.MissedIntent([new(rest.French, GmIntent.Rest)], [Rules.Decisions(Language.French)[0].Choices[1].Action!], []));
 
         var spent = (Srd521PlayerCharacter)Rules.CreateCharacter(FightTests.Thorin() with { CurrentHitPoints = 2, ExpendedHitDice = 1 });
         Assert.Equal("I settle down for a night's sleep (long rest).", Assert.Single(spent.SuggestedInputs).English);
-        Assert.NotNull(spent.MissedIntent(spent.SuggestedInputs[0].French, [], []));
+        Assert.NotNull(spent.MissedIntent([new(spent.SuggestedInputs[0].French, GmIntent.Sleep)], [], []));
     }
 
     [Fact]

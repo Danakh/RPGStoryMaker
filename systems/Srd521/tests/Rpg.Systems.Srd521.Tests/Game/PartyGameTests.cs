@@ -373,13 +373,14 @@ public class PartyGameTests
         var session = NewGame();
         var gm = new QueueGm(
             """{ "narration": "Mira pose sa lampe sur la table.", "actions": [] }""",
+            """{ "intents": [ { "by": "Mira", "text": "poser sa lampe sur la table", "kind": "give", "order": "none" } ] }""",
             """{ "narration": "Mira pose sa lampe sur la table.", "actions": [ { "type": "leave_item", "by": "Mira", "item": "Lampe", "quantity": 1, "where": "sur la table" } ] }""");
-        var engine = new GameEngine(session, Rules, gm);
+        var engine = new GameEngine(session, Rules, gm, options: new GameEngineOptions { ReadIntents = true });
 
         await engine.PlayAsync("Mira pose sa lampe sur la table.");
 
-        Assert.Equal(2, gm.Requests.Count);
-        Assert.Contains("Lampe", gm.Requests[1].Messages[^1].Content);
+        Assert.Equal(3, gm.Requests.Count);
+        Assert.Contains("Lampe", gm.Requests[2].Messages[^1].Content);
         Assert.DoesNotContain(Mira(engine).Sheet.Inventory, e => e.ItemId == "lamp");
     }
 }

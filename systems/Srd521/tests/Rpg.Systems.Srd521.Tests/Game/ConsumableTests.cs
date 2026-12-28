@@ -139,25 +139,28 @@ public class ConsumableTests
     public void MissedIntent_APotionDrunkInTheInput_WithoutUseItem()
     {
         var mira = Character(With(SpellActionTests.Mira(), ("potion-of-healing", 1)) with { CurrentHitPoints = 3 });
-        var nudge = mira.MissedIntent("Je bois ma potion et je repars.", [], []);
+        GmIntent[] drink = [new("boire ma potion", GmIntent.Use)];
+        var nudge = mira.MissedIntent(drink, [], []);
         Assert.Contains("use_item", nudge!.French);
-        Assert.Null(mira.MissedIntent("Je bois ma potion et je repars.", [Use("Potion de guérison")], []));
-        Assert.Null(mira.MissedIntent("Je bois ma potion après le combat.", [], ["boire ma potion"]));
-        Assert.Null(mira.MissedIntent("Je regarde ma potion.", [], []));
+        Assert.Null(mira.MissedIntent(drink, [Use("Potion de guérison")], []));
+        Assert.Null(mira.MissedIntent(drink, [], ["boire ma potion"]));
+        Assert.Null(mira.MissedIntent([new("regarder ma potion", GmIntent.Search)], [], []));
     }
 
     [Fact]
     public void MissedIntent_WhatTheEngineRefused_IsNotAskedForAgain()
     {
         var mira = Character(With(SpellActionTests.Mira(), ("potion-of-healing", 1)));
-        Assert.NotNull(mira.MissedIntent("Je bois ma potion.", [], []));
-        Assert.Null(mira.MissedIntent("Je bois ma potion.", [], [], refused: [Use("Potion de guérison")]));
+        GmIntent[] drink = [new("boire ma potion", GmIntent.Use)];
+        Assert.NotNull(mira.MissedIntent(drink, [], []));
+        Assert.Null(mira.MissedIntent(drink, [], [], refused: [Use("Potion de guérison")]));
         // Another item refused, or a fight: the potion is still forgotten.
-        Assert.NotNull(mira.MissedIntent("Je bois ma potion.", [], [], refused: [Use("Antidote"), GmAction.Create(Srd521GameRules.StartCombat, new { })]));
+        Assert.NotNull(mira.MissedIntent(drink, [], [], refused: [Use("Antidote"), GmAction.Create(Srd521GameRules.StartCombat, new { })]));
         // A spell without a slot left.
+        GmIntent[] heal = [new("lancer Soins sur Bob", GmIntent.Cast)];
         var cast = GmAction.Create(Srd521GameRules.CastSpell, new { spell = "Soins" });
-        Assert.NotNull(mira.MissedIntent("Je lance Soins sur Bob.", [], []));
-        Assert.Null(mira.MissedIntent("Je lance Soins sur Bob.", [], [], refused: [cast]));
+        Assert.NotNull(mira.MissedIntent(heal, [], []));
+        Assert.Null(mira.MissedIntent(heal, [], [], refused: [cast]));
     }
 
     /// <summary>

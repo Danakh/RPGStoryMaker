@@ -628,16 +628,16 @@ public static class AdventureActions
     /// An input that only acts on what is at hand (<see cref="ActsOnTheSpot"/>) is protected even from a narration that leaves:
     /// "pick up the coins" had the character walk home.
     /// </summary>
-    /// <param name="intents">What the input attempts, by kind: read instead of its verbs when known.</param>
-    public static LocalizedText? EarlySceneChange(Adventure adventure, AdventureProgress progress, GmResponse response, string input, IReadOnlyList<GmIntent>? intents = null)
+    /// <param name="intents">What the input attempts, by kind.</param>
+    public static LocalizedText? EarlySceneChange(Adventure adventure, AdventureProgress progress, GmResponse response, string input, IReadOnlyList<GmIntent> intents)
     {
         if (progress.Completed || response.Narration.Length == 0 || Resolve(response.Scene, adventure, progress).Next is not { } next
-            || (intents is null ? AnnouncesDeparture(adventure, progress, input) : Departs(intents) || NamesExit(adventure, progress, input)))
+            || Departs(intents) || NamesExit(adventure, progress, input))
             return null;
         var current = adventure.FindScene(progress.SceneId)!;
         var words = Words(WithoutLaterDeparture(input)).ToHashSet(StringComparer.Ordinal);
-        bool onTheSpot = ActsOnTheSpot(input, intents);
-        if (!onTheSpot && (intents is null && (words.Overlaps(ContinuityChecks.MotionWords) || words.Overlaps(SetOutWords)) || TellsTheWay(response.Narration)))
+        bool onTheSpot = ActsOnTheSpot(intents);
+        if (!onTheSpot && TellsTheWay(response.Narration))
             return null;
         var here = Words(current).Concat(new[] { current.Goal.French, current.Goal.English, current.Notes.French, current.Notes.English }.SelectMany(Words))
             .ToHashSet(StringComparer.Ordinal);
@@ -654,47 +654,11 @@ public static class AdventureActions
             $"\"scene\" moves to \"{next.Title[l]}\", while the player still acts here (\"{input}\") and does not say they leave: the character would be taken elsewhere at once, unable to go on. Send the same answer with scene = \"{current.Title[l]}\"; the scene will change when the player leaves. Keep \"{next.Title[l]}\" only if your narration really takes the character there."));
     }
 
-    /// <summary>Verbs of a player who goes somewhere, as an input says them ("Je descends"), beyond <see cref="ContinuityChecks.MotionWords"/>.</summary>
-    private static readonly HashSet<string> SetOutWords = new(StringComparer.Ordinal)
-    {
-        "aller", "vais", "allons", "rendre", "rends", "rejoindre", "descendre", "descends", "monter", "montes", "grimper", "entrer", "sortir", "sors",
-        "avancer", "avancons", "traverser", "suivre", "suis", "gagner", "marcher", "continuer", "continue", "continuons", "accompagner",
-        "accompagne", "travel", "continue", "proceed", "move", "ride", "sail", "accompany",
-    };
-
-    /// <summary>Verbs of a player busy with what is in front of them: they stay, whatever the GM narrates next.</summary>
-    private static readonly HashSet<string> OnTheSpotWords = new(StringComparer.Ordinal)
-    {
-        "ramasser", "ramasse", "ramassons", "recuperer", "recupere", "recuperons", "fouiller", "fouille", "fouillons", "examiner", "examine", "examinons",
-        "inspecter", "inspecte", "empocher", "empoche", "depouiller", "depouille", "compter", "compte",
-        "gather", "collect", "grab", "pick", "search", "loot", "examine", "inspect", "pocket", "count",
-    };
-
-    /// <summary>Taking something ("je prends les pièces"), which <see cref="ContinuityChecks.MotionWords"/> hold for "prendre la route".</summary>
-    private static readonly HashSet<string> TakeWords = new(StringComparer.Ordinal) { "prendre", "prends", "prend", "prenons", "take", "takes" };
-
-    /// <summary>With a word of taking or gathering, these still say that the character goes somewhere.</summary>
-    private static readonly HashSet<string> WayWords = new(StringComparer.Ordinal)
-    {
-        "chemin", "sentier", "piste", "direction", "escalier", "porte", "couloir", "chez", "vers", "fuite", "large", "conge",
-        "path", "trail", "road", "stairs", "door", "corridor", "to",
-    };
-
     /// <summary>
-    /// Whether the input is only an action on what is at hand ("ramasser les pièces", "je prends la bourse"), with no word of
-    /// going anywhere: a departure in the answer is then the GM's own idea.
+    /// Whether the player only acts on what is at hand ("ramasser les pièces", "je prends la bourse"): a departure in the answer
+    /// is then the GM's own idea.
     /// </summary>
-    /// <param name="intents">What the input attempts, by kind: read instead of its words when known.</param>
-    internal static bool ActsOnTheSpot(string input, IReadOnlyList<GmIntent>? intents = null)
-    {
-        if (intents is not null)
-            return intents.All(i => i.Kind is GmIntent.Search or GmIntent.Take);
-        var words = Words(WithoutLaterDeparture(input)).ToHashSet(StringComparer.Ordinal);
-        if (!words.Overlaps(OnTheSpotWords) && !words.Overlaps(TakeWords))
-            return false;
-        words.ExceptWith(TakeWords);
-        return !words.Overlaps(WayWords) && !words.Overlaps(ContinuityChecks.MotionWords) && !words.Overlaps(SetOutWords);
-    }
+    internal static bool ActsOnTheSpot(IReadOnlyList<GmIntent> intents) => intents.All(i => i.Kind is GmIntent.Search or GmIntent.Take);
 
     /// <summary>Whether the player's character leaves for another place, in what an input attempts.</summary>
     private static bool Departs(IReadOnlyList<GmIntent> intents) => intents.Any(i => i is { Kind: GmIntent.Go, By: null });

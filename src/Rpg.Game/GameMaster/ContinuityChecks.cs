@@ -8,27 +8,20 @@ namespace Rpg.Game.GameMaster;
 /// <summary>
 /// Deterministic checks of the GM's first answer to a player input, for what small models narrate without the action that
 /// records it: an item put down or given away (still carried), an item taken back from the place (still there). Sent back once
-/// as a remark, which the GM may ignore by sending its answer again. Words are matched within a sentence, in either language,
-/// case and accents ignored. An NPC who joins or leaves the character is not looked for in the words: that check was removed on
+/// as a remark, which the GM may ignore by sending its answer again. What the player does with an item is read in the kinds of
+/// their intents (<see cref="GmIntent"/>); words are matched for the names of items and in the narration, within a sentence, in
+/// either language, case and accents ignored. An NPC who joins or leaves the character is not looked for in the words: that check was removed on
 /// 2026-12-27, two times in three wrong ("Hroth's voice follows you") and mostly obeyed by the GM.
 /// </summary>
 public static partial class ContinuityChecks
 {
-    private static readonly HashSet<string> DropWords = Set(
-        "pose", "poses", "poser", "posez", "repose", "reposer", "reposez", "depose", "deposer", "deposez", "replace", "replacer", "replacez",
-        "remets", "remet", "remettre", "remettez", "laisse", "laisser", "laissez", "abandonne", "abandonner", "abandonnez", "place", "placer", "placez",
-        "donne", "donner", "donnez", "offre", "offrir", "offrez", "rends", "rendre", "rendez",
-        "put", "puts", "places", "drop", "drops", "leave", "leaves", "set", "sets", "lay", "lays", "return", "returns", "give", "gives", "hand", "hands");
-
-    private static readonly HashSet<string> TakeWords = Set(
+    /// <summary>Words of a narration in which the character finds, takes or holds an item.</summary>
+    private static readonly HashSet<string> FindWords = Set(
         "prends", "prend", "prendre", "prenez", "reprends", "reprend", "reprendre", "reprenez", "ramasse", "ramasser", "ramassez",
         "saisis", "saisi", "saisit", "saisir", "saisissez", "recupere", "recuperer", "recuperez", "empoche", "empocher", "emporte", "emporter",
-        "take", "takes", "grab", "grabs", "pick", "picks", "retrieve", "retrieves", "collect", "collects");
-
-    /// <summary>Words of a narration in which the character finds, takes or holds an item.</summary>
-    private static readonly HashSet<string> FindWords = Set([.. TakeWords,
+        "take", "takes", "grab", "grabs", "pick", "picks", "retrieve", "retrieves", "collect", "collects",
         "trouve", "trouves", "trouvez", "trouvons", "retrouve", "retrouves", "retrouvez", "retire", "retires", "retirez", "decouvre", "decouvrez",
-        "mains", "tenez", "tiens", "tient", "find", "finds", "found", "discover", "discovers", "hold", "holds", "holding", "hands"]);
+        "mains", "tenez", "tiens", "tient", "find", "finds", "found", "discover", "discovers", "hold", "holds", "holding", "hands");
 
     private static readonly HashSet<string> SearchWords = Set(
         "fouille", "fouilles", "fouiller", "fouillez", "cherche", "cherches", "chercher", "cherchez", "examine", "examines", "examiner", "examinez",
@@ -61,50 +54,32 @@ public static partial class ContinuityChecks
     /// <summary>Words too common to tell an item apart.</summary>
     private static readonly HashSet<string> CommonWords = Set("les", "des", "une", "the", "and", "aux", "pour", "with", "avec");
 
+    /// <param name="intents">What the player's input attempts, by kind; null when it is not known: only the narration is checked.</param>
     /// <param name="actions">The answer's actions, including those the engine derives from it.</param>
     /// <param name="carried">What the character carries (<see cref="IPlayerCharacter.CarriedItems"/>).</param>
     /// <param name="leaving">The answer takes the character to another adventure scene or place: what the player means to do
     /// with an item over there waits for the next scene (small models narrate it in the departing answer).</param>
-    /// <param name="intents">What the input attempts, by kind: read instead of its words when known.</param>
-    public static LocalizedText? Missed(string playerInput, GmResponse answer, IReadOnlyList<GmAction> actions, WorldState world,
-        IReadOnlyList<LocalizedText> carried, bool leaving = false, IReadOnlyList<GmIntent>? intents = null)
+    public static LocalizedText? Missed(IReadOnlyList<GmIntent>? intents, GmResponse answer, IReadOnlyList<GmAction> actions, WorldState world,
+        IReadOnlyList<LocalizedText> carried, bool leaving = false)
     {
-        var input = Sentences(playerInput);
-        var ordered = SentenceSplit().Split(playerInput).Select(t => Words(t).ToList()).Where(t => t.Count > 0).ToList();
         var later = (answer.Remaining ?? []).SelectMany(Words).ToHashSet(StringComparer.Ordinal);
         var named = actions.Select(a => a.GetText("item")).OfType<string>().SelectMany(Words).ToHashSet(StringComparer.Ordinal);
         bool Handled(IEnumerable<string> words) => words.Any(named.Contains) || words.Any(later.Contains);
 
-        // An item the player puts down or gives away, still on the sheet. Not when the player asks someone ("Ask Thorin where
-        // he would lay the caltrops", "Proposer à Varek de poser sa lance"): a question or a request is no gesture.
-        // With the kinds of the intents, none of this is read in the words: the item named by an intent to part with something.
-        bool request = Words(playerInput).Take(2).Any(RequestWords.Contains);
+        // An item the player puts down or gives away, still on the sheet: named by an intent to part with something.
         // Words of NPCs' names do not name an item ("Letter of introduction to Sister Ysolde" and "Give Sister Ysolde the names").
         var npcWords = world.Npcs.SelectMany(n => Words(n.Name)).ToHashSet(StringComparer.Ordinal);
-        if (intents is not null)
-        {
-            foreach (var intent in intents.Where(i => i.Kind == GmIntent.Give))
-                if (NamedIn(intent.Text, carried, i => ItemWords(i.French).Concat(ItemWords(i.English)).Except(npcWords)) is { } given
-                    && !Handled(ItemWords(given.French).Concat(ItemWords(given.English)).Except(npcWords)))
-                    return Parted(given, leaving);
-        }
-        else foreach (var item in request ? [] : carried)
-        {
-            var words = ItemWords(item.French).Concat(ItemWords(item.English)).Distinct().Where(w => !npcWords.Contains(w)).ToList();
-            // A word of the item that is itself a drop word does not name it ("I set out" is not about the Gaming Set).
-            if (words.Count > 0 && ordered.Any(s => Drops(s) && words.Any(w => !DropWords.Contains(w) && NamesItem(s, w))) && !Handled(words))
-                return Parted(item, leaving);
-        }
+        foreach (var intent in (intents ?? []).Where(i => i.Kind == GmIntent.Give))
+            if (NamedIn(intent.Text, carried, i => ItemWords(i.French).Concat(ItemWords(i.English)).Except(npcWords)) is { } given
+                && !Handled(ItemWords(given.French).Concat(ItemWords(given.English)).Except(npcWords)))
+                return Parted(given, leaving);
 
         // An item left here that the player takes back.
         if (world.CurrentLocation is { } here)
         {
             var lying = here.Items.Where(i => !i.Hidden && !GmPrompts.IsCarried(world, i)).ToList();
-            var taken = intents is not null
-                ? intents.Where(i => i.Kind == GmIntent.Take).Select(i => NamedIn(i.Text, lying, item => ItemWords(item.Name))).OfType<PlacedItem>()
-                    .FirstOrDefault(item => !Handled(ItemWords(item.Name)))
-                : lying.FirstOrDefault(item => ItemWords(item.Name).ToList() is { Count: > 0 } words
-                    && input.Any(s => s.Overlaps(TakeWords) && words.Any(s.Contains)) && !Handled(words));
+            var taken = (intents ?? []).Where(i => i.Kind == GmIntent.Take).Select(i => NamedIn(i.Text, lying, item => ItemWords(item.Name))).OfType<PlacedItem>()
+                .FirstOrDefault(item => !Handled(ItemWords(item.Name)));
             if (taken is not null)
                 return LocalizedText.Create(l => l.Pick(
                     $"le joueur reprend « {taken.Name} », laissé ici : ajoute {WorldActions.PickUpItem} (ou mets-le dans « remaining »). S'il ne le prend pas, renvoie ta réponse telle quelle.",
@@ -163,26 +138,6 @@ public static partial class ContinuityChecks
         "go", "goes", "going", "went", "head", "heads", "heading", "leave", "leaves", "leaving", "left", "set", "walk", "walks", "climb",
         "climbs", "take", "takes", "follow", "follows", "reach", "reaches", "arrive", "arrives", "enter", "enters", "cross", "crosses",
         "return", "returns", "step", "steps", "start", "starts", "march", "descend", "ascend", "way", "out", "off", "toward", "towards");
-
-    /// <summary>First words of an input that asks someone rather than acts, in either language.</summary>
-    private static readonly HashSet<string> RequestWords = Set(
-        "demander", "demande", "demandez", "proposer", "propose", "proposez", "suggerer", "suggere", "interroger", "interroge",
-        "ask", "asks", "suggest", "suggests", "tell", "tells", "urge", "propose");
-
-    /// <summary>Words after a drop word that make it something else ("set to work", "set out", "set off", "hand over" stays a drop).</summary>
-    private static readonly HashSet<string> NotDropAfter = Set("to", "out", "off", "about", "up", "forth", "sail");
-
-    /// <summary>The sentence has a drop word that is not part of another phrase ("Set to work on the lock").</summary>
-    private static bool Drops(List<string> sentence) =>
-        sentence.Select((w, i) => (w, i)).Any(x => DropWords.Contains(x.w) && !(x.i + 1 < sentence.Count && NotDropAfter.Contains(sentence[x.i + 1])));
-
-    /// <summary>Words before a container the item comes out of ("une ration dans votre sac", "a rope from my pack").</summary>
-    private static readonly HashSet<string> FromWords = Set("dans", "de", "du", "depuis", "hors", "from", "in", "inside", "out", "of");
-
-    /// <summary>The sentence names the item by <paramref name="word"/>, not as the container something comes out of.</summary>
-    private static bool NamesItem(List<string> sentence, string word) =>
-        sentence.Select((w, i) => (w, i)).Any(x => x.w == word
-            && !(x.i >= 1 && FromWords.Contains(sentence[x.i - 1])) && !(x.i >= 2 && FromWords.Contains(sentence[x.i - 2])));
 
     /// <summary>The text without its quoted speech (« … », “ … ”, " … "): what the characters say, not what happens.</summary>
     public static string WithoutSpeech(string text) => Speech().Replace(text, " ");

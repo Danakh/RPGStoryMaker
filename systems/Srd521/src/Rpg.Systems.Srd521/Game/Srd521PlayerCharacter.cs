@@ -852,120 +852,31 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         } + l.Pick($" ({meta.Cost} point(s) de sorcellerie, {left} restant(s)).", $" ({meta.Cost} Sorcery Point(s), {left} left)."));
     }
 
-    /// <summary>Words announcing a spell in a player's input (normalized, either language).</summary>
-    private static readonly HashSet<string> CastingWords = new(StringComparer.Ordinal)
-    {
-        "lance", "lancer", "lances", "lancez", "jette", "jeter", "jettes", "incante", "incanter", "invoque", "sort", "sorts",
-        "cast", "casts", "casting", "spell", "spells",
-    };
-
     /// <summary>
-    /// A spell the character can cast outside a fight, named in the player's input along with a casting word ("je lance
-    /// Armure du mage et je descends…"), but neither cast by the answer (cast_spell) nor left for later: small models forget it
-    /// when the sentence also moves the character. A fight started by the answer covers it (spells are cast with the fight's
-    /// commands).
+    /// What the player attempts with the party's things and spells (a light, a consumable, a spell a member knows) or a rest,
+    /// neither done by the answer nor left for later: small models forget it when the sentence also moves the character. The
+    /// kind of the intent says what sort of deed it is, no verb is read. A fight started by the answer covers it (done with
+    /// the fight's commands).
     /// </summary>
     /// <param name="refused">The actions the engine refused in the GM's earlier tries: a spell without a slot left, a potion that
     /// would be wasted are not asked for again. A light or a rest still is: refused for a wrong name, it has a right one.</param>
-    public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmIntent>? intents = null,
-        IReadOnlyList<GmAction>? refused = null)
+    public LocalizedText? MissedIntent(IReadOnlyList<GmIntent> intents, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmAction>? refused = null)
     {
         refused = [.. (refused ?? []).Where(a => a.Type is UseItem or CastSpell)];
-        if (ForgottenRest(playerInput, actions, remaining, intents) is { } rest)
+        if (ForgottenRest(intents, actions, remaining) is { } rest)
             return rest;
         var companions = Group.LivingCompanions.Select(c => c.Character).ToList();
         if (companions.Count == 0)
-            return MissedOwn(intents is null ? Deeds.Announced(Words(playerInput)) : Deeds.Of(intents), actions, remaining, refused);
-        // With companions, each clause of the input is the deed of the companion it names ("Mira, allume ta lampe",
-        // "je bois ma potion puis Mira lance Bénédiction"), the others the character's; each is checked against the
-        // actions done by that member ("by").
-        // The kinds of the intents, when known, say who acts (GmIntent.By).
-        Deeds heroes;
-        Dictionary<Srd521PlayerCharacter, Deeds> theirs;
-        if (intents is not null)
-        {
-            theirs = companions.ToDictionary(c => c, c => intents.Where(i => i.By is { } by && SameName(by, c.Name)).ToList() is { Count: > 0 } done
-                ? Deeds.Of(done) : Ordered(intents, c));
-            heroes = Deeds.Of(intents.Where(i => i.By is null));
-        }
-        else
-            (heroes, theirs) = AnnouncedByMember(playerInput, companions);
-        if (MissedOwn(heroes, ActionsBy(this, actions), remaining, ActionsBy(this, refused)) is { } own)
+            return MissedOwn(intents, actions, remaining, refused);
+        // Each intent is checked against the actions done by its author ("by"): a companion (GmIntent.By), else the character.
+        if (MissedOwn(intents.Where(i => i.By is null), ActionsBy(this, actions), remaining, ActionsBy(this, refused)) is { } own)
             return own;
         foreach (var companion in companions)
-            if (companion.MissedOwn(theirs[companion], ActionsBy(companion, actions), remaining, ActionsBy(companion, refused)) is { } missed)
+            if (companion.MissedOwn(intents.Where(i => i.By is { } by && SameName(by, companion.Name)), ActionsBy(companion, actions), remaining, ActionsBy(companion, refused)) is { } missed)
                 return LocalizedText.Create(l => missed[l] + l.Pick(
                     $" C'est {companion.Name} qui agit : « {GmAction.ActorParameter} » = « {companion.Name} ».",
                     $" {companion.Name} is the one acting: \"{GmAction.ActorParameter}\" = \"{companion.Name}\"."));
         return null;
-    }
-
-    /// <summary>
-    /// What the character asks a companion to do, when the model saw only talk in it, as it often does ("ask Mira to light her
-    /// lamp"): read in the words of that intent.
-    /// </summary>
-    private static Deeds Ordered(IReadOnlyList<GmIntent> intents, Srd521PlayerCharacter companion) =>
-        Deeds.Announced([.. intents.Where(i => i.Kind == GmIntent.Talk && Words(companion.Name) is { Length: > 0 } name && Words(i.Text).Contains(name[0]))
-            .SelectMany(i => Words(i.Text).Append(""))]);
-
-    /// <summary>What an input announces, clause by clause: the deed of the companion the clause names, else the character's.</summary>
-    private static (Deeds Hero, Dictionary<Srd521PlayerCharacter, Deeds> Companions) AnnouncedByMember(string playerInput, IReadOnlyList<Srd521PlayerCharacter> companions)
-    {
-        var heroWords = new List<string>();
-        var theirWords = companions.ToDictionary(c => c, _ => new List<string>());
-        foreach (var clause in Clauses(playerInput))
-        {
-            var named = companions.FirstOrDefault(c => Words(c.Name) is { Length: > 0 } name && clause.Contains(name[0]));
-            (named is null ? heroWords : theirWords[named]).AddRange(clause);
-        }
-        return (Deeds.Announced([.. heroWords]), theirWords.ToDictionary(x => x.Key, x => Deeds.Announced([.. x.Value])));
-    }
-
-    /// <summary>
-    /// What a member is said to do with their own things and spells: the words among which a light, a consumable and a spell are
-    /// looked for by name; empty when nothing of that sort is announced.
-    /// </summary>
-    private sealed record Deeds(string[] Lit, string[] Used, string[] Cast)
-    {
-        /// <summary>Read in the words of the input: the sort of deed is told by its verb.</summary>
-        public static Deeds Announced(string[] words) => new(
-            words.Any(LightingWords.Contains) ? words : [], words.Any(UseWords.Contains) ? words : [], words.Any(CastingWords.Contains) ? words : []);
-
-        /// <summary>Read in the kinds of the intents: no verb is looked for.</summary>
-        public static Deeds Of(IEnumerable<GmIntent> intents)
-        {
-            var all = intents.ToList();
-            var used = WordsOf(all, GmIntent.Use);
-            return new(used, used, WordsOf(all, GmIntent.Cast));
-        }
-
-        // An empty word between two intents: a name does not run from one to the next.
-        private static string[] WordsOf(IEnumerable<GmIntent> intents, string kind) => [.. intents.Where(i => i.Kind == kind).SelectMany(i => Words(i.Text).Append(""))];
-    }
-
-    /// <summary>Words joining two deeds in a player's input ("je bois ma potion puis Mira lance…").</summary>
-    private static readonly HashSet<string> ClauseWords = new(StringComparer.Ordinal) { "et", "puis", "ensuite", "pendant", "and", "then", "while" };
-
-    /// <summary>The input split into clauses (sentences, then "et"/"puis"/"and"/"then"), as normalized words.</summary>
-    private static IEnumerable<string[]> Clauses(string text)
-    {
-        foreach (var sentence in text.Split(['.', ';', '!', '?', '\n'], StringSplitOptions.RemoveEmptyEntries))
-        {
-            var clause = new List<string>();
-            foreach (var word in Words(sentence))
-            {
-                if (ClauseWords.Contains(word))
-                {
-                    if (clause.Count > 0)
-                        yield return [.. clause];
-                    clause.Clear();
-                }
-                else
-                    clause.Add(word);
-            }
-            if (clause.Count > 0)
-                yield return [.. clause];
-        }
     }
 
     /// <summary>
@@ -979,8 +890,15 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         .ToList();
 
     /// <summary>What this member was asked to do with their own things and spells (a light, a consumable, a spell), without its action.</summary>
-    private LocalizedText? MissedOwn(Deeds deeds, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmAction> refused) =>
-        MissedLight(deeds.Lit, actions) ?? MissedConsumable(deeds.Used, [.. actions, .. refused], remaining) ?? MissedSpell(deeds.Cast, [.. actions, .. refused], remaining);
+    private LocalizedText? MissedOwn(IEnumerable<GmIntent> intents, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmAction> refused)
+    {
+        var all = intents.ToList();
+        var used = WordsOf(GmIntent.Use);
+        return MissedLight(used, actions) ?? MissedConsumable(used, [.. actions, .. refused], remaining) ?? MissedSpell(WordsOf(GmIntent.Cast), [.. actions, .. refused], remaining);
+
+        // The words among which an item or a spell is looked for by name. An empty one between two intents: a name does not run from one to the next.
+        string[] WordsOf(string kind) => [.. all.Where(i => i.Kind == kind).SelectMany(i => Words(i.Text).Append(""))];
+    }
 
     /// <summary>A spell the member can cast outside a fight, said to be cast, neither cast nor left for later.</summary>
     private LocalizedText? MissedSpell(string[] words, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining)
@@ -1012,7 +930,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// A rest the player announces and the answer misses (<see cref="RestIntent"/>), while a Short Rest gives something back to
     /// the party: Hit Points, a feature's uses, Hit Point Dice.
     /// </summary>
-    private LocalizedText? ForgottenRest(string input, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmIntent>? intents) => RestIntent.Missed(input, intents, actions, remaining,
+    private LocalizedText? ForgottenRest(IReadOnlyList<GmIntent> intents, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining) => RestIntent.Missed(intents, actions, remaining,
         isNight: a => ParseRest(a.GetString("kind")) is { } kind ? kind == RestKind.Long : null,
         recovers: PartyMembers.Any(m => m.Sheet.CurrentHitPoints < m.Stats().MaxHitPoints || m.Sheet.ExpendedHitDice != 0 || m.Sheet.ExpendedUses.Values.Any(v => v != 0))) switch
     {

@@ -29,9 +29,6 @@ public abstract class RuleSystemContract
 
     private IPartyRules PartyOf(IPlayerCharacter hero) => Rules.Party(new Party(hero));
 
-    private LocalizedText? Missed(IPlayerCharacter hero, string input, IReadOnlyList<GmAction>? actions = null, params string[] remaining) =>
-        PartyOf(hero).MissedIntent(input, actions ?? [], remaining);
-
     /// <summary>A creature the system lets four of be fought at once.</summary>
     protected virtual string Creature => Rules.Creatures[0];
 
@@ -102,31 +99,6 @@ public abstract class RuleSystemContract
         Assert.NotNull(hero.Validate(Action(GmActionNames.TakeItem, new { item = "old key", quantity = 3 })));
     }
 
-    /// <summary>
-    /// The kinds of the intents say whether the player rests, whatever the words: "lay the dead to rest" and "where he means to
-    /// spend the night" were taken for rests 17 times in saved games.
-    /// </summary>
-    [Fact]
-    public void ARest_IsReadInTheKindsOfTheIntents_NotInTheWords()
-    {
-        var party = PartyOf(Hero(hurt: true));
-
-        Assert.Null(party.MissedIntent("Go down into the crypt to lay the dead to rest", [], [], [new("go down into the crypt", GmIntent.Go), new("lay the dead to rest", GmIntent.Other)]));
-        Assert.Null(party.MissedIntent("Ask Giles where he means to spend the night", [], [], [new("ask Giles where he sleeps", GmIntent.Talk)]));
-        // Words no list holds, a rest all the same.
-        GmIntent[] nap = [new("fermer les yeux un moment", GmIntent.Rest)];
-        Assert.NotNull(party.MissedIntent("Je ferme les yeux un moment, adossé au mur.", [], [], nap));
-        Assert.Null(party.MissedIntent("Je ferme les yeux un moment, adossé au mur.", [RestAction(night: false)], [], nap));
-        Assert.Null(party.MissedIntent("Je ferme les yeux un moment, adossé au mur.", [], ["fermer les yeux un moment"], nap));
-        GmIntent[] night = [new("make camp until dawn", GmIntent.Sleep)];
-        Assert.NotNull(party.MissedIntent("We make camp until dawn.", [RestAction(night: false)], [], night));
-        Assert.Null(party.MissedIntent("We make camp until dawn.", [RestAction(night: true)], [], night));
-        // A night passes even when nothing is to be recovered, a short rest is not asked for.
-        var whole = PartyOf(Hero(hurt: false));
-        Assert.NotNull(whole.MissedIntent("We make camp until dawn.", [], [], night));
-        Assert.Null(whole.MissedIntent("Je ferme les yeux un moment, adossé au mur.", [], [], nap));
-    }
-
     /// <summary>"Rations (x3)" adds three rations to those carried, not a new item; a place keeps the count it was left with.</summary>
     [Fact]
     public void ACountInTheNameOfAnItem_IsAQuantity()
@@ -165,57 +137,43 @@ public abstract class RuleSystemContract
 
     // ───── Rests announced by the player ─────
 
-    [Theory]
-    [InlineData("Je récupère un peu d'énergie avant de repartir.")]
-    [InlineData("Je me repose contre le mur de la crypte.")]
-    [InlineData("Je prends un peu de repos.")]
-    [InlineData("Je panse mes blessures.")]
-    [InlineData("Je fais une pause d'une heure.")]
-    [InlineData("I take a short rest by the fire.")]
-    [InlineData("I take a break and tend the wounds.")]
-    public void ARestNarratedWithoutTheAction_IsReported(string input)
+    [Fact]
+    public void ARestNarratedWithoutTheAction_IsReported()
     {
-        Assert.NotNull(Missed(Hero(hurt: true), input));
-        Assert.NotNull(Missed(Hero(hurt: true), input, null, "ouvrir la porte"));
-        Assert.Null(Missed(Hero(hurt: true), input, [RestAction(night: false)]));
-        Assert.Null(Missed(Hero(hurt: true), input, null, "me reposer une heure"));
+        var party = PartyOf(Hero(hurt: true));
+        GmIntent[] rest = [new("me reposer un moment", GmIntent.Rest)];
+
+        Assert.NotNull(party.MissedIntent(rest, [], []));
+        Assert.NotNull(party.MissedIntent(rest, [], ["ouvrir la porte"]));
+        Assert.Null(party.MissedIntent(rest, [RestAction(night: false)], []));
+        Assert.Null(party.MissedIntent(rest, [], ["me reposer un moment"]));
         // A fight interrupts it, and nothing to recover needs no rest.
-        Assert.Null(Missed(Hero(hurt: true), input, [Fight()]));
-        Assert.Null(Missed(Hero(hurt: false), input));
-    }
-
-    [Theory]
-    [InlineData("Je mange un repas et je vais me coucher. Le lendemain, je vais voir le marchand.")]
-    [InlineData("Nous passons la nuit à l'auberge.")]
-    [InlineData("Je me couche.")]
-    [InlineData("I eat and go to bed.")]
-    [InlineData("We spend the night at the inn.")]
-    public void ANightNarratedWithoutTheAction_IsReported_EvenInFullHealth(string input)
-    {
-        Assert.NotNull(Missed(Hero(hurt: false), input));
-        Assert.Null(Missed(Hero(hurt: false), input, [RestAction(night: true)]));
+        Assert.Null(party.MissedIntent(rest, [Fight()], []));
+        Assert.Null(PartyOf(Hero(hurt: false)).MissedIntent(rest, [], []));
     }
 
     [Fact]
-    public void ANightStillToCome_IsNotReported() =>
-        Assert.Null(Missed(Hero(hurt: false), "Je bois une chope avant d'aller dormir."));
-
-    [Fact]
-    public void ANightTakenAsAShortBreak_IsReported()
+    public void ANightNarratedWithoutTheAction_IsReported_EvenInFullHealth()
     {
-        const string input = "Je panse mes blessures et je dors sur place jusqu'au matin.";
-        Assert.NotNull(Missed(Hero(hurt: true), input, [RestAction(night: false)]));
-        Assert.Null(Missed(Hero(hurt: true), input, [RestAction(night: true)]));
+        var party = PartyOf(Hero(hurt: false));
+        GmIntent[] night = [new("eat a meal", GmIntent.Other), new("make camp until dawn", GmIntent.Sleep)];
+
+        Assert.NotNull(party.MissedIntent(night, [], []));
+        Assert.Null(party.MissedIntent(night, [RestAction(night: true)], []));
+        // Taken as a short break.
+        Assert.NotNull(party.MissedIntent(night, [RestAction(night: false)], []));
     }
 
-    [Theory]
-    [InlineData("Je repose le calice sur l'autel pour rendre le repos aux morts.")]
-    [InlineData("Je récupère le calice.")]
-    [InlineData("I take the rest of the gold.")]
-    [InlineData("I look for a break in the wall.")]
-    [InlineData("I climb up the stairs to the attic.")]
-    [InlineData("La nuit tombe : je presse le pas.")]
-    public void WhatIsNotARest_IsNotReported(string input) => Assert.Null(Missed(Hero(hurt: true), input));
+    /// <summary>Only the kind tells a rest: "lay the dead to rest" was taken for one in saved games.</summary>
+    [Fact]
+    public void WhatIsNotARest_IsNotReported()
+    {
+        var party = PartyOf(Hero(hurt: true));
+
+        Assert.Null(party.MissedIntent([new("lay the dead to rest", GmIntent.Other), new("ask where he spends the night", GmIntent.Talk)], [], []));
+        // Only a companion lies down: the party does not rest.
+        Assert.Null(party.MissedIntent([new("dormir", GmIntent.Sleep, "Mira")], [], []));
+    }
 
     // ───── Fights ─────
 

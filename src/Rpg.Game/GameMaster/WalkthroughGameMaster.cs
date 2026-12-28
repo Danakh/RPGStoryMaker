@@ -176,22 +176,18 @@ public sealed class WalkthroughGameMaster : ILlmProvider
     }
 
     /// <summary>
-    /// The decision field of the rule system (<see cref="Rules.IGameRules.Decisions"/>) the player's input asks for, if any:
-    /// the rule system hears an intent the answer would forget (<see cref="Rules.IPartyRules.MissedIntent"/>) and a
-    /// decision's action answers it. Among several (a short or a long rest), the value sharing the most words with the input.
+    /// The decision field of the rule system (<see cref="Rules.IGameRules.Decisions"/>) the player's input names, if any: the
+    /// value with an action that shares the most words with it, two at least ("a short rest", "a night's sleep"), as the inputs
+    /// the rule system suggests do. Without a model, no other wording is understood.
     /// </summary>
     private static (string Field, string Value)? DecisionFor(GameEngine engine, string input)
     {
-        if (engine.PartyRules.MissedIntent(input, [], []) is null)
-            return null;
-        var words = World.WorldState.NameWords(input).ToHashSet(StringComparer.Ordinal);
+        var words = World.WorldState.NameWords(input).Where(w => w.Length >= 4).ToHashSet(StringComparer.Ordinal);
         var best = engine.Rules.Decisions(engine.Session.Language)
-            .SelectMany(d => d.Choices.Where(c => c.Action is not null).Select(c => (d.Name, c.Value, Action: c.Action!)))
-            .Where(c => engine.PartyRules.MissedIntent(input, [c.Action], []) is null)
-            .Select((c, index) => (c.Name, c.Value, index, Common: World.WorldState.NameWords(c.Value).Count(words.Contains)))
-            .OrderByDescending(c => c.Common).ThenBy(c => c.index)
+            .SelectMany(d => d.Choices.Where(c => c.Action is not null).Select(c => (d.Name, c.Value, Common: World.WorldState.NameWords(c.Value).Distinct().Count(words.Contains))))
+            .OrderByDescending(c => c.Common)
             .FirstOrDefault();
-        return best.Name is null ? null : (best.Name, best.Value);
+        return best.Common < 2 ? null : (best.Name, best.Value);
     }
 
     /// <summary>The first exit of the scene leading to a scene not visited yet, else its first exit; null in the final scene.</summary>

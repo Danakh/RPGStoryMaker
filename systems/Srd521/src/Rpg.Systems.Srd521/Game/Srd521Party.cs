@@ -139,8 +139,8 @@ public sealed partial class Srd521Party : IPartyRules
         return string.Join(Environment.NewLine, parts);
     });
 
-    public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmIntent>? intents = null,
-        IReadOnlyList<GmAction>? refused = null) => Hero.MissedIntent(playerInput, actions, remaining, intents, refused);
+    public LocalizedText? MissedIntent(IReadOnlyList<GmIntent> intents, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmAction>? refused = null) =>
+        Hero.MissedIntent(intents, actions, remaining, refused);
 
     /// <summary>Between two adventures of a campaign: a Long Rest for every member (days pass).</summary>
     public LocalizedText? Downtime()

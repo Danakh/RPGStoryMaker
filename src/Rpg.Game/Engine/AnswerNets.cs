@@ -17,7 +17,7 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
 {
     /// <summary>
     /// A GM answer under check: the answer, the player input it answers (null: none, or a narration-only call) and what that
-    /// input attempts, by kind (<see cref="IntentReader"/>; null: not known, the nets read the words).
+    /// input attempts, by kind (<see cref="IntentReader"/>; null: not known, the nets that look for it stay quiet).
     /// </summary>
     /// <param name="Refused">The actions the engine refused in the GM's earlier tries at this answer.</param>
     public sealed record AnswerContext(GmResponse Answer, string? PlayerInput, bool NarrationOnly, IReadOnlyList<GmIntent>? Intents = null, IReadOnlyList<GmAction>? Refused = null);
@@ -47,8 +47,8 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         new(GmAnswerRejected.MissedJourney, c => c.PlayerInput is null ? null : Journeys.Missed(c.Answer)),
         // A part of the player's input the rule system sees forgotten (a spell named, a rest announced…); what a service
         // bought in the answer gives (the inn's night) counts as done.
-        new(GmAnswerRejected.MissedIntent, c => c.PlayerInput is null ? null
-            : PartyRules.MissedIntent(c.PlayerInput, Trading.WithServiceEffects(Reader.DecidedActions(c.Answer)).Actions, c.Answer.Remaining ?? [], c.Intents, c.Refused)?[Language]),
+        new(GmAnswerRejected.MissedIntent, c => c.Intents is null ? null
+            : PartyRules.MissedIntent(c.Intents, Trading.WithServiceEffects(Reader.DecidedActions(c.Answer)).Actions, c.Answer.Remaining ?? [], c.Refused)?[Language]),
         new(GmAnswerRejected.RepeatedReward, c => c.NarrationOnly ? null : RepeatsPlannedReward(c.Answer)),
         new(GmAnswerRejected.RepeatedReward, c => c.NarrationOnly ? null : RepeatsHirePrice(c.Answer)),
         new(GmAnswerRejected.RepeatedFight, c =>
@@ -68,7 +68,7 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         new(GmAnswerRejected.Continuity, c => c.NarrationOnly ? null : RepeatedGift(c.Answer)),
         new(GmAnswerRejected.QuestPaid, c => c.NarrationOnly ? null : QuestPaid(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.PlayerInput is null ? null
-            : ContinuityChecks.Missed(c.PlayerInput, c.Answer, Reader.DerivedActions(c.Answer), Session.World, PartyCarriedItems, Reader.Leaves(c.Answer), c.Intents)?[Language]),
+            : ContinuityChecks.Missed(c.Intents, c.Answer, Reader.DerivedActions(c.Answer), Session.World, PartyCarriedItems, Reader.Leaves(c.Answer))?[Language]),
         new(GmAnswerRejected.MissedSceneChange, c => c.NarrationOnly || Adventure is null || AdventureActions.IsGivenUp(c.Answer.Scene) || Detours.CanGenerateScene && AdventureActions.IsOffScript(c.Answer.Scene)
             || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type))
             // A scene change asked along with the rolls happens once their result is narrated (PendingScene).
@@ -81,10 +81,10 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         new(GmAnswerRejected.QuestNotTaken, c => c.NarrationOnly || c.PlayerInput is null ? null : Town.QuestNotTaken(c.Answer)),
         // The reverse: the scene moves on while the player only acts here. Not when the answer itself ends the scene, nor on a
         // journey asked from the map; one that moves the character is only sent back when the input was an action on the spot.
-        new(GmAnswerRejected.EarlySceneChange, c => c.PlayerInput is null || Adventure is null || Journeys.Asked is not null
+        new(GmAnswerRejected.EarlySceneChange, c => c.PlayerInput is null || c.Intents is null || Adventure is null || Journeys.Asked is not null
             || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type)
                 || a.Type is WorldActions.EndScene or WorldActions.EndChapter
-                || a.Type is WorldActions.ChangeLocation or WorldActions.Travel && !AdventureActions.ActsOnTheSpot(c.PlayerInput, c.Intents))
+                || a.Type is WorldActions.ChangeLocation or WorldActions.Travel && !AdventureActions.ActsOnTheSpot(c.Intents))
                 ? null
                 : AdventureActions.EarlySceneChange(Adventure, Session.Adventure!, c.Answer, c.PlayerInput, c.Intents)?[Language]),
         // An NPC of an exit scene played on the spot without changing scene (medium quality: one more call when it fires).
