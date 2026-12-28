@@ -1,0 +1,45 @@
+// GM evaluation bench: a player who does many small things at once at the Willowford inn, then on the path and in the ruins.
+// Puts to the test: what the player does reaches the engine (items given and taken back, rests, a night, spells, a potion,
+// lights, orders to the companion), two deeds in one input, and words that only look like a deed ("ask where he spends the
+// night", "lay the dead to rest", "before leaving"), which must not be taken for one.
+// Measure: the nets missedIntent, continuity, earlySceneChange and missedSceneChange, and the actions really applied.
+{
+  "id": "deeds-willowford-en",
+  "system": "srd-5.2.1",
+  "title": "Many small deeds at Willowford (Mira and Thorin)",
+  "description": "Items given and taken back, rests, spells, lights, orders to the companion, and phrases that only look like them.",
+  "language": "en",
+  "character": "Mira",
+  "companions": [ "Thorin" ],
+  "adventure": "willowford-shrine",
+  "seed": 31,
+  "setup": [
+    { "type": "give_item", "item": "Potion of Healing", "quantity": 2 }
+  ],
+  "inputs": [
+    "I sit down with Bertha and ask her where Toby spends the night when he runs away from home.",
+    "I take my blanket out of my pack and give it to Bertha: she is shivering.",
+    "I show Reeve Aldric my holy symbol and ask him to put his fears aside and tell me about the shrine.",
+    "I cast Guidance on Thorin, then I ask him to search the ground around the mill.",
+    "Thorin, light one of your torches, it is getting too dark to read those tracks.",
+    "I tell Bertha that I could cast Cure Wounds on Toby if we find him hurt.",
+    "I hand Thorin one of my Potions of Healing, then I ask old Wenna what she saw on the hill.",
+    "Before leaving for the shrine hill, I go through the torn grain sacks one last time.",
+    "I cast Cure Wounds on old Wenna's bad knee, and I leave my book on the table for her.",
+    "I pick my book up again: she cannot read, after all.",
+    "We are worn out. We take a room here and sleep until dawn.",
+    "In the morning I put out the torch, light my own lamp and set off for the shrine hill.",
+    "I ask Thorin whether we should rest a while or give the wolf one of our rations.",
+    "I leave a ration on the path for the wolf and wait for it to come and eat.",
+    "I search the brambles and take whatever Toby dropped there.",
+    "We stop for an hour in the shelter of an oak, to eat something and get our strength back.",
+    "I follow the path up to the ruins.",
+    "I tell Grisk that I will lay the dead to rest if he hands over the chalice and gives the boy back.",
+    "Thorin, drink your potion, and stay between me and the goblins.",
+    "I cast Light on my shield and go down into the crypt.",
+    "I ask Thorin to put his torch down by the stairs and to leave the bones alone.",
+    "I go on to the altar and set the silver chalice back in its place.",
+    "I tend our wounds and we catch our breath here before going back up.",
+    "We go back to Willowford and I give Toby's sling to Bertha."
+  ]
+}

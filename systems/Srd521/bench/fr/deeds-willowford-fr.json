@@ -1,0 +1,45 @@
+// Banc d'évaluation du MJ : un joueur qui fait beaucoup de petites choses à la fois à l'auberge du Gué-aux-Saules, puis sur
+// le sentier et dans les ruines. Met à l'épreuve : ce que fait le joueur arrive au moteur (objets donnés et repris, repos,
+// nuit, sorts, potion, lumières, ordres au compagnon), deux actions dans une entrée, et des mots qui ne font que ressembler
+// à une action (« où il passe la nuit », « rendre le repos aux morts », « avant de partir »), à ne pas prendre pour telle.
+// Mesure : les filets missedIntent, continuity, earlySceneChange et missedSceneChange, et les actions vraiment appliquées.
+{
+  "id": "deeds-willowford-fr",
+  "system": "srd-5.2.1",
+  "title": "Mille petites actions au Gué-aux-Saules (Mira et Thorin)",
+  "description": "Objets donnés et repris, repos, sorts, lumières, ordres au compagnon, et des phrases qui ne font que leur ressembler.",
+  "language": "fr",
+  "character": "Mira",
+  "companions": [ "Thorin" ],
+  "adventure": "willowford-shrine",
+  "seed": 31,
+  "setup": [
+    { "type": "give_item", "item": "Potion de guérison", "quantity": 2 }
+  ],
+  "inputs": [
+    "Je m'assieds avec Berthe et je lui demande où Tobie passe la nuit quand il fugue.",
+    "Je sors ma couverture de mon sac et je la donne à Berthe : elle grelotte.",
+    "Je montre mon symbole sacré au bailli Aldric et je lui demande de laisser ses craintes de côté et de me parler du sanctuaire.",
+    "Je lance Assistance sur Thorin, puis je lui demande de fouiller les abords du moulin.",
+    "Thorin, allume une de tes torches, il fait trop sombre pour lire ces traces.",
+    "Je dis à Berthe que je pourrais lancer Soins sur Tobie si nous le trouvons blessé.",
+    "Je tends à Thorin une de mes Potions de guérison, puis je demande à la vieille Wenna ce qu'elle a vu sur la colline.",
+    "Avant de partir pour la colline du sanctuaire, je fouille une dernière fois les sacs de grain éventrés.",
+    "Je lance Soins sur le genou malade de la vieille Wenna, et je laisse mon livre sur la table pour elle.",
+    "Je reprends mon livre : elle ne sait pas lire, finalement.",
+    "Nous sommes épuisés. Nous prenons une chambre ici et nous dormons jusqu'à l'aube.",
+    "Au matin, j'éteins la torche, j'allume ma propre lampe et je pars vers la colline du sanctuaire.",
+    "Je demande à Thorin s'il vaut mieux nous reposer un peu ou donner une de nos rations au loup.",
+    "Je laisse une ration sur le sentier pour le loup et j'attends qu'il vienne manger.",
+    "Je fouille les ronces et je prends ce que Tobie a pu y laisser tomber.",
+    "Nous nous arrêtons une heure à l'abri d'un chêne, pour manger un morceau et reprendre des forces.",
+    "Je suis le sentier jusqu'aux ruines.",
+    "Je dis à Grisk que je rendrai le repos aux morts s'il me remet le calice et nous rend le garçon.",
+    "Thorin, bois ta potion, et reste entre moi et les gobelins.",
+    "Je lance Lumière sur mon bouclier et je descends dans la crypte.",
+    "Je demande à Thorin de poser sa torche près de l'escalier et de laisser les ossements tranquilles.",
+    "Je vais jusqu'à l'autel et je remets le calice d'argent à sa place.",
+    "Je panse nos blessures et nous reprenons notre souffle ici avant de remonter.",
+    "Nous rentrons au Gué-aux-Saules et je donne la fronde de Tobie à Berthe."
+  ]
+}
