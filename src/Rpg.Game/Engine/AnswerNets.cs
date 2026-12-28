@@ -19,7 +19,8 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
     /// A GM answer under check: the answer, the player input it answers (null: none, or a narration-only call) and what that
     /// input attempts, by kind (<see cref="IntentReader"/>; null: not known, the nets read the words).
     /// </summary>
-    public sealed record AnswerContext(GmResponse Answer, string? PlayerInput, bool NarrationOnly, IReadOnlyList<GmIntent>? Intents = null);
+    /// <param name="Refused">The actions the engine refused in the GM's earlier tries at this answer.</param>
+    public sealed record AnswerContext(GmResponse Answer, string? PlayerInput, bool NarrationOnly, IReadOnlyList<GmIntent>? Intents = null, IReadOnlyList<GmAction>? Refused = null);
 
     /// <summary>
     /// A net: a deterministic check of an otherwise valid GM answer, which sends it back once with what it found (the GM may
@@ -47,7 +48,7 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         // A part of the player's input the rule system sees forgotten (a spell named, a rest announced…); what a service
         // bought in the answer gives (the inn's night) counts as done.
         new(GmAnswerRejected.MissedIntent, c => c.PlayerInput is null ? null
-            : PartyRules.MissedIntent(c.PlayerInput, Trading.WithServiceEffects(Reader.DecidedActions(c.Answer)).Actions, c.Answer.Remaining ?? [], c.Intents)?[Language]),
+            : PartyRules.MissedIntent(c.PlayerInput, Trading.WithServiceEffects(Reader.DecidedActions(c.Answer)).Actions, c.Answer.Remaining ?? [], c.Intents, c.Refused)?[Language]),
         new(GmAnswerRejected.RepeatedReward, c => c.NarrationOnly ? null : RepeatsPlannedReward(c.Answer)),
         new(GmAnswerRejected.RepeatedReward, c => c.NarrationOnly ? null : RepeatsHirePrice(c.Answer)),
         new(GmAnswerRejected.RepeatedFight, c =>

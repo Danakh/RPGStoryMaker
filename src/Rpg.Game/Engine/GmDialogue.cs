@@ -98,6 +98,8 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
         // The nets look at the first answer free of errors, not only the first answer: one sent back for an empty
         // narration would otherwise let its correction through unchecked.
         bool netsRan = false;
+        // What the engine refused in an earlier try: no net asks for it again (a potion wasted at full Hit Points, 2026-12-28).
+        var refused = new List<GmAction>();
         // The judge model reads one answer per call at most (option judge-checks).
         bool judged = false;
         var departureTold = narrationOnly ? null : DepartureRewards();
@@ -132,6 +134,8 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
                 }
                 lastParsed = parsed;
                 errors = Catalog.Validate(parsed.Actions);
+                if (errors.Count > 0)
+                    refused.AddRange(parsed.Actions.Where(a => Catalog.Validate([a]).Count > 0));
                 var repeated = parsed.Actions.Select(Nets.RepeatedReward).OfType<string>().ToList();
                 errors.AddRange(repeated);
                 nets.AddRange(repeated.Select(_ => GmAnswerRejected.RepeatedReward));
@@ -166,7 +170,7 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
                 {
                     netsRan = true;
                     var answer = new AnswerNets.AnswerContext(parsed, playerInput, narrationOnly,
-                        playerInput is null ? null : await Intents.ReadAsync(playerInput, cancellationToken));
+                        playerInput is null ? null : await Intents.ReadAsync(playerInput, cancellationToken), refused);
                     foreach (var check in Nets.FirstAnswerChecks)
                     {
                         if (check.Check(answer) is not { } found)

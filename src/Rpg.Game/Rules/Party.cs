@@ -207,7 +207,9 @@ public interface IPartyRules
     /// </summary>
     /// <param name="actions">The answer's actions, including those the engine derives from it (planned checks and fights).</param>
     /// <param name="intents">What the input attempts, by kind: read instead of its words when known (null: not known).</param>
-    LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmIntent>? intents = null) => null;
+    /// <param name="refused">The actions the engine refused in the GM's earlier tries at this answer: the GM took them out as told, they are not asked for again.</param>
+    LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmIntent>? intents = null,
+        IReadOnlyList<GmAction>? refused = null) => null;
 
     /// <summary>
     /// Time passes between two adventures of a campaign (days of travel and quiet): the system lets every member recover as its

@@ -865,13 +865,17 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// when the sentence also moves the character. A fight started by the answer covers it (spells are cast with the fight's
     /// commands).
     /// </summary>
-    public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmIntent>? intents = null)
+    /// <param name="refused">The actions the engine refused in the GM's earlier tries: a spell without a slot left, a potion that
+    /// would be wasted are not asked for again. A light or a rest still is: refused for a wrong name, it has a right one.</param>
+    public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmIntent>? intents = null,
+        IReadOnlyList<GmAction>? refused = null)
     {
+        refused = [.. (refused ?? []).Where(a => a.Type is UseItem or CastSpell)];
         if (ForgottenRest(playerInput, actions, remaining, intents) is { } rest)
             return rest;
         var companions = Group.LivingCompanions.Select(c => c.Character).ToList();
         if (companions.Count == 0)
-            return MissedOwn(intents is null ? Deeds.Announced(Words(playerInput)) : Deeds.Of(intents), actions, remaining);
+            return MissedOwn(intents is null ? Deeds.Announced(Words(playerInput)) : Deeds.Of(intents), actions, remaining, refused);
         // With companions, each clause of the input is the deed of the companion it names ("Mira, allume ta lampe",
         // "je bois ma potion puis Mira lance Bénédiction"), the others the character's; each is checked against the
         // actions done by that member ("by").
@@ -886,10 +890,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         }
         else
             (heroes, theirs) = AnnouncedByMember(playerInput, companions);
-        if (MissedOwn(heroes, ActionsBy(this, actions), remaining) is { } own)
+        if (MissedOwn(heroes, ActionsBy(this, actions), remaining, ActionsBy(this, refused)) is { } own)
             return own;
         foreach (var companion in companions)
-            if (companion.MissedOwn(theirs[companion], ActionsBy(companion, actions), remaining) is { } missed)
+            if (companion.MissedOwn(theirs[companion], ActionsBy(companion, actions), remaining, ActionsBy(companion, refused)) is { } missed)
                 return LocalizedText.Create(l => missed[l] + l.Pick(
                     $" C'est {companion.Name} qui agit : « {GmAction.ActorParameter} » = « {companion.Name} ».",
                     $" {companion.Name} is the one acting: \"{GmAction.ActorParameter}\" = \"{companion.Name}\"."));
@@ -975,8 +979,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         .ToList();
 
     /// <summary>What this member was asked to do with their own things and spells (a light, a consumable, a spell), without its action.</summary>
-    private LocalizedText? MissedOwn(Deeds deeds, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining) =>
-        MissedLight(deeds.Lit, actions) ?? MissedConsumable(deeds.Used, actions, remaining) ?? MissedSpell(deeds.Cast, actions, remaining);
+    private LocalizedText? MissedOwn(Deeds deeds, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining, IReadOnlyList<GmAction> refused) =>
+        MissedLight(deeds.Lit, actions) ?? MissedConsumable(deeds.Used, [.. actions, .. refused], remaining) ?? MissedSpell(deeds.Cast, [.. actions, .. refused], remaining);
 
     /// <summary>A spell the member can cast outside a fight, said to be cast, neither cast nor left for later.</summary>
     private LocalizedText? MissedSpell(string[] words, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining)

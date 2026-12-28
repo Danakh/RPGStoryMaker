@@ -1,4 +1,6 @@
+using Rpg.AI;
 using Rpg.Core.Dice;
+using Rpg.Game;
 using Rpg.Game.Rules;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
@@ -142,6 +144,42 @@ public class ConsumableTests
         Assert.Null(mira.MissedIntent("Je bois ma potion et je repars.", [Use("Potion de guérison")], []));
         Assert.Null(mira.MissedIntent("Je bois ma potion après le combat.", [], ["boire ma potion"]));
         Assert.Null(mira.MissedIntent("Je regarde ma potion.", [], []));
+    }
+
+    [Fact]
+    public void MissedIntent_WhatTheEngineRefused_IsNotAskedForAgain()
+    {
+        var mira = Character(With(SpellActionTests.Mira(), ("potion-of-healing", 1)));
+        Assert.NotNull(mira.MissedIntent("Je bois ma potion.", [], []));
+        Assert.Null(mira.MissedIntent("Je bois ma potion.", [], [], refused: [Use("Potion de guérison")]));
+        // Another item refused, or a fight: the potion is still forgotten.
+        Assert.NotNull(mira.MissedIntent("Je bois ma potion.", [], [], refused: [Use("Antidote"), GmAction.Create(Srd521GameRules.StartCombat, new { })]));
+        // A spell without a slot left.
+        var cast = GmAction.Create(Srd521GameRules.CastSpell, new { spell = "Soins" });
+        Assert.NotNull(mira.MissedIntent("Je lance Soins sur Bob.", [], []));
+        Assert.Null(mira.MissedIntent("Je lance Soins sur Bob.", [], [], refused: [cast]));
+    }
+
+    /// <summary>
+    /// A potion at full Hit Points, seen in every bench game of 2026-12-28: refused by the engine, taken out as told, then asked
+    /// for by the net, until the GM told that it was drunk.
+    /// </summary>
+    [Fact]
+    public async Task InAGame_APotionThatWouldBeWasted_IsRefusedOnce_ThenLeftAlone()
+    {
+        var session = GameSession.Create("mira", "Mira", Srd521GameRules.Instance,
+            Srd521GameRules.Instance.CreateCharacter(With(SpellActionTests.Mira(), ("potion-of-healing", 1))), Language.French, 1, "Une chapelle.");
+        var provider = new ScriptedProvider([
+            """{ "narration": "La chapelle.", "actions": [] }""",
+            """{ "narration": "Vous buvez.", "actions": [{ "type": "use_item", "item": "Potion de guérison", "target": "soi-même" }] }""",
+            """{ "narration": "Vous n'êtes pas blessée : la fiole reste bouchée.", "actions": [] }""",
+        ]);
+        var engine = new GameEngine(session, Srd521GameRules.Instance, provider);
+        await engine.StartAsync();
+        await engine.PlayAsync("Je bois ma potion.");
+
+        Assert.Equal(0, provider.RemainingResponses);
+        Assert.Contains("perdue", Assert.Single(Assert.Single(session.Log.OfType<GmAnswerRejected>()).Errors));
     }
 
     // ───────────── Fights ─────────────
