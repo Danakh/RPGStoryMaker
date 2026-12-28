@@ -101,7 +101,8 @@ internal sealed class RollResolver(GameEngine engine) : EnginePart(engine)
 
         // What the player had announced, from the latest answer that listed it.
         var intents = Reader.AnswersSincePlayerInput().FirstOrDefault(a => a.Intents is { Count: > 0 })?.Intents;
-        TellGm(GmPrompts.RollResults(Language, reports, intents));
+        var done = Session.Log.SinceInput().OfType<ActionApplied>().Where(e => e.Action is not null && e.Note[Language].Length > 0).Select(e => e.Note[Language]).ToList();
+        TellGm(GmPrompts.RollResults(Language, reports, intents, done));
         try
         {
             await Applier.GmStepAsync(outputs, new GmCall(), cancellationToken);

@@ -41,6 +41,7 @@ public sealed class GameHostFactory(IEnumerable<IGameRules> rules, IAccountModel
     /// "Game:RewriteQuests" (default true): the author model fits the texts of an accepted quest to the game;
     /// "Game:WriteMaps" (default true): the author model draws the map of a place where a fight on a map breaks out;
     /// "Game:ReadIntents" (default true): a short call per input sorts what the player attempts, for the checks of the GM's answer;
+    /// "Game:ReviewAnswers" (default: true at the low quality): the GM's model reads each answer again before the player does;
     /// "Game:Quality" (low or medium, default medium): how much the engine asks of the GM model (<see cref="Rpg.Game.GmQuality"/>).</summary>
     private readonly Rpg.Game.GameEngineOptions _engineOptions = new()
     {
@@ -51,8 +52,12 @@ public sealed class GameHostFactory(IEnumerable<IGameRules> rules, IAccountModel
         RewriteQuests = configuration.GetValue("Game:RewriteQuests", true),
         WriteMaps = configuration.GetValue("Game:WriteMaps", true),
         ReadIntents = configuration.GetValue("Game:ReadIntents", true),
-        Quality = Rpg.Game.GmQualities.Parse(configuration.GetValue<string>("Game:Quality")) ?? Rpg.Game.GmQuality.Medium,
+        ReviewAnswers = configuration.GetValue("Game:ReviewAnswers", Rpg.Game.GmQualities.Reviews(QualityOf(configuration))),
+        Quality = QualityOf(configuration),
     };
+
+    private static Rpg.Game.GmQuality QualityOf(IConfiguration configuration) =>
+        Rpg.Game.GmQualities.Parse(configuration.GetValue<string>("Game:Quality")) ?? Rpg.Game.GmQuality.Medium;
 
     public GameHost For(int accountId) => new(rules, models.For(accountId),
         new AccountSpace(accountId, SavesOf(configuration), serverSettings.Quotas, () => admin.Current.ShowLlmTrace, errors), _engineOptions, traces, images);

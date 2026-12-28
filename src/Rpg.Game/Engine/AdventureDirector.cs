@@ -53,6 +53,10 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
     {
         var progress = Session.Adventure!;
         var current = Adventure!.FindScene(progress.SceneId)!;
+        // What was just told, before the scene ends with its transcript.
+        var (input, told) = (Scene.Transcript.LastOrDefault(e => e.Role == TranscriptRole.Player)?.Content,
+            string.Join("\n\n", Reader.AnswersSincePlayerInput().AsEnumerable().Reverse().Select(a => a.Narration).Where(n => n.Length > 0)));
+        bool back = progress.Visited.Contains(next.Id);
         // Planned rewards are asked by the MissedRewards net instead.
         if (Options.CheckSceneRewards && current.Rewards is not null && current.PlannedRewards.Count == 0 && !current.IsFinal)
             await ApplyMissingRewardsAsync(outputs, current, cancellationToken);
@@ -78,7 +82,10 @@ internal sealed class AdventureDirector(GameEngine engine) : EnginePart(engine)
             return;
         }
 
-        var start = AdventureActions.SceneStart(next, Language, applied ?? []);
+        var met = next.Npcs.Select(Adventure.FindNpc).OfType<AdventureNpc>()
+            .Select(n => Session.World.Npcs.FirstOrDefault(w => n.FromWorld && w.SourceId == n.Id || WorldState.SameName(w.Name, n.Name[Language])))
+            .OfType<Npc>().Where(n => n.Met && n.Status == NpcStatus.Alive).Select(n => n.Name).ToList();
+        var start = AdventureActions.SceneStart(next, Language, applied ?? [], input, told, back, met);
         if (Session.Remaining.Count > 0)
             start += GmPrompts.StillWanted(Language, Session.Remaining);
         TellGm(start);

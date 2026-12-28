@@ -266,6 +266,53 @@ public class TradeTests
     }
 
     [Fact]
+    public async Task TheNightOfAnInn_WrittenAsARestToo_IsSleptOnce()
+    {
+        const string both = """
+            { "narration": "Bram hands you the keys.", "actions": [ { "type": "buy_service", "service": "Inn Stay (Modest)", "merchant": "Bram Larron", "target": "Thorin", "detail": "none", "haggle_check": "no" },
+              { "type": "rest", "kind": "long" } ] }
+            """;
+        var (engine, _) = At("stone-kettle-inn", 10, both, Nothing);
+
+        await engine.PlayAsync("We take two rooms for the night.");
+
+        Assert.Single(engine.Session.Log.OfType<ActionApplied>(), e => e.Type == "rest");
+    }
+
+    /// <summary>The GM counts the night it has just told in the length of the next scene: the party woke at 6 am and left at 2 pm.</summary>
+    [Theory]
+    [InlineData("8 hours", 60)]
+    [InlineData("2 hours", 120)]
+    public async Task ANightAlreadySlept_IsNotCountedInTheNextScene(string duration, int minutes)
+    {
+        string Ending(string length) => $$"""{ "narration": "You close the door.", "actions": [ { "type": "end_scene", "title": "The inn", "duration": "{{length}}" } ] }""";
+        const string night = """
+            { "narration": "Bram hands you the keys.", "actions": [ { "type": "buy_service", "service": "Inn Stay (Modest)", "merchant": "Bram Larron", "target": "Thorin", "detail": "none", "haggle_check": "no" },
+              { "type": "end_scene", "title": "The night", "duration": "8 hours" } ] }
+            """;
+        var (engine, _) = At("stone-kettle-inn", 10, night, "Summary.", Ending(duration), "Summary.", Nothing, Nothing);
+
+        await engine.PlayAsync("We take two rooms for the night.");
+        var woken = engine.Session.Story.Time;
+        await engine.PlayAsync("We go down.");
+
+        Assert.Equal(minutes, engine.Session.Story.Time - woken);
+    }
+
+    [Fact]
+    public async Task AnItemTakenAndGivenBackInOneAnswer_IsAskedAbout()
+    {
+        const string both = """
+            { "narration": "Bram takes your flail.", "actions": [ { "type": "take_item", "by": "Thorin", "item": "Flail", "quantity": 1 }, { "type": "give_item", "by": "Thorin", "item": "Flail", "quantity": 1 } ] }
+            """;
+        var (engine, gm) = At("stone-kettle-inn", 10, both, Nothing);
+
+        await engine.PlayAsync("I give Bram my flail.");
+
+        Assert.Contains("the two cancel out", gm.Requests[1].Messages[^1].Content);
+    }
+
+    [Fact]
     public async Task ANightAtTheInnChargedByHand_IsSentBackOnce()
     {
         const string byHand = """{ "narration": "Bram hands you the keys.", "actions": [ { "type": "take_money", "amount": 1, "currency": "gp" } ], "rest": "night's sleep (long rest)" }""";

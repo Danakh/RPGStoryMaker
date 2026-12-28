@@ -86,7 +86,6 @@ Continuity is everyone's weakest criterion. Claude goes further in the cases (So
 | Contradictory state of an NPC (Tobie untied, then "still tied up" at the inn, then untied; "his father" for Berthe; Tobie aged ten or twelve instead of fifteen) | Qwen3-14B (low quality); Claude: fixed at medium quality (`GmPrompts.PartyStates`) | The content's description stays frozen ("tied up and starving"): an initial state distinct from the description? |
 | Teleportations between places, invented clues and items (a chalice in the brambles, scrolls) | Qwen3-14B (bench of 2026-11-21) | — |
 | French mistakes ("vous courrez", "Il faut que vous tiennent", "s'advance", "un grand cloche"); Chinese tokens despite the `foreignScript` safety net (138 send-backs in the pass, all in French) | Qwen3-14B; Qwen4 35B A3B: 2 Chinese words in English narrations (陈列, 地图), caught by the net; French bench of 2026-12-22: English words and sentences inside French narrations ("dangerous", "explain-je", "when vous"), not caught (the net looks for other scripts); Mistral 5 Nano: grammar mistakes ("Vous cours", "vous avez abattre") | Limit of the model. Detecting English words inside French text (a list of frequent English words) was considered and declined on 2026-12-22 (false positives: proper names, words both languages share). Qwen4 stays the recommended open-weight model, French included |
-| Spell cast twice for one input: `cast_spell` sent again in the answer that follows its roll, a second slot spent (Cure Wounds, 2 of the 9 first games of `deeds-willowford-en`) | Qwen4 35B A3B | Not fixed. Refuse the same spell, caster and target again within one input |
 | Narrations of decisive moments almost identical in a long fight | Not recorded | Give the GM its last decisive-moment narrations, ask it to vary |
 | Pays a planned reward itself (`give_money`) instead of naming it in `rewards` (`repeatedReward` safety net, 1 to 3 per game) | Claude Haiku (passes of levels 6 to 20) | Instruction: a planned reward goes in `rewards` only |
 | Planned check not asked while the player attempts it (the three stones of the plinth, Arcana DC 19, in `korga11auto`) and NPC who follows without `npc_follow` (Sela Dree, Ilsabet Voss): no longer caught since 2026-12-27, see "Nets that read words" below; foreign script in a French narration (`foreignScript`: a Cyrillic "д" in `korga11auto`, once in `korga16auto`) | Claude Haiku (passes of levels 6 to 20) | The foreign script is caught by its net, fixed when sent back |
@@ -135,6 +134,31 @@ Kept: a call for every input. Listing the kinds to the GM brings nothing. Asking
 **The word lists deleted** (2026-12-28): the player's verbs for rests, gifts, takings, spells, consumables, lights and departures are not read any more, even when the call fails (the check is then skipped; no call failed in these games). One use was left, orders to a companion, which Qwen4 takes for talk ("asks Thorin to light his torch"). 26 inputs written for it, half French: 19 right as it was; 23 with the text rewritten around who acts; **25 with a field `order`**, the kind of what the talk tells a companion to do (counted only when the text names a companion). With the final wording: 25 out of these 26, 22 out of 24 never seen before ("Your torch, Thorin, quickly!" is Thorin handing it over; "leave the lantern by the stairs" is "other"), 8 out of 8 with two companions. One game of `deeds-willowford-en` played with it (seed 31, 24 inputs): 18 deeds out of 19, none wrongly, 9 answers sent back, no fallback, judge 2.67; the two remarks drawn from the kinds (a lamp not lit, a scene left too early) were right.
 
 Seen in the same games: a **potion refused at full hit points** was asked for again by `missedIntent`, in a loop, in 9 games out of 9 (fixed on 2026-12-28: what the engine has just refused is not claimed again).
+
+### Continuity and the player's requests (2026-12-28)
+
+**How it is counted.** The judge's grade moves too little to compare versions, so Sonnet lists the defects of each transcript instead (replayed passage, state, time, changed detail, request ignored or altered, character played by the GM), major or minor. Games are paired by case and seed. The same version can go from 5 to 11 major defects on one case and seed: only sums mean something. Before the changes, Qwen4 (`local/qwen4-35b-a3b-iq3`, 16 games, 277 inputs): 82 major defects, 118 minor.
+
+**With the changes** (Qwen4, English, 8 pairs of case and seed, 10 games against 9, averaged when a pair was played twice; `deeds-willowford` 31, 32, 33, `shrine` 5, 105, `elsewhere-npc` 105, `offscript-mistmere` 122, `offscript-willowford` 121; 144 inputs):
+
+| | Before | After | Difference per game (± standard error) |
+|---|---|---|---|
+| Major defects | 51.5 | 32 | −2.4 ± 1.0 |
+| All defects | 119 | 92.5 | −3.3 ± 1.0 |
+| Judge's grade | 2.53 | 2.75 | +0.22 ± 0.13 |
+| Time in the model, per input | 50 s | 61 s | +12 s ± 3 |
+
+Fewer major defects in 6 pairs, more in 2 (`offscript-mistmere` 4 against 3, `deeds-willowford` 33 6 against 4). To be read with care: the pairs replayed are among the worst of the 16 games (3.6 major defects per 10 inputs against 3.0 for all), which flatters the gain; 7 of the 10 games were played before the remarks were reworded, 9 before the last two checks (an item handed over again, a scene changed without a narration), and the final version was played once only, on seed 33, one of the two pairs that got worse. Three games of earlier drafts are left out.
+
+What changed, in order of what the defects showed: nothing already told or done starts over (scene opened with the player's last message and the narration just read, deeds already applied listed after a roll, the same deed ignored), a planned check that failed is shown without its success, refused actions are taken out of the narration, new nets (`copiedNarration`, item taken and given back, moved again), and the second reading.
+
+**The second reading by itself: not proven.** The same program without it (`--no-review-answers`), 2 pairs only: `shrine` 5, 3 major and 13 in all without, 0 and 7 with; `deeds-willowford` 32, 6 and 20 without, 8 and 18 with. Sum 9 and 33 without, 8 and 25 with. Most of the gain above therefore comes from the other changes, as far as so few games can tell. It is on at low quality for what it catches when tried on saved answers: 4 real requests left out for 1 wrong remark on 22; about 9 of 11 rewards not earned refused, for 1 wrong refusal on about 33. In the games, some of its remarks are trifles ("get strength back", when the rest is played).
+
+**Claude Haiku with and without it** (medium quality, 4 pairs, the version with the reading having had its remarks reworded in 3 of the 4): 8 major and 26 in all with, 12 and 25 without; judge 3.29 against 3.17; 28 to 90 % longer. A fifth game with the first wording is left out (`deeds-willowford` 31, 3 and 12, played again since). No clear gain: off by default at medium quality.
+
+**Tried and dropped.** Asking for contradictions with the story at large: 1 found out of about 15. Asking which deeds the GM added to the player's: 3 right out of 10. Telling the reading to leave out what the player only states or puts off, or giving it a status for it: 16 of 19 remarks came back all the same, so the remark itself now tells the GM not to do it. Thinking turned on for every answer: more than 2 minutes per input, stopped before its quality was known.
+
+**Left.** A failed Persuasion still gives away part of the secret it protected (Aldric and the plague, several games); invented details; people bound or absent who walk about (Toby at the inn without having been untied); contradictions with the story.
 
 ### The model declines its own suggestion
 

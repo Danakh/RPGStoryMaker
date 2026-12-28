@@ -62,6 +62,44 @@ internal static class Likeness
                 .Select(p => p.Name + "=" + (p.Value.ValueKind == JsonValueKind.String ? TextKeys.Normalize(p.Value.GetString()!) : p.Value.GetRawText())))
             : action.Arguments.GetRawText());
 
+    /// <summary>Below this many words, a narration is too short to tell a copy from a coincidence.</summary>
+    private const int CopyMinWords = 20;
+
+    /// <summary>How many words in a row count as the same passage.</summary>
+    private const int CopyRun = 6;
+
+    /// <summary>
+    /// Whether a narration copies an <paramref name="earlier"/> one: at least two fifths of its runs of six words are there.
+    /// Measured on 5,365 narrations of saved bench games (2026-12-28): 0.6% reach it, two thirds of them whole copies; 96% share
+    /// less than a twentieth. Reads no word, so it holds in every language.
+    /// </summary>
+    public static bool Copies(string narration, string earlier)
+    {
+        var runs = Runs(narration);
+        if (runs.Count < CopyMinWords - CopyRun + 1)
+            return false;
+        var before = Runs(earlier).ToHashSet(StringComparer.Ordinal);
+        return runs.Count(before.Contains) * 5 >= runs.Count * 2;
+
+        static List<string> Runs(string text)
+        {
+            var words = TextKeys.Words(text).ToList();
+            return [.. Enumerable.Range(0, Math.Max(0, words.Count - CopyRun + 1)).Select(i => string.Join(' ', words.Skip(i).Take(CopyRun)))];
+        }
+    }
+
+    /// <summary>
+    /// The same deed written twice, by the same member: the same type, and every text both give (the spell, its target, the item)
+    /// names the same thing, for the same amounts. For an answer that follows another to the same message of the player.
+    /// </summary>
+    public static bool SameDeed(GmAction action, GmAction earlier) =>
+        action.Type == earlier.Type && action.Arguments.ValueKind == JsonValueKind.Object
+        && action.Arguments.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.Number)
+            .All(p => earlier.GetInt(p.Name) is not { } before || action.GetInt(p.Name) == before)
+        && action.Arguments.EnumerateObject()
+            .Where(p => p.Value.ValueKind == JsonValueKind.String && p.Name != "type")
+            .All(p => earlier.GetText(p.Name) is not { } before || p.Value.GetString() is not { Length: > 0 } now || SameSuggestion(now, before));
+
     private static readonly HashSet<string> CommonWords = new(StringComparer.Ordinal)
     {
         "les", "des", "une", "aux", "est", "ete", "ont", "qui", "que", "par", "sur", "son", "ses", "the", "and", "was", "has", "for", "its", "out",

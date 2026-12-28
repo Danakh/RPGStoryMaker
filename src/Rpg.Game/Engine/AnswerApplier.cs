@@ -142,6 +142,17 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
                 $"Actions not applied because given before the result of the roll or fight: {types}. Apply them afterwards, only if the outcome warrants them."));
             Log(new ActionRejected(types, new("Actions données avant le résultat : ignorées.", "Actions given before the result: ignored.")));
         }
+        // Done already for the same message of the player, before the roll this answer narrates (a second spell slot spent).
+        var before = Session.Log.SinceInput();
+        var done = before.OfType<ActionApplied>().Select(e => e.Action).Concat(before.OfType<RollResolved>().Select(e => e.Action)).OfType<GmAction>().ToList();
+        var again = response.Actions.Where(a => !deferred.Contains(a) && !Director.PlannedTypes.Contains(a.Type)
+            && a.Type is not (WorldActions.EndScene or WorldActions.EndChapter or WorldActions.ChangeLocation) && done.Any(d => Likeness.SameDeed(a, d))).ToList();
+        if (again.Count > 0)
+        {
+            var types = string.Join(", ", again.Select(a => a.Type).Distinct());
+            Log(new ActionRejected(types, new("Déjà fait pour ce message du joueur : ignoré.", "Already done for this message of the player: ignored.")));
+            response = response with { Actions = [.. response.Actions.Except(again)] };
+        }
         // Actions only planned rewards may grant during this adventure (a fallback answer may still hold them).
         var forbidden = response.Actions.Where(a => Catalog.PlannedOnly(a.Type)).ToList();
         if (forbidden.Count > 0)

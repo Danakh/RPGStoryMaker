@@ -1,5 +1,6 @@
 using System.Text;
 using Rpg.Game.Adventures;
+using Rpg.Game.Engine;
 using Rpg.Game.Rules;
 using Rpg.Game.Story;
 using Rpg.Game.World;
@@ -82,7 +83,8 @@ public static class GmPrompts
         }
 
         if (adventure is not null && session.Adventure is { } progress)
-            parts.Add(Environment.NewLine + AdventureActions.Prompt(adventure, progress, rules, l, session.World));
+            parts.Add(Environment.NewLine + AdventureActions.Prompt(adventure, progress, rules, l, session.World,
+                AdventureActions.CheckResults(adventure, progress, session.Log.SinceAdventureScene())));
 
         return parts;
     }
@@ -774,9 +776,16 @@ public static class GmPrompts
         return sb.ToString();
     }
 
-    public static string Correction(Language l, IEnumerable<string> errors) => l.Pick(
-        $"{EngineTag(l)} Réponse refusée :\n- {string.Join("\n- ", errors)}\nRenvoie la réponse complète corrigée, au format JSON demandé.",
-        $"{EngineTag(l)} Answer rejected:\n- {string.Join("\n- ", errors)}\nSend the whole corrected answer, in the required JSON format.");
+    /// <param name="refused">Actions are refused: the narration has to change with them. Told only of the action, Qwen4 35B A3B took it
+    /// out and had the chalice the character never owned "hang at your belt" for three turns (2026-12-28).</param>
+    public static string Correction(Language l, IEnumerable<string> errors, bool refused = false) => l.Pick(
+        $"{EngineTag(l)} Réponse refusée :\n- {string.Join("\n- ", errors)}\n{(refused ? "Corrige l'action si elle peut l'être. Sinon elle n'a pas lieu et n'est pas vraie dans l'histoire (un objet que le personnage ne possède pas, il ne l'a pas sur lui) : change aussi la narration, qui montre en quelques mots ce qui l'empêche. " : "")}Renvoie la réponse complète corrigée, au format JSON demandé.",
+        $"{EngineTag(l)} Answer rejected:\n- {string.Join("\n- ", errors)}\n{(refused ? "Correct the action if it can be. Otherwise it does not happen and is not true in the story (an item the character does not own is not on them): change the narration too, showing in a few words what prevents it. " : "")}Send the whole corrected answer, in the required JSON format.");
+
+    /// <summary>The last try still asks for what the engine refuses: the narration alone, without it.</summary>
+    public static string WithoutRefused(Language l, IEnumerable<string> refusals) => l.Pick(
+        $"{EngineTag(l)} Le moteur refuse et n'applique pas :\n- {string.Join("\n- ", refusals)}\nCela n'a donc pas lieu. Récris seulement la narration de ta dernière réponse sans cela : montre en quelques mots ce qui l'empêche ou pourquoi le personnage y renonce, garde le reste ; réponse en JSON.",
+        $"{EngineTag(l)} The engine refuses and does not apply:\n- {string.Join("\n- ", refusals)}\nSo it does not happen. Write only the narration of your last answer again without it: show in a few words what prevents it or why the character gives it up, keep the rest; answer in JSON.");
 
     public static string Results(Language l, IEnumerable<string> lines) =>
         $"{EngineTag(l)} " + string.Join("\n", lines);
@@ -799,16 +808,22 @@ public static class GmPrompts
 
     /// <param name="intents">What the player had announced (the intents of the answer that requested the rolls): the GM
     /// handles what comes after the rolls, or leaves it for later, instead of narrating it without its actions.</param>
-    public static string RollResults(Language l, IEnumerable<string> lines, IReadOnlyList<string>? intents = null)
+    /// <param name="done">What was already applied for the same message of the player: done again or undone after the roll by small
+    /// models (a book left on the table taken back at once, a second spell slot spent).</param>
+    public static string RollResults(Language l, IEnumerable<string> lines, IReadOnlyList<string>? intents = null, IReadOnlyList<string>? done = null)
     {
+        var applied = done is { Count: > 0 }
+            ? l.Pick($"\nDéjà appliqué pour ce message du joueur, à ne refaire ni défaire : {string.Join(" ; ", done.Select(d => d.Replace('\n', ' ').TrimEnd('.')))}.",
+                $"\nAlready applied for this message of the player, to be neither done again nor undone: {string.Join("; ", done.Select(d => d.Replace('\n', ' ').TrimEnd('.')))}.")
+            : "";
         var announced = intents is { Count: > 1 }
             ? l.Pick(
                 $"\nLe joueur avait annoncé : {string.Join(" ; ", intents)}. Reprends ces intentions dans « intents » ; si l'issue le permet, traite ce qui suit le jet avec ses actions (un départ vers une autre scène passe par le champ scene), sinon mets-le dans « remaining ». Ne raconte pas ce que tu ne traites pas.",
                 $"\nThe player had announced: {string.Join("; ", intents)}. Repeat these intents in \"intents\"; if the outcome allows it, handle what comes after the roll with its actions (leaving for another scene goes through the scene field), otherwise put it in \"remaining\". Do not narrate what you do not handle.")
             : "";
         return l.Pick(
-            $"{EngineTag(l)} Résultat des jets :\n{string.Join("\n", lines)}\nRaconte la suite en fonction de ces résultats.{announced}",
-            $"{EngineTag(l)} Roll results:\n{string.Join("\n", lines)}\nNarrate what happens according to these results.{announced}");
+            $"{EngineTag(l)} Résultat des jets :\n{string.Join("\n", lines)}\nRaconte la suite en fonction de ces résultats.{applied}{announced}",
+            $"{EngineTag(l)} Roll results:\n{string.Join("\n", lines)}\nNarrate what happens according to these results.{applied}{announced}");
     }
 
     /// <summary>Decisive moments of a fight in progress, for a short narration without actions.</summary>

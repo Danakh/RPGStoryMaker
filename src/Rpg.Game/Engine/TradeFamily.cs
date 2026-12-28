@@ -360,7 +360,10 @@ internal sealed class TradeFamily(GameEngine engine) : ActionFamily(engine)
         if (Rules.Trade is null || !actions.Any(a => a.Type == EngineActions.BuyService))
             return (actions, paidBy);
         var expanded = new List<GmAction>();
-        foreach (var action in actions)
+        // The effect written by the GM too, beside its purchase: the night at the inn slept twice, until 2 pm (3 of 4 bench games).
+        var given = actions.Where(a => a.Type == EngineActions.BuyService).Select(a => ServiceDealOf(a))
+            .Where(d => d is { Error: null, Service.PerMember: true, Effect: not null }).Select(d => d.Effect!.Type).ToHashSet(StringComparer.Ordinal);
+        foreach (var action in actions.Where(a => !given.Contains(a.Type)))
         {
             expanded.Add(action);
             if (action.Type == EngineActions.BuyService && ServiceDealOf(action) is { Error: null, Effect: { } effect })

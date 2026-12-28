@@ -64,6 +64,9 @@ internal sealed class StoryKeeper(GameEngine engine) : EnginePart(engine)
     public async Task EndSceneAsync(TurnOutputs outputs, string? title, bool endChapter, CancellationToken cancellationToken, int? duration = null)
     {
         var scene = Scene;
+        // The night slept as the last scene ended, counted again as the length of the one that opens on the morning: 2 pm on waking.
+        if (duration >= NightCounted && scene.Elapsed == 0 && RestedJustBefore())
+            duration = null;
         int lasted = Math.Max(duration ?? GameTime.DefaultSceneMinutes, scene.Elapsed);
         if (lasted > scene.Elapsed && Clock.PassTime(lasted - scene.Elapsed, uncertain: true) is { } ended && ended != LocalizedText.Empty)
             outputs.Note(ended);
@@ -87,6 +90,17 @@ internal sealed class StoryKeeper(GameEngine engine) : EnginePart(engine)
                 Events.Reach(Town.InTown ? EventMoment.Town : EventMoment.Free, outputs);
             await CondenseScenesAsync(cancellationToken);
         }
+    }
+
+    /// <summary>A scene said to last this long or more, just after a night, is taken to count that night.</summary>
+    private const int NightCounted = 6 * 60;
+
+    /// <summary>Whether the party rested in answer to the player's last input but one, or to the last one.</summary>
+    private bool RestedJustBefore()
+    {
+        var log = Session.Log;
+        int latest = log.FindLastIndex(e => e is PlayerActed), before = latest > 0 ? log.FindLastIndex(latest - 1, e => e is PlayerActed) : -1;
+        return log.Skip(Math.Max(0, before)).Any(e => e is ActionApplied { Type: Rpg.Game.Rules.GmActionNames.Rest });
     }
 
     /// <summary>Summarizes and ends <paramref name="chapter"/> (its last scene is ended), then starts the next chapter.</summary>

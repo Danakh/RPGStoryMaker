@@ -30,7 +30,7 @@ public sealed class DemoBackend
         _newStore = newStore ?? (_ => new MemoryDocumentStore("demo"));
         _newImageStore = newImageStore ?? (_ => new MemoryDocumentStore("demo"));
         Models = models ?? new PageModels();
-        Host = new GameHost(rules, Models, new Space(this), new GameEngineOptions { ReadIntents = true }, images: Models);
+        Host = new GameHost(rules, Models, new Space(this), new GameEngineOptions { ReadIntents = true, ReviewAnswers = true }, images: Models);
         Api = new InProcessApi(Host, systems, new SessionDto(true), Models);
     }
 

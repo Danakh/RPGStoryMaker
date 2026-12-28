@@ -96,12 +96,18 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
         // The planned rewards net asks once per player input, even when another net sent the first answer back.
         bool rewardsAsked = false;
         // The nets look at the first answer free of errors, not only the first answer: one sent back for an empty
-        // narration would otherwise let its correction through unchecked.
-        bool netsRan = false;
+        // narration would otherwise let its correction through unchecked. Each asks once per call, and those that said nothing
+        // look at the corrected answer too: told that a threat may be near, the GM sent a rest back with a march to the next
+        // scene in it (2026-12-28).
+        var asked = new HashSet<AnswerNets.AnswerCheck>();
+        IReadOnlyList<GmIntent>? intents = null;
         // What the engine refused in an earlier try: no net asks for it again (a potion wasted at full Hit Points, 2026-12-28).
         var refused = new List<GmAction>();
         // The judge model reads one answer per call at most (option judge-checks).
         bool judged = false;
+        // Nor does the second reading: once for the player's requests, once for the rewards (an answer sent back may name them).
+        bool requestsReviewed = false, rewardsReviewed = false;
+        IReadOnlyList<string> earned = [];
         var departureTold = narrationOnly ? null : DepartureRewards();
 
         for (int attempt = 1; attempt <= Options.MaxCorrections + 1; attempt++)
@@ -117,6 +123,7 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
             lastContent = await CompleteGmAsync(request, cancellationToken, warnings);
 
             List<string> errors;
+            bool notApplied = false;
             nets.Clear();
             if (GmResponse.TryParse(lastContent, out var parsed, out var parseError))
             {
@@ -134,7 +141,8 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
                 }
                 lastParsed = parsed;
                 errors = Catalog.Validate(parsed.Actions);
-                if (errors.Count > 0)
+                notApplied = errors.Count > 0;
+                if (notApplied)
                     refused.AddRange(parsed.Actions.Where(a => Catalog.Validate([a]).Count > 0));
                 var repeated = parsed.Actions.Select(Nets.RepeatedReward).OfType<string>().ToList();
                 errors.AddRange(repeated);
@@ -164,17 +172,22 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
                 // A planned check or fight counts as an action: its narration would be dropped before the dice anyway.
                 if (parsed.Narration.Length == 0 && Reader.DerivedActions(parsed).Count == 0)
                     errors.Add(EmptyNarration(parsed));
-                // The nets: the first otherwise valid answer is sent back once by the first check that finds something
-                // (never the last attempt, which would leave no chance to answer).
-                if (!netsRan && attempt <= Options.MaxCorrections && errors.Count == 0)
+                if (attempt <= Options.MaxCorrections && errors.Count == 0 && parsed.Narration.Length > 0 && Nets.CopiedNarration(parsed.Narration, playerInput) is { } copied)
                 {
-                    netsRan = true;
-                    var answer = new AnswerNets.AnswerContext(parsed, playerInput, narrationOnly,
-                        playerInput is null ? null : await Intents.ReadAsync(playerInput, cancellationToken), refused);
+                    errors.Add(copied);
+                    nets.Add(GmAnswerRejected.CopiedNarration);
+                }
+                // The nets: an otherwise valid answer is sent back by the first check that finds something and has not asked yet
+                // (never the last attempt, which would leave no chance to answer).
+                if (attempt <= Options.MaxCorrections && errors.Count == 0)
+                {
+                    intents ??= playerInput is null ? null : await Intents.ReadAsync(playerInput, cancellationToken);
+                    var answer = new AnswerNets.AnswerContext(parsed, playerInput, narrationOnly, intents, refused);
                     foreach (var check in Nets.FirstAnswerChecks)
                     {
-                        if (check.Check(answer) is not { } found)
+                        if (asked.Contains(check) || check.Check(answer) is not { } found)
                             continue;
+                        asked.Add(check);
                         errors.Add(found);
                         nets.Add(check.Net);
                         break;
@@ -193,8 +206,39 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
                 if (!rewardsAsked && departureTold is null && attempt <= Options.MaxCorrections && errors.Count == 0 && !narrationOnly && Nets.MissedRewards(parsed) is { } unclaimed)
                 {
                     rewardsAsked = true;
-                    errors.Add(unclaimed);
-                    nets.Add(GmAnswerRejected.MissedRewards);
+                    // Asked about every reward left behind, small models claim those they did not earn: only what the story shows is asked for.
+                    if (Options.ReviewAnswers && Nets.RewardsLeft(parsed) is { Count: > 0 } left && await Reviewer.EarnedAmongAsync(parsed, left, cancellationToken) is { } shown)
+                    {
+                        earned = shown;
+                        unclaimed = shown.Count == 0 ? null : Nets.MissedRewards(parsed, shown);
+                    }
+                    if (unclaimed is not null)
+                    {
+                        errors.Add(unclaimed);
+                        nets.Add(GmAnswerRejected.MissedRewards);
+                    }
+                }
+                if (Options.ReviewAnswers && attempt <= Options.MaxCorrections && errors.Count == 0 && !narrationOnly && parsed.Narration.Length > 0)
+                {
+                    if (!rewardsReviewed)
+                    {
+                        if (await Reviewer.UnearnedAsync(parsed, earned, cancellationToken) is { } unearned)
+                        {
+                            rewardsReviewed = true;
+                            errors.Add(unearned);
+                            nets.Add(GmAnswerRejected.UnearnedReward);
+                        }
+                    }
+                    // Before a roll or a fight, the narration is dropped: what it leaves out is asked for once the result is told.
+                    if (!requestsReviewed && errors.Count == 0 && !Reader.DerivedActions(parsed).Any(a => Director.PlannedTypes.Contains(a.Type)))
+                    {
+                        requestsReviewed = true;
+                        if (await Reviewer.UnansweredAsync(parsed, cancellationToken) is { } unanswered)
+                        {
+                            errors.Add(unanswered);
+                            nets.Add(GmAnswerRejected.UnansweredRequest);
+                        }
+                    }
                 }
                 if (errors.Count == 0)
                     return Reader.WithoutUnaskedDice(parsed);
@@ -207,7 +251,7 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
 
             Log(new GmAnswerRejected(attempt, errors, lastContent) { Nets = [.. nets] });
             Observer?.NarrationRetried();
-            messages = [.. messages, LlmMessage.Assistant(lastContent), LlmMessage.User(GmPrompts.Correction(Language, errors))];
+            messages = [.. messages, LlmMessage.Assistant(lastContent), LlmMessage.User(GmPrompts.Correction(Language, errors, notApplied))];
         }
 
         // Fallback: keep what can be kept rather than blocking the game.
@@ -221,13 +265,43 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
                 warnings.Add(new GameOutput(GameOutputKind.Warning, reason));
                 Log(new ActionRejected(dropped.Type, reason));
             }
-            return Reader.WithoutUnaskedDice(lastParsed with { Actions = known });
+            var kept = Reader.WithoutUnaskedDice(lastParsed with { Actions = known });
+            return kept with { Narration = await WithoutRefusedAsync(kept, messages, cancellationToken) };
         }
 
         warnings.Add(new GameOutput(GameOutputKind.Warning, new(
             "Le MJ n'a pas répondu dans le format attendu : sa réponse est affichée telle quelle et aucune action n'est appliquée.",
             "The GM did not answer in the expected format: its answer is shown as is and no action is applied.")));
         return new GmResponse(lastContent.Trim(), []);
+    }
+
+    /// <summary>
+    /// The narration of an answer kept after its last try although the engine refuses some of its actions: told once more without
+    /// them (a narration alone), lest the player read what did not happen (Thorin drained the potion the engine refused, in 5 of
+    /// the 9 first games of deeds-willowford). The narration as it is when nothing is refused, or when the call fails.
+    /// </summary>
+    private async Task<string> WithoutRefusedAsync(GmResponse kept, List<LlmMessage> messages, CancellationToken cancellationToken)
+    {
+        var refusals = Catalog.Validate(kept.Actions);
+        if (refusals.Count == 0 || kept.Narration.Length == 0 || Reader.DerivedActions(kept).Any(a => Director.PlannedTypes.Contains(a.Type)))
+            return kept.Narration;
+        // The conversation up to the last correction: what the model answered to it is quoted there.
+        var request = GmPrompts.WithoutRefused(Language, refusals);
+        try
+        {
+            var content = await CompleteGmAsync(new LlmRequest([.. messages.SkipLast(1), LlmMessage.User(request)])
+            {
+                JsonSchema = GmResponse.NarrationSchema,
+                Temperature = Options.GmTemperature,
+                MaxTokens = Options.GmMaxTokens,
+                StableSystemPrefix = GmPrompts.StablePrefixLength(messages[0].Content, Language),
+            }, cancellationToken);
+            return GmResponse.TryParse(content, out var told, out _) && told.Narration.Length > 0 ? told.Narration : kept.Narration;
+        }
+        catch (LlmException)
+        {
+            return kept.Narration;
+        }
     }
 
     /// <summary>

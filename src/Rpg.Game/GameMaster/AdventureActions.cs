@@ -160,6 +160,21 @@ public static class AdventureActions
         })];
     }
 
+    /// <summary>
+    /// How the current scene's planned checks already rolled ended, by their action (both languages), from the rolls logged since
+    /// the scene started.
+    /// </summary>
+    public static IReadOnlyDictionary<string, bool> CheckResults(Adventure adventure, AdventureProgress progress, IEnumerable<GameEvent> sinceScene)
+    {
+        var results = new Dictionary<string, bool>(StringComparer.Ordinal);
+        if (progress.Completed)
+            return results;
+        foreach (var roll in sinceScene.OfType<RollResolved>())
+            if (roll.Success is { } success && roll.Action?.GetText("reason") is { } reason && FindCheck(adventure, progress, reason) is { } check)
+                results[check.Action.French] = results[check.Action.English] = success;
+        return results;
+    }
+
     /// <summary>The current scene's planned check whose action is <paramref name="reason"/> (the "reason" of its roll).</summary>
     private static AdventureCheck? FindCheck(Adventure adventure, AdventureProgress progress, string reason) => adventure.FindScene(progress.SceneId)!.Checks
         .FirstOrDefault(c => WorldState.SameName(c.Action.French, reason) || WorldState.SameName(c.Action.English, reason));
@@ -631,12 +646,14 @@ public static class AdventureActions
     /// <param name="intents">What the input attempts, by kind.</param>
     public static LocalizedText? EarlySceneChange(Adventure adventure, AdventureProgress progress, GmResponse response, string input, IReadOnlyList<GmIntent> intents)
     {
-        if (progress.Completed || response.Narration.Length == 0 || Resolve(response.Scene, adventure, progress).Next is not { } next
+        bool onTheSpot = ActsOnTheSpot(intents);
+        // Without a narration, only what the player attempts can tell: a move to the next scene that says nothing took the
+        // character away while they searched the grain sacks "before leaving" (deeds-willowford, 2026-12-28).
+        if (progress.Completed || response.Narration.Length == 0 && !onTheSpot || Resolve(response.Scene, adventure, progress).Next is not { } next
             || Departs(intents) || NamesExit(adventure, progress, input))
             return null;
         var current = adventure.FindScene(progress.SceneId)!;
         var words = Words(WithoutLaterDeparture(input)).ToHashSet(StringComparer.Ordinal);
-        bool onTheSpot = ActsOnTheSpot(intents);
         if (!onTheSpot && TellsTheWay(response.Narration))
             return null;
         var here = Words(current).Concat(new[] { current.Goal.French, current.Goal.English, current.Notes.French, current.Notes.English }.SelectMany(Words))
@@ -644,8 +661,8 @@ public static class AdventureActions
         var condition = current.Exits.Where(e => e.Scene == next.Id).SelectMany(e => Words(e.When.French).Concat(Words(e.When.English)));
         if (condition.Any(w => w.Length >= 4 && !here.Contains(w) && !ConditionWords.Contains(w) && words.Contains(w)))
             return null;
-        // Told on the way already: the same narration would not do, the departure has to go.
-        if (onTheSpot && (TellsTheWay(response.Narration) || response.Actions.Any(a => a.Type is WorldActions.ChangeLocation or WorldActions.Travel)))
+        // Told on the way already, or nothing told: the same narration would not do, the departure has to go.
+        if (onTheSpot && (response.Narration.Length == 0 || TellsTheWay(response.Narration) || response.Actions.Any(a => a.Type is WorldActions.ChangeLocation or WorldActions.Travel)))
             return LocalizedText.Create(l => l.Pick(
                 $"ta réponse emmène le personnage vers « {next.Title[l]} », alors que le joueur a seulement dit « {input} » : c'est lui qui décide de partir. Récris la réponse avec scene = « {current.Title[l]} » : raconte ce qu'il fait ici et ce que cela donne, sans départ ni trajet ni changement de lieu, puis rends-lui la main.",
                 $"your answer takes the character to \"{next.Title[l]}\", while the player only said \"{input}\": leaving is their decision. Write the answer again with scene = \"{current.Title[l]}\": tell what they do here and what comes of it, without any departure, journey or change of place, then give them the turn back."));
@@ -658,7 +675,8 @@ public static class AdventureActions
     /// Whether the player only acts on what is at hand ("ramasser les pièces", "je prends la bourse"): a departure in the answer
     /// is then the GM's own idea.
     /// </summary>
-    internal static bool ActsOnTheSpot(IReadOnlyList<GmIntent> intents) => intents.All(i => i.Kind is GmIntent.Search or GmIntent.Take);
+    internal static bool ActsOnTheSpot(IReadOnlyList<GmIntent> intents) => intents.All(i => i.Kind is GmIntent.Search or GmIntent.Take
+        or GmIntent.Give or GmIntent.Rest or GmIntent.Cast or GmIntent.Use);
 
     /// <summary>Whether the player's character leaves for another place, in what an input attempts.</summary>
     private static bool Departs(IReadOnlyList<GmIntent> intents) => intents.Any(i => i is { Kind: GmIntent.Go, By: null });
@@ -913,7 +931,8 @@ public static class AdventureActions
         WorldState.SameName(scene.Title.French, title) || WorldState.SameName(scene.Title.English, title);
 
     /// <summary>The adventure section of the GM's system prompt: background, scenes, and the current scene in detail.</summary>
-    public static string Prompt(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l, WorldState? world = null)
+    /// <param name="results">How the current scene's planned checks already rolled ended (<see cref="CheckResults"/>), by their action.</param>
+    public static string Prompt(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l, WorldState? world = null, IReadOnlyDictionary<string, bool>? results = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine(l.Pick($"## Aventure : {adventure.Title[l]}", $"## Adventure: {adventure.Title[l]}"));
@@ -996,6 +1015,15 @@ public static class AdventureActions
                 "Planned checks: when the player attempts one of these actions (even phrased differently), put it in the \"check\" field: the engine then requests the roll (add no request_check) and your narration is not shown; you will narrate the attempt and its outcome once the result is known. Otherwise \"check\" is \"none\":"));
             foreach (var check in current.Checks)
             {
+                // Already rolled: its success, still listed after a failure, was told a few turns later all the same.
+                if (results?.TryGetValue(check.Action[l], out var succeeded) == true)
+                {
+                    sb.AppendLine($"- {check.Action[l]} → " + (succeeded
+                        ? l.Pick($"déjà réussi{(check.Success is { } won ? $" : {won[l].TrimEnd('.')}" : "")}.", $"already succeeded{(check.Success is { } gained ? $": {gained[l].TrimEnd('.')}" : "")}.")
+                        : l.Pick($"déjà raté{(check.Failure is { } lost ? $" : {lost[l].TrimEnd('.')}" : "")}. Le personnage n'obtient pas ce qu'il cherchait ainsi : ne le lui donne pas plus tard sans qu'il s'y prenne autrement.",
+                            $"already failed{(check.Failure is { } missed ? $": {missed[l].TrimEnd('.')}" : "")}. The character does not get what they were after this way: do not give it to them later unless they go about it differently.")));
+                    continue;
+                }
                 var outcomes = (check.Success is { } success ? l.Pick(" Réussite : ", " Success: ") + success[l].TrimEnd('.') + "." : "")
                     + (check.Failure is { } failure ? l.Pick(" Échec : ", " Failure: ") + failure[l].TrimEnd('.') + "." : "")
                     + (check.OnFailure is { Count: > 0 } ? l.Pick(" Sur un échec, le moteur applique lui-même les dégâts ou l'état (n'en retire rien toi-même).", " On a failure, the engine applies the damage or condition itself (remove nothing yourself).") : "")
@@ -1257,15 +1285,40 @@ public static class AdventureActions
         $"{GmPrompts.EngineTag(l)} The adventure concludes and its rewards are applied. Narrate a short epilogue true to what happened, without actions.");
 
     /// <param name="applied">Notes of what the answer leaving the previous scene applied (money, items, XP…), not to grant again.</param>
-    public static string SceneStart(AdventureScene scene, Language l, IReadOnlyList<string>? applied = null)
+    /// <param name="input">The player's message that led here. The new scene's transcript is empty: without it and
+    /// <paramref name="told"/>, the GM told the arrival a second time, elsewhere and with other people (9 of the 82 major defects
+    /// of 16 bench games, 2026-12-28).</param>
+    /// <param name="told">What the GM narrated in answer to it, already read by the player; empty: nothing yet.</param>
+    /// <param name="back">The character has already been in this scene.</param>
+    /// <param name="met">Its people the character has already met.</param>
+    public static string SceneStart(AdventureScene scene, Language l, IReadOnlyList<string>? applied = null, string? input = null, string? told = null,
+        bool back = false, IReadOnlyList<string>? met = null)
     {
-        var already = applied is { Count: > 0 }
-            ? l.Pick(" Déjà appliqué par ta réponse précédente, ne le refais pas : ", " Already applied by your previous answer, do not do it again: ")
-                + string.Join(" ; ", applied.Select(a => a.Replace('\n', ' ').TrimEnd('.'))) + "."
+        var before = (input is null ? "" : l.Pick($"\nDernier message du joueur : « {input.Trim()} »", $"\nThe player's last message: \"{input.Trim()}\""))
+            + (!string.IsNullOrWhiteSpace(told)
+                ? l.Pick(
+                    $"\nTa dernière narration, que le joueur vient de lire : « {told.Trim()} »\nTa présentation s'enchaîne juste après elle : ce qu'elle a déjà raconté (le départ, le trajet, l'arrivée, le lieu, des gens) a eu lieu et reste tel quel. Ne le raconte pas une seconde fois ni autrement : ajoute seulement ce que le personnage perçoit de plus.",
+                    $"\nYour last narration, which the player has just read: \"{told.Trim()}\"\nYour presentation goes straight on from its end: what it already told (the departure, the way, the arrival, the place, people) has happened and stays as it is. Do not tell it a second time nor another way: only add what else the character perceives.")
+                : input is null ? "" : l.Pick(
+                    "\nTu n'y as encore rien répondu : commence par ce que cette demande change (le départ, le trajet), en une ou deux phrases.",
+                    "\nYou have not answered it yet: start with what it changes (the departure, the way), in a sentence or two."));
+        var known = met is { Count: > 0 }
+            ? l.Pick($" Déjà rencontrés, ils reconnaissent le personnage et savent ce qu'ils se sont dit : {string.Join(", ", met)}.",
+                $" Already met, they know the character and remember what was said: {string.Join(", ", met)}.")
             : "";
+        if (back)
+            return l.Pick(
+                $"{GmPrompts.EngineTag(l)} Le personnage revient dans une scène déjà jouée : « {scene.Title[l]} » ({(scene.Location is { } place ? $"change_location « {place.Name.French} »" : "lieu avec change_location")}). Ce n'est pas une première visite : rien ne recommence, les présentations et les demandes déjà faites ne se refont pas, ce qui a été pris, dit ou réglé (voir l'histoire jusqu'ici) le reste. Raconte ce qu'il retrouve et ce qui a changé, puis arrête-toi là où le joueur doit agir (sans le lui dire).{known}",
+                $"{GmPrompts.EngineTag(l)} The character comes back to a scene already played: \"{scene.Title[l]}\" ({(scene.Location is { } there ? $"change_location \"{there.Name.English}\"" : "place with change_location")}). It is not a first visit: nothing starts over, introductions and requests already made are not made again, what was taken, said or settled (see the story so far) stays so. Tell what they find again and what has changed, then stop where the player has to act (without telling them so).{known}")
+                + (applied is { Count: > 0 } ? Applied(l, applied) : "") + before;
+        var already = known + (applied is { Count: > 0 } ? Applied(l, applied) : "") + before;
         return l.Pick(
             $"{GmPrompts.EngineTag(l)} Nouvelle scène de l'aventure : « {scene.Title[l]} ». Présente-la à partir de ses notes ({Setup(scene, l)}), sans répéter la narration précédente ni ajouter ce qui n'y figure pas, puis arrête-toi là où le joueur doit agir (sans le lui dire). Le personnage vient d'arriver : il n'a encore rien pris ni rien tenté ici (un objet décrit reste en place tant que le joueur ne le prend pas). Il est toujours là où la narration précédente l'a laissé : s'il est dehors, devant une porte ou à distance, ne le fais ni entrer ni approcher, décris ce qu'il perçoit de là.{already}",
             $"{GmPrompts.EngineTag(l)} New scene of the adventure: \"{scene.Title[l]}\". Present it from its notes ({Setup(scene, l)}), without repeating the previous narration or adding what is not in them, then stop where the player has to act (without telling them so). The character has just arrived: they have taken or attempted nothing here yet (a described item stays in place until the player takes it). They are still where the previous narration left them: if that is outside, at a door or at a distance, do not make them go in or come closer, describe what they perceive from there.{already}");
+
+        static string Applied(Language l, IReadOnlyList<string> applied) =>
+            l.Pick(" Déjà appliqué par ta réponse précédente, ne le refais pas : ", " Already applied by your previous answer, do not do it again: ")
+                + string.Join(" ; ", applied.Select(a => a.Replace('\n', ' ').TrimEnd('.'))) + ".";
     }
 
     /// <summary>

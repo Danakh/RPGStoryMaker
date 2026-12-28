@@ -51,6 +51,7 @@ const string GenericUsageFr = """
           --key-model <id> [--key-url <url>] : modèle (plus fort) pour les moments clés (début de scène, combat raconté, fin d'aventure) ; par défaut celui du MJ
           --no-generate-scenes : hors du cadre de l'aventure, pas de scène de détour écrite par le modèle (par défaut, il en écrit une, bornée : combats et récompenses modestes)
           --no-read-intents : rien ne vérifie que le MJ fait tout ce que tente le joueur (par défaut, son modèle le classe : un petit appel de plus par message)
+          --no-review-answers | --review-answers : sans / avec la relecture de chaque réponse par le modèle du MJ avant de la montrer : demandes oubliées, récompenses pas gagnées (deux ou trois petits appels de plus par message ; par défaut, avec la qualité low)
           --no-introduction : au début, pas de fiches écrites par le modèle pour la famille du personnage ou qui l'a invoqué (par défaut, il les écrit : un appel de plus)
           --no-quest-rewrite : en partie libre, une quête acceptée garde les textes du moteur (par défaut, le modèle auteur les accorde à la partie : un appel de plus par quête)
           --no-map-writing : en combat tactique, le moteur tire les terrains (par défaut, le modèle auteur dessine celui du lieu : un appel de plus par lieu)
@@ -114,6 +115,7 @@ const string GenericUsageEn = """
           --key-model <id> [--key-url <url>]: (stronger) model for key moments (start of a scene, a fight told, the end of an adventure); the GM's by default
           --no-generate-scenes: out of the adventure's frame, no detour scene written by the model (by default it writes one, bounded: modest fights and rewards)
           --no-read-intents: nothing checks that the GM does all the player attempts (by default its model sorts it: one short call more per input)
+          --no-review-answers | --review-answers: without / with a second reading of each answer by the GM's model before it is shown: requests forgotten, rewards not earned (two or three short calls more per input; by default, at low quality)
           --no-introduction: at the start, no records written by the model for the character's family or summoner (by default it writes them: one more call)
           --no-quest-rewrite: in a free game, an accepted quest keeps the engine's texts (by default the author model fits them to the game: one more call per quest)
           --no-map-writing: in tactical combat, the engine makes the battlefields (by default the author model draws the place's: one more call per place)

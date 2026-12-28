@@ -53,6 +53,8 @@ public abstract class RuleSystemContract
 
     [Theory]
     [InlineData("XP")]
+    [InlineData("XP (trail reward)")]
+    [InlineData("Award: 25 XP (Toby's trail found)")]
     [InlineData("Points d'expérience")]
     [InlineData("gold")]
     [InlineData("Pièces d'or")]

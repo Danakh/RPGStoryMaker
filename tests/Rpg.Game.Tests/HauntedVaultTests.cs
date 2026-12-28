@@ -84,6 +84,13 @@ public class HauntedVaultTests
         Assert.Equal("cellar", engine.Session.Adventure!.SceneId);
     }
 
+    [Theory]
+    [InlineData(GmIntent.Search, "cellar")]
+    [InlineData(GmIntent.Go, "reckoning")]
+    public void ASceneChangeWithoutANarration_IsQuestioned_UnlessThePlayerLeaves(string kind, string scene) =>
+        Assert.Equal(scene == "cellar", AdventureActions.EarlySceneChange(Sample, AdventureProgress.Start(Sample),
+            new GmResponse("", []) { Scene = Morning }, "J'examine les ossements avant de partir", [new("les ossements", kind)]) is not null);
+
     [Fact]
     public async Task AnEarlySceneChange_SentAgain_IsAccepted()
     {

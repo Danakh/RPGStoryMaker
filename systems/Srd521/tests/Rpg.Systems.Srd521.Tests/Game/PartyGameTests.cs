@@ -383,4 +383,23 @@ public class PartyGameTests
         Assert.Contains("Lampe", gm.Requests[2].Messages[^1].Content);
         Assert.DoesNotContain(Mira(engine).Sheet.Inventory, e => e.ItemId == "lamp");
     }
+
+    /// <summary>The transfer of the previous message sent again: asked about, unless this message gives something too.</summary>
+    [Theory]
+    [InlineData("search", 1)]
+    [InlineData("give", 2)]
+    public async Task ATransferSentAgainWithTheNextMessage_IsAskedAbout(string kind, int handedOver)
+    {
+        const string pass = """{ "narration": "Mira donne une ration au chien.", "actions": [ { "type": "take_item", "by": "Mira", "item": "Rations", "quantity": 1 } ] }""";
+        static string Kinds(string of) => $$"""{ "intents": [ { "by": "Thorin", "text": "les rations", "kind": "{{of}}", "order": "none" } ] }""";
+        const string without = """{ "narration": "Tu fouilles les sacs éventrés.", "actions": [] }""";
+        var gm = new QueueGm([pass, Kinds("give"), pass.Replace("Mira donne une ration au chien.", "Tu fouilles les sacs éventrés."), Kinds(kind), without]);
+        var engine = new GameEngine(NewGame(), Rules, gm, options: new GameEngineOptions { ReadIntents = true });
+
+        await engine.PlayAsync("Mira, donne une ration au chien.");
+        await engine.PlayAsync("Je fouille les sacs.");
+
+        Assert.Equal(handedOver, engine.Session.Log.OfType<ActionApplied>().Count(e => e.Type == "take_item"));
+        Assert.Equal(kind == "search" ? 5 : 4, gm.Requests.Count);
+    }
 }

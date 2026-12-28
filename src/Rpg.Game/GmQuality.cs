@@ -27,6 +27,12 @@ public static class GmQualities
     public static GmQuality Default(LlmProviderKind kind) =>
         kind is LlmProviderKind.OpenAiCompatible or LlmProviderKind.ServerTestModel ? GmQuality.Low : GmQuality.Medium;
 
+    /// <summary>
+    /// Whether the applications have the GM read its answers again by default (<see cref="GameEngineOptions.ReviewAnswers"/>):
+    /// at the low quality, meant for small models (what was measured, and what was not: docs/GM_ISSUES.md).
+    /// </summary>
+    public static bool Reviews(GmQuality quality) => quality == GmQuality.Low;
+
     /// <summary>"low" or "medium" (case ignored); null for anything else.</summary>
     public static GmQuality? Parse(string? value) => value?.Trim().ToLowerInvariant() switch
     {

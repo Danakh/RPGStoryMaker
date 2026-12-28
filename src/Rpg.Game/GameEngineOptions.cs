@@ -42,6 +42,13 @@ public sealed record GameEngineOptions
     /// </summary>
     public bool ReadIntents { get; init; }
     /// <summary>
+    /// The GM's model reads an answer again before the player does, in short calls of its own (<see cref="Engine.AnswerReviewer"/>):
+    /// what the player asked and the answer says nothing of, and the planned rewards it grants without the story showing them
+    /// earned. Two or three short calls more per input. Off here, for scripted answers; the applications turn it on at the low
+    /// quality (<see cref="GmQualities.Reviews"/>).
+    /// </summary>
+    public bool ReviewAnswers { get; init; }
+    /// <summary>
     /// Read-only MCP servers over the game's world (e.g. <c>rpg mcp world &lt;game&gt;</c>) offered to the GM when its provider
     /// supports tools (Claude Code); the GM prompt then tells it how to use them. Empty: none.
     /// </summary>

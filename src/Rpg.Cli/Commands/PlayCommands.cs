@@ -246,7 +246,7 @@ public static class PlayCommands
         return new GameModels(provider, summarizer, modelLabel, worldTools, options.Kind, keyMoments);
     }
 
-    /// <summary>The engine options set by the command line (--no-highlights, --no-suggestions, --check-rewards, --no-read-intents, --no-generate-scenes, --no-introduction, --no-quest-rewrite, --no-map-writing, --quality, --context).</summary>
+    /// <summary>The engine options set by the command line (--no-highlights, --no-suggestions, --check-rewards, --no-read-intents, --review-answers, --no-review-answers, --no-generate-scenes, --no-introduction, --no-quest-rewrite, --no-map-writing, --quality, --context).</summary>
     /// <param name="kind">The GM's provider kind, for the default quality (<see cref="GmQualities.Default"/>); null without a model: low.</param>
     internal static GameEngineOptions EngineOptions(CliArgs cli, ScenarioScript? script, IReadOnlyList<McpServerSpec> worldTools, LlmProviderKind? kind = null) => new()
     {
@@ -255,6 +255,7 @@ public static class PlayCommands
         SuggestActions = !cli.HasFlag("no-suggestions"),
         CheckSceneRewards = script is null && cli.HasFlag("check-rewards"),
         ReadIntents = script is null && kind is not null && !cli.HasFlag("no-read-intents"),
+        ReviewAnswers = script is null && kind is not null && !cli.HasFlag("no-review-answers") && (cli.HasFlag("review-answers") || GmQualities.Reviews(Quality(cli, kind))),
         GenerateScenes = !cli.HasFlag("no-generate-scenes"),
         // Scripted answers and the walkthrough (no provider kind) only play the game master.
         WriteIntroduction = script is null && kind is not null && !cli.HasFlag("no-introduction"),

@@ -37,6 +37,10 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
     /// </summary>
     public IReadOnlyList<AnswerCheck> FirstAnswerChecks => _firstAnswerChecks ??=
     [
+        // What the same message of the player already gave or took, given back or taken again after a roll.
+        new(GmAnswerRejected.Continuity, c => c.PlayerInput is not null || c.NarrationOnly ? null : Undone(c.Answer)),
+        new(GmAnswerRejected.Continuity, c => c.NarrationOnly ? null : TakenAndGiven(c.Answer)),
+        new(GmAnswerRejected.Continuity, c => c.NarrationOnly || c.Intents is null ? null : MovedAgain(c.Answer, c.Intents)),
         // Stray letters of another script in the narration (Chinese tokens of a small model).
         new(GmAnswerRejected.ForeignScript, c => ScriptCheck.Check(c.Answer.Narration, Language)),
         // A roll the model made up ("🎲 Wisdom against DC 10: success"): only the engine rolls.
@@ -81,6 +85,12 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         new(GmAnswerRejected.QuestNotTaken, c => c.NarrationOnly || c.PlayerInput is null ? null : Town.QuestNotTaken(c.Answer)),
         // The reverse: the scene moves on while the player only acts here. Not when the answer itself ends the scene, nor on a
         // journey asked from the map; one that moves the character is only sent back when the input was an action on the spot.
+        // After a roll, the player's message is still the one answered: "stay alert", rolled, had the party in the next scene.
+        new(GmAnswerRejected.EarlySceneChange, c => c.PlayerInput is not null || c.NarrationOnly || Adventure is null || Session.Adventure!.PendingScene is not null
+            || Rolls.PendingScene is not null || Intents.OfLatestInput() is not { } rolled || !AdventureActions.ActsOnTheSpot(rolled)
+            || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type) || a.Type is WorldActions.EndScene or WorldActions.EndChapter)
+                ? null
+                : AdventureActions.EarlySceneChange(Adventure, Session.Adventure!, c.Answer, Session.Log.OfType<PlayerActed>().Last().Text, rolled)?[Language]),
         new(GmAnswerRejected.EarlySceneChange, c => c.PlayerInput is null || c.Intents is null || Adventure is null || Journeys.Asked is not null
             || Reader.DerivedActions(c.Answer).Any(a => Director.PlannedTypes.Contains(a.Type)
                 || a.Type is WorldActions.EndScene or WorldActions.EndChapter
@@ -107,6 +117,78 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
 
     /// <summary>The items every living member carries (<see cref="IPlayerCharacter.CarriedItems"/>), for the continuity nets.</summary>
     private IReadOnlyList<LocalizedText> PartyCarriedItems => [.. Party.Living.SelectMany(m => m.Character.CarriedItems)];
+
+    /// <summary>
+    /// The error for a narration that copies an earlier one of the scene (<see cref="Likeness.Copies"/>): asked to correct an
+    /// answer, or given a message it does not know what to do with, a small model sends one of its previous answers again.
+    /// </summary>
+    public string? CopiedNarration(string narration, string? playerInput)
+    {
+        if (!Scene.Transcript.Where(e => e.Role == TranscriptRole.GameMaster)
+            .Any(e => GmResponse.TryParse(e.Content, out var told, out _) && Likeness.Copies(narration, told.Narration)))
+            return null;
+        var asked = playerInput is null ? "" : Language.Pick($" Le joueur dit maintenant : « {playerInput} ».", $" The player now says: \"{playerInput}\".");
+        return Language.Pick(
+            $"ta narration recopie une de tes narrations précédentes, que le joueur a déjà lue.{asked} Écris une narration nouvelle, qui part de là où en est l'histoire et répond à ce message, avec les seules actions qu'il demande (rien de ce qui a déjà été fait).",
+            $"your narration copies one of your earlier narrations, which the player has already read.{asked} Write a new narration that starts from where the story stands and answers this message, with only the actions it calls for (nothing that was already done).");
+    }
+
+    /// <summary>
+    /// One-shot net: the same item taken from a member and given back to them in one answer. The GM means "given to Bertha": the
+    /// blanket round her shoulders was still in the character's pack (3 games of deeds-willowford).
+    /// </summary>
+    private string? TakenAndGiven(GmResponse response)
+    {
+        foreach (var given in response.Actions.Where(a => Catalog.Find(a.Type) is { GrantsItem: true } && a.GetText("item") is not null))
+            if (response.Actions.Any(a => a.Type is GmActionNames.TakeItem or WorldActions.LeaveItem && a.GetText("item") is { } taken
+                && CountedName.SameItem(taken, given.GetText("item")!) && Party.ActorOf(a).Member?.Id == Party.ActorOf(given).Member?.Id))
+                return Language.Pick(
+                    $"{given.Type} donne « {given.GetText("item")} » au groupe, et la même réponse le lui retire : les deux s'annulent. Si le personnage le donne ou le pose, garde seulement l'action qui le retire ; s'il le reçoit, garde seulement {given.Type}.",
+                    $"{given.Type} gives \"{given.GetText("item")}\" to the party, and the same answer takes it from them: the two cancel out. If the character gives it away or puts it down, keep only the action that takes it; if they receive it, keep only {given.Type}.");
+        return null;
+    }
+
+    /// <summary>
+    /// One-shot net: the very transfer applied for the player's message before this one, sent again while this one gives and takes
+    /// nothing (its kinds). Mira's second potion went to Thorin while she searched the grain sacks (deeds-willowford, 2026-12-28).
+    /// </summary>
+    private string? MovedAgain(GmResponse response, IReadOnlyList<GmIntent> intents)
+    {
+        if (intents.Any(i => i.Kind is GmIntent.Give or GmIntent.Take))
+            return null;
+        var log = Session.Log;
+        int latest = log.FindLastIndex(e => e is PlayerActed), before = latest > 0 ? log.FindLastIndex(latest - 1, e => e is PlayerActed) : -1;
+        if (before < 0)
+            return null;
+        var moved = log.GetRange(before, latest - before).OfType<ActionApplied>().Where(e => e.Action is { } a && Moves(a)).ToList();
+        foreach (var action in response.Actions.Where(Moves))
+            if (moved.LastOrDefault(e => Likeness.SameDeed(action, e.Action!)) is { } earlier)
+                return Language.Pick(
+                    $"{action.Type} « {action.GetText("item")} » refait ce qui a été appliqué au message précédent ({earlier.Note[Language].TrimEnd('.')}), et le joueur ne le redemande pas : retire cette action. Si l'histoire le veut vraiment, renvoie ta réponse telle quelle.",
+                    $"{action.Type} \"{action.GetText("item")}\" does again what was applied for the previous message ({earlier.Note[Language].TrimEnd('.')}), and the player does not ask for it again: remove this action. If the story really calls for it, send your answer back unchanged.");
+        return null;
+
+        static bool Moves(GmAction action) => action.Type is EngineActions.PassItem or GmActionNames.TakeItem or WorldActions.LeaveItem && action.GetText("item") is not null;
+    }
+
+    /// <summary>
+    /// One-shot net, in an answer that follows another to the same message of the player (after a roll): an item just parted with
+    /// comes back, or one just received goes away. The book left on the table for Wenna came back in the answer that told how the
+    /// spell cast along with it went.
+    /// </summary>
+    private string? Undone(GmResponse response)
+    {
+        var done = Session.Log.SinceInput().OfType<ActionApplied>().Where(e => e.Action?.GetText("item") is not null).ToList();
+        foreach (var action in response.Actions.Where(a => a.GetText("item") is not null))
+            if (Moves(action.Type) is { } way && done.LastOrDefault(e => Moves(e.Action!.Type) == -way && CountedName.SameItem(e.Action.GetText("item")!, action.GetText("item")!)) is { } earlier)
+                return Language.Pick(
+                    $"{action.Type} « {action.GetText("item")} » défait ce que le même message du joueur vient de faire ({earlier.Note[Language].TrimEnd('.')}) : retire cette action et ne raconte pas ce retour. Si l'histoire le veut vraiment, renvoie ta réponse telle quelle.",
+                    $"{action.Type} \"{action.GetText("item")}\" undoes what the same message of the player has just done ({earlier.Note[Language].TrimEnd('.')}): remove this action and do not narrate this return. If the story really calls for it, send your answer back unchanged.");
+        return null;
+
+        // 1: the item comes to the character; -1: it leaves them.
+        int? Moves(string type) => type is WorldActions.PickUpItem || Catalog.Find(type) is { GrantsItem: true } ? 1 : type is WorldActions.LeaveItem or GmActionNames.TakeItem ? -1 : null;
+    }
 
     /// <summary>
     /// An NPC waiting to join as a companion (<see cref="Npc.RecruitClass"/>) made to follow with npc_follow, without
@@ -207,7 +289,8 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
     /// about the final scene's rewards: although the engine lists them, Qwen4 35B A3B left "Quest completed, reward from the
     /// watch and the townsfolk" out of 3 conclusions out of 10, twice paying a smaller sum itself instead.
     /// </summary>
-    public string? MissedRewards(GmResponse response)
+    /// <param name="only">Ask for these alone (what the second reading found earned); null: for all that are left.</param>
+    public string? MissedRewards(GmResponse response, IReadOnlyList<string>? only = null)
     {
         if (Adventure is null || Session.Adventure is not { } progress || progress.Completed && !Director.Concluding
             || Reader.DerivedActions(response).Any(a => Director.PlannedTypes.Contains(a.Type)))
@@ -218,12 +301,7 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
             return change!.End || Applier.ClosesAdventureQuest(response.Actions)
                 || Adventure.FindScene(progress.SceneId)!.IsFinal && response.Actions.Any(a => a.Type is WorldActions.EndScene or WorldActions.EndChapter)
                 ? ChoiceNotAsked(response, progress) : null;
-        // One way of a choice named: the other is not missed.
-        var chosen = AdventureActions.AvailableRewards(Adventure, progress).Select(r => r.Reward)
-            .Where(r => r.Choice is not null && response.Rewards?.Any(named => Adventure.SameLabel(r.Label, named)) == true).Select(r => r.Choice).ToList();
-        var left = AdventureActions.AvailableRewards(Adventure, progress)
-            .Where(r => (r.Reward.Choice is null || !chosen.Contains(r.Reward.Choice)) && response.Rewards?.Any(named => Adventure.SameLabel(r.Reward.Label, named)) != true)
-            .Select(r => r.Reward.Label[Language]).ToList();
+        var left = RewardsLeft(response).Where(label => only?.Contains(label) != false).ToList();
         if (left.Count == 0)
             return null;
         var current = Adventure.FindScene(progress.SceneId)!;
@@ -237,6 +315,19 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         return Language.Pick(
             $"ta réponse quitte la scène « {scene} » pour « {next.Title[Language]} » sans attribuer ces récompenses prévues : {labels}. Si le personnage a atteint leur objectif dans cette scène, mets-les dans « rewards » ; sinon renvoie ta réponse telle quelle : elles seront perdues.",
             $"your answer leaves the scene \"{scene}\" for \"{next.Title[Language]}\" without granting these planned rewards: {labels}. If the character reached their objective in this scene, put them in \"rewards\"; otherwise send your answer back unchanged: they will be forgone.") + won;
+    }
+
+    /// <summary>The current scene's planned rewards still to give that the answer does not name, by their label.</summary>
+    public IReadOnlyList<string> RewardsLeft(GmResponse response)
+    {
+        if (Adventure is null || Session.Adventure is not { } progress)
+            return [];
+        // One way of a choice named: the other is not missed.
+        var chosen = AdventureActions.AvailableRewards(Adventure, progress).Select(r => r.Reward)
+            .Where(r => r.Choice is not null && response.Rewards?.Any(named => Adventure.SameLabel(r.Label, named)) == true).Select(r => r.Choice).ToList();
+        return [.. AdventureActions.AvailableRewards(Adventure, progress)
+            .Where(r => (r.Reward.Choice is null || !chosen.Contains(r.Reward.Choice)) && response.Rewards?.Any(named => Adventure.SameLabel(r.Reward.Label, named)) != true)
+            .Select(r => r.Reward.Label[Language])];
     }
 
     /// <summary>

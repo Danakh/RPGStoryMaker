@@ -8,10 +8,13 @@ public static class GameHistory
     public static IReadOnlyList<GameOutput> Replay(GameSession session) => [.. ReplayEvents(session).Select(e => e.Output)];
 
     /// <summary>The same, each output with the event it comes from (its turn and game time).</summary>
-    public static IReadOnlyList<(GameEvent Event, GameOutput Output)> ReplayEvents(GameSession session)
+    public static IReadOnlyList<(GameEvent Event, GameOutput Output)> ReplayEvents(GameSession session) => ReplayEvents(session.Log);
+
+    /// <summary>The same for a part of the log.</summary>
+    public static IReadOnlyList<(GameEvent Event, GameOutput Output)> ReplayEvents(IEnumerable<GameEvent> log)
     {
         var all = new List<(GameEvent, GameOutput)>();
-        foreach (var gameEvent in session.Log)
+        foreach (var gameEvent in log)
         {
             var outputs = new List<GameOutput>();
             switch (gameEvent)

@@ -65,8 +65,10 @@ public static class NotAnItem
     /// <param name="coins">The system's coins, normalized (<see cref="Coin"/>, abbreviations).</param>
     public static LocalizedText? Check(string name, IReadOnlySet<string> coins)
     {
-        var key = new string(string.Concat(TextKeys.Words(name).SkipWhile(w => Counts.Contains(w) || w.All(char.IsDigit))).Where(char.IsLetter).ToArray());
-        if (Experience.Contains(key))
+        var words = TextKeys.Words(name).ToList();
+        var key = new string(string.Concat(words.SkipWhile(w => Counts.Contains(w) || w.All(char.IsDigit))).Where(char.IsLetter).ToArray());
+        // "XP" said anywhere is experience too: "Award: 25 XP (Toby's trail found)", "XP (trail reward)" ×25 (2026-12-28).
+        if (Experience.Contains(key) || words.Any(w => w is "xp" or "px"))
             return new($"« {name} » est de l'expérience, pas un objet : utilise {GmActionNames.AwardXp} (le moteur partage l'XP avec les compagnons), ou retire cette action si l'XP est déjà accordée.",
                 $"\"{name}\" is experience, not an item: use {GmActionNames.AwardXp} (the engine shares XP with the companions), or remove this action if the XP is already granted.");
         return Money.Contains(key) || coins.Contains(key)
