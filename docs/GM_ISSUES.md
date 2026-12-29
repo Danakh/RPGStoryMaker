@@ -137,26 +137,34 @@ Seen in the same games: a **potion refused at full hit points** was asked for ag
 
 ### Continuity and the player's requests (2026-12-28)
 
-**How it is counted.** The judge's grade moves too little to compare versions, so Sonnet lists the defects of each transcript instead (replayed passage, state, time, changed detail, request ignored or altered, character played by the GM), major or minor. Games are paired by case and seed. The same version can go from 5 to 11 major defects on one case and seed: only sums mean something. Before the changes, Qwen4 (`local/qwen4-35b-a3b-iq3`, 16 games, 277 inputs): 82 major defects, 118 minor.
+**How it is counted.** The judge's grade moves too little to compare versions, so Sonnet lists the defects of each transcript instead (replayed passage, state, time, changed detail, request ignored or altered, character played by the GM), major or minor. Games are paired by case and seed. The same version can go from 5 to 13 major defects on one case and seed: only sums over many pairs mean something. Before the changes, Qwen4 (`local/qwen4-35b-a3b-iq3`, 16 games, 277 inputs): 82 major defects, 118 minor.
 
-**With the changes** (Qwen4, English, 8 pairs of case and seed, 10 games against 9, averaged when a pair was played twice; `deeds-willowford` 31, 32, 33, `shrine` 5, 105, `elsewhere-npc` 105, `offscript-mistmere` 122, `offscript-willowford` 121; 144 inputs):
+**What changed.** Nothing already told or done starts over (scene opened with the player's last message and the narration just read, deeds already applied listed after a roll, the same deed ignored), a planned check that failed is shown without its success, refused actions are taken out of the narration, new nets (`copiedNarration`, item taken and given back, moved again, scene changed without a narration).
+
+**A small gain at best** (Qwen4, English, night of 2026-12-28/29, 6 cases, 13 pairs with the games of the night before, 204 inputs):
 
 | | Before | After | Difference per game (± standard error) |
 |---|---|---|---|
-| Major defects | 51.5 | 32 | −2.4 ± 1.0 |
-| All defects | 119 | 92.5 | −3.3 ± 1.0 |
-| Judge's grade | 2.53 | 2.75 | +0.22 ± 0.13 |
-| Time in the model, per input | 50 s | 61 s | +12 s ± 3 |
+| Major defects | 62.5 | 54 | −0.65 ± 0.90 |
+| All defects | 154 | 142 | −0.9 ± 1.2 |
+| Judge's grade | 2.67 | 2.82 | +0.15 ± 0.08 |
+| Time in the model, per input | 49 s | 52 s | +3 s ± 1.5 |
 
-Fewer major defects in 6 pairs, more in 2 (`offscript-mistmere` 4 against 3, `deeds-willowford` 33 6 against 4). To be read with care: the pairs replayed are among the worst of the 16 games (3.6 major defects per 10 inputs against 3.0 for all), which flatters the gain; 7 of the 10 games were played before the remarks were reworded, 9 before the last two checks (an item handed over again, a scene changed without a narration), and the final version was played once only, on seed 33, one of the two pairs that got worse. Three games of earlier drafts are left out.
+Fewer major defects in 6 pairs, more in 6. A first series of 8 pairs, on the day of the changes and with the second reading below, had said 51.5 against 32 (−2.4 ± 1.0): it was not confirmed. Those pairs were among the worst games of the night before, which any second game improves. The changes are kept for the defects they remove by construction (tests `RetoldTests`), not for this figure.
 
-What changed, in order of what the defects showed: nothing already told or done starts over (scene opened with the player's last message and the narration just read, deeds already applied listed after a roll, the same deed ignored), a planned check that failed is shown without its success, refused actions are taken out of the narration, new nets (`copiedNarration`, item taken and given back, moved again), and the second reading.
+**The second reading: built, measured, taken out** (2026-12-29). The GM's own model read each answer again, in short calls, for requests left without a word and rewards the story did not show earned. Same program with and without it, 13 pairs, 204 inputs:
 
-**The second reading by itself: not proven.** The same program without it (`--no-review-answers`), 2 pairs only: `shrine` 5, 3 major and 13 in all without, 0 and 7 with; `deeds-willowford` 32, 6 and 20 without, 8 and 18 with. Sum 9 and 33 without, 8 and 25 with. Most of the gain above therefore comes from the other changes, as far as so few games can tell. It is on at low quality for what it catches when tried on saved answers: 4 real requests left out for 1 wrong remark on 22; about 9 of 11 rewards not earned refused, for 1 wrong refusal on about 33. In the games, some of its remarks are trifles ("get strength back", when the rest is played).
+| | Without | With | Difference per game (± standard error) |
+|---|---|---|---|
+| Major defects | 51 | 64 | +1.0 ± 0.7 |
+| All defects | 136 | 153 | +1.3 ± 0.9 |
+| Requests ignored or altered | 21 | 31 | +0.8 ± 0.7 |
+| Judge's grade | 2.86 | 2.77 | −0.09 ± 0.13 |
+| Time in the model, per input | 53 s | 67 s | +14 s ± 4 |
 
-**Claude Haiku with and without it** (medium quality, 4 pairs, the version with the reading having had its remarks reworded in 3 of the 4): 8 major and 26 in all with, 12 and 25 without; judge 3.29 against 3.17; 28 to 90 % longer. A fifth game with the first wording is left out (`deeds-willowford` 31, 3 and 12, played again since). No clear gain: off by default at medium quality.
+No gain, even on the requests it was made for, and slower in every pair; whether it does harm is not settled. On saved answers it had looked good (4 real requests left out for 1 wrong remark on 22; about 9 of 11 rewards not earned refused): catching a slip is not enough, the answer written again brings its own. The bench was stopped there, 13 games short of the 20 pairs planned. Claude Haiku, medium quality, 4 pairs: 8 major defects with, 12 without, judge 3.29 against 3.17, 28 to 90 % longer: no clear gain either. The code is in git at `e5324825` (`AnswerReviewer`).
 
-**Tried and dropped.** Asking for contradictions with the story at large: 1 found out of about 15. Asking which deeds the GM added to the player's: 3 right out of 10. Telling the reading to leave out what the player only states or puts off, or giving it a status for it: 16 of 19 remarks came back all the same, so the remark itself now tells the GM not to do it. Thinking turned on for every answer: more than 2 minutes per input, stopped before its quality was known.
+**Tried and dropped.** Asking for contradictions with the story at large: 1 found out of about 15. Asking which deeds the GM added to the player's: 3 right out of 10. Thinking turned on for every answer: more than 2 minutes per input, stopped before its quality was known.
 
 **Left.** A failed Persuasion still gives away part of the secret it protected (Aldric and the plague, several games); invented details; people bound or absent who walk about (Toby at the inn without having been untied); contradictions with the story.
 

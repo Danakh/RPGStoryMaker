@@ -107,10 +107,6 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     public const string EarlySceneChange = "earlySceneChange";
     /// <summary>A narration that copies an earlier one of the scene (<see cref="GameMaster.Likeness.Copies"/>).</summary>
     public const string CopiedNarration = "copiedNarration";
-    /// <summary>Something the player asked that the answer says nothing of, or replaces, read again by the model (<see cref="Engine.AnswerReviewer"/>).</summary>
-    public const string UnansweredRequest = "unansweredRequest";
-    /// <summary>A planned reward granted while the story does not show it earned, read again by the model (<see cref="Engine.AnswerReviewer"/>).</summary>
-    public const string UnearnedReward = "unearnedReward";
     /// <summary>A reward already applied in the adventure, granted again (one per such action).</summary>
     public const string RepeatedReward = "repeatedReward";
     /// <summary>A departure from an adventure scene leaving planned rewards neither given nor lost (<see cref="Adventures.AdventureReward"/>).</summary>

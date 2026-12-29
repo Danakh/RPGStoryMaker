@@ -105,9 +105,6 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
         var refused = new List<GmAction>();
         // The judge model reads one answer per call at most (option judge-checks).
         bool judged = false;
-        // Nor does the second reading: once for the player's requests, once for the rewards (an answer sent back may name them).
-        bool requestsReviewed = false, rewardsReviewed = false;
-        IReadOnlyList<string> earned = [];
         var departureTold = narrationOnly ? null : DepartureRewards();
 
         for (int attempt = 1; attempt <= Options.MaxCorrections + 1; attempt++)
@@ -206,39 +203,8 @@ internal sealed class GmDialogue(GameEngine engine) : EnginePart(engine)
                 if (!rewardsAsked && departureTold is null && attempt <= Options.MaxCorrections && errors.Count == 0 && !narrationOnly && Nets.MissedRewards(parsed) is { } unclaimed)
                 {
                     rewardsAsked = true;
-                    // Asked about every reward left behind, small models claim those they did not earn: only what the story shows is asked for.
-                    if (Options.ReviewAnswers && Nets.RewardsLeft(parsed) is { Count: > 0 } left && await Reviewer.EarnedAmongAsync(parsed, left, cancellationToken) is { } shown)
-                    {
-                        earned = shown;
-                        unclaimed = shown.Count == 0 ? null : Nets.MissedRewards(parsed, shown);
-                    }
-                    if (unclaimed is not null)
-                    {
-                        errors.Add(unclaimed);
-                        nets.Add(GmAnswerRejected.MissedRewards);
-                    }
-                }
-                if (Options.ReviewAnswers && attempt <= Options.MaxCorrections && errors.Count == 0 && !narrationOnly && parsed.Narration.Length > 0)
-                {
-                    if (!rewardsReviewed)
-                    {
-                        if (await Reviewer.UnearnedAsync(parsed, earned, cancellationToken) is { } unearned)
-                        {
-                            rewardsReviewed = true;
-                            errors.Add(unearned);
-                            nets.Add(GmAnswerRejected.UnearnedReward);
-                        }
-                    }
-                    // Before a roll or a fight, the narration is dropped: what it leaves out is asked for once the result is told.
-                    if (!requestsReviewed && errors.Count == 0 && !Reader.DerivedActions(parsed).Any(a => Director.PlannedTypes.Contains(a.Type)))
-                    {
-                        requestsReviewed = true;
-                        if (await Reviewer.UnansweredAsync(parsed, cancellationToken) is { } unanswered)
-                        {
-                            errors.Add(unanswered);
-                            nets.Add(GmAnswerRejected.UnansweredRequest);
-                        }
-                    }
+                    errors.Add(unclaimed);
+                    nets.Add(GmAnswerRejected.MissedRewards);
                 }
                 if (errors.Count == 0)
                     return Reader.WithoutUnaskedDice(parsed);

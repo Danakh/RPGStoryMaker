@@ -289,8 +289,7 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
     /// about the final scene's rewards: although the engine lists them, Qwen4 35B A3B left "Quest completed, reward from the
     /// watch and the townsfolk" out of 3 conclusions out of 10, twice paying a smaller sum itself instead.
     /// </summary>
-    /// <param name="only">Ask for these alone (what the second reading found earned); null: for all that are left.</param>
-    public string? MissedRewards(GmResponse response, IReadOnlyList<string>? only = null)
+    public string? MissedRewards(GmResponse response)
     {
         if (Adventure is null || Session.Adventure is not { } progress || progress.Completed && !Director.Concluding
             || Reader.DerivedActions(response).Any(a => Director.PlannedTypes.Contains(a.Type)))
@@ -301,7 +300,12 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
             return change!.End || Applier.ClosesAdventureQuest(response.Actions)
                 || Adventure.FindScene(progress.SceneId)!.IsFinal && response.Actions.Any(a => a.Type is WorldActions.EndScene or WorldActions.EndChapter)
                 ? ChoiceNotAsked(response, progress) : null;
-        var left = RewardsLeft(response).Where(label => only?.Contains(label) != false).ToList();
+        // One way of a choice named: the other is not missed.
+        var chosen = AdventureActions.AvailableRewards(Adventure, progress).Select(r => r.Reward)
+            .Where(r => r.Choice is not null && response.Rewards?.Any(named => Adventure.SameLabel(r.Label, named)) == true).Select(r => r.Choice).ToList();
+        var left = AdventureActions.AvailableRewards(Adventure, progress)
+            .Where(r => (r.Reward.Choice is null || !chosen.Contains(r.Reward.Choice)) && response.Rewards?.Any(named => Adventure.SameLabel(r.Reward.Label, named)) != true)
+            .Select(r => r.Reward.Label[Language]).ToList();
         if (left.Count == 0)
             return null;
         var current = Adventure.FindScene(progress.SceneId)!;
@@ -315,19 +319,6 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         return Language.Pick(
             $"ta réponse quitte la scène « {scene} » pour « {next.Title[Language]} » sans attribuer ces récompenses prévues : {labels}. Si le personnage a atteint leur objectif dans cette scène, mets-les dans « rewards » ; sinon renvoie ta réponse telle quelle : elles seront perdues.",
             $"your answer leaves the scene \"{scene}\" for \"{next.Title[Language]}\" without granting these planned rewards: {labels}. If the character reached their objective in this scene, put them in \"rewards\"; otherwise send your answer back unchanged: they will be forgone.") + won;
-    }
-
-    /// <summary>The current scene's planned rewards still to give that the answer does not name, by their label.</summary>
-    public IReadOnlyList<string> RewardsLeft(GmResponse response)
-    {
-        if (Adventure is null || Session.Adventure is not { } progress)
-            return [];
-        // One way of a choice named: the other is not missed.
-        var chosen = AdventureActions.AvailableRewards(Adventure, progress).Select(r => r.Reward)
-            .Where(r => r.Choice is not null && response.Rewards?.Any(named => Adventure.SameLabel(r.Label, named)) == true).Select(r => r.Choice).ToList();
-        return [.. AdventureActions.AvailableRewards(Adventure, progress)
-            .Where(r => (r.Reward.Choice is null || !chosen.Contains(r.Reward.Choice)) && response.Rewards?.Any(named => Adventure.SameLabel(r.Reward.Label, named)) != true)
-            .Select(r => r.Reward.Label[Language])];
     }
 
     /// <summary>

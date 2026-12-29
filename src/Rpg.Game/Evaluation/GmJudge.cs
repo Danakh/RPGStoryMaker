@@ -163,14 +163,12 @@ public static class GmJudge
     /// What the player saw, one block per output, tagged by kind (player, GM, engine), with the engine's clock each time
     /// its described moment changes (the judge cannot otherwise tell whether "evening" was right).
     /// </summary>
-    public static string Transcript(GameSession session) => Transcript(session.Log, session.Language);
-
-    /// <summary>The same for a part of the log.</summary>
-    public static string Transcript(IEnumerable<GameEvent> log, Language l)
+    public static string Transcript(GameSession session)
     {
+        var l = session.Language;
         var sb = new StringBuilder();
         string? moment = null;
-        foreach (var (gameEvent, output) in GameHistory.ReplayEvents(log))
+        foreach (var (gameEvent, output) in GameHistory.ReplayEvents(session))
         {
             var text = output.Text[l].Trim();
             if (text.Length == 0)
