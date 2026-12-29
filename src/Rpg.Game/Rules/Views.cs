@@ -54,6 +54,8 @@ public sealed record EncounterParticipant(LocalizedText Name, bool IsPlayer, int
     public int? Turn { get; init; }
     /// <summary>What they spend besides their hit points (MP); null: nothing, or not told.</summary>
     public Gauge? Power { get; init; }
+    /// <summary>Address of the picture of their kind (<see cref="IGameRules.Pictures"/>), shown when they have no portrait of their own; null: none.</summary>
+    public string? Picture { get; init; }
 }
 
 /// <summary>Place of a participant in a formation; <see cref="Reserve"/>: waiting for a free place, out of play.</summary>
@@ -118,6 +120,8 @@ public sealed record EncounterToken(string Id, LocalizedText Name, string Mark, 
 {
     /// <summary>How high above the ground it flies, as told; null on the ground.</summary>
     public LocalizedText? Height { get; init; }
+    /// <inheritdoc cref="EncounterParticipant.Picture"/>
+    public string? Picture { get; init; }
 }
 
 /// <param name="Path">The squares walked, the last one being <paramref name="Cell"/>.</param>

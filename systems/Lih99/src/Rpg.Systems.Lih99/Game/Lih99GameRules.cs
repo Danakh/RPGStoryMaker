@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Rpg.Game.Adventures;
+using Rpg.Game.Images;
 using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Game.Storage;
@@ -20,6 +21,13 @@ public sealed partial class Lih99GameRules : IGameRules
     private readonly Lazy<IReadOnlyList<Adventure>> _adventures;
     private readonly Lazy<IReadOnlyList<CampaignDefinition>> _campaigns;
     private readonly Lazy<Lih99Quests> _quests;
+
+    private static readonly Lazy<ShippedPictures> ShippedPictures = new(() => Rpg.Game.Images.ShippedPictures.Load(typeof(Lih99GameRules).Assembly, "Rpg.Systems.Lih99.Pictures.json"));
+
+    public ShippedPictures Pictures => ShippedPictures.Value;
+
+    /// <summary>The picture of a creature, for the views of a fight.</summary>
+    internal static string? PictureOf(string? creature) => ShippedPictures.Value.Creature(creature);
 
     private Lih99GameRules()
     {

@@ -20,4 +20,9 @@ public sealed class ContractTests : RuleSystemContract
 
     protected override GmAction RestAction(bool night) =>
         GmAction.Create(Lih99GameRules.Rest, new { kind = Lih99GameRules.RestName(night ? RestKind.Night : RestKind.Pause).English });
+
+    [Fact]
+    public void EverySpecies_HasItsPicture() => Assert.Equal(
+        Rpg.Systems.Lih99.Definitions.Catalog.Instance.Monsters.Select(m => $"monsters/{m.Id}.webp").Order(StringComparer.Ordinal),
+        Rules.Pictures.Files.Where(f => f.StartsWith("monsters/", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
 }

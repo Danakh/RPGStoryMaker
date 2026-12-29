@@ -120,6 +120,26 @@ public static class Endpoints
             Run(context, () => Results.Ok(host.ContentReferences(system, world, LanguageOf(context)))));
         games.MapGet("/content/schema/{kind}", (string system, string kind, GameHost host, HttpContext context) =>
             Run(context, () => Results.Content(host.ContentSchema(system, kind), "application/json")));
+        games.MapGet("/content/{kind}/{id}/portraits", (string system, string kind, string id, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.ContentPortraits(system, kind, id, LanguageOf(context)))));
+        games.MapPost("/content/{kind}/{id}/portraits/stream", (string system, string kind, string id, GameHost host, HttpContext context, CancellationToken ct) =>
+            StreamLinesAsync(host, context, () =>
+            {
+                var people = host.PeopleToDraw(system, kind, id, LanguageOf(context));
+                return host.StreamContentPortraitsAsync(system, kind, id, people, ct);
+            }, error => new ContentPortraitLineDto(Error: error), ct)).RequireRateLimiting(Security.GenerationPolicy);
+        games.MapGet("/content/{kind}/{id}/portraits/{npc}", (string system, string kind, string id, string npc, GameHost host, HttpContext context) =>
+            Run(context, () => host.ContentPortrait(system, kind, id, npc) is { } portrait ? Results.Ok(portrait) : Results.NoContent()));
+        games.MapPost("/content/{kind}/{id}/portraits/{npc}", (string system, string kind, string id, string npc, PortraitRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+            RunAsync(context, async () => Results.Ok(await host.DrawContentPortraitAsync(system, kind, id, npc, request, LanguageOf(context), ct)))).RequireRateLimiting(Security.GenerationPolicy);
+        games.MapPost("/content/{kind}/{id}/portraits/{npc}/picture", (string system, string kind, string id, string npc, PortraitDto portrait, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.SetContentPortrait(system, kind, id, npc, portrait, LanguageOf(context)))));
+        games.MapDelete("/content/{kind}/{id}/portraits/{npc}", (string system, string kind, string id, string npc, GameHost host, HttpContext context) =>
+            Run(context, () =>
+            {
+                host.DeleteContentPortrait(system, kind, id, npc);
+                return Results.NoContent();
+            }));
         games.MapGet("/content/{kind}/{id}", (string system, string kind, string id, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.ContentFile(system, kind, id))));
         games.MapDelete("/content/{kind}/{id}", (string system, string kind, string id, GameHost host, HttpContext context) =>
@@ -320,10 +340,13 @@ public static class Endpoints
     private static IResult File((string FileName, string Json) file) =>
         Results.File(System.Text.Encoding.UTF8.GetBytes(file.Json), "application/json", file.FileName);
 
-    /// <summary>Sends the events of a story as lines of JSON as they come; <paramref name="start"/> refuses the request (400) before anything is sent.</summary>
-    private static async Task StreamStoryAsync(GameHost host, HttpContext context, Func<IAsyncEnumerable<StoryEventDto>> start, CancellationToken ct)
+    private static Task StreamStoryAsync(GameHost host, HttpContext context, Func<IAsyncEnumerable<StoryEventDto>> start, CancellationToken ct) =>
+        StreamLinesAsync(host, context, start, error => new StoryEventDto(Error: error), ct);
+
+    /// <summary>Sends what is written or drawn as lines of JSON as it comes; <paramref name="start"/> refuses the request (400) before anything is sent.</summary>
+    private static async Task StreamLinesAsync<T>(GameHost host, HttpContext context, Func<IAsyncEnumerable<T>> start, Func<string, T> failed, CancellationToken ct) where T : class
     {
-        IAsyncEnumerable<StoryEventDto> events;
+        IAsyncEnumerable<T> events;
         try
         {
             events = start();
@@ -336,7 +359,7 @@ public static class Endpoints
         context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>()?.DisableBuffering();
         context.Response.ContentType = StoryStreaming.ContentType + "; charset=utf-8";
         context.Response.Headers.CacheControl = "no-cache";
-        await StoryStreaming.WriteAsync(events, async line =>
+        await StoryStreaming.WriteAsync(events, failed, async line =>
         {
             await context.Response.WriteAsync(line + "\n", ct);
             await context.Response.Body.FlushAsync(ct);

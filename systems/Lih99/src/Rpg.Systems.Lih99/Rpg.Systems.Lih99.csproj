@@ -1,4 +1,6 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<!-- A Razor class library for its static files only: the pictures (wwwroot/portraits), which the web pages fetch one by one at
+     _content/Rpg.Systems.Lih99/, outside the assembly. -->
+<Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\src\Rpg.Core\Rpg.Core.csproj" />
@@ -11,6 +13,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The Razor SDK would publish the JSON files next to the application, those of two systems under the same names: they are embedded. -->
+    <Content Remove="**\*.json" />
+    <!-- What the pictures were drawn from (tools/pictures.py): which exist, and how people look. -->
+    <EmbeddedResource Include="..\..\pictures\prompts.json" LogicalName="Rpg.Systems.Lih99.Pictures.json" />
     <EmbeddedResource Include="Content\Data\*.json" LogicalName="Rpg.Systems.Lih99.Data.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Content\Adventures\*.json" LogicalName="Rpg.Systems.Lih99.Adventures.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Content\Worlds\*.json" LogicalName="Rpg.Systems.Lih99.Worlds.%(Filename)%(Extension)" />

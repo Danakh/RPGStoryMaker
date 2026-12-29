@@ -105,7 +105,11 @@ dotnet run --project src/Rpg.Cli -- play auto Thorin --world sunreach-lands --qu
 dotnet run --project src/Rpg.Cli -- author prompt world --request "Un archipel nordique" --out prompt.txt
 dotnet run --project src/Rpg.Cli -- author import answer.txt
 dotnet run --project src/Rpg.Cli -- author generate world --request "Un archipel nordique" --preset claude-code --model sonnet --timeout 600
+dotnet run --project src/Rpg.Cli -- author portraits world my-world --image-preset sd-cpp --preset lmstudio --model qwen4-35b-a3b   # its characters' portraits; or --npc ada --file ada.png; generate … --portraits
 dotnet run --project src/Rpg.Cli -- mcp config
+
+# Pictures shipped with a system (creatures, named NPCs): systems/<Name>/pictures/prompts.json, then what is missing is drawn (sd-server, port 1235)
+python tools/pictures.py Srd521 [--only wolf,willowford-shrine/bertha --force] [--sheet out.jpg]
 
 # Balance (no model), GM bench, automatic player
 dotnet run --project src/Rpg.Cli -- simulate all --seeds 200 [--companions auto] [--allies] [--scene-light] [--map [theme]] [--classes fighter,rogue] [--log]

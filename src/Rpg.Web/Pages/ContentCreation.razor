@@ -170,6 +170,11 @@ else if (_error is null)
         }
     </section>
 
+    @if (_import is { Saved: true, Id: { } saved } done)
+    {
+        <ContentPortraits SystemId="@_systemId" Kind="@done.Kind" ContentId="@saved" Version="done" />
+    }
+
     @if (_revised is null)
     {
         <section class="panel">

@@ -5,6 +5,7 @@ using System.Text.Json;
 using Rpg.Contracts;
 using Rpg.Core.Systems;
 using Rpg.Game.Images;
+using Rpg.Game.Storage;
 using Rpg.Hosting;
 using Rpg.Systems.Srd521.Game;
 
@@ -173,5 +174,113 @@ public class PortraitTests
         Assert.True((await Read<GamePortraitsDto>(await client.GetAsync($"{games}/{game.Id}/portraits"))).Hero);
         Assert.Equal(Convert.ToBase64String(Rpg.Systems.Srd521.Characters.Pregenerated.Portrait("pregen-thorin")!.Bytes),
             (await Read<PortraitDto>(await client.GetAsync($"{games}/{game.Id}/portrait"))).Data);
+    }
+
+    [Fact]
+    public void EveryMonster_HasItsPicture_AndNoPictureIsWithoutItsMonster()
+    {
+        var pictures = Srd521GameRules.Instance.Pictures;
+        var shown = Rpg.Systems.Srd521.Content.ContentLoader.LoadSrd().Monsters.Keys.Select(id => (Id: id, Picture: pictures.Creature(id))).ToList();
+        Assert.All(shown, m => Assert.True(m.Picture is not null, m.Id));
+        Assert.Equal(pictures.Files.Where(f => f.StartsWith("monsters/", StringComparison.Ordinal)).Order(StringComparer.Ordinal),
+            shown.Select(m => m.Picture!["_content/Rpg.Systems.Srd521/portraits/".Length..]).Distinct().Order(StringComparer.Ordinal));
+        // What a spell summons at each level is of one kind.
+        Assert.Equal(pictures.Creature("draconic-spirit-5"), pictures.Creature("draconic-spirit-9"));
+    }
+
+    [Fact]
+    public async Task ACharacterOfTheContent_HasTheirShippedPortraitInTheirGames_OnceThePlayerKnowsThem()
+    {
+        var backend = new DemoBackend([Srd521GameRules.Instance], new RuleSystemRegistry().Register(Srd521System.Instance));
+        var client = new HttpClient(backend.Api) { BaseAddress = new Uri("https://example.github.io/soroto/") };
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
+        var content = await Read<ContentPortraitsDto>(await client.GetAsync($"api/systems/{System}/content/adventure/willowford-shrine/portraits"));
+        Assert.False(content.Own);
+        Assert.Contains(content.People, p => p is { Id: "bertha", Name: "Bertha Miller", Drawn: true });
+        Assert.All(content.People, p => Assert.True(p.Drawn, p.Id));
+        const string Address = "_content/Rpg.Systems.Srd521/portraits/npcs/willowford-shrine/bertha.webp";
+        var adventure = await Read<AdventureDetailDto>(await client.GetAsync($"api/systems/{System}/adventures/willowford-shrine?spoilers=true"));
+        Assert.Equal(new PortraitRefDto(Address), adventure.Npcs.Single(n => n.Id == "bertha").Portrait);
+
+        var games = $"api/systems/{System}/games";
+        var game = await Read<GameStateDto>(await client.PostAsJsonAsync(games, new NewGameRequest("pregen-thorin", AdventureId: "willowford-shrine")));
+        // Nobody met yet: their portraits would tell who is to come.
+        Assert.Empty((await Read<GamePortraitsDto>(await client.GetAsync($"{games}/{game.Id}/portraits"))).Npcs);
+        var store = backend.Store(System);
+        var save = global::System.Text.Json.Nodes.JsonNode.Parse(store.Read(Collections.Games, game.Id)!)!;
+        var npcs = save["world"]!["npcs"]!.AsArray();
+        var teodor = npcs.Single(n => n!["sourceId"]?.GetValue<string>() == "teodor-brack")!;
+        var npc = teodor["id"]!.GetValue<string>();
+        Assert.Equal(HttpStatusCode.NoContent, (await client.GetAsync($"{games}/{game.Id}/portrait?npc={npc}")).StatusCode);
+
+        // One the world writes, met; one of the adventure, entered by name (create_npc).
+        teodor["met"] = true;
+        var bertha = teodor.DeepClone();
+        (bertha["id"], bertha["name"]) = ("npc-bertha", "Bertha Miller");
+        bertha.AsObject().Remove("sourceId");
+        npcs.Add(bertha);
+        store.Write(Collections.Games, game.Id, save.ToJsonString());
+        client = new HttpClient(new DemoBackend([Srd521GameRules.Instance], new RuleSystemRegistry().Register(Srd521System.Instance), _ => store).Api) { BaseAddress = client.BaseAddress };
+        var portraits = await Read<GamePortraitsDto>(await client.GetAsync($"{games}/{game.Id}/portraits"));
+        Assert.Equal(new[] { npc, "npc-bertha" }.Order(StringComparer.Ordinal), portraits.Npcs);
+        Assert.Equal("_content/Rpg.Systems.Srd521/portraits/npcs/sunreach-lands/teodor-brack.webp",
+            (await Read<PortraitDto>(await client.GetAsync($"{games}/{game.Id}/portrait?npc={npc}"))).Address);
+        var owner = portraits.Owners.Single(o => o.Name == "Bertha Miller");
+        var portrait = await Read<PortraitDto>(await client.GetAsync($"{games}/{game.Id}/portrait?npc={owner.Npc}"));
+        Assert.Equal((Address, "", Address), (portrait.Address, portrait.Data, portrait.Source));
+        Assert.Contains("miller", portrait.Prompt);
+        // Content shipped with the system is not the player's to change.
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"api/systems/{System}/content/adventure/willowford-shrine/portraits/bertha/picture",
+            new PortraitDto("image/png", Convert.ToBase64String(Png)))).StatusCode);
+    }
+
+    [Fact]
+    public async Task ThePlayersContent_HasItsPortraitsDrawnTogether_OrChosen_OrAddedLater()
+    {
+        var network = new FakeNetwork();
+        string? browser = null;
+        var backend = new DemoBackend([Srd521GameRules.Instance], new RuleSystemRegistry().Register(Srd521System.Instance),
+            models: new PageModels(() => browser, json => browser = json, new HttpClient(network)));
+        var client = new HttpClient(backend.Api) { BaseAddress = new Uri("https://example.github.io/soroto/") };
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
+        await Read<PageModelsDto>(await client.PostAsJsonAsync("api/page/models", new PageModelRequest(null, "", "lmstudio", "", "qwen4")));
+        const string World = """
+            { "id": "fen", "language": "en", "title": "The Fen", "summary": "A wet land.", "description": "Reeds and fog.",
+              "locations": [{ "id": "stilts", "name": "Stilts", "kind": "settlement", "description": "Houses on stilts." }],
+              "npcs": [{ "id": "ada", "name": "Ada Reed", "description": "An eel fisher with grey braids.", "location": "stilts" },
+                       { "id": "bo", "name": "Bo", "description": "A ferryman.", "location": "stilts" }] }
+            """;
+        var saved = await Read<ContentImportDto>(await client.PostAsJsonAsync($"api/systems/{System}/content", new ContentImportRequest(World, "world", "en")));
+        Assert.True(saved.Saved, string.Join(" ", saved.Errors));
+
+        // Without an image model, the player's own pictures.
+        var url = $"api/systems/{System}/content/world/fen/portraits";
+        var people = await Read<ContentPortraitsDto>(await client.GetAsync(url));
+        Assert.Equal((true, false), (people.Own, people.CanDraw));
+        Assert.Equal([("ada", false), ("bo", false)], people.People.Select(p => (p.Id, p.Drawn)));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{url}/stream", new { })).StatusCode);
+        var mine = Convert.ToBase64String([.. Png, 7]);
+        await Read<PortraitDto>(await client.PostAsJsonAsync($"{url}/ada/picture", new PortraitDto("image/png", mine)));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{url}/ada/picture", new PortraitDto("image/png", Convert.ToBase64String("<svg/>"u8)))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{url}/nobody/picture", new PortraitDto("image/png", mine))).StatusCode);
+        Assert.Equal(mine, (await Read<PortraitDto>(await client.GetAsync($"{url}/ada"))).Data);
+
+        // With one, the missing portraits only, each as a line.
+        await Read<ImageSetupDto>(await client.PostAsJsonAsync("api/images/model", new ImageModelRequest("sd-webui", null, "portraits-xl", Steps: 15)));
+        var lines = (await (await client.PostAsJsonAsync($"{url}/stream", new { })).Content.ReadAsStringAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => JsonSerializer.Deserialize<ContentPortraitLineDto>(line, JsonSerializerOptions.Web)!).ToList();
+        Assert.Equal(("bo", null, Convert.ToBase64String(Png)), (lines.Single().Npc, lines[0].Error, lines[0].Portrait!.Data));
+        Assert.Contains("A ferryman.", network.Requests.Single(r => r.Url.EndsWith("/chat/completions", StringComparison.Ordinal)).Body);
+        Assert.Equal(new PortraitRefDto(null, "world", "fen"), (await Read<WorldDetailDto>(await client.GetAsync($"api/systems/{System}/worlds/fen"))).Npcs[0].Portrait);
+
+        // One of them drawn again, or removed.
+        await Read<PortraitDto>(await client.PostAsJsonAsync($"{url}/ada", new PortraitRequest(Appearance: "a red scarf")));
+        Assert.Equal(Convert.ToBase64String(Png), (await Read<PortraitDto>(await client.GetAsync($"{url}/ada"))).Data);
+        await client.DeleteAsync($"{url}/bo");
+        Assert.Equal([("ada", true), ("bo", false)], (await Read<ContentPortraitsDto>(await client.GetAsync(url))).People.Select(p => (p.Id, p.Drawn)));
+
+        // They go with the content.
+        await client.DeleteAsync($"api/systems/{System}/content/world/fen");
+        Assert.Empty(backend.Images(System).List(PortraitStore.Collection));
     }
 }

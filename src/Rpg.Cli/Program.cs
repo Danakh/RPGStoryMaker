@@ -62,6 +62,10 @@ const string GenericUsageFr = """
           Lit la réponse du chatbot (texte autour accepté), la vérifie et l'enregistre dans vos contenus ; sinon affiche le message de correction à lui renvoyer
       rpg author generate world|campaign|adventure [--request "<souhaits>"] [--world <id>] [--revise <id>] [--corrections N] [--no-schema] [--check] [--out <fichier>] [options LLM]
           Fait écrire le contenu par le modèle configuré (ex. --preset claude-code --model opus) : erreurs renvoyées au modèle (2 corrections par défaut), puis enregistrement
+      rpg author portraits world|campaign|adventure <id> [--npc <id>] [--force] [--file <image>] [options image] [options LLM]
+          Les portraits des personnages d'un contenu à vous : ceux qui manquent, ou un seul (--npc), dessinés par un serveur d'images ou pris dans un fichier
+          Options image : --image-preset sd-cpp|sd-webui|openai-images|openai, --image-url, --image-model, --image-key, --image-steps, --image-width, --image-height, --image-style
+          « rpg author generate … --portraits » les dessine aussitôt le contenu écrit
       rpg author steps --world <id> [--request "<souhaits>"] [--draft <id>] [--corrections N] [--no-schema] [options LLM]
           Une campagne ouverte écrite étape par étape par le modèle, sans rien vous révéler ; --draft : reprendre un brouillon
       rpg author list                            Vos mondes, campagnes et aventures (et les fichiers refusés)
@@ -125,6 +129,10 @@ const string GenericUsageEn = """
           Reads the chatbot's answer (surrounding text accepted), checks it and saves it into your content; otherwise prints the correction to send back
       rpg author generate world|campaign|adventure [--request "<wishes>"] [--world <id>] [--revise <id>] [--corrections N] [--no-schema] [--check] [--out <file>] [LLM options]
           Has the configured model write the content (e.g. --preset claude-code --model opus): errors sent back to the model (2 corrections by default), then saved
+      rpg author portraits world|campaign|adventure <id> [--npc <id>] [--force] [--file <picture>] [image options] [LLM options]
+          The portraits of the characters of a content of yours: the missing ones, or a single one (--npc), drawn by an image server or taken from a file
+          Image options: --image-preset sd-cpp|sd-webui|openai-images|openai, --image-url, --image-model, --image-key, --image-steps, --image-width, --image-height, --image-style
+          "rpg author generate … --portraits" draws them as soon as the content is written
       rpg author steps --world <id> [--request "<wishes>"] [--draft <id>] [--corrections N] [--no-schema] [LLM options]
           An open campaign written step by step by the model, giving nothing away; --draft: go on with a draft
       rpg author list                            Your worlds, campaigns and adventures (and rejected files)

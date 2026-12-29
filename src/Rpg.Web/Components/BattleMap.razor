@@ -1,5 +1,6 @@
 @using Rpg.Tactics
 @inherits LocalizedComponent
+@inject ApiClient Api
 @* The map of a fight, square by square: the ground, who stands where, the squares the one playing can walk to. Choosing a square walks
    there at once, or asks again when an enemy would strike on the way; choosing a creature shows what can be done to it (EncounterPanel).
    With a command waiting for a square (Aiming: a teleport), the squares it can reach are shown instead; for one that lays an area (Area),
@@ -68,7 +69,18 @@
                @onclick="() => OnSelect.InvokeAsync(token.Id)" @onkeydown="e => Key(e, () => OnSelect.InvokeAsync(token.Id))">
                 <title>@Label(token)</title>
                 <circle class="body" cx="@F(token.Side / 2.0)" cy="@F(token.Side / 2.0)" r="@F(token.Side / 2.0 - 0.08)" />
-                <text x="@F(token.Side / 2.0)" y="@F(token.Side / 2.0 + 0.17)">@token.Mark</text>
+                @if (_faces.Of(token.Name, token.Picture) is { } face)
+                {
+                    @* The top of the portrait, where the face is, in a disc; the mark stays, to tell two goblins apart. *@
+                    <image class="face-disc" href="@face" x="0.12" y="0.12" width="@F(token.Side - 0.24)" height="@F(token.Side - 0.24)" preserveAspectRatio="xMidYMin slice" />
+                    <circle class="ring" cx="@F(token.Side / 2.0)" cy="@F(token.Side / 2.0)" r="@F(token.Side / 2.0 - 0.1)" />
+                    <circle class="badge" cx="@F(token.Side - 0.2)" cy="0.22" r="0.19" />
+                    <g><text class="mark" x="@F(token.Side - 0.2)" y="0.32">@token.Mark</text></g>
+                }
+                else
+                {
+                    <g><text x="@F(token.Side / 2.0)" y="@F(token.Side / 2.0 + 0.17)">@token.Mark</text></g>
+                }
                 @if (token.Height is { } up)
                 {
                     <g><text class="height" x="@F(token.Side / 2.0)" y="0.24">↑ @up</text></g>
@@ -147,10 +159,25 @@
     /// <summary>The name of the waiting command.</summary>
     [Parameter] public string? Command { get; set; }
     [Parameter] public bool Busy { get; set; }
+    [Parameter] public string SystemId { get; set; } = "";
+    /// <inheritdoc cref="FormationPanel.GameId"/>
+    [Parameter] public string? GameId { get; set; }
+    /// <inheritdoc cref="FormationPanel.Characters"/>
+    [Parameter] public IReadOnlyDictionary<string, string>? Characters { get; set; }
     [Parameter] public EventCallback<string> OnCommand { get; set; }
     [Parameter] public EventCallback<string> OnSelect { get; set; }
     /// <summary>The square aimed at, or null when the player gives up.</summary>
     [Parameter] public EventCallback<string?> OnAim { get; set; }
+
+    private FightFaces _faces = null!;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _faces = new FightFaces(Api);
+    }
+
+    protected override Task OnParametersSetAsync() => _faces.LoadAsync(SystemId, GameId, Characters, Map.Tokens.Select(t => t.Name));
 
     private EncounterMoveDto? _over, _risky;
 

@@ -1,0 +1,36 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+
+@* The portrait of a character of a world, a campaign or an adventure, in the library: shipped with the system, or the player's. *@
+@if (_source is not null)
+{
+    <img class="npc-face" src="@_source" loading="lazy" alt="@T($"Portrait de {Name}", $"Portrait of {Name}")" />
+}
+
+@code {
+    [Parameter, EditorRequired] public string SystemId { get; set; } = "";
+    [Parameter, EditorRequired] public string NpcId { get; set; } = "";
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public PortraitRefDto? Portrait { get; set; }
+
+    private string? _source;
+    private PortraitRefDto? _shown;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_shown == Portrait)
+            return;
+        _shown = Portrait;
+        _source = Portrait?.Address;
+        if (Portrait is not { Address: null, Kind: { } kind, Content: { } content })
+            return;
+        try
+        {
+            _source = (await Api.GetAsync<PortraitDto?>($"api/systems/{SystemId}/content/{kind}/{Uri.EscapeDataString(content)}/portraits/{Uri.EscapeDataString(NpcId)}"))?.Source;
+        }
+        catch (ApiException)
+        {
+            // Only a picture.
+        }
+    }
+}

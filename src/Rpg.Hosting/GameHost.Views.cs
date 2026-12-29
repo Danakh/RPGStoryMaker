@@ -113,6 +113,7 @@ public sealed partial class GameHost
                 Links(rules, l, p.Name, p.State), p.Row == EncounterRow.None ? null : p.Row.ToString().ToLowerInvariant())
             {
                 Id = p.Id, Turn = p.Turn, Power = p.Power is { } power ? new GaugeDto(power.Label[l], power.Value, power.Maximum, power.Hint?[l]) : null,
+                Picture = p.Picture,
             }).ToList(),
             Entries(view.Resources, l, rules),
             view.Commands.Select(g => new EncounterCommandGroupDto(g.Title[l],
@@ -136,7 +137,7 @@ public sealed partial class GameHost
     {
         return new(map.Rows,
             [.. map.Tokens.Select(t => (Token: t, Square: At(t.Cell))).Select(t => new EncounterTokenDto(t.Token.Id, t.Token.Name[l], t.Token.Mark, t.Square.X, t.Square.Y, t.Token.Side,
-                t.Token.IsPlayer, t.Token.IsActive, t.Token.IsDown, t.Token.HitPoints, t.Token.MaxHitPoints) { Height = t.Token.Height?[l] })],
+                t.Token.IsPlayer, t.Token.IsActive, t.Token.IsDown, t.Token.HitPoints, t.Token.MaxHitPoints) { Height = t.Token.Height?[l], Picture = t.Token.Picture })],
             [.. map.Moves.Select(m => new EncounterMoveDto(m.Cell, m.Cost[l], m.Path, [.. m.Warnings.Select(w => w[l])], m.Command))],
             [.. map.Lights.Select(At)], [.. map.Areas.Select(At)])
         {

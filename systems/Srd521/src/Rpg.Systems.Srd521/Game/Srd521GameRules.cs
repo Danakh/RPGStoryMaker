@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Rpg.Core.Dice;
 using Rpg.Game.Adventures;
+using Rpg.Game.Images;
 using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Localization;
@@ -18,6 +19,13 @@ namespace Rpg.Systems.Srd521.Game;
 /// <summary>SRD 5.2.1 side of the game master loop: rules guidance, GM actions and the player character.</summary>
 public sealed class Srd521GameRules : IGameRules
 {
+    private static readonly Lazy<ShippedPictures> ShippedPictures = new(() => Rpg.Game.Images.ShippedPictures.Load(typeof(Srd521GameRules).Assembly, "Rpg.Systems.Srd521.Pictures.json"));
+
+    public ShippedPictures Pictures => ShippedPictures.Value;
+
+    /// <summary>The picture of a creature, for the views of a fight.</summary>
+    internal static string? PictureOf(string? creature) => ShippedPictures.Value.Creature(creature);
+
     public Srd521GameRules(RulesCatalog catalog)
     {
         Catalog = catalog;

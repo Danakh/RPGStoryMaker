@@ -343,4 +343,43 @@ public abstract class RuleSystemContract
         Assert.All(Rules.Campaigns, c => Assert.NotEmpty(c.Id));
         Assert.All(Rules.Creatures, id => Assert.Null(Rules.ValidateFoe(new AdventureFoe(id))));
     }
+
+    // ───── Pictures ─────
+
+    private string PicturesFolder()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Rpg.slnx")))
+            directory = directory.Parent;
+        var project = Rules.GetType().Assembly.GetName().Name!;
+        return Directory.EnumerateDirectories(Path.Combine(directory!.FullName, "systems")).Select(s => Path.Combine(s, "src", project, "wwwroot", "portraits")).Single(Directory.Exists);
+    }
+
+    /// <summary>A prompt without its picture is a broken image in the page; a picture without its prompt is never shown.</summary>
+    [Fact]
+    public void ThePictures_AreThoseTheirPromptsAnnounce()
+    {
+        var folder = PicturesFolder();
+        var drawn = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(folder, f).Replace('\\', '/'));
+        Assert.Equal(Rules.Pictures.Files.Order(StringComparer.Ordinal), drawn.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>Content added without its portraits: write their prompts (pictures/prompts.json), then run tools/pictures.py.</summary>
+    [Fact]
+    public void EveryNamedCharacterOfTheContent_HasTheirPortrait()
+    {
+        var written = Rules.Worlds.SelectMany(w => w.Npcs.Select(n => $"npcs/{w.Id}/{n.Id}.webp"))
+            .Concat(Rules.Campaigns.SelectMany(c => c.Npcs.Select(n => $"npcs/{c.Id}/{n.Id}.webp")))
+            .Concat(Rules.Adventures.SelectMany(a => a.Npcs.Select(n => $"npcs/{a.Id}/{n.Id}.webp")));
+        Assert.Equal(written.Order(StringComparer.Ordinal), Rules.Pictures.Files.Where(f => f.StartsWith("npcs/", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void InAFight_TheCreaturesShowThePictureOfTheirKind_NotTheHeroes()
+    {
+        var encounter = PartyOf(Hero(false)).StartEncounter([Fight()], new SeededRandomSource(3));
+        var folder = $"_content/{Rules.GetType().Assembly.GetName().Name}/portraits/";
+        Assert.All(encounter.View.Participants, p => Assert.Equal(p.IsPlayer, p.Picture is null));
+        Assert.All(encounter.View.Participants.Where(p => !p.IsPlayer), p => Assert.True(File.Exists(Path.Combine(PicturesFolder(), p.Picture![folder.Length..])), p.Picture));
+    }
 }

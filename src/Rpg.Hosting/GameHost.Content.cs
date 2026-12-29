@@ -64,7 +64,7 @@ public sealed partial class GameHost
             .ToList();
     }
 
-    public WorldDetailDto World(string systemId, string id, Language l, bool spoilers) => ContentViews.World(Library(systemId), Rules(systemId), id, l, spoilers);
+    public WorldDetailDto World(string systemId, string id, Language l, bool spoilers) => ContentViews.World(Library(systemId), Rules(systemId), NpcPortraitsOf(systemId), id, l, spoilers);
 
     /// <summary>What a content may refer to, for the editor's lists: worlds, the places and NPCs of <paramref name="worldId"/>, creatures.</summary>
     public ContentReferencesDto ContentReferences(string systemId, string? worldId, Language l)
@@ -79,9 +79,9 @@ public sealed partial class GameHost
             [.. rules.Creatures.Select(c => new ContentReferenceDto(c, rules.DescribeCreature(c)[l]))]);
     }
 
-    public CampaignDetailDto Campaign(string systemId, string id, Language l, bool spoilers) => ContentViews.Campaign(Library(systemId), Rules(systemId), id, l, spoilers);
+    public CampaignDetailDto Campaign(string systemId, string id, Language l, bool spoilers) => ContentViews.Campaign(Library(systemId), Rules(systemId), NpcPortraitsOf(systemId), id, l, spoilers);
 
-    public AdventureDetailDto Adventure(string systemId, string id, Language l, bool spoilers) => ContentViews.Adventure(Library(systemId), Rules(systemId), id, l, spoilers);
+    public AdventureDetailDto Adventure(string systemId, string id, Language l, bool spoilers) => ContentViews.Adventure(Library(systemId), Rules(systemId), NpcPortraitsOf(systemId), id, l, spoilers);
 
     /// <summary>The system's glossary: its categories with their entries (no articles: one at a time through <see cref="GlossaryArticle"/>).</summary>
     public IReadOnlyList<GlossaryCategoryDto> Glossary(string systemId, Language l) =>
@@ -186,7 +186,11 @@ public sealed partial class GameHost
             import.Summary?[l], saved, [.. import.Changes.Select(c => c[l])], [.. import.Warnings.Select(w => w[l])],
             import.Campaign is { } campaign ? new ContentRefDto(campaign.Id, campaign.Title[import.Language]) : null);
 
-    public void DeleteContent(string systemId, string kind, string id) => Library(systemId).Delete(Kind(kind), id);
+    public void DeleteContent(string systemId, string kind, string id)
+    {
+        Library(systemId).Delete(Kind(kind), id);
+        PortraitsOf(systemId).DeleteContent(Kind(kind), id);
+    }
 
     /// <summary>JSON schema of a kind of content (texts as plain strings, the system's terrains listed), for the form editor.</summary>
     public string ContentSchema(string systemId, string kind) => ContentAuthoring.Schema(Kind(kind), Rules(systemId)).ToJsonString();

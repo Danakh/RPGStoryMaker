@@ -1,7 +1,9 @@
+using System.Runtime.CompilerServices;
 using Rpg.AI;
 using Rpg.Contracts;
 using Rpg.Game;
 using Rpg.Game.Images;
+using Rpg.Game.Settings;
 using Rpg.Localization;
 
 namespace Rpg.Hosting;
@@ -29,24 +31,11 @@ public sealed partial class GameHost
         return new PortraitDto(portrait.Image.MediaType, Convert.ToBase64String(portrait.Image.Bytes), portrait.Prompt);
     }
 
-    private static PortraitDto? View(PortraitStore.Saved? saved) => saved is null ? null : new PortraitDto(saved.MediaType, saved.Data, saved.Prompt);
+    private static PortraitDto? View(PortraitStore.Saved? saved) => NpcPortraits.View(saved);
 
-    /// <summary>A portrait sent back by the interface (drawn during the creation), checked.</summary>
-    private static PortraitStore.Saved Checked(PortraitDto portrait)
-    {
-        if (portrait.Data.Length > MaxPortraitLength)
-            throw new LocalizedException("Portrait trop lourd.", "Portrait too large.");
-        byte[] bytes;
-        try
-        {
-            bytes = Convert.FromBase64String(portrait.Data);
-        }
-        catch (FormatException)
-        {
-            throw new LocalizedException("Portrait illisible.", "Unreadable portrait.");
-        }
-        return new PortraitStore.Saved(ImageProviders.MediaType(bytes), portrait.Data, portrait.Prompt is { Length: > 2000 } p ? p[..2000] : portrait.Prompt, DateTimeOffset.UtcNow);
-    }
+    private static PortraitStore.Saved Checked(PortraitDto portrait) => NpcPortraits.Checked(portrait);
+
+    private NpcPortraits NpcPortraitsOf(string systemId) => new(PortraitsOf(systemId), Rules(systemId).Pictures);
 
     // ---- Characters ----
 
@@ -113,19 +102,22 @@ public sealed partial class GameHost
         {
             var store = PortraitsOf(systemId);
             bool hero = store.Read(PortraitStore.GameHero(engine.Session.Id)) is not null;
-            IReadOnlyList<string> npcs = [.. store.GameNpcs(engine.Session.Id).Order(StringComparer.Ordinal)];
+            // Those the player knows of only: a name would tell who is still to come.
+            var portraits = NpcPortraitsOf(systemId);
+            var people = engine.Session.World.Npcs.Where(n => n.InGlossary && portraits.Has(engine.Session, n)).ToList();
+            IReadOnlyList<string> npcs = [.. people.Select(n => n.Id).Order(StringComparer.Ordinal)];
             return new GamePortraitsDto(hero, npcs, CanDrawPortraits,
             [
                 .. hero ? [new PortraitOwnerDto(engine.Character.Name, null)] : Array.Empty<PortraitOwnerDto>(),
-                .. engine.Session.World.Npcs.Where(n => npcs.Contains(n.Id)).Select(n => new PortraitOwnerDto(n.Name, n.Id)),
+                .. people.Select(n => new PortraitOwnerDto(n.Name, n.Id)),
             ]);
         });
 
     /// <summary>The hero's portrait in a game (<paramref name="npc"/> null) or an NPC's; null: none.</summary>
     public Task<PortraitDto?> GamePortraitAsync(string systemId, string id, string? npc) =>
-        ReadGameAsync(systemId, id, (engine, _) => View(PortraitsOf(systemId).Read(npc is null
-            ? PortraitStore.GameHero(engine.Session.Id)
-            : PortraitStore.GameNpc(engine.Session.Id, npc))));
+        ReadGameAsync(systemId, id, (engine, _) => npc is null ? View(PortraitsOf(systemId).Read(PortraitStore.GameHero(engine.Session.Id)))
+            : engine.Session.World.Npcs.FirstOrDefault(n => n.Id == npc && n.InGlossary) is { } known ? NpcPortraitsOf(systemId).Of(engine.Session, known)
+            : null);
 
     /// <summary>
     /// Draws the hero's portrait in a game or an NPC's the player knows of, and keeps it. The game is read, not locked: a turn
@@ -142,4 +134,82 @@ public sealed partial class GameHost
         PortraitsOf(systemId).Write(request.Npc is null ? PortraitStore.GameHero(gameId) : PortraitStore.GameNpc(gameId, request.Npc), Checked(portrait));
         return portrait;
     }
+
+    // ---- Worlds, campaigns, adventures ----
+
+    /// <summary>The characters a content writes, and who has a portrait.</summary>
+    public ContentPortraitsDto ContentPortraits(string systemId, string kind, string id, Language l)
+    {
+        var (library, contentKind) = (Library(systemId), Kind(kind));
+        var portraits = NpcPortraitsOf(systemId);
+        return new ContentPortraitsDto(library.IsPlayerContent(contentKind, id), CanDrawPortraits,
+            [.. WrittenPeople.Of(library, contentKind, id, l).Select(p => new ContentPersonDto(p.Id, p.Subject.Name, p.Subject.Description, portraits.Has(new WrittenIn(contentKind, id, p.Id))))]);
+    }
+
+    /// <summary>The portrait of a character of a content; null: none.</summary>
+    public PortraitDto? ContentPortrait(string systemId, string kind, string id, string npc) => NpcPortraitsOf(systemId).Of(new WrittenIn(Kind(kind), id, npc));
+
+    /// <summary>Someone the player's own content writes: the only portraits that can be changed.</summary>
+    private (WrittenIn Where, WrittenPerson Person) OwnPerson(string systemId, string kind, string id, string npc, Language l)
+    {
+        var contentKind = Kind(kind);
+        return (new WrittenIn(contentKind, id, npc), OwnPeople(systemId, contentKind, id, l).FirstOrDefault(p => p.Id == npc)
+            ?? throw new LocalizedException($"PNJ inconnu : {npc}.", $"Unknown NPC: {npc}."));
+    }
+
+    private IReadOnlyList<WrittenPerson> OwnPeople(string systemId, ContentKind kind, string id, Language l)
+    {
+        var library = Library(systemId);
+        if (!library.IsPlayerContent(kind, id))
+            throw new LocalizedException($"Aucun contenu à vous avec l’id « {id} ».", $"No content of yours with the id \"{id}\".");
+        return WrittenPeople.Of(library, kind, id, l);
+    }
+
+    /// <summary>Draws the portrait of a character of the player's content again, and keeps it.</summary>
+    public async Task<PortraitDto> DrawContentPortraitAsync(string systemId, string kind, string id, string npc, PortraitRequest request, Language l, CancellationToken ct)
+    {
+        ImageModel();
+        var (where, person) = OwnPerson(systemId, kind, id, npc, l);
+        var portrait = await DrawAsync(person.Subject with { Appearance = Portraits.Clean(request.Appearance) }, ct);
+        PortraitsOf(systemId).Write(PortraitStore.Written(where), Checked(portrait));
+        return portrait;
+    }
+
+    /// <summary>Those of the player's content still without a portrait; refused when there is no image model.</summary>
+    public IReadOnlyList<WrittenPerson> PeopleToDraw(string systemId, string kind, string id, Language l)
+    {
+        ImageModel();
+        var contentKind = Kind(kind);
+        var portraits = NpcPortraitsOf(systemId);
+        return [.. OwnPeople(systemId, contentKind, id, l).Where(p => !portraits.Has(new WrittenIn(contentKind, id, p.Id)))];
+    }
+
+    /// <summary>Draws <paramref name="people"/> one after the other (<see cref="Portraits.DrawAllAsync"/>), each kept as soon as drawn.</summary>
+    public async IAsyncEnumerable<ContentPortraitLineDto> StreamContentPortraitsAsync(string systemId, string kind, string id, IReadOnlyList<WrittenPerson> people,
+        [EnumeratorCancellation] CancellationToken ct)
+    {
+        var model = ImageModel();
+        var (contentKind, store) = (Kind(kind), PortraitsOf(systemId));
+        int drawn = 0;
+        await foreach (var portrait in Portraits.DrawAllAsync([.. people.Select(p => p.Subject)], models.For(ModelRole.Author), model.Provider, model.Style, model.Width, model.Height, ct))
+        {
+            var npc = people[drawn++].Id;
+            store.Write(PortraitStore.Written(new WrittenIn(contentKind, id, npc)), portrait.Image, portrait.Prompt);
+            yield return new ContentPortraitLineDto(npc, new PortraitDto(portrait.Image.MediaType, Convert.ToBase64String(portrait.Image.Bytes), portrait.Prompt));
+        }
+    }
+
+    /// <summary>Keeps a picture of the player as the portrait of a character of their content.</summary>
+    public PortraitDto SetContentPortrait(string systemId, string kind, string id, string npc, PortraitDto portrait, Language l)
+    {
+        var (where, _) = OwnPerson(systemId, kind, id, npc, l);
+        var saved = Checked(portrait);
+        if (!ImageProviders.IsPicture(Convert.FromBase64String(saved.Data)))
+            throw new LocalizedException("Ce fichier n’est pas une image PNG, JPEG ou WebP.", "This file is not a PNG, JPEG or WebP picture.");
+        PortraitsOf(systemId).Write(PortraitStore.Written(where), saved);
+        return View(saved)!;
+    }
+
+    public void DeleteContentPortrait(string systemId, string kind, string id, string npc) =>
+        PortraitsOf(systemId).Delete(PortraitStore.Written(new WrittenIn(Kind(kind), id, npc)));
 }

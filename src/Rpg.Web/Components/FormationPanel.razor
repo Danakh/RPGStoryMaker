@@ -217,63 +217,19 @@
 
     // ───── Portraits ─────
 
-    /// <summary>The portraits read, by name; null: none, or not there yet.</summary>
-    private readonly Dictionary<string, PortraitDto?> _faces = [];
+    private FightFaces _faces = null!;
 
-    /// <summary>The address of each portrait of the game, by its owner's name.</summary>
-    private Task<Dictionary<string, string>>? _owners;
-    private string? _ownersOf;
-
-    protected override async Task OnParametersSetAsync()
+    protected override void OnInitialized()
     {
-        if (_owners is null || _ownersOf != GameId)
-        {
-            _faces.Clear();
-            (_ownersOf, _owners) = (GameId, OwnersAsync(GameId));
-        }
-        var unread = Encounter.Participants.Select(p => p.Name).Where(name => _faces.TryAdd(name, null)).ToList();
-        if (unread.Count == 0)
-            return;
-        var (faces, owners) = (GameId, await _owners);
-        foreach (var name in unread)
-        {
-            var url = owners.GetValueOrDefault(name)
-                ?? (Characters?.GetValueOrDefault(name) is { } id ? $"api/systems/{SystemId}/characters/{Uri.EscapeDataString(id)}/portrait" : null);
-            if (url is null)
-                continue;
-            try
-            {
-                var portrait = await Api.GetAsync<PortraitDto?>(url);
-                if (faces == GameId)
-                    _faces[name] = portrait;
-            }
-            catch (ApiException)
-            {
-                // Only a picture: the initial stays.
-            }
-        }
+        base.OnInitialized();
+        _faces = new FightFaces(Api);
     }
 
-    private async Task<Dictionary<string, string>> OwnersAsync(string? gameId)
-    {
-        if (string.IsNullOrEmpty(gameId))
-            return [];
-        var game = $"api/systems/{SystemId}/games/{Uri.EscapeDataString(gameId)}";
-        try
-        {
-            var portraits = await Api.GetAsync<GamePortraitsDto>($"{game}/portraits");
-            return portraits.Owners.GroupBy(o => o.Name).ToDictionary(g => g.Key,
-                g => $"{game}/portrait" + (g.First().Npc is { } npc ? $"?npc={Uri.EscapeDataString(npc)}" : ""));
-        }
-        catch (ApiException)
-        {
-            return [];
-        }
-    }
+    protected override Task OnParametersSetAsync() => _faces.LoadAsync(SystemId, GameId, Characters, Encounter.Participants.Select(p => p.Name));
 
-    /// <summary>The portrait, or the initial (and number) on a color of its own, warm for the foes and cold for the party: the same for every monster of a kind.</summary>
-    private RenderFragment Face(EncounterParticipantDto p) => _faces.GetValueOrDefault(p.Name) is { } portrait
-        ? @<img class="face" src="data:@portrait.MediaType;base64,@portrait.Data" alt="" />
+    /// <summary>The portrait, the picture of their kind, or the initial (and number) on a color of its own, warm for the foes and cold for the party: the same for every monster of a kind.</summary>
+    private RenderFragment Face(EncounterParticipantDto p) => _faces.Of(p.Name, p.Picture) is { } face
+        ? @<img class="face" src="@face" alt="" />
         : @<span class="face initial" style="--hue: @Hue(p)" aria-hidden="true">@Initial(p.Name)</span>;
 
     private static string Kind(string name) => name.TrimEnd(' ', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9');

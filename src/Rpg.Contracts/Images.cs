@@ -3,7 +3,14 @@ namespace Rpg.Contracts;
 // ───────────── Portraits ─────────────
 
 /// <summary>A portrait: the picture (base64 of <paramref name="MediaType"/>) and the prompt the image model was given.</summary>
-public sealed record PortraitDto(string MediaType, string Data, string? Prompt = null);
+public sealed record PortraitDto(string MediaType, string Data, string? Prompt = null)
+{
+    /// <summary>Address, relative to the page, of a portrait shipped with the rule system, which has no <see cref="Data"/>; null: the picture is here.</summary>
+    public string? Address { get; init; }
+
+    /// <summary>What an <c>img</c> shows.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public string Source => Address ?? $"data:{MediaType};base64,{Data}";
+}
 
 /// <summary>Draws the portrait of a character being created, from the answers given so far; <paramref name="Appearance"/>: what the player wants to see.</summary>
 public sealed record CreationPortraitRequest(IReadOnlyList<IReadOnlyList<string>> Answers, string? Appearance = null);
@@ -17,6 +24,22 @@ public sealed record GamePortraitsDto(bool Hero, IReadOnlyList<string> Npcs, boo
 
 /// <param name="Npc">The NPC's id; null: the hero.</param>
 public sealed record PortraitOwnerDto(string Name, string? Npc);
+
+/// <summary>
+/// The portraits of the named characters a world, a campaign or an adventure writes (<c>GET content/{kind}/{id}/portraits</c>).
+/// </summary>
+/// <param name="Own">The player's content: its portraits can be drawn, chosen and removed.</param>
+/// <param name="CanDraw">An image model is set up.</param>
+public sealed record ContentPortraitsDto(bool Own, bool CanDraw, IReadOnlyList<ContentPersonDto> People);
+
+/// <param name="Drawn">They have a portrait (<c>GET content/{kind}/{id}/portraits/{npc}</c>).</param>
+public sealed record ContentPersonDto(string Id, string Name, string Description, bool Drawn);
+
+/// <summary>A line of <c>POST content/{kind}/{id}/portraits/stream</c>, which draws everyone who has no portrait: one of them drawn, or what went wrong.</summary>
+public sealed record ContentPortraitLineDto(string? Npc = null, PortraitDto? Portrait = null, string? Error = null);
+
+/// <summary>Where the portrait of a character shown in the library is: shipped (<paramref name="Address"/>), else asked for with the content that writes them.</summary>
+public sealed record PortraitRefDto(string? Address, string? Kind = null, string? Content = null);
 
 // ───────────── The image model (the page's, or local Soroto's) ─────────────
 

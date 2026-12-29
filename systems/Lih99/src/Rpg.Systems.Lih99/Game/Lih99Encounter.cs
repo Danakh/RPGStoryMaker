@@ -140,6 +140,7 @@ public sealed class Lih99Encounter(Fight fight) : IEncounter
                 heroTurn && f == fight.Actor, !f.Stands, !fight.Formation ? EncounterRow.None : f.Reserve ? EncounterRow.Reserve : f.Back ? EncounterRow.Back : EncounterRow.Front)
             {
                 Id = f.Id,
+                Picture = f.IsMonster ? Lih99GameRules.PictureOf(f.Monster.Species.Id) : null,
                 Turn = upcoming.IndexOf(f) is >= 0 and var turn ? turn : null,
                 Power = f.IsFoe || f.IsMonster ? null : new Gauge(MagicPoints, fight.StatsOf(f).MagicPoints, fight.StatsOf(f).MaxMagicPoints),
             }).ToList();

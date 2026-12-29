@@ -154,6 +154,21 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Post(S + "campaign-drafts/{id}/finish", (m, r) => host.FinishCampaignDraft(Sys(m), Id(m), r.Language));
         Get(S + "content/references", (m, r) => host.ContentReferences(Sys(m), r.Query.GetValueOrDefault("world"), r.Language));
         Get(S + "content/schema/{kind}", (m, _) => new RawJson(host.ContentSchema(Sys(m), Id(m, "kind"))));
+        Get(S + "content/{kind}/{id}/portraits", (m, r) => host.ContentPortraits(Sys(m), Id(m, "kind"), Id(m), r.Language));
+        Post(S + "content/{kind}/{id}/portraits/stream", (m, r) =>
+        {
+            var (system, kind, id) = (Sys(m), Id(m, "kind"), Id(m));
+            var people = host.PeopleToDraw(system, kind, id, r.Language);
+            return Lines(r, stop => host.StreamContentPortraitsAsync(system, kind, id, people, stop), error => new ContentPortraitLineDto(Error: error));
+        });
+        Get(S + "content/{kind}/{id}/portraits/{npc}", (m, _) => (object?)host.ContentPortrait(Sys(m), Id(m, "kind"), Id(m), Id(m, "npc")) ?? new NoContent());
+        PostAsync(S + "content/{kind}/{id}/portraits/{npc}", async (m, r) => await host.DrawContentPortraitAsync(Sys(m), Id(m, "kind"), Id(m), Id(m, "npc"), r.Read<PortraitRequest>(), r.Language, r.Cancellation));
+        Post(S + "content/{kind}/{id}/portraits/{npc}/picture", (m, r) => host.SetContentPortrait(Sys(m), Id(m, "kind"), Id(m), Id(m, "npc"), r.Read<PortraitDto>(), r.Language));
+        Map(HttpMethod.Delete, S + "content/{kind}/{id}/portraits/{npc}", (m, _) =>
+        {
+            host.DeleteContentPortrait(Sys(m), Id(m, "kind"), Id(m), Id(m, "npc"));
+            return Task.FromResult<object?>(new NoContent());
+        });
         Get(S + "content/{kind}/{id}", (m, _) => host.ContentFile(Sys(m), Id(m, "kind"), Id(m)));
         Map(HttpMethod.Delete, S + "content/{kind}/{id}", (m, _) =>
         {
@@ -173,9 +188,10 @@ public sealed class InProcessApi(GameHost host, RuleSystemRegistry systems, Sess
         Post(S + "practice-fight", (m, r) => host.Practice(Sys(m), fights => fights.Start(r.Read<PracticeFightRequest>(), r.Language)));
         Post(S + "practice-fight/command", (m, r) => host.Practice(Sys(m), fights => fights.Act(Text(r, r.Read<PlayerInputRequest>().Text), r.Language)));
         PostAsync("stories", async (_, r) => await host.WriteStoryAsync(r.Read<StoryRequest>(), r.Language, r.Cancellation));
-        Streamed Story(Request r, Func<CancellationToken, IAsyncEnumerable<StoryEventDto>> events) =>
-            new(StoryStreaming.ContentType, (writeLine, stop) => StoryStreaming.WriteAsync(events(stop), writeLine,
+        Streamed Lines<T>(Request r, Func<CancellationToken, IAsyncEnumerable<T>> events, Func<string, T> failed) where T : class =>
+            new(StoryStreaming.ContentType, (writeLine, stop) => StoryStreaming.WriteAsync(events(stop), failed, writeLine,
                 r.Language, model => LlmErrors.Explain(model, viaBridge: false, inGame: false), host.Space.ReportError));
+        Streamed Story(Request r, Func<CancellationToken, IAsyncEnumerable<StoryEventDto>> events) => Lines(r, events, error => new StoryEventDto(Error: error));
         Post("stories/stream", (_, r) =>
         {
             var commission = GameHost.StoryCommission(r.Read<StoryRequest>(), r.Language);

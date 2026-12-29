@@ -1,0 +1,178 @@
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject IJSRuntime JS
+
+@* The portraits of the characters of a content of the player: drawn with their image model (all at once or one by one) or chosen among
+   their files, right after writing it or any day later from the editor. Nothing to show for a content without characters. *@
+@if (_people is { Own: true, People.Count: > 0 } people)
+{
+    <section class="panel content-portraits-panel">
+        <h2>@T($"Portraits des personnages ({people.People.Count(p => p.Drawn)}/{people.People.Count})", $"Portraits of the characters ({people.People.Count(p => p.Drawn)}/{people.People.Count})")</h2>
+        <p class="muted">
+            @T("Facultatifs, et modifiables à tout moment en rouvrant ce contenu dans l’éditeur. Les parties les montrent dans le journal et dans les combats, même celles déjà commencées.",
+               "Optional, and open to change at any time from this content's editor. Games show them in the journal and in fights, even those already started.")
+        </p>
+        @if (people.CanDraw)
+        {
+            var missing = people.People.Count(p => !p.Drawn);
+            @if (_series is not null)
+            {
+                <p>@T($"Dessin en cours, {_left} à faire… Le modèle auteur écrit d’abord toutes les consignes, puis le modèle d’image dessine.",
+                       $"Drawing, {_left} to go… The author model writes every prompt first, then the image model draws.")
+                    <button class="secondary small" @onclick="Stop">@T("Arrêter", "Stop")</button></p>
+            }
+            else if (missing > 0)
+            {
+                <button @onclick="DrawAllAsync" disabled="@(_drawing is not null)">@T($"🖼 Dessiner les {missing} portraits manquants", $"🖼 Draw the {missing} missing portraits")</button>
+            }
+        }
+        else
+        {
+            <p class="muted">@T("Pour les faire dessiner, branchez un modèle d’image local ou en ligne dans la ", "To have them drawn, plug in a local or online image model on the ")<a href="llm">@T("page LLM", "LLM page")</a>@T(". Sans lui, choisissez vos propres images.", ". Without one, choose your own pictures.")</p>
+        }
+        @if (_error is not null)
+        {
+            <p class="error">@_error</p>
+        }
+        <div class="content-portraits">
+            @foreach (var person in people.People)
+            {
+                <article @key="person.Id">
+                    <h3>@person.Name</h3>
+                    <PortraitBox Portrait="_portraits.GetValueOrDefault(person.Id)" Name="@person.Name" Compact="true" CanDraw="@(people.CanDraw && _series is null)"
+                                 Busy="@(_drawing == person.Id)" OnDraw="appearance => DrawAsync(person.Id, appearance)" />
+                    <p class="portrait-actions">
+                        <label class="file-button">@T("Choisir une image…", "Choose a picture…")
+                            <input type="file" accept="image/png,image/jpeg,image/webp" @ref="_files[person.Id]" @onchange="() => ChooseAsync(person.Id)" disabled="@(_series is not null || _drawing is not null)" /></label>
+                        @if (person.Drawn)
+                        {
+                            <button class="link small" disabled="@(_series is not null || _drawing is not null)" @onclick="() => RemoveAsync(person.Id)">@T("retirer", "remove")</button>
+                        }
+                    </p>
+                    <p class="muted small">@person.Description</p>
+                </article>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public string SystemId { get; set; } = "";
+    /// <summary>"world", "campaign" or "adventure".</summary>
+    [Parameter, EditorRequired] public string Kind { get; set; } = "";
+    [Parameter, EditorRequired] public string ContentId { get; set; } = "";
+    /// <summary>Changes when the content was saved again: its characters are read again.</summary>
+    [Parameter] public object? Version { get; set; }
+
+    /// <summary>A picture chosen by the player is made this large at most: enough for a portrait, light to keep.</summary>
+    private const int Width = 768, Height = 960;
+
+    private ContentPortraitsDto? _people;
+    private readonly Dictionary<string, PortraitDto?> _portraits = [];
+    private readonly Dictionary<string, ElementReference> _files = [];
+    private (string Url, object? Version)? _loaded;
+    private string? _drawing;
+    private string? _error;
+    private CancellationTokenSource? _series;
+    private int _left;
+
+    private string Url => $"api/systems/{SystemId}/content/{Kind}/{Uri.EscapeDataString(ContentId)}/portraits";
+
+    private string UrlOf(string npc) => $"{Url}/{Uri.EscapeDataString(npc)}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded == (Url, Version))
+            return;
+        _loaded = (Url, Version);
+        _portraits.Clear();
+        await RunAsync(async () =>
+        {
+            _people = await Api.GetAsync<ContentPortraitsDto>(Url);
+            foreach (var person in _people.People.Where(p => p.Drawn))
+                _portraits[person.Id] = await Api.GetAsync<PortraitDto?>(UrlOf(person.Id));
+        });
+    }
+
+    private void Show(string npc, PortraitDto? portrait)
+    {
+        _portraits[npc] = portrait;
+        _people = _people! with { People = [.. _people.People.Select(p => p.Id == npc ? p with { Drawn = portrait is not null } : p)] };
+    }
+
+    private async Task DrawAsync(string npc, string? appearance)
+    {
+        _drawing = npc;
+        await RunAsync(async () => Show(npc, await Api.PostAsync<PortraitDto>(UrlOf(npc), new PortraitRequest(npc, appearance))));
+        _drawing = null;
+    }
+
+    private async Task DrawAllAsync()
+    {
+        _series = new CancellationTokenSource();
+        _left = _people!.People.Count(p => !p.Drawn);
+        try
+        {
+            await RunAsync(async () =>
+            {
+                await foreach (var line in Api.StreamLinesAsync<ContentPortraitLineDto>($"{Url}/stream", new { }, _series.Token))
+                {
+                    if (line.Error is not null)
+                        _error = line.Error;
+                    else if (line.Npc is { } npc)
+                    {
+                        Show(npc, line.Portrait);
+                        _left--;
+                    }
+                    StateHasChanged();
+                }
+            });
+        }
+        finally
+        {
+            _series?.Dispose();
+            _series = null;
+        }
+    }
+
+    private void Stop() => _series?.Cancel();
+
+    private Task ChooseAsync(string npc) => RunAsync(async () =>
+    {
+        // Made smaller by the page. Not by InputFile's RequestImageFileAsync: it goes through a blob: address, which the page's
+        // Content-Security-Policy refuses, and then never answers.
+        if (await JS.InvokeAsync<string?>("rpg.picture", _files[npc], Width, Height) is { } data)
+            Show(npc, await Api.PostAsync<PortraitDto>($"{UrlOf(npc)}/picture", new PortraitDto("image/jpeg", data)));
+        else
+            _error = T("Ce fichier n’est pas une image que ce navigateur sait lire.", "This file is not a picture this browser can read.");
+    });
+
+    private Task RemoveAsync(string npc) => RunAsync(async () =>
+    {
+        await Api.DeleteAsync(UrlOf(npc));
+        Show(npc, null);
+    });
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (OperationCanceledException)
+        {
+            // Stopped by the player: what is drawn is kept.
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or JSException or System.Text.Json.JsonException)
+        {
+            _error = T($"Image illisible ou connexion coupée : {ex.Message}", $"Unreadable picture or connection cut: {ex.Message}");
+        }
+    }
+
+    protected override void OnDispose() => _series?.Cancel();
+}

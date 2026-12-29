@@ -148,6 +148,9 @@ public static class ImageProviders
         : bytes.Length > 12 && bytes[..4].SequenceEqual("RIFF"u8) && bytes[8..12].SequenceEqual("WEBP"u8) ? "image/webp"
         : "image/png";
 
+    /// <summary>The bytes are a picture of a kind Soroto keeps (PNG, JPEG, WebP).</summary>
+    public static bool IsPicture(ReadOnlySpan<byte> bytes) => MediaType(bytes) != "image/png" || bytes.StartsWith((ReadOnlySpan<byte>)[0x89, (byte)'P', (byte)'N', (byte)'G']);
+
     internal static GeneratedImage Decode(string? base64, string server)
     {
         if (string.IsNullOrEmpty(base64))

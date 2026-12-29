@@ -14,9 +14,9 @@ namespace Rpg.Hosting;
 /// storage only has to provide the same definitions. Secrets for the GM (and the scenes of adventures) are left out
 /// unless <c>spoilers</c> is set.
 /// </summary>
-public static class ContentViews
+internal static class ContentViews
 {
-    public static WorldDetailDto World(SettingLibrary library, IGameRules rules, string id, Language l, bool spoilers)
+    public static WorldDetailDto World(SettingLibrary library, IGameRules rules, NpcPortraits portraits, string id, Language l, bool spoilers)
     {
         var world = library.FindWorld(id);
         var setting = new ResolvedSetting(world, null);
@@ -24,7 +24,7 @@ public static class ContentViews
             world.Description[l],
             [.. world.Locations.Select(x => Location(x, setting, rules, l, spoilers))],
             [.. world.Factions.Select(x => Faction(x, l, spoilers))],
-            [.. world.Npcs.Select(x => Npc(x, setting, rules, l, spoilers))],
+            [.. world.Npcs.Select(x => Npc(x, setting, rules, l, spoilers, portraits.Where(ContentKind.World, world.Id, x.Id)))],
             [.. world.Facts.Select(f => f[l])],
             [.. library.Campaigns.Where(c => c.World == world.Id).Select(c => new ContentRefDto(c.Id, c.Title[l]))],
             [.. library.Adventures.Where(a => a.World == world.Id).Select(a => new ContentRefDto(a.Id, a.Title[l]))],
@@ -34,7 +34,7 @@ public static class ContentViews
         };
     }
 
-    public static CampaignDetailDto Campaign(SettingLibrary library, IGameRules rules, string id, Language l, bool spoilers)
+    public static CampaignDetailDto Campaign(SettingLibrary library, IGameRules rules, NpcPortraits portraits, string id, Language l, bool spoilers)
     {
         var campaign = library.FindCampaign(id);
         var world = library.Worlds.FirstOrDefault(w => w.Id == campaign.World);
@@ -49,7 +49,7 @@ public static class ContentViews
             campaign.Start is { } start ? new ContentRefDto(start, setting?.FindLocation(start)?.Name[l]) : null,
             [.. campaign.Locations.Select(x => Location(x, setting, rules, l, spoilers))],
             [.. campaign.Factions.Select(x => Faction(x, l, spoilers))],
-            [.. campaign.Npcs.Select(x => Npc(x, setting, rules, l, spoilers))],
+            [.. campaign.Npcs.Select(x => Npc(x, setting, rules, l, spoilers, portraits.Where(ContentKind.Campaign, campaign.Id, x.Id)))],
             [.. campaign.Facts.Select(f => f[l])],
             [.. own.Where(worldIds.Contains)],
             [.. campaign.Adventures.Select(a => new ContentRefDto(a, library.Adventures.FirstOrDefault(x => x.Id == a)?.Title[l]))],
@@ -61,7 +61,7 @@ public static class ContentViews
         };
     }
 
-    public static AdventureDetailDto Adventure(SettingLibrary library, IGameRules rules, string id, Language l, bool spoilers)
+    public static AdventureDetailDto Adventure(SettingLibrary library, IGameRules rules, NpcPortraits portraits, string id, Language l, bool spoilers)
     {
         var written = library.FindAdventure(id);
         var world = written.World is { } worldId ? library.Worlds.FirstOrDefault(w => w.Id == worldId) : null;
@@ -72,7 +72,8 @@ public static class ContentViews
             adventure.World is { } w ? new ContentRefDto(w, world?.Title[l]) : null, adventure.Level, adventure.Scenes.Count,
             spoilers ? adventure.Hook[l] : null, spoilers ? adventure.Background[l] : null,
             adventure.Quest is { } quest ? new QuestViewDto(quest.Title[l], quest.Goal[l]) : null,
-            spoilers ? [.. adventure.Npcs.Select(n => new AdventureNpcViewDto(n.Id, n.Name[l], n.Description[l], WorldActions.Label(n.Attitude)[l], n.Secret?[l], n.FromWorld))] : [],
+            spoilers ? [.. adventure.Npcs.Select(n => new AdventureNpcViewDto(n.Id, n.Name[l], n.Description[l], WorldActions.Label(n.Attitude)[l], n.Secret?[l], n.FromWorld,
+                n.FromWorld ? portraits.Where(ContentKind.World, adventure.World!, n.Id) : portraits.Where(ContentKind.Adventure, adventure.Id, n.Id)))] : [],
             spoilers ? [.. adventure.Scenes.Select(s => Scene(adventure, s, rules, l))] : [],
             [.. library.Campaigns.Where(c => c.AllAdventures().Contains(adventure.Id)).Select(c => new ContentRefDto(c.Id, c.Title[l]))],
             adventure.World is { } own && IsOwn(library, ContentKind.World, own), adventure.PartySize);
@@ -104,13 +105,13 @@ public static class ContentViews
     private static FactionViewDto Faction(SettingFaction faction, Language l, bool spoilers) =>
         new(faction.Id, faction.Name[l], faction.Description[l], spoilers ? faction.Secret?[l] : null);
 
-    private static NpcViewDto Npc(SettingNpc npc, ResolvedSetting? setting, IGameRules rules, Language l, bool spoilers) =>
+    private static NpcViewDto Npc(SettingNpc npc, ResolvedSetting? setting, IGameRules rules, Language l, bool spoilers, PortraitRefDto? portrait) =>
         new(npc.Id, npc.Name[l], npc.Description[l], WorldActions.Label(npc.Attitude)[l], WorldActions.Label(npc.Status)[l], npc.Status == NpcStatus.Alive,
             npc.Location is { } location ? PlaceRef(location, setting, l) : null,
             [.. npc.Factions.Select(f => new ContentRefDto(f, setting?.Factions.FirstOrDefault(x => x.Id == f)?.Name[l]))],
             npc.Creature is { } creature ? rules.DescribeCreature(creature)[l] : null,
             [.. npc.Relations.Select(r => new RelationViewDto(new ContentRefDto(r.Npc, setting?.FindNpc(r.Npc)?.Name[l]), r.Relation[l]))],
-            spoilers ? npc.Secret?[l] : null);
+            spoilers ? npc.Secret?[l] : null, portrait);
 
     private static ContentRefDto PlaceRef(string id, ResolvedSetting? setting, Language l) => new(id, setting?.FindLocation(id)?.Name[l]);
 

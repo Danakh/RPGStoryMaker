@@ -5,7 +5,7 @@ using Rpg.Localization;
 namespace Rpg.Cli.Commands;
 
 /// <summary>
-/// rpg author prompt | import | generate | steps | list | export: worlds, campaigns and adventures written by a chatbot (copy and
+/// rpg author prompt | import | generate | portraits | steps | list | export: worlds, campaigns and adventures written by a chatbot (copy and
 /// paste) or by a configured model, and files exchanged between players (export, then import).
 /// </summary>
 public static class AuthorCommands
@@ -90,7 +90,17 @@ public static class AuthorCommands
                 }
                 if (generation.Import.Summary is { } summary)
                     Console.WriteLine("  " + summary[l]);
-                return Accepted(generation.Import, library, cli.HasFlag("check"), l);
+                var code = Accepted(generation.Import, library, cli.HasFlag("check"), l);
+                // The content is saved whatever happens to its pictures: they can be drawn later.
+                return cli.HasFlag("portraits") && !cli.HasFlag("check") ? await PortraitCommands.RunAsync(context, library, kind, generation.Import.Id!) : code;
+            }
+
+            case "portraits":
+            {
+                var kind = ParseKind(cli.Positional.ElementAtOrDefault(2) ?? cli.Get("kind"));
+                var id = cli.Positional.ElementAtOrDefault(3)
+                    ?? throw new LocalizedException("Id manquant : rpg author portraits <type> <id>.", "Missing id: rpg author portraits <type> <id>.");
+                return await PortraitCommands.RunAsync(context, library, kind, id);
             }
 
             case "steps":
@@ -173,7 +183,7 @@ public static class AuthorCommands
             }
 
             default:
-                throw new LocalizedException("Sous-commande attendue : prompt, import, generate, steps, list ou export.", "Expected subcommand: prompt, import, generate, steps, list or export.");
+                throw new LocalizedException("Sous-commande attendue : prompt, import, generate, portraits, steps, list ou export.", "Expected subcommand: prompt, import, generate, portraits, steps, list or export.");
         }
     }
 

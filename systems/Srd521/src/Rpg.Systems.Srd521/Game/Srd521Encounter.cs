@@ -244,7 +244,7 @@ public sealed class Srd521Encounter : IEncounter
                     return string.Join(", ", parts);
                 }),
                 IsActive: !Fight.IsOver && Fight.Current == c,
-                IsDown: c.IsDown)).ToList();
+                IsDown: c.IsDown) { Picture = Srd521GameRules.PictureOf(c.Monster?.Id) }).ToList();
 
             if (_question is not null)
                 return new EncounterView(title, participants, [], [new(_question.Text,
@@ -606,6 +606,7 @@ public sealed class Srd521Encounter : IEncounter
             .Select(c => new EncounterToken(c.Id, c.DisplayName, FightCommands.Mark(Fight, c), Fight.SpaceOf(c)!.Value.Anchor.ToString(), Fight.SpaceOf(c)!.Value.Side,
                 c.OnPartySide, !Fight.IsOver && Fight.Current == c, c.IsDown, c.HitPoints, c.MaxHitPoints)
             {
+                Picture = Srd521GameRules.PictureOf(c.Monster?.Id),
                 Height = Fight.HeightOf(c) is > 0 and var up ? LocalizedText.Create(l => RulesText.Distance(up, l)) : null,
             }).ToList();
         var moves = !playerTurn ? [] : Fight.Moves(pc).Select(m => new EncounterMove(m.Cell.ToString(), LocalizedText.Create(l => RulesText.Distance(m.Cost, l)), [.. m.Path.Select(p => p.ToString())],

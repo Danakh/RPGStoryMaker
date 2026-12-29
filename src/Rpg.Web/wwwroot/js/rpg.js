@@ -2,6 +2,26 @@
 window.rpg = {
     scrollToEnd: id => { const e = document.getElementById(id); if (e) e.scrollTop = e.scrollHeight; },
     copy: text => navigator.clipboard.writeText(text),
+    // The picture chosen in a file input, as a JPEG of at most width × height, in base64; null: none, or not a picture.
+    picture: async (input, width, height) => {
+        const file = input.files[0];
+        if (!file) return null;
+        try {
+            const picture = await createImageBitmap(file);
+            const scale = Math.min(1, width / picture.width, height / picture.height);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(picture.width * scale));
+            canvas.height = Math.max(1, Math.round(picture.height * scale));
+            canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
+            picture.close();
+            return canvas.toDataURL("image/jpeg", 0.88).split(",")[1];
+        } catch {
+            return null;
+        } finally {
+            // The same file can be chosen again.
+            input.value = "";
+        }
+    },
     setLanguage: code => { document.documentElement.lang = code; },
     // The wheel over the map zooms it instead of scrolling the page (Blazor's own wheel events cannot prevent that: passive listeners).
     // One call a frame at most: the factor, and where the pointer is on the map (0 to 1).

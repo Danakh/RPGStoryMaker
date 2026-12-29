@@ -69,7 +69,7 @@ public sealed record FactionViewDto(string Id, string Name, string Description, 
 /// <param name="Status">Localized status (alive, dead, missing).</param>
 /// <param name="Creature">The system's statistics, described by the system (e.g. "Bandit (CR 1/8, 25 XP)").</param>
 public sealed record NpcViewDto(string Id, string Name, string Description, string Attitude, string Status, bool Alive, ContentRefDto? Location,
-    IReadOnlyList<ContentRefDto> Factions, string? Creature, IReadOnlyList<RelationViewDto> Relations, string? Secret);
+    IReadOnlyList<ContentRefDto> Factions, string? Creature, IReadOnlyList<RelationViewDto> Relations, string? Secret, PortraitRefDto? Portrait = null);
 
 public sealed record RelationViewDto(ContentRefDto Npc, string Relation);
 
@@ -118,7 +118,7 @@ public sealed record AdventureDetailDto(string Id, string Title, string Summary,
 public sealed record QuestViewDto(string Title, string Goal);
 
 /// <param name="FromWorld">An NPC of the adventure's world, referred to by the scenes.</param>
-public sealed record AdventureNpcViewDto(string Id, string Name, string Description, string Attitude, string? Secret, bool FromWorld);
+public sealed record AdventureNpcViewDto(string Id, string Name, string Description, string Attitude, string? Secret, bool FromWorld, PortraitRefDto? Portrait = null);
 
 /// <param name="PlaceId">Id of the world's place where it happens; null when the scene describes its own place.</param>
 /// <param name="Npcs">NPCs met there (adventure's or world's).</param>

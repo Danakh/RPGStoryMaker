@@ -52,6 +52,7 @@
         @foreach (var npc in Npcs)
         {
             <article class="entity" id="npc-@npc.Id">
+                <NpcFace SystemId="@SystemId" NpcId="@npc.Id" Name="@npc.Name" Portrait="npc.Portrait" />
                 <h3>
                     @npc.Name <span class="tag">@npc.Attitude</span>
                     @if (!npc.Alive)
@@ -117,6 +118,7 @@
         return parts.Count == 0 ? "" : $" ({string.Join(", ", parts)})";
     }
 
+    [Parameter, EditorRequired] public string SystemId { get; set; } = "";
     [Parameter] public IReadOnlyList<LocationViewDto> Locations { get; set; } = [];
     [Parameter] public IReadOnlyList<FactionViewDto> Factions { get; set; } = [];
     [Parameter] public IReadOnlyList<NpcViewDto> Npcs { get; set; } = [];

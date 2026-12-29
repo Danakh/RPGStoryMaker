@@ -88,6 +88,10 @@
         <p class="muted">@T("Chargement…", "Loading…")</p>
     }
 </section>
+@if (_savedId is { } savedId && _systemId.Length > 0)
+{
+    <ContentPortraits SystemId="@_systemId" Kind="@Kind" ContentId="@savedId" Version="_saves" />
+}
 
 @code {
     [Parameter] public string Kind { get; set; } = "world";
@@ -108,6 +112,9 @@
     private string _language = "en";
     private ContentImportDto? _import;
     private string? _campaignId;
+    /// <summary>The content as last saved: whose characters may have portraits; null: not saved yet.</summary>
+    private string? _savedId;
+    private int _saves;
     private bool _showJson;
     private bool _busy;
     private string? _error;
@@ -128,6 +135,7 @@
         _error = null;
         _import = null;
         _campaignId = CampaignParameter;
+        _savedId = Id;
         try
         {
             _systemId = await Systems.UseAsync(SystemParameter);
@@ -195,6 +203,8 @@
         {
             _import = await Api.PostAsync<ContentImportDto>(save ? $"api/systems/{_systemId}/content" : $"api/systems/{_systemId}/content/import",
                 new ContentImportRequest(_root.ToJsonString(), Kind, _root["language"]?.ToString() is { } language && language is "en" or "fr" ? language : _language, _campaignId));
+            if (_import is { Saved: true, Id: { } saved })
+                (_savedId, _saves) = (saved, _saves + 1);
             if (_import is { Saved: true, Campaign: { } campaign })
             {
                 // From now on the player's own campaign (a copy when it was the game's) holds the adventure.

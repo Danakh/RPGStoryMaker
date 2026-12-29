@@ -13,7 +13,7 @@
 
     @if (Encounter.Map is { } map)
     {
-        <BattleMap Map="map" Selected="@Token" Aiming="_aiming?.Cells" Area="_aiming?.Area" Command="@_aiming?.Label" Busy="Busy" OnCommand="OnCommand" OnSelect="id => _token = id" OnAim="AimAsync" />
+        <BattleMap Map="map" SystemId="@SystemId" GameId="@GameId" Characters="Characters" Selected="@Token" Aiming="_aiming?.Cells" Area="_aiming?.Area" Command="@_aiming?.Label" Busy="Busy" OnCommand="OnCommand" OnSelect="id => _token = id" OnAim="AimAsync" />
     }
 
     <ul class="participants">

@@ -25,6 +25,10 @@
         <p>✔ @T($"Campagne enregistrée : {saved.Title}.", $"Campaign saved: {saved.Title}.")
             <a href="@Selection.Href(_systemId)">@T("Voir dans la bibliothèque", "See it in the library")</a> — <a href="games">@T("Commencer une partie", "Start a game")</a></p>
     </section>
+    @if (saved.Id is { } campaignId)
+    {
+        <ContentPortraits SystemId="@_systemId" Kind="campaign" ContentId="@campaignId" />
+    }
 }
 else if (_draft is not { } draft)
 {

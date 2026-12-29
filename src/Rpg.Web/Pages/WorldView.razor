@@ -48,7 +48,7 @@ else
                 <WorldMap Map="map" />
             </section>
         }
-        <SettingEntities Locations="world.Locations" Factions="world.Factions" Npcs="world.Npcs" Facts="world.Facts"
+        <SettingEntities SystemId="@SystemId" Locations="world.Locations" Factions="world.Factions" Npcs="world.Npcs" Facts="world.Facts"
                          PlaceHref="@(id => Anchor("place-" + id))" NpcHref="@(id => Anchor("npc-" + id))" FactionHref="@(id => Anchor("faction-" + id))" />
     </div>
 }

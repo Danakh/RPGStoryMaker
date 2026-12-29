@@ -2414,6 +2414,65 @@ button.start-game {
             cursor: default;
         }
 
+/* --- Portraits in the library and in the creation tools --- */
+.npc-face {
+    float: right;
+    width: 96px;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    margin: 0 0 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.library-section .entity {
+    display: flow-root;
+}
+
+.content-portraits {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: 1rem;
+    margin-top: 0.75rem;
+}
+
+    .content-portraits h3 {
+        margin: 0 0 0.35rem;
+    }
+
+    /* The label is the button; the input stays in it for the keyboard. */
+    .content-portraits .file-button {
+        position: relative;
+        padding: 0.2rem 0.55rem;
+        border: 1px solid var(--accent);
+        border-radius: 6px;
+        color: var(--accent);
+        font-size: 0.85rem;
+        cursor: pointer;
+    }
+
+        .content-portraits .file-button:focus-within {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .content-portraits .file-button:has(input:disabled) {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        .content-portraits .file-button input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+        }
+
+/* Among the columns of the creation page. */
+.content-portraits-panel {
+    grid-column: 1 / -1;
+}
+
 /* --- Portraits (PortraitBox component) --- */
 .portrait-box {
     margin-bottom: 0.75rem;
@@ -2441,7 +2500,7 @@ button.start-game {
         max-width: 140px;
     }
 
-    .portrait-box .portrait-actions {
+    .portrait-box .portrait-actions, .content-portraits .portrait-actions {
         display: flex;
         gap: 0.5rem;
         align-items: center;
@@ -2464,7 +2523,7 @@ button.start-game {
         width: 6em;
     }
 
-    .portrait-box button.link {
+    .portrait-box button.link, .content-portraits button.link {
         background: none;
         border: none;
         padding: 0;
@@ -2993,6 +3052,40 @@ pre.command {
 
         .battle-map .token.foe .body {
             fill: #b91c1c;
+        }
+
+        .battle-map .token .face-disc {
+            clip-path: circle(50%);
+            pointer-events: none;
+        }
+
+        .battle-map .token .ring {
+            fill: none;
+            stroke: #60a5fa;
+            stroke-width: 0.08;
+            pointer-events: none;
+        }
+
+        .battle-map .token.foe .ring {
+            stroke: #dc2626;
+        }
+
+        .battle-map .token.active .ring {
+            stroke: #facc15;
+            stroke-width: 0.12;
+        }
+
+        .battle-map .token .badge {
+            fill: #1d4ed8;
+            pointer-events: none;
+        }
+
+        .battle-map .token.foe .badge {
+            fill: #991b1b;
+        }
+
+        .battle-map .token text.mark {
+            font-size: 0.28px;
         }
 
         .battle-map .token.active .body {

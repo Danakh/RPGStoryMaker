@@ -87,6 +87,8 @@ public sealed record EncounterParticipantDto(string Name, bool IsPlayer, int Hit
     public int? Turn { get; init; }
     /// <summary>What they spend besides their hit points (MP).</summary>
     public GaugeDto? Power { get; init; }
+    /// <summary>Address of the picture of their kind, shown when they have no portrait of their own; null: none.</summary>
+    public string? Picture { get; init; }
 }
 
 /// <param name="Command">Text sent as the player's input when the button is clicked.</param>
@@ -127,6 +129,8 @@ public sealed record EncounterTokenDto(string Id, string Name, string Mark, int 
 {
     /// <summary>How high above the ground it flies, as told; null on the ground.</summary>
     public string? Height { get; init; }
+    /// <inheritdoc cref="EncounterParticipantDto.Picture"/>
+    public string? Picture { get; init; }
 }
 
 public sealed record EncounterMoveDto(string Cell, string Cost, IReadOnlyList<string> Path, IReadOnlyList<string> Warnings, string Command);

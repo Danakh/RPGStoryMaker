@@ -62,16 +62,16 @@ public sealed partial class GameHost
         {
             return people;
         }
-        var portraits = PortraitsOf(systemId);
+        var (portraits, npcs) = (PortraitsOf(systemId), NpcPortraitsOf(systemId));
         var id = engine.Session.Id;
-        string? Portrait(StoryPerson person) => person.Kind switch
+        string? Prompt(StoryPerson person) => person.Kind switch
         {
             StoryPersonKind.Other => null,
-            StoryPersonKind.Hero => person.Name == engine.Character.Name ? PortraitStore.GameHero(id) : null,
-            _ => (engine.Companions.FirstOrDefault(c => c.Character.Name == person.Name)?.NpcId
-                ?? engine.Session.World.Npcs.FirstOrDefault(n => n.Name == person.Name)?.Id) is { } npc ? PortraitStore.GameNpc(id, npc) : null,
+            StoryPersonKind.Hero => person.Name == engine.Character.Name ? portraits.Read(PortraitStore.GameHero(id))?.Prompt : null,
+            _ => engine.Companions.FirstOrDefault(c => c.Character.Name == person.Name)?.NpcId is var member
+                && engine.Session.World.Npcs.FirstOrDefault(n => member is null ? n.Name == person.Name : n.Id == member) is { } npc ? npcs.Of(engine.Session, npc)?.Prompt : null,
         };
-        return [.. people.Select(p => Portrait(p) is { } portrait ? p with { Portrait = portraits.Read(portrait)?.Prompt } : p)];
+        return [.. people.Select(p => Prompt(p) is { } prompt ? p with { Portrait = prompt } : p)];
     }
 
     /// <summary>Has the author model choose the moments of a story to draw (first event), then draws them: an event for each, as it comes.</summary>

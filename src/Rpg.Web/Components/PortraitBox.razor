@@ -5,7 +5,7 @@
 <div class="portrait-box @(Compact ? "compact" : "")">
     @if (Portrait is { } portrait)
     {
-        <img class="portrait" src="data:@portrait.MediaType;base64,@portrait.Data" alt="@T($"Portrait de {Name}", $"Portrait of {Name}")" title="@portrait.Prompt" />
+        <img class="portrait" src="@portrait.Source" alt="@T($"Portrait de {Name}", $"Portrait of {Name}")" title="@portrait.Prompt" />
     }
     else if (Busy)
     {

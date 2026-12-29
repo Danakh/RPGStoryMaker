@@ -34,3 +34,6 @@ saves
 
 # Third-party text (fan wiki), kept on the machine only
 systems/Lih99/docs/wiki_reference.jsonl
+
+# Python
+__pycache__/

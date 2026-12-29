@@ -26,6 +26,9 @@ public interface IGameRules
     /// </summary>
     LocalizedText? Attribution => null;
 
+    /// <summary>The pictures shipped with the system: its creatures and the named characters of its content. None by default.</summary>
+    Images.ShippedPictures Pictures => Images.ShippedPictures.None;
+
     /// <summary>Rules reminders for the GM prompt (difficulty scale, when to ask for which roll…).</summary>
     LocalizedText GmGuidelines { get; }
 
