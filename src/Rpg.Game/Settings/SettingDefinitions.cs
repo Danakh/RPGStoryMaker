@@ -519,6 +519,11 @@ public sealed class ResolvedSetting
         Known = [.. world.Known.Concat(campaign?.Known ?? []).Distinct()];
     }
 
+    private ResolvedSetting(ResolvedSetting source, IReadOnlyList<SettingLocation> more) : this(source.World, source.Campaign) => Locations = [.. source.Locations, .. more];
+
+    /// <summary>The same setting with <paramref name="places"/> of the game's own (<see cref="PlayedWorld"/>).</summary>
+    internal ResolvedSetting With(IReadOnlyList<SettingLocation> places) => places.Count == 0 ? this : new(this, places);
+
     public WorldDefinition World { get; }
     public CampaignDefinition? Campaign { get; }
     public IReadOnlyList<SettingLocation> Locations { get; }

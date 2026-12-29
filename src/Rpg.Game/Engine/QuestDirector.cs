@@ -11,8 +11,8 @@ using Rpg.Localization;
 namespace Rpg.Game.Engine;
 
 /// <summary>
-/// The quests of a free game in a world: those written for the open worlds of the rule system that begin in the settlement the
-/// character is in (<see cref="WrittenQuests"/>), the others filled from its frames (<see cref="QuestFiller"/>) for that place and the
+/// The quests of a free game, from its start or once its written adventures are over: those written for the open worlds of the
+/// rule system that begin in the settlement the character is in (<see cref="WrittenQuests"/>), the others filled from its frames (<see cref="QuestFiller"/>) for that place and the
 /// party as it stands, before the GM speaks of them. The GM offers them, the player accepts one (the
 /// "scene" field, or the engine's choices), it is played like any adventure, then free play resumes.
 /// </summary>
@@ -34,8 +34,14 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
 
     private QuestState State => Session.Quests;
 
-    /// <summary>A free game in a world, no adventure being followed.</summary>
-    private bool InFreePlay => Session.Adventure is null && Session.Setting?.World is not null && Town.OpenWorld is null && Rules.Quests is { Frames.Count: > 0 };
+    /// <summary>The system has quests for a free game, and this one is not lived from an open world's town, which has its own.</summary>
+    private bool Has => Town.OpenWorld is null && Rules.Quests is { Frames.Count: > 0 };
+
+    /// <summary>No adventure is being followed.</summary>
+    private bool InFreePlay => Has && Session.Adventure is null;
+
+    /// <summary>The GM is asked in which settlement the places it invents are (<see cref="WorldActions.SettlementParameter"/>): quests are offered there. Not during an adventure, whose places are written.</summary>
+    public bool AsksSettlements => InFreePlay;
 
     /// <summary>The settlement the character is in, or null.</summary>
     private Location? Settlement => QuestFiller.SettlementOf(Session.World, Session.World.CurrentLocation);
@@ -52,11 +58,14 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>At the end of a turn: the offers are filled again when the character reached another settlement or the party changed.</summary>
     public void Refresh(TurnOutputs outputs)
     {
-        if (!InFreePlay || !AwaitsPlayer || IsOver || Settlement is not { } here || Session.Setting!.Resolve() is not { } setting || setting.FindLocation(here.Id) is null)
+        if (!InFreePlay || !AwaitsPlayer || IsOver || Settlement is not { } here)
             return;
         var party = string.Join(",", Party.Living.Select(m => $"{m.Id}:{m.Character.Level}"));
         if (State.Settlement == here.Id && State.Party == party)
             return;
+        // A game without any content has quests of its own from now on.
+        Session.Setting ??= new GameSetting();
+        var setting = PlayedWorld.Of(Session);
         // The party changed under the board: what it already read there stays, as far as it still suits it.
         IReadOnlyList<string> standing = State.Settlement == here.Id ? [.. State.Offers] : [];
         List<string> taken = [.. Session.CompletedAdventures, .. Session.FailedAdventures, .. Session.Setting.Adventures.Select(a => a.Id).Except(State.Offers)];
@@ -243,23 +252,25 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     {
         if (!AwaitsPlayer)
             return false;
-        if (Session.Adventure is { Completed: true } progress && State.Taken.Contains(progress.AdventureId) && Adventure is { } quest)
+        // A quest, or the game's written adventure (its campaign's last one): what was a story of its own becomes a free game.
+        if (Has && Session.Adventure is { Completed: true } progress && Adventure is { } quest && Session.Setting?.NextAdventure(progress.AdventureId, Session.CompletedAdventures) is null)
         {
+            bool taken = State.Taken.Contains(quest.Id);
             await Keeper.EndChapterAsync(outputs, quest.Title[Language], cancellationToken);
             Director.LeaveAdventureCompanions(outputs);
             Session.Adventure = null;
             Engine.Adventure = null;
             // Filled again wherever the character is; those nobody took give their place to the new ones.
             State.Settlement = null;
-            TellGm(progress.Failure is { } why ? GmPrompts.EngineTag(Language) + " " + AdventureActions.Failed(quest, why)[Language] : QuestPrompts.Over(quest, Language));
+            TellGm(progress.Failure is { } why ? GmPrompts.EngineTag(Language) + " " + AdventureActions.Failed(quest, why)[Language] : QuestPrompts.Over(quest, Language, taken));
             return true;
         }
         if (_pick is not { } pick)
             return false;
         _pick = null;
-        if (Offers.FirstOrDefault(o => o.Id == pick) is not { } taken)
+        if (Offers.FirstOrDefault(o => o.Id == pick) is not { } picked)
             return false;
-        await BeginAsync(outputs, taken, cancellationToken);
+        await BeginAsync(outputs, picked, cancellationToken);
         return true;
     }
 

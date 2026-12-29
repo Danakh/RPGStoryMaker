@@ -3,6 +3,8 @@ using Rpg.Core.Dice;
 using Rpg.Game;
 using Rpg.Game.Adventures;
 using Rpg.Game.AutoPlay;
+using Rpg.Game.GameMaster;
+using Rpg.Game.Settings;
 using Rpg.Game.Practice;
 using Rpg.Game.Rules;
 using Rpg.Game.Storage;
@@ -398,5 +400,90 @@ public abstract class RuleSystemContract
         var folder = $"_content/{Rules.GetType().Assembly.GetName().Name}/portraits/";
         Assert.All(encounter.View.Participants, p => Assert.Equal(p.IsPlayer, p.Picture is null));
         Assert.All(encounter.View.Participants.Where(p => !p.IsPlayer), p => Assert.True(File.Exists(Path.Combine(PicturesFolder(), p.Picture![folder.Length..])), p.Picture));
+    }
+
+    // ───── Quests of a free game ─────
+
+    private async Task<(AutoPlayStop Stop, GameEngine Engine)> Walk(GameSession session, int quests = 1)
+    {
+        var games = new GameRepository(new MemoryDocumentStore());
+        games.Save(session);
+        // Without the fights: what is tested is the way in and out of the quests. Loaded from its save again after each step.
+        var gm = new WalkthroughGameMaster { Fights = false };
+        var recorder = new AutoPlayRecorder(new AutoPlayReport { GameId = session.Id, Language = session.Language });
+        var recorded = recorder.Record(gm, "gm");
+        GameEngine Load() => gm.Engine = new GameEngine(games.Find(session.Id), Rules, recorded, options: new GameEngineOptions { RewriteQuests = false });
+        var player = new AutoPlayer(Load, games.Save, new SuggestionPolicy(4), recorder, new AutoPlayerOptions { MaxConsecutiveFailures = 1, MaxInputs = 160, Quests = quests });
+        var stop = await player.RunAsync();
+        Assert.True(stop.Reason == AutoPlayStopReason.Completed, AutoPlayReportWriter.Markdown(recorder.Report, gm.Engine!.Session));
+        return (stop, Load());
+    }
+
+    /// <summary>Nobody wrote the world: the quests are set in the village the GM invented, and a save made in the middle of one is read again.</summary>
+    [Theory]
+    [InlineData(Language.French)]
+    [InlineData(Language.English)]
+    public async Task AGameWithoutAWorld_HasQuests_InTheVillageTheGmInvented(Language language)
+    {
+        var session = GameSession.Create("free", "Free", Rules, Hero(false), language, 4);
+        // The game opens in an inn: the village is only named.
+        Assert.IsType<GmActionApplied>(WorldActions.Apply(Action(WorldActions.ChangeLocation, new { location = "Le Coq rouge", description = "Une auberge.", settlement = "Aubeval" }), session.World));
+
+        var (_, engine) = await Walk(session, quests: 2);
+
+        Assert.Equal(2, engine.QuestsCompleted);
+        Assert.NotEmpty(engine.QuestOffers);
+        var first = engine.Session.Setting!.FindAdventure(engine.Session.Quests.Taken[0])!;
+        Assert.Equal(PlayedWorld.Unwritten, first.World);
+        Assert.Contains("Aubeval", first.Summary[language] + first.Hook[language] + first.Background[language]);
+
+        // Reloaded in the middle of a quest, its places are still those of the game.
+        var option = engine.ProgressOptions[0];
+        await engine.ForceProgressAsync(option.Id);
+        var again = new GameEngine(GameRepository.Deserialize(GameRepository.Serialize(engine.Session)), Rules, new WalkthroughGameMaster());
+        Assert.Equal(engine.Adventure!.Scenes.Select(s => s.Location?.Name[language]), again.Adventure!.Scenes.Select(s => s.Location?.Name[language]));
+        Assert.Contains(again.Adventure.Scenes, s => s.Place is not null && s.Location is not null);
+    }
+
+    /// <summary>The GM's own answer is enough: it names the village, and the quests are there at the end of the turn.</summary>
+    [Fact]
+    public async Task TheVillageNamedByTheGm_BringsItsQuests()
+    {
+        var session = GameSession.Create("free", "Free", Rules, Hero(false), Language.English, 4);
+        var provider = new Rpg.AI.ScriptedProvider([JsonSerializer.Serialize(new
+        {
+            narration = "Rain drums on the roof of the Red Cock.",
+            actions = new[] { new { type = WorldActions.ChangeLocation, location = "The Red Cock", description = "An inn.", settlement = "Dawnvale" } },
+        })]);
+        var engine = new GameEngine(session, Rules, provider, options: new GameEngineOptions { WriteIntroduction = false });
+        await engine.StartAsync();
+        Assert.Equal("The Red Cock", session.World.CurrentLocation!.Name);
+        Assert.NotEmpty(engine.QuestOffers);
+        Assert.All(engine.QuestOffers, q => Assert.Contains("Dawnvale", q.Summary.English + q.Hook.English + q.Background.English));
+    }
+
+    /// <summary>The adventure the game was created for is over: the player is free, with quests where they are.</summary>
+    [Fact]
+    public async Task AfterAWrittenAdventure_TheGameGoesOnWithQuests()
+    {
+        var (adventure, world) = Rules.Adventures.Select(a => (a, World: Rules.Worlds.FirstOrDefault(w => w.Id == a.World)))
+            .First(a => a.World is not null && a.a.Scenes[^1] is { IsFinal: true, Fails: false, Place: { } place } && InSettlement(a.World, place));
+        var session = GameSession.Create("written", "Written", Rules, Hero(false), Language.English, 4, setting: new GameSetting { World = world, Adventures = [adventure] }, adventure: adventure);
+
+        var (_, engine) = await Walk(session);
+
+        Assert.Equal([adventure.Id], engine.Session.CompletedAdventures);
+        Assert.Empty(engine.Session.Quests.Taken);
+        Assert.Null(engine.Session.Adventure);
+        Assert.NotEmpty(engine.QuestOffers);
+        Assert.DoesNotContain(engine.QuestOffers, q => q.Id == adventure.Id);
+
+        static bool InSettlement(WorldDefinition world, string place)
+        {
+            for (var at = world.Locations.FirstOrDefault(l => l.Id == place); at is not null; at = world.Locations.FirstOrDefault(l => l.Id == at.Parent))
+                if (at.Kind == LocationKind.Settlement)
+                    return true;
+            return false;
+        }
     }
 }

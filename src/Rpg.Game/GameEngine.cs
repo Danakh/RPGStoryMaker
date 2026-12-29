@@ -55,9 +55,8 @@ public sealed class GameEngine
                 ?? rules.Adventures.FirstOrDefault(a => a.Id == progress.AdventureId)
                 ?? throw new LocalizedException(
                     $"L'aventure « {progress.AdventureId} » de cette partie n'existe plus dans le système {rules.SystemId}.",
-                    $"The adventure \"{progress.AdventureId}\" of this game no longer exists in the {rules.SystemId} system."))
-                .Bind(session.Setting?.Resolve() ?? WorldOf(progress.AdventureId));
-            Adventure = SettleReward(Adventure);
+                    $"The adventure \"{progress.AdventureId}\" of this game no longer exists in the {rules.SystemId} system."));
+            Adventure = SettleReward(Adventure.Bind(SettingOf(Adventure)));
             if (Adventure.FindScene(progress.SceneId) is null)
                 throw new InvalidDataException($"Game {session.Id}: unknown scene \"{progress.SceneId}\" in adventure {progress.AdventureId}.");
         }
@@ -213,6 +212,10 @@ public sealed class GameEngine
         Rules.Adventures.FirstOrDefault(a => a.Id == adventureId)?.World is { } id && Rules.Worlds.FirstOrDefault(w => w.Id == id) is { } world
             ? new ResolvedSetting(world, null)
             : null;
+
+    /// <summary>What <paramref name="adventure"/> refers to: the game's copy of the content; for a quest the engine filled, the places the GM invented too.</summary>
+    internal ResolvedSetting? SettingOf(Adventure adventure) =>
+        QuestDirector.FrameOf(adventure.Id) is not null ? PlayedWorld.Of(Session) : Session.Setting?.Resolve() ?? WorldOf(adventure.Id);
 
     // ---- The player's turn
 

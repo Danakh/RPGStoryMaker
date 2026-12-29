@@ -44,7 +44,7 @@ internal sealed class DetourWriter(GameEngine engine) : EnginePart(engine)
             number++;
         var intent = Scene.Transcript.LastOrDefault(e => e.Role == TranscriptRole.Player)?.Content ?? string.Join(" ; ", response.Intents ?? []);
         var request = new SceneRequest(source, current.Id, intent, response.Narration, [.. Party.Living.Select(m => m.Character.Level ?? 1)], Language,
-            $"{AdventureActions.GeneratedScenePrefix}{number}", Session.Setting.Resolve());
+            $"{AdventureActions.GeneratedScenePrefix}{number}", Engine.SettingOf(source));
 
         SceneGeneration generation;
         try
@@ -60,7 +60,7 @@ internal sealed class DetourWriter(GameEngine engine) : EnginePart(engine)
         {
             int index = Session.Setting.Adventures.FindIndex(a => a.Id == source.Id);
             Session.Setting.Adventures[index] = written;
-            Engine.Adventure = Engine.SettleReward(written.Bind(Session.Setting.Resolve() ?? Engine.WorldOf(written.Id)));
+            Engine.Adventure = Engine.SettleReward(written.Bind(Engine.SettingOf(written)));
             Log(new SceneGenerated(written.Id, scene.Id, scene.Title[Language], intent));
             return response with { Scene = scene.Title[Language] };
         }

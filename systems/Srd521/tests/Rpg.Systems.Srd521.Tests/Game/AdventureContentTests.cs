@@ -631,8 +631,10 @@ public class AdventureContentTests
         Assert.Equal([GmAnswerRejected.MissedRewards], Assert.Single(session.Log.OfType<GmAnswerRejected>()).Nets);
         Assert.Equal("inn", Assert.Single(session.Log.OfType<RewardsForgone>()).Scene);
         Assert.Empty(session.Log.OfType<ActionRejected>());
-        Assert.Equal(["inn", "forest", "ruins", "return"], session.Adventure!.Visited);
-        Assert.True(session.Adventure.Completed);
+        Assert.Equal(["forest", "ruins", "return"], session.Log.OfType<AdventureSceneStarted>().Select(s => s.SceneId));
+        // Over, the game is free play from then on.
+        Assert.Equal([adventure.Id], session.CompletedAdventures);
+        Assert.Null(session.Adventure);
         Assert.Equal(3, session.Log.OfType<RollResolved>().Count(r => r.Success == true)); // seed 4: every roll succeeds, as narrated
 
         var pip = (Srd521PlayerCharacter)engine.Character;

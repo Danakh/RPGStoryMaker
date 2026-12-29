@@ -100,7 +100,7 @@ public class ClassScenarioTests
         var run = await Play("sanctuaire-roublard-fr.json", before, seed: 36);
 
         CommonChecks(run, before);
-        Check(run, run.Session.Adventure!.Visited.SequenceEqual(["inn", "forest", "ruins", "crypt", "return"]), "Every scene is visited.");
+        Check(run, run.Session.Log.OfType<AdventureSceneStarted>().Select(s => s.SceneId).SequenceEqual(["forest", "ruins", "crypt", "return"]), "Every scene after the inn is visited.");
         var texts = run.Outputs.Select(o => o.Text.French).ToList();
         Check(run, texts.FindIndex(t => t.StartsWith("Test d’Intelligence (Investigation)")) < texts.IndexOf("Aventure : « Le sentier des Ronces »"),
             "The scene changes once the roll is narrated.");
@@ -127,7 +127,7 @@ public class ClassScenarioTests
         var run = await Play("sanctuaire-clerc-fr.json", before, seed: 11);
 
         CommonChecks(run, before);
-        Check(run, run.Session.Adventure!.Visited.SequenceEqual(["inn", "forest", "ruins", "crypt", "return"]), "Every scene is visited.");
+        Check(run, run.Session.Log.OfType<AdventureSceneStarted>().Select(s => s.SceneId).SequenceEqual(["forest", "ruins", "crypt", "return"]), "Every scene after the inn is visited.");
         Check(run, run.Session.Log.OfType<EncounterEnded>().Count() == 2, "Two fights (wolf, rat).");
         Check(run, run.Session.Log.OfType<RollResolved>().Count(r => r.Type == "request_check") == 4, "Four checks.");
         Check(run, run.Session.Log.OfType<ActionApplied>().Any(a => a.Type == "cast_spell" && a.Note.French.Contains("Bénédiction")), "Bless is cast.");
@@ -148,7 +148,7 @@ public class ClassScenarioTests
         var run = await Play("sanctuaire-magicien-fr.json", before, seed: 4);
 
         CommonChecks(run, before);
-        Check(run, run.Session.Adventure!.Visited.SequenceEqual(["inn", "forest", "ruins", "crypt", "return"]), "Every scene is visited.");
+        Check(run, run.Session.Log.OfType<AdventureSceneStarted>().Select(s => s.SceneId).SequenceEqual(["forest", "ruins", "crypt", "return"]), "Every scene after the inn is visited.");
         Check(run, run.Session.Log.OfType<ActionApplied>().Any(a => a.Type == "cast_spell" && a.Note.French.Contains("Armure du mage")), "Mage Armor is cast.");
         Check(run, run.Session.Log.OfType<EncounterEnded>().Count() == 1, "One fight.");
         Check(run, run.Session.Log.OfType<RollResolved>().Count(r => r.Type == "rest") == 1, "One short rest, not repeated.");
@@ -202,7 +202,7 @@ public class ClassScenarioTests
         var run = await Play("sanctuaire-guerrier-fr.json", before, seed: 3);
 
         CommonChecks(run, before);
-        Check(run, run.Session.Adventure!.Visited.SequenceEqual(["inn", "forest", "ruins", "crypt", "return"]), "Every scene is visited.");
+        Check(run, run.Session.Log.OfType<AdventureSceneStarted>().Select(s => s.SceneId).SequenceEqual(["forest", "ruins", "crypt", "return"]), "Every scene after the inn is visited.");
         Check(run, run.Session.Log.OfType<EncounterEnded>().Count() == 3, "Three fights.");
         Check(run, run.Session.Log.OfType<RollResolved>().Count(r => r.Type == "request_check") == 1, "One check.");
         Check(run, run.Session.Log.OfType<RollResolved>().Count(r => r.Type == "rest") == 1, "One short rest, not repeated.");
@@ -231,7 +231,7 @@ public class ClassScenarioTests
         Check(run, run.Session.Log.OfType<GmAnswerRejected>().All(r => r.Nets.SequenceEqual([GmAnswerRejected.MissedRewards]) || r.Nets.SequenceEqual([GmAnswerRejected.PeacefulNearFoe])),
             "No GM answer is rejected, but for planned rewards not earned and the rest near the zombie.");
         Check(run, !run.Engine.IsOver && run.Engine.Encounter is null && run.Session.PendingRolls.Count == 0, "The game ends calmly.");
-        Check(run, run.Session.Adventure!.Completed, "The adventure is completed.");
+        Check(run, run.Session.CompletedAdventures.Count == 1 && run.Session.Adventure is null, "The adventure is completed, and the game free from then on.");
         Check(run, run.Session.World.Quests.Single().Status == QuestStatus.Completed, "The quest is completed.");
         Check(run, run.Sheet.Purse == before.Purse + Money.Gp(25) + extraGold, "Bertha paid, once.");
     }

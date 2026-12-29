@@ -112,6 +112,41 @@ public static class WorldActions
     private static readonly LocalizedText NoTerrain = new("aucun", "none");
 
     /// <summary>
+    /// Parameter of change_location and create_location in free play: the name of the settlement the place is, or is in. The engine
+    /// never guesses it from a name or a description; quests are offered in settlements (<see cref="Engine.QuestDirector"/>).
+    /// </summary>
+    public const string SettlementParameter = "settlement";
+
+    /// <summary>
+    /// Makes <paramref name="place"/> the settlement the action names, or puts it inside: a known one, else a new one. The content's
+    /// places, and those already inside something, stay as they are.
+    /// </summary>
+    private static void Settle(GmAction action, Location place, WorldState world)
+    {
+        if (action.GetText(SettlementParameter) is not { } name || place.SourceId is not null || place.Kind == Settings.LocationKind.Settlement)
+            return;
+        if (WorldState.SameName(name, place.Name))
+        {
+            place.Kind = Settings.LocationKind.Settlement;
+            return;
+        }
+        if (place.ParentId is not null)
+            return;
+        var home = world.FindLocationLoosely(name);
+        if (home is null)
+        {
+            // Its description comes when the character goes to it.
+            home = new Location { Id = WorldState.NewId(name, world.Locations.Select(l => l.Id)), Name = name, Description = "", Visited = place.Visited, Known = true };
+            world.Locations.Add(home);
+        }
+        if (home == place || world.Ancestors(home).Contains(place))
+            return;
+        if (home is { SourceId: null, Kind: Settings.LocationKind.Other, ParentId: null })
+            home.Kind = Settings.LocationKind.Settlement;
+        place.ParentId = home.Id;
+    }
+
+    /// <summary>
     /// Parameter of change_location, create_location and link_locations: the duration of the way, in words ("deux jours de
     /// marche"), or "". On change_location it counts only when no known way leads there (<see cref="LeapTravel"/>).
     /// </summary>
@@ -162,8 +197,15 @@ public static class WorldActions
 
     /// <param name="paces">The system's travel paces (<see cref="IGameRules.TravelPaces"/>): with several, travel takes a pace.</param>
     /// <param name="terrains">The system's terrains (<see cref="IGameRules.Terrains"/>): with some, a new place takes one.</param>
-    public static IReadOnlyList<GmActionDefinition> Definitions(Language l, IReadOnlyList<TravelPace>? paces = null, IReadOnlyList<Terrain>? terrains = null)
+    /// <param name="settlements">The GM says which settlement a place is, or is in (<see cref="SettlementParameter"/>).</param>
+    public static IReadOnlyList<GmActionDefinition> Definitions(Language l, IReadOnlyList<TravelPace>? paces = null, IReadOnlyList<Terrain>? terrains = null, bool settlements = false)
     {
+        GmActionParameter[] settlement = !settlements ? [] :
+        [
+            new(SettlementParameter, GmSchema.String(), new(
+                "nom de la localité (ville, village, hameau) où se trouve le lieu, ou son propre nom s'il en est une ; \"\" : hors de toute localité",
+                "name of the settlement (town, village, hamlet) the place is in, or its own name if it is one; \"\": outside any settlement")),
+        ];
         GmActionParameter[] terrain = terrains is { Count: > 0 }
             ?
             [
@@ -201,6 +243,7 @@ public static class WorldActions
                 new("description", GmSchema.String(), new("description courte si le lieu est nouveau, sinon \"\"", "short description if the place is new, otherwise \"\"")),
                 new("light", LightSchema(l), new("lumière qui y règne maintenant (ténèbres : grotte, crypte, nuit sans lune ; inchangée pour un lieu connu)", "the light there now (darkness: cave, crypt, moonless night; unchanged for a known place)")),
                 .. terrain,
+                .. settlement,
                 new(TravelParameter, GmSchema.String(), new(
                     "durée du trajet depuis le lieu quitté quand aucun chemin connu n'y mène (« trois jours de marche ») — le moteur compte le voyage ; \"\" : tout près, ou chemin connu",
                     "how long the way from the place left takes when no known way leads there (\"three days on foot\") — the engine counts the journey; \"\": close by, or a known way")),
@@ -281,6 +324,7 @@ public static class WorldActions
                 new("near", GmSchema.String(), new("nom exact d'un lieu connu d'où l'on y va, ou \"\"", "exact name of a known place it is reached from, or \"\"")),
                 new("travel", GmSchema.String(), new("trajet depuis ce lieu (« une heure à pied »), ou \"\"", "travel from that place (\"an hour on foot\"), or \"\"")),
                 .. terrain,
+                .. settlement,
             ]),
             new(LinkLocations, new("Indique qu'on peut aller d'un lieu connu à un autre (chemin, route, passage) et en combien de temps.", "States that one can go from a known place to another (path, road, passage) and how long it takes."),
             [
@@ -501,6 +545,9 @@ public static class WorldActions
                 {
                     bool firstVisit = !location.Visited;
                     location.Visited = true;
+                    // A settlement known only as where another place is (Settle).
+                    if (location.Description.Length == 0 && action.GetText("description") is { } described)
+                        location.Description = described;
                     // A known place no known way led to: the way made is now known, with its duration. A place of the
                     // adventure only heard of (Adventure.Known) is linked like a new place, with or without a duration.
                     if (world.CurrentLocation is { } left && left != location
@@ -521,6 +568,7 @@ public static class WorldActions
                     if (world.CurrentLocation is { } previous && !previous.Links.Any(k => k.To == location.Id))
                         previous.Links.Add(new LocationLink(location.Id, leap ?? ""));
                 }
+                Settle(action, location, world);
                 world.CurrentLocationId = location.Id;
                 MoveParty(world);
                 if (ParseLight(action) is { } light)
@@ -658,6 +706,7 @@ public static class WorldActions
                     Terrain = TerrainOf(action, terrains, out _),
                 };
                 world.Locations.Add(location);
+                Settle(action, location, world);
                 if (action.GetText("near") is { } near)
                     world.FindLocation(near)!.Links.Add(new LocationLink(location.Id, action.GetText("travel") ?? ""));
                 return new GmActionApplied(new($"Lieu connu : {name}", $"Place known: {name}"));

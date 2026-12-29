@@ -75,8 +75,10 @@ public static class QuestPrompts
             $"{GmPrompts.EngineTag(l)} The player accepted the quest \"{quest.Title[l]}\". {quest.Hook[l]}{last}\n{how} Decide nothing for the character.{PaidLater(quest, l)} End by handing the turn to the player.");
     }
 
-    /// <summary>Engine message once a quest is over: free play again.</summary>
-    public static string Over(Adventure quest, Language l) => l.Pick(
+    /// <summary>Engine message once a quest, or the written adventure of the game (<paramref name="taken"/> false), is over: free play.</summary>
+    public static string Over(Adventure quest, Language l, bool taken = true) => !taken ? l.Pick(
+        $"{GmPrompts.EngineTag(l)} L'aventure « {quest.Title[l]} » est terminée ; la partie devient libre, là où est le personnage.",
+        $"{GmPrompts.EngineTag(l)} The adventure \"{quest.Title[l]}\" is over; the game becomes free play, where the character is.") : l.Pick(
         $"{GmPrompts.EngineTag(l)} La quête « {quest.Title[l]} » est terminée et payée ; la partie libre reprend là où est le personnage.",
         $"{GmPrompts.EngineTag(l)} The quest \"{quest.Title[l]}\" is over and paid; free play resumes where the character is.");
 }

@@ -24,7 +24,7 @@ internal sealed class QuestWriter(GameEngine engine) : EnginePart(engine)
     /// <summary>The quest with its new texts, put in the game's copy of the content; the engine's own when the model fails.</summary>
     public async Task<Adventure> RewriteAsync(TurnOutputs outputs, Adventure quest, IReadOnlyList<string> recent, CancellationToken cancellationToken)
     {
-        if (!Options.RewriteQuests || Session.Setting?.Resolve() is not { } setting)
+        if (!Options.RewriteQuests || Engine.SettingOf(quest) is not { } setting)
             return quest;
         // Said before the call: it is a long one.
         outputs.Note(new("La quête se prépare : ses textes s'accordent à votre partie…", "The quest is being prepared: its texts are being fitted to your game…"));
@@ -45,7 +45,7 @@ internal sealed class QuestWriter(GameEngine engine) : EnginePart(engine)
             outputs.Warn(new($"La quête garde ses textes d'origine ({string.Join(" ; ", errors)}).", $"The quest keeps its original texts ({string.Join("; ", errors)})."));
             return quest;
         }
-        var adventures = Session.Setting.Adventures;
+        var adventures = Session.Setting!.Adventures;
         adventures[adventures.FindIndex(a => a.Id == quest.Id)] = written;
         return written;
     }

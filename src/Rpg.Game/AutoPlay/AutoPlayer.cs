@@ -184,11 +184,13 @@ public sealed class AutoPlayer(Func<GameEngine> load, Action<GameSession> save, 
 
     /// <summary>
     /// The adventure is completed and the campaign has no other adventure to play; in an open world, the character is back in town
-    /// with the last floor of the dungeon delved (or nothing left to take).
+    /// with the last floor of the dungeon delved (or nothing left to take). The written adventure a game began with is what it was
+    /// played for: the player stops there, though quests are offered from then on.
     /// </summary>
     private bool Completed(GameSession session) =>
         Engine!.OpenWorldDone && Engine.AwaitsPlayer
-        || session.Setting?.Campaign?.OpenWorld is null && session.Adventure is null && Engine.AwaitsPlayer && Engine.QuestsCompleted >= _options.Quests
+        || session.Setting?.Campaign?.OpenWorld is null && session.Adventure is null && Engine.AwaitsPlayer
+        && (Engine.QuestsCompleted >= _options.Quests || session.Quests.Taken.Count == 0 && session.CompletedAdventures.Count + session.FailedAdventures.Count > 0)
         || session.Setting?.Campaign?.OpenWorld is null && session.Adventure is { Completed: true } progress && Engine!.AwaitsPlayer
         && session.Setting?.NextAdventure(progress.AdventureId, session.CompletedAdventures) is null;
 
