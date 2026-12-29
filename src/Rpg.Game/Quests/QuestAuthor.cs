@@ -36,6 +36,9 @@ public static class QuestAuthor
 
     private const int LongestTitle = 80, LongestBriefText = 1000, LongestPlanText = 2000;
 
+    /// <summary>What an attempt, a foe or a way of the final choice is called: "a few words", where Qwen4 writes a sentence or two. 160 had a whole quest written again for 37 too many (2026-12-29).</summary>
+    private const int LongestPlanLabel = 400;
+
     public static Task<TailoredWriting> BriefAsync(ILlmProvider author, QuestAuthorRequest request, IGameRules rules,
         int maxCorrections = DefaultMaxCorrections, CancellationToken cancellationToken = default) =>
         AskAsync(author, BriefInstructions(request.Language), BriefMaterial(request), "quest_brief", BriefSchema(), answer => CheckBrief(answer, request, rules),
@@ -216,12 +219,12 @@ public static class QuestAuthor
             .Select(p => new PlanPerson(texts.Take($"people[{p.Index}].name", p.Item.Name, LongestTitle), texts.Take($"people[{p.Index}].description", p.Item.Description, LongestPlanText),
                 p.Item.Attitude ?? "", texts.TakeAny($"people[{p.Index}].secret", p.Item.Secret, LongestPlanText)))
             .DistinctBy(p => TextKeys.Normalize(p.Name)).ToList();
-        var opening = new PlanOpening(texts.Take("opening.title", read.Opening?.Title, LongestTitle), texts.Take("opening.goal", read.Opening?.Goal, LongestPlanText),
+        var opening = new PlanOpening(texts.Take("opening.title", read.Opening?.Title, LongestTitle), Goal("opening.goal", read.Opening?.Goal, TailoredQuest.Outline(brief, l).Opening.Goal),
             texts.Take("opening.notes", read.Opening?.Notes, LongestPlanText), Checks("opening", read.Opening?.Checks));
         var scenes = (read.Scenes ?? []).OfType<PlanScene>().Index().Select(s => Scene($"scenes[{s.Index}]", s.Item)).ToList();
         var question = texts.TakeAny("ending.question", read.Ending?.Question, LongestPlanText);
         var ending = new PlanEnding(texts.Take("ending.title", read.Ending?.Title, LongestTitle), texts.Take("ending.notes", read.Ending?.Notes, LongestPlanText), question,
-            question.Length == 0 ? "" : texts.Take("ending.one", read.Ending?.One, LongestTitle * 2), question.Length == 0 ? "" : texts.Take("ending.two", read.Ending?.Two, LongestTitle * 2));
+            question.Length == 0 ? "" : texts.Take("ending.one", read.Ending?.One, LongestPlanLabel), question.Length == 0 ? "" : texts.Take("ending.two", read.Ending?.Two, LongestPlanLabel));
         var plan = new QuestPlan(texts.Take("hook", read.Hook, LongestPlanText), texts.Take("background", read.Background, LongestPlanText), people, opening, scenes, ending);
 
         if (scenes.Count is < TailoredQuest.LeastScenes or > TailoredQuest.MostScenes)
@@ -246,6 +249,9 @@ public static class QuestAuthor
         var (quest, invalid) = Make(request, brief, plan, rules);
         return (brief, quest, invalid);
 
+        // Left empty, it is not worth writing the quest again: the notes say what the scene is for.
+        string Goal(string at, string? goal, string otherwise) => texts.TakeAny(at, goal, LongestPlanText) is { Length: > 0 } given ? given : TailoredQuest.Clean(otherwise);
+
         PlanScene Scene(string at, PlanScene scene)
         {
             var place = texts.Take($"{at}.place", scene.Place, LongestTitle);
@@ -261,10 +267,10 @@ public static class QuestAuthor
                 foreach (var (field, foe) in new[] { ("foe", fight.Foe), ("followers", fight.Followers) })
                     if (!string.IsNullOrWhiteSpace(foe) && foe.Trim() != TailoredQuest.Nobody && TailoredQuest.FoeNamed(tailored.Foes(brief.Levels), foe) is null)
                         errors.Add(l.Pick($"{at}.fight.{field} : « {foe} » n'est pas dans la liste des adversaires", $"{at}.fight.{field}: \"{foe}\" is not in the list of foes"));
-                fight = new PlanFight(texts.Take($"{at}.fight.who", fight.Who, LongestTitle).TrimEnd('.', ' '), people.Any(p => WorldState.SameName(p.Name, fight.Leader ?? "")) ? fight.Leader! : "",
+                fight = new PlanFight(texts.Take($"{at}.fight.who", fight.Who, LongestPlanLabel).TrimEnd('.', ' '), people.Any(p => WorldState.SameName(p.Name, fight.Leader ?? "")) ? fight.Leader! : "",
                     fight.Foe, fight.Followers ?? "", texts.Take($"{at}.fight.avoid", fight.Avoid, LongestPlanText));
             }
-            return new PlanScene(texts.Take($"{at}.title", scene.Title, LongestTitle), texts.Take($"{at}.goal", scene.Goal, LongestPlanText), place,
+            return new PlanScene(texts.Take($"{at}.title", scene.Title, LongestTitle), Goal($"{at}.goal", scene.Goal, scene.Title ?? ""), place,
                 known ? texts.TakeAny($"{at}.placeDescription", scene.PlaceDescription, LongestPlanText) : texts.Take($"{at}.placeDescription", scene.PlaceDescription, LongestPlanText),
                 texts.Take($"{at}.notes", scene.Notes, LongestPlanText), 
                 // An extra the list of people does not have ("a lookout") is in the notes, and not worth writing the quest again.
@@ -281,7 +287,7 @@ public static class QuestAuthor
                 errors.Add(l.Pick($"{at}.difficulty : easy, medium ou hard", $"{at}.difficulty: easy, medium or hard"));
             return c.Item with
             {
-                Action = texts.Take($"{at}.action", c.Item.Action, LongestTitle * 2),
+                Action = texts.Take($"{at}.action", c.Item.Action, LongestPlanLabel),
                 Success = texts.Take($"{at}.success", c.Item.Success, LongestPlanText),
                 Failure = texts.Take($"{at}.failure", c.Item.Failure, LongestPlanText),
             };

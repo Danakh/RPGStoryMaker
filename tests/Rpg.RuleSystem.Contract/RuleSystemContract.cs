@@ -706,17 +706,49 @@ public abstract class RuleSystemContract
     [Fact]
     public async Task ASlipInTheWhole_IsNotSentBack()
     {
-        var plan = JsonSerializer.Serialize(PlanOf(objectivePlace: "Chapel of the Drowned Bell")).Replace("[\"Tam Fenn\"]", "[\"Tam Fenn\",\"A lookout\"]").Replace("The bell ringers", "The bell ringers.");
+        var plan = JsonSerializer.Serialize(PlanOf(objectivePlace: "Chapel of the Drowned Bell")).Replace("[\"Tam Fenn\"]", "[\"Tam Fenn\",\"A lookout\"]").Replace("The bell ringers", "The bell ringers.").Replace("Find a boat.", "").Replace("Hear Oda Fenn out.", "").Replace("Keep it quiet", "Keep it quiet: " + new string('x', 180));
         var (engine, _, author, _) = await AskForAQuest(true, [Brief, plan], Answer("You shake on it.", "The Bell Under the Lake"), "They met.", "They met.", Answer("Oda Fenn unties her boat.", "The Ferry"));
         await engine.PlayAsync("I accept.");
         Assert.Equal(2, author.Requests.Count);
         var scene = engine.Adventure!.Scenes[2];
         Assert.Equal("The Drowned Chapel", scene.Location!.Name.English);
+        Assert.Equal(["Learn what is asked, and where to begin.", "The Shore"], engine.Adventure.Scenes.Take(2).Select(s => s.Goal!.English));
         Assert.Equal("Fight: The bell ringers", scene.Encounters[0].Name!.English);
         // The foes are given by kind.
         var foes = Rules.Quests!.Tailored!.Foes([1]);
         Assert.All(foes.GroupBy(f => f.Kind.English), g => Assert.Contains($"- {g.Key}: {string.Join(", ", g.Select(f => f.Name.English))}", author.Requests[1].Messages[^1].Content));
         Assert.All(foes, f => Assert.All(Languages.All, l => Assert.NotEmpty(f.Kind[l])));
+    }
+
+    /// <summary>The GM names the reward and pays it by hand too, in the currency as its language writes it: it is given once.</summary>
+    [Theory]
+    [InlineData(Language.French)]
+    [InlineData(Language.English)]
+    public async Task ARewardAlsoPaidByHand_IsGivenOnce_InEitherLanguage(Language language)
+    {
+        var trade = Rules.Trade!;
+        var session = GameSession.Create("free", "Free", Rules, Hero(false), language, 4);
+        Assert.IsType<GmActionApplied>(WorldActions.Apply(Action(WorldActions.ChangeLocation, new { location = "Dawnvale", description = "A village.", settlement = "Dawnvale" }), session.World));
+        var walker = new WalkthroughGameMaster();
+        var engine = walker.Engine = new GameEngine(session, Rules, walker, options: new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false });
+        await engine.StartAsync();
+        await engine.ForceProgressAsync(engine.ProgressOptions[0].Id);
+        var end = engine.Adventure!.Scenes[^1];
+        session.Adventure!.SceneId = end.Id;
+        var bounty = end.PlannedRewards.First(r => r.Choice is null && r.Grants.Any(g => trade.MoneyGained(new GmAction(g.GetProperty("type").GetString()!, g)) > 0));
+        var grant = bounty.Grants.Select(g => new GmAction(g.GetProperty("type").GetString()!, g)).First(g => trade.MoneyGained(g) > 0);
+        long sum = trade.MoneyGained(grant)!.Value;
+        // The currency as the GM's own schema writes it.
+        var currencies = Rules.Actions(language).First(a => a.Type == grant.Type).Parameters.First(p => p.Name == "currency").Schema["enum"]!.AsArray().Select(c => c!.GetValue<string>());
+        var currency = currencies.First(c => trade.MoneyGained(Action(grant.Type, new { amount = grant.GetInt("amount"), currency = c })) == sum);
+        var paid = JsonSerializer.Serialize(new { narration = "The purse changes hands.", scene = end.Title[language], rewards = new[] { bounty.Label[language] },
+            actions = new[] { new { type = grant.Type, amount = grant.GetInt("amount"), currency } } });
+        engine = new GameEngine(session, Rules, new Rpg.AI.ScriptedProvider([paid, paid]), options: new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false });
+
+        int before = session.Log.Count;
+        await engine.PlayAsync("I report back.");
+
+        Assert.Equal(sum, session.Log.Skip(before).OfType<ActionApplied>().Sum(a => a.Action is { } done ? trade.MoneyGained(done) ?? 0 : 0));
     }
 
     /// <summary>Every skill, every difficulty and every foe the author may choose gives a quest the system accepts, at any level.</summary>

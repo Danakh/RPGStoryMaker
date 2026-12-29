@@ -233,8 +233,9 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
         }
         return kept;
 
-        // Not 5 silver for 5 gold: the texts both write (a currency) are the same.
-        static bool SameKind(GmAction action, GmAction grant) => grant.Arguments.EnumerateObject()
+        // Not 5 silver for 5 gold: the same sum for the system, which reads the currency in either language ("po", the content writes
+        // "gp": paid twice in French, 2026-12-30), else the texts both write are the same.
+        bool SameKind(GmAction action, GmAction grant) => Rules.Trade?.MoneyGained(grant) is { } sum ? Rules.Trade.MoneyGained(action) == sum : grant.Arguments.EnumerateObject()
             .Where(p => p.Name != "reason" && p.Value.ValueKind == System.Text.Json.JsonValueKind.String)
             .All(p => action.GetText(p.Name) is not { } text || WorldState.SameName(text, p.Value.GetString()!));
     }
