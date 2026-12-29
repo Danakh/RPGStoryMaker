@@ -146,8 +146,10 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     public const string MissedJourney = "missedJourney";
     /// <summary>A quest paid or closed outside an adventure, left active or with those who came along for it still following.</summary>
     public const string QuestPaid = "questPaid";
-    /// <summary>In an open world's town, a quest offered there opened in the journal while "scene" stays in town.</summary>
+    /// <summary>In an open world's town or a free game, a quest offered there opened in the journal while "scene" takes none.</summary>
     public const string QuestNotTaken = "questNotTaken";
+    /// <summary>In a free game, a quest of the GM's own opened in the journal (<see cref="Engine.QuestDirector.Unwritten"/>).</summary>
+    public const string QuestUnwritten = "questUnwritten";
     /// <summary>"roll" announces dice or a fight that nothing in the answer asks for: the narration stops at its setup and nothing follows.</summary>
     public const string UnaskedRoll = "unaskedRoll";
     /// <summary>The judge model found the narration contradicting the oracle's answer or the session zero's lines and veils (option judge-checks).</summary>
@@ -155,7 +157,7 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
 
     /// <summary>Every net name, for tables that list them all (zeros included).</summary>
     public static IReadOnlyList<string> AllNets { get; } =
-        [MissedIntent, Continuity, MissedSceneChange, EarlySceneChange, RepeatedReward, MissedRewards, RepeatedFight, FightAhead, ForeignScript, InventedRoll, PeacefulNearFoe, HandPurchase, SkippedCheck, ElsewhereNpc, UnseenNpc, VanishedNpc, RecruitFollow, PaidHire, MissedJourney, QuestPaid, QuestNotTaken, UnaskedRoll, Judge];
+        [MissedIntent, Continuity, MissedSceneChange, EarlySceneChange, RepeatedReward, MissedRewards, RepeatedFight, FightAhead, ForeignScript, InventedRoll, PeacefulNearFoe, HandPurchase, SkippedCheck, ElsewhereNpc, UnseenNpc, VanishedNpc, RecruitFollow, PaidHire, MissedJourney, QuestPaid, QuestNotTaken, QuestUnwritten, UnaskedRoll, Judge];
 
     /// <summary>Which engine checks caused the rejection, among the constants above (for reports); empty for other errors.</summary>
     public IReadOnlyList<string> Nets { get; init; } = [];

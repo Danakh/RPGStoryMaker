@@ -43,7 +43,7 @@ internal sealed class QuestWriter(GameEngine engine) : EnginePart(engine)
     public async Task<Adventure> WriteWholeAsync(TurnOutputs outputs, Adventure quest, QuestBrief brief, IReadOnlyList<string> recent, CancellationToken cancellationToken)
     {
         // Said before the call: it is the longest one of the game.
-        outputs.Note(new("La quête s'écrit en entier, pour vous seul : cela peut prendre une minute ou deux…", "The quest is being written in full, for you alone: this may take a minute or two…"));
+        outputs.Note(new("La quête s'écrit en entier, pour vous seul : cela peut prendre quelques minutes…", "The quest is being written in full, for you alone: this may take a few minutes…"));
         var request = Request(quest.Id, brief.Start, [], [], brief.Levels, brief.Seed, quest, recent);
         var writing = await AskAsync(author => QuestAuthor.WholeAsync(author, request, brief, Rules, cancellationToken: cancellationToken));
         Log(new QuestTailored(quest.Id, true, writing.Quest is null ? null : brief.Title, writing.Attempts, writing.Errors));

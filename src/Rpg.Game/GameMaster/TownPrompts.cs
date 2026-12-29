@@ -21,10 +21,11 @@ public static class TownPrompts
         $"Si le joueur refuse clairement « {asked.Adventure.Title[l]} », « scene » = « {RefuseLabel(asked.Adventure)[l]} »{(asked.Imposed ? " : le moteur en applique le prix" : "")}.",
         $"If the player plainly refuses \"{asked.Adventure.Title[l]}\", \"scene\" = \"{RefuseLabel(asked.Adventure)[l]}\"{(asked.Imposed ? ": the engine applies its price" : "")}.");
 
-    /// <summary>The GM opened <paramref name="quest"/> in the journal without starting it (<see cref="Engine.TownDirector.QuestNotTaken"/>).</summary>
-    public static string TakenOrNot(Adventure quest, Language l) => l.Pick(
-        $"tu inscris « {quest.Title[l]} » au journal, mais « scene » reste « {StayLabel[l]} » : la quête ne commence pas. Si le joueur vient de l'accepter, renvoie ta réponse avec « scene » = « {quest.Title[l]} ». S'il hésite, se renseigne ou fait autre chose, garde « scene » et retire cette action update_quest : le moteur ouvrira la quête quand il l'aura prise.",
-        $"you write \"{quest.Title[l]}\" in the journal, but \"scene\" stays \"{StayLabel[l]}\": the quest does not start. If the player has just accepted it, send your answer again with \"scene\" = \"{quest.Title[l]}\". If they hesitate, ask about it or do something else, keep \"scene\" and remove that update_quest action: the engine will open the quest once they have taken it.");
+    /// <summary>The GM opened <paramref name="quest"/> in the journal without starting it (<see cref="Engine.TownDirector.QuestNotTaken"/>, <see cref="Engine.QuestDirector.NotTaken"/>).</summary>
+    /// <param name="stay">Value of the "scene" field while nothing is taken.</param>
+    public static string TakenOrNot(Adventure quest, LocalizedText stay, Language l) => l.Pick(
+        $"tu inscris « {quest.Title[l]} » au journal, mais « scene » reste « {stay[l]} » : la quête ne commence pas. Si le joueur vient de l'accepter, renvoie ta réponse avec « scene » = « {quest.Title[l]} ». S'il hésite, se renseigne ou fait autre chose, garde « scene » et retire cette action update_quest : le moteur ouvrira la quête quand il l'aura prise.",
+        $"you write \"{quest.Title[l]}\" in the journal, but \"scene\" stays \"{stay[l]}\": the quest does not start. If the player has just accepted it, send your answer again with \"scene\" = \"{quest.Title[l]}\". If they hesitate, ask about it or do something else, keep \"scene\" and remove that update_quest action: the engine will open the quest once they have taken it.");
 
     /// <summary>One adventure the player may take next, for the GM: its title, its kind, its level, its pitch.</summary>
     public static string Choice(Adventure adventure, int? floor, Language l, Challenge? challenge = null, bool asked = false, bool imposed = false, long? due = null, bool goal = false)

@@ -453,6 +453,33 @@ public class PlannedRewardTests
         Assert.Equal(10, Ana(engine).Gold);
     }
 
+    /// <summary>The GM asks the question and concludes all the same: the player answers first. Concluding a second time is its right.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AConclusionKeptBeforeThePlayerChose_Waits_Once(bool chooses)
+    {
+        var (session, rules) = ChoiceGame();
+        var concluded = Gm(AdventureActions.EndLabel.French, "Le maire attend votre réponse.");
+        var provider = new ScriptedProvider([Gm("La fin", "Le maire vous interroge."), concluded, concluded,
+            .. chooses ? new[] { Gm(AdventureActions.EndLabel.French, "Il hoche la tête.", ["Vérité dite"]) } : [concluded, concluded],
+            Gm("La fin", "La fête dure jusqu'à l'aube."), .. chooses ? Array.Empty<string>() : [Gm("La fin", "La fête dure jusqu'à l'aube.")], "Résumé.", "Résumé du chapitre."]);
+        var engine = new GameEngine(session, rules, provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je salue le maire.");
+
+        Assert.False(session.Adventure!.Completed);
+        Assert.Equal(["Vérité dite", "Secret gardé"], session.Suggestions);
+        Assert.Contains(outcome.Outputs, o => o.Text.French.Contains("attend votre réponse"));
+
+        await engine.PlayAsync(chooses ? "Vérité dite" : "Je hausse les épaules.");
+
+        Assert.Contains(provider.Requests[3].Messages, r => r.Content.Contains("le joueur choisit d'abord, « Vérité dite » ou « Secret gardé »"));
+        Assert.True(session.Adventure.Completed);
+        Assert.Equal(chooses ? 10 : 0, Ana(engine).Gold);
+    }
+
     [Fact]
     public async Task ConcludingBeforeThePlayerChose_IsSentBackOnce()
     {

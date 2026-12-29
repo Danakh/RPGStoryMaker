@@ -73,12 +73,18 @@ internal sealed class AnswerApplier(GameEngine engine) : EnginePart(engine)
         Town.TakeTownPick(response);
         Director.TakeGiveUp(response);
         Quests.TakePick(response);
+        response = Quests.KeepJournal(response);
         // "Out of the frame": a scene written for where the player goes (or none, and the character stays).
         response = await Detours.GenerateSceneIfAskedAsync(response, warnings, cancellationToken);
+        // The conclusion waits for a choice the player was never given; the engine's own answers conclude when asked to.
+        var held = forced is null ? Nets.HeldConclusion(response) : null;
+        response = held?.Response ?? response;
         Inputs.Take(response);
 
         // The scene was validated by AskGmAsync; an invalid title kept by the fallback leaves the character in the current one.
         var answer = new Answer(response, Adventure is null ? null : AdventureActions.Resolve(response.Scene, Adventure, Session.Adventure!), Session);
+        if (held is { } waiting)
+            answer.Reports.Add(waiting.Report);
         TakePlanned(answer);
         // A fight the GM starts against the creature of a hostile NPC who is here: that foe is the NPC.
         answer.Response = answer.Response with { Actions = Fights.NameFoes(answer.Response.Actions) };

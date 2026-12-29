@@ -629,6 +629,64 @@ public abstract class RuleSystemContract
         Assert.DoesNotContain(engine.QuestOffers[1].Title.English, gm.Requests[^1].Messages[^1].Content);
     }
 
+    private static string Opening(string narration, string scene, string quest) => JsonSerializer.Serialize(new
+    {
+        narration, scene, actions = new[] { new { type = WorldActions.UpdateQuest, title = quest, status = "active", note = "To be done." } },
+    });
+
+    private (GameEngine Engine, Rpg.AI.ScriptedProvider Gm, Rpg.AI.ScriptedProvider Author) InTheVillage(params string[] more)
+    {
+        var session = GameSession.Create("free", "Free", Rules, Hero(false), Language.English, 4);
+        Assert.IsType<GmActionApplied>(WorldActions.Apply(Action(WorldActions.ChangeLocation, new { location = "The Red Cock", description = "An inn.", settlement = "Dawnvale" }), session.World));
+        var (gm, author) = (new Rpg.AI.ScriptedProvider(more), new Rpg.AI.ScriptedProvider([Brief]));
+        return (new GameEngine(session, Rules, new Rpg.AI.ModelSet(gm, author: author), new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false, WriteQuests = true }), gm, author);
+    }
+
+    /// <summary>A quest the GM makes up is never in the journal: sent back once, it is dropped for a passing moment, or written by the author when it stands.</summary>
+    [Theory]
+    [InlineData("dropped")]
+    [InlineData("asked")]
+    [InlineData("kept")]
+    public async Task AQuestTheGmMakesUp_IsNotOpened(string answer)
+    {
+        var (free, ask) = (QuestPrompts.FreeLabel.English, QuestPrompts.AskLabel.English);
+        var made = Opening("The miller wants his cat back.", free, "The Miller's Cat");
+        string[] offered = answer == "dropped" ? [] : [Answer("Oda Fenn comes to you and tells of the bell.", free)];
+        var (engine, gm, author) = InTheVillage([Answer("The evening falls.", free), made,
+            answer switch { "dropped" => Answer("The miller looks for his cat.", free), "asked" => Answer("Heads turn.", ask), _ => Opening("The miller will have his cat back.", free, "The Miller's Cat") }, .. offered]);
+        await engine.StartAsync();
+        await engine.PlayAsync("I ask the miller what is wrong.");
+
+        Assert.Empty(engine.Session.World.Quests);
+        var rejected = Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>());
+        Assert.Equal([GmAnswerRejected.QuestUnwritten], rejected.Nets);
+        Assert.Contains(engine.QuestOffers[^1].Title.English, rejected.Errors[0]);
+        Assert.Equal(answer == "dropped" ? 0 : 1, author.Requests.Count);
+        Assert.Equal(answer != "dropped", engine.QuestOffers[0].Title.English == "The Bell Under the Lake");
+        Assert.Equal(answer == "dropped" ? 3 : 4, gm.Requests.Count);
+    }
+
+    /// <summary>A quest on offer is written in the journal when it is taken, not when it is only told of.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AQuestOnOffer_OpensOnceAccepted(bool accepted)
+    {
+        var free = QuestPrompts.FreeLabel.English;
+        var (engine, gm, _) = InTheVillage(Answer("The evening falls.", free));
+        await engine.StartAsync();
+        var quest = engine.QuestOffers[0];
+        var opened = Opening("They tell you about it.", free, quest.Title.English);
+        var again = new GameEngine(engine.Session, Rules, new Rpg.AI.ScriptedProvider(accepted
+            ? [opened, Answer("You shake on it.", quest.Title.English), "They met.", "They met.", Answer("Off you go.", quest.Scenes[0].Title.English)] : [opened, opened]),
+            options: new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false });
+        await again.PlayAsync(accepted ? "I accept." : "I will think about it.");
+
+        Assert.Equal([GmAnswerRejected.QuestNotTaken], Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>()).Nets);
+        Assert.Equal(accepted ? quest.Id : null, again.Adventure?.Id);
+        Assert.Equal(accepted ? 1 : 0, engine.Session.World.Quests.Count);
+    }
+
     /// <summary>The whole never holds: the quest is played from its brief, with the same offer.</summary>
     [Fact]
     public async Task WhenTheWholeCannotBeWritten_TheBriefIsPlayed()
@@ -642,6 +700,23 @@ public abstract class RuleSystemContract
         Assert.Contains(outcome.Outputs, o => o.Kind == GameOutputKind.Warning);
         Assert.Equal("The Bell Under the Lake", engine.Adventure!.Title.English);
         Assert.Equal(["start", "step1", "end"], engine.Adventure.Scenes.Select(s => s.Id));
+    }
+
+    /// <summary>A place named a little differently, an extra nobody listed, a full stop too many: the engine sets them right, writing it all again takes minutes.</summary>
+    [Fact]
+    public async Task ASlipInTheWhole_IsNotSentBack()
+    {
+        var plan = JsonSerializer.Serialize(PlanOf(objectivePlace: "Chapel of the Drowned Bell")).Replace("[\"Tam Fenn\"]", "[\"Tam Fenn\",\"A lookout\"]").Replace("The bell ringers", "The bell ringers.");
+        var (engine, _, author, _) = await AskForAQuest(true, [Brief, plan], Answer("You shake on it.", "The Bell Under the Lake"), "They met.", "They met.", Answer("Oda Fenn unties her boat.", "The Ferry"));
+        await engine.PlayAsync("I accept.");
+        Assert.Equal(2, author.Requests.Count);
+        var scene = engine.Adventure!.Scenes[2];
+        Assert.Equal("The Drowned Chapel", scene.Location!.Name.English);
+        Assert.Equal("Fight: The bell ringers", scene.Encounters[0].Name!.English);
+        // The foes are given by kind.
+        var foes = Rules.Quests!.Tailored!.Foes([1]);
+        Assert.All(foes.GroupBy(f => f.Kind.English), g => Assert.Contains($"- {g.Key}: {string.Join(", ", g.Select(f => f.Name.English))}", author.Requests[1].Messages[^1].Content));
+        Assert.All(foes, f => Assert.All(Languages.All, l => Assert.NotEmpty(f.Kind[l])));
     }
 
     /// <summary>Every skill, every difficulty and every foe the author may choose gives a quest the system accepts, at any level.</summary>

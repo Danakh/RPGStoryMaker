@@ -226,6 +226,15 @@ public static class QuestAuthor
 
         if (scenes.Count is < TailoredQuest.LeastScenes or > TailoredQuest.MostScenes)
             errors.Add(l.Pick($"scenes : {scenes.Count}, il en faut de {TailoredQuest.LeastScenes} à {TailoredQuest.MostScenes}", $"scenes: {scenes.Count}, there must be {TailoredQuest.LeastScenes} to {TailoredQuest.MostScenes}"));
+        // Nearly the name announced ("The Cottage Below the Lighthouse", without "Empty"): writing it all again would take minutes.
+        if (!scenes.Any(s => s.Place == brief.Place)
+            && scenes.FindLastIndex(s => TailoredQuest.PlaceNamed(request.Setting, s.Place) is null && Likeness.SameReason(s.Place, brief.Place)) is >= 0 and var near)
+        {
+            var meant = scenes[near].Place;
+            for (int i = 0; i < scenes.Count; i++)
+                if (WorldState.SameName(scenes[i].Place, meant))
+                    scenes[i] = scenes[i] with { Place = brief.Place };
+        }
         if (!scenes.Any(s => s.Place == brief.Place))
             errors.Add(l.Pick($"scenes : une scène au moins se passe au lieu annoncé, « {brief.Place} » (nom exact)", $"scenes: one scene at least happens at the place announced, \"{brief.Place}\" (exact name)"));
         if (question.Length > 0 && WorldState.SameName(ending.One, ending.Two))
@@ -239,9 +248,6 @@ public static class QuestAuthor
 
         PlanScene Scene(string at, PlanScene scene)
         {
-            foreach (var name in (scene.People ?? []).Where(n => !WorldState.SameName(n, brief.Giver) && !people.Any(p => WorldState.SameName(p.Name, n)) && !request.Setting.Npcs.Any(p => Languages.All.Any(x => WorldState.SameName(p.Name[x], n)))
-                && !request.Party.Any(p => WorldState.SameName(p, n))))
-                errors.Add(l.Pick($"{at}.people : « {name} » n'est pas dans « people »", $"{at}.people: \"{name}\" is not in \"people\""));
             var place = texts.Take($"{at}.place", scene.Place, LongestTitle);
             // "The Halle aux Armes" for "The Halle aux Armes of Roquefère": the same place, under the name announced.
             if (TextKeys.Normalize(place) is { Length: > 0 } said && TextKeys.Normalize(brief.Place) is var announced && (announced.Contains(said) || said.Contains(announced)))
@@ -255,12 +261,14 @@ public static class QuestAuthor
                 foreach (var (field, foe) in new[] { ("foe", fight.Foe), ("followers", fight.Followers) })
                     if (!string.IsNullOrWhiteSpace(foe) && foe.Trim() != TailoredQuest.Nobody && TailoredQuest.FoeNamed(tailored.Foes(brief.Levels), foe) is null)
                         errors.Add(l.Pick($"{at}.fight.{field} : « {foe} » n'est pas dans la liste des adversaires", $"{at}.fight.{field}: \"{foe}\" is not in the list of foes"));
-                fight = new PlanFight(texts.Take($"{at}.fight.who", fight.Who, LongestTitle), people.Any(p => WorldState.SameName(p.Name, fight.Leader ?? "")) ? fight.Leader! : "",
+                fight = new PlanFight(texts.Take($"{at}.fight.who", fight.Who, LongestTitle).TrimEnd('.', ' '), people.Any(p => WorldState.SameName(p.Name, fight.Leader ?? "")) ? fight.Leader! : "",
                     fight.Foe, fight.Followers ?? "", texts.Take($"{at}.fight.avoid", fight.Avoid, LongestPlanText));
             }
             return new PlanScene(texts.Take($"{at}.title", scene.Title, LongestTitle), texts.Take($"{at}.goal", scene.Goal, LongestPlanText), place,
                 known ? texts.TakeAny($"{at}.placeDescription", scene.PlaceDescription, LongestPlanText) : texts.Take($"{at}.placeDescription", scene.PlaceDescription, LongestPlanText),
-                texts.Take($"{at}.notes", scene.Notes, LongestPlanText), [.. (scene.People ?? []).Where(n => !request.Party.Any(p => WorldState.SameName(p, n)))],
+                texts.Take($"{at}.notes", scene.Notes, LongestPlanText), 
+                // An extra the list of people does not have ("a lookout") is in the notes, and not worth writing the quest again.
+                [.. (scene.People ?? []).Where(n => !request.Party.Any(p => WorldState.SameName(p, n)))],
                 Checks(at, scene.Checks), texts.TakeAny($"{at}.clue", scene.Clue, LongestPlanText), fight);
         }
 
@@ -308,7 +316,7 @@ public static class QuestAuthor
                 ["people"] = Array(String()),
                 ["checks"] = Checks(),
                 ["clue"] = String(),
-                ["fight"] = Object(new() { ["foe"] = Enum(foes), ["followers"] = Enum(foes), ["who"] = String(), ["leader"] = String(), ["avoid"] = String() }),
+                ["fight"] = Object(new() { ["who"] = String(), ["foe"] = Enum(foes), ["followers"] = Enum(foes), ["leader"] = String(), ["avoid"] = String() }),
             })),
             ["ending"] = Object(new() { ["title"] = String(), ["notes"] = String(), ["question"] = String(), ["one"] = String(), ["two"] = String() }),
         });
@@ -328,7 +336,8 @@ public static class QuestAuthor
             Vérité cachée : {brief.Truth}
 
             Compétences ("skill") : {string.Join(", ", rules.Skills.Select(s => s[l]))}.
-            Adversaires ("foe", "followers") : {string.Join(", ", rules.Foes(brief.Levels).Select(f => f.Name[l]))}.
+            Adversaires ("foe", "followers"), par nature :
+            {FoesByKind()}
             """,
             $"""
             ## The accepted quest, to be written in full
@@ -340,8 +349,11 @@ public static class QuestAuthor
             Hidden truth: {brief.Truth}
 
             Skills ("skill"): {string.Join(", ", rules.Skills.Select(s => s[l]))}.
-            Foes ("foe", "followers"): {string.Join(", ", rules.Foes(brief.Levels).Select(f => f.Name[l]))}.
+            Foes ("foe", "followers"), by kind:
+            {FoesByKind()}
             """);
+
+        string FoesByKind() => string.Join("\n", rules.Foes(brief.Levels).GroupBy(f => f.Kind[l]).Select(g => l.Pick($"- {g.Key} : ", $"- {g.Key}: ") + string.Join(", ", g.Select(f => f.Name[l]))));
     }
 
     public static string PlanInstructions(Language l) => l.Pick(
@@ -353,12 +365,12 @@ public static class QuestAuthor
         - "people" : une à quatre personnes de la quête, en plus de celle qui paie. Un nom propre, une "description" (métier, allure, façon de parler), une "attitude", un "secret" (ce que la personne sait ou cache, et ce qui la fait parler).
         - "hook" : la situation au moment où le joueur accepte.
         - "opening" : la première scène, avec la personne qui paie, là où elle est. Ce qu'elle raconte, et par où commencer.
-        - "scenes" : deux à quatre scènes, dans l'ordre, chacune menant à la suivante. Une au moins se passe au lieu de l'objectif, où il est atteint au plus tard dans la dernière.
+        - "scenes" : deux à quatre scènes, dans l'ordre, chacune menant à la suivante. Une au moins se passe au lieu de l'objectif (son nom exact), où il est atteint au plus tard dans la dernière.
           - "goal" : ce que le personnage doit y apprendre ou y faire. "place" : un seul lieu, son nom ; "placeDescription" : ce qu'on y voit.
           - "notes" : des consignes pour le maître du jeu, pas un récit : ce qui s'y trouve, comment les gens réagissent, deux façons de réussir, et ce qui mène à la scène suivante même après un échec.
           - "people" : les noms des personnes présentes. "clue" : ce qu'on y découvre à coup sûr, ou "".
           - "checks" : une à trois tentatives probables. "action" en quelques mots, "success" et "failure" : ce qui est appris ou ce qui arrive, court. "avoidsFight" : vrai quand réussir règle la scène sans combattre.
-          - "fight" : dans une scène ou deux au plus ; ailleurs "foe" et "followers" valent "-" et le reste "". "foe" : le meneur, "followers" : ceux qui le suivent, ou "-" ; "who" : comment le joueur les appellerait ; "leader" : le nom de la personne de "people" qui les mène, ou "" ; "avoid" : comment éviter le combat.
+          - "fight" : dans une scène ou deux au plus ; ailleurs "foe" et "followers" valent "-", le reste "", et les "notes" n'annoncent aucun homme armé prêt à se battre. "who" : comment le joueur les appellerait, en quelques mots ; "foe" : le meneur, pris dans la liste, de la même nature que "who" (des gens ne sont jamais des bêtes) ; "followers" : ceux qui le suivent, de même, ou "-" ; "leader" : le nom de la personne de "people" qui les mène, ou "" ; "avoid" : comment éviter le combat.
         - "ending" : le retour auprès de la personne qui paie. "question" : un vrai choix laissé au joueur, né de la vérité découverte, sans bonne réponse évidente ; "one" et "two" : ses deux issues, en quelques mots chacune.
 
         Règles :
@@ -375,12 +387,12 @@ public static class QuestAuthor
         - "people": one to four people of the quest, besides the one who pays. A proper name, a "description" (trade, looks, way of speaking), an "attitude", a "secret" (what they know or hide, and what makes them talk).
         - "hook": the situation at the moment the player accepts.
         - "opening": the first scene, with the person who pays, where they are. What they tell, and where to begin.
-        - "scenes": two to four scenes, in order, each leading to the next. One at least happens at the place of the objective, which is reached in the last one at the latest.
+        - "scenes": two to four scenes, in order, each leading to the next. One at least happens at the place of the objective (its exact name), which is reached in the last one at the latest.
           - "goal": what the character has to learn or do there. "place": a single place, its name; "placeDescription": what is seen there.
           - "notes": instructions for the game master, not a tale: what is there, how people react, two ways to succeed, and what leads to the next scene even after a failure.
           - "people": the names of those present. "clue": what is found there for certain, or "".
           - "checks": one to three likely attempts. "action" in a few words, "success" and "failure": what is learned or what happens, short. "avoidsFight": true when succeeding settles the scene without fighting.
-          - "fight": in one scene or two at most; elsewhere "foe" and "followers" are "-" and the rest "". "foe": the leader, "followers": those who follow, or "-"; "who": what the player would call them; "leader": the name of the person of "people" who leads them, or ""; "avoid": how to avoid the fight.
+          - "fight": in one scene or two at most; elsewhere "foe" and "followers" are "-", the rest "", and the "notes" speak of nobody armed and ready to fight. "who": what the player would call them, in a few words; "foe": the leader, from the list, of the same kind as "who" (people are never beasts); "followers": those who follow, likewise, or "-"; "leader": the name of the person of "people" who leads them, or ""; "avoid": how to avoid the fight.
         - "ending": the return to the person who pays. "question": a real choice left to the player, born of the truth found out, with no obvious right answer; "one" and "two": its two ways, a few words each.
 
         Rules:

@@ -56,6 +56,22 @@ public static class QuestPrompts
         "une quête s'écrit alors pour cela et t'est donnée aussitôt ; ne raconte que la réaction immédiate, une ou deux phrases, sans inventer cette quête ni personne qui la propose.",
         "a quest is then written for it and given to you at once; narrate only the immediate reaction, one or two sentences, without inventing that quest nor anyone offering it.");
 
+    /// <summary>The GM opened in the journal a quest of its own (<see cref="Engine.QuestDirector.Unwritten"/>).</summary>
+    /// <param name="offers">The quests offered here.</param>
+    /// <param name="mayAsk">One may be written now.</param>
+    public static string Unwritten(string title, IReadOnlyList<Adventure> offers, bool mayAsk, Language l)
+    {
+        var known = offers.Count == 0 ? "" : l.Pick(
+            $" Si c'est l'une de celles-ci que le joueur vient d'accepter, « scene » = son titre : {string.Join(", ", offers.Select(o => $"« {o.Title[l]} »"))}.",
+            $" If it is one of these that the player has just accepted, \"scene\" = its title: {string.Join(", ", offers.Select(o => $"\"{o.Title[l]}\""))}.");
+        var ask = !mayAsk ? "" : l.Pick(
+            $" Si le joueur est à la poursuite d'autre chose, « scene » = « {AskLabel[l]} » : {AskHow(l)}",
+            $" If the player is after something else, \"scene\" = \"{AskLabel[l]}\": {AskHow(l)}");
+        return l.Pick(
+            $"tu ouvres au journal « {title} », qui n'est pas une quête écrite : retire cette action update_quest.{known}{ask} Sinon garde ce moment comme il est, un petit service ou une rencontre qui se règle ici, sans mission ni récompense promise.",
+            $"you open \"{title}\" in the journal, which is not a written quest: remove that update_quest action.{known}{ask} Otherwise keep this moment as it is, a small favour or an encounter settled here, with no mission nor reward promised.");
+    }
+
     /// <summary>Engine message once a quest was written for the player: the GM has it offered now.</summary>
     public static string OfferWritten(Adventure quest, string place, Language l) => l.Pick(
         $"{GmPrompts.EngineTag(l)} Quête écrite pour ce que le joueur cherche, « {quest.Title[l]} » : {quest.Summary[l]}{Giver(quest, l)}\nLe personnage est toujours à « {place} », au même moment. Enchaîne sans répéter ce qui vient d'être dit : fais-la proposer maintenant par la personne nommée, qui est là ou arrive, avec ce lieu, cet objectif et cette récompense exacts, sans en jouer le début. Le joueur n'a rien accepté : « scene » = « {FreeLabel[l]} ». Termine en lui laissant la main.",

@@ -67,6 +67,12 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     private bool MayAsk => Options.WriteQuests && InFreePlay && Here is not null && Rules.Quests!.Tailored is not null
         && Session.Log.Any(e => e is PlayerActed) && !(State.BriefedAt is { } last && Session.Turn - last < TurnsBetweenBriefs);
 
+    /// <summary>
+    /// A free game where quests are ready or may be written: the journal only takes those, once accepted. What the GM makes up otherwise
+    /// has no truth, no steps and no reward set in advance. Without any (<see cref="GameEngineOptions.WriteQuests"/> off, no settlement), the GM's own remain.
+    /// </summary>
+    public bool OpensQuests => InFreePlay && (Offers.Count > 0 || Options.WriteQuests && Rules.Quests!.Tailored is not null);
+
     /// <summary>Values of the "scene" field in free play: none taken, the title of each quest, one to be written; empty without any of them.</summary>
     public IReadOnlyList<string> SceneChoices
     {
@@ -291,6 +297,41 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
             _pick = quest.Id;
         else if (MayAsk && response.Scene is { } asked && WorldState.SameName(asked, QuestPrompts.AskLabel[Language]))
             _asked = true;
+    }
+
+    /// <summary>The <c>update_quest</c> actions of an answer about a quest the journal does not have.</summary>
+    private IReadOnlyList<GmAction> Opened(GmResponse response) => !OpensQuests ? []
+        : [.. response.Actions.Where(a => a.Type == WorldActions.UpdateQuest && a.GetText("title") is { } title && Session.World.FindQuest(title) is null)];
+
+    /// <summary>The quest on offer an action names, by its title or the journal's.</summary>
+    private Adventure? OfferOf(GmAction action) => action.GetText("title") is not { } title ? null
+        : Offers.FirstOrDefault(o => WorldState.SameName(o.Title[Language], title) || o.Quest is { } own && WorldState.SameName(own.Title[Language], title));
+
+    /// <summary>The answer's "scene" field takes a quest, or asks for one: what it writes in the journal says the same thing.</summary>
+    private bool Decides(GmResponse response) => response.Scene is { } scene && !WorldState.SameName(scene, QuestPrompts.FreeLabel[Language])
+        && SceneChoices.Any(c => WorldState.SameName(c, scene));
+
+    /// <summary>One-shot net: the answer opens in the journal a quest on offer, and "scene" takes none. Accepted, or only heard of? (Qwen4, 2026-12-29.)</summary>
+    public string? NotTaken(GmResponse response) => !Decides(response) && Opened(response).Select(OfferOf).OfType<Adventure>().FirstOrDefault() is { } quest
+        ? TownPrompts.TakenOrNot(quest, QuestPrompts.FreeLabel, Language) : null;
+
+    /// <summary>One-shot net: the answer opens in the journal a quest nobody wrote.</summary>
+    public string? Unwritten(GmResponse response) => !Decides(response) && Opened(response).FirstOrDefault(a => OfferOf(a) is null)?.GetText("title") is { } title
+        ? QuestPrompts.Unwritten(title, Offers, MayAsk, Language) : null;
+
+    /// <summary>
+    /// The answer without the quests it opens in the journal: the engine writes there those the player takes. One of the GM's own, kept
+    /// after the net, is a story it holds to: the author model writes it, as if the GM had asked.
+    /// </summary>
+    public GmResponse KeepJournal(GmResponse response)
+    {
+        var opened = Opened(response);
+        if (opened.Count == 0)
+            return response;
+        if (_pick is null && MayAsk && opened.Any(a => OfferOf(a) is null && WorldActions.OpensQuest(a, a.GetText("title")!)))
+            _asked = true;
+        Log(new ActionRejected(WorldActions.UpdateQuest, new("Quête hors de celles qui sont écrites : pas inscrite au journal.", "Quest outside the written ones: not entered in the journal.")));
+        return response with { Actions = [.. response.Actions.Except(opened)] };
     }
 
     /// <summary>What the player may do through the engine: take a quest, or have one written, which a small GM model does not always ask for (Qwen4, 2026-12-29).</summary>

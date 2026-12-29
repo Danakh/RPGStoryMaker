@@ -611,6 +611,8 @@ public sealed class AdventureProgress
     public List<string> Furnished { get; init; } = [];
     /// <summary>The adventure is over, well or badly (<see cref="Failure"/>).</summary>
     public bool Completed { get; set; }
+    /// <summary>The choice its final scene leaves to the player (<see cref="AdventureReward.Choice"/>) was put to them: the adventure may conclude without an answer.</summary>
+    public bool ChoicePut { get; set; }
     /// <summary>Why it was failed, once over; null: it was not.</summary>
     public AdventureFailure? Failure { get; set; }
     /// <summary>Game time past which it is failed, unless its final scene is reached; null: none.</summary>

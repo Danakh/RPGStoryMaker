@@ -182,7 +182,7 @@ internal sealed class TownDirector(GameEngine engine) : EnginePart(engine)
             return null;
         var opened = TownChoices.FirstOrDefault(c => response.Actions.Any(a => WorldActions.OpensQuest(a, c.Adventure.Title[Language])
             || c.Adventure.Quest is { } quest && WorldActions.OpensQuest(a, quest.Title[Language])))?.Adventure;
-        return opened is null ? null : TownPrompts.TakenOrNot(opened, Language);
+        return opened is null ? null : TownPrompts.TakenOrNot(opened, TownPrompts.StayLabel, Language);
     }
 
     /// <summary>

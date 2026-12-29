@@ -31,7 +31,8 @@ public enum QuestDifficulty
 
 public sealed record QuestCheck(LocalizedText Text, JsonObject Roll);
 
-public sealed record QuestFoe(string Id, LocalizedText Name);
+/// <param name="Kind">What sort of creature it is: the author reads the list by kind, a small model gave hired roughs the statistics of a vulture (Qwen4, 2026-12-29).</param>
+public sealed record QuestFoe(string Id, LocalizedText Name, LocalizedText Kind);
 
 /// <summary>
 /// A quest as it is offered, written by the author model for one game when no other suits: what the player is told, and the truth

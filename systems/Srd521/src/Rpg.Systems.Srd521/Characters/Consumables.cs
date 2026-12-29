@@ -354,6 +354,12 @@ public static class Consumables
         "Elemental" => new("Élémentaire", "Elemental"),
         "Ooze" => new("Vase", "Ooze"),
         "Plant" => new("Plante", "Plant"),
+        "Aberration" => new("Aberration", "Aberration"),
+        "Celestial" => new("Céleste", "Celestial"),
+        "Dragon" => new("Dragon", "Dragon"),
+        "Fey" => new("Fée", "Fey"),
+        "Giant" => new("Géant", "Giant"),
+        "Monstrosity" => new("Monstruosité", "Monstrosity"),
         _ => LocalizedText.Invariant(type),
     };
 

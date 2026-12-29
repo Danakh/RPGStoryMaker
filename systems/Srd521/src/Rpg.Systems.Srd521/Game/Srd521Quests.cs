@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Rpg.Core.Dice;
 using Rpg.Game.Quests;
 using Rpg.Localization;
+using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Text;
@@ -62,13 +63,15 @@ internal sealed class Srd521Quests(RulesCatalog catalog, IReadOnlyList<QuestFram
             new JsonObject { ["type"] = Srd521GameRules.RequestCheck, ["test"] = skill.English, ["dc"] = dc, ["mode"] = "normal" });
     }
 
+    private static readonly string[] Kinds = ["Humanoid", "Aberration", "Beast", "Celestial", "Construct", "Dragon", "Elemental", "Fey", "Fiend", "Giant", "Monstrosity", "Ooze", "Plant", "Undead"];
+
     /// <summary>The creatures of a moderate fight for the party: within its budget, and not so weak that they mean nothing to it.</summary>
     public IReadOnlyList<QuestFoe> Foes(IReadOnlyList<int> levels)
     {
         int budget = Budget("moderate", levels);
         decimal highest = Highest(levels);
         return [.. catalog.Monsters.Values.Where(m => m.Experience <= budget && m.Experience * 12 >= budget && ChallengeRatings.Value(m.ChallengeRating) <= highest)
-            .OrderBy(m => m.Name.English, StringComparer.Ordinal).Select(m => new QuestFoe(m.Id, m.Name))];
+            .OrderBy(m => m.Name.English, StringComparer.Ordinal).Select(m => new QuestFoe(m.Id, m.Name, Consumables.CreatureType(Kinds.FirstOrDefault(m.IsOfType) ?? "")))];
     }
 
     /// <summary>What a quest pays, in gold pieces: the shipped guild quests' sums (35 GP at level 2), then what the adventures of higher levels give.</summary>

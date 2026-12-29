@@ -72,7 +72,7 @@ internal sealed class Lih99Quests(IReadOnlyList<QuestFrame> frames) : IQuestRule
     }
 
     /// <summary>Outlaws only: anybody else is killed or robbed as a crime (RULES.md, 8).</summary>
-    public IReadOnlyList<QuestFoe> Foes(IReadOnlyList<int> levels) => [new("outlaw", Catalog.Instance.Job("outlaw").Name)];
+    public IReadOnlyList<QuestFoe> Foes(IReadOnlyList<int> levels) => [new("outlaw", Catalog.Instance.Job("outlaw").Name, new("Personnes", "People"))];
 
     /// <summary>What a quest pays: a few days' work of danger, far below the price of a slave (RULES.md, 8.4).</summary>
     private const int SilverPerLevel = 10;

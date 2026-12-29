@@ -18,11 +18,11 @@ internal sealed class WorldFamily(GameEngine engine) : ActionFamily(engine)
     /// <summary>The value of <see cref="FightsAs"/> for someone who keeps out of fights.</summary>
     private static string NoFight(Language l) => l.Pick("ne se bat pas", "does not fight");
 
-    /// <summary>The settlement of a new place is asked for in free play only (<see cref="QuestDirector.AsksSettlements"/>).</summary>
-    public override string Offer => Quests.AsksSettlements ? WorldActions.SettlementParameter : "";
+    /// <summary>The settlement of a new place is asked for in free play only (<see cref="QuestDirector.AsksSettlements"/>), where the journal's quests are the engine's (<see cref="QuestDirector.OpensQuests"/>).</summary>
+    public override string Offer => (Quests.AsksSettlements ? WorldActions.SettlementParameter : "") + (Quests.OpensQuests ? "|" + WorldActions.UpdateQuest : "");
 
     public override IEnumerable<GmActionDefinition> Definitions() =>
-        WorldActions.Definitions(Language, Journeys.Paces, Rules.Terrains, Quests.AsksSettlements).Select(WithFightRole).Select(Catalog.WithActor);
+        WorldActions.Definitions(Language, Journeys.Paces, Rules.Terrains, Quests.AsksSettlements, Quests.OpensQuests).Select(WithFightRole).Select(Catalog.WithActor);
 
     public override bool Knows(string type) => WorldActions.Types.Contains(type);
 

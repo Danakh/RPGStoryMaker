@@ -202,7 +202,7 @@ public static class WorldActions
     /// <param name="paces">The system's travel paces (<see cref="IGameRules.TravelPaces"/>): with several, travel takes a pace.</param>
     /// <param name="terrains">The system's terrains (<see cref="IGameRules.Terrains"/>): with some, a new place takes one.</param>
     /// <param name="settlements">The GM says which settlement a place is, or is in (<see cref="SettlementParameter"/>).</param>
-    public static IReadOnlyList<GmActionDefinition> Definitions(Language l, IReadOnlyList<TravelPace>? paces = null, IReadOnlyList<Terrain>? terrains = null, bool settlements = false)
+    public static IReadOnlyList<GmActionDefinition> Definitions(Language l, IReadOnlyList<TravelPace>? paces = null, IReadOnlyList<Terrain>? terrains = null, bool settlements = false, bool writtenQuests = false)
     {
         GmActionParameter[] settlement = !settlements ? [] :
         [
@@ -306,7 +306,9 @@ public static class WorldActions
                 new("state", GmSchema.Enum([.. LocationStates.Select(s => s.Label[l]), UnchangedStatus[l]]), new("intact ou détruit", "intact or destroyed")),
                 new("light", LightSchema(l), new("lumière qui y règne désormais (torches allumées, nuit tombée…)", "the light there from now on (torches lit, nightfall…)")),
             ]),
-            new(UpdateQuest, new("Crée une quête ou met à jour une quête existante.", "Creates a quest or updates an existing one."),
+            new(UpdateQuest, writtenQuests
+                ? new("Met à jour une quête déjà au journal ; n'en ouvre aucune : le moteur inscrit lui-même celles que le joueur accepte.", "Updates a quest already in the journal; opens none: the engine writes down those the player accepts.")
+                : new("Crée une quête ou met à jour une quête existante.", "Creates a quest or updates an existing one."),
             [
                 new("title", GmSchema.String(), new("titre de la quête", "quest title")),
                 new("status", GmSchema.Enum(Statuses.Select(s => s.Label[l])), new("état de la quête", "quest status")),
@@ -906,6 +908,9 @@ public static class WorldActions
     public static bool ClosesQuest(GmAction action, string title) =>
         action.Type == UpdateQuest && WorldState.SameName(action.GetText("title") ?? "", title)
         && ParseStatus(action.GetString("status")) is QuestStatus.Completed or QuestStatus.Failed;
+
+    /// <summary>Whether <paramref name="action"/> is an <c>update_quest</c> closing the quest titled <paramref name="title"/> as failed.</summary>
+    public static bool FailsQuest(GmAction action, string title) => ClosesQuest(action, title) && ParseStatus(action.GetString("status")) is QuestStatus.Failed;
 
     /// <summary>Whether <paramref name="action"/> is an <c>update_quest</c> putting the quest titled <paramref name="title"/> in progress.</summary>
     public static bool OpensQuest(GmAction action, string title) =>

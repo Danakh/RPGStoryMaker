@@ -83,6 +83,9 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
                 : AdventureActions.MissedSceneChange(Adventure, Session.Adventure!, c.Answer, Reader.Announced(c.Answer), motion: Medium, Intents.OfLatestInput())?[Language]),
         // In an open world's town: a quest written in the journal, "scene" still in town. Taken, or only heard of?
         new(GmAnswerRejected.QuestNotTaken, c => c.NarrationOnly || c.PlayerInput is null ? null : Town.QuestNotTaken(c.Answer)),
+        // In a free game: the same, then a quest the GM made up, whose story nobody wrote.
+        new(GmAnswerRejected.QuestNotTaken, c => c.NarrationOnly ? null : Quests.NotTaken(c.Answer)),
+        new(GmAnswerRejected.QuestUnwritten, c => c.NarrationOnly ? null : Quests.Unwritten(c.Answer)),
         // The reverse: the scene moves on while the player only acts here. Not when the answer itself ends the scene, nor on a
         // journey asked from the map; one that moves the character is only sent back when the input was an action on the spot.
         // After a roll, the player's message is still the one answered: "stay alert", rolled, had the party in the next scene.
@@ -297,9 +300,7 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
         var change = Director.Concluding ? null : AdventureActions.Resolve(response.Scene, Adventure, progress);
         var next = change?.Next;
         if (next is null && !Director.Concluding)
-            return change!.End || Applier.ClosesAdventureQuest(response.Actions)
-                || Adventure.FindScene(progress.SceneId)!.IsFinal && response.Actions.Any(a => a.Type is WorldActions.EndScene or WorldActions.EndChapter)
-                ? ChoiceNotAsked(response, progress) : null;
+            return Concludes(response, change) ? ChoiceNotAsked(response, progress) : null;
         // One way of a choice named: the other is not missed.
         var chosen = AdventureActions.AvailableRewards(Adventure, progress).Select(r => r.Reward)
             .Where(r => r.Choice is not null && response.Rewards?.Any(named => Adventure.SameLabel(r.Label, named)) == true).Select(r => r.Choice).ToList();
@@ -321,6 +322,45 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
             $"your answer leaves the scene \"{scene}\" for \"{next.Title[Language]}\" without granting these planned rewards: {labels}. If the character reached their objective in this scene, put them in \"rewards\"; otherwise send your answer back unchanged: they will be forgone.") + won;
     }
 
+    /// <summary>The answer, which stays in the scene, ends the adventure there.</summary>
+    private bool Concludes(GmResponse response, AdventureActions.SceneChange? change) => change is { End: true } || Applier.ClosesAdventureQuest(response.Actions)
+        || Adventure!.FindScene(Session.Adventure!.SceneId)!.IsFinal && response.Actions.Any(a => a.Type is WorldActions.EndScene or WorldActions.EndChapter);
+
+    /// <summary>The ways of a choice still open that the answer names none of; null: none.</summary>
+    private IReadOnlyList<string>? OpenChoice(GmResponse response, AdventureProgress progress) => AdventureActions.OpenChoices(Adventure!, progress, Language)
+        .FirstOrDefault(choice => !choice.Any(label => response.Rewards?.Any(named => WorldState.SameName(named, label)) == true));
+
+    /// <summary>
+    /// The answer kept although it concludes before the choice left to the player was ever put to them: the conclusion waits one turn, and
+    /// both ways are suggested. Told so by <see cref="MissedRewards"/>, Qwen4 35B A3B asked the question in its narration and concluded all
+    /// the same (2026-12-29). Once only: the story may leave no such choice. Not for a quest that fails.
+    /// </summary>
+    /// <returns>The answer without its conclusion and what the GM is told of it, or null when there is nothing to hold back.</returns>
+    public (GmResponse Response, string Report)? HeldConclusion(GmResponse response)
+    {
+        if (Adventure is null || Session.Adventure is not { Completed: false, ChoicePut: false } progress || Director.Concluding
+            || OpenChoice(response, progress) is not { } open)
+            return null;
+        if (response.Suggestions?.Any(s => open.Any(way => Likeness.SameSuggestion(s, way) || Likeness.SameReason(s, way))) == true)
+            progress.ChoicePut = true;
+        var change = AdventureActions.Resolve(response.Scene, Adventure, progress);
+        if (change.Next is not null || change.Error is not null || !Concludes(response, change)
+            || response.Actions.Any(a => Adventure.Quest is { } own && WorldActions.FailsQuest(a, own.Title[Language])))
+            return null;
+        progress.ChoicePut = true;
+        var held = response with
+        {
+            Scene = Adventure.FindScene(progress.SceneId)!.Title[Language],
+            Actions = [.. response.Actions.Where(a => a.Type is not (WorldActions.EndScene or WorldActions.EndChapter)
+                && !(Adventure.Quest is { } quest && WorldActions.ClosesQuest(a, quest.Title[Language])))],
+            Suggestions = [.. open],
+        };
+        var ways = string.Join(Language.Pick(" ou ", " or "), open.Select(o => Language.Pick($"« {o} »", $"\"{o}\"")));
+        return (held, Language.Pick(
+            $"L'aventure ne se conclut pas encore : le joueur choisit d'abord, {ways}. Quand il aura répondu, mets l'issue choisie dans « rewards » et conclus.",
+            $"The adventure does not conclude yet: the player chooses first, {ways}. Once they have answered, put the way they chose in \"rewards\" and conclude."));
+    }
+
     /// <summary>
     /// For <see cref="MissedRewards"/>: the answer concludes the adventure while a choice left to the player
     /// (<see cref="AdventureReward.Choice"/>) is still open and no way of it is named. Qwen4 35B A3B and Haiku concluded as soon as
@@ -328,8 +368,7 @@ internal sealed class AnswerNets(GameEngine engine) : EnginePart(engine)
     /// </summary>
     private string? ChoiceNotAsked(GmResponse response, AdventureProgress progress)
     {
-        var open = AdventureActions.OpenChoices(Adventure!, progress, Language)
-            .FirstOrDefault(choice => !choice.Any(label => response.Rewards?.Any(named => WorldState.SameName(named, label)) == true));
+        var open = OpenChoice(response, progress);
         if (open is null)
             return null;
         return Language.Pick(
