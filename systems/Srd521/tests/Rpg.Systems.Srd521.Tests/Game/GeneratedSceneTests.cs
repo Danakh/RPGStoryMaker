@@ -34,18 +34,22 @@ public class GeneratedSceneTests
         exits = new[] { new { scene = exit, when = "Le personnage suit la piste vers la colline." } },
     });
 
-    private static (GameEngine Engine, ScriptedProvider Gm, ScriptedProvider Author) Start(bool generate, params string[] authorAnswers)
+    private static (GameEngine Engine, ScriptedProvider Gm, ScriptedProvider Author) Start(bool generate, params string[] authorAnswers) =>
+        Start(
+        [
+            Gm("Vous entrez dans l'auberge.", Inn),
+            Gm("Vous remontez la rivière vers le vieux moulin.", AdventureActions.OffScriptLabel.French),
+            Gm("Le moulin se dresse devant vous.", "Le vieux moulin en amont"),
+            Gm("Vous restez à l'auberge.", Inn),
+        ], generate, authorAnswers);
+
+    private static (GameEngine Engine, ScriptedProvider Gm, ScriptedProvider Author) Start(string[] gmAnswers, bool generate, string[] authorAnswers)
     {
         var library = new SettingLibrary(Rules, new Rpg.Game.Storage.MemoryDocumentStore());
         var (setting, adventure) = library.Setup(null, null, "willowford-shrine");
         var session = GameSession.Create("gen", "Gen", Rules, Rules.Characters(new Rpg.Game.Storage.MemoryDocumentStore()).Load("Thorin"), Language.French, 2,
             adventure: adventure, setting: setting);
-        var gm = new ScriptedProvider([
-            Gm("Vous entrez dans l'auberge.", Inn),
-            Gm("Vous remontez la rivière vers le vieux moulin.", AdventureActions.OffScriptLabel.French),
-            Gm("Le moulin se dresse devant vous.", "Le vieux moulin en amont"),
-            Gm("Vous restez à l'auberge.", Inn),
-        ]);
+        var gm = new ScriptedProvider(gmAnswers);
         var author = new ScriptedProvider(authorAnswers);
         var summaries = new ScriptedProvider(Enumerable.Repeat("Résumé.", 10));
         var engine = new GameEngine(session, Rules, new ModelSet(gm, summaries, author), new GameEngineOptions { GenerateScenes = generate });
@@ -83,6 +87,22 @@ public class GeneratedSceneTests
         // Saved and loaded back with its scene.
         var back = new GameEngine(GameRepository.Deserialize(GameRepository.Serialize(engine.Session)), Rules, gm);
         Assert.Equal("Le vieux moulin en amont", back.Adventure!.FindScene("generated-1")!.Title.French);
+    }
+
+    /// <summary>The way to the scene was an empty text: the game could be saved, not read again (bench of 2026-12-29).</summary>
+    [Fact]
+    public async Task OutOfTheFrame_BeforeThePlayerSaysAnything_TheGameCanStillBeReadAgain()
+    {
+        var (engine, gm, _) = Start(
+        [
+            Gm("Vous remontez la rivière vers le vieux moulin.", AdventureActions.OffScriptLabel.French),
+            Gm("Le moulin se dresse devant vous.", "Le vieux moulin en amont"),
+        ], true, [Scene(10)]);
+        await engine.StartAsync();
+
+        Assert.Equal("generated-1", engine.Session.Adventure!.SceneId);
+        var back = new GameEngine(GameRepository.Deserialize(GameRepository.Serialize(engine.Session)), Rules, gm);
+        Assert.Contains(back.Adventure!.FindScene("inn")!.Exits, e => e.Scene == "generated-1" && e.When.French.Contains("Le vieux moulin en amont"));
     }
 
     [Fact]

@@ -96,13 +96,17 @@ public static class SceneGenerator
             {
                 Exits = [.. scene.Exits, new AdventureExit(left.Id, LocalizedText.Invariant(l.Pick($"Le personnage revient vers « {left.Title[l]} ».", $"The character goes back to \"{left.Title[l]}\".")))],
             };
+        // The way there is what the player wanted. They may have said nothing yet (the GM leaves the frame as it opens a scene):
+        // never an empty text, a game saved with one cannot be read again.
+        var wayThere = string.IsNullOrWhiteSpace(request.Intent)
+            ? l.Pick($"Le personnage va vers « {scene.Title[l]} ».", $"The character goes to \"{scene.Title[l]}\".") : request.Intent;
         var withScene = adventure with
         {
             Scenes =
             [
                 .. adventure.Scenes.Select(s => s.Id != left.Id ? s : s with
                 {
-                    Exits = [.. s.Exits, new AdventureExit(scene.Id, LocalizedText.Invariant(request.Intent))],
+                    Exits = [.. s.Exits, new AdventureExit(scene.Id, LocalizedText.Invariant(wayThere))],
                 }),
                 scene,
             ],
