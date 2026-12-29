@@ -32,7 +32,7 @@ public static class OpeningConditions
         new(new("après-midi", "afternoon"), 14 * 60),
         new(new("fin d'après-midi", "late afternoon"), 17 * 60),
         // Not offered at first: a story opening "at dusk" was given the closest word, "dawn" (Qwen4, 2026-12-29).
-        new(new("crépuscule", "dusk"), 19 * 60 + 30),
+        new(new("crépuscule", "dusk"), 20 * 60),
         new(new("tombée de la nuit", "nightfall"), 20 * 60),
         new(new("soir", "evening"), 21 * 60 + 30),
         new(new("nuit", "night"), 23 * 60),

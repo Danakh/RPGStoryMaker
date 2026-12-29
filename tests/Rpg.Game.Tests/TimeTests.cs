@@ -176,7 +176,7 @@ public class TimeTests
         Assert.Equal("not stated", OpeningConditions.TimeChoices(Language.English)[0]);
         Assert.Equal(20 * 60, OpeningConditions.Time("Tombée de la nuit", Language.French));
         Assert.Equal(5 * 60 + 30, OpeningConditions.Time("dawn", Language.English));
-        Assert.Equal(19 * 60 + 30, OpeningConditions.Time("dusk", Language.English));
+        Assert.Equal(20 * 60, OpeningConditions.Time("dusk", Language.English));
         Assert.Null(OpeningConditions.Time("non précisé", Language.French));
         Assert.Null(OpeningConditions.Time("teatime", Language.English));
         Assert.Null(OpeningConditions.Time(null, Language.English));

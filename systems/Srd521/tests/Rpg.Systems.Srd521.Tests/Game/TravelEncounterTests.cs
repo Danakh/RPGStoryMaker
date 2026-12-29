@@ -373,4 +373,12 @@ public class TravelEncounterTests
         Assert.True(fight.Sunlight);
         Assert.Contains(fight.Log, e => e.Text.French.StartsWith("Lumière du soleil : Combattant kobold subit le Désavantage", StringComparison.Ordinal));
     }
+
+    /// <summary>A story opening at twilight begins in it, not in full daylight nor in the dark.</summary>
+    [Theory]
+    [InlineData("dawn")]
+    [InlineData("dusk")]
+    [InlineData("nightfall")]
+    public void TheTwilightMomentsOfAnOpening_AreInDimLight(string moment) =>
+        Assert.Equal(Rpg.Game.World.LightLevel.Dim, Rules.AmbientLight(Rpg.Game.GameMaster.OpeningConditions.Time(moment, Language.English)!.Value));
 }
