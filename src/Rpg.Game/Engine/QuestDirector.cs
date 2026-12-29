@@ -14,7 +14,8 @@ namespace Rpg.Game.Engine;
 /// The quests of a free game, from its start or once its written adventures are over: those written for the open worlds of the
 /// rule system that begin in the settlement the character is in (<see cref="WrittenQuests"/>), the others filled from its frames (<see cref="QuestFiller"/>) for that place and the
 /// party as it stands, before the GM speaks of them. The GM offers them, the player accepts one (the
-/// "scene" field, or the engine's choices), it is played like any adventure, then free play resumes.
+/// "scene" field, or the engine's choices), it is played like any adventure, then free play resumes. When none is what the player is
+/// after, or there is none here, the GM asks for one in that same field and the author model writes it (<see cref="QuestAuthor"/>).
 /// </summary>
 internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
 {
@@ -24,13 +25,22 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>Written quests among them: one place at least is left to the frames, which are never all played.</summary>
     private const int MostWritten = 2;
 
+    /// <summary>Turns between two quests asked of the author model: the player has time to answer the first.</summary>
+    private const int TurnsBetweenBriefs = 5;
+
     private const string QuestOption = "quest:";
+
+    /// <summary>The player's option that has a quest written.</summary>
+    private const string AskOption = QuestOption + "?";
 
     /// <summary>A filled quest's id: this, its frame, its number.</summary>
     private const string Prefix = "quest-";
 
     /// <summary>A quest the GM's answer took, started once the turn leaves the player free.</summary>
     private string? _pick;
+
+    /// <summary>The GM's answer asked for a quest to be written, once the turn leaves the player free.</summary>
+    private bool _asked;
 
     private QuestState State => Session.Quests;
 
@@ -46,14 +56,37 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>The settlement the character is in, or null.</summary>
     private Location? Settlement => QuestFiller.SettlementOf(Session.World, Session.World.CurrentLocation);
 
-    /// <summary>The quests the character may take where they are; empty outside free play and away from the settlement offering them.</summary>
-    public IReadOnlyList<Adventure> Offers => State.Offers.Count > 0 && InFreePlay && Settlement?.Id == State.Settlement
+    /// <summary>Where quests are offered: the settlement, else the place itself (a camp, a ship), which has only what is written for it.</summary>
+    private Location? Here => Settlement ?? Session.World.CurrentLocation;
+
+    /// <summary>The quests the character may take where they are; empty outside free play and away from the place offering them.</summary>
+    public IReadOnlyList<Adventure> Offers => State.Offers.Count > 0 && InFreePlay && Here?.Id == State.Settlement
         ? [.. State.Offers.Select(Session.Setting!.FindAdventure).OfType<Adventure>()] : [];
 
-    /// <summary>Values of the "scene" field in free play: none taken, then the title of each quest; empty without any.</summary>
-    public IReadOnlyList<string> SceneChoices => Offers is { Count: > 0 } offers ? [QuestPrompts.FreeLabel[Language], .. offers.Select(o => o.Title[Language])] : [];
+    /// <summary>The GM may ask for a quest: the player has spoken, and the last one asked for is not a few turns old.</summary>
+    private bool MayAsk => Options.WriteQuests && InFreePlay && Here is not null && Rules.Quests!.Tailored is not null
+        && Session.Log.Any(e => e is PlayerActed) && !(State.BriefedAt is { } last && Session.Turn - last < TurnsBetweenBriefs);
 
-    public string? Reminder() => Offers is { Count: > 0 } offers ? QuestPrompts.Reminder(Language, Settlement!.Name, offers) : null;
+    /// <summary>Values of the "scene" field in free play: none taken, the title of each quest, one to be written; empty without any of them.</summary>
+    public IReadOnlyList<string> SceneChoices
+    {
+        get
+        {
+            var offers = Offers;
+            bool ask = MayAsk;
+            return offers.Count == 0 && !ask ? []
+                : [QuestPrompts.FreeLabel[Language], .. offers.Select(o => o.Title[Language]), .. ask ? [QuestPrompts.AskLabel[Language]] : Array.Empty<string>()];
+        }
+    }
+
+    public string? Reminder()
+    {
+        // Just written: it alone is to be offered now; afterwards it goes before the others.
+        var written = Offers.FirstOrDefault(o => State.Briefs.ContainsKey(o.Id));
+        var offers = Offers.Count == 0 ? null
+            : QuestPrompts.Reminder(Language, Here!.Name, written is not null && State.BriefedAt == Session.Turn ? [written] : Offers, written);
+        return !MayAsk ? offers : offers is null ? QuestPrompts.AskReminder(Language) : offers + " " + QuestPrompts.OtherReminder(Language);
+    }
 
     /// <summary>At the end of a turn: the offers are filled again when the character reached another settlement or the party changed.</summary>
     public void Refresh(TurnOutputs outputs)
@@ -66,14 +99,15 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         // A game without any content has quests of its own from now on.
         Session.Setting ??= new GameSetting();
         var setting = PlayedWorld.Of(Session);
-        // The party changed under the board: what it already read there stays, as far as it still suits it.
+        // The party changed under the board: what it already read there stays, as far as it still suits it; what was written for it always does.
         IReadOnlyList<string> standing = State.Settlement == here.Id ? [.. State.Offers] : [];
+        var tailored = standing.Where(State.Briefs.ContainsKey).ToList();
         List<string> taken = [.. Session.CompletedAdventures, .. Session.FailedAdventures, .. Session.Setting.Adventures.Select(a => a.Id).Except(State.Offers)];
         var written = WrittenQuests.Suiting(Rules, setting, Session.World, here.Id, Character.Level ?? 1, taken, standing, PartyRules.ChallengeOf, FillRandom())
             .Take(MostWritten).ToList();
         State.Settlement = here.Id;
         State.Party = party;
-        Fill(setting, here.Id, Rules.Quests!.Frames, MostOffers - written.Count);
+        Fill(setting, here.Id, Rules.Quests!.Frames, MostOffers - written.Count, keep: tailored);
         State.Offers.InsertRange(0, written.Select(q => q.Id));
         Session.Setting.Adventures.AddRange(written);
     }
@@ -83,14 +117,12 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     /// in place of those nobody took: they are <see cref="QuestState.Offers"/>.
     /// </summary>
     /// <param name="background">What the campaign adds to the background of a frame's quests.</param>
-    public void Fill(ResolvedSetting setting, string settlement, IReadOnlyList<QuestFrame> frames, int most, Func<QuestFrame, LocalizedText?>? background = null)
+    /// <param name="keep">Offers that stay, besides those.</param>
+    public void Fill(ResolvedSetting setting, string settlement, IReadOnlyList<QuestFrame> frames, int most, Func<QuestFrame, LocalizedText?>? background = null, IReadOnlyList<string>? keep = null)
     {
-        // The offers nobody took leave the setting: only what was played stays in the save.
         var adventures = Session.Setting!.Adventures;
-        adventures.RemoveAll(a => State.Offers.Contains(a.Id));
-        foreach (var gone in State.Offers)
-            State.Drawn.Remove(gone);
-        State.Offers.Clear();
+        Withdraw([.. State.Offers.Except(keep ?? [])]);
+        most += State.Offers.Count;
         var random = FillRandom();
         var played = Played();
         // The frames least played first, so that two escorts do not follow each other while something else is left.
@@ -105,6 +137,18 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
             State.Offers.Add(quest.Adventure.Id);
             State.Drawn[quest.Adventure.Id] = quest.Drawn;
             adventures.Add(quest.Adventure);
+        }
+    }
+
+    /// <summary>The offers nobody took leave the setting: only what was played stays in the save.</summary>
+    private void Withdraw(IReadOnlyList<string> offers)
+    {
+        Session.Setting!.Adventures.RemoveAll(a => offers.Contains(a.Id));
+        foreach (var gone in offers)
+        {
+            State.Offers.Remove(gone);
+            State.Drawn.Remove(gone);
+            State.Briefs.Remove(gone);
         }
     }
 
@@ -152,12 +196,14 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     /// <summary>The frame a filled quest comes from; null for any other adventure.</summary>
     public static string? FrameOf(string id) => id.StartsWith(Prefix, StringComparison.Ordinal) && id.LastIndexOf('-') is var end && end > Prefix.Length ? id[Prefix.Length..end] : null;
 
-    /// <summary>A quest offered is taken: no longer on offer, its texts fitted to the game when they are a frame's; a written quest has its own.</summary>
+    /// <summary>A quest offered is taken: no longer on offer, written in full when it was only a brief, its texts fitted to the game when they are a frame's; a written quest has its own.</summary>
     /// <param name="recent">The latest exchanges, read before the scene ended.</param>
     public async Task<Adventure> TakeAsync(TurnOutputs outputs, Adventure quest, IReadOnlyList<string> recent, CancellationToken cancellationToken)
     {
         State.Offers.Remove(quest.Id);
         State.Taken.Add(quest.Id);
+        if (State.Briefs.Remove(quest.Id, out var brief))
+            return await Engine.QuestWriter.WriteWholeAsync(outputs, quest, brief, recent, cancellationToken);
         return FrameOf(quest.Id) is null ? quest : await Engine.QuestWriter.RewriteAsync(outputs, quest, recent, cancellationToken);
     }
 
@@ -243,9 +289,21 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
     {
         if (response.Scene is { } scene && Offers.FirstOrDefault(o => WorldState.SameName(o.Title[Language], scene)) is { } quest)
             _pick = quest.Id;
+        else if (MayAsk && response.Scene is { } asked && WorldState.SameName(asked, QuestPrompts.AskLabel[Language]))
+            _asked = true;
     }
 
-    public IReadOnlyList<ProgressOption> TakeOptions() => [.. Offers.Select(o => new ProgressOption(QuestOption + o.Id, o.Title, o.Summary))];
+    /// <summary>What the player may do through the engine: take a quest, or have one written, which a small GM model does not always ask for (Qwen4, 2026-12-29).</summary>
+    public IReadOnlyList<ProgressOption> TakeOptions() =>
+    [
+        .. Offers.Select(o => new ProgressOption(QuestOption + o.Id, o.Title, o.Summary)),
+        .. MayAsk ? [new ProgressOption(AskOption, new("Autre chose : écrire une quête pour moi", "Something else: write a quest for me"),
+            new("Une quête s'écrit d'après ce que vous venez de dire et de chercher ; elle vous est proposée, sans engagement.",
+                "A quest is written from what you just said and looked for; it is offered to you, with no commitment."))] : Array.Empty<ProgressOption>(),
+    ];
+
+    /// <summary>An option of <see cref="TakeOptions"/>.</summary>
+    public static bool Owns(ProgressOption option) => option.Id.StartsWith(QuestOption, StringComparison.Ordinal);
 
     /// <summary>After a turn: a quest just completed gives way to free play, one just accepted starts. True when it did something.</summary>
     public async Task<bool> ContinueAsync(TurnOutputs outputs, CancellationToken cancellationToken)
@@ -265,12 +323,48 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
             TellGm(progress.Failure is { } why ? GmPrompts.EngineTag(Language) + " " + AdventureActions.Failed(quest, why)[Language] : QuestPrompts.Over(quest, Language, taken));
             return true;
         }
+        if (_asked)
+        {
+            _asked = false;
+            return await OfferWrittenAsync(outputs, cancellationToken);
+        }
         if (_pick is not { } pick)
             return false;
         _pick = null;
         if (Offers.FirstOrDefault(o => o.Id == pick) is not { } picked)
             return false;
         await BeginAsync(outputs, picked, cancellationToken);
+        return true;
+    }
+
+    /// <summary>
+    /// The author model writes the brief of the quest the player is after, and the GM offers it at once; it takes the place of the last
+    /// one nobody took. False when there is none: the GM's narration stands as it is.
+    /// </summary>
+    private async Task<bool> OfferWrittenAsync(TurnOutputs outputs, CancellationToken cancellationToken)
+    {
+        if (!MayAsk || Here is not { } here)
+            return false;
+        State.BriefedAt = Session.Turn;
+        Session.Setting ??= new GameSetting();
+        // A place without a settlement has no offers of its own: those of the last one are filled again once back there.
+        if (State.Settlement != here.Id)
+        {
+            Withdraw([.. State.Offers]);
+            (State.Settlement, State.Party) = (here.Id, null);
+        }
+        IReadOnlyList<string> busy = [.. Offers.Where(o => !State.Briefs.ContainsKey(o.Id)).SelectMany(o => o.Npcs).Select(n => n.Name[Language])];
+        IReadOnlyList<string> known = [.. Offers.Select(o => o.Title[Language]), .. State.Taken.Select(Session.Setting.FindAdventure).OfType<Adventure>().Select(a => a.Title[Language])];
+        var id = $"{Prefix}{TailoredQuest.Frame}-{State.Filled + 1}";
+        if (await Engine.QuestWriter.WriteBriefAsync(outputs, id, known, busy, (ulong)FillRandom().NextInt(1, int.MaxValue), cancellationToken) is not { Quest: { } quest, Brief: { } brief })
+            return false;
+        Withdraw([.. State.Offers.Where(State.Briefs.ContainsKey)]);
+        State.Filled++;
+        State.Offers.Insert(0, id);
+        State.Briefs[id] = brief;
+        Session.Setting.Adventures.Add(quest);
+        TellGm(QuestPrompts.OfferWritten(quest, Session.World.CurrentLocation!.Name, Language));
+        await Applier.GmStepAsync(outputs, new GmCall(), cancellationToken);
         return true;
     }
 
@@ -318,15 +412,28 @@ internal sealed class QuestDirector(GameEngine engine) : EnginePart(engine)
         Events.Settle(outputs, leaving: true);
         var recent = Engine.QuestWriter.Recent();
         var last = LastExchange();
-        await Keeper.EndChapterAsync(outputs, Settlement?.Name, cancellationToken);
+        await Keeper.EndChapterAsync(outputs, Here?.Name, cancellationToken);
         quest = await TakeAsync(outputs, quest, recent, cancellationToken);
         Director.BeginAdventure(outputs, quest);
         await PresentAsync(outputs, last, QuestPrompts.Departure(Adventure!, Language), cancellationToken);
     }
 
+    private async Task<TurnOutcome> AskAsync(ProgressOption option, CancellationToken cancellationToken)
+    {
+        Engine.OpenTurn();
+        Log(new ProgressForced(option.Id, option.Label));
+        var outputs = new TurnOutputs(Observer);
+        if (!await OfferWrittenAsync(outputs, cancellationToken))
+            // The player asked, and may ask again at once.
+            State.BriefedAt = null;
+        return Engine.Finish(outputs);
+    }
+
     /// <summary>The player takes a quest through the engine (id <c>quest:&lt;adventure&gt;</c>) instead of telling the GM.</summary>
     public async Task<TurnOutcome> TakeOptionAsync(ProgressOption option, CancellationToken cancellationToken)
     {
+        if (option.Id == AskOption)
+            return await AskAsync(option, cancellationToken);
         var quest = Offers.First(o => QuestOption + o.Id == option.Id);
         Engine.OpenTurn();
         var note = LocalizedText.Create(l => l.Pick($"Le personnage accepte la quête « {quest.Title[l]} »", $"The character accepts the quest \"{quest.Title[l]}\""));

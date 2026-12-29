@@ -94,4 +94,7 @@ public interface IQuestRules
     /// <c>{ "fr", "en" }</c>, a number, a string or a list.
     /// </summary>
     IReadOnlyDictionary<string, JsonNode> Values(QuestFrame frame, IReadOnlyList<int> levels, IRandomSource random);
+
+    /// <summary>What a quest written for one game may contain; null: this system has none.</summary>
+    ITailoredQuestRules? Tailored => null;
 }

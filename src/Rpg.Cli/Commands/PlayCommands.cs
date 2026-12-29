@@ -246,7 +246,7 @@ public static class PlayCommands
         return new GameModels(provider, summarizer, modelLabel, worldTools, options.Kind, keyMoments);
     }
 
-    /// <summary>The engine options set by the command line (--no-highlights, --no-suggestions, --check-rewards, --no-read-intents, --no-generate-scenes, --no-introduction, --no-quest-rewrite, --no-map-writing, --quality, --context).</summary>
+    /// <summary>The engine options set by the command line (--no-highlights, --no-suggestions, --check-rewards, --no-read-intents, --no-generate-scenes, --no-introduction, --no-quest-rewrite, --no-quest-writing, --no-map-writing, --quality, --context).</summary>
     /// <param name="kind">The GM's provider kind, for the default quality (<see cref="GmQualities.Default"/>); null without a model: low.</param>
     internal static GameEngineOptions EngineOptions(CliArgs cli, ScenarioScript? script, IReadOnlyList<McpServerSpec> worldTools, LlmProviderKind? kind = null) => new()
     {
@@ -259,6 +259,7 @@ public static class PlayCommands
         // Scripted answers and the walkthrough (no provider kind) only play the game master.
         WriteIntroduction = script is null && kind is not null && !cli.HasFlag("no-introduction"),
         RewriteQuests = script is null && kind is not null && !cli.HasFlag("no-quest-rewrite"),
+        WriteQuests = script is null && kind is not null && !cli.HasFlag("no-quest-writing"),
         WriteMaps = script is null && kind is not null && !cli.HasFlag("no-map-writing"),
         WorldTools = worldTools,
         ContextTokens = cli.GetInt("context", 0) is > 0 and var context ? context : null,
@@ -664,7 +665,7 @@ public static class PlayCommands
     {
         if (engine.ProgressOptions is not { Count: > 0 } options)
             return;
-        Console.WriteLine(engine.QuestOffers.Count > 0
+        Console.WriteLine(options.Any(o => o.Id.StartsWith("quest:", StringComparison.Ordinal))
             ? l.Pick("⚙ Moteur — quêtes à prendre ici ; « /avancer <n> » pour l'accepter (ou dites-le au MJ) :", "⚙ Engine — quests to take here; \"/advance <n>\" to accept one (or tell the GM):")
             : engine.InTown
             ? l.Pick("⚙ Moteur — en ville ; « /avancer <n> » pour partir (ou dites-le au MJ) :", "⚙ Engine — in town; \"/advance <n>\" to set off (or tell the GM):")

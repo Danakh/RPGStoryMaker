@@ -4,6 +4,7 @@ using Rpg.Game.Quests;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Game;
 
@@ -12,7 +13,7 @@ namespace Rpg.Systems.Srd521.Game;
 /// <c>bounty</c> and <c>side</c> (sums of money, as texts), <c>grants.bounty</c>, <c>grants.side</c>, <c>grants.small</c>; and for each
 /// fight <c>foes.X</c>, <c>leader.X</c> (the creature leading it), <c>fight.X</c> (its foes in words), <c>grants.avoid.X</c> (its XP).
 /// </summary>
-internal sealed class Srd521Quests(RulesCatalog catalog, IReadOnlyList<QuestFrame> frames) : IQuestRules
+internal sealed class Srd521Quests(RulesCatalog catalog, IReadOnlyList<QuestFrame> frames) : IQuestRules, ITailoredQuestRules
 {
     public IReadOnlyList<QuestFrame> Frames => frames;
 
@@ -48,11 +49,46 @@ internal sealed class Srd521Quests(RulesCatalog catalog, IReadOnlyList<QuestFram
         return values;
     }
 
+    public ITailoredQuestRules Tailored => this;
+
+    public IReadOnlyList<LocalizedText> Skills { get; } = [.. Abilities.Skills.All.Select(s => RulesText.Name(s))];
+
+    public bool FoesGiveExperience => true;
+
+    public QuestCheck Check(LocalizedText skill, QuestDifficulty difficulty)
+    {
+        var dc = $"{{dc.{difficulty.ToString().ToLowerInvariant()}}}";
+        return new(new($"{skill.French}, DD {dc}", $"{skill.English}, DC {dc}"),
+            new JsonObject { ["type"] = Srd521GameRules.RequestCheck, ["test"] = skill.English, ["dc"] = dc, ["mode"] = "normal" });
+    }
+
+    /// <summary>The creatures of a moderate fight for the party: within its budget, and not so weak that they mean nothing to it.</summary>
+    public IReadOnlyList<QuestFoe> Foes(IReadOnlyList<int> levels)
+    {
+        int budget = Budget("moderate", levels);
+        decimal highest = Highest(levels);
+        return [.. catalog.Monsters.Values.Where(m => m.Experience <= budget && m.Experience * 12 >= budget && ChallengeRatings.Value(m.ChallengeRating) <= highest)
+            .OrderBy(m => m.Name.English, StringComparer.Ordinal).Select(m => new QuestFoe(m.Id, m.Name))];
+    }
+
     /// <summary>What a quest pays, in gold pieces: the shipped guild quests' sums (35 GP at level 2), then what the adventures of higher levels give.</summary>
     private static int Bounty(int level) => level switch { <= 4 => 5 + 15 * level, <= 10 => 40 * level, _ => 100 * level };
 
     /// <summary>Foes the party meets at most: numbers decide a fight more than XP say, above all against a character alone.</summary>
     internal static int MostFoes(int party) => party switch { 1 => 2, 2 => 3, 3 => 4, _ => 5 };
+
+    private static int Budget(string strength, IReadOnlyList<int> levels)
+    {
+        int budget = levels.Select(l => ChallengeRatings.BudgetPerCharacter[Math.Clamp(l, 1, 20) - 1])
+            .Sum(b => strength switch { "low" => b.Low, "moderate" => b.Moderate, "high" => b.High,
+                _ => throw new InvalidDataException($"Unknown fight strength \"{strength}\" (low, moderate, high).") });
+        // Spent whole on several foes, the SRD's budget is lost half the time (measured by GenericQuestFightsTests), more so alone,
+        // with nobody to share the blows.
+        return levels.Count == 1 ? budget * 2 / 3 : budget * 4 / 5;
+    }
+
+    /// <summary>Nobody whose Challenge Rating comes near the party's level: an assassin alone fits the XP of three level 8 characters, and kills them.</summary>
+    private static decimal Highest(IReadOnlyList<int> levels) => Math.Max(0.5m, 0.75m * (decimal)levels.Average());
 
     /// <summary>
     /// A leader and those who follow, whose XP come near the budget of the fight's strength without exceeding it: one draw among the
@@ -60,14 +96,8 @@ internal sealed class Srd521Quests(RulesCatalog catalog, IReadOnlyList<QuestFram
     /// </summary>
     private (MonsterDefinition Leader, MonsterDefinition? Troop, int Count) Foes(QuestFight fight, IReadOnlyList<int> levels, IRandomSource random)
     {
-        int budget = levels.Select(l => ChallengeRatings.BudgetPerCharacter[Math.Clamp(l, 1, 20) - 1])
-            .Sum(b => fight.Strength switch { "low" => b.Low, "moderate" => b.Moderate, "high" => b.High,
-                _ => throw new InvalidDataException($"Unknown fight strength \"{fight.Strength}\" (low, moderate, high).") });
-        // Spent whole on several foes, the SRD's budget is lost half the time (measured by GenericQuestFightsTests), more so alone,
-        // with nobody to share the blows.
-        budget = levels.Count == 1 ? budget * 2 / 3 : budget * 4 / 5;
-        // Nobody whose Challenge Rating comes near the party's level: an assassin alone fits the XP of three level 8 characters, and kills them.
-        decimal highest = Math.Max(0.5m, 0.75m * (decimal)levels.Average());
+        int budget = Budget(fight.Strength, levels);
+        decimal highest = Highest(levels);
         bool Fits(MonsterDefinition monster) => ChallengeRatings.Value(monster.ChallengeRating) <= highest;
         var leaders = fight.Leaders!.Select(Creature).ToList();
         var troops = (fight.Troops ?? []).Select(Creature).Where(Fits).ToList();

@@ -53,6 +53,7 @@ const string GenericUsageFr = """
           --no-read-intents : rien ne vérifie que le MJ fait tout ce que tente le joueur (par défaut, son modèle le classe : un petit appel de plus par message)
           --no-introduction : au début, pas de fiches écrites par le modèle pour la famille du personnage ou qui l'a invoqué (par défaut, il les écrit : un appel de plus)
           --no-quest-rewrite : en partie libre, une quête acceptée garde les textes du moteur (par défaut, le modèle auteur les accorde à la partie : un appel de plus par quête)
+          --no-quest-writing : en partie libre, seules les quêtes prêtes sont proposées (par défaut, quand aucune ne convient, le modèle auteur en écrit une : un résumé, puis le tout une fois acceptée)
           --no-map-writing : en combat tactique, le moteur tire les terrains (par défaut, le modèle auteur dessine celui du lieu : un appel de plus par lieu)
 
       rpg author prompt world|campaign|adventure [--request "<souhaits>"] [--world <id>] [--campaign <id>] [--revise <id>] [--no-example] [--out <fichier>]
@@ -120,6 +121,7 @@ const string GenericUsageEn = """
           --no-read-intents: nothing checks that the GM does all the player attempts (by default its model sorts it: one short call more per input)
           --no-introduction: at the start, no records written by the model for the character's family or summoner (by default it writes them: one more call)
           --no-quest-rewrite: in a free game, an accepted quest keeps the engine's texts (by default the author model fits them to the game: one more call per quest)
+          --no-quest-writing: in a free game, only the ready quests are offered (by default, when none suits, the author model writes one: a brief, then the whole once accepted)
           --no-map-writing: in tactical combat, the engine makes the battlefields (by default the author model draws the place's: one more call per place)
 
       rpg author prompt world|campaign|adventure [--request "<wishes>"] [--world <id>] [--campaign <id>] [--revise <id>] [--no-example] [--out <file>]

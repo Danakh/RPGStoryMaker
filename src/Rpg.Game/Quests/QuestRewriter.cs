@@ -249,8 +249,9 @@ public static partial class QuestRewriter
         """);
 
     /// <summary>The setting, the player's wishes, the hero, the world around them, the story so far and the latest exchanges.</summary>
+    /// <param name="quest">The quest accepted; null while none is.</param>
     /// <param name="recent">The latest exchanges, before the player left with the quest.</param>
-    public static string Describe(GameSession session, IPlayerCharacter hero, Adventure quest, IReadOnlyList<string> recent)
+    public static string Describe(GameSession session, IPlayerCharacter hero, Adventure? quest, IReadOnlyList<string> recent)
     {
         var l = session.Language;
         var sb = new StringBuilder();
@@ -261,7 +262,7 @@ public static partial class QuestRewriter
         sb.AppendLine(l.Pick($"## Le personnage : {hero.Name}", $"## The character: {hero.Name}")).AppendLine(hero.Describe()[l]).AppendLine();
         sb.AppendLine(l.Pick("## Monde", "## World"));
         sb.AppendLine(l.Pick("Moment : ", "Time: ") + World.GameTime.Describe(session.Story.Time)[l] + ".");
-        IReadOnlyList<string> context = [.. recent, quest.Summary[l], quest.Hook[l]];
+        IReadOnlyList<string> context = [.. recent, .. quest is null ? Array.Empty<string>() : [quest.Summary[l], quest.Hook[l]]];
         sb.AppendLine(GmPrompts.DescribeWorld(session.World, l, session.Story.CurrentChapter.Number, context));
         if (GmPrompts.DescribeStory(session, l) is { Length: > 0 } story)
             sb.AppendLine(l.Pick("## L'histoire jusqu'ici", "## The story so far")).AppendLine(story);

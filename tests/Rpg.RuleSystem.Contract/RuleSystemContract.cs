@@ -6,6 +6,7 @@ using Rpg.Game.AutoPlay;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Settings;
 using Rpg.Game.Practice;
+using Rpg.Game.Quests;
 using Rpg.Game.Rules;
 using Rpg.Game.Storage;
 using Rpg.Localization;
@@ -487,6 +488,183 @@ public abstract class RuleSystemContract
                 if (at.Kind == LocationKind.Settlement)
                     return true;
             return false;
+        }
+    }
+
+    // ───── Quests the author model writes for one game ─────
+
+    private static string Answer(string narration, string scene) => JsonSerializer.Serialize(new { narration, scene, actions = Array.Empty<object>() });
+
+    private static readonly string Brief = JsonSerializer.Serialize(new
+    {
+        title = "The Bell Under the Lake",
+        giver = new { name = "Oda Fenn", description = "A ferrywoman with a rope-burnt voice, who counts everything twice." },
+        place = new { name = "The Drowned Chapel", description = "A steeple that comes out of the lake when the water is low." },
+        truth = "The bell rings because Tam Fenn, her brother, hides there with what he stole.",
+        objective = "Find out who rings the bell of the Drowned Chapel.",
+        summary = "Oda Fenn wants to know who rings the bell of the Drowned Chapel at night. Nobody dares to row there.",
+    });
+
+    private object PlanOf(string objectivePlace = "The Drowned Chapel", string skill = "")
+    {
+        var rules = Rules.Quests!.Tailored!;
+        skill = skill.Length > 0 ? skill : rules.Skills[0].English;
+        object Try(bool avoids) => new { action = "Listening at the water's edge", skill, difficulty = "medium", success = "someone is up there", failure = "only the wind", avoidsFight = avoids };
+        object none = new { foe = "-", followers = "-", who = "", leader = "", avoid = "" };
+        return new
+        {
+            background = "Tam Fenn rings the bell to keep people away from {what} he stole.",
+            people = new[] { new { name = "Tam Fenn", description = "A thin man, always wet.", attitude = "hostile", secret = "He owes money to the boatmen." } },
+            hook = "Oda Fenn unties her boat.",
+            opening = new { title = "The Ferry", goal = "Hear Oda Fenn out.", notes = "She tells of the bell", checks = new[] { Try(false) } },
+            scenes = new object[]
+            {
+                new { title = "The Shore", goal = "Find a boat.", place = "The Reed Bank", placeDescription = "Reeds and mud.", notes = "A boat is missing.", people = Array.Empty<string>(), checks = new[] { Try(false) }, clue = "Fresh footprints.", fight = none },
+                new { title = "The Steeple", goal = "Learn who rings.", place = objectivePlace, placeDescription = "Green stones.", notes = "Tam Fenn is there with his friends.", people = new[] { "Tam Fenn" }, checks = new[] { Try(true) }, clue = "",
+                    fight = new { foe = rules.Foes([1])[0].Name.English, followers = "-", who = "The bell ringers", leader = "Tam Fenn", avoid = "talk of his sister" } },
+            },
+            ending = new { title = "Back Ashore", notes = "Oda Fenn listens.", question = "Does Oda learn that it was her brother?", one = "Tell her", two = "Keep it quiet" },
+        };
+    }
+
+    private async Task<(GameEngine Engine, Rpg.AI.ScriptedProvider Gm, Rpg.AI.ScriptedProvider Author, TurnOutcome Outcome)> AskForAQuest(bool settlement, IEnumerable<string> author, params string[] more)
+    {
+        var session = GameSession.Create("free", "Free", Rules, Hero(false), Language.English, 4);
+        session.World.CurrentLocationId = null;
+        Assert.IsType<GmActionApplied>(WorldActions.Apply(settlement
+            ? Action(WorldActions.ChangeLocation, new { location = "The Red Cock", description = "An inn.", settlement = "Dawnvale" })
+            : Action(WorldActions.ChangeLocation, new { location = "The Old Camp", description = "Ashes and stones." }), session.World));
+        var gm = new Rpg.AI.ScriptedProvider([Answer("The evening falls.", QuestPrompts.FreeLabel.English),
+            Answer("Heads turn at the word.", QuestPrompts.AskLabel.English), Answer("Oda Fenn comes to you and tells of the bell.", QuestPrompts.FreeLabel.English), .. more]);
+        var writer = new Rpg.AI.ScriptedProvider(author);
+        var engine = new GameEngine(session, Rules, new Rpg.AI.ModelSet(gm, author: writer), new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false, WriteQuests = true });
+        await engine.StartAsync();
+        var outcome = await engine.PlayAsync("I ask about the bell I heard over the lake.");
+        return (engine, gm, writer, outcome);
+    }
+
+    /// <summary>None of the quests offered is what the player is after, or there is none (a camp): one is written, offered, saved, accepted and played to its end.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhenNoQuestSuits_OneIsWritten_AndPlayedToItsEnd(bool settlement)
+    {
+        var (engine, gm, author, _) = await AskForAQuest(settlement, [Brief, JsonSerializer.Serialize(PlanOf())]);
+
+        Assert.Equal(settlement, engine.QuestOffers.Count > 1);
+        var offer = engine.QuestOffers[0];
+        Assert.Equal("The Bell Under the Lake", offer.Title.English);
+        Assert.Contains("bell I heard over the lake", author.Requests[0].Messages[^1].Content);
+        Assert.Contains("Oda Fenn", gm.Requests[^1].Messages[^1].Content);
+        // The truth is the author's until the player accepts, and one quest at a time is asked for.
+        Assert.DoesNotContain("hides there", string.Concat(gm.Requests[^1].Messages.Select(m => m.Content)));
+        Assert.DoesNotContain(QuestPrompts.AskLabel.English, gm.Requests[^1].JsonSchema!.Schema.GetRawText());
+
+        var saved = GameRepository.Deserialize(GameRepository.Serialize(engine.Session));
+        var walker = new WalkthroughGameMaster { Fights = false };
+        var again = walker.Engine = new GameEngine(saved, Rules, new Rpg.AI.ModelSet(walker, author: author), new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false, WriteQuests = true });
+        await again.ForceProgressAsync(again.ProgressOptions[0].Id);
+        Assert.Contains("hides there", author.Requests[1].Messages[^1].Content);
+
+        var quest = again.Adventure!;
+        Assert.Equal((offer.Id, offer.Title, offer.Summary, offer.Quest), (quest.Id, quest.Title, quest.Summary, quest.Quest));
+        Assert.Equal(["start", "step1", "step2", "end"], quest.Scenes.Select(s => s.Id));
+        Assert.Contains("from what he stole", quest.Background.English);
+        Assert.Contains("Does Oda learn", quest.Scenes[^1].Notes.English);
+        Assert.Equal(3, quest.Scenes[^1].PlannedRewards.Count);
+        var fight = Assert.Single(quest.Scenes[2].Encounters);
+        Assert.Equal("Tam Fenn", quest.FindNpc(fight.Foes[0].Npc!)!.Name.English);
+        Assert.Single(quest.Scenes[2].PlannedRewards);
+
+        for (int i = 0; i < 40 && again.QuestsCompleted == 0; i++)
+        {
+            while (saved.PendingRolls.Count > 0)
+                await again.RollAsync();
+            if (again.QuestsCompleted == 0)
+                await again.PlayAsync(saved.Suggestions.FirstOrDefault() ?? "I go on.");
+        }
+        Assert.Equal(1, again.QuestsCompleted);
+        Assert.Empty(saved.Quests.Briefs);
+    }
+
+    [Fact]
+    public async Task ABadBrief_IsSentBack_AndNothingIsOffered_WhenItNeverHolds()
+    {
+        var bad = Brief.Replace("Nobody dares", "She pays 50 coins. Nobody dares");
+        var (engine, _, author, outcome) = await AskForAQuest(true, [bad, Brief]);
+        Assert.Contains("summary: no figure", author.Requests[1].Messages[^1].Content);
+        Assert.Equal("The Bell Under the Lake", engine.QuestOffers[0].Title.English);
+        Assert.DoesNotContain(outcome.Outputs, o => o.Kind == GameOutputKind.Warning);
+
+        (engine, var gm, _, outcome) = await AskForAQuest(true, [bad, bad, bad]);
+        Assert.DoesNotContain(engine.QuestOffers, q => q.Title.English == "The Bell Under the Lake");
+        Assert.Contains(outcome.Outputs, o => o.Kind == GameOutputKind.Warning);
+        // The GM is not called again: what it told stands.
+        Assert.Equal(2, gm.Requests.Count);
+    }
+
+    /// <summary>The GM does not ask for it: the player may, once they have said something. Nobody already in a quest on offer gives it.</summary>
+    [Fact]
+    public async Task ThePlayerMayAskForAQuestThemselves()
+    {
+        var session = GameSession.Create("free", "Free", Rules, Hero(false), Language.English, 4);
+        Assert.IsType<GmActionApplied>(WorldActions.Apply(Action(WorldActions.ChangeLocation, new { location = "The Red Cock", description = "An inn.", settlement = "Dawnvale" }), session.World));
+        var free = QuestPrompts.FreeLabel.English;
+        var gm = new Rpg.AI.ScriptedProvider([Answer("The evening falls.", free), Answer("Heads turn.", free), Answer("Oda Fenn comes to you.", free)]);
+        var author = new Rpg.AI.ScriptedProvider([]);
+        var engine = new GameEngine(session, Rules, new Rpg.AI.ModelSet(gm, author: author), new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false, WriteQuests = true });
+        await engine.StartAsync();
+        Assert.Equal(engine.QuestOffers.Count, engine.ProgressOptions.Count);
+        await engine.PlayAsync("I ask about the bell I heard over the lake.");
+        var taken = engine.QuestOffers[0].Npcs[0].Name.English;
+
+        author = new Rpg.AI.ScriptedProvider([Brief.Replace("Oda Fenn", taken), Brief]);
+        engine = new GameEngine(session, Rules, new Rpg.AI.ModelSet(gm, author: author), new GameEngineOptions { WriteIntroduction = false, RewriteQuests = false, WriteQuests = true });
+        await engine.ForceProgressAsync(engine.ProgressOptions[^1].Id);
+
+        Assert.Contains("already has a part in another quest", author.Requests[1].Messages[^1].Content);
+        Assert.Equal("The Bell Under the Lake", engine.QuestOffers[0].Title.English);
+        Assert.Equal(engine.QuestOffers.Count, engine.ProgressOptions.Count);
+        // It alone is on the GM's mind when it is offered.
+        Assert.DoesNotContain(engine.QuestOffers[1].Title.English, gm.Requests[^1].Messages[^1].Content);
+    }
+
+    /// <summary>The whole never holds: the quest is played from its brief, with the same offer.</summary>
+    [Fact]
+    public async Task WhenTheWholeCannotBeWritten_TheBriefIsPlayed()
+    {
+        var elsewhere = JsonSerializer.Serialize(PlanOf(objectivePlace: "The Mill"));
+        var (engine, _, author, _) = await AskForAQuest(true, [Brief, elsewhere, JsonSerializer.Serialize(PlanOf(skill: "Juggling")), "{}"],
+            Answer("You shake on it.", "The Bell Under the Lake"), "They met.", "They met.", Answer("Oda Fenn unties her boat.", "Oda Fenn's Request"));
+        var outcome = await engine.PlayAsync("I accept.");
+        Assert.Contains("The Drowned Chapel", author.Requests[2].Messages[^1].Content);
+        Assert.Contains("\"Juggling\" is not in the list", author.Requests[3].Messages[^1].Content);
+        Assert.Contains(outcome.Outputs, o => o.Kind == GameOutputKind.Warning);
+        Assert.Equal("The Bell Under the Lake", engine.Adventure!.Title.English);
+        Assert.Equal(["start", "step1", "end"], engine.Adventure.Scenes.Select(s => s.Id));
+    }
+
+    /// <summary>Every skill, every difficulty and every foe the author may choose gives a quest the system accepts, at any level.</summary>
+    [Fact]
+    public void EveryChoiceLeftToTheAuthor_IsOneTheSystemPlays()
+    {
+        var rules = Rules.Quests!.Tailored!;
+        var session = GameSession.Create("free", "Free", Rules, Hero(false), Language.English, 4);
+        Assert.IsType<GmActionApplied>(WorldActions.Apply(Action(WorldActions.ChangeLocation, new { location = "Dawnvale", description = "A village." }), session.World));
+        var none = Array.Empty<PlanCheck>();
+        foreach (var levels in new int[][] { [1], [3, 3], [5, 5, 5], [9], [14, 14], [20, 20, 20] })
+        {
+            var foes = rules.Foes(levels);
+            Assert.NotEmpty(foes);
+            Assert.All(Languages.All, l => Assert.Equal(foes.Count, foes.Select(f => f.Name[l]).Distinct().Count()));
+            var brief = new QuestBrief("Title", "Oda", "A ferrywoman.", null, session.World.CurrentLocationId!, "Objective.", "Oda asks.", "The Chapel", "Stones.", "Truth.", session.World.CurrentLocationId!, levels, 7);
+            var checks = rules.Skills.SelectMany(s => Enum.GetNames<QuestDifficulty>().Select(d => new PlanCheck("Try", s.French, d, "Yes", "No", false))).ToList();
+            foreach (var foe in foes)
+            {
+                var plan = TailoredQuest.Outline(brief, Language.English) with { Scenes = [new("Scene", "Goal", "The Chapel", "Stones", "Notes", [], foe == foes[0] ? checks : none, "", new("They", "", foe.Name.French, foe.Name.English, "words"))] };
+                var quest = TailoredQuest.Make("quest-tailored-1", brief, plan, Rules, PlayedWorld.Of(session), session.World)!;
+                Assert.Equal(foe.Id, quest.Scenes[1].Encounters[0].Foes[0].Creature.Split('-') is var parts && Rules.SystemId == "lih99" ? parts[0] : quest.Scenes[1].Encounters[0].Foes[0].Creature);
+            }
         }
     }
 }

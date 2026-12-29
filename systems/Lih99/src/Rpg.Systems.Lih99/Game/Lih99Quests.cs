@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Rpg.Core.Dice;
 using Rpg.Game.Quests;
+using Rpg.Game.Rules;
 using Rpg.Localization;
 using Rpg.Systems.Lih99.Definitions;
 
@@ -13,7 +14,7 @@ namespace Rpg.Systems.Lih99.Game;
 /// <c>grants.fight.X</c> (its XP, won or avoided: people give none by themselves). A fight's leaders and troops are jobs: outside
 /// labyrinths a monster is of level 1 and hardly ever attacks, so what opposes the party is people.
 /// </summary>
-internal sealed class Lih99Quests(IReadOnlyList<QuestFrame> frames) : IQuestRules
+internal sealed class Lih99Quests(IReadOnlyList<QuestFrame> frames) : IQuestRules, ITailoredQuestRules
 {
     public IReadOnlyList<QuestFrame> Frames => frames;
 
@@ -42,6 +43,36 @@ internal sealed class Lih99Quests(IReadOnlyList<QuestFrame> frames) : IQuestRule
         }
         return values;
     }
+
+    public ITailoredQuestRules Tailored => this;
+
+    /// <summary>The fields a quest may test, with the attribute the shipped content rolls them with.</summary>
+    private static readonly IReadOnlyDictionary<string, string> AttributeOf = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["acrobatics"] = "Agility", ["ambush"] = "Agility", ["animals"] = "Spirit", ["care"] = "Spirit", ["commerce"] = "Spirit", ["contracts"] = "Intelligence",
+        ["crafting"] = "Dexterity", ["endurance"] = "Vitality", ["etiquette"] = "Spirit", ["forcing"] = "Strength", ["intimidation"] = "Spirit", ["investigation"] = "Intelligence",
+        ["judging-people"] = "Spirit", ["labyrinths"] = "Intelligence", ["law"] = "Intelligence", ["local-affairs"] = "Spirit", ["locks"] = "Dexterity", ["magic"] = "Intelligence",
+        ["noticing"] = "Intelligence", ["orientation"] = "Intelligence", ["persuasion"] = "Spirit", ["plants"] = "Intelligence", ["religion"] = "Spirit", ["rumors"] = "Spirit",
+        ["scholarship"] = "Intelligence", ["stealth"] = "Agility", ["swimming"] = "Agility", ["tracking"] = "Intelligence", ["traps"] = "Dexterity",
+    };
+
+    public IReadOnlyList<LocalizedText> Skills { get; } = [.. Catalog.Instance.Fields.Where(f => AttributeOf.ContainsKey(f.Id)).Select(f => f.Name)];
+
+    /// <summary>People give none by themselves (<c>grants.fight.X</c>).</summary>
+    public bool FoesGiveExperience => false;
+
+    public QuestCheck Check(LocalizedText skill, QuestDifficulty difficulty)
+    {
+        var field = Catalog.Instance.Fields.First(f => f.Name == skill);
+        var stat = Terms.Name(Terms.ParseStat(AttributeOf[field.Id])!.Value);
+        var level = difficulty switch { QuestDifficulty.Easy => "Easy", QuestDifficulty.Hard => "Hard", _ => "Normal" };
+        var named = Terms.Difficulties.First(d => d.Name.English == level).Name;
+        return new(LocalizedText.Create(l => $"{stat[l]} ({field.Name[l].ToLowerInvariant()}), {named[l]}"),
+            new JsonObject { ["type"] = GmActionNames.RequestCheck, ["attribute"] = AttributeOf[field.Id], ["field"] = field.Id, ["difficulty"] = level });
+    }
+
+    /// <summary>Outlaws only: anybody else is killed or robbed as a crime (RULES.md, 8).</summary>
+    public IReadOnlyList<QuestFoe> Foes(IReadOnlyList<int> levels) => [new("outlaw", Catalog.Instance.Job("outlaw").Name)];
 
     /// <summary>What a quest pays: a few days' work of danger, far below the price of a slave (RULES.md, 8.4).</summary>
     private const int SilverPerLevel = 10;

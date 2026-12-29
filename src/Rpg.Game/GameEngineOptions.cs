@@ -65,6 +65,12 @@ public sealed record GameEngineOptions
     /// </summary>
     public bool RewriteQuests { get; init; } = true;
     /// <summary>
+    /// In a free game, the GM may ask for a quest when none of those offered is what the player is after, or where there is none: the
+    /// author model writes its brief, then the whole once accepted (<see cref="Quests.QuestAuthor"/>). Off here, for scripted answers; the
+    /// applications turn it on with a real model.
+    /// </summary>
+    public bool WriteQuests { get; init; }
+    /// <summary>
     /// When a fight on a map (<see cref="GameOptions.TacticalCombat"/>) breaks out in a place whose map nobody drew, the author model draws
     /// it from its description (<see cref="Settings.MapWriter"/>), once per place. The rule system draws one when it fails.
     /// </summary>

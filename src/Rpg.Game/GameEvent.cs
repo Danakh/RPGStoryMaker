@@ -36,6 +36,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(SceneGenerated), "sceneGenerated")]
 [JsonDerivedType(typeof(IntroductionWritten), "introductionWritten")]
 [JsonDerivedType(typeof(QuestRewritten), "questRewritten")]
+[JsonDerivedType(typeof(QuestTailored), "questTailored")]
 [JsonDerivedType(typeof(MapWritten), "mapWritten")]
 [JsonDerivedType(typeof(ProgressForced), "progressForced")]
 [JsonDerivedType(typeof(PromptTrimmed), "promptTrimmed")]
@@ -78,6 +79,12 @@ public sealed record MapWritten(string LocationId, bool Written, int Attempts, I
 
 /// <summary>The author model was asked to fit an accepted quest to the game: <paramref name="Texts"/> new ones, 0 when it failed and the engine's stayed; <paramref name="Errors"/>: what was sent back to it.</summary>
 public sealed record QuestRewritten(string AdventureId, int Texts, int Attempts, IReadOnlyList<string> Errors) : GameEvent;
+
+/// <summary>
+/// The author model was asked for a quest written for this game (<see cref="Quests.QuestAuthor"/>): its brief, or the <paramref name="Whole"/> once accepted.
+/// <paramref name="Title"/> is null when it failed; <paramref name="Errors"/>: what was sent back to it.
+/// </summary>
+public sealed record QuestTailored(string AdventureId, bool Whole, string? Title, int Attempts, IReadOnlyList<string> Errors) : GameEvent;
 
 public sealed record GmNarrated(string Narration) : GameEvent;
 

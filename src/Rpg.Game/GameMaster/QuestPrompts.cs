@@ -15,6 +15,9 @@ public static class QuestPrompts
     /// <summary>Value of the "scene" field while no quest is taken.</summary>
     public static LocalizedText FreeLabel { get; } = new("(partie libre)", "(free play)");
 
+    /// <summary>Value of the "scene" field that asks for a quest to be written (<see cref="Quests.QuestAuthor"/>).</summary>
+    public static LocalizedText AskLabel { get; } = new("(quête à écrire)", "(quest to write)");
+
     /// <summary>What the automatic player says to be offered a quest.</summary>
     public static LocalizedText LookForWork { get; } = new("je demande aux gens d'ici s'il y a du travail pour moi", "I ask the people here whether there is work for me");
 
@@ -29,14 +32,34 @@ public static class QuestPrompts
     /// asks and what they pay, their description comes with it (a judge only named became a shopkeeper in the GM's mouth, 2026-12-29); a
     /// written quest says it in its hook.
     /// </summary>
-    public static string Reminder(Language l, string settlement, IReadOnlyList<Adventure> quests)
+    /// <param name="first">The one written for this player (<see cref="Quests.TailoredQuest"/>).</param>
+    public static string Reminder(Language l, string settlement, IReadOnlyList<Adventure> quests, Adventure? first = null)
     {
-        var list = string.Join(l.Pick(" ; ", "; "), quests.Select(q => (Title: q.Title[l], Brief: Engine.QuestDirector.FrameOf(q.Id) is null ? $"{q.Summary[l]} {q.Hook[l]}" : q.Summary[l] + Giver(q, l)))
+        var list = string.Join(l.Pick(" ; ", "; "), quests.Select(q => (Title: q.Title[l], Brief: (q == first ? l.Pick("(écrite pour ce que le joueur cherche, à proposer avant les autres) ", "(written for what the player is after, to be offered before the others) ") : "") + (Engine.QuestDirector.FrameOf(q.Id) is null ? $"{q.Summary[l]} {q.Hook[l]}" : q.Summary[l] + Giver(q, l))))
             .Select(q => l.Pick($"« {q.Title} » : {q.Brief}", $"\"{q.Title}\": {q.Brief}")));
         return l.Pick(
             $"Partie libre, à {settlement}. Quêtes déjà écrites, à proposer ici : {list} Quand le joueur cherche du travail ou l'aventure, ou quand la scène s'y prête, fais-en proposer une par la personne nommée, avec ce lieu, cet objectif et cette récompense exacts, sans en jouer le début ; n'invente aucune autre quête. « scene » = « {FreeLabel[l]} » tant que le joueur n'a rien accepté ; le titre de la quête dès qu'il l'accepte : le moteur la commence alors et te donne la suite.",
             $"Free play, in {settlement}. Quests already written, to be offered here: {list} When the player looks for work or adventure, or when the scene lends itself to it, have the person named offer one, with this exact place, objective and reward, without playing its beginning; invent no other quest. \"scene\" = \"{FreeLabel[l]}\" while the player has accepted nothing; the quest's title as soon as they accept it: the engine then starts it and gives you what follows.");
     }
+
+    /// <summary>After <see cref="Reminder"/>: the player may be after something else.</summary>
+    public static string OtherReminder(Language l) => l.Pick(
+        $"Ce que le joueur poursuit passe d'abord : quand son dernier message parle d'un mystère, d'un lieu, d'une personne ou d'un but qui n'est celui d'aucune de ces quêtes, ne lui en propose aucune à la place, « scene » = « {AskLabel[l]} » : {AskHow(l)}",
+        $"What the player is after comes first: when their latest message is about a mystery, a place, a person or an aim that belongs to none of these quests, offer none of them instead, \"scene\" = \"{AskLabel[l]}\": {AskHow(l)}");
+
+    /// <summary>Free play where no quest is ready: away from any settlement, or in one that has none.</summary>
+    public static string AskReminder(Language l) => l.Pick(
+        $"Partie libre, sans quête prête ici. Quand le joueur cherche du travail ou l'aventure, ou suit une piste qui en promet, « scene » = « {AskLabel[l]} » : {AskHow(l)} Sinon « scene » = « {FreeLabel[l]} ».",
+        $"Free play, with no quest ready here. When the player looks for work or adventure, or follows a lead that promises some, \"scene\" = \"{AskLabel[l]}\": {AskHow(l)} Otherwise \"scene\" = \"{FreeLabel[l]}\".");
+
+    private static string AskHow(Language l) => l.Pick(
+        "une quête s'écrit alors pour cela et t'est donnée aussitôt ; ne raconte que la réaction immédiate, une ou deux phrases, sans inventer cette quête ni personne qui la propose.",
+        "a quest is then written for it and given to you at once; narrate only the immediate reaction, one or two sentences, without inventing that quest nor anyone offering it.");
+
+    /// <summary>Engine message once a quest was written for the player: the GM has it offered now.</summary>
+    public static string OfferWritten(Adventure quest, string place, Language l) => l.Pick(
+        $"{GmPrompts.EngineTag(l)} Quête écrite pour ce que le joueur cherche, « {quest.Title[l]} » : {quest.Summary[l]}{Giver(quest, l)}\nLe personnage est toujours à « {place} », au même moment. Enchaîne sans répéter ce qui vient d'être dit : fais-la proposer maintenant par la personne nommée, qui est là ou arrive, avec ce lieu, cet objectif et cette récompense exacts, sans en jouer le début. Le joueur n'a rien accepté : « scene » = « {FreeLabel[l]} ». Termine en lui laissant la main.",
+        $"{GmPrompts.EngineTag(l)} Quest written for what the player is after, \"{quest.Title[l]}\": {quest.Summary[l]}{Giver(quest, l)}\nThe character is still at \"{place}\", at the same moment. Go on without repeating what was just said: have it offered now by the person named, who is there or arrives, with this exact place, objective and reward, without playing its beginning. The player has accepted nothing: \"scene\" = \"{FreeLabel[l]}\". End by handing the turn to them.");
 
     /// <summary>Who asks, the first person the summary names; empty for someone the game already knows.</summary>
     private static string Giver(Adventure quest, Language l) =>
