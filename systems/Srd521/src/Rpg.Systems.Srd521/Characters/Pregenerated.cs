@@ -302,17 +302,9 @@ public static class Pregenerated
     /// The portrait shipped with a pregenerated character (embedded <c>Characters/Portraits/&lt;name&gt;.jpg</c>, drawn from its
     /// <see cref="Description"/>); null for any other id. Copied into each game it starts.
     /// </summary>
-    public static GeneratedImage? Portrait(string id)
-    {
-        if (!IsPregenerated(id))
-            return null;
-        using var stream = typeof(Pregenerated).Assembly.GetManifestResourceStream($"Rpg.Systems.Srd521.Portraits.{id[IdPrefix.Length..]}.jpg");
-        if (stream is null)
-            return null;
-        using var bytes = new MemoryStream();
-        stream.CopyTo(bytes);
-        return new GeneratedImage(bytes.ToArray(), "image/jpeg");
-    }
+    public static GeneratedImage? Portrait(string id) => IsPregenerated(id)
+        ? GeneratedImage.Embedded(typeof(Pregenerated).Assembly, $"Rpg.Systems.Srd521.Portraits.{id[IdPrefix.Length..]}.jpg")
+        : null;
 
     /// <summary>The pregenerated character of a class (by class id), or null.</summary>
     public static CharacterSheet? OfClass(string classId) => All.FirstOrDefault(p => p.ClassId == classId);

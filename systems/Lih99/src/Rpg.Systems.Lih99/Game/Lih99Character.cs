@@ -29,9 +29,13 @@ public sealed partial class Lih99Character(CharacterSheet sheet) : IPlayerCharac
     // ───── Descriptions ─────
 
     public LocalizedText Summary => LocalizedText.Create(l => l.Pick(
-        $"{Portrait[l]} niveau {Sheet.Level}, {Stats.HitPoints}/{Stats.MaxHitPoints} PV", $"{Portrait[l]} level {Sheet.Level}, {Stats.HitPoints}/{Stats.MaxHitPoints} HP"));
+        $"{Kind[l]} niveau {Sheet.Level}, {Stats.HitPoints}/{Stats.MaxHitPoints} PV", $"{Kind[l]} level {Sheet.Level}, {Stats.HitPoints}/{Stats.MaxHitPoints} HP"));
 
-    public LocalizedText Portrait => LocalizedText.Create(l => $"{Content.FindSpecies(Sheet.Species).Name[l]}, {Sheet.Job.Name[l]}");
+    /// <summary>"Catkin, Explorer".</summary>
+    private LocalizedText Kind => LocalizedText.Create(l => $"{Content.FindSpecies(Sheet.Species).Name[l]}, {Sheet.Job.Name[l]}");
+
+    /// <summary>What they are drawn from: a pregenerated character keeps the look of their shipped portrait.</summary>
+    public LocalizedText Portrait => LocalizedText.Create(l => Kind[l] + (Pregenerated.Description(Sheet.Id) is { } description ? $". {description[l]}" : ""));
 
     public LocalizedText Describe() => LocalizedText.Create(l =>
     {
@@ -145,7 +149,7 @@ public sealed partial class Lih99Character(CharacterSheet sheet) : IPlayerCharac
         if (OriginText is { } origin)
             sections.Add(new(new("Origine", "Origin"), [new(LocalizedText.Empty, origin)]));
         var state = LocalizedText.Create(l => Sheet.Dead ? l.Pick(" — mort", " — dead") : Sheet.Poison > 0 ? l.Pick(" — Empoisonné", " — Poisoned") : "");
-        return new CharacterView(LocalizedText.Create(l => $"{Portrait[l]} {l.Pick("niveau", "level")} {Sheet.Level}{state[l]}"),
+        return new CharacterView(LocalizedText.Create(l => $"{Kind[l]} {l.Pick("niveau", "level")} {Sheet.Level}{state[l]}"),
             [new(new("PV", "HP"), stats.HitPoints, stats.MaxHitPoints, SheetHelp.HitPoints(stats)), new(new("PM", "MP"), stats.MagicPoints, stats.MaxMagicPoints, SheetHelp.MagicPoints(stats)), new(new("PX", "XP"), job.Experience, Ranks.ExperienceToNext(job.Level), SheetHelp.Experience)],
             [Tile(new("Rang", "Rank"), stats.Rank, SheetHelp.Rank(stats)), Tile(new("Précision", "Accuracy"), stats.Accuracy, SheetHelp.Accuracy(stats)), Tile(new("Esquive", "Evasion"), stats.Evasion, SheetHelp.Evasion(stats)), Tile(new("Défense", "Defense"), stats.Defense, SheetHelp.Defense(stats))],
             sections);

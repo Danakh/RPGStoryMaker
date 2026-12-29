@@ -13,7 +13,19 @@ namespace Rpg.AI;
 public sealed record ImageRequest(string Prompt, string? NegativePrompt = null, int Width = 512, int Height = 640, long? Seed = null);
 
 /// <summary>A drawn picture: its bytes and their type ("image/png", "image/jpeg"…).</summary>
-public sealed record GeneratedImage(byte[] Bytes, string MediaType);
+public sealed record GeneratedImage(byte[] Bytes, string MediaType)
+{
+    /// <summary>A picture embedded in an assembly (the portrait shipped with a ready-made character); null: no such resource.</summary>
+    public static GeneratedImage? Embedded(System.Reflection.Assembly assembly, string resource, string mediaType = "image/jpeg")
+    {
+        using var stream = assembly.GetManifestResourceStream(resource);
+        if (stream is null)
+            return null;
+        using var bytes = new MemoryStream();
+        stream.CopyTo(bytes);
+        return new GeneratedImage(bytes.ToArray(), mediaType);
+    }
+}
 
 /// <summary>
 /// A model that draws pictures (not an <see cref="ILlmProvider"/>: no conversation). Errors surface as <see cref="LlmException"/>s,

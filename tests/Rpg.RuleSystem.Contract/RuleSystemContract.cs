@@ -374,6 +374,23 @@ public abstract class RuleSystemContract
         Assert.Equal(written.Order(StringComparer.Ordinal), Rules.Pictures.Files.Where(f => f.StartsWith("npcs/", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
     }
 
+    /// <summary>The ready-made characters come with their portrait, light enough for the assembly the page downloads.</summary>
+    [Fact]
+    public void EveryPregeneratedCharacter_HasTheirPortrait()
+    {
+        var characters = Rules.Characters(new MemoryDocumentStore());
+        var shipped = characters.List().Where(c => c.Pregenerated).ToList();
+        Assert.NotEmpty(shipped);
+        Assert.All(shipped, c =>
+        {
+            var portrait = characters.ShippedPortrait(c.Id);
+            Assert.True(portrait is not null, c.Id);
+            Assert.Equal(portrait.MediaType, Rpg.AI.ImageProviders.MediaType(portrait.Bytes));
+            Assert.InRange(portrait.Bytes.Length, 10_000, 120_000);
+        });
+        Assert.Null(characters.ShippedPortrait("somebody-else"));
+    }
+
     [Fact]
     public void InAFight_TheCreaturesShowThePictureOfTheirKind_NotTheHeroes()
     {

@@ -34,6 +34,8 @@ public sealed class CharacterStore(IDocumentStore store) : ICharacterStore
 
     public void Delete(string id) => Repository.Delete(id);
 
+    public Rpg.AI.GeneratedImage? ShippedPortrait(string id) => Pregenerated.Portrait(id);
+
     /// <summary>None: a game starts without companions (<see cref="Lih99GameRules.StartsWithCompanions"/>).</summary>
     public IReadOnlyList<string> SuggestedCompanions(string heroId) => [];
 }

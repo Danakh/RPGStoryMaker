@@ -22,6 +22,7 @@
     <EmbeddedResource Include="Content\Worlds\*.json" LogicalName="Rpg.Systems.Lih99.Worlds.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Content\Quests\*.json" LogicalName="Rpg.Systems.Lih99.Quests.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Content\Campaigns\*.json" LogicalName="Rpg.Systems.Lih99.Campaigns.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Characters\Portraits\*.jpg" LogicalName="Rpg.Systems.Lih99.Portraits.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

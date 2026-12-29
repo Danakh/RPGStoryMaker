@@ -1,3 +1,4 @@
+using Rpg.AI;
 using Rpg.Localization;
 using Rpg.Systems.Lih99.Definitions;
 
@@ -120,6 +121,30 @@ public static class Pregenerated
     ];
 
     public static bool IsPregenerated(string id) => All.Any(c => c.Id == id);
+
+    /// <summary>Who each one is, beyond the sheet: what their portrait shows (<see cref="Portrait"/>). Adults, like everyone in the game.</summary>
+    private static readonly Dictionary<string, LocalizedText> Descriptions = new()
+    {
+        [Prefix + "maren"] = new("Femme de vingt-quatre ans, fille de fermiers, cheveux châtains attachés à la hâte, hâlée par les champs, une épée courte en cuivre achetée avec ses premières économies.",
+            "Woman of twenty-four, a farmers’ daughter, brown hair hastily tied back, tanned by the fields, a copper short sword bought with her first savings."),
+        [Prefix + "sive"] = new("Femme-chat de vingt-trois ans, oreilles de chat noires, cheveux noirs courts, yeux verts attentifs, une lance en cuivre à la main, habituée aux couloirs des labyrinthes.",
+            "Catkin woman of twenty-three, black cat ears, short black hair, watchful green eyes, a copper spear in hand, at home in the corridors of labyrinths."),
+        [Prefix + "dorrik"] = new("Nain de trente ans, forgeron, large d’épaules, barbe rousse tressée roussie par endroits, un marteau de cuivre sur l’épaule.",
+            "Dwarf man of thirty, a smith, broad-shouldered, a braided red beard singed in places, a copper hammer on his shoulder."),
+        [Prefix + "ilwen"] = new("Elfe d’apparence jeune mais adulte, longs cheveux blond cendré noués, regard gris et calme, un arc simple à la main.",
+            "Elf woman, young-looking but grown, long ash-blond hair tied back, calm grey eyes, a simple bow in hand."),
+    };
+
+    /// <summary>Who a pregenerated character is, beyond their sheet; null for any other id.</summary>
+    public static LocalizedText? Description(string id) => Descriptions.GetValueOrDefault(id);
+
+    /// <summary>
+    /// The portrait shipped with a pregenerated character (embedded <c>Characters/Portraits/&lt;name&gt;.jpg</c>, drawn by
+    /// <c>tools/pictures.py</c>); null for any other id. Copied into each game they start.
+    /// </summary>
+    public static GeneratedImage? Portrait(string id) => IsPregenerated(id)
+        ? GeneratedImage.Embedded(typeof(Pregenerated).Assembly, $"Rpg.Systems.Lih99.Portraits.{id[Prefix.Length..]}.jpg")
+        : null;
 
     /// <summary>The second member of a simulated or tested party: Sive the Explorer, or Maren for an Explorer.</summary>
     public static CharacterSheet CompanionFor(CharacterSheet hero) => hero.ActiveJob == CharacterBuilder.Explorer ? All[0] : All[1];
