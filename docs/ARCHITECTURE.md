@@ -10,7 +10,7 @@ Like the roadmap, it keeps only what remains: a finished piece of work leaves th
 
 | Asset | Why keep it |
 |---|---|
-| Layers `Rpg.Localization` ← `Rpg.Core` ← `Rpg.AI` ← `Rpg.Game` ← systems ← applications, checked by `IsolationTests` | No cycle, no system referenced from `src/`; a second system (Hitloaw) came in without touching them |
+| Layers `Rpg.Localization` ← `Rpg.Core` ← `Rpg.AI` ← `Rpg.Game` ← systems ← applications, checked by `IsolationTests` | No cycle, no system referenced from `src/`; a second system (LIH99) came in without touching them |
 | "The engine arbitrates, the LLM narrates": constrained JSON answer, actions validated on a cloned world, randomness through `IRandomSource` | This is what makes the game testable without a model and replayable from a seed |
 | Effects as data (`Grant`, `SpellEffect`, `ItemUse`), sheet = decisions + state, derived values never stored | The only way to handle 339 spells, 330 monsters, 20 levels |
 | Fixed content copied into the save, dynamic state beside it | Games do not break when the content changes |
@@ -96,7 +96,7 @@ A dossier of a place and its people (`WorldChronicle.Places` / `People`, within 
 
 ### Second rule system: what is left to share
 
-What both systems need is in the core ([RULE_SYSTEMS.md](RULE_SYSTEMS.md), "Shared building blocks"). Still only in the SRD, to move up when Hitloaw gets the feature, not before:
+What both systems need is in the core ([RULE_SYSTEMS.md](RULE_SYSTEMS.md), "Shared building blocks"). Still only in the SRD, to move up when LIH99 gets the feature, not before:
 
 - `TravelEncounters` holds the encounter tables on the way and the fitting to the party's budget: move the "one draw per leg tranche" loop, leave only the interpretation of a line to the system.
 - A consumable or a light the player announced and the GM forgot (`Srd521PlayerCharacter.MissedOwn`), with the split of the input between the members it names.
@@ -106,7 +106,7 @@ What both systems need is in the core ([RULE_SYSTEMS.md](RULE_SYSTEMS.md), "Shar
 
 Every step is done; how it is made is in `src/Rpg.Tactics/CLAUDE.md` and `systems/Srd521/CLAUDE.md` ("Fights on a map"). Left as it is:
 
-- **Party control**: Hitloaw's fights in formation have the same idea inside their own `Fight` (`Commanded`, `Delegated`): share what is the same if a third one needs it.
+- **Party control**: LIH99's fights in formation have the same idea inside their own `Fight` (`Commanded`, `Delegated`): share what is the same if a third one needs it.
 
 ## 5. Milestone 5 — Solo play tools
 
@@ -121,10 +121,10 @@ Every tool is a `GameOptions` entry; what is left hooks into what exists.
 
 Reuses `Rpg.Tactics` (milestone 4) and the existing world rather than adding a third model of space.
 
-- Dungeon: each room is a **named region of the map** and a **child `Location`** of the place — visited, items, light, facts, NPCs already work. Refactoring: `LocationLink` gains a state (`open / closed / locked / stuck`, secret); `travel` and `Route` respect it. Doors and searches are a family of actions. Hitloaw's labyrinths (`Location.Rules`, guild maps) are the first user to compare with.
+- Dungeon: each room is a **named region of the map** and a **child `Location`** of the place — visited, items, light, facts, NPCs already work. Refactoring: `LocationLink` gains a state (`open / closed / locked / stuck`, secret); `travel` and `Route` respect it. Doors and searches are a family of actions. LIH99's labyrinths (`Location.Rules`, guild maps) are the first user to compare with.
 - 10-minute exploration turn = `PassTime`; light sources through `TimedEffect`; wandering encounters through `RandomTable` and the threats' clocks.
 - Region: hexagonal `IGridTopology`, terrain per cell → pace (`TravelPace`) and encounter terrain; a discovered place is a `create_location` done by the engine.
-- Marching order: `GameSession.MarchingOrder` (members and followers per rank, generic), set by a command of the player like the companions' tactics (no GM call, logged), told to the GM in the party's reminder, and read by the system when a fight starts (`IPartyRules`: where the SRD places each one on its battlefield, zone or square; Hitloaw: the rows of its formation).
+- Marching order: `GameSession.MarchingOrder` (members and followers per rank, generic), set by a command of the player like the companions' tactics (no GM call, logged), told to the GM in the party's reminder, and read by the system when a fight starts (`IPartyRules`: where the SRD places each one on its battlefield, zone or square; LIH99: the rows of its formation).
 
 ## 7. Milestone 7 — Public server with accounts
 

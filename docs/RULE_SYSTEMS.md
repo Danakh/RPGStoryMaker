@@ -4,9 +4,9 @@ The game is designed to host several rule systems. The core (`src/`) knows no pa
 
 Available system: [`systems/Srd521`](../systems/Srd521/README.md) — SRD 5.2.1, id `srd-5.2.1` (default system).
 
-[`systems/Hitloaw`](../systems/Hitloaw/README.md) — classic isekai, original: a first playable slice, a smaller example than the SRD of what a system must provide.
+[`systems/Lih99`](../systems/Lih99/README.md) — classic isekai, original: a first playable slice, a smaller example than the SRD of what a system must provide.
 
-A way of playing that only some systems have (Hitloaw's fights in formation, the SRD's tactical combat on a map) is a **per-system game option**: a `GameOptions` entry marked `PerSystem`, listed by the system in `IGameRules.OwnOptions` and read in `IPartyRules.Configure`. It is offered in that system's games only. A system that plays on a map builds on `src/Rpg.Tactics` and fills `EncounterView.Map`: the web draws it as it is.
+A way of playing that only some systems have (LIH99's fights in formation, the SRD's tactical combat on a map) is a **per-system game option**: a `GameOptions` entry marked `PerSystem`, listed by the system in `IGameRules.OwnOptions` and read in `IPartyRules.Configure`. It is offered in that system's games only. A system that plays on a map builds on `src/Rpg.Tactics` and fills `EncounterView.Map`: the web draws it as it is.
 
 ## What is generic (core) / what belongs to the system
 
@@ -27,7 +27,7 @@ Tests (`tests/Rpg.Core.Tests/Systems/IsolationTests.cs`) check that no generic p
 - **Written adventures** (`src/Rpg.Game/Adventures`): generic `Adventure` format (hook, secret background, quest, NPCs, graph of scenes with goal, notes, place, clues, encounters, rewards and follow-ups; every text in French and English), followed by the GM through required fields of its answer (`scene`, `check`, `fight`). The system provides its adventures (`IGameRules.Adventures`, embedded content validated at load) and interprets their foes: `ValidateFoe` (known creature and distance), `DescribeFoe` (name, strength and parameters of its combat action, for the GM's prompt) and `FoeAction` (the action that starts the fight, when the GM chooses a planned fight). Planned checks carry the system's roll action (`roll`, e.g. `request_check`).
 - **`ICliModule`** (`src/Rpg.Cli.Abstractions`): the system's commands in the `rpg` CLI, its game rules (`GameRules`, null if the system is not playable yet); `rpg play new` loads a saved character from them (`LoadCharacter`, by default through `IGameRules.Characters`). The CLI handles the generic commands itself (`systems`, `roll`, `llm`) and hands the others to the chosen system's module (`--system <id>` or `RPG_SYSTEM`). Each system has its own space in the saves database (`<saves>/saves.db`, space `<id>`) and its own folder `<saves>/<id>/` for files (reports, bench runs). A system never reads or writes a file itself: its characters (`IGameRules.Characters(IDocumentStore)`) go through the `IDocumentStore` the application gives it (`Rpg.Game.Storage`; a SQLite database, `Rpg.Storage`), which an architecture test checks.
 - **Generic quests** (`IQuestRules`, `src/Rpg.Game/Quests`, optional through `IGameRules.Quests`): the system's quest frames and the values only its rules give (DCs, foes sized to the party, rewards); places, people, drawing and validation are the core's (`QuestFiller`).
-- **States of the hero** (`IGameRules.HeroStates`, `IPartyRules.HeroStates`, optional): what the rules make of the hero that the world would react to (Hitloaw: an outlaw). Campaigns read them as conditions and tie effects to them (`stateRules`).
+- **States of the hero** (`IGameRules.HeroStates`, `IPartyRules.HeroStates`, optional): what the rules make of the hero that the world would react to (LIH99: an outlaw). Campaigns read them as conditions and tie effects to them (`stateRules`).
 
 These contracts are deliberately minimal and will grow with the generic features that need them. Each generic feature defines the interface it needs in the core; each system implements it its own way.
 

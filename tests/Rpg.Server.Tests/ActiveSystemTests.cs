@@ -51,14 +51,14 @@ public class ActiveSystemTests
     }
 
     [Theory]
-    [InlineData("play/hitloaw/walk", "hitloaw", "games")]
-    [InlineData("games?system=hitloaw&character=pip", "hitloaw", "games")]
+    [InlineData("play/lih99/walk", "lih99", "games")]
+    [InlineData("games?system=lih99&character=pip", "lih99", "games")]
     [InlineData("library", null, "library")]
-    [InlineData("library/hitloaw/world/vale?spoilers=true", "hitloaw", "library")]
-    [InlineData("library/create/world?system=hitloaw", "hitloaw", "library")]
-    [InlineData("characters/new/hitloaw?from=library", "hitloaw", "library")]
-    [InlineData("content/edit/world/vale?system=hitloaw", "hitloaw", "library")]
-    [InlineData("glossary?system=hitloaw&entry=x#main", "hitloaw", "glossary")]
+    [InlineData("library/lih99/world/vale?spoilers=true", "lih99", "library")]
+    [InlineData("library/create/world?system=lih99", "lih99", "library")]
+    [InlineData("characters/new/lih99?from=library", "lih99", "library")]
+    [InlineData("content/edit/world/vale?system=lih99", "lih99", "library")]
+    [InlineData("glossary?system=lih99&entry=x#main", "lih99", "glossary")]
     [InlineData("tools/fight", null, null)]
     [InlineData("", null, null)]
     public void AnAddress_NamesItsSystem_AndGivesWayWhenItChanges(string address, string? system, string? page) =>

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Rpg.Core\Rpg.Core.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Rpg.Game\Rpg.Game.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rpg.Systems.Lih99.Tests" />
+    <InternalsVisibleTo Include="Rpg.Systems.Lih99.Cli" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Content\Data\*.json" LogicalName="Rpg.Systems.Lih99.Data.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Content\Adventures\*.json" LogicalName="Rpg.Systems.Lih99.Adventures.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Content\Worlds\*.json" LogicalName="Rpg.Systems.Lih99.Worlds.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Content\Quests\*.json" LogicalName="Rpg.Systems.Lih99.Quests.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Content\Campaigns\*.json" LogicalName="Rpg.Systems.Lih99.Campaigns.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

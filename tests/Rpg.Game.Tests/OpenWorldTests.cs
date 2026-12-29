@@ -266,7 +266,7 @@ public class OpenWorldTests
 
     /// <summary>
     /// The first scene is the talk with the giver, whom the hero is speaking to: it goes on at the same moment, instead of leaving
-    /// town, sleeping until "morning" and meeting them again (Hitloaw's racket, 2026-12-27).
+    /// town, sleeping until "morning" and meeting them again (LIH99's racket, 2026-12-27).
     /// </summary>
     [Theory]
     [InlineData("town", "guild", true)]

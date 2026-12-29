@@ -54,7 +54,7 @@ public sealed record SettingLocation
     /// </summary>
     public MapPosition? MapPosition { get; init; }
     /// <summary>
-    /// The rule system's own data about the place, which only it reads (Hitloaw: a labyrinth's species and depth); checked by
+    /// The rule system's own data about the place, which only it reads (LIH99: a labyrinth's species and depth); checked by
     /// <see cref="IGameRules.ValidatePlace"/>, copied into the game (<see cref="World.Location.Rules"/>) and told to the party's
     /// rules (<see cref="IPartyRules.Survey"/>). Null: none.
     /// </summary>
